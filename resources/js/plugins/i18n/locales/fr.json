@@ -9456,7 +9456,10 @@
       "display": "Affichage",
       "actions": "Actions de la semaine",
       "compact": "Affichage compact",
-      "comfortable": "Affichage aéré"
+      "comfortable": "Affichage aéré",
+      "scheduledOnly": "Planifiés",
+      "everyone": "Tous",
+      "showUnscheduled": "+ {n} sans créneau cette semaine"
     },
     "prepare": {
       "open": "Préparer ma semaine",

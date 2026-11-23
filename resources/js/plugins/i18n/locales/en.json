@@ -9455,7 +9455,10 @@
       "display": "Display",
       "actions": "Week actions",
       "compact": "Compact view",
-      "comfortable": "Comfortable view"
+      "comfortable": "Comfortable view",
+      "scheduledOnly": "Scheduled",
+      "everyone": "Everyone",
+      "showUnscheduled": "+ {n} without a shift this week"
     },
     "prepare": {
       "open": "Prepare my week",

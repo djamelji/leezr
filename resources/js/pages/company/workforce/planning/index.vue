@@ -292,7 +292,8 @@ const categoryNameById = id => store.coverageCategories.find(c => c.id === id)?.
 const shiftPoste = shift => categoryNameById(shift?.template_snapshot?.coverage_category_id)
   || shift?.template_snapshot?.template_name
   || shift?.template_snapshot?.activity_type
-  || t('planning.shift.untitled')
+  // ADR-876 — without a post or template, the duration says more than a generic « Créneau »
+  || (shift?.start_at && shift?.end_at ? formatMinutes(Math.max(0, (new Date(shift.end_at) - new Date(shift.start_at)) / 60000 - (shift?.template_snapshot?.break_duration_minutes || 0))) : t('planning.shift.untitled'))
 
 // Résumé par collaborateur : heures planifiées + jours travaillés (depuis les shifts de la ligne).
 const rowSummary = row => {
@@ -629,11 +630,13 @@ const mobileDayIdx = ref(0)
 // ADR-779 (UX4) — sur smartphone, la journée affichée par défaut est AUJOURD'HUI (si elle est dans la
 // semaine chargée), pas le premier jour de la semaine.
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-let mobileTodayApplied = false
+// ADR-876 — re-applied while the user has not navigated: the company's week start (loaded asynchronously) shifts the
+// week after the first render, which used to leave the agenda on the first day of the week instead of today.
+let mobileDayTouched = false
 watch(() => weekDates.value, dates => {
-  if (mobileTodayApplied || !dates?.length) return
-  mobileTodayApplied = true
-  const i = dates.indexOf(todayIso())
+  if (mobileDayTouched || !dates?.length) return
+  const iso = dates.map(d => (d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : String(d).slice(0, 10)))
+  const i = iso.indexOf(todayIso())
   if (i >= 0) mobileDayIdx.value = i
 }, { immediate: true })
 const mobileUncoveredOpen = ref(false)
@@ -645,10 +648,12 @@ const mobileDayLabel = computed(() => {
   return new Date(d + 'T00:00:00').toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
 })
 const mobilePrevDay = () => {
+  mobileDayTouched = true
   if (mobileDayIdx.value > 0) mobileDayIdx.value--
   else { prevWeek(); mobileDayIdx.value = 6 }
 }
 const mobileNextDay = () => {
+  mobileDayTouched = true
   if (mobileDayIdx.value < 6) mobileDayIdx.value++
   else { nextWeek(); mobileDayIdx.value = 0 }
 }
@@ -758,9 +763,14 @@ const toggleGroup = key => {
 }
 const isGroupCollapsed = key => collapsedGroups.value.has(key)
 
+// ADR-876 — « Planifiés cette semaine » (défaut) : la grille montre d'abord ce qui est réellement planifié (un créneau
+// ou une absence dans la semaine) au lieu d'un mur de 90 lignes vides ou de groupes repliés ; « Afficher tous » à un clic.
+const onlyScheduled = useCookie('planningOnlyScheduled', { default: () => true })
+const rowIsScheduled = r => Object.values(r.shifts || {}).some(list => list?.length) || Object.keys(absencesByEmployeeDay.value[r.employee_id] || {}).length > 0
+const hiddenUnscheduled = computed(() => (onlyScheduled.value && !rowSearch.value) ? filteredGridRows.value.filter(r => !rowIsScheduled(r)).length : 0)
 const searchedGridRows = computed(() => {
   const q = (rowSearch.value || '').trim().toLowerCase()
-  if (!q) return filteredGridRows.value
+  if (!q) return onlyScheduled.value ? filteredGridRows.value.filter(rowIsScheduled) : filteredGridRows.value
 
   return filteredGridRows.value.filter(r =>
     `${r.employee?.first_name || ''} ${r.employee?.last_name || ''}`.toLowerCase().includes(q))
@@ -3561,7 +3571,33 @@ watch(activeTab, tab => {
                   data-test="grid-search"
                 />
 
+                <!-- ADR-876 : planifiés seulement (défaut) / tous -->
+                <VBtnToggle
+                  :model-value="onlyScheduled ? 'scheduled' : 'all'"
+                  mandatory
+                  density="compact"
+                  variant="outlined"
+                  divided
+                  data-test="plan-only-scheduled"
+                  @update:model-value="v => (onlyScheduled = v === 'scheduled')"
+                >
+                  <VBtn value="scheduled">
+                    {{ $t('planning.grid.scheduledOnly') }}
+                  </VBtn>
+                  <VBtn value="all">
+                    {{ $t('planning.grid.everyone') }}
+                  </VBtn>
+                </VBtnToggle>
                 <VBtn
+                  v-if="hiddenUnscheduled"
+                  variant="text"
+                  size="small"
+                  data-test="plan-show-unscheduled"
+                  @click="onlyScheduled = false"
+                >
+                  {{ $t('planning.grid.showUnscheduled', { n: hiddenUnscheduled }) }}
+                </VBtn>
+<VBtn
                   variant="tonal"
                   :color="gridFilterCount ? 'primary' : 'secondary'"
                   prepend-icon="tabler-filter"

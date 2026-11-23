@@ -30611,3 +30611,13 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 3. The « Temps & absences » tab opens on an **at-a-glance** strip (employment · contract in force + pending amendments · time policy with origin, channels, geolocation, « to review » warning), each cell linking to its single editor (Emploi, Contrat, Réglages › Suivi du temps).
 
 **Proof** : clone, desktop + 390 px + dark, 0 error, no overflow (captures `ux-after/desktop-employee-*`). Tests: `Adr875CanonicalStatusTest`, field / single-source / people performance suites green.
+
+## ADR-876 — UX correction lot 3: a planning grid that shows the real week
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+**Gap** : with more than 60 employees the week grid auto-collapsed every team (a performance guard, ADR-736), so a company of 90 saw two folded bars and a nearly empty screen; shifts without a post read « CRÉNEAU »; on a phone the agenda opened on the first day of the week (the company's week start, loaded asynchronously, shifted the week after the « today » choice).
+
+**Decision** : « Planifiés » (default, remembered) / « Tous » toggle — the grid shows people with a shift or an absence this week, with « + N sans créneau cette semaine » one click away (the collapse guard then only applies to what is shown); a shift without a post shows its net duration; the phone agenda re-applies « today » until the user navigates. Coverage, drafts / publication, drag-and-drop, copy / paste, conflict resolution (ADR-869) and the live presence are unchanged.
+
+**Proof** : clone (94 employees, today's scene): desktop grid with rows, coloured shifts, per-person and per-team totals, coverage; phone agenda on today; dark — 0 error, no overflow (captures `ux-after/*-planning.jpg`).
