@@ -11,7 +11,6 @@ const props = defineProps({
   canEdit: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['editable-codes'])
 const { t } = useI18n()
 const { toast } = useAppToast()
 const fields = ref([])
@@ -33,24 +32,19 @@ const load = async () => {
   catch { fields.value = [] }
   finally { loading.value = false }
 }
-
 watch(() => props.employeeId, load, { immediate: true })
 
 const editable = computed(() => fields.value.filter(f => f.editable && props.canEdit))
 const readOnly = computed(() => fields.value.filter(f => !(f.editable && props.canEdit)))
-
+const emit = defineEmits(['editable-codes'])
 watch(editable, v => emit('editable-codes', v.map(f => f.code)), { immediate: true })
-
-
 // ADR-867 — position, hire date and contract type are displayed by their own editor (Employment / Contract) : never twice.
 const readOnlyShown = computed(() => readOnly.value.filter(f => !f.canonical && !(hasAccount.value && f.managed_by_account && f.status !== 'needs_review')))
-
 const changes = computed(() => Object.fromEntries(Object.entries(form.value).filter(([code, v]) => {
   const f = fields.value.find(x => x.code === code)
 
   return f && f.editable && (v ?? '') !== (f.value ?? '')
 })))
-
 const needsConfirm = computed(() => Object.keys(changes.value).some(code => fields.value.find(f => f.code === code)?.contract_protected))
 const reviewCount = computed(() => fields.value.filter(f => f.status === 'needs_review').length)
 
@@ -74,7 +68,6 @@ const save = async (confirmContractual = false) => {
 }
 
 const display = f => (f.masked ? t('employeeFields.masked') : (f.value === null || f.value === '' ? t('employeeFields.empty') : (f.type === 'boolean' ? t(f.value ? 'common.yes' : 'common.no') : String(f.value))))
-
 const statusText = f => (f.status === 'needs_review'
   ? t(f.source === 'legacy_account' ? 'employeeFields.legacy' : 'employeeFields.toReconcile')
   : f.managed_by_account ? t('employeeFields.fromAccount') : '')
@@ -126,15 +119,13 @@ const statusText = f => (f.status === 'needs_review'
           :disabled="!Object.keys(changes).length"
           :loading="saving"
           data-test="employee-fields-save"
-          @click="save"
+          @click="save()"
         >
           {{ t('common.save') }}
         </VBtn>
       </div>
-      <!--
-        ADR-823 : lecture seule en grille libellé / valeur ; les valeurs gérées par le compte sont déjà
-        affichées dans « Informations personnelles » quand la personne a un compte. 
-      -->
+      <!-- ADR-823 : lecture seule en grille libellé / valeur ; les valeurs gérées par le compte sont déjà
+           affichées dans « Informations personnelles » quand la personne a un compte. -->
       <VRow
         v-if="readOnlyShown.length"
         class="mt-2"
