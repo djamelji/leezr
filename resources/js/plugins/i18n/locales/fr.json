@@ -13617,7 +13617,16 @@
       "horaire": "Horaire",
       "forfait_jours": "Forfait jours",
       "forfait_heures": "Forfait heures"
-    }
+    },
+    "life": "Vie du contrat",
+    "lifecycle": "Étapes de l'avenant",
+    "scheduledOn": "prendra effet le {date}",
+    "signedOn": "signé le {date}",
+    "appliedOn": "appliqué le {date}",
+    "eSignature": "signature électronique",
+    "withDocument": "document joint",
+    "initialContract": "Contrat principal",
+    "since": "depuis le {date}"
   },
   "live": {
     "status": {

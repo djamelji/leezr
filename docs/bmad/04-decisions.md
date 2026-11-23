@@ -30688,3 +30688,13 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 **API & intégrations** : present in the server menu but folded in « Administration avancée » (level `advanced`) — moved to Réglages › Automatisations (level `regular`) with a description. RBAC unchanged.
 
 **Proof** : clone `leezr_recipe_ws6` (Company 1 real configuration, recipe passwords set on its 3 test accounts only): before/after captures `captures/c1/` (desktop, dark, phone); demo drafts labelled « Recette ADR-882 » created on the clone only.
+
+## ADR-883 — Contract life timeline on the employee file (principal contract + amendments)
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+The amendments of the employee file were a flat list. They are now a **contract life timeline** (Vuetify `VTimeline`, already used by the contract history): newest first, closed by the principal contract (« depuis le … »). Each amendment shows its type, status, effective date (« prendra effet le … » when in the future), the **changes as before → after chips** (compensation still masked without `workforce.compensation_read`), the **lifecycle steps** Brouillon → À signer → Signé → En vigueur, signature / application dates, electronic-signature and document markers, and its **contextual actions** (send for signature, record the signature, cancel) — same API, same RBAC (`workforce.contracts`), same optimistic version. Situation-at-date table unchanged.
+
+Not delivered: merging the separate « Historique des contrats » card and the double « Contrat / Contrats » heading into the timeline; generating the amendment document and launching its electronic signature from this screen (existing flows only).
+
+Recipe: clone `leezr_recipe_ws6`, employee 2, two test amendments created through `AmendmentService` (reason « Recette ADR-883 », one draft, one to sign); captures `captures/c1/after-employee-contract-*` (desktop, dark, phone), 0 JS / network error.

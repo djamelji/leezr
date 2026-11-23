@@ -36,6 +36,14 @@ const money = c => (c == null ? '—' : new Intl.NumberFormat(displayLocale(loca
 
 const statusTone = s => ({ draft: 'secondary', to_sign: 'warning', signed: 'info', effective: 'success', cancelled: 'secondary' })[s] || 'secondary'
 
+const STEPS = ['draft', 'to_sign', 'signed', 'effective']
+const today = new Date().toISOString().slice(0, 10)
+// newest first; the principal contract closes the timeline
+const timeline = computed(() => [...data.value.amendments].sort((x, y) => (y.effective_date || '').localeCompare(x.effective_date || '') || y.id - x.id))
+
+const meta = a => [a.reason, a.signed_at && t('amendments.signedOn', { date: fmtDate(a.signed_at) }), a.applied_at && t('amendments.appliedOn', { date: fmtDate(a.applied_at) }),
+  a.signature_request_id && t('amendments.eSignature'), a.document_id && t('amendments.withDocument'), a.cancel_reason].filter(Boolean).join(' · ')
+
 const fieldLabel = f => t(`amendments.fields.${f}`)
 
 const formatValue = (field, v) => {
@@ -237,79 +245,128 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
 
       <VDivider />
 
-      <!-- Amendments -->
-      <VList
-        v-if="data.amendments.length"
-        lines="two"
-        data-test="amendments-list"
-      >
-        <VListItem
-          v-for="a in data.amendments"
-          :key="a.id"
-          :data-test="`amendment-${a.id}`"
-        >
-          <VListItemTitle class="d-flex flex-wrap align-center gap-2">
-            {{ t(`amendments.types.${a.type}`) }} · {{ t('amendments.effective', { date: fmtDate(a.effective_date) }) }}
-            <AppStatusChip
-              :tone="statusTone(a.status)"
-              :label="t(`amendments.status.${a.status}`)"
-            />
-          </VListItemTitle>
-          <VListItemSubtitle>
-            <span
-              v-for="(c, i) in a.changes"
-              :key="i"
-            >
-              <template v-if="i">· </template>{{ fieldLabel(c.field) }} : <template v-if="c.masked">{{ t('amendments.masked') }}</template><template v-else>{{ formatValue(c.field, c.before) }} → {{ formatValue(c.field, c.after) }}</template>
-            </span>
-            <span v-if="a.cancel_reason"> · {{ a.cancel_reason }}</span>
-          </VListItemSubtitle>
-          <template
-            v-if="canWrite"
-            #append
-          >
-            <div class="d-flex gap-1">
-              <VBtn
-                v-if="a.status === 'draft'"
-                size="small"
-                variant="tonal"
-                :loading="busy === `submit-${a.id}`"
-                :data-test="`amendment-submit-${a.id}`"
-                @click="act(a, 'submit')"
-              >
-                {{ t('amendments.actions.submit') }}
-              </VBtn>
-              <VBtn
-                v-if="a.status === 'to_sign'"
-                size="small"
-                color="primary"
-                variant="tonal"
-                :loading="busy === `sign-${a.id}`"
-                :data-test="`amendment-sign-${a.id}`"
-                @click="act(a, 'sign')"
-              >
-                {{ t('amendments.actions.sign') }}
-              </VBtn>
-              <VBtn
-                v-if="['draft', 'to_sign', 'signed'].includes(a.status)"
-                size="small"
-                variant="text"
-                color="error"
-                :data-test="`amendment-cancel-${a.id}`"
-                @click="cancelTarget = a; cancelReason = ''"
-              >
-                {{ t('amendments.actions.cancel') }}
-              </VBtn>
-            </div>
-          </template>
-        </VListItem>
-      </VList>
+      <!-- ADR-883 — vie du contrat : contrat principal puis chaque avenant à sa date d'effet (étapes, signature, actions) -->
       <VCardText
-        v-else
-        class="text-body-2 text-medium-emphasis"
+        v-if="currentContract"
+        class="pt-4"
+        data-test="contract-life"
       >
-        {{ t('amendments.empty') }}
+        <div class="text-overline text-medium-emphasis mb-2">
+          {{ t('amendments.life') }}
+        </div>
+        <VTimeline
+          density="compact"
+          side="end"
+          align="start"
+          truncate-line="both"
+        >
+          <VTimelineItem
+            v-for="a in timeline"
+            :key="a.id"
+            :dot-color="statusTone(a.status) === 'secondary' ? 'grey' : statusTone(a.status)"
+            size="x-small"
+            :data-test="`amendment-${a.id}`"
+          >
+            <div class="amd-row">
+              <div class="amd-row__main">
+                <div class="d-flex flex-wrap align-center gap-2">
+                  <span class="font-weight-medium">{{ t(`amendments.types.${a.type}`) }}</span>
+                  <AppStatusChip
+                    :tone="statusTone(a.status)"
+                    :label="t(`amendments.status.${a.status}`)"
+                  />
+                  <span
+                    class="text-caption"
+                    :class="a.effective_date > today ? 'text-info' : 'text-medium-emphasis'"
+                  >{{ t(a.effective_date > today ? 'amendments.scheduledOn' : 'amendments.effective', { date: fmtDate(a.effective_date) }) }}</span>
+                </div>
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  <VChip
+                    v-for="(c, i) in a.changes"
+                    :key="i"
+                    size="x-small"
+                    variant="tonal"
+                    label
+                  >
+                    {{ fieldLabel(c.field) }} :&nbsp;<template v-if="c.masked">{{ t('amendments.masked') }}</template><template v-else><span class="text-decoration-line-through text-medium-emphasis">{{ formatValue(c.field, c.before) }}</span>&nbsp;→&nbsp;<strong>{{ formatValue(c.field, c.after) }}</strong></template>
+                  </VChip>
+                </div>
+                <div
+                  v-if="a.status !== 'cancelled'"
+                  class="amd-steps mt-2"
+                  :aria-label="t('amendments.lifecycle')"
+                >
+                  <span
+                    v-for="st in STEPS"
+                    :key="st"
+                    class="amd-steps__step"
+                    :class="{ 'amd-steps__step--done': STEPS.indexOf(st) <= STEPS.indexOf(a.status) }"
+                  >{{ t(`amendments.status.${st}`) }}</span>
+                </div>
+                <div
+                  v-if="meta(a)"
+                  class="text-caption text-medium-emphasis mt-1"
+                >
+                  {{ meta(a) }}
+                </div>
+              </div>
+              <div
+                v-if="canWrite"
+                class="amd-row__actions"
+              >
+                <VBtn
+                  v-if="a.status === 'draft'"
+                  size="small"
+                  variant="tonal"
+                  :loading="busy === `submit-${a.id}`"
+                  :data-test="`amendment-submit-${a.id}`"
+                  @click="act(a, 'submit')"
+                >
+                  {{ t('amendments.actions.submit') }}
+                </VBtn>
+                <VBtn
+                  v-if="a.status === 'to_sign'"
+                  size="small"
+                  color="primary"
+                  variant="tonal"
+                  :loading="busy === `sign-${a.id}`"
+                  :data-test="`amendment-sign-${a.id}`"
+                  @click="act(a, 'sign')"
+                >
+                  {{ t('amendments.actions.sign') }}
+                </VBtn>
+                <VBtn
+                  v-if="['draft', 'to_sign', 'signed'].includes(a.status)"
+                  size="small"
+                  variant="text"
+                  color="error"
+                  :data-test="`amendment-cancel-${a.id}`"
+                  @click="cancelTarget = a; cancelReason = ''"
+                >
+                  {{ t('amendments.actions.cancel') }}
+                </VBtn>
+              </div>
+            </div>
+          </VTimelineItem>
+          <VTimelineItem
+            dot-color="primary"
+            size="x-small"
+            data-test="contract-life-origin"
+          >
+            <div class="d-flex flex-wrap align-center gap-2">
+              <span class="font-weight-medium">{{ t('amendments.initialContract') }}</span>
+              <span class="text-caption text-medium-emphasis">{{ t('amendments.since', { date: fmtDate(currentContract.start_date) }) }}</span>
+            </div>
+            <div
+              v-if="!data.amendments.length"
+              class="text-caption text-medium-emphasis mt-1"
+            >
+              {{ t('amendments.empty') }}
+            </div>
+          </VTimelineItem>
+        </VTimeline>
       </VCardText>
+
     </template>
 
     <!-- Create -->
@@ -438,3 +495,12 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
     </VDialog>
   </VCard>
 </template>
+
+<style scoped>
+.amd-row { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.amd-row__main { min-inline-size: 0; flex: 1 1 320px; }
+.amd-row__actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.amd-steps { display: flex; flex-wrap: wrap; gap: 4px; }
+.amd-steps__step { font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; background: rgba(var(--v-theme-on-surface), 0.06); color: rgba(var(--v-theme-on-surface), 0.55); }
+.amd-steps__step--done { background: rgba(var(--v-theme-primary), 0.14); color: rgb(var(--v-theme-primary)); font-weight: 600; }
+</style>

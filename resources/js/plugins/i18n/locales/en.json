@@ -13599,7 +13599,16 @@
       "horaire": "Hourly",
       "forfait_jours": "Days package",
       "forfait_heures": "Hours package"
-    }
+    },
+    "life": "Contract life",
+    "lifecycle": "Amendment steps",
+    "scheduledOn": "takes effect on {date}",
+    "signedOn": "signed on {date}",
+    "appliedOn": "applied on {date}",
+    "eSignature": "electronic signature",
+    "withDocument": "document attached",
+    "initialContract": "Principal contract",
+    "since": "since {date}"
   },
   "live": {
     "status": {
