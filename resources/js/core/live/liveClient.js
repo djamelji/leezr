@@ -162,21 +162,26 @@ function joinNow(view) {
 }
 
 let currentUserId = null
+let lastCfg = null
+const onOnline = () => resync()
+const onOffline = () => { state.status = 'offline' }
 
 export const live = {
   state,
 
+  // ADR-889 — returns the server config (or null) so the runtime knows whether the SSE stream exists at all.
   async start({ company, userId, permissions = [] }) {
-    if (started && companyId === company) return
+    if (started && companyId === company) return lastCfg
     this.stop()
     started = true
     companyId = company
     currentUserId = userId
-    window.addEventListener('online', resync)
-    window.addEventListener('offline', () => { state.status = 'offline' })
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
     try {
       const cfg = await $api('/live/config')
 
+      lastCfg = cfg
       pollMs = cfg.poll_interval_ms || 15000
       state.lastSeq = cfg.head || 0
       state.lastSyncAt = Date.now()
@@ -185,17 +190,32 @@ export const live = {
         state.status = 'syncing'
         await startReverb(cfg, userId, permissions)
       }
+      else if (cfg.transport === 'unavailable') {
+        // schema not migrated yet: honest « degraded », no polling of an endpoint that cannot answer
+        state.transport = 'none'
+        state.status = 'degraded'
+      }
       else {
         state.transport = 'polling'
         state.status = 'degraded'
         startPolling()
       }
+
+      return cfg
     }
-    catch { state.status = 'offline' }
+    catch {
+      state.status = 'degraded'
+      lastCfg = null
+
+      return null
+    }
   },
 
   stop() {
     clearInterval(pollTimer)
+    window.removeEventListener('online', onOnline)
+    window.removeEventListener('offline', onOffline)
+    lastCfg = null
     try { echo?.disconnect() } catch { /* noop */ }
     echo = null
     started = false

@@ -44,6 +44,12 @@ abstract class RecipeCommand extends Command
                 $refusals[] = "secondary connection {$name} : ".implode(' ; ', $v['reasons']);
             }
         }
+        if ($refusals === []) {
+            // ADR-889 — a recipe on a clone never writes into the local environment's log
+            config(['logging.channels.single.path' => storage_path('logs/recipe-'.preg_replace('/[^a-z0-9_]/', '', (string) config('database.connections.'.$default.'.database')).'.log')]);
+            app('log')->forgetChannel('single');
+            app('log')->forgetChannel('stack');
+        }
         if ($refusals !== []) {
             $this->error('RECIPE GUARD — refused : '.$this->getName().' only runs on a marked isolated clone.');
             foreach ($refusals as $reason) {

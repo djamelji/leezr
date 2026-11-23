@@ -21,10 +21,19 @@ class LiveController extends Controller
     public function config(Request $request): JsonResponse
     {
         $company = $request->attributes->get('company');
+        // ADR-889 — the historical SSE invalidation stream is opened by the client only when the server runs it
+        $sse = config('realtime.driver') === 'sse';
+        // ADR-889 — live tables not migrated yet: an explicit « unavailable » transport (the client shows « Dégradé » and
+        // does not poll /live/events), never a 500 that breaks every page at start-up.
+        if (! \App\Core\System\SchemaGate::ready('live')) {
+            return response()->json(['transport' => 'unavailable', 'reason' => 'schema_pending', 'sse' => $sse, 'reverb' => null, 'head' => 0,
+                'company_id' => $company->id, 'user_id' => $request->user()->id, 'permission_channels' => []]);
+        }
         $reverb = config('broadcasting.default') === 'reverb' && config('broadcasting.connections.reverb.key');
         $head = \App\Core\Live\LiveEvents::head($company->id);
 
         return response()->json([
+            'sse' => $sse,
             'transport' => $reverb ? 'reverb' : 'polling',
             'reverb' => $reverb ? [
                 'key' => config('broadcasting.connections.reverb.key'),
@@ -44,6 +53,9 @@ class LiveController extends Controller
     public function events(Request $request): JsonResponse
     {
         $company = $request->attributes->get('company');
+        if (! \App\Core\System\SchemaGate::ready('live')) {
+            return \App\Core\System\SchemaGate::pendingResponse('live');
+        }
         $since = max(0, (int) $request->query('since', 0));
         $head = \App\Core\Live\LiveEvents::head($company->id);
         $oldest = (int) (DomainEvent::where('company_id', $company->id)->min('seq') ?? ($head + 1));

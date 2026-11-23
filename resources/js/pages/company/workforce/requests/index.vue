@@ -28,10 +28,15 @@ const fmt = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value)
 const icon = type => ({ time_correction: 'tabler-clock-edit', document: 'tabler-file-search', expense: 'tabler-receipt', day_declaration: 'tabler-calendar-check', leave: 'tabler-beach', timesheet: 'tabler-clock-check', shift_swap: 'tabler-arrows-exchange', amendment: 'tabler-file-plus' })[type]
 const tone = type => ({ time_correction: 'error', document: 'info', expense: 'warning', day_declaration: 'success', leave: 'secondary', timesheet: 'info', shift_swap: 'primary', amendment: 'warning' })[type]
 
+const errorInfo = ref(null) // ADR-889 — { pending, message } : an upgrade in progress is not « an error occurred »
 async function load() {
   error.value = false
   try { items.value = (await $api('/workforce/requests')).items || [] }
-  catch { error.value = true }
+  catch (e) {
+    error.value = true
+    const body = e?.data || e?.response?._data || {}
+    errorInfo.value = { pending: body.code === 'schema_pending', message: body.code === 'schema_pending' ? body.message : null }
+  }
   finally { loading.value = false }
 }
 
@@ -118,10 +123,10 @@ async function run(item, action) {
       </VCardText>
       <VCardText v-else-if="error">
         <VAlert
-          type="error"
+          :type="errorInfo?.pending ? 'info' : 'error'"
           variant="tonal"
         >
-          {{ t('common.error') }}
+          {{ errorInfo?.message || t('common.error') }}
           <template #append>
             <VBtn
               variant="text"

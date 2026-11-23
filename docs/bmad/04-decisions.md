@@ -30751,3 +30751,20 @@ Consistency checked on the same data: cockpit « À valider » = inbox « Tout �
 
 Addendum (same day) : the full suite found the person file at 95 queries for a budget of 92 (`M7Lot4PerformanceTest`, constant in company size but over budget) — the amendment documents and signatures added by ADR-885 each cost a lookup + a query. They are now subqueries and the amendment documents share the contract documents query: back to 92. Full suite: 5019 passed + this fix (1 failure before it), 13 skipped.
 
+
+## ADR-889 — Lot 0: `leezr.test` stabilised (migrations applied after a rehearsed backup, progressive-upgrade gate, local polling, charts, shared requests, logs)
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed; DEV and PROD untouched).
+
+**Context** : Workforce 6.0 was recipe-tested on migrated clones while `leezr.test` kept 8 pending migrations; historical endpoints (`/live/config` at every SPA start, `/workforce/me` for the clock and the employee portal) read the new tables → 500 everywhere, plus 429 on the SSE stream (cap 1 stream, Valet: 5 PHP workers, nginx 60 s), an ApexCharts NaN, repeated `/workforce/me`, raw SQL in toasts and a 1.1 GB log shared by tests and clones (audit `27-…`).
+
+**Decisions** :
+1. Backup → restore in a distinct clone → rehearse → only then migrate `leezr` + `system:sync` (no `--adopt`, 5 pre-existing administered conflicts kept). Migration identifiers unchanged.
+2. `App\Core\System\SchemaGate` : an existing endpoint reading a table of a later migration answers an explicit state while that migration is pending — `/live/config` transport `unavailable`, 503 `schema_pending` (« Mise à niveau en attente ») for cockpit / requests / assistant / live events, built-in time rule flagged `schema_pending` for `/workforce/me` — never invented data, never a SQL 500. Ready is cached 10 min, not-ready 30 s, logged once.
+3. A `QueryException` on `/api/*` is answered with a generic message and the correlation reference; details stay in the log. `APP_DEBUG` unchanged.
+4. Local realtime = polling (`REALTIME_DRIVER=null`, ADR-829). `/live/config` exposes `sse`; the SPA opens the historical SSE stream only when the server runs it; the navigation poll skips hidden tabs. Target (not done): one transport, the Live bus on Reverb, then retirement of the historical SSE.
+5. `LzrApexChart` drives its own resizing (no global `resize` event, redraw only on a mounted, attached, measurable host, ApexCharts internal redraw observers off, non-finite values filtered, empty radial/axis charts not drawn); `LzrGauge` same options.
+6. `/workforce/me` : one in-flight request shared by all consumers, 2 s reuse window, 30 s back-off after a failure, forced refresh after clock actions, live events, explicit refresh and company switch.
+7. Logs : `laravel.log` archived (gzip + SHA-256 verified) ; one file per context through `LOG_SINGLE_FILE` (local `laravel.log`, PHPUnit `testing.log`, clones `recipe-<db>.log`).
+
+**Proof** : `docs/bmad/leezr-workforce-6/28-lot0-stabilisation.md` (backup, rehearsal, before/after counts, browser recipe on the real `leezr.test` with Owner, Admin and employee accounts, stress of the charts, multi-tab measures, residual risks). Test `Adr889ProgressiveUpgradeTest`.

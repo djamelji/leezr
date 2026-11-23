@@ -60,7 +60,9 @@ return [
 
         'single' => [
             'driver' => 'single',
-            'path' => storage_path('logs/laravel.log'),
+            // ADR-889 — one file per context : the local environment keeps laravel.log, PHPUnit writes testing.log
+            // (phpunit.xml) and recipe clones recipe-<database>.log (serve script, recipe commands).
+            'path' => storage_path('logs/'.basename((string) env('LOG_SINGLE_FILE', 'laravel.log'))),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
         ],

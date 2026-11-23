@@ -48,6 +48,7 @@ let _lastHiddenAt = 0
 let _pollTimer = null
 let _platformNotifPollTimer = null
 const NAV_POLL_MS = 30_000 // 30 seconds
+let _realtimePending = false // ADR-889 — /live/config in flight (decides whether the SSE stream is opened)
 
 // ADR-125: SSE realtime client
 let _realtimeClient = null
@@ -538,6 +539,8 @@ export const useRuntimeStore = defineStore('runtime', {
       this._stopNavPoll()
       _pollTimer = setInterval(() => {
         if (this._phase !== 'ready') return
+        // ADR-889 — several tabs: only a visible tab refreshes (a hidden one catches up when it becomes visible again)
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
         if (this._scope === 'company') this._refreshNavAndAuth()
         else if (this._scope === 'platform') this._refreshPlatformNav()
       }, NAV_POLL_MS)
@@ -599,7 +602,7 @@ export const useRuntimeStore = defineStore('runtime', {
      * Stops polling when SSE is connected; falls back to polling on failure.
      */
     _initRealtime() {
-      if (_realtimeClient || typeof EventSource === 'undefined') return
+      if (_realtimeClient || _realtimePending || typeof EventSource === 'undefined') return
 
       const authStore = resolveStore('auth')
       const companyId = authStore.currentCompanyId
@@ -609,8 +612,26 @@ export const useRuntimeStore = defineStore('runtime', {
 
       // ADR-868 — living core (domain events, sequence, resync): one client per company session, alongside the
       // historical SSE invalidation stream (kept for cache invalidations until migrated).
+      // ADR-889 — the SSE stream is opened only when the server runs it (`sse` in /live/config) : with
+      // REALTIME_DRIVER=null no EventSource, no 204 probes, the tab is kept up to date by the navigation polling.
+      _realtimePending = true
       live.start({ company: Number(companyId), userId: authStore.user?.id, permissions: authStore.permissions || [] })
+        .then(cfg => {
+          _realtimePending = false
+          if (_realtimeClient || this._scope !== 'company' || resolveStore('auth').currentCompanyId !== companyId) return
+          if (cfg && cfg.sse === false) {
+            _realtimeActive = false
+            _journal.log('realtime:disabled', { reason: 'server realtime driver is not sse — navigation polling' })
+            this._journalVersion++
+            this._startNavPoll()
 
+            return
+          }
+          this._startSseStream(companyId)
+        })
+    },
+
+    _startSseStream(companyId) {
       // ADR-126 + ADR-427: Channel router — domain events go through global DomainEventBus
       const notificationHandler = createNotificationHandler(() => {
         try { return storeFactories.notification?.() ?? null } catch { return null }

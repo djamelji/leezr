@@ -79,6 +79,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // 401 = not authenticated, 403 = authenticated but not allowed, 429 = capacity ; never an HTML page.
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
         // ADR-871 — the public API v1 answers every error in RFC 9457 problem+json.
+        // ADR-889 — a database error never reaches the user as raw SQL (toasts showed SQLSTATE with the query) : the API
+        // answers a generic message with the correlation reference ; the full exception is still reported to the log.
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, $request) {
+            if ($request->is('api/*')) {
+                $ref = (string) ($request->attributes->get('correlation_id') ?: \Illuminate\Support\Str::uuid());
+
+                return response()->json(['message' => __('system.server_error', ['ref' => substr($ref, 0, 8)]), 'reference' => $ref], 500);
+            }
+        });
         $exceptions->render(function (\Illuminate\Validation\ValidationException $e, $request) {
             if ($request->is('api/v1/*')) {
                 return \App\Modules\Integrations\Api\ApiProblem::make(422, 'Validation failed', $e->getMessage(),

@@ -51,7 +51,7 @@ const severity = computed(() => {
 const color = computed(() => tc.value[severity.value])
 
 const options = computed(() => ({
-  chart: { sparkline: { enabled: true }, fontFamily: 'inherit', animations: { enabled: false } },
+  chart: { sparkline: { enabled: true }, fontFamily: 'inherit', animations: { enabled: false }, redrawOnParentResize: false, redrawOnWindowResize: false }, // ADR-889 : remounted on measured width (key), never redrawn on a collapsed parent
   colors: [color.value],
   plotOptions: {
     radialBar: {

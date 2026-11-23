@@ -25,6 +25,7 @@ const inbox = ref([])
 const assistant = ref(null)
 const loading = ref(true)
 const failed = ref(false)
+const failedInfo = ref(null)
 const focus = ref(null) // present | late | absent | anomalies
 const busy = ref(null)
 const now = ref(Date.now())
@@ -36,7 +37,11 @@ async function load() {
     inbox.value = r.items || []
     failed.value = false
   }
-  catch { failed.value = true }
+  catch (e) { // ADR-889
+    failed.value = true
+    const body = e?.data || e?.response?._data || {}
+    failedInfo.value = { pending: body.code === 'schema_pending', message: body.code === 'schema_pending' ? body.message : null }
+  }
   finally { loading.value = false }
 }
 onMounted(async () => {
@@ -159,10 +164,10 @@ const askAssistant = async () => {
     />
     <VAlert
       v-else-if="failed"
-      type="error"
+      :type="failedInfo?.pending ? 'info' : 'error'"
       variant="tonal"
     >
-      {{ t('common.error') }}
+      {{ failedInfo?.message || t('common.error') }}
     </VAlert>
 
     <template v-else-if="data">

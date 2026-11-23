@@ -55,7 +55,21 @@ const tooltipX = { formatter: (v, o) => (o && props.categories?.[o.dataPointInde
 const instanceKey = ref(0)
 let ro = null; let rTimer = null; let settleTimer = null
 
-const ready = computed(() => measuredW.value > 0)
+// ADR-889 — values that are not finite numbers never reach ApexCharts (they produce NaN coordinates) ; a
+// pie / donut / radial with no positive total, or an axis chart with no finite point, is not drawn.
+const num = v => (typeof v === 'number' ? v : (v === null || v === undefined || v === '' ? NaN : Number(v)))
+const RADIAL = ['donut', 'pie', 'radial', 'radialBar', 'polarArea']
+const safeSeries = computed(() => {
+  const series = Array.isArray(props.series) ? props.series : []
+  if (RADIAL.includes(props.type)) return series.map(v => (Number.isFinite(num(v)) ? num(v) : 0))
+
+  return series.map(sr => ({ ...sr, data: (sr?.data || []).map(v => (v && typeof v === 'object' ? v : (Number.isFinite(num(v)) ? num(v) : null))) }))
+})
+const hasData = computed(() => (RADIAL.includes(props.type)
+  ? safeSeries.value.some(v => v > 0)
+  : safeSeries.value.some(sr => (sr.data || []).some(v => v !== null))))
+
+const ready = computed(() => measuredW.value > 0 && hasData.value)
 
 // ADR-813 — vue3-apexcharts 1.5.3 handles a change of its `height`/`width`/`type` props by destroying the
 // chart WITHOUT recreating it (its init returns early while the destroyed instance is still referenced) :
@@ -84,17 +98,36 @@ onMounted(() => {
     measuredW.value = w
     if (first) return
 
-    // Conteneur redimensionné → (1) remesure native ApexCharts (débouncé, pendant le drag),
+    // Conteneur redimensionné → (1) remesure de CE graphe seulement (débouncé, pendant le drag).
+    // ADR-889 — plus d'événement `resize` GLOBAL : il réveillait aussi les graphes en cours de démontage (retour sur
+    // l'accueil) qui se redessinaient sur un élément détaché, largeur 0 → « translate(NaN, -10) ».
     clearTimeout(rTimer)
-    rTimer = setTimeout(() => { try { window.dispatchEvent(new Event('resize')) } catch (e) { /* noop */ } }, 130)
+    rTimer = setTimeout(redrawIfVisible, 130)
     // (2) remount propre à la stabilisation → récupération garantie si le canvas a été perdu.
     clearTimeout(settleTimer)
-    settleTimer = setTimeout(() => { instanceKey.value++ }, 240)
+    settleTimer = setTimeout(() => { if (hostVisible()) instanceKey.value++ }, 240)
   })
   ro.observe(hostRef.value)
 })
 
-onBeforeUnmount(() => { if (ro) ro.disconnect(); clearTimeout(rTimer); clearTimeout(settleTimer) })
+let unmounted = false
+// ADR-889 — a redraw only for a chart that is still mounted, attached to the document and measurable.
+function hostVisible() {
+  const el = hostRef.value
+
+  return !unmounted && !!el && el.isConnected && el.getBoundingClientRect().width > 0
+}
+function redrawIfVisible() {
+  if (!hostVisible()) return
+  try { apexRef.value?.chart?.updateOptions({}, true, false, false) } catch (e) { /* the settle remount recovers */ }
+}
+
+onBeforeUnmount(() => {
+  unmounted = true
+  if (ro) ro.disconnect()
+  clearTimeout(rTimer)
+  clearTimeout(settleTimer)
+})
 
 const vuetifyTheme = useTheme()
 const tc = computed(() => vuetifyTheme.current.value.colors)
@@ -119,6 +152,10 @@ const options = computed(() => {
     chart: {
       parentHeightOffset: 0,
       toolbar: { show: false },
+      // ADR-889 — ApexCharts' OWN observers redraw on a parent that collapses to 0 px (page leaving, hidden widget)
+      // → « translate(NaN, -10) ». Resizing is driven by this component only (host ResizeObserver, visible host).
+      redrawOnParentResize: false,
+      redrawOnWindowResize: false,
       sparkline: { enabled: isSpark.value },
       fontFamily: 'inherit',
 
@@ -220,7 +257,7 @@ const options = computed(() => {
       width="100%"
       :height="height"
       :options="options"
-      :series="series"
+      :series="safeSeries"
     />
   </div>
 </template>

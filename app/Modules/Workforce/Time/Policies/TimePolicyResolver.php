@@ -36,14 +36,21 @@ final class TimePolicyResolver
         $active = fn ($q) => $q->where('company_id', $employee->company_id)->whereDate('effective_from', '<=', $day)
             ->where(fn ($w) => $w->whereNull('effective_to')->orWhereDate('effective_to', '>=', $day));
 
-        $pick = function (string $scope, ?int $scopeId) use ($active): ?TimePolicyAssignment {
+        // ADR-889 — policies not migrated yet: no policy can exist, so the built-in rule applies (what was true before
+        // the feature) and the result says so (`schema_pending`) instead of a 500 on every portal / clock call.
+        $schemaReady = \App\Core\System\SchemaGate::ready('time_policies');
+        $pick = function (string $scope, ?int $scopeId) use ($active, $schemaReady): ?TimePolicyAssignment {
+            if (! $schemaReady) {
+                return null;
+            }
+
             return TimePolicyAssignment::withoutGlobalScopes()->tap($active)->where('scope', $scope)
                 ->when($scopeId !== null, fn ($q) => $q->where('scope_id', $scopeId), fn ($q) => $q->whereNull('scope_id'))
                 ->orderByDesc('effective_from')->orderByDesc('id')->with('policy')->first();
         };
 
         $companyPolicy = $pick('company', null)?->policy
-            ?? TimePolicy::withoutGlobalScopes()->where('company_id', $employee->company_id)->where('is_default', true)->first();
+            ?? ($schemaReady ? TimePolicy::withoutGlobalScopes()->where('company_id', $employee->company_id)->where('is_default', true)->first() : null);
 
         $origin = 'builtin';
         $policy = null;
@@ -99,6 +106,7 @@ final class TimePolicyResolver
             'policy_id' => $policy?->id,
             'name' => $policy?->name,
             'origin' => $origin,
+            'schema_pending' => ! $schemaReady,
             'assignment' => $assignment ? ['id' => $assignment->id, 'from' => $assignment->effective_from?->toDateString(), 'to' => $assignment->effective_to?->toDateString(), 'reason' => $assignment->reason] : null,
             'mode' => $mode,
             'configured_mode' => $policy?->mode ?? 'A',

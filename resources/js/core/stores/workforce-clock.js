@@ -9,6 +9,7 @@ import { defineStore } from 'pinia'
 import { $api } from '@/utils/api'
 import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
 import { registerTenantScoped } from '@/core/runtime/tenantScoped'
+import { useAuthStore } from '@/core/stores/auth'
 
 export const useWorkforceClockStore = defineStore('workforce-clock', () => {
   // State
@@ -154,8 +155,34 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
   // Keep the ticker in sync with the live status.
   watch(clockStatus, syncTicker, { immediate: true })
 
+  // ADR-889 — ONE request shared by every consumer (navbar clock, homes, Mon espace…) : a call while one is in flight
+  // returns that same promise ; a call within 2 s of the last answer is skipped ; after a failure (other than 404) no
+  // new call for 30 s unless forced (explicit refresh, live event, company switch) — no cascade of retries on errors.
+  // Keyed by company : a company switch (reset) forgets everything.
+  let inflight = null
+  let inflightKey = null
+  let lastKey = null
+  let lastAt = 0
+  let lastFailedAt = 0
+  const companyKey = () => { try { return String(useAuthStore().currentCompanyId ?? '') } catch { return '' } }
+
   // Actions
-  async function fetchProfile() {
+  function fetchProfile({ force = false } = {}) {
+    const key = companyKey()
+    if (inflight && inflightKey === key) return inflight
+    const now = Date.now()
+    if (!force && lastKey === key && ((lastFailedAt && now - lastFailedAt < 30_000) || now - lastAt < 2_000)) return Promise.resolve()
+    inflightKey = key
+    inflight = loadProfile().finally(() => {
+      inflight = null
+      lastKey = key
+      lastAt = Date.now()
+    })
+
+    return inflight
+  }
+
+  async function loadProfile() {
     // ADR-769 : le pointage n'existe que si le serveur l'annonce (module Workforce actif ET fiche
     // salarié explicitement liée). Sinon AUCUN appel à /workforce/me — plus de 403 parasite dans une
     // entreprise sans Workforce, ni de 404 pour un compte sans fiche.
@@ -179,6 +206,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
       leaveBalances.value = data.leave_balances || []
       breakRules.value = data.break_rules || null
       timePolicy.value = data.time_policy || null
+      lastFailedAt = 0
     }
     catch (e) {
       if (e.response?.status === 404 || e.status === 404 || e.statusCode === 404) {
@@ -187,6 +215,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
       }
       else {
         error.value = e.message
+        lastFailedAt = Date.now()
       }
     }
     finally {
@@ -241,7 +270,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
       body: await clockPayload(),
     })
 
-    await fetchProfile()
+    await fetchProfile({ force: true }) // ADR-889 : after a clock action the state changed
 
     return data
   }
@@ -252,7 +281,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
       body: await clockPayload(),
     })
 
-    await fetchProfile()
+    await fetchProfile({ force: true }) // ADR-889 : after a clock action the state changed
 
     return data
   }
@@ -262,7 +291,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
       method: 'POST',
     })
 
-    await fetchProfile()
+    await fetchProfile({ force: true }) // ADR-889 : after a clock action the state changed
 
     return data
   }
@@ -272,7 +301,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
       method: 'POST',
     })
 
-    await fetchProfile()
+    await fetchProfile({ force: true }) // ADR-889 : after a clock action the state changed
 
     return data
   }
@@ -295,12 +324,16 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
       },
     })
 
-    await fetchProfile()
+    await fetchProfile({ force: true }) // ADR-889 : after a clock action the state changed
 
     return data
   }
 
   function reset() {
+    inflight = null
+    lastKey = null
+    lastAt = 0
+    lastFailedAt = 0
     stopTicker()
     employee.value = null
     todayClock.value = null
@@ -310,7 +343,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
     error.value = null
   }
 
-  registerTenantScoped('workforce-clock', { reset, reload: fetchProfile })
+  registerTenantScoped('workforce-clock', { reset, reload: () => fetchProfile({ force: true }) })
 
   return {
     // State

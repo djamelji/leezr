@@ -14,6 +14,9 @@ class AssistantController extends Controller
 
     public function status(Request $request): JsonResponse
     {
+        if (! \App\Core\System\SchemaGate::ready('assistant')) { // ADR-889
+            return \App\Core\System\SchemaGate::pendingResponse('assistant');
+        }
         $company = $request->attributes->get('company');
 
         return response()->json($this->assistant->status($company) + ['tools' => collect(AiToolRegistry::available($request, [1, 2]))->map(fn ($t) => ['name' => $t->name, 'level' => $t->level, 'description' => $t->description])->values()]);

@@ -337,10 +337,10 @@ function signatureChipProps(status) {
 
 // ADR-878 — the portal follows the decisions taken elsewhere: leave decision, published / changed shift, punch made on
 // another device, amendment or HR file update (refetch only what is concerned).
-useLiveRefresh(['leave'], () => clockStore.fetchProfile())
+useLiveRefresh(['leave'], () => clockStore.fetchProfile({ force: true }))
 useLiveRefresh(['shift', 'shift_swap'], () => fetchShifts())
-useLiveRefresh(['time.'], () => { clockStore.fetchProfile(); fetchHours() })
-useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetchProfile())
+useLiveRefresh(['time.'], () => { clockStore.fetchProfile({ force: true }); fetchHours() })
+useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetchProfile({ force: true }))
 
 </script>
 
@@ -406,7 +406,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
           :aria-label="t('workforceMe.refresh')"
           :title="t('workforceMe.refresh')"
           data-test="me-refresh"
-          @click="clockStore.fetchProfile(); fetchDocuments()"
+          @click="clockStore.fetchProfile({ force: true }); fetchDocuments()"
         >
           <VIcon icon="tabler-refresh" />
         </VBtn>

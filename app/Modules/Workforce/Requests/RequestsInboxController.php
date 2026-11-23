@@ -21,6 +21,11 @@ class RequestsInboxController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
+        foreach (['workforce_requests', 'time_policies'] as $feature) { // ADR-889
+            if (! \App\Core\System\SchemaGate::ready($feature)) {
+                return \App\Core\System\SchemaGate::pendingResponse($feature);
+            }
+        }
         $companyId = (int) $request->attributes->get('company_id');
         $self = Employee::withoutGlobalScopes()->where('company_id', $companyId)->where('user_id', $request->user()->id)->value('id');
         $items = [];
