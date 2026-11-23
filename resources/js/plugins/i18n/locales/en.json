@@ -8085,7 +8085,7 @@
         "cancelled": "Cancelled"
       },
       "timeEntry": {
-        "idle": "Idle",
+        "idle": "Not clocked in yet",
         "working": "Working",
         "on_break": "On Break",
         "completed": "Completed"
@@ -9961,7 +9961,7 @@
       "working": "Working",
       "on_break": "On break",
       "completed": "Completed",
-      "idle": "Idle",
+      "idle": "Not clocked in yet",
       "on_leave": "On leave"
     },
     "kpi": {
@@ -13828,7 +13828,8 @@
       "webhooks": "Webhooks",
       "journal": "Journal",
       "connections": "Connections",
-      "assistant": "AI assistant"
+      "assistant": "AI assistant",
+      "overview": "Overview"
     },
     "clientsTitle": "Service accounts (API v1)",
     "baseUrl": "API address:",
@@ -13926,7 +13927,34 @@
       "active": "Active",
       "paused": "Paused",
       "revoked": "Revoked"
-    }
+    },
+    "attention": {
+      "open_conflicts": "conflict(s) to resolve",
+      "failed_runs_7d": "failed sync(s) (7 d)",
+      "webhooks_failing": "failing webhook(s)",
+      "inactive_clients": "account(s) inactive for 90 d"
+    },
+    "manage": "Manage",
+    "noConnection": "No connection: create one from the Connections tab.",
+    "lastSuccess": "last success {at}",
+    "recentRuns": "Latest syncs",
+    "noRun": "No sync yet",
+    "flows": {
+      "employees_external_ids": "Employee identifiers (import)",
+      "payroll_variables_export": "Payroll variables (export)"
+    },
+    "runStatus": {
+      "preview": "Preview",
+      "awaiting_confirmation": "To confirm",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "partial": "Partial"
+    },
+    "catalog": "Catalogue",
+    "catalogHint": "Real state: nothing is shown as connectable without real access.",
+    "showRevoked": "Show the {n} revoked accounts",
+    "hideRevoked": "Hide revoked accounts"
   },
   "platformIntegrations": {
     "tab": "Integrations",

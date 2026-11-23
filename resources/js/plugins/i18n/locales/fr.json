@@ -8086,7 +8086,7 @@
         "cancelled": "Annulé"
       },
       "timeEntry": {
-        "idle": "Inactif",
+        "idle": "Pas encore pointé",
         "working": "En activité",
         "on_break": "En pause",
         "completed": "Terminé"
@@ -9962,7 +9962,7 @@
       "working": "En travail",
       "on_break": "En pause",
       "completed": "Terminé",
-      "idle": "Inactif",
+      "idle": "Pas encore pointé",
       "on_leave": "En congé"
     },
     "kpi": {
@@ -13846,7 +13846,8 @@
       "webhooks": "Webhooks",
       "journal": "Journal",
       "connections": "Connexions",
-      "assistant": "Assistant IA"
+      "assistant": "Assistant IA",
+      "overview": "Aperçu"
     },
     "clientsTitle": "Comptes de service (API v1)",
     "baseUrl": "Adresse de l'API :",
@@ -13944,7 +13945,34 @@
       "active": "Active",
       "paused": "En pause",
       "revoked": "Révoquée"
-    }
+    },
+    "attention": {
+      "open_conflicts": "conflit(s) à résoudre",
+      "failed_runs_7d": "synchronisation(s) en échec (7 j)",
+      "webhooks_failing": "webhook(s) en échec",
+      "inactive_clients": "compte(s) inactif(s) depuis 90 j"
+    },
+    "manage": "Gérer",
+    "noConnection": "Aucune connexion : créez-en une depuis l'onglet Connexions.",
+    "lastSuccess": "dernier succès {at}",
+    "recentRuns": "Dernières synchronisations",
+    "noRun": "Aucune synchronisation pour l'instant",
+    "flows": {
+      "employees_external_ids": "Identifiants collaborateurs (import)",
+      "payroll_variables_export": "Variables de paie (export)"
+    },
+    "runStatus": {
+      "preview": "Aperçu",
+      "awaiting_confirmation": "À confirmer",
+      "running": "En cours",
+      "succeeded": "Réussie",
+      "failed": "Échec",
+      "partial": "Partielle"
+    },
+    "catalog": "Catalogue",
+    "catalogHint": "État réel : rien n'est présenté comme connectable sans accès réel.",
+    "showRevoked": "Afficher les {n} comptes révoqués",
+    "hideRevoked": "Masquer les comptes révoqués"
   },
   "platformIntegrations": {
     "tab": "Intégrations",

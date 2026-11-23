@@ -30645,3 +30645,13 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 4. The cockpit says « Tout voir (N) » when more requests exist than shown.
 
 **Proof — real screens, marked clone, transport = WebSocket (Reverb), 4 browsers (owner, planner, Alice and Bob on phones)** : 20/20 — every screen « live »; A. a shift created by the owner appears on the planner's grid in 503 ms, two concurrent edits of the same shift → 200 / 409 (nothing overwritten); B. Alice ends her day on her phone → cockpit « at work » 3 → 2 in 586 ms, clocks in again → back in 618 ms; C. Bob's leave request appears in the cockpit in 632 ms, approved from the cockpit → the decision reaches Bob's portal in 229 ms and the planning reloads its absences in 329 ms; D. an amendment signed elsewhere shows on the open employee file in 852 ms; E. an external system creates an absence through the public API → the cockpit shows it in 606 ms; F. socket closed → the screen leaves « live » (syncing), the change made meanwhile is NOT shown, it is recovered 620 ms after reconnecting and the screen returns to « live ». 0 JS error / 5xx. Test `Adr878LiveScreensTest` (decided leave reaches planning managers; event typing after create + update).
+
+## ADR-879 — UX correction lot 6: integrations open on an overview; honest time statuses
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+- **API & intégrations** opens on « Aperçu » (progressive disclosure, doc 07 §6): what needs attention (open conflicts, failed syncs over 7 days, failing webhooks, service accounts inactive for 90 days), connections with their last success, the latest synchronisations with their outcome, and the provider catalogue with its REAL state (available / partner access required / not delivered). Service accounts, webhooks, connections, assistant and journal stay one tab away; revoked accounts are folded behind « Afficher les N comptes révoqués ».
+- **Temps & pointages**: a scheduled person who has not clocked in read « Inactif »; now « Pas encore pointé ».
+- **Regression fixed** (caught by the full suite, commit 6a7a78ad): ADR-874 had replaced the existing `cockpit` translation namespace used by the Platform cockpit; it is restored verbatim and the HR cockpit uses `hrCockpit`.
+
+**Proof** : clone, desktop and phone (captures `ux-after/*-integrations.jpg`, `audit-*.jpg`), 0 error, no overflow.

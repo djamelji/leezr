@@ -20,7 +20,11 @@ const { toast } = useAppToast()
 const data = ref(null)
 const loading = ref(true)
 const error = ref(false)
-const tab = ref('clients')
+const tab = ref('overview') // ADR-879 : on arrive sur l'aperçu, le technique est un onglet plus loin
+const showRevoked = ref(false)
+const visibleClients = computed(() => (data.value?.clients || []).filter(c => showRevoked.value || c.status !== 'revoked'))
+const revokedCount = computed(() => (data.value?.clients || []).filter(c => c.status === 'revoked').length)
+const providerTone = s => ({ available: 'success', partner_access_required: 'warning', not_delivered: 'secondary' })[s] || 'secondary'
 
 async function load() {
   error.value = false
@@ -145,6 +149,9 @@ const hookTone = s => ({ active: 'success', paused: 'secondary', failing: 'error
         v-model="tab"
         class="mb-4"
       >
+        <VTab value="overview">
+          {{ t('integrations.tabs.overview') }}
+        </VTab>
         <VTab value="clients">
           {{ t('integrations.tabs.clients') }}
         </VTab>
@@ -163,6 +170,119 @@ const hookTone = s => ({ active: 'success', paused: 'secondary', failing: 'error
       </VTabs>
 
       <VWindow v-model="tab">
+        <!-- ADR-879 — Aperçu : ce qui est connecté, ce qui a tourné, ce qui demande une action -->
+        <VWindowItem value="overview">
+          <div
+            class="integ-attention mb-4"
+            data-test="integrations-attention"
+          >
+            <div
+              v-for="(n, k) in data.attention"
+              :key="k"
+              class="integ-att"
+              :class="{ 'integ-att--warn': n > 0 }"
+            >
+              <span class="text-h5 font-weight-bold">{{ n }}</span>
+              <span class="text-body-2">{{ t(`integrations.attention.${k}`) }}</span>
+            </div>
+          </div>
+          <VRow class="card-grid card-grid-md">
+            <VCol
+              cols="12"
+              md="6"
+            >
+              <VCard
+                class="lzr-card"
+                data-test="integrations-overview-connections"
+              >
+                <VCardItem>
+                  <VCardTitle>{{ t('integrations.connectionsTitle') }}</VCardTitle>
+                  <template #append>
+                    <VBtn
+                      size="small"
+                      variant="text"
+                      @click="tab = 'connections'"
+                    >
+                      {{ t('integrations.manage') }}
+                    </VBtn>
+                  </template>
+                </VCardItem>
+                <VList density="compact">
+                  <VListItem
+                    v-if="!data.connections.length"
+                    :title="t('integrations.noConnection')"
+                  />
+                  <VListItem
+                    v-for="c in data.connections"
+                    :key="c.id"
+                    :title="c.label"
+                    :subtitle="`${c.provider_key} · ${t('integrations.lastSuccess', { at: fmt(c.last_success_at) })}`"
+                  >
+                    <template #append>
+                      <AppStatusChip
+                        :tone="c.status === 'active' ? 'success' : 'secondary'"
+                        :label="t(`integrations.connStatus.${c.status}`)"
+                      />
+                    </template>
+                  </VListItem>
+                </VList>
+                <VDivider />
+                <VCardItem>
+                  <VCardSubtitle>{{ t('integrations.recentRuns') }}</VCardSubtitle>
+                </VCardItem>
+                <VList density="compact">
+                  <VListItem
+                    v-if="!data.recent_runs.length"
+                    :title="t('integrations.noRun')"
+                  />
+                  <VListItem
+                    v-for="r in data.recent_runs"
+                    :key="r.id"
+                    :title="t(`integrations.flows.${r.flow.replace(/\./g, '_')}`)"
+                    :subtitle="fmt(r.created_at)"
+                  >
+                    <template #append>
+                      <AppStatusChip
+                        :tone="({ succeeded: 'success', partial: 'warning', failed: 'error' })[r.status] || 'secondary'"
+                        :label="t(`integrations.runStatus.${r.status}`)"
+                      />
+                    </template>
+                  </VListItem>
+                </VList>
+              </VCard>
+            </VCol>
+            <VCol
+              cols="12"
+              md="6"
+            >
+              <VCard
+                class="lzr-card"
+                data-test="integrations-catalog"
+              >
+                <VCardItem>
+                  <VCardTitle>{{ t('integrations.catalog') }}</VCardTitle>
+                  <VCardSubtitle>{{ t('integrations.catalogHint') }}</VCardSubtitle>
+                </VCardItem>
+                <VList lines="two">
+                  <VListItem
+                    v-for="p in data.providers"
+                    :key="p.key"
+                    :title="p.name"
+                    :subtitle="p.note || ''"
+                  >
+                    <template #append>
+                      <AppStatusChip
+                        :tone="providerTone(p.status)"
+                        :label="t(`platformIntegrations.status.${p.status}`)"
+                      />
+                    </template>
+                  </VListItem>
+                </VList>
+              </VCard>
+            </VCol>
+          </VRow>
+        </VWindowItem>
+
         <!-- Service accounts -->
         <VWindowItem value="clients">
           <VCard class="lzr-card lzr-card--flat">
@@ -181,11 +301,23 @@ const hookTone = s => ({ active: 'success', paused: 'secondary', failing: 'error
             </VCardItem>
             <VList lines="two">
               <VListItem
-                v-if="!data.clients.length"
+                v-if="!visibleClients.length"
                 :title="t('integrations.noClient')"
               />
               <VListItem
-                v-for="c in data.clients"
+                v-if="revokedCount"
+                density="compact"
+              >
+                <VBtn
+                  size="x-small"
+                  variant="text"
+                  @click="showRevoked = !showRevoked"
+                >
+                  {{ showRevoked ? t('integrations.hideRevoked') : t('integrations.showRevoked', { n: revokedCount }) }}
+                </VBtn>
+              </VListItem>
+              <VListItem
+                v-for="c in visibleClients"
                 :key="c.id"
                 :data-test="`integrations-client-${c.id}`"
               >
@@ -428,3 +560,9 @@ const hookTone = s => ({ active: 'success', paused: 'secondary', failing: 'error
     </AppDrawer>
   </div>
 </template>
+
+<style scoped>
+.integ-attention { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.integ-att { display: flex; flex-direction: column; padding: 12px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; }
+.integ-att--warn { border-color: rgb(var(--v-theme-warning)); background: rgba(var(--v-theme-warning), .06); }
+</style>

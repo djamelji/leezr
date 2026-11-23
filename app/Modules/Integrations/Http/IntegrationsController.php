@@ -47,6 +47,16 @@ class IntegrationsController extends Controller
                 'recent' => (clone $logs)->orderByDesc('id')->limit(20)->get(['method', 'route', 'status', 'duration_ms', 'request_id', 'created_at', 'api_client_id']),
             ],
             'base_url' => rtrim(config('app.url'), '/').'/api/v1',
+            // ADR-879 — overview: what is connected, what ran last, what needs attention (progressive disclosure)
+            'providers' => collect(\App\Modules\Integrations\Universal\ProviderCatalog::PROVIDERS)->map(fn ($p, $k) => ['key' => $k, 'name' => $p['name'], 'status' => $p['status'], 'note' => $p['note']])->values(),
+            'recent_runs' => \App\Modules\Integrations\Models\IntegrationSyncRun::query()->where('company_id', $company->id)->orderByDesc('id')->limit(8)
+                ->get(['id', 'integration_connection_id', 'flow', 'status', 'counts', 'created_at']),
+            'attention' => [
+                'open_conflicts' => \App\Modules\Integrations\Models\IntegrationSyncConflict::query()->where('company_id', $company->id)->where('status', 'open')->count(),
+                'failed_runs_7d' => \App\Modules\Integrations\Models\IntegrationSyncRun::query()->where('company_id', $company->id)->whereIn('status', ['failed', 'partial'])->where('created_at', '>=', now()->subDays(7))->count(),
+                'webhooks_failing' => WebhookDelivery::query()->where('company_id', $company->id)->whereIn('status', ['dead', 'blocked'])->count(),
+                'inactive_clients' => ApiClient::query()->where('company_id', $company->id)->where('status', 'active')->where(fn ($q) => $q->whereNull('last_used_at')->orWhere('last_used_at', '<', now()->subDays(90)))->count(),
+            ],
         ]);
     }
 
