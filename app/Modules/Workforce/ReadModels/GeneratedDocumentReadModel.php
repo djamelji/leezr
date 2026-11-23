@@ -189,10 +189,11 @@ class GeneratedDocumentReadModel
             ->where('company_id', $companyId)
             ->pluck('id');
 
+        // ADR-885 — contract AND amendment documents of this person in one query (amendments through a subquery)
         $contractDocs = GeneratedDocument::withoutGlobalScopes()
             ->where('company_id', $companyId)
-            ->where('subject_type', 'contract')
-            ->whereIn('subject_id', $contractIds)
+            ->where(fn ($q) => $q->where(fn ($c) => $c->where('subject_type', 'contract')->whereIn('subject_id', $contractIds))
+                ->orWhere(fn ($a) => $a->where('subject_type', 'contract_amendment')->whereIn('subject_id', \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()->select('id')->where('company_id', $companyId)->where('employee_id', $employeeId))))
             ->with(['template:id,code,name'])
             ->get();
 
@@ -209,12 +210,8 @@ class GeneratedDocumentReadModel
             ->with(['template:id,code,name'])
             ->get();
 
-        // ADR-885 — amendment documents of this person
-        $amendmentDocs = GeneratedDocument::withoutGlobalScopes()->where('company_id', $companyId)->where('subject_type', 'contract_amendment')
-            ->whereIn('subject_id', \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->pluck('id'))
-            ->with(['template:id,code,name'])->get();
 
-        return self::applyRealSignatureState($employeeDocs->merge($contractDocs)->merge($leaveDocs)->merge($amendmentDocs), $companyId)
+        return self::applyRealSignatureState($employeeDocs->merge($contractDocs)->merge($leaveDocs), $companyId)
             ->sortByDesc('generated_at')
             ->values();
     }
