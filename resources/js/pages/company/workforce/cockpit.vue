@@ -6,6 +6,7 @@
 definePage({ meta: { surface: 'hr', module: 'workforce', permission: 'workforce.view' } })
 
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import AppStatStrip from '@/components/app/AppStatStrip.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import LiveIndicator from '@/components/app/LiveIndicator.vue'
@@ -59,17 +60,18 @@ const day = d => new Date(d).toLocaleDateString(displayLocale(locale.value), { d
 const initials = n => (n || '?').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()
 const openPerson = id => router.push({ name: 'company-people-person-ref', params: { personRef: `employee-${id}`, tab: 'overview' } })
 
+// ADR-891 — the indicator strip is AppStatStrip (selectable): no page-specific tiles
 const kpis = computed(() => {
   const d = data.value
   if (!d) return []
 
   return [
-    { key: 'present', icon: 'tabler-player-play', color: 'success', value: d.present.length, label: t('hrCockpit.kpi.present'), sub: t('hrCockpit.kpi.of', { n: d.headcount }) },
-    { key: 'late', icon: 'tabler-clock-exclamation', color: d.late.length ? 'warning' : 'secondary', value: d.late.length, label: t('hrCockpit.kpi.late') },
-    { key: 'absent', icon: 'tabler-beach', color: 'info', value: d.absent.length, label: t('hrCockpit.kpi.absent') },
-    { key: 'anomalies', icon: 'tabler-alert-triangle', color: d.anomalies.length ? 'error' : 'secondary', value: d.anomalies.length, label: t('hrCockpit.kpi.anomalies') },
-    { key: 'inbox', icon: 'tabler-inbox', color: inbox.value.length ? 'primary' : 'secondary', value: inbox.value.length, label: t('hrCockpit.kpi.inbox') },
-  ]
+    { key: 'present', icon: 'tabler-player-play', tone: 'success', toneValue: false, value: `${d.present.length} / ${d.headcount}`, label: t('hrCockpit.kpi.present') },
+    { key: 'late', icon: 'tabler-clock-exclamation', tone: d.late.length ? 'warning' : 'muted', value: d.late.length, label: t('hrCockpit.kpi.late') },
+    { key: 'absent', icon: 'tabler-beach', tone: 'info', toneValue: false, value: d.absent.length, label: t('hrCockpit.kpi.absent') },
+    { key: 'anomalies', icon: 'tabler-alert-triangle', tone: d.anomalies.length ? 'error' : 'muted', value: d.anomalies.length, label: t('hrCockpit.kpi.anomalies') },
+    { key: 'inbox', icon: 'tabler-inbox', tone: inbox.value.length ? 'primary' : 'muted', toneValue: false, value: inbox.value.length, label: t('hrCockpit.kpi.inbox') },
+  ].map(k => ({ ...k, active: focus.value === k.key, dataTest: `cockpit-kpi-${k.key}` }))
 })
 function onKpi(k) {
   if (k === 'inbox') { document.getElementById('cockpit-inbox')?.scrollIntoView({ behavior: 'smooth' }); return }
@@ -172,38 +174,13 @@ const askAssistant = async () => {
 
     <template v-else-if="data">
       <!-- KPI strip: clickable, filters the timeline -->
-      <div
-        class="cockpit-kpis mb-4"
-        role="toolbar"
+      <AppStatStrip
+        class="mb-4"
+        selectable
+        :items="kpis"
         :aria-label="t('hrCockpit.kpi.label')"
-      >
-        <button
-          v-for="k in kpis"
-          :key="k.key"
-          type="button"
-          class="cockpit-kpi"
-          :class="{ 'cockpit-kpi--on': focus === k.key }"
-          :aria-pressed="focus === k.key"
-          :data-test="`cockpit-kpi-${k.key}`"
-          @click="onKpi(k.key)"
-        >
-          <VAvatar
-            :color="k.color"
-            variant="tonal"
-            rounded="lg"
-            size="40"
-          >
-            <VIcon :icon="k.icon" />
-          </VAvatar>
-          <span class="text-start">
-            <span class="d-block text-h5 font-weight-bold">{{ k.value }}<small
-              v-if="k.sub"
-              class="text-body-2 text-medium-emphasis"
-            > {{ k.sub }}</small></span>
-            <span class="d-block text-body-2 text-medium-emphasis">{{ k.label }}</span>
-          </span>
-        </button>
-      </div>
+        @select="onKpi"
+      />
 
       <VRow class="card-grid card-grid-md">
         <!-- Today -->
@@ -352,7 +329,7 @@ const askAssistant = async () => {
         >
           <VCard
             class="lzr-card"
-            :class="{ 'cockpit-focus': focus === col, 'cockpit-col--empty': !data[col].length }"
+            :class="{ 'lzr-card--active': focus === col, 'cockpit-col--empty': !data[col].length }"
             :data-test="`cockpit-${col}`"
           >
             <VCardItem>
@@ -463,10 +440,6 @@ const askAssistant = async () => {
 </template>
 
 <style scoped>
-.cockpit-kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-.cockpit-kpi { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; background: rgb(var(--v-theme-surface)); color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
-.cockpit-kpi:hover, .cockpit-kpi:focus-visible { border-color: rgb(var(--v-theme-primary)); outline: none; }
-.cockpit-kpi--on { border-color: rgb(var(--v-theme-primary)); box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), .2); }
 .tl { position: relative; padding-block-start: 20px; }
 .tl-axis { position: relative; block-size: 16px; margin-inline-start: 140px; font-size: 11px; color: rgba(var(--v-theme-on-surface), .55); }
 .tl-axis span { position: absolute; transform: translateX(-50%); }
@@ -478,8 +451,8 @@ const askAssistant = async () => {
 .tl-bar--muted { opacity: .55; }
 .tl-now { position: absolute; inset-block: -4px; inline-size: 2px; background: rgb(var(--v-theme-error)); z-index: 1; }
 .cockpit-list { max-block-size: 320px; overflow-y: auto; }
-.cockpit-col--empty { min-block-size: 0 !important; } /* ADR-888 — an empty column never takes a full card height (phone) */
-.cockpit-focus { box-shadow: 0 0 0 2px rgb(var(--v-theme-primary)) !important; }
+/* ADR-888 — an empty column never takes a full card height. !important : overrides the global `.card-grid` minimum height (higher specificity, shared rule) for this state only. */
+.cockpit-col--empty { min-block-size: 0 !important; }
 .cockpit-follow { display: flex; flex-wrap: wrap; gap: 12px; }
 .cockpit-follow-item { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 10px; color: inherit; text-decoration: none; font-size: 14px; }
 @media (max-width: 600px) { .tl-name { inline-size: 88px; } .tl-axis { margin-inline-start: 96px; } }

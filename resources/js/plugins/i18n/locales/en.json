@@ -9059,7 +9059,8 @@
       "summary": "{n} people · {h}",
       "column": "Position",
       "stripGaps": "{n} to fill",
-      "stripOk": "Covered"
+      "stripOk": "Covered",
+      "stripLabel": "Week requirements, by day"
     },
     "month": {
       "published": "Published",

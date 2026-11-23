@@ -193,45 +193,59 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
                 {{ c.value }}
               </VChip>
             </div>
-            <div
-              class="hr-overview mb-6"
+            <!-- ADR-891 — standard Leezr cards (card-grid + lzr-card--flat), no page-specific card style -->
+            <VRow
+              class="card-grid card-grid-xs mb-4"
               data-test="hr-settings-overview"
             >
-              <button
+              <VCol
                 v-for="o in overview"
                 :key="o.key"
-                type="button"
-                class="hr-overview__card"
-                :data-test="`hr-overview-${o.key}`"
-                @click="currentTab = o.key"
+                cols="12"
+                sm="6"
+                lg="3"
               >
-                <div class="d-flex align-center gap-3 mb-2">
-                  <VAvatar
-                    :color="o.tone"
-                    variant="tonal"
-                    rounded="lg"
-                    size="38"
-                  >
-                    <VIcon :icon="SECTION_ICON[o.key]" />
-                  </VAvatar>
-                  <span class="text-subtitle-1 font-weight-medium">{{ t(`hrSettings.sections.${o.key}`) }}</span>
-                  <VSpacer />
-                  <VIcon
-                    icon="tabler-chevron-right"
-                    class="text-disabled"
-                  />
-                </div>
-                <div class="text-body-2">
-                  {{ o.status }}
-                </div>
-                <div
-                  v-if="o.hint"
-                  class="text-caption text-medium-emphasis mt-1"
+                <VCard
+                  class="lzr-card lzr-card--flat"
+                  link
+                  :data-test="`hr-overview-${o.key}`"
+                  @click="currentTab = o.key"
                 >
-                  {{ o.hint }}
-                </div>
-              </button>
-            </div>
+                  <VCardItem>
+                    <template #prepend>
+                      <VAvatar
+                        :color="o.tone"
+                        variant="tonal"
+                        rounded
+                      >
+                        <VIcon :icon="SECTION_ICON[o.key]" />
+                      </VAvatar>
+                    </template>
+                    <VCardTitle class="text-body-1 font-weight-medium text-wrap">
+                      {{ t(`hrSettings.sections.${o.key}`) }}
+                    </VCardTitle>
+                    <template #append>
+                      <VIcon
+                        icon="tabler-chevron-right"
+                        size="18"
+                        class="text-disabled"
+                      />
+                    </template>
+                  </VCardItem>
+                  <VCardText class="pt-0">
+                    <div class="text-body-2 text-high-emphasis">
+                      {{ o.status }}
+                    </div>
+                    <div
+                      v-if="o.hint"
+                      class="text-caption text-medium-emphasis mt-1"
+                    >
+                      {{ o.hint }}
+                    </div>
+                  </VCardText>
+                </VCard>
+              </VCol>
+            </VRow>
             <!-- W-G4B : premier jour de semaine (préférence Company) -->
             <VDivider class="my-4" />
             <div class="text-subtitle-1 font-weight-medium mb-1">
@@ -329,8 +343,3 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
   </div>
 </template>
 
-<style scoped>
-.hr-overview { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.hr-overview__card { padding: 14px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; background: rgb(var(--v-theme-surface)); color: inherit; text-align: start; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
-.hr-overview__card:hover, .hr-overview__card:focus-visible { border-color: rgb(var(--v-theme-primary)); outline: none; }
-</style>

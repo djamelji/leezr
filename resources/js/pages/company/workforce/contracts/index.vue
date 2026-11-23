@@ -1,5 +1,6 @@
 <script setup>
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import AppStatStrip from '@/components/app/AppStatStrip.vue'
 // ADR-822 — registre des contrats de travail de la société (lecture). La machine à états reste sur la
 // fiche collaborateur : chaque ligne y mène (section Contrat). Périmètre = celui du lecteur (serveur).
 import { $api } from '@/utils/api'
@@ -29,14 +30,19 @@ const FILTERS = ['all', 'active', 'draft', 'suspended', 'terminated', 'cancelled
 const statusLabel = st => (te(`workforce.statuses.contract.${st}`) ? t(`workforce.statuses.contract.${st}`) : st)
 const countFor = f => (f === 'all' ? Object.values(counts.value).reduce((a, n) => a + n, 0) : (counts.value[f] || 0))
 
-// ADR-885 — tuiles d'attention : chacune est un filtre (même liste, mêmes droits)
+// ADR-885 / ADR-891 — attention strip (AppStatStrip, selectable): each cell filters the same list, same rights
 const tiles = computed(() => [
-  { key: 'active', icon: 'tabler-file-check', color: 'success', value: counts.value.active || 0, label: t('contractsRegister.tiles.active'), on: status.value === 'active' && !endingSoon.value && !withAmendments.value, apply: () => { endingSoon.value = false; withAmendments.value = false; status.value = status.value === 'active' ? 'all' : 'active' } },
-  { key: 'draft', icon: 'tabler-file-pencil', color: 'warning', value: counts.value.draft || 0, label: t('contractsRegister.tiles.draft'), on: status.value === 'draft', apply: () => { endingSoon.value = false; withAmendments.value = false; status.value = status.value === 'draft' ? 'all' : 'draft' } },
-  { key: 'ending', icon: 'tabler-hourglass', color: 'error', value: attention.value.ending_soon || 0, label: t('contractsRegister.tiles.ending'), on: endingSoon.value, apply: () => { withAmendments.value = false; status.value = 'all'; endingSoon.value = !endingSoon.value } },
-  { key: 'amendments', icon: 'tabler-file-diff', color: 'info', value: attention.value.open_amendments || 0, sub: attention.value.amendments_to_sign ? t('contractsRegister.tiles.toSign', { n: attention.value.amendments_to_sign }) : '', label: t('contractsRegister.tiles.amendments'), on: withAmendments.value, apply: () => { endingSoon.value = false; status.value = 'all'; withAmendments.value = !withAmendments.value } },
-  { key: 'probation', icon: 'tabler-user-search', color: 'secondary', value: attention.value.probation || 0, label: t('contractsRegister.tiles.probation'), on: false, apply: null },
-])
+  { key: 'active', icon: 'tabler-file-check', tone: 'success', toneValue: false, value: counts.value.active || 0, label: t('contractsRegister.tiles.active'), active: status.value === 'active' && !endingSoon.value && !withAmendments.value },
+  { key: 'draft', icon: 'tabler-file-pencil', tone: 'warning', toneValue: false, value: counts.value.draft || 0, label: t('contractsRegister.tiles.draft'), active: status.value === 'draft' },
+  { key: 'ending', icon: 'tabler-hourglass', tone: attention.value.ending_soon ? 'error' : 'muted', value: attention.value.ending_soon || 0, label: t('contractsRegister.tiles.ending'), active: endingSoon.value },
+  { key: 'amendments', icon: 'tabler-file-diff', tone: 'info', toneValue: false, value: attention.value.open_amendments || 0, sub: attention.value.amendments_to_sign ? t('contractsRegister.tiles.toSign', { n: attention.value.amendments_to_sign }) : '', subTone: 'warning', label: t('contractsRegister.tiles.amendments'), active: withAmendments.value },
+  { key: 'probation', icon: 'tabler-user-search', tone: 'muted', value: attention.value.probation || 0, label: t('contractsRegister.tiles.probation'), active: false },
+].map(k => ({ ...k, dataTest: `contracts-tile-${k.key}` })))
+function onTile(key) {
+  if (key === 'active' || key === 'draft') { endingSoon.value = false; withAmendments.value = false; status.value = status.value === key ? 'all' : key }
+  else if (key === 'ending') { withAmendments.value = false; status.value = 'all'; endingSoon.value = !endingSoon.value }
+  else if (key === 'amendments') { endingSoon.value = false; status.value = 'all'; withAmendments.value = !withAmendments.value }
+}
 
 const headers = computed(() => [
   { title: t('contractsRegister.col.person'), key: 'employee_name', sortable: false },
@@ -89,39 +95,14 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
       </template>
     </AppPageHeader>
 
-    <div
-      class="reg-tiles mb-4"
-      role="toolbar"
+    <AppStatStrip
+      class="mb-4"
+      selectable
+      :items="tiles"
+      :loading="loading && !rows.length"
       :aria-label="t('contractsRegister.tiles.label')"
-    >
-      <component
-        :is="k.apply ? 'button' : 'div'"
-        v-for="k in tiles"
-        :key="k.key"
-        :type="k.apply ? 'button' : undefined"
-        class="reg-tile"
-        :class="{ 'reg-tile--on': k.on, 'reg-tile--static': !k.apply }"
-        :aria-pressed="k.apply ? k.on : undefined"
-        :data-test="`contracts-tile-${k.key}`"
-        @click="k.apply && k.apply()"
-      >
-        <VAvatar
-          :color="k.color"
-          variant="tonal"
-          rounded="lg"
-          size="40"
-        >
-          <VIcon :icon="k.icon" />
-        </VAvatar>
-        <span class="text-start">
-          <span class="d-block text-h5 font-weight-bold">{{ k.value }}<small
-            v-if="k.sub"
-            class="text-body-2 text-warning"
-          > · {{ k.sub }}</small></span>
-          <span class="d-block text-body-2 text-medium-emphasis">{{ k.label }}</span>
-        </span>
-      </component>
-    </div>
+      @select="onTile"
+    />
 
     <VCard>
       <VCardText class="d-flex flex-wrap align-center gap-4">
@@ -339,12 +320,3 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
   </div>
 </template>
 
-<style scoped>
-.reg-tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-@media (max-width: 599px) { .reg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .reg-tile { padding: 10px 12px; gap: 8px; } }
-.reg-tile { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; background: rgb(var(--v-theme-surface)); color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
-.reg-tile:hover, .reg-tile:focus-visible { border-color: rgb(var(--v-theme-primary)); outline: none; }
-.reg-tile--on { border-color: rgb(var(--v-theme-primary)); box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), .2); }
-.reg-tile--static { cursor: default; }
-.reg-tile--static:hover { border-color: rgba(var(--v-border-color), var(--v-border-opacity)); }
-</style>

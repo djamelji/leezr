@@ -1,4 +1,5 @@
 <script setup>
+import AppStatStrip from '@/components/app/AppStatStrip.vue'
 // ADR-880 — Supervision du bus d'événements (outbox) : compteurs seulement (retard, file, consommations par consommateur,
 // transport configuré) — jamais une charge utile, un nom ou une entreprise. Rejeu idempotent réservé à realtime.governance.
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -44,24 +45,8 @@ async function replay() {
       </template>
     </VCardItem>
     <VCardText>
-      <VRow>
-        <VCol
-          v-for="k in ['pending', 'oldest_pending_seconds', 'events_24h', 'companies_24h']"
-          :key="k"
-          cols="6"
-          md="3"
-        >
-          <div class="text-caption text-medium-emphasis">
-            {{ t(`outbox.${k}`) }}
-          </div>
-          <div
-            class="text-h5"
-            :class="{ 'text-warning': k === 'oldest_pending_seconds' && data[k] > 120 }"
-          >
-            {{ data[k] }}
-          </div>
-        </VCol>
-      </VRow>
+      <!-- ADR-891 — AppStatStrip (same indicator strip as Company and the rest of Platform) -->
+      <AppStatStrip :items="['pending', 'oldest_pending_seconds', 'events_24h', 'companies_24h'].map(k => ({ key: k, label: t(`outbox.${k}`), value: data[k], tone: k === 'oldest_pending_seconds' && data[k] > 120 ? 'warning' : undefined }))" />
       <div class="d-flex flex-wrap gap-2 mt-2">
         <VChip
           v-for="c in data.consumers"

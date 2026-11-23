@@ -9060,7 +9060,8 @@
       "summary": "{n} pers. · {h}",
       "column": "Poste",
       "stripGaps": "{n} à pourvoir",
-      "stripOk": "Couvert"
+      "stripOk": "Couvert",
+      "stripLabel": "Besoins de la semaine, par jour"
     },
     "month": {
       "published": "Publiés",

@@ -935,9 +935,9 @@ useLiveRefresh(['leave'], () => fetchData())
             </VRow>
             <!-- L\u00e9gende statuts -->
             <div class="d-flex gap-4 flex-wrap mt-1 text-caption align-center">
-              <span class="d-flex align-center gap-1"><span class="legend-dot" style="background:#ff9f43" />{{ $t('workforce.statuses.leave.pending') }}</span>
-              <span class="d-flex align-center gap-1"><span class="legend-dot" style="background:#28c76f" />{{ $t('workforce.statuses.leave.approved') }}</span>
-              <span class="d-flex align-center gap-1"><span class="legend-dot" style="background:#00cfe8" />{{ $t('workforce.statuses.leave.consumed') }}</span>
+              <span class="d-flex align-center gap-1"><span class="legend-dot legend-dot--pending" />{{ $t('workforce.statuses.leave.pending') }}</span>
+              <span class="d-flex align-center gap-1"><span class="legend-dot legend-dot--approved" />{{ $t('workforce.statuses.leave.approved') }}</span>
+              <span class="d-flex align-center gap-1"><span class="legend-dot legend-dot--consumed" />{{ $t('workforce.statuses.leave.consumed') }}</span>
               <VSpacer />
               <VBtn
                 variant="text"
@@ -1689,4 +1689,8 @@ useLiveRefresh(['leave'], () => fetchData())
   block-size: 10px;
   border-radius: 50%;
 }
+/* ADR-891 — legend = theme colours of the calendar statuses (light / dark) */
+.legend-dot--pending { background: rgb(var(--v-theme-warning)); }
+.legend-dot--approved { background: rgb(var(--v-theme-success)); }
+.legend-dot--consumed { background: rgb(var(--v-theme-info)); }
 </style>

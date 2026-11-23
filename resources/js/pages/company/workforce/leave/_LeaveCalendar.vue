@@ -8,6 +8,7 @@ import timeGridPlugin from '@fullcalendar/timegrid'
 import listPlugin from '@fullcalendar/list'
 import interactionPlugin from '@fullcalendar/interaction'
 import frLocale from '@fullcalendar/core/locales/fr' // ADR-823 : textes FR complets (« +1 autre », boutons)
+import { useTheme } from 'vuetify'
 import { useLeavesStore } from '@/modules/company/workforce/leaves.store'
 
 const props = defineProps({
@@ -20,10 +21,14 @@ const { locale } = useI18n()
 const store = useLeavesStore()
 const refCalendar = ref()
 
-// Couleurs par statut (alignées sur le thème Vuexy).
-const STATUS_COLOR = {
-  pending: '#ff9f43', approved: '#28c76f', consumed: '#00cfe8', rejected: '#ea5455', cancelled: '#a8aaae',
-}
+// Couleurs par statut — ADR-891 : lues dans le thème Vuetify courant (clair / sombre), FullCalendar exigeant des couleurs
+// réelles : en attente = warning, approuvé = success, consommé = info, refusé = error, annulé = secondary.
+const vTheme = useTheme()
+const STATUS_COLOR = computed(() => {
+  const c = vTheme.current.value.colors
+
+  return { pending: c.warning, approved: c.success, consumed: c.info, rejected: c.error, cancelled: c.secondary }
+})
 
 const currentRange = ref({ from: null, to: null })
 
@@ -50,8 +55,8 @@ const fetchEvents = (info, successCallback) => {
         start: e.date_from,
         end: end.toISOString().slice(0, 10),
         allDay: true,
-        backgroundColor: STATUS_COLOR[e.status] || STATUS_COLOR.cancelled,
-        borderColor: STATUS_COLOR[e.status] || STATUS_COLOR.cancelled,
+        backgroundColor: STATUS_COLOR.value[e.status] || STATUS_COLOR.value.cancelled,
+        borderColor: STATUS_COLOR.value[e.status] || STATUS_COLOR.value.cancelled,
         extendedProps: e,
       }
     }))

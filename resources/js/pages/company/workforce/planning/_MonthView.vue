@@ -303,8 +303,8 @@ const isEmptyDay = iso => { const a = agg(iso); return a.total === 0 && a.absenc
   border-radius: 999px;
   color: #fff;
 
-  &--published { background: #7367f0; }
-  &--draft { background: #a8aaae; }
+  &--published { background: rgb(var(--v-theme-primary)); } // ADR-891 : theme colours (light / dark)
+  &--draft { background: rgb(var(--v-theme-secondary)); }
   &--absence { background: rgba(130, 134, 139, 0.18); color: rgb(var(--v-theme-on-surface)); }
 }
 

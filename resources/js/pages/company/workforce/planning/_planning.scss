@@ -1,0 +1,480 @@
+// ADR-891 (Lot 1) — styles of the Planning page, moved out of index.vue (scoped through <style scoped src>).
+// Colours: theme tokens; template / category colours are business colours passed as --sc / --gc.
+.legend-dot {
+  display: inline-block;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+}
+
+// ── M6.C — « Préparer ma semaine » (cartes de point de départ) + picker rapide ──
+.plan-prepare-card {
+  inline-size: 100%;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 10px;
+  background: rgb(var(--v-theme-surface));
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+
+  &:hover {
+    border-color: rgb(var(--v-theme-primary));
+    background: rgba(var(--v-theme-primary), 0.04);
+  }
+}
+.plan-quickpick__dot {
+  display: inline-block;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 3px;
+  margin-inline-end: 10px;
+}
+
+// ── M6.B (ADR-730) — Barre d'outils compacte du calendrier ──
+.plan-toolbar {
+  row-gap: 8px;
+}
+.plan-toolbar__search {
+  // ADR-822 : le libellé « Rechercher un collaborateur » était tronqué (« Recherch »).
+  flex: 0 1 240px;
+  min-inline-size: 200px;
+}
+.plan-week-label {
+  min-inline-size: 150px;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// ── M6.B — Grille hebdomadaire D1 : en-tête + colonne collaborateur figés, densité, groupes ──
+.planning-grid-wrap {
+  overflow: auto;
+  max-block-size: calc(100vh - 290px);
+  border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.planning-grid {
+  // Densité : hauteur de ligne + padding pilotés par une variable (toggle compact/confortable).
+  --cell-pad-y: 6px;
+  --row-min-h: 56px;
+
+  border-collapse: separate;
+  border-spacing: 0;
+
+  &.planning-grid--compact {
+    --cell-pad-y: 2px;
+    --row-min-h: 38px;
+  }
+
+  // En-tête des jours figé en haut.
+  thead tr.day-header th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    background: rgb(var(--v-theme-surface));
+    box-shadow: inset 0 -1px 0 rgba(var(--v-border-color), var(--v-border-opacity));
+  }
+  thead tr.day-header th:first-child {
+    z-index: 4;
+    inset-inline-start: 0;
+    min-inline-size: 224px;
+    text-align: start;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(var(--v-theme-on-surface), 0.6);
+  }
+
+  // Colonne collaborateur figée (cellules du corps).
+  tbody td:first-child,
+  .plan-emp-col {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 2;
+    background: rgb(var(--v-theme-surface));
+    box-shadow: inset -1px 0 0 rgba(var(--v-border-color), var(--v-border-opacity));
+  }
+  .coverage-row th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: rgb(var(--v-theme-surface));
+  }
+
+  // En-tête de jour : nom discret + date proéminente, pastille « aujourd'hui », teinte week-end.
+  .planning-day-head {
+    min-inline-size: 134px;
+    padding-block: 7px 9px;
+  }
+  .planning-day-head__name {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(var(--v-theme-on-surface), 0.55);
+  }
+  .planning-day-head__date {
+    margin-block-start: 2px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+  .planning-day-head--today .planning-day-head__date {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 26px;
+    block-size: 26px;
+    border-radius: 50%;
+    background: rgb(var(--v-theme-primary));
+    color: rgb(var(--v-theme-on-primary));
+  }
+  .planning-day-head--weekend {
+    background: rgba(var(--v-theme-on-surface), 0.025);
+  }
+
+  // Ligne collaborateur.
+  .plan-emp-cell {
+    padding-block: var(--cell-pad-y) !important; // VTable's own td padding rule is more specific (Vuetify component)
+    vertical-align: middle;
+  }
+  .plan-emp-name {
+    font-size: 0.86rem;
+    line-height: 1.25;
+  }
+  .plan-emp-meta { line-height: 1.1; }
+  .plan-emp-row:hover td { background-color: rgba(var(--v-theme-on-surface), 0.03); }
+
+  // En-tête de groupe (équipe) repliable.
+  .plan-group-row th.plan-group-cell {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 2;
+    padding: 6px 14px;
+    cursor: pointer;
+    background: rgba(var(--v-theme-primary), 0.07);
+    box-shadow: inset 0 -1px 0 rgba(var(--v-border-color), var(--v-border-opacity));
+    user-select: none;
+  }
+  .plan-group-row:hover th.plan-group-cell { background: rgba(var(--v-theme-primary), 0.12); }
+
+  .planning-cell {
+    cursor: pointer;
+    vertical-align: top;
+    padding: var(--cell-pad-y) 5px !important; // same: overrides VTable td padding (density driven by --cell-pad-y)
+    min-inline-size: 134px;
+    block-size: var(--row-min-h);
+    border-inline-end: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.5));
+    // M6.B — dégage la cellule de l'en-tête de jour figé lors du scrollIntoView (clic fiable, clavier/e2e).
+    scroll-margin-block-start: 80px;
+
+    &:hover { background-color: rgba(var(--v-theme-on-surface), 0.045); }
+  }
+  .planning-cell--weekend { background-color: rgba(var(--v-theme-on-surface), 0.016); }
+
+  .coverage-row th {
+    padding-block: 3px;
+    border-block-end: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.5));
+    white-space: nowrap;
+  }
+  .coverage-row.coverage-toggle th {
+    background: rgba(var(--v-theme-on-surface), 0.02);
+  }
+
+  tbody tr:first-child td { scroll-margin-block-start: 60px; }
+
+  // M6.B — le « + » (création) ne capte PAS le clic : la cellule (onCellClick) gère création ET
+  // sélection (Ctrl/Shift) → plus d'interception du centre. Le bouton « coller » reste cliquable.
+  .planning-add-btn { opacity: 0; transition: opacity 0.15s ease; pointer-events: none; }
+  .planning-add-btn[data-test="paste-cell"] { pointer-events: auto; }
+  .planning-cell:hover .planning-add-btn { opacity: 1; }
+
+  .bg-light { background-color: rgba(var(--v-theme-primary), 0.06); }
+}
+
+// ── Pill de shift : couleur du modèle en liseré + fond teinté, lisible, états clairs ──
+.plan-shift {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  inline-size: 100%; // §2 : le bloc occupe toute la largeur utile de la cellule
+  margin-block-end: 3px;
+
+  // ADR-882/891 — the selection box and the menu OVERLAY the block (they never take its width)
+  &__check {
+    position: absolute;
+    inset-block-start: -8px;
+    inset-inline-start: -8px;
+    z-index: 2;
+    opacity: 0;
+    margin: 0 !important; // the Vuetify selection control carries its own margin (component rule, higher specificity)
+    transform: scale(0.8);
+    transition: opacity 0.12s ease;
+    :deep(.v-selection-control) { min-block-size: 0; }
+  }
+
+  &:hover &__check,
+  .v-selection-control--dirty &__check { opacity: 1; }
+
+  &__body {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-inline-size: 0;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border-inline-start: 3px solid var(--sc);
+    background: color-mix(in srgb, var(--sc) 14%, transparent);
+    color: rgb(var(--v-theme-on-surface));
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+    text-align: start;
+    transition: background 0.12s ease;
+
+    &:hover { background: color-mix(in srgb, var(--sc) 24%, transparent); }
+  }
+
+  &__time {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  &__night { opacity: 0.75; }
+  &__loc {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    margin-inline-start: auto;
+    max-inline-size: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.72;
+    font-size: 0.64rem;
+    font-weight: 500;
+  }
+
+  // Bloc métier (Skello-like) : nom de poste d'abord, horaires ensuite.
+  // Bloc métier : heure d'abord (gras), poste ou durée ensuite ; teinte de la couleur du créneau (thème clair/sombre
+  // via la surface), filet gauche de la couleur, brouillon en pointillés (ADR-882, fusionné ADR-891).
+  &__body--block {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    inline-size: 100%;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border-inline-start: 0;
+    background: color-mix(in srgb, var(--sc) 20%, rgb(var(--v-theme-surface)));
+    box-shadow: inset 3px 0 0 var(--sc), 0 1px 2px rgba(var(--v-shadow-key-umbra-color), 0.06);
+
+    &:hover { background: color-mix(in srgb, var(--sc) 30%, rgb(var(--v-theme-surface))); transform: translateY(-1px); }
+  }
+  &__poste {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.01em;
+  }
+  &__body--block &__time { order: 0; font-size: 0.76rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+  &__body--block &__poste { order: 1; font-size: 0.68rem; font-weight: 500; opacity: 0.8; }
+
+  &__badge {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 16px;
+    block-size: 16px;
+    padding-inline: 4px;
+    border-radius: 8px;
+    background: var(--sc);
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 700;
+  }
+
+  &__menu {
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-end: 1px;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  &:hover &__menu, &__menu:focus-visible { opacity: 1; }
+
+  &--published &__body { font-weight: 700; }
+  &--draft &__body--block { background: color-mix(in srgb, var(--sc) 8%, rgb(var(--v-theme-surface))); box-shadow: none; border: 1.5px dashed var(--sc); }
+  &--cancelled &__body { text-decoration: line-through; opacity: 0.55; }
+}
+
+// Chip « par postes » : collaborateur affecté à une catégorie un jour donné.
+.plan-post-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  inline-size: 100%;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border-inline-start: 3px solid var(--sc);
+  background: color-mix(in srgb, var(--sc) 12%, transparent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: start;
+
+  &:hover { background: color-mix(in srgb, var(--sc) 22%, transparent); }
+  &__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+.cov-color-input {
+  inline-size: 38px;
+  block-size: 38px;
+  padding: 2px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+// Bouton « + » des cellules de couverture : TOUJOURS visible (identifiable sans survol, §3).
+.planning-grid .cov-add-btn { opacity: 0.5; transition: opacity 0.12s ease; }
+.planning-grid .coverage-row th:hover .cov-add-btn,
+.planning-grid .cov-add-btn:hover,
+.planning-grid .cov-add-btn:focus-visible { opacity: 1; }
+
+// ── LOT 4A — Palette de modèles ──
+// Épinglée en haut (§2 « immédiatement accessible ») : reste atteignable pour glisser vers n'importe
+// quelle ligne, même quand la grille défile.
+.plan-palette {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 6;
+  background: rgb(var(--v-theme-surface));
+}
+.plan-palette__strip {
+  // M6.B — une seule rangée scrollable horizontalement : ne mange plus l'espace vertical de la grille.
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding-block-end: 4px;
+}
+.plan-palette__card {
+  position: relative;
+  flex: 0 0 auto;
+  inline-size: 158px;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-inline-start: 3px solid var(--tc);
+  border-radius: 8px;
+  cursor: grab;
+  user-select: none;
+  background: rgb(var(--v-theme-surface));
+  transition: box-shadow 0.12s ease, transform 0.06s ease;
+}
+.plan-palette__card:hover { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); }
+.plan-palette__card:active { cursor: grabbing; }
+.plan-palette__card--armed { box-shadow: 0 0 0 2px rgb(var(--v-theme-primary)); }
+.plan-palette__name { font-weight: 600; font-size: 0.82rem; }
+.plan-palette__meta { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.plan-palette__fav { cursor: pointer; }
+
+// ── Cellules cibles pendant le drag ── (!important : must win over the `bg-light` utility of today's column, itself !important)
+.plan-cell--drop-ok { outline: 2px dashed rgb(var(--v-theme-success)); outline-offset: -2px; background: rgba(var(--v-theme-success), 0.08) !important; }
+.plan-cell--drop-no { outline: 2px dashed rgb(var(--v-theme-error)); outline-offset: -2px; background: rgba(var(--v-theme-error), 0.07) !important; }
+
+// ── LOT 4C.1 — cibles tactiles confortables (menu d'action par shift mobile) ──
+.plan-mobile-actions { min-inline-size: 40px; min-block-size: 40px; }
+
+// ── Cellules sélectionnées (multi-sélection 4B.2) ──
+.plan-cell--selected { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; background: rgba(var(--v-theme-primary), 0.10) !important; }
+// M6.B — non sticky au niveau page : la grille a son propre scroll interne, donc la barre reste visible
+// au-dessus de la grille sans flotter par-dessus les cellules (sinon elle intercepte les clics de sélection).
+.plan-selbar {
+  background: rgba(var(--v-theme-primary), 0.06);
+  border-block-end: 1px solid rgba(var(--v-theme-primary), 0.25);
+}
+
+// ── Blocs shift : brouillon déplaçable / publié verrouillé ──
+.plan-shift--draggable .plan-shift__body { cursor: grab; }
+.plan-shift--dragging { opacity: 0.4; }
+.plan-shift__lock { margin-inline-end: 2px; opacity: 0.6; }
+
+// Pendant un drag global : curseur + pas de sélection de texte.
+:global(body.plan-dragging) { cursor: grabbing !important; user-select: none !important; }
+
+// ── Ghost suivant le curseur ──
+:global(.plan-drag-ghost) {
+  position: fixed;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fff;
+  pointer-events: none;
+  transform: translate(10px, 10px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  border-inline-start: 4px solid var(--gc);
+}
+:global(.plan-drag-ghost--ok) { background: rgb(var(--v-theme-success)); }
+:global(.plan-drag-ghost--no) { background: rgb(var(--v-theme-error)); }
+:global(.plan-drag-ghost__reason) { font-weight: 400; opacity: 0.9; }
+:global(.plan-drag-ghost__spin) { animation: plan-spin 0.8s linear infinite; }
+@keyframes plan-spin { to { transform: rotate(360deg); } }
+
+// ── ADR-882 — refonte visuelle de la grille (Leezr 5.0 / Vuetify, aucun second design system) ──
+// Blocs de créneau pleins et lisibles (heure d'abord, poste ensuite), brouillon en pointillés, charge de la semaine
+// par collaborateur, totaux par jour, absences en bande hachurée, colonne « aujourd'hui » marquée.
+.planning-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  td.planning-cell.bg-light { background: rgba(var(--v-theme-primary), 0.05); }
+  td.planning-cell--weekend { background: rgba(var(--v-theme-on-surface), 0.025); }
+  td.plan-emp-cell { position: sticky; inset-inline-start: 0; z-index: 2; background: rgb(var(--v-theme-surface)); box-shadow: 1px 0 0 rgba(var(--v-border-color), var(--v-border-opacity)); }
+}
+.planning-day-head__total { font-size: 0.68rem; font-weight: 500; opacity: 0.7; display: flex; justify-content: center; align-items: center; gap: 2px; margin-block-start: 4px; white-space: nowrap; inline-size: 100%; }
+.plan-emp-load { display: flex; align-items: center; gap: 6px; margin-block-start: 3px; }
+.plan-emp-load__bar { position: relative; inline-size: 64px; block-size: 4px; border-radius: 4px; background: rgba(var(--v-theme-on-surface), 0.1); overflow: hidden; }
+.plan-emp-load__bar > span { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 4px; background: rgb(var(--v-theme-success)); }
+.plan-emp-load--over .plan-emp-load__bar > span { background: rgb(var(--v-theme-error)); }
+.plan-emp-load__txt { font-size: 0.68rem; font-variant-numeric: tabular-nums; opacity: 0.75; }
+.plan-emp-load--over .plan-emp-load__txt { color: rgb(var(--v-theme-error)); opacity: 1; }
+.plan-emp-nocontract { display: inline-block; margin-block-start: 3px; padding: 0 6px; border-radius: 4px; font-size: 0.64rem; background: rgba(var(--v-theme-warning), 0.14); color: rgb(var(--v-theme-warning)); }
+.plan-absence {
+  inline-size: 100%;
+  justify-content: flex-start;
+  background-image: repeating-linear-gradient(135deg, rgba(var(--v-theme-surface), 0.22) 0 6px, transparent 6px 12px);
+}
+// ADR-884 — vue « Par postes »
+.plan-post-row__head { min-inline-size: 200px; }
+.plan-post-cell { vertical-align: top; }
+.plan-post-cell__total { font-size: 0.66rem; font-weight: 600; color: rgba(var(--v-theme-on-surface), 0.55); text-align: start; }
+.plan-post-cell__empty { display: block; text-align: center; color: rgba(var(--v-theme-on-surface), 0.25); padding-block: 10px; }
+// ADR-891 — legend colours = the theme colours used by the calendar events (light / dark)
+.legend-dot--published { background: rgb(var(--v-theme-primary)); }
+.legend-dot--draft { background: rgb(var(--v-theme-secondary)); }
+.legend-dot--absence { background: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.legend-dot--conflict { border: 2px solid rgb(var(--v-theme-error)); background: transparent; }
+.legend-dot--success { background: rgb(var(--v-theme-success)); }
+.legend-dot--warning { background: rgb(var(--v-theme-warning)); }

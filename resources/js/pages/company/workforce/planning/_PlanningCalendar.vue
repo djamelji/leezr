@@ -8,7 +8,7 @@ import timeGridPlugin from '@fullcalendar/timegrid'
 import listPlugin from '@fullcalendar/list'
 import interactionPlugin from '@fullcalendar/interaction'
 import frLocale from '@fullcalendar/core/locales/fr' // ADR-824 : « Toute la journée », boutons et liens en français
-import { useDisplay } from 'vuetify'
+import { useDisplay, useTheme } from 'vuetify'
 import { usePlanningStore } from '@/modules/company/workforce/planning.store'
 import { useWorldStore } from '@/core/stores/world'
 
@@ -42,9 +42,13 @@ watch(smAndDown, isMobile => {
 watch(() => props.view, v => { if (v) refCalendar.value?.getApi()?.changeView(v) })
 watch(() => props.anchorDate, d => { if (d) refCalendar.value?.getApi()?.gotoDate(d) })
 
-const SHIFT_COLOR = { draft: '#a8aaae', published: '#7367f0', completed: '#28c76f' }
-const CONFLICT = '#ea5455'
-const ABSENCE_COLOR = { pending: '#ff9f43', approved: '#82868b', consumed: '#82868b' }
+// ADR-891 — event colours come from the THEME (FullCalendar needs real colours, so they are resolved from the current
+// Vuetify theme, light or dark) : draft = secondary, published = primary, completed = success, conflict = error,
+// absence pending = warning, absence approved = neutral grey.
+const vTheme = useTheme()
+const themeColors = computed(() => vTheme.current.value.colors)
+const SHIFT_COLOR_C = computed(() => ({ draft: themeColors.value.secondary, published: themeColors.value.primary, completed: themeColors.value.success }))
+const ABSENCE_COLOR_C = computed(() => ({ pending: themeColors.value.warning, approved: themeColors.value['grey-600'] || themeColors.value.secondary, consumed: themeColors.value['grey-600'] || themeColors.value.secondary }))
 
 watch(() => props.filters, () => refCalendar.value?.getApi()?.refetchEvents(), { deep: true })
 
@@ -69,8 +73,8 @@ const fetchEvents = (info, successCallback) => {
         editable: props.editable && isDraft,
         startEditable: props.editable && isDraft,
         durationEditable: props.editable && isDraft,
-        backgroundColor: SHIFT_COLOR[s.status] || SHIFT_COLOR.published,
-        borderColor: s.has_conflict ? CONFLICT : (SHIFT_COLOR[s.status] || SHIFT_COLOR.published),
+        backgroundColor: SHIFT_COLOR_C.value[s.status] || SHIFT_COLOR_C.value.published,
+        borderColor: s.has_conflict ? themeColors.value.error : (SHIFT_COLOR_C.value[s.status] || SHIFT_COLOR_C.value.published),
         classNames: isDraft ? ['shift-draft'] : [],
         extendedProps: { ...s, kind: 'shift' },
       }
@@ -82,8 +86,8 @@ const fetchEvents = (info, successCallback) => {
       start: a.start,
       end: a.end,
       allDay: true,
-      backgroundColor: ABSENCE_COLOR[a.status] || ABSENCE_COLOR.approved,
-      borderColor: ABSENCE_COLOR[a.status] || ABSENCE_COLOR.approved,
+      backgroundColor: ABSENCE_COLOR_C.value[a.status] || ABSENCE_COLOR_C.value.approved,
+      borderColor: ABSENCE_COLOR_C.value[a.status] || ABSENCE_COLOR_C.value.approved,
       extendedProps: { ...a, kind: 'absence' },
     }))
 

@@ -1,4 +1,5 @@
 <script setup>
+import AppStatStrip from '@/components/app/AppStatStrip.vue'
 // ADR-871 (Workforce 6.0 phase 5) — « API & intégrations » : comptes de service (scopes, jeton affiché une seule fois,
 // rotation avec chevauchement, révocation), webhooks sortants signés (événements, état des envois, rejeu), journal des
 // appels, connexions. Aucun secret n'est jamais réaffiché ; un scope n'est proposé que si l'administrateur le détient.
@@ -95,6 +96,11 @@ async function setHook(h, status) {
   await load()
 }
 const hookTone = s => ({ active: 'success', paused: 'secondary', failing: 'error' })[s] || 'secondary'
+
+const ATTENTION_ICON = { open_conflicts: 'tabler-git-merge', failed_runs_7d: 'tabler-refresh-alert', webhooks_failing: 'tabler-webhook', inactive_clients: 'tabler-key-off' }
+const attentionItems = computed(() => Object.entries(data.value?.attention || {}).map(([k, n]) => ({
+  key: k, value: n, label: t(`integrations.attention.${k}`), icon: ATTENTION_ICON[k] || 'tabler-alert-circle', tone: n > 0 ? 'warning' : 'muted',
+})))
 </script>
 
 <template>
@@ -172,20 +178,12 @@ const hookTone = s => ({ active: 'success', paused: 'secondary', failing: 'error
       <VWindow v-model="tab">
         <!-- ADR-879 — Aperçu : ce qui est connecté, ce qui a tourné, ce qui demande une action -->
         <VWindowItem value="overview">
-          <div
-            class="integ-attention mb-4"
+          <!-- ADR-891 — attention indicators = AppStatStrip (no page-specific tiles) -->
+          <AppStatStrip
+            class="mb-4"
             data-test="integrations-attention"
-          >
-            <div
-              v-for="(n, k) in data.attention"
-              :key="k"
-              class="integ-att"
-              :class="{ 'integ-att--warn': n > 0 }"
-            >
-              <span class="text-h5 font-weight-bold">{{ n }}</span>
-              <span class="text-body-2">{{ t(`integrations.attention.${k}`) }}</span>
-            </div>
-          </div>
+            :items="attentionItems"
+          />
           <VRow class="card-grid card-grid-md">
             <VCol
               cols="12"
@@ -561,8 +559,3 @@ const hookTone = s => ({ active: 'success', paused: 'secondary', failing: 'error
   </div>
 </template>
 
-<style scoped>
-.integ-attention { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-.integ-att { display: flex; flex-direction: column; padding: 12px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; }
-.integ-att--warn { border-color: rgb(var(--v-theme-warning)); background: rgba(var(--v-theme-warning), .06); }
-</style>
