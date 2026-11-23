@@ -36,6 +36,8 @@ class LiveController extends Controller
             'head' => $head,
             'company_id' => $company->id,
             'user_id' => $request->user()->id,
+            // ADR-884 — only the permission channels that exist and that this member may join
+            'permission_channels' => array_values(array_filter(\App\Core\Live\LiveAudience::BROADCAST_PERMISSIONS, fn ($p) => $request->user()->hasCompanyPermission($company, $p))),
         ]);
     }
 

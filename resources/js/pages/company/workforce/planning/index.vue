@@ -627,29 +627,41 @@ const gridRows = computed(() => {
 // Mapping explicite : un « poste » = une CATÉGORIE de couverture du shift (snapshot). Les shifts sans
 // catégorie sont regroupés sous « Non catégorisé » (une catégorie n'est pas présumée être un poste RH).
 const gridView = useCookie('planningGridView', { default: () => 'employees' })
+// ADR-884 — « Par postes » = POSTE MÉTIER du collaborateur (fiche RH) ; la catégorie de couverture du modèle ne sert
+// que de repli pour un créneau dont le collaborateur n'a pas de poste. Chaque cellule liste les créneaux triés par heure.
+const shiftMins = x => Math.max(0, (new Date(x.end_at) - new Date(x.start_at)) / 60000 - (x.template_snapshot?.break_duration_minutes || 0))
 const postRows = computed(() => {
   const groups = new Map()
   const data = Array.isArray(store.weekShifts) ? store.weekShifts : []
+  const empById = new Map((employeesStore.employees || []).map(e => [e.id, e]))
+  const q = (rowSearch.value || '').trim().toLowerCase()
   data.filter(s => s && s.status !== 'cancelled').forEach(s => {
-    const catId = s.template_snapshot?.coverage_category_id || null
     if (gridActivity.value && (s.template_snapshot?.activity_type ?? null) !== gridActivity.value) return
     if (gridLocation.value && s.work_location_id !== gridLocation.value) return
     if (gridStatus.value && s.status !== gridStatus.value) return
-    const key = catId ?? 'none'
+    if (q && !empName(s).toLowerCase().includes(q)) return
+    const emp = empById.get(s.employee_id)
+    const role = emp?.job_role || null
+    const catId = s.template_snapshot?.coverage_category_id || null
+    const key = role ? `role-${role.id}` : (catId ? `cat-${catId}` : 'none')
     if (!groups.has(key)) {
-      groups.set(key, { key, label: categoryNameById(catId) || t('planning.posts.uncategorized'), color: shiftHex(s), days: {} })
+      const label = role?.title || categoryNameById(catId) || t('planning.posts.noPost')
+      groups.set(key, { key, label, hue: role ? (Number(role.id) * 53) % 360 : 220, days: {}, people: new Set(), mins: 0 })
     }
     const g = groups.get(key)
     const d = s.date?.split('T')[0] || s.date
     const idx = weekDates.value.indexOf(d)
-    if (idx !== -1) {
-      if (!g.days[idx]) g.days[idx] = []
-      g.days[idx].push(s)
-    }
+    if (idx === -1) return
+    ;(g.days[idx] ||= []).push(s)
+    g.people.add(s.employee_id)
+    g.mins += shiftMins(s)
   })
+  const rows = [...groups.values()]
+  rows.forEach(g => Object.values(g.days).forEach(list => list.sort((x, y) => String(x.start_at).localeCompare(String(y.start_at)))))
 
-  return [...groups.values()]
+  return rows.sort((x, y) => (x.key === 'none') - (y.key === 'none') || x.label.localeCompare(y.label))
 })
+const postDayMins = (pr, i) => (pr.days[i] || []).reduce((m, x) => m + shiftMins(x), 0)
 const empInitials = s => (s.employee?.first_name?.[0] || '') + (s.employee?.last_name?.[0] || '')
 const empName = s => `${s.employee?.first_name ?? ''} ${s.employee?.last_name ?? ''}`.trim()
 
@@ -688,7 +700,10 @@ const mobileNextDay = () => {
 // Collaborateurs ayant un shift ce jour-là (pour la vue jour mobile).
 const mobileDayRows = computed(() => filteredGridRows.value
   .filter(r => r.shifts[mobileDayIdx.value]?.length)
-  .map(r => ({ employee: r.employee, employee_id: r.employee_id, shifts: r.shifts[mobileDayIdx.value] })))
+  .map(r => ({ employee: r.employee, employee_id: r.employee_id, shifts: r.shifts[mobileDayIdx.value] }))
+  // ADR-884 — « Par postes » on the phone: the day is ordered by position, then by start time
+  .sort((x, y) => (gridView.value === 'posts' ? (x.employee?.job_role?.title || '~').localeCompare(y.employee?.job_role?.title || '~') : 0)
+    || String(x.shifts[0]?.start_at).localeCompare(String(y.shifts[0]?.start_at))))
 // §3/§8 — indisponibilités du jour affiché (mobile), avec nom du collaborateur.
 const mobileDayAbsences = computed(() => weekAbsences.value.filter(a => {
   const date = mobileDayDate.value
@@ -3396,6 +3411,7 @@ watch(activeTab, tab => {
                     <span class="text-xs">{{ (row.employee?.first_name?.[0] || '') + (row.employee?.last_name?.[0] || '') }}</span>
                   </VAvatar>
                   <span class="font-weight-medium">{{ row.employee?.first_name }} {{ row.employee?.last_name }}</span>
+                  <span class="text-caption text-medium-emphasis text-truncate">{{ row.employee?.job_role?.title || '' }}</span>
                 </div>
                 <div
                   v-for="shift in row.shifts"
@@ -3915,7 +3931,7 @@ watch(activeTab, tab => {
                   class="text-start"
                   style="min-width: 200px;"
                 >
-                  {{ $t('planning.columns.employee') }}
+                  {{ gridView === 'posts' ? $t('planning.posts.column') : $t('planning.columns.employee') }}
                 </th>
                 <th
                   v-for="(date, i) in weekDates"
@@ -4336,54 +4352,79 @@ watch(activeTab, tab => {
                   {{ $t('planning.posts.empty') }}
                 </td>
               </tr>
-              <tr
+              <template
                 v-for="pr in postRows"
                 :key="`post-${pr.key}`"
               >
-                <td>
-                  <div class="d-flex align-center gap-2 py-2">
-                    <span
-                      class="legend-dot"
-                      :style="{ background: pr.color }"
-                    />
-                    <span class="font-weight-medium text-truncate">{{ pr.label }}</span>
-                  </div>
-                </td>
-                <td
-                  v-for="(date, dayIdx) in weekDates"
-                  :key="`post-${pr.key}-${date}`"
-                  class="text-center planning-cell"
-                  :class="{ 'bg-light': date === new Date().toISOString().slice(0, 10) }"
+                <tr
+                  class="plan-post-row"
+                  :data-test="`post-row-${pr.key}`"
                 >
-                  <div
-                    v-if="pr.days[dayIdx]?.length"
-                    class="d-flex flex-column gap-1 py-1"
-                  >
-                    <button
-                      v-for="s in pr.days[dayIdx]"
-                      :key="s.id"
-                      type="button"
-                      class="plan-post-chip"
-                      :style="{ '--sc': shiftHex(s) }"
-                      :title="empName(s) + ' · ' + formatShiftRange(s)"
-                      @click="openActivityDay(s, { employee: s.employee })"
-                    >
+                  <td class="plan-post-row__head">
+                    <div class="d-flex align-center gap-3 py-2">
                       <VAvatar
-                        size="18"
-                        color="primary"
-                        variant="tonal"
+                        size="34"
+                        rounded
+                        :style="{ background: `hsl(${pr.hue} 70% 92%)`, color: `hsl(${pr.hue} 55% 35%)` }"
                       >
-                        <span style="font-size: 9px;">{{ empInitials(s) }}</span>
+                        <VIcon
+                          icon="tabler-briefcase"
+                          size="18"
+                        />
                       </VAvatar>
-                      <span class="plan-post-chip__name">{{ empName(s) }}</span>
-                    </button>
-                  </div>
-                  <span
-                    v-else
-                    class="text-disabled text-caption"
-                  >—</span>
-                </td>
-              </tr>
+                      <div class="min-w-0">
+                        <div class="font-weight-medium text-truncate">
+                          {{ pr.label }}
+                        </div>
+                        <div class="text-caption text-medium-emphasis">
+                          {{ $t('planning.posts.summary', { n: pr.people.size, h: formatMinutes(pr.mins) }) }}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td
+                    v-for="(date, dayIdx) in weekDates"
+                    :key="`post-${pr.key}-${date}`"
+                    class="planning-cell plan-post-cell"
+                    :class="{ 'bg-light': date === new Date().toISOString().slice(0, 10) }"
+                  >
+                    <div
+                      v-if="pr.days[dayIdx]?.length"
+                      class="d-flex flex-column gap-1"
+                    >
+                      <div class="plan-post-cell__total">
+                        {{ pr.days[dayIdx].length }} · {{ formatMinutes(postDayMins(pr, dayIdx)) }}
+                      </div>
+                      <button
+                        v-for="s in pr.days[dayIdx]"
+                        :key="s.id"
+                        type="button"
+                        class="plan-post-card"
+                        :class="{ 'plan-post-card--draft': s.status === 'draft' }"
+                        :style="{ '--sc': `hsl(${pr.hue} 60% 50%)` }"
+                        :title="empName(s) + ' · ' + formatShiftRange(s)"
+                        :data-test="`post-shift-${s.id}`"
+                        @click="openActivityDay(s, { employee: s.employee })"
+                      >
+                        <span class="plan-post-card__time">{{ formatShiftRange(s) }}</span>
+                        <span class="plan-post-card__who">
+                          <VAvatar
+                            size="16"
+                            :style="{ background: `hsl(${pr.hue} 70% 90%)`, color: `hsl(${pr.hue} 55% 32%)` }"
+                          >
+                            <span style="font-size: 8px;">{{ empInitials(s) }}</span>
+                          </VAvatar>
+                          <span class="plan-post-card__name">{{ empName(s) }}</span>
+                        </span>
+                      </button>
+                    </div>
+                    <span
+                      v-else
+                      class="plan-post-cell__empty"
+                    >—</span>
+                  </td>
+                </tr>
+              </template>
             </tbody>
             </VTable>
           </div>
@@ -7384,4 +7425,20 @@ watch(activeTab, tab => {
 .plan-shift .plan-shift__menu { position: absolute; inset-block-start: 1px; inset-inline-end: 1px; z-index: 2; opacity: 0; transition: opacity 0.12s ease; block-size: 22px !important; inline-size: 22px !important; }
 .plan-shift:hover .plan-shift__menu, .plan-shift .plan-shift__menu:focus-visible { opacity: 1; }
 .plan-shift .plan-shift__body--block { inline-size: 100%; }
+// ADR-884 — vue « Par postes »
+.plan-post-row__head { min-inline-size: 200px; }
+.plan-post-cell { vertical-align: top; }
+.plan-post-cell__total { font-size: 0.66rem; font-weight: 600; color: rgba(var(--v-theme-on-surface), 0.55); text-align: start; }
+.plan-post-cell__empty { display: block; text-align: center; color: rgba(var(--v-theme-on-surface), 0.25); padding-block: 10px; }
+.plan-post-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px; inline-size: 100%; padding: 4px 7px; border-radius: 8px;
+  background: color-mix(in srgb, var(--sc) 14%, rgb(var(--v-theme-surface))); border-inline-start: 3px solid var(--sc);
+  text-align: start; cursor: pointer; transition: transform 0.1s ease, box-shadow 0.1s ease;
+  &:hover { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); transform: translateY(-1px); }
+  &:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 1px; }
+  &--draft { background: color-mix(in srgb, var(--sc) 6%, rgb(var(--v-theme-surface))); border: 1px dashed var(--sc); border-inline-start-width: 3px; }
+  &__time { font-size: 0.74rem; font-weight: 700; }
+  &__who { display: flex; align-items: center; gap: 4px; min-inline-size: 0; font-size: 0.7rem; color: rgba(var(--v-theme-on-surface), 0.75); }
+  &__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 </style>

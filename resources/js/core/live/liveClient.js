@@ -130,7 +130,8 @@ async function startReverb(cfg, userId, permissions) {
 
   listen(`company.${companyId}`)
   listen(`user.${userId}`)
-  for (const p of permissions || []) listen(`company.${companyId}.p.${p.replace(/[.:]/g, '_')}`)
+  // ADR-884 — the server lists the permission channels that exist (a few), not every permission held (~60 auth calls)
+  for (const p of (Array.isArray(cfg.permission_channels) ? cfg.permission_channels : permissions) || []) listen(`company.${companyId}.p.${p.replace(/[.:]/g, '_')}`)
 
   if (typeof window !== 'undefined' && window.__leezrLive) {
     window.__leezrLive.raw = []

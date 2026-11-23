@@ -19,6 +19,13 @@ final class LiveAudience
     /** @var array<string, int[]> per-request cache of resolved scopes */
     private array $cache = [];
 
+    /**
+     * ADR-884 — permissions that have their own broadcast channel (`company.{id}.p.{perm}`). A client subscribes only to
+     * these (one auth request each) instead of one channel per permission it holds (~60 for an owner). An unscoped
+     * permission audience that is NOT listed here is delivered on the user channels of its holders (never lost).
+     */
+    public const BROADCAST_PERMISSIONS = ['workforce.view', 'integrations.manage'];
+
     public static function registerScope(string $scope, callable $resolver): void
     {
         self::$scopes[$scope] = $resolver;
@@ -32,7 +39,7 @@ final class LiveAudience
         if (! empty($a['all'])) {
             return ["company.{$cid}"];
         }
-        if (isset($a['permission']) && ! isset($a['scope'])) {
+        if (isset($a['permission']) && ! isset($a['scope']) && in_array($a['permission'], self::BROADCAST_PERMISSIONS, true)) {
             return ["company.{$cid}.p.".self::permChannel($a['permission'])];
         }
 
@@ -45,6 +52,13 @@ final class LiveAudience
         $a = $e->audience ?? [];
         if (isset($a['users'])) {
             return array_values(array_map('intval', (array) $a['users']));
+        }
+        if (isset($a['permission']) && ! isset($a['scope'])) {
+            $company = Company::query()->where('id', $e->company_id)->firstOrFail();
+
+            return $this->cache[$e->company_id.':p:'.$a['permission']] ??= Membership::where('company_id', $company->id)->whereNull('suspended_at')->with('user')->get()
+                ->filter(fn ($m) => $m->user instanceof User && $m->user->hasCompanyPermission($company, $a['permission']))
+                ->map(fn ($m) => (int) $m->user_id)->values()->all();
         }
         if (isset($a['scope'], self::$scopes[$a['scope']])) {
             $key = $e->company_id.':'.json_encode($a);

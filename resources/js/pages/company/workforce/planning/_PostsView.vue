@@ -96,6 +96,7 @@ const reqsByDay = computed(() => {
 })
 
 const dayLabel = iso => new Date(iso + 'T00:00:00').toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
+const shortDay = iso => new Date(iso + 'T00:00:00').toLocaleDateString(locale.value, { weekday: 'short', day: 'numeric' })
 
 // ── Synthèse semaine (agrégation d'affichage, pas un recalcul métier) ──
 const weekTotals = computed(() => {
@@ -268,6 +269,21 @@ const toggleRow = async r => {
         </VCardText>
       </VCard>
 
+      <!-- ADR-884 — bandeau de la semaine : un coup d'œil sur les besoins non couverts de chaque jour -->
+      <div class="posts-week mb-4">
+        <button
+          v-for="iso in days"
+          :key="`strip-${iso}`"
+          type="button"
+          class="posts-week__day"
+          :class="{ 'posts-week__day--gap': daySummary(iso).gaps, 'posts-week__day--open': openDays.includes(iso) }"
+          :data-test="`posts-strip-${iso}`"
+          @click="toggleDay(iso)"
+        >
+          <span class="posts-week__label text-capitalize">{{ shortDay(iso) }}</span>
+          <span class="posts-week__value">{{ daySummary(iso).total ? (daySummary(iso).gaps ? t('planning.posts.stripGaps', { n: daySummary(iso).gaps }) : t('planning.posts.stripOk')) : '—' }}</span>
+        </button>
+      </div>
       <!-- Un bloc par jour -->
       <VCard
         v-for="iso in days"
@@ -315,24 +331,25 @@ const toggleRow = async r => {
         <VCardText v-if="!reqsByDay[iso].length" class="text-caption text-medium-emphasis py-3">
           {{ t('planning.posts.noRequirement', 'Aucun besoin ce jour.') }}
         </VCardText>
-        <VList v-else density="compact">
+        <div
+          v-else
+          class="posts-grid pa-3"
+        >
           <template
             v-for="r in reqsByDay[iso]"
             :key="rowKey(r)"
           >
-            <VListItem
+            <button
+              type="button"
+              class="posts-tile"
               data-test="posts-req-row"
               :data-under="r.gap > 0 ? '1' : null"
-              :class="r.gap > 0 ? 'posts-req-under' : ''"
+              :class="[`posts-tile--${r.status}`, { 'posts-tile--open': expanded === rowKey(r) }]"
+              :style="{ '--cc': r.category_color || '#a8aaae' }"
+              :aria-expanded="expanded === rowKey(r)"
               @click="toggleRow(r)"
             >
-              <template #prepend>
-                <span
-                  class="posts-dot me-3"
-                  :style="{ background: r.category_color || '#a8aaae' }"
-                />
-              </template>
-              <VListItemTitle class="d-flex align-center gap-2">
+              <div class="posts-tile__head">
                 <span class="font-weight-medium">{{ r.category_name || r.label || t('planning.coverage.anyPresence', 'Présence requise') }}</span>
                 <VChip
                   v-if="priorityChip(r.priority)"
@@ -342,8 +359,10 @@ const toggleRow = async r => {
                 >
                   {{ priorityChip(r.priority).label }}
                 </VChip>
-              </VListItemTitle>
-              <VListItemSubtitle>{{ win(r) }}</VListItemSubtitle>
+              </div>
+              <div class="posts-tile__win">
+                {{ win(r) }}
+              </div>
 
               <!-- Mini-barre d'intervalles : où est le déficit/sureffectif -->
               <div
@@ -360,12 +379,11 @@ const toggleRow = async r => {
                 />
               </div>
 
-              <template #append>
-                <div class="d-flex align-center gap-2">
+              <div class="posts-tile__foot">
                   <span
                     class="text-body-2 font-weight-medium"
                     :class="statusColor(r.status) === 'error' ? 'text-error' : (statusColor(r.status) === 'warning' ? 'text-warning' : 'text-success')"
-                  >{{ r.assigned }}/{{ r.headcount }}</span>
+                  ><span class="posts-tile__count">{{ r.assigned }}</span>/{{ r.headcount }}</span>
                   <VChip
                     :color="statusColor(r.status)"
                     size="x-small"
@@ -373,15 +391,15 @@ const toggleRow = async r => {
                   >
                     {{ t('planning.posts.status.' + r.status, r.status === 'under' ? 'Déficit' : r.status === 'over' ? 'Sureffectif' : 'Couvert') }}
                   </VChip>
+                  <VSpacer />
                   <VIcon :icon="expanded === rowKey(r) ? 'tabler-chevron-up' : 'tabler-chevron-down'" size="18" />
-                </div>
-              </template>
-            </VListItem>
+              </div>
+            </button>
 
             <!-- Dépliage : salariés compatibles pour un créneau en déficit -->
-            <VListItem
+            <div
               v-if="expanded === rowKey(r)"
-              class="posts-expand"
+              class="posts-expand pa-3 rounded"
             >
               <div v-if="r.gap <= 0" class="text-caption text-success py-1">
                 {{ t('planning.posts.covered', 'Ce créneau est couvert.') }}
@@ -434,9 +452,9 @@ const toggleRow = async r => {
                   </VBtn>
                 </div>
               </template>
-            </VListItem>
+            </div>
           </template>
-        </VList>
+        </div>
         </template>
       </VCard>
     </template>
@@ -475,6 +493,65 @@ const toggleRow = async r => {
 }
 
 .posts-expand {
-  background: rgba(var(--v-theme-on-surface), 0.03);
+  grid-column: 1 / -1;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+// ADR-884 — tuiles de besoins
+.posts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.posts-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-inline-start: 4px solid var(--cc);
+  border-radius: 10px;
+  background: rgb(var(--v-theme-surface));
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow 0.12s ease, transform 0.12s ease;
+
+  &:hover { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1); transform: translateY(-1px); }
+  &:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
+  &--under { background: color-mix(in srgb, rgb(var(--v-theme-error)) 5%, rgb(var(--v-theme-surface))); }
+  &--open { box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.5); }
+  &__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.86rem; }
+  &__win { font-size: 0.74rem; color: rgba(var(--v-theme-on-surface), 0.6); }
+  &__foot { display: flex; align-items: center; gap: 8px; margin-block-start: 2px; }
+  &__count { font-size: 1.15rem; font-weight: 700; }
+  .posts-bar { max-inline-size: none; }
+}
+
+.posts-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+
+  &__day {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+    background: rgb(var(--v-theme-surface));
+    text-align: start;
+    cursor: pointer;
+  }
+
+  &__day--gap { border-color: rgba(var(--v-theme-error), 0.45); background: color-mix(in srgb, rgb(var(--v-theme-error)) 6%, rgb(var(--v-theme-surface))); }
+  &__day--open { box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.55); }
+  &__label { font-size: 0.72rem; color: rgba(var(--v-theme-on-surface), 0.65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__value { font-size: 0.82rem; font-weight: 600; }
+}
+
+@media (max-width: 600px) {
+  .posts-week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>

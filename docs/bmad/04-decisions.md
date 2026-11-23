@@ -30698,3 +30698,13 @@ The amendments of the employee file were a flat list. They are now a **contract 
 Not delivered: merging the separate « Historique des contrats » card and the double « Contrat / Contrats » heading into the timeline; generating the amendment document and launching its electronic signature from this screen (existing flows only).
 
 Recipe: clone `leezr_recipe_ws6`, employee 2, two test amendments created through `AmendmentService` (reason « Recette ADR-883 », one draft, one to sign); captures `captures/c1/after-employee-contract-*` (desktop, dark, phone), 0 JS / network error.
+
+## ADR-884 — Planning « Par postes » by job position, coverage tiles, live channel subscriptions
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+- **Week grid « Par postes »** : rows were the coverage category of the shift template, absent on almost every Company 1 shift → one « Non catégorisé » row listing names. Rows are now the **job position of the employee** (HR record `job_role`), the coverage category only as fallback, then « Sans poste ». Each row shows people and planned hours; each cell the day's count and hours, then shift cards (time first, person, draft dashed) sorted by start; the employee search applies; header « Poste ». Phone day agenda: ordered by position, position shown under the name.
+- **« Postes » mode (coverage needs)** : week strip (one tile per day with « n à pourvoir » / « Couvert », toggles the day), needs as a responsive grid of tiles (category colour, window, big assigned/headcount, interval bar, status) instead of a full-width list; opening a tile shows the available people and « Affecter » (unchanged engine and API).
+- **Real-time** : the client subscribed to one private channel per permission held (≈ 60 auth requests at each start for an owner) while only `workforce.view` and `integrations.manage` are used as unscoped audiences. `LiveAudience::BROADCAST_PERMISSIONS` lists them, `/live/config` returns the ones the member holds, and an unscoped audience on any other permission is delivered on its holders' user channels (never lost). Measured on the clone: 65 → 6 auth requests per page load. Test `Adr884LiveChannelsTest`.
+
+Recipe (clone `leezr_recipe_ws6`, Owner, real browser): drag of a draft shift to another day (PUT 200, shift moved), Postes tile → 31 available people, captures `captures/c1/*planning*` before/after, dark, phone.

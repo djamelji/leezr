@@ -9042,7 +9042,12 @@
       "filterAll": "Tous les besoins",
       "filterGaps": "À pourvoir uniquement",
       "dayGaps": "{n} à pourvoir sur {total}",
-      "dayCovered": "{total} besoin(s) couvert(s)"
+      "dayCovered": "{total} besoin(s) couvert(s)",
+      "noPost": "Sans poste",
+      "summary": "{n} pers. · {h}",
+      "column": "Poste",
+      "stripGaps": "{n} à pourvoir",
+      "stripOk": "Couvert"
     },
     "month": {
       "published": "Publiés",
