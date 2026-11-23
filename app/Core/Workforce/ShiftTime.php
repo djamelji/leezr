@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Core\Workforce;
+
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+
+/**
+ * ADR-893 (Lot 3) — THE time convention of Workforce, in one place.
+ *
+ *  - A SHIFT (and its activities) is WALL-CLOCK time : `start_at` / `end_at` hold the local hour of the place of work, in
+ *    the zone of the shift's `timezone` column (fallback : the application zone). « 06:15 » means 06:15 in Paris. They are
+ *    displayed as stored, never converted by the browser.
+ *  - A PUNCH (time entry, break) and every system timestamp is an INSTANT in UTC.
+ *  - Anything comparing a shift with « now » or with a punch converts the shift to an instant first (this class), so the
+ *    comparison is right in every market and across daylight-saving changes ; a duration is the real elapsed time
+ *    between the two instants (a 22:00 → 06:00 night lasts 7 h or 9 h on a DST night, 8 h otherwise).
+ *  - A local time that does not exist (spring-forward gap, e.g. 02:30) resolves to the next valid instant (Carbon).
+ */
+final class ShiftTime
+{
+    public static function zone(?string $timezone): string
+    {
+        return $timezone ?: (string) config('app.timezone', 'UTC');
+    }
+
+    /** Zone of a company = the timezone of its market (fallback : the application zone). One query, never cached. */
+    public static function companyZone(?int $companyId): string
+    {
+        $tz = $companyId ? \Illuminate\Support\Facades\DB::table('companies')->join('markets', 'markets.key', '=', 'companies.market_key')
+            ->where('companies.id', $companyId)->value('markets.timezone') : null;
+
+        return self::zone($tz);
+    }
+
+    /** Local calendar day of an instant in a zone (a punch at 23:30 UTC is the next day in Paris). */
+    public static function localDate(CarbonInterface $instant, ?string $timezone): string
+    {
+        return CarbonImmutable::instance($instant)->setTimezone(self::zone($timezone))->toDateString();
+    }
+
+    /** Wall-clock value (as stored) → UTC instant in the given zone. */
+    public static function instant(CarbonInterface|string|null $wall, ?string $timezone): ?CarbonImmutable
+    {
+        if ($wall === null || $wall === '') {
+            return null;
+        }
+        $local = $wall instanceof CarbonInterface ? $wall->format('Y-m-d H:i:s') : (string) $wall;
+
+        return CarbonImmutable::parse($local, self::zone($timezone))->utc();
+    }
+
+    public static function startInstant(Shift $shift): ?CarbonImmutable
+    {
+        return self::instant($shift->start_at, $shift->timezone);
+    }
+
+    public static function endInstant(Shift $shift): ?CarbonImmutable
+    {
+        return self::instant($shift->end_at, $shift->timezone);
+    }
+
+    /** Real elapsed minutes between start and end (DST-aware). */
+    public static function durationMinutes(Shift $shift): int
+    {
+        $a = self::startInstant($shift);
+        $b = self::endInstant($shift);
+
+        return ($a && $b) ? max(0, (int) $a->diffInMinutes($b)) : 0;
+    }
+
+    /** « Now » expressed as a wall-clock value of the zone (to compare with stored wall-clock values in SQL). */
+    public static function wallNow(?string $timezone): CarbonImmutable
+    {
+        return CarbonImmutable::parse(CarbonImmutable::now(self::zone($timezone))->format('Y-m-d H:i:s'), 'UTC');
+    }
+
+    public static function hasStarted(Shift $shift, ?CarbonInterface $at = null): bool
+    {
+        return self::startInstant($shift)?->lte($at ?? CarbonImmutable::now()) ?? false;
+    }
+
+    public static function hasEnded(Shift $shift, ?CarbonInterface $at = null): bool
+    {
+        return self::endInstant($shift)?->lte($at ?? CarbonImmutable::now()) ?? false;
+    }
+}

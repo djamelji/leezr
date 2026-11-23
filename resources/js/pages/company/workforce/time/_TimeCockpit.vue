@@ -1,4 +1,5 @@
 <script setup>
+import { localIsoDate } from '@/utils/datetime'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { formatMinutes } from '@/utils/workUnits'
 // W-G5 (ADR-646) — cockpit Pointage : synthèse opérationnelle + tableau prévu/réalisé réconcilié +
@@ -26,7 +27,7 @@ const dayPanelOpen = ref(false)
 const dayPanelRow = ref(null)
 const openDay = row => { dayPanelRow.value = row; dayPanelOpen.value = true }
 
-const today = new Date().toISOString().slice(0, 10)
+const today = localIsoDate()
 const date = ref(today)
 const department = ref(null)
 const employee = ref(null)

@@ -7,7 +7,7 @@ import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import { live } from '@/core/live/liveClient'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
-import { displayLocale } from '@/utils/datetime'
+import { displayLocale, localIsoDate } from '@/utils/datetime'
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
@@ -28,7 +28,7 @@ onMounted(load)
 const off = live.on('time.', () => load())
 onBeforeUnmount(off)
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localIsoDate()
 const todayDecl = computed(() => days.value.find(d => d.date === today()))
 const kinds = computed(() => ['worked', ...(policy.value?.half_day_allowed ? ['half_am', 'half_pm'] : []), 'rest', 'absence'])
 const fmt = d => new Date(d).toLocaleDateString(displayLocale(locale.value), { weekday: 'short', day: 'numeric', month: 'short' })

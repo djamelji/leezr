@@ -48,7 +48,7 @@ class ShiftSwapController extends Controller
         $from = $shift->date->copy()->startOfWeek()->toDateString();
         $to = $shift->date->copy()->endOfWeek()->toDateString();
         $rows = Shift::withoutGlobalScopes()->where('company_id', $me->company_id)->where('employee_id', '!=', $me->id)->where('status', Shift::STATUS_PUBLISHED)
-            ->whereBetween('date', [$from, $to])->where('start_at', '>', now())
+            ->whereBetween('date', [$from, $to])->where('start_at', '>', \App\Core\Workforce\ShiftTime::wallNow($shift->timezone))
             ->whereNotIn('id', Shift::withoutGlobalScopes()->where('company_id', $me->company_id)->whereNotNull('replaces_shift_id')->pluck('replaces_shift_id'))
             ->with('employee:id,first_name,last_name,status')->orderBy('start_at')->limit(100)->get()
             ->filter(fn ($x) => $x->employee?->status === 'active');

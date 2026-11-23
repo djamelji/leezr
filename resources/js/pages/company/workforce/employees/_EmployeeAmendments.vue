@@ -9,7 +9,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { useEmployeesStore } from '@/modules/company/workforce/employees.store'
 import { $api } from '@/utils/api'
 import { fetchPdfBlob } from '@/utils/pdf'
-import { displayLocale } from '@/utils/datetime'
+import { displayLocale, localIsoDate } from '@/utils/datetime'
 
 const props = defineProps({
   employee: { type: Object, required: true },
@@ -23,7 +23,7 @@ const employeesStore = useEmployeesStore()
 
 const loading = ref(true)
 const error = ref(false)
-const date = ref(new Date().toISOString().slice(0, 10))
+const date = ref(localIsoDate())
 const data = ref({ situation: null, amendments: [] })
 const busy = ref(null)
 
@@ -50,7 +50,7 @@ const money = c => (c == null ? '—' : new Intl.NumberFormat(displayLocale(loca
 const statusTone = s => ({ draft: 'secondary', to_sign: 'warning', signed: 'info', effective: 'success', cancelled: 'secondary' })[s] || 'secondary'
 
 const STEPS = ['draft', 'to_sign', 'signed', 'effective']
-const today = new Date().toISOString().slice(0, 10)
+const today = localIsoDate()
 // newest first; the principal contract closes the timeline
 const timeline = computed(() => [...data.value.amendments].sort((x, y) => (y.effective_date || '').localeCompare(x.effective_date || '') || y.id - x.id))
 

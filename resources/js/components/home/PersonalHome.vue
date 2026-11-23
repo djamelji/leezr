@@ -1,4 +1,5 @@
 <script setup>
+import { timeOfDay, wallDate } from '@/modules/company/workforce/planningVisuals'
 import { displayLocale } from '@/utils/datetime'
 
 // ADR-751 (P3) — Accueil OPÉRATIONNEL de l'employé `/home`. PAS une copie du dashboard de
@@ -65,11 +66,11 @@ const fmtHM = sec => {
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`
 }
 
-const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString(displayLocale(), { hour: '2-digit', minute: '2-digit' }) : ''
+const fmtTime = iso => (iso ? timeOfDay(iso) : '') // ADR-893 — a shift time is wall clock, shown as stored
 
 const relDay = iso => {
   if (!iso) return ''
-  const d = new Date(iso); const today = new Date()
+  const d = wallDate(iso); const today = new Date() // ADR-893 wall clock
   const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000)
   if (diff === 0) return t('employeeHome.today')
   if (diff === 1) return t('employeeHome.tomorrow')

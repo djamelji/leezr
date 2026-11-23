@@ -20,7 +20,7 @@ test('M6.B A — regroupement par équipe : en-têtes repliables', async ({ page
   test.setTimeout(90000)
   await loginCompany(page)
   await gotoGrid(page)
-  await page.locator('[data-test="grid-more"]').click() // ADR-823 : action déplacée dans le menu « Plus »
+  await page.locator('[data-test="plan-group-by"]').click() // ADR-893 : regroupement dans le menu « Regrouper »
   await page.locator('[data-test="group-team"]').click()
   await page.waitForTimeout(500)
   const headers = page.locator('[data-test="group-header"]')
@@ -44,7 +44,7 @@ test('M6.B B — recherche collaborateur : filtre les lignes de la grille', asyn
   test.setTimeout(90000)
   await loginCompany(page)
   await gotoGrid(page)
-  await page.locator('[data-test="grid-more"]').click() // ADR-823 : action déplacée dans le menu « Plus »
+  await page.locator('[data-test="plan-group-by"]').click() // ADR-893 : regroupement dans le menu « Regrouper »
   await page.locator('[data-test="group-none"]').click() // liste plate → comptage direct
   await page.waitForTimeout(400)
   const all = await page.locator('.plan-emp-row').count()

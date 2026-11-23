@@ -51,6 +51,7 @@ class ShiftQueryController extends Controller
         return response()->json(ShiftReadModel::forWeek(
             companyId: $request->attributes->get('company_id'),
             weekStart: Carbon::parse($request->query('date'))->startOfWeek($firstDay),
+            visibleIds: $this->planningScope($request),
         ));
     }
 

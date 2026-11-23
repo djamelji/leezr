@@ -6,7 +6,7 @@ import AppDrawer from '@/components/app/AppDrawer.vue'
 import { live } from '@/core/live/liveClient'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
-import { displayLocale } from '@/utils/datetime'
+import { displayLocale, localIsoDate } from '@/utils/datetime'
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
@@ -32,7 +32,7 @@ async function ack(a) {
 
 const drawer = ref(false)
 const form = ref({})
-const open = () => { form.value = { spent_on: new Date().toISOString().slice(0, 10), category: 'meal', amount: null, description: '' }; drawer.value = true }
+const open = () => { form.value = { spent_on: localIsoDate(), category: 'meal', amount: null, description: '' }; drawer.value = true }
 async function submit() {
   try { await $api('/workforce/me/expenses', { method: 'POST', body: form.value }); drawer.value = false; toast(t('expenses.sent'), 'success'); await load() }
   catch (e) { toast(errorsOf(e), 'error') }

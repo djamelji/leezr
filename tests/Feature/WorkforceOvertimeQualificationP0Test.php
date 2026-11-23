@@ -53,7 +53,8 @@ class WorkforceOvertimeQualificationP0Test extends TestCase
     {
         TimeEntry::withoutGlobalScopes()->create([
             'company_id' => $this->company->id, 'employee_id' => $this->employee->id, 'date' => $date,
-            'clock_in' => "{$date} 08:00:00", 'clock_out' => "{$date} 17:00:00",
+            // ADR-893 — punches are UTC instants : 07:00–16:00 UTC = 08:00–17:00 in Paris (November), matching the wall-clock shift
+            'clock_in' => "{$date} 07:00:00", 'clock_out' => "{$date} 16:00:00",
             'status' => TimeEntry::STATUS_COMPLETED, 'total_worked_minutes' => $worked, 'total_break_minutes' => $break, 'source' => 'manual',
         ]);
         // Créneau planifié correspondant → pas de "unplanned_work" ni late/early : scénario HS LÉGITIME propre.

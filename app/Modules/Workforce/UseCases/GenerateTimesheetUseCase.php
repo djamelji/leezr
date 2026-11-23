@@ -132,6 +132,7 @@ class GenerateTimesheetUseCase
 
             // Load source data for the period
             $allocator = app(AccountingDayAllocator::class);
+            $zone = \App\Core\Workforce\ShiftTime::companyZone($companyId);
 
             $completedEntries = TimeEntry::withoutGlobalScopes()
                 ->where('company_id', $companyId)
@@ -169,7 +170,7 @@ class GenerateTimesheetUseCase
             // Pre-compute allocated minutes per day from completed entries
             $allocatedByDate = [];
             foreach ($completedEntries as $entry) {
-                $allocated = $allocator->allocate($entry);
+                $allocated = $allocator->allocate($entry, $zone);
                 foreach ($allocated as $alloc) {
                     $allocatedByDate[$alloc['date']][] = [
                         'entry' => $entry,
@@ -335,7 +336,8 @@ class GenerateTimesheetUseCase
                     $firstEntry = collect($dayAllocations)->map(fn ($a) => $a['entry'])->sortBy('clock_in')->first();
 
                     if ($firstEntry?->clock_in && $firstShift) {
-                        $delay = $firstEntry->clock_in->diffInMinutes($firstShift->start_at, false);
+                        // ADR-893 — punch = UTC instant, shift = wall clock : compare instants
+                        $delay = $firstEntry->clock_in->diffInMinutes(\App\Core\Workforce\ShiftTime::startInstant($firstShift), false);
                         if ($delay < -$arrivalTolerance) {
                             $anomalies[] = [
                                 'type' => TimesheetLine::ANOMALY_LATE_ARRIVAL,
@@ -353,7 +355,7 @@ class GenerateTimesheetUseCase
                     $lastEntry = collect($dayAllocations)->map(fn ($a) => $a['entry'])->sortByDesc('clock_out')->first();
 
                     if ($lastEntry?->clock_out && $lastShift) {
-                        $early = $lastShift->end_at->diffInMinutes($lastEntry->clock_out, false);
+                        $early = \App\Core\Workforce\ShiftTime::endInstant($lastShift)->diffInMinutes($lastEntry->clock_out, false);
                         if ($early < -$arrivalTolerance) {
                             $anomalies[] = [
                                 'type' => TimesheetLine::ANOMALY_EARLY_DEPARTURE,
@@ -377,7 +379,7 @@ class GenerateTimesheetUseCase
                     foreach ($dayAllocations as $alloc) {
                         $e = $alloc['entry'];
                         if ($e->clock_in && $e->clock_out) {
-                            $nightMinutes += $this->nightOverlapMinutes($e->clock_in, $e->clock_out, $dateCarbon, $nightStart, $nightEnd);
+                            $nightMinutes += $this->nightOverlapMinutes($e->clock_in, $e->clock_out, $dateCarbon, $nightStart, $nightEnd, $zone);
                         }
                     }
                 }
@@ -477,7 +479,7 @@ class GenerateTimesheetUseCase
      * Handles a window crossing midnight (e.g. 21:00 → 06:00) by testing the current and previous
      * night windows. "HH:MM" strings; returns 0 when the window is malformed.
      */
-    private function nightOverlapMinutes(Carbon $clockIn, Carbon $clockOut, Carbon $day, string $start, string $end): int
+    private function nightOverlapMinutes(Carbon $clockIn, Carbon $clockOut, Carbon $day, string $start, string $end, string $zone = 'UTC'): int
     {
         if (! str_contains($start, ':') || ! str_contains($end, ':')) {
             return 0;
@@ -486,11 +488,13 @@ class GenerateTimesheetUseCase
         [$sh, $sm] = array_map('intval', explode(':', $start));
         [$eh, $em] = array_map('intval', explode(':', $end));
 
-        $winStart = $day->copy()->startOfDay()->setTime($sh, $sm);
-        $winEnd = $day->copy()->startOfDay()->setTime($eh, $em);
-        if ($winEnd->lte($winStart)) {
+        // ADR-893 — the night window is LOCAL time (21:00 Paris), punches are UTC instants : build the window in the zone
+        $winStart = Carbon::parse($day->toDateString(), $zone)->setTime($sh, $sm)->utc();
+        $winEnd = Carbon::parse($day->toDateString(), $zone)->setTime($eh, $em);
+        if ($winEnd->lte(Carbon::parse($day->toDateString(), $zone)->setTime($sh, $sm))) {
             $winEnd->addDay();
         }
+        $winEnd = $winEnd->utc();
 
         $minutes = 0;
         foreach ([0, -1] as $offset) {

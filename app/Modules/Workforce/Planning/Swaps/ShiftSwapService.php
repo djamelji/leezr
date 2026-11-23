@@ -162,7 +162,7 @@ final class ShiftSwapService
         if ((int) $shift->employee_id !== (int) $owner->id || (int) $shift->company_id !== (int) $owner->company_id) {
             throw new SwapException(__('swaps.not_yours'));
         }
-        if ($shift->status !== Shift::STATUS_PUBLISHED || Carbon::parse($shift->start_at)->lte(now())) {
+        if ($shift->status !== Shift::STATUS_PUBLISHED || \App\Core\Workforce\ShiftTime::hasStarted($shift)) {
             throw new SwapException(__('swaps.only_future_published'));
         }
         if (Shift::withoutGlobalScopes()->where('company_id', $shift->company_id)->where('replaces_shift_id', $shift->id)->whereNotIn('status', ['cancelled'])->exists()) {

@@ -4,6 +4,11 @@
 import { expect, test } from '@playwright/test'
 import { loginCompany } from './helpers'
 
+// ADR-893 — « Jour » opens on the team timeline by default ; this file checks the hour AGENDA (FullCalendar), one click away.
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([{ name: 'planningDayStyle', value: 'agenda', url: baseURL }])
+})
+
 // ADR-831 (D-21 bis) — since M6.D (ADR-735) the planning has ONE sub-navigation (Semaine / Jour / Postes / Mois) and a
 // SHARED date navigator ; the default mode is the Semaine grid. The W-G4A FullCalendar timeline is the « Jour »
 // mode (`plan-view-calendar`), controlled, with its own toolbar hidden ; it keeps its filters and legend.

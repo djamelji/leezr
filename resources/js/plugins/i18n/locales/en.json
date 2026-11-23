@@ -9060,7 +9060,9 @@
       "column": "Position",
       "stripGaps": "{n} to fill",
       "stripOk": "Covered",
-      "stripLabel": "Week requirements, by day"
+      "stripLabel": "Week requirements, by day",
+      "assignPerson": "Assign {name} to this need",
+      "clickToAssign": "click a person to assign them"
     },
     "month": {
       "published": "Published",
@@ -9481,7 +9483,12 @@
       "dayTotalHint": "Planned hours and people this day",
       "loadHint": "Planned {planned} of {target} contracted",
       "noContract": "No active contract",
-      "noContractHint": "No shift can be created until the contract is active."
+      "noContractHint": "No shift can be created until the contract is active.",
+      "no": {
+        "team": "No team",
+        "site": "No site",
+        "post": "No position"
+      }
     },
     "prepare": {
       "open": "Prepare my week",
@@ -9624,6 +9631,41 @@
     },
     "conflict": {
       "time": "Time"
+    },
+    "board": {
+      "people": "{n} people",
+      "peopleShort": "{n} ppl",
+      "total": "Total",
+      "dayTotals": "Day total",
+      "coverageHint": "Coverage: {a} assigned of {n} required",
+      "groupSummary": "{n} · {h}",
+      "pending": "awaiting approval",
+      "groupBy": "Group: {g}",
+      "group": {
+        "team": "Team",
+        "site": "Site",
+        "post": "Position",
+        "none": "No grouping"
+      },
+      "figuresLabel": "Figures of the week (filter the rows)",
+      "fig": {
+        "people": "People",
+        "noContract": "{n} without contract",
+        "scheduled": "Scheduled",
+        "unscheduled": "Without shift",
+        "absent": "Absent",
+        "alerts": "Alerts",
+        "gaps": "{n} to cover"
+      },
+      "onLeave": "On leave that day (approved absence)",
+      "days": "{n} d"
+    },
+    "day": {
+      "timeline": "Timeline",
+      "agenda": "Agenda",
+      "showEveryone": "Show the whole team",
+      "emptyHint": "Nobody is scheduled or absent that day. Show the whole team to schedule someone.",
+      "clickToPlan": "Click to schedule at this time"
     }
   },
   "leaves": {

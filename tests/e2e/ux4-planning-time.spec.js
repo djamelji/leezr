@@ -12,6 +12,11 @@ import { expect, test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
 import { createRun } from './run-ledger.js'
 
+// ADR-893 — « Jour » opens on the team timeline by default ; this file checks the hour AGENDA (FullCalendar), one click away.
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([{ name: 'planningDayStyle', value: 'agenda', url: baseURL }])
+})
+
 const OUT = 'docs/bmad/ux4-779'
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
@@ -363,7 +368,7 @@ test('UX4 profils : vues de l\'espace selon les droits réels', async ({ page })
       await page.goto(p, { waitUntil: 'networkidle' })
       await page.waitForTimeout(900)
       const landed = new URL(page.url()).pathname
-      const tabs = await page.locator('[data-test^="time-space-"]:not([data-test="time-space-views"])').evaluateAll(els => els.map(e => e.getAttribute('data-test').replace('time-space-', '')))
+      const tabs = await page.locator('[data-test^="time-space-"]:not([data-test="time-space-views"]):not([data-test="time-space-header"])').evaluateAll(els => els.map(e => e.getAttribute('data-test').replace('time-space-', '')))
       views[k] = { landed, allowed: landed === p, tabs }
     }
     await page.goto('/company/workforce/me', { waitUntil: 'networkidle' })

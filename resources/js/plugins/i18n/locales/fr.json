@@ -9061,7 +9061,9 @@
       "column": "Poste",
       "stripGaps": "{n} à pourvoir",
       "stripOk": "Couvert",
-      "stripLabel": "Besoins de la semaine, par jour"
+      "stripLabel": "Besoins de la semaine, par jour",
+      "assignPerson": "Affecter {name} à ce besoin",
+      "clickToAssign": "cliquez sur une personne pour l’affecter"
     },
     "month": {
       "published": "Publiés",
@@ -9482,7 +9484,12 @@
       "dayTotalHint": "Heures planifiées et personnes ce jour",
       "loadHint": "Planifié {planned} sur {target} au contrat",
       "noContract": "Sans contrat actif",
-      "noContractHint": "Aucun créneau ne peut être créé tant que le contrat n'est pas actif."
+      "noContractHint": "Aucun créneau ne peut être créé tant que le contrat n'est pas actif.",
+      "no": {
+        "team": "Sans équipe",
+        "site": "Sans site",
+        "post": "Sans poste"
+      }
     },
     "prepare": {
       "open": "Préparer ma semaine",
@@ -9625,6 +9632,41 @@
     },
     "conflict": {
       "time": "Horaire"
+    },
+    "board": {
+      "people": "{n} collaborateurs",
+      "peopleShort": "{n} pers.",
+      "total": "Total",
+      "dayTotals": "Total du jour",
+      "coverageHint": "Couverture : {a} affectés sur {n} requis",
+      "groupSummary": "{n} · {h}",
+      "pending": "en attente de validation",
+      "groupBy": "Regrouper : {g}",
+      "group": {
+        "team": "Équipe",
+        "site": "Site",
+        "post": "Poste",
+        "none": "Aucun regroupement"
+      },
+      "figuresLabel": "Chiffres de la semaine (filtrent les lignes)",
+      "fig": {
+        "people": "Collaborateurs",
+        "noContract": "{n} sans contrat",
+        "scheduled": "Planifiés",
+        "unscheduled": "Sans créneau",
+        "absent": "Absents",
+        "alerts": "Alertes",
+        "gaps": "{n} à couvrir"
+      },
+      "onLeave": "En congé ce jour (absence validée)",
+      "days": "{n} j"
+    },
+    "day": {
+      "timeline": "Frise",
+      "agenda": "Agenda",
+      "showEveryone": "Afficher toute l’équipe",
+      "emptyHint": "Personne n’est planifié ni absent ce jour. Affichez toute l’équipe pour planifier quelqu’un.",
+      "clickToPlan": "Cliquer pour planifier à cette heure"
     }
   },
   "leaves": {

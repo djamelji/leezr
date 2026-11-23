@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { $api } from '@/utils/api'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useCookie } from '@core/composable/useCookie'
+import { wallDate } from '@/modules/company/workforce/planningVisuals'
 
 const STATE_ORDER = { late: 0, anomaly: 1, present: 2, break: 3, upcoming: 4, unplanned: 5, done: 6, absent: 7 }
 
@@ -85,7 +86,7 @@ export function useHrCockpit() {
 
     return [...byId.values()].map(r => {
       const planned = r.shifts.length > 0
-      const finished = planned && r.shifts.every(s => new Date(s.end).getTime() < nowTs)
+      const finished = planned && r.shifts.every(s => wallDate(s.end).getTime() < nowTs)
       const state = r.absent ? 'absent'
         : r.late ? 'late'
           : r.anomaly ? 'anomaly'

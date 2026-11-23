@@ -121,7 +121,8 @@ class WorkforceTimesheetRulesTest extends TestCase
         $resolver->setWorkTimeRule($this->company, 'night_work_start', '21:00');
         $resolver->setWorkTimeRule($this->company, 'night_work_end', '06:00');
 
-        $this->entry('2026-11-02', '20:00', '23:30', 210); // 21:00→23:30 inside night = 150'
+        // ADR-893 — punches are UTC instants, the night window is Paris time : 19:00–22:30 UTC = 20:00–23:30 Paris → 150' of night
+        $this->entry('2026-11-02', '19:00', '22:30', 210);
         $line = $this->lineFor($this->generate('2026-11-02'), '2026-11-02');
 
         $this->assertSame(150, $line->metadata['night_minutes']);

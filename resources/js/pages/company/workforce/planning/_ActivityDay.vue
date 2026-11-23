@@ -1,4 +1,5 @@
 <script setup>
+import { localIsoDate } from '@/utils/datetime'
 // Smart Planning — planning journalier détaillé d'un shift : TIMELINE visuelle (axe horaire, blocs
 // proportionnels, pauses, plages libres) + ajout/édition/duplication/annulation. Écritures persistées via
 // le store. Ne mute jamais le shift ni le TimeEntry.
@@ -107,7 +108,7 @@ const timeToIso = (hhmm, afterIso = null) => {
   if (afterIso && new Date(iso) <= new Date(afterIso)) {
     const d = new Date(`${day}T00:00:00`)
     d.setDate(d.getDate() + 1)
-    iso = `${d.toISOString().slice(0, 10)}T${hhmm}:00`
+    iso = `${localIsoDate(d)}T${hhmm}:00`
   }
 
   return iso

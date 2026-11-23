@@ -353,8 +353,12 @@ const toggleRow = async r => {
               link
               data-test="posts-req-row"
               :data-under="r.gap > 0 ? '1' : null"
+              role="button"
+              tabindex="0"
               :aria-expanded="expanded === rowKey(r)"
               @click="toggleRow(r)"
+              @keydown.enter.prevent="toggleRow(r)"
+              @keydown.space.prevent="toggleRow(r)"
             >
               <div class="d-flex align-start gap-2">
                 <span
@@ -419,7 +423,7 @@ const toggleRow = async r => {
               </div>
               <template v-else>
                 <div class="text-caption text-medium-emphasis mb-2">
-                  {{ t('planning.posts.compatibleTitle', 'Salariés disponibles pour ce créneau') }}
+                  {{ t('planning.posts.compatibleTitle', 'Salariés disponibles pour ce créneau') }}<template v-if="canManage"> · {{ t('planning.posts.clickToAssign') }}</template>
                 </div>
                 <VProgressLinear v-if="compatLoading" indeterminate color="primary" class="mb-2" />
                 <div v-else-if="!compatible.length" class="text-caption text-disabled py-1">
@@ -434,6 +438,8 @@ const toggleRow = async r => {
                     variant="tonal"
                     color="success"
                     prepend-icon="tabler-user-check"
+                    :title="canManage ? t('planning.posts.assignPerson', { name: e.employee_name }) : undefined"
+                    @click.stop="canManage && emit('create', { date: r.date, categoryId: r.coverage_category_id, employeeId: e.employee_id, start: r.start_time, end: r.end_time })"
                   >
                     {{ e.employee_name }}
                     <VIcon
@@ -451,7 +457,7 @@ const toggleRow = async r => {
                     color="primary"
                     size="small"
                     prepend-icon="tabler-calendar-plus"
-                    @click.stop="emit('create', { date: r.date, categoryId: r.coverage_category_id })"
+                    @click.stop="emit('create', { date: r.date, categoryId: r.coverage_category_id, start: r.start_time, end: r.end_time })"
                   >
                     {{ t('planning.posts.assign', 'Affecter') }}
                   </VBtn>

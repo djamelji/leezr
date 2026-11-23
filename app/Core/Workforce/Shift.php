@@ -144,7 +144,8 @@ class Shift extends Model
 
     public function plannedDurationMinutes(): int
     {
-        return (int) $this->start_at->diffInMinutes($this->end_at);
+        // ADR-893 — real elapsed time (a DST night lasts 7 h or 9 h, not the wall-clock difference)
+        return ShiftTime::durationMinutes($this);
     }
 
     public function plannedWorkMinutes(): int

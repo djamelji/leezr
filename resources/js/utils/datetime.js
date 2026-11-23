@@ -61,3 +61,14 @@ export function formatDate(isoString, { locale, timeZone } = {}) {
     dateStyle: 'medium',
   }).format(new Date(isoString))
 }
+
+/**
+ * ADR-893 — LOCAL calendar day of a Date as 'YYYY-MM-DD' (default : today). Never `d.toISOString().slice(0, 10)` on a
+ * local date : it is the UTC day, i.e. the previous day east of UTC for a local midnight (the planning week was shifted
+ * by one day in France) and the wrong « today » between 00:00 and 01:00/02:00.
+ */
+export function localIsoDate(d = new Date()) {
+  const x = d instanceof Date ? d : new Date(d)
+
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+}

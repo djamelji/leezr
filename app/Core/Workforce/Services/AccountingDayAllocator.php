@@ -17,14 +17,16 @@ class AccountingDayAllocator
      *
      * @return array<int, array{date: string, minutes: int}>
      */
-    public function allocate(TimeEntry $entry): array
+    public function allocate(TimeEntry $entry, ?string $timezone = null): array
     {
+        // ADR-893 — days are split at LOCAL midnight of the company zone (punches are UTC instants)
         if (! $entry->clock_in || ! $entry->clock_out) {
             return [];
         }
 
-        $clockIn = CarbonImmutable::parse($entry->clock_in);
-        $clockOut = CarbonImmutable::parse($entry->clock_out);
+        $zone = \App\Core\Workforce\ShiftTime::zone($timezone);
+        $clockIn = CarbonImmutable::parse($entry->clock_in)->setTimezone($zone);
+        $clockOut = CarbonImmutable::parse($entry->clock_out)->setTimezone($zone);
 
         // Same calendar day — no split needed
         if ($clockIn->isSameDay($clockOut)) {
@@ -41,7 +43,7 @@ class AccountingDayAllocator
         $cursor = $clockIn;
 
         while ($cursor->lt($clockOut)) {
-            $endOfDay = $cursor->copy()->endOfDay()->addSecond(); // start of next day
+            $endOfDay = $cursor->addDay()->startOfDay(); // local start of next day (23 h / 25 h days on DST changes)
             $segmentEnd = $clockOut->lt($endOfDay) ? $clockOut : $endOfDay;
             $minutes = (int) $cursor->diffInMinutes($segmentEnd);
 

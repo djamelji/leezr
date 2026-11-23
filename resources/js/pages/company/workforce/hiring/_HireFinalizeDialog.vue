@@ -1,4 +1,5 @@
 <script setup>
+import { localIsoDate } from '@/utils/datetime'
 // ADR-818 — Finaliser une embauche validée : date d'entrée, poste, service, responsable (salarié actif).
 // Une transaction serveur : la fiche préparatoire devient un collaborateur actif. Aucun compte, aucun droit,
 // aucun contrat n'est créé ici : ces étapes restent explicites (liens proposés après la finalisation).
@@ -23,7 +24,7 @@ watch(() => props.isDialogVisible, async v => {
   if (!v || !props.file)
     return
   done.value = null
-  form.value = { hire_date: props.file.hire_date || new Date().toISOString().slice(0, 10), job_role_id: null, department_id: null, manager_id: null }
+  form.value = { hire_date: props.file.hire_date || localIsoDate(), job_role_id: null, department_id: null, manager_id: null }
   const [j, d, e] = await Promise.all([
     $api('/workforce/job-roles').catch(() => []),
     $api('/workforce/departments').catch(() => []),

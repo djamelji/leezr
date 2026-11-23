@@ -48,12 +48,14 @@ class ShiftReadModel
             ->get();
     }
 
-    public static function forWeek(int $companyId, Carbon $weekStart): Collection
+    public static function forWeek(int $companyId, Carbon $weekStart, ?array $visibleIds = null): Collection
     {
         $weekEnd = $weekStart->copy()->addDays(6);
 
         return Shift::withoutGlobalScopes()
             ->where('company_id', $companyId)
+            // ADR-893 — the SAME perimeter as the board / day agenda (PlanningScope) : null = whole company
+            ->when($visibleIds !== null, fn ($q) => $q->whereIn('employee_id', $visibleIds))
             // SP1a.1 §7 — whereDate (et non whereBetween) : la colonne `date` peut porter une composante
             // horaire selon le driver (SQLite) ; whereDate compare la partie date, robuste SQLite/MySQL.
             ->whereDate('date', '>=', $weekStart->toDateString())

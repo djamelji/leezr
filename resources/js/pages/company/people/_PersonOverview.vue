@@ -1,4 +1,5 @@
 <script setup>
+import { timeOfDay } from '@/modules/company/workforce/planningVisuals'
 // ADR-768 (M7 LOT 2) — vue d'ensemble de la fiche unifiée : alertes RH, checklist d'intégration
 // (mêmes données que l'ancienne fiche Workforce — read-model EmployeeFileReadModel) et synthèse
 // accès / contrat / situation. La rémunération n'apparaît que si le serveur l'a fournie.
@@ -69,7 +70,7 @@ const doneCount = computed(() => steps.value.filter(s => s.done).length)
 // ADR-822 — « Au quotidien » : une ligne par fonction RÉELLEMENT disponible (le serveur n'envoie
 // planning / time / leave / documents que si le module est actif ET la section autorisée).
 const has = key => (store.sections || []).includes(key)
-const hm = iso => (iso ? new Date(iso).toLocaleTimeString(displayLocale(), { hour: '2-digit', minute: '2-digit' }) : '')
+const hm = iso => (iso ? timeOfDay(iso) : '') // ADR-893 — wall clock
 const daily = computed(() => {
   const e = emp.value
   const rows = []

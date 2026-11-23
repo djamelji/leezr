@@ -7,6 +7,11 @@ import { loginCompany } from './helpers.js'
 
 test.use({ ignoreHTTPSErrors: true })
 
+// ADR-893 — « Jour » opens on the team timeline by default ; this file checks the hour AGENDA (FullCalendar), one click away.
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([{ name: 'planningDayStyle', value: 'agenda', url: baseURL }])
+})
+
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 async function scan(page, selector) {

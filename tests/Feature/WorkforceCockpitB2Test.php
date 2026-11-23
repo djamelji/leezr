@@ -95,7 +95,8 @@ class WorkforceCockpitB2Test extends TestCase
     {
         $c = $this->company('logistique');
         $e = $this->emp($c, 'Omar');
-        $u = $this->user($c, ['workforce.planning_view']);
+        // ADR-893 — the week reads through the planning perimeter (like the board) : a company-wide planner (HR profile)
+        $u = $this->user($c, ['workforce.planning_view', 'workforce.planning_manage', 'workforce.planning_publish']);
 
         // Mercredi de référence ; le dimanche de SA semaine (début dimanche) est le 2026-11-01.
         $wednesday = '2026-11-04';

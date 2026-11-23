@@ -129,6 +129,21 @@ class WorkforcePlanningBoardTest extends TestCase
         $this->assertNotContains('Sam X', $names);
     }
 
+    // ADR-893 — the week grid reads through the SAME perimeter as the board (it returned the whole company before)
+    public function test_week_scope_matches_the_board_perimeter(): void
+    {
+        $this->shift($this->report, '2026-06-02');
+        $this->shift($this->stranger, '2026-06-03');
+        $mgr = $this->user(['workforce.planning_view'], $this->manager);
+        $hr = $this->user(['workforce.planning_view', 'workforce.planning_manage', 'workforce.planning_publish']);
+
+        $ids = fn (User $u) => collect($this->actingAs($u)->withHeaders(['X-Company-Id' => $this->company->id])
+            ->getJson('/api/workforce/planning/shifts/week?date=2026-06-02')->assertOk()->json())->pluck('employee_id')->all();
+        $this->assertContains($this->report->id, $ids($mgr));
+        $this->assertNotContains($this->stranger->id, $ids($mgr));
+        $this->assertContains($this->stranger->id, $ids($hr));
+    }
+
     public function test_board_flags_conflict_with_approved_leave(): void
     {
         $this->shift($this->report, '2026-06-11'); // pendant l'absence

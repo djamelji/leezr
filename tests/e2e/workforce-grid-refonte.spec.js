@@ -27,14 +27,17 @@ test('desktop : blocs métier + résumé heures + bascule vue par postes', async
   await expect(page.locator('.plan-shift__poste').first()).toBeVisible()
   // Résumé par collaborateur (heures · jours).
   // ADR-825 : format commun des durées (« 16 h », « 2 h 30 ») — le résumé heures · jours reste exigé
-  await expect(page.getByText(/\d+\s?h(\s?\d+)? · \d+ j/).first()).toBeVisible()
+  // ADR-893 : total column = planned hours, then « n j · / contract »
+  await expect(page.locator('[data-test^="row-total-"]').filter({ hasText: /\d+ j/ }).first()).toBeVisible()
 
-  // Bascule vue par postes : lignes par catégorie + collaborateurs nominatifs.
-  await page.locator('[data-test="view-posts"]').click()
+  // ADR-893 — « par postes » = les collaborateurs regroupés par poste (mêmes lignes, éditables), via « Regrouper ».
+  await page.locator('[data-test="plan-group-by"]').click()
+  await page.locator('[data-test="group-post"]').click()
   await page.waitForTimeout(600)
-  await expect(page.locator('.plan-post-chip').first()).toBeVisible()
-  // Retour vue par salariés.
-  await page.locator('[data-test="view-employees"]').click()
+  await expect(page.locator('[data-test="group-header"]').first()).toBeVisible()
+  // Retour au regroupement par équipe.
+  await page.locator('[data-test="plan-group-by"]').click()
+  await page.locator('[data-test="group-team"]').click()
   await page.waitForTimeout(300)
   await expect(page.locator('.plan-shift__poste').first()).toBeVisible()
 })

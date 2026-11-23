@@ -21,7 +21,7 @@ class CompleteShiftUseCase
         }
 
         // Guard: end_at must have passed
-        if ($shift->end_at->isFuture()) {
+        if (! \App\Core\Workforce\ShiftTime::hasEnded($shift)) {
             throw new \DomainException('Cannot complete shift before its end time.');
         }
 

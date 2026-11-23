@@ -1,4 +1,5 @@
 <script setup>
+import { timeOfDay, wallDate } from '@/modules/company/workforce/planningVisuals'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
 import MyShiftSwaps from './_MyShiftSwaps.vue'
@@ -101,9 +102,9 @@ function shiftDay(s) {
   return new Date(s.date).toLocaleDateString(locale.value, { weekday: 'short', day: '2-digit', month: 'short' })
 }
 function shiftRange(s) {
-  const opts = { hour: '2-digit', minute: '2-digit' }
 
-  return `${new Date(s.start_at).toLocaleTimeString(locale.value, opts)} – ${new Date(s.end_at).toLocaleTimeString(locale.value, opts)}`
+  // ADR-893 — wall clock, shown as stored
+  return `${timeOfDay(s.start_at)} – ${timeOfDay(s.end_at)}`
 }
 
 // ── Reactive computed ───────────────────────────────────────
@@ -618,7 +619,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
               />
               <!-- ADR-869 : céder ou échanger ce créneau avec un collègue éligible -->
               <VBtn
-                v-if="new Date(sh.start_at) > new Date() && !swapsRef?.openFor(sh.id)"
+                v-if="wallDate(sh.start_at) > new Date() && !swapsRef?.openFor(sh.id)"
                 size="x-small"
                 variant="text"
                 icon="tabler-arrows-exchange"

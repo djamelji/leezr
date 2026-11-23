@@ -6,6 +6,11 @@ import { loginCompany, apiRequest } from './helpers.js'
 
 test.use({ ignoreHTTPSErrors: true })
 
+// ADR-893 — « Jour » opens on the team timeline by default ; this file checks the hour AGENDA (FullCalendar), one click away.
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([{ name: 'planningDayStyle', value: 'agenda', url: baseURL }])
+})
+
 const VOLUMES = [5, 25, 50, 100]
 const iso = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` }
 

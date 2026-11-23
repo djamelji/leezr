@@ -1,4 +1,5 @@
 <script setup>
+import { localIsoDate } from '@/utils/datetime'
 import { live } from '@/core/live/liveClient'
 import LiveIndicator from '@/components/app/LiveIndicator.vue'
 import { useAuthStore } from '@/core/stores/auth'
@@ -11,14 +12,21 @@ import EmployeePicker from '@/components/workforce/EmployeePicker.vue'
 import TimeSpaceHeader from '@/components/workforce/TimeSpaceHeader.vue'
 import { formatMinutes } from '@/utils/workUnits'
 import { usePlanningUndo } from '@/modules/company/workforce/usePlanningUndo'
-import { employeeInitials, employeeName, formatShiftRange, shiftColor as shiftCssColor, shiftMins, timeOfDay, toneOf } from '@/modules/company/workforce/planningVisuals'
+import { employeeInitials, employeeName, formatShiftRange, shiftColor as shiftCssColor, shiftMins, timeOfDay, toneOf, wallDate, wallSpan } from '@/modules/company/workforce/planningVisuals'
 import PlanningCalendar from './_PlanningCalendar.vue'
 import ActivityDay from './_ActivityDay.vue'
 import PostsView from './_PostsView.vue'
 import MonthView from './_MonthView.vue'
+import MobileDay from './_MobileDay.vue'
+import WeekToolbar from './_WeekToolbar.vue'
+import WeekPalette from './_WeekPalette.vue'
+import WeekGrid from './_WeekGrid.vue'
+import DayTimeline from './_DayTimeline.vue'
+import { PLANNING_CTX } from './planningContext'
 import ConflictResolver from '@/components/app/ConflictResolver.vue'
 import AppQrCode from '@/core/components/AppQrCode.vue'
 import { $api } from '@/utils/api'
+import { useWorldStore } from '@/core/stores/world'
 
 definePage({ meta: { module: 'workforce_planning', permission: 'workforce.planning_view' } })
 
@@ -31,6 +39,10 @@ const { toast } = useAppToast()
 const store = usePlanningStore()
 const employeesStore = useEmployeesStore()
 const { can } = useCan()
+// ADR-893 — zone of a NEW shift : its work location's zone, else the company's market zone (worldStore follows the
+// company market, ADR-435) — never the browser's zone, never a hard-coded country.
+const world = useWorldStore()
+const shiftZone = locationId => store.allLocations.find(l => l.id === locationId)?.timezone || world.timezone
 
 const { smAndDown, width: viewportWidth } = useDisplay()
 // Tiroirs : pleine largeur sur smartphone (jamais plus large que l'écran).
@@ -42,6 +54,7 @@ const drawerWidth = computed(() => Math.min(400, viewportWidth.value || 400))
 // le travail du manager : date, site, équipe, recherche, statut sont conservés.
 const viewMode = useCookie('planningViewMode', { default: () => 'week' }) // week|day|posts|month|templates
 const planningAnchor = ref(new Date())
+const dayStyle = useCookie('planningDayStyle', { default: () => 'timeline' }) // ADR-893 : timeline | agenda
 
 // Filtres partagés (source unique ; les anciens noms grille/agenda y sont ré-aliasés plus bas).
 const fTeam = ref(null)      // département / équipe
@@ -147,7 +160,7 @@ const confirmMove = async () => {
     // ADR-869 — concurrent change (409): show « theirs vs mine » instead of a bare error; nothing is overwritten
     // unless the user explicitly re-applies their version on top of the CURRENT one.
     if ((e.statusCode || e.response?.status) === 409 && body.current) {
-      const hm = d => new Date(d).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
+      const hm = d => timeOfDay(d) // ADR-893 : shift times are wall clock
       conflict.value = {
         move: pendingMove.value, current: body.current, updatedAt: body.current_updated_at,
         rows: [{ key: 'time', label: t('planning.conflict.time'), theirs: `${hm(body.current.start_at)} – ${hm(body.current.end_at)}`, mine: `${hm(pendingMove.value.start)} – ${hm(pendingMove.value.end)}` }],
@@ -169,6 +182,23 @@ const onConflictResolved = async choice => {
   const c = conflict.value
   conflict.value = null
   pendingMove.value = null
+  // ADR-893 — the edit drawer follows the same optimistic lock : « theirs » reloads, « mine » re-applies on the CURRENT one
+  if (c?.form) {
+    if (choice === 'mine') {
+      try {
+        await store.updateShift(c.form.id, { ...c.form.payload, expected_updated_at: c.updatedAt })
+        toast(t('planning.shiftUpdated'), 'success')
+        isShiftDrawerOpen.value = false
+        resetShiftForm()
+      } catch (e) { toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error') }
+    } else {
+      isShiftDrawerOpen.value = false
+      resetShiftForm()
+    }
+    fetchWeekData()
+
+    return
+  }
   if (choice !== 'mine') {
     c?.move?.revert()
     calRef.value?.refetch()
@@ -287,7 +317,10 @@ const shiftPoste = shift => categoryNameById(shift?.template_snapshot?.coverage_
 
 // ADR-882 — contract of the row (weekly hours, active or not) and day totals for the grid header.
 const rowContract = row => row.employee?.current_contract || null
-const rowHasActiveContract = row => rowContract(row)?.status === 'active'
+// ADR-893 — « no active contract » only when the contract IS known : a reader who cannot list employees receives rows from
+// the shifts alone (no `current_contract`), which must not read as « ineligible ».
+const rowContractKnown = row => !!row.employee && Object.prototype.hasOwnProperty.call(row.employee, 'current_contract')
+const rowHasActiveContract = row => !rowContractKnown(row) || rowContract(row)?.status === 'active'
 const rowLoad = row => {
   const target = Number(rowContract(row)?.weekly_hours || 0) * 60
   let mins = 0
@@ -368,13 +401,13 @@ const weekDates = computed(() => {
   for (let i = 0; i < 7; i++) {
     const d = new Date(currentWeekStart.value)
     d.setDate(d.getDate() + i)
-    dates.push(d.toISOString().slice(0, 10))
+    dates.push(localIsoDate(d))
   }
 
   return dates
 })
 
-const weekDateIso = computed(() => currentWeekStart.value.toISOString().slice(0, 10))
+const weekDateIso = computed(() => localIsoDate(currentWeekStart.value))
 
 // M6.D — toute navigation mute l'ancrage partagé (jamais currentWeekStart, désormais dérivé).
 const stepAnchor = days => {
@@ -612,44 +645,8 @@ const gridRows = computed(() => {
   return [...rows.values()]
 })
 
-// ── Vue par collaborateurs / par postes (Skello-like, même moteur) ──
-// Mapping explicite : un « poste » = une CATÉGORIE de couverture du shift (snapshot). Les shifts sans
-// catégorie sont regroupés sous « Non catégorisé » (une catégorie n'est pas présumée être un poste RH).
-const gridView = useCookie('planningGridView', { default: () => 'employees' })
-// ADR-884 — « Par postes » = POSTE MÉTIER du collaborateur (fiche RH) ; la catégorie de couverture du modèle ne sert
-// que de repli pour un créneau dont le collaborateur n'a pas de poste. Chaque cellule liste les créneaux triés par heure.
-const postRows = computed(() => {
-  const groups = new Map()
-  const data = Array.isArray(store.weekShifts) ? store.weekShifts : []
-  const empById = new Map((employeesStore.employees || []).map(e => [e.id, e]))
-  const q = (rowSearch.value || '').trim().toLowerCase()
-  data.filter(s => s && s.status !== 'cancelled').forEach(s => {
-    if (gridActivity.value && (s.template_snapshot?.activity_type ?? null) !== gridActivity.value) return
-    if (gridLocation.value && s.work_location_id !== gridLocation.value) return
-    if (gridStatus.value && s.status !== gridStatus.value) return
-    if (q && !empName(s).toLowerCase().includes(q)) return
-    const emp = empById.get(s.employee_id)
-    const role = emp?.job_role || null
-    const catId = s.template_snapshot?.coverage_category_id || null
-    const key = role ? `role-${role.id}` : (catId ? `cat-${catId}` : 'none')
-    if (!groups.has(key)) {
-      const label = role?.title || categoryNameById(catId) || t('planning.posts.noPost')
-      groups.set(key, { key, label, tone: role ? toneOf(role.id) : 'secondary', days: {}, people: new Set(), mins: 0 })
-    }
-    const g = groups.get(key)
-    const d = s.date?.split('T')[0] || s.date
-    const idx = weekDates.value.indexOf(d)
-    if (idx === -1) return
-    ;(g.days[idx] ||= []).push(s)
-    g.people.add(s.employee_id)
-    g.mins += shiftMins(s)
-  })
-  const rows = [...groups.values()]
-  rows.forEach(g => Object.values(g.days).forEach(list => list.sort((x, y) => String(x.start_at).localeCompare(String(y.start_at)))))
-
-  return rows.sort((x, y) => (x.key === 'none') - (y.key === 'none') || x.label.localeCompare(y.label))
-})
-const postDayMins = (pr, i) => (pr.days[i] || []).reduce((m, x) => m + shiftMins(x), 0)
+// ── ADR-893 — « par postes » in the week = the people grouped by their POST (groupBy 'post'), same editable rows ──
+// (the former read-only by-post table duplicated the grid ; the « Postes » mode shows needs and assignment).
 const empInitials = employeeInitials
 const empName = employeeName
 
@@ -690,7 +687,7 @@ const mobileDayRows = computed(() => filteredGridRows.value
   .filter(r => r.shifts[mobileDayIdx.value]?.length)
   .map(r => ({ employee: r.employee, employee_id: r.employee_id, shifts: r.shifts[mobileDayIdx.value] }))
   // ADR-884 — « Par postes » on the phone: the day is ordered by position, then by start time
-  .sort((x, y) => (gridView.value === 'posts' ? (x.employee?.job_role?.title || '~').localeCompare(y.employee?.job_role?.title || '~') : 0)
+  .sort((x, y) => (groupBy.value === 'post' ? (x.employee?.job_role?.title || '~').localeCompare(y.employee?.job_role?.title || '~') : 0)
     || String(x.shifts[0]?.start_at).localeCompare(String(y.shifts[0]?.start_at))))
 // §3/§8 — indisponibilités du jour affiché (mobile), avec nom du collaborateur.
 const mobileDayAbsences = computed(() => weekAbsences.value.filter(a => {
@@ -784,7 +781,7 @@ const filteredGridRows = computed(() => {
 // ── M6.B (ADR-730) — lisibilité 50-100 collaborateurs : recherche, regroupement par équipe, densité ──
 // Purement présentationnel : repose sur filteredGridRows (même moteur de données), ne mute rien.
 const rowSearch = fSearch // M6.D — recherche partagée entre modes
-const groupBy = useCookie('planningGroupBy', { default: () => 'team' }) // 'team' | 'none'
+const groupBy = useCookie('planningGroupBy', { default: () => 'team' }) // ADR-893 : 'team' | 'site' | 'post' | 'none'
 const density = useCookie('planningDensity', { default: () => 'comfortable' }) // 'comfortable' | 'compact'
 const collapsedGroups = ref(new Set())
 const toggleGroup = key => {
@@ -802,9 +799,21 @@ const rowsMode = useCookie('planningRowsMode', { default: () => 'all' })
 const onlyScheduled = computed({ get: () => rowsMode.value === 'scheduled', set: v => { rowsMode.value = v ? 'scheduled' : 'all' } })
 const rowIsScheduled = r => Object.values(r.shifts || {}).some(list => list?.length) || Object.keys(absencesByEmployeeDay.value[r.employee_id] || {}).length > 0
 const hiddenUnscheduled = computed(() => (onlyScheduled.value && !rowSearch.value) ? filteredGridRows.value.filter(r => !rowIsScheduled(r)).length : 0)
+// ADR-893 — the figures of the week filter the rows (like the HR view) : all | scheduled | unscheduled | absent | alerts
+const rowConflict = r => Object.entries(absencesByEmployeeDay.value[r.employee_id] || {})
+  .some(([i, list]) => list.some(isConfirmedAbsence) && (r.shifts?.[i] || []).some(x => x.status !== 'cancelled'))
+const rowInFocus = r => {
+  switch (rowsMode.value) {
+  case 'scheduled': return rowIsScheduled(r)
+  case 'unscheduled': return rowHasActiveContract(r) && !Object.values(r.shifts || {}).some(list => list?.some(x => x.status !== 'cancelled'))
+  case 'absent': return Object.keys(absencesByEmployeeDay.value[r.employee_id] || {}).length > 0
+  case 'alerts': return rowConflict(r) || rowLoad(r).over
+  default: return true
+  }
+}
 const searchedGridRows = computed(() => {
   const q = (rowSearch.value || '').trim().toLowerCase()
-  if (!q) return onlyScheduled.value ? filteredGridRows.value.filter(rowIsScheduled) : filteredGridRows.value
+  if (!q) return filteredGridRows.value.filter(rowInFocus)
 
   return filteredGridRows.value.filter(r =>
     `${r.employee?.first_name || ''} ${r.employee?.last_name || ''}`.toLowerCase().includes(q))
@@ -825,24 +834,42 @@ const departmentNameById = id => employeesStore.departments.find(d => d.id === i
 // (ne JAMAIS imposer une structure à une TPE sans départements — §9 « propositions, pas contraintes »).
 const groupedRows = computed(() => {
   const rows = searchedGridRows.value
-  if (groupBy.value !== 'team' || !employeesStore.departments.length)
-    return [{ key: 'all', label: null, rows, count: rows.length }]
+  const flat = [{ key: 'all', label: null, rows, count: rows.length }]
+  if (groupBy.value === 'none') return flat
 
+  // ADR-893 — team (HR file), site (where the person works most this week) or post (HR file) ; « without » last
+  const keyOf = r => {
+    if (groupBy.value === 'site') {
+      const n = {}
+      Object.values(r.shifts || {}).flat().filter(x => x?.work_location_id && x.status !== 'cancelled').forEach(x => { n[x.work_location_id] = (n[x.work_location_id] || 0) + 1 })
+      const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0]
+
+      return best ? Number(best[0]) : '__none'
+    }
+    if (groupBy.value === 'post') return r.employee?.job_role?.id ?? '__none'
+
+    return r.employee?.department_id ?? '__none'
+  }
+  const labelOf = (k, r) => {
+    if (k === '__none') return t(`planning.grid.no.${groupBy.value}`)
+    if (groupBy.value === 'site') return store.allLocations.find(l => l.id === k)?.name || '—' // (locationName is declared later)
+    if (groupBy.value === 'post') return r.employee?.job_role?.title || '—'
+
+    return departmentNameById(k) || '—'
+  }
+  if (groupBy.value === 'team' && !employeesStore.departments.length) return flat
   const groups = new Map()
   rows.forEach(r => {
-    const did = r.employee?.department_id ?? '__none'
-    if (!groups.has(did)) groups.set(did, [])
-    groups.get(did).push(r)
+    const k = keyOf(r)
+    if (!groups.has(k)) groups.set(k, { key: `${groupBy.value}-${k}`, label: labelOf(k, r), rows: [], none: k === '__none' })
+    groups.get(k).rows.push(r)
   })
-  const order = [...employeesStore.departments.map(d => d.id), '__none']
-  const out = []
-  order.forEach(did => {
-    if (!groups.has(did)) return
-    const rws = groups.get(did)
-    out.push({ key: String(did), label: did === '__none' ? t('planning.grid.noTeam') : (departmentNameById(did) || '—'), rows: rws, count: rws.length })
-  })
+  const order = groupBy.value === 'team' ? [...employeesStore.departments.map(d => d.id), '__none'] : null
+  const out = order
+    ? order.filter(k => groups.has(k)).map(k => groups.get(k))
+    : [...groups.values()].sort((a, b) => (a.none - b.none) || a.label.localeCompare(b.label))
 
-  return out
+  return out.map(g => ({ ...g, count: g.rows.length }))
 })
 
 // M6.E perf — à fort effectif, le coût de rendu est la MÉGA-TABLE (100 lignes × 7 jours montées d'un bloc).
@@ -879,7 +906,7 @@ const groupHours = rows => {
 // Un shift traverse minuit si son heure de fin murale précède son heure de début (marqueur « nuit »).
 const shiftCrossesMidnight = shift => {
   if (!shift?.start_at || !shift?.end_at) return false
-  const s = new Date(shift.start_at); const e = new Date(shift.end_at)
+  const s = wallDate(shift.start_at); const e = wallDate(shift.end_at) // ADR-893 wall clock
 
   return (e.getHours() * 60 + e.getMinutes()) <= (s.getHours() * 60 + s.getMinutes()) && (e - s) > 0
 }
@@ -988,7 +1015,7 @@ const armedTemplateItems = computed(() => store.allTemplates.filter(t => t.enabl
 const copyPreviousWeek = async () => {
   const prev = new Date(currentWeekStart.value)
   prev.setDate(prev.getDate() - 7)
-  const fromIso = prev.toISOString().slice(0, 10)
+  const fromIso = localIsoDate(prev)
   try {
     const r = await store.copyWeek({ fromWeekStart: fromIso, toWeekStart: weekDateIso.value })
     toast(t('planning.copyWeek.done', { created: r.created, skipped: r.skipped }), r.created ? 'success' : 'warning')
@@ -1012,6 +1039,7 @@ const duplicateShiftAction = async shift => {
 // Clic sur cellule vide : modèle « armé » → affecte directement ; sinon → M6.C picker rapide
 // (favoris / modèles pertinents / recherche / création avancée) ancré sur la cellule.
 const onEmptyCell = (employeeId, date, event = null) => {
+  if (!canEditShifts.value) return
   if (armedTemplateId.value) return quickAssign(employeeId, date)
 
   return openQuickPick(employeeId, date, event)
@@ -1028,8 +1056,8 @@ const quickAssign = (employeeId, date) => {
 const applyTemplateToCell = (tpl, employeeId, date, ack = null, reason = null) =>
   store.createShift({
     employee_id: employeeId, date,
-    start_at: `${date} ${tpl.start_time}`, end_at: `${date} ${tpl.end_time}`,
-    timezone: 'Europe/Paris', schedule_template_id: tpl.id, work_location_id: tpl.work_location_id,
+    ...wallSpan(date, tpl.start_time, tpl.end_time),
+    timezone: shiftZone(tpl.work_location_id), schedule_template_id: tpl.id, work_location_id: tpl.work_location_id,
     overstaffing_ack: ack, overstaffing_reason: reason,
   })
 
@@ -1322,9 +1350,8 @@ const moveShift = (shift, employeeId, date, ack = null, reason = null) => {
   return store.updateShift(shift.id, {
     employee_id: employeeId,
     date,
-    start_at: `${date} ${timeOfDay(shift.start_at)}`,
-    end_at: `${date} ${timeOfDay(shift.end_at)}`,
-    timezone: shift.timezone || 'Europe/Paris',
+    ...wallSpan(date, timeOfDay(shift.start_at), timeOfDay(shift.end_at)), // a night shift stays a night shift
+    timezone: shift.timezone || shiftZone(shift.work_location_id),
     expected_updated_at: shift.updated_at,
     overstaffing_ack: ack, overstaffing_reason: reason,
   })
@@ -1348,6 +1375,7 @@ const clearSelection = () => { selectedCells.value = new Set(); selectionAnchor.
 
 // Clic sur cellule : Ctrl/Cmd = toggle ; Shift = plage rectangulaire ; sinon comportement existant.
 const onCellClick = (employeeId, date, dayIdx, rowIdx, event) => {
+  if (!canEditShifts.value) return // ADR-893 — read-only planning : a click never opens a creation form
   if (event && (event.ctrlKey || event.metaKey)) {
     event.preventDefault()
     const k = cellKey(employeeId, date)
@@ -1579,7 +1607,7 @@ const weekStartIso = offset => {
   const d = new Date(currentWeekStart.value)
   d.setDate(d.getDate() + offset * 7)
 
-  return d.toISOString().slice(0, 10)
+  return localIsoDate(d)
 }
 const openCopyWeek = () => {
   copyWeekForm.value = { fromOffset: -1, employeeIds: [], repeatWeeks: 1 }
@@ -1877,7 +1905,7 @@ const shiftFormData = ref({
   date: '',
   start_at: '',
   end_at: '',
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  timezone: world.timezone, // ADR-893 company market zone, not the browser's
   schedule_template_id: null,
   work_location_id: null,
   notes: '',
@@ -1892,7 +1920,7 @@ const resetShiftForm = () => {
     date: '',
     start_at: '',
     end_at: '',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: world.timezone, // ADR-893 company market zone, not the browser's
     schedule_template_id: null,
     work_location_id: null,
     notes: '',
@@ -1978,7 +2006,7 @@ const openEditShift = shift => {
     date: shift.date?.split('T')[0] || shift.date || '',
     start_at: toTimeInput(shift.start_at),
     end_at: toTimeInput(shift.end_at),
-    timezone: shift.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: shift.timezone || shiftZone(shift.work_location_id),
     schedule_template_id: shift.schedule_template_id || null,
     work_location_id: shift.work_location_id || null,
     notes: shift.notes || '',
@@ -2005,13 +2033,17 @@ const submitShift = async () => {
     const payload = {
       employee_id: shiftFormData.value.employee_id,
       date: shiftFormData.value.date,
-      start_at: combineDateTime(shiftFormData.value.date, shiftFormData.value.start_at),
-      end_at: combineDateTime(shiftFormData.value.date, shiftFormData.value.end_at),
-      timezone: shiftFormData.value.timezone,
+      ...(/^\d{4}-\d{2}-\d{2}[T ]/.test(shiftFormData.value.start_at || '')
+        ? { start_at: combineDateTime(shiftFormData.value.date, shiftFormData.value.start_at), end_at: combineDateTime(shiftFormData.value.date, shiftFormData.value.end_at) }
+        : wallSpan(shiftFormData.value.date, shiftFormData.value.start_at, shiftFormData.value.end_at)), // ADR-893 : end ≤ start = next day
+      timezone: editingShift.value ? shiftFormData.value.timezone : shiftZone(shiftFormData.value.work_location_id),
       schedule_template_id: shiftFormData.value.schedule_template_id || null,
       work_location_id: shiftFormData.value.work_location_id || null,
       notes: shiftFormData.value.notes || null,
     }
+    // ADR-893 — optimistic lock on edits too (it was only sent on moves : two managers editing the same shift in the
+    // drawer silently overwrote each other) → 409 → « theirs / mine » (ADR-869)
+    if (isShiftEditMode.value && editingShift.value?.updated_at) payload.expected_updated_at = editingShift.value.updated_at
 
     const editing = isShiftEditMode.value
     const shiftId = editingShift.value?.id
@@ -2035,6 +2067,17 @@ const submitShift = async () => {
     try {
       await write()
     } catch (e) {
+      const body409 = e.data || e.response?._data || {}
+      if (editing && (e.statusCode || e.response?.status) === 409 && body409.current) {
+        const { expected_updated_at: _, ...mine } = payload
+        conflict.value = {
+          form: { id: shiftId, payload: mine }, updatedAt: body409.current_updated_at,
+          rows: [{ key: 'time', label: t('planning.conflict.time'), theirs: `${timeOfDay(body409.current.start_at)} – ${timeOfDay(body409.current.end_at)}`, mine: `${timeOfDay(payload.start_at)} – ${timeOfDay(payload.end_at)}` }],
+        }
+        conflictOpen.value = true
+
+        return
+      }
       if (!isOverstaffingError(e)) throw e
       overstaffingInfo.value = overstaffingPayload(e)
       overstaffingReason.value = ''
@@ -2645,7 +2688,7 @@ const locationFormData = ref({
   client_name: '',
   client_reference: '',
   address: '',
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  timezone: world.timezone, // ADR-893 company market zone, not the browser's
 })
 
 const isLocationEditMode = computed(() => !!editingLocation.value)
@@ -2658,7 +2701,7 @@ const resetLocationForm = () => {
     client_name: '',
     client_reference: '',
     address: '',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: world.timezone, // ADR-893 company market zone, not the browser's
   }
 }
 
@@ -2675,7 +2718,7 @@ const openEditLocation = loc => {
     client_name: loc.client_name || '',
     client_reference: loc.client_reference || '',
     address: loc.address || '',
-    timezone: loc.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: loc.timezone || world.timezone,
     latitude: loc.latitude ?? null, // ADR-870 — zone control
     longitude: loc.longitude ?? null,
     geo_radius_m: loc.geo_radius_m ?? null,
@@ -2764,6 +2807,154 @@ watch(activeTab, tab => {
     fetchAllLocations()
   }
 })
+
+// ADR-893 (Lot 3) — the planning sub-components (toolbar, palette, grid, mobile day) read the page's state and actions
+// through ONE context instead of 50 props : one engine, one store, no duplicated logic.
+provide(PLANNING_CTX, {
+  anchorIso,
+  absencesByEmployeeDay,
+  searchedGridRows,
+  filteredGridRows,
+  rowContract,
+  weekAbsences,
+  canEditShifts,
+  openCreateShift,
+  fTeam,
+  fSite,
+  rowsMode,
+  absenceChipColor,
+  absenceChipLabel,
+  absencesFor,
+  activityTypeItems,
+  allDraftShiftIds,
+  armedTemplateId,
+  armedTemplateItems,
+  beginShiftDrag,
+  beginTemplateDrag,
+  bulkLoading,
+  bulkTemplateId,
+  calStatusOptions,
+  can,
+  canEditShifts,
+  canManageCoverage,
+  canRedo,
+  canUndo,
+  clearClipboard,
+  clearGridFilters,
+  clearSelection,
+  clipboard,
+  conflict,
+  copyBusy,
+  copyPreviousWeek,
+  copyShiftToClipboard,
+  covCellColor,
+  coverageCollapsed,
+  coverageLines,
+  coverageSummary,
+  dayNames,
+  dayTotals,
+  density,
+  departmentItems,
+  departmentNameById,
+  doRedo,
+  doUndo,
+  drag,
+  dragValid,
+  duplicateShiftAction,
+  empName,
+  formatMinutes,
+  formatShiftRange,
+  goToToday,
+  gridActivity,
+  gridDepartment,
+  gridFilterCount,
+  gridFiltersOpen,
+  gridFiltersVisible,
+  gridLoading,
+  gridLocation,
+  gridRows,
+  gridStatus,
+  groupBy,
+  groupHours,
+  groupedRows,
+  hasCoverage,
+  hasGridFilters,
+  hiddenUnscheduled,
+  isCellSelected,
+  isConfirmedAbsence,
+  isDragTargetCell,
+  isFavorite,
+  isGroupCollapsed,
+  lastUndoLabel,
+  locationItems,
+  locationName,
+  locationNameById,
+  mobileCreate,
+  mobileDayAbsences,
+  mobileDayIdx,
+  mobileDayLabel,
+  mobileDayRows,
+  mobileNextDay,
+  mobilePrevDay,
+  mobileUncovered,
+  mobileUncoveredOpen,
+  nextWeek,
+  onCellClick,
+  onEmptyCell,
+  onlyScheduled,
+  openActivityDay,
+  openBulkApply,
+  openCopyWeek,
+  openCovEdit,
+  openCoverageManager,
+  openCreateShift,
+  openDeleteShift,
+  openEditShift,
+  openMobilePaste,
+  openMoveTo,
+  openPublish,
+  openReplacement,
+  openShiftMenu,
+  paletteOpen,
+  paletteSearch,
+  paletteTemplates,
+  pasteOnCell,
+  pending,
+  prevWeek,
+  publishSelected,
+  publishSelectedCells,
+  publishWeek,
+  quickAssign,
+  replicateCovLine,
+  rowHasActiveContract,
+  rowIndexByEmp,
+  rowLoad,
+  rowSearch,
+  rowSummary,
+  selectedCells,
+  selectedDraftIds,
+  selectedDraftShiftIds,
+  shiftActivityCount,
+  shiftCrossesMidnight,
+  shiftHasConfirmedAbsence,
+  shiftHex,
+  shiftPoste,
+  stats,
+  store,
+  templateDuration,
+  templateHex,
+  toggleFavorite,
+  toggleGroup,
+  toggleSelectAll,
+  toggleShiftSelection,
+  toneOf,
+  undoBusy,
+  visibleRowsOf,
+  weekDates,
+  weekLabel,
+  weekSummary,
+})
+
 </script>
 
 <template>
@@ -2968,7 +3159,32 @@ watch(activeTab, tab => {
       <!-- TAB: CALENDRIER (W-G4A : shifts + absences + conflits) -->
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="calendar">
-        <VCard>
+        <!-- ADR-893 — Jour : la frise de l'équipe (personnes × heures) par défaut ; l'agenda reste à un clic -->
+        <div class="d-flex justify-end mb-3">
+          <VBtnToggle
+            v-model="dayStyle"
+            mandatory
+            density="compact"
+            variant="outlined"
+            divided
+            data-test="day-style"
+          >
+            <VBtn
+              value="timeline"
+            >
+              {{ $t('planning.day.timeline') }}
+            </VBtn>
+            <VBtn
+              value="agenda"
+            >
+              {{ $t('planning.day.agenda') }}
+            </VBtn>
+          </VBtnToggle>
+        </div>
+        <VCard v-if="dayStyle === 'timeline'">
+          <DayTimeline />
+        </VCard>
+        <VCard v-else>
           <VCardText>
             <VRow>
               <VCol cols="12" sm="6" md="3">
@@ -3189,1177 +3405,17 @@ watch(activeTab, tab => {
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="planning">
         <!-- §8 — VUE JOUR MOBILE (pas de grille desktop compressée) -->
-        <div v-if="smAndDown">
-          <VCard>
-            <VCardText class="d-flex align-center justify-space-between py-3">
-              <VBtn
-                icon
-                variant="text"
-                size="small"
-                :aria-label="$t('common.previous')"
-                data-test="mobile-day-prev"
-                @click="mobilePrevDay"
-              >
-                <VIcon icon="tabler-chevron-left" />
-              </VBtn>
-              <div class="text-center">
-                <div class="text-body-1 font-weight-medium text-capitalize">
-                  {{ mobileDayLabel }}
-                </div>
-                <div
-                  v-if="hasCoverage"
-                  class="text-caption"
-                >
-                  <span :class="coverageSummary.under ? 'text-error' : 'text-success'">
-                    {{ coverageSummary.under ? $t('planning.coverage.summaryUnder', { n: coverageSummary.under }) : $t('planning.coverage.summaryOk') }}
-                  </span>
-                </div>
-              </div>
-              <VBtn
-                icon
-                variant="text"
-                size="small"
-                :aria-label="$t('common.next')"
-                data-test="mobile-day-next"
-                @click="mobileNextDay"
-              >
-                <VIcon icon="tabler-chevron-right" />
-              </VBtn>
-            </VCardText>
-            <VDivider />
-            <!-- LOT 4C.1 — barre d'actions tactile (cibles larges, pas de dépendance au survol) -->
-            <VCardText class="d-flex flex-wrap gap-2 py-2">
-              <VBtn
-                v-can="'workforce.planning_manage'"
-                color="primary"
-                variant="tonal"
-                size="small"
-                prepend-icon="tabler-calendar-plus"
-                data-test="mobile-new-shift"
-                @click="mobileCreate"
-              >
-                {{ $t('planning.newShift') }}
-              </VBtn>
-              <VBtn
-                v-if="clipboard"
-                v-can="'workforce.planning_manage'"
-                color="primary"
-                variant="outlined"
-                size="small"
-                prepend-icon="tabler-clipboard-check"
-                data-test="mobile-paste"
-                @click="openMobilePaste"
-              >
-                {{ $t('planning.copy.clipboard', { n: clipboard.shiftIds.length }) }}
-              </VBtn>
-              <VSpacer />
-              <VBtn
-                :aria-label="$t('l7.a11y.undo')"
-                v-can="'workforce.planning_manage'"
-                icon
-                variant="text"
-                size="small"
-                :disabled="!canUndo || undoBusy"
-                data-test="mobile-undo"
-                @click="doUndo"
-              >
-                <VIcon icon="tabler-arrow-back-up" />
-              </VBtn>
-              <VBtn
-                :aria-label="$t('l7.a11y.redo')"
-                v-can="'workforce.planning_manage'"
-                icon
-                variant="text"
-                size="small"
-                :disabled="!canRedo || undoBusy"
-                data-test="mobile-redo"
-                @click="doRedo"
-              >
-                <VIcon icon="tabler-arrow-forward-up" />
-              </VBtn>
-            </VCardText>
-            <VDivider />
-            <!-- Besoins non couverts du jour -->
-            <!-- ADR-779 (UX4) — résumé repliable : les besoins ne masquent plus les créneaux du jour. -->
-            <VCardText v-if="mobileUncovered.length" class="py-2">
-              <button
-                type="button"
-                class="d-flex align-center gap-2 w-100 text-start text-error text-body-2"
-                data-test="mobile-uncovered-toggle"
-                :aria-expanded="mobileUncoveredOpen"
-                @click="mobileUncoveredOpen = !mobileUncoveredOpen"
-              >
-                <VIcon icon="tabler-alert-triangle" size="18" />
-                <span class="flex-grow-1">{{ $t('planning.mobile.uncoveredCount', { n: mobileUncovered.length }) }}</span>
-                <VIcon :icon="mobileUncoveredOpen ? 'tabler-chevron-up' : 'tabler-chevron-down'" size="18" />
-              </button>
-              <VExpandTransition>
-                <div v-if="mobileUncoveredOpen" class="mt-2">
-                  <div
-                    v-for="(u, i) in mobileUncovered"
-                    :key="i"
-                    class="d-flex align-center gap-2 py-1 text-body-2"
-                  >
-                    <span class="text-truncate flex-grow-1">{{ u.label }}<span v-if="u.window" class="text-medium-emphasis"> · {{ u.window }}</span></span>
-                    <VChip color="error" variant="tonal" size="x-small" label>{{ u.assigned }}/{{ u.headcount }}</VChip>
-                  </div>
-                </div>
-              </VExpandTransition>
-            </VCardText>
-            <VDivider v-if="mobileUncovered.length" />
-            <VCardText>
-              <div
-                v-if="!mobileDayRows.length && !mobileDayAbsences.length"
-                class="text-center text-medium-emphasis py-6"
-              >
-                {{ $t('planning.mobile.noShift') }}
-              </div>
-              <!-- Indisponibilités du jour (projection RH) -->
-              <div
-                v-if="mobileDayAbsences.length"
-                class="mb-3 d-flex flex-wrap gap-2"
-              >
-                <VChip
-                  v-for="abs in mobileDayAbsences"
-                  :key="abs.id"
-                  :color="absenceChipColor(abs)"
-                  size="small"
-                  label
-                  :variant="isConfirmedAbsence(abs) ? 'flat' : 'tonal'"
-                >
-                  <VIcon icon="tabler-plane-departure" size="13" start />
-                  {{ abs.employee_name }} · {{ absenceChipLabel(abs) }}
-                </VChip>
-              </div>
-              <div
-                v-for="row in mobileDayRows"
-                :key="row.employee_id"
-                class="mb-3"
-              >
-                <div class="d-flex align-center gap-2 mb-1">
-                  <VAvatar
-                    color="primary"
-                    variant="tonal"
-                    size="28"
-                  >
-                    <span class="text-xs">{{ (row.employee?.first_name?.[0] || '') + (row.employee?.last_name?.[0] || '') }}</span>
-                  </VAvatar>
-                  <span class="font-weight-medium">{{ row.employee?.first_name }} {{ row.employee?.last_name }}</span>
-                  <span class="text-caption text-medium-emphasis text-truncate">{{ row.employee?.job_role?.title || '' }}</span>
-                </div>
-                <div
-                  v-for="shift in row.shifts"
-                  :key="shift.id"
-                  class="d-flex align-center gap-1 mb-1"
-                >
-                  <button
-                    type="button"
-                    class="plan-shift__body plan-shift__body--block flex-grow-1"
-                    :style="{ '--sc': shiftHex(shift) }"
-                    @click="openActivityDay(shift, row)"
-                  >
-                    <span class="plan-shift__poste">
-                      {{ shiftPoste(shift) }}
-                      <span
-                        v-if="shiftActivityCount(shift)"
-                        class="plan-shift__badge"
-                      >+{{ shiftActivityCount(shift) }}</span>
-                    </span>
-                    <span class="plan-shift__time">{{ formatShiftRange(shift) }} · {{ shift.status === 'published' ? $t('workforce.statuses.shift.published', 'Publié') : $t('workforce.statuses.shift.draft', 'Brouillon') }}</span>
-                    <span
-                      v-if="locationNameById(shift.work_location_id)"
-                      class="plan-shift__time text-truncate"
-                    ><VIcon icon="tabler-map-pin" size="12" /> {{ locationNameById(shift.work_location_id) }}</span>
-                  </button>
-                  <!-- Action sheet tactile (tap) — cible ≥ 40px -->
-                  <VMenu location="bottom end">
-                    <template #activator="{ props: mp }">
-                      <VBtn
-                        :aria-label="$t('common.actions')"
-                        v-bind="mp"
-                        icon
-                        variant="tonal"
-                        size="small"
-                        class="plan-mobile-actions"
-                        :data-test="`mobile-shift-menu-${shift.status}`"
-                      >
-                        <VIcon icon="tabler-dots-vertical" size="18" />
-                      </VBtn>
-                    </template>
-                    <VList density="comfortable" min-width="220">
-                      <VListItem prepend-icon="tabler-timeline" :title="$t('planning.activities.dayDetail')" @click="openActivityDay(shift, row)" />
-                      <VListItem v-if="shift.status === 'draft'" prepend-icon="tabler-edit" :title="$t('common.edit')" @click="openEditShift(shift)" />
-                      <VListItem v-if="shift.status === 'draft'" prepend-icon="tabler-arrows-move" :title="$t('planning.mobile.moveTo')" data-test="mobile-move-to" @click="openMoveTo(shift)" />
-                      <VListItem prepend-icon="tabler-copy" :title="$t('planning.duplicateShift.menu')" @click="duplicateShiftAction(shift)" />
-                      <VListItem prepend-icon="tabler-clipboard-plus" :title="$t('planning.copy.copyShift')" @click="copyShiftToClipboard(shift)" />
-                      <VListItem v-if="shift.status === 'published' && shiftHasConfirmedAbsence(row.employee_id, mobileDayIdx)" prepend-icon="tabler-user-plus" :title="$t('planning.replacement.action')" class="text-warning" @click="openReplacement(shift)" />
-                      <VListItem v-if="shift.status === 'draft'" prepend-icon="tabler-send" :title="$t('planning.publish')" @click="openPublish([shift.id])" />
-                      <VListItem v-if="shift.status === 'draft'" prepend-icon="tabler-trash" :title="$t('common.delete')" class="text-error" @click="openDeleteShift(shift)" />
-                      <VListItem v-if="shift.status !== 'draft'" prepend-icon="tabler-lock" :title="$t('planning.dnd.publishedLocked')" disabled />
-                    </VList>
-                  </VMenu>
-                </div>
-              </div>
-            </VCardText>
-          </VCard>
-        </div>
+        <MobileDay v-if="smAndDown" />
 
         <!-- Week Navigation + Grid (desktop) -->
         <VCard v-if="!smAndDown">
-          <VCardText>
-            <!-- ADR-823 — barre de la grille sur UNE ligne : période + synthèse, recherche, filtres, vue,
-                 annuler/rétablir, puis « Plus » (libellés explicites) pour les actions secondaires. -->
-            <div class="plan-toolbar d-flex align-center flex-wrap gap-2">
-              <div class="d-flex align-center">
-                <VBtn icon variant="text" size="small" :aria-label="$t('common.previous', 'Précédent')" @click="prevWeek">
-                  <VIcon icon="tabler-chevron-left" />
-                </VBtn>
-                <div class="mx-1">
-                  <h5 class="plan-week-label text-subtitle-1 font-weight-bold text-capitalize mb-0">
-                    {{ weekLabel }}
-                  </h5>
-                  <div class="text-caption text-medium-emphasis d-flex flex-wrap gap-x-3" data-test="plan-week-summary">
-                    <span>{{ $t('planning.summary.shifts', { n: weekSummary.total }) }}</span>
-                    <span><span class="legend-dot legend-dot--success me-1" />{{ weekSummary.published }} {{ $t('planning.stats.published') }}</span>
-                    <span><span class="legend-dot legend-dot--warning me-1" />{{ weekSummary.draft }} {{ $t('planning.stats.draft') }}</span>
-                    <span>{{ weekSummary.hours }} {{ $t('planning.stats.hoursPlanned') }}</span>
-                  </div>
-                </div>
-                <VBtn icon variant="text" size="small" :aria-label="$t('common.next', 'Suivant')" @click="nextWeek">
-                  <VIcon icon="tabler-chevron-right" />
-                </VBtn>
-                <VBtn variant="tonal" size="small" class="ms-2" @click="goToToday">
-                  {{ $t('planning.today') }}
-                </VBtn>
-              </div>
-
-              <VSpacer />
-
-              <!-- Vue collaborateurs / postes -->
-              <div class="d-inline-flex rounded-lg border pa-1 flex-shrink-0">
-                <VBtn
-                  v-for="v in [{ value: 'employees', icon: 'tabler-users', label: $t('planning.views.byEmployee') }, { value: 'posts', icon: 'tabler-briefcase', label: $t('planning.views.byPost') }]"
-                  :key="v.value"
-                  :variant="gridView === v.value ? 'flat' : 'text'"
-                  :color="gridView === v.value ? 'primary' : 'medium-emphasis'"
-                  size="small"
-                  class="text-none"
-                  :prepend-icon="v.icon"
-                  :data-test="`view-${v.value}`"
-                  @click="gridView = v.value"
-                >
-                  {{ v.label }}
-                </VBtn>
-              </div>
-
-              <VBtn
-                v-can="'workforce.planning_manage'"
-                icon
-                variant="text"
-                size="small"
-                :disabled="!canUndo || undoBusy"
-                :title="canUndo ? $t('planning.undo.undoLabel', { op: lastUndoLabel }) : $t('planning.undo.nothing')"
-                data-test="undo-btn"
-                @click="doUndo"
-              >
-                <VIcon icon="tabler-arrow-back-up" />
-              </VBtn>
-              <VBtn
-                v-can="'workforce.planning_manage'"
-                icon
-                variant="text"
-                size="small"
-                :disabled="!canRedo || undoBusy"
-                :title="$t('planning.undo.redoLabel')"
-                data-test="redo-btn"
-                @click="doRedo"
-              >
-                <VIcon icon="tabler-arrow-forward-up" />
-              </VBtn>
-
-              <VBtn
-                icon
-                variant="tonal"
-                size="small"
-                color="secondary"
-                :aria-label="$t('timeSpace.more')"
-                data-test="grid-more"
-              >
-                <VIcon icon="tabler-dots-vertical" />
-                <VMenu activator="parent" location="bottom end">
-                  <VList min-width="280" density="compact">
-                    <VListSubheader>{{ $t('planning.grid.display') }}</VListSubheader>
-                    <VListItem
-                      prepend-icon="tabler-users-group"
-                      :active="groupBy === 'team'"
-                      :title="$t('planning.grid.groupTeam')"
-                      data-test="group-team"
-                      @click="groupBy = 'team'"
-                    />
-                    <VListItem
-                      prepend-icon="tabler-list"
-                      :active="groupBy === 'none'"
-                      :title="$t('planning.grid.groupNone')"
-                      data-test="group-none"
-                      @click="groupBy = 'none'"
-                    />
-                    <VListItem
-                      :prepend-icon="density === 'compact' ? 'tabler-baseline-density-medium' : 'tabler-baseline-density-small'"
-                      :title="density === 'compact' ? $t('planning.grid.comfortable') : $t('planning.grid.compact')"
-                      data-test="density-toggle"
-                      @click="density = density === 'compact' ? 'comfortable' : 'compact'"
-                    />
-                    <template v-if="canEditShifts || canManageCoverage">
-                      <VDivider class="my-1" />
-                      <VListSubheader>{{ $t('planning.grid.actions') }}</VListSubheader>
-                      <VListItem
-                        v-if="canEditShifts"
-                        prepend-icon="tabler-copy"
-                        :title="$t('planning.copyWeek.button')"
-                        data-test="copy-prev-week"
-                        @click="copyPreviousWeek"
-                      />
-                      <VListItem
-                        v-if="canEditShifts"
-                        prepend-icon="tabler-calendar-share"
-                        :title="$t('planning.copy.copyWeek')"
-                        data-test="copy-week"
-                        @click="openCopyWeek"
-                      />
-                      <VListItem
-                        v-if="canManageCoverage"
-                        prepend-icon="tabler-target-arrow"
-                        :title="$t('planning.coverage.manage')"
-                        data-test="coverage-manage"
-                        @click="openCoverageManager"
-                      />
-                    </template>
-                  </VList>
-                </VMenu>
-              </VBtn>
-            </div>
-
-            <!-- Recherche et filtres : deuxième ligne, pleine largeur -->
-            <div class="d-flex flex-wrap align-center gap-2 mt-3">
-                <AppTextField
-                  v-model="rowSearch"
-                  :placeholder="$t('planning.grid.searchEmployee')"
-                  density="compact"
-                  hide-details
-                  prepend-inner-icon="tabler-search"
-                  clearable
-                  class="plan-toolbar__search"
-                  data-test="grid-search"
-                />
-
-                <!-- ADR-876 : planifiés seulement (défaut) / tous -->
-                <VBtnToggle
-                  :model-value="onlyScheduled ? 'scheduled' : 'all'"
-                  mandatory
-                  density="compact"
-                  variant="outlined"
-                  divided
-                  data-test="plan-only-scheduled"
-                  @update:model-value="v => (onlyScheduled = v === 'scheduled')"
-                >
-                  <VBtn value="scheduled">
-                    {{ $t('planning.grid.scheduledOnly') }}
-                  </VBtn>
-                  <VBtn value="all">
-                    {{ $t('planning.grid.everyone') }}
-                  </VBtn>
-                </VBtnToggle>
-                <VBtn
-                  v-if="hiddenUnscheduled"
-                  variant="text"
-                  size="small"
-                  data-test="plan-show-unscheduled"
-                  @click="onlyScheduled = false"
-                >
-                  {{ $t('planning.grid.showUnscheduled', { n: hiddenUnscheduled }) }}
-                </VBtn>
-<VBtn
-                  variant="tonal"
-                  :color="gridFilterCount ? 'primary' : 'secondary'"
-                  prepend-icon="tabler-filter"
-                  data-test="plan-filters-toggle"
-                  :aria-expanded="gridFiltersVisible"
-                  @click="gridFiltersOpen = !gridFiltersVisible"
-                >
-                  {{ $t('timeSpace.filters') }}
-                  <VChip
-                    v-if="gridFilterCount"
-                    size="x-small"
-                    color="primary"
-                    class="ms-2"
-                  >
-                    {{ gridFilterCount }}
-                  </VChip>
-                </VBtn>
-
-            </div>
-
-            <!-- Presse-papiers + publication : un bandeau seulement quand il y a quelque chose à faire -->
-            <div
-              v-if="clipboard || allDraftShiftIds.length > 0"
-              class="d-flex flex-wrap align-center gap-2 mt-3 pa-2 rounded border"
-              data-test="plan-publish-bar"
-            >
-              <VChip
-                v-if="clipboard"
-                color="primary"
-                size="small"
-                closable
-                data-test="clipboard-chip"
-                @click:close="clearClipboard"
-              >
-                <VIcon icon="tabler-clipboard" size="14" start />
-                {{ $t('planning.copy.clipboard', { n: clipboard.shiftIds.length }) }}
-              </VChip>
-              <template v-if="allDraftShiftIds.length > 0">
-                <span class="text-body-2 text-medium-emphasis ms-1">{{ $t('planning.drafts.pending', { n: allDraftShiftIds.length }) }}</span>
-                <VSpacer />
-                <VBtn
-                  v-can="'workforce.planning_manage'"
-                  variant="text"
-                  size="small"
-                  :prepend-icon="selectedDraftIds.length === allDraftShiftIds.length ? 'tabler-square-check' : 'tabler-square'"
-                  @click="toggleSelectAll"
-                >
-                  {{ $t('planning.selectAll') }}
-                </VBtn>
-                <VBtn
-                  v-if="selectedDraftIds.length > 0"
-                  v-can="'workforce.planning_publish'"
-                  color="success"
-                  variant="tonal"
-                  size="small"
-                  prepend-icon="tabler-send"
-                  data-test="publish-selection"
-                  @click="publishSelected"
-                >
-                  {{ $t('planning.publishSelection', { n: selectedDraftIds.length }) }}
-                </VBtn>
-                <VBtn
-                  v-can="'workforce.planning_publish'"
-                  variant="flat"
-                  color="success"
-                  size="small"
-                  prepend-icon="tabler-send"
-                  data-test="publish-week"
-                  @click="publishWeek"
-                >
-                  {{ $t('planning.publishWeek') }}
-                </VBtn>
-              </template>
-            </div>
-
-            <div
-              v-if="gridFiltersVisible"
-              class="d-flex flex-wrap align-center gap-3 mt-3"
-              data-test="plan-filters"
-            >
-              <AppSelect
-                v-model="gridDepartment"
-                :items="departmentItems"
-                :label="$t('planning.filters.department')"
-                density="compact"
-                clearable
-                hide-details
-                style="min-inline-size: 160px;"
-              />
-              <AppSelect
-                v-model="gridLocation"
-                :items="locationItems"
-                :label="$t('planning.filters.location')"
-                density="compact"
-                clearable
-                hide-details
-                style="min-inline-size: 160px;"
-              />
-              <AppSelect
-                v-model="gridActivity"
-                :items="activityTypeItems"
-                :label="$t('planning.filters.activity')"
-                density="compact"
-                clearable
-                hide-details
-                style="min-inline-size: 160px;"
-              />
-              <AppSelect
-                v-model="gridStatus"
-                :items="calStatusOptions"
-                :label="$t('planning.filters.status')"
-                density="compact"
-                clearable
-                hide-details
-                style="min-inline-size: 150px;"
-              />
-              <VBtn
-                v-if="hasGridFilters"
-                variant="text"
-                size="small"
-                prepend-icon="tabler-filter-off"
-                @click="clearGridFilters"
-              >
-                {{ $t('planning.filters.clear') }}
-              </VBtn>
-              <VSpacer />
-              <AppSelect
-                v-model="armedTemplateId"
-                :items="armedTemplateItems"
-                :label="$t('planning.quickAssign.arm')"
-                :hint="$t('planning.quickAssign.hint')"
-                persistent-hint
-                density="compact"
-                clearable
-                prepend-inner-icon="tabler-click"
-                style="min-inline-size: 220px;"
-              />
-            </div>
-          </VCardText>
+          <WeekToolbar />
 
           <VDivider />
 
-          <!-- LOT 4A — Palette de modèles (glisser vers une cellule OU clic pour « armer ») -->
-          <div
-            v-if="store.allTemplates.length"
-            class="plan-palette px-4 py-3"
-            data-test="template-palette"
-          >
-            <div class="d-flex align-center gap-2 mb-2">
-              <VBtn
-                :aria-label="paletteOpen ? $t('l7.a11y.hideTemplates') : $t('l7.a11y.showTemplates')"
-                icon
-                variant="text"
-                size="x-small"
-                :aria-expanded="paletteOpen"
-                data-test="template-palette-toggle"
-                @click="paletteOpen = !paletteOpen"
-              >
-                <VIcon :icon="paletteOpen ? 'tabler-chevron-down' : 'tabler-chevron-right'" size="18" />
-              </VBtn>
-              <VIcon icon="tabler-layout-grid-add" size="18" class="text-medium-emphasis" />
-              <span class="font-weight-medium">{{ $t('planning.palette.title') }}</span>
-              <VChip v-if="armedTemplateId" size="x-small" color="primary" label class="ms-1">
-                {{ $t('planning.palette.armed') }}
-              </VChip>
-              <VSpacer />
-              <AppTextField
-                v-if="paletteOpen"
-                v-model="paletteSearch"
-                :placeholder="$t('planning.palette.search')"
-                density="compact"
-                hide-details
-                prepend-inner-icon="tabler-search"
-                clearable
-                style="max-inline-size: 220px;"
-              />
-            </div>
-            <div v-if="paletteOpen" class="plan-palette__strip">
-              <div
-                v-for="tpl in paletteTemplates"
-                :key="tpl.id"
-                class="plan-palette__card"
-                :class="{ 'plan-palette__card--armed': armedTemplateId === tpl.id }"
-                :style="{ '--tc': templateHex(tpl) }"
-                data-test="palette-template"
-                :data-template-id="tpl.id"
-                :title="$t('planning.palette.dragHint')"
-                @mousedown.prevent="beginTemplateDrag(tpl, $event)"
-                @click="armedTemplateId = armedTemplateId === tpl.id ? null : tpl.id"
-              >
-                <div class="d-flex align-center justify-space-between">
-                  <span class="plan-palette__name">{{ tpl.name }}</span>
-                  <VIcon
-                    :icon="isFavorite(tpl.id) ? 'tabler-star-filled' : 'tabler-star'"
-                    :color="isFavorite(tpl.id) ? 'warning' : undefined"
-                    size="15"
-                    class="plan-palette__fav"
-                    @click.stop="toggleFavorite(tpl.id)"
-                  />
-                </div>
-                <div class="plan-palette__meta">
-                  <span>{{ (tpl.start_time || '').slice(0, 5) }}–{{ (tpl.end_time || '').slice(0, 5) }}</span>
-                  <span v-if="templateDuration(tpl)" class="text-medium-emphasis"> · {{ templateDuration(tpl) }}</span>
-                </div>
-                <div v-if="tpl.work_location_id" class="plan-palette__loc text-caption text-medium-emphasis">
-                  <VIcon icon="tabler-map-pin" size="11" /> {{ locationName(tpl.work_location_id) }}
-                </div>
-              </div>
-              <div v-if="!paletteTemplates.length" class="text-caption text-medium-emphasis py-2">
-                {{ $t('planning.palette.empty') }}
-              </div>
-            </div>
-          </div>
+          <WeekPalette />
 
-          <VDivider v-if="store.allTemplates.length" />
-
-          <!-- LOT 4B.2 — Barre d'actions contextuelle de multi-sélection -->
-          <div
-            v-if="selectedCells.size"
-            class="plan-selbar px-4 py-2 d-flex align-center flex-wrap gap-3"
-            data-test="selection-bar"
-          >
-            <VIcon icon="tabler-checkbox" size="18" color="primary" />
-            <span class="font-weight-medium" data-test="selection-count">
-              {{ $t('planning.bulk.selected', { n: selectedCells.size }) }}
-            </span>
-            <VDivider vertical class="mx-1" />
-            <AppSelect
-              v-model="bulkTemplateId"
-              :items="armedTemplateItems"
-              :placeholder="$t('planning.bulk.pickTemplate')"
-              density="compact"
-              hide-details
-              clearable
-              style="min-inline-size: 200px;"
-            />
-            <VBtn
-              v-can="'workforce.planning_manage'"
-              color="primary"
-              size="small"
-              prepend-icon="tabler-layers-subtract"
-              :disabled="!bulkTemplateId"
-              :loading="bulkLoading"
-              data-test="bulk-apply"
-              @click="openBulkApply"
-            >
-              {{ $t('planning.bulk.apply') }}
-            </VBtn>
-            <VBtn
-              v-if="selectedDraftShiftIds.length"
-              v-can="'workforce.planning_publish'"
-              color="success"
-              variant="tonal"
-              size="small"
-              prepend-icon="tabler-send"
-              data-test="bulk-publish"
-              @click="publishSelectedCells"
-            >
-              {{ $t('planning.bulk.publishSelected', { n: selectedDraftShiftIds.length }) }}
-            </VBtn>
-            <VSpacer />
-            <VBtn
-              variant="text"
-              size="small"
-              prepend-icon="tabler-x"
-              data-test="bulk-deselect"
-              @click="clearSelection"
-            >
-              {{ $t('planning.bulk.deselect') }}
-            </VBtn>
-          </div>
-
-          <!-- Weekly Grid Table -->
-          <div class="planning-grid-wrap planning-scroll">
-            <VTable
-              density="compact"
-              :loading="gridLoading"
-              class="planning-grid"
-              :class="`planning-grid--${density}`"
-            >
-              <thead>
-              <tr class="day-header">
-                <th
-                  class="text-start"
-                  style="min-width: 200px;"
-                >
-                  {{ gridView === 'posts' ? $t('planning.posts.column') : $t('planning.columns.employee') }}
-                </th>
-                <th
-                  v-for="(date, i) in weekDates"
-                  :key="date"
-                  class="text-center planning-day-head"
-                  :class="{
-                    'planning-day-head--today': date === new Date().toISOString().slice(0, 10),
-                    'planning-day-head--weekend': [0, 6].includes(new Date(date + 'T00:00:00').getDay()),
-                  }"
-                >
-                  <div class="planning-day-head__name text-capitalize">
-                    {{ dayNames[i] }}
-                  </div>
-                  <div class="planning-day-head__date">
-                    {{ new Date(date + 'T00:00:00').getDate() }}
-                  </div>
-                  <div
-                    class="planning-day-head__total"
-                    :title="$t('planning.grid.dayTotalHint')"
-                  >
-                    {{ dayTotals[i]?.mins ? formatMinutes(dayTotals[i].mins) : '—' }} · {{ dayTotals[i]?.people || 0 }} <VIcon icon="tabler-user" size="11" />
-                  </div>
-                </th>
-              </tr>
-              <!-- Bandeau couverture : bascule rétractable + synthèse compacte -->
-              <tr
-                v-if="hasCoverage"
-                class="coverage-row coverage-toggle"
-              >
-                <th
-                  :colspan="8"
-                  class="text-start"
-                >
-                  <div class="d-flex align-center gap-2">
-                    <VBtn
-                      icon
-                      variant="text"
-                      size="x-small"
-                      data-test="cov-collapse"
-                      :aria-label="$t('planning.coverage.toggle', 'Replier/déplier la couverture')"
-                      @click="coverageCollapsed = !coverageCollapsed"
-                    >
-                      <VIcon :icon="coverageCollapsed ? 'tabler-chevron-right' : 'tabler-chevron-down'" size="16" />
-                    </VBtn>
-                    <span class="text-caption font-weight-medium text-uppercase">{{ $t('planning.coverage.title') }}</span>
-                    <VChip
-                      v-if="coverageSummary.under"
-                      size="x-small"
-                      color="error"
-                      variant="tonal"
-                    >
-                      {{ $t('planning.coverage.summaryUnder', { n: coverageSummary.under }) }}
-                    </VChip>
-                    <VChip
-                      v-if="coverageSummary.over"
-                      size="x-small"
-                      color="warning"
-                      variant="tonal"
-                    >
-                      {{ $t('planning.coverage.summaryOver', { n: coverageSummary.over }) }}
-                    </VChip>
-                    <VChip
-                      v-if="!coverageSummary.under && !coverageSummary.over"
-                      size="x-small"
-                      color="success"
-                      variant="tonal"
-                    >
-                      {{ $t('planning.coverage.summaryOk') }}
-                    </VChip>
-                  </div>
-                </th>
-              </tr>
-              <!-- Couverture QUALIFIÉE : une ligne par catégorie (affecté/requis, écart, édition inline) -->
-              <tr
-                v-for="line in coverageLines"
-                v-show="!coverageCollapsed"
-                :key="`cov-${line.key}`"
-                class="coverage-row"
-              >
-                <th class="text-start">
-                  <div class="d-flex align-center gap-2">
-                    <span
-                      v-if="line.color"
-                      class="legend-dot"
-                      :style="{ background: line.color }"
-                    />
-                    <span
-                      class="text-caption font-weight-medium text-truncate"
-                      style="max-inline-size: 110px;"
-                      :title="line.label"
-                    >{{ line.label }}</span>
-                    <span
-                      v-if="line.window"
-                      class="text-caption text-disabled"
-                    >{{ line.window }}</span>
-                    <VBtn
-                      v-can="'workforce.coverage_manage'"
-                      icon
-                      variant="text"
-                      size="x-small"
-                      :title="$t('planning.coverage.replicateWeekdays')"
-                      @click="replicateCovLine(line)"
-                    >
-                      <VIcon icon="tabler-repeat" size="13" />
-                    </VBtn>
-                  </div>
-                </th>
-                <th
-                  v-for="date in weekDates"
-                  :key="`cov-${line.key}-${date}`"
-                  class="text-center"
-                >
-                  <VChip
-                    v-if="line.byDate[date]"
-                    :color="covCellColor(line.byDate[date])"
-                    size="x-small"
-                    variant="tonal"
-                    class="cursor-pointer"
-                    :title="$t('planning.coverage.editHint')"
-                    @click="openCovEdit(line.byDate[date], line, date)"
-                  >
-                    {{ line.byDate[date].assigned }}/{{ line.byDate[date].headcount }}
-                  </VChip>
-                  <VBtn
-                    v-else-if="can('workforce.coverage_manage')"
-                    icon
-                    variant="text"
-                    size="x-small"
-                    class="cov-add-btn"
-                    :title="$t('planning.coverage.addHere')"
-                    :aria-label="$t('planning.coverage.addHere')"
-                    @click="openCovEdit(null, line, date)"
-                  >
-                    <VIcon icon="tabler-plus" size="13" />
-                  </VBtn>
-                  <span
-                    v-else
-                    class="text-disabled text-caption"
-                  >—</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody v-if="gridView === 'employees'">
-              <tr v-if="gridLoading && gridRows.length === 0">
-                <td
-                  :colspan="8"
-                  class="text-center pa-8"
-                >
-                  <VProgressCircular
-                    indeterminate
-                    color="primary"
-                  />
-                </td>
-              </tr>
-              <tr v-else-if="gridRows.length === 0 && !gridLoading">
-                <td
-                  :colspan="8"
-                  class="text-center pa-8"
-                >
-                  <VIcon
-                    icon="tabler-calendar-event"
-                    size="48"
-                    color="secondary"
-                    class="mb-4"
-                  />
-                  <h6 class="text-h6 mb-2">
-                    {{ $t('planning.emptyGrid.title') }}
-                  </h6>
-                  <p class="text-body-1 text-medium-emphasis mb-4">
-                    {{ $t('planning.emptyGrid.description') }}
-                  </p>
-                  <VBtn
-                    v-can="'workforce.planning_manage'"
-                    color="primary"
-                    prepend-icon="tabler-calendar-plus"
-                    @click="openCreateShift()"
-                  >
-                    {{ $t('planning.newShift') }}
-                  </VBtn>
-                </td>
-              </tr>
-              <template
-                v-for="group in groupedRows"
-                :key="group.key"
-              >
-                <!-- En-tête de groupe (équipe) repliable — §4 lisibilité 50-100 collaborateurs -->
-                <tr
-                  v-if="group.label"
-                  class="plan-group-row"
-                  data-test="group-header"
-                  @click="toggleGroup(group.key)"
-                >
-                  <th
-                    class="plan-group-cell"
-                    :colspan="8"
-                  >
-                    <div class="d-flex align-center gap-2">
-                      <VIcon
-                        :icon="isGroupCollapsed(group.key) ? 'tabler-chevron-right' : 'tabler-chevron-down'"
-                        size="16"
-                      />
-                      <VIcon icon="tabler-users-group" size="15" class="text-medium-emphasis" />
-                      <span class="font-weight-bold text-truncate">{{ group.label }}</span>
-                      <VChip size="x-small" variant="tonal" label>{{ group.count }}</VChip>
-                      <span class="text-caption text-medium-emphasis">{{ groupHours(group.rows) }}</span>
-                    </div>
-                  </th>
-                </tr>
-                <tr
-                  v-for="row in visibleRowsOf(group)"
-                  :key="row.employee_id"
-                  class="plan-emp-row"
-                >
-                  <!-- Employee column -->
-                  <td class="plan-emp-cell">
-                    <div class="d-flex align-center gap-3">
-                      <VAvatar
-                        size="34"
-                        :color="toneOf(row.employee?.department_id)"
-                        variant="tonal"
-                      >
-                        <span class="text-xs font-weight-bold">
-                          {{ (row.employee?.first_name?.[0] || '') + (row.employee?.last_name?.[0] || '') }}
-                        </span>
-                      </VAvatar>
-                      <div class="d-flex flex-column min-w-0">
-                        <span class="font-weight-medium text-truncate plan-emp-name">
-                          {{ row.employee?.first_name }} {{ row.employee?.last_name }}
-                        </span>
-                        <div class="d-flex align-center gap-1 plan-emp-meta">
-                          <span
-                            v-if="groupBy !== 'team' && row.employee?.department_id"
-                            class="text-caption text-medium-emphasis text-truncate"
-                          >{{ departmentNameById(row.employee.department_id) }}</span>
-                          <span
-                            v-if="rowSummary(row).days"
-                            class="text-caption text-disabled"
-                          >{{ (groupBy !== 'team' && row.employee?.department_id) ? '· ' : '' }}{{ $t('planning.rowSummary', { hours: rowSummary(row).label, days: rowSummary(row).days }) }}</span>
-                        </div>
-                        <!-- ADR-882 : charge de la semaine vs contrat ; sans contrat actif, aucun créneau ne peut être créé -->
-                        <div
-                          v-if="rowHasActiveContract(row) && rowLoad(row).target"
-                          class="plan-emp-load"
-                          :class="{ 'plan-emp-load--over': rowLoad(row).over }"
-                          :title="$t('planning.grid.loadHint', { planned: formatMinutes(rowLoad(row).mins), target: formatMinutes(rowLoad(row).target) })"
-                        >
-                          <span class="plan-emp-load__bar"><span :style="{ inlineSize: `${rowLoad(row).pct}%` }" /></span>
-                          <span class="plan-emp-load__txt">{{ formatMinutes(rowLoad(row).mins) }} / {{ formatMinutes(rowLoad(row).target) }}</span>
-                        </div>
-                        <span
-                          v-else-if="!rowHasActiveContract(row)"
-                          class="plan-emp-nocontract"
-                          data-test="plan-no-contract"
-                          :title="$t('planning.grid.noContractHint')"
-                        >{{ $t('planning.grid.noContract') }}</span>
-                      </div>
-                    </div>
-                  </td>
-
-                <!-- Day columns -->
-                <td
-                  v-for="(date, dayIdx) in weekDates"
-                  :key="date"
-                  class="text-center planning-cell"
-                  :class="{
-                    'bg-light': date === new Date().toISOString().slice(0, 10),
-                    'planning-cell--weekend': [0, 6].includes(new Date(date + 'T00:00:00').getDay()),
-                    'plan-cell--drop-ok': isDragTargetCell(row.employee_id, dayIdx) && dragValid,
-                    'plan-cell--drop-no': isDragTargetCell(row.employee_id, dayIdx) && !dragValid,
-                    'plan-cell--selected': isCellSelected(row.employee_id, date),
-                  }"
-                  data-droppable="1"
-                  :data-emp="row.employee_id"
-                  :data-date="date"
-                  :data-dayidx="dayIdx"
-                  :data-test="isCellSelected(row.employee_id, date) ? 'cell-selected' : 'cell'"
-                  @click="onCellClick(row.employee_id, date, dayIdx, rowIndexByEmp.get(row.employee_id), $event)"
-                >
-                  <!-- Indisponibilité (congé/absence) — projection RH, type seul, confirmé vs en attente -->
-                  <VChip
-                    v-for="abs in absencesFor(row.employee_id, dayIdx)"
-                    :key="abs.id"
-                    :color="absenceChipColor(abs)"
-                    size="x-small"
-                    label
-                    :variant="isConfirmedAbsence(abs) ? 'flat' : 'tonal'"
-                    class="mb-1 plan-absence"
-                    :title="absenceChipLabel(abs) + (row.shifts[dayIdx]?.length ? ' · ' + $t('planning.absence.conflict') : '')"
-                  >
-                    <VIcon
-                      :icon="row.shifts[dayIdx]?.length ? 'tabler-alert-triangle' : 'tabler-plane-departure'"
-                      size="12"
-                      start
-                    />
-                    {{ absenceChipLabel(abs) }}
-                  </VChip>
-                  <template v-if="row.shifts[dayIdx]?.length">
-                    <div
-                      v-for="shift in row.shifts[dayIdx]"
-                      :key="shift.id"
-                      class="plan-shift"
-                      :class="[`plan-shift--${shift.status}`, { 'plan-shift--dragging': drag?.shift?.id === shift.id, 'plan-shift--draggable': shift.status === 'draft' }]"
-                    >
-                      <VCheckbox
-                        v-if="shift.status === 'draft'"
-                        :model-value="selectedDraftIds.includes(shift.id)"
-                        density="compact"
-                        hide-details
-                        class="plan-shift__check"
-                        :aria-label="$t('planning.selectDraft', 'Sélectionner le brouillon')"
-                        @update:model-value="toggleShiftSelection(shift.id)"
-                        @click.stop
-                      />
-                      <button
-                        type="button"
-                        class="plan-shift__body plan-shift__body--block"
-                        :style="{ '--sc': shiftHex(shift) }"
-                        :title="(shift.status === 'draft' ? $t('planning.dnd.dragShiftHint') : $t('planning.dnd.publishedLocked')) + ' · ' + shiftPoste(shift) + ' · ' + formatShiftRange(shift)"
-                        :data-test="shift.status === 'draft' ? 'draggable-shift' : 'locked-shift'"
-                        @mousedown="shift.status === 'draft' ? beginShiftDrag(shift, row, $event) : null"
-                        @click.stop="openActivityDay(shift, row)"
-                      >
-                        <VIcon
-                          v-if="shift.status !== 'draft'"
-                          icon="tabler-lock"
-                          size="11"
-                          class="plan-shift__lock"
-                          :title="$t('planning.dnd.publishedLocked')"
-                        />
-                        <span class="plan-shift__time">
-                          <VIcon
-                            v-if="shiftCrossesMidnight(shift)"
-                            icon="tabler-moon"
-                            size="10"
-                            class="plan-shift__night"
-                            :title="$t('planning.night')"
-                          />
-                          {{ formatShiftRange(shift) }}
-                          <span
-                            v-if="shift.work_location_id"
-                            class="plan-shift__loc"
-                            :title="locationName(shift.work_location_id)"
-                          ><VIcon icon="tabler-map-pin" size="9" /> {{ locationName(shift.work_location_id) }}</span>
-                        </span>
-                        <span class="plan-shift__poste">
-                          {{ shiftPoste(shift) }}
-                          <span
-                            v-if="shiftActivityCount(shift)"
-                            class="plan-shift__badge"
-                            :title="$t('planning.activities.count', { n: shiftActivityCount(shift) })"
-                          >+{{ shiftActivityCount(shift) }}</span>
-                        </span>
-                      </button>
-                      <!-- M6.E perf : activateur léger → ouvre le MENU CONTEXTUEL PARTAGÉ (1 instance pour
-                           toute la grille au lieu d'un VMenu par shift ×N). data-test et actions inchangés. -->
-                      <VBtn
-                        icon
-                        variant="text"
-                        size="x-small"
-                        class="plan-shift__menu"
-                        data-test="shift-menu"
-                        :aria-label="$t('planning.shiftActions', 'Actions du créneau')"
-                        @click.stop="openShiftMenu(shift, row, dayIdx, $event)"
-                      >
-                        <VIcon
-                          icon="tabler-dots-vertical"
-                          size="14"
-                        />
-                      </VBtn>
-                    </div>
-                  </template>
-                  <template v-else>
-                    <VBtn
-                      v-if="clipboard"
-                      v-can="'workforce.planning_manage'"
-                      icon
-                      variant="tonal"
-                      size="x-small"
-                      color="primary"
-                      class="planning-add-btn"
-                      :loading="copyBusy"
-                      :title="$t('planning.copy.pasteHere')"
-                      :aria-label="$t('planning.copy.pasteHere')"
-                      data-test="paste-cell"
-                      @click.stop="pasteOnCell(row.employee_id, date)"
-                    >
-                      <VIcon icon="tabler-clipboard-check" size="16" />
-                    </VBtn>
-                    <VBtn
-                      v-else
-                      v-can="'workforce.planning_manage'"
-                      icon
-                      variant="text"
-                      size="x-small"
-                      color="secondary"
-                      class="planning-add-btn"
-                      :aria-label="$t('planning.addShiftHere', 'Ajouter un créneau')"
-                      @click.stop="onEmptyCell(row.employee_id, date)"
-                    >
-                      <VIcon
-                        icon="tabler-plus"
-                        size="16"
-                      />
-                    </VBtn>
-                  </template>
-                </td>
-                </tr>
-              </template>
-            </tbody>
-
-            <!-- Vue PAR POSTES : une ligne par catégorie, collaborateurs affectés par jour -->
-            <tbody v-else>
-              <tr v-if="!postRows.length">
-                <td
-                  :colspan="8"
-                  class="text-center pa-8 text-medium-emphasis"
-                >
-                  {{ $t('planning.posts.empty') }}
-                </td>
-              </tr>
-              <template
-                v-for="pr in postRows"
-                :key="`post-${pr.key}`"
-              >
-                <tr
-                  class="plan-post-row"
-                  :data-test="`post-row-${pr.key}`"
-                >
-                  <td class="plan-post-row__head">
-                    <div class="d-flex align-center gap-3 py-2">
-                      <VAvatar
-                        size="34"
-                        rounded
-                        :color="pr.tone"
-                        variant="tonal"
-                      >
-                        <VIcon
-                          icon="tabler-briefcase"
-                          size="18"
-                        />
-                      </VAvatar>
-                      <div class="min-w-0">
-                        <div class="font-weight-medium text-truncate">
-                          {{ pr.label }}
-                        </div>
-                        <div class="text-caption text-medium-emphasis">
-                          {{ $t('planning.posts.summary', { n: pr.people.size, h: formatMinutes(pr.mins) }) }}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td
-                    v-for="(date, dayIdx) in weekDates"
-                    :key="`post-${pr.key}-${date}`"
-                    class="planning-cell plan-post-cell"
-                    :class="{ 'bg-light': date === new Date().toISOString().slice(0, 10) }"
-                  >
-                    <div
-                      v-if="pr.days[dayIdx]?.length"
-                      class="d-flex flex-column gap-1"
-                    >
-                      <div class="plan-post-cell__total">
-                        {{ pr.days[dayIdx].length }} · {{ formatMinutes(postDayMins(pr, dayIdx)) }}
-                      </div>
-                      <!-- ADR-891 — the SAME shift block as the grid by employees (state colour, draft dashed) -->
-                      <div
-                        v-for="s in pr.days[dayIdx]"
-                        :key="s.id"
-                        class="plan-shift"
-                        :class="`plan-shift--${s.status}`"
-                      >
-                        <button
-                          type="button"
-                          class="plan-shift__body plan-shift__body--block"
-                          :style="{ '--sc': shiftHex(s) }"
-                          :title="empName(s) + ' · ' + formatShiftRange(s)"
-                          :data-test="`post-shift-${s.id}`"
-                          @click="openActivityDay(s, { employee: s.employee })"
-                        >
-                          <span class="plan-shift__time">{{ formatShiftRange(s) }}</span>
-                          <span class="plan-shift__poste">{{ empName(s) }}</span>
-                        </button>
-                      </div>
-                    </div>
-                    <span
-                      v-else
-                      class="plan-post-cell__empty"
-                    >—</span>
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-            </VTable>
-          </div>
+          <WeekGrid />
         </VCard>
       </VWindowItem>
 
@@ -4546,7 +3602,7 @@ watch(activeTab, tab => {
           :can-manage="canEditShifts"
           @go-to-day="goToDay"
           @open-coverage="openCoverageManager"
-          @create="e => openCreateShift(null, e.date)"
+          @create="e => openCreateShift(e.employeeId || null, e.date, e.start ? e.start.slice(0, 5) : null, e.end ? e.end.slice(0, 5) : null)"
         />
       </VWindowItem>
 

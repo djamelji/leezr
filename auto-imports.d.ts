@@ -93,6 +93,7 @@ declare global {
   const kFormatter: typeof import('@core/utils/formatters')['kFormatter']
   const ledgerAmountDisplay: typeof import('./resources/js/utils/ledgerAmount.js')['ledgerAmountDisplay']
   const lengthValidator: typeof import('@core/utils/validators')['lengthValidator']
+  const localIsoDate: typeof import('./resources/js/utils/datetime.js')['localIsoDate']
   const logicAnd: typeof import('@vueuse/math')['logicAnd']
   const logicNot: typeof import('@vueuse/math')['logicNot']
   const logicOr: typeof import('@vueuse/math')['logicOr']
@@ -526,6 +527,7 @@ declare module 'vue' {
     readonly kFormatter: UnwrapRef<typeof import('@core/utils/formatters')['kFormatter']>
     readonly ledgerAmountDisplay: UnwrapRef<typeof import('./resources/js/utils/ledgerAmount.js')['ledgerAmountDisplay']>
     readonly lengthValidator: UnwrapRef<typeof import('@core/utils/validators')['lengthValidator']>
+    readonly localIsoDate: UnwrapRef<typeof import('./resources/js/utils/datetime.js')['localIsoDate']>
     readonly logicAnd: UnwrapRef<typeof import('@vueuse/math')['logicAnd']>
     readonly logicNot: UnwrapRef<typeof import('@vueuse/math')['logicNot']>
     readonly logicOr: UnwrapRef<typeof import('@vueuse/math')['logicOr']>

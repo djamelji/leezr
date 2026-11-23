@@ -11,7 +11,7 @@ import { useDisplay } from 'vuetify'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import { $api } from '@/utils/api'
-import { formatDate } from '@/utils/datetime'
+import { formatDate, localIsoDate } from '@/utils/datetime'
 
 const { t } = useI18n()
 const { xs } = useDisplay()
@@ -37,7 +37,7 @@ const companyPolicy = computed(() => policies.value.find(p => p.is_default) || n
 const summary = p => p
   ? [t(`timePolicy.modes.${p.mode}`), p.mode === 'A' ? t(`timePolicy.geo.${p.geolocation}`) : null, (p.channels || []).map(c => t(`timePolicy.channels.${c}`)).join(', ')].filter(Boolean).join(' · ')
   : t('timePolicy.builtin')
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localIsoDate()
 
 // ── policy editor ──
 const editor = ref(false)

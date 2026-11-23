@@ -1,9 +1,10 @@
 <script setup>
+import { timeOfDay, wallDate } from '@/modules/company/workforce/planningVisuals'
 // ADR-877 — « Mon aujourd'hui » : ce qui compte pour le salarié en arrivant (mobile d'abord) — le créneau du jour, l'état
 // de son pointage (ou de sa journée selon sa politique), et des raccourcis vers chaque rubrique de son espace. Données
 // réelles (planning publié, pointage du jour), aucun bouton sans action.
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
-import { displayLocale } from '@/utils/datetime'
+import { displayLocale, localIsoDate } from '@/utils/datetime'
 
 const props = defineProps({
   shifts: { type: Array, default: () => [] },
@@ -12,11 +13,12 @@ const props = defineProps({
 const { t, locale } = useI18n()
 const clock = useWorkforceClockStore()
 
-const todayIso = new Date().toISOString().slice(0, 10)
+const todayIso = localIsoDate() // ADR-893 local day, not UTC
 const todayShifts = computed(() => props.shifts.filter(s => String(s.date).slice(0, 10) === todayIso))
-const nextShift = computed(() => props.shifts.find(s => new Date(s.start_at) > new Date()))
-const hm = d => new Date(d).toLocaleTimeString(displayLocale(locale.value), { hour: '2-digit', minute: '2-digit' })
-const dayLabel = d => new Date(d).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' })
+const nextShift = computed(() => props.shifts.find(s => wallDate(s.start_at) > new Date()))
+// ADR-893 — shift times are wall-clock : shown as stored
+const hm = d => timeOfDay(d)
+const dayLabel = d => (typeof d === 'string' ? wallDate(d) : new Date(d)).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' })
 const status = computed(() => {
   if (clock.timePolicy?.mode === 'C') return { color: 'secondary', icon: 'tabler-calendar-check', text: t('myToday.noClock') }
   if (clock.timePolicy?.mode === 'B') return { color: 'info', icon: 'tabler-sun', text: t('myToday.confirmDay') }

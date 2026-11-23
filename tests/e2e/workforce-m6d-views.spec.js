@@ -6,6 +6,12 @@ import { loginCompany, apiRequest } from './helpers.js'
 
 test.use({ ignoreHTTPSErrors: true })
 
+// ADR-893 — « Jour » opens on the team timeline by default ; these M6.D checks are about the hour AGENDA (FullCalendar),
+// still one click away : pin it for this file.
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([{ name: 'planningDayStyle', value: 'agenda', url: baseURL }])
+})
+
 const iso = d => {
   const p = n => String(n).padStart(2, '0')
 

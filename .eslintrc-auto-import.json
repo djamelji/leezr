@@ -433,6 +433,7 @@
     "trafficSource": true,
     "useRegistrationFunnel": true,
     "useCountUp": true,
-    "unlabeledIconButtons": true
+    "unlabeledIconButtons": true,
+    "localIsoDate": true
   }
 }
