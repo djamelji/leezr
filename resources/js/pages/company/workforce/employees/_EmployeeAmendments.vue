@@ -170,376 +170,382 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
 </script>
 
 <template>
-  <VCard
-    class="lzr-card lzr-card--flat mt-4"
-    data-test="amendments"
-  >
-    <VCardItem>
-      <VCardTitle>{{ t('amendments.title') }}</VCardTitle>
-      <VCardSubtitle>{{ t('amendments.subtitle') }}</VCardSubtitle>
-      <template #append>
-        <VBtn
-          v-if="canWrite && currentContract"
-          color="primary"
-          variant="tonal"
-          size="small"
-          prepend-icon="tabler-file-plus"
-          data-test="amendment-new"
-          @click="openCreate"
-        >
-          {{ t('amendments.new') }}
-        </VBtn>
-      </template>
-    </VCardItem>
-
-    <VCardText v-if="loading">
-      <VSkeletonLoader type="list-item-two-line@3" />
-    </VCardText>
-    <VCardText v-else-if="error">
-      <VAlert
-        type="error"
-        variant="tonal"
-        density="compact"
-      >
-        {{ t('common.error') }}
+  <div>
+    <VCard
+      class="lzr-card lzr-card--flat mt-4"
+      data-test="amendments"
+    >
+      <VCardItem>
+        <VCardTitle>{{ t('amendments.title') }}</VCardTitle>
+        <VCardSubtitle>{{ t('amendments.subtitle') }}</VCardSubtitle>
         <template #append>
           <VBtn
+            v-if="canWrite && currentContract"
+            color="primary"
+            variant="tonal"
             size="small"
-            variant="text"
-            @click="load"
+            prepend-icon="tabler-file-plus"
+            data-test="amendment-new"
+            @click="openCreate"
           >
-            {{ t('common.retry') }}
+            {{ t('amendments.new') }}
           </VBtn>
         </template>
-      </VAlert>
-    </VCardText>
-    <template v-else>
-      <!-- Situation at a date -->
-      <VCardText data-test="amendments-situation">
-        <div class="d-flex flex-wrap align-center gap-3 mb-3">
-          <span class="text-body-1 font-weight-medium">{{ t('amendments.situationAt') }}</span>
-          <AppTextField
-            v-model="date"
-            type="date"
-            density="compact"
-            style="max-inline-size: 180px;"
-            :aria-label="t('amendments.situationAt')"
-            data-test="amendments-date"
-          />
-        </div>
-        <div
-          v-if="!data.situation"
-          class="text-body-2 text-medium-emphasis"
-        >
-          {{ t('amendments.noContractAtDate') }}
-        </div>
-        <VTable
-          v-else
-          density="compact"
-        >
-          <tbody>
-            <tr
-              v-for="r in situationRows"
-              :key="r.key"
-            >
-              <td class="text-medium-emphasis">
-                {{ fieldLabel(r.key) }}
-              </td>
-              <td class="font-weight-medium">
-                {{ r.value }}
-              </td>
-              <td class="text-caption text-medium-emphasis text-end">
-                {{ originLabel(r.origin) }}
-              </td>
-            </tr>
-          </tbody>
-        </VTable>
+      </VCardItem>
+
+      <VCardText v-if="loading">
+        <VSkeletonLoader type="list-item-two-line@3" />
       </VCardText>
-
-      <VDivider />
-
-      <!-- ADR-883 — vie du contrat : contrat principal puis chaque avenant à sa date d'effet (étapes, signature, actions) -->
-      <VCardText
-        v-if="currentContract"
-        class="pt-4"
-        data-test="contract-life"
-      >
-        <div class="text-overline text-medium-emphasis mb-2">
-          {{ t('amendments.life') }}
-        </div>
-        <VTimeline
-          density="compact"
-          side="end"
-          align="start"
-          truncate-line="both"
-        >
-          <VTimelineItem
-            v-for="a in timeline"
-            :key="a.id"
-            :dot-color="statusTone(a.status) === 'secondary' ? 'grey' : statusTone(a.status)"
-            size="x-small"
-            :data-test="`amendment-${a.id}`"
-          >
-            <div class="amd-row">
-              <div class="amd-row__main">
-                <div class="d-flex flex-wrap align-center gap-2">
-                  <span class="font-weight-medium">{{ t(`amendments.types.${a.type}`) }}</span>
-                  <AppStatusChip
-                    :tone="statusTone(a.status)"
-                    :label="t(`amendments.status.${a.status}`)"
-                  />
-                  <span
-                    class="text-caption"
-                    :class="a.effective_date > today ? 'text-info' : 'text-medium-emphasis'"
-                  >{{ t(a.effective_date > today ? 'amendments.scheduledOn' : 'amendments.effective', { date: fmtDate(a.effective_date) }) }}</span>
-                </div>
-                <div class="d-flex flex-wrap gap-1 mt-1">
-                  <VChip
-                    v-for="(c, i) in a.changes"
-                    :key="i"
-                    size="x-small"
-                    variant="tonal"
-                    label
-                  >
-                    {{ fieldLabel(c.field) }} :&nbsp;<template v-if="c.masked">{{ t('amendments.masked') }}</template><template v-else><span class="text-decoration-line-through text-medium-emphasis">{{ formatValue(c.field, c.before) }}</span>&nbsp;→&nbsp;<strong>{{ formatValue(c.field, c.after) }}</strong></template>
-                  </VChip>
-                </div>
-                <div
-                  v-if="a.status !== 'cancelled'"
-                  class="amd-steps mt-2"
-                  :aria-label="t('amendments.lifecycle')"
-                >
-                  <span
-                    v-for="st in STEPS"
-                    :key="st"
-                    class="amd-steps__step"
-                    :class="{ 'amd-steps__step--done': STEPS.indexOf(st) <= STEPS.indexOf(a.status) }"
-                  >{{ t(`amendments.status.${st}`) }}</span>
-                </div>
-                <div
-                  v-if="meta(a)"
-                  class="text-caption text-medium-emphasis mt-1"
-                >
-                  {{ meta(a) }}
-                </div>
-              </div>
-              <div
-                v-if="canWrite"
-                class="amd-row__actions"
-              >
-                <VBtn
-                  v-if="a.document_id"
-                  size="small"
-                  variant="text"
-                  prepend-icon="tabler-file-text"
-                  :loading="busy === `open-${a.id}`"
-                  :data-test="`amendment-open-doc-${a.id}`"
-                  @click="openDocument(a)"
-                >
-                  {{ t('amendments.actions.openDocument') }}
-                </VBtn>
-                <VBtn
-                  v-if="canGenerate && ['draft', 'to_sign'].includes(a.status)"
-                  size="small"
-                  variant="tonal"
-                  prepend-icon="tabler-file-plus"
-                  :loading="busy === `document-${a.id}`"
-                  :data-test="`amendment-document-${a.id}`"
-                  @click="act(a, 'document')"
-                >
-                  {{ a.document_id ? t('amendments.actions.regenerate') : t('amendments.actions.document') }}
-                </VBtn>
-                <VBtn
-                  v-if="a.status === 'draft' && a.document_id && canESign"
-                  size="small"
-                  color="primary"
-                  prepend-icon="tabler-signature"
-                  :loading="busy === `request-signature-${a.id}`"
-                  :data-test="`amendment-esign-${a.id}`"
-                  @click="act(a, 'request-signature')"
-                >
-                  {{ t('amendments.actions.esign') }}
-                </VBtn>
-                <VBtn
-                  v-if="a.status === 'draft'"
-                  size="small"
-                  variant="tonal"
-                  :loading="busy === `submit-${a.id}`"
-                  :data-test="`amendment-submit-${a.id}`"
-                  @click="act(a, 'submit')"
-                >
-                  {{ t('amendments.actions.submitPaper') }}
-                </VBtn>
-                <VBtn
-                  v-if="a.status === 'to_sign'"
-                  size="small"
-                  color="primary"
-                  variant="tonal"
-                  :loading="busy === `sign-${a.id}`"
-                  :data-test="`amendment-sign-${a.id}`"
-                  @click="act(a, 'sign')"
-                >
-                  {{ t('amendments.actions.sign') }}
-                </VBtn>
-                <VBtn
-                  v-if="['draft', 'to_sign', 'signed'].includes(a.status)"
-                  size="small"
-                  variant="text"
-                  color="error"
-                  :data-test="`amendment-cancel-${a.id}`"
-                  @click="cancelTarget = a; cancelReason = ''"
-                >
-                  {{ t('amendments.actions.cancel') }}
-                </VBtn>
-              </div>
-            </div>
-          </VTimelineItem>
-          <VTimelineItem
-            dot-color="primary"
-            size="x-small"
-            data-test="contract-life-origin"
-          >
-            <div class="d-flex flex-wrap align-center gap-2">
-              <span class="font-weight-medium">{{ t('amendments.initialContract') }}</span>
-              <span class="text-caption text-medium-emphasis">{{ t('amendments.since', { date: fmtDate(currentContract.start_date) }) }}</span>
-            </div>
-            <div
-              v-if="!data.amendments.length"
-              class="text-caption text-medium-emphasis mt-1"
-            >
-              {{ t('amendments.empty') }}
-            </div>
-          </VTimelineItem>
-        </VTimeline>
-      </VCardText>
-
-    </template>
-
-    <!-- Create -->
-    <AppDrawer
-      v-model="drawer"
-      :title="t('amendments.new')"
-      :subtitle="t('amendments.newHint')"
-    >
-      <div class="d-flex flex-column gap-4">
-        <AppSelect
-          v-model="form.type"
-          :items="types"
-          :label="t('amendments.type')"
-          data-test="amendment-type"
-        />
-        <AppTextField
-          v-model="form.effective_date"
-          type="date"
-          :label="t('amendments.effectiveDate')"
-          :error-messages="formErrors.effective_date"
-          data-test="amendment-date"
-        />
-        <AppTextField
-          v-if="showField('weekly_hours')"
-          v-model.number="form.weekly_hours"
-          type="number"
-          min="0"
-          max="99"
-          :label="t('amendments.fields.weekly_hours')"
-          data-test="amendment-hours"
-        />
-        <AppSelect
-          v-if="showField('work_model_key')"
-          v-model="form.work_model_key"
-          :items="['horaire', 'forfait_jours', 'forfait_heures'].map(v => ({ value: v, title: t(`amendments.workModels.${v}`) }))"
-          :label="t('amendments.fields.work_model_key')"
-          clearable
-        />
-        <AppTextField
-          v-if="showField('base_salary_cents')"
-          v-model="form.base_salary_cents"
-          type="number"
-          min="0"
-          :label="t('amendments.salaryEuros')"
-          data-test="amendment-salary"
-        />
-        <AppSelect
-          v-if="showField('job_role_id')"
-          v-model="form.job_role_id"
-          :items="employeesStore.jobRoles.map(r => ({ value: r.id, title: r.title }))"
-          :label="t('amendments.fields.job_role_id')"
-          clearable
-        />
-        <AppTextField
-          v-if="showField('end_date')"
-          v-model="form.end_date"
-          type="date"
-          :label="t('amendments.fields.end_date')"
-        />
-        <AppTextarea
-          v-model="form.reason"
-          rows="2"
-          :label="t('amendments.reason')"
-        />
+      <VCardText v-else-if="error">
         <VAlert
-          v-if="formErrors.changes || formErrors.amendment || formErrors.contract"
           type="error"
           variant="tonal"
           density="compact"
         >
-          {{ (formErrors.changes || formErrors.amendment || formErrors.contract)[0] }}
+          {{ t('common.error') }}
+          <template #append>
+            <VBtn
+              size="small"
+              variant="text"
+              @click="load"
+            >
+              {{ t('common.retry') }}
+            </VBtn>
+          </template>
         </VAlert>
-        <div class="d-flex gap-2">
-          <VBtn
-            color="primary"
-            :loading="busy === 'create'"
-            :disabled="!form.effective_date"
-            data-test="amendment-create"
-            @click="create"
+      </VCardText>
+      <template v-else>
+        <!-- Situation at a date -->
+        <VCardText data-test="amendments-situation">
+          <div class="d-flex flex-wrap align-center gap-3 mb-3">
+            <span class="text-body-1 font-weight-medium">{{ t('amendments.situationAt') }}</span>
+            <AppTextField
+              v-model="date"
+              type="date"
+              density="compact"
+              style="max-inline-size: 180px;"
+              :aria-label="t('amendments.situationAt')"
+              data-test="amendments-date"
+            />
+          </div>
+          <div
+            v-if="!data.situation"
+            class="text-body-2 text-medium-emphasis"
           >
-            {{ t('amendments.create') }}
-          </VBtn>
-          <VBtn
-            variant="text"
-            @click="drawer = false"
+            {{ t('amendments.noContractAtDate') }}
+          </div>
+          <VTable
+            v-else
+            density="compact"
           >
-            {{ t('common.cancel') }}
-          </VBtn>
-        </div>
-      </div>
-    </AppDrawer>
+            <tbody>
+              <tr
+                v-for="r in situationRows"
+                :key="r.key"
+              >
+                <td class="text-medium-emphasis">
+                  {{ fieldLabel(r.key) }}
+                </td>
+                <td class="font-weight-medium">
+                  {{ r.value }}
+                </td>
+                <td class="text-caption text-medium-emphasis text-end">
+                  {{ originLabel(r.origin) }}
+                </td>
+              </tr>
+            </tbody>
+          </VTable>
+        </VCardText>
 
-    <!-- Cancel (needs a reason) -->
-    <VDialog
-      :model-value="!!cancelTarget"
-      max-width="460"
-      @update:model-value="v => !v && (cancelTarget = null)"
-    >
-      <VCard :title="t('amendments.cancelTitle')">
-        <VCardText>
+        <VDivider />
+
+        <!-- ADR-883 — vie du contrat : contrat principal puis chaque avenant à sa date d'effet (étapes, signature, actions) -->
+        <VCardText
+          v-if="currentContract"
+          class="pt-4"
+          data-test="contract-life"
+        >
+          <div class="text-overline text-medium-emphasis mb-2">
+            {{ t('amendments.life') }}
+          </div>
+          <VTimeline
+            density="compact"
+            side="end"
+            align="start"
+            truncate-line="both"
+          >
+            <VTimelineItem
+              v-for="a in timeline"
+              :key="a.id"
+              :dot-color="statusTone(a.status) === 'secondary' ? 'grey' : statusTone(a.status)"
+              size="x-small"
+              :data-test="`amendment-${a.id}`"
+            >
+              <div class="amd-row">
+                <div class="amd-row__main">
+                  <div class="d-flex flex-wrap align-center gap-2">
+                    <span class="font-weight-medium">{{ t(`amendments.types.${a.type}`) }}</span>
+                    <AppStatusChip
+                      :tone="statusTone(a.status)"
+                      :label="t(`amendments.status.${a.status}`)"
+                    />
+                    <span
+                      class="text-caption"
+                      :class="a.effective_date > today ? 'text-info' : 'text-medium-emphasis'"
+                    >{{ t(a.effective_date > today ? 'amendments.scheduledOn' : 'amendments.effective', { date: fmtDate(a.effective_date) }) }}</span>
+                  </div>
+                  <div class="d-flex flex-wrap gap-1 mt-1">
+                    <VChip
+                      v-for="(c, i) in a.changes"
+                      :key="i"
+                      size="x-small"
+                      variant="tonal"
+                      label
+                    >
+                      {{ fieldLabel(c.field) }} :&nbsp;<template v-if="c.masked">{{ t('amendments.masked') }}</template><template v-else><span class="text-decoration-line-through text-medium-emphasis">{{ formatValue(c.field, c.before) }}</span>&nbsp;→&nbsp;<strong>{{ formatValue(c.field, c.after) }}</strong></template>
+                    </VChip>
+                  </div>
+                  <div
+                    v-if="a.status !== 'cancelled'"
+                    class="amd-steps mt-2"
+                    :aria-label="t('amendments.lifecycle')"
+                  >
+                    <span
+                      v-for="st in STEPS"
+                      :key="st"
+                      class="amd-steps__step"
+                      :class="{ 'amd-steps__step--done': STEPS.indexOf(st) <= STEPS.indexOf(a.status) }"
+                    >{{ t(`amendments.status.${st}`) }}</span>
+                  </div>
+                  <div
+                    v-if="meta(a)"
+                    class="text-caption text-medium-emphasis mt-1"
+                  >
+                    {{ meta(a) }}
+                  </div>
+                </div>
+                <div
+                  v-if="canWrite"
+                  class="amd-row__actions"
+                >
+                  <VBtn
+                    v-if="a.document_id"
+                    size="small"
+                    variant="text"
+                    prepend-icon="tabler-file-text"
+                    :loading="busy === `open-${a.id}`"
+                    :data-test="`amendment-open-doc-${a.id}`"
+                    @click="openDocument(a)"
+                  >
+                    {{ t('amendments.actions.openDocument') }}
+                  </VBtn>
+                  <VBtn
+                    v-if="canGenerate && ['draft', 'to_sign'].includes(a.status)"
+                    size="small"
+                    variant="tonal"
+                    prepend-icon="tabler-file-plus"
+                    :loading="busy === `document-${a.id}`"
+                    :data-test="`amendment-document-${a.id}`"
+                    @click="act(a, 'document')"
+                  >
+                    {{ a.document_id ? t('amendments.actions.regenerate') : t('amendments.actions.document') }}
+                  </VBtn>
+                  <VBtn
+                    v-if="a.status === 'draft' && a.document_id && canESign"
+                    size="small"
+                    color="primary"
+                    prepend-icon="tabler-signature"
+                    :loading="busy === `request-signature-${a.id}`"
+                    :data-test="`amendment-esign-${a.id}`"
+                    @click="act(a, 'request-signature')"
+                  >
+                    {{ t('amendments.actions.esign') }}
+                  </VBtn>
+                  <VBtn
+                    v-if="a.status === 'draft'"
+                    size="small"
+                    variant="tonal"
+                    :loading="busy === `submit-${a.id}`"
+                    :data-test="`amendment-submit-${a.id}`"
+                    @click="act(a, 'submit')"
+                  >
+                    {{ t('amendments.actions.submitPaper') }}
+                  </VBtn>
+                  <VBtn
+                    v-if="a.status === 'to_sign'"
+                    size="small"
+                    color="primary"
+                    variant="tonal"
+                    :loading="busy === `sign-${a.id}`"
+                    :data-test="`amendment-sign-${a.id}`"
+                    @click="act(a, 'sign')"
+                  >
+                    {{ t('amendments.actions.sign') }}
+                  </VBtn>
+                  <VBtn
+                    v-if="['draft', 'to_sign', 'signed'].includes(a.status)"
+                    size="small"
+                    variant="text"
+                    color="error"
+                    :data-test="`amendment-cancel-${a.id}`"
+                    @click="cancelTarget = a; cancelReason = ''"
+                  >
+                    {{ t('amendments.actions.cancel') }}
+                  </VBtn>
+                </div>
+              </div>
+            </VTimelineItem>
+            <VTimelineItem
+              dot-color="primary"
+              size="x-small"
+              data-test="contract-life-origin"
+            >
+              <div class="d-flex flex-wrap align-center gap-2">
+                <span class="font-weight-medium">{{ t('amendments.initialContract') }}</span>
+                <span class="text-caption text-medium-emphasis">{{ t('amendments.since', { date: fmtDate(currentContract.start_date) }) }}</span>
+              </div>
+              <div
+                v-if="!data.amendments.length"
+                class="text-caption text-medium-emphasis mt-1"
+              >
+                {{ t('amendments.empty') }}
+              </div>
+            </VTimelineItem>
+          </VTimeline>
+        </VCardText>
+
+      </template>
+
+    </VCard>
+
+    <!-- ADR-890 — the drawer and the dialog live OUTSIDE the card: a temporary VNavigationDrawer inside a card was
+    clipped by it and its scrim greyed only the bottom of the card (theme drawer not rendered as a page drawer) -->
+      <!-- Create -->
+      <AppDrawer
+        v-model="drawer"
+        :title="t('amendments.new')"
+        :subtitle="t('amendments.newHint')"
+      >
+        <div class="d-flex flex-column gap-4">
+          <AppSelect
+            v-model="form.type"
+            :items="types"
+            :label="t('amendments.type')"
+            data-test="amendment-type"
+          />
+          <AppTextField
+            v-model="form.effective_date"
+            type="date"
+            :label="t('amendments.effectiveDate')"
+            :error-messages="formErrors.effective_date"
+            data-test="amendment-date"
+          />
+          <AppTextField
+            v-if="showField('weekly_hours')"
+            v-model.number="form.weekly_hours"
+            type="number"
+            min="0"
+            max="99"
+            :label="t('amendments.fields.weekly_hours')"
+            data-test="amendment-hours"
+          />
+          <AppSelect
+            v-if="showField('work_model_key')"
+            v-model="form.work_model_key"
+            :items="['horaire', 'forfait_jours', 'forfait_heures'].map(v => ({ value: v, title: t(`amendments.workModels.${v}`) }))"
+            :label="t('amendments.fields.work_model_key')"
+            clearable
+          />
+          <AppTextField
+            v-if="showField('base_salary_cents')"
+            v-model="form.base_salary_cents"
+            type="number"
+            min="0"
+            :label="t('amendments.salaryEuros')"
+            data-test="amendment-salary"
+          />
+          <AppSelect
+            v-if="showField('job_role_id')"
+            v-model="form.job_role_id"
+            :items="employeesStore.jobRoles.map(r => ({ value: r.id, title: r.title }))"
+            :label="t('amendments.fields.job_role_id')"
+            clearable
+          />
+          <AppTextField
+            v-if="showField('end_date')"
+            v-model="form.end_date"
+            type="date"
+            :label="t('amendments.fields.end_date')"
+          />
           <AppTextarea
-            v-model="cancelReason"
+            v-model="form.reason"
             rows="2"
             :label="t('amendments.reason')"
-            data-test="amendment-cancel-reason"
           />
-        </VCardText>
-        <VCardActions>
-          <VSpacer />
-          <VBtn
-            variant="text"
-            @click="cancelTarget = null"
+          <VAlert
+            v-if="formErrors.changes || formErrors.amendment || formErrors.contract"
+            type="error"
+            variant="tonal"
+            density="compact"
           >
-            {{ t('common.cancel') }}
-          </VBtn>
-          <VBtn
-            color="error"
-            :disabled="cancelReason.trim().length < 3"
-            data-test="amendment-cancel-confirm"
-            @click="act(cancelTarget, 'cancel', { reason: cancelReason }); cancelTarget = null"
-          >
-            {{ t('amendments.actions.cancel') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-  </VCard>
+            {{ (formErrors.changes || formErrors.amendment || formErrors.contract)[0] }}
+          </VAlert>
+          <!-- ADR-890 — Leezr drawer convention: fixed footer « Annuler · action principale » -->
+          <div class="app-drawer-actions">
+            <VBtn
+              variant="outlined"
+              @click="drawer = false"
+            >
+              {{ t('common.cancel') }}
+            </VBtn>
+            <VBtn
+              color="primary"
+              :loading="busy === 'create'"
+              :disabled="!form.effective_date"
+              data-test="amendment-create"
+              @click="create"
+            >
+              {{ t('amendments.create') }}
+            </VBtn>
+          </div>
+        </div>
+      </AppDrawer>
+
+      <!-- Cancel (needs a reason) -->
+      <VDialog
+        :model-value="!!cancelTarget"
+        max-width="460"
+        @update:model-value="v => !v && (cancelTarget = null)"
+      >
+        <VCard :title="t('amendments.cancelTitle')">
+          <VCardText>
+            <AppTextarea
+              v-model="cancelReason"
+              rows="2"
+              :label="t('amendments.reason')"
+              data-test="amendment-cancel-reason"
+            />
+          </VCardText>
+          <VCardActions>
+            <VSpacer />
+            <VBtn
+              variant="text"
+              @click="cancelTarget = null"
+            >
+              {{ t('common.cancel') }}
+            </VBtn>
+            <VBtn
+              color="error"
+              :disabled="cancelReason.trim().length < 3"
+              data-test="amendment-cancel-confirm"
+              @click="act(cancelTarget, 'cancel', { reason: cancelReason }); cancelTarget = null"
+            >
+              {{ t('amendments.actions.cancel') }}
+            </VBtn>
+          </VCardActions>
+        </VCard>
+      </VDialog>
+  </div>
 </template>
 
 <style scoped>

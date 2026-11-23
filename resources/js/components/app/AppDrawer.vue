@@ -16,7 +16,10 @@ const drawerWidth = computed(() => Math.min(props.width, viewport.value || props
 </script>
 
 <template>
-  <VNavigationDrawer
+  <!-- ADR-890 — rendered at the application root : a temporary drawer opened from inside a card or a tab window had
+       its scrim positioned against that container (only part of the page greyed). `.v-application` keeps the theme. -->
+  <Teleport to=".v-application">
+    <VNavigationDrawer
     temporary
     location="end"
     :width="drawerWidth"
@@ -38,7 +41,8 @@ const drawerWidth = computed(() => Math.min(props.width, viewport.value || props
     <div class="app-drawer__body">
       <slot />
     </div>
-  </VNavigationDrawer>
+    </VNavigationDrawer>
+  </Teleport>
 </template>
 
 <style scoped>

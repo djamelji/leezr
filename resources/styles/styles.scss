@@ -245,3 +245,10 @@
 .lzr-list-enter-active, .lzr-list-leave-active { transition: opacity .22s ease, transform .22s ease; }
 .lzr-list-enter-from, .lzr-list-leave-to { opacity: 0; transform: translateY(6px); }
 @media (prefers-reduced-motion: reduce) { .lzr-list-enter-active, .lzr-list-leave-active { transition: none; } }
+
+// ADR-890 — the scrim of a Leezr drawer covers the VIEWPORT, whatever the page scroll (it was positioned against the
+// document, so a scrolled page left the visible part un-greyed). Scoped to Leezr drawers ; Vuexy's own nav untouched.
+.app-drawer ~ .v-navigation-drawer__scrim,
+.wf-scroll-drawer ~ .v-navigation-drawer__scrim {
+  position: fixed;
+}

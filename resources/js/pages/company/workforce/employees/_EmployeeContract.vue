@@ -361,7 +361,8 @@ const formatSalary = (cents, currency) => {
       </VCardText>
     </VCard>
 
-    <!-- Create Contract Drawer -->
+    <!-- Create Contract Drawer — ADR-890 : rendered at the application root (scrim over the whole page) -->
+    <Teleport to=".v-application">
     <VNavigationDrawer class="wf-scroll-drawer"
       v-model="isDrawerOpen"
       temporary
@@ -501,6 +502,7 @@ const formatSalary = (cents, currency) => {
         </VForm>
       </div>
     </VNavigationDrawer>
+    </Teleport>
 
     <VDialog
       :model-value="cancelTarget !== null"

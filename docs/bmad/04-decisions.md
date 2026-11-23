@@ -30768,3 +30768,13 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 7. Logs : `laravel.log` archived (gzip + SHA-256 verified) ; one file per context through `LOG_SINGLE_FILE` (local `laravel.log`, PHPUnit `testing.log`, clones `recipe-<db>.log`).
 
 **Proof** : `docs/bmad/leezr-workforce-6/28-lot0-stabilisation.md` (backup, rehearsal, before/after counts, browser recipe on the real `leezr.test` with Owner, Admin and employee accounts, stress of the charts, multi-tab measures, residual risks). Test `Adr889ProgressiveUpgradeTest`.
+
+## ADR-890 — Leezr drawers rendered at the application root (amendment drawer greyed only part of the page)
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+**Defect (reported by the user on `leezr.test`)** : the « Nouvel avenant » drawer was declared INSIDE the amendments card, itself inside the tabs window of the employee file. A temporary `VNavigationDrawer` is not teleported : its scrim was positioned against that container (measured: top 298 px, 1 084 × 2 425 px) — only the lower part of the page was greyed and the drawer did not behave like the other Leezr drawers; on a scrolled phone the scrim stayed at the top of the document. The contract drawer of the same file had the same flaw.
+
+**Decision** : `AppDrawer` (all Leezr drawers, 22 screens) and the contract drawer are rendered with `<Teleport to=".v-application">` (layout injection and light/dark theme preserved); the scrim of Leezr drawers is `position: fixed` (shared `styles.scss`, scoped to `.app-drawer` / `.wf-scroll-drawer`, Vuexy navigation untouched); the amendment drawer and its cancel dialog moved outside the card; its buttons follow the drawer convention (fixed footer `app-drawer-actions` « Annuler · Créer le brouillon »).
+
+**Proof (real `leezr.test`, Owner)** : drawer 420 × 900 at the right edge, scrim exactly the viewport (1440 × 900 desktop light/dark, 390 × 844 phone light/dark, page scrolled) ; amendment, contract and time-policy drawers open inside `.v-application` and close on a scrim click ; 0 page error. Nothing saved in `leezr`.
