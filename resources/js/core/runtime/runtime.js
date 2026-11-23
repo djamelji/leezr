@@ -19,6 +19,7 @@ import { buildSnapshot } from './invariants'
 import { bootMachine } from './bootMachine'
 import { reloadTenantScoped, resetTenantScoped } from './tenantScoped'
 import { createRealtimeClient } from '@/core/realtime/RealtimeClient'
+import { live } from '@/core/live/liveClient'
 import { rememberReturnPath } from '@/utils/api'
 import { createChannelRouter } from '@/core/realtime/ChannelRouter'
 import { domainEventBus } from '@/core/realtime/DomainEventBus'
@@ -606,6 +607,10 @@ export const useRuntimeStore = defineStore('runtime', {
       if (!companyId) return
       if (authStore.isCompanySuspended) return // ADR-847 : the stream is refused to a suspended company
 
+      // ADR-868 — living core (domain events, sequence, resync): one client per company session, alongside the
+      // historical SSE invalidation stream (kept for cache invalidations until migrated).
+      live.start({ company: Number(companyId), userId: authStore.user?.id, permissions: authStore.permissions || [] })
+
       // ADR-126 + ADR-427: Channel router — domain events go through global DomainEventBus
       const notificationHandler = createNotificationHandler(() => {
         try { return storeFactories.notification?.() ?? null } catch { return null }
@@ -712,6 +717,7 @@ export const useRuntimeStore = defineStore('runtime', {
      * Disconnect and cleanup the SSE client.
      */
     _disconnectRealtime() {
+      live.stop() // ADR-868
       if (_realtimeClient) {
         _realtimeClient.disconnect()
         _realtimeClient = null

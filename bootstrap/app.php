@@ -19,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware(['api'])
                 ->prefix('api/platform')
                 ->group(base_path('routes/platform.php'));
+
+            // ADR-868 — WebSocket channel authorisation for the SPA (Sanctum cookie session, CSRF handled by statefulApi).
+            // Single entry point (no default /broadcasting/auth web route).
+            \Illuminate\Support\Facades\Broadcast::routes(['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']]);
+            require base_path('routes/channels.php');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

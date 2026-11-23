@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Modules\Workforce\Live;
+
+use App\Core\Live\LiveAudience;
+use App\Core\Live\LiveEvents;
+use App\Core\Models\Company;
+use App\Core\Models\Membership;
+use App\Core\Models\User;
+use App\Core\Workforce\Employee;
+use App\Core\Workforce\EmploymentContractAmendment;
+use App\Core\Workforce\LeaveRequest;
+use App\Core\Workforce\Shift;
+use App\Core\Workforce\TimeEntry;
+use App\Modules\Workforce\Security\WorkforceAccess;
+
+/**
+ * ADR-868 — Workforce's "live" contract (docs/bmad/leezr-workforce-6/04 §4): which domain events it emits, for whom.
+ * Model observers record the events for EVERY write path (UI, API, connectors, AI tools, tasks) — no module builds
+ * its own refresh mechanism. Audience = the employee's data perimeter (WorkforceAccess::employeeScopeFor) for the
+ * given permission, plus the employee themself when the change concerns them.
+ */
+final class WorkforceLive
+{
+    public static function boot(): void
+    {
+        LiveAudience::registerScope('employee', [self::class, 'employeeAudience']);
+
+        Shift::saved(fn (Shift $s) => self::emit($s->company_id, 'shift.'.($s->wasRecentlyCreated ? 'created' : 'updated'), 'shift', $s->id, $s->lock_version ?? null,
+            self::scope($s->employee_id, 'planning', self: $s->status !== 'draft'), ['employee_id' => $s->employee_id, 'date' => optional($s->date)->toDateString(), 'status' => $s->status]));
+        Shift::deleted(fn (Shift $s) => self::emit($s->company_id, 'shift.deleted', 'shift', $s->id, null,
+            self::scope($s->employee_id, 'planning', self: $s->status !== 'draft'), ['employee_id' => $s->employee_id, 'date' => optional($s->date)->toDateString()]));
+
+        LeaveRequest::saved(function (LeaveRequest $l) {
+            $type = $l->wasRecentlyCreated ? 'leave.requested' : ($l->wasChanged('status') ? 'leave.'.$l->status : 'leave.updated');
+            self::emit($l->company_id, $type, 'leave_request', $l->id, $l->lock_version ?? null, self::scope($l->employee_id, 'leave', self: true), ['employee_id' => $l->employee_id, 'status' => $l->status]);
+        });
+
+        TimeEntry::saved(function (TimeEntry $t) {
+            $type = $t->wasRecentlyCreated ? 'time.clocked_in' : ($t->wasChanged('clock_out') && $t->clock_out ? 'time.clocked_out' : 'time.updated');
+            self::emit($t->company_id, $type, 'time_entry', $t->id, null, self::scope($t->employee_id, 'time', self: true), ['employee_id' => $t->employee_id, 'source' => $t->source]);
+        });
+
+        Employee::updated(function (Employee $e) {
+            $fields = array_values(array_diff(array_keys($e->getChanges()), ['updated_at', 'lock_version']));
+            if ($fields !== []) {
+                self::emit($e->company_id, 'employee.updated', 'employee', $e->id, $e->lock_version ?? null, self::scope($e->id, 'employee', self: true), ['fields' => $fields]);
+            }
+        });
+
+        EmploymentContractAmendment::saved(function (EmploymentContractAmendment $a) {
+            if ($a->wasRecentlyCreated || $a->wasChanged('status')) {
+                self::emit($a->company_id, 'contract.amendment_'.$a->status, 'contract_amendment', $a->id, $a->lock_version,
+                    self::scope($a->employee_id, 'employee', self: in_array($a->status, ['to_sign', 'signed', 'effective'], true)), ['employee_id' => $a->employee_id, 'contract_id' => $a->contract_id]);
+            }
+        });
+    }
+
+    /** Domain → the base permission to see one's own team in that domain (the « see all » rule is WorkforceAccess::viewAllWith). */
+    private const DOMAIN_BASE = ['employee' => 'workforce.view', 'planning' => 'workforce.planning_view', 'leave' => 'workforce.view', 'time' => 'workforce.timesheet_view'];
+
+    private static function scope(?int $employeeId, string $domain, bool $self): array
+    {
+        return ['scope' => 'employee', 'id' => $employeeId, 'domain' => $domain, 'permission' => self::DOMAIN_BASE[$domain], 'self' => $self];
+    }
+
+    private static function emit(int $companyId, string $type, string $resType, int $resId, ?int $version, array $audience, array $payload): void
+    {
+        try {
+            LiveEvents::record($companyId, $type, $resType, $resId, $version, $audience, $payload);
+        } catch (\Throwable $e) {
+            report($e); // the business write must never fail because of the live layer
+        }
+    }
+
+    /**
+     * @return int[] users allowed to know about this employee in this DOMAIN — exactly the controllers' rule:
+     *   the domain's « see all » authority (WorkforceAccess::viewAllWith, ADR-816), otherwise the base permission
+     *   limited to oneself and one's direct reports (WorkforceAccess::visibleEmployeeIds); + the employee themself.
+     */
+    public static function employeeAudience(Company $company, string|int|null $employeeId, ?string $permission, bool $self, array $audience = []): array
+    {
+        $domain = $audience['domain'] ?? 'employee';
+        $base = $permission ?? self::DOMAIN_BASE[$domain] ?? 'workforce.view';
+        $employee = $employeeId ? Employee::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $employeeId)->first(['id', 'user_id', 'manager_id']) : null;
+        $managerUserId = $employee?->manager_id ? Employee::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $employee->manager_id)->value('user_id') : null;
+        $users = [];
+        foreach (Membership::where('company_id', $company->id)->whereNull('suspended_at')->with('user')->get() as $m) {
+            $user = $m->user;
+            if (! $user instanceof User) {
+                continue;
+            }
+            $has = fn (string $p) => $user->hasCompanyPermission($company, $p);
+            $all = WorkforceAccess::viewAllWith($has, $domain);
+            $own = $has($base) && $employee && ((int) $employee->user_id === (int) $user->id || (int) $managerUserId === (int) $user->id);
+            if ($all || $own) {
+                $users[] = (int) $user->id;
+            }
+        }
+        if ($self && $employee?->user_id) {
+            $users[] = (int) $employee->user_id;
+        }
+
+        return array_values(array_unique($users));
+    }
+}

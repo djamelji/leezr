@@ -14,14 +14,16 @@ use Illuminate\Support\Facades\DB;
 
 class UpdateShiftUseCase
 {
-    public function execute(Shift $shift, array $data, ?string $overstaffingAck = null, ?string $overstaffingReason = null, ?int $actorId = null): Shift
+    public function execute(Shift $shift, array $data, ?string $overstaffingAck = null, ?string $overstaffingReason = null, ?int $actorId = null, ?int $expectedVersion = null): Shift
     {
         // I9: Immutabilité published
         if ($shift->status !== Shift::STATUS_DRAFT) {
             throw new \DomainException('Only draft shifts can be modified.');
         }
 
-        return DB::transaction(function () use ($shift, $data, $overstaffingAck, $overstaffingReason, $actorId) {
+        return DB::transaction(function () use ($shift, $data, $overstaffingAck, $overstaffingReason, $actorId, $expectedVersion) {
+            // ADR-868 — optimistic version checked UNDER the row lock: a write from a stale read is refused (409).
+            $shift->assertVersion($expectedVersion, $data);
             $startAt = isset($data['start_at']) ? Carbon::parse($data['start_at']) : $shift->start_at;
             $endAt = isset($data['end_at']) ? Carbon::parse($data['end_at']) : $shift->end_at;
             $date = $data['date'] ?? $shift->date->toDateString();

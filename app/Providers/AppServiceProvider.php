@@ -136,6 +136,10 @@ class AppServiceProvider extends ServiceProvider
         // ADR-469: Observe platform alerts for critical notification + escalation
         PlatformAlert::observe(PlatformAlertObserver::class);
 
+        // ADR-868 — living core: bus consumers + module live contracts (domain events for every write path).
+        \App\Core\Live\LiveDispatcher::register(\App\Core\Live\BroadcastConsumer::class);
+        \App\Modules\Workforce\Live\WorkforceLive::boot();
+
         // ADR-124: Boot payment module registry
         PaymentRegistry::boot();
 

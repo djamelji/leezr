@@ -126,6 +126,7 @@ class ShiftController extends Controller
             'notes' => 'nullable|string|max:500',
             'employee_id' => 'nullable|integer',                 // W-G4B : réaffectation (brouillon)
             'expected_updated_at' => 'nullable|date',            // W-G4B : verrou optimiste (concurrence)
+            'expected_version' => 'nullable|integer|min:0',      // ADR-868 : version de ressource (socle vivant)
             'overstaffing_ack' => 'nullable|string',             // ADR-719
             'overstaffing_reason' => 'nullable|string|max:500',
         ]);
@@ -153,12 +154,13 @@ class ShiftController extends Controller
             }
         }
 
-        unset($validated['expected_updated_at']);
+        $expectedVersion = isset($validated['expected_version']) ? (int) $validated['expected_version'] : null;
+        unset($validated['expected_updated_at'], $validated['expected_version']);
 
         try {
             // ADR-722 — snapshot AVANT (pour l'annulation d'un déplacement).
             $before = \App\Modules\Workforce\Services\PlanningOperationRecorder::snapshot($shift);
-            $updated = app(UpdateShiftUseCase::class)->execute($shift, $validated, $ovAck, $ovReason, $request->user()?->id);
+            $updated = app(UpdateShiftUseCase::class)->execute($shift, $validated, $ovAck, $ovReason, $request->user()?->id, $expectedVersion);
 
             $payload = $updated->toArray();
             // Opération réversible seulement si jour/salarié/horaires ont réellement changé (vrai déplacement).

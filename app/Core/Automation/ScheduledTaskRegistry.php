@@ -210,6 +210,15 @@ class ScheduledTaskRegistry
             'cron' => '0 1 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-868 — balayeur de l'outbox des événements métier (socle vivant)
+        'live:dispatch-pending' => [
+            'command' => 'live:dispatch-pending',
+            'description' => 'automations.tasks.liveDispatchPending',
+            'category' => 'system',
+            'frequency' => 'every_minute',
+            'cron' => '* * * * *',
+            'expected_interval_minutes' => 1,
+        ],
         // ADR-867 — les avenants signés entrent en vigueur à leur date d'effet
         'workforce:apply-amendments' => [
             'command' => 'workforce:apply-amendments',

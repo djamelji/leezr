@@ -584,6 +584,10 @@ Route::middleware('company.access:use-module,core.support')->group(function () {
         ->middleware('company.access:use-permission,support.create');
 });
 
+// ── ADR-868 — living core: transport config + resync (any active member; audience filtered per event) ──
+Route::get('/live/config', [\App\Modules\Core\Live\Http\LiveController::class, 'config'])->middleware('throttle:30,1');
+Route::get('/live/events', [\App\Modules\Core\Live\Http\LiveController::class, 'events'])->middleware('throttle:120,1');
+
 // ── Workflow Rules (ADR-437) ─────────────────────────────────
 Route::middleware('company.access:use-module,core.workflows')->group(function () {
     Route::middleware('company.access:use-permission,automations.view')->group(function () {

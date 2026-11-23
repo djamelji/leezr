@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Shift extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, \App\Core\Live\HasLockVersion; // ADR-868
 
     protected $table = 'workforce_shifts';
 

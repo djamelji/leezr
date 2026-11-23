@@ -13557,5 +13557,43 @@
       "forfait_jours": "Days package",
       "forfait_heures": "Hours package"
     }
+  },
+  "live": {
+    "status": {
+      "live": "Live",
+      "syncing": "Syncing…",
+      "degraded": "Updated {ago}",
+      "offline": "Offline · data may be stale"
+    },
+    "secondsAgo": "{n} s ago",
+    "minutesAgo": "{n} min ago",
+    "othersHere": "{names} is also here | {names} are also here",
+    "remoteChange": "{who} just changed: {fields}",
+    "remoteChangeSomeone": "Changed by another user: {fields}",
+    "reload": "Show the latest version",
+    "staleBanner": "Connection lost: the data shown may be stale. Final actions wait for resynchronisation.",
+    "origin": {
+      "contract": "contract",
+      "amendment": "amendment #{ref}",
+      "position": "inherited from position {ref}",
+      "company": "company policy",
+      "market": "market rule",
+      "employee": "customised",
+      "user": "changed by {ref}",
+      "connection": "via {ref}",
+      "ai": "suggested by AI",
+      "system": "automatic"
+    },
+    "conflict": {
+      "title": "This information changed while you were editing it",
+      "by": "Changed by {who} at {at}",
+      "someone": "Changed by another user",
+      "nothingLost": "nothing was overwritten",
+      "theirs": "Saved version",
+      "mine": "Your version",
+      "keepTheirs": "Keep the saved version",
+      "keepMine": "Apply my version (the other person will be told)",
+      "cancelMine": "Cancel my change"
+    }
   }
 }

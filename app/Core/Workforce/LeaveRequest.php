@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LeaveRequest extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, \App\Core\Live\HasLockVersion; // ADR-868
 
     protected $table = 'workforce_leave_requests';
 

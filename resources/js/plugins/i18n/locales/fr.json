@@ -13575,5 +13575,43 @@
       "forfait_jours": "Forfait jours",
       "forfait_heures": "Forfait heures"
     }
+  },
+  "live": {
+    "status": {
+      "live": "En direct",
+      "syncing": "Synchronisation…",
+      "degraded": "Actualisé {ago}",
+      "offline": "Hors ligne · données possiblement périmées"
+    },
+    "secondsAgo": "il y a {n} s",
+    "minutesAgo": "il y a {n} min",
+    "othersHere": "{names} consulte aussi | {names} consultent aussi",
+    "remoteChange": "{who} vient de modifier : {fields}",
+    "remoteChangeSomeone": "Modifié par un autre utilisateur : {fields}",
+    "reload": "Afficher la version à jour",
+    "staleBanner": "Connexion perdue : les données affichées peuvent être périmées. Les actions définitives attendent la resynchronisation.",
+    "origin": {
+      "contract": "contrat",
+      "amendment": "avenant n° {ref}",
+      "position": "hérité du poste {ref}",
+      "company": "politique Company",
+      "market": "règle du marché",
+      "employee": "personnalisé",
+      "user": "modifié par {ref}",
+      "connection": "via {ref}",
+      "ai": "proposé par l'IA",
+      "system": "automatique"
+    },
+    "conflict": {
+      "title": "Cette information a changé pendant votre modification",
+      "by": "Modifié par {who} à {at}",
+      "someone": "Modifié par un autre utilisateur",
+      "nothingLost": "rien n'a été écrasé",
+      "theirs": "Version enregistrée",
+      "mine": "Votre version",
+      "keepTheirs": "Garder la version enregistrée",
+      "keepMine": "Appliquer ma version (l'autre personne sera prévenue)",
+      "cancelMine": "Annuler ma modification"
+    }
   }
 }
