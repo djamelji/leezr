@@ -39,7 +39,15 @@ final class EmployeeFieldStore
     private ?Collection $definitions = null;
     private ?array $rules = null;
 
+    /** ADR-867 — Workforce active for this company (per-instance cache). */
+    private ?bool $canonicalEnabled = null;
+
     public function __construct(private Company $company) {}
+
+    public function canonicalEnabled(): bool
+    {
+        return $this->canonicalEnabled ??= CanonicalFieldSource::enabledFor($this->company);
+    }
 
     public function company(): Company
     {
@@ -84,7 +92,8 @@ final class EmployeeFieldStore
                 'not_disclosed' => $cell['not_disclosed'],
                 'sensitive' => $sensitive,
                 'editable' => $cell['editable'] && (! $sensitive || $canReadSensitive),
-                'managed_by_account' => ! $cell['editable'],
+                'managed_by_account' => ! $cell['editable'] && ($cell['source'] ?? null) !== 'canonical',
+                'canonical' => $cell['canonical'] ?? null, // ADR-867 : géré par l'éditeur Emploi / Contrat
                 'contract_protected' => $protected && ! in_array($def->code, ContractualIdentityLock::EDITABLE, true),
                 'required' => false, // les obligations restent celles des moteurs existants (aucune bascule)
             ];
@@ -193,7 +202,11 @@ final class EmployeeFieldStore
         $membershipValues = $memberships->isEmpty() ? collect() : FieldValue::where('model_type', 'membership')->whereIn('model_id', $memberships->values())->whereIn('field_definition_id', $defIds)->get()
             ->keyBy(fn ($v) => $memberships->search($v->model_id).':'.$v->field_definition_id);
 
+        $hasCanonical = $this->definitions()->filter(fn ($d) => $defIds->contains($d->id))->contains(fn ($d) => CanonicalFieldSource::isCanonical($d));
+        $canonical = ($employees->isEmpty() || ! $hasCanonical || ! $this->canonicalEnabled()) ? [] : CanonicalFieldSource::batch($this->company, $employees->pluck('id')->map(fn ($id) => (int) $id)->all(), true);
+
         return [
+            'canonical' => $canonical,
             'employee' => $employees->isEmpty() ? collect() : FieldValue::where('model_type', 'employee')->whereIn('model_id', $employees->pluck('id'))->whereIn('field_definition_id', $defIds)->get()->keyBy($key),
             'user' => $users, 'disclosures' => $disclosures, 'companyCount' => $companyCount,
             'membership' => $membershipValues, 'memberships' => $memberships,
@@ -207,6 +220,14 @@ final class EmployeeFieldStore
         $acc = $userId ? ($ctx['user'][$userId.':'.$def->id] ?? null) : null;
         $filled = fn ($r) => $r !== null && $r->value !== null && $r->value !== '' && $r->value !== [];
         $owner = FieldOwnership::of($def);
+
+        // ADR-867 — a catalogue field that duplicates Workforce data is a READ-ONLY projection of the canonical data.
+        // Only when the canonical data EXISTS (owner's rule): otherwise the field stays a free field with its single editor.
+        $canonical = ($e && CanonicalFieldSource::isCanonical($def)) ? ($ctx['canonical'][$e->id][$def->code] ?? null) : null;
+        if ($canonical !== null && $canonical !== '') {
+            return ['value' => $canonical, 'source' => 'canonical', 'status' => self::STATUS_FILLED,
+                'not_disclosed' => false, 'editable' => false, 'canonical' => CanonicalFieldSource::editorOf($def->code)];
+        }
 
         if ($owner === FieldOwnership::PERSON && $userId) {
             $disclosed = $self || ! $filled($acc) || $this->disclosed($userId, $def->id, $ctx);

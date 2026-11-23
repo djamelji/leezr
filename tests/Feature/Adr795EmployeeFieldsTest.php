@@ -216,7 +216,10 @@ class Adr795EmployeeFieldsTest extends TestCase
     {
         $contract = EmploymentContract::withoutGlobalScopes()->create(['company_id' => $this->a->id, 'employee_id' => $this->accountless->id,
             'contract_type' => 'cdi', 'work_model_key' => 'hourly', 'start_date' => '2026-01-01', 'status' => EmploymentContract::STATUS_ACTIVE, 'is_current' => true])->fresh();
-        $this->api($this->hr, 'PUT', $this->accountless, ['fields' => ['contract_type' => 'CDI']])->assertStatus(422); // même une première saisie
+        // ADR-867 — single source of truth: the contract type IS the current contract's; a different value is refused
+        // (never stored a second time), resubmitting the same one is a no-op.
+        $this->api($this->hr, 'PUT', $this->accountless, ['fields' => ['contract_type' => 'CDD']])->assertStatus(422)->assertJsonValidationErrors('fields.contract_type');
+        $this->api($this->hr, 'PUT', $this->accountless, ['fields' => ['contract_type' => 'CDI']])->assertOk()->assertJsonPath('changed', []);
         $this->assertSame(0, FieldValue::where('model_type', 'employee')->count());
         $this->api($this->hr, 'PUT', $this->accountless, ['fields' => ['job_title' => 'Responsable']])->assertStatus(422)->assertJsonValidationErrors('fields.job_title');
         $this->assertFalse(FieldValue::where('model_type', 'employee')->where('field_definition_id', $this->defId('job_title'))->exists(), 'rien écrit sans confirmation');

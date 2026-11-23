@@ -1,0 +1,40 @@
+<?php
+
+// ADR-867 — contract amendment business messages.
+return [
+    'past_date' => 'Une date d\'effet passée exige le droit dédié et un motif (régularisation).',
+    'unknown_type' => 'Type d\'avenant inconnu.',
+    'field_not_amendable' => 'L\'élément « :field » ne peut pas être modifié par avenant.',
+    'nothing_changes' => 'L\'avenant ne change rien par rapport à la situation à cette date.',
+    'foreign_signature' => 'Cette demande de signature ne concerne pas cet avenant.',
+    'signature_pending' => 'La signature électronique n\'est pas encore terminée.',
+    'cannot_cancel_effective' => 'Un avenant signé ne peut plus être annulé une fois sa date d\'effet atteinte : créez un nouvel avenant.',
+    'contract_not_active' => 'Seul un contrat principal en vigueur peut faire l\'objet d\'un avenant.',
+    'before_start' => 'La date d\'effet est antérieure au début du contrat.',
+    'after_end' => 'La date d\'effet est postérieure à la fin du contrat.',
+    'bad_status' => 'Action impossible pour un avenant au statut « :status ».',
+    'stale_before' => 'La situation contractuelle a changé depuis la préparation de cet avenant : régénérez-le.',
+    'conflict_open' => 'Un autre avenant en cours (n° :id) modifie déjà : :fields.',
+    'stale' => 'Cet avenant a été modifié entre-temps par quelqu\'un d\'autre.',
+    'statuses' => [
+        'draft' => 'brouillon',
+        'to_sign' => 'à signer',
+        'signed' => 'signé',
+        'effective' => 'en vigueur',
+        'cancelled' => 'annulé',
+    ],
+    'fields' => [
+        'weekly_hours' => 'durée hebdomadaire',
+        'work_model_key' => 'modèle de travail',
+        'end_date' => 'date de fin',
+        'convention_collective_id' => 'convention collective',
+        'base_salary_cents' => 'salaire de base',
+        'hourly_rate_cents' => 'taux horaire',
+        'daily_rate_cents' => 'taux journalier',
+        'compensation_type' => 'type de rémunération',
+        'job_role_id' => 'poste',
+        'work_location_id' => 'lieu de travail',
+        'classification' => 'classification',
+        'conditions' => 'conditions',
+    ],
+];

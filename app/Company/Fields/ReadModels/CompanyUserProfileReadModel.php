@@ -76,7 +76,7 @@ class CompanyUserProfileReadModel
      * employment data from this company's HR record (legacy account value flagged), personal data from
      * the account only if disclosed to this company (the person always sees their own).
      */
-    private static function canonical(array $resolved, User $user, Company $company, bool $canReadSensitive): array
+    public static function canonical(array $resolved, User $user, Company $company, bool $canReadSensitive): array
     {
         $self = (int) auth()->id() === (int) $user->id;
         $cells = (new \App\Core\Fields\EmployeeFieldStore($company))->cellsFor(null, $user, $self ? $user : null);
@@ -93,7 +93,8 @@ class CompanyUserProfileReadModel
                 $f['masked'] = true;
             }
 
-            return array_merge($f, ['value' => $value, 'source' => $cell['source'], 'status' => $cell['status'], 'not_disclosed' => $cell['not_disclosed'], 'owner' => $cell['owner']]);
+            return array_merge($f, ['value' => $value, 'source' => $cell['source'], 'status' => $cell['status'], 'not_disclosed' => $cell['not_disclosed'], 'owner' => $cell['owner'],
+                'canonical' => $cell['canonical'] ?? null]); // ADR-867 : projection en lecture seule
         }, $resolved);
     }
 
@@ -104,7 +105,7 @@ class CompanyUserProfileReadModel
      *
      * @return array<int, array{filled: int, total: int, complete: bool}> Keyed by membership ID
      */
-    public static function bulkCompleteness(Company $company, Collection $memberships): array
+    public static function bulkCompleteness(Company $company, Collection $memberships, ?bool $workforceActive = null): array
     {
         if ($memberships->isEmpty()) {
             return [];
@@ -162,6 +163,8 @@ class CompanyUserProfileReadModel
         $employeeByUser = \App\Core\Workforce\Employee::withoutGlobalScopes()->where('company_id', $company->id)->whereIn('user_id', $userIds)->pluck('id', 'user_id');
         $employeeValues = $employeeByUser->isEmpty() ? collect() : FieldValue::where('model_type', 'employee')->whereIn('model_id', $employeeByUser->values())
             ->whereIn('field_definition_id', $activeDefIds)->get()->groupBy('model_id');
+        // ADR-867 (Q7) : données canoniques Workforce (poste, date d'embauche, contrat) — remplissent les champs liés.
+        $canonicalValues = \App\Core\Fields\CanonicalFieldSource::batch($company, $employeeByUser->values()->map(fn ($id) => (int) $id)->all(), $workforceActive);
         $membershipValues = FieldValue::where('model_type', 'membership')->whereIn('model_id', $memberships->pluck('id'))
             ->whereIn('field_definition_id', $activeDefIds)->get()->groupBy('model_id');
 
@@ -219,6 +222,13 @@ class CompanyUserProfileReadModel
 
                 $requiredCount++;
 
+                $empId = $employeeByUser[$userId] ?? null;
+                $canonical = ($empId && \App\Core\Fields\CanonicalFieldSource::isCanonical($definition)) ? ($canonicalValues[$empId][$definition->code] ?? null) : null;
+                if ($canonical !== null && $canonical !== '') {
+                    $filledCount++; // the canonical data fills it ; otherwise the free value (if any) is counted below
+
+                    continue;
+                }
                 $value = \App\Core\Fields\FieldOwnership::of($definition) === \App\Core\Fields\FieldOwnership::EMPLOYMENT
                     ? ($employeeValues->get($employeeByUser[$userId] ?? 0, collect())->firstWhere('field_definition_id', $defId)?->value
                         ?? $membershipValues->get($membership->id, collect())->firstWhere('field_definition_id', $defId)?->value

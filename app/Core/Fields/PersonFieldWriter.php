@@ -109,6 +109,15 @@ final class PersonFieldWriter
 
                     continue;
                 }
+                if (($cell['source'] ?? null) === 'canonical') {
+                    // ADR-867 — single source of truth: position, hire date and contract type are edited in their own
+                    // editor (Employment / Contract), never stored a second time as a free field.
+                    if (ContractualIdentityLock::norm($cell['value']) !== ContractualIdentityLock::norm($value)) {
+                        $errors["{$prefix}.{$code}"] = __('fields.managed_canonical');
+                    }
+
+                    continue;
+                }
                 if (ContractualIdentityLock::norm($cell['value']) === ContractualIdentityLock::norm($value)) {
                     continue; // identique à ce qui est affiché (y compris une valeur historique) : aucune écriture implicite
                 }

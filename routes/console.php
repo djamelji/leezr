@@ -20,6 +20,8 @@ Schedule::command('scheduler:heartbeat')->everyMinute()->withoutOverlapping();
 // Filet de durabilité de l'outbox de notifications : rattrape les intentions non envoyées
 // (crash post-commit, échec transitoire). Always-on, non piloté par le cockpit (cf. REGISTRY_EXCLUSIONS).
 Schedule::command('workforce:flush-planning-notifications')->everyMinute()->withoutOverlapping();
+// ADR-867 — signed contract amendments become effective on their date (idempotent).
+Schedule::command('workforce:apply-amendments')->dailyAt('00:10')->withoutOverlapping();
 
 // ── FX ───────────────────────────────────────────────────
 // FX rate refresh every 6 hours (ADR-104)

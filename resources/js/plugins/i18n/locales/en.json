@@ -5471,7 +5471,8 @@
       "dispatch": "Operations",
       "personal": "Personal",
       "emergency": "Emergency"
-    }
+    },
+    "managedCanonical": "Managed in the employment or contract (single source)"
   },
   "runtime": {
     "timeout": "Loading timed out.",
@@ -7114,7 +7115,8 @@
       "onboardingScanUploads": "Analysis of quarantined deposits",
       "onboardingRetention": "Onboarding files retention (dry run)",
       "referralsPurge": "Referral: anonymise closed referrals after the retention period",
-      "companyExportsPrune": "Delete expired export archives"
+      "companyExportsPrune": "Delete expired export archives",
+      "applyAmendments": "Apply signed contract amendments"
     },
     "categories": {
       "documents": "Documents",
@@ -13487,6 +13489,73 @@
       "home": "Home",
       "cockpit": "Dashboard",
       "people": "Team"
+    }
+  },
+  "amendments": {
+    "title": "Amendments",
+    "subtitle": "The original contract is never rewritten: each amendment applies from its effective date.",
+    "new": "New amendment",
+    "newHint": "Only enter what changes; the situation at the effective date is taken automatically.",
+    "create": "Create draft",
+    "created": "Amendment created as a draft",
+    "type": "Amendment type",
+    "effectiveDate": "Effective date",
+    "reason": "Reason",
+    "salaryEuros": "New gross monthly salary (€)",
+    "situationAt": "Contractual situation on",
+    "noContractAtDate": "No principal contract on that date.",
+    "effective": "effective {date}",
+    "empty": "No amendments.",
+    "masked": "amount not shown",
+    "conflict": "This amendment changed meanwhile: the list was refreshed.",
+    "cancelTitle": "Cancel the amendment",
+    "originContract": "contract",
+    "originAmendment": "amendment #{id}",
+    "types": {
+      "compensation": "Compensation",
+      "working_time": "Working time",
+      "position": "Position",
+      "classification": "Classification",
+      "work_location": "Work location",
+      "conditions": "Conditions",
+      "dates": "Dates",
+      "mixed": "Several items"
+    },
+    "status": {
+      "draft": "Draft",
+      "to_sign": "To sign",
+      "signed": "Signed",
+      "effective": "In force",
+      "cancelled": "Cancelled"
+    },
+    "actions": {
+      "submit": "Send for signature",
+      "sign": "Record signature",
+      "cancel": "Cancel"
+    },
+    "done": {
+      "submit": "Amendment sent for signature",
+      "sign": "Signature recorded",
+      "cancel": "Amendment cancelled"
+    },
+    "fields": {
+      "weekly_hours": "Weekly hours",
+      "work_model_key": "Work model",
+      "base_salary_cents": "Base salary",
+      "hourly_rate_cents": "Hourly rate",
+      "daily_rate_cents": "Daily rate",
+      "compensation_type": "Compensation type",
+      "job_role_id": "Position",
+      "work_location_id": "Work location",
+      "end_date": "End date",
+      "convention_collective_id": "Collective agreement",
+      "classification": "Classification",
+      "conditions": "Conditions"
+    },
+    "workModels": {
+      "horaire": "Hourly",
+      "forfait_jours": "Days package",
+      "forfait_heures": "Hours package"
     }
   }
 }

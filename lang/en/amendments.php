@@ -1,0 +1,40 @@
+<?php
+
+// ADR-867 — contract amendment business messages.
+return [
+    'past_date' => 'A past effective date needs the dedicated right and a reason (regularisation).',
+    'unknown_type' => 'Unknown amendment type.',
+    'field_not_amendable' => '\':field\' cannot be changed by an amendment.',
+    'nothing_changes' => 'The amendment changes nothing compared with the situation at that date.',
+    'foreign_signature' => 'This signature request does not belong to this amendment.',
+    'signature_pending' => 'The electronic signature is not completed yet.',
+    'cannot_cancel_effective' => 'A signed amendment cannot be cancelled once its effective date has come: create a new amendment.',
+    'contract_not_active' => 'Only an active principal contract can be amended.',
+    'before_start' => 'The effective date is before the start of the contract.',
+    'after_end' => 'The effective date is after the end of the contract.',
+    'bad_status' => 'This action is not possible for an amendment in status \':status\'.',
+    'stale_before' => 'The contractual situation changed since this amendment was prepared: regenerate it.',
+    'conflict_open' => 'Another open amendment (#:id) already changes: :fields.',
+    'stale' => 'This amendment was changed by someone else meanwhile.',
+    'statuses' => [
+        'draft' => 'draft',
+        'to_sign' => 'to sign',
+        'signed' => 'signed',
+        'effective' => 'in force',
+        'cancelled' => 'cancelled',
+    ],
+    'fields' => [
+        'weekly_hours' => 'weekly hours',
+        'work_model_key' => 'work model',
+        'end_date' => 'end date',
+        'convention_collective_id' => 'collective agreement',
+        'base_salary_cents' => 'base salary',
+        'hourly_rate_cents' => 'hourly rate',
+        'daily_rate_cents' => 'daily rate',
+        'compensation_type' => 'compensation type',
+        'job_role_id' => 'position',
+        'work_location_id' => 'work location',
+        'classification' => 'classification',
+        'conditions' => 'conditions',
+    ],
+];

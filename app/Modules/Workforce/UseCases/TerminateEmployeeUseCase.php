@@ -35,6 +35,8 @@ class TerminateEmployeeUseCase
                 $currentContract->transitionTo('terminated');
                 $currentContract->is_current = false;
                 $currentContract->save();
+                // ADR-867 — unsigned amendments of an ended contract are cancelled with a reason (never applied later).
+                app(\App\Modules\Workforce\Contract\Amendments\AmendmentService::class)->cancelOpenForContract($currentContract, 'Fin de collaboration : '.$reason);
             }
             // Autres brouillons éventuels du collaborateur sortant : abandonnés eux aussi.
             foreach (\App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('company_id', $employee->company_id)

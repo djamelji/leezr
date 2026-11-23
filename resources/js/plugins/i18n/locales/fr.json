@@ -5472,7 +5472,8 @@
       "dispatch": "Exploitation",
       "personal": "Personnel",
       "emergency": "Urgence"
-    }
+    },
+    "managedCanonical": "Géré dans l'emploi ou le contrat (source unique)"
   },
   "runtime": {
     "timeout": "Le chargement a expiré.",
@@ -7115,7 +7116,8 @@
       "onboardingScanUploads": "Analyse des dépôts en quarantaine",
       "onboardingRetention": "Conservation des dossiers d’intégration (simulation)",
       "referralsPurge": "Parrainage : anonymise les parrainages clos après la durée de conservation",
-      "companyExportsPrune": "Suppression des archives d'export expirées"
+      "companyExportsPrune": "Suppression des archives d'export expirées",
+      "applyAmendments": "Entrée en vigueur des avenants signés"
     },
     "categories": {
       "documents": "Documents",
@@ -13505,6 +13507,73 @@
       "home": "Accueil",
       "cockpit": "Tableau de bord",
       "people": "Équipe"
+    }
+  },
+  "amendments": {
+    "title": "Avenants",
+    "subtitle": "Le contrat initial n'est jamais réécrit : chaque avenant s'applique à sa date d'effet.",
+    "new": "Nouvel avenant",
+    "newHint": "Seuls les éléments qui changent sont à saisir ; la situation à la date d'effet est reprise automatiquement.",
+    "create": "Créer le brouillon",
+    "created": "Avenant créé en brouillon",
+    "type": "Type d'avenant",
+    "effectiveDate": "Date d'effet",
+    "reason": "Motif",
+    "salaryEuros": "Nouveau salaire mensuel brut (€)",
+    "situationAt": "Situation contractuelle au",
+    "noContractAtDate": "Aucun contrat principal à cette date.",
+    "effective": "effet le {date}",
+    "empty": "Aucun avenant.",
+    "masked": "montant non affiché",
+    "conflict": "Cet avenant a changé entre-temps : la liste est actualisée.",
+    "cancelTitle": "Annuler l'avenant",
+    "originContract": "contrat",
+    "originAmendment": "avenant n° {id}",
+    "types": {
+      "compensation": "Rémunération",
+      "working_time": "Durée du travail",
+      "position": "Poste",
+      "classification": "Classification",
+      "work_location": "Lieu de travail",
+      "conditions": "Conditions",
+      "dates": "Dates",
+      "mixed": "Plusieurs éléments"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "to_sign": "À signer",
+      "signed": "Signé",
+      "effective": "En vigueur",
+      "cancelled": "Annulé"
+    },
+    "actions": {
+      "submit": "Envoyer en signature",
+      "sign": "Enregistrer la signature",
+      "cancel": "Annuler"
+    },
+    "done": {
+      "submit": "Avenant envoyé en signature",
+      "sign": "Signature enregistrée",
+      "cancel": "Avenant annulé"
+    },
+    "fields": {
+      "weekly_hours": "Durée hebdomadaire",
+      "work_model_key": "Modèle de travail",
+      "base_salary_cents": "Salaire de base",
+      "hourly_rate_cents": "Taux horaire",
+      "daily_rate_cents": "Taux journalier",
+      "compensation_type": "Type de rémunération",
+      "job_role_id": "Poste",
+      "work_location_id": "Lieu de travail",
+      "end_date": "Date de fin",
+      "convention_collective_id": "Convention collective",
+      "classification": "Classification",
+      "conditions": "Conditions"
+    },
+    "workModels": {
+      "horaire": "Horaire",
+      "forfait_jours": "Forfait jours",
+      "forfait_heures": "Forfait heures"
     }
   }
 }

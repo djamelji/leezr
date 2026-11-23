@@ -210,6 +210,15 @@ class ScheduledTaskRegistry
             'cron' => '0 1 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-867 — les avenants signés entrent en vigueur à leur date d'effet
+        'workforce:apply-amendments' => [
+            'command' => 'workforce:apply-amendments',
+            'description' => 'automations.tasks.applyAmendments',
+            'category' => 'workforce',
+            'frequency' => 'daily',
+            'cron' => '10 0 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         // ADR-767 — expiration des demandes de signature échues
         'workforce:signature-expire' => [
             'command' => 'workforce:signature-expire',

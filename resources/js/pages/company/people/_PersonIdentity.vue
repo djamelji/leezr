@@ -36,6 +36,15 @@ const fieldLoading = ref(false)
 const member = ref(null)
 const baseFields = ref({})
 const dynamicFields = ref([])
+
+// ADR-867 — single source of truth : a catalogue field projected from Workforce (position, hire date, contract type)
+// is never edited here. On the person file the Employment section shows it (hidden here), elsewhere it is read-only.
+const canonicalCodes = computed(() => dynamicFields.value.filter(f => f.canonical).map(f => f.code))
+
+const visibleDynamicFields = computed(() => props.hiddenCodes.length
+  ? dynamicFields.value.filter(f => !props.hiddenCodes.includes(f.code) && !f.canonical)
+  : dynamicFields.value)
+
 const completeness = ref({ filled: 0, total: 0, complete: true })
 
 const apply = data => {
@@ -66,6 +75,7 @@ watch(() => props.membershipId, load, { immediate: true })
 // ADR-795.1 : une donnée protégée par un contrat établi exige une confirmation explicite ; le serveur
 // reste seul juge (droit RH + état du contrat), cette boîte ne fait que transmettre l'intention.
 const pendingPayload = ref(null)
+
 const onSave = async (payload, confirmContractual = false) => {
   try {
     apply(await membersStore.updateMemberProfile(props.membershipId, confirmContractual ? { ...payload, confirm_contractual: true } : payload))
@@ -133,7 +143,8 @@ const onRoleChange = async roleId => {
         v-else
         :member="member"
         :base-fields="baseFields"
-        :dynamic-fields="hiddenCodes.length ? dynamicFields.filter(f => !hiddenCodes.includes(f.code)) : dynamicFields"
+        :dynamic-fields="visibleDynamicFields"
+        :readonly-codes="canonicalCodes"
         :profile-completeness="completeness"
         :editable="canEdit"
         :lock-name="lockName"

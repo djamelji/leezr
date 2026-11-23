@@ -38,7 +38,7 @@ class PeopleListReadModel
                 ->get();
             // ADR-858 (L5) — complétude du dossier (moteur de champs existant, ADR-168b) : donnée d'administration des
             // accès (ADR-816), jamais servie sans les détails de compte.
-            $completeness = $details ? \App\Company\Fields\ReadModels\CompanyUserProfileReadModel::bulkCompleteness($company, $memberships->filter(fn ($m) => $m->user)) : [];
+            $completeness = $details ? \App\Company\Fields\ReadModels\CompanyUserProfileReadModel::bulkCompleteness($company, $memberships->filter(fn ($m) => $m->user), $hasWorkforce) : [];
             foreach ($memberships as $m) {
                 if (! $m->user) {
                     continue;

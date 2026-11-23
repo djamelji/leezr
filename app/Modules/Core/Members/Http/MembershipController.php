@@ -77,6 +77,9 @@ class MembershipController extends Controller
             locale: FieldResolverService::requestLocale(),
         );
 
+        // ADR-867 — same canonical values as the profile (single source of truth), whatever the entry point.
+        $fields = CompanyUserProfileReadModel::canonical($fields, $membership->user, $company, $canReadSensitive);
+
         return response()->json(['dynamic_fields' => CompanyUserProfileReadModel::forViewer($fields, $request->user(), $company)]); // ADR-787
     }
 

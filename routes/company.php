@@ -786,6 +786,13 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // Contracts — view to read, contracts to create/activate
     Route::get('contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'register'])->middleware($perm('workforce.view')); // ADR-822 : registre
     Route::get('employees/{employeeId}/contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'index'])->middleware([$perm('workforce.view'), $employeeScope]);
+    // ADR-867 — avenants : situation à une date (lecture) et cycle de vie (écriture, verrou + version)
+    $am = \App\Modules\Workforce\Contract\Amendments\AmendmentController::class;
+    Route::get('employees/{employeeId}/amendments', [$am, 'index'])->whereNumber('employeeId')->middleware([$perm('workforce.view'), $employeeScope]);
+    Route::post('employees/{employeeId}/contracts/{contractId}/amendments', [$am, 'store'])->whereNumber(['employeeId', 'contractId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
+    Route::post('employees/{employeeId}/amendments/{amendmentId}/submit', [$am, 'submit'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
+    Route::post('employees/{employeeId}/amendments/{amendmentId}/sign', [$am, 'sign'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
+    Route::post('employees/{employeeId}/amendments/{amendmentId}/cancel', [$am, 'cancel'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
     Route::post('employees/{employeeId}/contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'store'])->middleware($perm('workforce.contracts'));
     Route::post('employees/{employeeId}/contracts/{contractId}/activate', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'activate'])->middleware($perm('workforce.contracts'));
 

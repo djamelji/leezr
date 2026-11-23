@@ -35,6 +35,7 @@ class ActivateContractUseCase
                 $prev->transitionTo(EmploymentContract::STATUS_TERMINATED);
                 $prev->is_current = false;
                 $prev->save();
+                app(\App\Modules\Workforce\Contract\Amendments\AmendmentService::class)->cancelOpenForContract($prev, 'Contrat remplacé'); // ADR-867
 
                 app(AuditLogger::class)->logCompany(
                     companyId: $prev->company_id,

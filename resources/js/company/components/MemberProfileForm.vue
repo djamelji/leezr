@@ -1,9 +1,12 @@
 <script setup>
 import DynamicFormRenderer from '@/core/components/DynamicFormRenderer.vue'
 
-const { t } = useI18n()
-
 const props = defineProps({
+  // ADR-867 : champs projetés depuis la source canonique (lecture seule, gérés ailleurs)
+  readonlyCodes: {
+    type: Array,
+    default: () => [],
+  },
   member: {
     type: Object,
     default: null,
@@ -32,6 +35,7 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+
   // ADR-768 : identité GLOBALE partagée avec une autre entreprise → nom non modifiable d'ici
   // (GlobalIdentityPolicy côté serveur) ; les champs propres à l'entreprise restent éditables.
   lockName: {
@@ -41,6 +45,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['save', 'role-change'])
+
+const { t } = useI18n()
 
 const form = ref({
   first_name: '',
@@ -84,6 +90,7 @@ watch(
 // (ANO-012: sending every field re-triggered required-validation of untouched empty fields,
 // making a simple role change impossible for members with an incomplete profile).
 const initialDynamic = ref({})
+
 watch(
   () => props.dynamicFields,
   fields => {
@@ -128,6 +135,7 @@ const handleSave = () => {
   if (props.dynamicFields.length > 0) {
     const changed = {}
     for (const [code, value] of Object.entries(dynamicForm.value)) {
+      if (props.readonlyCodes.includes(code)) continue
       if (value !== (initialDynamic.value[code] ?? null)) changed[code] = value
     }
     if (Object.keys(changed).length > 0) payload.dynamic_fields = changed
@@ -243,6 +251,8 @@ const handleSave = () => {
               v-model="dynamicForm"
               :fields="fieldsByCategory[cat]"
               :disabled="!editable"
+              :readonly-codes="readonlyCodes"
+              :readonly-hint="t('fields.managedCanonical')"
             />
           </template>
         </template>
