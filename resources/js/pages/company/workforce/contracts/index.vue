@@ -4,10 +4,12 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 // fiche collaborateur : chaque ligne y mène (section Contrat). Périmètre = celui du lecteur (serveur).
 import { $api } from '@/utils/api'
 import { formatDate } from '@/utils/datetime'
+import { useDisplay } from 'vuetify'
 
 definePage({ meta: { module: 'workforce', permission: 'workforce.view' } })
 
 const { t, te } = useI18n()
+const { smAndDown } = useDisplay() // ADR-888 — rows stacked on phones instead of a clipped table
 const router = useRouter()
 
 const rows = ref([])
@@ -72,7 +74,7 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
 <template>
   <div>
     <AppPageHeader
-      :eyebrow="t('l7.family.documents')"
+      :eyebrow="t('l7.family.team')"
       :title="t('contractsRegister.title')"
       :description="t('contractsRegister.subtitle')"
     >
@@ -161,6 +163,61 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
         {{ t('contractsRegister.loadError') }}
       </VAlert>
 
+      <!-- ADR-888 — phone: one compact line per contract (the table needs ~900 px) -->
+      <template v-else-if="smAndDown">
+        <VList
+          lines="two"
+          class="py-0"
+          data-test="contracts-mobile-list"
+        >
+          <VListItem
+            v-for="item in rows"
+            :key="item.id"
+            @click="open(item)"
+          >
+            <template #prepend>
+              <VAvatar
+                size="34"
+                color="primary"
+                variant="tonal"
+              >
+                {{ item.employee_name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() }}
+              </VAvatar>
+            </template>
+            <VListItemTitle class="font-weight-medium">
+              {{ item.employee_name }}
+            </VListItemTitle>
+            <VListItemSubtitle>
+              {{ (item.contract_type || '').toUpperCase() }} · {{ t('contractsRegister.hours', { h: Number(item.weekly_hours || 0).toLocaleString() }) }} · {{ formatDate(item.start_date) }}
+            </VListItemSubtitle>
+            <div class="d-flex flex-wrap gap-1 mt-1">
+              <VChip
+                :color="STATUS_COLOR[item.status] || 'secondary'"
+                size="x-small"
+                label
+              >
+                {{ statusLabel(item.status) }}
+              </VChip>
+              <VChip
+                v-if="item.open_amendments"
+                size="x-small"
+                label
+                :color="item.amendments_to_sign ? 'warning' : 'info'"
+              >
+                {{ item.amendments_to_sign ? t('contractsRegister.amendToSign', { n: item.amendments_to_sign }) : t('contractsRegister.amendOpen', { n: item.open_amendments }) }}
+              </VChip>
+            </div>
+          </VListItem>
+        </VList>
+        <div class="d-flex justify-center py-3">
+          <VPagination
+            v-model="page"
+            :length="Math.max(1, Math.ceil(total / 20))"
+            density="compact"
+            :total-visible="5"
+          />
+        </div>
+      </template>
       <VDataTableServer
         v-else
         v-model:page="page"
@@ -283,7 +340,8 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
 </template>
 
 <style scoped>
-.reg-tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.reg-tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+@media (max-width: 599px) { .reg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .reg-tile { padding: 10px 12px; gap: 8px; } }
 .reg-tile { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; background: rgb(var(--v-theme-surface)); color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .reg-tile:hover, .reg-tile:focus-visible { border-color: rgb(var(--v-theme-primary)); outline: none; }
 .reg-tile--on { border-color: rgb(var(--v-theme-primary)); box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), .2); }

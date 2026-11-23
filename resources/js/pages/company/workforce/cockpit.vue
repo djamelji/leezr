@@ -347,7 +347,7 @@ const askAssistant = async () => {
         >
           <VCard
             class="lzr-card"
-            :class="{ 'cockpit-focus': focus === col }"
+            :class="{ 'cockpit-focus': focus === col, 'cockpit-col--empty': !data[col].length }"
             :data-test="`cockpit-${col}`"
           >
             <VCardItem>
@@ -473,6 +473,7 @@ const askAssistant = async () => {
 .tl-bar--muted { opacity: .55; }
 .tl-now { position: absolute; inset-block: -4px; inline-size: 2px; background: rgb(var(--v-theme-error)); z-index: 1; }
 .cockpit-list { max-block-size: 320px; overflow-y: auto; }
+.cockpit-col--empty { min-block-size: 0 !important; } /* ADR-888 — an empty column never takes a full card height (phone) */
 .cockpit-focus { box-shadow: 0 0 0 2px rgb(var(--v-theme-primary)) !important; }
 .cockpit-follow { display: flex; flex-wrap: wrap; gap: 12px; }
 .cockpit-follow-item { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 10px; color: inherit; text-decoration: none; font-size: 14px; }

@@ -30740,3 +30740,11 @@ Recipe on the clone (Owner, real browser), one pending item per category created
 **Defect fixed** : `ShiftRuleValidator` refusals were hard-coded English, so a French manager read « Le planning refuse ce changement : Insufficient daily rest… ». Messages now come from `lang/{en,fr}/shift_rules.php` (English text unchanged, existing tests green) and follow the interface language (`X-Locale`).
 
 **Defect fixed (found by the recipe)** : rejecting a timesheet from « Demandes & validations » or from the HR cockpit sent no reason while the server requires `rejection_reason` → always 422. Each reject action now names its reason field (`reason_field`, `reason_required`: leave `review_note`, timesheet `rejection_reason` required, decisions `reason`); a shared dialog (`requests/_RejectReasonDialog.vue`, AppDialog + AppTextarea) asks it before sending, confirm disabled while a required reason is empty. Recipe: timesheet 136 rejected from the cockpit with its reason (200).
+
+## ADR-888 — Responsive and dark sweep of the Company HR screens
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+Sweep on the clone (Owner) of Vue RH, Demandes & validations, Contrats, Personnes, employee file, Communication & reporting, API & intégrations, Réglages RH (général, suivi du temps), Temps & pointages — phone light, phone dark, desktop dark: 30 captures, 0 JS / network error, 0 horizontal overflow (`captures/c1/sweep/`). Fixed: contracts registry on phones (tiles two per row; a compact one-line-per-contract list with status and amendments instead of a clipped 900 px table); HR cockpit on phones (an empty column no longer takes a full card height); requests (the open-punch line no longer repeats its date); eyebrows of « Demandes & validations » and « Contrats » now say « Équipe », where they live in the menu.
+
+Consistency checked on the same data: cockpit « À valider » = inbox « Tout » (11); « avenant(s) à signer » = registry « à signer » (5); employee file shows the open amendments and the time rule inherited from the position.

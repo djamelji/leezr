@@ -13688,7 +13688,7 @@
   },
   "requests": {
     "title": "Requests & approvals",
-    "eyebrow": "Workforce",
+    "eyebrow": "Team",
     "subtitle": "Everything waiting for your decision, in one place.",
     "empty": "Nothing to approve right now.",
     "since": "since {date}",

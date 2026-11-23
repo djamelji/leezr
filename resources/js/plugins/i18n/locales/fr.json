@@ -13706,7 +13706,7 @@
   },
   "requests": {
     "title": "Demandes & validations",
-    "eyebrow": "Workforce",
+    "eyebrow": "Équipe",
     "subtitle": "Tout ce qui attend votre décision, au même endroit.",
     "empty": "Rien à valider pour le moment.",
     "since": "depuis le {date}",

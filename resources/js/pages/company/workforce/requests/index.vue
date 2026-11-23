@@ -90,7 +90,7 @@ async function run(item, action) {
     <AppPageHeader
       :title="t('requests.title')"
       :description="t('requests.subtitle')"
-      :eyebrow="t('requests.eyebrow')"
+      :eyebrow="t('l7.family.team')"
     >
       <template #actions>
         <LiveIndicator />
@@ -165,7 +165,7 @@ async function run(item, action) {
               :label="t(`requests.types.${i.type}`)"
             />
           </VListItemTitle>
-          <VListItemSubtitle :class="{ 'request-sub--wrap': xs }">{{ describe(i) }} · {{ t('requests.since', { date: fmt(i.since) }) }}</VListItemSubtitle>
+          <VListItemSubtitle :class="{ 'request-sub--wrap': xs }">{{ describe(i) }}<template v-if="i.type !== 'time_correction'"> · {{ t('requests.since', { date: fmt(i.since) }) }}</template></VListItemSubtitle>
           <div
             v-if="xs"
             class="d-flex gap-2 mt-2"
