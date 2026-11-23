@@ -58,11 +58,11 @@ const kpis = computed(() => {
   if (!d) return []
 
   return [
-    { key: 'present', icon: 'tabler-player-play', color: 'success', value: d.present.length, label: t('cockpit.kpi.present'), sub: t('cockpit.kpi.of', { n: d.headcount }) },
-    { key: 'late', icon: 'tabler-clock-exclamation', color: d.late.length ? 'warning' : 'secondary', value: d.late.length, label: t('cockpit.kpi.late') },
-    { key: 'absent', icon: 'tabler-beach', color: 'info', value: d.absent.length, label: t('cockpit.kpi.absent') },
-    { key: 'anomalies', icon: 'tabler-alert-triangle', color: d.anomalies.length ? 'error' : 'secondary', value: d.anomalies.length, label: t('cockpit.kpi.anomalies') },
-    { key: 'inbox', icon: 'tabler-inbox', color: inbox.value.length ? 'primary' : 'secondary', value: inbox.value.length, label: t('cockpit.kpi.inbox') },
+    { key: 'present', icon: 'tabler-player-play', color: 'success', value: d.present.length, label: t('hrCockpit.kpi.present'), sub: t('hrCockpit.kpi.of', { n: d.headcount }) },
+    { key: 'late', icon: 'tabler-clock-exclamation', color: d.late.length ? 'warning' : 'secondary', value: d.late.length, label: t('hrCockpit.kpi.late') },
+    { key: 'absent', icon: 'tabler-beach', color: 'info', value: d.absent.length, label: t('hrCockpit.kpi.absent') },
+    { key: 'anomalies', icon: 'tabler-alert-triangle', color: d.anomalies.length ? 'error' : 'secondary', value: d.anomalies.length, label: t('hrCockpit.kpi.anomalies') },
+    { key: 'inbox', icon: 'tabler-inbox', color: inbox.value.length ? 'primary' : 'secondary', value: inbox.value.length, label: t('hrCockpit.kpi.inbox') },
   ]
 })
 function onKpi(k) {
@@ -113,7 +113,7 @@ async function act(item, action) {
 
 const askAssistant = async () => {
   try {
-    const r = await $api('/assistant/ask', { method: 'POST', body: { question: t('cockpit.ai.question') } })
+    const r = await $api('/assistant/ask', { method: 'POST', body: { question: t('hrCockpit.ai.question') } })
     toast(r.answer || t('assistant.refused'), r.answer ? 'info' : 'warning')
   }
   catch { toast(t('common.error'), 'error') }
@@ -123,9 +123,9 @@ const askAssistant = async () => {
 <template>
   <div data-test="hr-cockpit">
     <AppPageHeader
-      :title="t('cockpit.title')"
-      :description="data ? t(`cockpit.scope.${data.scope}`, { at: hm(data.at) }) : ''"
-      :eyebrow="t('cockpit.eyebrow')"
+      :title="t('hrCockpit.title')"
+      :description="data ? t(`hrCockpit.scope.${data.scope}`, { at: hm(data.at) }) : ''"
+      :eyebrow="t('hrCockpit.eyebrow')"
     >
       <template #actions>
         <LiveIndicator />
@@ -134,7 +134,7 @@ const askAssistant = async () => {
           prepend-icon="tabler-calendar"
           :to="{ name: 'company-workforce-planning' }"
         >
-          {{ t('cockpit.openPlanning') }}
+          {{ t('hrCockpit.openPlanning') }}
         </VBtn>
       </template>
     </AppPageHeader>
@@ -156,7 +156,7 @@ const askAssistant = async () => {
       <div
         class="cockpit-kpis mb-4"
         role="toolbar"
-        :aria-label="t('cockpit.kpi.label')"
+        :aria-label="t('hrCockpit.kpi.label')"
       >
         <button
           v-for="k in kpis"
@@ -197,14 +197,14 @@ const askAssistant = async () => {
             data-test="cockpit-today"
           >
             <VCardItem>
-              <VCardTitle>{{ t('cockpit.today') }}</VCardTitle>
-              <VCardSubtitle>{{ t('cockpit.todayHint', { n: data.today.length }) }}</VCardSubtitle>
+              <VCardTitle>{{ t('hrCockpit.today') }}</VCardTitle>
+              <VCardSubtitle>{{ t('hrCockpit.todayHint', { n: data.today.length }) }}</VCardSubtitle>
             </VCardItem>
             <VCardText>
               <AppEmptyState
                 v-if="!timeline.length"
                 icon="tabler-calendar-off"
-                :title="t('cockpit.noShift')"
+                :title="t('hrCockpit.noShift')"
               />
               <div
                 v-else
@@ -237,7 +237,7 @@ const askAssistant = async () => {
                       class="tl-bar"
                       :class="[`bg-${stateColor(r.state)}`, { 'tl-bar--muted': ['absent', 'done'].includes(r.state) }]"
                       :style="{ insetInlineStart: `${pct(r.start)}%`, inlineSize: `${Math.max(2, pct(r.end) - pct(r.start))}%` }"
-                      :title="`${hm(r.start)} – ${hm(r.end)} · ${t(`cockpit.state.${r.state}`)}`"
+                      :title="`${hm(r.start)} – ${hm(r.end)} · ${t(`hrCockpit.state.${r.state}`)}`"
                     >{{ hm(r.start) }}–{{ hm(r.end) }}</span>
                   </span>
                 </div>
@@ -257,14 +257,14 @@ const askAssistant = async () => {
             data-test="cockpit-inbox"
           >
             <VCardItem>
-              <VCardTitle>{{ t('cockpit.inbox') }}</VCardTitle>
+              <VCardTitle>{{ t('hrCockpit.inbox') }}</VCardTitle>
               <template #append>
                 <VBtn
                   size="small"
                   variant="text"
                   :to="{ name: 'company-workforce-requests' }"
                 >
-                  {{ inbox.length > 6 ? t('cockpit.seeAllN', { n: inbox.length }) : t('cockpit.seeAll') }}
+                  {{ inbox.length > 6 ? t('hrCockpit.seeAllN', { n: inbox.length }) : t('hrCockpit.seeAll') }}
                 </VBtn>
               </template>
             </VCardItem>
@@ -338,14 +338,14 @@ const askAssistant = async () => {
           >
             <VCardItem>
               <VCardTitle class="text-body-1 font-weight-medium">
-                {{ t(`cockpit.kpi.${col}`) }} · {{ data[col].length }}
+                {{ t(`hrCockpit.kpi.${col}`) }} · {{ data[col].length }}
               </VCardTitle>
             </VCardItem>
             <VCardText
               v-if="!data[col].length"
               class="text-body-2 text-medium-emphasis"
             >
-              {{ t(`cockpit.none.${col}`) }}
+              {{ t(`hrCockpit.none.${col}`) }}
             </VCardText>
             <VList
               v-else
@@ -372,16 +372,16 @@ const askAssistant = async () => {
                 </VListItemTitle>
                 <VListItemSubtitle class="text-caption">
                   <template v-if="col === 'present'">
-                    {{ t('cockpit.since', { at: hm(p.since) }) }}<span v-if="p.on_break"> · {{ t('cockpit.onBreak') }}</span>
+                    {{ t('hrCockpit.since', { at: hm(p.since) }) }}<span v-if="p.on_break"> · {{ t('hrCockpit.onBreak') }}</span>
                   </template>
                   <template v-else-if="col === 'late'">
-                    {{ t('cockpit.lateBy', { n: formatMinutes(p.minutes), at: hm(p.start) }) }}
+                    {{ t('hrCockpit.lateBy', { n: formatMinutes(p.minutes), at: hm(p.start) }) }}
                   </template>
                   <template v-else-if="col === 'absent'">
-                    {{ p.type }} · {{ t('cockpit.until', { date: day(p.until) }) }}
+                    {{ p.type }} · {{ t('hrCockpit.until', { date: day(p.until) }) }}
                   </template>
                   <template v-else>
-                    {{ t(`cockpit.anomaly.${p.kind}`) }} · {{ p.kind === 'open_punch' ? day(p.since) : hm(p.since) }}
+                    {{ t(`hrCockpit.anomaly.${p.kind}`) }} · {{ p.kind === 'open_punch' ? day(p.since) : hm(p.since) }}
                   </template>
                 </VListItemSubtitle>
               </VListItem>
@@ -396,17 +396,17 @@ const askAssistant = async () => {
               class="cockpit-follow-item"
               :to="{ name: 'company-workforce-requests' }"
             >
-              <VIcon icon="tabler-file-pencil" /> <strong>{{ data.amendments_to_sign }}</strong> {{ t('cockpit.follow.amendments') }}
+              <VIcon icon="tabler-file-pencil" /> <strong>{{ data.amendments_to_sign }}</strong> {{ t('hrCockpit.follow.amendments') }}
             </RouterLink>
             <RouterLink
               v-if="data.documents_to_review !== null"
               class="cockpit-follow-item"
               :to="{ name: 'company-documents-tab', params: { tab: 'todo' } }"
             >
-              <VIcon icon="tabler-file-search" /> <strong>{{ data.documents_to_review }}</strong> {{ t('cockpit.follow.documents') }}
+              <VIcon icon="tabler-file-search" /> <strong>{{ data.documents_to_review }}</strong> {{ t('hrCockpit.follow.documents') }}
             </RouterLink>
             <span class="cockpit-follow-item">
-              <VIcon icon="tabler-receipt-2" /> <strong>{{ data.payslips_this_month }}</strong> {{ t('cockpit.follow.payslips') }}
+              <VIcon icon="tabler-receipt-2" /> <strong>{{ data.payslips_this_month }}</strong> {{ t('hrCockpit.follow.payslips') }}
             </span>
             <RouterLink
               v-if="data.integrations"
@@ -415,7 +415,7 @@ const askAssistant = async () => {
               :to="{ name: 'company-integrations' }"
             >
               <VIcon icon="tabler-plug-connected" />
-              {{ data.integrations.failed_runs_7d || data.integrations.webhooks_failing ? t('cockpit.follow.syncErrors', { n: data.integrations.failed_runs_7d + data.integrations.webhooks_failing }) : t('cockpit.follow.syncOk') }}
+              {{ data.integrations.failed_runs_7d || data.integrations.webhooks_failing ? t('hrCockpit.follow.syncErrors', { n: data.integrations.failed_runs_7d + data.integrations.webhooks_failing }) : t('hrCockpit.follow.syncOk') }}
             </RouterLink>
             <span
               class="cockpit-follow-item"
@@ -427,9 +427,9 @@ const askAssistant = async () => {
                   size="x-small"
                   variant="tonal"
                   @click="askAssistant"
-                >{{ t('cockpit.ai.analyse') }}</VBtn>
+                >{{ t('hrCockpit.ai.analyse') }}</VBtn>
               </template>
-              <template v-else>{{ t(`assistant.state.${assistant?.state || 'not_configured'}`) }} — {{ t('cockpit.ai.off') }}</template>
+              <template v-else>{{ t(`assistant.state.${assistant?.state || 'not_configured'}`) }} — {{ t('hrCockpit.ai.off') }}</template>
             </span>
           </div>
         </VCol>
