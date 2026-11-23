@@ -22,6 +22,17 @@ import WeekToolbar from './_WeekToolbar.vue'
 import WeekPalette from './_WeekPalette.vue'
 import WeekGrid from './_WeekGrid.vue'
 import DayTimeline from './_DayTimeline.vue'
+import ConfirmDialogs from './_ConfirmDialogs.vue'
+import CoverageDrawer from './_CoverageDrawer.vue'
+import DayAgenda from './_DayAgenda.vue'
+import LocationDrawer from './_LocationDrawer.vue'
+import PlanningDialogs from './_PlanningDialogs.vue'
+import PreparePickers from './_PreparePickers.vue'
+import ShiftDrawers from './_ShiftDrawers.vue'
+import ShiftMenu from './_ShiftMenu.vue'
+import TemplateLibrary from './_TemplateLibrary.vue'
+import TemplatesTab from './_TemplatesTab.vue'
+import TouchMoves from './_TouchMoves.vue'
 import { PLANNING_CTX } from './planningContext'
 import ConflictResolver from '@/components/app/ConflictResolver.vue'
 import AppQrCode from '@/core/components/AppQrCode.vue'
@@ -313,7 +324,7 @@ const shiftPoste = shift => categoryNameById(shift?.template_snapshot?.coverage_
   || shift?.template_snapshot?.template_name
   || shift?.template_snapshot?.activity_type
   // ADR-876 — without a post or template, the duration says more than a generic « Créneau »
-  || (shift?.start_at && shift?.end_at ? formatMinutes(Math.max(0, (new Date(shift.end_at) - new Date(shift.start_at)) / 60000 - (shift?.template_snapshot?.break_duration_minutes || 0))) : t('planning.shift.untitled'))
+  || (shift?.start_at && shift?.end_at ? formatMinutes(shiftMins(shift)) : t('planning.shift.untitled'))
 
 // ADR-882 — contract of the row (weekly hours, active or not) and day totals for the grid header.
 const rowContract = row => row.employee?.current_contract || null
@@ -325,8 +336,7 @@ const rowLoad = row => {
   const target = Number(rowContract(row)?.weekly_hours || 0) * 60
   let mins = 0
   Object.values(row.shifts || {}).forEach(list => (list || []).filter(x => x.status !== 'cancelled').forEach(x => {
-    const d = (new Date(x.end_at) - new Date(x.start_at)) / 60000 - (x.template_snapshot?.break_duration_minutes || 0)
-    if (d > 0) mins += d
+    mins += shiftMins(x) // ADR-893.1 real time
   }))
 
   return { mins, target, pct: target ? Math.min(100, Math.round(mins / target * 100)) : 0, over: target > 0 && mins > target }
@@ -337,7 +347,7 @@ const dayTotals = computed(() => weekDates.value.map((_, i) => {
   searchedGridRows.value.forEach(r => {
     const list = (r.shifts?.[i] || []).filter(x => x.status !== 'cancelled')
     if (list.length) people++
-    list.forEach(x => { const d = (new Date(x.end_at) - new Date(x.start_at)) / 60000 - (x.template_snapshot?.break_duration_minutes || 0); if (d > 0) mins += d })
+    list.forEach(x => { mins += shiftMins(x) })
   })
 
   return { mins, people }
@@ -352,9 +362,7 @@ const rowSummary = row => {
     const active = list.filter(s => s.status !== 'cancelled')
     if (active.length) days++
     active.forEach(s => {
-      const d = (new Date(s.end_at) - new Date(s.start_at)) / 60000
-      const brk = s.template_snapshot?.break_duration_minutes || 0
-      if (d > 0) mins += Math.max(0, d - brk)
+      mins += shiftMins(s) // ADR-893.1 real time
     })
   })
 
@@ -896,9 +904,7 @@ watch([groupedRows, rowSearch], ([groups, q]) => {
 const groupHours = rows => {
   let mins = 0
   rows.forEach(r => Object.values(r.shifts || {}).forEach(list => list.filter(s => s.status !== 'cancelled').forEach(s => {
-    const d = (new Date(s.end_at) - new Date(s.start_at)) / 60000
-    const brk = s.template_snapshot?.break_duration_minutes || 0
-    if (d > 0) mins += Math.max(0, d - brk)
+    mins += shiftMins(s) // ADR-893.1 real time
   })))
 
   return formatMinutes(mins)
@@ -1800,9 +1806,7 @@ const weekSummary = computed(() => {
   list.forEach(s => {
     if (s.status === 'draft') draft++
     else if (s.status === 'published') published++
-    const d = (new Date(s.end_at) - new Date(s.start_at)) / 60000
-    const brk = s.template_snapshot?.break_duration_minutes || 0
-    if (d > 0) mins += Math.max(0, d - brk)
+    mins += shiftMins(s) // ADR-893.1 real time
   })
 
   return { total: list.length, draft, published, hours: formatMinutes(mins) }
@@ -2811,59 +2815,152 @@ watch(activeTab, tab => {
 // ADR-893 (Lot 3) — the planning sub-components (toolbar, palette, grid, mobile day) read the page's state and actions
 // through ONE context instead of 50 props : one engine, one store, no duplicated logic.
 provide(PLANNING_CTX, {
-  anchorIso,
-  absencesByEmployeeDay,
-  searchedGridRows,
-  filteredGridRows,
-  rowContract,
-  weekAbsences,
-  canEditShifts,
-  openCreateShift,
-  fTeam,
-  fSite,
-  rowsMode,
+  ActivityDay,
+  AppQrCode,
+  ConflictResolver,
+  DayTimeline,
+  EmployeePicker,
+  PlanningCalendar,
   absenceChipColor,
   absenceChipLabel,
+  absencesByEmployeeDay,
   absencesFor,
+  activityDayEmployee,
+  activityDayOpen,
+  activityDayShift,
   activityTypeItems,
+  addCategory,
+  addCompositionActivity,
+  addCompositionBreak,
+  addWeekLine,
   allDraftShiftIds,
+  anchorIso,
+  applyAssignments,
+  applyLoading,
+  applyPreview,
+  applyResult,
+  applyTargetDate,
   armedTemplateId,
   armedTemplateItems,
+  availColor,
   beginShiftDrag,
   beginTemplateDrag,
+  bulkApplicableCount,
+  bulkBlockedLabel,
+  bulkDialog,
+  bulkEmpName,
+  bulkFormData,
+  bulkFormLoading,
   bulkLoading,
+  bulkNeedsReason,
+  bulkPreview,
+  bulkReason,
   bulkTemplateId,
+  calConflicts,
+  calDepartment,
+  calDepartmentOptions,
+  calDetailOpen,
+  calEmployee,
+  calFilters,
+  calRef,
+  calSelected,
+  calStatus,
   calStatusOptions,
   can,
   canEditShifts,
   canManageCoverage,
   canRedo,
   canUndo,
+  cancelMove,
+  cancelReason,
+  cancelShiftDialog,
+  captureWeek,
   clearClipboard,
   clearGridFilters,
   clearSelection,
   clipboard,
+  colorPresets,
+  compositionActivities,
+  compositionActivitiesSorted,
+  compositionBreaks,
+  compositionIssues,
+  compositionWorkedMin,
+  confirmBulkApply,
+  confirmCancelShift,
+  confirmCopyWeek,
+  confirmDeleteLocation,
+  confirmDeleteShift,
+  confirmDeleteTemplate,
+  confirmMobilePaste,
+  confirmMove,
+  confirmMoveTo,
+  confirmOverstaffing,
+  confirmPublish,
+  confirmReassign,
+  confirmReplacement,
   conflict,
+  conflictOpen,
   copyBusy,
+  copyDayToClipboard,
   copyPreviousWeek,
   copyShiftToClipboard,
+  copyWeekBusy,
+  copyWeekForm,
+  copyWeekOpen,
+  copyWeekPreviewData,
   covCellColor,
+  covEdit,
+  coverageCategoryItems,
   coverageCollapsed,
+  coverageForm,
+  coverageFormLoading,
   coverageLines,
+  coverageMode,
   coverageSummary,
+  coverageTitle,
+  coverageWhen,
   dayNames,
+  dayStyle,
   dayTotals,
+  deleteLocationDialog,
+  deleteLocationTarget,
+  deleteShiftDialog,
+  deleteTemplateDialog,
+  deleteTemplateTarget,
   density,
   departmentItems,
   departmentNameById,
   doRedo,
   doUndo,
   drag,
+  dragBusy,
+  dragGhost,
+  dragReason,
   dragValid,
+  drawerWidth,
+  duplicateFromEdit,
   duplicateShiftAction,
+  duplicateWeekLine,
+  editCoverage,
+  editFromCalendar,
+  editPreset,
+  editWeek,
+  editingCoverage,
   empName,
+  employeeItems,
+  employeesStore,
+  emptyPreset,
+  fSite,
+  fTeam,
+  fetchWeekData,
+  filteredGridRows,
+  filteredPresets,
+  fmtDateTime,
+  fmtTime,
   formatMinutes,
   formatShiftRange,
+  formatTime,
+  generateSiteQr,
   goToToday,
   gridActivity,
   gridDepartment,
@@ -2880,79 +2977,225 @@ provide(PLANNING_CTX, {
   hasCoverage,
   hasGridFilters,
   hiddenUnscheduled,
+  horizonItems,
+  importItems,
+  importLoading,
+  importOpen,
+  importPreviewData,
+  importResult,
+  importSelected,
+  insertPreset,
+  isBulkDrawerOpen,
   isCellSelected,
   isConfirmedAbsence,
+  isCoverageDrawerOpen,
   isDragTargetCell,
   isFavorite,
   isGroupCollapsed,
+  isLocationDrawerOpen,
+  isLocationEditMode,
+  isShiftDrawerOpen,
+  isShiftEditMode,
+  isTemplateDrawerOpen,
+  isTemplateEditMode,
   lastUndoLabel,
+  locale,
+  locationFormData,
+  locationFormLoading,
   locationItems,
   locationName,
   locationNameById,
+  locationTypeOptions,
   mobileCreate,
   mobileDayAbsences,
   mobileDayIdx,
+  mobileDayItems,
   mobileDayLabel,
   mobileDayRows,
+  mobileEmployeeOptions,
   mobileNextDay,
+  mobilePasteEmp,
+  mobilePasteOpen,
   mobilePrevDay,
   mobileUncovered,
   mobileUncoveredOpen,
+  moveDialog,
+  moveLoading,
+  moveToOpen,
+  moveToShift,
+  moveToTarget,
+  newCategory,
+  newWeek,
   nextWeek,
+  onCalendarRange,
   onCellClick,
+  onConflictResolved,
   onEmptyCell,
+  onSelectEvent,
+  onShiftMove,
   onlyScheduled,
   openActivityDay,
   openBulkApply,
+  openCancelShift,
   openCopyWeek,
   openCovEdit,
   openCoverageManager,
   openCreateShift,
+  openCreateTemplate,
   openDeleteShift,
+  openDeleteTemplate,
   openEditShift,
+  openEditTemplate,
   openMobilePaste,
   openMoveTo,
+  openPrepareWeek,
+  openPresetPicker,
   openPublish,
+  openReassign,
   openReplacement,
   openShiftMenu,
+  openWeekApply,
+  overstaffingBusy,
+  overstaffingDialog,
+  overstaffingInfo,
+  overstaffingReason,
   paletteOpen,
   paletteSearch,
   paletteTemplates,
   pasteOnCell,
   pending,
+  pendingMove,
+  prepareChoose,
+  prepareLoading,
+  prepareOpen,
+  prepareOptions,
+  prepareRecommended,
+  presetForm,
+  presetFormLoading,
+  presetLibraryOpen,
+  presetPickerOpen,
+  presetSearch,
   prevWeek,
+  priorityItems,
+  publishDialog,
+  publishLoading,
+  publishPreview,
   publishSelected,
   publishSelectedCells,
   publishWeek,
   quickAssign,
+  quickPickAdvanced,
+  quickPickApply,
+  quickPickFavorites,
+  quickPickModels,
+  quickPickOpen,
+  quickPickSearch,
+  quickPickTarget,
+  reassignCandidates,
+  reassignLoading,
+  reassignOpen,
+  reassignTarget,
+  removeCategory,
+  removeCompositionActivity,
+  removeCompositionBreak,
+  removeCoverage,
+  removePreset,
+  removeWeek,
+  removeWeekLine,
+  repeatAssignMap,
+  repeatHorizon,
+  repeatMode,
+  repeatPreviewData,
+  repeatResult,
+  replacementAvailColor,
+  replacementData,
+  replacementFetching,
+  replacementLoading,
+  replacementOpen,
+  replacementTarget,
+  replacementWindow,
   replicateCovLine,
+  resetCoverageForm,
+  rowContract,
   rowHasActiveContract,
   rowIndexByEmp,
   rowLoad,
   rowSearch,
   rowSummary,
+  rowsMode,
+  runCopyWeekPreview,
+  runImport,
+  runRepeatApply,
+  runRepeatPreview,
+  runWeekApply,
+  runWeekPreview,
+  saveCovEdit,
+  savePreset,
+  saveWeek,
+  searchedGridRows,
   selectedCells,
   selectedDraftIds,
   selectedDraftShiftIds,
   shiftActivityCount,
   shiftCrossesMidnight,
+  shiftDurationLabel,
+  shiftDurationMin,
+  shiftFormData,
+  shiftFormLoading,
   shiftHasConfirmedAbsence,
   shiftHex,
+  shiftMenuCtx,
+  shiftMenuOpen,
+  shiftMenuTarget,
+  shiftMoreOpen,
   shiftPoste,
+  showComposition,
+  siteQr,
+  siteQrLoading,
+  smAndDown,
   stats,
   store,
+  submitBulk,
+  submitCoverage,
+  submitLocation,
+  submitShift,
+  submitTemplate,
   templateDuration,
+  templateFormData,
+  templateFormLoading,
+  templateHeaders,
   templateHex,
+  templateItems,
+  templatesLoading,
+  timeOfDay,
+  toggleFav,
   toggleFavorite,
   toggleGroup,
+  toggleImportSel,
+  togglePreset,
   toggleSelectAll,
   toggleShiftSelection,
   toneOf,
   undoBusy,
+  viewportWidth,
   visibleRowsOf,
+  weekAbsences,
+  weekApplyOpen,
+  weekApplyTarget,
+  weekCaptureName,
   weekDates,
+  weekDayItems,
+  weekEditorOpen,
+  weekForm,
+  weekFormLoading,
+  weekKindItems,
   weekLabel,
+  weekLibraryOpen,
+  weekStartDay,
+  weekStatusColor,
+  weekStrategyItems,
   weekSummary,
+  weekdayItems,
 })
 
 </script>
@@ -3159,245 +3402,7 @@ provide(PLANNING_CTX, {
       <!-- TAB: CALENDRIER (W-G4A : shifts + absences + conflits) -->
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="calendar">
-        <!-- ADR-893 — Jour : la frise de l'équipe (personnes × heures) par défaut ; l'agenda reste à un clic -->
-        <div class="d-flex justify-end mb-3">
-          <VBtnToggle
-            v-model="dayStyle"
-            mandatory
-            density="compact"
-            variant="outlined"
-            divided
-            data-test="day-style"
-          >
-            <VBtn
-              value="timeline"
-            >
-              {{ $t('planning.day.timeline') }}
-            </VBtn>
-            <VBtn
-              value="agenda"
-            >
-              {{ $t('planning.day.agenda') }}
-            </VBtn>
-          </VBtnToggle>
-        </div>
-        <VCard v-if="dayStyle === 'timeline'">
-          <DayTimeline />
-        </VCard>
-        <VCard v-else>
-          <VCardText>
-            <VRow>
-              <VCol cols="12" sm="6" md="3">
-                <AppSelect
-                  v-model="calDepartment"
-                  :items="calDepartmentOptions"
-                  :placeholder="$t('employees.filters.department')"
-                  clearable
-                  density="compact"
-                />
-              </VCol>
-              <VCol cols="12" sm="6" md="4">
-                <EmployeePicker
-                  v-model="calEmployee"
-                  :label="$t('leaves.columns.employee')"
-                  clearable
-                  density="compact"
-                />
-              </VCol>
-              <VCol cols="12" sm="6" md="3">
-                <AppSelect
-                  v-model="calStatus"
-                  :items="calStatusOptions"
-                  :placeholder="$t('planning.fields.status')"
-                  clearable
-                  density="compact"
-                />
-              </VCol>
-            </VRow>
-            <!-- Légende -->
-            <div class="d-flex gap-4 flex-wrap mt-1 text-caption align-center">
-              <span class="d-flex align-center gap-1"><span class="legend-dot legend-dot--published" />{{ $t('workforce.statuses.shift.published', 'Publié') }}</span>
-              <span class="d-flex align-center gap-1"><span class="legend-dot legend-dot--draft" />{{ $t('workforce.statuses.shift.draft', 'Brouillon') }}</span>
-              <span class="d-flex align-center gap-1"><span class="legend-dot legend-dot--absence" />🌴 {{ $t('planning.calendar.absence') }}</span>
-              <span class="d-flex align-center gap-1"><span class="legend-dot legend-dot--conflict" />{{ $t('planning.calendar.conflict') }}</span>
-            </div>
-          </VCardText>
-
-          <VAlert
-            v-if="calConflicts.length"
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mx-4 mb-2"
-          >
-            {{ $t('planning.calendar.conflictsBanner', { count: calConflicts.length }) }}
-          </VAlert>
-
-          <VDivider />
-          <VCardText>
-            <!-- M6.D — mode Jour : timeline horaire (timeGridDay) ancrée sur la date partagée. -->
-            <PlanningCalendar
-              ref="calRef"
-              :filters="calFilters"
-              :first-day="weekStartDay"
-              :editable="canEditShifts"
-              view="timeGridDay"
-              :anchor-date="anchorIso"
-              @select="onSelectEvent"
-              @range="onCalendarRange"
-              @conflicts="calConflicts = $event"
-              @move="onShiftMove"
-            />
-          </VCardText>
-        </VCard>
-
-        <!-- Détail shift / absence (lecture seule) -->
-        <VDialog
-          v-model="calDetailOpen"
-          max-width="440"
-        >
-          <VCard v-if="calSelected">
-            <VCardItem>
-              <VCardTitle>{{ calSelected.employee_name }}</VCardTitle>
-              <VCardSubtitle>
-                {{ calSelected.kind === 'shift' ? $t('planning.calendar.shift') : calSelected.leave_type }}
-              </VCardSubtitle>
-              <template #append>
-                <VChip
-                  size="small"
-                  variant="tonal"
-                  :color="calSelected.has_conflict ? 'error' : (calSelected.is_published === false ? 'secondary' : 'primary')"
-                >
-                  {{ calSelected.kind === 'shift' ? $t('workforce.statuses.shift.' + calSelected.status, calSelected.status) : $t('workforce.statuses.leave.' + calSelected.status, calSelected.status) }}
-                </VChip>
-              </template>
-            </VCardItem>
-            <VCardText>
-              <template v-if="calSelected.kind === 'shift'">
-                <div class="d-flex justify-space-between mb-1"><span class="text-medium-emphasis">{{ $t('planning.fields.start') }}</span><span>{{ fmtDateTime(calSelected.start) }}</span></div>
-                <div class="d-flex justify-space-between mb-1"><span class="text-medium-emphasis">{{ $t('planning.fields.end') }}</span><span>{{ fmtDateTime(calSelected.end) }}</span></div>
-                <div v-if="calSelected.location" class="d-flex justify-space-between mb-1"><span class="text-medium-emphasis">{{ $t('planning.fields.location') }}</span><span>{{ calSelected.location }}</span></div>
-                <div class="d-flex justify-space-between"><span class="text-medium-emphasis">{{ $t('planning.calendar.plannedMinutes') }}</span><span>{{ formatMinutes(calSelected.planned_minutes) }}</span></div>
-                <VAlert v-if="calSelected.has_conflict" type="error" variant="tonal" density="compact" class="mt-3">
-                  {{ $t('planning.calendar.conflictDetail') }}
-                </VAlert>
-              </template>
-              <template v-else>
-                <div class="d-flex justify-space-between mb-1"><span class="text-medium-emphasis">{{ $t('leaves.calendar.period') }}</span><span>{{ fmtTime(calSelected.start) ? calSelected.start : '' }} {{ calSelected.start }} → {{ calSelected.end }}</span></div>
-              </template>
-            </VCardText>
-            <VCardText class="d-flex justify-end gap-3 pt-0">
-              <VBtn variant="outlined" color="secondary" @click="calDetailOpen = false">
-                {{ $t('common.close') }}
-              </VBtn>
-              <VBtn
-                v-if="calSelected.kind === 'shift' && calSelected.status === 'draft' && canEditShifts"
-                variant="tonal"
-                color="primary"
-                prepend-icon="tabler-edit"
-                data-test="cal-shift-edit"
-                @click="editFromCalendar"
-              >
-                {{ $t('common.edit') }}
-              </VBtn>
-              <!-- Résolution/réaffectation : brouillons uniquement (publié figé) -->
-              <VBtn
-                v-if="calSelected.kind === 'shift' && calSelected.status === 'draft' && canEditShifts"
-                color="primary"
-                prepend-icon="tabler-user-check"
-                @click="openReassign"
-              >
-                {{ calSelected.has_conflict ? $t('planning.ops.resolve') : $t('planning.ops.reassign') }}
-              </VBtn>
-            </VCardText>
-          </VCard>
-        </VDialog>
-
-        <!-- Réaffectation guidée (suggestions de disponibilité) -->
-        <VDialog
-          v-model="reassignOpen"
-          max-width="520"
-        >
-          <VCard>
-            <VCardItem>
-              <VCardTitle>{{ $t('planning.ops.reassignTitle') }}</VCardTitle>
-              <VCardSubtitle>{{ $t('planning.ops.reassignHint') }}</VCardSubtitle>
-            </VCardItem>
-            <VCardText>
-              <VRadioGroup v-model="reassignTarget">
-                <VList
-                  density="compact"
-                  max-height="300"
-                >
-                  <VListItem
-                    v-for="c in reassignCandidates"
-                    :key="c.employee_id"
-                    :disabled="c.availability === 'unavailable' || c.availability === 'busy'"
-                    @click="(c.availability === 'available' || c.availability === 'to_verify') && (reassignTarget = c.employee_id)"
-                  >
-                    <template #prepend>
-                      <VRadio
-                        :value="c.employee_id"
-                        :disabled="c.availability === 'unavailable' || c.availability === 'busy'"
-                      />
-                    </template>
-                    <VListItemTitle>{{ c.employee_name }}<span v-if="c.job_role" class="text-caption text-medium-emphasis"> · {{ c.job_role }}</span></VListItemTitle>
-                    <template #append>
-                      <VChip
-                        :color="availColor(c.availability)"
-                        size="x-small"
-                        variant="tonal"
-                      >
-                        {{ $t('planning.availability.' + c.availability) }}
-                      </VChip>
-                    </template>
-                  </VListItem>
-                </VList>
-              </VRadioGroup>
-            </VCardText>
-            <VCardText class="d-flex justify-end gap-3 pt-0">
-              <VBtn variant="outlined" color="secondary" @click="reassignOpen = false">
-                {{ $t('common.cancel') }}
-              </VBtn>
-              <VBtn
-                color="primary"
-                :loading="reassignLoading"
-                :disabled="!reassignTarget"
-                @click="confirmReassign"
-              >
-                {{ $t('planning.ops.confirmReassign') }}
-              </VBtn>
-            </VCardText>
-          </VCard>
-        </VDialog>
-
-        <!-- Confirmation de déplacement (drag-and-drop) -->
-        <VDialog
-          v-model="moveDialog"
-          max-width="420"
-          persistent
-        >
-          <VCard v-if="pendingMove">
-            <VCardItem>
-              <VCardTitle>{{ $t('planning.ops.moveTitle') }}</VCardTitle>
-            </VCardItem>
-            <VCardText>
-              <p class="mb-2">
-                {{ pendingMove.shift.employee_name }}
-              </p>
-              <div class="d-flex justify-space-between"><span class="text-medium-emphasis">{{ $t('planning.fields.start') }}</span><span>{{ fmtDateTime(pendingMove.start) }}</span></div>
-              <div class="d-flex justify-space-between"><span class="text-medium-emphasis">{{ $t('planning.fields.end') }}</span><span>{{ fmtDateTime(pendingMove.end) }}</span></div>
-            </VCardText>
-            <VCardText class="d-flex justify-end gap-3 pt-0">
-              <VBtn variant="outlined" color="secondary" :disabled="moveLoading" @click="cancelMove">
-                {{ $t('common.cancel') }}
-              </VBtn>
-              <VBtn color="primary" :loading="moveLoading" @click="confirmMove">
-                {{ $t('planning.ops.confirmMove') }}
-              </VBtn>
-            </VCardText>
-          </VCard>
-        </VDialog>
+        <DayAgenda />
       </VWindowItem>
 
       <!-- ═══════════════════════════════════════════════════════ -->
@@ -3423,171 +3428,7 @@ provide(PLANNING_CTX, {
       <!-- TAB: MODELES (Schedule Templates)                      -->
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="templates">
-        <VCard>
-          <VDataTableServer
-            :headers="templateHeaders"
-            :items="store.allTemplates"
-            :items-length="store.allTemplates.length"
-            :loading="templatesLoading"
-            :items-per-page="-1"
-            class="text-no-wrap"
-            hide-default-footer
-          >
-            <!-- Name -->
-            <template #item.name="{ item }">
-              <div class="d-flex align-center gap-3 py-2">
-                <VAvatar
-                  :color="item.color || '#1976D2'"
-                  size="32"
-                  rounded
-                >
-                  <VIcon
-                    icon="tabler-template"
-                    size="18"
-                    color="white"
-                  />
-                </VAvatar>
-                <span class="font-weight-medium">{{ item.name }}</span>
-              </div>
-            </template>
-
-            <!-- Hours -->
-            <template #item.hours="{ item }">
-              {{ formatTime(item.start_time) }} - {{ formatTime(item.end_time) }}
-            </template>
-
-            <!-- Break -->
-            <template #item.break_duration_minutes="{ item }">
-              <span v-if="item.break_duration_minutes">
-                {{ formatMinutes(item.break_duration_minutes) }}
-              </span>
-              <span
-                v-else
-                class="text-medium-emphasis"
-              >-</span>
-            </template>
-
-            <!-- Location -->
-            <template #item.location="{ item }">
-              <span v-if="item.location?.name || item.work_location?.name">
-                {{ item.location?.name || item.work_location?.name }}
-              </span>
-              <span
-                v-else
-                class="text-medium-emphasis"
-              >-</span>
-            </template>
-
-            <!-- Color -->
-            <template #item.color="{ item }">
-              <VAvatar
-                :color="item.color || '#1976D2'"
-                size="24"
-                rounded
-              />
-            </template>
-
-            <!-- Active -->
-            <template #item.is_active="{ item }">
-              <VChip
-                :color="item.is_active !== false ? 'success' : 'error'"
-                size="small"
-                variant="tonal"
-              >
-                {{ item.is_active !== false ? $t('common.active') : $t('common.inactive') }}
-              </VChip>
-            </template>
-
-            <!-- Actions -->
-            <template #item.actions="{ item }">
-              <div class="d-flex gap-1">
-                <VBtn
-                  :aria-label="store.isFavorite('schedule_template', item.id) ? $t('l7.a11y.unfavorite') : $t('l7.a11y.favorite')"
-                  icon
-                  variant="text"
-                  size="x-small"
-                  :color="store.isFavorite('schedule_template', item.id) ? 'warning' : 'default'"
-                  :data-test="`fav-schedule_template-${item.id}`"
-                  @click.stop="toggleFav('schedule_template', item.id)"
-                >
-                  <VIcon
-                    :icon="store.isFavorite('schedule_template', item.id) ? 'tabler-star-filled' : 'tabler-star'"
-                    size="18"
-                  />
-                  <VTooltip
-                    activator="parent"
-                    :text="$t('planning.favorites.toggle')"
-                    location="top"
-                  />
-                </VBtn>
-                <VBtn
-                  :aria-label="$t('common.edit')"
-                  icon
-                  variant="text"
-                  size="x-small"
-                  color="primary"
-                  :data-test="`template-edit-${item.id}`"
-                  @click.stop="openEditTemplate(item)"
-                >
-                  <VIcon
-                    icon="tabler-edit"
-                    size="18"
-                  />
-                  <VTooltip
-                    activator="parent"
-                    :text="$t('common.edit')"
-                    location="top"
-                  />
-                </VBtn>
-                <VBtn
-                  :aria-label="$t('common.delete')"
-                  :title="$t('common.delete')"
-                  icon
-                  variant="text"
-                  size="x-small"
-                  color="error"
-                  @click.stop="openDeleteTemplate(item)"
-                >
-                  <VIcon
-                    icon="tabler-trash"
-                    size="18"
-                  />
-                  <VTooltip
-                    activator="parent"
-                    :text="$t('common.delete')"
-                    location="top"
-                  />
-                </VBtn>
-              </div>
-            </template>
-
-            <!-- Empty state -->
-            <template #no-data>
-              <div class="text-center pa-8">
-                <VIcon
-                  icon="tabler-template"
-                  size="48"
-                  color="secondary"
-                  class="mb-4"
-                />
-                <h6 class="text-h6 mb-2">
-                  {{ $t('planning.templates.empty') }}
-                </h6>
-                <p class="text-body-1 text-medium-emphasis mb-4">
-                  {{ $t('planning.templates.emptyDescription') }}
-                </p>
-                <VBtn
-                  v-can="'workforce.planning_manage'"
-                  color="primary"
-                  prepend-icon="tabler-plus"
-                  @click="openCreateTemplate"
-                >
-                  {{ $t('planning.templates.newTemplate') }}
-                </VBtn>
-              </div>
-            </template>
-          </VDataTableServer>
-        </VCard>
+        <TemplatesTab />
       </VWindowItem>
 
       <!-- ═══════════════════════════════════════════════════════ -->
@@ -3620,2323 +3461,28 @@ provide(PLANNING_CTX, {
 
     </VWindow>
 
-    <!-- M6.E perf — MENU CONTEXTUEL DE SHIFT PARTAGÉ (1 instance) : positionné au clic, piloté par shiftMenuCtx.
-         Remplace un VMenu par shift (allège massivement la grille à fort effectif). Actions/data-test inchangés. -->
-    <VMenu
-      v-model="shiftMenuOpen"
-      :target="shiftMenuTarget"
-      location="bottom end"
-    >
-      <VList
-        v-if="shiftMenuCtx.shift"
-        density="compact"
-      >
-        <VListItem
-          prepend-icon="tabler-timeline"
-          :title="$t('planning.activities.dayDetail')"
-          data-test="open-day-detail"
-          @click="openActivityDay(shiftMenuCtx.shift, shiftMenuCtx.row)"
-        />
-        <VListItem
-          prepend-icon="tabler-edit"
-          :title="$t('common.edit')"
-          @click="openEditShift(shiftMenuCtx.shift)"
-        />
-        <VListItem
-          prepend-icon="tabler-copy"
-          :title="$t('planning.duplicateShift.menu')"
-          @click="duplicateShiftAction(shiftMenuCtx.shift)"
-        />
-        <VListItem
-          prepend-icon="tabler-clipboard-plus"
-          :title="$t('planning.copy.copyShift')"
-          data-test="copy-shift"
-          @click="copyShiftToClipboard(shiftMenuCtx.shift)"
-        />
-        <VListItem
-          v-if="shiftMenuCtx.row?.shifts?.[shiftMenuCtx.dayIdx]?.length > 1"
-          prepend-icon="tabler-clipboard-list"
-          :title="$t('planning.copy.copyDay')"
-          @click="copyDayToClipboard(shiftMenuCtx.row, shiftMenuCtx.dayIdx)"
-        />
-        <VListItem
-          v-if="shiftMenuCtx.shift.status === 'draft'"
-          prepend-icon="tabler-send"
-          :title="$t('planning.publish')"
-          @click="openPublish([shiftMenuCtx.shift.id])"
-        />
-        <VListItem
-          v-if="shiftMenuCtx.shift.status === 'published' && shiftHasConfirmedAbsence(shiftMenuCtx.row.employee_id, shiftMenuCtx.dayIdx)"
-          prepend-icon="tabler-user-plus"
-          :title="$t('planning.replacement.action')"
-          data-test="find-replacement"
-          class="text-warning"
-          @click="openReplacement(shiftMenuCtx.shift)"
-        />
-        <VListItem
-          v-if="shiftMenuCtx.shift.status === 'published'"
-          prepend-icon="tabler-ban"
-          :title="$t('common.cancel')"
-          @click="openCancelShift(shiftMenuCtx.shift)"
-        />
-        <VListItem
-          v-if="shiftMenuCtx.shift.status === 'draft'"
-          prepend-icon="tabler-trash"
-          :title="$t('common.delete')"
-          class="text-error"
-          @click="openDeleteShift(shiftMenuCtx.shift)"
-        />
-      </VList>
-    </VMenu>
+    <ShiftMenu />
 
     <!-- ═══════════════════════════════════════════════════════ -->
     <!-- DRAWERS & DIALOGS                                       -->
     <!-- ═══════════════════════════════════════════════════════ -->
 
-    <!-- Shift Create/Edit Drawer -->
-    <AppDrawer
-      v-model="isShiftDrawerOpen"
-      :title="isShiftEditMode ? $t('planning.editShift') : $t('planning.newShift')"
-    >
-        <VForm @submit.prevent="submitShift">
-          <VRow>
-            <VCol cols="12">
-              <AppAutocomplete
-                v-model="shiftFormData.employee_id"
-                data-test="shift-employee"
-                :items="employeeItems"
-                :label="$t('planning.fields.employee')"
-                :rules="[v => !!v || $t('validation.required')]"
-                :disabled="isShiftEditMode"
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppDateTimePicker
-                v-model="shiftFormData.date"
-                data-test="shift-date"
-                :label="$t('planning.fields.date')"
-                :config="{ dateFormat: 'Y-m-d' }"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppTextField
-                v-model="shiftFormData.start_at"
-                data-test="shift-start"
-                :label="$t('planning.fields.startAt')"
-                type="time"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppTextField
-                v-model="shiftFormData.end_at"
-                data-test="shift-end"
-                :label="$t('planning.fields.endAt')"
-                type="time"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol
-              v-if="shiftDurationLabel"
-              cols="12"
-              class="pt-0"
-            >
-              <span
-                class="text-body-2 text-medium-emphasis"
-                data-test="shift-duration"
-              ><VIcon icon="tabler-clock" size="16" class="me-1" />{{ shiftDurationLabel }}</span>
-            </VCol>
-            <VCol
-              v-if="locationItems.length"
-              cols="12"
-            >
-              <AppSelect
-                v-model="shiftFormData.work_location_id"
-                data-test="shift-location"
-                :items="locationItems"
-                :label="$t('planning.fields.location')"
-                clearable
-              />
-            </VCol>
-            <!-- Options : modèle (préremplit heures et lieu) et note — repliées, jamais perdues. -->
-            <VCol cols="12" class="py-0">
-              <VBtn
-                variant="text"
-                size="small"
-                class="px-0"
-                data-test="shift-more"
-                :prepend-icon="shiftMoreOpen || shiftFormData.schedule_template_id || shiftFormData.notes ? 'tabler-chevron-up' : 'tabler-chevron-down'"
-                @click="shiftMoreOpen = !shiftMoreOpen"
-              >
-                {{ $t('timeSpace.moreOptions') }}
-              </VBtn>
-            </VCol>
-            <template v-if="shiftMoreOpen || shiftFormData.schedule_template_id || shiftFormData.notes">
-              <VCol cols="12">
-                <AppSelect
-                  v-model="shiftFormData.schedule_template_id"
-                  :items="templateItems"
-                  :label="$t('planning.fields.template')"
-                  clearable
-                  :hint="$t('planning.fields.templateHint')"
-                  persistent-hint
-                />
-              </VCol>
-              <VCol cols="12">
-                <AppTextField
-                  v-model="shiftFormData.notes"
-                  :label="$t('planning.fields.notes')"
-                  type="textarea"
-                  rows="2"
-                />
-              </VCol>
-            </template>
-            <VCol cols="12">
-              <div class="app-drawer-actions">
-                <VBtn
-                  variant="outlined"
-                  @click="isShiftDrawerOpen = false"
-                >
-                  {{ $t('common.cancel') }}
-                </VBtn>
-                <VBtn
-                  v-if="isShiftEditMode"
-                  variant="tonal"
-                  color="secondary"
-                  prepend-icon="tabler-copy"
-                  data-test="shift-duplicate"
-                  @click="duplicateFromEdit"
-                >
-                  {{ $t('timeSpace.duplicate') }}
-                </VBtn>
-                <VBtn
-                  type="submit"
-                  color="primary"
-                  data-test="shift-submit"
-                  :loading="shiftFormLoading"
-                >
-                  {{ isShiftEditMode ? $t('common.save') : $t('common.create') }}
-                </VBtn>
-              </div>
-            </VCol>
-          </VRow>
-        </VForm>
-    </AppDrawer>
+    <ShiftDrawers />
 
-    <!-- Bulk Create Drawer -->
-    <VNavigationDrawer class="wf-scroll-drawer"
-      v-model="isBulkDrawerOpen"
-      temporary
-      location="end"
-      :width="drawerWidth"
-    >
-      <div class="d-flex align-center pa-4">
-        <h5 class="text-h5 flex-grow-1">
-          {{ $t('planning.bulkCreate') }}
-        </h5>
-        <VBtn
-          :aria-label="$t('common.close')"
-          icon
-          variant="text"
-          size="small"
-          @click="isBulkDrawerOpen = false"
-        >
-          <VIcon icon="tabler-x" />
-        </VBtn>
-      </div>
+    <TemplateLibrary />
 
-      <VDivider />
+    <PreparePickers />
 
-      <div class="pa-4">
-        <VAlert
-          type="info"
-          variant="tonal"
-          class="mb-4"
-        >
-          {{ $t('planning.bulkHint') }}
-        </VAlert>
-        <VForm @submit.prevent="submitBulk">
-          <VRow>
-            <VCol cols="12">
-              <AppSelect
-                v-model="bulkFormData.schedule_template_id"
-                :items="templateItems"
-                :label="$t('planning.fields.template')"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppAutocomplete
-                v-model="bulkFormData.employee_ids"
-                :items="employeeItems"
-                :label="$t('planning.fields.employees')"
-                :rules="[v => (v && v.length > 0) || $t('validation.required')]"
-                multiple
-                chips
-                closable-chips
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppDateTimePicker
-                v-model="bulkFormData.date_from"
-                :label="$t('planning.fields.dateFrom')"
-                :config="{ dateFormat: 'Y-m-d' }"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppDateTimePicker
-                v-model="bulkFormData.date_to"
-                :label="$t('planning.fields.dateTo')"
-                :config="{ dateFormat: 'Y-m-d' }"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppSelect
-                v-model="bulkFormData.work_location_id"
-                :items="locationItems"
-                :label="$t('planning.fields.location')"
-                clearable
-              />
-            </VCol>
-            <VCol cols="12">
-              <div class="d-flex gap-3 justify-end">
-                <VBtn
-                  variant="outlined"
-                  @click="isBulkDrawerOpen = false"
-                >
-                  {{ $t('common.cancel') }}
-                </VBtn>
-                <VBtn
-                  type="submit"
-                  color="primary"
-                  :loading="bulkFormLoading"
-                >
-                  {{ $t('common.create') }}
-                </VBtn>
-              </div>
-            </VCol>
-          </VRow>
-        </VForm>
-      </div>
-    </VNavigationDrawer>
+    <TouchMoves />
 
-    <!-- Template Create/Edit Drawer -->
-    <VNavigationDrawer class="wf-scroll-drawer"
-      v-model="isTemplateDrawerOpen"
-      temporary
-      location="end"
-      :width="drawerWidth"
-    >
-      <div class="d-flex align-center pa-4">
-        <h5 class="text-h5 flex-grow-1">
-          {{ isTemplateEditMode ? $t('planning.templates.editTemplate') : $t('planning.templates.newTemplate') }}
-        </h5>
-        <VBtn
-          :aria-label="$t('common.close')"
-          icon
-          variant="text"
-          size="small"
-          @click="isTemplateDrawerOpen = false"
-        >
-          <VIcon icon="tabler-x" />
-        </VBtn>
-      </div>
+    <PlanningDialogs />
 
-      <VDivider />
+    <CoverageDrawer />
 
-      <div class="pa-4">
-        <VForm @submit.prevent="submitTemplate">
-          <VRow>
-            <VCol cols="12">
-              <AppTextField
-                v-model="templateFormData.name"
-                :label="$t('planning.templates.fields.name')"
-                data-test="template-name"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppTextField
-                v-model="templateFormData.code"
-                :label="$t('planning.templates.fields.code')"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppTextField
-                v-model="templateFormData.activity_type"
-                :label="$t('planning.templates.fields.activityType')"
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppSelect
-                v-model="templateFormData.coverage_category_id"
-                :items="coverageCategoryItems"
-                :label="$t('planning.coverage.fields.category')"
-                :hint="$t('planning.templates.fields.categoryHint')"
-                persistent-hint
-                clearable
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppTextField
-                v-model="templateFormData.start_time"
-                :label="$t('planning.templates.fields.startTime')"
-                type="time"
-                data-test="template-start"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppTextField
-                v-model="templateFormData.end_time"
-                :label="$t('planning.templates.fields.endTime')"
-                type="time"
-                data-test="template-end"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppTextField
-                v-model.number="templateFormData.break_duration_minutes"
-                :label="$t('planning.templates.fields.breakDuration')"
-                :hint="$t('planning.templates.fields.breakDurationHint')"
-                persistent-hint
-                type="number"
-                min="0"
-                step="5"
-              />
-            </VCol>
+    <LocationDrawer />
 
-            <!-- M1.b (ADR-724) — Composition : activités & pauses positionnées (zone avancée facultative) -->
-            <VCol cols="12">
-              <VBtn
-                variant="tonal"
-                size="small"
-                block
-                :append-icon="showComposition ? 'tabler-chevron-up' : 'tabler-chevron-down'"
-                data-test="template-toggle-composition"
-                @click="showComposition = !showComposition"
-              >
-                {{ $t('planning.templates.composition.title') }}
-                <VChip
-                  v-if="compositionActivities.length || compositionBreaks.length"
-                  size="x-small"
-                  class="ms-2"
-                >
-                  {{ compositionActivities.length }}
-                </VChip>
-              </VBtn>
-            </VCol>
-            <template v-if="showComposition">
-              <VCol cols="12">
-                <div class="text-caption text-medium-emphasis mb-1">
-                  {{ $t('planning.templates.composition.activities') }}
-                </div>
-                <div
-                  v-for="(a, i) in compositionActivities"
-                  :key="'act' + i"
-                  class="d-flex gap-1 mb-2 align-center flex-wrap"
-                  data-test="template-activity-row"
-                >
-                  <AppTextField
-                    v-model="a.label"
-                    :placeholder="$t('planning.activities.fields.label')"
-                    density="compact"
-                    hide-details
-                    style="min-inline-size: 110px; flex: 1 1 110px;"
-                  />
-                  <AppTextField
-                    v-model="a.start"
-                    type="time"
-                    density="compact"
-                    hide-details
-                    data-test="template-activity-start"
-                    style="inline-size: 120px;"
-                  />
-                  <AppTextField
-                    v-model="a.end"
-                    type="time"
-                    density="compact"
-                    hide-details
-                    data-test="template-activity-end"
-                    style="inline-size: 120px;"
-                  />
-                  <VBtn
-                    :aria-label="$t('common.delete')"
-                    :title="$t('common.delete')"
-                    icon
-                    variant="text"
-                    size="x-small"
-                    data-test="template-activity-remove"
-                    @click="removeCompositionActivity(i)"
-                  >
-                    <VIcon icon="tabler-trash" size="16" />
-                  </VBtn>
-                </div>
-                <div class="d-flex flex-wrap gap-1">
-                  <VBtn
-                    variant="text"
-                    size="small"
-                    prepend-icon="tabler-plus"
-                    data-test="template-add-activity"
-                    @click="addCompositionActivity"
-                  >
-                    {{ $t('planning.templates.composition.addActivity') }}
-                  </VBtn>
-                  <VBtn
-                    variant="text"
-                    size="small"
-                    color="primary"
-                    prepend-icon="tabler-bookmarks"
-                    data-test="template-use-preset"
-                    @click="openPresetPicker"
-                  >
-                    {{ $t('planning.presets.use') }}
-                  </VBtn>
-                </div>
-              </VCol>
-              <VCol cols="12">
-                <div class="text-caption text-medium-emphasis mb-1">
-                  {{ $t('planning.templates.composition.breaks') }}
-                </div>
-                <div
-                  v-for="(b, i) in compositionBreaks"
-                  :key="'brk' + i"
-                  class="d-flex gap-1 mb-2 align-center flex-wrap"
-                  data-test="template-break-row"
-                >
-                  <AppTextField
-                    v-model="b.start"
-                    type="time"
-                    density="compact"
-                    hide-details
-                    data-test="template-break-start"
-                    style="inline-size: 120px;"
-                  />
-                  <AppTextField
-                    v-model="b.end"
-                    type="time"
-                    density="compact"
-                    hide-details
-                    data-test="template-break-end"
-                    style="inline-size: 120px;"
-                  />
-                  <VBtn
-                    :aria-label="$t('common.delete')"
-                    :title="$t('common.delete')"
-                    icon
-                    variant="text"
-                    size="x-small"
-                    data-test="template-break-remove"
-                    @click="removeCompositionBreak(i)"
-                  >
-                    <VIcon icon="tabler-trash" size="16" />
-                  </VBtn>
-                </div>
-                <VBtn
-                  variant="text"
-                  size="small"
-                  prepend-icon="tabler-plus"
-                  data-test="template-add-break"
-                  @click="addCompositionBreak"
-                >
-                  {{ $t('planning.templates.composition.addBreak') }}
-                </VBtn>
-              </VCol>
-              <VCol v-if="compositionIssues.length" cols="12">
-                <VAlert
-                  v-for="(issue, i) in compositionIssues"
-                  :key="'iss' + i"
-                  type="warning"
-                  density="compact"
-                  variant="tonal"
-                  class="mb-1 text-caption"
-                  data-test="template-composition-issue"
-                >
-                  {{ issue }}
-                </VAlert>
-              </VCol>
-              <VCol cols="12">
-                <div class="rounded border pa-3" data-test="template-composition-preview">
-                  <div class="text-caption font-weight-medium mb-1">
-                    {{ $t('planning.templates.composition.preview') }}
-                  </div>
-                  <div class="text-caption text-medium-emphasis">
-                    {{ (templateFormData.start_time || '').slice(0, 5) }}–{{ (templateFormData.end_time || '').slice(0, 5) }}
-                    · {{ $t('planning.templates.composition.total') }}
-                    {{ Math.floor(shiftDurationMin / 60) }}h{{ String(shiftDurationMin % 60).padStart(2, '0') }}
-                    · {{ $t('planning.templates.composition.worked') }}
-                    {{ Math.floor(compositionWorkedMin / 60) }}h{{ String(compositionWorkedMin % 60).padStart(2, '0') }}
-                  </div>
-                  <div v-if="!compositionActivitiesSorted.length" class="text-caption text-disabled mt-1">
-                    {{ $t('planning.templates.composition.horairesOnly') }}
-                  </div>
-                  <ul v-else class="text-caption mt-1" style="padding-inline-start: 16px;">
-                    <li v-for="(a, i) in compositionActivitiesSorted" :key="'pv' + i">
-                      {{ a.start }}–{{ a.end }} — {{ a.label || $t('planning.activities.fields.label') }}
-                    </li>
-                  </ul>
-                </div>
-              </VCol>
-            </template>
-
-            <VCol cols="12">
-              <div class="mb-2 text-body-2 font-weight-medium">
-                {{ $t('planning.templates.fields.color') }}
-              </div>
-              <div class="d-flex flex-wrap gap-2">
-                <VAvatar
-                  v-for="c in colorPresets"
-                  :key="c"
-                  :color="c"
-                  size="32"
-                  rounded
-                  class="cursor-pointer"
-                  :class="{ 'border-lg border-primary': templateFormData.color === c }"
-                  @click="templateFormData.color = c"
-                >
-                  <VIcon
-                    v-if="templateFormData.color === c"
-                    icon="tabler-check"
-                    size="16"
-                    color="white"
-                  />
-                </VAvatar>
-              </div>
-            </VCol>
-            <VCol cols="12">
-              <AppSelect
-                v-model="templateFormData.work_location_id"
-                :items="locationItems"
-                :label="$t('planning.templates.fields.location')"
-                clearable
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppSelect
-                v-model="templateFormData.department_id"
-                :items="departmentItems"
-                :label="$t('planning.templates.fields.department')"
-                :hint="$t('planning.templates.fields.departmentHint')"
-                persistent-hint
-                clearable
-              />
-            </VCol>
-            <VCol cols="12">
-              <div class="d-flex gap-3 justify-end">
-                <VBtn
-                  variant="outlined"
-                  data-test="template-cancel"
-                  @click="isTemplateDrawerOpen = false"
-                >
-                  {{ $t('common.cancel') }}
-                </VBtn>
-                <VBtn
-                  type="submit"
-                  color="primary"
-                  data-test="template-submit"
-                  :loading="templateFormLoading"
-                >
-                  {{ isTemplateEditMode ? $t('common.save') : $t('common.create') }}
-                </VBtn>
-              </div>
-            </VCol>
-          </VRow>
-        </VForm>
-      </div>
-    </VNavigationDrawer>
-
-    <!-- M2 (ADR-725) — Bibliothèque de tâches types (ActivityPreset) -->
-    <VNavigationDrawer
-      v-model="presetLibraryOpen"
-      class="wf-scroll-drawer"
-      temporary
-      location="end"
-      :width="Math.min(420, viewportWidth || 420)"
-    >
-      <div class="d-flex align-center pa-4">
-        <h5 class="text-h5 flex-grow-1">
-          {{ $t('planning.presets.title') }}
-        </h5>
-        <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="presetLibraryOpen = false">
-          <VIcon icon="tabler-x" />
-        </VBtn>
-      </div>
-      <VDivider />
-      <div class="pa-4">
-        <div v-can="'workforce.planning_manage'">
-          <div class="text-body-2 font-weight-medium mb-2">
-            {{ presetForm.id ? $t('planning.presets.edit') : $t('planning.presets.new') }}
-          </div>
-          <AppTextField
-            v-model="presetForm.name"
-            :label="$t('planning.presets.fields.name')"
-            data-test="preset-name"
-            class="mb-2"
-          />
-          <div class="d-flex gap-2 mb-2">
-            <AppTextField
-              v-model="presetForm.activity_type"
-              :label="$t('planning.presets.fields.type')"
-              data-test="preset-type"
-            />
-            <AppTextField
-              v-model.number="presetForm.default_duration_minutes"
-              :label="$t('planning.presets.fields.duration')"
-              type="number"
-              min="1"
-              data-test="preset-duration"
-              style="max-inline-size: 130px;"
-            />
-          </div>
-          <AppSelect
-            v-model="presetForm.coverage_category_id"
-            :items="coverageCategoryItems"
-            :label="$t('planning.coverage.fields.category')"
-            clearable
-            class="mb-2"
-          />
-          <div class="d-flex align-center gap-3 mb-3">
-            <input v-model="presetForm.color" type="color" class="cov-color-input">
-            <VSwitch
-              v-model="presetForm.enabled"
-              :label="$t('planning.presets.enabled')"
-              density="compact"
-              hide-details
-              inset
-            />
-            <VSpacer />
-            <VBtn v-if="presetForm.id" variant="text" size="small" @click="presetForm = emptyPreset()">
-              {{ $t('common.cancel') }}
-            </VBtn>
-            <VBtn
-              color="primary"
-              size="small"
-              :loading="presetFormLoading"
-              data-test="preset-save"
-              @click="savePreset"
-            >
-              {{ presetForm.id ? $t('common.save') : $t('common.add') }}
-            </VBtn>
-          </div>
-          <VDivider class="mb-3" />
-        </div>
-        <div class="text-body-2 font-weight-medium mb-2">
-          {{ $t('planning.presets.list') }}
-        </div>
-        <div
-          v-for="p in store.activityPresets"
-          :key="p.id"
-          class="d-flex align-center gap-2 py-2 border-b"
-          data-test="preset-row"
-          :style="{ opacity: p.enabled === false ? 0.5 : 1 }"
-        >
-          <span class="legend-dot" :style="{ background: p.color || '#8691a8' }" />
-          <div class="flex-grow-1">
-            <div class="text-body-2">
-              {{ p.name }}
-            </div>
-            <div class="text-caption text-disabled">
-              {{ p.activity_type || '—' }}<span v-if="p.default_duration_minutes"> · {{ formatMinutes(p.default_duration_minutes) }}</span>
-            </div>
-          </div>
-          <VSwitch
-            :model-value="p.enabled !== false"
-            density="compact"
-            hide-details
-            inset
-            :data-test="`preset-enabled-${p.id}`"
-            @update:model-value="togglePreset(p)"
-          />
-          <VBtn
-            :aria-label="$t('common.edit')"
-            v-can="'workforce.planning_manage'"
-            icon
-            variant="text"
-            size="x-small"
-            color="primary"
-            :data-test="`preset-edit-${p.id}`"
-            @click="editPreset(p)"
-          >
-            <VIcon icon="tabler-edit" size="18" />
-          </VBtn>
-          <VBtn
-            :aria-label="$t('common.delete')"
-            :title="$t('common.delete')"
-            v-can="'workforce.planning_manage'"
-            icon
-            variant="text"
-            size="x-small"
-            color="error"
-            :data-test="`preset-delete-${p.id}`"
-            @click="removePreset(p)"
-          >
-            <VIcon icon="tabler-trash" size="18" />
-          </VBtn>
-        </div>
-        <div v-if="!store.activityPresets.length" class="text-caption text-disabled">
-          {{ $t('planning.presets.empty') }}
-        </div>
-      </div>
-    </VNavigationDrawer>
-
-    <!-- M2 — Sélecteur « Utiliser une tâche type » (chargé à la demande) -->
-    <VDialog v-model="presetPickerOpen" max-width="440">
-      <VCard>
-        <VCardTitle class="d-flex align-center">
-          {{ $t('planning.presets.use') }}
-          <VSpacer />
-          <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="presetPickerOpen = false">
-            <VIcon icon="tabler-x" />
-          </VBtn>
-        </VCardTitle>
-        <VCardText>
-          <AppTextField
-            v-model="presetSearch"
-            :placeholder="$t('planning.presets.search')"
-            prepend-inner-icon="tabler-search"
-            density="compact"
-            data-test="preset-search"
-            class="mb-3"
-          />
-          <div style="max-block-size: 320px; overflow: auto;">
-            <div
-              v-for="p in filteredPresets"
-              :key="p.id"
-              class="d-flex align-center gap-2 py-2 border-b cursor-pointer"
-              :data-test="`preset-option-${p.id}`"
-              @click="insertPreset(p)"
-            >
-              <span class="legend-dot" :style="{ background: p.color || '#8691a8' }" />
-              <div class="flex-grow-1">
-                <div class="text-body-2">
-                  {{ p.name }}
-                </div>
-                <div class="text-caption text-disabled">
-                  {{ p.activity_type || '—' }}<span v-if="p.default_duration_minutes"> · {{ formatMinutes(p.default_duration_minutes) }}</span>
-                </div>
-              </div>
-              <VIcon icon="tabler-plus" size="16" />
-            </div>
-            <div v-if="!filteredPresets.length" class="text-caption text-disabled py-4 text-center">
-              {{ $t('planning.presets.empty') }}
-            </div>
-          </div>
-        </VCardText>
-      </VCard>
-    </VDialog>
-
-    <!-- M3 (ADR-726) — Bibliothèque de semaines types -->
-    <VNavigationDrawer
-      v-model="weekLibraryOpen"
-      class="wf-scroll-drawer"
-      temporary
-      location="end"
-      width="460"
-    >
-      <div class="d-flex align-center pa-4">
-        <h5 class="text-h5 flex-grow-1">
-          {{ $t('planning.week.title') }}
-        </h5>
-        <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="weekLibraryOpen = false">
-          <VIcon icon="tabler-x" />
-        </VBtn>
-      </div>
-      <VDivider />
-      <div class="pa-4">
-        <div v-can="'workforce.planning_manage'" class="d-flex gap-2 mb-3">
-          <VBtn color="primary" prepend-icon="tabler-plus" data-test="week-new" @click="newWeek">
-            {{ $t('planning.week.new') }}
-          </VBtn>
-        </div>
-        <div v-can="'workforce.planning_manage'" class="d-flex gap-2 mb-4">
-          <AppTextField v-model="weekCaptureName" :placeholder="$t('planning.week.captureName')" density="compact" hide-details data-test="week-capture-name" />
-          <VBtn variant="tonal" size="small" data-test="week-capture-btn" @click="captureWeek">
-            {{ $t('planning.week.capture') }}
-          </VBtn>
-        </div>
-        <VDivider class="mb-3" />
-        <div
-          v-for="w in store.weekTemplates"
-          :key="w.id"
-          class="d-flex align-center gap-2 py-2 border-b"
-          data-test="week-row"
-        >
-          <div class="flex-grow-1">
-            <div class="text-body-2 font-weight-medium">
-              {{ w.name }}
-            </div>
-            <div class="text-caption text-disabled">
-              {{ $t('planning.week.strat' + (w.strategy === 'needs' ? 'Needs' : w.strategy === 'mixed' ? 'Mixed' : 'Nominative')) }} · {{ (w.lines || []).length }} {{ $t('planning.week.lines') }}
-            </div>
-          </div>
-          <VBtn size="small" color="primary" variant="tonal" :data-test="`week-apply-${w.id}`" @click="openWeekApply(w)">
-            {{ $t('planning.week.apply') }}
-          </VBtn>
-          <VBtn :aria-label="$t('common.edit')" v-can="'workforce.planning_manage'" icon variant="text" size="x-small" color="primary" :data-test="`week-edit-${w.id}`" @click="editWeek(w)">
-            <VIcon icon="tabler-edit" size="18" />
-          </VBtn>
-          <VBtn :aria-label="$t('common.delete')" :title="$t('common.delete')" v-can="'workforce.planning_manage'" icon variant="text" size="x-small" color="error" :data-test="`week-delete-${w.id}`" @click="removeWeek(w)">
-            <VIcon icon="tabler-trash" size="18" />
-          </VBtn>
-        </div>
-        <div v-if="!store.weekTemplates.length" class="text-caption text-disabled">
-          {{ $t('planning.week.empty') }}
-        </div>
-      </div>
-    </VNavigationDrawer>
-
-    <!-- M3 — Éditeur de semaine type -->
-    <VDialog v-model="weekEditorOpen" max-width="920" scrollable>
-      <VCard>
-        <VCardTitle class="d-flex align-center">
-          {{ weekForm.id ? $t('planning.week.edit') : $t('planning.week.new') }}
-          <VSpacer />
-          <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="weekEditorOpen = false">
-            <VIcon icon="tabler-x" />
-          </VBtn>
-        </VCardTitle>
-        <VCardText>
-          <VRow>
-            <VCol cols="12" md="6">
-              <AppTextField v-model="weekForm.name" :label="$t('planning.week.fields.name')" data-test="week-name" />
-            </VCol>
-            <VCol cols="12" md="6">
-              <AppSelect v-model="weekForm.strategy" :items="weekStrategyItems" :label="$t('planning.week.fields.strategy')" data-test="week-strategy" />
-            </VCol>
-          </VRow>
-          <p class="text-caption text-disabled mb-2">
-            {{ $t('planning.week.relativeHint') }}
-          </p>
-          <div
-            v-for="(l, i) in weekForm.lines"
-            :key="'wl' + i"
-            class="d-flex gap-2 align-center mb-2 flex-wrap"
-            data-test="week-line-row"
-          >
-            <AppSelect v-model="l.day_index" :items="weekDayItems" :label="$t('planning.week.fields.day')" density="compact" hide-details data-test="week-line-day" style="min-inline-size: 110px;" />
-            <AppSelect v-model="l.schedule_template_id" :items="armedTemplateItems" :label="$t('planning.week.fields.template')" density="compact" hide-details data-test="week-line-template" style="min-inline-size: 150px;" />
-            <AppSelect v-model="l.kind" :items="weekKindItems" :label="$t('planning.week.fields.kind')" density="compact" hide-details data-test="week-line-kind" style="min-inline-size: 130px;" />
-            <AppSelect v-if="l.kind === 'nominative'" v-model="l.employee_id" :items="employeeItems" :label="$t('planning.week.fields.employee')" density="compact" hide-details data-test="week-line-employee" style="min-inline-size: 150px;" />
-            <AppTextField v-else v-model.number="l.headcount" :label="$t('planning.week.fields.headcount')" type="number" min="1" density="compact" hide-details data-test="week-line-headcount" style="inline-size: 100px;" />
-            <VBtn :aria-label="$t('common.copy')" icon variant="text" size="x-small" data-test="week-line-duplicate" @click="duplicateWeekLine(i)">
-              <VIcon icon="tabler-copy" size="16" />
-            </VBtn>
-            <VBtn :aria-label="$t('common.delete')" :title="$t('common.delete')" icon variant="text" size="x-small" color="error" data-test="week-line-remove" @click="removeWeekLine(i)">
-              <VIcon icon="tabler-trash" size="16" />
-            </VBtn>
-          </div>
-          <VBtn variant="text" size="small" prepend-icon="tabler-plus" data-test="week-add-line" @click="addWeekLine(0)">
-            {{ $t('planning.week.addLine') }}
-          </VBtn>
-        </VCardText>
-        <VCardActions class="px-6 pb-4">
-          <VSpacer />
-          <VBtn variant="outlined" @click="weekEditorOpen = false">
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn color="primary" :loading="weekFormLoading" data-test="week-save" @click="saveWeek">
-            {{ weekForm.id ? $t('common.save') : $t('common.create') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- M3 — Prévisualisation & application d'une semaine type -->
-    <VDialog v-model="weekApplyOpen" max-width="880" scrollable>
-      <VCard v-if="weekApplyTarget">
-        <VCardTitle class="d-flex align-center">
-          {{ $t('planning.week.apply') }} — {{ weekApplyTarget.name }}
-          <VSpacer />
-          <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="weekApplyOpen = false">
-            <VIcon icon="tabler-x" />
-          </VBtn>
-        </VCardTitle>
-        <VCardText>
-          <div class="d-flex gap-2 align-end flex-wrap mb-2">
-            <AppTextField v-model="applyTargetDate" :label="$t('planning.week.targetWeek')" type="date" density="compact" hide-details data-test="week-target-date" style="max-inline-size: 190px;" />
-            <AppSelect v-if="repeatMode" v-model="repeatHorizon" :items="horizonItems" :label="$t('planning.week.horizon')" density="compact" hide-details data-test="week-repeat-horizon" style="max-inline-size: 190px;" />
-            <VBtn v-if="!repeatMode" color="primary" :loading="applyLoading" data-test="week-preview-btn" @click="runWeekPreview">
-              {{ $t('planning.week.preview') }}
-            </VBtn>
-            <VBtn v-else color="primary" :loading="applyLoading" data-test="week-repeat-preview-btn" @click="runRepeatPreview">
-              {{ $t('planning.week.preview') }}
-            </VBtn>
-          </div>
-          <VBtn
-            :variant="repeatMode ? 'flat' : 'outlined'"
-            :color="repeatMode ? 'primary' : undefined"
-            size="small"
-            prepend-icon="tabler-calendar-repeat"
-            class="mb-3"
-            data-test="week-repeat-toggle"
-            @click="repeatMode = !repeatMode"
-          >
-            {{ $t('planning.week.repeat') }}
-          </VBtn>
-          <p v-if="repeatMode" class="text-caption text-disabled mb-3">
-            {{ $t('planning.week.eomHint') }}
-          </p>
-
-          <!-- M4 — Répétition multi-semaines -->
-          <template v-if="repeatMode && repeatPreviewData">
-            <div class="d-flex gap-2 flex-wrap mb-3" data-test="week-repeat-summary">
-              <VChip size="small" color="primary" variant="tonal">
-                {{ repeatPreviewData.global.weeks }} {{ $t('planning.week.weeksN') }}
-              </VChip>
-              <VChip size="small" color="success" variant="tonal">
-                {{ repeatPreviewData.global.applicable }} {{ $t('planning.week.st.applicable') }}
-              </VChip>
-              <VChip v-if="repeatPreviewData.global.to_confirm" size="small" color="warning" variant="tonal">
-                {{ repeatPreviewData.global.to_confirm }} {{ $t('planning.week.st.toConfirm') }}
-              </VChip>
-              <VChip v-if="repeatPreviewData.global.blocked" size="small" color="error" variant="tonal">
-                {{ repeatPreviewData.global.blocked }} {{ $t('planning.week.st.blocked') }}
-              </VChip>
-            </div>
-            <VExpansionPanels variant="accordion" class="mb-3">
-              <VExpansionPanel
-                v-for="(wk, wi) in repeatPreviewData.weeks"
-                :key="'rw' + wi"
-                data-test="week-repeat-week"
-              >
-                <VExpansionPanelTitle>
-                  {{ $t('planning.week.weekN', { n: wi + 1 }) }} · {{ wk.week_start }}
-                  <VSpacer />
-                  <VChip size="x-small" color="success" variant="tonal" class="me-1">
-                    {{ wk.summary.applicable }}
-                  </VChip>
-                  <VChip v-if="wk.summary.blocked" size="x-small" color="error" variant="tonal">
-                    {{ wk.summary.blocked }}
-                  </VChip>
-                </VExpansionPanelTitle>
-                <VExpansionPanelText>
-                  <div
-                    v-for="(n, ni) in wk.nominative"
-                    :key="'rn' + ni"
-                    class="d-flex align-center gap-2 py-1 text-caption border-b"
-                  >
-                    <span style="min-inline-size: 90px;">{{ n.date }}</span>
-                    <span class="flex-grow-1">{{ (employeesStore.employees.find(e => e.id === n.employee_id) || {}).first_name || '—' }} · {{ n.template_name }}</span>
-                    <VChip size="x-small" :color="weekStatusColor(n.status)" variant="tonal">
-                      {{ n.status === 'applicable' ? (n.warning === 'pending_leave' ? $t('planning.week.pending') : $t('planning.week.st.applicable')) : $t('planning.week.reason.' + (n.reason || 'blocked')) }}
-                    </VChip>
-                  </div>
-                  <div
-                    v-for="(nd, ndi) in wk.needs"
-                    :key="'rnd' + ndi"
-                    class="py-2 border-b"
-                  >
-                    <div class="text-caption mb-1">
-                      {{ nd.date }} · {{ nd.template_name }} · {{ $t('planning.week.toFill', { n: nd.headcount }) }}
-                    </div>
-                    <AppSelect
-                      v-model="repeatAssignMap[wi + ':' + nd.line_id]"
-                      :items="nd.candidates.map(c => ({ title: c.name, value: c.employee_id }))"
-                      :label="$t('planning.week.assign')"
-                      :placeholder="nd.candidates.length ? '' : $t('planning.week.noCandidate')"
-                      multiple
-                      chips
-                      density="compact"
-                      hide-details
-                      :data-test="`week-repeat-assign-${wi}-${nd.line_id}`"
-                    />
-                  </div>
-                </VExpansionPanelText>
-              </VExpansionPanel>
-            </VExpansionPanels>
-            <div class="d-flex justify-end">
-              <VBtn color="primary" :loading="applyLoading" data-test="week-repeat-apply-btn" @click="runRepeatApply">
-                {{ $t('planning.week.applyDrafts') }}
-              </VBtn>
-            </div>
-            <VAlert v-if="repeatResult" type="success" variant="tonal" class="mt-4" data-test="week-repeat-result">
-              {{ $t('planning.week.result', { created: repeatResult.created_count, unfilled: repeatResult.unfilled, blocked: (repeatResult.blocked || []).length }) }}
-            </VAlert>
-          </template>
-
-          <template v-if="!repeatMode && applyPreview">
-            <div class="d-flex gap-2 flex-wrap mb-3" data-test="week-preview-summary">
-              <VChip size="small" color="success" variant="tonal">
-                {{ applyPreview.summary.applicable }} {{ $t('planning.week.st.applicable') }}
-              </VChip>
-              <VChip v-if="applyPreview.summary.to_confirm" size="small" color="warning" variant="tonal">
-                {{ applyPreview.summary.to_confirm }} {{ $t('planning.week.st.toConfirm') }}
-              </VChip>
-              <VChip v-if="applyPreview.summary.blocked" size="small" color="error" variant="tonal">
-                {{ applyPreview.summary.blocked }} {{ $t('planning.week.st.blocked') }}
-              </VChip>
-              <VChip v-if="applyPreview.overstaffing && applyPreview.overstaffing.overstaffed" size="small" color="warning" variant="tonal">
-                {{ $t('planning.week.overstaffing') }}
-              </VChip>
-            </div>
-
-            <div v-if="applyPreview.nominative.length" class="text-body-2 font-weight-medium mb-1">
-              {{ $t('planning.week.nominative') }}
-            </div>
-            <div
-              v-for="(n, i) in applyPreview.nominative"
-              :key="'nom' + i"
-              class="d-flex align-center gap-2 py-1 border-b text-caption"
-              data-test="week-nominative-row"
-            >
-              <span style="min-inline-size: 90px;">{{ n.date }}</span>
-              <span class="flex-grow-1">{{ n.employee_name || '—' }} · {{ n.template_name }}</span>
-              <VChip size="x-small" :color="weekStatusColor(n.status)" variant="tonal">
-                {{ n.status === 'applicable' ? (n.warning === 'pending_leave' ? $t('planning.week.pending') : $t('planning.week.st.applicable')) : $t('planning.week.reason.' + (n.reason || 'blocked')) }}
-              </VChip>
-            </div>
-
-            <div v-if="applyPreview.needs.length" class="text-body-2 font-weight-medium mt-3 mb-1">
-              {{ $t('planning.week.needs') }}
-            </div>
-            <div
-              v-for="(nd, i) in applyPreview.needs"
-              :key="'nd' + i"
-              class="py-2 border-b"
-              data-test="week-needs-row"
-            >
-              <div class="text-caption mb-1">
-                {{ nd.date }} · {{ nd.template_name }} · {{ $t('planning.week.toFill', { n: nd.headcount }) }}
-              </div>
-              <AppSelect
-                v-model="applyAssignments[nd.line_id]"
-                :items="nd.candidates.map(c => ({ title: c.name + (c.reason === 'pending_leave' ? ' ⚠' : ''), value: c.employee_id }))"
-                :label="$t('planning.week.assign')"
-                :placeholder="nd.candidates.length ? '' : $t('planning.week.noCandidate')"
-                multiple
-                chips
-                density="compact"
-                hide-details
-                :data-test="`week-needs-assign-${nd.line_id}`"
-              />
-            </div>
-
-            <div class="d-flex justify-end mt-4">
-              <VBtn color="primary" :loading="applyLoading" data-test="week-apply-btn" @click="runWeekApply">
-                {{ $t('planning.week.applyDrafts') }}
-              </VBtn>
-            </div>
-          </template>
-
-          <VAlert v-if="applyResult" type="success" variant="tonal" class="mt-4" data-test="week-apply-result">
-            {{ $t('planning.week.result', { created: applyResult.created_count, unfilled: applyResult.unfilled, blocked: (applyResult.blocked || []).length }) }}
-          </VAlert>
-        </VCardText>
-      </VCard>
-    </VDialog>
-
-    <!-- M6.C (ADR-731) — « Préparer ma semaine » : point d'entrée unique vers les parcours existants -->
-    <VDialog v-model="prepareOpen" max-width="620" scrollable>
-      <VCard>
-        <VCardTitle class="d-flex align-center">
-          <VIcon icon="tabler-wand" class="me-2" />
-          {{ $t('planning.prepare.title') }}
-          <VSpacer />
-          <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="prepareOpen = false">
-            <VIcon icon="tabler-x" />
-          </VBtn>
-        </VCardTitle>
-        <VCardText>
-          <p class="text-body-2 text-medium-emphasis mb-4">
-            {{ $t('planning.prepare.intro') }}
-          </p>
-          <VProgressLinear v-if="prepareLoading" indeterminate color="primary" class="mb-3" />
-          <div class="d-flex flex-column gap-2">
-            <button
-              v-for="opt in prepareOptions"
-              :key="opt.key"
-              type="button"
-              class="plan-prepare-card d-flex align-center gap-3 pa-3"
-              :data-test="`prepare-${opt.key}`"
-              @click="prepareChoose(opt.key)"
-            >
-              <VAvatar :color="opt.color" variant="tonal" size="40">
-                <VIcon :icon="opt.icon" />
-              </VAvatar>
-              <div class="flex-grow-1 text-start" style="min-inline-size: 0;">
-                <div class="d-flex align-center gap-2">
-                  <span class="font-weight-medium">{{ $t(opt.title) }}</span>
-                  <VChip v-if="prepareRecommended === opt.key" size="x-small" color="primary" label>
-                    {{ $t('planning.prepare.recommended') }}
-                  </VChip>
-                </div>
-                <div class="text-caption text-medium-emphasis">{{ $t(opt.desc) }}</div>
-              </div>
-              <VIcon icon="tabler-chevron-right" class="text-disabled" />
-            </button>
-          </div>
-        </VCardText>
-      </VCard>
-    </VDialog>
-
-    <!-- M6.C — Picker rapide de modèle depuis une cellule vide (favoris → modèles → recherche → avancé) -->
-    <VMenu
-      v-model="quickPickOpen"
-      :target="quickPickTarget"
-      :close-on-content-click="false"
-      location="bottom start"
-    >
-      <VCard min-width="270" max-width="320" class="plan-quickpick" data-test="quickpick">
-        <AppTextField
-          v-model="quickPickSearch"
-          :placeholder="$t('planning.quickPick.search')"
-          density="compact"
-          hide-details
-          prepend-inner-icon="tabler-search"
-          class="ma-2"
-          data-test="quickpick-search"
-        />
-        <VList density="compact" class="py-0" max-height="320">
-          <template v-if="quickPickFavorites.length && !quickPickSearch">
-            <VListSubheader>{{ $t('planning.quickPick.favorites') }}</VListSubheader>
-            <VListItem
-              v-for="tpl in quickPickFavorites"
-              :key="`f-${tpl.id}`"
-              :data-test="`quickpick-template-${tpl.id}`"
-              @click="quickPickApply(tpl)"
-            >
-              <template #prepend>
-                <span class="plan-quickpick__dot" :style="{ background: templateHex(tpl) }" />
-              </template>
-              <VListItemTitle>{{ tpl.name }}</VListItemTitle>
-              <VListItemSubtitle>{{ (tpl.start_time || '').slice(0, 5) }}–{{ (tpl.end_time || '').slice(0, 5) }}</VListItemSubtitle>
-              <template #append>
-                <VIcon icon="tabler-star-filled" color="warning" size="14" />
-              </template>
-            </VListItem>
-            <VDivider />
-          </template>
-          <VListSubheader v-if="quickPickModels.length">{{ $t('planning.quickPick.models') }}</VListSubheader>
-          <VListItem
-            v-for="tpl in quickPickModels"
-            :key="`m-${tpl.id}`"
-            :data-test="`quickpick-template-${tpl.id}`"
-            @click="quickPickApply(tpl)"
-          >
-            <template #prepend>
-              <span class="plan-quickpick__dot" :style="{ background: templateHex(tpl) }" />
-            </template>
-            <VListItemTitle>{{ tpl.name }}</VListItemTitle>
-            <VListItemSubtitle>{{ (tpl.start_time || '').slice(0, 5) }}–{{ (tpl.end_time || '').slice(0, 5) }}</VListItemSubtitle>
-          </VListItem>
-          <VListItem v-if="!quickPickFavorites.length && !quickPickModels.length">
-            <VListItemTitle class="text-caption text-disabled">{{ $t('planning.quickPick.empty') }}</VListItemTitle>
-          </VListItem>
-          <VDivider />
-          <VListItem
-            v-can="'workforce.planning_manage'"
-            prepend-icon="tabler-wand"
-            :title="$t('planning.quickPick.prepareWeek')"
-            data-test="quickpick-prepare"
-            @click="openPrepareWeek"
-          />
-          <VListItem
-            v-can="'workforce.planning_manage'"
-            prepend-icon="tabler-edit"
-            :title="$t('planning.quickPick.advanced')"
-            data-test="quickpick-advanced"
-            @click="quickPickAdvanced"
-          />
-        </VList>
-      </VCard>
-    </VMenu>
-
-    <!-- M5 (ADR-728) — Import des modèles métier (presets JobDomain) -->
-    <VDialog v-model="importOpen" max-width="720" scrollable>
-      <VCard>
-        <VCardTitle class="d-flex align-center">
-          {{ $t('planning.import.title') }}
-          <VSpacer />
-          <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="importOpen = false">
-            <VIcon icon="tabler-x" />
-          </VBtn>
-        </VCardTitle>
-        <VCardText>
-          <div v-if="importLoading && !importPreviewData" class="text-center py-6">
-            <VProgressCircular indeterminate color="primary" />
-          </div>
-          <template v-else-if="importPreviewData && importPreviewData.has_presets">
-            <p class="text-body-2 mb-2">
-              {{ $t('planning.import.intro') }}
-            </p>
-            <div class="d-flex gap-2 flex-wrap mb-3">
-              <VChip size="small" color="success" variant="tonal">
-                {{ importPreviewData.summary.new }} {{ $t('planning.import.new') }}
-              </VChip>
-              <VChip v-if="importPreviewData.summary.existing" size="small" variant="tonal">
-                {{ importPreviewData.summary.existing }} {{ $t('planning.import.existing') }}
-              </VChip>
-              <VChip v-if="importPreviewData.summary.conflicts" size="small" color="warning" variant="tonal">
-                {{ importPreviewData.summary.conflicts }} {{ $t('planning.import.conflicts') }}
-              </VChip>
-            </div>
-            <p class="text-caption text-disabled mb-1">
-              {{ $t('planning.import.selectHint') }}
-            </p>
-            <div
-              v-for="it in importItems"
-              :key="it.type + ':' + it.code"
-              class="d-flex align-center gap-2 py-1 border-b"
-              data-test="preset-import-row"
-            >
-              <VCheckbox
-                :model-value="importSelected.includes(it.type + ':' + it.code)"
-                :disabled="it.status === 'existing'"
-                density="compact"
-                hide-details
-                @update:model-value="toggleImportSel(it.type + ':' + it.code)"
-              />
-              <div class="flex-grow-1">
-                <span class="text-body-2">{{ it.name }}</span>
-                <span class="text-caption text-disabled"> · {{ $t(it.group) }}</span>
-              </div>
-              <VChip size="x-small" :color="it.status === 'new' ? 'success' : it.status === 'conflict' ? 'warning' : undefined" variant="tonal">
-                {{ $t('planning.import.status.' + it.status) }}
-              </VChip>
-            </div>
-            <VAlert v-if="importResult" type="success" variant="tonal" class="mt-4" data-test="preset-import-result">
-              {{ $t('planning.import.result', { created: (importResult.created || []).length, conflicts: (importResult.conflicts || []).length }) }}
-            </VAlert>
-          </template>
-          <p v-else class="text-disabled py-4">
-            {{ $t('planning.import.none') }}
-          </p>
-        </VCardText>
-        <VCardActions v-if="importPreviewData && importPreviewData.has_presets" class="px-6 pb-4">
-          <span class="text-caption text-disabled">{{ importSelected.length ? $t('planning.import.selected', { n: importSelected.length }) : $t('planning.import.allItems') }}</span>
-          <VSpacer />
-          <VBtn
-            v-can="'workforce.planning_manage'"
-            color="primary"
-            :loading="importLoading"
-            data-test="preset-import-apply"
-            @click="runImport"
-          >
-            {{ $t('planning.import.import') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- LOT 4A — Ghost de drag (suit le curseur) + indicateur de validité/raison -->
-    <Teleport to="body">
-      <div
-        v-if="drag"
-        class="plan-drag-ghost"
-        :class="dragValid ? 'plan-drag-ghost--ok' : 'plan-drag-ghost--no'"
-        :style="{ top: dragGhost.y + 'px', left: dragGhost.x + 'px', '--gc': drag.color }"
-        data-test="drag-ghost"
-      >
-        <VIcon v-if="dragBusy" icon="tabler-loader-2" size="14" class="plan-drag-ghost__spin" />
-        <VIcon v-else :icon="dragValid ? 'tabler-check' : 'tabler-ban'" size="14" />
-        <span class="plan-drag-ghost__label">{{ drag.label }}</span>
-        <span v-if="dragReason" class="plan-drag-ghost__reason">{{ dragReason }}</span>
-      </div>
-    </Teleport>
-
-    <!-- LOT 4C.1 — « Déplacer vers » (alternative tactile au drag, toujours disponible sur mobile) -->
-    <VDialog
-      v-model="moveToOpen"
-      max-width="420"
-    >
-      <VCard v-if="moveToShift">
-        <VCardTitle class="pa-4">
-          {{ $t('planning.mobile.moveTo') }}
-        </VCardTitle>
-        <VCardText>
-          <AppSelect
-            v-model="moveToTarget.date"
-            :items="mobileDayItems"
-            :label="$t('planning.mobile.targetDay')"
-            class="mb-3"
-          />
-          <AppSelect
-            v-model="moveToTarget.employeeId"
-            :items="mobileEmployeeOptions"
-            :label="$t('planning.mobile.targetEmployee')"
-          />
-        </VCardText>
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn variant="outlined" @click="moveToOpen = false">
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn color="primary" data-test="mobile-move-confirm" @click="confirmMoveTo">
-            {{ $t('planning.mobile.move') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- LOT 4C.1 — collage mobile : choix du salarié cible sur le jour affiché -->
-    <VDialog
-      v-model="mobilePasteOpen"
-      max-width="420"
-    >
-      <VCard>
-        <VCardTitle class="pa-4">
-          {{ $t('planning.copy.pasteHere') }}
-        </VCardTitle>
-        <VCardText>
-          <AppSelect
-            v-model="mobilePasteEmp"
-            :items="mobileEmployeeOptions"
-            :label="$t('planning.mobile.targetEmployee')"
-          />
-        </VCardText>
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn variant="outlined" @click="mobilePasteOpen = false">
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn color="primary" :disabled="!mobilePasteEmp" data-test="mobile-paste-confirm" @click="confirmMobilePaste">
-            {{ $t('planning.copy.pasteHere') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- Copie de semaine (Lot 4B.3-A, ADR-721) : source → semaine courante, salariés, preview, confirmation -->
-    <VNavigationDrawer
-      v-model="copyWeekOpen"
-      class="wf-scroll-drawer"
-      temporary
-      location="end"
-      :width="460"
-    >
-      <div class="pa-5">
-        <div class="d-flex align-center justify-space-between mb-4">
-          <h5 class="text-h5">
-            {{ $t('planning.copy.copyWeek') }}
-          </h5>
-          <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="copyWeekOpen = false">
-            <VIcon icon="tabler-x" />
-          </VBtn>
-        </div>
-
-        <AppSelect
-          v-model="copyWeekForm.fromOffset"
-          :items="[{ title: $t('planning.copy.prevWeek'), value: -1 }, { title: $t('planning.copy.weekBefore2'), value: -2 }]"
-          :label="$t('planning.copy.sourceWeek')"
-          class="mb-3"
-        />
-        <AppSelect
-          v-model="copyWeekForm.employeeIds"
-          :items="employeeItems"
-          :label="$t('planning.copy.employeesOptional')"
-          multiple
-          chips
-          closable-chips
-          clearable
-          class="mb-3"
-        />
-        <VBtn
-          color="secondary"
-          variant="tonal"
-          block
-          class="mb-4"
-          :loading="copyWeekBusy"
-          data-test="copy-week-preview"
-          @click="runCopyWeekPreview"
-        >
-          {{ $t('planning.copy.previewBtn') }}
-        </VBtn>
-
-        <template v-if="copyWeekPreviewData">
-          <div class="d-flex gap-3 mb-3">
-            <VChip color="success" variant="tonal" size="small">
-              {{ $t('planning.bulk.applicable', { n: copyWeekPreviewData.applicable_count }) }}
-            </VChip>
-            <VChip v-if="copyWeekPreviewData.blocked_count" color="error" variant="tonal" size="small">
-              {{ $t('planning.bulk.blocked', { n: copyWeekPreviewData.blocked_count }) }}
-            </VChip>
-          </div>
-          <VAlert
-            v-if="copyWeekPreviewData.overstaffing?.overstaffed"
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mb-3"
-          >
-            {{ $t('planning.overstaffing.title') }} —
-            {{ copyWeekPreviewData.overstaffing.impacts.length }}
-          </VAlert>
-          <VBtn
-            color="primary"
-            block
-            :loading="copyWeekBusy"
-            :disabled="!copyWeekPreviewData.applicable_count"
-            data-test="copy-week-confirm"
-            @click="confirmCopyWeek"
-          >
-            {{ $t('planning.copy.confirmWeek', { n: copyWeekPreviewData.applicable_count }) }}
-          </VBtn>
-        </template>
-      </div>
-    </VNavigationDrawer>
-
-    <!-- Application groupée de modèle (Lot 4B.2, ADR-720) : écran UNIQUE de prévisualisation + confirmation -->
-    <VDialog
-      v-model="bulkDialog"
-      max-width="720"
-      scrollable
-    >
-      <VCard v-if="bulkPreview">
-        <VCardTitle class="d-flex align-center gap-2 pa-4">
-          <VIcon icon="tabler-layers-subtract" color="primary" />
-          {{ $t('planning.bulk.previewTitle', { name: bulkPreview.template_name }) }}
-        </VCardTitle>
-        <VCardText style="max-block-size: 60vh;">
-          <div class="d-flex gap-4 mb-3">
-            <VChip color="success" variant="tonal" size="small">
-              {{ $t('planning.bulk.applicable', { n: bulkPreview.applicable_count }) }}
-            </VChip>
-            <VChip v-if="bulkPreview.blocked_count" color="error" variant="tonal" size="small">
-              {{ $t('planning.bulk.blocked', { n: bulkPreview.blocked_count }) }}
-            </VChip>
-          </div>
-
-          <!-- Sureffectif cumulatif projeté sur l'ensemble du lot -->
-          <VAlert
-            v-if="bulkPreview.overstaffing?.overstaffed"
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mb-3"
-            data-test="bulk-overstaffing"
-          >
-            <div class="font-weight-medium mb-1">
-              {{ $t('planning.overstaffing.title') }}
-            </div>
-            <div
-              v-for="imp in bulkPreview.overstaffing.impacts"
-              :key="imp.requirement_id + imp.window.start"
-              class="text-body-2"
-            >
-              {{ imp.category_name || imp.label }} · {{ imp.window.start }}–{{ imp.window.end }} :
-              {{ $t('planning.overstaffing.counts', { projected: imp.projected, required: imp.required }) }}
-            </div>
-            <AppTextField
-              v-if="bulkNeedsReason"
-              v-model="bulkReason"
-              :label="$t('planning.overstaffing.reason')"
-              type="textarea"
-              rows="2"
-              class="mt-2"
-            />
-          </VAlert>
-
-          <VTable density="compact" class="plan-bulk-table">
-            <thead>
-              <tr>
-                <th>{{ $t('planning.columns.employee') }}</th>
-                <th>{{ $t('leaves.columns.dates') }}</th>
-                <th>{{ $t('planning.filters.status') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(c, i) in bulkPreview.cells"
-                :key="i"
-              >
-                <td>{{ bulkEmpName(c.employee_id) }}</td>
-                <td>{{ new Date(c.date + 'T00:00:00').toLocaleDateString(locale) }}</td>
-                <td>
-                  <VChip
-                    :color="c.status === 'applicable' ? 'success' : 'error'"
-                    size="x-small"
-                    label
-                  >
-                    {{ c.status === 'applicable' ? $t('planning.bulk.willCreate') : bulkBlockedLabel(c.reason) }}
-                  </VChip>
-                </td>
-              </tr>
-            </tbody>
-          </VTable>
-        </VCardText>
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn
-            variant="outlined"
-            @click="bulkDialog = false"
-          >
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn
-            color="primary"
-            :loading="bulkLoading"
-            :disabled="!bulkApplicableCount || (bulkNeedsReason && !bulkReason.trim())"
-            data-test="bulk-confirm"
-            @click="confirmBulkApply"
-          >
-            {{ $t('planning.bulk.confirm', { n: bulkApplicableCount }) }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- Contrôle de sureffectif (Lot 4B.1, ADR-719) : warn + confirmation serveur -->
-    <VDialog
-      v-model="overstaffingDialog"
-      max-width="520"
-    >
-      <VCard v-if="overstaffingInfo">
-        <VCardTitle class="d-flex align-center gap-2 pa-4">
-          <VIcon icon="tabler-alert-triangle" color="warning" />
-          {{ $t('planning.overstaffing.title') }}
-        </VCardTitle>
-        <VCardText>
-          <p class="mb-3">
-            {{ $t('planning.overstaffing.intro') }}
-          </p>
-          <VAlert
-            v-for="imp in overstaffingInfo.impacts"
-            :key="imp.requirement_id"
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mb-2"
-          >
-            <div class="font-weight-medium">
-              {{ imp.category_name || imp.label || $t('planning.coverage.anyPresence') }}
-              · {{ imp.window.start }}–{{ imp.window.end }}
-            </div>
-            <div class="text-body-2">
-              {{ $t('planning.overstaffing.counts', { projected: imp.projected, required: imp.required }) }}
-            </div>
-          </VAlert>
-          <AppTextField
-            v-if="overstaffingInfo.requires_reason"
-            v-model="overstaffingReason"
-            :label="$t('planning.overstaffing.reason')"
-            type="textarea"
-            rows="2"
-            class="mt-2"
-            data-test="overstaffing-reason"
-          />
-        </VCardText>
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn
-            variant="outlined"
-            @click="overstaffingDialog = false"
-          >
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn
-            color="warning"
-            :loading="overstaffingBusy"
-            :disabled="overstaffingInfo.requires_reason && !overstaffingReason.trim()"
-            data-test="overstaffing-confirm"
-            @click="confirmOverstaffing"
-          >
-            {{ $t('planning.overstaffing.confirm') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- Remplacement guidé (Lot 3 §2, ADR-717) : fenêtre non assurée + candidats scopés -->
-    <VNavigationDrawer
-      v-model="replacementOpen"
-      class="wf-scroll-drawer"
-      temporary
-      location="end"
-      :width="Math.min(420, viewportWidth || 420)"
-    >
-      <div class="pa-5">
-        <div class="d-flex align-center justify-space-between mb-4">
-          <h5 class="text-h5">
-            {{ $t('planning.replacement.title') }}
-          </h5>
-          <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="replacementOpen = false">
-            <VIcon icon="tabler-x" />
-          </VBtn>
-        </div>
-
-        <VAlert type="warning" variant="tonal" density="compact" class="mb-4">
-          {{ $t('planning.replacement.gapHint') }}
-          <span v-if="replacementWindow.start" class="font-weight-medium d-block mt-1">
-            {{ timeOfDay(replacementWindow.start) }}–{{ timeOfDay(replacementWindow.end) }}
-          </span>
-        </VAlert>
-
-        <div v-if="replacementFetching" class="text-center py-6">
-          <VProgressCircular indeterminate color="primary" />
-        </div>
-
-        <template v-else>
-          <p class="text-body-2 text-medium-emphasis mb-2">
-            {{ $t('planning.replacement.pickHint') }}
-          </p>
-          <VList v-if="replacementData.candidates.length" density="compact" class="mb-4" max-height="340" style="overflow-y:auto;">
-            <VListItem
-              v-for="c in replacementData.candidates"
-              :key="c.employee_id"
-              :active="replacementTarget === c.employee_id"
-              :disabled="c.availability === 'unavailable' || c.availability === 'busy'"
-              data-test="replacement-candidate"
-              @click="replacementTarget = c.employee_id"
-            >
-              <template #prepend>
-                <VIcon
-                  :icon="replacementTarget === c.employee_id ? 'tabler-circle-check-filled' : 'tabler-circle'"
-                  :color="replacementTarget === c.employee_id ? 'primary' : 'disabled'"
-                  class="me-2"
-                />
-              </template>
-              <VListItemTitle>{{ c.employee_name }}</VListItemTitle>
-              <VListItemSubtitle v-if="c.job_role">
-                {{ c.job_role }}
-              </VListItemSubtitle>
-              <template #append>
-                <VChip :color="replacementAvailColor(c.availability)" size="x-small" label>
-                  {{ $t('planning.availability.' + c.availability) }}
-                </VChip>
-              </template>
-            </VListItem>
-          </VList>
-          <VAlert v-else type="info" variant="tonal" density="compact" class="mb-4">
-            {{ $t('planning.replacement.noCandidate') }}
-          </VAlert>
-
-          <div class="d-flex gap-2">
-            <VBtn variant="outlined" @click="replacementOpen = false">
-              {{ $t('common.cancel') }}
-            </VBtn>
-            <VSpacer />
-            <VBtn
-              color="primary"
-              :loading="replacementLoading"
-              :disabled="!replacementTarget"
-              data-test="confirm-replacement"
-              @click="confirmReplacement"
-            >
-              {{ $t('planning.replacement.confirm') }}
-            </VBtn>
-          </div>
-        </template>
-      </div>
-    </VNavigationDrawer>
-
-    <!-- Confirmation de publication (§3) : aperçu + publication atomique -->
-    <VDialog
-      v-model="publishDialog"
-      max-width="420"
-    >
-      <VCard>
-        <VCardItem>
-          <VCardTitle>{{ $t('planning.publishConfirmTitle') }}</VCardTitle>
-        </VCardItem>
-        <VCardText>
-          <p class="mb-3">
-            {{ $t('planning.publishConfirmText', { shifts: publishPreview.shifts, employees: publishPreview.employees }) }}
-          </p>
-          <VAlert
-            type="info"
-            variant="tonal"
-            density="compact"
-            class="text-caption"
-          >
-            {{ $t('planning.publishAtomicHint') }}
-          </VAlert>
-        </VCardText>
-        <VCardText class="d-flex justify-end gap-2 pt-0">
-          <VBtn
-            variant="outlined"
-            :disabled="publishLoading"
-            @click="publishDialog = false"
-          >
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn
-            color="success"
-            :loading="publishLoading"
-            data-test="publish-confirm"
-            @click="confirmPublish"
-          >
-            {{ $t('planning.publish') }}
-          </VBtn>
-        </VCardText>
-      </VCard>
-    </VDialog>
-
-    <!-- Édition inline d'un besoin de couverture (Lot A) -->
-    <VDialog
-      v-model="covEdit.open"
-      max-width="340"
-    >
-      <VCard>
-        <VCardText>
-          <div class="text-body-2 font-weight-medium mb-3">
-            {{ covEdit.line?.label }} <span v-if="covEdit.line?.window" class="text-disabled">· {{ covEdit.line.window }}</span>
-          </div>
-          <AppTextField
-            v-model.number="covEdit.headcount"
-            :label="$t('planning.coverage.fields.headcount')"
-            type="number"
-            min="1"
-            autofocus
-            @keyup.enter="saveCovEdit"
-          />
-          <div class="d-flex justify-end gap-2 mt-3">
-            <VBtn variant="outlined" size="small" @click="covEdit.open = false">
-              {{ $t('common.cancel') }}
-            </VBtn>
-            <VBtn color="primary" size="small" data-test="cov-save" @click="saveCovEdit">
-              {{ $t('common.save') }}
-            </VBtn>
-          </div>
-        </VCardText>
-      </VCard>
-    </VDialog>
-
-    <!-- Day detail — multi-activités (Smart Planning SP1b) -->
-    <ActivityDay
-      v-model:is-dialog-visible="activityDayOpen"
-      :shift="activityDayShift"
-      :employee-name="activityDayEmployee"
-      @changed="fetchWeekData"
-    />
-
-    <!-- Coverage Management Drawer (besoins de personnel) — Smart Planning SP1a -->
-    <VNavigationDrawer class="wf-scroll-drawer"
-      v-model="isCoverageDrawerOpen"
-      temporary
-      location="end"
-      :width="smAndDown ? 340 : 440"
-    >
-      <div class="d-flex align-center pa-4">
-        <h5 class="text-h5 flex-grow-1">
-          {{ $t('planning.coverage.manage') }}
-        </h5>
-        <VBtn
-          :aria-label="$t('common.close')"
-          icon
-          variant="text"
-          size="small"
-          @click="isCoverageDrawerOpen = false"
-        >
-          <VIcon icon="tabler-x" />
-        </VBtn>
-      </div>
-      <VDivider />
-      <div class="pa-4">
-        <p class="text-body-2 text-medium-emphasis mb-4">
-          {{ $t('planning.coverage.hint') }}
-        </p>
-
-        <!-- Catalogue de catégories de couverture (Lot A) -->
-        <div class="text-body-2 font-weight-medium mb-2">
-          {{ $t('planning.coverage.categories') }}
-        </div>
-        <div class="d-flex flex-wrap gap-2 mb-2">
-          <VChip
-            v-for="c in store.coverageCategories"
-            :key="c.id"
-            size="small"
-            closable
-            variant="tonal"
-            @click:close="removeCategory(c)"
-          >
-            <span
-              class="legend-dot me-2"
-              :style="{ background: c.color || '#8691a8' }"
-            />
-            {{ c.name }} <span class="text-disabled ms-1">({{ c.code }})</span>
-          </VChip>
-          <span
-            v-if="!store.coverageCategories.length"
-            class="text-caption text-disabled"
-          >{{ $t('planning.coverage.noCategory') }}</span>
-        </div>
-        <div class="d-flex gap-2 mb-4">
-          <AppTextField
-            v-model="newCategory.name"
-            :placeholder="$t('planning.coverage.fields.catName')"
-            density="compact"
-            hide-details
-          />
-          <AppTextField
-            v-model="newCategory.code"
-            :placeholder="$t('planning.coverage.fields.catCode')"
-            density="compact"
-            hide-details
-            style="max-inline-size: 110px;"
-          />
-          <input
-            v-model="newCategory.color"
-            type="color"
-            class="cov-color-input"
-            :title="$t('planning.templates.fields.color')"
-          >
-          <VBtn
-            color="primary"
-            variant="tonal"
-            size="small"
-            data-test="cat-add"
-            @click="addCategory"
-          >
-            {{ $t('common.add') }}
-          </VBtn>
-        </div>
-        <VDivider class="mb-4" />
-
-        <!-- Existing requirements -->
-        <VList
-          v-if="store.coverage.length"
-          class="mb-4"
-          density="compact"
-        >
-          <VListItem
-            v-for="c in store.coverage"
-            :key="c.id"
-            :title="coverageTitle(c)"
-            :subtitle="coverageWhen(c)"
-            data-test="cov-req-item"
-          >
-            <template #append>
-              <VChip
-                size="x-small"
-                variant="tonal"
-                class="me-2"
-              >
-                {{ $t(`planning.coverage.priorities.${c.priority}`) }}
-              </VChip>
-              <VBtn
-                :aria-label="$t('common.edit')"
-                icon
-                variant="text"
-                size="x-small"
-                @click="editCoverage(c)"
-              >
-                <VIcon
-                  icon="tabler-edit"
-                  size="16"
-                />
-              </VBtn>
-              <VBtn
-                :aria-label="$t('common.delete')"
-                :title="$t('common.delete')"
-                icon
-                variant="text"
-                size="x-small"
-                color="error"
-                @click="removeCoverage(c)"
-              >
-                <VIcon
-                  icon="tabler-trash"
-                  size="16"
-                />
-              </VBtn>
-            </template>
-          </VListItem>
-        </VList>
-
-        <VDivider class="mb-4" />
-
-        <!-- Create / edit form -->
-        <VForm @submit.prevent="submitCoverage">
-          <VRow>
-            <VCol cols="12">
-              <VBtnToggle
-                v-model="coverageMode"
-                mandatory
-                density="compact"
-                variant="outlined"
-                divided
-                class="mb-1"
-              >
-                <VBtn value="recurrent" size="small" data-test="cov-mode-recurrent">
-                  {{ $t('planning.coverage.modeRecurrent') }}
-                </VBtn>
-                <VBtn value="ponctuel" size="small" data-test="cov-mode-ponctuel">
-                  {{ $t('planning.coverage.modePonctuel') }}
-                </VBtn>
-              </VBtnToggle>
-            </VCol>
-            <VCol cols="12">
-              <AppTextField
-                v-model="coverageForm.label"
-                :label="$t('planning.coverage.fields.label')"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppSelect
-                v-if="coverageMode === 'recurrent'"
-                v-model="coverageForm.day_of_week"
-                :items="weekdayItems"
-                :label="$t('planning.coverage.fields.weekday')"
-                data-test="cov-weekday"
-              />
-              <AppTextField
-                v-else
-                v-model="coverageForm.date"
-                :label="$t('planning.coverage.fields.date')"
-                type="date"
-                data-test="cov-date"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppTextField
-                v-model.number="coverageForm.headcount"
-                :label="$t('planning.coverage.fields.headcount')"
-                type="number"
-                min="1"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppTextField
-                v-model="coverageForm.start_time"
-                :label="$t('planning.coverage.fields.startTime')"
-                type="time"
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppTextField
-                v-model="coverageForm.end_time"
-                :label="$t('planning.coverage.fields.endTime')"
-                type="time"
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppSelect
-                v-model="coverageForm.coverage_category_id"
-                :items="coverageCategoryItems"
-                :label="$t('planning.coverage.fields.category')"
-                :hint="$t('planning.coverage.fields.categoryHint')"
-                persistent-hint
-                clearable
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppSelect
-                v-model="coverageForm.department_id"
-                :items="departmentItems"
-                :label="$t('planning.coverage.fields.department')"
-                clearable
-              />
-            </VCol>
-            <VCol cols="6">
-              <AppSelect
-                v-model="coverageForm.priority"
-                :items="priorityItems"
-                :label="$t('planning.coverage.fields.priority')"
-              />
-            </VCol>
-            <VCol cols="12">
-              <div class="d-flex gap-3 justify-end">
-                <VBtn
-                  v-if="editingCoverage"
-                  variant="outlined"
-                  @click="resetCoverageForm"
-                >
-                  {{ $t('common.cancel') }}
-                </VBtn>
-                <VBtn
-                  type="submit"
-                  color="primary"
-                  data-test="coverage-submit"
-                  :loading="coverageFormLoading"
-                >
-                  {{ editingCoverage ? $t('common.save') : $t('common.add') }}
-                </VBtn>
-              </div>
-            </VCol>
-          </VRow>
-        </VForm>
-      </div>
-    </VNavigationDrawer>
-
-    <!-- Location Create/Edit Drawer -->
-    <VNavigationDrawer class="wf-scroll-drawer"
-      v-model="isLocationDrawerOpen"
-      temporary
-      location="end"
-      :width="drawerWidth"
-    >
-      <div class="d-flex align-center pa-4">
-        <h5 class="text-h5 flex-grow-1">
-          {{ isLocationEditMode ? $t('planning.locations.editLocation') : $t('planning.locations.newLocation') }}
-        </h5>
-        <VBtn
-          :aria-label="$t('common.close')"
-          icon
-          variant="text"
-          size="small"
-          @click="isLocationDrawerOpen = false"
-        >
-          <VIcon icon="tabler-x" />
-        </VBtn>
-      </div>
-
-      <VDivider />
-
-      <div class="pa-4">
-        <VForm @submit.prevent="submitLocation">
-          <VRow>
-            <VCol cols="12">
-              <AppTextField
-                v-model="locationFormData.name"
-                :label="$t('planning.locations.fields.name')"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppSelect
-                v-model="locationFormData.type"
-                :items="locationTypeOptions"
-                :label="$t('planning.locations.fields.type')"
-                :rules="[v => !!v || $t('validation.required')]"
-              />
-            </VCol>
-            <VCol
-              v-if="locationFormData.type === 'client_site'"
-              cols="12"
-            >
-              <AppTextField
-                v-model="locationFormData.client_name"
-                :label="$t('planning.locations.fields.clientName')"
-              />
-            </VCol>
-            <VCol
-              v-if="locationFormData.type === 'client_site'"
-              cols="12"
-            >
-              <AppTextField
-                v-model="locationFormData.client_reference"
-                :label="$t('planning.locations.fields.clientReference')"
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppTextField
-                v-model="locationFormData.address"
-                :label="$t('planning.locations.fields.address')"
-                type="textarea"
-                rows="2"
-              />
-            </VCol>
-            <!-- ADR-870 — contrôle de zone (géolocalisation proportionnée) + QR du site -->
-            <template v-if="isLocationEditMode">
-              <VCol cols="6">
-                <AppTextField
-                  v-model.number="locationFormData.latitude"
-                  type="number"
-                  step="0.0001"
-                  :label="$t('planning.locations.fields.latitude')"
-                />
-              </VCol>
-              <VCol cols="6">
-                <AppTextField
-                  v-model.number="locationFormData.longitude"
-                  type="number"
-                  step="0.0001"
-                  :label="$t('planning.locations.fields.longitude')"
-                />
-              </VCol>
-              <VCol cols="12">
-                <AppTextField
-                  v-model.number="locationFormData.geo_radius_m"
-                  type="number"
-                  :label="$t('planning.locations.fields.radius')"
-                  :hint="$t('planning.locations.fields.radiusHint')"
-                  persistent-hint
-                />
-              </VCol>
-              <VCol cols="12">
-                <VBtn
-                  variant="tonal"
-                  prepend-icon="tabler-qrcode"
-                  :loading="siteQrLoading"
-                  data-test="site-qr-generate"
-                  @click="generateSiteQr"
-                >
-                  {{ siteQr ? $t('planning.locations.qrRegenerate') : $t('planning.locations.qrGenerate') }}
-                </VBtn>
-                <div
-                  v-if="siteQr"
-                  class="mt-3 d-flex flex-column align-center gap-2"
-                  data-test="site-qr"
-                >
-                  <AppQrCode
-                    :value="siteQr.url"
-                    :size="180"
-                  />
-                  <span class="text-caption text-medium-emphasis text-center">{{ $t('planning.locations.qrHint') }}</span>
-                </div>
-              </VCol>
-            </template>
-            <VCol cols="12">
-              <AppTextField
-                v-model="locationFormData.timezone"
-                :label="$t('planning.locations.fields.timezone')"
-                :hint="$t('planning.locations.fields.timezoneHint')"
-                persistent-hint
-              />
-            </VCol>
-            <VCol cols="12">
-              <div class="d-flex gap-3 justify-end">
-                <VBtn
-                  variant="outlined"
-                  @click="isLocationDrawerOpen = false"
-                >
-                  {{ $t('common.cancel') }}
-                </VBtn>
-                <VBtn
-                  type="submit"
-                  color="primary"
-                  :loading="locationFormLoading"
-                >
-                  {{ isLocationEditMode ? $t('common.save') : $t('common.create') }}
-                </VBtn>
-              </div>
-            </VCol>
-          </VRow>
-        </VForm>
-      </div>
-    </VNavigationDrawer>
-
-    <!-- Delete Shift Dialog -->
-    <VDialog
-      v-model="deleteShiftDialog"
-      max-width="440"
-    >
-      <VCard>
-        <VCardTitle class="text-h5 pa-4">
-          {{ $t('planning.deleteShift.title') }}
-        </VCardTitle>
-        <VCardText>
-          {{ $t('planning.deleteShift.text') }}
-        </VCardText>
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn
-            variant="outlined"
-            @click="deleteShiftDialog = false"
-          >
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn
-            color="error"
-            @click="confirmDeleteShift"
-          >
-            {{ $t('common.delete') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- Cancel Shift Dialog -->
-    <VDialog
-      v-model="cancelShiftDialog"
-      max-width="440"
-    >
-      <VCard>
-        <VCardTitle class="text-h5 pa-4">
-          {{ $t('planning.cancelShift.title') }}
-        </VCardTitle>
-        <VCardText>
-          <p class="mb-4">
-            {{ $t('planning.cancelShift.text') }}
-          </p>
-          <AppTextField
-            v-model="cancelReason"
-            :label="$t('planning.cancelShift.reason')"
-            type="textarea"
-            rows="2"
-          />
-        </VCardText>
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn
-            variant="outlined"
-            @click="cancelShiftDialog = false"
-          >
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn
-            color="error"
-            @click="confirmCancelShift"
-          >
-            {{ $t('common.confirm') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- Delete Template Dialog -->
-    <VDialog
-      v-model="deleteTemplateDialog"
-      max-width="440"
-    >
-      <VCard>
-        <VCardTitle class="text-h5 pa-4">
-          {{ $t('planning.templates.deleteTitle') }}
-        </VCardTitle>
-        <VCardText>
-          {{ $t('planning.templates.deleteText', { name: deleteTemplateTarget?.name }) }}
-        </VCardText>
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn
-            variant="outlined"
-            @click="deleteTemplateDialog = false"
-          >
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn
-            color="error"
-            @click="confirmDeleteTemplate"
-          >
-            {{ $t('common.delete') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- Delete Location Dialog -->
-    <VDialog
-      v-model="deleteLocationDialog"
-      max-width="440"
-    >
-      <VCard>
-        <VCardTitle class="text-h5 pa-4">
-          {{ $t('planning.locations.deleteTitle') }}
-        </VCardTitle>
-        <VCardText>
-          {{ $t('planning.locations.deleteText', { name: deleteLocationTarget?.name }) }}
-        </VCardText>
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn
-            variant="outlined"
-            @click="deleteLocationDialog = false"
-          >
-            {{ $t('common.cancel') }}
-          </VBtn>
-          <VBtn
-            color="error"
-            @click="confirmDeleteLocation"
-          >
-            {{ $t('common.delete') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-
-    <!-- ADR-869 — modification concurrente : « la sienne / la mienne », jamais d'écrasement silencieux -->
-    <ConflictResolver
-      v-model="conflictOpen"
-      :rows="conflict?.rows || []"
-      :at="conflict?.updatedAt || ''"
-      data-test="planning-conflict"
-      @resolve="onConflictResolved"
-    />
+    <ConfirmDialogs />
   </div>
 </template>
 
-<style lang="scss" scoped src="./_planning.scss"></style>
+<style lang="scss" src="./_planning.scss"></style>

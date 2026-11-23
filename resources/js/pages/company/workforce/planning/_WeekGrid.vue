@@ -4,6 +4,7 @@
 // absence) shown on the block. Interactions are the page's own (same engine) : click an empty cell to plan, click a block
 // to open it, drag a draft, select cells, paste, shift menu.
 import { formatMinutes } from '@/utils/workUnits'
+import { shiftCrossesClockChange, shiftMins } from '@/modules/company/workforce/planningVisuals'
 import { usePlanningCtx } from './planningContext'
 import { useWeekBoard } from './useWeekBoard'
 
@@ -21,7 +22,7 @@ const {
 const { days, rowInfo, stats } = useWeekBoard(ctx)
 
 const { t } = useI18n()
-const shiftDuration = s => formatMinutes(Math.max(0, (new Date(s.end_at) - new Date(s.start_at)) / 60000 - (s.template_snapshot?.break_duration_minutes || 0)))
+const shiftDuration = s => formatMinutes(shiftMins(s)) // ADR-893.1 : real time, break deducted (= server work_minutes)
 const confirmedAbsence = (empId, i) => absencesFor(empId, i).some(isConfirmedAbsence)
 
 const rowMeta = row => {
@@ -147,7 +148,7 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
             <div class="d-flex align-center gap-2 min-w-0">
               <span
                 v-if="line.color"
-                class="legend-dot"
+                class="plan-legend-dot"
                 :style="{ background: line.color }"
               />
               <span
@@ -378,6 +379,13 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
                         class="plan-shift__night"
                         :title="t('planning.night')"
                       />
+                      <VIcon
+                        v-if="shiftCrossesClockChange(shift)"
+                        icon="tabler-clock-exclamation"
+                        size="10"
+                        :title="t('planning.board.clockChange', { real: shiftDuration(shift) })"
+                        data-test="shift-clock-change"
+                      />
                     </span>
                     <span class="plan-shift__poste">
                       <span class="text-truncate">{{ shiftDuration(shift) }}<template v-if="shift.work_location_id"> · {{ locationName(shift.work_location_id) }}</template></span>
@@ -511,12 +519,11 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
   </div>
 </template>
 
-<style lang="scss" scoped src="./_planning.scss"></style>
 
 <style lang="scss" scoped>
 // ADR-893 — the seven days always fit : fixed layout, the person and total columns sized, days share the rest
 .planning-grid-wrap { max-block-size: calc(100vh - 150px); } // the page scrolls to the board, the board keeps its sticky head
-.wk-grid {
+.v-table.wk-grid { // same weight as the shared `.v-table.planning-grid` rules it refines
   :deep(table) { table-layout: fixed; inline-size: 100%; min-inline-size: 960px; }
   .wk-col-person { inline-size: 220px; }
   .wk-col-total { inline-size: 112px; }

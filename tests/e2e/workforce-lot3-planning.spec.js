@@ -53,9 +53,11 @@ test('créneau de nuit depuis une cellule vide (fin le lendemain), puis frise du
   for (let i = 0; i < 6; i++) await page.locator('[data-test="week-next"]').click()
   await page.waitForTimeout(1200)
 
-  const row = page.locator('.plan-emp-row').filter({ has: page.locator('[data-test="cell"]') }).filter({ hasNot: page.locator('[data-test="plan-no-contract"]') }).first()
-  const cell = row.locator('td[data-droppable="1"]').nth(3)
+  // a truly EMPTY cell (no shift, no absence) of a person with an active contract — the spec can be replayed
+  const free = page.locator('.plan-emp-row:not(:has([data-test="plan-no-contract"])) td[data-droppable="1"]:not(:has(.plan-shift)):not(:has(.wk-absence))')
+  const cell = free.nth(Number(process.env.E2E_FREE_CELL || 0) + Math.floor(Date.now() / 1000) % 20)
   const date = await cell.getAttribute('data-date')
+  const emp = await cell.getAttribute('data-emp') // the cell is no longer « free » once filled : pin it
   await cell.click()
   // the quick template picker opens first when templates exist ; « advanced » leads to the full form
   await page.locator('[data-test="quickpick-advanced"]').click({ timeout: 5000 }).catch(() => {})
@@ -70,7 +72,7 @@ test('créneau de nuit depuis une cellule vide (fin le lendemain), puis frise du
   expect(body.start_at).toBe(`${date}T22:00:00`)
   expect(body.end_at > `${date}T23:59:59`).toBeTruthy() // the end is on the NEXT day
 
-  const block = row.locator(`td[data-date="${date}"] .plan-shift`).first()
+  const block = page.locator(`td[data-emp="${emp}"][data-date="${date}"] .plan-shift`).first()
   await expect(block.locator('.plan-shift__time')).toContainText('22:00–06:00')
   await expect(block.locator('.plan-shift__night')).toHaveCount(1)
 

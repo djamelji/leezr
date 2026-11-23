@@ -1,6 +1,8 @@
+// ADR-893.1 — the ONE stylesheet of the Planning, loaded once (non scoped) by the page : every class is prefixed
+// `plan-` / `planning-` (no generic name leaks), and the overlays teleported by its sub-components are styled too.
 // ADR-891 (Lot 1) — styles of the Planning page, moved out of index.vue (scoped through <style scoped src>).
 // Colours: theme tokens; template / category colours are business colours passed as --sc / --gc.
-.legend-dot {
+.plan-legend-dot {
   display: inline-block;
   inline-size: 10px;
   block-size: 10px;
@@ -52,7 +54,7 @@
   border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
-.planning-grid {
+.v-table.planning-grid { // ADR-893.1 : same weight as the Vuetify table rules it adjusts (the sheet is no longer scoped)
   // Densité : hauteur de ligne + padding pilotés par une variable (toggle compact/confortable).
   --cell-pad-y: 6px;
   --row-min-h: 56px;
@@ -203,7 +205,7 @@
   margin-block-end: 3px;
 
   // ADR-882/891 — the selection box and the menu OVERLAY the block (they never take its width)
-  &__check {
+  & &__check { // above the Vuetify selection control
     position: absolute;
     inset-block-start: -8px;
     inset-inline-start: -8px;
@@ -212,7 +214,7 @@
     margin: 0 !important; // the Vuetify selection control carries its own margin (component rule, higher specificity)
     transform: scale(0.8);
     transition: opacity 0.12s ease;
-    :deep(.v-selection-control) { min-block-size: 0; }
+    .v-selection-control { min-block-size: 0; }
   }
 
   &:hover &__check,
@@ -309,7 +311,7 @@
     font-weight: 700;
   }
 
-  &__menu {
+  & &__menu { // above `.v-btn` (position) now that the sheet is not scoped
     position: absolute;
     inset-block-start: 1px;
     inset-inline-end: 1px;
@@ -344,7 +346,7 @@
   &__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
-.cov-color-input {
+.plan-cov-color-input {
   inline-size: 38px;
   block-size: 38px;
   padding: 2px;
@@ -446,7 +448,7 @@
 // ── ADR-882 — refonte visuelle de la grille (Leezr 5.0 / Vuetify, aucun second design system) ──
 // Blocs de créneau pleins et lisibles (heure d'abord, poste ensuite), brouillon en pointillés, charge de la semaine
 // par collaborateur, totaux par jour, absences en bande hachurée, colonne « aujourd'hui » marquée.
-.planning-grid {
+.v-table.planning-grid { // ADR-893.1 : same weight as the Vuetify table rules it adjusts (the sheet is no longer scoped)
   border-collapse: separate;
   border-spacing: 0;
   td.planning-cell.bg-light { background: rgba(var(--v-theme-primary), 0.05); }
@@ -472,9 +474,9 @@
 .plan-post-cell__total { font-size: 0.66rem; font-weight: 600; color: rgba(var(--v-theme-on-surface), 0.55); text-align: start; }
 .plan-post-cell__empty { display: block; text-align: center; color: rgba(var(--v-theme-on-surface), 0.25); padding-block: 10px; }
 // ADR-891 — legend colours = the theme colours used by the calendar events (light / dark)
-.legend-dot--published { background: rgb(var(--v-theme-primary)); }
-.legend-dot--draft { background: rgb(var(--v-theme-secondary)); }
-.legend-dot--absence { background: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
-.legend-dot--conflict { border: 2px solid rgb(var(--v-theme-error)); background: transparent; }
-.legend-dot--success { background: rgb(var(--v-theme-success)); }
-.legend-dot--warning { background: rgb(var(--v-theme-warning)); }
+.plan-legend-dot--published { background: rgb(var(--v-theme-primary)); }
+.plan-legend-dot--draft { background: rgb(var(--v-theme-secondary)); }
+.plan-legend-dot--absence { background: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.plan-legend-dot--conflict { border: 2px solid rgb(var(--v-theme-error)); background: transparent; }
+.plan-legend-dot--success { background: rgb(var(--v-theme-success)); }
+.plan-legend-dot--warning { background: rgb(var(--v-theme-warning)); }

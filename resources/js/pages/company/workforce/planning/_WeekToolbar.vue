@@ -384,7 +384,6 @@ const onFigure = key => { rowsMode.value = (rowsMode.value === key && key !== 'a
   </VCardText>
 </template>
 
-<style lang="scss" scoped src="./_planning.scss"></style>
 
 <style lang="scss" scoped>
 .plan-filter { min-inline-size: 160px; max-inline-size: 220px; }

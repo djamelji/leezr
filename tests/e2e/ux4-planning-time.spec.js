@@ -17,7 +17,21 @@ test.beforeEach(async ({ context, baseURL }) => {
   await context.addCookies([{ name: 'planningDayStyle', value: 'agenda', url: baseURL }])
 })
 
-const OUT = 'docs/bmad/ux4-779'
+const OUT = process.env.E2E_OUT || 'docs/bmad/ux4-779' // ADR-893.1 : recipes write elsewhere, the reference captures stay
+
+// ADR-893.1 — over-staffing (ADR-719/831) : the server refuses WITHOUT writing and returns a signature ; the manager sees the
+// impacts and confirms ; the SAME write is replayed with that signature. The rule is exercised, never bypassed.
+async function confirmOverstaffing(page, first, matches) {
+  if (first.status() !== 422) return first
+  const refusal = await first.json()
+  expect(refusal.code, `refus inattendu (${JSON.stringify(refusal).slice(0, 160)})`).toBe('overstaffing_requires_confirmation')
+  await expect(page.locator('[data-test="overstaffing-confirm"]')).toBeVisible()
+  if (refusal.requires_reason) await page.locator('[data-test="overstaffing-reason"] textarea, [data-test="overstaffing-reason"] input').first().fill('Recette UX4 : renfort volontaire')
+  const [again] = await Promise.all([page.waitForResponse(matches), page.locator('[data-test="overstaffing-confirm"]').click()])
+  expect(JSON.parse(again.request().postData()).overstaffing_ack, 'rejouée avec la signature du serveur').toBe(refusal.signature)
+
+  return again
+}
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 const watch = page => {
@@ -119,10 +133,9 @@ test('UX4 responsable : créneau, absence, présences (propriétaire, registre d
     expect(day, 'date préremplie').toMatch(/^\d{4}-\d{2}-\d{2}$/)
     await pickOption(page, 'shift-employee', last)
     await shot(page, 'j-desktop-01-shift-range')
-    const [created] = await Promise.all([
-      page.waitForResponse(r => /\/api\/workforce\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST'),
-      page.locator('[data-test="shift-submit"]').click(),
-    ])
+    const isCreate = r => /\/api\/workforce\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST'
+    const [first] = await Promise.all([page.waitForResponse(isCreate), page.locator('[data-test="shift-submit"]').click()])
+    const created = await confirmOverstaffing(page, first, isCreate)
     expect(created.status(), `créneau créé (${(await created.text()).slice(0, 160)})`).toBe(201)
     const shiftId = (await created.json()).id
     m.creer_creneau = await read(1)
@@ -135,10 +148,9 @@ test('UX4 responsable : créneau, absence, présences (propriétaire, registre d
     await page.locator('[data-test="cal-shift-edit"]').click()
     await expect(page.locator('[data-test="shift-start"] input')).toHaveValue('09:00')
     await page.locator('[data-test="shift-end"] input').fill('12:30')
-    const [upd] = await Promise.all([
-      page.waitForResponse(r => new RegExp(`/api/workforce/planning/shifts/${shiftId}$`).test(r.url()) && r.request().method() === 'PUT'),
-      page.locator('[data-test="shift-submit"]').click(),
-    ])
+    const isUpdate = r => new RegExp(`/api/workforce/planning/shifts/${shiftId}$`).test(r.url()) && r.request().method() === 'PUT'
+    const [firstUpd] = await Promise.all([page.waitForResponse(isUpdate), page.locator('[data-test="shift-submit"]').click()])
+    const upd = await confirmOverstaffing(page, firstUpd, isUpdate)
     expect(upd.status(), 'créneau modifié').toBe(200)
     m.modifier_creneau = await read(1)
 

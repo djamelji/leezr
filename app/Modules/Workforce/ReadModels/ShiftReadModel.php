@@ -65,7 +65,12 @@ class ShiftReadModel
             ->withCount(['scheduledActivities as scheduled_activities_count' => fn ($q) => $q->where('status', 'planned')])
             ->orderBy('date')
             ->orderBy('start_at')
-            ->get();
+            ->get()
+            // ADR-893.1 — the server's durations travel with the shift : real elapsed time and work time (break deducted)
+            ->each(function (Shift $s) {
+                $s->setAttribute('elapsed_minutes', \App\Core\Workforce\ShiftTime::durationMinutes($s));
+                $s->setAttribute('work_minutes', $s->plannedWorkMinutes());
+            });
     }
 
     /**

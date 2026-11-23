@@ -3,7 +3,7 @@
 // WALL-CLOCK hours (as stored, never converted), absences on the line, a click on a block opens it, a click on the empty
 // track plans that person at that hour. Same rows and shifts as the week (one engine) ; the agenda stays one tap away.
 import { formatMinutes } from '@/utils/workUnits'
-import { timeOfDay } from '@/modules/company/workforce/planningVisuals'
+import { shiftMins, timeOfDay } from '@/modules/company/workforce/planningVisuals'
 import { usePlanningCtx } from './planningContext'
 import { useWeekBoard } from './useWeekBoard'
 
@@ -80,7 +80,7 @@ function onTrack(x, e) {
 
   openCreateShift(x.row.employee_id, anchorIso.value, `${h}:00`, `${String(Math.min(23, Number(h) + 4)).padStart(2, '0')}:00`)
 }
-const shiftMinutes = x => formatMinutes(Math.max(0, x.b - x.a - (x.s.template_snapshot?.break_duration_minutes || 0)))
+const shiftMinutes = x => formatMinutes(shiftMins(x.s)) // ADR-893.1 real time
 </script>
 
 <template>

@@ -393,7 +393,6 @@ const { absenceChipColor, absenceChipLabel, can, canRedo, canUndo, clipboard, co
   </div>
 </template>
 
-<style lang="scss" scoped src="./_planning.scss"></style>
 
 <style lang="scss" scoped>
 .mob-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }

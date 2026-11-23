@@ -89,9 +89,9 @@ class Adr844WorkforceTimeExportTest extends TestCase
         $pb = TimesheetPeriod::create(['company_id' => $this->company->id, 'employee_id' => $this->bruno->id, 'period_start' => '2026-03-09', 'period_end' => '2026-03-15', 'status' => 'submitted']);
         TimesheetLine::create(['company_id' => $this->company->id, 'timesheet_period_id' => $pb->id, 'employee_id' => $this->bruno->id, 'date' => '2026-03-11', 'worked_minutes' => 0, 'break_minutes' => 0, 'daily_overtime_minutes' => 0, 'planned_minutes' => 420, 'leave_minutes' => 420, 'leave_type_code' => 'CP', 'is_leave_day' => true, 'is_rest_day' => false, 'source_snapshot' => []]);
 
-        // planning : Alice 09:00–16:30 Paris at the depot
+        // planning : Alice 09:00–16:30 Paris at the depot (ADR-893.1 : a shift is stored in wall-clock time, as the app writes it)
         $site = WorkLocation::create(['company_id' => $this->company->id, 'name' => 'Dépôt Nord', 'type' => 'internal', 'enabled' => true]);
-        Shift::create(['company_id' => $this->company->id, 'employee_id' => $this->alice->id, 'work_location_id' => $site->id, 'date' => '2026-03-10', 'start_at' => '2026-03-10 08:00:00', 'end_at' => '2026-03-10 15:30:00', 'timezone' => 'Europe/Paris', 'status' => 'published']);
+        Shift::create(['company_id' => $this->company->id, 'employee_id' => $this->alice->id, 'work_location_id' => $site->id, 'date' => '2026-03-10', 'start_at' => '2026-03-10 09:00:00', 'end_at' => '2026-03-10 16:30:00', 'timezone' => 'Europe/Paris', 'status' => 'published']);
 
         // leaves : Bruno approved 2,5 days ; Alice pending 1 day ; Alice draft (never exported)
         $cp = LeaveType::create(['company_id' => $this->company->id, 'code' => 'CP', 'name' => 'Congés payés', 'accrual_mode' => 'none', 'enabled' => true]);

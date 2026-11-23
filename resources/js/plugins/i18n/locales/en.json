@@ -9069,7 +9069,16 @@
       "drafts": "Drafts",
       "absences": "Absences",
       "alerts": "Alerts",
-      "coverageGap": "Coverage gap"
+      "coverageGap": "Coverage gap",
+      "fig": {
+        "label": "Figures of the month",
+        "hours": "Planned hours",
+        "shifts": "Published shifts",
+        "drafts": "+ {n} draft(s)",
+        "absences": "Absences (days)",
+        "gapDays": "Days under-covered"
+      },
+      "more": "+ {n} more"
     },
     "favorites": {
       "toggle": "Add / remove from favorites",
@@ -9658,7 +9667,8 @@
         "gaps": "{n} to cover"
       },
       "onLeave": "On leave that day (approved absence)",
-      "days": "{n} d"
+      "days": "{n} d",
+      "clockChange": "Clock change tonight: {real} of real work"
     },
     "day": {
       "timeline": "Timeline",

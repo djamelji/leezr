@@ -1,0 +1,488 @@
+<script setup>
+// ADR-893.1 (Lot 3.1) — Planning, copy of a week, bulk template apply, over-staffing confirmation, guided replacement, publication, inline coverage edit.
+// State and actions come from the planning page through the shared planning context (one engine, one store).
+import { usePlanningCtx } from './planningContext'
+
+const { bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoading, bulkNeedsReason, bulkPreview, bulkReason, confirmBulkApply, confirmCopyWeek, confirmOverstaffing, confirmPublish, confirmReplacement, copyWeekBusy, copyWeekForm, copyWeekOpen, copyWeekPreviewData, covEdit, density, employeeItems, locale, overstaffingBusy, overstaffingDialog, overstaffingInfo, overstaffingReason, prevWeek, publishDialog, publishLoading, publishPreview, replacementAvailColor, replacementData, replacementFetching, replacementLoading, replacementOpen, replacementTarget, replacementWindow, runCopyWeekPreview, saveCovEdit, timeOfDay, viewportWidth } = usePlanningCtx()
+</script>
+
+<template>
+  <!-- Copie de semaine (Lot 4B.3-A, ADR-721) : source → semaine courante, salariés, preview, confirmation -->
+  <VNavigationDrawer
+    v-model="copyWeekOpen"
+    class="wf-scroll-drawer"
+    temporary
+    location="end"
+    :width="460"
+  >
+    <div class="pa-5">
+      <div class="d-flex align-center justify-space-between mb-4">
+        <h5 class="text-h5">
+          {{ $t('planning.copy.copyWeek') }}
+        </h5>
+        <VBtn
+          :aria-label="$t('common.close')"
+          icon
+          variant="text"
+          size="small"
+          @click="copyWeekOpen = false"
+        >
+          <VIcon icon="tabler-x" />
+        </VBtn>
+      </div>
+
+      <AppSelect
+        v-model="copyWeekForm.fromOffset"
+        :items="[{ title: $t('planning.copy.prevWeek'), value: -1 }, { title: $t('planning.copy.weekBefore2'), value: -2 }]"
+        :label="$t('planning.copy.sourceWeek')"
+        class="mb-3"
+      />
+      <AppSelect
+        v-model="copyWeekForm.employeeIds"
+        :items="employeeItems"
+        :label="$t('planning.copy.employeesOptional')"
+        multiple
+        chips
+        closable-chips
+        clearable
+        class="mb-3"
+      />
+      <VBtn
+        color="secondary"
+        variant="tonal"
+        block
+        class="mb-4"
+        :loading="copyWeekBusy"
+        data-test="copy-week-preview"
+        @click="runCopyWeekPreview"
+      >
+        {{ $t('planning.copy.previewBtn') }}
+      </VBtn>
+
+      <template v-if="copyWeekPreviewData">
+        <div class="d-flex gap-3 mb-3">
+          <VChip
+            color="success"
+            variant="tonal"
+            size="small"
+          >
+            {{ $t('planning.bulk.applicable', { n: copyWeekPreviewData.applicable_count }) }}
+          </VChip>
+          <VChip
+            v-if="copyWeekPreviewData.blocked_count"
+            color="error"
+            variant="tonal"
+            size="small"
+          >
+            {{ $t('planning.bulk.blocked', { n: copyWeekPreviewData.blocked_count }) }}
+          </VChip>
+        </div>
+        <VAlert
+          v-if="copyWeekPreviewData.overstaffing?.overstaffed"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mb-3"
+        >
+          {{ $t('planning.overstaffing.title') }} —
+          {{ copyWeekPreviewData.overstaffing.impacts.length }}
+        </VAlert>
+        <VBtn
+          color="primary"
+          block
+          :loading="copyWeekBusy"
+          :disabled="!copyWeekPreviewData.applicable_count"
+          data-test="copy-week-confirm"
+          @click="confirmCopyWeek"
+        >
+          {{ $t('planning.copy.confirmWeek', { n: copyWeekPreviewData.applicable_count }) }}
+        </VBtn>
+      </template>
+    </div>
+  </VNavigationDrawer>
+
+  <!-- Application groupée de modèle (Lot 4B.2, ADR-720) : écran UNIQUE de prévisualisation + confirmation -->
+  <VDialog
+    v-model="bulkDialog"
+    max-width="720"
+    scrollable
+  >
+    <VCard v-if="bulkPreview">
+      <VCardTitle class="d-flex align-center gap-2 pa-4">
+        <VIcon
+          icon="tabler-layers-subtract"
+          color="primary"
+        />
+        {{ $t('planning.bulk.previewTitle', { name: bulkPreview.template_name }) }}
+      </VCardTitle>
+      <VCardText style="max-block-size: 60vh;">
+        <div class="d-flex gap-4 mb-3">
+          <VChip
+            color="success"
+            variant="tonal"
+            size="small"
+          >
+            {{ $t('planning.bulk.applicable', { n: bulkPreview.applicable_count }) }}
+          </VChip>
+          <VChip
+            v-if="bulkPreview.blocked_count"
+            color="error"
+            variant="tonal"
+            size="small"
+          >
+            {{ $t('planning.bulk.blocked', { n: bulkPreview.blocked_count }) }}
+          </VChip>
+        </div>
+
+        <!-- Sureffectif cumulatif projeté sur l'ensemble du lot -->
+        <VAlert
+          v-if="bulkPreview.overstaffing?.overstaffed"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mb-3"
+          data-test="bulk-overstaffing"
+        >
+          <div class="font-weight-medium mb-1">
+            {{ $t('planning.overstaffing.title') }}
+          </div>
+          <div
+            v-for="imp in bulkPreview.overstaffing.impacts"
+            :key="imp.requirement_id + imp.window.start"
+            class="text-body-2"
+          >
+            {{ imp.category_name || imp.label }} · {{ imp.window.start }}–{{ imp.window.end }} :
+            {{ $t('planning.overstaffing.counts', { projected: imp.projected, required: imp.required }) }}
+          </div>
+          <AppTextField
+            v-if="bulkNeedsReason"
+            v-model="bulkReason"
+            :label="$t('planning.overstaffing.reason')"
+            type="textarea"
+            rows="2"
+            class="mt-2"
+          />
+        </VAlert>
+
+        <VTable
+          density="compact"
+          class="plan-bulk-table"
+        >
+          <thead>
+            <tr>
+              <th>{{ $t('planning.columns.employee') }}</th>
+              <th>{{ $t('leaves.columns.dates') }}</th>
+              <th>{{ $t('planning.filters.status') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(c, i) in bulkPreview.cells"
+              :key="i"
+            >
+              <td>{{ bulkEmpName(c.employee_id) }}</td>
+              <td>{{ new Date(c.date + 'T00:00:00').toLocaleDateString(locale) }}</td>
+              <td>
+                <VChip
+                  :color="c.status === 'applicable' ? 'success' : 'error'"
+                  size="x-small"
+                  label
+                >
+                  {{ c.status === 'applicable' ? $t('planning.bulk.willCreate') : bulkBlockedLabel(c.reason) }}
+                </VChip>
+              </td>
+            </tr>
+          </tbody>
+        </VTable>
+      </VCardText>
+      <VCardActions class="pa-4">
+        <VSpacer />
+        <VBtn
+          variant="outlined"
+          @click="bulkDialog = false"
+        >
+          {{ $t('common.cancel') }}
+        </VBtn>
+        <VBtn
+          color="primary"
+          :loading="bulkLoading"
+          :disabled="!bulkApplicableCount || (bulkNeedsReason && !bulkReason.trim())"
+          data-test="bulk-confirm"
+          @click="confirmBulkApply"
+        >
+          {{ $t('planning.bulk.confirm', { n: bulkApplicableCount }) }}
+        </VBtn>
+      </VCardActions>
+    </VCard>
+  </VDialog>
+
+  <!-- Contrôle de sureffectif (Lot 4B.1, ADR-719) : warn + confirmation serveur -->
+  <VDialog
+    v-model="overstaffingDialog"
+    max-width="520"
+  >
+    <VCard v-if="overstaffingInfo">
+      <VCardTitle class="d-flex align-center gap-2 pa-4">
+        <VIcon
+          icon="tabler-alert-triangle"
+          color="warning"
+        />
+        {{ $t('planning.overstaffing.title') }}
+      </VCardTitle>
+      <VCardText>
+        <p class="mb-3">
+          {{ $t('planning.overstaffing.intro') }}
+        </p>
+        <VAlert
+          v-for="imp in overstaffingInfo.impacts"
+          :key="imp.requirement_id"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mb-2"
+        >
+          <div class="font-weight-medium">
+            {{ imp.category_name || imp.label || $t('planning.coverage.anyPresence') }}
+            · {{ imp.window.start }}–{{ imp.window.end }}
+          </div>
+          <div class="text-body-2">
+            {{ $t('planning.overstaffing.counts', { projected: imp.projected, required: imp.required }) }}
+          </div>
+        </VAlert>
+        <AppTextField
+          v-if="overstaffingInfo.requires_reason"
+          v-model="overstaffingReason"
+          :label="$t('planning.overstaffing.reason')"
+          type="textarea"
+          rows="2"
+          class="mt-2"
+          data-test="overstaffing-reason"
+        />
+      </VCardText>
+      <VCardActions class="pa-4">
+        <VSpacer />
+        <VBtn
+          variant="outlined"
+          @click="overstaffingDialog = false"
+        >
+          {{ $t('common.cancel') }}
+        </VBtn>
+        <VBtn
+          color="warning"
+          :loading="overstaffingBusy"
+          :disabled="overstaffingInfo.requires_reason && !overstaffingReason.trim()"
+          data-test="overstaffing-confirm"
+          @click="confirmOverstaffing"
+        >
+          {{ $t('planning.overstaffing.confirm') }}
+        </VBtn>
+      </VCardActions>
+    </VCard>
+  </VDialog>
+
+  <!-- Remplacement guidé (Lot 3 §2, ADR-717) : fenêtre non assurée + candidats scopés -->
+  <VNavigationDrawer
+    v-model="replacementOpen"
+    class="wf-scroll-drawer"
+    temporary
+    location="end"
+    :width="Math.min(420, viewportWidth || 420)"
+  >
+    <div class="pa-5">
+      <div class="d-flex align-center justify-space-between mb-4">
+        <h5 class="text-h5">
+          {{ $t('planning.replacement.title') }}
+        </h5>
+        <VBtn
+          :aria-label="$t('common.close')"
+          icon
+          variant="text"
+          size="small"
+          @click="replacementOpen = false"
+        >
+          <VIcon icon="tabler-x" />
+        </VBtn>
+      </div>
+
+      <VAlert
+        type="warning"
+        variant="tonal"
+        density="compact"
+        class="mb-4"
+      >
+        {{ $t('planning.replacement.gapHint') }}
+        <span
+          v-if="replacementWindow.start"
+          class="font-weight-medium d-block mt-1"
+        >
+          {{ timeOfDay(replacementWindow.start) }}–{{ timeOfDay(replacementWindow.end) }}
+        </span>
+      </VAlert>
+
+      <div
+        v-if="replacementFetching"
+        class="text-center py-6"
+      >
+        <VProgressCircular
+          indeterminate
+          color="primary"
+        />
+      </div>
+
+      <template v-else>
+        <p class="text-body-2 text-medium-emphasis mb-2">
+          {{ $t('planning.replacement.pickHint') }}
+        </p>
+        <VList
+          v-if="replacementData.candidates.length"
+          density="compact"
+          class="mb-4"
+          max-height="340"
+          style="overflow-y:auto;"
+        >
+          <VListItem
+            v-for="c in replacementData.candidates"
+            :key="c.employee_id"
+            :active="replacementTarget === c.employee_id"
+            :disabled="c.availability === 'unavailable' || c.availability === 'busy'"
+            data-test="replacement-candidate"
+            @click="replacementTarget = c.employee_id"
+          >
+            <template #prepend>
+              <VIcon
+                :icon="replacementTarget === c.employee_id ? 'tabler-circle-check-filled' : 'tabler-circle'"
+                :color="replacementTarget === c.employee_id ? 'primary' : 'disabled'"
+                class="me-2"
+              />
+            </template>
+            <VListItemTitle>{{ c.employee_name }}</VListItemTitle>
+            <VListItemSubtitle v-if="c.job_role">
+              {{ c.job_role }}
+            </VListItemSubtitle>
+            <template #append>
+              <VChip
+                :color="replacementAvailColor(c.availability)"
+                size="x-small"
+                label
+              >
+                {{ $t('planning.availability.' + c.availability) }}
+              </VChip>
+            </template>
+          </VListItem>
+        </VList>
+        <VAlert
+          v-else
+          type="info"
+          variant="tonal"
+          density="compact"
+          class="mb-4"
+        >
+          {{ $t('planning.replacement.noCandidate') }}
+        </VAlert>
+
+        <div class="d-flex gap-2">
+          <VBtn
+            variant="outlined"
+            @click="replacementOpen = false"
+          >
+            {{ $t('common.cancel') }}
+          </VBtn>
+          <VSpacer />
+          <VBtn
+            color="primary"
+            :loading="replacementLoading"
+            :disabled="!replacementTarget"
+            data-test="confirm-replacement"
+            @click="confirmReplacement"
+          >
+            {{ $t('planning.replacement.confirm') }}
+          </VBtn>
+        </div>
+      </template>
+    </div>
+  </VNavigationDrawer>
+
+  <!-- Confirmation de publication (§3) : aperçu + publication atomique -->
+  <VDialog
+    v-model="publishDialog"
+    max-width="420"
+  >
+    <VCard>
+      <VCardItem>
+        <VCardTitle>{{ $t('planning.publishConfirmTitle') }}</VCardTitle>
+      </VCardItem>
+      <VCardText>
+        <p class="mb-3">
+          {{ $t('planning.publishConfirmText', { shifts: publishPreview.shifts, employees: publishPreview.employees }) }}
+        </p>
+        <VAlert
+          type="info"
+          variant="tonal"
+          density="compact"
+          class="text-caption"
+        >
+          {{ $t('planning.publishAtomicHint') }}
+        </VAlert>
+      </VCardText>
+      <VCardText class="d-flex justify-end gap-2 pt-0">
+        <VBtn
+          variant="outlined"
+          :disabled="publishLoading"
+          @click="publishDialog = false"
+        >
+          {{ $t('common.cancel') }}
+        </VBtn>
+        <VBtn
+          color="success"
+          :loading="publishLoading"
+          data-test="publish-confirm"
+          @click="confirmPublish"
+        >
+          {{ $t('planning.publish') }}
+        </VBtn>
+      </VCardText>
+    </VCard>
+  </VDialog>
+
+  <!-- Édition inline d'un besoin de couverture (Lot A) -->
+  <VDialog
+    v-model="covEdit.open"
+    max-width="340"
+  >
+    <VCard>
+      <VCardText>
+        <div class="text-body-2 font-weight-medium mb-3">
+          {{ covEdit.line?.label }} <span
+            v-if="covEdit.line?.window"
+            class="text-disabled"
+          >· {{ covEdit.line.window }}</span>
+        </div>
+        <AppTextField
+          v-model.number="covEdit.headcount"
+          :label="$t('planning.coverage.fields.headcount')"
+          type="number"
+          min="1"
+          autofocus
+          @keyup.enter="saveCovEdit"
+        />
+        <div class="d-flex justify-end gap-2 mt-3">
+          <VBtn
+            variant="outlined"
+            size="small"
+            @click="covEdit.open = false"
+          >
+            {{ $t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            size="small"
+            data-test="cov-save"
+            @click="saveCovEdit"
+          >
+            {{ $t('common.save') }}
+          </VBtn>
+        </div>
+      </VCardText>
+    </VCard>
+  </VDialog>
+</template>

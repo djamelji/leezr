@@ -52,7 +52,9 @@ class ShiftRuleValidator
 
         $rules = $this->resolver->resolveWorkTimeRules($company, $startAt, $contract);
 
-        $workedMinutes = max(0, $startAt->diffInMinutes($endAt) - max(0, $breakMinutes));
+        // ADR-893.1 — durations are REAL elapsed time : the candidate's wall-clock values are read in the company zone
+        $zone = \App\Core\Workforce\ShiftTime::companyZone($companyId);
+        $workedMinutes = max(0, (int) \App\Core\Workforce\ShiftTime::instant($startAt, $zone)->diffInMinutes(\App\Core\Workforce\ShiftTime::instant($endAt, $zone)) - max(0, $breakMinutes));
 
         $this->checkDailyRest($rules, $companyId, $employeeId, $startAt, $endAt, $date, $excludeShiftId, $excludeIds);
         $dailyMinutes = $this->checkDailyMax($rules, $companyId, $employeeId, $date, $workedMinutes, $excludeShiftId, $excludeIds);
@@ -94,13 +96,15 @@ class ShiftRuleValidator
 
         // Closest shift on an EARLIER day ending before this one starts.
         $prev = (clone $base)->whereDate('date', '<', $date)->where('end_at', '<=', $startAt)->orderByDesc('end_at')->first();
-        if ($prev && $prev->end_at->diffInMinutes($startAt) < $restMinutes) {
+        $zone = \App\Core\Workforce\ShiftTime::companyZone($companyId);
+        $at = fn ($wall, $tz = null) => \App\Core\Workforce\ShiftTime::instant($wall, $tz ?: $zone);
+        if ($prev && $at($prev->end_at, $prev->timezone)->diffInMinutes($at($startAt)) < $restMinutes) {
             throw new \DomainException(__('shift_rules.daily_rest', ['hours' => $restHours]));
         }
 
         // Closest shift on a LATER day starting after this one ends.
         $next = (clone $base)->whereDate('date', '>', $date)->where('start_at', '>=', $endAt)->orderBy('start_at')->first();
-        if ($next && $endAt->diffInMinutes($next->start_at) < $restMinutes) {
+        if ($next && $at($endAt)->diffInMinutes($at($next->start_at, $next->timezone)) < $restMinutes) {
             throw new \DomainException(__('shift_rules.daily_rest', ['hours' => $restHours]));
         }
     }

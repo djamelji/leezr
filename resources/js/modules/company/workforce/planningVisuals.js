@@ -39,9 +39,59 @@ export function formatShiftRange(shift) {
   return `${timeOfDay(shift.start_at)}–${timeOfDay(shift.end_at)}`
 }
 
-// Net minutes of a shift (break of its template deducted).
+// ADR-893.1 — real time of a shift. A shift is stored in WALL-CLOCK time of its zone (`shift.timezone`) : its elapsed
+// duration is the difference of the two INSTANTS, not of the two wall times (22:00 → 06:00 lasts 7 h the night clocks go
+// forward and 9 h the night they go back, in Paris as in New York). Independent of the browser's own zone.
+const wallParts = dt => {
+  const m = String(dt || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/)
+
+  return m ? m.slice(1).map(Number) : null
+}
+const offsetAt = (utcMs, tz) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    .formatToParts(new Date(utcMs)).map(x => [x.type, x.value]))
+
+  return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - utcMs) / 60000
+}
+
+/** Instant (epoch ms) of a wall-clock value in a zone ; without a zone, the wall value is read as UTC. */
+export function wallToInstant(dt, tz) {
+  const w = wallParts(dt)
+  if (!w) return null
+  const asUtc = Date.UTC(w[0], w[1] - 1, w[2], w[3], w[4])
+  if (!tz) return asUtc
+  try {
+    const first = offsetAt(asUtc, tz)
+    const second = offsetAt(asUtc - first * 60000, tz)
+
+    return asUtc - second * 60000
+  }
+  catch { return asUtc }
+}
+
+/** Real elapsed minutes between start and end (server value when provided). */
+export function shiftElapsedMinutes(shift) {
+  if (Number.isFinite(shift?.elapsed_minutes)) return shift.elapsed_minutes
+  const a = wallToInstant(shift?.start_at, shift?.timezone)
+  const b = wallToInstant(shift?.end_at, shift?.timezone)
+
+  return (a === null || b === null) ? 0 : Math.max(0, Math.round((b - a) / 60000))
+}
+
+/** Wall-clock span in minutes (what the two times read). */
+export function shiftWallMinutes(shift) {
+  const a = wallToInstant(shift?.start_at, null)
+  const b = wallToInstant(shift?.end_at, null)
+
+  return (a === null || b === null) ? 0 : Math.max(0, Math.round((b - a) / 60000))
+}
+
+/** True the night a clock change happens inside the shift (elapsed ≠ wall span). */
+export const shiftCrossesClockChange = shift => shiftElapsedMinutes(shift) !== shiftWallMinutes(shift)
+
+// Work minutes of a shift = real elapsed time minus the break of its template (the server's plannedWorkMinutes()).
 export function shiftMins(shift) {
-  return Math.max(0, (new Date(shift.end_at) - new Date(shift.start_at)) / 60000 - (shift.template_snapshot?.break_duration_minutes || 0))
+  return Math.max(0, shiftElapsedMinutes(shift) - (shift?.template_snapshot?.break_duration_minutes || 0))
 }
 
 /**

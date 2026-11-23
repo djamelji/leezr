@@ -207,8 +207,9 @@ class TimeExportService
             ],
             'planning' => [
                 $m->date?->toDateString(), ...$person($m->employee), $m->workLocation?->name ?? '',
-                $local($m->start_at, $m->timezone), $local($m->end_at, $m->timezone), $m->timezone ?: $tz,
-                $m->start_at && $m->end_at ? (int) $m->start_at->diffInMinutes($m->end_at) : 0, $this->label('shift', $m->status),
+                // ADR-893.1 — a shift is stored in wall-clock time : exported as stored (never converted like a UTC punch)
+                $m->start_at?->format('Y-m-d H:i') ?? '', $m->end_at?->format('Y-m-d H:i') ?? '', $m->timezone ?: $tz,
+                $m->start_at && $m->end_at ? \App\Core\Workforce\ShiftTime::durationMinutes($m) : 0, $this->label('shift', $m->status),
             ],
             'leaves' => [
                 ...$person($m->employee), $m->leaveType?->name ?? '', $m->date_from?->toDateString(), $m->date_to?->toDateString(),

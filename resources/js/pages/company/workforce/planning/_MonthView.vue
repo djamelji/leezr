@@ -4,12 +4,20 @@
 // La navigation (mois/année) est pilotée par le parent via `anchorIso` ; ce composant rend le mois
 // correspondant et agrège les vraies données. Clic sur une journée → `go-to-day`.
 import { usePlanningStore } from '@/modules/company/workforce/planning.store'
+import AppStatStrip from '@/components/app/AppStatStrip.vue'
+import { formatMinutes } from '@/utils/workUnits'
+import { timeOfDay } from '@/modules/company/workforce/planningVisuals'
+
+// ADR-893.1 — harmonised with Week / Day : each day shows its first shifts (time + person), its planned hours and
+// people, its coverage (assigned / needed) and its absences ; a strip of the month's figures on top. Same board data,
+// same perimeter, no second engine ; a click opens the day timeline.
 
 const props = defineProps({
   anchorIso: { type: String, required: true }, // date 'YYYY-MM-DD' DANS le mois affiché
   filters: { type: Object, default: () => ({}) }, // { departmentId, locationId, status }
   firstDay: { type: Number, default: 1 }, // 0=dim..6=sam
 })
+
 const emit = defineEmits(['go-to-day'])
 
 const { t, locale } = useI18n()
@@ -40,6 +48,7 @@ const cells = computed(() => {
   for (let i = 0; i < 42; i++) {
     const d = new Date(gs.getFullYear(), gs.getMonth(), gs.getDate() + i)
     const iso = toIso(d)
+
     arr.push({
       iso,
       day: d.getDate(),
@@ -56,6 +65,7 @@ const weekdayLabels = computed(() => {
   const out = []
   for (let i = 0; i < 7; i++) {
     const d = new Date(gs.getFullYear(), gs.getMonth(), gs.getDate() + i)
+
     out.push(d.toLocaleDateString(locale.value, { weekday: 'short' }))
   }
 
@@ -73,10 +83,12 @@ const load = async () => {
   loading.value = true
   try {
     const { from, to } = gridRange.value
+
     const [b, cov] = await Promise.all([
       store.fetchBoard({ from, to, ...props.filters }),
       store.fetchCoverageSummary({ from, to }).catch(() => ({ daily: {} })),
     ])
+
     board.value = b || { shifts: [], absences: [], conflicts: [] }
     daily.value = cov?.daily || {}
   } catch {
@@ -94,12 +106,16 @@ watch(() => props.filters, load, { deep: true })
 // ── Agrégation par jour (données réelles, aucune valeur inventée) ──
 const aggByDay = computed(() => {
   const map = {}
-  cells.value.forEach(c => { map[c.iso] = { total: 0, drafts: 0, published: 0, absences: 0, alerts: 0, gap: 0 } })
+
+  cells.value.forEach(c => { map[c.iso] = { total: 0, drafts: 0, published: 0, absences: 0, alerts: 0, gap: 0, mins: 0, people: new Set(), shifts: [], needed: 0, assigned: 0 } })
 
   ;(board.value.shifts || []).forEach(s => {
     const iso = (s.date || '').slice(0, 10)
     if (!map[iso]) return
     map[iso].total++
+    map[iso].mins += Number(s.planned_minutes || 0) // server work time (real elapsed − break)
+    map[iso].people.add(s.employee_id)
+    map[iso].shifts.push(s)
     if (s.status === 'draft') map[iso].drafts++
     else if (s.status === 'published') map[iso].published++
     if (s.has_conflict) map[iso].alerts++
@@ -116,13 +132,37 @@ const aggByDay = computed(() => {
     if (map[iso]) map[iso].alerts++
   })
 
-  Object.entries(daily.value || {}).forEach(([iso, d]) => { if (map[iso]) map[iso].gap = d.gap || 0 })
+  Object.entries(daily.value || {}).forEach(([iso, d]) => { if (map[iso]) Object.assign(map[iso], { gap: d.gap || 0, needed: d.needed || 0, assigned: d.assigned || 0 }) })
+  Object.values(map).forEach(a => a.shifts.sort((x, y) => timeOfDay(x.start).localeCompare(timeOfDay(y.start))))
 
   return map
 })
 
-const agg = iso => aggByDay.value[iso] || { total: 0, drafts: 0, published: 0, absences: 0, alerts: 0, gap: 0 }
-const isEmptyDay = iso => { const a = agg(iso); return a.total === 0 && a.absences === 0 }
+const agg = iso => aggByDay.value[iso] || { total: 0, drafts: 0, published: 0, absences: 0, alerts: 0, gap: 0, mins: 0, people: new Set(), shifts: [], needed: 0, assigned: 0 }
+
+const short = name => { const p = String(name || '').trim().split(/\s+/) 
+
+  return p.length > 1 ? `${p[0][0]}. ${p.slice(1).join(' ')}` : (p[0] || '') }
+
+const isNight = s => timeOfDay(s.end) <= timeOfDay(s.start)
+
+// figures of the displayed month (in-month days only)
+const monthFigures = computed(() => {
+  const days = cells.value.filter(c => c.inMonth).map(c => agg(c.iso))
+  const sum = k => days.reduce((n, a) => n + a[k], 0)
+
+  return [
+    { key: 'hours', icon: 'tabler-clock', tone: 'primary', toneValue: false, label: t('planning.month.fig.hours'), value: formatMinutes(sum('mins')) },
+    { key: 'shifts', icon: 'tabler-calendar-check', tone: 'success', toneValue: false, label: t('planning.month.fig.shifts'), value: sum('published'), sub: sum('drafts') ? t('planning.month.fig.drafts', { n: sum('drafts') }) : '' },
+    { key: 'absences', icon: 'tabler-beach', tone: 'info', toneValue: false, label: t('planning.month.fig.absences'), value: sum('absences') },
+    { key: 'gaps', icon: 'tabler-target-arrow', tone: days.some(a => a.gap > 0) ? 'warning' : 'muted', label: t('planning.month.fig.gapDays'), value: days.filter(a => a.gap > 0).length },
+    { key: 'alerts', icon: 'tabler-alert-triangle', tone: sum('alerts') ? 'error' : 'muted', label: t('planning.month.alerts', 'Alertes'), value: sum('alerts') },
+  ].map(f => ({ ...f, dataTest: `month-fig-${f.key}` }))
+})
+
+const isEmptyDay = iso => { const a = agg(iso) 
+
+  return a.total === 0 && a.absences === 0 }
 </script>
 
 <template>
@@ -133,6 +173,13 @@ const isEmptyDay = iso => { const a = agg(iso); return a.total === 0 && a.absenc
       color="primary"
     />
     <VCardText>
+      <AppStatStrip
+        class="mb-4"
+        :loading="loading && !board.shifts.length"
+        :items="monthFigures"
+        :aria-label="t('planning.month.fig.label')"
+        data-test="month-figures"
+      />
       <!-- En-têtes jours -->
       <div class="month-grid month-grid--head">
         <div
@@ -180,6 +227,39 @@ const isEmptyDay = iso => { const a = agg(iso); return a.total === 0 && a.absenc
             />
           </div>
 
+          <!-- the first shifts of the day : time + person (hidden on phones, the counts stay) -->
+          <div
+            v-if="agg(c.iso).shifts.length"
+            class="month-day__shifts"
+          >
+            <span
+              v-for="sh in agg(c.iso).shifts.slice(0, 3)"
+              :key="sh.id"
+              class="month-shift"
+              :class="`month-shift--${sh.status}`"
+              :title="`${timeOfDay(sh.start)}–${timeOfDay(sh.end)} · ${sh.employee_name}`"
+            ><b>{{ timeOfDay(sh.start) }}</b> {{ short(sh.employee_name) }}<VIcon
+              v-if="isNight(sh)"
+              icon="tabler-moon"
+              size="10"
+              class="ms-1"
+            /></span>
+            <span
+              v-if="agg(c.iso).shifts.length > 3"
+              class="month-shift month-shift--more"
+            >{{ t('planning.month.more', { n: agg(c.iso).shifts.length - 3 }) }}</span>
+          </div>
+          <div
+            v-if="agg(c.iso).total"
+            class="month-day__figures"
+            data-test="month-day-figures"
+          >
+            {{ formatMinutes(agg(c.iso).mins) }} · {{ t('planning.board.peopleShort', { n: agg(c.iso).people.size }) }}
+            <span
+              v-if="agg(c.iso).needed"
+              :class="agg(c.iso).gap > 0 ? 'text-warning' : 'text-success'"
+            > · {{ agg(c.iso).assigned }}/{{ agg(c.iso).needed }}</span>
+          </div>
           <div
             v-if="!isEmptyDay(c.iso)"
             class="month-day__body"
@@ -201,7 +281,11 @@ const isEmptyDay = iso => { const a = agg(iso); return a.total === 0 && a.absenc
               class="month-pill month-pill--absence"
               data-test="month-count-absences"
               :title="t('planning.month.absences', 'Absences')"
-            >🌴 {{ agg(c.iso).absences }}</span>
+            ><VIcon
+              icon="tabler-beach"
+              size="11"
+              class="me-1"
+            />{{ agg(c.iso).absences }}</span>
           </div>
         </button>
       </div>
@@ -210,7 +294,10 @@ const isEmptyDay = iso => { const a = agg(iso); return a.total === 0 && a.absenc
       <div class="d-flex gap-4 flex-wrap mt-4 text-caption align-center text-medium-emphasis">
         <span class="d-flex align-center gap-1"><span class="month-pill month-pill--published">n</span>{{ t('planning.month.published', 'Publiés') }}</span>
         <span class="d-flex align-center gap-1"><span class="month-pill month-pill--draft">n</span>{{ t('planning.month.drafts', 'Brouillons') }}</span>
-        <span class="d-flex align-center gap-1">🌴 {{ t('planning.month.absences', 'Absences') }}</span>
+        <span class="d-flex align-center gap-1"><span class="month-pill month-pill--absence"><VIcon
+          icon="tabler-beach"
+          size="11"
+        /></span>{{ t('planning.month.absences', 'Absences') }}</span>
         <span class="d-flex align-center gap-1"><span class="month-dot month-dot--alert" />{{ t('planning.month.alerts', 'Alertes') }}</span>
         <span class="d-flex align-center gap-1"><span class="month-dot month-dot--gap" />{{ t('planning.month.coverageGap', 'Déficit de couverture') }}</span>
       </div>
@@ -245,7 +332,7 @@ const isEmptyDay = iso => { const a = agg(iso); return a.total === 0 && a.absenc
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-block-size: 92px;
+  min-block-size: 118px;
   min-inline-size: 0;
   padding: 6px 8px;
   overflow: hidden;
@@ -267,6 +354,40 @@ const isEmptyDay = iso => { const a = agg(iso); return a.total === 0 && a.absenc
     border-color: rgb(var(--v-theme-primary));
     box-shadow: inset 0 0 0 1px rgb(var(--v-theme-primary));
   }
+}
+
+.month-day__shifts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+
+  @media (max-width: 959px) { display: none; } // tablets / phones : counts only
+}
+
+.month-shift {
+  overflow: hidden;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: rgba(var(--v-theme-success), 0.12);
+  box-shadow: inset 2px 0 0 rgb(var(--v-theme-success));
+  color: rgb(var(--v-theme-on-surface));
+
+  b { font-variant-numeric: tabular-nums; }
+  &--draft { background: transparent; box-shadow: none; border: 1px dashed rgba(var(--v-theme-secondary), 0.8); }
+  &--more { background: transparent; box-shadow: none; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+}
+
+.month-day__figures {
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+
+  @media (max-width: 599px) { display: none; }
 }
 
 .month-day__head {
@@ -305,7 +426,7 @@ const isEmptyDay = iso => { const a = agg(iso); return a.total === 0 && a.absenc
 
   &--published { background: rgb(var(--v-theme-primary)); } // ADR-891 : theme colours (light / dark)
   &--draft { background: rgb(var(--v-theme-secondary)); }
-  &--absence { background: rgba(130, 134, 139, 0.18); color: rgb(var(--v-theme-on-surface)); }
+  &--absence { background: rgba(var(--v-theme-info), 0.14); color: rgb(var(--v-theme-info)); } // ADR-893.1 : same tone as the week's absence band
 }
 
 .month-dot {

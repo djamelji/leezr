@@ -144,6 +144,26 @@ class WorkforcePlanningBoardTest extends TestCase
         $this->assertContains($this->stranger->id, $ids($hr));
     }
 
+    // ADR-893.1 — the week carries the server's durations : real elapsed time (DST nights) and work time (break deducted)
+    public function test_week_durations_are_real_elapsed_time_in_the_shift_zone(): void
+    {
+        $ordinary = $this->shift($this->report, '2026-11-23', '22:00', '06:00', 'published', '2026-11-24');
+        $spring = $this->shift($this->report, '2026-03-28', '22:00', '06:00', 'published', '2026-03-29');
+        $ny = $this->shift($this->stranger, '2026-03-07', '22:00', '06:00', 'published', '2026-03-08');
+        $ny->update(['timezone' => 'America/New_York']);
+        $utc = $this->shift($this->stranger, '2026-03-28', '22:00', '06:00', 'published', '2026-03-29');
+        $utc->update(['timezone' => 'UTC']);
+        $hr = $this->user(['workforce.planning_view', 'workforce.planning_manage', 'workforce.planning_publish']);
+        $get = fn (string $date) => collect($this->actingAs($hr)->withHeaders(['X-Company-Id' => $this->company->id])
+            ->getJson("/api/workforce/planning/shifts/week?date={$date}")->assertOk()->json())->keyBy('id');
+
+        $this->assertSame(480, $get('2026-11-23')[$ordinary->id]['elapsed_minutes']);
+        $this->assertSame(420, $get('2026-11-23')[$ordinary->id]['work_minutes']); // 60' break
+        $this->assertSame(420, $get('2026-03-28')[$spring->id]['elapsed_minutes']); // Paris springs forward
+        $this->assertSame(480, $get('2026-03-28')[$utc->id]['elapsed_minutes']); // UTC never changes
+        $this->assertSame(420, $get('2026-03-07')[$ny->id]['elapsed_minutes']); // New York springs forward that night
+    }
+
     public function test_board_flags_conflict_with_approved_leave(): void
     {
         $this->shift($this->report, '2026-06-11'); // pendant l'absence

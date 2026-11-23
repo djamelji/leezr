@@ -176,4 +176,3 @@ const { armedTemplateId, armedTemplateItems, beginTemplateDrag, bulkLoading, bul
   </div>
 </template>
 
-<style lang="scss" scoped src="./_planning.scss"></style>

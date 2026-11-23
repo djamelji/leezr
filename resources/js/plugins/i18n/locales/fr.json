@@ -9070,7 +9070,16 @@
       "drafts": "Brouillons",
       "absences": "Absences",
       "alerts": "Alertes",
-      "coverageGap": "Déficit de couverture"
+      "coverageGap": "Déficit de couverture",
+      "fig": {
+        "label": "Chiffres du mois",
+        "hours": "Heures planifiées",
+        "shifts": "Créneaux publiés",
+        "drafts": "+ {n} brouillon(s)",
+        "absences": "Absences (jours)",
+        "gapDays": "Jours en déficit"
+      },
+      "more": "+ {n} autre(s)"
     },
     "favorites": {
       "toggle": "Ajouter / retirer des favoris",
@@ -9659,7 +9668,8 @@
         "gaps": "{n} à couvrir"
       },
       "onLeave": "En congé ce jour (absence validée)",
-      "days": "{n} j"
+      "days": "{n} j",
+      "clockChange": "Changement d’heure cette nuit : {real} de travail réel"
     },
     "day": {
       "timeline": "Frise",
