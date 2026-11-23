@@ -23,6 +23,9 @@ return [
         'effective' => 'en vigueur',
         'cancelled' => 'annulé',
     ],
+    'document_required' => 'Générez d\'abord le document de l\'avenant.',
+    'employee_email_required' => 'Le collaborateur n\'a pas d\'adresse e-mail : la signature électronique est impossible (utilisez la signature papier).',
+    'no_template' => 'Aucun modèle d\'avenant publié.',
     'fields' => [
         'weekly_hours' => 'durée hebdomadaire',
         'work_model_key' => 'modèle de travail',

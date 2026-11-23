@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 // W-SIGNATURE-1 (ADR-651) — intégration fiche collaborateur : demandes de signature liées
 // (contrat, attestations…) avec statut + date de signature + téléchargement du document signé.
 import { useSignatureStore } from '@/modules/company/workforce/signature.store'
@@ -28,6 +29,7 @@ const load = async () => {
   finally { loading.value = false }
 }
 onMounted(load)
+useLiveRefresh(['contract.'], load) // ADR-885 — a signature request launched from the amendment timeline shows up at once
 
 const signedAt = r => {
   const ev = r // present() n'expose pas signed_at directement ; on s'appuie sur completed_at

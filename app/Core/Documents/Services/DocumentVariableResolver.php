@@ -37,6 +37,7 @@ class DocumentVariableResolver
         $specific = match ($subjectType) {
             'employee' => self::resolveEmployee($subject, $company),
             'contract' => self::resolveContract($subject, $company),
+            'contract_amendment' => self::resolveAmendment($subject, $company),
             'leave_request' => self::resolveLeaveRequest($subject, $company),
             'payroll_run' => self::resolvePayrollRun($subject, $company),
             'payroll_line' => self::resolvePayrollLine($subject, $company),
@@ -72,6 +73,7 @@ class DocumentVariableResolver
         $specific = match ($subjectType) {
             'employee' => self::employeeSchema(),
             'contract' => self::contractSchema(),
+            'contract_amendment' => self::amendmentSchema(),
             'leave_request' => self::leaveRequestSchema(),
             'payroll_run' => self::payrollRunSchema(),
             'payroll_line' => self::payrollLineSchema(),
@@ -191,6 +193,44 @@ class DocumentVariableResolver
             'contract.probation_end_date_formatted' => $contract->probation_end_date?->translatedFormat('j F Y') ?? '',
             'contract.status' => $contract->status ?? '',
         ];
+    }
+
+    /** ADR-885 — amendment document: the contract variables + what the amendment changes, from its effective date. */
+    private static function resolveAmendment(\App\Core\Workforce\EmploymentContractAmendment $a, Company $company): array
+    {
+        $contract = EmploymentContract::withoutGlobalScopes()->where('company_id', $a->company_id)->where('id', $a->contract_id)->get()->first();
+        $fmt = function (string $field, $v): string {
+            if ($v === null || $v === '') {
+                return '—';
+            }
+
+            return match (true) {
+                in_array($field, \App\Core\Workforce\EmploymentContractAmendment::COMPENSATION_FIELDS, true) && is_numeric($v) => number_format($v / 100, 2, ',', ' ').' €',
+                $field === 'weekly_hours' => rtrim(rtrim(number_format((float) $v, 2, ',', ''), '0'), ',').' h',
+                $field === 'end_date' => \Carbon\Carbon::parse($v)->translatedFormat('j F Y'),
+                $field === 'job_role_id' => (string) (\App\Core\Workforce\JobRole::withoutGlobalScopes()->where('id', $v)->value('title') ?? $v),
+                default => is_scalar($v) ? (string) $v : json_encode($v),
+            };
+        };
+        $lines = collect($a->changes ?? [])->map(fn ($c) => ucfirst(__('amendments.fields.'.$c['field'])).' : '.$fmt($c['field'], $c['before'] ?? null).' → '.$fmt($c['field'], $c['after'] ?? null))->all();
+
+        return array_merge($contract ? self::resolveContract($contract, $company) : [], [
+            'amendment.number' => (string) $a->id,
+            'amendment.type' => (string) $a->type,
+            'amendment.effective_date_formatted' => $a->effective_date ? \Carbon\Carbon::parse($a->effective_date)->translatedFormat('j F Y') : '',
+            'amendment.reason' => (string) ($a->reason ?? ''),
+            'amendment.changes_text' => implode(' ; ', $lines),
+        ]);
+    }
+
+    private static function amendmentSchema(): array
+    {
+        return array_merge(self::contractSchema(), [
+            ['key' => 'amendment.number', 'type' => 'string', 'label' => 'Amendment number'],
+            ['key' => 'amendment.effective_date_formatted', 'type' => 'string', 'label' => 'Amendment effective date'],
+            ['key' => 'amendment.reason', 'type' => 'string', 'label' => 'Amendment reason'],
+            ['key' => 'amendment.changes_text', 'type' => 'string', 'label' => 'Amendment changes (before → after)'],
+        ]);
     }
 
     private static function contractSchema(): array

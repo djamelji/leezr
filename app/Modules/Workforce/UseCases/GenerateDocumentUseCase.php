@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 class GenerateDocumentUseCase
 {
     // Subject types that ALWAYS create a MemberDocument in the vault
-    const VAULT_SUBJECTS = ['employee', 'contract'];
+    const VAULT_SUBJECTS = ['employee', 'contract', 'contract_amendment'];
 
     public function __construct(
         private DocumentPdfGenerator $pdfGenerator,
@@ -160,6 +160,7 @@ class GenerateDocumentUseCase
         $modelClass = match ($subjectType) {
             'employee' => \App\Core\Workforce\Employee::class,
             'contract' => \App\Core\Workforce\EmploymentContract::class,
+            'contract_amendment' => \App\Core\Workforce\EmploymentContractAmendment::class,
             'leave_request' => \App\Core\Workforce\LeaveRequest::class,
             'payroll_run' => \App\Core\Workforce\PayrollRun::class,
             'payroll_line' => \App\Core\Workforce\PayrollLine::class,
@@ -186,7 +187,7 @@ class GenerateDocumentUseCase
 
         if ($subjectType === 'employee') {
             $userId = $subject->user_id;
-        } elseif ($subjectType === 'contract') {
+        } elseif ($subjectType === 'contract' || $subjectType === 'contract_amendment') {
             $userId = $subject->employee?->user_id;
         } elseif ($subjectType === 'payroll_line') {
             $userId = $subject->employee?->user_id;

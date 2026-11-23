@@ -23,6 +23,9 @@ return [
         'effective' => 'in force',
         'cancelled' => 'cancelled',
     ],
+    'document_required' => 'Generate the amendment document first.',
+    'employee_email_required' => 'The employee has no e-mail address: electronic signature is impossible (use the paper signature).',
+    'no_template' => 'No published amendment template.',
     'fields' => [
         'weekly_hours' => 'weekly hours',
         'work_model_key' => 'work model',

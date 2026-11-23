@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 // ADR-640 (W-C) + ADR-771 — documents GÉNÉRÉS du collaborateur, classés dans son dossier PAR RÉFÉRENCE
 // (contrat compris : son sujet est le contrat RH, il n'apparaissait pas ici et il fallait le
 // téléverser à la main). L'état de signature est celui des demandes réelles ; la version signée est
@@ -26,11 +27,14 @@ const SIGNATURE = {
   failed: { color: 'error', key: 'signatureFailed' },
 }
 
-onMounted(async () => {
+async function loadDocs() {
   try { docs.value = (await $api(`/workforce/documents/by-employee/${props.employeeId}`)).documents || [] }
   catch { docs.value = [] }
   finally { loading.value = false }
-})
+}
+onMounted(loadDocs)
+// ADR-885 — an amendment document generated or sent for signature on this file appears without reloading the page
+useLiveRefresh(['contract.'], loadDocs)
 
 const download = async (doc, signed = false) => {
   busy.value = `${doc.id}-${signed}`

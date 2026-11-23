@@ -19,6 +19,7 @@ const { toast } = useAppToast()
 
 const contracts = computed(() => props.employee.contracts || [])
 const currentContract = computed(() => contracts.value.find(c => c.is_current))
+const otherContracts = computed(() => contracts.value.filter(c => c !== currentContract.value))
 
 // ── Create contract drawer ─────────────
 const isDrawerOpen = ref(false)
@@ -136,10 +137,11 @@ const formatSalary = (cents, currency) => {
 
 <template>
   <div>
-    <div class="d-flex align-center justify-space-between mb-4">
-      <h6 class="text-h6">
-        {{ $t('employees.contract.title') }}
-      </h6>
+    <!-- ADR-885 — une seule entête : le titre de section de la fiche ; l'ajout est une action de la carte -->
+    <div
+      v-if="!currentContract"
+      class="d-flex justify-end mb-2"
+    >
       <VBtn
         v-can="'workforce.contracts'"
         color="primary"
@@ -163,6 +165,16 @@ const formatSalary = (cents, currency) => {
         <VIcon icon="tabler-file-check" />
         {{ $t('employees.contract.currentContract') }}
         <VSpacer />
+        <VBtn
+          v-can="'workforce.contracts'"
+          variant="text"
+          size="small"
+          data-test="contract-add"
+          prepend-icon="tabler-file-plus"
+          @click="isDrawerOpen = true"
+        >
+          {{ $t('employees.contract.addContract') }}
+        </VBtn>
         <StatusChip
           :status="currentContract.status"
           domain="contract"
@@ -271,13 +283,14 @@ const formatSalary = (cents, currency) => {
       {{ $t('employees.contract.noCurrentContract') }}
     </VAlert>
 
-    <!-- Contract Timeline -->
+    <!-- ADR-885 — les AUTRES contrats seulement (brouillons, précédents) : le contrat en cours n'est plus répété -->
     <VCard
-      v-if="contracts.length > 0"
+      v-if="otherContracts.length > 0"
       variant="outlined"
+      class="mb-2"
     >
       <VCardTitle class="text-subtitle-1">
-        {{ $t('employees.contract.history') }}
+        {{ $t('employees.contract.otherContracts') }}
       </VCardTitle>
       <VCardText>
         <VTimeline
@@ -286,7 +299,7 @@ const formatSalary = (cents, currency) => {
           truncate-line="both"
         >
           <VTimelineItem
-            v-for="contract in contracts"
+            v-for="contract in otherContracts"
             :key="contract.id"
             :dot-color="contract.is_current ? 'primary' : 'secondary'"
             size="small"

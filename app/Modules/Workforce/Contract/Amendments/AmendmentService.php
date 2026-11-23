@@ -87,6 +87,54 @@ final class AmendmentService
     }
 
     /**
+     * ADR-885 — generate the amendment document from a template (existing engine, subject `contract_amendment`) and
+     * keep its reference on the amendment. Allowed while the amendment is draft or awaiting signature.
+     */
+    public function generateDocument(Amendment $amendment, int $expectedVersion, User $actor, string $templateCode): Amendment
+    {
+        $this->assertStatus($amendment, [Amendment::STATUS_DRAFT, Amendment::STATUS_TO_SIGN]);
+        if ((int) $amendment->lock_version !== $expectedVersion) {
+            throw new StaleAmendmentException($amendment);
+        }
+        $doc = app(\App\Modules\Workforce\UseCases\GenerateDocumentUseCase::class)->execute(
+            companyId: (int) $amendment->company_id, templateCode: $templateCode, subjectType: 'contract_amendment', subjectId: (int) $amendment->id, actorId: (int) $actor->id,
+        );
+
+        return $this->transition($amendment, $expectedVersion, function (Amendment $a) use ($doc) {
+            $this->assertStatus($a, [Amendment::STATUS_DRAFT, Amendment::STATUS_TO_SIGN]);
+            $a->forceFill(['document_id' => $doc->id]);
+        }, 'document_generated', $actor);
+    }
+
+    /**
+     * ADR-885 — electronic signature through the existing signature module: a request on the amendment document
+     * (employee + company representative), sent, then the amendment moves to « to sign » linked to that request.
+     */
+    public function requestElectronicSignature(Amendment $amendment, int $expectedVersion, User $actor): Amendment
+    {
+        $this->assertStatus($amendment, [Amendment::STATUS_DRAFT]);
+        if (! $amendment->document_id) {
+            throw new AmendmentException(__('amendments.document_required'), 'document_id');
+        }
+        $employee = \App\Core\Workforce\Employee::withoutGlobalScopes()->where('company_id', $amendment->company_id)->where('id', $amendment->employee_id)->get()->first();
+        $email = $employee?->email ?: $employee?->user?->email;
+        if (! $email) {
+            throw new AmendmentException(__('amendments.employee_email_required'), 'signers');
+        }
+        $companyId = (int) $amendment->company_id;
+        $req = app(\App\Modules\Workforce\Signature\UseCases\CreateSignatureRequestUseCase::class)->execute(
+            companyId: $companyId, actorId: (int) $actor->id, generatedDocumentId: (int) $amendment->document_id,
+            signers: [
+                ['role' => 'employee', 'name' => trim($employee->first_name.' '.$employee->last_name), 'email' => $email, 'order' => 1, 'party_type' => 'employee', 'party_id' => $employee->id],
+                ['role' => 'company_representative', 'name' => $actor->display_name ?: $actor->email, 'email' => $actor->email, 'order' => 2, 'party_type' => 'user', 'party_id' => $actor->id],
+            ],
+        );
+        app(\App\Modules\Workforce\Signature\UseCases\SendSignatureRequestUseCase::class)->execute($companyId, (int) $actor->id, $req->id);
+
+        return $this->submitForSignature($amendment->fresh(), $expectedVersion, $actor, $req->id);
+    }
+
+    /**
      * Record the signature. Electronic: the linked signature request must be COMPLETED (real state, ADR-772).
      * Recorded: HR attests a paper signature (needs the contracts right; the document reference is kept).
      */

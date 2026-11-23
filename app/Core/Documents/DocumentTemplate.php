@@ -21,7 +21,7 @@ class DocumentTemplate extends Model
 
     // Note: NOT using BelongsToCompany because company_id is nullable (platform templates)
 
-    const SUBJECT_TYPES = ['employee', 'contract', 'leave_request', 'payroll_run', 'payroll_line'];
+    const SUBJECT_TYPES = ['employee', 'contract', 'contract_amendment', 'leave_request', 'payroll_run', 'payroll_line']; // ADR-885 : avenant
 
     protected $fillable = [
         'company_id',

@@ -75,6 +75,31 @@ class AmendmentController extends Controller
         return $this->run(fn () => $this->service->cancel($a, (int) $data['expected_version'], $request->user(), $data['reason']), $request);
     }
 
+    /** ADR-885 — generate the amendment document (existing generation engine, default amendment template). */
+    public function document(Request $request, int $employeeId, int $amendmentId): JsonResponse
+    {
+        $a = $this->amendment($request, $employeeId, $amendmentId);
+        $data = $request->validate(['expected_version' => 'required|integer', 'template_code' => 'nullable|string|max:100']);
+        if ($refusal = \App\Company\Fields\ReadModels\CompanyLegalIdentity::contractRefusal((int) $a->company_id)) {
+            return response()->json($refusal, 422);
+        }
+        $code = $data['template_code'] ?? \App\Core\Documents\DocumentTemplate::query()->whereNull('company_id')->where('subject_type', 'contract_amendment')->where('is_active', true)->orderBy('id')->value('code');
+        if (! $code) {
+            return response()->json(['message' => __('amendments.no_template'), 'errors' => ['template_code' => [__('amendments.no_template')]]], 422);
+        }
+
+        return $this->run(fn () => $this->service->generateDocument($a, (int) $data['expected_version'], $request->user(), $code), $request);
+    }
+
+    /** ADR-885 — send the amendment document for electronic signature (existing signature module). */
+    public function requestSignature(Request $request, int $employeeId, int $amendmentId): JsonResponse
+    {
+        $a = $this->amendment($request, $employeeId, $amendmentId);
+        $data = $request->validate(['expected_version' => 'required|integer']);
+
+        return $this->run(fn () => $this->service->requestElectronicSignature($a, (int) $data['expected_version'], $request->user()), $request);
+    }
+
     // ── helpers ─────────────────────────────────────────────────────────
 
     private function run(callable $op, Request $request, int $status = 200): JsonResponse
@@ -85,6 +110,8 @@ class AmendmentController extends Controller
             return response()->json(['message' => $e->getMessage(), 'conflict' => true, 'current' => $this->present($request, $e->current->fresh() ?? $e->current)], 409);
         } catch (AmendmentException $e) {
             return response()->json(['message' => $e->getMessage(), 'errors' => [$e->field => [$e->getMessage()]]], 422);
+        } catch (\DomainException $e) { // ADR-885 — generation / signature engines refuse with a domain message
+            return response()->json(['message' => $e->getMessage(), 'errors' => ['amendment' => [$e->getMessage()]]], 422);
         }
     }
 

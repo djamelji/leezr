@@ -56,8 +56,10 @@ class SignatureOperationsReadModel
         $rows = SignatureRequest::withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->with(['signers', 'document.template'])
-            ->where(function ($q) use ($employeeId, $contractIds) {
-                $q->where(fn ($s) => $s->where('subject_type', 'employee')->where('subject_id', $employeeId));
+            ->where(function ($q) use ($employeeId, $contractIds, $companyId) {
+                $q->where(fn ($s) => $s->where('subject_type', 'employee')->where('subject_id', $employeeId))
+                    ->orWhere(fn ($s) => $s->where('subject_type', 'contract_amendment')->whereIn('subject_id', \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()
+                        ->where('company_id', $companyId)->where('employee_id', $employeeId)->pluck('id')->all() ?: [-1])); // ADR-885
                 if ($contractIds) {
                     $q->orWhere(fn ($s) => $s->where('subject_type', 'contract')->whereIn('subject_id', $contractIds));
                 }

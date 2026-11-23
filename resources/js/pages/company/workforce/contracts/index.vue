@@ -19,16 +19,28 @@ const page = ref(1)
 const search = ref('')
 const status = ref('all')
 const endingSoon = ref(false)
+const withAmendments = ref(false) // ADR-885
+const attention = ref({})
 
 const STATUS_COLOR = { draft: 'warning', active: 'success', suspended: 'info', terminated: 'secondary', cancelled: 'error' }
 const FILTERS = ['all', 'active', 'draft', 'suspended', 'terminated', 'cancelled']
 const statusLabel = st => (te(`workforce.statuses.contract.${st}`) ? t(`workforce.statuses.contract.${st}`) : st)
 const countFor = f => (f === 'all' ? Object.values(counts.value).reduce((a, n) => a + n, 0) : (counts.value[f] || 0))
 
+// ADR-885 — tuiles d'attention : chacune est un filtre (même liste, mêmes droits)
+const tiles = computed(() => [
+  { key: 'active', icon: 'tabler-file-check', color: 'success', value: counts.value.active || 0, label: t('contractsRegister.tiles.active'), on: status.value === 'active' && !endingSoon.value && !withAmendments.value, apply: () => { endingSoon.value = false; withAmendments.value = false; status.value = status.value === 'active' ? 'all' : 'active' } },
+  { key: 'draft', icon: 'tabler-file-pencil', color: 'warning', value: counts.value.draft || 0, label: t('contractsRegister.tiles.draft'), on: status.value === 'draft', apply: () => { endingSoon.value = false; withAmendments.value = false; status.value = status.value === 'draft' ? 'all' : 'draft' } },
+  { key: 'ending', icon: 'tabler-hourglass', color: 'error', value: attention.value.ending_soon || 0, label: t('contractsRegister.tiles.ending'), on: endingSoon.value, apply: () => { withAmendments.value = false; status.value = 'all'; endingSoon.value = !endingSoon.value } },
+  { key: 'amendments', icon: 'tabler-file-diff', color: 'info', value: attention.value.open_amendments || 0, sub: attention.value.amendments_to_sign ? t('contractsRegister.tiles.toSign', { n: attention.value.amendments_to_sign }) : '', label: t('contractsRegister.tiles.amendments'), on: withAmendments.value, apply: () => { endingSoon.value = false; status.value = 'all'; withAmendments.value = !withAmendments.value } },
+  { key: 'probation', icon: 'tabler-user-search', color: 'secondary', value: attention.value.probation || 0, label: t('contractsRegister.tiles.probation'), on: false, apply: null },
+])
+
 const headers = computed(() => [
   { title: t('contractsRegister.col.person'), key: 'employee_name', sortable: false },
   { title: t('contractsRegister.col.contract'), key: 'contract_type', sortable: false },
   { title: t('contractsRegister.col.period'), key: 'start_date', sortable: false },
+  { title: t('contractsRegister.col.amendments'), key: 'open_amendments', sortable: false },
   { title: t('contractsRegister.col.status'), key: 'status', sortable: false, width: 140 },
   { title: '', key: 'open', sortable: false, align: 'end', width: 60 },
 ])
@@ -37,10 +49,11 @@ const load = async () => {
   loading.value = true
   loadError.value = false
   try {
-    const res = await $api('/workforce/contracts', { query: { page: page.value, per_page: 20, search: search.value || undefined, status: status.value === 'all' ? undefined : status.value, ending_soon: endingSoon.value ? 1 : undefined } })
+    const res = await $api('/workforce/contracts', { query: { page: page.value, per_page: 20, search: search.value || undefined, status: status.value === 'all' ? undefined : status.value, ending_soon: endingSoon.value ? 1 : undefined, amendments: withAmendments.value ? 1 : undefined } })
     rows.value = res.data
     total.value = res.total
     counts.value = res.counts || {}
+    attention.value = res.attention || {}
   }
   catch { loadError.value = true }
   finally { loading.value = false }
@@ -48,7 +61,7 @@ const load = async () => {
 
 let timer
 watch(search, () => { clearTimeout(timer); timer = setTimeout(() => { page.value = 1; load() }, 300) })
-watch([status, endingSoon], () => { page.value = 1; load() })
+watch([status, endingSoon, withAmendments], () => { page.value = 1; load() })
 watch(page, load)
 onMounted(load)
 
@@ -74,6 +87,40 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
       </template>
     </AppPageHeader>
 
+    <div
+      class="reg-tiles mb-4"
+      role="toolbar"
+      :aria-label="t('contractsRegister.tiles.label')"
+    >
+      <component
+        :is="k.apply ? 'button' : 'div'"
+        v-for="k in tiles"
+        :key="k.key"
+        :type="k.apply ? 'button' : undefined"
+        class="reg-tile"
+        :class="{ 'reg-tile--on': k.on, 'reg-tile--static': !k.apply }"
+        :aria-pressed="k.apply ? k.on : undefined"
+        :data-test="`contracts-tile-${k.key}`"
+        @click="k.apply && k.apply()"
+      >
+        <VAvatar
+          :color="k.color"
+          variant="tonal"
+          rounded="lg"
+          size="40"
+        >
+          <VIcon :icon="k.icon" />
+        </VAvatar>
+        <span class="text-start">
+          <span class="d-block text-h5 font-weight-bold">{{ k.value }}<small
+            v-if="k.sub"
+            class="text-body-2 text-warning"
+          > · {{ k.sub }}</small></span>
+          <span class="d-block text-body-2 text-medium-emphasis">{{ k.label }}</span>
+        </span>
+      </component>
+    </div>
+
     <VCard>
       <VCardText class="d-flex flex-wrap align-center gap-4">
         <VChipGroup
@@ -94,13 +141,6 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
           </VChip>
         </VChipGroup>
         <VSpacer />
-        <VCheckbox
-          v-model="endingSoon"
-          :label="t('contractsRegister.endingSoon')"
-          density="compact"
-          hide-details
-          data-test="contracts-ending-soon"
-        />
         <AppTextField
           v-model="search"
           :placeholder="t('contractsRegister.search')"
@@ -153,6 +193,12 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
               >
                 {{ t('contractsRegister.leftCompany') }}
               </div>
+              <div
+                v-else-if="item.job_role"
+                class="text-caption text-medium-emphasis"
+              >
+                {{ item.job_role }}
+              </div>
             </div>
           </div>
         </template>
@@ -177,6 +223,28 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
             class="text-caption text-info"
           >
             {{ t('contractsRegister.probation', { date: formatDate(item.probation_end_date) }) }}
+          </div>
+        </template>
+        <template #item.open_amendments="{ item }">
+          <span
+            v-if="!item.open_amendments"
+            class="text-disabled"
+          >—</span>
+          <div v-else>
+            <VChip
+              size="small"
+              label
+              :color="item.amendments_to_sign ? 'warning' : 'info'"
+              variant="tonal"
+            >
+              {{ item.amendments_to_sign ? t('contractsRegister.amendToSign', { n: item.amendments_to_sign }) : t('contractsRegister.amendOpen', { n: item.open_amendments }) }}
+            </VChip>
+            <div
+              v-if="item.next_amendment_on"
+              class="text-caption text-medium-emphasis"
+            >
+              {{ t('contractsRegister.amendNext', { date: formatDate(item.next_amendment_on) }) }}
+            </div>
           </div>
         </template>
         <template #item.status="{ item }">
@@ -213,3 +281,12 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
     </VCard>
   </div>
 </template>
+
+<style scoped>
+.reg-tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.reg-tile { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; background: rgb(var(--v-theme-surface)); color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.reg-tile:hover, .reg-tile:focus-visible { border-color: rgb(var(--v-theme-primary)); outline: none; }
+.reg-tile--on { border-color: rgb(var(--v-theme-primary)); box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), .2); }
+.reg-tile--static { cursor: default; }
+.reg-tile--static:hover { border-color: rgba(var(--v-border-color), var(--v-border-opacity)); }
+</style>

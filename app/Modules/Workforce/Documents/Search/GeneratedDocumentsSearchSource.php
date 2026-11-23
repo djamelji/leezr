@@ -52,7 +52,8 @@ class GeneratedDocumentsSearchSource implements DocumentSearchSource
             $contracts = DB::table('workforce_employment_contracts')->where('company_id', $companyId)->whereIn('employee_id', $employees)->pluck('id');
             $builder->where(fn ($w) => $w->whereHas('template', fn ($t) => $t->where('name', 'like', $like)->orWhere('code', 'like', $like))
                 ->orWhere(fn ($e) => $e->where('subject_type', 'employee')->whereIn('subject_id', $employees))
-                ->orWhere(fn ($c) => $c->where('subject_type', 'contract')->whereIn('subject_id', $contracts)));
+                ->orWhere(fn ($c) => $c->where('subject_type', 'contract')->whereIn('subject_id', $contracts))
+                ->orWhere(fn ($c) => $c->where('subject_type', 'contract_amendment')->whereIn('subject_id', DB::table('workforce_contract_amendments')->where('company_id', $companyId)->whereIn('employee_id', $employees)->pluck('id'))));
         }
 
         $docs = GeneratedDocumentReadModel::applyRealSignatureState($builder->latest('generated_at')->limit($limit * 3 + 1)->get(), $companyId);

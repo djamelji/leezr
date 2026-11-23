@@ -52,9 +52,11 @@ class GeneratedDocumentReadModel
             $contractIds = EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $empId)->pluck('id')->all();
             $leaveIds = LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $empId)->pluck('id')->all();
             $lineIds = PayrollLine::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $empId)->pluck('id')->all();
-            $query->where(function ($q) use ($empId, $contractIds, $leaveIds, $lineIds) {
+            $amendmentIds = \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $empId)->pluck('id')->all();
+            $query->where(function ($q) use ($empId, $contractIds, $leaveIds, $lineIds, $amendmentIds) {
                 $q->where(fn ($w) => $w->where('subject_type', 'employee')->where('subject_id', $empId))
                     ->orWhere(fn ($w) => $w->where('subject_type', 'contract')->whereIn('subject_id', $contractIds ?: [0]))
+                    ->orWhere(fn ($w) => $w->where('subject_type', 'contract_amendment')->whereIn('subject_id', $amendmentIds ?: [0]))
                     ->orWhere(fn ($w) => $w->where('subject_type', 'leave_request')->whereIn('subject_id', $leaveIds ?: [0]))
                     ->orWhere(fn ($w) => $w->where('subject_type', 'payroll_line')->whereIn('subject_id', $lineIds ?: [0]));
             });
@@ -67,11 +69,13 @@ class GeneratedDocumentReadModel
             $ids = array_map('intval', $filters['employee_ids']) ?: [0];
             $contractIds = EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->whereIn('employee_id', $ids)->pluck('id')->all();
             $leaveIds = LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)->whereIn('employee_id', $ids)->pluck('id')->all();
+            $amendmentIds = \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $companyId)->whereIn('employee_id', $ids)->pluck('id')->all(); // ADR-885
             // Exactement les sujets que GeneratedDocumentAccess::employeeIdOf rattache à une personne ; les bulletins
             // (payroll_*) relèvent de la confidentialité de la rémunération (PayrollConfidentiality), pas du périmètre.
-            $query->where(function ($q) use ($ids, $contractIds, $leaveIds) {
-                $q->whereNotIn('subject_type', ['employee', 'contract', 'leave_request'])
+            $query->where(function ($q) use ($ids, $contractIds, $leaveIds, $amendmentIds) {
+                $q->whereNotIn('subject_type', ['employee', 'contract', 'contract_amendment', 'leave_request'])
                     ->orWhere(fn ($w) => $w->where('subject_type', 'employee')->whereIn('subject_id', $ids))
+                    ->orWhere(fn ($w) => $w->where('subject_type', 'contract_amendment')->whereIn('subject_id', $amendmentIds ?: [0]))
                     ->orWhere(fn ($w) => $w->where('subject_type', 'contract')->whereIn('subject_id', $contractIds ?: [0]))
                     ->orWhere(fn ($w) => $w->where('subject_type', 'leave_request')->whereIn('subject_id', $leaveIds ?: [0]));
             });
@@ -122,6 +126,7 @@ class GeneratedDocumentReadModel
         // contract / leave_request / payroll_line : résolution subject_id -> employee_id
         $resolvers = [
             'contract' => EmploymentContract::class,
+            'contract_amendment' => \App\Core\Workforce\EmploymentContractAmendment::class,
             'leave_request' => LeaveRequest::class,
             'payroll_line' => PayrollLine::class,
         ];
@@ -204,7 +209,12 @@ class GeneratedDocumentReadModel
             ->with(['template:id,code,name'])
             ->get();
 
-        return self::applyRealSignatureState($employeeDocs->merge($contractDocs)->merge($leaveDocs), $companyId)
+        // ADR-885 — amendment documents of this person
+        $amendmentDocs = GeneratedDocument::withoutGlobalScopes()->where('company_id', $companyId)->where('subject_type', 'contract_amendment')
+            ->whereIn('subject_id', \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->pluck('id'))
+            ->with(['template:id,code,name'])->get();
+
+        return self::applyRealSignatureState($employeeDocs->merge($contractDocs)->merge($leaveDocs)->merge($amendmentDocs), $companyId)
             ->sortByDesc('generated_at')
             ->values();
     }

@@ -837,6 +837,9 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('employees/{employeeId}/contracts/{contractId}/amendments', [$am, 'store'])->whereNumber(['employeeId', 'contractId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
     Route::post('employees/{employeeId}/amendments/{amendmentId}/submit', [$am, 'submit'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
     Route::post('employees/{employeeId}/amendments/{amendmentId}/sign', [$am, 'sign'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
+    // ADR-885 — amendment document (generation engine) and electronic signature (signature module)
+    Route::post('employees/{employeeId}/amendments/{amendmentId}/document', [$am, 'document'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $perm('workforce_contract.generate'), $employeeScope]);
+    Route::post('employees/{employeeId}/amendments/{amendmentId}/request-signature', [$am, 'requestSignature'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $perm('workforce_signature.request'), $employeeScope]);
     Route::post('employees/{employeeId}/amendments/{amendmentId}/cancel', [$am, 'cancel'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
     Route::post('employees/{employeeId}/contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'store'])->middleware($perm('workforce.contracts'));
     Route::post('employees/{employeeId}/contracts/{contractId}/activate', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'activate'])->middleware($perm('workforce.contracts'));

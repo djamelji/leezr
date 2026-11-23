@@ -8356,7 +8356,8 @@
         "horaire": "Temps pointé ; heures supplémentaires au-delà de la durée de référence. Au-delà d'un temps partiel : signalé, non préparé en paie.",
         "forfait_heures": "Volume d'heures convenu ; un dépassement est signalé et n'est pas préparé en paie.",
         "forfait_jours": "Suivi en jours, sans heures supplémentaires ; la préparation de paie exige une feuille verrouillée et refuse les heures supplémentaires."
-      }
+      },
+      "otherContracts": "Autres contrats (brouillons et précédents)"
     },
     "contractTypes": {
       "cdi": "CDI",
@@ -12224,7 +12225,8 @@
       "person": "Collaborateur",
       "contract": "Contrat",
       "period": "Période",
-      "status": "État"
+      "status": "État",
+      "amendments": "Avenants"
     },
     "leftCompany": "A quitté l'entreprise",
     "hours": "{h} h / semaine",
@@ -12232,7 +12234,19 @@
     "endsIn": "Se termine dans {n} jour(s)",
     "probation": "Période d'essai jusqu'au {date}",
     "empty": "Aucun contrat",
-    "emptyHint": "Créez un contrat depuis la fiche d'un collaborateur."
+    "emptyHint": "Créez un contrat depuis la fiche d'un collaborateur.",
+    "tiles": {
+      "label": "Ce qui demande attention",
+      "active": "Contrats actifs",
+      "draft": "Brouillons à activer",
+      "ending": "Fins dans 60 jours",
+      "amendments": "Avenants en cours",
+      "toSign": "{n} à signer",
+      "probation": "Périodes d'essai en cours"
+    },
+    "amendToSign": "{n} à signer",
+    "amendOpen": "{n} en cours",
+    "amendNext": "effet le {date}"
   },
   "appSectionNav": {
     "more": "Plus de sections",
@@ -13597,12 +13611,19 @@
     "actions": {
       "submit": "Envoyer en signature",
       "sign": "Enregistrer la signature",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "openDocument": "Voir le document",
+      "document": "Générer le document",
+      "regenerate": "Régénérer",
+      "esign": "Signature électronique",
+      "submitPaper": "Signature papier"
     },
     "done": {
       "submit": "Avenant envoyé en signature",
       "sign": "Signature enregistrée",
-      "cancel": "Avenant annulé"
+      "cancel": "Avenant annulé",
+      "document": "Document de l'avenant généré",
+      "request-signature": "Avenant envoyé en signature électronique"
     },
     "fields": {
       "weekly_hours": "Durée hebdomadaire",

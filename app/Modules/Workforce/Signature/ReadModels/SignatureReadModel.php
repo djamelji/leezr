@@ -35,7 +35,9 @@ class SignatureReadModel
                         ->whereIn('employee_id', $visibleEmployeeIds ?: [-1])
                         ->pluck('id')->all();
                     $s->where('subject_type', 'contract')->whereIn('subject_id', $contractIds ?: [-1]);
-                });
+                })
+                ->orWhere(fn ($s) => $s->where('subject_type', 'contract_amendment')->whereIn('subject_id', \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()
+                    ->where('company_id', $companyId)->whereIn('employee_id', $visibleEmployeeIds ?: [-1])->pluck('id')->all() ?: [-1])); // ADR-885
         });
     }
 

@@ -19,11 +19,12 @@ class ContractController extends Controller
     {
         $companyId = $request->attributes->get('company_id');
         $visible = WorkforceAccess::hasViewAll($request, 'employee') ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');
-        $filters = $request->only(['status', 'contract_type', 'search']) + ['ending_soon' => $request->boolean('ending_soon')];
+        $filters = $request->only(['status', 'contract_type', 'search']) + ['ending_soon' => $request->boolean('ending_soon'), 'amendments' => $request->boolean('amendments')];
         $page = \App\Modules\Workforce\ReadModels\ContractRegisterReadModel::list($companyId, $visible, $filters, (int) $request->query('per_page', 20));
 
         return response()->json(['data' => $page->items(), 'total' => $page->total(), 'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(),
-            'counts' => \App\Modules\Workforce\ReadModels\ContractRegisterReadModel::counts($companyId, $visible)]);
+            'counts' => \App\Modules\Workforce\ReadModels\ContractRegisterReadModel::counts($companyId, $visible),
+            'attention' => \App\Modules\Workforce\ReadModels\ContractRegisterReadModel::attention($companyId, $visible)]);
     }
 
     public function index(Request $request, int $employeeId): JsonResponse

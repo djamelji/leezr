@@ -8355,7 +8355,8 @@
         "horaire": "Clocked time; overtime beyond the reference duration. Beyond a part time: reported, not prepared for payroll.",
         "forfait_heures": "Agreed volume of hours; going beyond is reported and not prepared for payroll.",
         "forfait_jours": "Tracked in days, without overtime; payroll preparation needs a locked timesheet and refuses overtime."
-      }
+      },
+      "otherContracts": "Other contracts (drafts and previous)"
     },
     "contractTypes": {
       "cdi": "Permanent (CDI)",
@@ -12223,7 +12224,8 @@
       "person": "Person",
       "contract": "Contract",
       "period": "Period",
-      "status": "State"
+      "status": "State",
+      "amendments": "Amendments"
     },
     "leftCompany": "Has left the company",
     "hours": "{h} h / week",
@@ -12231,7 +12233,19 @@
     "endsIn": "Ends in {n} day(s)",
     "probation": "Probation until {date}",
     "empty": "No contract",
-    "emptyHint": "Create a contract from a person's file."
+    "emptyHint": "Create a contract from a person's file.",
+    "tiles": {
+      "label": "What needs attention",
+      "active": "Active contracts",
+      "draft": "Drafts to activate",
+      "ending": "Ending within 60 days",
+      "amendments": "Open amendments",
+      "toSign": "{n} to sign",
+      "probation": "Probation running"
+    },
+    "amendToSign": "{n} to sign",
+    "amendOpen": "{n} open",
+    "amendNext": "effective {date}"
   },
   "appSectionNav": {
     "more": "More sections",
@@ -13579,12 +13593,19 @@
     "actions": {
       "submit": "Send for signature",
       "sign": "Record signature",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "openDocument": "View document",
+      "document": "Generate document",
+      "regenerate": "Regenerate",
+      "esign": "Electronic signature",
+      "submitPaper": "Paper signature"
     },
     "done": {
       "submit": "Amendment sent for signature",
       "sign": "Signature recorded",
-      "cancel": "Amendment cancelled"
+      "cancel": "Amendment cancelled",
+      "document": "Amendment document generated",
+      "request-signature": "Amendment sent for electronic signature"
     },
     "fields": {
       "weekly_hours": "Weekly hours",

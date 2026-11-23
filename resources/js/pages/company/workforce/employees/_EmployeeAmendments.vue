@@ -8,6 +8,7 @@ import { useCan } from '@/composables/useCan'
 import { useAppToast } from '@/composables/useAppToast'
 import { useEmployeesStore } from '@/modules/company/workforce/employees.store'
 import { $api } from '@/utils/api'
+import { fetchPdfBlob } from '@/utils/pdf'
 import { displayLocale } from '@/utils/datetime'
 
 const props = defineProps({
@@ -27,6 +28,18 @@ const data = ref({ situation: null, amendments: [] })
 const busy = ref(null)
 
 const canWrite = computed(() => can('workforce.contracts'))
+// ADR-885 — existing engines: document generation (workforce_contract) and electronic signature (workforce_signature)
+const canGenerate = computed(() => can('workforce_contract.generate'))
+const canESign = computed(() => can('workforce_signature.request'))
+async function openDocument(a) {
+  busy.value = `open-${a.id}`
+  try {
+    const blob = await fetchPdfBlob(`/workforce/documents/${a.document_id}/download`)
+    window.open(URL.createObjectURL(blob), '_blank', 'noopener')
+  }
+  catch (e) { toast(e?.message || t('common.error'), 'error') }
+  finally { busy.value = null }
+}
 const canComp = computed(() => can('workforce.compensation_manage'))
 const canReadComp = computed(() => can('workforce.compensation_read'))
 const currentContract = computed(() => (props.employee.contracts || []).find(c => c.is_current && ['active', 'suspended'].includes(c.status)))
@@ -315,6 +328,39 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
                 class="amd-row__actions"
               >
                 <VBtn
+                  v-if="a.document_id"
+                  size="small"
+                  variant="text"
+                  prepend-icon="tabler-file-text"
+                  :loading="busy === `open-${a.id}`"
+                  :data-test="`amendment-open-doc-${a.id}`"
+                  @click="openDocument(a)"
+                >
+                  {{ t('amendments.actions.openDocument') }}
+                </VBtn>
+                <VBtn
+                  v-if="canGenerate && ['draft', 'to_sign'].includes(a.status)"
+                  size="small"
+                  variant="tonal"
+                  prepend-icon="tabler-file-plus"
+                  :loading="busy === `document-${a.id}`"
+                  :data-test="`amendment-document-${a.id}`"
+                  @click="act(a, 'document')"
+                >
+                  {{ a.document_id ? t('amendments.actions.regenerate') : t('amendments.actions.document') }}
+                </VBtn>
+                <VBtn
+                  v-if="a.status === 'draft' && a.document_id && canESign"
+                  size="small"
+                  color="primary"
+                  prepend-icon="tabler-signature"
+                  :loading="busy === `request-signature-${a.id}`"
+                  :data-test="`amendment-esign-${a.id}`"
+                  @click="act(a, 'request-signature')"
+                >
+                  {{ t('amendments.actions.esign') }}
+                </VBtn>
+                <VBtn
                   v-if="a.status === 'draft'"
                   size="small"
                   variant="tonal"
@@ -322,7 +368,7 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
                   :data-test="`amendment-submit-${a.id}`"
                   @click="act(a, 'submit')"
                 >
-                  {{ t('amendments.actions.submit') }}
+                  {{ t('amendments.actions.submitPaper') }}
                 </VBtn>
                 <VBtn
                   v-if="a.status === 'to_sign'"

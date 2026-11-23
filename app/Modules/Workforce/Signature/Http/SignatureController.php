@@ -228,8 +228,8 @@ class SignatureController extends Controller
         if ($subjectType === 'employee') {
             return WorkforceAccess::canViewEmployeeData($request, $subjectId, 'employee');
         }
-        if ($subjectType === 'contract') {
-            $employeeId = EmploymentContract::withoutGlobalScopes()
+        if ($subjectType === 'contract' || $subjectType === 'contract_amendment') { // ADR-885
+            $employeeId = ($subjectType === 'contract' ? EmploymentContract::class : \App\Core\Workforce\EmploymentContractAmendment::class)::withoutGlobalScopes()
                 ->where('company_id', $this->companyId($request))
                 ->where('id', $subjectId)->value('employee_id');
 

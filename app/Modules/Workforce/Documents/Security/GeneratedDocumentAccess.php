@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  */
 class GeneratedDocumentAccess
 {
-    private const EMBEDS_COMPENSATION = ['contract', 'payroll_line', 'payroll_run'];
+    private const EMBEDS_COMPENSATION = ['contract', 'contract_amendment', 'payroll_line', 'payroll_run']; // ADR-885 : un avenant peut porter la rémunération
 
     /** The employee a generated document is about (null : company-level document). */
     public static function employeeIdOf(GeneratedDocument $document): ?int
@@ -31,6 +31,7 @@ class GeneratedDocumentAccess
         return match ($document->subject_type) {
             'employee' => (int) $document->subject_id,
             'contract' => self::owner(EmploymentContract::class, $document),
+            'contract_amendment' => self::owner(\App\Core\Workforce\EmploymentContractAmendment::class, $document), // ADR-885
             'leave_request' => self::owner(LeaveRequest::class, $document),
             default => null,
         };
