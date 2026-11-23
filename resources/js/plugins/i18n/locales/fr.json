@@ -14197,5 +14197,39 @@
       "question": "Quelles anomalies de pointage dois-je traiter en priorité ?"
     },
     "seeAllN": "Tout voir ({n})"
+  },
+  "marketRules": {
+    "tab": "Règles",
+    "title": "Règles du marché",
+    "hint": "Règles datées (paie, temps de travail, suivi du temps) — {n} entreprise(s) sur ce marché. Le passé n'est jamais modifié : on publie une nouvelle version.",
+    "all": "Toutes",
+    "state": {
+      "in_force": "En vigueur",
+      "scheduled": "Programmée",
+      "past": "Passée"
+    },
+    "from": "dès le {date}",
+    "newVersion": "Nouvelle version",
+    "newVersionOf": "Nouvelle version de {rule}",
+    "value": "Valeur (JSON, même structure)",
+    "effectiveFrom": "Date d'effet",
+    "noPast": "Au plus tôt demain : jamais rétroactif.",
+    "reference": "Source (texte, décision, référence)",
+    "simulate": "Simuler l'impact",
+    "publish": "Publier la version",
+    "impact": "{n} entreprise(s) concernée(s) à partir du {date}.",
+    "published": "Version publiée",
+    "badJson": "Valeur JSON invalide"
+  },
+  "outbox": {
+    "title": "Bus d'événements",
+    "hint": "Transport configuré : {transport} · compteurs uniquement, sans donnée d'entreprise.",
+    "replay": "Relancer la diffusion",
+    "replayed": "{n} événement(s) rediffusé(s)",
+    "pending": "En attente",
+    "oldest_pending_seconds": "Plus ancien (s)",
+    "events_24h": "Événements (24 h)",
+    "companies_24h": "Entreprises actives (24 h)",
+    "processed": "{n} traités (24 h)"
   }
 }

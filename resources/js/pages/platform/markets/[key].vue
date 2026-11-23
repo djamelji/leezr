@@ -1,6 +1,7 @@
 <script setup>
 import { usePlatformMarketsStore } from '@/modules/platform-admin/markets/markets.store'
 import { useAppToast } from '@/composables/useAppToast'
+import MarketRules from './_MarketRules.vue'
 
 definePage({
   meta: {
@@ -275,6 +276,14 @@ const legalHeaders = [
         />
         {{ t('markets.tabs.languages') }}
       </VTab>
+      <VTab value="rules">
+        <VIcon
+          size="20"
+          start
+          icon="tabler-gavel"
+        />
+        {{ t('marketRules.tab') }}
+      </VTab>
       <VTab value="companies">
         <VIcon
           size="20"
@@ -541,6 +550,14 @@ const legalHeaders = [
             </div>
           </VCardText>
         </VCard>
+      </VWindowItem>
+
+      <!-- ADR-880 — Règles du marché (versions datées) -->
+      <VWindowItem value="rules">
+        <MarketRules
+          v-if="activeTab === 'rules'"
+          :market-key="String(route.params.key)"
+        />
       </VWindowItem>
 
       <!-- Tab 4: Companies -->

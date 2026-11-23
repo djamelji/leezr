@@ -1,9 +1,14 @@
 <script setup>
+import OperationsOutbox from './_OperationsOutbox.vue'
 import { usePlatformRealtimeStore } from '@/modules/platform-admin/realtime/realtime.store'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 const { t } = useI18n()
 
 const realtimeStore = usePlatformRealtimeStore()
+// ADR-880 — each operator only calls and sees what his permissions allow (connections need realtime.connections.view)
+const auth = usePlatformAuthStore()
+const canSeeConnections = computed(() => auth.hasPermission('realtime.connections.view'))
 const loading = ref(true)
 const killSwitchLoading = ref(false)
 const flushLoading = ref(false)
@@ -15,7 +20,7 @@ async function fetchAll() {
     await Promise.allSettled([
       realtimeStore.fetchRealtimeStatus(),
       realtimeStore.fetchRealtimeMetrics(),
-      realtimeStore.fetchRealtimeConnections(),
+      ...(canSeeConnections.value ? [realtimeStore.fetchRealtimeConnections()] : []),
     ])
   }
   finally {
@@ -319,7 +324,10 @@ onMounted(fetchAll)
     </VRow>
 
     <!-- Connections Table -->
-    <VRow class="mt-4">
+    <VRow
+      v-if="canSeeConnections"
+      class="mt-4"
+    >
       <VCol cols="12">
         <VCard>
           <VCardTitle class="d-flex align-center gap-2">
@@ -369,6 +377,8 @@ onMounted(fetchAll)
         </VCardActions>
       </VCard>
     </VDialog>
+    <!-- ADR-880 — bus d'événements (outbox) -->
+    <OperationsOutbox />
   </div>
 </template>
 

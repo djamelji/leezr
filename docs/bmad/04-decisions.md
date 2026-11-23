@@ -30655,3 +30655,14 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 - **Regression fixed** (caught by the full suite, commit 6a7a78ad): ADR-874 had replaced the existing `cockpit` translation namespace used by the Platform cockpit; it is restored verbatim and the HR cockpit uses `hrCockpit`.
 
 **Proof** : clone, desktop and phone (captures `ux-after/*-integrations.jpg`, `audit-*.jpg`), 0 error, no overflow.
+
+## ADR-880 — UX correction lot 7: Platform governance (Market rules, event bus supervision, permission-exact screens)
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed). Plan: `docs/bmad/leezr-workforce-6/24` §2, §6, W10, W12.
+
+**Decision** :
+1. **Platform › Market › Règles** (manage_markets): every dated rule of the Market (workforce, payroll, time tracking) with its versions (in force / scheduled / past, source, reference). Platform never edits an existing row (legal references stay owned by the code and re-aligned by SystemSync, ADR-832): it publishes a **new version** of an existing rule, effective tomorrow at the earliest, with the same value structure and a mandatory source, after an **impact simulation** (companies of the Market, version replaced). Audited (`market_rule.version_published`). The time-tracking floors of ADR-870 (mode C mechanisms, days counting, geolocation retention) are now governable without a deployment.
+2. **Platform › Opérations › Temps réel › Bus d'événements**: counters only (transport configured, pending events, oldest pending age, events and active companies over 24 h, consumptions per consumer) — never a payload, a name or a company label; « Relancer la diffusion » (realtime.governance) runs the same idempotent dispatcher as the sweeper, audited.
+3. Each operator only calls what his permissions allow: the realtime tab no longer requests `/realtime/connections` without `realtime.connections.view` (it answered 403).
+
+**Proof** : browser, marked clone, with a **limited recipe operator created on the clone only** (manage_markets, realtime.metrics.view, realtime.governance, manage_automations — not a super-admin; the owner's Platform account was not used): Market FR › Règles lists the rules, the simulation of a new `time.geo_retention` version reports « 32 entreprise(s) concernée(s) à partir du 2026-11-24 » (not published), the bus supervision and the integrations tab render, 0 error after the permission fix. Test `Adr880PlatformGovernanceTest` (no retroactive version, structure kept, unknown rule refused, simulation, past version untouched, audit, permission; outbox counters only, replay needs governance).

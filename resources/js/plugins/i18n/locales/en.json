@@ -14179,5 +14179,39 @@
       "question": "Which punch anomalies should I handle first?"
     },
     "seeAllN": "See all ({n})"
+  },
+  "marketRules": {
+    "tab": "Rules",
+    "title": "Market rules",
+    "hint": "Dated rules (payroll, working time, time tracking) — {n} company(ies) on this market. The past is never edited: publish a new version.",
+    "all": "All",
+    "state": {
+      "in_force": "In force",
+      "scheduled": "Scheduled",
+      "past": "Past"
+    },
+    "from": "from {date}",
+    "newVersion": "New version",
+    "newVersionOf": "New version of {rule}",
+    "value": "Value (JSON, same structure)",
+    "effectiveFrom": "Effective from",
+    "noPast": "Tomorrow at the earliest: never retroactive.",
+    "reference": "Source (text, decision, reference)",
+    "simulate": "Simulate the impact",
+    "publish": "Publish the version",
+    "impact": "{n} company(ies) concerned from {date}.",
+    "published": "Version published",
+    "badJson": "Invalid JSON value"
+  },
+  "outbox": {
+    "title": "Event bus",
+    "hint": "Configured transport: {transport} · counters only, no company data.",
+    "replay": "Replay dispatch",
+    "replayed": "{n} event(s) dispatched",
+    "pending": "Pending",
+    "oldest_pending_seconds": "Oldest (s)",
+    "events_24h": "Events (24 h)",
+    "companies_24h": "Active companies (24 h)",
+    "processed": "{n} processed (24 h)"
   }
 }

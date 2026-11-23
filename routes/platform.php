@@ -502,6 +502,11 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::put('/markets/{id}/toggle-active', [MarketCrudController::class, 'toggleActive']);
         Route::put('/markets/{id}/set-default', [MarketCrudController::class, 'setDefault']);
 
+        // ADR-880 — Market › Règles : versions datées, publication d'une nouvelle version (jamais d'édition du passé)
+        Route::get('/markets/{marketKey}/rules', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'index']);
+        Route::post('/markets/{marketKey}/rules/simulate', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'simulate']);
+        Route::post('/markets/{marketKey}/rules', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'publish']);
+
         // Legal statuses (nested under market)
         Route::post('/markets/{marketKey}/legal-statuses', [LegalStatusController::class, 'store']);
         Route::put('/legal-statuses/{id}', [LegalStatusController::class, 'update']);
@@ -578,6 +583,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::middleware(['platform.permission:realtime.metrics.view'])->group(function () {
             Route::get('/realtime/status', [RealtimeGovernanceController::class, 'status']);
             Route::get('/realtime/metrics', [RealtimeGovernanceController::class, 'metrics']);
+            Route::get('/realtime/outbox', [\App\Modules\Platform\Live\OutboxSupervisionController::class, 'show']); // ADR-880
         });
 
         Route::middleware(['platform.permission:realtime.connections.view'])->group(function () {
@@ -587,6 +593,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::middleware(['platform.permission:realtime.governance'])->group(function () {
             Route::post('/realtime/flush', [RealtimeGovernanceController::class, 'flush']);
             Route::post('/realtime/kill-switch', [RealtimeGovernanceController::class, 'killSwitch']);
+            Route::post('/realtime/outbox/replay', [\App\Modules\Platform\Live\OutboxSupervisionController::class, 'replay']); // ADR-880
         });
     });
 
