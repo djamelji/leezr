@@ -19,7 +19,7 @@ class WorkflowsModule implements ModuleDefinition
             capabilities: new Capabilities(
                 navItems: [
                     // ADR-871 — API & intégrations (comptes de service, webhooks signés, journal)
-                    ['key' => 'integrations', 'title' => 'API & integrations', 'to' => ['name' => 'company-integrations'], 'icon' => 'tabler-plug-connected', 'permission' => 'integrations.manage', 'surface' => 'structure', 'group' => 'settings', 'sort' => 45, 'settings' => ['section' => 'automation', 'level' => 'advanced']],
+                    ['key' => 'integrations', 'title' => 'API & integrations', 'to' => ['name' => 'company-integrations'], 'icon' => 'tabler-plug-connected', 'permission' => 'integrations.manage', 'surface' => 'structure', 'group' => 'settings', 'sort' => 45, 'settings' => ['section' => 'automation', 'level' => 'regular']], // ADR-882 : visible in Réglages › Automatisations (was folded in « advanced »)
                     ['key' => 'workflows', 'title' => 'Workflows', 'to' => ['name' => 'company-workflows'], 'icon' => 'tabler-automation', 'permission' => 'automations.view', 'surface' => 'structure', 'group' => 'settings', 'sort' => 40, 'settings' => ['section' => 'automation', 'level' => 'regular']],
                 ],
                 routeNames: ['company-workflows', 'company-workflows-id', 'company-integrations'],

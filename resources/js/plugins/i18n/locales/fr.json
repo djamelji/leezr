@@ -9459,7 +9459,11 @@
       "comfortable": "Affichage aéré",
       "scheduledOnly": "Planifiés",
       "everyone": "Tous",
-      "showUnscheduled": "+ {n} sans créneau cette semaine"
+      "showUnscheduled": "+ {n} sans créneau cette semaine",
+      "dayTotalHint": "Heures planifiées et personnes ce jour",
+      "loadHint": "Planifié {planned} sur {target} au contrat",
+      "noContract": "Sans contrat actif",
+      "noContractHint": "Aucun créneau ne peut être créé tant que le contrat n'est pas actif."
     },
     "prepare": {
       "open": "Préparer ma semaine",
@@ -10420,7 +10424,8 @@
       "modules": "Activer ou retirer des fonctionnalités.",
       "workforce-requirements": "Par poste : informations et pièces attendues (en préparation).",
       "company-catalogs": "Champs et types de documents de la société, leur origine et les postes qui les exigent.",
-      "settings-referrals": "Postes ouverts au parrainage, modes, récompense, conservation."
+      "settings-referrals": "Postes ouverts au parrainage, modes, récompense, conservation.",
+      "integrations": "Comptes de service, webhooks, connexions, assistant IA et journal des appels."
     },
     "timezoneHint": "Fuseau de votre entreprise par défaut ; à changer seulement pour un site dans un autre fuseau.",
     "advancedShort": "Avancé",

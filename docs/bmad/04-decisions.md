@@ -30674,3 +30674,17 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 **Decision** : « Demandes & validations » (and the cockpit's « À traiter ») now also lists **punches to correct** (open for more than 12 h, time perimeter, `workforce.time_manage`) and **documents submitted for review** (`documents.manage`) as ONE grouped line « N document(s) remis à examiner » — both as links to their own guided flow (correction with mandatory reason, review queue), never decided automatically. Types now covered: leave, timesheets, shift swaps, daily declarations, expense reports, amendments to sign, punches to correct, documents. On a phone the actions move under the request (no squeezed text).
 
 **Proof** : clone, desktop and 390 px (captures `ux-after/*-requests.jpg`), 0 error, no overflow. Test `Adr881InboxCompletenessTest` (only the punch open > 12 h, a link not an action, nothing for a reader without the right).
+
+## ADR-882 — Workforce 6.0 recette rejected: root causes on `leezr.test`, planning eligibility, real grid redesign
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed). `leezr.test` NOT repaired (its database was not migrated: no GO).
+
+**Root causes (from `storage/logs/laravel.log` of `leezr.test`, read only)** : every reported error — Vue RH, Demandes & validations, Communication & reporting (`SQLSTATE[42S02] … leezr.workforce_expenses`), contracts (`Unknown column 'lock_version'`), employee file, live config — is a **code / schema gap**: the database `leezr` lacks the 8 Workforce 6.0 migrations. Reproduced on a fresh faithful clone `leezr_recipe_ws6` (verified dump), then gone after `migrate` + `system:sync` on that clone (10 pages, 0 network / console / visible error). Procedure: `docs/bmad/leezr-workforce-6/26-leezr-test-upgrade-procedure.md`.
+
+**Planning « 2 out of 59 »** : the directory counts 59 people = 53 HR records + 6 accounts without an HR record; 52 HR records are active (1 inactive); 14 of them have no active contract; 2 have a shift this week. ADR-876 had made « Planifiés » the default → 2 rows. Now « Tous » is the default (new cookie, so old preferences do not hide anyone): the 52 active HR records are rows; the 6 accounts without HR record are not plannable (an HR record is required) and the 14 without active contract are shown with « Sans contrat actif » (the server refuses a shift for them). Two planning reloads (`fetchEmployees()` without size) could shrink the grid to the API default page of 15: all calls now ask 200 active employees.
+
+**Grid redesign (in the real Company planning)** : full blocks (time first, bold; post or net duration second), drafts dashed, published coloured by post; selection box and menu overlay the block (full width); employee column with department-coloured avatar and **planned vs contracted hours gauge** (over in red); **per-day totals** (hours, people) in the header; today's column tinted; absences as a hatched band; DnD, menus, coverage, publication unchanged (same engine).
+
+**API & intégrations** : present in the server menu but folded in « Administration avancée » (level `advanced`) — moved to Réglages › Automatisations (level `regular`) with a description. RBAC unchanged.
+
+**Proof** : clone `leezr_recipe_ws6` (Company 1 real configuration, recipe passwords set on its 3 test accounts only): before/after captures `captures/c1/` (desktop, dark, phone); demo drafts labelled « Recette ADR-882 » created on the clone only.

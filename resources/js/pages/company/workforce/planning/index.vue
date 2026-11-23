@@ -295,6 +295,32 @@ const shiftPoste = shift => categoryNameById(shift?.template_snapshot?.coverage_
   // ADR-876 — without a post or template, the duration says more than a generic « Créneau »
   || (shift?.start_at && shift?.end_at ? formatMinutes(Math.max(0, (new Date(shift.end_at) - new Date(shift.start_at)) / 60000 - (shift?.template_snapshot?.break_duration_minutes || 0))) : t('planning.shift.untitled'))
 
+// ADR-882 — contract of the row (weekly hours, active or not) and day totals for the grid header.
+const rowContract = row => row.employee?.current_contract || null
+const rowHasActiveContract = row => rowContract(row)?.status === 'active'
+const rowLoad = row => {
+  const target = Number(rowContract(row)?.weekly_hours || 0) * 60
+  let mins = 0
+  Object.values(row.shifts || {}).forEach(list => (list || []).filter(x => x.status !== 'cancelled').forEach(x => {
+    const d = (new Date(x.end_at) - new Date(x.start_at)) / 60000 - (x.template_snapshot?.break_duration_minutes || 0)
+    if (d > 0) mins += d
+  }))
+
+  return { mins, target, pct: target ? Math.min(100, Math.round(mins / target * 100)) : 0, over: target > 0 && mins > target }
+}
+const dayTotals = computed(() => weekDates.value.map((_, i) => {
+  let mins = 0
+  let people = 0
+  searchedGridRows.value.forEach(r => {
+    const list = (r.shifts?.[i] || []).filter(x => x.status !== 'cancelled')
+    if (list.length) people++
+    list.forEach(x => { const d = (new Date(x.end_at) - new Date(x.start_at)) / 60000 - (x.template_snapshot?.break_duration_minutes || 0); if (d > 0) mins += d })
+  })
+
+  return { mins, people }
+}))
+const deptHue = id => (id ? (Number(id) * 67) % 360 : 220)
+
 // Résumé par collaborateur : heures planifiées + jours travaillés (depuis les shifts de la ligne).
 const rowSummary = row => {
   let mins = 0
@@ -767,7 +793,10 @@ const isGroupCollapsed = key => collapsedGroups.value.has(key)
 
 // ADR-876 — « Planifiés cette semaine » (défaut) : la grille montre d'abord ce qui est réellement planifié (un créneau
 // ou une absence dans la semaine) au lieu d'un mur de 90 lignes vides ou de groupes repliés ; « Afficher tous » à un clic.
-const onlyScheduled = useCookie('planningOnlyScheduled', { default: () => true })
+// ADR-882 — « Tous » par défaut : chaque collaborateur planifiable (fiche RH active) est visible, même sans créneau.
+// « Planifiés » reste un filtre à un clic. (ADR-876 avait mis « Planifiés » par défaut : 2 lignes sur 52 chez la Company 1.)
+const rowsMode = useCookie('planningRowsMode', { default: () => 'all' })
+const onlyScheduled = computed({ get: () => rowsMode.value === 'scheduled', set: v => { rowsMode.value = v ? 'scheduled' : 'all' } })
 const rowIsScheduled = r => Object.values(r.shifts || {}).some(list => list?.length) || Object.keys(absencesByEmployeeDay.value[r.employee_id] || {}).length > 0
 const hiddenUnscheduled = computed(() => (onlyScheduled.value && !rowSearch.value) ? filteredGridRows.value.filter(r => !rowIsScheduled(r)).length : 0)
 const searchedGridRows = computed(() => {
@@ -2361,7 +2390,7 @@ const weekCaptureName = ref('')
 
 const openWeekLibrary = async () => {
   weekLibraryOpen.value = true
-  await Promise.all([store.fetchWeekTemplates(), store.fetchTemplates({ all: true }), employeesStore.fetchEmployees?.()])
+  await Promise.all([store.fetchWeekTemplates(), store.fetchTemplates({ all: true }), employeesStore.fetchEmployees?.({ perPage: 200, status: 'active' })])
 }
 const newWeek = () => { weekForm.value = emptyWeek(); weekEditorOpen.value = true }
 const editWeek = w => {
@@ -2415,7 +2444,7 @@ const openWeekApply = async w => {
   weekApplyTarget.value = w; applyTargetDate.value = weekDateIso.value; applyPreview.value = null; applyAssignments.value = {}; applyResult.value = null
   repeatMode.value = false; repeatPreviewData.value = null; repeatResult.value = null; repeatAssignMap.value = {}; repeatHorizon.value = '4'
   weekApplyOpen.value = true
-  await Promise.all([store.fetchTemplates({ all: true }), employeesStore.fetchEmployees?.()])
+  await Promise.all([store.fetchTemplates({ all: true }), employeesStore.fetchEmployees?.({ perPage: 200, status: 'active' })])
 }
 const runWeekPreview = async () => {
   if (!applyTargetDate.value) return
@@ -2769,7 +2798,7 @@ onMounted(async () => {
     store.fetchTemplates({ all: true }),
     store.fetchLocations({ all: true }),
     store.fetchCoverageCategories(),
-    employeesStore.fetchEmployees({ perPage: 200 }),
+    employeesStore.fetchEmployees({ perPage: 200, status: 'active' }),
   ])
 })
 
@@ -3903,6 +3932,12 @@ watch(activeTab, tab => {
                   <div class="planning-day-head__date">
                     {{ new Date(date + 'T00:00:00').getDate() }}
                   </div>
+                  <div
+                    class="planning-day-head__total"
+                    :title="$t('planning.grid.dayTotalHint')"
+                  >
+                    {{ dayTotals[i]?.mins ? formatMinutes(dayTotals[i].mins) : '—' }} · {{ dayTotals[i]?.people || 0 }} <VIcon icon="tabler-user" size="11" />
+                  </div>
                 </th>
               </tr>
               <!-- Bandeau couverture : bascule rétractable + synthèse compacte -->
@@ -4098,9 +4133,9 @@ watch(activeTab, tab => {
                   <td class="plan-emp-cell">
                     <div class="d-flex align-center gap-3">
                       <VAvatar
-                        color="primary"
-                        variant="tonal"
                         size="34"
+                        class="plan-emp-avatar"
+                        :style="{ '--hue': deptHue(row.employee?.department_id) }"
                       >
                         <span class="text-xs font-weight-bold">
                           {{ (row.employee?.first_name?.[0] || '') + (row.employee?.last_name?.[0] || '') }}
@@ -4120,6 +4155,22 @@ watch(activeTab, tab => {
                             class="text-caption text-disabled"
                           >{{ (groupBy !== 'team' && row.employee?.department_id) ? '· ' : '' }}{{ $t('planning.rowSummary', { hours: rowSummary(row).label, days: rowSummary(row).days }) }}</span>
                         </div>
+                        <!-- ADR-882 : charge de la semaine vs contrat ; sans contrat actif, aucun créneau ne peut être créé -->
+                        <div
+                          v-if="rowHasActiveContract(row) && rowLoad(row).target"
+                          class="plan-emp-load"
+                          :class="{ 'plan-emp-load--over': rowLoad(row).over }"
+                          :title="$t('planning.grid.loadHint', { planned: formatMinutes(rowLoad(row).mins), target: formatMinutes(rowLoad(row).target) })"
+                        >
+                          <span class="plan-emp-load__bar"><span :style="{ inlineSize: `${rowLoad(row).pct}%` }" /></span>
+                          <span class="plan-emp-load__txt">{{ formatMinutes(rowLoad(row).mins) }} / {{ formatMinutes(rowLoad(row).target) }}</span>
+                        </div>
+                        <span
+                          v-else-if="!rowHasActiveContract(row)"
+                          class="plan-emp-nocontract"
+                          data-test="plan-no-contract"
+                          :title="$t('planning.grid.noContractHint')"
+                        >{{ $t('planning.grid.noContract') }}</span>
                       </div>
                     </div>
                   </td>
@@ -4194,14 +4245,6 @@ watch(activeTab, tab => {
                           class="plan-shift__lock"
                           :title="$t('planning.dnd.publishedLocked')"
                         />
-                        <span class="plan-shift__poste">
-                          {{ shiftPoste(shift) }}
-                          <span
-                            v-if="shiftActivityCount(shift)"
-                            class="plan-shift__badge"
-                            :title="$t('planning.activities.count', { n: shiftActivityCount(shift) })"
-                          >+{{ shiftActivityCount(shift) }}</span>
-                        </span>
                         <span class="plan-shift__time">
                           <VIcon
                             v-if="shiftCrossesMidnight(shift)"
@@ -4216,6 +4259,14 @@ watch(activeTab, tab => {
                             class="plan-shift__loc"
                             :title="locationName(shift.work_location_id)"
                           ><VIcon icon="tabler-map-pin" size="9" /> {{ locationName(shift.work_location_id) }}</span>
+                        </span>
+                        <span class="plan-shift__poste">
+                          {{ shiftPoste(shift) }}
+                          <span
+                            v-if="shiftActivityCount(shift)"
+                            class="plan-shift__badge"
+                            :title="$t('planning.activities.count', { n: shiftActivityCount(shift) })"
+                          >+{{ shiftActivityCount(shift) }}</span>
                         </span>
                       </button>
                       <!-- M6.E perf : activateur léger → ouvre le MENU CONTEXTUEL PARTAGÉ (1 instance pour
@@ -7285,4 +7336,52 @@ watch(activeTab, tab => {
 :global(.plan-drag-ghost__reason) { font-weight: 400; opacity: 0.9; }
 :global(.plan-drag-ghost__spin) { animation: plan-spin 0.8s linear infinite; }
 @keyframes plan-spin { to { transform: rotate(360deg); } }
+
+// ── ADR-882 — refonte visuelle de la grille (Leezr 5.0 / Vuetify, aucun second design system) ──
+// Blocs de créneau pleins et lisibles (heure d'abord, poste ensuite), brouillon en pointillés, charge de la semaine
+// par collaborateur, totaux par jour, absences en bande hachurée, colonne « aujourd'hui » marquée.
+.planning-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  td.planning-cell { vertical-align: top; padding: 6px 5px; min-block-size: 58px; }
+  td.planning-cell.bg-light { background: rgba(var(--v-theme-primary), 0.05); }
+  td.planning-cell--weekend { background: rgba(var(--v-theme-on-surface), 0.025); }
+  td.plan-emp-cell { position: sticky; inset-inline-start: 0; z-index: 2; background: rgb(var(--v-theme-surface)); box-shadow: 1px 0 0 rgba(var(--v-border-color), var(--v-border-opacity)); padding-block: 8px; }
+  tr.plan-emp-row:hover td { background-color: rgba(var(--v-theme-on-surface), 0.018); }
+}
+.planning-day-head__total { font-size: 0.68rem; font-weight: 500; opacity: 0.7; display: flex; justify-content: center; align-items: center; gap: 2px; margin-block-start: 4px; white-space: nowrap; inline-size: 100%; }
+.plan-emp-avatar { background: hsl(var(--hue) 70% 92%) !important; color: hsl(var(--hue) 55% 35%) !important; }
+.v-theme--dark .plan-emp-avatar { background: hsl(var(--hue) 35% 24%) !important; color: hsl(var(--hue) 70% 80%) !important; }
+.plan-emp-load { display: flex; align-items: center; gap: 6px; margin-block-start: 3px; }
+.plan-emp-load__bar { position: relative; inline-size: 64px; block-size: 4px; border-radius: 4px; background: rgba(var(--v-theme-on-surface), 0.1); overflow: hidden; }
+.plan-emp-load__bar > span { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 4px; background: rgb(var(--v-theme-success)); }
+.plan-emp-load--over .plan-emp-load__bar > span { background: rgb(var(--v-theme-error)); }
+.plan-emp-load__txt { font-size: 0.68rem; font-variant-numeric: tabular-nums; opacity: 0.75; }
+.plan-emp-load--over .plan-emp-load__txt { color: rgb(var(--v-theme-error)); opacity: 1; }
+.plan-emp-nocontract { display: inline-block; margin-block-start: 3px; padding: 0 6px; border-radius: 4px; font-size: 0.64rem; background: rgba(var(--v-theme-warning), 0.14); color: rgb(var(--v-theme-warning)); }
+.plan-shift {
+  &__body--block {
+    padding: 5px 8px !important;
+    border-radius: 8px !important;
+    border-inline-start: 0 !important;
+    background: color-mix(in srgb, var(--sc) 20%, rgb(var(--v-theme-surface))) !important;
+    box-shadow: inset 3px 0 0 var(--sc), 0 1px 2px rgba(0, 0, 0, 0.06);
+    gap: 2px !important;
+    &:hover { background: color-mix(in srgb, var(--sc) 30%, rgb(var(--v-theme-surface))) !important; transform: translateY(-1px); }
+  }
+  &__body--block &__time { order: 0; font-size: 0.76rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+  &__body--block &__poste { order: 1; font-size: 0.68rem; font-weight: 500; opacity: 0.8; text-transform: none; }
+  &--draft &__body--block { background: color-mix(in srgb, var(--sc) 8%, rgb(var(--v-theme-surface))) !important; box-shadow: none; border: 1.5px dashed var(--sc); }
+}
+.plan-absence {
+  inline-size: 100%;
+  justify-content: flex-start;
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 6px, transparent 6px 12px) !important;
+}
+// ADR-882 — the selection box and the menu overlay the block (they no longer steal its width; shown on hover / focus)
+.plan-shift { position: relative; }
+.plan-shift .plan-shift__check { position: absolute; inset-block-start: -8px; inset-inline-start: -8px; z-index: 2; }
+.plan-shift .plan-shift__menu { position: absolute; inset-block-start: 1px; inset-inline-end: 1px; z-index: 2; opacity: 0; transition: opacity 0.12s ease; block-size: 22px !important; inline-size: 22px !important; }
+.plan-shift:hover .plan-shift__menu, .plan-shift .plan-shift__menu:focus-visible { opacity: 1; }
+.plan-shift .plan-shift__body--block { inline-size: 100%; }
 </style>

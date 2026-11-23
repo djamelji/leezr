@@ -9458,7 +9458,11 @@
       "comfortable": "Comfortable view",
       "scheduledOnly": "Scheduled",
       "everyone": "Everyone",
-      "showUnscheduled": "+ {n} without a shift this week"
+      "showUnscheduled": "+ {n} without a shift this week",
+      "dayTotalHint": "Planned hours and people this day",
+      "loadHint": "Planned {planned} of {target} contracted",
+      "noContract": "No active contract",
+      "noContractHint": "No shift can be created until the contract is active."
     },
     "prepare": {
       "open": "Prepare my week",
@@ -10419,7 +10423,8 @@
       "modules": "Turn features on or off.",
       "workforce-requirements": "Per position: expected information and documents (in preparation).",
       "company-catalogs": "Company fields and document types, their origin and the positions requiring them.",
-      "settings-referrals": "Positions open to referral, modes, reward, retention."
+      "settings-referrals": "Positions open to referral, modes, reward, retention.",
+      "integrations": "Service accounts, webhooks, connections, AI assistant and call journal."
     },
     "timezoneHint": "Your company's time zone by default; change it only for a site in another time zone.",
     "advancedShort": "Advanced",

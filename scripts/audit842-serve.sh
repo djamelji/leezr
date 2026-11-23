@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DB=${E2E_DB_DATABASE:-leezr_audit842}
-case "$DB" in leezr_audit*) ;; *) echo "refused: $DB is not a recipe clone" >&2; exit 2 ;; esac
+case "$DB" in leezr_audit*|leezr_clone*|leezr_recipe*) ;; *) echo "refused: $DB is not a recipe clone" >&2; exit 2 ;; esac
 export APP_ENV=local DB_DATABASE=$DB QUEUE_CONNECTION=sync MAIL_MAILER=smtp MAIL_HOST=127.0.0.1 MAIL_PORT=1025 MAIL_ENCRYPTION= \
   MAIL_USERNAME= MAIL_PASSWORD= REALTIME_DRIVER=null DOCUMENT_SCANNER=simulated SANCTUM_STATEFUL_DOMAINS=127.0.0.1:8842 \
   SESSION_DOMAIN= SESSION_SECURE_COOKIE=false APP_URL=http://127.0.0.1:8842 REDIS_PREFIX=$DB- CACHE_PREFIX=$DB- PHP_CLI_SERVER_WORKERS=6
