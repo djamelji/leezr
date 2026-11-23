@@ -220,7 +220,8 @@
       "workforce-contracts": "Contracts",
       "suspendedClosure": "Data & end of contract",
       "suspendedSupport": "Support",
-      "workforce-requests": "Requests & approvals"
+      "workforce-requests": "Requests & approvals",
+      "integrations": "API & integrations"
     }
   },
   "roles": {
@@ -3072,6 +3073,14 @@
       "workforce_referral.management": {
         "label": "Referral settings",
         "hint": "Choose open positions, modes and retention."
+      },
+      "workforce.time_positions": {
+        "label": "Clock-time positions",
+        "hint": "See the coordinates captured at clock time (every consultation is logged)."
+      },
+      "integrations.access": {
+        "label": "API & integrations",
+        "hint": "Service accounts, signed webhooks and connections; call journal."
       }
     },
     "permissions": {
@@ -7119,7 +7128,8 @@
       "referralsPurge": "Referral: anonymise closed referrals after the retention period",
       "companyExportsPrune": "Delete expired export archives",
       "applyAmendments": "Apply signed contract amendments",
-      "purgeTimePositions": "Purge expired clock-time positions"
+      "purgeTimePositions": "Purge expired clock-time positions",
+      "deliverWebhooks": "Retry outgoing webhooks"
     },
     "categories": {
       "documents": "Documents",
@@ -13791,5 +13801,131 @@
   },
   "requestsDay": {
     "day": "Day « {kind} » on {date}"
+  },
+  "integrations": {
+    "title": "API & integrations",
+    "eyebrow": "Settings",
+    "subtitle": "Connect Leezr to your other software, never granting more rights than needed.",
+    "tabs": {
+      "clients": "Service accounts",
+      "webhooks": "Webhooks",
+      "journal": "Journal",
+      "connections": "Connections"
+    },
+    "clientsTitle": "Service accounts (API v1)",
+    "baseUrl": "API address:",
+    "newClient": "New service account",
+    "noClient": "No service account",
+    "clientStatus": {
+      "active": "Active",
+      "revoked": "Revoked"
+    },
+    "inactive90": "Inactive for 90 days",
+    "lastUsed": "last call {at}",
+    "never": "never",
+    "rotate": "New token",
+    "revoke": "Revoke",
+    "revoked": "Account revoked: its tokens no longer work.",
+    "tokenOnce": "Copy this token now: it will never be shown again.",
+    "tokenRotated": "New token: the previous one stays valid 24 h while you switch.",
+    "secretOnce": "Signing secret: copy it now, it will not be shown again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "clientName": "Name (software or use)",
+    "scopesLabel": "Permissions (scopes)",
+    "notHoldable": "you do not hold this right: it cannot be delegated",
+    "sensitiveReason": "Reason and legal basis (contractual or sensitive data)",
+    "createClient": "Create and show the token",
+    "scopeHelp": {
+      "employees_read": "employees' work identity",
+      "organization_read": "departments and positions",
+      "schedules_read": "published schedules",
+      "time_read": "completed punches (no position)",
+      "absences_read": "absences (type and period, never the reason)",
+      "absences_write": "request an absence (decided by a human)",
+      "events_read": "business events"
+    },
+    "webhooksTitle": "Outgoing webhooks",
+    "webhooksHint": "Light signed notification (no personal data); your system reads the resource back through the API.",
+    "newWebhook": "New webhook",
+    "noWebhook": "No webhook",
+    "hookStatus": {
+      "active": "Active",
+      "paused": "Paused",
+      "failing": "Failing"
+    },
+    "secretMasked": "secret {s}",
+    "delivery": {
+      "delivered": "delivered",
+      "failed": "retrying",
+      "dead": "rejected",
+      "blocked": "blocked",
+      "pending": "pending"
+    },
+    "pause": "Pause",
+    "resume": "Resume",
+    "url": "HTTPS receiving address",
+    "urlHint": "Public HTTPS address only: internal addresses are refused.",
+    "eventsLabel": "Events",
+    "createWebhook": "Create and show the secret",
+    "journalTitle": "Call journal",
+    "journalCounts": "{calls} calls and {errors} errors over 30 days (no content is kept)",
+    "when": "When",
+    "call": "Call",
+    "status": "Status",
+    "requestId": "Reference",
+    "connectionsTitle": "Connections",
+    "connectionsHint": "Universal connector and file-based payroll provider. Named vendors require partner access.",
+    "newConnection": "New connection",
+    "provider": "Provider",
+    "label": "Name",
+    "createConnection": "Create",
+    "inboundOnce": "Receiving address and secret (shown once)",
+    "links": "{n} linked employee(s)",
+    "importIds": "Link identifiers (CSV)",
+    "csvHint": "Columns: external_id; email (a name alone is never matched automatically).",
+    "preview": "Preview",
+    "confirm": "Confirm",
+    "volumeAck": "Reviewed: more than 20 % of links change",
+    "plan": {
+      "create": "créations",
+      "unchanged": "inchangés",
+      "conflict": "conflits",
+      "not_found": "introuvables",
+      "propose": "à rapprocher à la main",
+      "error": "erreurs"
+    },
+    "exportPayroll": "Export payroll variables",
+    "period": "Period (YYYY-MM)",
+    "exported": "File generated: {n} employee(s) without identifier not exported.",
+    "runs": "Runs",
+    "conflicts": "Conflicts to resolve",
+    "keepLeezr": "Keep Leezr",
+    "takeExternal": "Take external",
+    "connStatus": {
+      "active": "Active",
+      "paused": "Paused",
+      "revoked": "Revoked"
+    }
+  },
+  "platformIntegrations": {
+    "tab": "Integrations",
+    "providers": "Providers",
+    "providersHint": "Real state: a provider is never shown as connected without partner access.",
+    "connections": "{n} active connection(s)",
+    "status": {
+      "available": "Available",
+      "partner_access_required": "Partner access required",
+      "not_delivered": "Not delivered"
+    },
+    "counters": {
+      "companies_with_api": "Companies using the API",
+      "active_service_accounts": "Active service accounts",
+      "api_calls_7d": "API calls (7 d)",
+      "api_errors_7d": "Server errors (7 d)",
+      "webhooks_dead": "Dead webhooks",
+      "webhooks_blocked": "Blocked webhooks (SSRF)",
+      "sync_runs_failed_7d": "Failed syncs (7 d)"
+    }
   }
 }

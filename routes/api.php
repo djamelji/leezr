@@ -91,6 +91,9 @@ Route::post('/webhooks/signatures/{provider}', \App\Modules\Workforce\Signature\
     ->middleware('throttle:120,1');
 
 // W-SIGNATURE-1 (ADR-651) — parcours PUBLIC du signataire (token opaque, sans auth ni contexte tenant).
+// ADR-871 — inbound events of an integration connection (public, HMAC-signed, deduplicated, rate-limited).
+Route::post('/public/integrations/{connection}/events', [\App\Modules\Integrations\Http\ConnectionsController::class, 'inbound'])->middleware('throttle:120,1');
+
 Route::prefix('public/signature')->middleware('throttle:30,1')->group(function () {
     Route::get('/{token}', [\App\Modules\Workforce\Signature\Http\SignerController::class, 'show']);
     Route::get('/{token}/document', [\App\Modules\Workforce\Signature\Http\SignerController::class, 'document']);

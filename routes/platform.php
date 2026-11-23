@@ -736,6 +736,10 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::post('/automations/toggle', [AutomationController::class, 'toggle']);
     });
 
+    // ── ADR-871 — integrations governance: provider catalogue + counters only (no HR data) ──
+    Route::middleware(['module.active:platform.automations', 'platform.permission:manage_automations'])
+        ->get('/integrations', \App\Modules\Integrations\Platform\PlatformIntegrationsController::class);
+
     // ── Alert Center (ADR-438) ──────────────────────────────────
     Route::middleware(['module.active:platform.alerts'])->group(function () {
         Route::middleware(['platform.permission:view_alerts'])->group(function () {

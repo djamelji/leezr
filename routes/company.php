@@ -1096,3 +1096,25 @@ Route::prefix('workforce/signature')->middleware('company.access:use-module,work
 });
 
 // ── Documentation (ADR-356: routes moved to /api/help-center/* unified API) ──
+
+// ── ADR-871 — API & intégrations (comptes de service, webhooks sortants, journal) ──
+Route::prefix('integrations')->middleware('company.access:use-permission,integrations.manage')->group(function () {
+    $ic = \App\Modules\Integrations\Http\IntegrationsController::class;
+    Route::get('/', [$ic, 'index']);
+    Route::post('/api-clients', [$ic, 'createClient'])->middleware('throttle:20,1');
+    Route::post('/api-clients/{id}/rotate', [$ic, 'rotateClient'])->whereNumber('id');
+    Route::post('/api-clients/{id}/revoke', [$ic, 'revokeClient'])->whereNumber('id');
+    Route::post('/webhooks', [$ic, 'createWebhook'])->middleware('throttle:20,1');
+    Route::post('/webhooks/{id}/status', [$ic, 'setWebhookStatus'])->whereNumber('id');
+    Route::post('/webhook-deliveries/{deliveryId}/replay', [$ic, 'replay'])->whereNumber('deliveryId');
+    // connecteur universel & prestataire de paie (fichier)
+    $cc = \App\Modules\Integrations\Http\ConnectionsController::class;
+    Route::get('/providers', [$cc, 'providers']);
+    Route::post('/connections', [$cc, 'store']);
+    Route::get('/connections/{id}', [$cc, 'show'])->whereNumber('id');
+    Route::post('/connections/{id}/status', [$cc, 'setStatus'])->whereNumber('id');
+    Route::post('/connections/{id}/external-ids/preview', [$cc, 'previewExternalIds'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::post('/connections/{id}/runs/{runId}/confirm', [$cc, 'confirmRun'])->whereNumber(['id', 'runId']);
+    Route::post('/connections/{id}/payroll-export', [$cc, 'exportPayroll'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::post('/conflicts/{conflictId}/resolve', [$cc, 'resolveConflict'])->whereNumber('conflictId');
+});

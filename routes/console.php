@@ -266,3 +266,4 @@ Schedule::command('referrals:purge')->dailyAt('03:40')->withoutOverlapping()
     ->before(SI::before('referrals:purge'))
     ->onSuccess(SI::onSuccess('referrals:purge'))
     ->onFailure(SI::onFailure('referrals:purge'));
+Schedule::command('integrations:deliver-webhooks')->everyMinute()->withoutOverlapping(); // ADR-871

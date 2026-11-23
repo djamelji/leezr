@@ -20,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('api/platform')
                 ->group(base_path('routes/platform.php'));
 
+            // ADR-871 — public API v1: machine identities only (no session, no cookie, no X-Company-Id), own stack.
+            Route::middleware([\Illuminate\Routing\Middleware\SubstituteBindings::class])
+                ->prefix('api/v1')
+                ->group(base_path('routes/integration_v1.php'));
+
             // ADR-868 — WebSocket channel authorisation for the SPA (Sanctum cookie session, CSRF handled by statefulApi).
             // Single entry point (no default /broadcasting/auth web route).
             \Illuminate\Support\Facades\Broadcast::routes(['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']]);
@@ -31,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/login');
         $middleware->alias([
             'company.context' => \App\Company\Http\Middleware\SetCompanyContext::class,
+            'api.v1' => \App\Modules\Integrations\Api\Http\ApiAuthenticate::class, // ADR-871
+            'api.idempotency' => \App\Modules\Integrations\Api\Http\ApiIdempotency::class, // ADR-871
             'business.access' => \App\Company\Http\Middleware\EnsureBusinessAccess::class,
             'company.access' => \App\Company\Http\Middleware\EnsureCompanyAccess::class,
             'module.active' => \App\Http\Middleware\EnsureModuleActive::class,
@@ -71,4 +78,16 @@ return Application::configure(basePath: dirname(__DIR__))
         // (Accept: text/event-stream) without a session got a 302 to the HTML login page instead of a 401.
         // 401 = not authenticated, 403 = authenticated but not allowed, 429 = capacity ; never an HTML page.
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
+        // ADR-871 — the public API v1 answers every error in RFC 9457 problem+json.
+        $exceptions->render(function (\Illuminate\Validation\ValidationException $e, $request) {
+            if ($request->is('api/v1/*')) {
+                return \App\Modules\Integrations\Api\ApiProblem::make(422, 'Validation failed', $e->getMessage(),
+                    collect($e->errors())->map(fn ($m, $f) => ['field' => $f, 'message' => $m[0]])->values()->all());
+            }
+        });
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, $request) {
+            if ($request->is('api/v1/*')) {
+                return \App\Modules\Integrations\Api\ApiProblem::make($e->getStatusCode(), $e->getStatusCode() === 404 ? 'Not found' : 'Error', $e->getMessage());
+            }
+        });
     })->create();

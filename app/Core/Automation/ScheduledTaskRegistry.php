@@ -228,6 +228,15 @@ class ScheduledTaskRegistry
             'cron' => '10 0 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-871 — reprises des webhooks sortants (backoff 1, 5, 15, 60 min, 6 h, puis rejet)
+        'integrations:deliver-webhooks' => [
+            'command' => 'integrations:deliver-webhooks',
+            'description' => 'automations.tasks.deliverWebhooks',
+            'category' => 'system',
+            'frequency' => 'every_minute',
+            'cron' => '* * * * *',
+            'expected_interval_minutes' => 1,
+        ],
         // ADR-870 — positions de pointage supprimées au terme de la conservation du marché (le pointage reste)
         'workforce:purge-time-positions' => [
             'command' => 'workforce:purge-time-positions',

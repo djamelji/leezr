@@ -6,6 +6,7 @@ import OperationsAi from './_OperationsAi.vue'
 import OperationsUsageConsumption from './_OperationsUsageConsumption.vue'
 import OperationsAutomations from './_OperationsAutomations.vue'
 import OperationsRealtime from './_OperationsRealtime.vue'
+import OperationsIntegrations from './_OperationsIntegrations.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import AppTabFamily from '@/components/app/AppTabFamily.vue'
 
@@ -35,6 +36,7 @@ const tabs = computed(() => [
   { title: t('platformUsage.title'), icon: 'tabler-gauge', tab: 'usage', permissionAny: ['view_usage_monitoring', 'view_ai'] },
   { title: t('platformOperations.tabs.automations'), icon: 'tabler-robot', tab: 'automations', permission: 'manage_automations' },
   { title: t('platformOperations.tabs.realtime'), icon: 'tabler-broadcast', tab: 'realtime', permission: 'realtime.metrics.view' },
+  { title: t('platformIntegrations.tab'), icon: 'tabler-plug-connected', tab: 'integrations', permission: 'manage_automations' }, // ADR-871
 ].filter(item => {
   if (item.permissionAny) return item.permissionAny.some(p => auth.hasPermission(p))
 
@@ -55,7 +57,7 @@ const GROUPS = [
   { key: 'supervision', icon: 'tabler-heartbeat', pages: ['health', 'realtime', 'alerts'] },
   { key: 'security', icon: 'tabler-shield-lock', pages: ['security'] },
   { key: 'consumption', icon: 'tabler-gauge', pages: ['usage', 'ai'] },
-  { key: 'automations', icon: 'tabler-robot', pages: ['automations'] },
+  { key: 'automations', icon: 'tabler-robot', pages: ['automations', 'integrations'] },
 ]
 const groups = computed(() => GROUPS.map(g => ({ ...g, title: t(`l7.ops.group.${g.key}`), items: g.pages.map(k => tabs.value.find(x => x.tab === k)).filter(Boolean) })))
 const hints = computed(() => ({ health: t('systemHealth.subtitle'), alerts: t('alerts.subtitle'), automations: t('automations.subtitle'), usage: t('platformUsage.subtitle') }))
@@ -104,6 +106,10 @@ const hints = computed(() => ({ health: t('systemHealth.subtitle'), alerts: t('a
 
       <VWindowItem value="realtime">
         <OperationsRealtime />
+      </VWindowItem>
+
+      <VWindowItem value="integrations">
+        <OperationsIntegrations />
       </VWindowItem>
     </VWindow>
   </div>

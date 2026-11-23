@@ -220,7 +220,8 @@
       "workforce-contracts": "Contrats",
       "suspendedClosure": "Données et fin de contrat",
       "suspendedSupport": "Support",
-      "workforce-requests": "Demandes & validations"
+      "workforce-requests": "Demandes & validations",
+      "integrations": "API & intégrations"
     }
   },
   "roles": {
@@ -3073,6 +3074,14 @@
       "workforce_referral.management": {
         "label": "Réglages du parrainage",
         "hint": "Choisir les postes ouverts, les modes et la conservation."
+      },
+      "workforce.time_positions": {
+        "label": "Positions de pointage",
+        "hint": "Voir les coordonnées captées au pointage (chaque consultation est journalisée)."
+      },
+      "integrations.access": {
+        "label": "API & intégrations",
+        "hint": "Comptes de service, webhooks signés et connexions ; journal des appels."
       }
     },
     "permissions": {
@@ -7120,7 +7129,8 @@
       "referralsPurge": "Parrainage : anonymise les parrainages clos après la durée de conservation",
       "companyExportsPrune": "Suppression des archives d'export expirées",
       "applyAmendments": "Entrée en vigueur des avenants signés",
-      "purgeTimePositions": "Suppression des positions de pointage échues"
+      "purgeTimePositions": "Suppression des positions de pointage échues",
+      "deliverWebhooks": "Reprise des webhooks sortants"
     },
     "categories": {
       "documents": "Documents",
@@ -13809,5 +13819,131 @@
   },
   "requestsDay": {
     "day": "Journée « {kind} » du {date}"
+  },
+  "integrations": {
+    "title": "API & intégrations",
+    "eyebrow": "Réglages",
+    "subtitle": "Connectez Leezr à vos autres logiciels, sans jamais céder plus de droits que nécessaire.",
+    "tabs": {
+      "clients": "Comptes de service",
+      "webhooks": "Webhooks",
+      "journal": "Journal",
+      "connections": "Connexions"
+    },
+    "clientsTitle": "Comptes de service (API v1)",
+    "baseUrl": "Adresse de l'API :",
+    "newClient": "Nouveau compte de service",
+    "noClient": "Aucun compte de service",
+    "clientStatus": {
+      "active": "Actif",
+      "revoked": "Révoqué"
+    },
+    "inactive90": "Inactif depuis 90 jours",
+    "lastUsed": "dernier appel {at}",
+    "never": "jamais",
+    "rotate": "Nouveau jeton",
+    "revoke": "Révoquer",
+    "revoked": "Compte révoqué : ses jetons ne fonctionnent plus.",
+    "tokenOnce": "Copiez ce jeton maintenant : il ne sera plus jamais affiché.",
+    "tokenRotated": "Nouveau jeton : l'ancien reste valable 24 h, le temps de basculer.",
+    "secretOnce": "Secret de signature : copiez-le maintenant, il ne sera plus affiché.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "clientName": "Nom (logiciel ou usage)",
+    "scopesLabel": "Autorisations (scopes)",
+    "notHoldable": "vous ne détenez pas ce droit : impossible de le déléguer",
+    "sensitiveReason": "Motif et base légale (données contractuelles ou sensibles)",
+    "createClient": "Créer et afficher le jeton",
+    "scopeHelp": {
+      "employees_read": "identité de travail des collaborateurs",
+      "organization_read": "services et postes",
+      "schedules_read": "plannings publiés",
+      "time_read": "pointages terminés (sans position)",
+      "absences_read": "absences (type et période, jamais le motif)",
+      "absences_write": "demander une absence (validée par un humain)",
+      "events_read": "événements métier"
+    },
+    "webhooksTitle": "Webhooks sortants",
+    "webhooksHint": "Notification légère et signée (aucune donnée personnelle) ; votre système relit la ressource par l'API.",
+    "newWebhook": "Nouveau webhook",
+    "noWebhook": "Aucun webhook",
+    "hookStatus": {
+      "active": "Actif",
+      "paused": "En pause",
+      "failing": "En échec"
+    },
+    "secretMasked": "secret {s}",
+    "delivery": {
+      "delivered": "livrés",
+      "failed": "en reprise",
+      "dead": "rejetés",
+      "blocked": "bloqués",
+      "pending": "en attente"
+    },
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "url": "Adresse HTTPS de réception",
+    "urlHint": "Adresse publique en HTTPS uniquement : les adresses internes sont refusées.",
+    "eventsLabel": "Événements",
+    "createWebhook": "Créer et afficher le secret",
+    "journalTitle": "Journal des appels",
+    "journalCounts": "{calls} appels et {errors} erreurs sur 30 jours (aucun contenu n'est conservé)",
+    "when": "Quand",
+    "call": "Appel",
+    "status": "Statut",
+    "requestId": "Référence",
+    "connectionsTitle": "Connexions",
+    "connectionsHint": "Connecteur universel et prestataire de paie par fichier. Les éditeurs nommés exigent un accès partenaire.",
+    "newConnection": "Nouvelle connexion",
+    "provider": "Fournisseur",
+    "label": "Nom",
+    "createConnection": "Créer",
+    "inboundOnce": "Adresse et secret de réception (affiché une seule fois)",
+    "links": "{n} collaborateur(s) relié(s)",
+    "importIds": "Relier les identifiants (CSV)",
+    "csvHint": "Colonnes : external_id ; email (le nom seul n'est jamais rapproché automatiquement).",
+    "preview": "Prévisualiser",
+    "confirm": "Confirmer",
+    "volumeAck": "J'ai vérifié : plus de 20 % des liens changent",
+    "plan": {
+      "create": "créations",
+      "unchanged": "inchangés",
+      "conflict": "conflits",
+      "not_found": "introuvables",
+      "propose": "à rapprocher à la main",
+      "error": "erreurs"
+    },
+    "exportPayroll": "Exporter les variables de paie",
+    "period": "Période (AAAA-MM)",
+    "exported": "Fichier généré : {n} collaborateur(s) sans identifiant non exporté(s).",
+    "runs": "Exécutions",
+    "conflicts": "Conflits à résoudre",
+    "keepLeezr": "Garder Leezr",
+    "takeExternal": "Prendre l'externe",
+    "connStatus": {
+      "active": "Active",
+      "paused": "En pause",
+      "revoked": "Révoquée"
+    }
+  },
+  "platformIntegrations": {
+    "tab": "Intégrations",
+    "providers": "Fournisseurs",
+    "providersHint": "État réel : un fournisseur n'est jamais présenté comme connecté sans accès partenaire.",
+    "connections": "{n} connexion(s) active(s)",
+    "status": {
+      "available": "Disponible",
+      "partner_access_required": "Accès partenaire requis",
+      "not_delivered": "Non livré"
+    },
+    "counters": {
+      "companies_with_api": "Entreprises avec API",
+      "active_service_accounts": "Comptes de service actifs",
+      "api_calls_7d": "Appels API (7 j)",
+      "api_errors_7d": "Erreurs serveur (7 j)",
+      "webhooks_dead": "Webhooks rejetés",
+      "webhooks_blocked": "Webhooks bloqués (SSRF)",
+      "sync_runs_failed_7d": "Synchronisations en échec (7 j)"
+    }
   }
 }
