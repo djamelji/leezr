@@ -13946,5 +13946,24 @@
     "countsHours": "Régime horaire : décompte en heures.",
     "policyToReview": "Réglage à revoir : le marché n'autorise pas la configuration choisie.",
     "amendments": "Avenants en cours"
+  },
+  "myToday": {
+    "noClock": "Pas de pointage pour vous",
+    "confirmDay": "Journée à confirmer",
+    "onBreak": "En pause",
+    "working": "Au travail depuis {at}",
+    "done": "Journée terminée",
+    "notStarted": "Pas encore commencé",
+    "shiftToday": "Aujourd'hui : {list}",
+    "next": "Prochain créneau : {day}, {from}–{to}",
+    "noShift": "Aucun créneau prévu prochainement",
+    "shortcuts": "Raccourcis",
+    "links": {
+      "planning": "Planning",
+      "leave": "Congés",
+      "expenses": "Frais",
+      "documents": "Documents",
+      "contract": "Contrat"
+    }
   }
 }

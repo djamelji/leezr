@@ -1,0 +1,100 @@
+<script setup>
+// ADR-877 — « Mon aujourd'hui » : ce qui compte pour le salarié en arrivant (mobile d'abord) — le créneau du jour, l'état
+// de son pointage (ou de sa journée selon sa politique), et des raccourcis vers chaque rubrique de son espace. Données
+// réelles (planning publié, pointage du jour), aucun bouton sans action.
+import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
+import { displayLocale } from '@/utils/datetime'
+
+const props = defineProps({
+  shifts: { type: Array, default: () => [] },
+  sections: { type: Array, default: () => [] }, // [{ id, icon, label }]
+})
+const { t, locale } = useI18n()
+const clock = useWorkforceClockStore()
+
+const todayIso = new Date().toISOString().slice(0, 10)
+const todayShifts = computed(() => props.shifts.filter(s => String(s.date).slice(0, 10) === todayIso))
+const nextShift = computed(() => props.shifts.find(s => new Date(s.start_at) > new Date()))
+const hm = d => new Date(d).toLocaleTimeString(displayLocale(locale.value), { hour: '2-digit', minute: '2-digit' })
+const dayLabel = d => new Date(d).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' })
+const status = computed(() => {
+  if (clock.timePolicy?.mode === 'C') return { color: 'secondary', icon: 'tabler-calendar-check', text: t('myToday.noClock') }
+  if (clock.timePolicy?.mode === 'B') return { color: 'info', icon: 'tabler-sun', text: t('myToday.confirmDay') }
+  if (clock.isOnBreak) return { color: 'warning', icon: 'tabler-coffee', text: t('myToday.onBreak') }
+  if (clock.isWorking) return { color: 'success', icon: 'tabler-player-play', text: t('myToday.working', { at: clock.todayClock?.clock_in ? hm(clock.todayClock.clock_in) : '' }) }
+  if (clock.isCompleted) return { color: 'secondary', icon: 'tabler-check', text: t('myToday.done') }
+
+  return { color: 'primary', icon: 'tabler-clock', text: t('myToday.notStarted') }
+})
+const go = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+</script>
+
+<template>
+  <VCard
+    class="my-today mb-6"
+    data-test="my-today"
+  >
+    <VCardText>
+      <div class="text-overline text-medium-emphasis">
+        {{ dayLabel(new Date()) }}
+      </div>
+      <div class="d-flex align-center gap-3 mt-1 flex-wrap">
+        <VAvatar
+          :color="status.color"
+          variant="tonal"
+          rounded="lg"
+          size="44"
+        >
+          <VIcon :icon="status.icon" />
+        </VAvatar>
+        <div class="flex-grow-1">
+          <div
+            class="text-h6"
+            data-test="my-today-status"
+          >
+            {{ status.text }}
+          </div>
+          <div
+            class="text-body-2 text-medium-emphasis"
+            data-test="my-today-shift"
+          >
+            <template v-if="todayShifts.length">
+              {{ t('myToday.shiftToday', { list: todayShifts.map(s => `${hm(s.start_at)}–${hm(s.end_at)}`).join(', ') }) }}
+            </template>
+            <template v-else-if="nextShift">
+              {{ t('myToday.next', { day: dayLabel(nextShift.start_at), from: hm(nextShift.start_at), to: hm(nextShift.end_at) }) }}
+            </template>
+            <template v-else>
+              {{ t('myToday.noShift') }}
+            </template>
+          </div>
+        </div>
+      </div>
+      <div
+        class="my-today-links mt-4"
+        role="navigation"
+        :aria-label="t('myToday.shortcuts')"
+      >
+        <button
+          v-for="s in sections"
+          :key="s.id"
+          type="button"
+          class="my-today-link"
+          @click="go(s.id)"
+        >
+          <VIcon
+            :icon="s.icon"
+            size="20"
+          />
+          <span>{{ s.label }}</span>
+        </button>
+      </div>
+    </VCardText>
+  </VCard>
+</template>
+
+<style scoped>
+.my-today-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.my-today-link { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 10px; background: transparent; color: inherit; font-size: 12px; cursor: pointer; }
+.my-today-link:hover, .my-today-link:focus-visible { border-color: rgb(var(--v-theme-primary)); outline: none; color: rgb(var(--v-theme-primary)); }
+</style>

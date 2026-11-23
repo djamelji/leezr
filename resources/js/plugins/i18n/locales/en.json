@@ -13928,5 +13928,24 @@
     "countsHours": "Hourly regime: counted in hours.",
     "policyToReview": "Setting to review: the market does not allow the chosen configuration.",
     "amendments": "Pending amendments"
+  },
+  "myToday": {
+    "noClock": "No clocking for you",
+    "confirmDay": "Day to confirm",
+    "onBreak": "On break",
+    "working": "At work since {at}",
+    "done": "Day finished",
+    "notStarted": "Not started yet",
+    "shiftToday": "Today: {list}",
+    "next": "Next shift: {day}, {from}–{to}",
+    "noShift": "No upcoming shift",
+    "shortcuts": "Shortcuts",
+    "links": {
+      "planning": "Planning",
+      "leave": "Leave",
+      "expenses": "Expenses",
+      "documents": "Documents",
+      "contract": "Contract"
+    }
   }
 }

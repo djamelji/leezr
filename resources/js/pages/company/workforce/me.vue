@@ -4,6 +4,7 @@ import MyShiftSwaps from './_MyShiftSwaps.vue'
 import MyTimeMode from './_MyTimeMode.vue'
 import AssistantPanel from '@/components/app/AssistantPanel.vue'
 import MyExpensesAndNews from './_MyExpensesAndNews.vue'
+import MyToday from './_MyToday.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
 import { useDisplay } from 'vuetify'
@@ -32,6 +33,14 @@ const clockActionLoading = ref(false)
 const shifts = ref([])
 const shiftsLoading = ref(false)
 const swapsRef = ref(null) // ADR-869 — échanges / cessions de créneaux
+// ADR-877 — shortcuts of « Mon aujourd'hui » (only to sections that exist on this page)
+const todaySections = computed(() => [
+  { id: 'me-planning', icon: 'tabler-calendar', label: t('myToday.links.planning') },
+  ...(hasLeaveModule.value ? [{ id: 'me-leave', icon: 'tabler-beach', label: t('myToday.links.leave') }] : []),
+  { id: 'my-expenses', icon: 'tabler-receipt', label: t('myToday.links.expenses') },
+  { id: 'me-documents', icon: 'tabler-files', label: t('myToday.links.documents') },
+  { id: 'me-contract', icon: 'tabler-file-text', label: t('myToday.links.contract') },
+])
 // ADR-787 : MES heures (semaine, période de paie ou mois, à valider, validées) — lues côté serveur.
 const hours = ref(null)
 
@@ -395,12 +404,16 @@ function signatureChipProps(status) {
       </template>
     </TimeSpaceHeader>
 
+    <!-- ADR-877 : « Mon aujourd'hui » d'abord (créneau du jour, état, raccourcis), puis le mode de suivi -->
+    <MyToday
+      v-if="employee"
+      :shifts="shifts"
+      :sections="todaySections"
+    />
     <!-- ADR-870 : « Mon temps » selon la politique effective (B : confirmer ma journée · C : pas de pointage) -->
     <MyTimeMode v-if="employee" />
     <!-- ADR-872 : assistant RH, seulement s'il est configuré et activé -->
     <AssistantPanel />
-    <!-- ADR-873 : annonces (accusé technique) et notes de frais -->
-    <MyExpensesAndNews v-if="employee" />
 
     <!-- ADR-779 (UX4) — pointage resté ouvert un autre jour : on explique au lieu d'un « Commencer » refusé. -->
     <VAlert
@@ -546,6 +559,7 @@ function signatureChipProps(status) {
         <div class="me-col">
           <!-- Mon planning (créneaux publiés, lecture seule) — W-HR-UX-4 §6 -->
           <VCard
+            id="me-planning"
             variant="outlined"
             class="me-block"
             data-test="me-planning"
@@ -612,8 +626,15 @@ function signatureChipProps(status) {
             />
           </VCard>
 
+          <!-- ADR-873 / ADR-877 : annonces (accusé technique) et notes de frais, dans la colonne activité -->
+          <MyExpensesAndNews v-if="employee" />
+
           <!-- Mes documents : bulletins + documents générés, une seule surface -->
-          <VCard variant="outlined" class="me-block">
+          <VCard
+            id="me-documents"
+            variant="outlined"
+            class="me-block"
+          >
             <div class="me-block__head">
               <h6 class="me-block__title">
                 {{ t('workforceMe.hours.documentsTitle') }}
@@ -712,6 +733,7 @@ function signatureChipProps(status) {
           <!-- Mes congés : une ligne par type, l'action dans l'en-tête (ADR-804 : seulement si le module Congés est actif) -->
           <VCard
             v-if="hasLeaveModule"
+            id="me-leave"
             variant="outlined"
             class="me-block"
           >
@@ -759,7 +781,11 @@ function signatureChipProps(status) {
           </VCard>
 
           <!-- Mon contrat : faits en une colonne (libellé / valeur) -->
-          <VCard variant="outlined" class="me-block">
+          <VCard
+            id="me-contract"
+            variant="outlined"
+            class="me-block"
+          >
             <div class="me-block__head">
               <h6 class="me-block__title">
                 {{ t('workforceMe.myContract') }}

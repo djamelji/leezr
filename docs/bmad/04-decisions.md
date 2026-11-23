@@ -30621,3 +30621,13 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 **Decision** : « Planifiés » (default, remembered) / « Tous » toggle — the grid shows people with a shift or an absence this week, with « + N sans créneau cette semaine » one click away (the collapse guard then only applies to what is shown); a shift without a post shows its net duration; the phone agenda re-applies « today » until the user navigates. Coverage, drafts / publication, drag-and-drop, copy / paste, conflict resolution (ADR-869) and the live presence are unchanged.
 
 **Proof** : clone (94 employees, today's scene): desktop grid with rows, coloured shifts, per-person and per-team totals, coverage; phone agenda on today; dark — 0 error, no overflow (captures `ux-after/*-planning.jpg`).
+
+## ADR-877 — UX correction lot 4: the employee portal opens on the employee's day
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+**Gap** : on a phone, « Mon activité » was one long column; the announcements / expenses block added in phase 7 sat above the essentials and its title was truncated (« Mes note… »).
+
+**Decision** : « Mon aujourd'hui » first — date, real status (at work since / on break / not started / day finished / day to confirm (mode B) / no clocking (mode C)), today's published shift or the next one, and shortcuts to each section (planning, leave when the module is active, expenses, documents, contract); announcements and expenses moved into the activity column under the planning; expenses header wraps instead of truncating. Clock actions stay in the header (unchanged engine and rules).
+
+**Proof** : clone, Bob and Alice on a 390 px phone, light and dark — 0 error, no overflow (captures `ux-after/mobile-employee-me*.jpg`).

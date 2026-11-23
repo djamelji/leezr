@@ -94,23 +94,24 @@ const tone = s => ({ submitted: 'warning', approved: 'success', rejected: 'error
     </VCard>
 
     <VCard
+      id="my-expenses"
       variant="outlined"
       class="me-block mb-4"
       data-test="my-expenses"
     >
-      <VCardItem>
-        <VCardTitle>{{ t('expenses.myTitle') }}</VCardTitle>
-        <template #append>
-          <VBtn
-            size="small"
-            prepend-icon="tabler-plus"
-            data-test="my-expense-new"
-            @click="open"
-          >
-            {{ t('expenses.new') }}
-          </VBtn>
-        </template>
-      </VCardItem>
+      <div class="d-flex flex-wrap align-center justify-space-between gap-2 px-5 pt-4 pb-2">
+        <h6 class="text-h6">
+          {{ t('expenses.myTitle') }}
+        </h6>
+        <VBtn
+          size="small"
+          prepend-icon="tabler-plus"
+          data-test="my-expense-new"
+          @click="open"
+        >
+          {{ t('expenses.new') }}
+        </VBtn>
+      </div>
       <VList density="compact">
         <VListItem
           v-if="!expenses.length"
