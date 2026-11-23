@@ -744,6 +744,8 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::get('config/work-time', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'workTime'])->middleware($perm('workforce.view'));
     Route::put('config/work-time/{rule}', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'setWorkTime'])->middleware($perm('workforce.manage'));
     // W-G4B : premier jour de semaine (préférence Company explicite).
+    // ADR-874 — Vue RH (cockpit opérationnel, périmètre du lecteur)
+    Route::get('cockpit', \App\Modules\Workforce\Cockpit\HrCockpitController::class)->middleware($perm('workforce.view'));
     // ADR-873 — décision des notes de frais, annonces, reporting RH (collectif = « voir tout », contrôlé au contrôleur)
     $ext = \App\Modules\Workforce\Extensions\ExtensionsController::class;
     Route::post('expenses/{id}/decide', [$ext, 'decideExpense'])->whereNumber('id')->middleware($perm('workforce.expenses_approve'));

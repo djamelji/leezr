@@ -42,6 +42,8 @@ class WorkforceModule implements ModuleDefinition
                     // ADR-818 — « Embauches » : dossiers d'embauche (sur place ou à distance), progression, finalisation.
                     ['key' => 'workforce-hiring', 'title' => 'Hiring', 'to' => ['name' => 'company-workforce-hiring'], 'icon' => 'tabler-user-check', 'permission' => 'workforce.manage', 'surface' => 'hr', 'group' => 'team', 'sort' => 15],
                     // ADR-822 — registre des contrats (lecture ; actions sur la fiche collaborateur).
+                    // ADR-874 — « Vue RH » : le cockpit opérationnel en direct, première entrée de l'espace Équipe.
+                    ['key' => 'workforce-cockpit', 'title' => 'HR view', 'to' => ['name' => 'company-workforce-cockpit'], 'icon' => 'tabler-layout-dashboard', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 2],
                     // ADR-869 — « Demandes & validations » : gated by workforce.view (a decision right of an inactive or pending
                     // module must never open a menu — ADR-808.1) ; the content is filtered server-side per decision right.
                     ['key' => 'workforce-requests', 'title' => 'Requests & approvals', 'to' => ['name' => 'company-workforce-requests'], 'icon' => 'tabler-inbox', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 14],
