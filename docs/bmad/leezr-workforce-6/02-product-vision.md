@@ -2,9 +2,27 @@
 
 ## 1. La réponse en une phrase
 
-Leezr devient une **plateforme RH collaborative et ouverte** reposant sur trois piliers :
+> **Révision du 2026-11-23.** Workforce est un **espace RH vivant** :
+> - des salariés agissent depuis plusieurs appareils (app, web, borne, QR, WhatsApp, Telegram) ;
+> - les managers collaborent sur les mêmes écrans sans s'écraser ;
+> - l'IA prépare et assiste ;
+> - les modules communiquent par un bus d'événements unique ;
+> - les systèmes externes participent au même flux ;
+> - toute personne autorisée voit chaque changement **sans rechargement**.
+>
+> Ce n'est ni seulement une plateforme d'API, ni seulement un planning esthétique. La référence analysée est en [16](16-reference-tramitapp.md), et les parcours en [17](17-live-scenarios.md).
 
-- **Un socle Workforce unique et collaboratif.** Personnes, contrats, planning, temps et congés, avec des versions, des conflits détectés et une mise à jour en direct.
+Leezr devient une **plateforme RH collaborative, temps réel et ouverte**. Les trois piliers ci-dessous reposent sur un **socle vivant commun** ([04](04-collaboration-realtime.md)) :
+
+- outbox ;
+- bus d'événements ;
+- temps réel honnête ;
+- versions et conflits ;
+- projections.
+
+Le planning, le pointage, les congés, les documents, la paie, les notifications, l'IA et les connecteurs l'utilisent tous. Aucun n'a son propre mécanisme d'actualisation.
+
+- **Un socle Workforce unique et collaboratif.** Personnes, contrats, planning, pointage multicanal, temps, congés et dossier vivant, avec des versions, des conflits expliqués et une diffusion en direct.
 - **Une infrastructure d'intégration universelle**, horizontale et propre au Core :
   - une API Leezr versionnée ;
   - des identités machine ;
@@ -70,7 +88,16 @@ flowchart TB
 | ADR-566 | Largeur avant profondeur ; pas de coquille vendable | Un module partenaire n'est publié qu'avec une **capacité réellement vérifiée** (contrat d'API signé, environnement de test). Aucune vitrine vide. |
 | ADR-567 PP1-PP6 | Automatiser, ne jamais redemander, réutiliser, réduire les clics | Le principe directeur des connecteurs est de « ne jamais ressaisir dans le logiciel de paie » |
 
-**Proposition D-1** :
+**Mise à jour du 2026-11-23.** Le propriétaire demande explicitement de prévoir, comme **extensions activables** :
+
+- les notes de frais ;
+- les communications probantes ;
+- le pointage multicanal ;
+- les échanges de shifts.
+
+D-1 devient donc une **confirmation formelle** de cette évolution de la doctrine ADR-561 (stabilisation → extension contrôlée de Workforce). La proposition initiale ci-dessous est conservée pour la trace.
+
+**Proposition D-1 (initiale)** :
 
 - **Autorisé immédiatement**, car c'est de la stabilisation ou de l'infrastructure horizontale :
   - socle collaboratif ;
@@ -99,6 +126,8 @@ flowchart TB
 | Opérateur Platform | « Je publie un connecteur par marché, je supervise les erreurs sans voir les données RH » | Taux de synchronisations réussies, temps moyen de résolution |
 
 ## 4. Principes de conception (non négociables)
+
+0. **Vivant par conception.** Toute ressource éditable de plusieurs endroits déclare son contrat vivant ([04](04-collaboration-realtime.md) §4). L'indicateur « En direct » n'apparaît que lorsque la synchronisation est réellement intacte.
 
 1. **Un seul moteur par fonction.** Planning, contrôles légaux, notifications, IA, temps réel, documents et audit : on étend l'existant. Le connecteur est un adaptateur, jamais un sous-système.
 2. **Le module n'est pas la connexion.** Activer le module ADP ouvre la possibilité de connecter un compte ADP. La connexion est un objet séparé, propre à la Company, avec ses secrets, son état et ses flux.

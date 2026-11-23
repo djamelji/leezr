@@ -1,67 +1,109 @@
-# Workforce 6.0 · 15 — Synthèse
+# Workforce 6.0 · 15 — Synthèse (révisée le 2026-11-23)
 
-## La question
+## Ce qui a changé depuis la première version
 
-> Comment faire de Leezr une plateforme RH collaborative et intelligente, capable de connecter les logiciels de ses Companies dans les deux sens, avec une solution universelle et des modules dédiés comme ADP, Sage ou Silae ?
+La première version avait bien posé l'API et l'architecture d'intégration, mais elle **sous-estimait l'expérience** : un espace RH **vivant**. La référence TramitApp, fournie depuis, est analysée scène par scène ([16](16-reference-tramitapp.md)).
+
+Le plan est réorganisé autour d'un **socle vivant commun**. Le temps réel n'est plus un ajout au planning : c'est la fondation de tout Workforce.
 
 ## La réponse
 
-**On ne reconstruit pas, on ouvre.** Leezr possède déjà le domaine RH : planning réversible, contrôles légaux déterministes, temps, congés, documents, signature et import de bulletins. Il possède aussi la gouvernance (modules, dépendances, droits, marchés) et les passerelles IA et temps réel. Il lui manque trois choses, qu'il faut construire **une seule fois, de façon horizontale** :
+**Leezr Workforce est un espace RH vivant.**
 
-1. **Un socle collaboratif.** Chaque ressource porte une version ; une écriture concurrente reçoit un 409 avec la différence, jamais un écrasement. Les événements sont publiés après le commit, et la présence passe par Reverb, avec SSE en repli.
-2. **Une infrastructure d'intégration universelle**, dans le Core et sans métier :
-   - une API Leezr v1, avec des identités machine et des scopes limités ;
-   - un registre des identifiants externes ;
-   - un moteur de synchronisation avec un maître par donnée, la détection des conflits, des garde-fous de volume, un anti-boucle et aucune suppression propagée ;
-   - des webhooks signés et protégés contre la SSRF ;
-   - une supervision.
-3. **Des connecteurs qui sont des modules.**
-   - Le **connecteur universel** couvre CSV, SFTP, webhooks et REST en lecture.
-   - Le **connecteur de paie générique** fonctionne par fichier, avec un portail pour le prestataire.
-   - Les **modules partenaires** n'ajoutent qu'un adaptateur et un mapping par défaut. Ils ne recréent ni webhooks, ni journaux, ni sécurité.
+- Les salariés agissent depuis plusieurs appareils : app, web, borne, QR, WhatsApp et Telegram.
+- Les managers collaborent sur les mêmes écrans, sans s'écraser.
+- L'IA prépare et assiste, à trois niveaux, uniquement par les outils métier et avec les droits de l'utilisateur.
+- Les modules communiquent par un bus d'événements unique.
+- Les systèmes externes participent au même flux.
+- Toute personne autorisée voit chaque changement **sans rechargement**, et l'indicateur « En direct » ne ment jamais.
 
-L'IA (propositions revalidées par le moteur légal) et les automatisations (déclencheurs métier, canaux, envois probants) se branchent sur ces fondations.
+```mermaid
+flowchart LR
+  A["Appareils et canaux<br/>app · web · borne · QR · WhatsApp · Telegram"] --> UC
+  M["Managers · RH"] --> UC
+  IA["Agent IA (outils, droits réels)"] --> UC
+  X["Systèmes externes · MCP"] --> UC
+  UC["Cas d'usage des modules<br/>(seule voie d'écriture, versions)"] --> O[("Outbox · seq")]
+  O --> B["Bus d'événements"]
+  B --> RT["Temps réel honnête"]
+  B --> COM["Centre de communication"]
+  B --> P["Projections : cockpit · présence · dossier · demandes · pré-paie"]
+  B --> I["Webhooks · connecteurs"]
+  B --> AU["Automatisations"]
+```
 
-## Ce qui a été vérifié
+## Les preuves livrées
 
-| Point | Résultat |
+| Livrable demandé | Où |
 |---|---|
-| Existant réutilisable | Inventaire avec preuves dans le code ([01](01-existing-capabilities.md)) |
-| Partenaires | Silae et PayFit ont une API vérifiée ; ADP API Central existe, sa couverture France est à qualifier ; Lucca a une API publique ; **Sage Paie et la paie Cegid n'ont pas d'API publique trouvée** ; **les caisses de congés n'ont pas d'API** : elles passent par la DSN du logiciel de paie ([08](08-partner-connectors.md)) |
-| Envois probants | AR24 est qualifié eIDAS, mais sa documentation et ses prix ne sont pas publics ; le consentement des salariés est obligatoire ([11](11-notifications-certified-email.md)) |
-| Paie | **Leezr contient déjà un moteur de cotisations et une DSN artisanaux** : je propose de les geler et de les requalifier en pré-paie ([09](09-payroll-and-leave-funds.md)) |
+| Schéma global de Workforce collaboratif et temps réel | [17](17-live-scenarios.md) §0, [04](04-collaboration-realtime.md) §2 |
+| Matrice événements → modules → utilisateurs → notifications | [04](04-collaboration-realtime.md) §8 |
+| Matrice des conflits par ressource | [04](04-collaboration-realtime.md) §7 |
+| Deux managers en simultané | [17](17-live-scenarios.md) §1 (+ cas B : deux RH sur une fiche, §2) |
+| Pointage WhatsApp → présence en direct | [17](17-live-scenarios.md) §3 |
+| IA → planning → contrôle → validation → publication | [17](17-live-scenarios.md) §4 |
+| Externe → API → Workforce → événement temps réel | [17](17-live-scenarios.md) §8 et §9 |
+| Cockpit RH fidèle à la référence | [05](05-planning-cockpit-ux.md) §3 + prototype `/company/design-lab/cockpit` |
+| Roadmap unifiée | [14](14-roadmap.md) |
+| Décisions produit nécessaires | [14](14-roadmap.md) §4 |
+| Correctif SSRF indépendant | [18](18-ssrf-fix-plan.md) |
 
-## Ce qu'il faut savoir avant de décider
+## Les choix techniques, vérifiés sur l'existant
 
-1. **Faille à corriger avant tout.** L'action `webhook` des automatisations Company permet d'appeler une adresse interne du serveur (SSRF) : pas de protection, pas de signature. Le correctif est petit, mais il demande un **GO distinct**, car cette mission interdit le développement ([12](12-security-compliance.md) §3).
-2. **Tension doctrinale.** ADR-561 place Workforce en stabilisation. Je propose de distinguer deux catégories (D-1) :
-   - l'**infrastructure horizontale** et la **finition**, autorisées ;
-   - les **extensions RH** (notes de frais, échanges entre pairs, envois probants, analytique), qui demandent un GO séparé.
-3. **Offres commerciales.** Les plans réels sont Starter, Pro et Business ; Free et Enterprise n'existent pas ([13](13-pricing-packaging.md)).
-4. **Référence visuelle manquante.** La capture TramitApp citée dans la mission ne m'est pas parvenue. Les prototypes se fondent sur la description fournie.
+1. **L'existant est en place, mais inactif sur DEV.**
+   - Leezr a un SSE avec repli sur polling ;
+   - le pointage passe par un moteur unique (`ClockInUseCase`) ;
+   - planning, congés, documents, signature et bulletins existent.
+   - Mais sur DEV, le temps réel est **désactivé** (`REALTIME_DRIVER=null`). Chaque flux SSE occupe un worker PHP-FPM, et il n'y a **ni séquence, ni reprise, ni versions**.
+2. **Transport : Reverb (WebSocket)** pour la collaboration et la présence, avec SSE en repli et polling en dernier recours. Le choix reste soumis à une vérification d'exploitation du proxy sur l'hébergement.
+3. **La cohérence ne dépend pas du transport** :
+   - outbox ;
+   - séquence par Company ;
+   - déduplication ;
+   - détection de trous et relecture ;
+   - versions par ressource ;
+   - fusion par champ sur la fiche collaborateur.
 
-## Plan de réalisation
+   Un message perdu coûte un délai, jamais une donnée fausse.
+4. **Chaque module déclare son contrat vivant** : événements, conflits, audience, comportement hors ligne et historique. Un test d'invariant l'impose.
+5. **Mesures** :
+   - propagation p95 < 1 s ;
+   - reconnexion < 5 s ;
+   - 0 donnée fausse avec 5 % de pertes injectées ;
+   - 0 effet dupliqué.
 
-| Étape | Lots | Durée indicative | Résultat |
-|---|---|---|---|
-| Sécurité | L0 | Quelques jours | Faille SSRF fermée |
-| MVP « démonstration » | L1 + L2 | ≈ 6 semaines | Planning collaboratif visuel, sans écrasement |
-| MVP « plateforme ouverte » | L5 + L6 + L9a | ≈ 10-12 semaines | API documentée, webhooks signés, paie générique par fichier pour **tous** les logiciels |
-| Expérience | L3 + L4 + L7 | ≈ 6 semaines | Cockpit RH, centre de demandes, connecteur universel |
-| Partenaires | L8 + L9b | ≈ 7 semaines **après** un pilote signé | Premier connecteur API (Silae de préférence), paie bidirectionnelle |
-| Intelligence et canaux | L10 + L11 + L12 + L13 | Ensuite | Automatisations, IA RH, envois probants, marketplace |
+   **Preuve E2E** : deux vrais navigateurs, deux managers, des opérations simultanées.
 
-**Vendable en premier** :
+## Prototypes (simulations clairement identifiées, aucun serveur)
 
-1. connecteur de paie générique et portail du prestataire ;
-2. API et webhooks ;
-3. planning collaboratif.
+| Prototype | Ce qu'on peut tester |
+|---|---|
+| `/company/design-lab/planning` | Changement de créneau (glisser), autre manager actif et sa modification en direct, conflit d'édition, génération IA à partir d'une phrase avec alerte de conformité et correction, approbation (échange, congé) avec la grille et la couverture mises à jour, notifications, coupure réseau et resynchronisation (Publier désactivé hors ligne) |
+| `/company/design-lab/cockpit` | Scénario rejoué : pointage WhatsApp (présents 41 → 42), alerte IA puis validation, contrat signé sur mobile, congé et note de frais validés sur place, **bulletins déposés par un connecteur → 128 remis**, file d'événements hors ligne appliquée dans l'ordre à la reconnexion, « tout est à jour » |
+| `/company/design-lab/integrations` | Connexions, catalogue, API et comptes de service, supervision (inchangé) |
 
-## Ce que j'attends de toi
+Les deux premiers prototypes ont été rejoués automatiquement : **17/17 contrôles d'interaction**, 0 erreur JavaScript, 0 débordement horizontal, en bureau, sombre, tablette et mobile.
 
-- **GO, GO partiel ou ajustements** sur le plan.
-- **Les décisions D-1 à D-9** ([14](14-roadmap.md) §4).
-- **Un GO distinct pour le correctif SSRF (L0).**
-- **La capture TramitApp (Q-1)** et **le logiciel de paie du premier pilote (Q-2)**.
+## Trajectoire
 
-Aucun développement métier ne commencera avant ces réponses.
+| Étape | Contenu | Effort |
+|---|---|---|
+| **L0** | Correctif SSRF (GO distinct) | S |
+| **F1** | Socle vivant + preuve E2E à deux navigateurs | L |
+| **F2 · F3 · F4 · F5** (en parallèle) | Planning vivant + échanges · cockpit, dossier et communication · pointage multicanal · ouverture (API, webhooks, connecteurs, SSO, SCIM) | M · M · M · L |
+| **F6** | IA opérationnelle (trois niveaux) + MCP | M |
+| **F7** | Premier partenaire API, notes de frais, communications probantes, marketplace | L |
+
+## Ce que j'attends
+
+1. **GO, ou corrections**, sur ce plan révisé.
+2. **Décisions D-1 à D-12** ([14](14-roadmap.md) §4). Les plus structurantes :
+   - **D-1** : évolution de la doctrine Workforce ;
+   - **D-5** : Reverb ;
+   - **D-9** : WhatsApp et Telegram ;
+   - **D-11** : géolocalisation ;
+   - **D-12** : activer le temps réel sur DEV.
+3. **Un GO distinct** pour implémenter puis déployer le correctif SSRF ([18](18-ssrf-fix-plan.md)).
+4. **Q-2** : le logiciel de paie du premier pilote.
+
+Aucun développement ne commencera avant ces réponses.

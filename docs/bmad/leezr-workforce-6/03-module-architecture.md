@@ -61,6 +61,35 @@ Trois règles encadrent ce bloc :
 - `adapter` implémente le contrat unique du §4. Il ne déclare **ni route, ni table, ni webhook, ni journal** propres.
 - Les permissions du connecteur s'ajoutent au catalogue existant (`PermissionCatalogBuilder`). Les pages Platform suivent le modèle lecture/écriture d'ADR-863.
 
+## 2 bis. Bloc `live` (révision du 2026-11-23)
+
+Chaque module Workforce déclare aussi un bloc `live` : événements, ressources collaboratives, règles de conflit, audience, rafraîchissement, comportement hors ligne et historique. Il est décrit en [04](04-collaboration-realtime.md) §4.
+
+- Les connecteurs déclarent l'**autorité** de chaque donnée.
+- Leurs écritures entrent dans le même bus, avec `origin=connection:{id}`.
+
+Un test d'invariant vérifie que toute ressource collaborative a un contrat.
+
+### Extensions activables proposées (pas un module par bouton)
+
+| Extension | Type | `requires` | Services transverses utilisés |
+|---|---|---|---|
+| `workforce_planning` (existant), enrichi du **planning collaboratif** | Capacité | `workforce` | Socle vivant, validateur, IA (outils planning) |
+| `workforce_time_channels` : **pointage multicanal** (borne, QR, WhatsApp, Telegram) | Capacité | `workforce` | `ClockInUseCase` existant, passerelle messagerie, centre de communication |
+| `workforce_ai` : **assistant IA RH** (niveaux 1 à 3, outils, ordres permanents) | Capacité premium | `workforce` | Passerelle IA existante, registre d'outils |
+| `workforce_expenses` : **notes de frais** (photo du ticket, validation, pré-paie) | Capacité | `workforce` | Documents (coffre, antivirus), IA (lecture du ticket, en option), pré-paie |
+| `communications_certified` : **communications probantes** | Capacité | — | Centre de communication, coffre, prestataire qualifié |
+| `connector_*` : **connecteurs de paie** et autres | Intégration | `integrations`, `workforce_payroll` | Moteur d'intégration |
+| `integrations` : **API universelle**, webhooks, synchronisations, MCP | Infrastructure | — | Socle vivant (bus), identités machine |
+| `core.workflows` (existant) : **automatisations RH** | Infrastructure | — | Bus, centre de communication, ordres permanents IA |
+
+Deux règles s'appliquent à toutes ces extensions :
+
+- les **menus** viennent des manifestes, les **droits** du RBAC, la **disponibilité** des plans et des marchés ;
+- les **dépendances** sont résolues par `ModuleActivationEngine` (ADR-821).
+
+Une Company garde un seul JobDomain.
+
 ## 3. Dépendances et activation
 
 ```mermaid

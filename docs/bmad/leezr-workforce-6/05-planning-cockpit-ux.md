@@ -1,101 +1,137 @@
-# Workforce 6.0 · 05 — Planning collaboratif et cockpit RH
+# Workforce 6.0 · 05 — Expériences vivantes : planning, pointage, dossier, cockpit
 
-> **Référence visuelle** : la mission cite une capture TramitApp, mais **aucune image n'était jointe au message**. La proposition se fonde sur les éléments décrits dans la mission : grille salariés × jours, créneaux colorés, totaux, congés, repos. La capture reste à fournir pour une validation fine (point ouvert Q-1).
-> **Prototype** : `/company/design-lab/planning`, en développement uniquement, avec des données fictives (voir [README](README.md#prototypes)).
+> **Révision du 2026-11-23** : la référence TramitApp est désormais analysée ([16](16-reference-tramitapp.md)), et les parcours détaillés figurent en [17](17-live-scenarios.md).
+> **Prototypes** (développement seulement, données fictives, simulations signalées comme telles) :
+> - `/company/design-lab/planning` ;
+> - `/company/design-lab/cockpit` ;
+> - `/company/design-lab/integrations`.
 
-## 1. Planning collaboratif
+Toutes les expériences de ce document consomment **le même socle vivant** ([04](04-collaboration-realtime.md)). Aucune ne crée son propre rafraîchissement.
 
-### 1.1 Ce qui existe et que l'on garde
+## 1. Planning vivant
 
-- Quatre vues : Semaine, Jour, Postes, Mois (ADR-735), avec un état partagé.
-- Brouillon, puis publication explicite ; annuler et rétablir côté serveur.
-- Remplacements.
-- Modèles de semaine.
-- Couverture par catégorie.
-- Contrôles légaux déterministes (`ShiftRuleValidator`).
-- Repli automatique au-delà de 60 collaborateurs.
+### 1.1 Intention
 
-### 1.2 Ce que 6.0 ajoute à la vue Semaine (sans nouveau moteur)
+C'est la simplicité de la référence : une grille **collaborateurs × jours**, des créneaux colorés et lisibles d'un coup d'œil, des totaux et la couverture. Elle s'habille du langage premium Leezr V22 (cartes `lzr-card`, typographie, sombre et clair) **sans copier** la charte de TramitApp.
 
 ```text
-┌──────────────────────────────────────────────────────────────────────────────────────┐
-│ Planning · Semaine 48  ◀ ▶   [Semaine|Jour|Postes|Mois]   ● Nadia édite aussi   Publier (12) │
-├──────────────┬────────┬────────┬────────┬────────┬────────┬────────┬────────┬────────┤
-│ Collaborateur│ Lun 24 │ Mar 25 │ Mer 26 │ Jeu 27 │ Ven 28 │ Sam 29 │ Dim 30 │ Total  │
-├──────────────┼────────┼────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-│ Karim M.     │▓06–14▓ │▓06–14▓ │ Repos  │▓06–14▓ │▓14–22▓ │        │ Repos  │ 32h/35 │
-│ Chauffeur    │ Tournée│ Tournée│        │ Tournée│ ⚠ 11h  │        │        │ ▂▃▅    │
-│ Léa R.       │ Congé ─────────────────► │▓08–16▓ │▓08–16▓ │        │        │ 16h/35 │
-│ Jules P.     │▒07–15▒ │▒07–15▒ │▒07–15▒ │ ⇄ échange demandé │       │        │ 24h/35 │
-├──────────────┼────────┼────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-│ Couverture   │ 4/4 ✓  │ 3/4 ⚠  │ 4/4 ✓  │ 2/4 ✗  │ 4/4 ✓  │ 1/1 ✓  │  –     │        │
-└──────────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┘
- ▓ publié  ▒ brouillon  ⚠ contrôle légal (repos 11 h non respecté)  ⇄ demande d'échange
- Suggestions IA (2) ▸ « Jeudi : proposer Antoine (disponible, compétent Tournée) »
+┌ Planning · Semaine 48 · Lyon ▾ · Équipe Livraison ▾ ── ● En direct ── (NA) Nadia consulte ── [✨ Générer] [Publier (3)] ┐
+│ Collaborateur        Lun 24   Mar 25   Mer 26   Jeu 27   Ven 28   Sam 29   Dim 30    Heures   │
+│ Karim · Chauffeur    [M]      [M]      Repos    [M]      [S]               Repos     40/35 ⚠  │
+│ Léa · Chauffeur      [ CP ─────────────────── ]  [M]      [M]                         16/35    │
+│ Jules · Chauffeur    ░M░      ░M░      ░Q░      [M]⇄                                  32/35    │
+│ Couverture Tournée   2/2 ✓    3/3 ✓    1/2 ⚠    3/4 ⚠    2/2 ✓    1/1 ✓    –                 │
+└ ✨ 2 propositions · ⚠ 1 alerte de conformité · ⇄ 1 échange demandé                                   ┘
+ [M] publié · ░M░ brouillon · CP congé · ⇄ échange · un clic sur un créneau ouvre ses heures détaillées
 ```
 
-| Élément | Source | Nouveau ? |
+### 1.2 Comportements
+
+| Comportement | Détail | Socle |
 |---|---|---|
-| Couleur des créneaux par activité ou poste | `ScheduledActivity`, `JobRole` | Couleur portée par le poste (donnée existante) |
-| Hachures de brouillon, aplat une fois publié | `Shift.status` | Rendu seulement |
-| Bandeau congé ou repos sur plusieurs jours | `LeaveRequest` approuvée, repos issu des règles | Rendu seulement |
-| Total hebdomadaire et écart au contrat | `EmploymentContract` + `ShiftRuleValidator` | Calcul existant, nouvel affichage |
-| Ligne de couverture | `CoverageRequirement` | Existante (Postes), ramenée dans la vue Semaine |
-| Glisser-déposer | `move_shift` (`PlanningOperation::TYPE_MOVE`) | Existant ; ajout de `expected_version` |
-| Présence « Nadia édite aussi » | Reverb (D-5) | **Nouveau** (lot 1) |
-| Badge de conflit, puis écran de résolution | 409 ([04](04-collaboration-realtime.md)) | **Nouveau** (lot 1) |
-| Échanges de shifts entre pairs | — | **Nouveau** (lot 4, D-1) |
-| Panneau « Suggestions IA » | Passerelle IA + `CoverageRequirement` | **Nouveau** (lot 11) ; propositions uniquement |
-| Bouton « Publier (12) », avec le nombre de changements | Publication existante + version de la semaine | Contrôle de version ajouté |
+| Créneaux colorés | Code court (M, S, N ou abréviation du poste), couleur par poste ou activité ; les heures au survol et au clic (carte de détail : horaires, pause, site, poste, notes, historique) | Données existantes |
+| Sites et équipes | Sélecteurs ; la couverture est calculée par site et par poste | `WorkLocation`, `Department` |
+| Congés, repos | Bandeaux sur plusieurs jours ; « en attente » en pointillé, « approuvé » en aplat | Événements `leave.*` |
+| Totaux | Heures planifiées sur le contrat, avec mini-barre ; dépassement signalé | `ShiftRuleValidator` |
+| Présence des autres managers | Avatars en en-tête ; contour de la cellule qu'un collègue consulte ou modifie | Canal de présence |
+| Changements instantanés | Une cellule modifiée par un autre clignote brièvement avec « par Paul » | `shift.draft_changed` |
+| Glisser-déposer | Déplacement versionné ; une case occupée entre-temps donne une proposition, pas un écrasement | Version par shift |
+| Brouillon / publication | Brouillon hachuré ; « Publier (n) » ouvre l'aperçu des salariés prévenus | Instantané de publication |
+| Conformité | Alertes calculées par le serveur ; info-bulle « règle + motif + correction possible » | Validateur unique |
+| Propositions IA | Panneau « ✨ » avec propositions revalidées ; « Ajouter en brouillon » | IA niveau 2 |
+| Validation manuelle | Aucune proposition n'est publiée sans clic humain | — |
+| Mode dégradé | Sans « En direct », Publier est désactivé et un bandeau « données possiblement périmées » apparaît | Indicateur honnête |
 
-### 1.3 Règles d'interaction
+### 1.3 Appareils
 
-- **Contrôle légal bloquant ou avertissant** : il est calculé par le serveur, et le client se contente d'afficher la règle et le motif.
-- **Publication** : affiche un aperçu des notifications (« 7 salariés seront prévenus »), puis la confirmation.
-- **Échange entre pairs** :
-  1. le salarié A propose ;
-  2. le salarié B accepte ;
-  3. le contrôle légal s'applique aux deux ;
-  4. le manager valide si la politique l'exige ;
-  5. le planning et les notifications sont mis à jour.
-- **Mobile** : la vue Jour par défaut, sans glisser-déposer ; les actions passent par une feuille d'actions.
+| Appareil | Comportement |
+|---|---|
+| **Ordinateur** | Grille complète, glisser-déposer, panneau IA latéral, présence |
+| **Tablette** (1024) | Grille compacte : code court seulement, heures au toucher ; glisser-déposer par appui long ; panneau IA en tiroir |
+| **Mobile manager** | Vue **Jour** par défaut, une ligne par collaborateur ; actions par feuille d'actions ; validation des demandes ; pas de glisser-déposer |
+| **Mobile salarié** | « Mon planning » (semaine en cartes) ; « Demander, céder ou échanger » guidé ; notification à la publication |
 
-## 2. Cockpit RH unifié
+### 1.4 Échanges et cessions guidés (salarié)
 
-### 2.1 Principe : aucun nouveau moteur
+1. Sur un créneau, le salarié choisit « Céder » ou « Échanger ».
+2. L'assistant liste **seulement les collègues éligibles** : contrôle légal conforme pour les deux, compétence, disponibilité.
+3. Le collègue accepte, puis le manager valide si la politique l'exige.
+4. Application versionnée (cas en [17](17-live-scenarios.md) §6).
 
-Le cockpit est une **disposition recommandée** du moteur de widgets existant : Dashboard, surface-engine, `batchResolve`, ADR-741, 856 et 857. Chaque widget :
+## 2. Pointage multicanal
 
-- déclare son module et son droit, et disparaît quand l'un des deux manque ;
-- lit un read-model existant ;
-- s'actualise par un événement temps réel (lot 1) ou par polling.
+### 2.1 Un seul moteur, plusieurs entrées
 
-### 2.2 Widgets (ordre d'affichage pour un profil RH)
+```mermaid
+flowchart LR
+  A["App / PWA<br/>(GPS optionnel)"] --> P
+  W["Web"] --> P
+  K["Borne<br/>PIN · badge · QR employé"] --> P
+  Q["QR du site<br/>scanné par le salarié"] --> P
+  WA["WhatsApp Business"] --> G["Passerelle messagerie<br/>identité liée · signature · dédup"]
+  TG["Telegram (bot)"] --> G
+  G --> P["ClockInUseCase / ClockOutUseCase<br/>(existant, moteur unique)"]
+  P --> E[("TimeEntry<br/>source · géoposition au pointage")]
+  E --> BUS["Bus → présence en direct, écarts, alertes"]
+```
 
-| Widget | Données | Module et droit | État |
+| Canal | Identification | Anti-fraude | Statut |
 |---|---|---|---|
-| Planning de la semaine (mini-grille, trous de couverture) | `PlanningBoardReadModel` | `workforce_planning` / `workforce.view` | Read-model existant |
-| Équipe présente maintenant | `TimeEntry` ouverts + shifts du jour | `workforce` / `workforce.timesheet_view` | Existant (cockpit pointage E3-B2) |
-| Demandes en attente (congés, échanges, documents, corrections de pointage) | Centre de demandes (lot 4) | Plusieurs modules | Agrégat à créer, read-model seulement |
-| Signatures en cours | `SignatureRequest` | `workforce_signature` | Existant |
-| Préparation de la paie (variables manquantes à J-x) | Pré-paie (lot 9) | `workforce_payroll` | À créer, en lecture |
-| Notes de frais | — | Futur module (D-1) | Masqué tant qu'il n'existe pas |
-| Connecteurs : état et erreurs | `sync_runs` (lot 6) | `integrations` / `integrations.view` | À créer |
-| Anomalies (pointage, temps, légal) | Anomalies du moteur de temps existant | `workforce` | Existant |
-| Suggestions IA | Passerelle IA | Option premium | Lot 11 |
-| Notifications | Centre existant | — | Existant |
+| Web, app | Session de l'utilisateur | Géozone facultative par site | Existant (`manual`, `mobile`) ; géolocalisation à ajouter |
+| Borne | Appareil enregistré par la Company (jeton d'appareil) + PIN ou badge du salarié | PIN limité en essais, photo facultative (décision D-11), borne liée à un site | `kiosk` existe comme valeur ; écran borne à créer |
+| QR du site | QR **tournant** affiché sur le site, scanné depuis l'app connectée | Validité courte, lié au site | Nouveau |
+| WhatsApp | Numéro **lié et vérifié** au salarié (code à usage unique depuis son espace) | Webhook signé, dédup par identifiant de message, position demandée si la politique l'exige | Nouveau ; fournisseur à qualifier (D-9) |
+| Telegram | Compte Telegram lié par lien profond à usage unique | Idem | Nouveau ; option Company (D-9) |
 
-### 2.3 Centre de demandes et validations (lot 4)
+**Règles** :
 
-C'est **une seule boîte de réception** pour toutes les validations, alimentée par les modules existants. Elle ne crée pas de nouvelle table de demandes : un read-model agrège les sources, et chaque action appelle le cas d'usage du module concerné.
+- La position est relevée **seulement au moment du pointage**, et seulement si la politique du site l'exige. Le salarié est informé ; c'est une décision Market et RGPD (D-11).
+- Retards et heures supplémentaires sont calculés **par rapport au créneau planifié**, par le moteur de temps existant.
+- Un canal ne crée jamais un pointage par un autre chemin que le cas d'usage. Les canaux sont des **adaptateurs d'entrée**.
 
-| Source | Action | Cas d'usage existant |
-|---|---|---|
-| Congé | Approuver ou refuser | `ApproveLeaveData` et le flux du module congés |
-| Correction de pointage | Valider | Corrections fiabilisées (E3-B2) |
-| Feuille de temps | Valider | `timesheet_approve_team` |
-| Document transmis | Approuver ou refuser | Revue documentaire (ADR-176) |
-| Échange de shift | Valider | Nouveau (lot 4) |
-| Conflit de synchronisation | Résoudre | Nouveau (lot 6) |
+## 3. Cockpit RH vivant (fidèle à la référence)
 
-Chaque ligne affiche le demandeur, l'objet, l'échéance, l'impact (« laisse jeudi à 2/4 ») et deux boutons. La validation groupée n'est permise que lorsque le cas d'usage la supporte et que le droit est identique pour toutes les lignes.
+### 3.1 Structure
+
+**En-tête** : « Tableau de bord RH · {site ▾ | Tous les sites} · Aujourd'hui », avec le sous-titre « Ce qui se passe dans votre équipe » et l'**indicateur honnête** (« En direct » ou « Actualisé il y a … »).
+
+| Ligne | Contenu | Interaction sur place | Événements |
+|---|---|---|---|
+| **Planning · semaine** | Mini-grille, badge « ✨ IA », état « 1 alerte » ou « Conforme à vos règles » | Ouvrir l'alerte → proposition IA → **Valider la proposition** | `shift.*`, `ai.proposal.ready` |
+| **Signature électronique** | Derniers contrats « À signer » ou « Signé » | Relancer, ouvrir la preuve | `contract.*` |
+| **Congés** | Calendrier compact, jours demandés et validés | **Valider** ou refuser sur place | `leave.*` |
+| **Notes de frais** | Dernière note (montant, photo) « À vérifier » ou « Validée » | Valider sur place | `expense.*` |
+| **Gestion des temps** | **x/y présents**, avatars, retards ; fil des pointages par canal | Ouvrir le relevé du jour | `time.*` |
+| **Paie** | Période, variables prêtes ou manquantes, « n remis » | Ouvrir la pré-paie | `payroll_period.*`, `payslip.*` |
+| **Intégrations** | État des connexions, dernière synchronisation, erreurs | Corriger | `integration.*` |
+| **Fil d'activité** | Phrases horodatées, origine visible (WhatsApp, IA, Silae…) | Clic vers l'objet | Tous |
+
+**Conclusion du jour** : quand plus rien n'est en attente, le cockpit affiche « Aujourd'hui, tout est à jour · {site} ».
+
+### 3.2 Règles
+
+- Chaque ligne **disparaît sans son module ou sans le droit** correspondant : le moteur de widgets existant (ADR-741, 856, 857) s'applique.
+- Chaque action sur place appelle **le cas d'usage du module**. Le cockpit n'a pas de logique propre.
+- Les projections (présents, complétude, demandes) sont calculées côté serveur et **mises à jour par le bus**. Le client ne les recalcule pas.
+
+## 4. Dossier salarié vivant
+
+- La complétude existante (ADR-858) devient une **projection** recalculée à chaque événement du salarié :
+  - `contract.signed` ;
+  - `document.validated` ;
+  - `payslip.published` ;
+  - `leave.approved` ;
+  - `expense.approved` ;
+  - `communication.delivered`.
+- La RH qui consulte la fiche la voit progresser **en direct**.
+- Le fil chronologique montre, pour chaque pièce :
+  - sa preuve : horodatage qualifié, PDF, ticket photo, remise et ouverture ;
+  - son origine : salarié depuis mobile, prestataire de paie, IA, RH.
+- Le salarié voit le même dossier, limité à ce qui le concerne, dans son portail.
+
+## 5. Centre de demandes et validations
+
+Il est conservé tel que décrit dans la version précédente : **une boîte unique**, avec les actions des cas d'usage existants. Deux compléments :
+
+- **en direct** : une demande validée par un autre validateur disparaît immédiatement ;
+- **escalade** : une demande sans réponse après le délai fixé par la règle passe au niveau suivant ([11](11-notifications-certified-email.md)).

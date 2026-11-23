@@ -30395,3 +30395,21 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 **Finding (not fixed, analysis-only mission)** : `ActionExecutor::executeWebhook` (Company workflow rules, `automations.manage`) posts to any `FILTER_VALIDATE_URL` URL with redirects allowed, no signature and no private-address guard — SSRF risk. Proposed L0 fix requires a separate GO.
 
 **Consequences** : decisions D-1 (doctrine ADR-561: infrastructure and finishing allowed, HR extensions on separate GO) to D-9 and questions Q-1 (TramitApp reference capture, not received) and Q-2 (first payroll pilot) must be answered before any implementation. `LabBanner` gains an optional `release` prop (default unchanged).
+
+### ADR-865 — Revision 1 (2026-11-23, still PROPOSED, awaiting owner GO)
+
+**Context** : the owner rejected the first version as too API-centric and provided the real TramitApp reference (French page HTML + dashboard capture). Workforce must be a *living* HR space: collaborative and real-time by design, not a planning page with some WebSocket added later.
+
+**Revision (proposed)** — docs `04, 05, 10, 11, 14, 15` rewritten, `02, 03, 07` amended, new `16` (reference analysis: 7 scenes extracted from the page's `data-t` scene strings), `17` (live scenarios A–F, WhatsApp punch → live presence, AI → planning → validation → publish, external → API → live event), `18` (SSRF fix specification):
+1. **Living core (F1) shared by every module**: transactional outbox with a per-Company sequence, one event bus fanning out to realtime / notifications / projections / webhooks / connectors / automations with idempotent consumers; transport ≠ consistency (client dedup, gap detection, resync by sequence and version); honest indicator (never "live" without an intact sequence); stale mode disables irreversible actions.
+2. **Transport (D-5)**: Laravel Reverb (WebSocket, presence) as primary, existing SSE as fallback, explicit polling last. Verified facts: SSE streams hold one PHP-FPM worker each; topics are cache invalidations only; no sequence/resync; DEV runs `REALTIME_DRIVER=null` (realtime off, D-12).
+3. **Per-module `live` contract** in the manifest (events, versioned resources, conflict rule, audience from real rights, offline behaviour, history) enforced by an invariant test; conflict matrix (row / field-level merge / append-only / state machine) and event→audience→effects matrix.
+4. **Multichannel punching** as input adapters to the single `ClockInUseCase` (web, app, kiosk, rotating site QR, WhatsApp Business, Telegram) with verified identity binding, idempotency and punch-time-only geolocation (D-11).
+5. **AI as an operational agent** in three levels (assist / prepare drafts / pre-authorised deterministic standing orders), acting only through module-declared tools with the user's real rights; sensitive, rights, legal or financial actions never automated; MCP server exposing read and draft-only tools via OAuth 2.1.
+6. **Communication centre**: one consumer of the bus, dedup per (event, user, topic), presence-aware channel choice, grouping, escalation of unanswered requests; ordinary / technical receipt / qualified trust service kept distinct, certified sending gated by a legal check per Market.
+7. **Unified roadmap**: L0 (SSRF) → F1 living core with a two-browser E2E proof → F2–F5 in parallel (live planning + swaps, live cockpit/file/communication, multichannel punching, openness incl. SSO/SCIM) → F6 AI + MCP → F7 partners, expenses, certified communications.
+8. Prototypes: `/company/design-lab/planning` rewritten and `/company/design-lab/cockpit` added (devOnly, fictitious data, every remote action an explicitly labelled simulation); 17/17 interaction checks, 0 JS error, desktop/dark/tablet/mobile.
+
+**SSRF** : DEV has 0 workflow rules (read-only count), so the fix has no DEV compatibility impact; PROD not consulted. Implementation and deployment each need a separate GO.
+
+**Consequences** : decisions D-1 to D-12 and Q-2 are required before any implementation.

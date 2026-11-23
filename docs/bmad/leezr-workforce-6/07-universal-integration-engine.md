@@ -145,6 +145,30 @@ Il s'adresse aux Companies qui n'ont pas de module dédié. Il n'exécute **aucu
 
 Un doublon probable n'est jamais fusionné automatiquement.
 
+## 5 bis. Les intégrations participent à la vie temps réel (révision du 2026-11-23)
+
+Un connecteur n'est pas un tuyau isolé : **toute écriture issue d'une intégration passe par le même cas d'usage et produit les mêmes événements** qu'une action dans l'interface.
+
+```mermaid
+flowchart LR
+  X["Logiciel de paie dépose un bulletin"] --> V["Connecteur : signature, anti-rejeu, autorité"]
+  V --> UC["Cas d'usage Documents<br/>antivirus · rapprochement M5.2"]
+  UC --> OUT[("Outbox<br/>origin=connection:12")]
+  OUT --> BUS["Bus"]
+  BUS --> P["Portail du salarié actualisé"]
+  BUS --> N["Notification au salarié"]
+  BUS --> C["Cockpit RH : Paie n remis"]
+  BUS -. "pas de retour vers connection:12" .-> X
+```
+
+1. **Autorité vérifiée** à chaque écriture entrante : une donnée dont Leezr est maître est refusée et journalisée.
+2. **Conflit** traité selon la matrice de [04](04-collaboration-realtime.md) §7 : jamais d'écrasement, une file de conflits par connexion.
+3. **Origine traçable** dans l'interface : « Déposé par Silae le 25/10 à 18:04 ».
+4. **Anti-boucle** : un événement né de `origin=connection:12` n'est jamais renvoyé à la connexion 12.
+5. **Aucun privilège de Company.** Le prestataire agit sous une identité limitée à ses scopes et à ses périodes. Il ne reçoit jamais les droits complets de la Company.
+
+Scénarios détaillés : [17](17-live-scenarios.md) §8 et §9.
+
 ## 6. Supervision
 
 | Vue | Company | Platform |
@@ -154,3 +178,14 @@ Un doublon probable n'est jamais fusionné automatiquement.
 | Conflits | Oui, à résoudre | Nombre seulement |
 | Rejets | Rejouer, après correction | Rejouer seulement sur demande du support, avec journal |
 | Arrêt d'urgence | « Mettre en pause » et « Révoquer » par connexion ; « Tout arrêter » | Suspension d'un fournisseur pour toutes les Companies (incident) |
+
+## 7. Identité d'entreprise : SSO et SCIM (ajout du 2026-11-23)
+
+La référence annonce ces deux capacités. Elles s'appuient sur l'infrastructure d'intégration.
+
+| Capacité | Rôle | Garde-fous |
+|---|---|---|
+| **SSO** (SAML 2.0 ou OpenID Connect) | Connexion des salariés avec le compte de l'entreprise | Configuration par Company ; domaine vérifié ; secours par mot de passe pour le propriétaire ; 2FA existante conservée pour Platform |
+| **SCIM 2.0** | Création, mise à jour et désactivation automatiques des comptes depuis l'annuaire de l'entreprise | Un **compte de service** SCIM ; **désactivation, jamais suppression** ; aucun rôle administrateur attribuable par SCIM ; chaque changement produit `members.changed` (événement existant) et apparaît en direct |
+
+Leur place dans la feuille de route : F5 (ouverture), après l'API v1.

@@ -1,114 +1,219 @@
-# Workforce 6.0 · 04 — Socle collaboratif et temps réel
+# Workforce 6.0 · 04 — Socle vivant : collaboration et temps réel par conception
 
-## 1. Constat
+> **Révision du 2026-11-23 (rectification du propriétaire)** : le temps réel n'est plus une option du planning. C'est **le socle commun de tout Workforce**, partagé par le planning, le pointage, les congés, les documents, la paie, les notifications, l'IA et les intégrations. Aucun module ne développe son propre mécanisme d'actualisation.
 
-- **Aucun verrouillage optimiste.** Quand deux managers modifient le même shift, la dernière écriture gagne en silence.
-- **Des protections existent, mais seulement ponctuellement** :
-  - verrous pessimistes (`lockForUpdate`) sur la signature, le parrainage et l'organisation ;
-  - contraintes d'unicité et course parallèle testées sur la validation des feuilles de temps (ADR-699) ;
-  - annuler et rétablir du planning (`PlanningOperation`, ADR-722).
-- **Le temps réel passe par SSE**, avec une abstraction propre (`EventEnvelope`, `TopicRegistry`, transports Redis et polling). Sous PHP-FPM, chaque flux SSE **occupe un worker** (ADR-827), et DEV est plafonné à un seul flux. Il n'y a ni WebSocket ni présence (« qui regarde ou édite »).
+## 1. État réel de l'infrastructure (vérifié dans le dépôt et sur DEV)
 
-## 2. Socle transversal proposé : « Versioned Resource »
+| Élément | Constat | Conséquence |
+|---|---|---|
+| Publication | `app/Core/Realtime` : `EventEnvelope`, `TopicRegistry` (≈ 20 sujets, surtout de l'**invalidation de cache** : `rbac.changed`, `modules.changed`, `members.changed`, `document.updated`, `notification.created`…), adaptateurs `SseRealtimePublisher` et `NullRealtimePublisher` | Bonne base d'enveloppe et de registre ; **aucun événement métier Workforce** (shift, pointage, congé) |
+| Transport serveur | Flux **SSE** `GET /api/realtime/stream` (Company) et `/api/platform/realtime/stream` ; transports `PubSubTransport` (Redis, lu en boucle sous FPM) et `PollingTransport` | **Un flux SSE occupe un worker PHP-FPM** pendant `stream_timeout` (300 s), puis reconnexion (ADR-827). Limites `max_streams_per_company` = 100 et `max_streams_global` = 500. |
+| Client | `resources/js/core/realtime/RealtimeClient.js` : SSE, 3 échecs puis polling, reprise SSE bornée (ADR-829), onglet visible seulement | Reconnexion existante ; **pas de numéro de séquence, pas de détection de trous, pas de déduplication** |
+| Configuration DEV | `REALTIME_DRIVER=null`, `BROADCAST_CONNECTION=log`, `REDIS_CLIENT=predis` | **Le temps réel est inactif sur DEV aujourd'hui** : l'interface vit en polling |
+| WebSocket | Ni Reverb, ni Echo, ni Pusher dans `composer.json` et `package.json` | À installer |
+| Concurrence | Aucune colonne de version ; `lockForUpdate` ponctuel ; unicité testée sur les feuilles de temps | À construire |
 
-### 2.1 Principe
+**Conclusion** : l'enveloppe et le registre sont réutilisables. En revanche, le **transport** (FPM + SSE) ne peut pas porter des dizaines de managers et de salariés connectés en permanence. Il faut aussi construire la **cohérence** : séquence, reprise, versions.
 
-Chaque agrégat collaboratif porte une colonne `lock_version` (entier), incrémentée à chaque écriture **dans la même transaction**.
-
-1. Le client envoie la version lue (`If-Match: "v12"` pour l'API externe, `expected_version` pour la SPA).
-2. Le serveur compare **après** avoir posé le verrou de ligne, dans la transaction.
-3. Si la version diffère, il renvoie **409 Conflict** avec l'état actuel et la différence calculée par `DiffEngine` (existant).
-4. Aucune écriture partielle : la transaction est atomique.
-5. Les événements sont publiés **après le commit** (`DB::afterCommit`), jamais sur une transaction annulée.
+## 2. Principe : distinguer transport et cohérence
 
 ```mermaid
-sequenceDiagram
-  participant A as Manager A
-  participant B as Manager B
-  participant S as Serveur Leezr
-  participant RT as Temps réel
-  A->>S: GET shift 41 (v12)
-  B->>S: GET shift 41 (v12)
-  A->>S: PATCH shift 41, expected v12 (09:00→10:00)
-  S->>S: transaction : verrou ligne, v12 = v12, écrit, v13
-  S-->>A: 200 (v13)
-  S-)RT: after commit : planning.shift.updated (v13)
-  RT-)B: actualisation de la cellule (B voit 10:00)
-  B->>S: PATCH shift 41, expected v12 (09:00→08:00)
-  S->>S: v12 ≠ v13, aucune écriture
-  S-->>B: 409 {current: v13, diff: start_at 09:00→10:00 par A à 10:42}
-  B->>B: écran de résolution : garder la sienne, garder la mienne, fusionner
-  B->>S: PATCH shift 41, expected v13 (choix explicite)
-  S-->>B: 200 (v14) + audit « conflit résolu par B »
+flowchart LR
+  subgraph Ecriture["Écriture (une seule voie)"]
+    UI["Web · App · Borne · WhatsApp · Telegram<br/>API · Connecteur · IA (outil)"] --> UC["Cas d'usage du module<br/>droits · règles · version"]
+    UC --> TX[("Transaction<br/>agrégat v+1<br/>+ outbox (même commit)")]
+  end
+  subgraph Diffusion["Diffusion (après commit)"]
+    TX --> BUS["Bus d'événements Leezr<br/>séquence par Company · id unique"]
+    BUS --> RT["Temps réel<br/>(WebSocket, puis SSE, puis polling)"]
+    BUS --> NOTIF["Centre de communication<br/>notifications · escalades"]
+    BUS --> AUTO["Automatisations"]
+    BUS --> HOOK["Webhooks sortants"]
+    BUS --> SYNC["Connecteurs"]
+    BUS --> PROJ["Projections<br/>cockpit · présence · complétude · pré-paie"]
+  end
+  subgraph Client["Client"]
+    RT --> LC["LiveClient<br/>dédoublonnage · ordre · trous → resync"]
+    LC --> VIEW["Vue actualisée<br/>indicateur honnête"]
+    VIEW -. relit la ressource avec SES droits .-> API["API / read-models"]
+  end
 ```
 
-### 2.2 Agrégats concernés (par ordre de priorité)
+Trois règles d'architecture en découlent :
 
-| Agrégat | Table | Risque d'écrasement | Granularité |
-|---|---|---|---|
-| Shift | `workforce_shifts` | Très élevé (glisser-déposer simultané) | Ligne |
-| Semaine de planning publiée | (dérivée) | Élevé : publication pendant qu'un collègue modifie | Version de la semaine = somme des versions, publication en 409 si elle a changé |
-| Demande de congé | `leave_requests` | Moyen : double validation, annulation concurrente | Ligne + transitions d'état gardées |
-| Période de feuille de temps | `timesheet_periods` | Moyen (déjà couvert par l'unicité) | Ligne |
-| Contrat | `employment_contracts` | Moyen | Ligne |
-| Fiche collaborateur | `workforce_employees` + valeurs de champs | Moyen | Ligne, puis par champ si nécessaire (D-6) |
-| Variables de paie | `payroll_lines` | Élevé avant l'envoi | Ligne ; **gel** de la période après l'envoi |
-| Paramètres RH partagés | réglages de module | Faible | Document entier |
+1. **Une seule voie d'écriture** : le cas d'usage du module. Il vérifie les droits, applique les règles métier, compare la version et écrit l'agrégat **et** l'événement dans la même transaction (*outbox*).
+2. **Une seule voie de diffusion** : le **bus d'événements Leezr**. Il dispatche chaque événement, après le commit, vers six consommateurs :
+   - le temps réel ;
+   - les notifications ;
+   - les automatisations ;
+   - les webhooks ;
+   - les connecteurs ;
+   - les projections.
 
-### 2.3 Composants (proposition, rien n'est créé)
+   Chaque consommateur est **idempotent**, grâce à un registre `(event_id, consommateur)` traité. Un événement déclenche donc plusieurs effets, **sans doublon**.
+3. **Le transport ne garantit pas la cohérence.** Un message temps réel dit seulement « telle ressource a changé, version N, séquence S ». Le client vérifie la séquence et, s'il manque quelque chose, **relit** les ressources par l'API avec ses propres droits. Perdre un message ne coûte qu'un délai, jamais une donnée fausse.
 
-| Composant | Rôle | Réutilise |
+## 3. Choix du transport (décision D-5, précisée)
+
+| Usage | Transport | Pourquoi |
 |---|---|---|
-| Trait `HasLockVersion` | Incrémente, compare, lève `StaleResourceException` | Eloquent, transactions |
-| Middleware `ExpectsVersion` | Lit `If-Match` ou `expected_version` et rend un 409 normalisé | Réponses JSON existantes |
-| `ConflictPayload` | `{resource, current_version, current, diff, changed_by, changed_at}` | `DiffEngine`, `AuditLogger` |
-| Écran de résolution | Comparaison côte à côte, trois choix | Preset Vuexy de dialogue + `VTable` |
-| Événement de domaine `*.updated` | Publié après le commit | `PublishesRealtimeEvents`, `TopicRegistry` |
-| Historique | Qui, quoi, quand, version | `CompanyAuditLog` et `PlanningOperation` (pas de 3ᵉ journal) |
+| Collaboration, présence, propagation des modifications (tous les écrans Workforce ouverts) | **WebSocket via Laravel Reverb** (protocole Pusher, client Echo) | Bidirectionnel, présence native, un processus asynchrone qui tient des milliers de connexions **hors de PHP-FPM**. Démon géré comme les workers de file existants (unité systemd par environnement), proxy WebSocket devant le serveur web, redémarrage à chaque déploiement ([doc Reverb](https://laravel.com/docs/reverb)). |
+| Écrans Platform à faible trafic ; réseaux d'entreprise qui bloquent le WebSocket | **SSE existant** (repli) | Déjà en place ; limité par FPM, acceptable en repli et à faible volume |
+| Dernier recours (proxy hostile, SSE impossible) | **Polling explicite** (15 à 30 s) avec `?since=seq` | L'interface affiche alors « Actualisé il y a … », jamais « En direct » |
 
-## 3. Transport temps réel : décision D-5
+**Prérequis d'exploitation**, à vérifier avant le lot F1 :
 
-| Option | Avantages | Limites | Recommandation |
-|---|---|---|---|
-| **SSE actuel** (FPM) | Déjà en production, abstraction propre | Un worker FPM par flux ; pas de présence ; ne monte pas en charge avec des dizaines de managers | Garder comme **repli** |
-| **Laravel Reverb** (WebSocket) | Présence (« Nadia édite la semaine 48 »), canaux privés autorisés par la Company, client Echo standard | Processus démon permanent (Supervisor ou systemd), proxy WebSocket Nginx, limites de fichiers ouverts, redémarrage à chaque déploiement ([doc Laravel](https://laravel.com/docs/reverb)) | **Recommandé**. Le VPS fait déjà tourner des workers systemd par environnement ; à ajouter derrière le même `RealtimePublisher`. |
-| Service hébergé (Pusher, Ably) | Aucun démon à opérer | Coût par connexion, sous-traitant de données, sortie hors de l'UE à vérifier | Non recommandé (données RH) |
-| Polling | Fonctionne partout | Latence, charge | Repli automatique si la connexion temps réel tombe |
+- le serveur web du VPS (géré par ISPConfig) accepte un proxy WebSocket (`Upgrade`) vers un port local ;
+- une unité systemd `leezr-reverb-{env}` est créée sur le modèle de `leezr-queue-default-web3` ;
+- les limites de fichiers ouverts sont dimensionnées ;
+- Redis est disponible pour la mise à l'échelle horizontale de Reverb (facultatif au départ).
 
-**Proposition** : un **deuxième adaptateur** `ReverbRealtimePublisher` à côté de `SseRealtimePublisher`, derrière le même contrat, activé par environnement :
+**Décision liée D-12** : activer le temps réel sur DEV, où `REALTIME_DRIVER=null` aujourd'hui.
 
-- DEV en premier, PROD seulement après une recette de charge ;
-- aucun changement des producteurs d'événements.
+## 4. Contrat « vivant » déclaré par chaque module
 
-## 4. Isolation et droits sur les canaux
+Chaque module Workforce **déclare** son comportement vivant dans son manifeste, comme il déclare aujourd'hui ses permissions et ses menus. Un test d'invariant échoue si une ressource éditable de plusieurs endroits n'a pas de contrat, sur le modèle de `PageLayoutMetaTest`.
 
-- **Nommage** : `private-company.{companyId}.planning.{isoWeek}`, `private-company.{companyId}.employee.{employeeId}`.
-- **Autorisation du canal** :
-  - elle **revérifie le droit à chaque abonnement**, en réutilisant les politiques existantes ;
-  - un responsable n'entend que les semaines de son périmètre, via `WorkforceAccess::employeeScopeFor`.
-- **Pas de donnée sensible dans l'événement.** Le message dit seulement « ce shift a changé (v13) ». Le client relit la ressource par l'API, qui applique les droits. Une fuite par diffusion devient ainsi impossible.
-- **Présence** : seulement le nom et la ressource ouverte, jamais le contenu en cours de saisie.
+```php
+live: [
+  'resources' => [
+    'shift' => [
+      'versioned' => true,                    // lock_version
+      'conflict' => 'row',                    // row | fields | append_only | state_machine
+      'independent' => ['other_shift', 'other_employee'], // ne se bloquent jamais
+      'channel' => 'planning.{site}.{isoWeek}',
+      'presence' => true,                     // « Nadia consulte cette semaine »
+      'offline' => 'read_only',               // read_only | queue_with_version | blocked
+      'history' => 'planning_operations',     // journal existant réutilisé
+    ],
+  ],
+  'events' => [
+    'shift.published' => [
+      'audience' => ShiftAudience::class,     // qui a le droit de savoir
+      'projections' => ['cockpit.planning', 'employee.my_schedule'],
+      'notify' => 'planning.published',       // sujet de notification (préférences existantes)
+      'webhook' => true,
+      'sensitive' => false,
+    ],
+  ],
+]
+```
 
-## 5. Reconnexion et réconciliation
+| Rubrique exigée | Contenu |
+|---|---|
+| Événements métier | Nom, schéma de la charge utile (sans données personnelles), version du schéma |
+| Ressources collaboratives | Agrégat, granularité de version, règle de conflit, opérations indépendantes |
+| Utilisateurs abonnés | Classe `Audience` qui calcule les destinataires à partir des **droits réels** (périmètre RH, `employeeScopeFor`, rôle, soi-même) |
+| Droits de visibilité | Canal par ressource (autorisé à l'abonnement) ou canal personnel (audience calculée côté serveur) |
+| Rafraîchissement | Projection ou ressource à relire ; invalidation ciblée |
+| Déconnexion | `read_only`, `queue_with_version` ou `blocked` (une publication ou une validation n'est jamais faite hors ligne) |
+| Reprise | Relecture par séquence et par version |
+| Historique | Journal réutilisé (`PlanningOperation`, `CompanyAuditLog`, grand livre des congés…) |
 
-1. Chaque événement porte `version` et `sequence`, déjà prévus dans `EventEnvelope`.
-2. À la reconnexion, le client envoie sa dernière séquence.
-   - Le serveur rejoue les événements manquants s'ils sont encore dans la fenêtre courte.
-   - Sinon, il répond « rechargez la vue », et le client relit la semaine.
-3. Une écriture faite hors ligne n'est **jamais** appliquée automatiquement : elle passe par le contrôle de version et peut donc finir en 409.
+## 5. Garanties techniques
 
-## 6. Notifications aux personnes concernées
+| Sujet | Règle |
+|---|---|
+| Versionnement des agrégats | `lock_version` entier, incrémenté dans la transaction ; exposé comme `version` (SPA) et `ETag` (API) |
+| Comparaison optimiste | `expected_version` comparé **après** le verrou de ligne ; si l'écart est constaté, 409 avec la version courante, la différence (`DiffEngine`), l'auteur et l'heure |
+| Transactions atomiques | Agrégat + outbox + historique dans la même transaction ; jamais d'effet externe dans la transaction |
+| Après commit | Le bus ne lit que l'outbox validée ; un événement n'existe pas si la transaction a échoué |
+| Outbox fiable | Table `domain_events` : `id` (ULID), `company_id`, `seq` (monotone **par Company**), `type`, `resource`, `version`, `origin` (`user:…`, `connection:…`, `ai:…`, `system`), `occurred_at`, `payload_minimal` ; livraison « au moins une fois » |
+| Canaux privés | `private-company.{c}.planning.{site}.{week}`, `private-company.{c}.employee.{id}`, `private-user.{u}` ; **autorisation à chaque abonnement**, avec les politiques existantes |
+| Présence | Canaux `presence-…` : nom et vue ouverte seulement ; le « champ en cours d'édition » ne transmet jamais la valeur saisie |
+| Reconnexion automatique | Backoff 1, 2, 4, 8 s, puis 30 s maximum, avec gigue ; reprise immédiate au retour du réseau ou de l'onglet |
+| Réconciliation | Le client envoie sa dernière `seq`. Le serveur rejoue la fenêtre conservée (24 h ou 10 000 événements par Company) ; au-delà, il répond `resync_required` et le client relit ses vues. |
+| Événements manqués | Un trou de séquence déclenche immédiatement une relecture ciblée |
+| Ordonnancement | Ordre total par Company (`seq`) ; ordre par ressource garanti par `version` (un événement de version inférieure est ignoré) |
+| Déduplication | Par `event_id`, côté client et chez chaque consommateur serveur |
+| Indicateur de connexion | Quatre états (§6) ; « En direct » seulement si le transport est ouvert, le dernier battement date de moins de 30 s et aucun trou n'est en attente |
+| Mode données périmées | Bandeau « Données possiblement périmées — dernière mise à jour à 10:42 ». Les **actions irréversibles** (publier, valider, envoyer la paie) sont **désactivées** ; les brouillons restent possibles, avec contrôle de version au retour. |
+| Journal d'audit | Chaque écriture porte `origin` ; les résolutions de conflit sont journalisées (`CompanyAuditLog`) |
 
-Elles passent par `NotificationDispatcher`, déjà existant, et par les préférences par sujet :
+## 6. Indicateur honnête
 
-- **Publication d'une semaine** : un message par salarié touché, regroupé (motif *outbox* de `PlanningNotificationOutbox`) ;
-- **Conflit résolu** : notification à l'auteur de la version écrasée ;
-- **Modification d'un shift publié** : notification du salarié, avec la nouvelle heure.
+| État | Condition | Affichage |
+|---|---|---|
+| **En direct** | WebSocket ouvert, battement de moins de 30 s, séquence continue | Point vert « En direct » |
+| **Synchronisation** | Reconnexion ou relecture en cours | Point animé « Synchronisation… » |
+| **Mode dégradé** | Polling ou SSE de repli | « Actualisé il y a 12 s » (pas de point vert) |
+| **Hors ligne / périmé** | Pas de réseau, ou échec de relecture | Bandeau orange ; actions irréversibles bloquées |
 
-## 7. Tests d'acceptation du socle
+> L'interface n'affiche **jamais** « En direct » sur la seule base d'une connexion ouverte. Un WebSocket connecté avec un trou de séquence non résolu reste en état **Synchronisation**.
 
-- Deux écritures concurrentes : une seule réussit, l'autre reçoit 409 avec la différence. Aucune perte, prouvée par un test parallèle sur MySQL, et non sur SQLite (piège ADR-773).
-- Un événement n'est jamais publié pour une transaction annulée.
-- Un utilisateur hors périmètre ne reçoit aucun événement d'une autre Company ni d'un salarié hors de son périmètre (test d'abonnement refusé).
-- Après une coupure de 5 minutes, la vue est réconciliée sans action de l'utilisateur.
-- Charge DEV : 30 managers connectés et 200 modifications par minute, sans worker FPM bloqué.
+## 7. Matrice des conflits par ressource
+
+| Ressource | Granularité | Changements indépendants (jamais bloqués) | Règle de conflit | Résolution | Sensibilité |
+|---|---|---|---|---|---|
+| Shift | Ligne (`lock_version`) | Autres shifts, autres salariés, autres jours | Même shift modifié depuis la version lue → 409 | Écran « sa version / la mienne / annuler » ; un déplacement vers une case occupée entre-temps → proposition | Faible |
+| Semaine publiée | Instantané des shifts inclus | Brouillons d'autres semaines ou sites | Publication refusée si un shift inclus a changé depuis l'aperçu → nouvel aperçu | Aperçu rafraîchi, puis confirmation | Faible |
+| Échange de shift | Machine à états (`proposed → accepted → approved`) | Autres demandes | Transition interdite si un shift source a changé ou si le contrôle légal échoue après coup | Demande « à revoir », avec motif | Faible |
+| Demande de congé | Machine à états + grand livre | Autres demandes | Double validation : la seconde reçoit 409 « déjà validée par X » ; une annulation concurrente gagne si elle précède | Message explicite, aucune double écriture au grand livre | Motif médical sensible |
+| Pointage | **Ajout seul** (append-only) | Tous les autres pointages | Doublon (même salarié, même minute, même canal) dédupliqué par clé d'idempotence ; une correction est une nouvelle écriture | Correction tracée, validation manager | Géolocalisation sensible |
+| Feuille de temps | Ligne + état | Autres périodes | Validation pendant une correction → 409 | Relecture, puis validation | Faible |
+| Fiche collaborateur | **Par champ** (version de ligne + empreinte par champ) | Champs différents modifiés par deux RH → **fusion automatique** | Même champ modifié des deux côtés → conflit sur ce champ seulement | Formulaire : champs changés surlignés, choix champ par champ ; le formulaire en cours n'est jamais écrasé | Champs sensibles masqués dans la différence selon les droits |
+| Contrat | Ligne + état (brouillon, à signer, signé) | Autres contrats | Modifier un contrat envoyé en signature → refus ; un contrat signé est immuable (avenant) | Créer un avenant | Rémunération sensible |
+| Dossier documentaire | Ajout seul, en versions | Autres pièces | Nouvelle version, jamais un écrasement | — | Selon `DocumentConfidentiality` |
+| Note de frais | Machine à états | Autres notes | Validation après modification → 409 | Relecture | Faible |
+| Période de pré-paie | Ligne + **gel** | Autres périodes | Après gel, toute modification devient une régularisation | Régularisation proposée | Contractuelle |
+| Paramètres RH partagés | Document entier | — | 409 | Comparaison | Faible |
+| Donnée reçue d'un système externe | Empreinte de la dernière synchronisation | Champs dont l'externe n'est pas maître (ignorés) | Modifié des deux côtés depuis la synchronisation → conflit, jamais d'écrasement | File des conflits de la connexion | Selon le champ |
+
+## 8. Matrice événements → modules → utilisateurs → effets
+
+Destinataires (audience) toujours calculés à partir des droits réels. RT = mise à jour temps réel. N = notification (canaux selon les préférences).
+
+| Événement | Module émetteur | Audience temps réel | Projections mises à jour | Notification | Webhook / connecteur |
+|---|---|---|---|---|---|
+| `shift.draft_changed` | Planning | Managers du site et de la semaine (canal planning) | Grille | — | — |
+| `shift.published` / `shift.changed_after_publish` | Planning | Salarié concerné (canal personnel) + managers du périmètre | Mon planning, cockpit « Planning » | N salarié (regroupée) | Oui |
+| `shift.swap_requested` | Planning | Collègue sollicité ; manager si validation requise | Centre de demandes | N collègue, puis manager | — |
+| `shift.swap_approved` | Planning | Deux salariés + managers | Grille, Mon planning, demandes | N aux deux | Oui |
+| `time.clocked_in` / `time.clocked_out` | Temps | Salarié (son espace) ; managers de son périmètre ; RH « voir tout » | Présence en direct, écarts au planning, cockpit « Temps » | N manager si retard au-delà du seuil (règle) | Oui (agrégé) |
+| `time.anomaly_detected` | Temps | Managers du périmètre | Cockpit « Alertes » | N selon la règle | — |
+| `leave.requested` | Congés | Manager validateur | Centre de demandes, planning (indisponibilité « en attente ») | N manager, avec **escalade** après le délai | — |
+| `leave.approved` / `leave.rejected` | Congés | Salarié ; managers du périmètre ; RH | Planning (indisponibilité ferme), soldes, demandes, pré-paie | N salarié | Oui → connecteurs congés et paie |
+| `contract.sent_for_signature` / `contract.signed` | Contrats + Signature | Salarié ; RH | Dossier (complétude), intégration, cockpit « Signatures » | N RH à la signature | Oui |
+| `document.received` / `document.validated` | Documents | Salarié ; RH | Dossier (complétude), demandes | N salarié à la validation | Selon le type |
+| `expense.submitted` / `expense.approved` | Notes de frais | Manager / salarié | Demandes, dossier, pré-paie | N | Oui |
+| `payroll_period.frozen` / `payroll_period.sent` / `payroll_period.acknowledged` | Pré-paie | RH paie | Cockpit « Paie » | N RH | **Oui → prestataire** |
+| `payslip.published` | Documents (via connecteur ou dépôt) | Salarié concerné ; RH paie | Portail du salarié, cockpit « Paie » (n remis) | N salarié | — |
+| `communication.delivered` / `communication.opened` | Communications | Expéditeur RH | Dossier (preuve) | — | — |
+| `integration.sync.finished` / `failed` / `conflict.opened` | Intégrations | Administrateurs des intégrations | Cockpit « Intégrations », supervision | N administrateur en cas d'échec | — |
+| `ai.proposal.ready` | IA | **Le demandeur seulement** | Panneau IA | N au demandeur si la tâche était longue | — |
+
+## 9. Critères de performance mesurables (cibles, à confirmer sur DEV)
+
+| Mesure | Cible | Méthode |
+|---|---|---|
+| Propagation commit → affichage chez un 2ᵉ utilisateur | p95 < 1 s, p99 < 2 s (WebSocket) ; < intervalle de polling en mode dégradé | Horodatage du commit dans l'événement ; mesure dans le navigateur B |
+| Reconnexion après coupure réseau | < 5 s après le retour du réseau | `context.setOffline(true/false)` en E2E |
+| Réconciliation après 5 min hors ligne | Vue exacte en < 3 s, sans action de l'utilisateur | Comparaison de la vue avec l'API après la reprise |
+| Perte d'événements | 0 donnée incorrecte affichée sur 10 000 événements avec 5 % de messages volontairement perdus | Injection de pertes ; la relecture doit tout corriger |
+| Doublons | 0 effet dupliqué (notification, webhook) sur rejeu complet de l'outbox | Rejeu forcé |
+| Charge | DEV : 300 connexions simultanées, 50 écritures par seconde, aucun worker FPM bloqué ; PROD (cible) : 2 000 connexions par processus Reverb | Banc de charge sur clone |
+| Conflits | 0 écriture perdue sur 1 000 écritures concurrentes (MySQL, pas SQLite) | Test parallèle |
+| Isolation | 0 événement reçu hors droits (autre Company, hors périmètre) | Abonnements refusés + audit de la charge utile |
+
+## 10. Preuve E2E exigée : deux navigateurs, deux utilisateurs
+
+Elle tourne sur le clone marqué, avec Reverb lancé par le script de recette.
+
+1. **Navigateur A** (manager Nadia) et **navigateur B** (manager Paul) : deux **instances Chrome distinctes**, pas deux onglets, deux comptes, même semaine ouverte.
+2. Présence : A voit « Paul consulte cette semaine » en moins de 2 s, et réciproquement.
+3. Modifications indépendantes : A déplace le shift de Karim lundi pendant que B modifie le shift de Léa mardi, **dans la même seconde**. Les deux réussissent, et chacun voit le changement de l'autre en moins de 2 s.
+4. Conflit : A et B modifient le **même** shift. L'un réussit, l'autre reçoit l'écran de conflit avec la différence et l'auteur ; rien n'est perdu (vérification en base).
+5. Coupure : B passe hors ligne, A publie. L'indicateur de B quitte « En direct » en moins de 35 s et le bouton Publier de B est désactivé. B revient : la vue est réconciliée en moins de 5 s.
+6. Isolation : un 3ᵉ navigateur, celui d'un chauffeur d'une autre équipe, ne reçoit aucun événement de cette semaine (contrôle des trames reçues).
+7. Pointage : un 3ᵉ utilisateur (salarié) pointe par l'API du canal web. A voit la présence passer de n à n + 1 en moins de 2 s, sans recharger.
+
+Le rapport donne les temps mesurés (p50, p95) et les captures des deux navigateurs côte à côte.
+
+## 11. Ce que ce socle remplace et ce qu'il réutilise
+
+| Réutilisé | Remplacé ou complété |
+|---|---|
+| `EventEnvelope` (ajout de `seq`, `version`, `origin`) | Le polling implicite de chaque écran |
+| `TopicRegistry` (devient le registre des événements métier, avec audience) | L'action `webhook` des automatisations (consommateur du bus) |
+| `RealtimeClient` (devient `LiveClient` : WebSocket, puis SSE, puis polling ; séquence, dédoublonnage, indicateur) | Les rafraîchissements ad hoc |
+| `PlanningOperation`, `CompanyAuditLog`, `DiffEngine`, `NotificationDispatcher`, `WorkflowDispatcher`, outbox du planning | — |

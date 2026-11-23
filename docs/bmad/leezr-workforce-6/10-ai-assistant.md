@@ -1,70 +1,132 @@
-# Workforce 6.0 · 10 — Assistant IA RH
+# Workforce 6.0 · 10 — Agent IA RH opérationnel
 
-## 1. Socle existant (à réutiliser tel quel)
+> **Révision du 2026-11-23** : l'IA n'est plus une simple source de suggestions. C'est un **agent opérationnel** à trois niveaux, qui agit **uniquement par les outils métier de Leezr**, avec les droits réels de l'utilisateur.
 
-`app/Core/AI` fournit déjà :
+## 1. Socle existant (réutilisé tel quel)
 
-- la passerelle `AiGatewayManager` ;
+`app/Core/AI` fournit :
+
+- la passerelle (`AiGatewayManager`) ;
 - les adaptateurs Anthropic, Ollama (local) et Null ;
 - les politiques par Company (`AiPolicy`, `AiPolicyResolver`) ;
-- les quotas (`AiQuotaManager`) et le journal des requêtes (`AiRequestLog`) ;
+- les quotas (`AiQuotaManager`) et le journal (`AiRequestLog`) ;
 - le registre des contrats de module (`AiModuleContractRegistry`) ;
-- la gouvernance Platform (`AiGovernanceCrudService`).
+- la gouvernance Platform.
 
-L'assistant RH est donc un **contrat de module IA de plus**, pas un nouveau moteur.
+Ce document ajoute l'**exécution d'outils**, les **propositions** et les **ordres permanents**, sans créer un deuxième moteur.
 
-## 2. Capacités et garde-fous
+## 2. Trois niveaux
 
-| Capacité | Données utilisées | Sortie | Application | Niveau de risque |
+| Niveau | Ce que fait l'agent | Exemples | Ce qui est écrit | Validation |
 |---|---|---|---|---|
-| Suggérer un planning, ou combler un trou de couverture | Shifts, couverture, compétences, disponibilités, **résultats du contrôle légal** | Liste de propositions classées, chacune **revalidée** par `ShiftRuleValidator` | Brouillon seulement ; publication humaine | Moyen |
-| Résoudre un conflit d'horaires | Shifts en conflit, règles | Deux ou trois options expliquées | Choix humain | Faible |
-| Proposer des remplaçants | Disponibilités, compétences, heures cumulées | Candidats classés avec leur motif | Le manager propose, le salarié accepte | Moyen |
-| Détecter des anomalies | Pointages, temps, absences | Liste d'anomalies avec explication | Aucune action automatique | Faible |
-| Identifier les données de paie manquantes | Contrôles de pré-paie (déterministes) | Résumé en langage clair, priorisé | Aucune | Faible |
-| Préparer une communication | Contexte choisi par l'utilisateur | Brouillon | Envoi humain | Faible |
-| Résumer la semaine RH | Événements agrégés | Résumé | — | Faible |
-| Expliquer une règle | Règles de temps de travail configurées, convention | Explication **citant** la règle Leezr | — | Faible ; mention « explication, pas avis juridique » |
-| Assister la configuration d'un connecteur | Métadonnées de mapping (noms de colonnes, exemples **anonymisés**) | Proposition de mapping | Validation humaine + simulation | Moyen |
-| Diagnostiquer une synchronisation échouée | Codes d'erreur, `sync_items` sans donnée personnelle | Cause probable + action | — | Faible |
+| **1 — Assistance** | Répond, explique, résume, recherche, analyse | « Pourquoi Karim est-il en dépassement ? » · « Résume la semaine RH » · « Quels pointages sont anormaux ? » · « Que dit notre règle sur le repos ? » | Rien | — |
+| **2 — Préparation d'actions** | Prépare un **objet brouillon** typé, que l'humain ouvre, corrige et applique | Planning généré à partir d'une phrase · remplaçant proposé · import Excel préparé (mapping + simulation) · intégration ou départ préparés (liste d'étapes) · brouillon de workflow · brouillon de communication · mapping de connecteur | Un **brouillon** seulement (shifts `draft`, plan d'import, workflow inactif, message non envoyé) | Clic humain obligatoire pour appliquer, avec un aperçu |
+| **3 — Automatisations encadrées** | Exécute des **tâches répétitives préautorisées** par un administrateur | Relances (document manquant, demande sans réponse) · rappels de pointage · synchronisations planifiées · création de brouillons récurrents (planning type de la semaine suivante) · rapprochement de pointages évidents | Des actions **déterministes et non sensibles**, dans les limites de l'ordre permanent | Autorisation préalable de l'ordre permanent ; journal ; arrêt immédiat |
 
-**Le contrôle légal reste déterministe.** L'IA ne décide jamais qu'une règle est respectée : c'est `ShiftRuleValidator` qui tranche. Elle ne peut proposer **que des options déjà acceptées** par le validateur.
+### Actions toujours exclues du niveau 3 (validation humaine obligatoire)
 
-## 3. Règles non négociables
+- Publier un planning.
+- Valider ou refuser un congé, une note de frais, une feuille de temps.
+- Toute modification de droits, de rôle ou d'accès.
+- Embauche, sortie, contrat, avenant.
+- Envoi de paie ou de variables.
+- Communication probante.
+- Toute écriture **à impact financier**.
+- Toute décision dont la **conformité légale** dépend d'une appréciation.
 
-1. **Droits** : l'assistant agit **avec les droits de l'utilisateur**. Il ne voit et ne propose que ce que l'utilisateur pourrait voir ou faire, et chaque outil de l'assistant appelle les read-models existants avec le même acteur.
-2. **Aucune action sensible automatique** : publication, validation de congé, envoi de paie, sortie d'un salarié et envoi probant exigent toujours un clic humain, avec un aperçu.
-3. **Minimisation** :
-   - les données envoyées au fournisseur d'IA sont **pseudonymisées** (identifiants opaques à la place des noms) dès que c'est possible ;
-   - aucune donnée de santé, NIR ou IBAN, jamais ;
-   - motif d'absence réduit à sa catégorie.
-4. **Cadre** :
+Ces règles sont codées dans le registre des outils (§3), pas seulement dans le prompt.
+
+## 3. Comment l'agent agit : outils métier, jamais la base
+
+```mermaid
+flowchart LR
+  U["Utilisateur (droits réels,<br/>Company, périmètre)"] --> AG["Agent<br/>(passerelle IA existante)"]
+  AG -- "appel d'outil typé" --> TR["Registre des outils IA<br/>(déclaré par chaque module)"]
+  TR --> CHK{"Contrôles<br/>· droit de l'utilisateur<br/>· niveau autorisé<br/>· données minimisées"}
+  CHK -- lecture --> RM["Read-models existants"]
+  CHK -- préparation --> DR["Brouillons<br/>(objets typés)"]
+  CHK -- exécution niv. 3 --> UC["Cas d'usage<br/>(mêmes règles que l'UI)"]
+  RM --> AG
+  DR --> UI["Interface : aperçu → validation humaine"]
+  UC --> BUS["Bus d'événements (origin=ai:…)"]
+```
+
+- Chaque module **déclare ses outils** comme il déclare ses permissions :
+
+  ```text
+  planning.parse_need(text)                    → StaffingModel
+  planning.generate_draft(model, week)         → DraftShiftSet
+  planning.propose_fixes(violations)           → FixOption[]
+  time.anomalies(period)                       → Anomaly[]
+  leave.balance(employee)                      → Balance
+  import.prepare(file)                         → ImportPlan
+  workflow.draft(description)                  → WorkflowDraft
+  comms.draft(audience, intent)                → MessageDraft
+  integration.suggest_mapping(sample)          → MappingDraft
+  ```
+
+  Chaque outil porte : `level` (1, 2 ou 3), `permission` requise, `sensitivity` des sorties et `schema` d'entrée et de sortie.
+- L'agent **n'a pas d'accès SQL** ni de route privée. Un outil appelle un read-model ou un cas d'usage **en tant que l'utilisateur** : un manager ne voit jamais au-delà de son périmètre.
+- **Le contrôle légal reste déterministe.** Les sorties de planning passent toujours par `ShiftRuleValidator`, et seules les options conformes sont présentées comme « conformes ».
+- **Traçabilité** : chaque brouillon ou action porte `origin=ai:{request_id}`, relié à `AiRequestLog`.
+
+## 4. Parcours de référence
+
+| Parcours | Niveau | Détail |
+|---|---|---|
+| Planning à partir d'une phrase | 2 | [17](17-live-scenarios.md) §4 : phrase → modèle éditable → génération déterministe → validateur → corrections revalidées → publication humaine |
+| Dépassement détecté (référence : « Omar 48 h sur 40 ») | 1 → 2 | L'agent détecte, propose « Sara assure le samedi », revalide ; le manager **valide la proposition** |
+| Remplacement d'un absent | 2 | Candidats éligibles classés ; le manager propose, le salarié accepte |
+| Import Excel | 2 | Colonnes reconnues, mapping proposé, **simulation** (créations, mises à jour, doublons), confirmation humaine ; même moteur que le connecteur universel |
+| Intégration et départ | 2 | Liste d'étapes préparée à partir des exigences du poste (ADR-817) et des documents requis ; la RH lance |
+| Demandes salarié | 1 | « Combien de congés me reste-t-il ? » · « Comment échanger mon jeudi ? », avec un lien vers l'assistant guidé |
+| Explication des règles | 1 | Cite la règle Leezr configurée ; mention « explication, pas avis juridique » |
+| Accompagnement manager | 1 | Résumé de la journée, demandes en attente, alertes |
+| Pointage par messagerie | 1 (interprétation) | L'agent interprète un message ambigu, puis **l'outil de pointage** enregistre ([17](17-live-scenarios.md) §3) |
+| Relances | 3 | Ordre permanent « relancer chaque lundi les documents manquants », avec plafond d'envois |
+
+## 5. Garde-fous
+
+1. **Droits** : ceux de l'utilisateur. L'agent d'un ordre permanent agit au nom d'un **compte de service limité** créé par l'administrateur ; ses scopes sont affichés et il est révocable.
+2. **Minimisation** :
+   - pseudonymisation dès que possible ;
+   - jamais de NIR, d'IBAN, de motif médical ni de document personnel envoyé au fournisseur d'IA ;
+   - seuls les **résultats d'outils nécessaires** quittent Leezr.
+3. **Cadre** :
    - l'IA est désactivée par défaut ;
-   - son activation par la Company donne un consentement explicite d'administrateur, avec le fournisseur, la région de traitement et la durée de conservation affichés ;
-   - Platform choisit les fournisseurs autorisés par marché ;
-   - option **Ollama local** pour les Companies qui refusent un fournisseur externe.
-5. **Traçabilité** :
-   - chaque requête est journalisée (`AiRequestLog`, existant) ;
-   - chaque proposition appliquée porte `origin=ai_suggestion` et l'identifiant de la requête, dans l'audit.
-6. **Coûts** :
-   - quotas par Company (existant) ;
+   - l'administrateur Company l'active en connaissant le fournisseur, la région et la conservation ;
+   - Platform autorise les fournisseurs par marché ;
+   - option IA locale (Ollama).
+4. **Coûts** :
+   - quotas par Company ;
    - consommation visible ;
-   - au-delà du quota, dégradation propre : « suggestions indisponibles ce mois ».
+   - dégradation propre au-delà du quota ;
+   - un ordre permanent ne peut pas consommer au-delà de son plafond.
+5. **Arrêt** : « Suspendre l'IA » coupe immédiatement tous les ordres permanents de la Company.
 
-## 4. Coûts et limites
+## 6. Assistant externe connecté (ChatGPT, Claude, Gemini, Mistral) — serveur MCP Leezr
 
-- **Coût variable** par requête (jetons).
-  - Une suggestion de planning pour 30 salariés sur une semaine représente quelques milliers de jetons d'entrée, si le contexte est **pré-agrégé** par le serveur : on envoie les trous, les candidats et les contraintes, pas tout le planning.
-  - Les chiffres précis sont à mesurer au lot 11, sur un échantillon DEV.
-- **Commercialisation** : option « IA RH » avec un quota mensuel par plan, et un dépassement facturé ou bloqué selon le choix de la Company ([13](13-pricing-packaging.md)).
-- **Limites** :
-  - qualité variable : les propositions sont toujours revalidées ;
-  - latence de quelques secondes : traitement asynchrone, avec un indicateur ;
-  - indisponibilité du fournisseur : repli sur l'adaptateur Null, l'interface reste utilisable sans IA.
+**Pourquoi.** La référence annonce « votre assistant IA connecté à vos données RH ». Le protocole MCP (*Model Context Protocol*) est un standard ouvert qui permet à un assistant d'appeler des outils exposés par un service, avec une autorisation OAuth.
 
-## 5. Tests d'acceptation
+**Proposition.** Un **serveur MCP Leezr** qui expose **un sous-ensemble** du registre d'outils (§3), avec quatre règles :
 
-- Un manager n'obtient jamais de proposition impliquant un salarié hors de son périmètre (test sur le contexte envoyé).
-- Aucune proposition retenue n'enfreint une règle : 100 % des sorties sont revalidées.
-- Le contexte envoyé ne contient aucun NIR, IBAN ni motif médical (test sur la charge utile, IA simulée).
-- Avec l'IA désactivée, aucune requête ne part, et l'interface masque les suggestions.
+- **Authentification** : OAuth 2.1 (*authorization code* + PKCE), avec le même serveur d'autorisation que l'API v1 ([06](06-public-api.md)) et un consentement par Company. L'utilisateur se connecte et voit les outils demandés.
+- **Droits** : l'intersection des droits de l'utilisateur et des scopes accordés au client MCP. **Jamais** administrateur complet, **jamais** de données sensibles par défaut.
+- **Écriture** : uniquement des outils de **niveau 2**, qui créent des brouillons dans Leezr. L'application se fait dans Leezr, par un humain (« Votre assistant a préparé un planning : ouvrir »).
+- **Journal** : chaque appel est tracé (client, outil, utilisateur), révocable depuis « Intégrations › Assistants connectés ».
+
+**Risque à intégrer** : un assistant externe peut être manipulé par un contenu qu'il lit (injection de prompt). Les outils exposés sont donc :
+
+- en lecture limitée ;
+- en écriture sous forme de brouillon seulement ;
+- plafonnés en volume.
+
+Aucune action irréversible n'est exposée.
+
+## 7. Tests d'acceptation
+
+- Un manager n'obtient jamais de résultat d'outil hors de son périmètre (test sur chaque outil).
+- 100 % des propositions de planning affichées comme « conformes » passent `ShiftRuleValidator`.
+- Aucune charge utile envoyée au fournisseur ne contient de NIR, d'IBAN ni de motif médical (IA simulée).
+- Un outil de niveau 3 hors d'un ordre permanent est refusé ; un outil d'action sensible n'existe pas au niveau 3.
+- Client MCP révoqué : 401 en moins de 60 s ; un outil d'écriture MCP ne produit qu'un brouillon.
