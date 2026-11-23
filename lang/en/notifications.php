@@ -17,6 +17,18 @@ return [
         'title' => 'Shift swap: :outcome',
         'body' => 'Shift on :day — :outcome.',
     ],
+    'workforce_announcement' => [
+        'title' => 'New announcement',
+        'body' => ':title',
+    ],
+    'workforce_request_reminded' => [
+        'title' => 'Request waiting for 48 h',
+        'body' => 'A request waits for your decision.',
+    ],
+    'workforce_request_escalated' => [
+        'title' => 'Request escalated (no answer for 96 h)',
+        'body' => 'A request without answer is escalated to you.',
+    ],
     'workforce_planning_changed' => [
         'title' => 'Schedule changed',
         'body' => 'Your schedule (:period) has changed.',

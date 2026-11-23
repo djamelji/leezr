@@ -45,6 +45,8 @@ class WorkforceModule implements ModuleDefinition
                     // ADR-869 — « Demandes & validations » : gated by workforce.view (a decision right of an inactive or pending
                     // module must never open a menu — ADR-808.1) ; the content is filtered server-side per decision right.
                     ['key' => 'workforce-requests', 'title' => 'Requests & approvals', 'to' => ['name' => 'company-workforce-requests'], 'icon' => 'tabler-inbox', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 14],
+                    // ADR-873 — communication & reporting RH
+                    ['key' => 'workforce-communications', 'title' => 'Communication & reporting', 'to' => ['name' => 'company-workforce-communications'], 'icon' => 'tabler-speakerphone', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 15],
                     ['key' => 'workforce-contracts', 'title' => 'Employment contracts', 'to' => ['name' => 'company-workforce-contracts'], 'icon' => 'tabler-file-text', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 16],
                     ['key' => 'workforce-time', 'title' => 'Time Tracking', 'to' => ['name' => 'company-workforce-time'], 'icon' => 'tabler-clock', 'permission' => 'workforce.timesheet_view', 'surface' => 'hr', 'group' => 'time', 'sort' => 20],
                     ['key' => 'workforce-organization', 'title' => 'Organization', 'to' => ['name' => 'company-workforce-organization-tab', 'params' => ['tab' => 'departments']], 'icon' => 'tabler-hierarchy-2', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'settings', 'sort' => 20, 'settings' => ['section' => 'organization', 'level' => 'essential']],
@@ -84,9 +86,24 @@ class WorkforceModule implements ModuleDefinition
                 // à attribuer explicitement (hors bundles par défaut). Jamais d'auto-approbation par cette seule clé.
                 ['key' => 'workforce.timesheet_approve_team', 'label' => 'Approve Timesheets (Team)', 'hint' => 'Approve or reject timesheets of your direct reports only (not your own).'],
                 // ADR-870 — coordinates of clock-time positions (never in a default bundle: assigned explicitly ; every read logged).
+                // ADR-873 — expense approval and internal announcements
+                ['key' => 'workforce.expenses_approve', 'label' => 'Approve expense reports', 'hint' => 'Approve or reject expense reports of employees in one\'s perimeter (never one\'s own).'],
+                ['key' => 'workforce.announcements_manage', 'label' => 'Publish announcements', 'hint' => 'Publish internal announcements and follow technical read acknowledgements.'],
                 ['key' => 'workforce.time_geo_view', 'label' => 'View clock-time positions', 'hint' => 'See the coordinates captured at clock time (others only see the zone verdict). Each consultation is logged.'],
             ],
             bundles: [
+                [
+                    'key' => 'workforce.expenses_management',
+                    'label' => 'Expense reports (approval)',
+                    'hint' => 'Approve or reject expense reports.',
+                    'permissions' => ['workforce.expenses_approve'],
+                ],
+                [
+                    'key' => 'workforce.announcements',
+                    'label' => 'Internal announcements',
+                    'hint' => 'Publish announcements and follow read acknowledgements.',
+                    'permissions' => ['workforce.announcements_manage'],
+                ],
                 // ADR-870 — clock-time coordinates: a bundle of its own, never part of a default profile (assigned explicitly).
                 [
                     'key' => 'workforce.time_positions',

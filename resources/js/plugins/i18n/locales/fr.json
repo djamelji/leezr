@@ -221,7 +221,8 @@
       "suspendedClosure": "Données et fin de contrat",
       "suspendedSupport": "Support",
       "workforce-requests": "Demandes & validations",
-      "integrations": "API & intégrations"
+      "integrations": "API & intégrations",
+      "workforce-communications": "Communication & reporting"
     }
   },
   "roles": {
@@ -3082,6 +3083,14 @@
       "integrations.access": {
         "label": "API & intégrations",
         "hint": "Comptes de service, webhooks signés et connexions ; journal des appels."
+      },
+      "workforce.expenses_management": {
+        "label": "Notes de frais (validation)",
+        "hint": "Valider ou refuser les notes de frais des collaborateurs de son périmètre."
+      },
+      "workforce.announcements": {
+        "label": "Annonces internes",
+        "hint": "Publier des annonces et suivre les accusés techniques de lecture."
       }
     },
     "permissions": {
@@ -7131,7 +7140,8 @@
       "applyAmendments": "Entrée en vigueur des avenants signés",
       "purgeTimePositions": "Suppression des positions de pointage échues",
       "deliverWebhooks": "Reprise des webhooks sortants",
-      "assistantOrders": "Ordres permanents de l'assistant IA"
+      "assistantOrders": "Ordres permanents de l'assistant IA",
+      "escalateRequests": "Relances et escalades des demandes"
     },
     "categories": {
       "documents": "Documents",
@@ -13656,7 +13666,8 @@
       "timesheet": "Feuilles de temps",
       "shift_swap": "Échanges",
       "amendment": "Avenants",
-      "day_declaration": "Journées"
+      "day_declaration": "Journées",
+      "expense": "Notes de frais"
     },
     "actions": {
       "approve": "Valider",
@@ -13673,7 +13684,8 @@
       "caption": "{n} demande(s) en attente",
       "none": "Rien à valider",
       "open": "Ouvrir les demandes"
-    }
+    },
+    "expense": "{amount} · {category} · {date}"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
@@ -13983,5 +13995,74 @@
     "suspend": "Suspendre l'IA (arrête tous les ordres permanents)",
     "suspended": "Ordres permanents suspendus",
     "mcpHint": "Assistant externe (MCP) : créez un compte de service avec les autorisations assistant:read (lecture) et assistant:draft (brouillons). Adresse : /api/v1/mcp."
+  },
+  "expenses": {
+    "myTitle": "Mes notes de frais",
+    "new": "Déclarer une dépense",
+    "none": "Aucune note de frais",
+    "date": "Date",
+    "category": "Catégorie",
+    "amount": "Montant",
+    "description": "Objet",
+    "send": "Envoyer",
+    "sent": "Note de frais envoyée à votre responsable",
+    "noReceipt": "Le justificatif se remet à votre responsable (dépôt de pièce non disponible dans cette version).",
+    "categories": {
+      "meal": "Repas",
+      "transport": "Transport",
+      "lodging": "Hébergement",
+      "mileage": "Kilométrique",
+      "supplies": "Fournitures",
+      "other": "Autre"
+    },
+    "status": {
+      "submitted": "À valider",
+      "approved": "Validée",
+      "rejected": "Refusée",
+      "cancelled": "Annulée"
+    }
+  },
+  "communications": {
+    "title": "Communication & reporting",
+    "eyebrow": "Équipe",
+    "subtitle": "Annonces à vos équipes et indicateurs RH réels.",
+    "tabs": {
+      "announcements": "Annonces",
+      "reporting": "Reporting RH"
+    },
+    "listTitle": "Annonces",
+    "levels": "Communication ordinaire : notification et accusé technique de lecture — jamais présentés comme certifiés.",
+    "new": "Nouvelle annonce",
+    "none": "Aucune annonce",
+    "audiences": {
+      "all": "Tous les collaborateurs",
+      "department": "Un service",
+      "job_role": "Un poste"
+    },
+    "acks": "{n} / {total} accusés de lecture",
+    "targeted": "{total} destinataire(s)",
+    "qualifiedUnavailable": "Recommandé électronique qualifié (eIDAS) : indisponible — vérification juridique par marché et prestataire qualifié requis.",
+    "titleField": "Titre",
+    "body": "Message",
+    "audience": "Destinataires",
+    "ackRequired": "Demander un accusé de lecture",
+    "ackHint": "Accusé technique horodaté dans Leezr, sans valeur de recommandé.",
+    "publish": "Publier",
+    "published": "Annonce publiée",
+    "myTitle": "Annonces de l'entreprise",
+    "ack": "J'ai lu",
+    "ackDone": "Accusé technique du {date}"
+  },
+  "reporting": {
+    "title": "Indicateurs RH (12 mois)",
+    "headcount": "{n} collaborateurs actifs",
+    "indicator": "Indicateur",
+    "rows": {
+      "hires": "Embauches",
+      "exits": "Sorties",
+      "worked_hours": "Heures validées",
+      "expenses": "Notes de frais validées",
+      "absence": "Absences (jours) · {type}"
+    }
   }
 }

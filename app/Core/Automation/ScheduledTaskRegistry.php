@@ -228,6 +228,15 @@ class ScheduledTaskRegistry
             'cron' => '10 0 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-873 — relances (48 h) et escalades (96 h) des demandes sans réponse
+        'workforce:escalate-requests' => [
+            'command' => 'workforce:escalate-requests',
+            'description' => 'automations.tasks.escalateRequests',
+            'category' => 'workforce',
+            'frequency' => 'hourly',
+            'cron' => '15 * * * *',
+            'expected_interval_minutes' => 60,
+        ],
         // ADR-872 — ordres permanents de l'assistant (niveau 3, plafonnés, suspendables)
         'assistant:run-orders' => [
             'command' => 'assistant:run-orders',

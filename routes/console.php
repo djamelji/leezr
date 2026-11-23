@@ -268,3 +268,4 @@ Schedule::command('referrals:purge')->dailyAt('03:40')->withoutOverlapping()
     ->onFailure(SI::onFailure('referrals:purge'));
 Schedule::command('integrations:deliver-webhooks')->everyMinute()->withoutOverlapping(); // ADR-871
 Schedule::command('assistant:run-orders')->dailyAt('08:00')->withoutOverlapping(); // ADR-872 (runs on Mondays)
+Schedule::command('workforce:escalate-requests')->hourlyAt(15)->withoutOverlapping(); // ADR-873

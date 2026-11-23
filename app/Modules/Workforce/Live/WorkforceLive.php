@@ -48,6 +48,11 @@ final class WorkforceLive
             }
         });
 
+        // ADR-873 — expense reports: the employee + the managers of the perimeter.
+        \App\Core\Workforce\Expense::saved(function (\App\Core\Workforce\Expense $x) {
+            self::emit($x->company_id, 'expense.'.$x->status, 'expense', $x->id, $x->lock_version, self::scope($x->employee_id, 'employee', true), []);
+        });
+
         // ADR-870 — daily declarations (mode B): the employee + the time managers of the perimeter.
         \App\Core\Workforce\DayDeclaration::saved(function (\App\Core\Workforce\DayDeclaration $d) {
             self::emit($d->company_id, 'time.day_'.$d->status, 'day_declaration', $d->id, $d->lock_version,

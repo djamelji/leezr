@@ -655,6 +655,13 @@ Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')
     Route::post('/clock-out', [\App\Modules\Workforce\Time\Policies\SelfClockController::class, 'clockOut'])->middleware('throttle:30,1');
     Route::get('/time-policy', [\App\Modules\Workforce\Time\Policies\TimePolicyController::class, 'mine']);
     Route::post('/day-declarations', [\App\Modules\Workforce\Time\Policies\TimePolicyController::class, 'declare'])->middleware('throttle:30,1');
+    // ADR-873 — mes notes de frais, annonces
+    $ext = \App\Modules\Workforce\Extensions\ExtensionsController::class;
+    Route::get('/expenses', [$ext, 'myExpenses']);
+    Route::post('/expenses', [$ext, 'submitExpense'])->middleware('throttle:30,1');
+    Route::post('/expenses/{id}/cancel', [$ext, 'cancelExpense'])->whereNumber('id');
+    Route::get('/announcements', [$ext, 'myAnnouncements']);
+    Route::post('/announcements/{id}/ack', [$ext, 'acknowledge'])->whereNumber('id');
     Route::post('/break/start', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'startBreak']);
     Route::post('/break/end', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'endBreak']);
     Route::get('/leaves', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'leaves'])->middleware('company.access:use-module,workforce_leave'); // ADR-804
@@ -737,6 +744,12 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::get('config/work-time', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'workTime'])->middleware($perm('workforce.view'));
     Route::put('config/work-time/{rule}', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'setWorkTime'])->middleware($perm('workforce.manage'));
     // W-G4B : premier jour de semaine (préférence Company explicite).
+    // ADR-873 — décision des notes de frais, annonces, reporting RH (collectif = « voir tout », contrôlé au contrôleur)
+    $ext = \App\Modules\Workforce\Extensions\ExtensionsController::class;
+    Route::post('expenses/{id}/decide', [$ext, 'decideExpense'])->whereNumber('id')->middleware($perm('workforce.expenses_approve'));
+    Route::get('announcements', [$ext, 'announcements'])->middleware($perm('workforce.view'));
+    Route::post('announcements', [$ext, 'publish'])->middleware([$perm('workforce.announcements_manage'), 'throttle:20,1']);
+    Route::get('reporting', [$ext, 'report'])->middleware($perm('workforce.view'));
     // ADR-870 — politiques de suivi du temps (lecture workforce.view, écriture workforce.manage), déclarations
     // journalières (mode B), positions de pointage (droit dédié, consultation journalisée), QR de site.
     $tp = \App\Modules\Workforce\Time\Policies\TimePolicyController::class;

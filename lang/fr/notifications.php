@@ -17,6 +17,18 @@ return [
         'title' => 'Échange de créneau : :outcome',
         'body' => 'Créneau du :day — :outcome.',
     ],
+    'workforce_announcement' => [
+        'title' => 'Nouvelle annonce',
+        'body' => ':title',
+    ],
+    'workforce_request_reminded' => [
+        'title' => 'Demande en attente depuis 48 h',
+        'body' => 'Une demande attend votre décision.',
+    ],
+    'workforce_request_escalated' => [
+        'title' => 'Demande transmise (sans réponse depuis 96 h)',
+        'body' => 'Une demande sans réponse vous est transmise.',
+    ],
     'workforce_planning_changed' => [
         'title' => 'Planning modifié',
         'body' => 'Votre planning (:period) a été modifié.',

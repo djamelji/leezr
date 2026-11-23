@@ -191,6 +191,37 @@ class NotificationTopicRegistry
                 'sort_order' => 2,
                 'description' => 'Your published schedule has changed.',
             ],
+            // ─── ADR-873 — announcements and request escalation (in-app) ──
+            'workforce.announcement' => [
+                'label' => 'Announcement',
+                'category' => 'workforce',
+                'scope' => 'company',
+                'icon' => 'tabler-speakerphone',
+                'severity' => 'info',
+                'default_channels' => ['in_app'],
+                'sort_order' => 6,
+                'description' => 'A new company announcement.',
+            ],
+            'workforce.request_reminded' => [
+                'label' => 'Request reminder',
+                'category' => 'workforce',
+                'scope' => 'company',
+                'icon' => 'tabler-bell',
+                'severity' => 'info',
+                'default_channels' => ['in_app'],
+                'sort_order' => 7,
+                'description' => 'Requests waiting for your decision for more than 48 hours.',
+            ],
+            'workforce.request_escalated' => [
+                'label' => 'Request escalated',
+                'category' => 'workforce',
+                'scope' => 'company',
+                'icon' => 'tabler-arrow-up-right',
+                'severity' => 'info',
+                'default_channels' => ['in_app'],
+                'sort_order' => 8,
+                'description' => 'Requests left without answer for more than 96 hours.',
+            ],
             // ─── ADR-869 — shift swaps (in-app; the colleague, then the managers, then both employees) ──
             'workforce.shift_swap_request' => [
                 'label' => 'Shift swap request',

@@ -166,7 +166,9 @@ final class ConnectorService
             ->whereDate('period_start', '>=', $from->toDateString())->whereDate('period_end', '<=', $to->toDateString())->get()->groupBy('employee_id');
         $leaves = LeaveRequest::query()->where('company_id', $c->company_id)->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED])
             ->whereDate('date_from', '<=', $to->toDateString())->whereDate('date_to', '>=', $from->toDateString())->with('leaveType:id,code')->get()->groupBy('employee_id');
-        $employeeIds = collect($sheets->keys())->merge($leaves->keys())->unique()->sort()->values();
+        $expenses = \App\Core\Workforce\Expense::query()->where('company_id', $c->company_id)->where('status', 'approved')
+            ->whereDate('spent_on', '>=', $from->toDateString())->whereDate('spent_on', '<=', $to->toDateString())->get()->groupBy('employee_id'); // ADR-873
+        $employeeIds = collect($sheets->keys())->merge($leaves->keys())->merge($expenses->keys())->unique()->sort()->values();
 
         $sep = $template['separator'] ?? ';';
         $lines = [implode($sep, array_column($template['columns'], 'header'))];
@@ -180,7 +182,8 @@ final class ConnectorService
             $values = ['external_id' => $links[$eid], 'period' => $from->format('Y-m'),
                 'worked_minutes' => (int) $s->sum('total_worked_minutes'), 'overtime_minutes' => (int) $s->sum('total_overtime_minutes'),
                 'absence_days' => round($leaves->get($eid, collect())->sum('days_count_hundredths') / 100, 2),
-                'absence_codes' => $leaves->get($eid, collect())->map(fn ($l) => $l->leaveType?->code)->filter()->unique()->implode('|')];
+                'absence_codes' => $leaves->get($eid, collect())->map(fn ($l) => $l->leaveType?->code)->filter()->unique()->implode('|'),
+                'expenses' => number_format($expenses->get($eid, collect())->sum('amount_cents') / 100, 2, '.', '')];
             $lines[] = implode($sep, array_map(fn ($col) => $this->csvCell(Transforms::apply($values[$col['source']] ?? '', $col['transforms'] ?? [], $template['decimal'] ?? ','), $sep), $template['columns']));
             $items[] = ['ref' => 'employee:'.$eid, 'action' => 'create', 'status' => 'ok'];
         }
@@ -249,6 +252,7 @@ final class ConnectorService
             ['header' => 'heures_supplementaires', 'source' => 'overtime_minutes', 'transforms' => [['op' => 'hours']]],
             ['header' => 'jours_absence', 'source' => 'absence_days'],
             ['header' => 'codes_absence', 'source' => 'absence_codes', 'transforms' => [['op' => 'upper']]],
+            ['header' => 'frais', 'source' => 'expenses'], // ADR-873 — approved expense reports of the period
         ]];
     }
 

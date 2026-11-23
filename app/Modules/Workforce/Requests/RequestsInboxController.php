@@ -71,6 +71,19 @@ class RequestsInboxController extends Controller
                 });
         }
 
+        // ADR-873 — expense reports
+        if ($can('workforce.expenses_approve')) {
+            $visible = $scope('employee');
+            \App\Core\Workforce\Expense::withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'submitted')
+                ->with('employee:id,first_name,last_name')->orderBy('created_at')->limit(100)->get()
+                ->filter(fn ($x) => $inScope($visible, (int) $x->employee_id))
+                ->each(function ($x) use (&$items, $name) {
+                    $items[] = ['type' => 'expense', 'id' => $x->id, 'version' => (int) $x->lock_version, 'employee' => ['id' => $x->employee_id, 'name' => $name($x->employee)],
+                        'summary' => ['amount' => $x->amount_cents / 100, 'currency' => $x->currency, 'category' => $x->category, 'date' => $x->spent_on?->toDateString()], 'since' => $x->created_at?->toIso8601String(),
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/expenses/{$x->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/expenses/{$x->id}/decide", 'body' => ['approve' => false]]]];
+                });
+        }
+
         if ($active('workforce_planning') && $can('workforce.planning_publish')) {
             $all = WorkforceAccess::hasViewAll($request, 'planning');
             $visible = $all ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');

@@ -221,7 +221,8 @@
       "suspendedClosure": "Data & end of contract",
       "suspendedSupport": "Support",
       "workforce-requests": "Requests & approvals",
-      "integrations": "API & integrations"
+      "integrations": "API & integrations",
+      "workforce-communications": "Communication & reporting"
     }
   },
   "roles": {
@@ -3081,6 +3082,14 @@
       "integrations.access": {
         "label": "API & integrations",
         "hint": "Service accounts, signed webhooks and connections; call journal."
+      },
+      "workforce.expenses_management": {
+        "label": "Expense reports (approval)",
+        "hint": "Approve or reject the expense reports of employees in one's perimeter."
+      },
+      "workforce.announcements": {
+        "label": "Internal announcements",
+        "hint": "Publish announcements and follow technical read acknowledgements."
       }
     },
     "permissions": {
@@ -7130,7 +7139,8 @@
       "applyAmendments": "Apply signed contract amendments",
       "purgeTimePositions": "Purge expired clock-time positions",
       "deliverWebhooks": "Retry outgoing webhooks",
-      "assistantOrders": "AI assistant standing orders"
+      "assistantOrders": "AI assistant standing orders",
+      "escalateRequests": "Request reminders and escalations"
     },
     "categories": {
       "documents": "Documents",
@@ -13638,7 +13648,8 @@
       "timesheet": "Timesheets",
       "shift_swap": "Swaps",
       "amendment": "Amendments",
-      "day_declaration": "Days"
+      "day_declaration": "Days",
+      "expense": "Expenses"
     },
     "actions": {
       "approve": "Approve",
@@ -13655,7 +13666,8 @@
       "caption": "{n} request(s) pending",
       "none": "Nothing to approve",
       "open": "Open requests"
-    }
+    },
+    "expense": "{amount} · {category} · {date}"
   },
   "swaps": {
     "title": "Give away or swap this shift",
@@ -13965,5 +13977,74 @@
     "suspend": "Suspend AI (stops every standing order)",
     "suspended": "Standing orders suspended",
     "mcpHint": "External assistant (MCP): create a service account with the assistant:read (read) and assistant:draft (drafts) permissions. Address: /api/v1/mcp."
+  },
+  "expenses": {
+    "myTitle": "My expense reports",
+    "new": "Declare an expense",
+    "none": "No expense report",
+    "date": "Date",
+    "category": "Category",
+    "amount": "Amount",
+    "description": "Purpose",
+    "send": "Send",
+    "sent": "Expense sent to your manager",
+    "noReceipt": "Hand the receipt to your manager (file upload not available in this version).",
+    "categories": {
+      "meal": "Meal",
+      "transport": "Transport",
+      "lodging": "Lodging",
+      "mileage": "Mileage",
+      "supplies": "Supplies",
+      "other": "Other"
+    },
+    "status": {
+      "submitted": "To approve",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    }
+  },
+  "communications": {
+    "title": "Communication & reporting",
+    "eyebrow": "Team",
+    "subtitle": "Announcements to your teams and real HR indicators.",
+    "tabs": {
+      "announcements": "Announcements",
+      "reporting": "HR reporting"
+    },
+    "listTitle": "Announcements",
+    "levels": "Ordinary communication: notification and technical read acknowledgement — never presented as certified.",
+    "new": "New announcement",
+    "none": "No announcement",
+    "audiences": {
+      "all": "All employees",
+      "department": "A department",
+      "job_role": "A position"
+    },
+    "acks": "{n} / {total} read acknowledgements",
+    "targeted": "{total} recipient(s)",
+    "qualifiedUnavailable": "Qualified registered e-mail (eIDAS): unavailable — legal check per market and qualified provider required.",
+    "titleField": "Title",
+    "body": "Message",
+    "audience": "Recipients",
+    "ackRequired": "Ask for a read acknowledgement",
+    "ackHint": "Timestamped technical acknowledgement in Leezr, no registered-mail value.",
+    "publish": "Publish",
+    "published": "Announcement published",
+    "myTitle": "Company announcements",
+    "ack": "I have read it",
+    "ackDone": "Technical acknowledgement on {date}"
+  },
+  "reporting": {
+    "title": "HR indicators (12 months)",
+    "headcount": "{n} active employees",
+    "indicator": "Indicator",
+    "rows": {
+      "hires": "Hires",
+      "exits": "Exits",
+      "worked_hours": "Approved hours",
+      "expenses": "Approved expenses",
+      "absence": "Absences (days) · {type}"
+    }
   }
 }
