@@ -13671,7 +13671,9 @@
       "shift_swap": "Échanges",
       "amendment": "Avenants",
       "day_declaration": "Journées",
-      "expense": "Notes de frais"
+      "expense": "Notes de frais",
+      "time_correction": "Pointages à corriger",
+      "document": "Documents à examiner"
     },
     "actions": {
       "approve": "Valider",
@@ -13689,7 +13691,9 @@
       "none": "Rien à valider",
       "open": "Ouvrir les demandes"
     },
-    "expense": "{amount} · {category} · {date}"
+    "expense": "{amount} · {category} · {date}",
+    "timeCorrection": "Pointage resté ouvert depuis le {date}",
+    "document": "{count} document(s) remis à examiner"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",

@@ -108,6 +108,32 @@ class RequestsInboxController extends Controller
                 });
         }
 
+        // ADR-881 — punches to correct (open for more than 12 h) in the time perimeter: a link to the correction screen
+        // (the correction itself stays the existing guided flow with a mandatory reason).
+        if ($can('workforce.time_manage')) {
+            $visible = $scope('time');
+            \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('clock_out')->where('clock_in', '<', now()->subHours(12))
+                ->with('employee:id,first_name,last_name')->orderBy('clock_in')->limit(100)->get()
+                ->filter(fn ($t) => $inScope($visible, (int) $t->employee_id))
+                ->each(function ($t) use (&$items, $name) {
+                    $items[] = ['type' => 'time_correction', 'id' => $t->id, 'employee' => ['id' => $t->employee_id, 'name' => $name($t->employee)],
+                        'summary' => ['date' => $t->date?->toDateString(), 'since' => $t->clock_in?->toIso8601String()], 'since' => $t->clock_in?->toIso8601String(),
+                        'link' => '/company/workforce/time/entries?date='.$t->date?->toDateString()];
+                });
+        }
+
+        // ADR-881 — documents submitted and waiting for review (documents.manage): ONE grouped line opening the review
+        // queue (the review itself is the documents module's own flow), never a flood of rows.
+        if ($can('documents.manage')) {
+            $docs = \App\Core\Documents\DocumentRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('status', \App\Core\Documents\DocumentRequest::STATUS_SUBMITTED);
+            $n = (clone $docs)->count();
+            if ($n > 0) {
+                $oldest = (clone $docs)->min('updated_at');
+                $items[] = ['type' => 'document', 'id' => 0, 'employee' => null, 'summary' => ['count' => $n], 'since' => $oldest ? \Carbon\Carbon::parse($oldest)->toIso8601String() : null,
+                    'link' => '/company/documents/todo'];
+            }
+        }
+
         usort($items, fn ($a, $b) => strcmp((string) $a['since'], (string) $b['since']));
 
         return response()->json(['items' => $items, 'counts' => array_count_values(array_column($items, 'type'))]);

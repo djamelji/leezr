@@ -30666,3 +30666,11 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 3. Each operator only calls what his permissions allow: the realtime tab no longer requests `/realtime/connections` without `realtime.connections.view` (it answered 403).
 
 **Proof** : browser, marked clone, with a **limited recipe operator created on the clone only** (manage_markets, realtime.metrics.view, realtime.governance, manage_automations — not a super-admin; the owner's Platform account was not used): Market FR › Règles lists the rules, the simulation of a new `time.geo_retention` version reports « 32 entreprise(s) concernée(s) à partir du 2026-11-24 » (not published), the bus supervision and the integrations tab render, 0 error after the permission fix. Test `Adr880PlatformGovernanceTest` (no retroactive version, structure kept, unknown rule refused, simulation, past version untouched, audit, permission; outbox counters only, replay needs governance).
+
+## ADR-881 — UX correction lot 8: one inbox for everything that waits, readable on a phone
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+**Decision** : « Demandes & validations » (and the cockpit's « À traiter ») now also lists **punches to correct** (open for more than 12 h, time perimeter, `workforce.time_manage`) and **documents submitted for review** (`documents.manage`) as ONE grouped line « N document(s) remis à examiner » — both as links to their own guided flow (correction with mandatory reason, review queue), never decided automatically. Types now covered: leave, timesheets, shift swaps, daily declarations, expense reports, amendments to sign, punches to correct, documents. On a phone the actions move under the request (no squeezed text).
+
+**Proof** : clone, desktop and 390 px (captures `ux-after/*-requests.jpg`), 0 error, no overflow. Test `Adr881InboxCompletenessTest` (only the punch open > 12 h, a link not an action, nothing for a reader without the right).

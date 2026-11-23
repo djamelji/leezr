@@ -13653,7 +13653,9 @@
       "shift_swap": "Swaps",
       "amendment": "Amendments",
       "day_declaration": "Days",
-      "expense": "Expenses"
+      "expense": "Expenses",
+      "time_correction": "Punches to correct",
+      "document": "Documents to review"
     },
     "actions": {
       "approve": "Approve",
@@ -13671,7 +13673,9 @@
       "none": "Nothing to approve",
       "open": "Open requests"
     },
-    "expense": "{amount} · {category} · {date}"
+    "expense": "{amount} · {category} · {date}",
+    "timeCorrection": "Punch left open since {date}",
+    "document": "{count} submitted document(s) to review"
   },
   "swaps": {
     "title": "Give away or swap this shift",

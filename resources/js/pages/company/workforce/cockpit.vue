@@ -92,6 +92,8 @@ const describe = i => {
   if (i.type === 'timesheet') return t('requests.timesheet', { from: day(s.start), to: day(s.end) })
   if (i.type === 'shift_swap') return t(s.kind === 'give' ? 'requests.give' : 'requests.swap', { with: s.with, day: day(s.date), from: s.start, to: s.end })
   if (i.type === 'day_declaration') return t('requestsDay.day', { kind: t(`myTime.kinds.${s.kind}`), date: day(s.date) })
+  if (i.type === 'time_correction') return t('requests.timeCorrection', { date: day(s.since) })
+  if (i.type === 'document') return t('requests.document', { count: s.count || 0 })
   if (i.type === 'expense') return `${s.amount} ${s.currency} · ${t(`expenses.categories.${s.category}`)}`
   if (i.type === 'amendment') return t('requests.amendment', { kind: t(`amendments.types.${s.kind}`), date: day(s.effective_date) })
 
