@@ -81,9 +81,15 @@ class ProcessWorkflowJob implements ShouldQueue
                 'rule_id' => $rule->id,
             ];
 
+            // ADR-866 — legacy webhook actions (created before signing) receive their secret on first execution.
+            [$prepared, $created] = \App\Core\Automation\WorkflowWebhookSecrets::prepare($rule->actions ?? [], $rule->actions ?? []);
+            if ($created !== []) {
+                $rule->forceFill(['actions' => $prepared])->saveQuietly();
+            }
+
             $results = ActionExecutor::execute($rule->actions ?? [], $context);
 
-            $hasFailure = collect($results)->contains('status', 'failed');
+            $hasFailure = collect($results)->contains(fn ($r) => in_array($r['status'], ['failed', 'blocked'], true));
 
             $rule->recordExecution();
 

@@ -30446,3 +30446,21 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 4. Roadmap: Platform / Company / Employee impacts, reused components, UI–backend dependencies and UX acceptance per phase (same roadmap).
 
 **Decisions** : D-13 (position carries the time-tracking policy) and D-11 (geolocation off by default, conditional, required only when justified) confirmed by the owner. Still open for the owner: D-4, D-9, D-10, D-14 (employee portal as PWA first). D-15 (four-eyes publishing, activatable) decided technically. SSRF fix (phase 0) and phase 1 each require a separate GO; Reverb not enabled on DEV before infrastructure validation.
+
+## ADR-866 — Workforce 6.0 phase 0: Company webhook SSRF closed, tenant binding order fixed (P0)
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed). Plan: `docs/bmad/leezr-workforce-6/18-ssrf-fix-plan.md`.
+
+**Context** : the Company workflow `webhook` action (`ActionExecutor::executeWebhook`) posted to any `FILTER_VALIDATE_URL` URL (internal addresses, cloud metadata, redirects followed, no signature, internal `company_id` sent). While writing the cross-tenant test, a second P0 surfaced: on every Company API route, `SubstituteBindings` ran BEFORE `SetCompanyContext`, so implicit route-model binding resolved records while `CompanyScope` was a no-op — a member of company B could read/update company A's `WorkflowRule` by id (and any other implicitly bound Company model).
+
+**Decision** :
+1. `App\Core\Security\OutboundUrlGuard` (reusable for phase 5 connectors): https only (http only if explicitly allowed for local/testing), allowed ports (443, 8443), no credentials in URL, refusal of localhost / .local / .internal / dotless names, numeric-host tricks (decimal, octal, hex), Platform deny list (app host + `OUTBOUND_DENIED_HOSTS`), DNS resolution with EVERY address checked against loopback, private, link-local/metadata (169.254/16), CGNAT, benchmark, documentation, multicast, reserved, IPv6 ULA/link-local and IPv4-mapped IPv6; returns the pinned address used through `CURLOPT_RESOLVE` (no rebinding). Checked when the rule is saved (422) AND before each send.
+2. Sending: no redirect followed (3xx = blocked), connect timeout 3 s, total 10 s, body signed `Leezr-Signature: t=…,v1=HMAC-SHA256(secret, t.body)`, `Leezr-Event-Id`, public company slug instead of the internal id.
+3. Per-action secret `whsec_…` encrypted inside the action config (no migration), shown once at creation/rotation (`rotate_secret`), masked (`••••abcd`) in every serialization (`WorkflowRule::toArray`); client-provided secret material refused.
+4. Rule validation per action type (unknown types / webhook keys refused).
+5. Legacy rules are never altered: a blocked destination is not called, logged `blocked_destination`, the company is notified (realtime `automation.updated`), and a legacy webhook receives its secret on first execution.
+6. `bootstrap/app.php`: `SetCompanyContext` is prepended before `SubstituteBindings` in the middleware priority list; an invariant test checks every Company route.
+
+**Tests** : `Adr866WebhookSsrfTest` (9: guard matrix incl. rebinding/redirect/metadata/IPv6-mapped/numeric hosts, save refusal, secret lifecycle, cross-tenant 404, signed pinned send, legacy rule blocked but intact) and `Adr866TenantBindingOrderTest`. Full suite: 4952 passed, 13 skipped, 3 failures all belonging to the in-progress phase 1 (fixed in ADR-867). DEV has 0 workflow rules (read-only count).
+
+**Consequences** : deploying requires a separate GO; on PROD, count existing webhook rules (read-only) before deploying.

@@ -48,6 +48,17 @@ class WorkflowRule extends Model
         ];
     }
 
+    /** ADR-866 — the encrypted webhook secret never leaves the server ; only a hint is serialized. */
+    public function toArray(): array
+    {
+        $array = parent::toArray();
+        if (array_key_exists('actions', $array)) {
+            $array['actions'] = WorkflowWebhookSecrets::mask($array['actions']);
+        }
+
+        return $array;
+    }
+
     public function executionLogs(): HasMany
     {
         return $this->hasMany(WorkflowExecutionLog::class);

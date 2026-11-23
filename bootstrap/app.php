@@ -47,6 +47,14 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->statefulApi();
 
+        // ADR-866 (P0 tenant isolation) — the Company context MUST be bound before implicit route-model binding:
+        // otherwise `{workflowRule}`-style parameters are resolved while CompanyScope is a no-op, and a member of
+        // company B could read or change company A's record. SetCompanyContext only needs the authenticated user.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            prepend: \App\Company\Http\Middleware\SetCompanyContext::class,
+        );
+
         // ADR-770 : le rapporteur d'erreurs frontend poste par `navigator.sendBeacon`, qui ne peut pas
         // porter l'en-tête X-XSRF-TOKEN. Depuis l'origine de la SPA (stateful Sanctum) il recevait 419 :
         // toute la télémétrie cliente était perdue. Ce puits de logs est public, limité en débit,
