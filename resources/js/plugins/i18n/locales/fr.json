@@ -13751,7 +13751,8 @@
       "title": "Motif du refus",
       "required": "Motif (obligatoire)",
       "optional": "Motif (facultatif, transmis au collaborateur)"
-    }
+    },
+    "all": "Tout"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
@@ -14305,5 +14306,102 @@
     "events_24h": "Événements (24 h)",
     "companies_24h": "Entreprises actives (24 h)",
     "processed": "{n} traités (24 h)"
+  },
+  "hrCockpitV2": {
+    "header": "{day} · {scope} · situation à {at}",
+    "scope": {
+      "company": "toute l'entreprise",
+      "team": "votre équipe"
+    },
+    "actions": {
+      "plan": "Planifier",
+      "requests": "Demandes"
+    },
+    "filters": {
+      "team": "Équipe",
+      "site": "Site",
+      "allTeams": "Toutes les équipes",
+      "allSites": "Tous les sites",
+      "clear": "Effacer les filtres"
+    },
+    "kpi": {
+      "expected": "Attendus",
+      "of": "sur {n}",
+      "present": "Présents",
+      "late": "En retard",
+      "absent": "Absents",
+      "anomalies": "Anomalies",
+      "inbox": "À traiter"
+    },
+    "state": {
+      "late": "En retard",
+      "anomaly": "Anomalie",
+      "present": "Présent",
+      "break": "En pause",
+      "upcoming": "À venir",
+      "unplanned": "Présent (hors planning)",
+      "done": "Terminé",
+      "absent": "Absent"
+    },
+    "detail": {
+      "absent": "{type} jusqu'au {until}",
+      "late": "{min} min de retard · prévu à {start}",
+      "present": "au travail depuis {since}",
+      "break": "en pause · arrivé à {since}",
+      "anomaly": {
+        "open_punch": "pointage ouvert depuis le {since}",
+        "out_of_zone": "pointage hors zone · {since}",
+        "no_position": "pointage sans position · {since}"
+      },
+      "moreAnomalies": "+{n} autre(s)"
+    },
+    "today": {
+      "title": "Planning du jour",
+      "subtitle": "{n} personne(s)",
+      "planning": "Ouvrir le planning",
+      "empty": "Personne n'est planifié ni au travail aujourd'hui",
+      "emptyHint": "Les créneaux publiés et les pointages du jour apparaissent ici en direct.",
+      "emptyFiltered": "Personne ne correspond à ce filtre",
+      "clearFilter": "Effacer le filtre",
+      "actions": "Actions pour {name}",
+      "openFile": "Ouvrir la fiche",
+      "openPlanning": "Voir dans le planning",
+      "correct": "Corriger le pointage",
+      "more": "Tout afficher ({n})",
+      "less": "Réduire"
+    },
+    "work": {
+      "title": "Centre de travail",
+      "subtitle": "{n} en attente",
+      "all": "Tout voir",
+      "error": "Les demandes n'ont pas pu être chargées. Le reste du cockpit est à jour.",
+      "empty": "Rien à traiter : tout est à jour",
+      "more": "{n} autre(s) dans Demandes & validations"
+    },
+    "watch": {
+      "title": "À surveiller",
+      "deadlines": "Échéances",
+      "deadlinesHint": "Fins de contrat (30 j), fins de période d'essai et avenants (14 j)",
+      "noDeadline": "Aucune échéance proche",
+      "kind": {
+        "contract_end": "Fin de contrat",
+        "probation_end": "Fin de période d'essai",
+        "amendment_effective": "Avenant en vigueur"
+      },
+      "paperwork": "Documents et signatures",
+      "signatures": "{n} signature(s) en attente",
+      "oldest": "la plus ancienne depuis {n} j",
+      "amendments": "{n} avenant(s) à signer",
+      "documents": "{n} document(s) à examiner",
+      "payslips": "{n} bulletin(s) publié(s) ce mois",
+      "integrations": "Intégrations",
+      "integrationIssues": "Intégrations : {n} échec(s) à examiner",
+      "integrationsOk": "Intégrations : aucune erreur",
+      "ai": "Assistant IA"
+    }
+  },
+  "homeTeam": {
+    "title": "L'équipe aujourd'hui",
+    "open": "Ouvrir la Vue RH"
   }
 }

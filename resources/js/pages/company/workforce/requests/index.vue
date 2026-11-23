@@ -11,6 +11,7 @@ import { live } from '@/core/live/liveClient'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
 import { displayLocale } from '@/utils/datetime'
+import { REQUEST_ICON, REQUEST_TONE, describeRequest } from '@/modules/company/workforce/requestItems'
 import { useDisplay } from 'vuetify'
 
 const { t, locale } = useI18n()
@@ -25,8 +26,8 @@ const busy = ref(null)
 const filter = ref('all')
 
 const fmt = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value), { day: 'numeric', month: 'short' }) : '')
-const icon = type => ({ time_correction: 'tabler-clock-edit', document: 'tabler-file-search', expense: 'tabler-receipt', day_declaration: 'tabler-calendar-check', leave: 'tabler-beach', timesheet: 'tabler-clock-check', shift_swap: 'tabler-arrows-exchange', amendment: 'tabler-file-plus' })[type]
-const tone = type => ({ time_correction: 'error', document: 'info', expense: 'warning', day_declaration: 'success', leave: 'secondary', timesheet: 'info', shift_swap: 'primary', amendment: 'warning' })[type]
+const icon = type => REQUEST_ICON[type] // ADR-892 — shared with the HR cockpit
+const tone = type => REQUEST_TONE[type]
 
 const errorInfo = ref(null) // ADR-889 — { pending, message } : an upgrade in progress is not « an error occurred »
 async function load() {
@@ -49,19 +50,7 @@ onBeforeUnmount(() => { offs.forEach(o => o()); clearTimeout(timer) })
 const types = computed(() => ['all', ...new Set(items.value.map(i => i.type))])
 const shown = computed(() => (filter.value === 'all' ? items.value : items.value.filter(i => i.type === filter.value)))
 
-const describe = i => {
-  const s = i.summary || {}
-  if (i.type === 'leave') return t('requests.leave', { from: fmt(s.start), to: fmt(s.end) })
-  if (i.type === 'timesheet') return t('requests.timesheet', { from: fmt(s.start), to: fmt(s.end) })
-  if (i.type === 'shift_swap') return t(s.kind === 'give' ? 'requests.give' : 'requests.swap', { with: s.with, day: fmt(s.date), from: s.start, to: s.end })
-  if (i.type === 'time_correction') return t('requests.timeCorrection', { date: fmt(s.since) })
-  if (i.type === 'document') return t('requests.document', { count: s.count || 0 })
-  if (i.type === 'expense') return t('requests.expense', { amount: new Intl.NumberFormat(displayLocale(locale.value), { style: 'currency', currency: s.currency || 'EUR' }).format(s.amount), category: t(`expenses.categories.${s.category}`), date: fmt(s.date) })
-  if (i.type === 'day_declaration') return t('requestsDay.day', { kind: t(`myTime.kinds.${s.kind}`), date: fmt(s.date) })
-  if (i.type === 'amendment') return t('requests.amendment', { kind: t(`amendments.types.${s.kind}`), date: fmt(s.effective_date) })
-
-  return ''
-}
+const describe = i => describeRequest(i, t, locale)
 
 // ADR-887 — a rejection asks its reason first (shared dialog)
 const reasonFor = ref(null)

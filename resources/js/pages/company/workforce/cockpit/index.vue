@@ -1,0 +1,216 @@
+<script setup>
+// ADR-874 → ADR-892 (Lot 2) — « Vue RH » : the operational HR workspace, from real records only, in the reader's
+// perimeter. Header (date, freshness, team / site filters, primary actions) → one AppStatStrip that filters the day →
+// « Planning du jour » (one line per person) beside the « Centre de travail » (the requests inbox, decided in place) →
+// « À surveiller » (deadlines, paperwork, integrations, AI only when really configured).
+// Data : useHrCockpit (live bus — polling today, Reverb later — plus one reload a minute while visible).
+definePage({ meta: { surface: 'hr', module: 'workforce', permission: 'workforce.view' } })
+
+import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import AppStatStrip from '@/components/app/AppStatStrip.vue'
+import LiveIndicator from '@/components/app/LiveIndicator.vue'
+import DayBoard from './_DayBoard.vue'
+import WorkCenter from './_WorkCenter.vue'
+import Watch from './_Watch.vue'
+import { useCan } from '@/composables/useCan'
+import { useHrCockpit } from '@/modules/company/workforce/useHrCockpit'
+import { displayLocale } from '@/utils/datetime'
+import { useDisplay } from 'vuetify'
+
+const { t, locale } = useI18n()
+const { can } = useCan()
+const { lgAndUp } = useDisplay()
+const { data, inbox, inboxError, assistant, loading, failed, filters, focus, now, visibleRows, counts, load, loadAssistant } = useHrCockpit()
+
+// ADR-892 — opened from the home band on one figure (?focus=late…) : the day is filtered on it
+const route = useRoute()
+if (['expected', 'present', 'late', 'absent', 'anomalies'].includes(route.query.focus)) focus.value = route.query.focus
+onMounted(() => { load(); loadAssistant() })
+
+const todayLabel = computed(() => new Date(now.value).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' }))
+const atLabel = computed(() => (data.value?.at ? new Date(data.value.at).toLocaleTimeString(displayLocale(locale.value), { hour: '2-digit', minute: '2-digit' }) : ''))
+const description = computed(() => data.value
+  ? t('hrCockpitV2.header', { day: todayLabel.value, scope: t(`hrCockpitV2.scope.${data.value.scope}`), at: atLabel.value })
+  : todayLabel.value)
+
+// ── filters (inside the reader's perimeter, server side) ──
+const departmentItems = computed(() => [{ title: t('hrCockpitV2.filters.allTeams'), value: null }, ...(data.value?.filters?.departments || []).map(d => ({ title: d.name, value: d.id }))])
+const locationItems = computed(() => [{ title: t('hrCockpitV2.filters.allSites'), value: null }, ...(data.value?.filters?.locations || []).map(l => ({ title: l.name, value: l.id }))])
+const filtered = computed(() => !!(filters.value?.department_id || filters.value?.location_id) || !!focus.value)
+const setFilter = (k, v) => { filters.value = { ...(filters.value || {}), [k]: v } }
+const clearFilters = () => { filters.value = { department_id: null, location_id: null }; focus.value = null }
+
+// ── synthesis : AppStatStrip, each cell filters the day (« À traiter » opens the work centre) ──
+const kpis = computed(() => {
+  const c = counts.value
+
+  return [
+    { key: 'expected', icon: 'tabler-calendar-user', tone: 'primary', toneValue: false, label: t('hrCockpitV2.kpi.expected'), value: c.expected, sub: t('hrCockpitV2.kpi.of', { n: c.headcount }) },
+    { key: 'present', icon: 'tabler-player-play', tone: 'success', toneValue: false, label: t('hrCockpitV2.kpi.present'), value: c.present },
+    { key: 'late', icon: 'tabler-clock-exclamation', tone: c.late ? 'warning' : 'muted', label: t('hrCockpitV2.kpi.late'), value: c.late },
+    { key: 'absent', icon: 'tabler-beach', tone: 'info', toneValue: false, label: t('hrCockpitV2.kpi.absent'), value: c.absent },
+    { key: 'anomalies', icon: 'tabler-alert-triangle', tone: c.anomalies ? 'error' : 'muted', label: t('hrCockpitV2.kpi.anomalies'), value: c.anomalies },
+    { key: 'inbox', icon: 'tabler-inbox', tone: c.inbox ? 'primary' : 'muted', label: t('hrCockpitV2.kpi.inbox'), value: c.inbox },
+  ].map(k => ({ ...k, active: focus.value === k.key, dataTest: `cockpit-kpi-${k.key}` }))
+})
+function onKpi(k) {
+  if (k === 'inbox') { document.getElementById('cockpit-inbox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
+  focus.value = focus.value === k ? null : k
+}
+const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.value}`) : ''))
+</script>
+
+<template>
+  <div data-test="hr-cockpit">
+    <AppPageHeader
+      :title="t('hrCockpit.title')"
+      :description="description"
+      :eyebrow="t('hrCockpit.eyebrow')"
+    >
+      <template #actions>
+        <LiveIndicator />
+        <VBtn
+          v-if="can('workforce.planning_manage')"
+          variant="tonal"
+          prepend-icon="tabler-calendar-plus"
+          :to="{ name: 'company-workforce-planning' }"
+          data-test="cockpit-plan"
+        >
+          {{ t('hrCockpitV2.actions.plan') }}
+        </VBtn>
+        <VBtn
+          color="primary"
+          prepend-icon="tabler-inbox"
+          :to="{ name: 'company-workforce-requests' }"
+          data-test="cockpit-requests"
+        >
+          {{ t('hrCockpitV2.actions.requests') }}<template v-if="counts.inbox">
+            · {{ counts.inbox }}
+          </template>
+        </VBtn>
+      </template>
+    </AppPageHeader>
+
+    <VAlert
+      v-if="failed"
+      :type="failed.pending ? 'info' : 'error'"
+      variant="tonal"
+      class="mb-4"
+    >
+      {{ failed.message || t('common.error') }}
+      <template #append>
+        <VBtn
+          variant="text"
+          size="small"
+          @click="load"
+        >
+          {{ t('common.retry') }}
+        </VBtn>
+      </template>
+    </VAlert>
+
+    <template v-else>
+      <!-- filters : team / site (server side, inside the perimeter) -->
+      <div
+        v-if="(data?.filters?.departments || []).length || (data?.filters?.locations || []).length"
+        class="d-flex flex-wrap align-center gap-3 mb-4"
+        data-test="cockpit-filters"
+      >
+        <AppSelect
+          v-if="(data?.filters?.departments || []).length"
+          :model-value="filters?.department_id ?? null"
+          :items="departmentItems"
+          density="compact"
+          prepend-inner-icon="tabler-users-group"
+          class="cockpit-filter"
+          :aria-label="t('hrCockpitV2.filters.team')"
+          data-test="cockpit-filter-team"
+          @update:model-value="v => setFilter('department_id', v)"
+        />
+        <AppSelect
+          v-if="(data?.filters?.locations || []).length"
+          :model-value="filters?.location_id ?? null"
+          :items="locationItems"
+          density="compact"
+          prepend-inner-icon="tabler-map-pin"
+          class="cockpit-filter"
+          :aria-label="t('hrCockpitV2.filters.site')"
+          data-test="cockpit-filter-site"
+          @update:model-value="v => setFilter('location_id', v)"
+        />
+        <VChip
+          v-if="focus"
+          closable
+          size="small"
+          color="primary"
+          variant="tonal"
+          @click:close="focus = null"
+        >
+          {{ focusLabel }}
+        </VChip>
+        <VBtn
+          v-if="filtered"
+          variant="text"
+          size="small"
+          @click="clearFilters"
+        >
+          {{ t('hrCockpitV2.filters.clear') }}
+        </VBtn>
+      </div>
+
+      <AppStatStrip
+        class="mb-6"
+        selectable
+        :columns="6"
+        :loading="loading && !data"
+        :items="kpis"
+        :aria-label="t('hrCockpit.kpi.label')"
+        @select="onKpi"
+      />
+
+      <VRow class="mb-2">
+        <VCol
+          cols="12"
+          lg="7"
+        >
+          <DayBoard
+            :rows="visibleRows"
+            :now="now"
+            :loading="loading"
+            :filtered="filtered"
+            @clear-filter="clearFilters"
+          />
+          <!-- ADR-892 — large screens : « À surveiller » under the day ; smaller : after the work centre (decisions first) -->
+          <Watch
+            v-if="data && lgAndUp"
+            class="mt-6"
+            :data="data"
+            :assistant="assistant"
+          />
+        </VCol>
+        <VCol
+          cols="12"
+          lg="5"
+        >
+          <WorkCenter
+            :items="inbox"
+            :error="inboxError"
+            :loading="loading"
+            @changed="load"
+          />
+        </VCol>
+      </VRow>
+      <Watch
+        v-if="data && !lgAndUp"
+        class="mt-4"
+        :data="data"
+        :assistant="assistant"
+      />
+
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.cockpit-filter { max-inline-size: 260px; min-inline-size: 200px; }
+</style>

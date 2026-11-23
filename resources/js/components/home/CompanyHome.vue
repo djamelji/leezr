@@ -10,6 +10,7 @@ import HomePrioritiesSection from '@/components/dashboard/HomePrioritiesSection.
 import { useCan } from '@/composables/useCan'
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
 import WorkspaceHero from '@/components/home/WorkspaceHero.vue'
+import WorkforceTodayBand from '@/components/home/WorkforceTodayBand.vue'
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { buildSituation, isQuiet, topPriorities, workspaceFocus } from '@/core/surface-engine/workspaceSituation'
 
@@ -98,6 +99,36 @@ onMounted(() => {
 // ── Dashboard Engine ──
 const showCatalogDrawer = ref(false)
 const hasDashboardWidgets = computed(() => dashboardStore.layout.length > 0)
+
+// ADR-892 — the team's day lives in ONE place on the home : the « Équipe aujourd'hui » band (entry to the Vue RH). The
+// widgets showing the same live figures are not repeated below it while viewing ; « Personnaliser » shows the saved
+// layout unchanged (nothing is removed from it).
+const showTeamBand = computed(() => canModule('workforce') && can('workforce.view'))
+const SUPERSEDED_BY_TEAM_BAND = ['workforce.headcount', 'workforce.clock_live', 'workforce.anomalies']
+// display-only compaction (12 columns, saved order) so hidden widgets leave no hole ; the saved layout is untouched
+const pack = items => {
+  const heights = Array(12).fill(0)
+
+  return [...items].sort((a, b) => a.y - b.y || a.x - b.x).map(i => {
+    const w = Math.min(12, Math.max(1, i.w))
+    let bestX = 0
+    let bestY = Infinity
+    for (let x = 0; x + w <= 12; x++) {
+      const y = Math.max(...heights.slice(x, x + w))
+      if (y < bestY) { bestY = y; bestX = x }
+    }
+    for (let x = bestX; x < bestX + w; x++) heights[x] = bestY + i.h
+
+    return { ...i, x: bestX, y: bestY }
+  })
+}
+const displayLayout = computed(() => {
+  if (!showTeamBand.value || customizing.value) return dashboardStore.layout
+  const kept = dashboardStore.layout.filter(i => !SUPERSEDED_BY_TEAM_BAND.includes(i.key))
+
+  return kept.length === dashboardStore.layout.length ? dashboardStore.layout : pack(kept)
+})
+const onLayoutUpdate = layout => { if (customizing.value || !showTeamBand.value) dashboardStore.updateLayout(layout) }
 
 const availableWidgets = computed(() => {
   const layoutKeys = new Set(dashboardStore.layout.map(i => i.key))
@@ -215,6 +246,9 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
       :exclude="heroActions.map(a => a.key)"
       class="mb-6"
     />
+
+    <!-- ═══ ADR-892 : la journée de l'équipe, en une bande — porte d'entrée de la Vue RH ═══ -->
+    <WorkforceTodayBand v-if="showTeamBand && !showFirstSteps" />
 
     <!-- ═══ MOI (ADR-818) : le gestionnaire aussi salarié retrouve ses propres actions ici ═══ -->
     <slot name="personal" />
@@ -337,14 +371,14 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
       <DashboardGrid
         v-else-if="hasDashboardWidgets"
         :row-height="60"
-        :layout="dashboardStore.layout"
+        :layout="displayLayout"
         :widget-data="dashboardStore.widgetData"
         :widget-errors="dashboardStore.widgetErrors"
         :catalog="dashboardStore.catalog"
         :loading="dashboardStore.dataLoading"
         :editable="canEdit && customizing"
         premium
-        @update:layout="dashboardStore.updateLayout($event)"
+        @update:layout="onLayoutUpdate"
       />
 
       <!-- ═══ Empty State ═══ -->

@@ -1,0 +1,22 @@
+// ADR-892 — ONE description of an item of the requests inbox (`GET /workforce/requests`), shared by « Demandes &
+// validations », the HR cockpit work centre and the home entry band: same wording, icon and tone everywhere.
+import { displayLocale } from '@/utils/datetime'
+
+export const REQUEST_ICON = { time_correction: 'tabler-clock-edit', document: 'tabler-file-search', expense: 'tabler-receipt', day_declaration: 'tabler-calendar-check', leave: 'tabler-beach', timesheet: 'tabler-clock-check', shift_swap: 'tabler-arrows-exchange', amendment: 'tabler-file-plus' }
+export const REQUEST_TONE = { time_correction: 'error', document: 'info', expense: 'warning', day_declaration: 'success', leave: 'secondary', timesheet: 'info', shift_swap: 'primary', amendment: 'warning' }
+
+export function describeRequest(i, t, locale) {
+  const loc = displayLocale(typeof locale === 'string' ? locale : locale?.value)
+  const fmt = d => (d ? new Date(d).toLocaleDateString(loc, { day: 'numeric', month: 'short' }) : '')
+  const s = i.summary || {}
+  if (i.type === 'leave') return t('requests.leave', { from: fmt(s.start), to: fmt(s.end) })
+  if (i.type === 'timesheet') return t('requests.timesheet', { from: fmt(s.start), to: fmt(s.end) })
+  if (i.type === 'shift_swap') return t(s.kind === 'give' ? 'requests.give' : 'requests.swap', { with: s.with, day: fmt(s.date), from: s.start, to: s.end })
+  if (i.type === 'time_correction') return t('requests.timeCorrection', { date: fmt(s.since) })
+  if (i.type === 'document') return t('requests.document', { count: s.count || 0 })
+  if (i.type === 'expense') return t('requests.expense', { amount: new Intl.NumberFormat(loc, { style: 'currency', currency: s.currency || 'EUR' }).format(s.amount), category: t(`expenses.categories.${s.category}`), date: fmt(s.date) })
+  if (i.type === 'day_declaration') return t('requestsDay.day', { kind: t(`myTime.kinds.${s.kind}`), date: fmt(s.date) })
+  if (i.type === 'amendment') return t('requests.amendment', { kind: t(`amendments.types.${s.kind}`), date: fmt(s.effective_date) })
+
+  return ''
+}

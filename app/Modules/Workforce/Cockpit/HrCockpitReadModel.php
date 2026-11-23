@@ -31,9 +31,29 @@ final class HrCockpitReadModel
     {
         $companyId = (int) $request->attributes->get('company_id');
         $now = Carbon::now();
-        $today = $now->toDateString();
+        // ADR-892 — shifts are stored in WALL-CLOCK time of their time zone (start_at 13:00 + timezone Europe/Paris). The
+        // day, the lateness and the states are therefore computed in wall-clock time of the company's market zone (was:
+        // server UTC — one hour off in France), and shift times are returned without offset (« 13:00 », as the planning).
+        $tz = \App\Core\Markets\Market::query()->where('key', $request->attributes->get('company')?->market_key)->value('timezone') ?: config('app.timezone');
+        $wallNow = fn (?string $shiftTz = null) => Carbon::parse(Carbon::now($shiftTz ?: $tz)->format('Y-m-d H:i:s'), 'UTC');
+        $wall = fn ($dt) => $dt?->format('Y-m-d\TH:i:s');
+        $today = Carbon::now($tz)->toDateString();
         $all = WorkforceAccess::hasViewAll($request, 'employee');
         $visible = $all ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');
+
+        // ADR-892 — optional filters, always INSIDE the reader's perimeter: a team (service) and a site (the people
+        // planned on that site today). They only narrow the employee set; every list below follows the same set.
+        $departmentId = $request->integer('department_id') ?: null;
+        $locationId = $request->integer('location_id') ?: null;
+        if ($departmentId || $locationId) {
+            $ids = Employee::query()->where('company_id', $companyId)->where('status', 'active')
+                ->when($visible !== null, fn ($q) => $q->whereIn('id', $visible))
+                ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId))
+                ->when($locationId, fn ($q) => $q->whereIn('id', Shift::query()->where('company_id', $companyId)->where('status', Shift::STATUS_PUBLISHED)
+                    ->whereDate('date', $today)->where('work_location_id', $locationId)->select('employee_id')))
+                ->pluck('id')->all();
+            $visible = $ids;
+        }
         $scope = fn ($q, string $col = 'employee_id') => $visible === null ? $q : $q->whereIn($col, $visible);
 
         $employees = $scope(Employee::query()->where('company_id', $companyId)->where('status', 'active'), 'id')
@@ -50,10 +70,10 @@ final class HrCockpitReadModel
 
         $replaced = Shift::query()->where('company_id', $companyId)->whereNotNull('replaces_shift_id')->where('status', '!=', 'cancelled')->pluck('replaces_shift_id')->all();
         $shifts = $scope(Shift::query()->where('company_id', $companyId)->where('status', Shift::STATUS_PUBLISHED)->whereDate('date', $today))
-            ->whereNotIn('id', $replaced)->orderBy('start_at')->get(['id', 'employee_id', 'start_at', 'end_at', 'lock_version']);
+            ->whereNotIn('id', $replaced)->orderBy('start_at')->get(['id', 'employee_id', 'start_at', 'end_at', 'timezone', 'lock_version']);
         $punchedToday = $scope(TimeEntry::query()->where('company_id', $companyId)->whereDate('date', $today))->pluck('employee_id')->unique()->all();
         $onLeave = $leaves->pluck('employee_id')->all();
-        $late = $shifts->filter(fn ($s) => $s->start_at->lte($now->copy()->subMinutes(self::LATE_MINUTES)) && $s->end_at->gt($now)
+        $late = $shifts->filter(fn ($s) => $s->start_at->lte($wallNow($s->timezone)->subMinutes(self::LATE_MINUTES)) && $s->end_at->gt($wallNow($s->timezone))
             && ! in_array($s->employee_id, $punchedToday, true) && ! in_array($s->employee_id, $onLeave, true));
 
         $flagged = TimeEntryPosition::query()->where('company_id', $companyId)->whereIn('zone_status', ['out_of_zone', 'no_position'])->whereDate('received_at', $today)
@@ -74,17 +94,46 @@ final class HrCockpitReadModel
             ];
         }
 
+        // ADR-892 — what needs watching (dated, from real records, inside the same set) and pending signatures
+        $deadlines = collect()
+            ->concat($scope(\App\Core\Workforce\EmploymentContract::query()->where('company_id', $companyId)->where('status', 'active')
+                ->whereNotNull('end_date')->whereBetween('end_date', [$today, $now->copy()->addDays(30)->toDateString()]))->get(['employee_id', 'end_date'])
+                ->map(fn ($c) => $person($c->employee_id, ['kind' => 'contract_end', 'date' => $c->end_date->toDateString()])))
+            ->concat($scope(\App\Core\Workforce\EmploymentContract::query()->where('company_id', $companyId)->where('status', 'active')
+                ->whereNotNull('probation_end_date')->whereBetween('probation_end_date', [$today, $now->copy()->addDays(14)->toDateString()]))->get(['employee_id', 'probation_end_date'])
+                ->map(fn ($c) => $person($c->employee_id, ['kind' => 'probation_end', 'date' => $c->probation_end_date->toDateString()])))
+            ->concat($scope(EmploymentContractAmendment::query()->where('company_id', $companyId)->whereIn('status', [EmploymentContractAmendment::STATUS_TO_SIGN, EmploymentContractAmendment::STATUS_SIGNED])
+                ->whereBetween('effective_date', [$today, $now->copy()->addDays(14)->toDateString()]))->get(['employee_id', 'effective_date', 'status'])
+                ->map(fn ($a) => $person($a->employee_id, ['kind' => 'amendment_effective', 'date' => $a->effective_date->toDateString(), 'signed' => $a->status === EmploymentContractAmendment::STATUS_SIGNED])))
+            ->filter(fn ($d) => $d['name'] !== null)->sortBy('date')->values();
+        $signatures = null;
+        if ($request->user()->hasCompanyPermission($company, 'workforce_signature.view')) {
+            $pending = \App\Modules\Workforce\Signature\ReadModels\SignatureReadModel::scopedQuery($request, $companyId)
+                ->whereIn('status', [\App\Modules\Workforce\Signature\Models\SignatureRequest::STATUS_PENDING, \App\Modules\Workforce\Signature\Models\SignatureRequest::STATUS_PARTIALLY_SIGNED]);
+            $signatures = ['pending' => (clone $pending)->count(), 'oldest' => (clone $pending)->min('created_at')];
+        }
+
         return [
             'at' => $now->toIso8601String(),
+            'filters' => [
+                'department_id' => $departmentId, 'location_id' => $locationId,
+                'departments' => \App\Core\Workforce\Department::query()->where('company_id', $companyId)->orderBy('name')->get(['id', 'name']),
+                'locations' => \App\Core\Workforce\WorkLocation::query()->where('company_id', $companyId)->orderBy('name')->get(['id', 'name']),
+            ],
+            'expected' => $shifts->pluck('employee_id')->unique()->count(),
+            'deadlines' => $deadlines->take(12)->all(),
+            'signatures' => $signatures,
             'scope' => $all ? 'company' : 'team',
             'headcount' => $employees->count(),
             'present' => $present->map(fn ($t) => $person($t->employee_id, ['since' => $t->clock_in?->toIso8601String(), 'on_break' => $t->status === TimeEntry::STATUS_ON_BREAK, 'source' => $t->source]))->values(),
             'absent' => $leaves->map(fn ($l) => $person($l->employee_id, ['type' => $l->leaveType?->name ?? $l->leaveType?->code, 'until' => $l->date_to?->toDateString()]))->values(),
-            'late' => $late->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $s->start_at->toIso8601String(), 'minutes' => (int) $s->start_at->diffInMinutes($now)]))->values(),
+            'late' => $late->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'minutes' => (int) $s->start_at->diffInMinutes($wallNow($s->timezone))]))->values(),
             'anomalies' => $stale->map(fn ($t) => $person($t->employee_id, ['kind' => 'open_punch', 'since' => $t->clock_in?->toIso8601String(), 'entry_id' => $t->id]))
                 ->concat($flaggedEntries->map(fn ($t) => $person($t->employee_id, ['kind' => $flagged[$t->id]->zone_status, 'since' => $t->clock_in?->toIso8601String(), 'entry_id' => $t->id])))->values(),
-            'today' => $shifts->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $s->start_at->toIso8601String(), 'end' => $s->end_at->toIso8601String(),
-                'state' => in_array($s->employee_id, $onLeave, true) ? 'absent' : ($present->contains('employee_id', $s->employee_id) ? 'present' : ($late->contains('id', $s->id) ? 'late' : ($s->end_at->lt($now) ? 'done' : 'upcoming')))]))->values(),
+            'today' => $shifts->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'end' => $wall($s->end_at),
+                'state' => in_array($s->employee_id, $onLeave, true) ? 'absent' : ($present->contains('employee_id', $s->employee_id) ? 'present' : ($late->contains('id', $s->id) ? 'late' : ($s->end_at->lt($wallNow($s->timezone)) ? 'done' : 'upcoming')))]))->values(),
+            'now_wall' => $wall($wallNow()),
+            'timezone' => $tz,
             'documents_to_review' => $docs,
             'amendments_to_sign' => $amendmentsToSign,
             'payslips_this_month' => $payslips,

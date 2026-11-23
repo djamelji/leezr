@@ -13733,7 +13733,8 @@
       "title": "Reason for refusal",
       "required": "Reason (required)",
       "optional": "Reason (optional, sent to the employee)"
-    }
+    },
+    "all": "All"
   },
   "swaps": {
     "title": "Give away or swap this shift",
@@ -14287,5 +14288,102 @@
     "events_24h": "Events (24 h)",
     "companies_24h": "Active companies (24 h)",
     "processed": "{n} processed (24 h)"
+  },
+  "hrCockpitV2": {
+    "header": "{day} · {scope} · as of {at}",
+    "scope": {
+      "company": "whole company",
+      "team": "your team"
+    },
+    "actions": {
+      "plan": "Plan",
+      "requests": "Requests"
+    },
+    "filters": {
+      "team": "Team",
+      "site": "Site",
+      "allTeams": "All teams",
+      "allSites": "All sites",
+      "clear": "Clear filters"
+    },
+    "kpi": {
+      "expected": "Expected",
+      "of": "of {n}",
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "anomalies": "Anomalies",
+      "inbox": "To handle"
+    },
+    "state": {
+      "late": "Late",
+      "anomaly": "Anomaly",
+      "present": "Present",
+      "break": "On break",
+      "upcoming": "Upcoming",
+      "unplanned": "Present (unplanned)",
+      "done": "Done",
+      "absent": "Absent"
+    },
+    "detail": {
+      "absent": "{type} until {until}",
+      "late": "{min} min late · due at {start}",
+      "present": "at work since {since}",
+      "break": "on break · arrived at {since}",
+      "anomaly": {
+        "open_punch": "punch open since {since}",
+        "out_of_zone": "punch out of zone · {since}",
+        "no_position": "punch without position · {since}"
+      },
+      "moreAnomalies": "+{n} more"
+    },
+    "today": {
+      "title": "Today's schedule",
+      "subtitle": "{n} people",
+      "planning": "Open the schedule",
+      "empty": "Nobody is scheduled or at work today",
+      "emptyHint": "Published shifts and today's punches appear here live.",
+      "emptyFiltered": "Nobody matches this filter",
+      "clearFilter": "Clear the filter",
+      "actions": "Actions for {name}",
+      "openFile": "Open the file",
+      "openPlanning": "See in the schedule",
+      "correct": "Correct the punch",
+      "more": "Show all ({n})",
+      "less": "Show less"
+    },
+    "work": {
+      "title": "Work centre",
+      "subtitle": "{n} pending",
+      "all": "See all",
+      "error": "Requests could not be loaded. The rest of the cockpit is up to date.",
+      "empty": "Nothing to handle: all up to date",
+      "more": "{n} more in Requests & approvals"
+    },
+    "watch": {
+      "title": "To watch",
+      "deadlines": "Deadlines",
+      "deadlinesHint": "Contract ends (30 d), probation ends and amendments (14 d)",
+      "noDeadline": "No deadline soon",
+      "kind": {
+        "contract_end": "Contract end",
+        "probation_end": "Probation end",
+        "amendment_effective": "Amendment takes effect"
+      },
+      "paperwork": "Documents and signatures",
+      "signatures": "{n} signature(s) pending",
+      "oldest": "oldest for {n} d",
+      "amendments": "{n} amendment(s) to sign",
+      "documents": "{n} document(s) to review",
+      "payslips": "{n} payslip(s) published this month",
+      "integrations": "Integrations",
+      "integrationIssues": "Integrations: {n} failure(s) to check",
+      "integrationsOk": "Integrations: no error",
+      "ai": "AI assistant"
+    }
+  },
+  "homeTeam": {
+    "title": "The team today",
+    "open": "Open the HR view"
   }
 }

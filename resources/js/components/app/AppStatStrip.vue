@@ -19,13 +19,15 @@ const props = defineProps({
 
 const emit = defineEmits(['select'])
 const cols = computed(() => props.columns || Math.min(Math.max(props.items.length, 2), 5))
+// tablet : at most 3 columns (a 6-cell strip broke words like « Anomali-es » at 768 px)
+const colsMd = computed(() => (cols.value > 4 ? 3 : cols.value))
 </script>
 
 <template>
   <div
     class="app-stat-strip"
-    :class="{ 'app-stat-strip--selectable': selectable }"
-    :style="{ '--app-stat-cols': cols }"
+    :class="{ 'app-stat-strip--selectable': selectable, 'app-stat-strip--wrap-md': cols > 4 }"
+    :style="{ '--app-stat-cols': cols, '--app-stat-cols-md': colsMd }"
     :role="selectable ? 'toolbar' : undefined"
     :aria-label="ariaLabel || undefined"
   >
@@ -106,6 +108,11 @@ const cols = computed(() => props.columns || Math.min(Math.max(props.items.lengt
 .app-stat-strip--selectable .app-stat-strip__cell:hover { background: rgba(var(--v-theme-on-surface), var(--v-hover-opacity)); }
 .app-stat-strip--selectable .app-stat-strip__cell:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; }
 .app-stat-strip--selectable .app-stat-strip__cell.app-stat-strip__cell--active { background: rgba(var(--v-theme-primary), var(--v-activated-opacity)); box-shadow: inset 0 -2px 0 rgb(var(--v-theme-primary)); }
+@media (min-width: 600px) and (max-width: 959px) {
+  .app-stat-strip { grid-template-columns: repeat(var(--app-stat-cols-md, 3), minmax(0, 1fr)); }
+  .app-stat-strip--wrap-md .app-stat-strip__cell:nth-child(3n+1) { border-inline-start: 0; }
+  .app-stat-strip--wrap-md .app-stat-strip__cell:nth-child(n+4) { border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
+}
 @media (max-width: 599px) {
   .app-stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app-stat-strip .app-stat-strip__cell:nth-child(odd) { border-inline-start: 0; }
