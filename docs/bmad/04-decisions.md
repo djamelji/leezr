@@ -30432,3 +30432,17 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 6. Roadmap: phase 0 security → 1 HR coherence → 2 living core → 3 experience / 4 time & punching / 5 open platform → 6 AI → 7 extensions; payroll engine and DSN untouched until the owner's D-4 decision; realtime not enabled on DEV before infrastructure validation.
 
 **Owner decisions required** : D-13, D-11, D-9, D-10, D-4 (D-8 and Q-2 non-blocking before phase 7). Separate GOs for phase 0 (implementation, then deployment) and phase 1.
+
+### ADR-865 — Revision 3: UX/UI direction and Platform governance (2026-11-23, still PROPOSED, awaiting owner GO)
+
+**Context** : the owner accepted the consolidated plan (282a05e1) as a working base, not as an implementation GO, and asked for a cross-cutting UX/UI direction and a complete Platform governance.
+
+**Findings (read-only inventory)** : Platform already has the module page (`/platform/modules/[key]`: general, dependencies, permissions, commercial, features), plans and catalogue, JobDomains with draft/publish presets (ADR-799), contract templates, organisation presets, document catalogue, markets (legal statuses, VAT), AI governance routes (`/ai/providers|config|routing|usage|health`, `view_ai`/`manage_ai`), realtime governance (`/realtime/status|metrics|connections|flush`, kill switch, `realtime.*` permissions), messaging (content / delivery / inbox), access and audit. `MarketRuleSet` is already dated (`effective_from`/`effective_until`, `source`, `reference`) but has no editor. Contract types and work models are code constants.
+
+**Revision (proposed)** — new docs 23 (UX/UI) and 24 (Platform governance); 14, 15, README updated:
+1. Three experiences (Platform V35, Company V22, Employee mobile-first) on the existing Leezr 5.0 component library — no new design system; only three business components (`LiveIndicator`, `ConflictResolver`, `OriginBadge`). Five daily journeys with gesture budgets, honest live states, local input never overwritten, accessibility and UX acceptance criteria; wireframes W1–W8.
+2. One deterministic resolution Market → JobDomain → Company → position → employee with the effective value and its origin shown in Company screens; RBAC only decides access.
+3. Platform: 2 new pages (Workforce referentials, Integrations), 1 new tab (Market rules editor), sections added to 4 existing pages; Platform–Company–Employee matrix; per-action Platform RBAC (view / manage / publish / supervise / revoke) with publish rights separated from edit rights and new rights offered to no historical role; versioned publication (draft → impact → simulation → approval → dated, never retroactive); journeys for module, Market rule, connector and realtime incident; wireframes W9–W12; supervision shows counters only, never HR content.
+4. Roadmap: Platform / Company / Employee impacts, reused components, UI–backend dependencies and UX acceptance per phase (same roadmap).
+
+**Decisions** : D-13 (position carries the time-tracking policy) and D-11 (geolocation off by default, conditional, required only when justified) confirmed by the owner. Still open for the owner: D-4, D-9, D-10, D-14 (employee portal as PWA first). D-15 (four-eyes publishing, activatable) decided technically. SSRF fix (phase 0) and phase 1 each require a separate GO; Reverb not enabled on DEV before infrastructure validation.

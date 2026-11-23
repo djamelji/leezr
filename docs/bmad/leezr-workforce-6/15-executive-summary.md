@@ -53,17 +53,35 @@
 | 6 | IA opérationnelle + MCP | M |
 | 7 | Notes de frais, communications probantes, reporting, connecteurs partenaires | L |
 
-## Les seules décisions qui te reviennent
+## Consolidation UX/UI et gouvernance Platform (2026-11-23)
 
-Les autres sont techniques et tranchées dans le plan ([14](14-roadmap.md) §4).
+| Sujet | Résultat | Document |
+|---|---|---|
+| Direction UX/UI | Trois expériences (Platform V35, Company V22, Employee mobile d'abord) sur la bibliothèque Leezr 5.0 existante : **aucun nouveau design system**, trois composants métier seulement (`LiveIndicator`, `ConflictResolver`, `OriginBadge`) ; cinq parcours quotidiens avec leur nombre de gestes ; états temps réel ; accessibilité ; critères d'acceptation | [23](23-ux-ui-product-guidelines.md) |
+| Wireframes Company et Employee | W1 Planning · W2 Vue RH · W3 Fiche · W4 Suivi du temps · W5 Intégrations · W6 Accueil mobile · W7 Pointage et planning · W8 Demandes et documents | [23](23-ux-ui-product-guidelines.md) §7-8 |
+| Gouvernance Platform | Une résolution unique Market → JobDomain → Company → poste → salarié, avec l'origine affichée côté Company ; inventaire : **2 nouvelles pages** (Référentiels Workforce, Intégrations), **1 onglet** (règles Market, déjà datées mais sans éditeur), des sections dans 4 pages existantes (Modules, IA, Messagerie, Opérations › Supervision, qui expose déjà statut, métriques, connexions et coupure d'urgence du temps réel) | [24](24-platform-workforce-governance.md) §1-2 |
+| Matrice Platform / Company / Employee | 18 fonctions : qui configure, utilise, valide, supervise, voit ; modules et droits ; événements | [24](24-platform-workforce-governance.md) §3 |
+| RBAC Platform par action | Consulter, configurer, publier, superviser, révoquer ; publication séparée ; opérateur intégrations ≠ conformité ≠ offres ; nouveaux droits proposés à aucun rôle historique | [24](24-platform-workforce-governance.md) §4 |
+| Versionnement et parcours | Brouillon → impact → simulation → approbation → publication datée, jamais rétroactive ; parcours module, règle Market, connecteur, incident temps réel ; wireframes W9 à W12 | [24](24-platform-workforce-governance.md) §5-7 |
+| Feuille de route | Impacts Platform, Company et Employee, composants, dépendances et recette UX ajoutés à **chaque phase** (même feuille de route) | [14](14-roadmap.md) §2 bis |
 
-1. **D-13 (produit)** : la politique de pointage « par rôle » est-elle portée par le **poste métier** (recommandé, cohérent avec ADR-817, déterministe), ou par le **rôle d'accès** ?
-2. **D-11 (juridique)** : valides-tu la géolocalisation **désactivée par défaut**, et « requise » seulement avec une justification écrite, sous réserve de validation juridique par Market ?
-3. **D-9 (commercial et juridique)** : WhatsApp Business activable et facturé à l'usage ; Telegram désactivé par défaut. D'accord ?
-4. **D-10 (juridique et commercial)** : IA désactivée par défaut, fournisseurs autorisés par Market, MCP en lecture et brouillon seulement. D'accord ?
-5. **D-4 (produit et juridique)** : pour le moteur de cotisations et la DSN internes, je recommande de les geler pour les nouvelles Companies, de les requalifier en pré-paie, puis de décider du retrait après inventaire. Rien n'est désactivé d'ici là.
+## Décisions
 
-**Non bloquant** : D-8 (offres et prix) et Q-2 (pilote de paie), à trancher avant la phase 7.
+**Tranchées par le propriétaire** :
+
+- **D-13** : le poste métier porte la politique de pointage, le RBAC l'accès.
+- **D-11** : géolocalisation désactivée par défaut, conditionnelle, requise seulement si justifiée. Seules les valeurs de conservation restent à valider par Market.
+
+**Décisions techniques tranchées dans le plan** : D-1, D-2, D-3, D-5, D-6, D-7, D-12, D-15 ([14](14-roadmap.md) §4).
+
+**Les décisions qui te reviennent encore :**
+
+1. **D-4 (produit et juridique)** : moteur de cotisations et DSN internes. Je recommande de les geler pour les nouvelles Companies, de les requalifier en pré-paie, puis de décider du retrait après inventaire. Rien n'est désactivé d'ici là.
+2. **D-9 (commercial et juridique)** : WhatsApp Business activable et facturé à l'usage ; Telegram désactivé par défaut.
+3. **D-10 (juridique et commercial)** : IA désactivée par défaut, fournisseurs autorisés par Market, MCP en lecture et brouillon seulement.
+4. **D-14 (produit et commercial)** : le portail salarié en application web installable (PWA) d'abord, applications natives réévaluées après la phase 4.
+
+**Non bloquant** : D-8 (offres et prix) et Q-2 (pilote de paie), avant la phase 7.
 
 **GO attendus séparément** :
 

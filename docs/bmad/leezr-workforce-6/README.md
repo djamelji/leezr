@@ -31,11 +31,16 @@
 | 20 | [Contrat et avenants](20-contracts-amendments.md) | Contrat principal, avenant (seul nouvel objet), situation à une date, intégrité, wireframe |
 | 21 | [Politiques de suivi du temps](21-time-attendance-policies.md) | Modes A, B, C ; héritage Company → poste → collaborateur ; changement de poste ; géolocalisation ; wireframe |
 | 22 | [Simplicité Company](22-company-configuration-simplicity.md) | Trois niveaux de réglage, un réglage = un éditeur, menu compact, fiche unifiée (wireframe) |
+| 23 | [Direction UX/UI](23-ux-ui-product-guidelines.md) | Principes Platform, Company, Employee ; composants réutilisés ; navigation ; 5 parcours ; états temps réel ; accessibilité ; wireframes W1 à W8 |
+| 24 | [Gouvernance Platform](24-platform-workforce-governance.md) | Responsabilités, existant vs manquant, matrice Platform / Company / Employee, RBAC par action, versionnement, parcours, wireframes W9 à W12 |
 
 ## Schémas
 
 | Schéma | Emplacement |
 |---|---|
+| **Matrice Platform / Company / Employee** | [24 §3](24-platform-workforce-governance.md) |
+| **RBAC Platform par action** | [24 §4](24-platform-workforce-governance.md) |
+| **Wireframes W1 à W12** | [23 §7-8](23-ux-ui-product-guidelines.md) · [24 §7](24-platform-workforce-governance.md) |
 | **Matrice des sources canoniques RH** | [19 §2](19-employee-single-source-of-truth.md) |
 | **Matrice d'héritage du pointage** | [21 §4](21-time-attendance-policies.md) |
 | **Wireframes** : fiche unifiée · contrat et avenants · réglages de pointage | [22 §4](22-company-configuration-simplicity.md) · [20 §4](20-contracts-amendments.md) · [21 §8](21-time-attendance-policies.md) |
