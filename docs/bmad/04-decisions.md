@@ -30730,3 +30730,13 @@ Tests `Adr885AmendmentDocumentSignatureTest` (engines, file, perimeter, right). 
 - **Defect fixed** : the first policy ever created became the company rule even when created from « Nouvelle politique » for one position, silently changing everyone's clocking. `as_default` (default true for API compatibility) — the library sends false, the company card true. Test added to `Adr870TimePoliciesTest`.
 
 Recipe (clone, Owner, browser): policy created from the library (201), assigned to « Livreur » (201), table shows it with its date, the employee file of the Livreur shows « Suivi journalier — hérité du poste Livreur »; the recipe policy that had become the company rule before the fix was reset on the clone only.
+
+## ADR-887 — Requests & validations: every category exercised; planning rule refusals translated
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+Recipe on the clone (Owner, real browser), one pending item per category created through the REAL services as the employees (notes « Recette ADR-887 »): leave approved (200 → `approved`), expense rejected (200 → `rejected`), day declaration approved (200 → `approved`), shift swap: approval refused by the planning engine (422, 11 h daily rest) with its reason shown, then rejected (200 → `rejected`), time correction opens the guided flow at the right date, submitted document (uploaded by the employee from her space) approved from the documents queue (200 → `approved`). Filters and counts follow (17 → 14 then handled).
+
+**Defect fixed** : `ShiftRuleValidator` refusals were hard-coded English, so a French manager read « Le planning refuse ce changement : Insufficient daily rest… ». Messages now come from `lang/{en,fr}/shift_rules.php` (English text unchanged, existing tests green) and follow the interface language (`X-Locale`).
+
+Not changed: rejecting from the inbox asks no reason (the server accepts an empty one), as before.

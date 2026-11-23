@@ -95,13 +95,13 @@ class ShiftRuleValidator
         // Closest shift on an EARLIER day ending before this one starts.
         $prev = (clone $base)->whereDate('date', '<', $date)->where('end_at', '<=', $startAt)->orderByDesc('end_at')->first();
         if ($prev && $prev->end_at->diffInMinutes($startAt) < $restMinutes) {
-            throw new \DomainException("Insufficient daily rest: at least {$restHours}h required between working days.");
+            throw new \DomainException(__('shift_rules.daily_rest', ['hours' => $restHours]));
         }
 
         // Closest shift on a LATER day starting after this one ends.
         $next = (clone $base)->whereDate('date', '>', $date)->where('start_at', '>=', $endAt)->orderBy('start_at')->first();
         if ($next && $endAt->diffInMinutes($next->start_at) < $restMinutes) {
-            throw new \DomainException("Insufficient daily rest: at least {$restHours}h required between working days.");
+            throw new \DomainException(__('shift_rules.daily_rest', ['hours' => $restHours]));
         }
     }
 
@@ -117,7 +117,7 @@ class ShiftRuleValidator
 
         $maxHours = $this->hours($rules, 'daily_hours_max');
         if ($maxHours !== null && $total > (int) round($maxHours * 60)) {
-            throw new \DomainException("Daily working time exceeds the {$maxHours}h maximum for this day.");
+            throw new \DomainException(__('shift_rules.daily_max', ['hours' => $maxHours]));
         }
 
         return $total;
@@ -138,7 +138,7 @@ class ShiftRuleValidator
 
         $maxHours = $this->hours($rules, 'weekly_hours_max');
         if ($maxHours !== null && $total > (int) round($maxHours * 60)) {
-            throw new \DomainException("Weekly working time exceeds the {$maxHours}h maximum for this week.");
+            throw new \DomainException(__('shift_rules.weekly_max', ['hours' => $maxHours]));
         }
 
         return $total;
@@ -179,11 +179,11 @@ class ShiftRuleValidator
         $behavior = $org['consecutive_days_behavior']['value'] ?? 'warn';
         $finding = ['rule' => 'max_consecutive_work_days', 'limit' => $max, 'observed' => $run, 'source' => $org['max_consecutive_work_days']['source'] ?? 'company'];
         if ($behavior === 'block') {
-            throw new \DomainException("Consecutive worked days ({$run}) exceed the company limit ({$max}).");
+            throw new \DomainException(__('shift_rules.consecutive', ['run' => $run, 'max' => $max]));
         }
         if ($behavior === 'approve') {
             if (trim((string) $reason) === '') {
-                throw new \DomainException("Consecutive worked days ({$run}) exceed the company limit ({$max}) : a derogation reason is required.");
+                throw new \DomainException(__('shift_rules.consecutive_reason', ['run' => $run, 'max' => $max]));
             }
 
             return ['warnings' => [], 'derogation' => $finding + ['reason' => mb_substr(trim($reason), 0, 500)]];
