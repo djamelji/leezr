@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useTimesheetsStore } from '@/modules/company/workforce/timesheets.store'
 import { useEmployeesStore } from '@/modules/company/workforce/employees.store'
 import { useAppToast } from '@/composables/useAppToast'
@@ -502,6 +503,10 @@ onMounted(() => {
   fetchStats()
   if (can('workforce.view')) employeesStore.fetchEmployees({ perPage: 100 })
 })
+
+// ADR-878 — punches and timesheet decisions made elsewhere appear without reloading.
+useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
+
 </script>
 
 <template>

@@ -264,7 +264,7 @@ const askAssistant = async () => {
                   variant="text"
                   :to="{ name: 'company-workforce-requests' }"
                 >
-                  {{ t('cockpit.seeAll') }}
+                  {{ inbox.length > 6 ? t('cockpit.seeAllN', { n: inbox.length }) : t('cockpit.seeAll') }}
                 </VBtn>
               </template>
             </VCardItem>

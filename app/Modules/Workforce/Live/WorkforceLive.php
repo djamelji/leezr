@@ -26,18 +26,30 @@ final class WorkforceLive
     {
         LiveAudience::registerScope('employee', [self::class, 'employeeAudience']);
 
-        Shift::saved(fn (Shift $s) => self::emit($s->company_id, 'shift.'.($s->wasRecentlyCreated ? 'created' : 'updated'), 'shift', $s->id, $s->lock_version ?? null,
+        Shift::saved(fn (Shift $s) => self::emit($s->company_id, 'shift.'.(($s->wasRecentlyCreated && ! $s->wasChanged()) ? 'created' : 'updated'), 'shift', $s->id, $s->lock_version ?? null,
             self::scope($s->employee_id, 'planning', self: $s->status !== 'draft'), ['employee_id' => $s->employee_id, 'date' => optional($s->date)->toDateString(), 'status' => $s->status]));
         Shift::deleted(fn (Shift $s) => self::emit($s->company_id, 'shift.deleted', 'shift', $s->id, null,
             self::scope($s->employee_id, 'planning', self: $s->status !== 'draft'), ['employee_id' => $s->employee_id, 'date' => optional($s->date)->toDateString()]));
 
         LeaveRequest::saved(function (LeaveRequest $l) {
-            $type = $l->wasRecentlyCreated ? 'leave.requested' : ($l->wasChanged('status') ? 'leave.'.$l->status : 'leave.updated');
-            self::emit($l->company_id, $type, 'leave_request', $l->id, $l->lock_version ?? null, self::scope($l->employee_id, 'leave', self: true), ['employee_id' => $l->employee_id, 'status' => $l->status]);
+            // ADR-878 — an instance created then updated in the same request keeps wasRecentlyCreated: only a fresh insert (no
+            // change since) is « requested », otherwise the status change is published as such.
+            $type = ($l->wasRecentlyCreated && ! $l->wasChanged()) ? 'leave.requested' : ($l->wasChanged('status') ? 'leave.'.$l->status : 'leave.updated');
+            $audience = self::scope($l->employee_id, 'leave', self: true);
+            // ADR-878 — a decided leave changes the planning (absences, coverage): its planning managers are told too,
+            // even when they do not manage leave (the planning already shows absences as a permitted projection).
+            if (in_array($l->status, [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CANCELLED, LeaveRequest::STATUS_CONSUMED], true)) {
+                $company = \App\Core\Models\Company::query()->where('id', $l->company_id)->first();
+                $audience = $company ? ['users' => array_values(array_unique(array_merge(
+                    self::employeeAudience($company, $l->employee_id, null, true, ['domain' => 'leave']),
+                    self::employeeAudience($company, $l->employee_id, null, false, ['domain' => 'planning']),
+                )))] : $audience;
+            }
+            self::emit($l->company_id, $type, 'leave_request', $l->id, $l->lock_version ?? null, $audience, ['employee_id' => $l->employee_id, 'status' => $l->status]);
         });
 
         TimeEntry::saved(function (TimeEntry $t) {
-            $type = $t->wasRecentlyCreated ? 'time.clocked_in' : ($t->wasChanged('clock_out') && $t->clock_out ? 'time.clocked_out' : 'time.updated');
+            $type = ($t->wasRecentlyCreated && ! $t->wasChanged()) ? 'time.clocked_in' : ($t->wasChanged('clock_out') && $t->clock_out ? 'time.clocked_out' : 'time.updated');
             self::emit($t->company_id, $type, 'time_entry', $t->id, null, self::scope($t->employee_id, 'time', self: true), ['employee_id' => $t->employee_id, 'source' => $t->source]);
         });
 

@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { displayLocale } from '@/utils/datetime'
 // ADR-753 (Phase 1) + ADR-768 (M7 LOT 2) — fiche Collaborateur UNIFIÉE et OPÉRATIONNELLE (Core).
 // Un seul parcours pour gérer une personne : identité, accès & rôle, emploi, contrat, planning,
@@ -334,6 +335,18 @@ const requestMissing = async () => {
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
   finally { requestingMissing.value = false }
 }
+
+// ADR-878 — the file refreshes when an amendment is signed / applied or the HR record changes elsewhere (only for this person).
+useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () => reload(), {
+  filter: evt => {
+    const id = Number(store.employeeId)
+    if (!id || !evt) return false
+    if (evt.resource?.type === 'employee') return Number(evt.resource.id) === id
+
+    return Number(evt.payload?.employee_id) === id
+  },
+})
+
 </script>
 
 <template>

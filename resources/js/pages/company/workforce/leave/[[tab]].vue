@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import AppResponsiveDataView from '@/core/components/AppResponsiveDataView.vue'
 import AppSectionNavigation from '@/core/components/AppSectionNavigation.vue'
 import { useLeavesStore } from '@/modules/company/workforce/leaves.store'
@@ -578,6 +579,10 @@ const rowActions = item => [
   item.status === 'pending' && can('workforce.leave_approve') && { key: 'reject', icon: 'tabler-x', color: 'error', label: t('leaves.actions.reject') },
   (item.status === 'pending' || item.status === 'approved') && { key: 'cancel', icon: 'tabler-ban', color: 'secondary', label: t('leaves.actions.cancel') },
 ].filter(Boolean)
+
+// ADR-878 — another validator's decision or a new request appears without reloading.
+useLiveRefresh(['leave'], () => fetchData())
+
 </script>
 
 <template>

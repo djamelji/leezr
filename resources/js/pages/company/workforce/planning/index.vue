@@ -530,11 +530,13 @@ const offLive = live.on('shift', evt => {
     if (evt.origin && evt.origin !== `user:${authStore.user?.id}`) liveFlash.value = { at: Date.now(), origin: evt.origin }
   }, 250)
 })
+// ADR-878 — an approved / cancelled leave changes the week's absences (and coverage) live.
+const offLeave = live.on('leave', () => { loadAbsences(); loadCoverage?.() })
 const offResync = live.on('live.resync_required', () => { fetchWeekData(); calRef.value?.refetch?.() })
 const presenceView = computed(() => `planning-${weekDateIso.value}`)
 let leavePresence = () => {}
 watch(presenceView, v => { leavePresence(); leavePresence = live.join(v) }, { immediate: true })
-onBeforeUnmount(() => { offLive(); offResync(); leavePresence(); clearTimeout(liveTimer) })
+onBeforeUnmount(() => { offLeave(); offLive(); offResync(); leavePresence(); clearTimeout(liveTimer) })
 
 // ── Grid data ───────────────────────────────────────────────
 const gridHeaders = computed(() => {

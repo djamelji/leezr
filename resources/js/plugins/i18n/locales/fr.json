@@ -12871,7 +12871,8 @@
       "analyse": "Demander une analyse à l'assistant",
       "off": "suggestions IA indisponibles",
       "question": "Quelles anomalies de pointage dois-je traiter en priorité ?"
-    }
+    },
+    "seeAllN": "Tout voir ({n})"
   },
   "l4": {
     "kpi": {

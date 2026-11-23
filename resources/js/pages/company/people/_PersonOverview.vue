@@ -7,6 +7,7 @@ import { usePersonStore } from '@/modules/company/people/person.store'
 import { useCan } from '@/composables/useCan'
 import { displayLocale, formatDate } from '@/utils/datetime'
 import { $api } from '@/utils/api'
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 
 defineProps({
   accountMeta: { type: Object, required: true },
@@ -25,7 +26,7 @@ const contract = computed(() => emp.value?.contract)
 // which amendments are pending: one card, each line pointing to its single editor.
 const policy = ref(null)
 const pendingAmendments = ref([])
-watch(() => store.employeeId, async id => {
+const loadExtras = async id => {
   policy.value = null
   pendingAmendments.value = []
   if (!id) return
@@ -35,7 +36,12 @@ watch(() => store.employeeId, async id => {
   ])
   policy.value = p?.policy || null
   pendingAmendments.value = (a?.amendments || []).filter(x => ['draft', 'to_sign', 'signed'].includes(x.status))
-}, { immediate: true })
+}
+watch(() => store.employeeId, loadExtras, { immediate: true })
+// ADR-878 — an amendment signed or a policy changed elsewhere updates this card live (this person only).
+useLiveRefresh(['contract.amendment', 'time.policy_changed'], () => loadExtras(store.employeeId), {
+  filter: evt => evt?.type === 'time.policy_changed' || Number(evt?.payload?.employee_id) === Number(store.employeeId),
+})
 const policyOrigin = computed(() => {
   const p = policy.value
   if (!p) return ''

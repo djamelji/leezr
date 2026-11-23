@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { formatMinutes } from '@/utils/workUnits'
 // W-G5 (ADR-646) — cockpit Pointage : synthèse opérationnelle + tableau prévu/réalisé réconcilié +
 // correction guidée (motif obligatoire). Données scopées/filtrées côté serveur. Aucun recalcul paie.
@@ -130,6 +131,10 @@ const submitCorrect = async () => {
     toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error')
   } finally { correcting.value = false }
 }
+
+// ADR-878 — live presence: a punch anywhere refreshes the time cockpit.
+useLiveRefresh(['time.'], () => load())
+
 </script>
 
 <template>

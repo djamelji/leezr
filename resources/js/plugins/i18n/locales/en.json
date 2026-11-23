@@ -12853,7 +12853,8 @@
       "analyse": "Ask the assistant for an analysis",
       "off": "AI suggestions unavailable",
       "question": "Which punch anomalies should I handle first?"
-    }
+    },
+    "seeAllN": "See all ({n})"
   },
   "l4": {
     "kpi": {

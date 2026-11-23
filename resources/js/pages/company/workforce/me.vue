@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
 import MyShiftSwaps from './_MyShiftSwaps.vue'
 import MyTimeMode from './_MyTimeMode.vue'
@@ -333,6 +334,14 @@ function signatureChipProps(status) {
 
   return map[status] || map.none
 }
+
+// ADR-878 — the portal follows the decisions taken elsewhere: leave decision, published / changed shift, punch made on
+// another device, amendment or HR file update (refetch only what is concerned).
+useLiveRefresh(['leave'], () => clockStore.fetchProfile())
+useLiveRefresh(['shift', 'shift_swap'], () => fetchShifts())
+useLiveRefresh(['time.'], () => { clockStore.fetchProfile(); fetchHours() })
+useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetchProfile())
+
 </script>
 
 <template>

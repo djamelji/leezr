@@ -30631,3 +30631,17 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 **Decision** : « Mon aujourd'hui » first — date, real status (at work since / on break / not started / day finished / day to confirm (mode B) / no clocking (mode C)), today's published shift or the next one, and shortcuts to each section (planning, leave when the module is active, expenses, documents, contract); announcements and expenses moved into the activity column under the planning; expenses header wraps instead of truncating. Clock actions stay in the header (unchanged engine and rules).
 
 **Proof** : clone, Bob and Alice on a 390 px phone, light and dark — 0 error, no overflow (captures `ux-after/mobile-employee-me*.jpg`).
+
+## ADR-878 — UX correction lot 5: the real screens are alive (scenarios A–F measured)
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+**Gap** : the bus (ADR-868) was used by the planning, the inbox and a few panels only. The employee portal did not follow leave decisions, published shifts or amendments; the planning did not reload absences after a leave decision; the employee file, the leave page, the time pages and the integrations page did not listen at all. The cockpit inbox hid requests beyond the 6 oldest without saying so.
+
+**Decision** :
+1. `useLiveRefresh(prefixes, refresh, { filter })` — one debounced subscription per screen, re-run after a resync, unsubscribed on unmount (never a hidden polling loop). Wired: portal (leave, shifts and swaps, punches, amendments / HR file), employee file and its overview card (this person only), leave page, time page and time cockpit, planning absences, integrations page.
+2. **A decided leave is announced to the employee's planning managers** (the decision changes the planning), the request itself stays with the leave managers.
+3. **Fixed event typing**: an instance created then updated in the same request keeps `wasRecentlyCreated`, so a status change was published as a second « requested » / « created » / « clocked_in » — now only a fresh insert is « created ».
+4. The cockpit says « Tout voir (N) » when more requests exist than shown.
+
+**Proof — real screens, marked clone, transport = WebSocket (Reverb), 4 browsers (owner, planner, Alice and Bob on phones)** : 20/20 — every screen « live »; A. a shift created by the owner appears on the planner's grid in 503 ms, two concurrent edits of the same shift → 200 / 409 (nothing overwritten); B. Alice ends her day on her phone → cockpit « at work » 3 → 2 in 586 ms, clocks in again → back in 618 ms; C. Bob's leave request appears in the cockpit in 632 ms, approved from the cockpit → the decision reaches Bob's portal in 229 ms and the planning reloads its absences in 329 ms; D. an amendment signed elsewhere shows on the open employee file in 852 ms; E. an external system creates an absence through the public API → the cockpit shows it in 606 ms; F. socket closed → the screen leaves « live » (syncing), the change made meanwhile is NOT shown, it is recovered 620 ms after reconnecting and the screen returns to « live ». 0 JS error / 5xx. Test `Adr878LiveScreensTest` (decided leave reaches planning managers; event typing after create + update).

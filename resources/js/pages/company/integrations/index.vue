@@ -11,6 +11,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
 import { displayLocale } from '@/utils/datetime'
 import Connections from './_Connections.vue'
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import AssistantSettings from './_AssistantSettings.vue'
 
 const { t, locale } = useI18n()
@@ -28,6 +29,8 @@ async function load() {
   finally { loading.value = false }
 }
 onMounted(load)
+// ADR-878 — an inbound event from a connected system (or a sync) refreshes the page live.
+useLiveRefresh(['integration.'], () => load())
 
 const fmt = d => (d ? new Date(d).toLocaleString(displayLocale(locale.value), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : t('integrations.never'))
 const errorsOf = e => {
