@@ -96,6 +96,8 @@ class Adr873ExtensionsTest extends TestCase
         $this->as($this->leaU)->postJson("/api/workforce/expenses/{$x['id']}/decide", ['approve' => true, 'expected_version' => 0])->assertForbidden();
         $item = collect($this->as($this->owner)->getJson('/api/workforce/requests')->json('items'))->firstWhere('type', 'expense');
         $this->assertSame($x['id'], $item['id']);
+        // ADR-887 — the reject action names the field that carries its reason
+        $this->assertSame(['reason', false], [$item['actions'][1]['reason_field'], $item['actions'][1]['reason_required']]);
         $this->as($this->owner)->postJson('/api'.$item['actions'][0]['url'], $item['actions'][0]['body'] + ['expected_version' => $item['version']])->assertOk()->assertJsonPath('expense.status', 'approved');
         $this->as($this->owner)->postJson('/api'.$item['actions'][0]['url'], $item['actions'][0]['body'] + ['expected_version' => $item['version']])->assertStatus(409);
         $this->assertSame(1, \App\Core\Live\DomainEvent::where('type', 'expense.approved')->count());

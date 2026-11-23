@@ -42,7 +42,7 @@ class RequestsInboxController extends Controller
                 ->each(function ($l) use (&$items, $name) {
                     $items[] = ['type' => 'leave', 'id' => $l->id, 'employee' => ['id' => $l->employee_id, 'name' => $name($l->employee)],
                         'summary' => ['start' => optional($l->date_from)->toDateString(), 'end' => optional($l->date_to)->toDateString()], 'since' => $l->created_at?->toIso8601String(),
-                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/leaves/{$l->id}/approve"], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/leaves/{$l->id}/reject"]]];
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/leaves/{$l->id}/approve"], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/leaves/{$l->id}/reject", 'reason_field' => 'review_note', 'reason_required' => false]]];
                 });
         }
 
@@ -54,7 +54,7 @@ class RequestsInboxController extends Controller
                 ->each(function ($t) use (&$items, $name) {
                     $items[] = ['type' => 'timesheet', 'id' => $t->id, 'employee' => ['id' => $t->employee_id, 'name' => $name($t->employee)],
                         'summary' => ['start' => optional($t->period_start ?? null)->toDateString(), 'end' => optional($t->period_end ?? null)->toDateString()], 'since' => $t->updated_at?->toIso8601String(),
-                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/timesheets/{$t->id}/approve"], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/timesheets/{$t->id}/reject"]]];
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/timesheets/{$t->id}/approve"], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/timesheets/{$t->id}/reject", 'reason_field' => 'rejection_reason', 'reason_required' => true]]];
                 });
         }
 
@@ -67,7 +67,7 @@ class RequestsInboxController extends Controller
                 ->each(function ($d) use (&$items, $name) {
                     $items[] = ['type' => 'day_declaration', 'id' => $d->id, 'version' => (int) $d->lock_version, 'employee' => ['id' => $d->employee_id, 'name' => $name($d->employee)],
                         'summary' => ['kind' => $d->kind, 'date' => $d->date?->toDateString()], 'since' => $d->created_at?->toIso8601String(),
-                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/day-declarations/{$d->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/day-declarations/{$d->id}/decide", 'body' => ['approve' => false]]]];
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/day-declarations/{$d->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/day-declarations/{$d->id}/decide", 'body' => ['approve' => false], 'reason_field' => 'reason', 'reason_required' => false]]];
                 });
         }
 
@@ -80,7 +80,7 @@ class RequestsInboxController extends Controller
                 ->each(function ($x) use (&$items, $name) {
                     $items[] = ['type' => 'expense', 'id' => $x->id, 'version' => (int) $x->lock_version, 'employee' => ['id' => $x->employee_id, 'name' => $name($x->employee)],
                         'summary' => ['amount' => $x->amount_cents / 100, 'currency' => $x->currency, 'category' => $x->category, 'date' => $x->spent_on?->toDateString()], 'since' => $x->created_at?->toIso8601String(),
-                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/expenses/{$x->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/expenses/{$x->id}/decide", 'body' => ['approve' => false]]]];
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/expenses/{$x->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/expenses/{$x->id}/decide", 'body' => ['approve' => false], 'reason_field' => 'reason', 'reason_required' => false]]];
                 });
         }
 
@@ -94,7 +94,7 @@ class RequestsInboxController extends Controller
                     $items[] = ['type' => 'shift_swap', 'id' => $s->id, 'version' => (int) $s->lock_version, 'employee' => ['id' => $s->requester_employee_id, 'name' => $name($s->requester)],
                         'summary' => ['kind' => $s->type, 'with' => $name($s->target), 'date' => $s->shift?->date?->toDateString(), 'start' => $s->shift?->start_at?->format('H:i'), 'end' => $s->shift?->end_at?->format('H:i')],
                         'since' => $s->accepted_at?->toIso8601String(),
-                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/planning/shift-swaps/{$s->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/planning/shift-swaps/{$s->id}/decide", 'body' => ['approve' => false]]]];
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/planning/shift-swaps/{$s->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/planning/shift-swaps/{$s->id}/decide", 'body' => ['approve' => false], 'reason_field' => 'reason', 'reason_required' => false]]];
                 });
         }
 

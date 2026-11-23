@@ -6,6 +6,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import LiveIndicator from '@/components/app/LiveIndicator.vue'
+import RejectReasonDialog from './_RejectReasonDialog.vue'
 import { live } from '@/core/live/liveClient'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
@@ -57,7 +58,18 @@ const describe = i => {
   return ''
 }
 
-async function act(item, action) {
+// ADR-887 — a rejection asks its reason first (shared dialog)
+const reasonFor = ref(null)
+function act(item, action) {
+  if (action.reason_field && !action._reason) {
+    reasonFor.value = { item, action }
+
+    return
+  }
+
+  return run(item, action)
+}
+async function run(item, action) {
   busy.value = `${item.type}-${item.id}-${action.key}`
   try {
     await $api(action.url, { method: action.method, body: { ...(action.body || {}), ...(item.version !== undefined ? { expected_version: item.version } : {}) } })
@@ -213,6 +225,11 @@ async function act(item, action) {
         </VListItem>
       </VList>
     </VCard>
+    <RejectReasonDialog
+      :target="reasonFor"
+      @cancel="reasonFor = null"
+      @confirm="(i, a) => { reasonFor = null; run(i, a) }"
+    />
   </div>
 </template>
 

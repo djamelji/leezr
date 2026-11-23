@@ -13745,7 +13745,12 @@
     },
     "expense": "{amount} · {category} · {date}",
     "timeCorrection": "Pointage resté ouvert depuis le {date}",
-    "document": "{count} document(s) remis à examiner"
+    "document": "{count} document(s) remis à examiner",
+    "reason": {
+      "title": "Motif du refus",
+      "required": "Motif (obligatoire)",
+      "optional": "Motif (facultatif, transmis au collaborateur)"
+    }
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",

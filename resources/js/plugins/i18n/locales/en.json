@@ -13727,7 +13727,12 @@
     },
     "expense": "{amount} · {category} · {date}",
     "timeCorrection": "Punch left open since {date}",
-    "document": "{count} submitted document(s) to review"
+    "document": "{count} submitted document(s) to review",
+    "reason": {
+      "title": "Reason for refusal",
+      "required": "Reason (required)",
+      "optional": "Reason (optional, sent to the employee)"
+    }
   },
   "swaps": {
     "title": "Give away or swap this shift",
