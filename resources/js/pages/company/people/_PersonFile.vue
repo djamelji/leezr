@@ -22,6 +22,7 @@ import EmployeeProfile from '@/pages/company/workforce/employees/_EmployeeProfil
 import EmployeeFields from '@/pages/company/workforce/employees/_EmployeeFields.vue'
 import EmployeeContract from '@/pages/company/workforce/employees/_EmployeeContract.vue'
 import EmployeeAmendments from '@/pages/company/workforce/employees/_EmployeeAmendments.vue'
+import EmploymentAtAGlance from './_EmploymentAtAGlance.vue'
 import EmployeePlanningSection from '@/pages/company/workforce/employees/_EmployeePlanningSection.vue'
 import EmployeeTimeSection from '@/pages/company/workforce/employees/_EmployeeTimeSection.vue'
 import EmployeeLeaveSection from '@/pages/company/workforce/employees/_EmployeeLeaveSection.vue'
@@ -630,7 +631,7 @@ const requestMissing = async () => {
               >
                 {{ t('people.tabs.employment') }}
               </h6>
-                  <EmployeeProfile
+<EmployeeProfile
                     v-if="employee"
                     :employee="employee"
                     :with-identity="!(store.membershipId && store.can.view_access)"
@@ -810,6 +811,14 @@ const requestMissing = async () => {
             <!-- ── Temps & absences (planning · pointage · congés), chargés à l'affichage ── -->
             <VWindowItem value="time">
               <template v-if="currentTab === 'time' && store.employeeId">
+                <EmploymentAtAGlance
+                    v-if="employee"
+                    :key="`glance-tm-${employee.id}`"
+                    :employee="employee"
+                    :person-ref="personRef"
+                    @edit-employment="editPerson"
+                  />
+
                 <section
                   v-if="has('planning')"
                   data-test="person-section-planning"

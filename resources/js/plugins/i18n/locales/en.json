@@ -13901,5 +13901,29 @@
       "expenses": "Approved expenses",
       "absence": "Absences (days) · {type}"
     }
+  },
+  "glance": {
+    "employment": "Employment",
+    "contract": "Contract in force",
+    "time": "Time tracking",
+    "noRole": "No position",
+    "since": "since {date}",
+    "editIn": "Edit in {where}",
+    "hours": "{n} h / week",
+    "from": "since {date}",
+    "to": "until {date}",
+    "amendment": "amendment {status} · effective {date}",
+    "noContract": "No contract in force",
+    "openContract": "See the contract and amendments",
+    "editPolicy": "Edit the time-tracking setting",
+    "policyOrigin": {
+      "employee": "customised",
+      "job_role": "inherited from the position {role}",
+      "company": "inherited from the company",
+      "builtin": "default setting"
+    },
+    "countsHours": "Hourly regime: counted in hours.",
+    "policyToReview": "Setting to review: the market does not allow the chosen configuration.",
+    "amendments": "Pending amendments"
   }
 }

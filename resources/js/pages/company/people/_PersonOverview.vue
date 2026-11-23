@@ -6,6 +6,7 @@ import MoneyDisplay from '@/core/components/MoneyDisplay.vue'
 import { usePersonStore } from '@/modules/company/people/person.store'
 import { useCan } from '@/composables/useCan'
 import { displayLocale, formatDate } from '@/utils/datetime'
+import { $api } from '@/utils/api'
 
 defineProps({
   accountMeta: { type: Object, required: true },
@@ -19,6 +20,28 @@ const { can } = useCan()
 
 const emp = computed(() => store.employment)
 const contract = computed(() => emp.value?.contract)
+
+// ADR-875 — the overview's single « Emploi » card also says how time is tracked (effective policy + origin) and
+// which amendments are pending: one card, each line pointing to its single editor.
+const policy = ref(null)
+const pendingAmendments = ref([])
+watch(() => store.employeeId, async id => {
+  policy.value = null
+  pendingAmendments.value = []
+  if (!id) return
+  const [p, a] = await Promise.all([
+    $api(`/workforce/employees/${id}/time-policy`).catch(() => null),
+    $api(`/workforce/employees/${id}/amendments`).catch(() => null),
+  ])
+  policy.value = p?.policy || null
+  pendingAmendments.value = (a?.amendments || []).filter(x => ['draft', 'to_sign', 'signed'].includes(x.status))
+}, { immediate: true })
+const policyOrigin = computed(() => {
+  const p = policy.value
+  if (!p) return ''
+
+  return p.origin === 'job_role' ? t('glance.policyOrigin.job_role', { role: emp.value?.position?.job_role || '' }) : t(`glance.policyOrigin.${p.origin}`)
+})
 
 const steps = computed(() => {
   const o = emp.value?.onboarding
@@ -216,6 +239,46 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
                 />
                 <span class="text-medium-emphasis">/ {{ te('employees.payFrequency.' + contract.compensation.pay_frequency) ? t('employees.payFrequency.' + contract.compensation.pay_frequency) : contract.compensation.pay_frequency }}</span>
               </VListItemTitle>
+            </VListItem>
+            <VListItem
+              v-if="pendingAmendments.length"
+              prepend-icon="tabler-file-plus"
+              data-test="person-overview-amendments"
+              @click="emit('go', 'contract')"
+            >
+              <VListItemSubtitle>{{ t('glance.amendments') }}</VListItemSubtitle>
+              <VListItemTitle class="d-flex flex-wrap gap-1">
+                <VChip
+                  v-for="a in pendingAmendments"
+                  :key="a.id"
+                  size="small"
+                  label
+                  :color="a.status === 'to_sign' ? 'warning' : 'info'"
+                >
+                  {{ t('glance.amendment', { status: t(`amendments.status.${a.status}`), date: formatDate(a.effective_date) }) }}
+                </VChip>
+              </VListItemTitle>
+            </VListItem>
+            <VListItem
+              v-if="policy"
+              prepend-icon="tabler-fingerprint"
+              data-test="person-overview-time-policy"
+            >
+              <VListItemSubtitle>{{ t('glance.time') }}</VListItemSubtitle>
+              <VListItemTitle>{{ t(`timePolicy.modes.${policy.mode}`) }} — {{ policyOrigin }}</VListItemTitle>
+              <template
+                v-if="can('workforce.manage')"
+                #append
+              >
+                <VBtn
+                  size="x-small"
+                  variant="text"
+                  :to="{ name: 'company-workforce-settings-tab', params: { tab: 'timetracking' } }"
+                  data-test="person-overview-edit-policy"
+                >
+                  {{ t('common.edit') }}
+                </VBtn>
+              </template>
             </VListItem>
           </VList>
         </VCard>

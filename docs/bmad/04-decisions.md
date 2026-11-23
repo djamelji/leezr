@@ -30598,3 +30598,16 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 **Decision (lot 1)** — `Équipe › Vue RH` (`/company/workforce/cockpit`, first entry of the Team space, `workforce.view`): an operational centre computed from real records in the reader's perimeter (`HrCockpitReadModel`): KPI strip (at work / late / absent / anomalies / to approve) that filters the view; **today's timeline** of published shifts (5 h → 23 h, « now » line, state colours present / late / absent / upcoming / done, click → employee file); **« À traiter »** with approve / reject on the spot (the modules' own endpoints, same rules and 409); lists « at work » (since, on break), « late » (published shift started > 10 min without a punch, not on leave), « absent » (approved leave), « anomalies » (punch open > 12 h, punch out of zone / without position); follow-ups: amendments to sign, documents to review (documents.manage), payslips published this month, integration errors (integrations.manage), assistant state (honest « non configuré »). Refreshed by the live bus (time, leave, shift, requests, expenses, swaps, amendments, resync) and every minute (lateness depends on the clock).
 
 **Proof** : clone with today's scene (published shifts, punches): desktop, 390 px mobile and dark — 0 error, no overflow; captures `captures/ux-before/`, `captures/ux-after/`. Test `Adr874HrCockpitTest` (present / late / anomalies / timeline states, team perimeter vs company, integration health hidden without the right).
+
+## ADR-875 — UX correction lot 2: the employee file says where each piece of information lives
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+**Gap** : on `/company/people/employee-2/profile` the job title, contract type and hire date were already read-only projections (ADR-867), but the catalogue field « Statut » still duplicated the employee lifecycle, the effective time-tracking policy was invisible on the file, and the contract + amendments only appeared in another tab.
+
+**Decision** :
+1. `employee_status` joins the canonical fields (`CanonicalFieldSource`): a projection of the employee lifecycle (active / inactive), hidden from the free fields, never stored twice. « Work mode » and « Work schedule » stay company-specific information (not a duplicate of the contract or the policy).
+2. The overview's single « Emploi » card now also shows **pending amendments** and **« Suivi du temps : Pointage horaire — hérité du poste X / de l'entreprise / personnalisé »** with a direct « Modifier » to the time-tracking settings (workforce.manage) — no second card.
+3. The « Temps & absences » tab opens on an **at-a-glance** strip (employment · contract in force + pending amendments · time policy with origin, channels, geolocation, « to review » warning), each cell linking to its single editor (Emploi, Contrat, Réglages › Suivi du temps).
+
+**Proof** : clone, desktop + 390 px + dark, 0 error, no overflow (captures `ux-after/desktop-employee-*`). Tests: `Adr875CanonicalStatusTest`, field / single-source / people performance suites green.

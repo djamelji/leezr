@@ -13919,5 +13919,29 @@
       "expenses": "Notes de frais validées",
       "absence": "Absences (jours) · {type}"
     }
+  },
+  "glance": {
+    "employment": "Emploi",
+    "contract": "Contrat en vigueur",
+    "time": "Suivi du temps",
+    "noRole": "Poste non défini",
+    "since": "depuis le {date}",
+    "editIn": "Modifier dans {where}",
+    "hours": "{n} h / semaine",
+    "from": "depuis le {date}",
+    "to": "jusqu'au {date}",
+    "amendment": "avenant {status} · effet le {date}",
+    "noContract": "Aucun contrat en vigueur",
+    "openContract": "Voir le contrat et les avenants",
+    "editPolicy": "Modifier le réglage de pointage",
+    "policyOrigin": {
+      "employee": "personnalisé",
+      "job_role": "hérité du poste {role}",
+      "company": "hérité de l'entreprise",
+      "builtin": "réglage par défaut"
+    },
+    "countsHours": "Régime horaire : décompte en heures.",
+    "policyToReview": "Réglage à revoir : le marché n'autorise pas la configuration choisie.",
+    "amendments": "Avenants en cours"
   }
 }
