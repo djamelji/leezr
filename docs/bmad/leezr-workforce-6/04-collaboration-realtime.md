@@ -68,7 +68,7 @@ Trois règles d'architecture en découlent :
 - les limites de fichiers ouverts sont dimensionnées ;
 - Redis est disponible pour la mise à l'échelle horizontale de Reverb (facultatif au départ).
 
-**Décision liée D-12** : activer le temps réel sur DEV, où `REALTIME_DRIVER=null` aujourd'hui.
+**Décision liée D-12 (consolidée le 2026-11-23)** : le temps réel **n'est pas activé sur DEV** tant que les prérequis d'infrastructure ci-dessus ne sont pas vérifiés et validés (aujourd'hui `REALTIME_DRIVER=null`). Toute opération sensible est **revalidée côté serveur** (droits, version, règles), quel que soit l'état de la connexion.
 
 ## 4. Contrat « vivant » déclaré par chaque module
 
@@ -135,7 +135,7 @@ live: [
 | État | Condition | Affichage |
 |---|---|---|
 | **En direct** | WebSocket ouvert, battement de moins de 30 s, séquence continue | Point vert « En direct » |
-| **Synchronisation** | Reconnexion ou relecture en cours | Point animé « Synchronisation… » |
+| **Reconnexion** | Reconnexion ou relecture en cours | Point animé « Reconnexion… » |
 | **Mode dégradé** | Polling ou SSE de repli | « Actualisé il y a 12 s » (pas de point vert) |
 | **Hors ligne / périmé** | Pas de réseau, ou échec de relecture | Bandeau orange ; actions irréversibles bloquées |
 
@@ -151,8 +151,10 @@ live: [
 | Demande de congé | Machine à états + grand livre | Autres demandes | Double validation : la seconde reçoit 409 « déjà validée par X » ; une annulation concurrente gagne si elle précède | Message explicite, aucune double écriture au grand livre | Motif médical sensible |
 | Pointage | **Ajout seul** (append-only) | Tous les autres pointages | Doublon (même salarié, même minute, même canal) dédupliqué par clé d'idempotence ; une correction est une nouvelle écriture | Correction tracée, validation manager | Géolocalisation sensible |
 | Feuille de temps | Ligne + état | Autres périodes | Validation pendant une correction → 409 | Relecture, puis validation | Faible |
-| Fiche collaborateur | **Par champ** (version de ligne + empreinte par champ) | Champs différents modifiés par deux RH → **fusion automatique** | Même champ modifié des deux côtés → conflit sur ce champ seulement | Formulaire : champs changés surlignés, choix champ par champ ; le formulaire en cours n'est jamais écrasé | Champs sensibles masqués dans la différence selon les droits |
+| Fiche collaborateur | **Par champ** (version de ligne + empreinte par champ) | Champs différents **sans invariant commun** → fusion automatique ; poste, service, responsable, statut, données contractuelles : **jamais fusionnés**, toujours par action dédiée ([19](19-employee-single-source-of-truth.md) §5) | Même champ modifié des deux côtés → conflit sur ce champ seulement | Formulaire : champs changés surlignés, choix champ par champ ; le formulaire en cours n'est jamais écrasé | Champs sensibles masqués dans la différence selon les droits |
 | Contrat | Ligne + état (brouillon, à signer, signé) | Autres contrats | Modifier un contrat envoyé en signature → refus ; un contrat signé est immuable (avenant) | Créer un avenant | Rémunération sensible |
+| Avenant | Ligne + état + `before` figé | Avenants sur d'autres champs | Deux avenants sur le même champ et des dates d'effet qui se recouvrent → 409 ; `before` différent de la situation à la date → 409 « régénérer » ([20](20-contracts-amendments.md) §5) | Régénérer l'avenant | Rémunération sensible |
+| Politique de suivi du temps | Affectation datée | Autres niveaux | Deux exceptions sur la même période → 409 | Choix explicite | Géolocalisation sensible |
 | Dossier documentaire | Ajout seul, en versions | Autres pièces | Nouvelle version, jamais un écrasement | — | Selon `DocumentConfidentiality` |
 | Note de frais | Machine à états | Autres notes | Validation après modification → 409 | Relecture | Faible |
 | Période de pré-paie | Ligne + **gel** | Autres périodes | Après gel, toute modification devient une régularisation | Régularisation proposée | Contractuelle |

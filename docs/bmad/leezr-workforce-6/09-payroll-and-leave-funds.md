@@ -10,6 +10,10 @@ Leezr **ne calcule pas** les cotisations françaises dans 6.0. Or le dépôt con
 
 Ce moteur n'a **aucune conformité certifiée**, et un cycle « calculé » sur DEV n'est plus supprimable (mémoire, leçon de la recette paie).
 
+> **Consolidation du 2026-11-23** : le propriétaire demande une **décision produit spécifique** avant tout gel, retrait ou remplacement de ce moteur. La proposition ci-dessous reste une proposition (D-4, arbitrage du propriétaire). D'ici là, **rien n'est désactivé**.
+>
+> **Un PDF importé n'est pas automatiquement un bulletin réglementairement valide.** Leezr le rapproche, le classe et le publie comme **document reçu du prestataire**, sans en garantir la conformité.
+
 **Décision proposée (D-4)** :
 
 | Élément existant | Devenir |

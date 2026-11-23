@@ -1,109 +1,71 @@
-# Workforce 6.0 · 15 — Synthèse (révisée le 2026-11-23)
+# Workforce 6.0 · 15 — Synthèse consolidée (2026-11-23)
 
-## Ce qui a changé depuis la première version
+## La cible
 
-La première version avait bien posé l'API et l'architecture d'intégration, mais elle **sous-estimait l'expérience** : un espace RH **vivant**. La référence TramitApp, fournie depuis, est analysée scène par scène ([16](16-reference-tramitapp.md)).
+**Un SIRH complet, aussi agréable que TramitApp, mais profondément intégré à Leezr :**
 
-Le plan est réorganisé autour d'un **socle vivant commun**. Le temps réel n'est plus un ajout au planning : c'est la fondation de tout Workforce.
+- collaboratif et temps réel ;
+- sans ressaisie ;
+- configurable sans expertise ;
+- ouvert sur les logiciels externes dans les deux sens ;
+- assisté par une IA qui prépare et n'impose pas.
 
-## La réponse
+**La complexité appartient à l'architecture, pas aux écrans.**
 
-**Leezr Workforce est un espace RH vivant.**
+## Ce que la consolidation ajoute
 
-- Les salariés agissent depuis plusieurs appareils : app, web, borne, QR, WhatsApp et Telegram.
-- Les managers collaborent sur les mêmes écrans, sans s'écraser.
-- L'IA prépare et assiste, à trois niveaux, uniquement par les outils métier et avec les droits de l'utilisateur.
-- Les modules communiquent par un bus d'événements unique.
-- Les systèmes externes participent au même flux.
-- Toute personne autorisée voit chaque changement **sans rechargement**, et l'indicateur « En direct » ne ment jamais.
+| Sujet | Constat vérifié | Décision intégrée | Document |
+|---|---|---|---|
+| **Source unique** | Sur `employee-2` (base locale), la Vue d'ensemble lit les sources canoniques : poste Livreur, service DPD, CDI 35 h, 3 800 €. L'onglet Informations affiche **en plus** les champs libres `job_title`, `contract_type` et `hire_date` du catalogue. La règle « un seul éditeur » (ADR-823) ne couvre pas les colonnes canoniques. | Liaison `canonical` sur ces champs : **projection en lecture seule** quand Workforce est actif, aucun second stockage ; réconciliation réversible des valeurs historiques, ambiguïtés soumises à arbitrage | [19](19-employee-single-source-of-truth.md) |
+| **Contrat et avenants** | Contrat principal unique (`is_current`, non-chevauchement), rémunération datée ; **avenants reportés** depuis ADR-574 | Un seul nouvel objet (avenant), daté, signé, jamais rétroactif ; `ContractSituation::at(date)` ; unicité en base ; contrat signé immuable | [20](20-contracts-amendments.md) |
+| **Pointage configurable** | Moteur de pointage unique, résolveur de règles de temps avec plancher légal ; **aucun mode de suivi** aujourd'hui | Trois modes (horaire, journalier, sans pointage individuel avec mécanisme de substitution) ; héritage Market → Company → poste → collaborateur, daté et sourcé ; compatibilité avec le contrat ; jamais de réécriture de l'historique | [21](21-time-attendance-policies.md) |
+| **Géolocalisation** | Inexistante | Désactivée par défaut, conditionnelle ou requise avec justification, position ponctuelle, conservation courte, accès journalisé | [21](21-time-attendance-policies.md) §7 |
+| **Simplicité** | Réglages répartis entre plusieurs écrans | Trois niveaux (simple, intermédiaire, avancé) ; **un réglage = un éditeur** ; menu compact confronté aux manifestes | [22](22-company-configuration-simplicity.md) |
+| **Temps réel** | SSE et polling, **désactivé sur DEV** | Confirmé comme socle (phase 2) ; fusion par champ seulement si elle est sûre ; pas d'activation sur DEV avant validation de l'infrastructure ; revalidation serveur systématique | [04](04-collaboration-realtime.md) |
+| **Paie** | Moteur de cotisations et DSN internes | **Aucune désactivation** avant une décision produit (D-4) ; un PDF importé n'est pas un bulletin certifié | [09](09-payroll-and-leave-funds.md) |
 
-```mermaid
-flowchart LR
-  A["Appareils et canaux<br/>app · web · borne · QR · WhatsApp · Telegram"] --> UC
-  M["Managers · RH"] --> UC
-  IA["Agent IA (outils, droits réels)"] --> UC
-  X["Systèmes externes · MCP"] --> UC
-  UC["Cas d'usage des modules<br/>(seule voie d'écriture, versions)"] --> O[("Outbox · seq")]
-  O --> B["Bus d'événements"]
-  B --> RT["Temps réel honnête"]
-  B --> COM["Centre de communication"]
-  B --> P["Projections : cockpit · présence · dossier · demandes · pré-paie"]
-  B --> I["Webhooks · connecteurs"]
-  B --> AU["Automatisations"]
-```
+## Livrables demandés
 
-## Les preuves livrées
-
-| Livrable demandé | Où |
+| Livrable | Emplacement |
 |---|---|
-| Schéma global de Workforce collaboratif et temps réel | [17](17-live-scenarios.md) §0, [04](04-collaboration-realtime.md) §2 |
-| Matrice événements → modules → utilisateurs → notifications | [04](04-collaboration-realtime.md) §8 |
-| Matrice des conflits par ressource | [04](04-collaboration-realtime.md) §7 |
-| Deux managers en simultané | [17](17-live-scenarios.md) §1 (+ cas B : deux RH sur une fiche, §2) |
-| Pointage WhatsApp → présence en direct | [17](17-live-scenarios.md) §3 |
-| IA → planning → contrôle → validation → publication | [17](17-live-scenarios.md) §4 |
-| Externe → API → Workforce → événement temps réel | [17](17-live-scenarios.md) §8 et §9 |
-| Cockpit RH fidèle à la référence | [05](05-planning-cockpit-ux.md) §3 + prototype `/company/design-lab/cockpit` |
-| Roadmap unifiée | [14](14-roadmap.md) |
-| Décisions produit nécessaires | [14](14-roadmap.md) §4 |
-| Correctif SSRF indépendant | [18](18-ssrf-fix-plan.md) |
-
-## Les choix techniques, vérifiés sur l'existant
-
-1. **L'existant est en place, mais inactif sur DEV.**
-   - Leezr a un SSE avec repli sur polling ;
-   - le pointage passe par un moteur unique (`ClockInUseCase`) ;
-   - planning, congés, documents, signature et bulletins existent.
-   - Mais sur DEV, le temps réel est **désactivé** (`REALTIME_DRIVER=null`). Chaque flux SSE occupe un worker PHP-FPM, et il n'y a **ni séquence, ni reprise, ni versions**.
-2. **Transport : Reverb (WebSocket)** pour la collaboration et la présence, avec SSE en repli et polling en dernier recours. Le choix reste soumis à une vérification d'exploitation du proxy sur l'hébergement.
-3. **La cohérence ne dépend pas du transport** :
-   - outbox ;
-   - séquence par Company ;
-   - déduplication ;
-   - détection de trous et relecture ;
-   - versions par ressource ;
-   - fusion par champ sur la fiche collaborateur.
-
-   Un message perdu coûte un délai, jamais une donnée fausse.
-4. **Chaque module déclare son contrat vivant** : événements, conflits, audience, comportement hors ligne et historique. Un test d'invariant l'impose.
-5. **Mesures** :
-   - propagation p95 < 1 s ;
-   - reconnexion < 5 s ;
-   - 0 donnée fausse avec 5 % de pertes injectées ;
-   - 0 effet dupliqué.
-
-   **Preuve E2E** : deux vrais navigateurs, deux managers, des opérations simultanées.
-
-## Prototypes (simulations clairement identifiées, aucun serveur)
-
-| Prototype | Ce qu'on peut tester |
-|---|---|
-| `/company/design-lab/planning` | Changement de créneau (glisser), autre manager actif et sa modification en direct, conflit d'édition, génération IA à partir d'une phrase avec alerte de conformité et correction, approbation (échange, congé) avec la grille et la couverture mises à jour, notifications, coupure réseau et resynchronisation (Publier désactivé hors ligne) |
-| `/company/design-lab/cockpit` | Scénario rejoué : pointage WhatsApp (présents 41 → 42), alerte IA puis validation, contrat signé sur mobile, congé et note de frais validés sur place, **bulletins déposés par un connecteur → 128 remis**, file d'événements hors ligne appliquée dans l'ordre à la reconnexion, « tout est à jour » |
-| `/company/design-lab/integrations` | Connexions, catalogue, API et comptes de service, supervision (inchangé) |
-
-Les deux premiers prototypes ont été rejoués automatiquement : **17/17 contrôles d'interaction**, 0 erreur JavaScript, 0 débordement horizontal, en bureau, sombre, tablette et mobile.
+| Matrice des sources canoniques RH | [19](19-employee-single-source-of-truth.md) §2 |
+| Matrice des règles d'héritage du pointage | [21](21-time-attendance-policies.md) §4 |
+| Exemple de changement de rôle (poste) | [21](21-time-attendance-policies.md) §6 |
+| Exemple d'avenant modifiant le temps de travail | [20](20-contracts-amendments.md) §3 |
+| Deux RH modifiant une même fiche | [19](19-employee-single-source-of-truth.md) §5 |
+| Pointage géolocalisé | [21](21-time-attendance-policies.md) §7 |
+| Comparaison existant / à développer | [14](14-roadmap.md) §3 |
+| Roadmap consolidée (phases 0 à 7, avec fonctions, réutilisation, modifications, migrations, risques, effort, tests, acceptation et valeur) | [14](14-roadmap.md) §1-2 |
+| Wireframe : fiche collaborateur unifiée | [22](22-company-configuration-simplicity.md) §4 |
+| Wireframe : contrat principal, avenants, historique | [20](20-contracts-amendments.md) §4 |
+| Wireframe : réglages Company, poste, collaborateur | [21](21-time-attendance-policies.md) §8 |
+| Correctif SSRF autonome (prêt, non implémenté) | [18](18-ssrf-fix-plan.md) |
+| Décisions D-1 à D-13, avec recommandation, justification, impacts, risques | [14](14-roadmap.md) §4 |
 
 ## Trajectoire
 
-| Étape | Contenu | Effort |
+| Phase | Contenu | Effort |
 |---|---|---|
-| **L0** | Correctif SSRF (GO distinct) | S |
-| **F1** | Socle vivant + preuve E2E à deux navigateurs | L |
-| **F2 · F3 · F4 · F5** (en parallèle) | Planning vivant + échanges · cockpit, dossier et communication · pointage multicanal · ouverture (API, webhooks, connecteurs, SSO, SCIM) | M · M · M · L |
-| **F6** | IA opérationnelle (trois niveaux) + MCP | M |
-| **F7** | Premier partenaire API, notes de frais, communications probantes, marketplace | L |
+| 0 | Sécurité SSRF (GO distinct) | S |
+| 1 | Cohérence RH : source unique, contrat principal, avenants, historique | M |
+| 2 | Socle vivant (preuve à deux navigateurs réels) | L |
+| 3 · 4 · 5 | Expérience (planning, cockpit, validations) · temps et pointage · plateforme ouverte, en parallèle selon les dépendances | M · M · L |
+| 6 | IA opérationnelle + MCP | M |
+| 7 | Notes de frais, communications probantes, reporting, connecteurs partenaires | L |
 
-## Ce que j'attends
+## Les seules décisions qui te reviennent
 
-1. **GO, ou corrections**, sur ce plan révisé.
-2. **Décisions D-1 à D-12** ([14](14-roadmap.md) §4). Les plus structurantes :
-   - **D-1** : évolution de la doctrine Workforce ;
-   - **D-5** : Reverb ;
-   - **D-9** : WhatsApp et Telegram ;
-   - **D-11** : géolocalisation ;
-   - **D-12** : activer le temps réel sur DEV.
-3. **Un GO distinct** pour implémenter puis déployer le correctif SSRF ([18](18-ssrf-fix-plan.md)).
-4. **Q-2** : le logiciel de paie du premier pilote.
+Les autres sont techniques et tranchées dans le plan ([14](14-roadmap.md) §4).
 
-Aucun développement ne commencera avant ces réponses.
+1. **D-13 (produit)** : la politique de pointage « par rôle » est-elle portée par le **poste métier** (recommandé, cohérent avec ADR-817, déterministe), ou par le **rôle d'accès** ?
+2. **D-11 (juridique)** : valides-tu la géolocalisation **désactivée par défaut**, et « requise » seulement avec une justification écrite, sous réserve de validation juridique par Market ?
+3. **D-9 (commercial et juridique)** : WhatsApp Business activable et facturé à l'usage ; Telegram désactivé par défaut. D'accord ?
+4. **D-10 (juridique et commercial)** : IA désactivée par défaut, fournisseurs autorisés par Market, MCP en lecture et brouillon seulement. D'accord ?
+5. **D-4 (produit et juridique)** : pour le moteur de cotisations et la DSN internes, je recommande de les geler pour les nouvelles Companies, de les requalifier en pré-paie, puis de décider du retrait après inventaire. Rien n'est désactivé d'ici là.
+
+**Non bloquant** : D-8 (offres et prix) et Q-2 (pilote de paie), à trancher avant la phase 7.
+
+**GO attendus séparément** :
+
+- implémenter puis déployer la **phase 0** (SSRF) ;
+- démarrer la **phase 1**.

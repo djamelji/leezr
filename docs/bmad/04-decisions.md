@@ -30413,3 +30413,22 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 **SSRF** : DEV has 0 workflow rules (read-only count), so the fix has no DEV compatibility impact; PROD not consulted. Implementation and deployment each need a separate GO.
 
 **Consequences** : decisions D-1 to D-12 and Q-2 are required before any implementation.
+
+### ADR-865 — Revision 2: consolidation (2026-11-23, still PROPOSED, awaiting owner GO)
+
+**Context** : the owner confirmed the living-HR direction and asked to consolidate functional decisions before validating the plan (no audit, no implementation).
+
+**Findings (read-only)** :
+- `/company/people/employee-2/profile` (local DB matches the owner's example: job role Livreur, department DPD, current CDI 35 h, 3 800 €/month): the Information tab shows the catalogue fields `job_title` (def 18), `contract_type` (28) and `hire_date` (29), active for the company, as free inputs stored in `field_values` (`FieldOwnership::EMPLOYMENT`), while the overview reads the canonical columns. ADR-823's single-editor rule only hides codes edited by `_EmployeeFields`, not data owned by other canonical editors.
+- Contracts: one current principal contract (`is_current`, application-level only), overlap refused, dated compensation (`CompensationPlan.effective_from`); amendments still deferred (ADR-574).
+- Time: single clock engine (`ClockInUseCase`), working-time rule resolver with legal floor; no tracking mode, no geolocation.
+
+**Consolidation (proposed)** — new docs 19–22, updated 03, 04, 05, 09, 14, 15:
+1. Single source of truth: a `canonical` link on field definitions turns `job_title` / `hire_date` / `contract_type` into read-only projections when Workforce is active (no second storage); reversible, report-first reconciliation of historical values, ambiguities arbitrated by HR, archived never deleted; completeness satisfied by canonical data.
+2. One principal contract in force + amendments (the only new object): typed, dated, signed, never retroactive; `ContractSituation::at(date)` as the single reader; DB-level uniqueness of the current contract (generated column, to verify on MariaDB); signed contract immutable.
+3. Time-tracking policies: modes hourly / daily / no individual punching (only with a Market-accepted substitute mechanism); inheritance Market → Company → position → employee, dated and sourced, legal floor never relaxed, contract compatibility checked; recommended carrier of the "role" level = the position (`JobRole`), consistent with ADR-817 (D-13, owner decision).
+4. Proportionate geolocation: off by default, conditional or required with written justification, punch-time only, short Market-defined retention, access logged.
+5. Simplicity: three settings levels, one setting = one editor (invariant test), compact menu mapped to existing manifest groups.
+6. Roadmap: phase 0 security → 1 HR coherence → 2 living core → 3 experience / 4 time & punching / 5 open platform → 6 AI → 7 extensions; payroll engine and DSN untouched until the owner's D-4 decision; realtime not enabled on DEV before infrastructure validation.
+
+**Owner decisions required** : D-13, D-11, D-9, D-10, D-4 (D-8 and Q-2 non-blocking before phase 7). Separate GOs for phase 0 (implementation, then deployment) and phase 1.

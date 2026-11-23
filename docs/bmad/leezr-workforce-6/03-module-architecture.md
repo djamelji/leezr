@@ -90,6 +90,16 @@ Deux règles s'appliquent à toutes ces extensions :
 
 Une Company garde un seul JobDomain.
 
+## 2 ter. Lecteurs canoniques partagés (consolidation du 2026-11-23)
+
+Trois services sont **les seuls lecteurs** de leurs informations. La fiche, le planning, le pointage, la pré-paie, l'IA, l'API et les connecteurs passent tous par eux :
+
+- **`EmployeeFieldStore` + liaison `canonical`** : les champs du catalogue liés à une source canonique (poste, date d'embauche, type de contrat) deviennent des **projections** quand Workforce est actif ([19](19-employee-single-source-of-truth.md)) ;
+- **`ContractSituation::at(employee, date)`** : contrat principal + avenants effectifs + rémunération datée ([20](20-contracts-amendments.md)) ;
+- **`TimePolicyResolver::at(employee, date)`** : Market → Company → poste → collaborateur, plancher légal, compatibilité avec le contrat ([21](21-time-attendance-policies.md)).
+
+Aucun module ne lit directement une colonne qu'un de ces services interprète.
+
 ## 3. Dépendances et activation
 
 ```mermaid

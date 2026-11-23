@@ -1,6 +1,8 @@
-# Workforce 6.0 · 14 — Feuille de route unifiée
+# Workforce 6.0 · 14 — Feuille de route consolidée
 
-> **Révision du 2026-11-23.** Les deux trajectoires séparées (« MVP collaboratif » et « MVP plateforme ouverte ») sont remplacées par **une trajectoire unique**. Les **événements, la collaboration, le temps réel et la connectivité** forment le socle commun **F1**, construit une fois. Tous les lots suivants le consomment : aucun ne développe son propre mécanisme d'actualisation, de notification ou de diffusion.
+> **Consolidation du 2026-11-23**, ordre des phases fixé par le propriétaire : sécurité → cohérence RH → socle vivant → expérience → temps et pointage → ouverture → IA → extensions.
+>
+> Les phases ne se chevauchent que si leurs dépendances et leurs frontières métier le permettent (§2). Aucune ne développe son propre mécanisme d'actualisation, de notification ou de diffusion : tout passe par le socle de la phase 2.
 >
 > **Effort** : S ≈ 1 semaine · M ≈ 2-3 semaines · L ≈ 4-6 semaines, pour un développeur avec l'agent, recette comprise.
 
@@ -8,142 +10,189 @@
 
 ```mermaid
 flowchart LR
-  L0["L0 · Correctif SSRF<br/>(GO distinct)"] --> F1
-  F1["F1 · Socle vivant<br/>outbox · bus · Reverb · LiveClient<br/>versions · conflits · contrats live<br/>preuve E2E 2 navigateurs"] --> F2
-  F1 --> F3
-  F1 --> F4
-  F1 --> F5
-  F2["F2 · Planning vivant<br/>+ échanges guidés<br/>+ centre de demandes"] --> F6
-  F3["F3 · Cockpit vivant<br/>+ dossier vivant<br/>+ centre de communication (escalades)"] --> F6
-  F4["F4 · Pointage multicanal<br/>web · app · borne · QR<br/>puis WhatsApp · Telegram"]
-  F5["F5 · Ouverture<br/>API v1 · comptes de service · OAuth<br/>webhooks (consommateurs du bus)<br/>moteur d'intégration · connecteur universel<br/>paie générique fichier · SSO · SCIM"] --> F7
-  F6["F6 · IA opérationnelle<br/>N1 assistance · N2 préparation<br/>(planning en langage naturel, import)<br/>N3 ordres permanents · MCP"]
-  F5 --> F6
-  F7["F7 · Partenaires et extensions<br/>Silae / ADP · paie bidirectionnelle<br/>notes de frais · communications probantes<br/>marketplace"]
-  F3 --> F7
+  P0["Phase 0<br/>Sécurité SSRF"] --> P1["Phase 1<br/>Cohérence RH<br/>source unique · contrat · avenants"]
+  P1 --> P2["Phase 2<br/>Socle vivant F1"]
+  P2 --> P3["Phase 3<br/>Expérience<br/>planning · cockpit · validations"]
+  P2 --> P4["Phase 4<br/>Temps et pointage<br/>politiques · modes · géoloc · canaux"]
+  P1 --> P4
+  P2 --> P5["Phase 5<br/>Plateforme ouverte"]
+  P3 --> P6["Phase 6<br/>IA et automatisations"]
+  P5 --> P6
+  P5 --> P7["Phase 7<br/>Extensions"]
+  P3 --> P7
 ```
 
-| Lot | Effort | Dépend de | Démontrable à la fin du lot |
+| Phase | Effort | Dépend de | Chevauchement possible |
 |---|---|---|---|
-| L0 | S | — | Webhook d'automatisation sûr ([18](18-ssrf-fix-plan.md)) |
-| **F1** | L | L0 | Deux navigateurs, deux managers : présence, propagation en moins de 1 s, conflit expliqué, coupure et reprise, isolation (preuve E2E de [04](04-collaboration-realtime.md) §10) sur **shift, congé et pointage** |
-| F2 | M | F1 | Planning collaboratif complet, échanges et cessions guidés, centre de demandes en direct |
-| F3 | M | F1 | Cockpit RH vivant (lignes de la référence), complétude du dossier en direct, escalades |
-| F4 | M | F1 (+ D-9, D-11 pour la messagerie) | Pointage web, app, borne et QR, puis WhatsApp et Telegram, avec présence en direct |
-| F5 | L | F1 | API v1, webhooks signés, synchronisations ; bulletin déposé par un prestataire → portail et cockpit en direct |
-| F6 | M | F2, F5 (outils), F1 | « Planifie la semaine 48 à Lyon… » → brouillon conforme → publication ; import Excel assisté ; MCP en lecture et en brouillon |
-| F7 | L | F5, F3 (+ pilote signé) | Premier connecteur API, notes de frais, communications probantes (après vérification juridique Market) |
+| 0 Sécurité | S | — | Peut démarrer immédiatement (GO distinct) |
+| 1 Cohérence RH | M | — | Parallèle à la phase 0 |
+| 2 Socle vivant | L | 1 (versions sur les objets canoniques définitifs) | Ses prérequis d'infrastructure (Reverb sur l'hébergement) se vérifient pendant la phase 1 |
+| 3 Expérience | M | 2 | Avec la phase 4 (frontières distinctes : planning et cockpit d'un côté, politiques et pointage de l'autre) |
+| 4 Temps et pointage | M (+ S par canal de messagerie) | 1 (`ContractSituation`), 2 (présence) | Avec les phases 3 et 5 |
+| 5 Plateforme ouverte | L | 2 (bus, outbox) | Avec les phases 3 et 4 |
+| 6 IA | M | 3 (outils planning et demandes), 5 (OAuth pour MCP) | — |
+| 7 Extensions | L | 3, 5, et les décisions D-9 et D-4 | — |
 
-F2, F3, F4 et F5 peuvent avancer **en parallèle** après F1 : ils consomment le même socle. La durée totale **jusqu'à F6** est d'environ 5 à 6 mois avec une personne, environ 3 à 4 mois avec deux.
+**Durée indicative** : environ 6 à 7 mois avec une personne, 4 à 5 mois avec deux.
 
-## 2. Détail des lots
+## 2. Détail par phase
 
-### L0 — Correctif SSRF (S, GO distinct)
+### Phase 0 — Sécurité (S)
 
-Spécification en [18](18-ssrf-fix-plan.md).
+- **Fonctions** : correctif SSRF de l'action webhook des automatisations ([18](18-ssrf-fix-plan.md)).
+- **Réutilise** : `ActionExecutor`, `WorkflowRuleController`, `WorkflowExecutionLog`.
+- **Modifie** : un nouveau service `OutboundUrlGuard`, la validation par type d'action, la signature HMAC.
+- **Migrations** : aucune, si le secret est chiffré dans la configuration de l'action (option recommandée).
+- **Risques** : règles existantes vers des adresses internes (DEV : 0 règle).
+- **Tests** : la batterie anti-SSRF de [18](18-ssrf-fix-plan.md) §3.
+- **Acceptation** : 100 % des destinations interdites sont refusées à l'enregistrement et à l'envoi ; les règles valides fonctionnent ; une règle bloquée est journalisée et notifiée.
+- **Valeur** : condition préalable à toute ouverture (sécurité, confiance).
 
-### F1 — Socle vivant (L)
+### Phase 1 — Cohérence RH (M)
 
-- **Réutilise** :
-  - `EventEnvelope` et `TopicRegistry` (étendus : `seq`, `version`, `origin`, audience) ;
-  - `RealtimeClient` (qui devient `LiveClient`) ;
-  - `DiffEngine`, `CompanyAuditLog`, `PlanningOperation` ;
-  - `NotificationDispatcher` ;
-  - l'outbox du planning (généralisée).
-- **Construit** :
-  - table `domain_events` (outbox, `seq` par Company) ;
-  - dispatcher du bus avec consommateurs idempotents ;
-  - transport Reverb (démon + proxy, après vérification d'exploitation) ;
-  - repli SSE puis polling ;
-  - client : séquence, déduplication, détection de trous, relecture, **indicateur honnête**, mode données périmées ;
-  - trait `HasLockVersion` et réponse 409 normalisée ;
-  - fusion par champ pour la fiche collaborateur ;
-  - bloc `live` des manifestes et **test d'invariant**.
-- **Premiers contrats** : shift, demande de congé, pointage (le minimum pour prouver les cas A, C et D).
-- **Entités** : `domain_events`, `event_consumptions` ; colonnes `lock_version` (migrations additives, valeur par défaut 0).
-- **Sécurité** : autorisation des canaux à chaque abonnement ; charges utiles sans données personnelles ; audience calculée par les droits.
-- **Tests** : la preuve E2E en deux navigateurs, les critères de performance de [04](04-collaboration-realtime.md) §9, la concurrence MySQL, l'isolation.
-- **Acceptation** : tous les critères de [04](04-collaboration-realtime.md) §9 et §10 sont atteints sur le clone, puis sur DEV avec le temps réel activé (D-12).
-- **Risques** :
-  - l'exploitation de Reverb sur l'hébergement ISPConfig. Parade : vérification préalable ; SSE et polling restent disponibles avec un indicateur honnête ;
-  - les écrans existants sans version. Parade : version facultative et journalisée pendant la transition.
+- **Fonctions** :
+  - source unique des données de la fiche ([19](19-employee-single-source-of-truth.md)) ;
+  - fin des doublons `job_title`, `hire_date` et `contract_type` ;
+  - contrat principal en vigueur ;
+  - **avenants** ;
+  - situation à une date ;
+  - historique ;
+  - intégrité ([20](20-contracts-amendments.md)).
+- **Réutilise** : `FieldOwnership`, `EmployeeFieldStore`, la règle d'ADR-823, `EmploymentContract`, `CompensationPlan`, `CreateContractUseCase`, signature, coffre, `ScheduledTaskRegistry`.
+- **Modifie** :
+  - liaison `canonical` des définitions de champ ;
+  - projection en lecture seule ;
+  - complétude satisfaite par la source canonique ;
+  - service `ContractSituation` ;
+  - immuabilité du contrat signé.
+- **Migrations** (additives, réversibles) :
+  - table des avenants ;
+  - colonne générée et index unique pour le contrat courant ;
+  - table d'archive de réconciliation.
+- **Risques** : données historiques divergentes. Parade : réconciliation par rapport puis arbitrage, testée sur clone, sans modification automatique des cas ambigus.
+- **Tests** :
+  - invariant « un seul éditeur par information » ;
+  - situation à 10 dates ;
+  - concurrence des avenants (MySQL) ;
+  - réconciliation sur clone.
+- **Acceptation** :
+  - `employee-2` n'affiche plus aucun champ en double ;
+  - un avenant de durée du travail s'applique à sa date et se reflète dans la fiche, le planning et la pré-paie ;
+  - aucune valeur historique n'est perdue.
+- **Valeur** : élevée (« zéro ressaisie »), et prérequis de la paie et du pointage.
 
-### F2 — Planning vivant + demandes (M)
+### Phase 2 — Socle vivant F1 (L)
 
-Planning de [05](05-planning-cockpit-ux.md) §1 :
+- **Fonctions** : versions, transactions, outbox avec séquence par Company, bus, temps réel (Reverb, puis SSE, puis polling), indicateur honnête, reprise, contrat `live` des modules ([04](04-collaboration-realtime.md)).
+- **Réutilise** : `EventEnvelope`, `TopicRegistry`, `RealtimeClient`, `DiffEngine`, audit, `PlanningOperation`, `NotificationDispatcher`.
+- **Migrations** : `domain_events`, `event_consumptions`, colonnes `lock_version`.
+- **Risques** : exploitation de Reverb sur l'hébergement ISPConfig ; à vérifier **avant** le développement. Sans validation, DEV reste sans temps réel (D-12).
+- **Tests** : **preuve à deux navigateurs réels** ([04](04-collaboration-realtime.md) §10), mesures de [04](04-collaboration-realtime.md) §9, isolation des Companies.
+- **Acceptation** : deux comptes, deux modifications concurrentes, un conflit géré, une diffusion immédiate, une reconnexion qui récupère les événements manqués, aucune fuite entre Companies.
+- **Valeur** : fondation de toute l'expérience.
 
-- grille ;
-- détail au clic ;
-- sites et équipes ;
-- présence ;
-- glisser-déposer versionné ;
-- publication par instantané ;
-- conformité ;
-- appareils.
+### Phase 3 — Expérience Workforce (M)
 
-**Échanges et cessions guidés.** **Centre de demandes** unifié, en direct. Entité `shift_swap_requests` (machine à états).
+- **Fonctions** :
+  - planning interactif : heures prévues et réalisées, sites, équipes, glisser-déposer versionné, échanges, remplacements, publication par instantané ;
+  - **cockpit (Vue RH)** sur le moteur de widgets, sans compteur fictif ;
+  - **centre de demandes et validations** avec escalades ;
+  - centre de communication.
+- **Réutilise** : 4 vues de planning, validateur, moteur de widgets, cas d'usage des congés, feuilles de temps et documents.
+- **Migrations** : `shift_swap_requests`.
+- **Tests** : E2E en bureau, tablette et mobile ; propagation en direct ; aucun doublon de notification.
+- **Acceptation** : les scènes 1, 2 et 6 de la référence ([16](16-reference-tramitapp.md)) fonctionnent avec de vraies données.
+- **Valeur** : très élevée (démonstration commerciale).
 
-### F3 — Cockpit, dossier, communication (M)
+### Phase 4 — Temps et pointage (M, plus S par canal de messagerie)
 
-- **Cockpit** : les lignes de la référence ([05](05-planning-cockpit-ux.md) §3), cliquables et opérables sur place, et le fil d'activité.
-- **Complétude** : devient une projection diffusée.
-- **Centre de communication** : déduplication, regroupement, présence → pas d'e-mail redondant, **escalades**.
+- **Fonctions** :
+  - politiques Company, poste et collaborateur ;
+  - modes A, B et C ;
+  - géolocalisation proportionnée ;
+  - canaux web, app, borne et QR, puis WhatsApp et Telegram ([21](21-time-attendance-policies.md)).
+- **Réutilise** : `ClockInUseCase`, résolveur de règles de `WorkingTimeSetupService`, `MarketRuleSet`, `WorkLocation`, `ContractSituation`.
+- **Migrations** : `time_tracking_policies`, `time_policy_assignments` ; colonnes de géolocalisation ponctuelle sur `TimeEntry`, avec purge planifiée.
+- **Risques** : juridiques (mode C, géolocalisation). Ils sont encadrés par les règles du Market et par D-11.
+- **Tests** : résolution, plancher légal, changement de poste daté, purge des positions, mode C sans bouton.
+- **Acceptation** : les exemples de [21](21-time-attendance-policies.md) §6 et §7 passent de bout en bout.
+- **Valeur** : élevée (différenciation, multisectoriel).
 
-### F4 — Pointage multicanal (M)
+### Phase 5 — Plateforme ouverte (L)
 
-1. Web, app (géolocalisation selon D-11), borne (appareil enregistré + PIN ou badge), QR tournant du site.
-2. Passerelle messagerie : WhatsApp Business et Telegram, avec liaison vérifiée du numéro ou du compte et interprétation par l'IA en option.
+- **Fonctions** :
+  - API v1 et comptes de service ;
+  - OAuth ;
+  - webhooks consommateurs du bus ;
+  - moteur d'intégration et connecteur universel ;
+  - paie générique par fichier ;
+  - SSO et SCIM ;
+  - supervision.
 
-Le **moteur reste unique** (`ClockInUseCase`). La présence en direct passe par le bus.
+  Le contenu technique de [06](06-public-api.md) et [07](07-universal-integration-engine.md) est inchangé. Cette infrastructure sert **tous les JobDomains**.
+- **Migrations** : `api_clients`, `api_tokens`, `api_request_logs`, `idempotency_keys`, tables d'intégration ([07](07-universal-integration-engine.md) §1).
+- **Acceptation** : un bulletin déposé par un prestataire apparaît dans le portail et le cockpit en direct ; aucune boucle ; révocation effective en moins de 60 s.
+- **Valeur** : élevée (grands comptes, cabinets de paie).
 
-### F5 — Ouverture (L)
+### Phase 6 — IA et automatisations (M)
 
-- Le contenu du plan précédent est conservé : API v1, identités machine, scopes, sensibilité, moteur d'intégration, connecteur universel, paie générique par fichier, supervision ([06](06-public-api.md), [07](07-universal-integration-engine.md)).
-- **Nouveau** : les webhooks, les synchronisations et les entrées externes sont des **consommateurs ou producteurs du bus F1**, avec autorité, origine et anti-boucle.
-- **OAuth** (*authorization code* + PKCE) avancé dans ce lot, car il sert aussi au serveur MCP (F6).
-- **SSO, SCIM**.
+- **Fonctions** :
+  - niveaux 1, 2 et 3 ([10](10-ai-assistant.md)) : planning à partir d'une phrase, import Excel, préparation d'avenants et de variables (brouillons), workflows, relances ;
+  - serveur MCP en lecture et brouillon.
+- **Réutilise** : la passerelle IA (politiques, quotas, journal).
+- **Acceptation** : 100 % des propositions conformes passent le validateur ; aucune action sensible automatique ; aucune donnée sensible envoyée au fournisseur.
 
-### F6 — IA opérationnelle (M)
+### Phase 7 — Extensions (L)
 
-- **Registre des outils IA** déclaré par les modules.
-- **Niveau 1** : assistance, explications, anomalies.
-- **Niveau 2** : planning en langage naturel (modèle éditable → génération déterministe → validateur → corrections revalidées), remplacements, import Excel, intégration et départ, brouillons de workflow, de communication et de mapping.
-- **Niveau 3** : ordres permanents (relances, rappels, synchronisations, brouillons récurrents).
-- **Serveur MCP** ([10](10-ai-assistant.md) §6).
+- **Fonctions** : notes de frais (`workforce_expenses`), communications probantes (après vérification juridique par Market), reporting avancé, premier connecteur partenaire par API (pilote signé), marketplace.
+- **Dépendances** : décisions D-4 (paie), D-9 (canaux) et Q-2 (pilote).
 
-### F7 — Partenaires et extensions (L)
+## 3. Existant / à développer
 
-- Premier connecteur API (Silae de préférence, ou ADP), après qualification ([08](08-partner-connectors.md) §3) et pilote signé.
-- Paie bidirectionnelle.
-- **Notes de frais** (`workforce_expenses`).
-- **Communications probantes**, après vérification juridique Market.
-- Marketplace et OAuth pour applications tierces.
+| Fonction demandée | Existant (vérifié) | À développer | Phase |
+|---|---|---|---|
+| Gestion des collaborateurs, interface unique | ✅ `/company/people` (ADR-864) | — | — |
+| Dossier RH, complétude | ✅ (ADR-858) | Complétude satisfaite par les sources canoniques | 1 |
+| Source unique fiche / contrat | ⚠️ Règle ADR-823 partielle | Liaison canonique, projection, réconciliation | 1 |
+| Postes et organisation | ✅ `JobRole`, `Department`, `WorkLocation` | Politique de suivi par poste ; site habituel | 1, 4 |
+| Contrat principal | ✅ `EmploymentContract`, non-chevauchement | Unicité en base, immuabilité après signature | 1 |
+| **Avenants** | ❌ reportés (ADR-574) | Objet avenant, situation à une date | 1 |
+| Rémunération datée | ✅ `CompensationPlan.effective_from` | Création par avenant | 1 |
+| Planning (4 vues, publication, remplacements) | ✅ (ADR-735, 722) | Grille vivante, versions, échanges, heures réalisées | 2, 3 |
+| Pointage | ✅ `ClockInUseCase` (manual, mobile, kiosk, import) | Modes A, B, C, politiques, géolocalisation, borne, QR, messageries | 4 |
+| Règles de temps de travail | ✅ assistant + résolveur + validateur | Niveau poste et collaborateur pour le suivi | 4 |
+| Congés et absences | ✅ module `workforce_leave` | Diffusion en direct, centre de demandes | 2, 3 |
+| Documents et signature | ✅ coffre, signature interne et externe | Rattachement aux avenants | 1 |
+| Préparation de la paie | ⚠️ cycles + **moteur de cotisations et DSN** | Pré-paie depuis `ContractSituation` ; décision D-4 | 1, 5, 7 |
+| Bulletins externalisés | ✅ import et rapprochement (M5.2), Mes bulletins | Dépôt par connecteur | 5 |
+| Portail salarié | ✅ Mon espace, Mon activité | Onglets Mon planning, pointage, congés, documents, demandes | 3, 4 |
+| Demandes et validations | ⚠️ dispersées par module | Centre unique + escalades | 3 |
+| Notifications | ✅ in-app, SSE, e-mail, préférences | Centre de communication, push, SMS, WhatsApp, Telegram | 3, 7 |
+| Temps réel | ⚠️ SSE + polling, **désactivé sur DEV** | Socle vivant | 2 |
+| Automatisations | ⚠️ 5 déclencheurs, webhook **non sûr** | SSRF, puis déclencheurs métier | 0, 6 |
+| IA | ✅ passerelle gouvernée | Outils métier, trois niveaux, MCP | 6 |
+| API et intégrations | ❌ | Tout le périmètre de la phase 5 | 5 |
+| Communications probantes | ❌ | Prestataire qualifié, consentement | 7 |
+| Notes de frais | ❌ | Module | 7 |
+| Reporting | ⚠️ widgets, exports de temps (ADR-844) | Analytique RH | 7 |
 
-## 3. Ce que la trajectoire unifiée change
+## 4. Décisions D-1 à D-13
 
-| Avant (plan du 2026-11-23 matin) | Maintenant |
-|---|---|
-| Temps réel ajouté dans le lot planning | Temps réel = **F1**, prérequis de tout |
-| Webhooks dans un lot « intégration » séparé | Webhooks = consommateur du bus F1 |
-| Notifications au lot 10 | Centre de communication en F3, alimenté par le même bus |
-| IA au lot 11, en suggestions | IA en F6, en **agent à trois niveaux** sur des outils métier, avec MCP |
-| Pointage hors périmètre | **F4 pointage multicanal** |
-| Deux MVP | Un socle (F1), puis quatre lots parallèles qui le consomment |
+**Owner** : une décision est marquée « Oui » seulement si elle demande un arbitrage produit, juridique ou commercial.
 
-## 4. Décisions nécessaires
-
-| N° | Décision | Proposition |
-|---|---|---|
-| D-1 | Évolution de la doctrine ADR-561 : Workforce passe de « stabilisation » à « extension contrôlée » (pointage multicanal, échanges, notes de frais, communications probantes, IA) | **Confirmer**, puisque le propriétaire le demande, et l'inscrire dans un ADR de doctrine |
-| D-2 | Identités machine | Sanctum sur `ApiClient` (comptes de service) + OAuth 2.1 (Passport) dès F5, pour les partenaires et MCP |
-| D-3 | Classification de sensibilité des champs | 5 classes ; un champ non classé est traité comme sensible |
-| D-4 | Moteur de cotisations et DSN existants | Gel, puis requalification en pré-paie |
-| D-5 | Transport temps réel | **Reverb (WebSocket)**, avec SSE puis polling en repli, sous condition de la vérification d'exploitation |
-| D-6 | Granularité des conflits de la fiche collaborateur | **Par champ** (fusion automatique des champs différents) |
-| D-7 | Agrégateur d'API RH | Pas dans F5 ; à réévaluer en F7 |
-| D-8 | Offres Free et Enterprise, quotas | Hors mission ; quotas proposés en [06](06-public-api.md) §6 |
-| D-9 | WhatsApp et Telegram | WhatsApp Business (Meta) : fournisseur, modèles, coût, sous-traitance ; Telegram : option Company désactivée par défaut |
-| D-10 | Fournisseur IA et exposition MCP | Fournisseurs autorisés par marché ; MCP en lecture et brouillon seulement |
-| D-11 | Géolocalisation au pointage | Au moment du pointage seulement, par site, avec information du salarié ; validation RGPD par marché |
-| D-12 | Activer le temps réel sur DEV (`REALTIME_DRIVER=null` aujourd'hui) | Oui, au début de F1, sur GO de déploiement |
-| Q-2 | Logiciel de paie du premier pilote | À fournir |
+| N° | Sujet | Proposition recommandée | Justification | Impacts | Risques | Owner ? |
+|---|---|---|---|---|---|---|
+| D-1 | Doctrine ADR-561 (Workforce en stabilisation) | Extension contrôlée de Workforce | Le propriétaire a explicitement demandé ces extensions et cette trajectoire | Un ADR de doctrine sera rédigé au GO | Dispersion. Parade : phases ordonnées, socle commun. | **Non** : acté par la demande |
+| D-2 | Identités machine | Comptes de service (Sanctum *tokenable*) + OAuth 2.1 en phase 5 | Standard, révocable, sert aussi MCP | Phase 5 | Complexité OAuth | Non (technique) |
+| D-3 | Sensibilité des champs | 5 classes ; un champ non classé est traité comme sensible | Protection par défaut | Phases 1 et 5 | — | Non |
+| **D-4** | **Moteur de cotisations et DSN existants** | Le geler pour les nouvelles Companies, le requalifier en pré-paie, puis décider de son retrait après inventaire des usages ; **rien n'est désactivé avant la décision** | Le calcul certifié relève du logiciel de paie ; responsabilité juridique | Phases 1, 5, 7 ; Companies utilisatrices | Perte d'une fonction utilisée ; responsabilité en cas d'erreur de calcul | **Oui (produit et juridique)** |
+| D-5 | Transport temps réel | Reverb, puis SSE, puis polling | Présence, montée en charge hors FPM | Phase 2 | Exploitation sur ISPConfig, vérifiée avant | Non (validation technique préalable) |
+| D-6 | Conflits sur la fiche | Fusion par champ **seulement si sûre** ; champs à invariant jamais fusionnés | Demande du propriétaire | Phases 1 et 2 | — | Non |
+| D-7 | Agrégateur d'API RH | Pas avant la phase 7 | Sous-traitant de données en plus, écriture limitée | — | — | Non |
+| D-8 | Offres Free et Enterprise, quotas, prix | Hors de ce plan ; quotas proposés en [06](06-public-api.md) §6 | Commercial | Phases 5 et 7 | — | Oui, **plus tard** (non bloquant) |
+| **D-9** | **WhatsApp et Telegram** | WhatsApp Business (Meta) activable par Company, facturé à l'usage ; Telegram désactivé par défaut, option Company après qualification | Coût par message, sous-traitant hors UE, consentement | Phases 4 et 7 | RGPD, coût | **Oui (commercial et juridique)** |
+| **D-10** | **Fournisseurs d'IA autorisés et MCP** | IA désactivée par défaut ; fournisseurs autorisés par Market ; MCP en lecture et brouillon | Données RH, sous-traitance | Phase 6 | Fuite de données | **Oui (juridique et commercial)** |
+| **D-11** | **Géolocalisation** | Désactivée par défaut ; conditionnelle et requise seulement avec justification ; position ponctuelle ; conservation courte par Market | Proportionnalité (doctrine CNIL à faire valider) | Phase 4 | Contentieux, image | **Oui (juridique)** |
+| D-12 | Temps réel sur DEV | Non activé avant la validation des prérequis d'infrastructure | Consigne du propriétaire | Phase 2 | — | Non (déjà tranché) |
+| **D-13** | **Niveau « rôle » des politiques de pointage** | Le **poste** (`JobRole`) porte la politique, pas le rôle d'accès RBAC | ADR-817 (« poste = exigences, rôle = accès ») ; un seul poste par salarié, donc une règle déterministe | Phase 4 ; écran Postes | Si le rôle RBAC est préféré : règle de désignation pour plusieurs rôles ([21](21-time-attendance-policies.md) §3) | **Oui (produit)** |
+| Q-2 | Logiciel de paie du premier pilote | — | Conditionne le premier connecteur API | Phase 7 | — | Oui, **plus tard** (non bloquant avant la phase 7) |

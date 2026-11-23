@@ -32,7 +32,8 @@ C'est la simplicité de la référence : une grille **collaborateurs × jours**,
 | Créneaux colorés | Code court (M, S, N ou abréviation du poste), couleur par poste ou activité ; les heures au survol et au clic (carte de détail : horaires, pause, site, poste, notes, historique) | Données existantes |
 | Sites et équipes | Sélecteurs ; la couverture est calculée par site et par poste | `WorkLocation`, `Department` |
 | Congés, repos | Bandeaux sur plusieurs jours ; « en attente » en pointillé, « approuvé » en aplat | Événements `leave.*` |
-| Totaux | Heures planifiées sur le contrat, avec mini-barre ; dépassement signalé | `ShiftRuleValidator` |
+| Totaux | Heures **prévues** et heures **réalisées** (pointages validés, mode A) sur la durée contractuelle **à la date** (`ContractSituation`), avec mini-barre ; dépassement signalé | `ShiftRuleValidator`, temps |
+| Remplacements | Remplacement d'un absent par le manager (existant), avec la liste des candidats éligibles (IA niveau 2 en option) | `CreateReplacementShiftUseCase` |
 | Présence des autres managers | Avatars en en-tête ; contour de la cellule qu'un collègue consulte ou modifie | Canal de présence |
 | Changements instantanés | Une cellule modifiée par un autre clignote brièvement avec « par Paul » | `shift.draft_changed` |
 | Glisser-déposer | Déplacement versionné ; une case occupée entre-temps donne une proposition, pas un écrasement | Version par shift |
@@ -109,6 +110,9 @@ flowchart LR
 **Conclusion du jour** : quand plus rien n'est en attente, le cockpit affiche « Aujourd'hui, tout est à jour · {site} ».
 
 ### 3.2 Règles
+
+- **Aucun compteur fictif en production.** Chaque chiffre provient d'une projection serveur ; une ligne sans donnée affiche « — » ou disparaît. Les simulations n'existent que dans les prototypes `devOnly`.
+- Le temps réel **n'est pas simulé** dans le produit : seul le socle F1 produit l'affichage « En direct ».
 
 - Chaque ligne **disparaît sans son module ou sans le droit** correspondant : le moteur de widgets existant (ADR-741, 856, 857) s'applique.
 - Chaque action sur place appelle **le cas d'usage du module**. Le cockpit n'a pas de logique propre.

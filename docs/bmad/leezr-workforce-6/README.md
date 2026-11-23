@@ -1,4 +1,4 @@
-# Leezr Workforce 6.0 — Plan directeur (ADR-865, proposition révisée le 2026-11-23)
+# Leezr Workforce 6.0 — Plan directeur (ADR-865, proposition consolidée le 2026-11-23)
 
 > Mission d'**analyse, de conception et de planification uniquement** (2026-11-23).
 > - Aucun développement métier, aucun module, aucune migration, aucune permission modifiée.
@@ -22,16 +22,23 @@
 | 11 | [Centre de communication](11-notifications-certified-email.md) | **Réécrit** : sans doublon, escalades, trois niveaux de preuve, prestataires |
 | 12 | [Sécurité et conformité](12-security-compliance.md) | Modèle de menace, **faille SSRF existante**, risques bidirectionnels |
 | 13 | [Packaging commercial](13-pricing-packaging.md) | Familles de valeur, plans, coûts des partenaires |
-| 14 | [Feuille de route unifiée](14-roadmap.md) | **Réécrite** : L0, puis F1 (socle vivant) à F7, décisions D-1 à D-12 |
+| 14 | [Feuille de route consolidée](14-roadmap.md) | **Consolidée** : phases 0 à 7, existant / à développer, décisions D-1 à D-13 (avec « owner ? ») |
 | 15 | [Synthèse](15-executive-summary.md) | La réponse, les preuves, les points à décider (**révisé**) |
 | 16 | [Référence TramitApp](16-reference-tramitapp.md) | Les 7 scènes analysées, les écarts avec le plan initial |
 | 17 | [Scénarios vivants](17-live-scenarios.md) | Schéma global ; cas A à F ; WhatsApp → présence ; IA → publication ; externe → temps réel |
 | 18 | [Correctif SSRF (L0)](18-ssrf-fix-plan.md) | Spécification et tests ; GO distinct |
+| 19 | [Source de vérité RH](19-employee-single-source-of-truth.md) | Doublon `employee-2` diagnostiqué ; matrice des sources canoniques ; réconciliation réversible ; deux RH sur une fiche |
+| 20 | [Contrat et avenants](20-contracts-amendments.md) | Contrat principal, avenant (seul nouvel objet), situation à une date, intégrité, wireframe |
+| 21 | [Politiques de suivi du temps](21-time-attendance-policies.md) | Modes A, B, C ; héritage Company → poste → collaborateur ; changement de poste ; géolocalisation ; wireframe |
+| 22 | [Simplicité Company](22-company-configuration-simplicity.md) | Trois niveaux de réglage, un réglage = un éditeur, menu compact, fiche unifiée (wireframe) |
 
 ## Schémas
 
 | Schéma | Emplacement |
 |---|---|
+| **Matrice des sources canoniques RH** | [19 §2](19-employee-single-source-of-truth.md) |
+| **Matrice d'héritage du pointage** | [21 §4](21-time-attendance-policies.md) |
+| **Wireframes** : fiche unifiée · contrat et avenants · réglages de pointage | [22 §4](22-company-configuration-simplicity.md) · [20 §4](20-contracts-amendments.md) · [21 §8](21-time-attendance-policies.md) |
 | **Workforce vivant (global)** | [17 §0](17-live-scenarios.md) · [04 §2](04-collaboration-realtime.md) |
 | **Matrice événements → modules → utilisateurs → effets** | [04 §8](04-collaboration-realtime.md) |
 | **Matrice des conflits par ressource** | [04 §7](04-collaboration-realtime.md) |
