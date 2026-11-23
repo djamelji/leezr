@@ -1648,7 +1648,19 @@
     },
     "advancedRules": "Réglages détaillés (pauses, maxima, heures supplémentaires)",
     "advancedRulesIntro": "Règles complémentaires non couvertes par le formulaire ci-dessus, avec leur provenance (loi, convention, entreprise). Les réglages du formulaire ne sont pas répétés ici.",
-    "readOnlyNotice": "Lecture seule : vous consultez ces réglages. Leur modification est réservée aux personnes qui gèrent les ressources humaines de l'entreprise."
+    "readOnlyNotice": "Lecture seule : vous consultez ces réglages. Leur modification est réservée aux personnes qui gèrent les ressources humaines de l'entreprise.",
+    "overview": {
+      "worktime": "Convention, rythme, repos, horaires et pauses",
+      "worktimeHint": "Les contrôles du planning et du pointage s'appuient sur ces règles.",
+      "timetrackingHint": "{own} / {total} poste(s) avec leur propre règle · {ex} exception(s)",
+      "identityOk": "Identité employeur complète",
+      "identityMissing": "{n} information(s) employeur manquante(s)",
+      "contractHint": "Nécessaire pour générer contrats et avenants.",
+      "signatureTest": "Prestataire de test",
+      "signatureReady": "Prestataire : {p}",
+      "certified": "Signature certifiée",
+      "notCertified": "Non certifiée : à ne pas présenter comme une signature qualifiée"
+    }
   },
   "contractSettings": {
     "intro": "Configurez l'identité documentaire de votre entreprise et les modèles de contrat par défaut. Ces informations apparaissent dans l'en-tête et le pied de vos contrats.",
@@ -13847,7 +13859,19 @@
     "effectiveFrom": "À partir du",
     "noRetro": "Jamais rétroactif : le passé est conservé tel quel.",
     "reason": "Motif",
-    "restoreInherited": "Rétablir la politique héritée"
+    "restoreInherited": "Rétablir la politique héritée",
+    "cascade": {
+      "coversCompany": "S'applique à tous les collaborateurs sans règle propre",
+      "positions": "{n} / {total} avec leur propre règle",
+      "exceptions": "{n} exception(s) datée(s)",
+      "builtinHint": "Aucune politique définie : pointage horaire, validation par le responsable.",
+      "usage": "Appliquée à {positions} poste(s) · {people} personne(s)",
+      "colPosition": "Poste",
+      "colPeople": "Collaborateurs",
+      "colApplied": "Règle appliquée aujourd'hui",
+      "inherits": "Hérite : {name}",
+      "change": "Changer"
+    }
   },
   "myTime": {
     "declared": "Journée enregistrée",

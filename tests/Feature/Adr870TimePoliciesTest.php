@@ -140,6 +140,14 @@ class Adr870TimePoliciesTest extends TestCase
         $this->assertSame(1, $company);
     }
 
+    /** ADR-886 — a policy created from the library (as_default=false) never silently becomes the company rule. */
+    public function test_a_library_policy_does_not_replace_the_company_rule_silently(): void
+    {
+        $this->policy(['name' => 'Livreurs', 'mode' => 'B', 'as_default' => false]);
+        $this->assertSame('builtin', TimePolicyResolver::at($this->karim)['origin'], 'the company keeps the built-in rule');
+        $this->assertFalse(\App\Core\Workforce\TimePolicy::withoutGlobalScopes()->where('company_id', $this->c->id)->where('is_default', true)->exists());
+    }
+
     public function test_market_floors_are_enforced(): void
     {
         $this->as($this->owner)->postJson('/api/workforce/time-policies', ['name' => 'Sans', 'mode' => 'C'])->assertStatus(422)->assertJsonValidationErrors('substitution');

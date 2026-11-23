@@ -1648,7 +1648,19 @@
     },
     "advancedRules": "Detailed settings (breaks, maxima, overtime)",
     "advancedRulesIntro": "Additional rules not covered by the form above, with their origin (law, agreement, company). Settings of the form are not repeated here.",
-    "readOnlyNotice": "Read only: you are viewing these settings. Changing them is reserved for the people who manage the company's human resources."
+    "readOnlyNotice": "Read only: you are viewing these settings. Changing them is reserved for the people who manage the company's human resources.",
+    "overview": {
+      "worktime": "Agreement, rhythm, rest, hours and breaks",
+      "worktimeHint": "Planning and clocking checks rely on these rules.",
+      "timetrackingHint": "{own} / {total} position(s) with their own rule · {ex} exception(s)",
+      "identityOk": "Employer identity complete",
+      "identityMissing": "{n} employer detail(s) missing",
+      "contractHint": "Required to generate contracts and amendments.",
+      "signatureTest": "Test provider",
+      "signatureReady": "Provider: {p}",
+      "certified": "Certified signature",
+      "notCertified": "Not certified: never present it as a qualified signature"
+    }
   },
   "contractSettings": {
     "intro": "Configure your company's documentary identity and default contract templates. This information appears in the header and footer of your contracts.",
@@ -13829,7 +13841,19 @@
     "effectiveFrom": "From",
     "noRetro": "Never retroactive: the past is kept as is.",
     "reason": "Reason",
-    "restoreInherited": "Restore the inherited policy"
+    "restoreInherited": "Restore the inherited policy",
+    "cascade": {
+      "coversCompany": "Applies to every employee without a rule of their own",
+      "positions": "{n} / {total} with their own rule",
+      "exceptions": "{n} dated exception(s)",
+      "builtinHint": "No policy defined: hourly clocking, validated by the manager.",
+      "usage": "Applied to {positions} position(s) · {people} people",
+      "colPosition": "Position",
+      "colPeople": "Employees",
+      "colApplied": "Rule applied today",
+      "inherits": "Inherits: {name}",
+      "change": "Change"
+    }
   },
   "myTime": {
     "declared": "Day saved",

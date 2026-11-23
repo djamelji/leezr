@@ -166,7 +166,7 @@ class TimePolicyController extends Controller
         return $request->validate(['name' => 'required|string|max:100', 'mode' => 'required|in:A,B,C', 'substitution' => 'nullable|string|max:40',
             'half_day_allowed' => 'nullable|boolean', 'validation' => 'nullable|in:auto,manager,hr', 'channels' => 'nullable|array', 'channels.*' => 'string',
             'geolocation' => 'nullable|in:off,conditional,required', 'geo_justification' => 'nullable|string|max:1000', 'geo_radius_m' => 'nullable|integer|min:50|max:5000',
-            'correction_delay_days' => 'nullable|integer|min:0|max:62']);
+            'correction_delay_days' => 'nullable|integer|min:0|max:62', 'as_default' => 'nullable|boolean']);
     }
 
     private function me(Request $request): Employee

@@ -45,7 +45,10 @@ final class TimePolicyService
                 $policy->forceFill($values)->save();
             } else {
                 $isFirst = ! TimePolicy::withoutGlobalScopes()->where('company_id', $company->id)->exists();
-                $policy = TimePolicy::withoutGlobalScopes()->create($values + ['company_id' => $company->id, 'is_default' => $isFirst, 'lock_version' => 0]);
+                // ADR-886 — a policy created from the library for a position is NOT silently the whole company's
+                // rule: only when the caller asks for it (company card) or by default for API callers.
+                $asDefault = (bool) ($data['as_default'] ?? true);
+                $policy = TimePolicy::withoutGlobalScopes()->create($values + ['company_id' => $company->id, 'is_default' => $isFirst && $asDefault, 'lock_version' => 0]);
             }
             $this->audit($company, $policy->wasRecentlyCreated ? 'created' : 'updated', 'time_policy', $policy->id, $before, $values);
             $this->emit($company, 'policy', $policy->id);

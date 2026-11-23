@@ -30720,3 +30720,13 @@ Recipe (clone `leezr_recipe_ws6`, Owner, real browser): drag of a draft shift to
 - **Registry** : attention tiles that filter the list (active, drafts to activate, ending within 60 days, open amendments with « to sign », probation running), position under the name, « Avenants » column (open / to sign, next effective date); the duplicated « ending soon » checkbox removed.
 
 Tests `Adr885AmendmentDocumentSignatureTest` (engines, file, perimeter, right). Recipe (clone, Owner, real browser): amendment created from the drawer → document generated → electronic signature sent (201/200/200), timeline « À signer », document and request listed without reload; overlapping amendment refused with its reason.
+
+## ADR-886 — HR settings: overview, time-tracking cascade (company → position → employee), no silent company rule
+
+**Date** : 2026-11-23. **Status** : implemented locally (not pushed, not deployed).
+
+- **Général** becomes an overview: context as one line of chips (company, market, sector, profile) and one card per setting with its REAL state read from existing endpoints — working time, time tracking (company rule, positions with their own rule, exceptions), contracts (employer identity complete / n missing), signature (test provider vs real provider, certified or not). Each card opens its tab. Week start and assistant unchanged.
+- **Suivi du temps** : the cascade is shown as three steps (Entreprise → Postes → Exceptions); policies are a library of cards (mode icon, channels, geolocation, validation, « applied to n positions · m people », edit / make default); positions are a table « rule applied today » (own policy with its date, or « Hérite : <company rule> ») with a « Changer » action that keeps the dated, non-retroactive assignment drawer; exceptions as a table. Display only: resolution stays `TimePolicyResolver`.
+- **Defect fixed** : the first policy ever created became the company rule even when created from « Nouvelle politique » for one position, silently changing everyone's clocking. `as_default` (default true for API compatibility) — the library sends false, the company card true. Test added to `Adr870TimePoliciesTest`.
+
+Recipe (clone, Owner, browser): policy created from the library (201), assigned to « Livreur » (201), table shows it with its date, the employee file of the Livreur shows « Suivi journalier — hérité du poste Livreur »; the recipe policy that had become the company rule before the fix was reset on the clone only.

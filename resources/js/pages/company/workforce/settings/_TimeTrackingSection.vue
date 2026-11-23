@@ -8,6 +8,7 @@ import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import { $api } from '@/utils/api'
+import { formatDate } from '@/utils/datetime'
 
 const { t } = useI18n()
 const { toast } = useAppToast()
@@ -41,8 +42,9 @@ const errors = ref({})
 const saving = ref(false)
 const blank = () => ({ id: null, name: '', mode: 'A', substitution: null, half_day_allowed: true, validation: 'manager', channels: ['web', 'mobile'], geolocation: 'off', geo_justification: '', geo_radius_m: 200, correction_delay_days: 7 })
 
-function edit(p) {
-  form.value = p ? { ...blank(), ...JSON.parse(JSON.stringify(p)) } : blank()
+// ADR-886 — `asDefault` : the company card defines the company rule ; « Nouvelle politique » never replaces it silently
+function edit(p, asDefault = false) {
+  form.value = p ? { ...blank(), ...JSON.parse(JSON.stringify(p)) } : { ...blank(), as_default: asDefault }
   errors.value = {}
   editor.value = true
 }
@@ -103,6 +105,18 @@ async function saveAssign(restore = false) {
   }
 }
 
+// ADR-886 — cascade readings (display only; the resolver stays the server's TimePolicyResolver)
+const MODE_ICON = { A: 'tabler-clock-play', B: 'tabler-calendar-check', C: 'tabler-file-check' }
+const MODE_COLOR = { A: 'primary', B: 'info', C: 'secondary' }
+const currentOf = r => [...(r.assignments || [])].filter(a => a.from <= today()).pop() || null
+const positionsWithOwn = computed(() => (data.value?.positions || []).filter(r => currentOf(r)).length)
+const inheritingPeople = computed(() => (data.value?.positions || []).filter(r => !currentOf(r)).reduce((n, r) => n + (r.employees || 0), 0))
+const usage = p => {
+  const pos = (data.value?.positions || []).filter(r => currentOf(r)?.policy_id === p.id || (p.is_default && !currentOf(r)))
+
+  return { positions: pos.length, people: pos.reduce((n, r) => n + (r.employees || 0), 0) + (data.value?.exceptions || []).filter(e => e.policy_id === p.id).length }
+}
+
 const policyItems = computed(() => policies.value.map(p => ({ value: p.id, title: `${p.name} — ${summary(p)}` })))
 const channelItems = computed(() => (data.value?.channels || []).map(c => ({ ...c, label: t(`timePolicy.channels.${c.key}`) })))
 </script>
@@ -130,175 +144,333 @@ const channelItems = computed(() => (data.value?.channels || []).map(c => ({ ...
         {{ t('timePolicy.readOnly') }}
       </VAlert>
 
-      <!-- Company policy -->
-      <VCard
-        variant="outlined"
-        class="mb-4"
+      <!-- ADR-886 — la cascade : Entreprise → Poste → Collaborateur (la règle la plus précise l'emporte) -->
+      <div
+        class="tp-cascade mb-6"
+        data-test="time-policy-cascade"
       >
-        <VCardText>
-          <div class="d-flex flex-wrap align-center gap-3">
-            <div class="flex-grow-1">
-              <div class="text-overline text-medium-emphasis">
-                {{ t('timePolicy.companyTitle') }}
-              </div>
-              <div class="text-h6">
-                {{ companyPolicy?.name || t('timePolicy.builtinName') }}
-              </div>
-              <div class="text-body-2 text-medium-emphasis">
-                {{ summary(companyPolicy) }}
-              </div>
+        <div class="tp-step">
+          <VAvatar
+            color="primary"
+            variant="tonal"
+            rounded="lg"
+            size="40"
+          >
+            <VIcon icon="tabler-building" />
+          </VAvatar>
+          <div class="min-w-0 flex-grow-1">
+            <div class="text-overline text-medium-emphasis">
+              {{ t('timePolicy.companyTitle') }}
             </div>
-            <VBtn
-              v-if="canManage"
+            <div class="text-subtitle-1 font-weight-medium text-truncate">
+              {{ companyPolicy?.name || t('timePolicy.builtinName') }}
+            </div>
+            <div class="text-caption text-medium-emphasis">
+              {{ t('timePolicy.cascade.coversCompany', { n: inheritingPeople }) }}
+            </div>
+          </div>
+          <VBtn
+            v-if="canManage"
+            size="small"
+            variant="tonal"
+            data-test="time-policy-edit-company"
+            @click="edit(companyPolicy, true)"
+          >
+            {{ companyPolicy ? t('common.edit') : t('timePolicy.define') }}
+          </VBtn>
+        </div>
+        <VIcon
+          icon="tabler-chevron-right"
+          class="tp-arrow"
+        />
+        <div class="tp-step">
+          <VAvatar
+            color="info"
+            variant="tonal"
+            rounded="lg"
+            size="40"
+          >
+            <VIcon icon="tabler-briefcase" />
+          </VAvatar>
+          <div>
+            <div class="text-overline text-medium-emphasis">
+              {{ t('timePolicy.positionsTitle') }}
+            </div>
+            <div class="text-subtitle-1 font-weight-medium">
+              {{ t('timePolicy.cascade.positions', { n: positionsWithOwn, total: data.positions.length }) }}
+            </div>
+          </div>
+        </div>
+        <VIcon
+          icon="tabler-chevron-right"
+          class="tp-arrow"
+        />
+        <div class="tp-step">
+          <VAvatar
+            color="warning"
+            variant="tonal"
+            rounded="lg"
+            size="40"
+          >
+            <VIcon icon="tabler-user-exclamation" />
+          </VAvatar>
+          <div>
+            <div class="text-overline text-medium-emphasis">
+              {{ t('timePolicy.exceptionsTitle') }}
+            </div>
+            <div class="text-subtitle-1 font-weight-medium">
+              {{ t('timePolicy.cascade.exceptions', { n: data.exceptions.length }) }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bibliothèque : une carte par politique -->
+      <div class="d-flex align-center mb-3">
+        <h6 class="text-h6">
+          {{ t('timePolicy.policiesTitle') }}
+        </h6>
+        <VSpacer />
+        <VBtn
+          v-if="canManage"
+          size="small"
+          prepend-icon="tabler-plus"
+          data-test="time-policy-new"
+          @click="edit(null)"
+        >
+          {{ t('timePolicy.new') }}
+        </VBtn>
+      </div>
+      <div class="tp-library mb-6">
+        <div
+          v-if="!policies.length"
+          class="tp-policy tp-policy--builtin"
+        >
+          <div class="d-flex align-center gap-2 mb-1">
+            <VIcon :icon="MODE_ICON.A" />
+            <span class="font-weight-medium">{{ t('timePolicy.builtinName') }}</span>
+          </div>
+          <div class="text-caption text-medium-emphasis">
+            {{ t('timePolicy.cascade.builtinHint') }}
+          </div>
+        </div>
+        <div
+          v-for="p in policies"
+          :key="p.id"
+          class="tp-policy"
+          :class="{ 'tp-policy--default': p.is_default }"
+          :data-test="`time-policy-card-${p.id}`"
+        >
+          <div class="d-flex align-center gap-2 mb-1">
+            <VAvatar
+              size="30"
+              rounded
+              :color="MODE_COLOR[p.mode]"
               variant="tonal"
-              data-test="time-policy-edit-company"
-              @click="edit(companyPolicy)"
             >
-              {{ companyPolicy ? t('common.edit') : t('timePolicy.define') }}
+              <VIcon
+                :icon="MODE_ICON[p.mode]"
+                size="18"
+              />
+            </VAvatar>
+            <span class="font-weight-medium text-truncate">{{ p.name }}</span>
+            <VSpacer />
+            <AppStatusChip
+              v-if="p.is_default"
+              tone="success"
+              :label="t('timePolicy.default')"
+            />
+          </div>
+          <div class="text-body-2 mb-2">
+            {{ t(`timePolicy.modes.${p.mode}`) }}
+          </div>
+          <div class="d-flex flex-wrap gap-1 mb-2">
+            <VChip
+              v-for="c in (p.channels || [])"
+              :key="c"
+              size="x-small"
+              label
+            >
+              {{ t(`timePolicy.channels.${c}`) }}
+            </VChip>
+            <VChip
+              v-if="p.mode === 'A' && p.geolocation !== 'off'"
+              size="x-small"
+              label
+              color="warning"
+            >
+              {{ t('timePolicy.geoLabel') }} : {{ t(`timePolicy.geo.${p.geolocation}`) }}
+            </VChip>
+            <VChip
+              size="x-small"
+              label
+              color="info"
+            >
+              {{ t('timePolicy.validationLabel') }} : {{ t(`timePolicy.validation.${p.validation}`) }}
+            </VChip>
+          </div>
+          <div class="text-caption text-medium-emphasis mb-2">
+            {{ t('timePolicy.cascade.usage', { positions: usage(p).positions, people: usage(p).people }) }}
+          </div>
+          <div
+            v-if="canManage"
+            class="d-flex gap-1"
+          >
+            <VBtn
+              size="small"
+              variant="tonal"
+              @click="edit(p)"
+            >
+              {{ t('common.edit') }}
+            </VBtn>
+            <VBtn
+              v-if="!p.is_default"
+              size="small"
+              variant="text"
+              @click="makeDefault(p)"
+            >
+              {{ t('timePolicy.makeDefault') }}
             </VBtn>
           </div>
-          <p class="text-caption text-medium-emphasis mt-3 mb-0">
-            {{ t('timePolicy.retention', { days: data.retention_days }) }}
-          </p>
-        </VCardText>
-      </VCard>
+        </div>
+      </div>
 
-      <!-- Other named policies -->
-      <VCard
-        variant="outlined"
-        class="mb-4"
+      <!-- Postes métier -->
+      <h6 class="text-h6 mb-1">
+        {{ t('timePolicy.positionsTitle') }}
+      </h6>
+      <p class="text-body-2 text-medium-emphasis mb-3">
+        {{ t('timePolicy.positionsHint') }}
+      </p>
+      <VTable
+        class="tp-table mb-6 border rounded"
+        density="comfortable"
       >
-        <VCardItem>
-          <VCardTitle>{{ t('timePolicy.policiesTitle') }}</VCardTitle>
-          <template #append>
-            <VBtn
-              v-if="canManage"
-              size="small"
-              prepend-icon="tabler-plus"
-              data-test="time-policy-new"
-              @click="edit(null)"
-            >
-              {{ t('timePolicy.new') }}
-            </VBtn>
-          </template>
-        </VCardItem>
-        <VList density="compact">
-          <VListItem
-            v-for="p in policies"
-            :key="p.id"
-            :title="p.name"
-            :subtitle="summary(p)"
-          >
-            <template #append>
-              <AppStatusChip
-                v-if="p.is_default"
-                tone="success"
-                :label="t('timePolicy.default')"
-              />
-              <template v-else-if="canManage">
-                <VBtn
-                  size="x-small"
-                  variant="text"
-                  @click="makeDefault(p)"
-                >
-                  {{ t('timePolicy.makeDefault') }}
-                </VBtn>
-              </template>
-              <VBtn
-                v-if="canManage"
-                size="x-small"
-                variant="text"
-                icon="tabler-pencil"
-                :aria-label="t('common.edit')"
-                @click="edit(p)"
-              />
-            </template>
-          </VListItem>
-        </VList>
-      </VCard>
-
-      <!-- Positions -->
-      <VCard
-        variant="outlined"
-        class="mb-4"
-      >
-        <VCardItem>
-          <VCardTitle>{{ t('timePolicy.positionsTitle') }}</VCardTitle>
-          <VCardSubtitle>{{ t('timePolicy.positionsHint') }}</VCardSubtitle>
-        </VCardItem>
-        <VList density="compact">
-          <VListItem
+        <thead>
+          <tr>
+            <th>{{ t('timePolicy.cascade.colPosition') }}</th>
+            <th class="text-end">
+              {{ t('timePolicy.cascade.colPeople') }}
+            </th>
+            <th>{{ t('timePolicy.cascade.colApplied') }}</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          <tr
             v-for="r in data.positions"
             :key="r.id"
             :data-test="`time-position-${r.id}`"
           >
-            <VListItemTitle>{{ r.title }} <span class="text-caption text-medium-emphasis">· {{ t('timePolicy.employees', { n: r.employees }) }}</span></VListItemTitle>
-            <VListItemSubtitle>
-              <template v-if="r.assignments.length">
-                <span
-                  v-for="a in r.assignments"
-                  :key="a.id"
-                >{{ byId[a.policy_id]?.name }} — {{ t('timePolicy.from', { date: a.from }) }} </span>
+            <td class="font-weight-medium">
+              {{ r.title }}
+            </td>
+            <td class="text-end">
+              {{ r.employees }}
+            </td>
+            <td>
+              <template v-if="currentOf(r)">
+                <VChip
+                  size="small"
+                  label
+                  color="primary"
+                >
+                  {{ byId[currentOf(r).policy_id]?.name }}
+                </VChip>
+                <span class="text-caption text-medium-emphasis ms-2">{{ t('timePolicy.from', { date: formatDate(currentOf(r).from) }) }}</span>
               </template>
-              <template v-else>
-                {{ t('timePolicy.inheritsCompany') }}
-              </template>
-            </VListItemSubtitle>
-            <template #append>
+              <span
+                v-else
+                class="text-medium-emphasis"
+              >
+                <VIcon
+                  icon="tabler-arrow-back-up"
+                  size="16"
+                  class="me-1"
+                />{{ t('timePolicy.cascade.inherits', { name: companyPolicy?.name || t('timePolicy.builtinName') }) }}
+              </span>
+            </td>
+            <td class="text-end">
               <VBtn
                 v-if="canManage"
-                size="x-small"
+                size="small"
                 variant="text"
+                :data-test="`time-position-change-${r.id}`"
                 @click="openAssign('job_role', r, r.assignments[r.assignments.length - 1])"
               >
-                {{ t('common.edit') }}
+                {{ t('timePolicy.cascade.change') }}
               </VBtn>
-            </template>
-          </VListItem>
-        </VList>
-      </VCard>
+            </td>
+          </tr>
+        </tbody>
+      </VTable>
 
-      <!-- Individual exceptions -->
-      <VCard variant="outlined">
-        <VCardItem>
-          <VCardTitle>{{ t('timePolicy.exceptionsTitle') }}</VCardTitle>
-          <VCardSubtitle>{{ t('timePolicy.exceptionsHint') }}</VCardSubtitle>
-          <template #append>
-            <VBtn
-              v-if="canManage"
-              size="small"
-              variant="tonal"
-              prepend-icon="tabler-user-plus"
-              @click="openAssign('employee', null, null)"
-            >
-              {{ t('timePolicy.addException') }}
-            </VBtn>
-          </template>
-        </VCardItem>
-        <VList density="compact">
-          <VListItem
-            v-if="!data.exceptions.length"
-            :title="t('timePolicy.noException')"
-          />
-          <VListItem
+      <!-- Exceptions individuelles -->
+      <div class="d-flex align-center mb-1">
+        <h6 class="text-h6">
+          {{ t('timePolicy.exceptionsTitle') }}
+        </h6>
+        <VSpacer />
+        <VBtn
+          v-if="canManage"
+          size="small"
+          variant="tonal"
+          prepend-icon="tabler-user-plus"
+          @click="openAssign('employee', null, null)"
+        >
+          {{ t('timePolicy.addException') }}
+        </VBtn>
+      </div>
+      <p class="text-body-2 text-medium-emphasis mb-3">
+        {{ t('timePolicy.exceptionsHint') }}
+      </p>
+      <div
+        v-if="!data.exceptions.length"
+        class="tp-empty text-body-2 text-medium-emphasis"
+      >
+        {{ t('timePolicy.noException') }}
+      </div>
+      <VTable
+        v-else
+        class="tp-table border rounded"
+        density="comfortable"
+      >
+        <tbody>
+          <tr
             v-for="a in data.exceptions"
             :key="a.id"
-            :title="a.employee?.name"
-            :subtitle="`${byId[a.policy_id]?.name} — ${t('timePolicy.from', { date: a.from })} · ${a.reason || ''}`"
           >
-            <template #append>
+            <td class="font-weight-medium">
+              {{ a.employee?.name }}
+            </td>
+            <td>
+              <VChip
+                size="small"
+                label
+                color="warning"
+              >
+                {{ byId[a.policy_id]?.name }}
+              </VChip>
+            </td>
+            <td class="text-caption text-medium-emphasis">
+              {{ t('timePolicy.from', { date: formatDate(a.from) }) }}<span v-if="a.reason"> · {{ a.reason }}</span>
+            </td>
+            <td class="text-end">
               <VBtn
                 v-if="canManage"
-                size="x-small"
+                size="small"
                 variant="text"
                 @click="openAssign('employee', a.employee, a)"
               >
                 {{ t('common.edit') }}
               </VBtn>
-            </template>
-          </VListItem>
-        </VList>
-      </VCard>
+            </td>
+          </tr>
+        </tbody>
+      </VTable>
+      <p class="text-caption text-medium-emphasis mt-4 mb-0">
+        {{ t('timePolicy.retention', { days: data.retention_days }) }}
+      </p>
     </template>
 
     <!-- Policy editor -->
@@ -464,3 +636,18 @@ const channelItems = computed(() => (data.value?.channels || []).map(c => ({ ...
     </AppDrawer>
   </div>
 </template>
+
+<style scoped>
+.tp-cascade { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 8px; }
+.tp-step { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; background: rgb(var(--v-theme-surface)); min-inline-size: 0; }
+.tp-arrow { align-self: center; color: rgba(var(--v-theme-on-surface), .35); }
+.tp-library { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.tp-policy { padding: 14px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; background: rgb(var(--v-theme-surface)); }
+.tp-policy--default { border-color: rgba(var(--v-theme-success), .55); }
+.tp-policy--builtin { border-style: dashed; }
+.tp-empty { padding: 14px 16px; border: 1px dashed rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; }
+@media (max-width: 900px) {
+  .tp-cascade { grid-template-columns: 1fr; }
+  .tp-arrow { transform: rotate(90deg); justify-self: center; }
+}
+</style>

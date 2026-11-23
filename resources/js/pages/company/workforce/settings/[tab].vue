@@ -103,7 +103,36 @@ const load = async () => {
 
 const go = p => router.push(p)
 
-onMounted(() => { load(); loadWeekStart() })
+// ADR-886 — état réel de chaque réglage (lectures existantes, aucune donnée dupliquée)
+const overviewData = ref({ policies: null, signature: null })
+async function loadOverview() {
+  const [tp, sig] = await Promise.allSettled([$api('/workforce/time-policies'), $api('/workforce/signature/options')])
+  overviewData.value = { policies: tp.status === 'fulfilled' ? tp.value : null, signature: sig.status === 'fulfilled' ? sig.value : null }
+}
+const contextChips = computed(() => [
+  { key: 'company', icon: 'tabler-building', value: ctx.value.company_name },
+  { key: 'market', icon: 'tabler-world', value: ctx.value.market_label || ctx.value.market_key },
+  { key: 'jobdomain', icon: 'tabler-briefcase', value: ctx.value.jobdomain_label || ctx.value.jobdomain_key },
+  { key: 'profile', icon: 'tabler-hierarchy-2', value: ctx.value.org_profile_label || t('hrSettings.noProfile') },
+].filter(c => c.value))
+const overview = computed(() => {
+  const keys = sections.value.map(x => x.key)
+  const tp = overviewData.value.policies
+  const sig = overviewData.value.signature
+  const missing = ctx.value.employer_identity?.missing || []
+  const def = tp?.policies?.find(p => p.is_default)
+  const own = (tp?.positions || []).filter(r => (r.assignments || []).length).length
+  const rows = [
+    { key: 'worktime', tone: 'primary', status: t('hrSettings.overview.worktime'), hint: t('hrSettings.overview.worktimeHint') },
+    { key: 'timetracking', tone: 'info', status: tp ? (def?.name || t('timePolicy.builtinName')) : '—', hint: tp ? t('hrSettings.overview.timetrackingHint', { own, total: (tp.positions || []).length, ex: (tp.exceptions || []).length }) : '' },
+    { key: 'contract', tone: missing.length ? 'warning' : 'success', status: missing.length ? t('hrSettings.overview.identityMissing', { n: missing.length }) : t('hrSettings.overview.identityOk'), hint: t('hrSettings.overview.contractHint') },
+    { key: 'signature', tone: sig && !sig.provider_dev_only ? 'success' : 'warning', status: sig ? (sig.provider_dev_only ? t('hrSettings.overview.signatureTest') : t('hrSettings.overview.signatureReady', { p: sig.provider })) : '—', hint: sig ? t(sig.provider_certified ? 'hrSettings.overview.certified' : 'hrSettings.overview.notCertified') : '' },
+  ]
+
+  return rows.filter(r => keys.includes(r.key))
+})
+
+onMounted(() => { load(); loadWeekStart(); loadOverview() })
 </script>
 
 <template>
@@ -153,27 +182,56 @@ onMounted(() => { load(); loadWeekStart() })
         <VWindow v-model="currentTab">
           <!-- Général -->
           <VWindowItem value="general">
-            <p class="text-body-2 text-medium-emphasis mb-4">
-              {{ t('hrSettings.generalIntro') }}
-            </p>
-            <VList lines="two">
-              <VListItem
-                :title="ctx.company_name"
-                :subtitle="t('hrSettings.company')"
-              />
-              <VListItem
-                :title="ctx.market_label || ctx.market_key"
-                :subtitle="t('hrSettings.market')"
-              />
-              <VListItem
-                :title="ctx.jobdomain_label || ctx.jobdomain_key"
-                :subtitle="t('hrSettings.jobdomain')"
-              />
-              <VListItem
-                :title="ctx.org_profile_label || t('hrSettings.noProfile')"
-                :subtitle="t('hrSettings.profile')"
-              />
-            </VList>
+            <!-- ADR-886 — Général = synthèse : le contexte en une ligne, puis l'état réel de chaque réglage -->
+            <div class="d-flex flex-wrap gap-2 mb-5">
+              <VChip
+                v-for="c in contextChips"
+                :key="c.key"
+                label
+                :prepend-icon="c.icon"
+              >
+                {{ c.value }}
+              </VChip>
+            </div>
+            <div
+              class="hr-overview mb-6"
+              data-test="hr-settings-overview"
+            >
+              <button
+                v-for="o in overview"
+                :key="o.key"
+                type="button"
+                class="hr-overview__card"
+                :data-test="`hr-overview-${o.key}`"
+                @click="currentTab = o.key"
+              >
+                <div class="d-flex align-center gap-3 mb-2">
+                  <VAvatar
+                    :color="o.tone"
+                    variant="tonal"
+                    rounded="lg"
+                    size="38"
+                  >
+                    <VIcon :icon="SECTION_ICON[o.key]" />
+                  </VAvatar>
+                  <span class="text-subtitle-1 font-weight-medium">{{ t(`hrSettings.sections.${o.key}`) }}</span>
+                  <VSpacer />
+                  <VIcon
+                    icon="tabler-chevron-right"
+                    class="text-disabled"
+                  />
+                </div>
+                <div class="text-body-2">
+                  {{ o.status }}
+                </div>
+                <div
+                  v-if="o.hint"
+                  class="text-caption text-medium-emphasis mt-1"
+                >
+                  {{ o.hint }}
+                </div>
+              </button>
+            </div>
             <!-- W-G4B : premier jour de semaine (préférence Company) -->
             <VDivider class="my-4" />
             <div class="text-subtitle-1 font-weight-medium mb-1">
@@ -270,3 +328,9 @@ onMounted(() => { load(); loadWeekStart() })
     </VCard>
   </div>
 </template>
+
+<style scoped>
+.hr-overview { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.hr-overview__card { padding: 14px 16px; border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; background: rgb(var(--v-theme-surface)); color: inherit; text-align: start; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.hr-overview__card:hover, .hr-overview__card:focus-visible { border-color: rgb(var(--v-theme-primary)); outline: none; }
+</style>
