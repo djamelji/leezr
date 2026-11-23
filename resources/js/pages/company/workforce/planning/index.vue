@@ -15,6 +15,8 @@ import ActivityDay from './_ActivityDay.vue'
 import PostsView from './_PostsView.vue'
 import MonthView from './_MonthView.vue'
 import ConflictResolver from '@/components/app/ConflictResolver.vue'
+import AppQrCode from '@/core/components/AppQrCode.vue'
+import { $api } from '@/utils/api'
 
 definePage({ meta: { module: 'workforce_planning', permission: 'workforce.planning_view' } })
 
@@ -2684,8 +2686,22 @@ const openEditLocation = loc => {
     client_reference: loc.client_reference || '',
     address: loc.address || '',
     timezone: loc.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    latitude: loc.latitude ?? null, // ADR-870 — zone control
+    longitude: loc.longitude ?? null,
+    geo_radius_m: loc.geo_radius_m ?? null,
   }
+  siteQr.value = null
   isLocationDrawerOpen.value = true
+}
+
+// ADR-870 — printed site QR: scanning it clocks with a proof of place (no GPS). Regenerating invalidates the old poster.
+const siteQr = ref(null)
+const siteQrLoading = ref(false)
+const generateSiteQr = async () => {
+  siteQrLoading.value = true
+  try { siteQr.value = await $api(`/workforce/locations/${editingLocation.value.id}/site-qr`, { method: 'POST' }) }
+  catch (e) { toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error') }
+  finally { siteQrLoading.value = false }
 }
 
 const submitLocation = async () => {
@@ -6586,6 +6602,56 @@ watch(activeTab, tab => {
                 rows="2"
               />
             </VCol>
+            <!-- ADR-870 — contrôle de zone (géolocalisation proportionnée) + QR du site -->
+            <template v-if="isLocationEditMode">
+              <VCol cols="6">
+                <AppTextField
+                  v-model.number="locationFormData.latitude"
+                  type="number"
+                  step="0.0001"
+                  :label="$t('planning.locations.fields.latitude')"
+                />
+              </VCol>
+              <VCol cols="6">
+                <AppTextField
+                  v-model.number="locationFormData.longitude"
+                  type="number"
+                  step="0.0001"
+                  :label="$t('planning.locations.fields.longitude')"
+                />
+              </VCol>
+              <VCol cols="12">
+                <AppTextField
+                  v-model.number="locationFormData.geo_radius_m"
+                  type="number"
+                  :label="$t('planning.locations.fields.radius')"
+                  :hint="$t('planning.locations.fields.radiusHint')"
+                  persistent-hint
+                />
+              </VCol>
+              <VCol cols="12">
+                <VBtn
+                  variant="tonal"
+                  prepend-icon="tabler-qrcode"
+                  :loading="siteQrLoading"
+                  data-test="site-qr-generate"
+                  @click="generateSiteQr"
+                >
+                  {{ siteQr ? $t('planning.locations.qrRegenerate') : $t('planning.locations.qrGenerate') }}
+                </VBtn>
+                <div
+                  v-if="siteQr"
+                  class="mt-3 d-flex flex-column align-center gap-2"
+                  data-test="site-qr"
+                >
+                  <AppQrCode
+                    :value="siteQr.url"
+                    :size="180"
+                  />
+                  <span class="text-caption text-medium-emphasis text-center">{{ $t('planning.locations.qrHint') }}</span>
+                </div>
+              </VCol>
+            </template>
             <VCol cols="12">
               <AppTextField
                 v-model="locationFormData.timezone"

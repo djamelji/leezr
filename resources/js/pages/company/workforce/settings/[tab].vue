@@ -9,6 +9,7 @@ import WorkforceRulesSection from './_WorkforceRulesSection.vue'
 import WorkingTimeSetup from '../_WorkingTimeSetup.vue'
 import ContractSettingsSection from './_ContractSettingsSection.vue'
 import SignatureSettingsSection from './_SignatureSettingsSection.vue'
+import TimeTrackingSection from './_TimeTrackingSection.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
@@ -51,7 +52,7 @@ const saveWeekStart = async () => {
 }
 
 const SECTION_ICON = {
-  general: 'tabler-info-circle', worktime: 'tabler-clock',
+  general: 'tabler-info-circle', worktime: 'tabler-clock', timetracking: 'tabler-fingerprint',
   contract: 'tabler-file-text', signature: 'tabler-signature',
 }
 
@@ -248,6 +249,11 @@ onMounted(() => { load(); loadWeekStart() })
                 </VExpansionPanelText>
               </VExpansionPanel>
             </VExpansionPanels>
+          </VWindowItem>
+
+          <!-- ADR-870 — Suivi du temps (politiques Company / poste / collaborateur) -->
+          <VWindowItem value="timetracking">
+            <TimeTrackingSection />
           </VWindowItem>
 
           <!-- Contrats de travail (W-CONTRACT-3B) — visible si module Contract actif -->

@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Core\Workforce;
+
+use App\Core\Live\HasLockVersion;
+use App\Core\Traits\BelongsToCompany;
+use Illuminate\Database\Eloquent\Model;
+
+/** ADR-870 — a named time-tracking policy of a Company (mode A/B/C, channels, geolocation, validation). */
+class TimePolicy extends Model
+{
+    use BelongsToCompany, HasLockVersion;
+
+    protected $table = 'workforce_time_policies';
+
+    public const MODES = ['A', 'B', 'C'];
+    public const CHANNELS = ['web', 'mobile', 'qr', 'kiosk', 'whatsapp', 'telegram'];
+    public const GEO = ['off', 'conditional', 'required'];
+    public const VALIDATION = ['auto', 'manager', 'hr'];
+
+    protected $fillable = ['company_id', 'name', 'is_default', 'mode', 'substitution', 'half_day_allowed', 'validation', 'channels',
+        'geolocation', 'geo_justification', 'geo_radius_m', 'correction_delay_days', 'lock_version'];
+
+    protected $casts = ['is_default' => 'boolean', 'half_day_allowed' => 'boolean', 'channels' => 'array', 'geo_radius_m' => 'integer',
+        'correction_delay_days' => 'integer', 'lock_version' => 'integer'];
+}

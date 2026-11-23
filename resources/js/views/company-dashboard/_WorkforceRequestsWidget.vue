@@ -20,7 +20,7 @@ async function load() {
 
 onMounted(load)
 let timer = null
-const offs = ['leave', 'timesheet', 'shift_swap', 'contract.amendment', 'live.resync_required']
+const offs = ['time.day', 'leave', 'timesheet', 'shift_swap', 'contract.amendment', 'live.resync_required']
   .map(p => live.on(p, () => { clearTimeout(timer); timer = setTimeout(load, 400) }))
 onBeforeUnmount(() => { offs.forEach(o => o()); clearTimeout(timer) })
 

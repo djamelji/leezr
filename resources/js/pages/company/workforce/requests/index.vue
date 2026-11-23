@@ -22,8 +22,8 @@ const busy = ref(null)
 const filter = ref('all')
 
 const fmt = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value), { day: 'numeric', month: 'short' }) : '')
-const icon = type => ({ leave: 'tabler-beach', timesheet: 'tabler-clock-check', shift_swap: 'tabler-arrows-exchange', amendment: 'tabler-file-plus' })[type]
-const tone = type => ({ leave: 'secondary', timesheet: 'info', shift_swap: 'primary', amendment: 'warning' })[type]
+const icon = type => ({ day_declaration: 'tabler-calendar-check', leave: 'tabler-beach', timesheet: 'tabler-clock-check', shift_swap: 'tabler-arrows-exchange', amendment: 'tabler-file-plus' })[type]
+const tone = type => ({ day_declaration: 'success', leave: 'secondary', timesheet: 'info', shift_swap: 'primary', amendment: 'warning' })[type]
 
 async function load() {
   error.value = false
@@ -34,7 +34,7 @@ async function load() {
 
 onMounted(load)
 let timer = null
-const offs = ['leave', 'timesheet', 'shift_swap', 'contract.amendment', 'live.resync_required']
+const offs = ['time.day', 'leave', 'timesheet', 'shift_swap', 'contract.amendment', 'live.resync_required']
   .map(p => live.on(p, () => { clearTimeout(timer); timer = setTimeout(load, 300) }))
 onBeforeUnmount(() => { offs.forEach(o => o()); clearTimeout(timer) })
 
@@ -46,6 +46,7 @@ const describe = i => {
   if (i.type === 'leave') return t('requests.leave', { from: fmt(s.start), to: fmt(s.end) })
   if (i.type === 'timesheet') return t('requests.timesheet', { from: fmt(s.start), to: fmt(s.end) })
   if (i.type === 'shift_swap') return t(s.kind === 'give' ? 'requests.give' : 'requests.swap', { with: s.with, day: fmt(s.date), from: s.start, to: s.end })
+  if (i.type === 'day_declaration') return t('requestsDay.day', { kind: t(`myTime.kinds.${s.kind}`), date: fmt(s.date) })
   if (i.type === 'amendment') return t('requests.amendment', { kind: t(`amendments.types.${s.kind}`), date: fmt(s.effective_date) })
 
   return ''

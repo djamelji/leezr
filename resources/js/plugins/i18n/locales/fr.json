@@ -1620,7 +1620,8 @@
       "documents": "Documents RH",
       "contract": "Contrats de travail",
       "signature": "Signature électronique",
-      "rules": "Règles & conventions"
+      "rules": "Règles & conventions",
+      "timetracking": "Suivi du temps"
     },
     "rules": {
       "min_duration_minutes": "Durée minimale de pause (min)",
@@ -7118,7 +7119,8 @@
       "onboardingRetention": "Conservation des dossiers d’intégration (simulation)",
       "referralsPurge": "Parrainage : anonymise les parrainages clos après la durée de conservation",
       "companyExportsPrune": "Suppression des archives d'export expirées",
-      "applyAmendments": "Entrée en vigueur des avenants signés"
+      "applyAmendments": "Entrée en vigueur des avenants signés",
+      "purgeTimePositions": "Suppression des positions de pointage échues"
     },
     "categories": {
       "documents": "Documents",
@@ -9377,14 +9379,21 @@
         "timezoneHint": "Utilisé pour l'affichage des horaires (par défaut : Europe/Paris).",
         "type": "Type de lieu",
         "clientName": "Nom du client",
-        "clientReference": "Référence client"
+        "clientReference": "Référence client",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "radius": "Tolérance (mètres)",
+        "radiusHint": "Distance acceptée autour du site lors d'un pointage géolocalisé (200 m par défaut)."
       },
       "types": {
         "internal": "Site interne",
         "client_site": "Site client",
         "mobile": "Mobile",
         "remote": "Télétravail"
-      }
+      },
+      "qrGenerate": "Générer le QR code du site",
+      "qrRegenerate": "Régénérer (invalide l'ancienne affiche)",
+      "qrHint": "À imprimer et afficher sur le site : le scanner permet de pointer avec preuve du lieu, sans géolocalisation."
     },
     "calendar": {
       "absence": "Absence",
@@ -13635,7 +13644,8 @@
       "leave": "Congés",
       "timesheet": "Feuilles de temps",
       "shift_swap": "Échanges",
-      "amendment": "Avenants"
+      "amendment": "Avenants",
+      "day_declaration": "Journées"
     },
     "actions": {
       "approve": "Valider",
@@ -13682,5 +13692,122 @@
       "cancelled": "Annulé",
       "needs_review": "À revoir"
     }
+  },
+  "timePolicy": {
+    "companyTitle": "Politique de l'entreprise",
+    "builtinName": "Pointage horaire (par défaut)",
+    "builtin": "Pointage horaire — aucune politique définie",
+    "define": "Définir",
+    "retention": "Les positions éventuelles sont ponctuelles et supprimées après {days} jours.",
+    "readOnly": "Lecture seule : la modification demande le droit d'administrer Workforce.",
+    "policiesTitle": "Politiques",
+    "new": "Nouvelle politique",
+    "default": "Par défaut",
+    "makeDefault": "Mettre par défaut",
+    "positionsTitle": "Par poste",
+    "positionsHint": "Un poste peut avoir sa propre politique ; sinon il hérite de celle de l'entreprise.",
+    "employees": "{n} collaborateur(s)",
+    "from": "dès le {date}",
+    "inheritsCompany": "Hérite de l'entreprise",
+    "exceptionsTitle": "Exceptions individuelles",
+    "exceptionsHint": "Datées et motivées ; elles ne touchent aucun autre collaborateur du poste.",
+    "addException": "Ajouter une exception",
+    "noException": "Aucune exception individuelle",
+    "editTitle": "Modifier la politique",
+    "newTitle": "Nouvelle politique",
+    "name": "Nom",
+    "modeQuestion": "Comment ces collaborateurs suivent-ils leur temps ?",
+    "modes": {
+      "A": "Pointage horaire",
+      "B": "Suivi journalier",
+      "C": "Sans pointage individuel"
+    },
+    "modeHelp": {
+      "A": "Arrivée, pauses, départ ; heures réelles.",
+      "B": "Le collaborateur confirme sa journée ; jours comptés au forfait jours, sinon les heures restent la référence.",
+      "C": "Aucun bouton de pointage ; exige un mécanisme de substitution accepté par votre marché."
+    },
+    "substitution": "Mécanisme de substitution",
+    "noSubstitute": "Votre marché n'accepte aucun mécanisme : mode indisponible",
+    "substitutes": {
+      "collective_schedule_posted": "horaire collectif affiché et planning publié",
+      "weekly_declaration": "déclaration hebdomadaire validée",
+      "null": "—"
+    },
+    "halfDay": "Autoriser les demi-journées",
+    "channelsLabel": "Canaux de pointage autorisés",
+    "notConfigured": "non configuré",
+    "channels": {
+      "web": "Navigateur",
+      "mobile": "Application",
+      "qr": "QR code du site",
+      "kiosk": "Borne",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram"
+    },
+    "geoLabel": "Géolocalisation",
+    "geo": {
+      "off": "Désactivée",
+      "conditional": "Conditionnelle",
+      "required": "Requise"
+    },
+    "geoHelp": {
+      "off": "Aucune position n'est demandée ni enregistrée.",
+      "conditional": "Position demandée au moment du pointage ; un refus est accepté et signalé pour vérification.",
+      "required": "Position exigée pour pointer depuis l'application ; à justifier par écrit, justification affichée aux salariés."
+    },
+    "geoJustification": "Justification (affichée aux salariés)",
+    "validationLabel": "Validation",
+    "validation": {
+      "auto": "Automatique",
+      "manager": "Par le responsable",
+      "hr": "Par les RH"
+    },
+    "correctionDelay": "Délai de déclaration ou de correction (jours)",
+    "saved": "Politique enregistrée",
+    "changedMeanwhile": "Cette politique a été modifiée entre-temps : rechargez.",
+    "defaultChanged": "Politique par défaut changée",
+    "assigned": "Politique appliquée à la date choisie",
+    "restored": "Politique héritée rétablie à la date choisie",
+    "exceptionTitle": "Exception individuelle",
+    "positionTitle": "Poste « {title} »",
+    "employee": "Collaborateur",
+    "policy": "Politique",
+    "effectiveFrom": "À partir du",
+    "noRetro": "Jamais rétroactif : le passé est conservé tel quel.",
+    "reason": "Motif",
+    "restoreInherited": "Rétablir la politique héritée"
+  },
+  "myTime": {
+    "declared": "Journée enregistrée",
+    "modeC": {
+      "title": "Pas de pointage pour vous",
+      "text": "Votre temps est suivi par : {how}. Votre planning, vos absences et votre contrat restent visibles ici."
+    },
+    "modeB": {
+      "title": "Confirmer ma journée",
+      "days": "Vos journées sont comptées au forfait jours.",
+      "hours": "Déclaration à la journée ; votre régime reste compté en heures."
+    },
+    "kinds": {
+      "worked": "Journée travaillée",
+      "half_am": "Demi-journée (matin)",
+      "half_pm": "Demi-journée (après-midi)",
+      "rest": "Repos",
+      "absence": "Absence"
+    },
+    "status": {
+      "declared": "À valider",
+      "approved": "Validée",
+      "rejected": "Refusée"
+    },
+    "geoConditional": "Votre position peut être demandée une seule fois au moment du pointage ; vous pouvez refuser.",
+    "geoRequired": "Votre position est demandée au moment du pointage depuis l'application ({why}).",
+    "geoRetention": "Elle est supprimée après {days} jours ; aucun suivi en dehors du pointage.",
+    "siteDetected": "Site reconnu par le QR code : votre pointage sera rattaché à {name}.",
+    "positionDenied": "Position refusée : pointage enregistré « sans position », à vérifier par votre responsable."
+  },
+  "requestsDay": {
+    "day": "Journée « {kind} » du {date}"
   }
 }

@@ -1620,7 +1620,8 @@
       "documents": "HR documents",
       "contract": "Employment contracts",
       "signature": "Electronic signature",
-      "rules": "Rules & conventions"
+      "rules": "Rules & conventions",
+      "timetracking": "Time tracking"
     },
     "rules": {
       "min_duration_minutes": "Minimum break duration (min)",
@@ -7117,7 +7118,8 @@
       "onboardingRetention": "Onboarding files retention (dry run)",
       "referralsPurge": "Referral: anonymise closed referrals after the retention period",
       "companyExportsPrune": "Delete expired export archives",
-      "applyAmendments": "Apply signed contract amendments"
+      "applyAmendments": "Apply signed contract amendments",
+      "purgeTimePositions": "Purge expired clock-time positions"
     },
     "categories": {
       "documents": "Documents",
@@ -9376,14 +9378,21 @@
         "timezoneHint": "Used to display working hours (default: Europe/Paris).",
         "type": "Location type",
         "clientName": "Client name",
-        "clientReference": "Client reference"
+        "clientReference": "Client reference",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "radius": "Tolerance (metres)",
+        "radiusHint": "Accepted distance around the site for a geolocated punch (200 m by default)."
       },
       "types": {
         "internal": "Internal site",
         "client_site": "Client site",
         "mobile": "Mobile",
         "remote": "Remote"
-      }
+      },
+      "qrGenerate": "Generate the site QR code",
+      "qrRegenerate": "Regenerate (invalidates the old poster)",
+      "qrHint": "Print and post it on site: scanning it clocks with a proof of place, without geolocation."
     },
     "calendar": {
       "absence": "Absence",
@@ -13617,7 +13626,8 @@
       "leave": "Leave",
       "timesheet": "Timesheets",
       "shift_swap": "Swaps",
-      "amendment": "Amendments"
+      "amendment": "Amendments",
+      "day_declaration": "Days"
     },
     "actions": {
       "approve": "Approve",
@@ -13664,5 +13674,122 @@
       "cancelled": "Cancelled",
       "needs_review": "To review"
     }
+  },
+  "timePolicy": {
+    "companyTitle": "Company policy",
+    "builtinName": "Clock in/out (default)",
+    "builtin": "Clock in/out — no policy defined",
+    "define": "Define",
+    "retention": "Any positions are punctual and deleted after {days} days.",
+    "readOnly": "Read only: changing it requires the Workforce administration right.",
+    "policiesTitle": "Policies",
+    "new": "New policy",
+    "default": "Default",
+    "makeDefault": "Make default",
+    "positionsTitle": "By position",
+    "positionsHint": "A position can have its own policy; otherwise it inherits the company's.",
+    "employees": "{n} employee(s)",
+    "from": "from {date}",
+    "inheritsCompany": "Inherits from the company",
+    "exceptionsTitle": "Individual exceptions",
+    "exceptionsHint": "Dated and justified; they never affect the other employees of the position.",
+    "addException": "Add an exception",
+    "noException": "No individual exception",
+    "editTitle": "Edit the policy",
+    "newTitle": "New policy",
+    "name": "Name",
+    "modeQuestion": "How do these employees track their time?",
+    "modes": {
+      "A": "Clock in/out",
+      "B": "Daily tracking",
+      "C": "No individual clocking"
+    },
+    "modeHelp": {
+      "A": "Arrival, breaks, departure; real hours.",
+      "B": "The employee confirms the day; counted in days on a days-based agreement, otherwise hours remain the reference.",
+      "C": "No clock button; needs a substitution mechanism accepted by your market."
+    },
+    "substitution": "Substitution mechanism",
+    "noSubstitute": "Your market accepts no mechanism: mode unavailable",
+    "substitutes": {
+      "collective_schedule_posted": "posted collective schedule and published planning",
+      "weekly_declaration": "validated weekly declaration",
+      "null": "—"
+    },
+    "halfDay": "Allow half days",
+    "channelsLabel": "Allowed clock channels",
+    "notConfigured": "not configured",
+    "channels": {
+      "web": "Browser",
+      "mobile": "App",
+      "qr": "Site QR code",
+      "kiosk": "Kiosk",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram"
+    },
+    "geoLabel": "Geolocation",
+    "geo": {
+      "off": "Off",
+      "conditional": "Conditional",
+      "required": "Required"
+    },
+    "geoHelp": {
+      "off": "No position is asked for nor stored.",
+      "conditional": "Position asked at clock time; a refusal is accepted and flagged for review.",
+      "required": "Position required to clock from the app; to be justified in writing, shown to employees."
+    },
+    "geoJustification": "Justification (shown to employees)",
+    "validationLabel": "Validation",
+    "validation": {
+      "auto": "Automatic",
+      "manager": "By the manager",
+      "hr": "By HR"
+    },
+    "correctionDelay": "Declaration or correction delay (days)",
+    "saved": "Policy saved",
+    "changedMeanwhile": "This policy changed meanwhile: reload.",
+    "defaultChanged": "Default policy changed",
+    "assigned": "Policy applied from the chosen date",
+    "restored": "Inherited policy restored from the chosen date",
+    "exceptionTitle": "Individual exception",
+    "positionTitle": "Position « {title} »",
+    "employee": "Employee",
+    "policy": "Policy",
+    "effectiveFrom": "From",
+    "noRetro": "Never retroactive: the past is kept as is.",
+    "reason": "Reason",
+    "restoreInherited": "Restore the inherited policy"
+  },
+  "myTime": {
+    "declared": "Day saved",
+    "modeC": {
+      "title": "No clocking for you",
+      "text": "Your time is tracked by: {how}. Your planning, absences and contract remain visible here."
+    },
+    "modeB": {
+      "title": "Confirm my day",
+      "days": "Your days are counted on a days-based agreement.",
+      "hours": "Daily declaration; your regime is still counted in hours."
+    },
+    "kinds": {
+      "worked": "Worked day",
+      "half_am": "Half day (morning)",
+      "half_pm": "Half day (afternoon)",
+      "rest": "Rest",
+      "absence": "Absence"
+    },
+    "status": {
+      "declared": "To approve",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "geoConditional": "Your position may be asked once at clock time; you can refuse.",
+    "geoRequired": "Your position is asked when clocking from the app ({why}).",
+    "geoRetention": "It is deleted after {days} days; no tracking outside clocking.",
+    "siteDetected": "Site recognised by the QR code: your punch will be attached to {name}.",
+    "positionDenied": "Position refused: punch recorded « without position », to be checked by your manager."
+  },
+  "requestsDay": {
+    "day": "Day « {kind} » on {date}"
   }
 }

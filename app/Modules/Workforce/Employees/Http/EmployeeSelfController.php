@@ -12,8 +12,6 @@ use App\Modules\Workforce\ReadModels\LeaveBalanceReadModel;
 use App\Modules\Workforce\ReadModels\LeaveRequestReadModel;
 use App\Modules\Workforce\ReadModels\ShiftReadModel;
 use App\Modules\Workforce\ReadModels\TimeEntryReadModel;
-use App\Modules\Workforce\UseCases\ClockInUseCase;
-use App\Modules\Workforce\UseCases\ClockOutUseCase;
 use App\Modules\Workforce\UseCases\EndBreakUseCase;
 use App\Modules\Workforce\UseCases\RequestLeaveUseCase;
 use App\Modules\Workforce\UseCases\StartBreakUseCase;
@@ -54,6 +52,8 @@ class EmployeeSelfController
             // Resolved break rules (WorkforceRuleResolver §2): the UI countdown/policy come from
             // the server + rules engine, never from Vue constants. Flattened for the client.
             'break_rules' => BreakResumeGuard::rules($companyId),
+            // ADR-870 — the effective time policy decides which actions the portal offers (A clock, B day, C none)
+            'time_policy' => \App\Modules\Workforce\Time\Policies\TimePolicyResolver::at($employee),
         ]);
     }
 
@@ -73,25 +73,7 @@ class EmployeeSelfController
         ]);
     }
 
-    /** POST /workforce/me/clock-in */
-    public function clockIn(Request $request): JsonResponse
-    {
-        $employee = $this->resolveEmployee($request);
-        $validated = $request->validate(['source' => 'nullable|string|in:manual,mobile,kiosk']);
-
-        return $this->domain(fn () => app(ClockInUseCase::class)->execute($employee, $validated['source'] ?? 'manual'), 201);
-    }
-
-    /** POST /workforce/me/clock-out */
-    public function clockOut(Request $request): JsonResponse
-    {
-        $employee = $this->resolveEmployee($request);
-        $companyId = $request->attributes->get('company_id');
-
-        $entry = TimeEntryReadModel::latestActiveOrFail($companyId, $employee->id);
-
-        return $this->domain(fn () => app(ClockOutUseCase::class)->execute($entry));
-    }
+    // ADR-870 — clock in / out moved to Time\Policies\SelfClockController (policy, channel, geolocation).
 
     /** POST /workforce/me/break/start */
     public function startBreak(Request $request): JsonResponse

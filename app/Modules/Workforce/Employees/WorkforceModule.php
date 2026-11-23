@@ -83,8 +83,17 @@ class WorkforceModule implements ModuleDefinition
                 // B3-checkpoint (ADR-699) — approbation limitée au PÉRIMÈTRE MANAGÉRIAL (rapports directs),
                 // à attribuer explicitement (hors bundles par défaut). Jamais d'auto-approbation par cette seule clé.
                 ['key' => 'workforce.timesheet_approve_team', 'label' => 'Approve Timesheets (Team)', 'hint' => 'Approve or reject timesheets of your direct reports only (not your own).'],
+                // ADR-870 — coordinates of clock-time positions (never in a default bundle: assigned explicitly ; every read logged).
+                ['key' => 'workforce.time_geo_view', 'label' => 'View clock-time positions', 'hint' => 'See the coordinates captured at clock time (others only see the zone verdict). Each consultation is logged.'],
             ],
             bundles: [
+                // ADR-870 — clock-time coordinates: a bundle of its own, never part of a default profile (assigned explicitly).
+                [
+                    'key' => 'workforce.time_positions',
+                    'label' => 'Clock-time positions',
+                    'hint' => 'See the coordinates captured at clock time (every consultation is logged).',
+                    'permissions' => ['workforce.time_geo_view'],
+                ],
                 // E2.1 (ADR-691) — profils de référence cohérents : toute capacité de gestion est
                 // empaquetée avec la capacité de LECTURE correspondante (manage ⇒ view au niveau du
                 // bundle). La nav/les guards restent gardés sur la lecture ; les endpoints restent

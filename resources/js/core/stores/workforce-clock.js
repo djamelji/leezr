@@ -178,6 +178,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
       openEntry.value = data.open_entry ?? null
       leaveBalances.value = data.leave_balances || []
       breakRules.value = data.break_rules || null
+      timePolicy.value = data.time_policy || null
     }
     catch (e) {
       if (e.response?.status === 404 || e.status === 404 || e.statusCode === 404) {
@@ -208,12 +209,36 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
     }
   }
 
+  // ADR-870 — the effective time policy (server) decides: A = clock buttons, B = confirm the day, C = nothing.
+  const timePolicy = ref(null)
+  const canClock = computed(() => !timePolicy.value || timePolicy.value.mode === 'A')
+
+  // ADR-870 — channel + PUNCTUAL position, only when the policy asks for it (never a track). A refusal is accepted in
+  // « conditional » mode (the punch is flagged for review); « required » is enforced by the server, which explains
+  // the alternatives. The scanned site QR (?site=) is a proof of place: no position asked.
+  async function clockPayload() {
+    const site = new URLSearchParams(window.location.search).get('site')
+    if (site) return { channel: 'qr', site }
+    const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(pointer: coarse)').matches
+    const body = { channel: standalone ? 'mobile' : 'web' }
+    if (timePolicy.value?.geolocation && timePolicy.value.geolocation !== 'off' && navigator.geolocation) {
+      const pos = await new Promise(resolve => {
+        navigator.geolocation.getCurrentPosition(
+          p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: new Date(p.timestamp).toISOString() }),
+          () => resolve(null),
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 },
+        )
+      })
+      if (pos) body.position = pos
+    }
+
+    return body
+  }
+
   async function clockIn() {
-    // ANO-008: backend accepts source ∈ {manual, mobile, kiosk}. The web self-service
-    // clock-in is a manual entry — 'web' was rejected (422), breaking clock-in entirely.
     const data = await $api('/workforce/me/clock-in', {
       method: 'POST',
-      body: { source: 'manual' },
+      body: await clockPayload(),
     })
 
     await fetchProfile()
@@ -224,6 +249,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
   async function clockOut() {
     const data = await $api('/workforce/me/clock-out', {
       method: 'POST',
+      body: await clockPayload(),
     })
 
     await fetchProfile()
@@ -310,6 +336,9 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
     elapsedSeconds,
     clockInMs,
     ongoingBreakStartMs,
+    // ADR-870 — effective time policy
+    timePolicy,
+    canClock,
     // Break rules + countdown (resolver-driven)
     breakRules,
     hasBreakTarget,

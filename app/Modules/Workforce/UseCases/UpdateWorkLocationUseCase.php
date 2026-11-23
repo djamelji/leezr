@@ -30,6 +30,7 @@ class UpdateWorkLocationUseCase
         $location->fill(collect($data)->only([
             'name', 'type', 'client_name', 'client_reference',
             'address', 'timezone', 'enabled', 'sort_order', 'metadata',
+            'latitude', 'longitude', 'geo_radius_m', // ADR-870
         ])->toArray());
 
         $location->save();

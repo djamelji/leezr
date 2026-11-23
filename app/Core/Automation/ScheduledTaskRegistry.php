@@ -228,6 +228,15 @@ class ScheduledTaskRegistry
             'cron' => '10 0 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-870 — positions de pointage supprimées au terme de la conservation du marché (le pointage reste)
+        'workforce:purge-time-positions' => [
+            'command' => 'workforce:purge-time-positions',
+            'description' => 'automations.tasks.purgeTimePositions',
+            'category' => 'workforce',
+            'frequency' => 'daily',
+            'cron' => '20 0 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         // ADR-767 — expiration des demandes de signature échues
         'workforce:signature-expire' => [
             'command' => 'workforce:signature-expire',

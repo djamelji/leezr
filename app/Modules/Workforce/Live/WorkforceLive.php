@@ -48,6 +48,12 @@ final class WorkforceLive
             }
         });
 
+        // ADR-870 — daily declarations (mode B): the employee + the time managers of the perimeter.
+        \App\Core\Workforce\DayDeclaration::saved(function (\App\Core\Workforce\DayDeclaration $d) {
+            self::emit($d->company_id, 'time.day_'.$d->status, 'day_declaration', $d->id, $d->lock_version,
+                self::scope($d->employee_id, 'time', true), ['date' => $d->date?->toDateString()]);
+        });
+
         // ADR-869 — swaps concern two employees: both of them + the planning managers of each.
         \App\Core\Workforce\ShiftSwap::saved(function (\App\Core\Workforce\ShiftSwap $sw) {
             if (! $sw->wasRecentlyCreated && ! $sw->wasChanged('status')) {

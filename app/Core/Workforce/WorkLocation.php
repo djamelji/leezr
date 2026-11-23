@@ -29,7 +29,13 @@ class WorkLocation extends Model
         'enabled',
         'sort_order',
         'metadata',
+        // ADR-870 — zone control for proportionate geolocation (the QR secret is never mass-assignable)
+        'latitude',
+        'longitude',
+        'geo_radius_m',
     ];
+
+    protected $hidden = ['qr_secret'];
 
     protected $casts = [
         'enabled' => 'boolean',

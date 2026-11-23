@@ -82,6 +82,34 @@ class MarketRuleSetSeeder extends Seeder
                 'source' => 'law',
                 'reference' => 'Décret D3231-3 (2026)',
             ],
+            // ADR-870 — time tracking (domain workforce_time). Values to be validated by a lawyer (D-11, doc 21 §5/§7).
+            [
+                'market_key' => 'FR',
+                'domain' => 'workforce_time',
+                'rule_key' => 'time.mode_c_substitutes',
+                'value' => ['mechanisms' => ['collective_schedule_posted', 'weekly_declaration']],
+                'effective_from' => '2000-01-01',
+                'source' => 'law',
+                'reference' => 'Code du travail D3171-8 (décompte si pas d\'horaire collectif affiché) — à valider',
+            ],
+            [
+                'market_key' => 'FR',
+                'domain' => 'workforce_time',
+                'rule_key' => 'time.days_counting',
+                'value' => ['work_models' => ['forfait_jours']],
+                'effective_from' => '2000-01-01',
+                'source' => 'law',
+                'reference' => 'Code du travail L3121-58 (forfait annuel en jours)',
+            ],
+            [
+                'market_key' => 'FR',
+                'domain' => 'workforce_time',
+                'rule_key' => 'time.geo_retention',
+                'value' => ['days' => 60],
+                'effective_from' => '2000-01-01',
+                'source' => 'custom',
+                'reference' => 'Doctrine CNIL géolocalisation des salariés (conservation limitée) — à valider',
+            ],
         ];
 
         foreach ($rules as $rule) {

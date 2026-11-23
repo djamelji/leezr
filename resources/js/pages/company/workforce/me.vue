@@ -1,6 +1,7 @@
 <script setup>
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
 import MyShiftSwaps from './_MyShiftSwaps.vue'
+import MyTimeMode from './_MyTimeMode.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
 import { useDisplay } from 'vuetify'
@@ -333,7 +334,7 @@ function signatureChipProps(status) {
       <template #actions>
         <!-- Clock actions -->
         <VBtn
-          v-if="employee && clockStore.clockStatus === 'not_started' && !clockStore.openEntry"
+          v-if="employee && clockStore.canClock && clockStore.clockStatus === 'not_started' && !clockStore.openEntry"
           color="success"
           prepend-icon="tabler-player-play"
           :loading="clockActionLoading"
@@ -392,6 +393,9 @@ function signatureChipProps(status) {
       </template>
     </TimeSpaceHeader>
 
+    <!-- ADR-870 : « Mon temps » selon la politique effective (B : confirmer ma journée · C : pas de pointage) -->
+    <MyTimeMode v-if="employee" />
+
     <!-- ADR-779 (UX4) — pointage resté ouvert un autre jour : on explique au lieu d'un « Commencer » refusé. -->
     <VAlert
       v-if="clockStore.openEntry && clockStore.clockStatus === 'not_started'"
@@ -429,7 +433,9 @@ function signatureChipProps(status) {
     <template v-else>
       <!-- Card 1: Today's Status -->
       <!-- ADR-782 (UX6.1) : une bande d'indicateurs au lieu de quatre cartes -->
+      <!-- ADR-870 : clock indicators only for employees who clock (mode A) -->
       <AppStatStrip
+        v-if="clockStore.canClock"
         class="mb-6"
         :items="todayStats"
       />

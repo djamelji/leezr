@@ -58,6 +58,19 @@ class RequestsInboxController extends Controller
                 });
         }
 
+        // ADR-870 — mode B daily declarations waiting for a decision (same rights as timesheets).
+        if ($can('workforce.timesheet_approve') || $can('workforce.timesheet_approve_team')) {
+            $visible = $can('workforce.timesheet_approve') ? $scope('time') : WorkforceAccess::visibleEmployeeIds($request, 'employee');
+            \App\Core\Workforce\DayDeclaration::withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'declared')
+                ->with('employee:id,first_name,last_name')->orderBy('date')->limit(100)->get()
+                ->filter(fn ($d) => $inScope($visible, (int) $d->employee_id))
+                ->each(function ($d) use (&$items, $name) {
+                    $items[] = ['type' => 'day_declaration', 'id' => $d->id, 'version' => (int) $d->lock_version, 'employee' => ['id' => $d->employee_id, 'name' => $name($d->employee)],
+                        'summary' => ['kind' => $d->kind, 'date' => $d->date?->toDateString()], 'since' => $d->created_at?->toIso8601String(),
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/day-declarations/{$d->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/day-declarations/{$d->id}/decide", 'body' => ['approve' => false]]]];
+                });
+        }
+
         if ($active('workforce_planning') && $can('workforce.planning_publish')) {
             $all = WorkforceAccess::hasViewAll($request, 'planning');
             $visible = $all ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');

@@ -37,6 +37,8 @@ class WorkforceSettingsController extends Controller
         $sections = [
             ['key' => 'general', 'available' => true],
             ['key' => 'worktime', 'available' => ModuleGate::isActive($company, 'workforce')],
+            // ADR-870 — Suivi du temps : politiques A/B/C, canaux, géolocalisation, exceptions par poste et individuelles.
+            ['key' => 'timetracking', 'available' => ModuleGate::isActive($company, 'workforce')],
             // W-CONTRACT-3B : section Contrats de travail — module actif ET capacité de lecture contrat.
             ['key' => 'contract', 'available' => ModuleGate::isActive($company, 'workforce_contract') && $canContract],
             // W-SIGNATURE-1 : section Signature électronique — module actif ET administration signature.

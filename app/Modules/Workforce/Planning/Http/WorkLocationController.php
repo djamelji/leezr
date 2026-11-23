@@ -65,6 +65,10 @@ class WorkLocationController extends Controller
             'address' => 'nullable|string|max:500',
             'timezone' => 'nullable|string|max:50',
             'enabled' => 'nullable|boolean',
+            // ADR-870 — zone control (proportionate geolocation)
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'geo_radius_m' => 'nullable|integer|min:50|max:5000',
         ]);
 
         try {

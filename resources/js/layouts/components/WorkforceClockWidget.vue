@@ -124,7 +124,8 @@ async function handleAction(actionFn) {
 
 <template>
   <!-- Only render on company pages when employee record exists -->
-  <template v-if="!isPlatform && store.employee">
+  <!-- ADR-870 : no clock widget when the effective policy is daily tracking (B) or no individual clocking (C) -->
+  <template v-if="!isPlatform && store.employee && store.canClock">
     <IconBtn
       :aria-label="$t('l7.a11y.timeClock')"
       id="workforce-clock-btn"

@@ -24,6 +24,7 @@ Schedule::command('workforce:flush-planning-notifications')->everyMinute()->with
 Schedule::command('live:dispatch-pending')->everyMinute()->withoutOverlapping();
 // ADR-867 — signed contract amendments become effective on their date (idempotent).
 Schedule::command('workforce:apply-amendments')->dailyAt('00:10')->withoutOverlapping();
+Schedule::command('workforce:purge-time-positions')->dailyAt('00:20')->withoutOverlapping(); // ADR-870
 
 // ── FX ───────────────────────────────────────────────────
 // FX rate refresh every 6 hours (ADR-104)

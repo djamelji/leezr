@@ -32,7 +32,7 @@ class TimeEntry extends Model
         self::STATUS_COMPLETED => [],
     ];
 
-    const SOURCES = ['manual', 'mobile', 'kiosk', 'import'];
+    const SOURCES = ['manual', 'mobile', 'kiosk', 'import', 'qr']; // ADR-870 : qr = site QR code
 
     protected $fillable = [
         'company_id',
