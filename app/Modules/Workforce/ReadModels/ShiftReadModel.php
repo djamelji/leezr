@@ -134,6 +134,9 @@ class ShiftReadModel
             ->where('company_id', $companyId)->where('employee_id', $employeeId)
             ->where('status', Shift::STATUS_PUBLISHED)
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            // ADR-869 — a shift replaced (by a manager or an approved give-away/swap) is no longer this person's to work
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('workforce_shifts as r')
+                ->whereColumn('r.replaces_shift_id', 'workforce_shifts.id')->where('r.company_id', $companyId)->where('r.status', '!=', 'cancelled'))
             ->orderBy('start_at')
             ->get(['id', 'date', 'start_at', 'end_at', 'status', 'notes'])
             ->map(fn ($s) => [

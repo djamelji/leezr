@@ -39,21 +39,36 @@ function emit(evt) {
 
 function accept(evt) {
   if (!evt || seen.has(evt.id)) return
-  seen.add(evt.id)
-  if (seen.size > 2000) seen.delete(seen.values().next().value)
   if (evt.seq > state.lastSeq + 1 && state.lastSeq > 0) {
-    // gap: something was missed → resync from the last applied sequence, then this event will come in order
-    resync()
+    // gap: something was missed → resync from the last applied sequence first. ADR-869 fix: the triggering event is
+    // NOT marked seen before the resync (it used to be, so the resync skipped it and it was lost); it is applied
+    // afterwards if the resync did not already deliver it.
+    resync().then(() => {
+      if (seen.has(evt.id)) return
+      seen.add(evt.id)
+      if (evt.seq > state.lastSeq) state.lastSeq = evt.seq
+      emit(evt)
+    })
 
     return
   }
+  seen.add(evt.id)
+  if (seen.size > 2000) seen.delete(seen.values().next().value)
   if (evt.seq > state.lastSeq) state.lastSeq = evt.seq
   state.lastSyncAt = Date.now()
   emit(evt)
 }
 
-async function resync() {
-  if (resyncing) return
+let resyncPromise = null
+function resync() {
+  // one resync at a time; concurrent callers wait for the running one (never a silently dropped request)
+  if (resyncing && resyncPromise) return resyncPromise
+  resyncPromise = doResync()
+
+  return resyncPromise
+}
+
+async function doResync() {
   resyncing = true
 
   const previous = state.status

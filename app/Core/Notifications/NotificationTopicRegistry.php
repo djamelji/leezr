@@ -191,6 +191,37 @@ class NotificationTopicRegistry
                 'sort_order' => 2,
                 'description' => 'Your published schedule has changed.',
             ],
+            // ─── ADR-869 — shift swaps (in-app; the colleague, then the managers, then both employees) ──
+            'workforce.shift_swap_request' => [
+                'label' => 'Shift swap request',
+                'category' => 'workforce',
+                'scope' => 'company',
+                'icon' => 'tabler-arrows-exchange',
+                'severity' => 'info',
+                'default_channels' => ['in_app'],
+                'sort_order' => 3,
+                'description' => 'A colleague offers to give or swap a shift with you.',
+            ],
+            'workforce.shift_swap_to_approve' => [
+                'label' => 'Shift swap to approve',
+                'category' => 'workforce',
+                'scope' => 'company',
+                'icon' => 'tabler-inbox',
+                'severity' => 'info',
+                'default_channels' => ['in_app'],
+                'sort_order' => 4,
+                'description' => 'Two employees agreed on a shift swap that waits for your decision.',
+            ],
+            'workforce.shift_swap_decided' => [
+                'label' => 'Shift swap decided',
+                'category' => 'workforce',
+                'scope' => 'company',
+                'icon' => 'tabler-calendar-check',
+                'severity' => 'info',
+                'default_channels' => ['in_app'],
+                'sort_order' => 5,
+                'description' => 'The outcome of a shift swap you are part of.',
+            ],
             // ─── Billing topics ──────────────────────────────────────
             'billing.payment_failed' => [
                 'label' => 'Payment Failed',

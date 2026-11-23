@@ -142,6 +142,8 @@ class ShiftController extends Controller
                 'message' => 'Ce shift a été modifié par une autre personne entre-temps. Rechargez puis réessayez.',
                 'code' => 'stale_version',
                 'current_updated_at' => $shift->updated_at?->toIso8601String(),
+                // ADR-869 — the current state, so the client can show « theirs vs mine » (ConflictResolver)
+                'current' => ['start_at' => $shift->start_at?->toIso8601String(), 'end_at' => $shift->end_at?->toIso8601String(), 'employee_id' => $shift->employee_id, 'version' => (int) $shift->lock_version],
             ], 409);
         }
 

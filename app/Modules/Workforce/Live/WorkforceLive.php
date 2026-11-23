@@ -48,6 +48,19 @@ final class WorkforceLive
             }
         });
 
+        // ADR-869 — swaps concern two employees: both of them + the planning managers of each.
+        \App\Core\Workforce\ShiftSwap::saved(function (\App\Core\Workforce\ShiftSwap $sw) {
+            if (! $sw->wasRecentlyCreated && ! $sw->wasChanged('status')) {
+                return;
+            }
+            $company = \App\Core\Models\Company::query()->where('id', $sw->company_id)->first();
+            $users = $company ? array_values(array_unique(array_merge(
+                self::employeeAudience($company, $sw->requester_employee_id, null, true, ['domain' => 'planning']),
+                self::employeeAudience($company, $sw->target_employee_id, null, true, ['domain' => 'planning']),
+            ))) : [];
+            self::emit($sw->company_id, 'shift_swap.'.$sw->status, 'shift_swap', $sw->id, $sw->lock_version, ['users' => $users], ['type' => $sw->type]);
+        });
+
         EmploymentContractAmendment::saved(function (EmploymentContractAmendment $a) {
             if ($a->wasRecentlyCreated || $a->wasChanged('status')) {
                 self::emit($a->company_id, 'contract.amendment_'.$a->status, 'contract_amendment', $a->id, $a->lock_version,

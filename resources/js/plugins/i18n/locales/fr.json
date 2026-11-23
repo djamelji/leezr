@@ -219,7 +219,8 @@
       "settings-referrals": "Parrainage",
       "workforce-contracts": "Contrats",
       "suspendedClosure": "Données et fin de contrat",
-      "suspendedSupport": "Support"
+      "suspendedSupport": "Support",
+      "workforce-requests": "Demandes & validations"
     }
   },
   "roles": {
@@ -9564,6 +9565,9 @@
     },
     "drafts": {
       "pending": "{n} créneau(x) en brouillon, non visibles des salariés"
+    },
+    "conflict": {
+      "time": "Horaire"
     }
   },
   "leaves": {
@@ -13612,6 +13616,71 @@
       "keepTheirs": "Garder la version enregistrée",
       "keepMine": "Appliquer ma version (l'autre personne sera prévenue)",
       "cancelMine": "Annuler ma modification"
+    }
+  },
+  "requests": {
+    "title": "Demandes & validations",
+    "eyebrow": "Workforce",
+    "subtitle": "Tout ce qui attend votre décision, au même endroit.",
+    "empty": "Rien à valider pour le moment.",
+    "since": "depuis le {date}",
+    "alreadyHandled": "Cette demande a déjà été traitée par quelqu'un d'autre : la liste est actualisée.",
+    "leave": "Congé du {from} au {to}",
+    "timesheet": "Feuille de temps du {from} au {to}",
+    "give": "Cède son créneau à {with} · {day} {from}–{to}",
+    "swap": "Échange avec {with} · {day} {from}–{to}",
+    "amendment": "Avenant « {kind} » à signer · effet le {date}",
+    "types": {
+      "all": "Tout",
+      "leave": "Congés",
+      "timesheet": "Feuilles de temps",
+      "shift_swap": "Échanges",
+      "amendment": "Avenants"
+    },
+    "actions": {
+      "approve": "Valider",
+      "reject": "Refuser",
+      "open": "Ouvrir"
+    },
+    "done": {
+      "approve": "Demande validée",
+      "reject": "Demande refusée"
+    },
+    "widget": {
+      "label": "À valider",
+      "description": "Les demandes qui attendent votre décision (congés, feuilles de temps, échanges, avenants), en direct.",
+      "caption": "{n} demande(s) en attente",
+      "none": "Rien à valider",
+      "open": "Ouvrir les demandes"
+    }
+  },
+  "swaps": {
+    "title": "Céder ou échanger ce créneau",
+    "give": "Céder",
+    "swap": "Échanger",
+    "giveHint": "Seuls les collègues disponibles sur ce créneau sont proposés. Votre responsable valide ensuite.",
+    "swapHint": "Choisissez un créneau d'un collègue la même semaine. Il accepte, puis votre responsable valide.",
+    "colleague": "Collègue",
+    "theirShift": "Créneau du collègue",
+    "noneEligible": "Aucun collègue éligible",
+    "message": "Message (facultatif)",
+    "send": "Envoyer la demande",
+    "sent": "Demande envoyée à votre collègue",
+    "changed": "Cette demande a changé entre-temps : actualisée.",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "asksGive": "vous propose son créneau du {day} ({from}–{to})",
+    "asksSwap": "vous propose d'échanger son créneau du {day} ({from}–{to}) contre votre créneau du {other}",
+    "mineTo": "Demande à {name}",
+    "mineFrom": "Demande de {name}",
+    "status": {
+      "proposed": "En attente du collègue",
+      "accepted": "En attente du responsable",
+      "applied": "Validé",
+      "declined": "Refusé par le collègue",
+      "rejected": "Refusé",
+      "cancelled": "Annulé",
+      "needs_review": "À revoir"
     }
   }
 }

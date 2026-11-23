@@ -643,6 +643,9 @@ Route::prefix('workforce/requirements')->middleware(['company.access:use-module,
 
 // ── Workforce Self-Service (P0 security: auto-resolve employee from auth) ──
 // Module-gated but no specific permission — any company member with an active employee record can access
+// ── ADR-869 — « Demandes & validations » : une seule boîte, visibilité par type = droit de décider + périmètre ──
+Route::get('/workforce/requests', \App\Modules\Workforce\Requests\RequestsInboxController::class)->middleware('company.access:use-module,workforce');
+
 Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')->group(function () {
     Route::get('/', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'profile']);
     Route::get('/today', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'today']);
@@ -656,6 +659,14 @@ Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')
     Route::post('/leaves/deduction-preview', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'leaveDeductionPreview'])->middleware('company.access:use-module,workforce_leave'); // ADR-779 // ADR-804
     Route::get('/leave-balances', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'leaveBalances'])->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::get('/hours', \App\Modules\Workforce\Employees\Http\EmployeeSelfHoursController::class); // ADR-787 : mes heures
+    // ADR-869 — échanges / cessions de créneaux (self-service ; le collègue répond, un manager valide)
+    $sw = \App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class;
+    Route::get('/shift-swaps', [$sw, 'mine'])->middleware('company.access:use-module,workforce_planning');
+    Route::get('/shifts/{id}/swap-candidates', [$sw, 'candidates'])->whereNumber('id')->middleware('company.access:use-module,workforce_planning');
+    Route::get('/shifts/{id}/swap-targets', [$sw, 'targets'])->whereNumber('id')->middleware('company.access:use-module,workforce_planning');
+    Route::post('/shift-swaps', [$sw, 'propose'])->middleware(['company.access:use-module,workforce_planning', 'throttle:20,1']);
+    Route::post('/shift-swaps/{id}/respond', [$sw, 'respond'])->whereNumber('id')->middleware('company.access:use-module,workforce_planning');
+    Route::post('/shift-swaps/{id}/cancel', [$sw, 'cancel'])->whereNumber('id')->middleware('company.access:use-module,workforce_planning');
     Route::get('/documents', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'documents']);
     // ADR-771 : la personne télécharge SES documents générés (original ou version signée) — propriété.
     Route::get('/generated-documents/{id}/download', [\App\Modules\Workforce\Documents\Http\EmployeeGeneratedDocumentController::class, 'downloadOwn'])->whereNumber('id');
@@ -947,6 +958,9 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     // ADR-717 — remplacement guidé (candidats en lecture ; création+publication du remplacement).
     Route::get('shifts/{id}/replacement-candidates', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replacementCandidates'])->middleware($perm('workforce.planning_view'));
     Route::post('shifts/{id}/replace', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replace'])->middleware($perm('workforce.planning_publish'));
+    // ADR-869 — validation des échanges de créneaux (périmètre planning des DEUX collaborateurs contrôlé au contrôleur)
+    Route::get('shift-swaps', [\App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class, 'pending'])->middleware($perm('workforce.planning_view'));
+    Route::post('shift-swaps/{id}/decide', [\App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class, 'decide'])->whereNumber('id')->middleware($perm('workforce.planning_publish'));
     Route::put('shifts/{id}', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'update'])->whereNumber('id')->middleware($perm('workforce.planning_manage')); // ADR-822 : id non numérique = 404, plus 500
     Route::delete('shifts/{id}', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'destroy'])->whereNumber('id')->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/{id}/cancel', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'cancel'])->middleware($perm('workforce.planning_manage'));

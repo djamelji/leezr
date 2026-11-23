@@ -5,6 +5,18 @@ return [
         'title' => 'Planning publié',
         'body' => 'Votre planning (:period) est disponible — :count créneau(x).',
     ],
+    'workforce_shift_swap_request' => [
+        'title' => 'Demande d\'échange de créneau',
+        'body' => ':name vous propose son créneau du :day.',
+    ],
+    'workforce_shift_swap_to_approve' => [
+        'title' => 'Échange de créneau à valider',
+        'body' => ':name et :with sont d\'accord pour le créneau du :day.',
+    ],
+    'workforce_shift_swap_decided' => [
+        'title' => 'Échange de créneau : :outcome',
+        'body' => 'Créneau du :day — :outcome.',
+    ],
     'workforce_planning_changed' => [
         'title' => 'Planning modifié',
         'body' => 'Votre planning (:period) a été modifié.',

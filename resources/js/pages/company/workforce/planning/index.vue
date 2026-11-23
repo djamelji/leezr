@@ -14,6 +14,7 @@ import PlanningCalendar from './_PlanningCalendar.vue'
 import ActivityDay from './_ActivityDay.vue'
 import PostsView from './_PostsView.vue'
 import MonthView from './_MonthView.vue'
+import ConflictResolver from '@/components/app/ConflictResolver.vue'
 
 definePage({ meta: { module: 'workforce_planning', permission: 'workforce.planning_view' } })
 
@@ -137,12 +138,47 @@ const confirmMove = async () => {
     pendingMove.value = null
     calRef.value?.refetch()
   } catch (e) {
-    // Échec (conflit concurrence 409, règle 422…) → revert visuel + message.
-    pendingMove.value?.revert()
-    toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error')
+    const body = e.data || e.response?._data || {}
     moveDialog.value = false
+    // ADR-869 — concurrent change (409): show « theirs vs mine » instead of a bare error; nothing is overwritten
+    // unless the user explicitly re-applies their version on top of the CURRENT one.
+    if ((e.statusCode || e.response?.status) === 409 && body.current) {
+      const hm = d => new Date(d).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
+      conflict.value = {
+        move: pendingMove.value, current: body.current, updatedAt: body.current_updated_at,
+        rows: [{ key: 'time', label: t('planning.conflict.time'), theirs: `${hm(body.current.start_at)} – ${hm(body.current.end_at)}`, mine: `${hm(pendingMove.value.start)} – ${hm(pendingMove.value.end)}` }],
+      }
+      conflictOpen.value = true
+
+      return
+    }
+    pendingMove.value?.revert()
+    toast(body.message || t('common.error'), 'error')
     pendingMove.value = null
   } finally { moveLoading.value = false }
+}
+
+// ADR-869 — conflict resolution after a 409 on a move
+const conflict = ref(null)
+const conflictOpen = ref(false)
+const onConflictResolved = async choice => {
+  const c = conflict.value
+  conflict.value = null
+  pendingMove.value = null
+  if (choice !== 'mine') {
+    c?.move?.revert()
+    calRef.value?.refetch()
+
+    return
+  }
+  try {
+    await store.updateShift(c.move.shift.shift_id, { start_at: c.move.start, end_at: c.move.end, expected_updated_at: c.updatedAt })
+    toast(t('planning.ops.moved'), 'success')
+  } catch (e) {
+    c.move.revert()
+    toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error')
+  }
+  calRef.value?.refetch()
 }
 
 // ── W-G4B : résolution / réaffectation d'un brouillon ──
@@ -6707,6 +6743,15 @@ watch(activeTab, tab => {
         </VCardActions>
       </VCard>
     </VDialog>
+
+    <!-- ADR-869 — modification concurrente : « la sienne / la mienne », jamais d'écrasement silencieux -->
+    <ConflictResolver
+      v-model="conflictOpen"
+      :rows="conflict?.rows || []"
+      :at="conflict?.updatedAt || ''"
+      data-test="planning-conflict"
+      @resolve="onConflictResolved"
+    />
   </div>
 </template>
 

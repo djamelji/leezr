@@ -219,7 +219,8 @@
       "settings-referrals": "Referral",
       "workforce-contracts": "Contracts",
       "suspendedClosure": "Data & end of contract",
-      "suspendedSupport": "Support"
+      "suspendedSupport": "Support",
+      "workforce-requests": "Requests & approvals"
     }
   },
   "roles": {
@@ -9563,6 +9564,9 @@
     },
     "drafts": {
       "pending": "{n} draft shift(s), not visible to employees"
+    },
+    "conflict": {
+      "time": "Time"
     }
   },
   "leaves": {
@@ -13594,6 +13598,71 @@
       "keepTheirs": "Keep the saved version",
       "keepMine": "Apply my version (the other person will be told)",
       "cancelMine": "Cancel my change"
+    }
+  },
+  "requests": {
+    "title": "Requests & approvals",
+    "eyebrow": "Workforce",
+    "subtitle": "Everything waiting for your decision, in one place.",
+    "empty": "Nothing to approve right now.",
+    "since": "since {date}",
+    "alreadyHandled": "This request was already handled by someone else: the list was refreshed.",
+    "leave": "Leave from {from} to {to}",
+    "timesheet": "Timesheet from {from} to {to}",
+    "give": "Gives the shift to {with} · {day} {from}–{to}",
+    "swap": "Swap with {with} · {day} {from}–{to}",
+    "amendment": "Amendment « {kind} » to sign · effective {date}",
+    "types": {
+      "all": "All",
+      "leave": "Leave",
+      "timesheet": "Timesheets",
+      "shift_swap": "Swaps",
+      "amendment": "Amendments"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "open": "Open"
+    },
+    "done": {
+      "approve": "Request approved",
+      "reject": "Request rejected"
+    },
+    "widget": {
+      "label": "To approve",
+      "description": "Requests waiting for your decision (leave, timesheets, swaps, amendments), live.",
+      "caption": "{n} request(s) pending",
+      "none": "Nothing to approve",
+      "open": "Open requests"
+    }
+  },
+  "swaps": {
+    "title": "Give away or swap this shift",
+    "give": "Give away",
+    "swap": "Swap",
+    "giveHint": "Only colleagues free on this shift are proposed. Your manager approves next.",
+    "swapHint": "Pick a colleague's shift in the same week. They accept, then your manager approves.",
+    "colleague": "Colleague",
+    "theirShift": "Colleague's shift",
+    "noneEligible": "No eligible colleague",
+    "message": "Message (optional)",
+    "send": "Send the request",
+    "sent": "Request sent to your colleague",
+    "changed": "This request changed meanwhile: refreshed.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "asksGive": "offers you their shift on {day} ({from}–{to})",
+    "asksSwap": "offers to swap their shift on {day} ({from}–{to}) for your shift on {other}",
+    "mineTo": "Request to {name}",
+    "mineFrom": "Request from {name}",
+    "status": {
+      "proposed": "Waiting for the colleague",
+      "accepted": "Waiting for the manager",
+      "applied": "Approved",
+      "declined": "Declined by the colleague",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled",
+      "needs_review": "To review"
     }
   }
 }

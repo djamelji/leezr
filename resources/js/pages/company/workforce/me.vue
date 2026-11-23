@@ -1,5 +1,6 @@
 <script setup>
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
+import MyShiftSwaps from './_MyShiftSwaps.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
 import { useDisplay } from 'vuetify'
@@ -27,6 +28,7 @@ const documentsLoading = ref(false)
 const clockActionLoading = ref(false)
 const shifts = ref([])
 const shiftsLoading = ref(false)
+const swapsRef = ref(null) // ADR-869 — échanges / cessions de créneaux
 // ADR-787 : MES heures (semaine, période de paie ou mois, à valider, validées) — lues côté serveur.
 const hours = ref(null)
 
@@ -579,7 +581,23 @@ function signatureChipProps(status) {
                 tone="success"
                 :text="t('workforceMe.shiftPublished')"
               />
+              <!-- ADR-869 : céder ou échanger ce créneau avec un collègue éligible -->
+              <VBtn
+                v-if="new Date(sh.start_at) > new Date() && !swapsRef?.openFor(sh.id)"
+                size="x-small"
+                variant="text"
+                icon="tabler-arrows-exchange"
+                :aria-label="t('swaps.title')"
+                :data-test="`swap-open-${sh.id}`"
+                @click="swapsRef?.openPropose(sh)"
+              />
             </div>
+            <MyShiftSwaps
+              ref="swapsRef"
+              class="mt-2"
+              :shifts="shifts"
+              @changed="fetchShifts"
+            />
           </VCard>
 
           <!-- Mes documents : bulletins + documents générés, une seule surface -->

@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Modules\Workforce\Requests;
+
+use App\Core\Workforce\Employee;
+use App\Core\Workforce\EmploymentContractAmendment;
+use App\Core\Workforce\LeaveRequest;
+use App\Core\Workforce\ShiftSwap;
+use App\Core\Workforce\TimesheetPeriod;
+use App\Modules\Workforce\Security\WorkforceAccess;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+
+/**
+ * ADR-869 — « Demandes & validations »: ONE inbox aggregating what already waits in each module (no new request
+ * table). Each item points to the module's own action endpoint (same use case, same rules, same audit). Visibility
+ * per type = the right to decide it AND the perimeter of the corresponding domain (never one's own request).
+ */
+class RequestsInboxController extends Controller
+{
+    public function __invoke(Request $request): JsonResponse
+    {
+        $companyId = (int) $request->attributes->get('company_id');
+        $self = Employee::withoutGlobalScopes()->where('company_id', $companyId)->where('user_id', $request->user()->id)->value('id');
+        $items = [];
+        $company = $request->attributes->get('company');
+        // A decision right counts only if its module is ACTIVE (a dormant right of an inactive module lists nothing).
+        $active = fn (string $m) => \App\Core\Modules\ModuleGate::isActive($company, $m);
+        $can = fn (string $p) => $request->user()->hasCompanyPermission($company, $p);
+        $name = fn ($e) => $e ? trim($e->first_name.' '.$e->last_name) : null;
+        $scope = function (string $domain) use ($request): ?array {
+            return WorkforceAccess::hasViewAll($request, $domain) ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');
+        };
+        $inScope = fn (?array $visible, int $employeeId) => $employeeId !== (int) $self && ($visible === null || in_array($employeeId, $visible, true));
+
+        if ($active('workforce_leave') && $can('workforce.leave_approve')) {
+            $visible = $scope('leave');
+            LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('status', LeaveRequest::STATUS_PENDING)
+                ->with('employee:id,first_name,last_name')->orderBy('created_at')->limit(100)->get()
+                ->filter(fn ($l) => $inScope($visible, (int) $l->employee_id))
+                ->each(function ($l) use (&$items, $name) {
+                    $items[] = ['type' => 'leave', 'id' => $l->id, 'employee' => ['id' => $l->employee_id, 'name' => $name($l->employee)],
+                        'summary' => ['start' => optional($l->date_from)->toDateString(), 'end' => optional($l->date_to)->toDateString()], 'since' => $l->created_at?->toIso8601String(),
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/leaves/{$l->id}/approve"], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/leaves/{$l->id}/reject"]]];
+                });
+        }
+
+        if ($can('workforce.timesheet_approve') || $can('workforce.timesheet_approve_team')) {
+            $visible = $can('workforce.timesheet_approve') ? $scope('time') : WorkforceAccess::visibleEmployeeIds($request, 'employee');
+            TimesheetPeriod::withoutGlobalScopes()->where('company_id', $companyId)->where('status', TimesheetPeriod::STATUS_SUBMITTED)
+                ->with('employee:id,first_name,last_name')->orderBy('updated_at')->limit(100)->get()
+                ->filter(fn ($t) => $inScope($visible, (int) $t->employee_id))
+                ->each(function ($t) use (&$items, $name) {
+                    $items[] = ['type' => 'timesheet', 'id' => $t->id, 'employee' => ['id' => $t->employee_id, 'name' => $name($t->employee)],
+                        'summary' => ['start' => optional($t->period_start ?? null)->toDateString(), 'end' => optional($t->period_end ?? null)->toDateString()], 'since' => $t->updated_at?->toIso8601String(),
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/timesheets/{$t->id}/approve"], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/timesheets/{$t->id}/reject"]]];
+                });
+        }
+
+        if ($active('workforce_planning') && $can('workforce.planning_publish')) {
+            $all = WorkforceAccess::hasViewAll($request, 'planning');
+            $visible = $all ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');
+            ShiftSwap::withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'accepted')
+                ->with(['requester:id,first_name,last_name', 'target:id,first_name,last_name', 'shift:id,date,start_at,end_at'])->orderBy('accepted_at')->limit(100)->get()
+                ->filter(fn ($s) => $visible === null || (in_array((int) $s->requester_employee_id, $visible, true) && in_array((int) $s->target_employee_id, $visible, true)))
+                ->each(function ($s) use (&$items, $name) {
+                    $items[] = ['type' => 'shift_swap', 'id' => $s->id, 'version' => (int) $s->lock_version, 'employee' => ['id' => $s->requester_employee_id, 'name' => $name($s->requester)],
+                        'summary' => ['kind' => $s->type, 'with' => $name($s->target), 'date' => $s->shift?->date?->toDateString(), 'start' => $s->shift?->start_at?->format('H:i'), 'end' => $s->shift?->end_at?->format('H:i')],
+                        'since' => $s->accepted_at?->toIso8601String(),
+                        'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/planning/shift-swaps/{$s->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/planning/shift-swaps/{$s->id}/decide", 'body' => ['approve' => false]]]];
+                });
+        }
+
+        if ($active('workforce_contract') && $can('workforce.contracts')) {
+            EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $companyId)->where('status', EmploymentContractAmendment::STATUS_TO_SIGN)
+                ->with('employee:id,first_name,last_name')->orderBy('updated_at')->limit(100)->get()
+                ->each(function ($a) use (&$items, $name) {
+                    $items[] = ['type' => 'amendment', 'id' => $a->id, 'version' => (int) $a->lock_version, 'employee' => ['id' => $a->employee_id, 'name' => $name($a->employee)],
+                        'summary' => ['kind' => $a->type, 'effective_date' => $a->effective_date?->toDateString()], 'since' => $a->updated_at?->toIso8601String(),
+                        'link' => "/company/people/employee-{$a->employee_id}/documents"];
+                });
+        }
+
+        usort($items, fn ($a, $b) => strcmp((string) $a['since'], (string) $b['since']));
+
+        return response()->json(['items' => $items, 'counts' => array_count_values(array_column($items, 'type'))]);
+    }
+}

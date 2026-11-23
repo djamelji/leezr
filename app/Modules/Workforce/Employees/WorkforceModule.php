@@ -42,6 +42,9 @@ class WorkforceModule implements ModuleDefinition
                     // ADR-818 — « Embauches » : dossiers d'embauche (sur place ou à distance), progression, finalisation.
                     ['key' => 'workforce-hiring', 'title' => 'Hiring', 'to' => ['name' => 'company-workforce-hiring'], 'icon' => 'tabler-user-check', 'permission' => 'workforce.manage', 'surface' => 'hr', 'group' => 'team', 'sort' => 15],
                     // ADR-822 — registre des contrats (lecture ; actions sur la fiche collaborateur).
+                    // ADR-869 — « Demandes & validations » : gated by workforce.view (a decision right of an inactive or pending
+                    // module must never open a menu — ADR-808.1) ; the content is filtered server-side per decision right.
+                    ['key' => 'workforce-requests', 'title' => 'Requests & approvals', 'to' => ['name' => 'company-workforce-requests'], 'icon' => 'tabler-inbox', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 14],
                     ['key' => 'workforce-contracts', 'title' => 'Employment contracts', 'to' => ['name' => 'company-workforce-contracts'], 'icon' => 'tabler-file-text', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 16],
                     ['key' => 'workforce-time', 'title' => 'Time Tracking', 'to' => ['name' => 'company-workforce-time'], 'icon' => 'tabler-clock', 'permission' => 'workforce.timesheet_view', 'surface' => 'hr', 'group' => 'time', 'sort' => 20],
                     ['key' => 'workforce-organization', 'title' => 'Organization', 'to' => ['name' => 'company-workforce-organization-tab', 'params' => ['tab' => 'departments']], 'icon' => 'tabler-hierarchy-2', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'settings', 'sort' => 20, 'settings' => ['section' => 'organization', 'level' => 'essential']],

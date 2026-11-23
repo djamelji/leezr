@@ -5,6 +5,18 @@ return [
         'title' => 'Schedule published',
         'body' => 'Your schedule (:period) is available — :count shift(s).',
     ],
+    'workforce_shift_swap_request' => [
+        'title' => 'Shift swap request',
+        'body' => ':name offers you their shift on :day.',
+    ],
+    'workforce_shift_swap_to_approve' => [
+        'title' => 'Shift swap to approve',
+        'body' => ':name and :with agreed on the shift of :day.',
+    ],
+    'workforce_shift_swap_decided' => [
+        'title' => 'Shift swap: :outcome',
+        'body' => 'Shift on :day — :outcome.',
+    ],
     'workforce_planning_changed' => [
         'title' => 'Schedule changed',
         'body' => 'Your schedule (:period) has changed.',
