@@ -30378,3 +30378,20 @@ Les décisions à valider sont listées dans `docs/bmad/leezr-4-2-audit/m8/READM
 - **Conséquences**
   - La fiche personne reste l'unique fiche (ADR-768).
   - Les actions groupées ne sont pas proposées sur téléphone, où l'annuaire est une liste de cartes. Les actions individuelles passent par la fiche.
+
+## ADR-865 — Leezr Workforce 6.0 master plan (PROPOSED, awaiting owner GO)
+
+**Date** : 2026-11-23. **Status** : proposed — analysis, design and planning only; no business code, module, migration, permission change, data write, push or deployment.
+
+**Context** : the owner asked for a complete plan to make Workforce a collaborative, AI-assisted HR suite that connects the Companies' software in both directions (universal API and connector, plus dedicated partner modules such as ADP, Sage or Silae), consistent with the existing architecture.
+
+**Decision (proposed)** — documented in `docs/bmad/leezr-workforce-6/` (15 documents + 2 devOnly prototypes):
+1. Three pillars: a cross-cutting collaboration base (`lock_version`, normalized 409 with `DiffEngine`, after-commit events, Reverb next to SSE behind the existing realtime publisher); a horizontal, business-free integration infrastructure in the Core (`/api/v1` with machine identities and granular scopes, external-id registry, sync engine with a declared master per data, conflicts never auto-overwritten, volume guards, anti-loop, no propagated deletion, signed outbox webhooks, SSRF-safe destinations, supervision); connectors as modules (`type: integration` + an `integration` manifest block declaring only verified capabilities; adapters implement one contract and never own webhooks, logs, mapping or security).
+2. Module ≠ connection ≠ identity: activating a connector module only allows creating a Company connection.
+3. Payroll: Leezr prepares, certified payroll software computes. The existing `PayrollCalculationEngine` (contributions) and DSN are to be frozen and requalified as pre-payroll (D-4). Leave funds have no direct API (DSN through payroll software).
+4. Partner verification (2026-11-23): Silae and PayFit have APIs (access on request / partner programme); ADP API Central exists, France coverage unverified; Lucca has a public API; no public API found for Sage Paie or Cegid payroll (file first); AR24 is eIDAS-qualified but its API docs/prices are not public.
+5. Roadmap L0–L13; MVP = L0 + L5 + L6 + L9a (open platform, ~10–12 weeks) and L1 + L2 (collaborative planning demo, ~6 weeks).
+
+**Finding (not fixed, analysis-only mission)** : `ActionExecutor::executeWebhook` (Company workflow rules, `automations.manage`) posts to any `FILTER_VALIDATE_URL` URL with redirects allowed, no signature and no private-address guard — SSRF risk. Proposed L0 fix requires a separate GO.
+
+**Consequences** : decisions D-1 (doctrine ADR-561: infrastructure and finishing allowed, HR extensions on separate GO) to D-9 and questions Q-1 (TramitApp reference capture, not received) and Q-2 (first payroll pilot) must be answered before any implementation. `LabBanner` gains an optional `release` prop (default unchanged).
