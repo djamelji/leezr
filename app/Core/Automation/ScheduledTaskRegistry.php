@@ -228,6 +228,15 @@ class ScheduledTaskRegistry
             'cron' => '10 0 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-872 — ordres permanents de l'assistant (niveau 3, plafonnés, suspendables)
+        'assistant:run-orders' => [
+            'command' => 'assistant:run-orders',
+            'description' => 'automations.tasks.assistantOrders',
+            'category' => 'system',
+            'frequency' => 'daily',
+            'cron' => '0 8 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         // ADR-871 — reprises des webhooks sortants (backoff 1, 5, 15, 60 min, 6 h, puis rejet)
         'integrations:deliver-webhooks' => [
             'command' => 'integrations:deliver-webhooks',

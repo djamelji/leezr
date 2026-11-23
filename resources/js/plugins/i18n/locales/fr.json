@@ -7130,7 +7130,8 @@
       "companyExportsPrune": "Suppression des archives d'export expirées",
       "applyAmendments": "Entrée en vigueur des avenants signés",
       "purgeTimePositions": "Suppression des positions de pointage échues",
-      "deliverWebhooks": "Reprise des webhooks sortants"
+      "deliverWebhooks": "Reprise des webhooks sortants",
+      "assistantOrders": "Ordres permanents de l'assistant IA"
     },
     "categories": {
       "documents": "Documents",
@@ -13828,7 +13829,8 @@
       "clients": "Comptes de service",
       "webhooks": "Webhooks",
       "journal": "Journal",
-      "connections": "Connexions"
+      "connections": "Connexions",
+      "assistant": "Assistant IA"
     },
     "clientsTitle": "Comptes de service (API v1)",
     "baseUrl": "Adresse de l'API :",
@@ -13861,7 +13863,9 @@
       "time_read": "pointages terminés (sans position)",
       "absences_read": "absences (type et période, jamais le motif)",
       "absences_write": "demander une absence (validée par un humain)",
-      "events_read": "événements métier"
+      "events_read": "événements métier",
+      "assistant_read": "outils de lecture de l'assistant (MCP)",
+      "assistant_draft": "outils de brouillon de l'assistant (MCP)"
     },
     "webhooksTitle": "Webhooks sortants",
     "webhooksHint": "Notification légère et signée (aucune donnée personnelle) ; votre système relit la ressource par l'API.",
@@ -13945,5 +13949,39 @@
       "webhooks_blocked": "Webhooks bloqués (SSRF)",
       "sync_runs_failed_7d": "Synchronisations en échec (7 j)"
     }
+  },
+  "assistant": {
+    "title": "Assistant RH",
+    "subtitle": "Répond avec vos droits ; prépare des brouillons que vous validez.",
+    "placeholder": "Ex. « Combien de congés me reste-t-il ? »",
+    "send": "Envoyer",
+    "refused": "Cette demande sort de vos droits ou de ce que l'assistant peut faire.",
+    "draftReady": "Un brouillon a été préparé : il ne sera appliqué que par vous.",
+    "usedTool": "outil : {tool}",
+    "disclaimer": "Explications des règles configurées dans Leezr, pas un avis juridique. Aucune donnée sensible n'est transmise au fournisseur d'IA.",
+    "overBudget": "Le quota mensuel de l'assistant est atteint : il reviendra le mois prochain.",
+    "settingsTitle": "Assistant IA",
+    "state": {
+      "ready": "Prêt",
+      "disabled": "Désactivé",
+      "not_configured": "Non configuré",
+      "over_budget": "Quota atteint"
+    },
+    "stateHelp": {
+      "ready": "Fournisseur : {provider}. Les outils agissent avec les droits de chaque utilisateur.",
+      "disabled": "Fournisseur disponible : {provider}. L'assistant est désactivé pour votre entreprise.",
+      "not_configured": "Aucun fournisseur d'IA n'est configuré par la plateforme : l'assistant ne peut pas être activé.",
+      "over_budget": "Le plafond mensuel est atteint : l'assistant est suspendu jusqu'au mois prochain."
+    },
+    "enable": "Activer l'assistant pour l'entreprise",
+    "cap": "Plafond mensuel de requêtes",
+    "used": "{used} / {cap} ce mois-ci",
+    "saved": "Réglage enregistré",
+    "ordersTitle": "Ordres permanents (actions répétitives non sensibles, plafonnées)",
+    "cap20": "plafond {n} par exécution",
+    "addOrder": "Ajouter",
+    "suspend": "Suspendre l'IA (arrête tous les ordres permanents)",
+    "suspended": "Ordres permanents suspendus",
+    "mcpHint": "Assistant externe (MCP) : créez un compte de service avec les autorisations assistant:read (lecture) et assistant:draft (brouillons). Adresse : /api/v1/mcp."
   }
 }

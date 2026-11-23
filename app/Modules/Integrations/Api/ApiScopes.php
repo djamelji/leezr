@@ -19,6 +19,9 @@ final class ApiScopes
         'absences:read' => ['permission' => 'workforce.leave_view_all', 'module' => 'workforce_leave', 'sensitivity' => 'work'],
         'absences:write' => ['permission' => 'workforce.leave_manage', 'module' => 'workforce_leave', 'sensitivity' => 'work'],
         'events:read' => ['permission' => 'workforce.view', 'module' => 'workforce', 'sensitivity' => 'work'],
+        // ADR-872 — MCP server for an external assistant: read tools / draft tools only (never level 3).
+        'assistant:read' => ['permission' => 'workforce.view', 'module' => 'workforce', 'sensitivity' => 'work'],
+        'assistant:draft' => ['permission' => 'workforce.view', 'module' => 'workforce', 'sensitivity' => 'work'],
     ];
 
     public static function exists(string $scope): bool

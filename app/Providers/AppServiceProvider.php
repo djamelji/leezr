@@ -138,7 +138,8 @@ class AppServiceProvider extends ServiceProvider
 
         // ADR-868 — living core: bus consumers + module live contracts (domain events for every write path).
         \App\Core\Live\LiveDispatcher::register(\App\Core\Live\BroadcastConsumer::class);
-        \App\Core\Live\LiveDispatcher::register(\App\Modules\Integrations\Webhooks\WebhookConsumer::class); // ADR-871 — outgoing webhooks on the same bus
+        \App\Core\Live\LiveDispatcher::register(\App\Modules\Integrations\Webhooks\WebhookConsumer::class);
+        \App\Modules\Workforce\Ai\WorkforceAiTools::register(); // ADR-872 — tools declared by the module // ADR-871 — outgoing webhooks on the same bus
         \App\Modules\Workforce\Live\WorkforceLive::boot();
 
         // ADR-124: Boot payment module registry

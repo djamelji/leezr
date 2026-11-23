@@ -2,6 +2,7 @@
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
 import MyShiftSwaps from './_MyShiftSwaps.vue'
 import MyTimeMode from './_MyTimeMode.vue'
+import AssistantPanel from '@/components/app/AssistantPanel.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
 import { useDisplay } from 'vuetify'
@@ -395,6 +396,8 @@ function signatureChipProps(status) {
 
     <!-- ADR-870 : « Mon temps » selon la politique effective (B : confirmer ma journée · C : pas de pointage) -->
     <MyTimeMode v-if="employee" />
+    <!-- ADR-872 : assistant RH, seulement s'il est configuré et activé -->
+    <AssistantPanel />
 
     <!-- ADR-779 (UX4) — pointage resté ouvert un autre jour : on explique au lieu d'un « Commencer » refusé. -->
     <VAlert

@@ -11,6 +11,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
 import { displayLocale } from '@/utils/datetime'
 import Connections from './_Connections.vue'
+import AssistantSettings from './_AssistantSettings.vue'
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
@@ -150,6 +151,9 @@ const hookTone = s => ({ active: 'success', paused: 'secondary', failing: 'error
         <VTab value="connections">
           {{ t('integrations.tabs.connections') }}
         </VTab>
+        <VTab value="assistant">
+          {{ t('integrations.tabs.assistant') }}
+        </VTab>
         <VTab value="journal">
           {{ t('integrations.tabs.journal') }}
         </VTab>
@@ -282,6 +286,11 @@ const hookTone = s => ({ active: 'success', paused: 'secondary', failing: 'error
             @changed="load"
             @secret="v => (secret = v)"
           />
+        </VWindowItem>
+
+        <!-- AI assistant -->
+        <VWindowItem value="assistant">
+          <AssistantSettings />
         </VWindowItem>
 
         <!-- Journal -->

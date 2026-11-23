@@ -1118,3 +1118,19 @@ Route::prefix('integrations')->middleware('company.access:use-permission,integra
     Route::post('/connections/{id}/payroll-export', [$cc, 'exportPayroll'])->whereNumber('id')->middleware('throttle:20,1');
     Route::post('/conflicts/{conflictId}/resolve', [$cc, 'resolveConflict'])->whereNumber('conflictId');
 });
+
+// ── ADR-872 — Assistant IA : état / question / brouillons (tout membre : les outils filtrent par droits) ;
+// réglages et ordres permanents (integrations.manage). Désactivé par défaut ; « non configuré » sans fournisseur.
+Route::prefix('assistant')->group(function () {
+    $ac = \App\Modules\Core\Assistant\AssistantController::class;
+    Route::get('/status', [$ac, 'status']);
+    Route::post('/ask', [$ac, 'ask'])->middleware('throttle:20,1');
+    Route::get('/drafts', [$ac, 'drafts']);
+    Route::post('/drafts/{id}/discard', [$ac, 'discard'])->whereNumber('id');
+    Route::middleware('company.access:use-permission,integrations.manage')->group(function () use ($ac) {
+        Route::get('/settings', [$ac, 'settings']);
+        Route::put('/settings', [$ac, 'saveSettings']);
+        Route::post('/orders', [$ac, 'createOrder']);
+        Route::put('/orders/{id}', [$ac, 'setOrder'])->whereNumber('id');
+    });
+});

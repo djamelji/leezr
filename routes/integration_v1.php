@@ -20,4 +20,6 @@ Route::group([], function () {
     Route::get('/absences', [V1Controller::class, 'absences'])->middleware('api.v1:absences:read');
     Route::post('/absences', [V1Controller::class, 'createAbsence'])->middleware(['api.v1:absences:write', 'api.idempotency']); // identity first, then idempotency
     Route::get('/events', [V1Controller::class, 'events'])->middleware('api.v1:events:read');
+    // ADR-872 — MCP (JSON-RPC 2.0) for an external assistant, read / draft only
+    Route::post('/mcp', \App\Modules\Core\Assistant\McpController::class)->middleware('api.v1:assistant:read');
 });

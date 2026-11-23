@@ -7129,7 +7129,8 @@
       "companyExportsPrune": "Delete expired export archives",
       "applyAmendments": "Apply signed contract amendments",
       "purgeTimePositions": "Purge expired clock-time positions",
-      "deliverWebhooks": "Retry outgoing webhooks"
+      "deliverWebhooks": "Retry outgoing webhooks",
+      "assistantOrders": "AI assistant standing orders"
     },
     "categories": {
       "documents": "Documents",
@@ -13810,7 +13811,8 @@
       "clients": "Service accounts",
       "webhooks": "Webhooks",
       "journal": "Journal",
-      "connections": "Connections"
+      "connections": "Connections",
+      "assistant": "AI assistant"
     },
     "clientsTitle": "Service accounts (API v1)",
     "baseUrl": "API address:",
@@ -13843,7 +13845,9 @@
       "time_read": "completed punches (no position)",
       "absences_read": "absences (type and period, never the reason)",
       "absences_write": "request an absence (decided by a human)",
-      "events_read": "business events"
+      "events_read": "business events",
+      "assistant_read": "assistant read tools (MCP)",
+      "assistant_draft": "assistant draft tools (MCP)"
     },
     "webhooksTitle": "Outgoing webhooks",
     "webhooksHint": "Light signed notification (no personal data); your system reads the resource back through the API.",
@@ -13927,5 +13931,39 @@
       "webhooks_blocked": "Blocked webhooks (SSRF)",
       "sync_runs_failed_7d": "Failed syncs (7 d)"
     }
+  },
+  "assistant": {
+    "title": "HR assistant",
+    "subtitle": "Answers within your rights; prepares drafts that you approve.",
+    "placeholder": "E.g. « How much leave do I have left? »",
+    "send": "Send",
+    "refused": "This request is outside your rights or what the assistant can do.",
+    "draftReady": "A draft was prepared: only you will apply it.",
+    "usedTool": "tool: {tool}",
+    "disclaimer": "Explanations of the rules configured in Leezr, not legal advice. No sensitive data is sent to the AI provider.",
+    "overBudget": "The assistant's monthly quota is reached: it will be back next month.",
+    "settingsTitle": "AI assistant",
+    "state": {
+      "ready": "Ready",
+      "disabled": "Disabled",
+      "not_configured": "Not configured",
+      "over_budget": "Quota reached"
+    },
+    "stateHelp": {
+      "ready": "Provider: {provider}. Tools act with each user's rights.",
+      "disabled": "Provider available: {provider}. The assistant is disabled for your company.",
+      "not_configured": "No AI provider is configured by the platform: the assistant cannot be enabled.",
+      "over_budget": "The monthly cap is reached: the assistant is paused until next month."
+    },
+    "enable": "Enable the assistant for the company",
+    "cap": "Monthly request cap",
+    "used": "{used} / {cap} this month",
+    "saved": "Setting saved",
+    "ordersTitle": "Standing orders (repetitive non-sensitive actions, capped)",
+    "cap20": "cap {n} per run",
+    "addOrder": "Add",
+    "suspend": "Suspend AI (stops every standing order)",
+    "suspended": "Standing orders suspended",
+    "mcpHint": "External assistant (MCP): create a service account with the assistant:read (read) and assistant:draft (drafts) permissions. Address: /api/v1/mcp."
   }
 }
