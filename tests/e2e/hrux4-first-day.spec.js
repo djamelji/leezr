@@ -118,7 +118,7 @@ test('W-HR-UX-4 — premier jour du salarié, A→Z (RH + salarié + manager)', 
     ])
     expect(c.status(), 'contract created <400').toBeLessThan(400)
     await rh.waitForTimeout(1000)
-    const activate = rh.locator('[data-test="contract-activate"]').first()
+    const activate = rh.locator('[data-test="contract-activate-current"], [data-test="contract-activate"]').first() // ADR-894 : a draft is activated on its card
     await expect(activate, 'draft contract shows Activate').toBeVisible({ timeout: 10000 })
     const [a] = await Promise.all([
       rh.waitForResponse(r => r.url().includes(`/workforce/employees/${employeeId}/contracts/`) && r.request().method() === 'POST', { timeout: 20000 }),
@@ -232,10 +232,10 @@ test('W-HR-UX-4 — premier jour du salarié, A→Z (RH + salarié + manager)', 
       emp.waitForResponse(r => r.url().includes('/workforce/me/break/end') && r.request().method() === 'POST', { timeout: 20000 }),
       btn('Fin pause').click(),
     ])
-    await expect(btn('Terminer la journée')).toBeVisible({ timeout: 10000 })
+    await expect(btn('Terminer la période')).toBeVisible({ timeout: 10000 })
     await Promise.all([
       emp.waitForResponse(r => r.url().includes('/workforce/me/clock-out') && r.request().method() === 'POST', { timeout: 20000 }),
-      btn('Terminer la journée').click(),
+      btn('Terminer la période').click(),
     ])
     await emp.waitForTimeout(1000)
     await shot(emp, 'D1-completed')

@@ -207,10 +207,9 @@ class TimeEntryController extends Controller
 
         $employee = $this->employee($companyId, (int) $validated['employee_id']);
 
-        $entry = app(\App\Modules\Workforce\UseCases\RecordManualTimeEntryUseCase::class)
-            ->execute($companyId, $employee, $validated['date'], $validated['clock_in'], $validated['clock_out']); // ADR-848
-
-        return response()->json($entry, 201);
+        // ADR-896 : an overlapping manual period is refused (422, translated), never a 500
+        return $this->domain(fn () => app(\App\Modules\Workforce\UseCases\RecordManualTimeEntryUseCase::class)
+            ->execute($companyId, $employee, $validated['date'], $validated['clock_in'], $validated['clock_out']), 201); // ADR-848
     }
 
     public function update(Request $request, int $id): JsonResponse

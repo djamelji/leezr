@@ -14,6 +14,10 @@ class ClockInUseCase
             throw new \DomainException("Invalid source '{$source}'. Allowed: " . implode(', ', TimeEntry::SOURCES));
         }
 
+        // ADR-896 — a new period of the day : serialised per person, never while another one is open or overlapping
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($employee, $source) {
+        \App\Modules\Workforce\Time\TimeEntryOverlapGuard::lockPerson($employee);
+
         // Guard: no active time entry
         $active = TimeEntry::where('employee_id', $employee->id)
             ->active()
@@ -24,6 +28,7 @@ class ClockInUseCase
         }
 
         $now = now();
+        \App\Modules\Workforce\Time\TimeEntryOverlapGuard::assertFree((int) $employee->company_id, (int) $employee->id, $now, null);
 
         $entry = TimeEntry::create([
             'company_id' => $employee->company_id,
@@ -49,5 +54,6 @@ class ClockInUseCase
         );
 
         return $entry;
+        });
     }
 }

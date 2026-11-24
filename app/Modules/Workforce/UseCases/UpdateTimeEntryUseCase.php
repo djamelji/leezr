@@ -39,16 +39,21 @@ class UpdateTimeEntryUseCase
         }
 
         if (isset($data['clock_in'])) {
-            $entry->clock_in = Carbon::parse($data['clock_in']);
+            $entry->clock_in = Carbon::parse($data['clock_in'])->utc(); // ADR-896 : punches are UTC instants (ADR-893)
         }
 
         if (isset($data['clock_out'])) {
-            $entry->clock_out = Carbon::parse($data['clock_out']);
+            $entry->clock_out = Carbon::parse($data['clock_out'])->utc();
         }
 
         // Validate clock_in < clock_out
         if ($entry->clock_in && $entry->clock_out && $entry->clock_in->gte($entry->clock_out)) {
             throw new \DomainException(__('time.clock_in_before_out'));
+        }
+
+        // ADR-896 — a corrected period never overlaps another period of the person (several periods a day allowed)
+        if ($entry->clock_in) {
+            \App\Modules\Workforce\Time\TimeEntryOverlapGuard::assertFree((int) $entry->company_id, (int) $entry->employee_id, $entry->clock_in, $entry->clock_out, (int) $entry->id);
         }
 
         if ($closing) {

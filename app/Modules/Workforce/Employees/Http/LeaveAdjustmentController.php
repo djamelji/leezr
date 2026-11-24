@@ -34,7 +34,9 @@ class LeaveAdjustmentController extends Controller
         $type = LeaveType::withoutGlobalScopes()->where('company_id', $companyId)->where('id', $v['leave_type_id'])->firstOrFail();
 
         $year = (int) now()->format('Y');
-        $before = LeaveLedger::computeBalance($companyId, $employee->id, $type->id, $year);
+        // ADR-896 — the SAME rule as a leave request / approval : the cumulative balance (every year ; what is left of a
+        // previous year stays usable, ADR-896 §soldes). The entry is dated this month (the yearly view shows it there).
+        $before = LeaveLedger::computeBalance($companyId, $employee->id, $type->id);
         $available = (int) ($before['available'] ?? 0);
         if ($v['amount_hundredths'] < 0 && $available + $v['amount_hundredths'] < 0) {
             throw ValidationException::withMessages(['amount_hundredths' => __('leave_adjustment.below_zero', ['available' => $available / 100])]);
@@ -53,6 +55,6 @@ class LeaveAdjustmentController extends Controller
             'metadata' => ['leave_type_id' => $type->id, 'amount_hundredths' => $v['amount_hundredths'], 'reason' => $v['reason'], 'ledger_entry_id' => $entry->id],
         ]);
 
-        return response()->json(['entry_id' => $entry->id, 'balance' => LeaveLedger::computeBalance($companyId, $employee->id, $type->id, $year)], 201);
+        return response()->json(['entry_id' => $entry->id, 'balance' => LeaveLedger::computeBalance($companyId, $employee->id, $type->id, $year), 'cumulative' => LeaveLedger::computeBalance($companyId, $employee->id, $type->id)], 201);
     }
 }

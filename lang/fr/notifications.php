@@ -179,4 +179,9 @@ return [
         'title' => 'Ticket assigné',
         'body' => 'Le ticket « :subject » vous a été assigné.',
     ],
+    // ADR-896 — was missing (label fallback, English for everyone)
+    'workforce_referral_received' => [
+        'title' => 'Candidature reçue par parrainage',
+        'body' => 'Une candidature a été déposée pour le poste « :position ». Elle attend votre examen.',
+    ],
 ];

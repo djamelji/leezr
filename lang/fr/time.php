@@ -9,4 +9,5 @@ return [
     'locked_timesheet' => 'Ce pointage appartient à une feuille de temps validée ou verrouillée : il ne peut plus être modifié.',
     'already_completed' => 'Ce pointage est déjà terminé.',
     'already_clocked_in' => 'Un pointage est déjà en cours : pointez votre sortie d\'abord.',
+    'period_overlaps' => 'Cette période chevauche une autre période déjà pointée (:from – :to, le :date). Plusieurs périodes par jour sont possibles, jamais en même temps.',
 ];

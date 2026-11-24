@@ -358,7 +358,18 @@ async function handleAction(actionFn) {
               </VBtn>
             </template>
 
-            <!-- Completed: no actions, just display -->
+            <!-- ADR-896 — completed : a new period of the day when allowed -->
+            <VBtn
+              v-else-if="store.isCompleted && store.canStartPeriod"
+              block
+              color="success"
+              variant="tonal"
+              prepend-icon="tabler-player-play"
+              data-test="widget-clock-restart"
+              @click="handleAction(store.clockIn)"
+            >
+              {{ t('workforceClock.restartPeriod') }}
+            </VBtn>
             <div
               v-else-if="store.isCompleted"
               class="text-center text-body-2 text-medium-emphasis pa-2"

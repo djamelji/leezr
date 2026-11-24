@@ -38,11 +38,11 @@ test('clock-in → break → resume → clock-out (self-service)', async ({ page
   // 3) Resume (end break) → working.
   await clickAndExpectApi(page, { urlIncludes: '/workforce/me/break/end', method: 'POST' },
     () => btn('Fin pause').click())
-  await expect(btn('Terminer la journée')).toBeVisible({ timeout: 10000 })
+  await expect(btn('Terminer la période')).toBeVisible({ timeout: 10000 })
 
   // 4) Clock out → completed.
   await clickAndExpectApi(page, { urlIncludes: '/workforce/me/clock-out', method: 'POST' },
-    () => btn('Terminer la journée').click())
+    () => btn('Terminer la période').click())
 
   // Persistence: reload → the day is completed (no clock-in button to start again).
   await page.goto('/company/workforce/me', { waitUntil: 'networkidle' })

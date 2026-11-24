@@ -4754,7 +4754,8 @@
       "clockOut": "Pointer le départ",
       "break": "Prendre une pause",
       "resume": "Reprendre",
-      "doneForToday": "Journée terminée"
+      "doneForToday": "Journée terminée",
+      "restartPeriod": "Recommencer une période"
     },
     "cards": {
       "leavesPending": "Congés en attente",
@@ -8296,6 +8297,15 @@
       "noDocuments": "Vos bulletins de paie et les documents que votre entreprise vous transmet apparaîtront ici. Les pièces que vous devez fournir sont dans « Tout voir ».",
       "leaveDetail": "Pris {consumed} · acquis {accrued}",
       "seeAll": "Tout voir"
+    },
+    "dayPeriods": {
+      "title": "Ma journée en périodes",
+      "subtitle": "{n} périodes · {worked} travaillées",
+      "period": "Période {n}",
+      "running": "en cours",
+      "worked": "{worked} travaillées",
+      "breaks": "pauses {breaks}",
+      "gap": "Interruption {from} – {to} · {duration} hors travail (ni travail ni pause)"
     }
   },
   "employees": {
@@ -9952,7 +9962,7 @@
     "onBreak": "En pause",
     "completed": "Journée terminée",
     "clockIn": "Commencer la journée",
-    "clockOut": "Terminer la journée",
+    "clockOut": "Terminer la période",
     "startBreak": "Début pause",
     "endBreak": "Fin pause",
     "workedToday": "Travaillé aujourd'hui",
@@ -9967,7 +9977,8 @@
     "breakTargetReached": "Durée cible atteinte",
     "noBreakTarget": "Aucune durée cible configurée",
     "breakMinWarning": "Pause minimale de {min} min recommandée avant reprise.",
-    "breakMinBlocked": "Reprise bloquée avant la pause minimale de {min} min."
+    "breakMinBlocked": "Reprise bloquée avant la pause minimale de {min} min.",
+    "restartPeriod": "Recommencer une période"
   },
   "workforceConfig": {
     "title": "Configuration Workforce",
@@ -14306,7 +14317,9 @@
       "expenses": "Frais",
       "documents": "Documents",
       "contract": "Contrat"
-    }
+    },
+    "periodDone": "Période terminée",
+    "periodsDone": "{n} périodes terminées aujourd’hui"
   },
   "hrCockpit": {
     "title": "Vue RH",

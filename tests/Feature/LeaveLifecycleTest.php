@@ -232,4 +232,23 @@ class LeaveLifecycleTest extends TestCase
         $this->assertSame(2, \App\Core\Workforce\LeaveLedgerEntry::withoutGlobalScopes()->where('employee_id', $emp->id)->where('entry_type', 'adjustment')->count());
         $this->assertSame(2, \App\Core\Audit\CompanyAuditLog::where('action', 'workforce.leave.adjusted')->count());
     }
+
+    /** ADR-896 — what is left of a previous year stays usable (cumulative balance, as for a request) ; the yearly view
+     *  shows each movement in its own year ; no carry_over entry is written by the engine. */
+    public function test_an_adjustment_uses_the_cumulative_balance_like_a_leave_request(): void
+    {
+        $emp = $this->activeEmployee();
+        $type = $this->annualLeaveType();
+        $owner = \App\Core\Models\User::factory()->create();
+        \App\Core\Models\Membership::create(['company_id' => $this->company->id, 'user_id' => $owner->id, 'role' => 'owner']);
+        $last = (int) now()->format('Y') - 1;
+        \App\Core\Workforce\Services\LeaveLedger::credit(companyId: $this->company->id, employeeId: $emp->id, leaveTypeId: $type->id, amount: 500,
+            entryType: \App\Core\Workforce\LeaveLedgerEntry::TYPE_ACCRUAL, periodKey: "{$last}-12", correlationId: 'acc-last', description: 'last year');
+
+        $r = $this->actingAs($owner)->withHeaders(['X-Company-Id' => $this->company->id])->postJson("/api/workforce/employees/{$emp->id}/leave-adjustments",
+            ['leave_type_id' => $type->id, 'amount_hundredths' => -200, 'reason' => 'Correction du report'])->assertCreated();
+        $this->assertSame(300, $r->json('cumulative.available'));   // 5 days left from last year − 2
+        $this->assertSame(-200, $r->json('balance.available'));     // the yearly view shows this year's movement only
+        $this->assertSame(0, \App\Core\Workforce\LeaveLedgerEntry::withoutGlobalScopes()->where('employee_id', $emp->id)->where('entry_type', 'carry_over')->count());
+    }
 }

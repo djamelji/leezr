@@ -205,13 +205,23 @@ class TimeEntryReadModel
      */
     public static function selfClockState(int $companyId, int $employeeId): array
     {
-        $today = TimeEntry::withoutCompanyScope()->where('company_id', $companyId)->where('employee_id', $employeeId)
-            ->where('date', today()->toDateString())->with('breaks')->latest('clock_in')->first();
-        $open = $today && $today->status !== TimeEntry::STATUS_COMPLETED ? null : TimeEntry::withoutCompanyScope()
-            ->where('company_id', $companyId)->where('employee_id', $employeeId)
-            ->where('date', '<', today()->toDateString())->active()->latest('clock_in')->first();
+        // ADR-896 — the day is the company's local day (ADR-893) ; it may hold SEVERAL periods (latest = today_clock)
+        $day = \App\Core\Workforce\ShiftTime::localDate(now(), \App\Core\Workforce\ShiftTime::companyZone($companyId));
+        $periods = TimeEntry::withoutCompanyScope()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->whereDate('date', $day)->with('breaks')->orderBy('clock_in')->get();
+        $earlier = TimeEntry::withoutCompanyScope()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->whereDate('date', '<', $day)->active()->with('breaks')->latest('clock_in')->first();
+        // a period started the evening before and still running (night across midnight, < 24 h) IS the current period ;
+        // older than that, it is a forgotten clock-out (blocks a new period ; the correction is the manager's)
+        $night = $earlier && $earlier->clock_in && $earlier->clock_in->gt(now()->subDay()) ? $earlier : null;
+        if ($night) {
+            $periods = $periods->prepend($night);
+        }
+        $today = $night ?? $periods->last();
+        $open = $night || ($today && $today->status !== TimeEntry::STATUS_COMPLETED) ? null : $earlier;
 
         return [
+            'day' => self::daySummary($day, $periods, $open === null),
             'open_entry' => $open ? ['id' => $open->id, 'date' => $open->date?->toDateString(), 'status' => $open->status] : null,
             'today_clock' => $today ? [
                 'id' => $today->id,
@@ -228,6 +238,39 @@ class TimeEntryReadModel
                     'duration_minutes' => $b->duration_minutes,
                 ]),
             ] : null,
+        ];
+    }
+
+    /**
+     * ADR-896 — the day in periods : each period (its own breaks inside), the INTERRUPTIONS between periods (time off
+     * the clock, never counted as a break nor as work), the totals of the closed periods (server minutes, instants),
+     * and whether a new period may start now (none open, nothing left open on a previous day).
+     */
+    private static function daySummary(string $day, \Illuminate\Support\Collection $periods, bool $nothingOpenBefore): array
+    {
+        $interruptions = [];
+        foreach ($periods->values() as $i => $p) {
+            $prev = $i > 0 ? $periods->values()[$i - 1] : null;
+            if ($prev?->clock_out && $p->clock_in && $p->clock_in->gt($prev->clock_out)) {
+                $interruptions[] = ['from' => $prev->clock_out->toIso8601String(), 'to' => $p->clock_in->toIso8601String(), 'minutes' => (int) $prev->clock_out->diffInMinutes($p->clock_in)];
+            }
+        }
+        $closed = $periods->where('status', TimeEntry::STATUS_COMPLETED);
+
+        return [
+            'date' => $day,
+            'periods' => $periods->values()->map(fn ($p, $i) => [
+                'id' => $p->id, 'number' => $i + 1, 'status' => $p->status, 'source' => $p->source,
+                'clock_in' => $p->clock_in?->toIso8601String(), 'clock_out' => $p->clock_out?->toIso8601String(),
+                'worked_minutes' => $p->total_worked_minutes, 'break_minutes' => $p->total_break_minutes,
+                'breaks' => $p->breaks->count(),
+            ])->all(),
+            'closed_worked_minutes' => (int) $closed->sum('total_worked_minutes'),
+            'closed_break_minutes' => (int) $closed->sum('total_break_minutes'),
+            'interruptions' => $interruptions,
+            'interruption_minutes' => array_sum(array_column($interruptions, 'minutes')),
+            // every period closed AND none corrected to end later than now (a new period would overlap it)
+            'can_start_period' => $nothingOpenBefore && $periods->isNotEmpty() && $periods->every(fn ($p) => $p->status === TimeEntry::STATUS_COMPLETED && (! $p->clock_out || $p->clock_out->lte(now()))),
         ];
     }
 

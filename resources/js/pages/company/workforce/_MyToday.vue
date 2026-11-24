@@ -18,13 +18,15 @@ const todayShifts = computed(() => props.shifts.filter(s => String(s.date).slice
 const nextShift = computed(() => props.shifts.find(s => wallDate(s.start_at) > new Date()))
 // ADR-893 — shift times are wall-clock : shown as stored
 const hm = d => timeOfDay(d)
+// ADR-896 — a punch is a UTC instant (ADR-893) : shown in local time, never its UTC digits (timeOfDay is for wall-clock shifts)
+const punchTime = iso => (iso ? new Date(iso).toLocaleTimeString(displayLocale(), { hour: '2-digit', minute: '2-digit' }) : '')
 const dayLabel = d => (typeof d === 'string' ? wallDate(d) : new Date(d)).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' })
 const status = computed(() => {
   if (clock.timePolicy?.mode === 'C') return { color: 'secondary', icon: 'tabler-calendar-check', text: t('myToday.noClock') }
   if (clock.timePolicy?.mode === 'B') return { color: 'info', icon: 'tabler-sun', text: t('myToday.confirmDay') }
   if (clock.isOnBreak) return { color: 'warning', icon: 'tabler-coffee', text: t('myToday.onBreak') }
-  if (clock.isWorking) return { color: 'success', icon: 'tabler-player-play', text: t('myToday.working', { at: clock.todayClock?.clock_in ? hm(clock.todayClock.clock_in) : '' }) }
-  if (clock.isCompleted) return { color: 'secondary', icon: 'tabler-check', text: t('myToday.done') }
+  if (clock.isWorking) return { color: 'success', icon: 'tabler-player-play', text: t('myToday.working', { at: punchTime(clock.todayClock?.clock_in) }) }
+  if (clock.isCompleted) return { color: 'secondary', icon: 'tabler-check', text: clock.periods.length > 1 ? t('myToday.periodsDone', { n: clock.periods.length }) : t('myToday.periodDone') } // ADR-896
 
   return { color: 'primary', icon: 'tabler-clock', text: t('myToday.notStarted') }
 })

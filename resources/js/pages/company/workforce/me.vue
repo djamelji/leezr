@@ -242,8 +242,20 @@ const todayStats = computed(() => [
   { key: 'status', label: t('workforceMe.todayStatus'), value: t(clockStatusConfig.value.labelKey), icon: clockStatusConfig.value.icon, tone: clockStatusConfig.value.color === 'secondary' ? 'muted' : clockStatusConfig.value.color },
   { key: 'worked', label: t('workforceMe.hoursWorked'), value: formatMinutes(clockStore.workedMinutesToday), icon: 'tabler-clock' },
   { key: 'break', label: t('workforceMe.breakTime'), value: formatMinutes(clockStore.breakMinutesToday), icon: 'tabler-coffee' },
-  { key: 'arrival', label: t('workforceMe.clockIn'), value: todayClock.value ? formatTime(todayClock.value.clock_in) : '--:--', icon: 'tabler-login' },
+  { key: 'arrival', label: t('workforceMe.clockIn'), value: clockStore.periods[0]?.clock_in ? formatTime(clockStore.periods[0].clock_in) : (todayClock.value ? formatTime(todayClock.value.clock_in) : '--:--'), icon: 'tabler-login' },
 ])
+
+// ADR-896 — the day in periods : each period, the interruptions between them (off the clock, never a break), total
+const dayRows = computed(() => {
+  const rows = []
+  const inter = clockStore.day?.interruptions || []
+  clockStore.periods.forEach((p, i) => {
+    if (i > 0 && inter[i - 1]) rows.push({ kind: 'gap', key: `g${i}`, from: inter[i - 1].from, to: inter[i - 1].to, minutes: inter[i - 1].minutes })
+    rows.push({ kind: 'period', key: `p${p.id}`, ...p })
+  })
+
+  return rows
+})
 
 // ADR-787 — bande « Mes heures ». La période vient de la paie quand un cycle couvre aujourd'hui,
 // sinon elle est explicitement « Ce mois ». Jamais présentées comme des heures payées.
@@ -397,6 +409,18 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
         >
           {{ t('workforceClock.endBreak') }}
         </VBtn>
+        <!-- ADR-896 — several periods a day : a new period once the previous one is closed (hourly mode only) -->
+        <VBtn
+          v-else-if="employee && clockStore.isCompleted && clockStore.canStartPeriod"
+          color="success"
+          variant="tonal"
+          prepend-icon="tabler-player-play"
+          :loading="clockActionLoading"
+          data-test="me-clock-restart"
+          @click="handleClockAction(clockStore.clockIn)"
+        >
+          {{ t('workforceClock.restartPeriod') }}
+        </VBtn>
 
         <!-- ADR-823 : actualiser = action secondaire (icône), le pointage reste l'action principale -->
         <VBtn
@@ -468,6 +492,48 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
         class="mb-6"
         :items="todayStats"
       />
+
+      <!-- ADR-896 — detail of the day when it has several periods -->
+      <VCard
+        v-if="clockStore.canClock && clockStore.periods.length > 1"
+        class="mb-6"
+        :title="t('workforceMe.dayPeriods.title')"
+        :subtitle="t('workforceMe.dayPeriods.subtitle', { n: clockStore.periods.length, worked: formatMinutes(clockStore.workedMinutesToday) })"
+        data-test="me-day-periods"
+      >
+        <VList density="compact">
+          <template
+            v-for="r in dayRows"
+            :key="r.key"
+          >
+            <VListItem
+              v-if="r.kind === 'period'"
+              :data-test="`me-period-${r.number}`"
+              prepend-icon="tabler-clock-play"
+            >
+              <VListItemTitle>
+                {{ t('workforceMe.dayPeriods.period', { n: r.number }) }} · {{ formatTime(r.clock_in) }} – {{ r.clock_out ? formatTime(r.clock_out) : t('workforceMe.dayPeriods.running') }}
+              </VListItemTitle>
+              <VListItemSubtitle v-if="r.status === 'completed'">
+                {{ t('workforceMe.dayPeriods.worked', { worked: formatMinutes(r.worked_minutes || 0) }) }}<template v-if="r.break_minutes">
+                  · {{ t('workforceMe.dayPeriods.breaks', { breaks: formatMinutes(r.break_minutes) }) }}
+                </template>
+              </VListItemSubtitle>
+            </VListItem>
+            <VListItem
+              v-else
+              lines="two"
+              class="text-medium-emphasis"
+              prepend-icon="tabler-player-pause"
+              data-test="me-period-gap"
+            >
+              <VListItemSubtitle>
+                {{ t('workforceMe.dayPeriods.gap', { from: formatTime(r.from), to: formatTime(r.to), duration: formatMinutes(r.minutes) }) }}
+              </VListItemSubtitle>
+            </VListItem>
+          </template>
+        </VList>
+      </VCard>
 
       <!-- Break countdown panel (driven by the server-resolved break rules) -->
       <VRow v-if="clockStore.isOnBreak">

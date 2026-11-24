@@ -179,4 +179,9 @@ return [
         'title' => 'Ticket Assigned',
         'body' => 'Ticket ":subject" has been assigned to you.',
     ],
+    // ADR-896 — was missing (label fallback, English for everyone)
+    'workforce_referral_received' => [
+        'title' => 'Referral application received',
+        'body' => 'An application was submitted for the position “:position”. It is waiting for your review.',
+    ],
 ];

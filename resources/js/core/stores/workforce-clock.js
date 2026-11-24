@@ -15,6 +15,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
   // State
   const employee = ref(null)
   const todayClock = ref(null)
+  const day = ref(null) // ADR-896 — the day in periods (server read model)
   // ADR-779 — pointage resté ouvert un jour précédent (bloque « Commencer » côté serveur).
   const openEntry = ref(null)
   const leaveBalances = ref([])
@@ -80,7 +81,13 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
   })
 
   // Total break seconds today (completed + ongoing).
-  const breakSeconds = computed(() => completedBreakSeconds.value + currentBreakSeconds.value)
+  // ADR-896 — breaks of the whole day : closed periods + the running period's breaks (interruptions never count)
+  const breakSeconds = computed(() => {
+    const closed = day.value ? (day.value.closed_break_minutes || 0) * 60 : 0
+    if (todayClock.value?.status === 'completed' && day.value) return closed
+
+    return closed + completedBreakSeconds.value + currentBreakSeconds.value
+  })
 
   // ── Break countdown (driven by the server-resolved break rules) ─────────────
   const hasBreakTarget = computed(() => {
@@ -133,11 +140,12 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
   const workedSeconds = computed(() => {
     const tc = todayClock.value
     if (!tc || clockInMs.value === null) return 0
-    if (tc.status === 'completed') return (tc.total_worked_minutes || 0) * 60
+    const closed = day.value ? (day.value.closed_worked_minutes || 0) * 60 : null
+    if (tc.status === 'completed') return closed ?? (tc.total_worked_minutes || 0) * 60
 
     const until = tc.status === 'on_break' && ongoingBreakStartMs.value ? ongoingBreakStartMs.value : now.value
 
-    return Math.max(0, Math.floor((until - clockInMs.value) / 1000) - completedBreakSeconds.value)
+    return (closed ?? 0) + Math.max(0, Math.floor((until - clockInMs.value) / 1000) - completedBreakSeconds.value)
   })
 
   // Total elapsed since clock-in (work + breaks), stops at clock_out when completed.
@@ -202,6 +210,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
 
       employee.value = data.employee
       todayClock.value = data.today_clock
+      day.value = data.day ?? null
       openEntry.value = data.open_entry ?? null
       leaveBalances.value = data.leave_balances || []
       breakRules.value = data.break_rules || null
@@ -241,6 +250,9 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
   // ADR-870 — the effective time policy (server) decides: A = clock buttons, B = confirm the day, C = nothing.
   const timePolicy = ref(null)
   const canClock = computed(() => !timePolicy.value || timePolicy.value.mode === 'A')
+  // ADR-896 — a new period of the day : hourly mode, every period closed, nothing left open before (server says)
+  const canStartPeriod = computed(() => canClock.value && !!day.value?.can_start_period && !openEntry.value)
+  const periods = computed(() => day.value?.periods || [])
 
   // ADR-870 — channel + PUNCTUAL position, only when the policy asks for it (never a track). A refusal is accepted in
   // « conditional » mode (the punch is flagged for review); « required » is enforced by the server, which explains
@@ -337,6 +349,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
     stopTicker()
     employee.value = null
     todayClock.value = null
+    day.value = null
     openEntry.value = null
     leaveBalances.value = []
     loading.value = false
@@ -349,6 +362,9 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
     // State
     employee,
     todayClock,
+    day,
+    periods,
+    canStartPeriod,
     leaveBalances,
     loading,
     error,

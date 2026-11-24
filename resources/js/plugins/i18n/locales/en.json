@@ -4753,7 +4753,8 @@
       "clockOut": "Clock out",
       "break": "Take a break",
       "resume": "Resume",
-      "doneForToday": "Done for today"
+      "doneForToday": "Done for today",
+      "restartPeriod": "Start a new period"
     },
     "cards": {
       "leavesPending": "Leave requests pending",
@@ -8295,6 +8296,15 @@
       "noDocuments": "Your payslips and the documents your company sends you will appear here. The documents you need to provide are under “See all”.",
       "leaveDetail": "Taken {consumed} · accrued {accrued}",
       "seeAll": "See all"
+    },
+    "dayPeriods": {
+      "title": "My day in periods",
+      "subtitle": "{n} periods · {worked} worked",
+      "period": "Period {n}",
+      "running": "running",
+      "worked": "{worked} worked",
+      "breaks": "breaks {breaks}",
+      "gap": "Interruption {from} – {to} · {duration} off work (neither work nor break)"
     }
   },
   "employees": {
@@ -9951,7 +9961,7 @@
     "onBreak": "On break",
     "completed": "Day complete",
     "clockIn": "Start day",
-    "clockOut": "End day",
+    "clockOut": "End period",
     "startBreak": "Start break",
     "endBreak": "End break",
     "workedToday": "Worked today",
@@ -9966,7 +9976,8 @@
     "breakTargetReached": "Target reached",
     "noBreakTarget": "No target duration configured",
     "breakMinWarning": "A minimum break of {min} min is recommended before resuming.",
-    "breakMinBlocked": "Resume blocked before the {min} min minimum break."
+    "breakMinBlocked": "Resume blocked before the {min} min minimum break.",
+    "restartPeriod": "Start a new period"
   },
   "workforceConfig": {
     "title": "Workforce Configuration",
@@ -14288,7 +14299,9 @@
       "expenses": "Expenses",
       "documents": "Documents",
       "contract": "Contract"
-    }
+    },
+    "periodDone": "Period completed",
+    "periodsDone": "{n} periods completed today"
   },
   "hrCockpit": {
     "title": "HR view",

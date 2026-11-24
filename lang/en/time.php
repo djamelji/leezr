@@ -9,4 +9,5 @@ return [
     'locked_timesheet' => 'This time entry belongs to an approved or locked timesheet: it can no longer be changed.',
     'already_completed' => 'This time entry is already completed.',
     'already_clocked_in' => 'A time entry is already in progress: clock out first.',
+    'period_overlaps' => 'This period overlaps another recorded period (:from – :to, on :date). Several periods a day are allowed, never at the same time.',
 ];

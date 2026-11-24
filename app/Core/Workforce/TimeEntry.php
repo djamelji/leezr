@@ -92,7 +92,8 @@ class TimeEntry extends Model
             return;
         }
 
-        $totalMinutes = $this->clock_in->diffInMinutes($this->clock_out);
+        // ADR-896 — whole minutes, truncated like breaks and timesheet lines (Carbon 3 returns a float, the column rounded it)
+        $totalMinutes = (int) $this->clock_in->diffInMinutes($this->clock_out);
         $breakMinutes = $this->breaks()->whereNotNull('end_at')->sum('duration_minutes');
 
         $this->total_break_minutes = (int) $breakMinutes;

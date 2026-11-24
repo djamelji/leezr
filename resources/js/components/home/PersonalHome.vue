@@ -253,8 +253,9 @@ onMounted(async () => {
         </VCard>
       </VCol>
 
-      <!-- Pointage -->
+      <!-- Pointage — ADR-896 : only for the hourly mode (mode B / C have no clock buttons) -->
       <VCol
+        v-if="clock.canClock"
         cols="12"
         :md="space.can('planning') ? 5 : 12"
       >
@@ -325,6 +326,17 @@ onMounted(async () => {
                 @click="act(clock.endBreak)"
               >
                 {{ t('employeeHome.clock.resume') }}
+              </VBtn>
+              <VBtn
+                v-else-if="clock.isCompleted && clock.canStartPeriod"
+                color="success"
+                variant="tonal"
+                :loading="busy"
+                prepend-icon="tabler-login-2"
+                data-test="home-clock-restart"
+                @click="act(clock.clockIn)"
+              >
+                {{ t('employeeHome.clock.restartPeriod') }}
               </VBtn>
               <span
                 v-else-if="clock.isCompleted"

@@ -239,6 +239,9 @@ if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "prod" ] || [ "$BRANCH" = "production
   # configuration administrée dans Platform (conflits signalés dans le journal et le rapport JSON).
   log "→ [5.5] system:sync (définitions système ; configurations Platform préservées — ADR-832)"
   $PHP_BIN artisan system:sync --force --json="$SHARED_DIR/storage/logs/system-sync-$TIMESTAMP.json" 2>&1 | tee -a "$LOG_FILE"
+  # ADR-896 — prerequisite : every declared notification topic is installed (else notifications are silently lost).
+  log "→ [5.5b] notifications:check-topics (lecture seule — ABORT si un sujet déclaré manque en base)"
+  $PHP_BIN artisan notifications:check-topics 2>&1 | tee -a "$LOG_FILE"
 else
   # DEV (web3) : déploiement NON destructif par défaut (ADR-654). `migrate --force` est additif ;
   # le seeding est idempotent (bootstrap) sur une base existante → collaborateurs, contrats,
@@ -253,6 +256,9 @@ else
   # sans écraser ce qui a été réglé dans Platform (prouvé sur clones : docs/bmad/LEEZR-4-0-SYSTEMSEEDER-FINAL.md).
   log "→ [5.6] system:sync (définitions système ; configurations Platform préservées — ADR-832)"
   $PHP_BIN artisan system:sync --force --json="$SHARED_DIR/storage/logs/system-sync-$TIMESTAMP.json" 2>&1 | tee -a "$LOG_FILE"
+  # ADR-896 — prerequisite : every declared notification topic is installed (else notifications are silently lost).
+  log "→ [5.6b] notifications:check-topics (lecture seule — ABORT si un sujet déclaré manque en base)"
+  $PHP_BIN artisan notifications:check-topics 2>&1 | tee -a "$LOG_FILE"
 fi
 
 # ADR-422: Fix permissions on seeded document files (created as root, needs to be readable by web user)
