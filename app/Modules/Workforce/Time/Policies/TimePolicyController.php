@@ -89,7 +89,10 @@ class TimePolicyController extends Controller
         $e = Employee::withoutGlobalScopes()->where('company_id', $companyId)->where('id', $employeeId)->firstOrFail();
         abort_unless(WorkforceAccess::hasViewAll($request, 'employee') || in_array($e->id, WorkforceAccess::visibleEmployeeIds($request, 'employee'), true), 404);
 
-        return response()->json(['policy' => TimePolicyResolver::at($e, $request->query('date'))]);
+        $day = (string) ($request->query('date') ?: now()->toDateString());
+
+        return response()->json(['policy' => TimePolicyResolver::at($e, $request->query('date')),
+            'presence' => \App\Modules\Workforce\Presence\PresenceRules::for($e, \Carbon\CarbonImmutable::parse($day)->toDateString())]); // ADR-903 : effective presence rules + origin
     }
 
     // ── self-service ─────────────────────────────────────────────────────────
@@ -166,7 +169,17 @@ class TimePolicyController extends Controller
         return $request->validate(['name' => 'required|string|max:100', 'mode' => 'required|in:A,B,C', 'substitution' => 'nullable|string|max:40',
             'half_day_allowed' => 'nullable|boolean', 'validation' => 'nullable|in:auto,manager,hr', 'channels' => 'nullable|array', 'channels.*' => 'string',
             'geolocation' => 'nullable|in:off,conditional,required', 'geo_justification' => 'nullable|string|max:1000', 'geo_radius_m' => 'nullable|integer|min:50|max:5000',
-            'correction_delay_days' => 'nullable|integer|min:0|max:62', 'as_default' => 'nullable|boolean']);
+            'correction_delay_days' => 'nullable|integer|min:0|max:62', 'as_default' => 'nullable|boolean',
+            // ADR-903 — presence rules (null key = inherited : company rule, Market, product default)
+            'presence_rules' => 'nullable|array',
+            'presence_rules.arrival_tolerance_minutes' => 'nullable|integer|min:0|max:120',
+            'presence_rules.departure_tolerance_minutes' => 'nullable|integer|min:0|max:120',
+            'presence_rules.employee_reminder_after_minutes' => 'nullable|integer|min:0|max:240',
+            'presence_rules.manager_alert_after_minutes' => 'nullable|integer|min:0|max:480',
+            'presence_rules.escalation_after_minutes' => 'nullable|integer|min:0|max:720',
+            'presence_rules.missing_clock_out_after_minutes' => 'nullable|integer|min:0|max:720',
+            'presence_rules.employee_reminder_enabled' => 'nullable|boolean',
+            'presence_rules.flag_unplanned_work' => 'nullable|boolean']);
     }
 
     private function me(Request $request): Employee
@@ -176,7 +189,7 @@ class TimePolicyController extends Controller
 
     private function presentPolicy(TimePolicy $p): array
     {
-        return $p->only(['id', 'name', 'is_default', 'mode', 'substitution', 'half_day_allowed', 'validation', 'channels', 'geolocation', 'geo_justification', 'geo_radius_m', 'correction_delay_days']) + ['version' => (int) $p->lock_version];
+        return $p->only(['id', 'name', 'is_default', 'mode', 'substitution', 'half_day_allowed', 'validation', 'channels', 'geolocation', 'geo_justification', 'geo_radius_m', 'correction_delay_days', 'presence_rules']) + ['version' => (int) $p->lock_version];
     }
 
     private function presentAssignment(TimePolicyAssignment $a): array

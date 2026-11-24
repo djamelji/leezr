@@ -19,8 +19,8 @@ class TimePolicy extends Model
     public const VALIDATION = ['auto', 'manager', 'hr'];
 
     protected $fillable = ['company_id', 'name', 'is_default', 'mode', 'substitution', 'half_day_allowed', 'validation', 'channels',
-        'geolocation', 'geo_justification', 'geo_radius_m', 'correction_delay_days', 'lock_version'];
+        'geolocation', 'geo_justification', 'geo_radius_m', 'correction_delay_days', 'presence_rules', 'lock_version'];
 
     protected $casts = ['is_default' => 'boolean', 'half_day_allowed' => 'boolean', 'channels' => 'array', 'geo_radius_m' => 'integer',
-        'correction_delay_days' => 'integer', 'lock_version' => 'integer'];
+        'correction_delay_days' => 'integer', 'presence_rules' => 'array', 'lock_version' => 'integer'];
 }

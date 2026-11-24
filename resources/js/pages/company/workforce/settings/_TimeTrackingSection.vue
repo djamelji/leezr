@@ -44,11 +44,14 @@ const editor = ref(false)
 const form = ref({})
 const errors = ref({})
 const saving = ref(false)
-const blank = () => ({ id: null, name: '', mode: 'A', substitution: null, half_day_allowed: true, validation: 'manager', channels: ['web', 'mobile'], geolocation: 'off', geo_justification: '', geo_radius_m: 200, correction_delay_days: 7 })
+// ADR-903 — product defaults (PresenceRules::KEYS), shown as the inherited value of an empty field
+const PRESENCE_DEFAULTS = { arrival_tolerance_minutes: 15, departure_tolerance_minutes: 15, employee_reminder_after_minutes: 15, manager_alert_after_minutes: 30, escalation_after_minutes: 120, missing_clock_out_after_minutes: 120 }
+const blank = () => ({ id: null, name: '', mode: 'A', substitution: null, half_day_allowed: true, validation: 'manager', channels: ['web', 'mobile'], geolocation: 'off', geo_justification: '', geo_radius_m: 200, correction_delay_days: 7, presence_rules: {} })
 
 // ADR-886 — `asDefault` : the company card defines the company rule ; « Nouvelle politique » never replaces it silently
 function edit(p, asDefault = false) {
   form.value = p ? { ...blank(), ...JSON.parse(JSON.stringify(p)) } : { ...blank(), as_default: asDefault }
+  if (!form.value.presence_rules || Array.isArray(form.value.presence_rules)) form.value.presence_rules = {} // ADR-903
   errors.value = {}
   editor.value = true
 }
@@ -567,6 +570,37 @@ const channelItems = computed(() => (data.value?.channels || []).map(c => ({ ...
           type="number"
           :label="t('timePolicy.correctionDelay')"
         />
+        <!-- ADR-903 — presence rules (hourly punch only) : an empty field inherits the company rule, else the default -->
+        <template v-if="form.mode === 'A'">
+          <div
+            class="text-subtitle-2 mt-2"
+            data-test="presence-rules"
+          >
+            {{ t('timePolicy.presence.title') }}
+          </div>
+          <div class="text-body-2 text-medium-emphasis">
+            {{ t('timePolicy.presence.hint') }}
+          </div>
+          <AppTextField
+            v-for="key in ['arrival_tolerance_minutes', 'departure_tolerance_minutes', 'employee_reminder_after_minutes', 'manager_alert_after_minutes', 'escalation_after_minutes', 'missing_clock_out_after_minutes']"
+            :key="key"
+            v-model.number="form.presence_rules[key]"
+            type="number"
+            min="0"
+            :data-test="`presence-${key}`"
+            :label="t(`timePolicy.presence.${key}`)"
+            :placeholder="t('timePolicy.presence.inherited', { value: PRESENCE_DEFAULTS[key] })"
+            :error-messages="errors[`presence_rules.${key}`]"
+          />
+          <VSwitch
+            v-model="form.presence_rules.employee_reminder_enabled"
+            :label="t('timePolicy.presence.employee_reminder_enabled')"
+            :true-value="true"
+            :false-value="false"
+            data-test="presence-employee-reminder"
+            hide-details
+          />
+        </template>
         <VBtn
           color="primary"
           size="large"

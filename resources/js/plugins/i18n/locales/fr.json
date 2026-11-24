@@ -7171,7 +7171,8 @@
       "purgeTimePositions": "Suppression des positions de pointage échues",
       "deliverWebhooks": "Reprise des webhooks sortants",
       "assistantOrders": "Ordres permanents de l'assistant IA",
-      "escalateRequests": "Relances et escalades des demandes"
+      "escalateRequests": "Relances et escalades des demandes",
+      "detectPresenceIncidents": "Détection des incidents de présence (retards, absences présumées, sorties oubliées)"
     },
     "categories": {
       "documents": "Documents",
@@ -13993,6 +13994,18 @@
       "colApplied": "Règle appliquée aujourd'hui",
       "inherits": "Hérite : {name}",
       "change": "Changer"
+    },
+    "presence": {
+      "title": "Retards et absences",
+      "hint": "Laissez vide pour reprendre la règle de l'entreprise (ou la valeur par défaut indiquée). Les délais se comptent depuis le début du créneau.",
+      "arrival_tolerance_minutes": "Tolérance d'arrivée (min)",
+      "departure_tolerance_minutes": "Tolérance de départ (min)",
+      "employee_reminder_after_minutes": "Rappel au salarié après (min)",
+      "manager_alert_after_minutes": "Alerte au responsable après (min)",
+      "escalation_after_minutes": "Escalade RH après (min)",
+      "missing_clock_out_after_minutes": "Sortie oubliée après la fin du créneau (min)",
+      "employee_reminder_enabled": "Rappeler au salarié qu'il est attendu",
+      "inherited": "Hérité · défaut {value}"
     }
   },
   "myTime": {

@@ -184,4 +184,20 @@ return [
         'title' => 'Referral application received',
         'body' => 'An application was submitted for the position “:position”. It is waiting for your review.',
     ],
+    'workforce_presence_reminder' => [
+        'title' => 'You were expected at :start',
+        'body' => 'No punch for your shift of :date (:start). Clock in now or report a forgotten punch / an absence.',
+    ],
+    'workforce_presence_incident' => [
+        'title' => ':name: :what',
+        'body' => ':what — shift of :date at :start. To handle in Requests & approvals.',
+    ],
+    'workforce_presence_escalated' => [
+        'title' => 'Incident not handled: :name',
+        'body' => ':what of :date (:start) with no action after the escalation delay.',
+    ],
+    'workforce_presence_justified' => [
+        'title' => 'Justification received: :name',
+        'body' => ':what of :date — a decision is expected.',
+    ],
 ];

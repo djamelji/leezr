@@ -32,7 +32,7 @@ final class TimePolicyService
                 if ($expectedVersion !== null && (int) $policy->lock_version !== $expectedVersion) {
                     throw new \App\Core\Live\StaleVersionException($policy, $expectedVersion);
                 }
-                $before = $policy->only(['mode', 'substitution', 'channels', 'geolocation', 'validation', 'half_day_allowed', 'geo_radius_m', 'correction_delay_days']);
+                $before = $policy->only(['mode', 'substitution', 'channels', 'geolocation', 'validation', 'half_day_allowed', 'geo_radius_m', 'correction_delay_days', 'presence_rules']);
             }
             $values = [
                 'name' => trim($data['name']), 'mode' => $data['mode'], 'substitution' => $data['mode'] === 'C' ? ($data['substitution'] ?? null) : null,
@@ -41,6 +41,11 @@ final class TimePolicyService
                 'geo_justification' => ($data['geolocation'] ?? 'off') === 'required' ? trim((string) ($data['geo_justification'] ?? '')) : null,
                 'geo_radius_m' => (int) ($data['geo_radius_m'] ?? 200), 'correction_delay_days' => $data['correction_delay_days'] ?? null,
             ];
+            // ADR-903 — presence rules : only the known keys, null = inherit ; an absent field keeps the stored rules
+            if (array_key_exists('presence_rules', $data)) {
+                $rules = array_intersect_key((array) ($data['presence_rules'] ?? []), \App\Modules\Workforce\Presence\PresenceRules::KEYS);
+                $values['presence_rules'] = array_filter($rules, fn ($v) => $v !== null && $v !== '') ?: null;
+            }
             if ($policy) {
                 $policy->forceFill($values)->save();
             } else {

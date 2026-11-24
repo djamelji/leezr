@@ -184,4 +184,20 @@ return [
         'title' => 'Candidature reçue par parrainage',
         'body' => 'Une candidature a été déposée pour le poste « :position ». Elle attend votre examen.',
     ],
+    'workforce_presence_reminder' => [
+        'title' => 'Vous étiez attendu(e) à :start',
+        'body' => 'Aucun pointage pour votre créneau du :date (:start). Pointez maintenant ou signalez un oubli / une absence.',
+    ],
+    'workforce_presence_incident' => [
+        'title' => ':name : :what',
+        'body' => ':what — créneau du :date à :start. À traiter dans Demandes & validations.',
+    ],
+    'workforce_presence_escalated' => [
+        'title' => 'Incident non traité : :name',
+        'body' => ':what du :date (:start) sans action depuis le délai d\'escalade.',
+    ],
+    'workforce_presence_justified' => [
+        'title' => 'Justification reçue : :name',
+        'body' => ':what du :date — une décision est attendue.',
+    ],
 ];

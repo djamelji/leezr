@@ -30988,3 +30988,28 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
      paid / approval rules of the type unchanged. Leave and validation messages in French.
 - **Consequences**: same screen in every browser zone (browser proof, `p0-presence/captures/after-tz-*`). The evaluator
   is the base of the incident engine (P0-B).
+
+## ADR-903 — P0 presence (B): persisted presence incidents, scheduled idempotent detection, configurable rules, alerts
+
+- **Date**: 2026-11-24 · **Context**: the audit found no incident lifecycle (only display-time computations).
+- **Decision**:
+  1. `workforce_presence_incidents` (+ append-only `…_events`, `…_detection_states`; additive, reversible migration):
+     nature (`type`), treatment (`status`: detected → awaiting_justification → awaiting_decision → regularised |
+     confirmed | dismissed) and final `qualification` are three separate fields; expected times kept as wall clock +
+     zone, applied policy snapshot, detection / evaluation / resolution dates, justification and decision with author.
+     No FK to the shift: a changed or cancelled shift never erases an incident or a decision.
+  2. `PresenceIncidentDetector` persists the facts of `PresenceEvaluator`: unique (company, dedupe key) +
+     insertOrIgnore (idempotent, no duplicate under concurrency), one run per company (cache lock), catch-up from the
+     last day done, never before the company's activation day (`since`, set at the first run). A vanished fact closes
+     an untouched incident with its reason (approved absence → justified_absence; punch → regularised_by_punch; shift
+     cancelled / policy without punch → dismissed); an incident a person acted on keeps its status and gets an event.
+  3. Business events (punch, correction, absence, shift) re-evaluate the employee's day after commit (model observer,
+     no-op before activation, never notifies, never breaks the write). `workforce:detect-presence-incidents` every
+     5 min; `workforce:simulate-presence-history` = dry-run reconstruction of history (writes nothing).
+  4. Rules on the time policy (`presence_rules`, key by key, inherited when empty): arrival / departure tolerance,
+     employee reminder (on/off, delay), manager alert delay, escalation delay, forgotten clock-out delay, unplanned
+     work flag. Product defaults 15 / 15 / 15 / 30 / 120 / 120 min — operational choices, not legal rules.
+  5. Notifications (in-app only, each once): employee reminder, direct manager alert (else who sees everyone's time),
+     absence alert at the end of the shift, escalation; lateness / early departure are never pushed (inbox only).
+  6. `RecipeClock`: a controlled « now » for browser recipes, only with APP_ENV=local + a recipe clone + RECIPE_CLOCK_FILE.
+- **Consequences**: incidents exist without opening any screen; history untouched; decisions durable.

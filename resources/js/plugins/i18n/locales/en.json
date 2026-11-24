@@ -7170,7 +7170,8 @@
       "purgeTimePositions": "Purge expired clock-time positions",
       "deliverWebhooks": "Retry outgoing webhooks",
       "assistantOrders": "AI assistant standing orders",
-      "escalateRequests": "Request reminders and escalations"
+      "escalateRequests": "Request reminders and escalations",
+      "detectPresenceIncidents": "Presence incident detection (lateness, presumed absences, forgotten clock-outs)"
     },
     "categories": {
       "documents": "Documents",
@@ -13975,6 +13976,18 @@
       "colApplied": "Rule applied today",
       "inherits": "Inherits: {name}",
       "change": "Change"
+    },
+    "presence": {
+      "title": "Lateness and absences",
+      "hint": "Leave empty to use the company rule (or the default shown). Delays count from the start of the shift.",
+      "arrival_tolerance_minutes": "Arrival tolerance (min)",
+      "departure_tolerance_minutes": "Departure tolerance (min)",
+      "employee_reminder_after_minutes": "Remind the employee after (min)",
+      "manager_alert_after_minutes": "Alert the manager after (min)",
+      "escalation_after_minutes": "Escalate to HR after (min)",
+      "missing_clock_out_after_minutes": "Forgotten clock-out after the shift end (min)",
+      "employee_reminder_enabled": "Remind the employee they are expected",
+      "inherited": "Inherited · default {value}"
     }
   },
   "myTime": {

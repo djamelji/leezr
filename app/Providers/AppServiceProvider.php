@@ -87,6 +87,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // ADR-903 — controlled clock of browser recipes (local + recipe clone + RECIPE_CLOCK_FILE only)
+        \App\Core\System\RecipeClock::apply();
+        // ADR-903 — business events re-evaluate the presence incidents of the day (no-op before a company's activation)
+        foreach ([\App\Core\Workforce\TimeEntry::class, \App\Core\Workforce\LeaveRequest::class, \App\Core\Workforce\Shift::class] as $model) {
+            $model::observe(\App\Modules\Workforce\Presence\PresenceReevaluationObserver::class);
+        }
+
         // ADR-861 — the Shipments module proves who drives (deliveries assigned) ; read by the Core FunctionActivity
         \App\Core\Fields\FunctionActivity::provide(\App\Core\Fields\TagDictionary::DRIVING, \App\Modules\Logistics\Shipments\ShipmentsDrivingEvidence::class);
 

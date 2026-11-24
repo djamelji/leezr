@@ -264,6 +264,28 @@ class NotificationTopicRegistry
                 'sort_order' => 6,
                 'description' => 'The decision on your leave request, day declaration or timesheet.',
             ],
+            // ADR-903 (P0 présence) — the presence incident cycle : reminder to the employee, alert to the manager, escalation
+            'workforce.presence_reminder' => [
+                'label' => 'Presence reminder', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-clock-exclamation',
+                'severity' => 'warning', 'default_channels' => ['in_app'], 'sort_order' => 7,
+                'description' => 'You were expected on your shift and no punch was recorded.',
+            ],
+            'workforce.presence_incident' => [
+                'label' => 'Presence incident', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-user-exclamation',
+                'severity' => 'warning', 'default_channels' => ['in_app'], 'sort_order' => 8,
+                'description' => 'An employee of your perimeter is late, absent without punch, or forgot to clock out.',
+            ],
+            'workforce.presence_escalated' => [
+                'label' => 'Presence incident escalated', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-alert-triangle',
+                'severity' => 'critical', 'default_channels' => ['in_app'], 'sort_order' => 9,
+                'description' => 'A presence incident has not been handled after the escalation delay.',
+            ],
+            // P0 présence — a justification sent by the employee, waiting for a decision
+            'workforce.presence_justified' => [
+                'label' => 'Presence justification', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-message-check',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 10,
+                'description' => 'An employee justified a presence incident: a decision is expected.',
+            ],
             // ─── Billing topics ──────────────────────────────────────
             'billing.payment_failed' => [
                 'label' => 'Payment Failed',
