@@ -33,7 +33,7 @@ test('owner: create member → change role → delete (persisted, with owner pro
   await page.waitForTimeout(1200)
 
   // ─── Create (role = Driver) ───────────────────────────────────────────────
-  await page.locator('[data-test="people-add"]').click()
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await page.locator('[data-test="person-add-first-name"] input').fill('E2E')
   await page.locator('[data-test="person-add-last-name"] input').fill('Lifecycle')
   await page.locator('[data-test="person-add-access-yes"] input').check()
@@ -54,7 +54,7 @@ test('owner: create member → change role → delete (persisted, with owner pro
   expect((await person(page, ref)).account.role.name, 'created with Driver role').toBe('Driver')
   await page.goto('/company/people', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
-  await page.getByPlaceholder('Rechercher un collaborateur…').fill(email)
+  await page.locator('[data-test="people-search"] input') /* ADR-894.1 : stable hook (the placeholder wording changed) */.fill(email)
   await expect(page.locator('tr', { hasText: email }), 'visible after reload').toBeVisible({ timeout: 10000 })
 
   // ─── Owner protection: the owner exposes neither removal nor role change ────

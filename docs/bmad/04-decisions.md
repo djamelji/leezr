@@ -30845,3 +30845,16 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 6. **Stackable drawers** : `AppDrawer` alone keeps Vuetify's layering ; opened over another Leezr drawer it goes just above the highest open one (below menus / dialogs).
 
 **Proof** : full PHP suite 5032 passed / 0 failed / 13 skipped ; amendment end-to-end test (employee then employer sign → amendment signed by itself) ; contract tests 148/148 ; E2E `workforce-lot4-contracts` 2/2 ; browser recipe on the clone : contract created → activated, overlap refused (French message), amendment 35 h → 30 h with before/after, conflicting amendment refused, cancelled with reason, document, e-signature, employee signs on a phone, employer co-signs, amendment « Signed — applies on 03/12/2026 » ; reduced manager : no write action, API 403 ; other company 403.
+
+## ADR-894.1 — Lot 4.1: one source per HR datum (canonical fields always projected), access role out of the identity form, real causes of the « add a person » E2E failures
+
+**Date** : 2026-11-24. **Status** : implemented locally (not pushed, not deployed). Matrix, decisions, recipe : `docs/bmad/leezr-workforce-6/35-lot41-champs-canoniques.md`.
+
+**Decisions** :
+1. With Workforce and an HR file, the catalogue fields that duplicate canonical data (`job_title` → position, `contract_type` → current contract, `hire_date`, `employee_status` → HR file) are ALWAYS read-only projections, even when empty (`status: missing`, editor link) ; writes are refused ; completeness only counts the canonical data. A value typed before is never deleted : returned as `historical` (HR file or membership value). Without Workforce / without an HR file : unchanged free fields. No table, no migration, no parallel storage ; 0 historical value existed in `leezr` for these fields.
+2. `work_mode` (on site / hybrid / remote) and `work_schedule` (usual day / evening / night / rotating pattern) are NOT duplicates (≠ contract work model, ≠ dated planning) : kept as company fields, labels clarified in the catalogue (applied by system sync ; clone only).
+3. The access role is edited in « Accès & autorisations » only : `MemberProfileForm` gets `showRole` (false in the person file, unchanged elsewhere).
+4. « Add a person » : `PersonAddDrawer` is the Leezr `AppDrawer` (root-rendered, ADR-890 ; `dataTest` prop keeps the hook on the drawer element). The E2E failures came from test drift : the button opens a menu (full hire · quick add), the search placeholder and three state wordings changed — the scenarios now choose « quick add », use the `people-search` hook and the current wordings (same states asserted). People list selection boxes get accessible names (21 axe « label » violations → 0).
+5. Recipe captures : 64 specs write under `E2E_OUT/<folder>` when set ; tracked reference captures untouched.
+
+**Proof** : PHP full suite 5033 passed / 0 failed / 13 skipped ; recipe on the clone (empty `job_title` projected, free write 422, position set in the Employment editor → projection and file header, position amendment effective today → applied at signature, other company 403) ; E2E : `m7-lot2-people` + `m7-lot4-recette` 8 passed / 1 skipped after the fixes ; `e3r-r4 › filtres en bottom-sheet` targets the removed `/company/workforce/employees` page (obsolete, left as is, decision pending).

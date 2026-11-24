@@ -5048,7 +5048,9 @@
       "people": "Personnes",
       "hr": "Gestion RH",
       "roles": "Rôles"
-    }
+    },
+    "selectAll": "Tout sélectionner",
+    "selectRow": "Sélectionner {name}"
   },
   "home": {
     "title": "Accueil",

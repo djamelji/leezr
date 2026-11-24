@@ -11,7 +11,7 @@ import { prepare } from './recipe-fixtures'
 test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 4.2 M3.1 recipe only (AUDIT_PASSWORD_FILE)')
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''
 const PHASE = process.env.PHASE || 'after'
-const OUT = 'docs/bmad/leezr-4-2-audit/m3-1'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/m3-1` : 'docs/bmad/leezr-4-2-audit/m3-1' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const prefix = PHASE === 'before' ? 'avant' : 'apres'
 const shot = async (page, name) => { await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/${prefix}-${name}.jpg`, type: 'jpeg', quality: 60 }) }
 

@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
 import { createRun } from './run-ledger.js'
 
-const OUT = 'docs/bmad/ux3-778'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux3-778` : 'docs/bmad/ux3-778' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
 
 const watch = page => {

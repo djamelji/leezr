@@ -12,7 +12,7 @@ test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 4.2 promo recipe only (AUDIT_
 test.use({ locale: 'fr-FR' }) // the registration follows the browser language
 
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''
-const OUT = 'docs/bmad/leezr-4-2-audit/release'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/release` : 'docs/bmad/leezr-4-2-audit/release' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const shot = async (page, name) => { await page.waitForTimeout(600); await page.screenshot({ path: `${OUT}/promo-${name}.jpg`, type: 'jpeg', quality: 60, fullPage: true }) }
 
 /** read-only check on the clone : the current subscription of the company created with this e-mail */

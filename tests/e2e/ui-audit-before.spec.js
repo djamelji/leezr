@@ -5,7 +5,7 @@
 import { test } from '@playwright/test'
 import { loginCompany, loginPlatform } from './helpers.js'
 
-const DIR = 'tests/e2e/__screens__/ui-audit-before'
+const DIR = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ui-audit-before` : 'tests/e2e/__screens__/ui-audit-before' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const DESKTOP = { width: 1440, height: 900 }
 const MOBILE = { width: 390, height: 844 }
 

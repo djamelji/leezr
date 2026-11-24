@@ -21,7 +21,7 @@ test.describe('Company CRUD (owner)', () => {
 
     const email = run.email('member')
 
-    await page.locator('[data-test="people-add"]').click()
+    await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
     await page.locator('[data-test="person-add-first-name"] input').fill('E2E')
     await page.locator('[data-test="person-add-last-name"] input').fill('Member')
     await page.locator('[data-test="person-add-access-yes"] input').check()
@@ -43,7 +43,7 @@ test.describe('Company CRUD (owner)', () => {
     // Persistence: reload the list and find the new member.
     await page.goto('/company/people', { waitUntil: 'networkidle' })
     await page.waitForTimeout(1200)
-    await page.getByPlaceholder('Rechercher un collaborateur…').fill(email)
+    await page.locator('[data-test="people-search"] input') /* ADR-894.1 : stable hook (the placeholder wording changed) */.fill(email)
     await expect(page.locator('tr', { hasText: email })).toBeVisible({ timeout: 10000 })
   })
 })

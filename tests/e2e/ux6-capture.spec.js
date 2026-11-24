@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { test } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/ux6-782'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux6-782` : 'docs/bmad/ux6-782' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const PAGES = {
   settings: '/company/settings', home: '/dashboard', team: '/company/people', person: '/company/people/employee-1',
   documents: '/company/documents/todo', planning: '/company/workforce/planning', time: '/company/workforce/time',

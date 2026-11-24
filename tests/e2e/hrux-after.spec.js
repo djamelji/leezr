@@ -25,7 +25,7 @@ test('after: employee fiche shows onboarding checklist', async ({ page }, testIn
 
   // Ouvrir la fiche depuis Équipe.
   await page.goto('/company/people', { waitUntil: 'domcontentloaded' })
-  await page.getByPlaceholder('Rechercher un collaborateur…').fill(run.name('Dupont'))
+  await page.locator('[data-test="people-search"] input') /* ADR-894.1 : stable hook (the placeholder wording changed) */.fill(run.name('Dupont'))
   await page.locator('tr', { hasText: run.name('Dupont') }).first().click()
   await expect(page).toHaveURL(new RegExp(`/company/people/employee-${created.json.id}`), { timeout: 15000 })
   await page.waitForTimeout(2000)

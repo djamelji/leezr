@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test'
 import { apiRequest, clickAndExpectApi, loginCompany } from './helpers.js'
 import { createRun } from './run-ledger.js'
 
-const OUT = 'docs/bmad/ux1-776'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux1-776` : 'docs/bmad/ux1-776' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const PROFILES = [
   { tag: 'owner', email: 'owner@leezr.test' },
   { tag: 'dispatcher', email: 'admin@leezr.test' },

@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/ux0-775'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux0-775` : 'docs/bmad/ux0-775' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const ORDER = ['home', 'team', 'time', 'documents', 'payroll', 'activity', 'modules', 'settings', 'personal'] // ADR-782 : Modules
 const PROFILES = [
   { tag: 'owner', email: 'owner@leezr.test', note: 'propriétaire, aussi salarié' },

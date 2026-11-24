@@ -11,7 +11,7 @@
 import { expect, test } from '@playwright/test'
 import { apiRequest, loginCompany, watchNetwork } from './helpers.js'
 
-const DIR = 'tests/e2e/__screens__/m7-lot3'
+const DIR = process.env.E2E_OUT ? `${process.env.E2E_OUT}/m7-lot3` : 'tests/e2e/__screens__/m7-lot3' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 
 async function settle(page, ms = 1400) {
   await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {})

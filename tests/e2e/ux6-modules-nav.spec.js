@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/ux6-782'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux6-782` : 'docs/bmad/ux6-782' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const watch = page => { const bad = []; page.on('pageerror', e => bad.push(String(e.message).slice(0, 160))); page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 500) bad.push(`${r.status()} ${r.url()}`) }); return bad }
 
 test('Modules : entrée principale pour le propriétaire, hors Réglages (desktop, mobile)', async ({ page }) => {

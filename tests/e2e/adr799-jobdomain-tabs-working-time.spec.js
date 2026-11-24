@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process'
 import { loginCompany, loginPlatform, apiRequest } from './helpers.js'
 import { recipeEval, recipePhp } from './recipe.js'
 
-const OUT = 'docs/bmad/adr799'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/adr799` : 'docs/bmad/adr799' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const settle = (page, ms = 900) => page.waitForTimeout(ms)
 const tinker = code => recipeEval(code) // ADR-828 : guarded recipe command, never tinker
 

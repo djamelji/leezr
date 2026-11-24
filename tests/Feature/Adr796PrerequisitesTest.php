@@ -102,7 +102,9 @@ class Adr796PrerequisitesTest extends TestCase
         EmploymentContract::withoutGlobalScopes()->create(['company_id' => $this->a->id, 'employee_id' => $emp2->id, 'contract_type' => 'cdi', 'work_model_key' => 'hourly', 'start_date' => '2026-01-01', 'status' => 'active', 'is_current' => true]);
         FieldValue::create(['field_definition_id' => $this->def('job_title'), 'model_type' => 'membership', 'model_id' => $m2->id, 'value' => 'Magasinier']);
         $cell = (new EmployeeFieldStore($this->a))->cellsFor($emp2, null)['job_title'];
-        $this->assertSame(['Magasinier', 'membership', 'needs_review'], [$cell['value'], $cell['source'], $cell['status']], 'visible, à reprendre');
+        // ADR-894.1 — with an HR file the position is canonical : the membership value stays VISIBLE as history, never a
+        // competing entry (it is not lost : MembershipFieldTransfer still refuses to overwrite the contract below)
+        $this->assertSame([null, 'canonical', 'missing', 'Magasinier'], [$cell['value'], $cell['source'], $cell['status'], $cell['historical']], 'visible as history');
         $this->assertSame(['job_title' => 'contract_protected'], MembershipFieldTransfer::apply($this->a, $emp2, null));
         $this->assertSame([], MembershipFieldTransfer::apply($this->b, $emp2, null), 'limité à la société concernée');
     }

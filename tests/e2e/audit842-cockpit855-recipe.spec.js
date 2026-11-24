@@ -12,7 +12,7 @@ test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 5.0 cockpit recipe only (AUDI
 test.use({ locale: 'fr-FR' })
 
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''
-const OUT = 'docs/bmad/leezr-5-design/captures/l1'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/l1` : 'docs/bmad/leezr-5-design/captures/l1' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const shot = async (page, name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}/recipe-${name}.jpg`, type: 'jpeg', quality: 62, fullPage: true }) }
 const tileTitles = page => page.locator('.dashboard-tile').evaluateAll(ts => ts.map(t => t.innerText.split('\n')[0].trim()))
 const layout = page => page.evaluate(async () => (await (await fetch('/api/platform/dashboard/layout', { credentials: 'include', headers: { Accept: 'application/json' } })).json()).layout)

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { test } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/ux4-779'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux4-779` : 'docs/bmad/ux4-779' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const probe = page => page.evaluate(() => {
   const vw = document.documentElement.clientWidth
   const over = [...document.querySelectorAll('main *')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > vw + 2 && getComputedStyle(el).position !== 'fixed' }).length

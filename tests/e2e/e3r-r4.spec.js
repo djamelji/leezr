@@ -47,7 +47,7 @@ test('dialogue de création plein écran mobile + clavier (actions atteignables)
   await page.goto('/company/workforce/employees', { waitUntil: 'domcontentloaded' })
   // ADR-802 : la création passe par le tiroir unique d'Équipe (« Ajouter »).
   await page.locator('[data-test="people-add"]').waitFor({ state: 'visible', timeout: 15000 })
-  await page.locator('[data-test="people-add"]').click()
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await expect(page.locator('[data-test="person-add-first-name"]')).toBeVisible({ timeout: 8000 })
   // Action de validation atteignable (bas de l'écran), pas masquée.
   await expect(page.locator('[data-test="person-add-submit"]')).toBeVisible()

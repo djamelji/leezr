@@ -425,7 +425,7 @@ class FieldDefinitionCatalog
                 'code' => 'work_schedule',
                 'scope' => FieldDefinition::SCOPE_COMPANY_USER,
                 'label' => 'Work Schedule',
-                'translations' => ['en' => 'Work Schedule', 'fr' => 'Planning horaires'],
+                'translations' => ['en' => 'Usual schedule (day, evening, night, rotating)', 'fr' => 'Horaire habituel (jour, soir, nuit, roulement)'], // ADR-894.1 : the usual pattern, NOT the dated planning
                 'type' => FieldDefinition::TYPE_SELECT,
                 'options' => ['day', 'evening', 'night', 'rotating'],
                 'validation_rules' => ['category' => 'domain', 'tags' => [TagDictionary::DISPATCHING, TagDictionary::DRIVING]],
@@ -435,7 +435,7 @@ class FieldDefinitionCatalog
                 'code' => 'work_mode',
                 'scope' => FieldDefinition::SCOPE_COMPANY_USER,
                 'label' => 'Work Mode',
-                'translations' => ['en' => 'Work Mode', 'fr' => 'Mode de travail'],
+                'translations' => ['en' => 'Workplace mode (on site, hybrid, remote)', 'fr' => 'Lieu d’exercice (sur site, hybride, télétravail)'], // ADR-894.1 : NOT the contract's work model
                 'type' => FieldDefinition::TYPE_SELECT,
                 'options' => ['on_site', 'hybrid', 'remote'],
                 'validation_rules' => ['category' => 'domain', 'tags' => [TagDictionary::DISPATCHING]],

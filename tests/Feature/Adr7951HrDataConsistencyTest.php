@@ -35,7 +35,9 @@ class Adr7951HrDataConsistencyTest extends TestCase
 {
     use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
 
-    private const CODES = ['job_title', 'contract_type', 'birth_date', 'gender', 'birth_country', 'social_security_number', 'iban', 'phone',
+    // ADR-894.1 — with an HR file `job_title` / `contract_type` are canonical (never a second entry) : the free employment
+    // fields of these scenarios are `geographic_zone` / `work_schedule` ; `job_title` stays free WITHOUT an HR file.
+    private const CODES = ['job_title', 'contract_type', 'geographic_zone', 'work_schedule', 'birth_date', 'gender', 'birth_country', 'social_security_number', 'iban', 'phone',
         'personal_address_street', 'personal_address_postal_code', 'personal_address_city'];
 
     private Company $a;
@@ -143,21 +145,21 @@ class Adr7951HrDataConsistencyTest extends TestCase
     // 1, 2, 3, 5, 15 — fiche RH, fiche personne / gestion des membres, lectures identiques, aucune écriture implicite sur le compte
     public function test_every_screen_writes_employment_data_to_the_hr_record_and_reads_the_same_value(): void
     {
-        $this->as($this->hrA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['job_title' => 'Cariste']])->assertOk();
-        $this->assertSame('Cariste', $this->memberField($this->hrA, $this->personMembershipA, 'job_title')['value'], 'gestion des membres lit la fiche RH');
-        $this->assertSame('Cariste', $this->selfField($this->person, 'job_title')['value'], 'le profil personnel aussi');
+        $this->as($this->hrA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['geographic_zone' => 'Cariste']])->assertOk();
+        $this->assertSame('Cariste', $this->memberField($this->hrA, $this->personMembershipA, 'geographic_zone')['value'], 'gestion des membres lit la fiche RH');
+        $this->assertSame('Cariste', $this->selfField($this->person, 'geographic_zone')['value'], 'le profil personnel aussi');
 
-        $this->memberPut($this->hrA, $this->personMembershipA, ['job_title' => 'Chef cariste'])->assertOk();
-        $this->assertSame('Chef cariste', $this->hrField($this->hrA, $this->empA, 'job_title')['value']);
+        $this->memberPut($this->hrA, $this->personMembershipA, ['geographic_zone' => 'Chef cariste'])->assertOk();
+        $this->assertSame('Chef cariste', $this->hrField($this->hrA, $this->empA, 'geographic_zone')['value']);
         $this->assertSame(0, $this->userValues(), 'aucune donnée d’emploi écrite sur le compte');
 
         // Un gestionnaire des membres sans droit RH ne modifie pas une donnée RH (mêmes droits partout).
-        $this->memberPut($this->membersA, $this->personMembershipA, ['job_title' => 'Directeur'])->assertStatus(422)->assertJsonValidationErrors('dynamic_fields.job_title');
+        $this->memberPut($this->membersA, $this->personMembershipA, ['geographic_zone' => 'Directeur'])->assertStatus(422)->assertJsonValidationErrors('dynamic_fields.geographic_zone');
         // Renvoyer le formulaire tel qu'affiché : aucune écriture.
         $before = DB::table('field_value_changes')->count();
-        $this->memberPut($this->membersA, $this->personMembershipA, ['job_title' => 'Chef cariste'])->assertOk();
+        $this->memberPut($this->membersA, $this->personMembershipA, ['geographic_zone' => 'Chef cariste'])->assertOk();
         $this->assertSame($before, DB::table('field_value_changes')->count());
-        $this->assertSame(2, DB::table('field_value_changes')->where('field_definition_id', $this->def('job_title'))->count(), 'historique des deux écrans');
+        $this->assertSame(2, DB::table('field_value_changes')->where('field_definition_id', $this->def('geographic_zone'))->count(), 'historique des deux écrans');
     }
 
     // 3 bis — membre SANS fiche RH : donnée propre à la société sur son appartenance, jamais sur le compte
@@ -193,10 +195,10 @@ class Adr7951HrDataConsistencyTest extends TestCase
         $empB = $this->employee($this->b, $this->person);
         $hrB = $this->member($this->b, ['members.view', 'members.manage', 'members.sensitive_read', 'workforce.view', 'workforce.manage', 'workforce.sensitive_read']);
 
-        $this->memberPut($this->hrA, $this->personMembershipA, ['job_title' => 'Livreur A', 'social_security_number' => '190017512345642'])->assertOk();
-        $this->memberPut($hrB, $membershipB, ['job_title' => 'Préparateur B'], [], $this->b)->assertOk();
-        $this->assertSame('Livreur A', $this->memberField($this->hrA, $this->personMembershipA, 'job_title')['value']);
-        $this->assertSame('Préparateur B', $this->memberField($hrB, $membershipB, 'job_title', $this->b)['value']);
+        $this->memberPut($this->hrA, $this->personMembershipA, ['geographic_zone' => 'Livreur A', 'social_security_number' => '190017512345642'])->assertOk();
+        $this->memberPut($hrB, $membershipB, ['geographic_zone' => 'Préparateur B'], [], $this->b)->assertOk();
+        $this->assertSame('Livreur A', $this->memberField($this->hrA, $this->personMembershipA, 'geographic_zone')['value']);
+        $this->assertSame('Préparateur B', $this->memberField($hrB, $membershipB, 'geographic_zone', $this->b)['value']);
 
         $nirInB = $this->memberField($hrB, $membershipB, 'social_security_number', $this->b);
         $this->assertNull($nirInB['value'], 'NIR collecté par A : jamais lu par B');
@@ -221,9 +223,9 @@ class Adr7951HrDataConsistencyTest extends TestCase
         $this->assertSame('employee', $this->hrField($this->hrA, $accountless, 'birth_date')['source']);
 
         // Cross-tenant : membre / salarié de B avec l'en-tête de A.
-        $this->memberPut($this->hrA, $membershipB, ['job_title' => 'pirate'])->assertNotFound();
+        $this->memberPut($this->hrA, $membershipB, ['geographic_zone' => 'pirate'])->assertNotFound();
         $this->as($this->hrA, 'GET', "/workforce/employees/{$empB->id}/fields")->assertNotFound();
-        $this->assertSame('Préparateur B', $this->memberField($hrB, $membershipB, 'job_title', $this->b)['value']);
+        $this->assertSame('Préparateur B', $this->memberField($hrB, $membershipB, 'geographic_zone', $this->b)['value']);
     }
 
     // 10 — champ sensible sans permission : masqué et jamais réécrit par un formulaire
@@ -235,7 +237,7 @@ class Adr7951HrDataConsistencyTest extends TestCase
         $this->memberPut($this->membersA, $this->personMembershipA, ['iban' => $shown['value']])->assertOk(); // formulaire renvoyé tel quel
         $this->memberPut($this->membersA, $this->personMembershipA, ['iban' => 'FR7699999999999999999999999'])->assertOk();
         $this->assertSame('FR7630006000011234567890189', FieldValue::where('model_type', 'user')->where('field_definition_id', $this->def('iban'))->value('value'), 'jamais réécrit sans droit sensible');
-        $this->as($this->membersA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['job_title' => 'x']])->assertForbidden();
+        $this->as($this->membersA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['geographic_zone' => 'x']])->assertForbidden();
     }
 
     // 11, 12, 13 — contrat établi : contrôle serveur, première saisie protégée, modification RH autorisée
@@ -248,11 +250,11 @@ class Adr7951HrDataConsistencyTest extends TestCase
         $this->selfPut($this->person, ['phone' => '0611111111'])->assertOk(); // coordonnées : libres
         $this->memberPut($this->membersA, $this->personMembershipA, ['birth_date' => '1990-01-01'], ['confirm_contractual' => true])->assertStatus(422); // le drapeau navigateur ne suffit pas
         $this->memberPut($this->hrA, $this->personMembershipA, ['birth_date' => '1990-01-01'])->assertStatus(422)->assertJsonValidationErrors('confirm_contractual'); // RH sans confirmation : signal d'interface
-        $this->as($this->hrA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['job_title' => 'Chef'], 'confirm_contractual' => false])->assertStatus(422);
+        $this->as($this->hrA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['geographic_zone' => 'Chef'], 'confirm_contractual' => false])->assertStatus(422);
         $this->assertFalse(FieldValue::where('field_definition_id', $this->def('birth_date'))->exists());
 
         $this->memberPut($this->hrA, $this->personMembershipA, ['birth_date' => '1990-01-01'], ['confirm_contractual' => true])->assertOk();
-        $this->as($this->hrA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['job_title' => 'Chef'], 'confirm_contractual' => true])->assertOk();
+        $this->as($this->hrA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['geographic_zone' => 'Chef'], 'confirm_contractual' => true])->assertOk();
         $this->assertSame('1990-01-01', $this->selfField($this->person, 'birth_date')['value']);
         $this->assertSame($contract->getAttributes(), $contract->fresh()->getAttributes(), 'contrat jamais modifié');
     }
@@ -284,13 +286,13 @@ class Adr7951HrDataConsistencyTest extends TestCase
     public function test_operational_requirements_unchanged_and_document_variables_canonical(): void
     {
         $before = json_encode([DocumentResolverService::requirementMap($this->a->id, null, 'FR'), DocumentRequest::count()]);
-        $this->as($this->hrA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['job_title' => 'Cariste', 'contract_type' => 'CDI']])->assertOk();
+        $this->as($this->hrA, 'PUT', "/workforce/employees/{$this->empA->id}/fields", ['fields' => ['geographic_zone' => 'Cariste', 'work_schedule' => 'day']])->assertOk();
         $this->memberPut($this->hrA, $this->personMembershipA, ['phone' => '0622222222'])->assertOk();
         $this->assertSame($before, json_encode([DocumentResolverService::requirementMap($this->a->id, null, 'FR'), DocumentRequest::count()]));
 
         $vars = DocumentVariableResolver::resolve('employee', $this->empA->fresh(), $this->a);
-        $this->assertSame('Cariste', $vars['field.job_title']);
+        $this->assertSame('Cariste', $vars['field.geographic_zone']);
         $this->assertSame('+33622222222', $vars['field.phone']);
-        $this->assertArrayNotHasKey('field.job_title', DocumentVariableResolver::resolve('employee', $this->employee($this->b, $this->person), $this->b), 'jamais la donnée de A pour B');
+        $this->assertArrayNotHasKey('field.geographic_zone', DocumentVariableResolver::resolve('employee', $this->employee($this->b, $this->person), $this->b), 'jamais la donnée de A pour B');
     }
 }

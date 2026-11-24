@@ -12,7 +12,7 @@ test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 5.0 L7.6+ recipe only (AUDIT_
 test.use({ locale: 'fr-FR' })
 
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''
-const OUT = 'docs/bmad/leezr-5-design/captures/l7'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/l7` : 'docs/bmad/leezr-5-design/captures/l7' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const shot = async (page, name) => { await page.waitForTimeout(600); await page.screenshot({ path: `${OUT}/recipe861-${name}.jpg`, type: 'jpeg', quality: 62 }) }
 function watch(page) {
   const bad = []

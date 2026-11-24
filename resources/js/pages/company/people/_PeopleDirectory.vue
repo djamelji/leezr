@@ -448,6 +448,24 @@ async function exportCsv() {
         data-test="people-table"
         @click:row="(_, { item }) => open(item)"
       >
+        <!-- ADR-894.1 — the selection boxes have an accessible name (axe « label » : 21 unnamed boxes on this page) -->
+        <template #header.data-table-select="{ allSelected, selectAll, someSelected }">
+          <VCheckboxBtn
+            :model-value="allSelected"
+            :indeterminate="someSelected && !allSelected"
+            :aria-label="t('peopleList.selectAll')"
+            @update:model-value="selectAll(!allSelected)"
+          />
+        </template>
+        <template #item.data-table-select="{ internalItem, isSelected, toggleSelect }">
+          <VCheckboxBtn
+            :model-value="isSelected(internalItem)"
+            :disabled="internalItem.selectable === false"
+            :aria-label="t('peopleList.selectRow', { name: internalItem.raw?.name || internalItem.raw?.display_name || '' })"
+            @update:model-value="toggleSelect(internalItem)"
+            @click.stop
+          />
+        </template>
         <template #item.name="{ item }">
           <div
             class="d-flex align-center gap-3 py-2 min-w-0"

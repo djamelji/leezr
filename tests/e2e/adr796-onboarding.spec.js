@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { loginCompany } from './helpers.js'
 import { recipeEval, recipePhp } from './recipe.js'
 
-const OUT = 'docs/bmad/adr796'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/adr796` : 'docs/bmad/adr796' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const MAILPIT = 'http://localhost:8025/api/v1'
 const settle = (page, ms = 1200) => page.waitForTimeout(ms)
 const artisan = (...args) => execFileSync('php', ['artisan', ...args], { encoding: 'utf8' })

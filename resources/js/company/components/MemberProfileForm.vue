@@ -31,6 +31,8 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // ADR-894.1 — the person file manages the ACCESS role in its « Accès & autorisations » section : no second editor here
+  showRole: { type: Boolean, default: true },
   companyRoles: {
     type: Array,
     default: () => [],
@@ -211,6 +213,7 @@ const handleSave = () => {
 
       <!-- Role -->
       <VCol
+        v-if="showRole"
         cols="12"
         md="6"
       >

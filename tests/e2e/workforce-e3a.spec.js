@@ -27,7 +27,7 @@ test('annuaire refondu : en-tête, compteur, recherche, filtres repliables', asy
   expect(resp, 'la recherche déclenche un appel serveur').not.toBeNull()
 
   // Drawer de création s'ouvre — ADR-802 : tiroir unique d'Équipe.
-  await page.locator('[data-test="people-add"]').click()
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await expect(page.locator('[data-test="person-add-first-name"]')).toBeVisible({ timeout: 8000 })
 
   expect(errors, `JS errors: ${errors.join(' | ')}`).toHaveLength(0)

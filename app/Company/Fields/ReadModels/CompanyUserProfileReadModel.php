@@ -164,6 +164,8 @@ class CompanyUserProfileReadModel
         $employeeValues = $employeeByUser->isEmpty() ? collect() : FieldValue::where('model_type', 'employee')->whereIn('model_id', $employeeByUser->values())
             ->whereIn('field_definition_id', $activeDefIds)->get()->groupBy('model_id');
         // ADR-867 (Q7) : données canoniques Workforce (poste, date d'embauche, contrat) — remplissent les champs liés.
+        // ADR-894.1 — resolved once (only when HR files exist : no extra query otherwise), shared by the batch and the strict rule
+        $workforceActive = $employeeByUser->isEmpty() ? false : ($workforceActive ?? \App\Core\Fields\CanonicalFieldSource::enabledFor($company));
         $canonicalValues = \App\Core\Fields\CanonicalFieldSource::batch($company, $employeeByUser->values()->map(fn ($id) => (int) $id)->all(), $workforceActive);
         $membershipValues = FieldValue::where('model_type', 'membership')->whereIn('model_id', $memberships->pluck('id'))
             ->whereIn('field_definition_id', $activeDefIds)->get()->groupBy('model_id');
@@ -223,9 +225,13 @@ class CompanyUserProfileReadModel
                 $requiredCount++;
 
                 $empId = $employeeByUser[$userId] ?? null;
-                $canonical = ($empId && \App\Core\Fields\CanonicalFieldSource::isCanonical($definition)) ? ($canonicalValues[$empId][$definition->code] ?? null) : null;
-                if ($canonical !== null && $canonical !== '') {
-                    $filledCount++; // the canonical data fills it ; otherwise the free value (if any) is counted below
+                // ADR-894.1 — with Workforce and an HR file, only the canonical data fills a canonical field (a free value
+                // typed before is kept but never counted) ; without Workforce the free value counts as before.
+                if ($empId && $workforceActive && \App\Core\Fields\CanonicalFieldSource::isCanonical($definition)) {
+                    $canonical = $canonicalValues[$empId][$definition->code] ?? null;
+                    if ($canonical !== null && $canonical !== '') {
+                        $filledCount++;
+                    }
 
                     continue;
                 }

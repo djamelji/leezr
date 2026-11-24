@@ -13,7 +13,7 @@ import { expect, test } from '@playwright/test'
 import { recipeEval } from './recipe.js'
 import { apiRequest, loginCompany, watchNetwork } from './helpers.js'
 
-const DIR = 'tests/e2e/__screens__/m7-lot4'
+const DIR = process.env.E2E_OUT ? `${process.env.E2E_OUT}/m7-lot4` : 'tests/e2e/__screens__/m7-lot4' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 
 async function settle(page, ms = 1500) {
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {})
@@ -237,7 +237,7 @@ test('interactions mobiles : menus, tiroirs, dialogues, onglets, états vides', 
 
   // Collaborateurs : menu « Nouveau » → tiroir d'invitation, fermable, sans débordement.
   await visit(page, '/company/people')
-  await page.locator('[data-test="people-add"]').click() // ADR-777 : parcours unique
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add) // ADR-777 : parcours unique
   await page.locator('[data-test="person-add-access-yes"] input').check()
   await expect(page.locator('[data-test="person-add-email"]')).toBeVisible({ timeout: 10000 })
   expect(await overflowX(page), 'tiroir invitation').toBeLessThanOrEqual(2)
@@ -245,15 +245,15 @@ test('interactions mobiles : menus, tiroirs, dialogues, onglets, états vides', 
   await page.getByRole('button', { name: /annuler|cancel/i }).first().click()
 
   // Dialogue de création de salarié : plein écran, actions atteignables.
-  await page.locator('[data-test="people-add"]').click()
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await page.locator('[data-test="person-add-access-no"] input').check()
   await expect(page.locator('[data-test="person-add-submit"]')).toBeInViewport({ timeout: 10000 })
   await page.screenshot({ path: `${DIR}/21-mobile-create-employee.png` })
   await page.getByRole('button', { name: /annuler|cancel/i }).first().click()
 
   // Recherche sans résultat : état vide utile.
-  await page.getByPlaceholder('Rechercher un collaborateur…').fill('zzz-aucun-résultat-zzz')
-  await expect(page.getByText('Aucun collaborateur.')).toBeVisible({ timeout: 10000 })
+  await page.locator('[data-test="people-search"] input') /* ADR-894.1 : stable hook (the placeholder wording changed) */.fill('zzz-aucun-résultat-zzz')
+  await expect(page.getByText('Aucune personne ne correspond à ces critères.') /* ADR-894.1 : a search with no result shows the filtered empty state */).toBeVisible({ timeout: 10000 })
 
   // Fiche : la navigation par sections reste utilisable et chaque section annoncée s'ouvre.
   const people = await apiRequest(page, { path: '/api/company/people?per_page=100' })

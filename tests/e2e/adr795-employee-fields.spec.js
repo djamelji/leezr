@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/adr795'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/adr795` : 'docs/bmad/adr795' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 
 test('propriétaire : fiche d’un salarié sans compte, informations complémentaires éditables, aucune écriture', async ({ page }) => {
   const writes = []

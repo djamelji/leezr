@@ -11,7 +11,7 @@ const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.A
 
 // ADR-850 (M10) : expected amounts computed AFTER the recipe's own preparation (raw SQL, independent of the app code)
 let EXPECTED = {}
-const OUT = 'docs/bmad/leezr-4-2-audit/m4'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/m4` : 'docs/bmad/leezr-4-2-audit/m4' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const shot = async (page, name) => { await page.waitForTimeout(600); await page.screenshot({ path: `${OUT}/apres-${name}.jpg`, type: 'jpeg', quality: 60 }) }
 const cents = text => Number(String(text).replace(/[^\d]/g, '')) // « 362,83 € » → 36283
 

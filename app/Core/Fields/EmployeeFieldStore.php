@@ -94,6 +94,7 @@ final class EmployeeFieldStore
                 'editable' => $cell['editable'] && (! $sensitive || $canReadSensitive),
                 'managed_by_account' => ! $cell['editable'] && ($cell['source'] ?? null) !== 'canonical',
                 'canonical' => $cell['canonical'] ?? null, // ADR-867 : géré par l'éditeur Emploi / Contrat
+                'historical' => $hidden ? null : ($cell['historical'] ?? null), // ADR-894.1 : ancienne saisie conservée, jamais utilisée
                 'contract_protected' => $protected && ! in_array($def->code, ContractualIdentityLock::EDITABLE, true),
                 'required' => false, // les obligations restent celles des moteurs existants (aucune bascule)
             ];
@@ -207,6 +208,7 @@ final class EmployeeFieldStore
 
         return [
             'canonical' => $canonical,
+            'canonical_enabled' => ! $employees->isEmpty() && $hasCanonical && $this->canonicalEnabled(),
             'employee' => $employees->isEmpty() ? collect() : FieldValue::where('model_type', 'employee')->whereIn('model_id', $employees->pluck('id'))->whereIn('field_definition_id', $defIds)->get()->keyBy($key),
             'user' => $users, 'disclosures' => $disclosures, 'companyCount' => $companyCount,
             'membership' => $membershipValues, 'memberships' => $memberships,
@@ -221,12 +223,17 @@ final class EmployeeFieldStore
         $filled = fn ($r) => $r !== null && $r->value !== null && $r->value !== '' && $r->value !== [];
         $owner = FieldOwnership::of($def);
 
-        // ADR-867 — a catalogue field that duplicates Workforce data is a READ-ONLY projection of the canonical data.
-        // Only when the canonical data EXISTS (owner's rule): otherwise the field stays a free field with its single editor.
-        $canonical = ($e && CanonicalFieldSource::isCanonical($def)) ? ($ctx['canonical'][$e->id][$def->code] ?? null) : null;
-        if ($canonical !== null && $canonical !== '') {
-            return ['value' => $canonical, 'source' => 'canonical', 'status' => self::STATUS_FILLED,
-                'not_disclosed' => false, 'editable' => false, 'canonical' => CanonicalFieldSource::editorOf($def->code)];
+        // ADR-867 → ADR-894.1 — with Workforce and an HR file, a catalogue field that duplicates Workforce data is ALWAYS a
+        // read-only projection of the canonical data, even while it is empty (« to be set in the Employment / Contract
+        // editor ») : no second entry. A value typed before is never deleted — it is returned as `historical` only.
+        // Without Workforce the field stays an ordinary free field (unchanged).
+        if ($e && CanonicalFieldSource::isCanonical($def) && ($ctx['canonical_enabled'] ?? false)) {
+            $canonical = $ctx['canonical'][$e->id][$def->code] ?? null;
+            $has = $canonical !== null && $canonical !== '';
+
+            return ['value' => $has ? $canonical : null, 'source' => 'canonical', 'status' => $has ? self::STATUS_FILLED : self::STATUS_MISSING,
+                'not_disclosed' => false, 'editable' => false, 'canonical' => CanonicalFieldSource::editorOf($def->code),
+                'historical' => $filled($own) ? $own->value : (($m0 = $userId ? ($ctx['membership'][$userId.':'.$def->id] ?? null) : null) && $filled($m0) ? $m0->value : null)];
         }
 
         if ($owner === FieldOwnership::PERSON && $userId) {

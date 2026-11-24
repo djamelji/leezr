@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
 import { createRun } from './run-ledger.js'
 
-const OUT = 'docs/bmad/ux2-777'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux2-777` : 'docs/bmad/ux2-777' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const GROUPS = ['overview', 'profile', 'documents', 'time', 'access']
 
 const watch = page => {
@@ -58,7 +58,7 @@ test('UX2 parcours exécutés (propriétaire, registre d\'exécution)', async ({
     // ── 1. Ajouter une personne SANS accès ─────────────────────────────────────────
     let read = await meter(page)
     net.mark('ajout sans accès')
-    await page.locator('[data-test="people-add"]').click()
+    await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
     await fill(page, 'person-add-first-name', 'Lina')
     await fill(page, 'person-add-last-name', run.name('Sansacces'))
     await page.locator('[data-test="person-add-access-no"] input').check()
@@ -161,7 +161,7 @@ test('UX2 parcours exécutés (propriétaire, registre d\'exécution)', async ({
     await push(page, '/company/people')
     read = await meter(page)
     net.mark('ajout avec accès')
-    await page.locator('[data-test="people-add"]').click()
+    await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
     await fill(page, 'person-add-first-name', 'Marc')
     await fill(page, 'person-add-last-name', run.name('Avecacces'))
     await page.locator('[data-test="person-add-access-yes"] input').check()
@@ -204,7 +204,7 @@ test('UX2 parcours exécutés (propriétaire, registre d\'exécution)', async ({
     await push(page, '/company/people')
     read = await meter(page)
     net.mark('compte existant')
-    await page.locator('[data-test="people-add"]').click()
+    await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
     await fill(page, 'person-add-first-name', 'Trial')
     await fill(page, 'person-add-last-name', 'Existant')
     await page.locator('[data-test="person-add-access-yes"] input').check()
@@ -314,7 +314,7 @@ test('UX2 entreprise sans Workforce : ajout sans fiche salarié, fiche légère'
   try {
     await page.goto('/company/people', { waitUntil: 'domcontentloaded' })
     await expect(page.locator('[data-test="people-add"]')).toBeVisible({ timeout: 20000 })
-    await page.locator('[data-test="people-add"]').click()
+    await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
     await expect(page.locator('[data-test="person-add-access"]'), 'pas de question : seule l\'invitation existe').toHaveCount(0)
     await expect(page.locator('[data-test="person-add-hire-date"]'), 'aucune information RH demandée').toHaveCount(0)
     await expect(page.locator('[data-test="person-add-staff"]')).toHaveCount(0)
@@ -362,7 +362,7 @@ test.describe('mobile', () => {
     expect(await overflow(), `rubrique ${k} sans débordement`).toBe(false)
   }
   await page.goto('/company/people', { waitUntil: 'domcontentloaded' })
-  await page.locator('[data-test="people-add"]').click()
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await page.waitForTimeout(800)
   expect(await overflow(), 'tiroir d\'ajout sans débordement').toBe(false)
   await page.screenshot({ path: `${OUT}/mobile-add.jpg`, type: 'jpeg', quality: 55 })

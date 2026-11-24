@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { apiRequest, clickAndExpectApi, loginCompany } from './helpers.js'
 import { createRun } from './run-ledger.js'
 
-const DIR = 'tests/e2e/__screens__/m7-lot2'
+const DIR = process.env.E2E_OUT ? `${process.env.E2E_OUT}/m7-lot2` : 'tests/e2e/__screens__/m7-lot2' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 // ADR-770 : données possédées par CETTE exécution (identifiant unique + registre) ; le démontage ne
 // supprime que les lignes inscrites au registre, après preuve de propriété.
 const run = createRun('m7-lot2')
@@ -55,7 +55,7 @@ test('compte : inviter → éditer identité → rôle → suspendre → réacti
 
   // ─── Inviter EN PLACE (plus de renvoi vers /company/members) ───
   // ADR-777 (UX2) : parcours unique « Ajouter une personne » — accès oui, sans fiche salarié.
-  await page.locator('[data-test="people-add"]').click()
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await page.locator('[data-test="person-add-first-name"] input').fill('E2E')
   await page.locator('[data-test="person-add-last-name"] input').fill('People')
   await page.locator('[data-test="person-add-access-yes"] input').check()
@@ -76,13 +76,13 @@ test('compte : inviter → éditer identité → rôle → suspendre → réacti
   // ADR-777 (UX2) : l'ajout ouvre directement la fiche créée — retour à la liste pour la recherche.
   await page.goto('/company/people', { waitUntil: 'networkidle' })
   await settle(page)
-  await page.getByPlaceholder('Rechercher un collaborateur…').fill(email)
+  await page.locator('[data-test="people-search"] input') /* ADR-894.1 : stable hook (the placeholder wording changed) */.fill(email)
   await expect(page.locator('tr', { hasText: email }), 'visible dans la liste (recherche)').toBeVisible({ timeout: 10000 })
 
   // ─── Fiche : état d'invitation, puis édition de l'identité ───
   await page.goto(`/company/people/${ref}`, { waitUntil: 'networkidle' })
   await settle(page)
-  await expect(page.locator('[data-test="person-account-state"]')).toContainText('Invitation en attente')
+  await expect(page.locator('[data-test="person-account-state"]')).toContainText('Invitation envoyée') // ADR-894.1 : current wording of the pending invitation (never « active »)
 
   await openTab(page, 'Informations')
   await page.getByLabel('Nom', { exact: true }).fill(`Renamed${stamp}`)
@@ -136,7 +136,7 @@ test('salarié : créer sans compte → éditer RH → contrat → chevauchement
 
   // ─── Créer une fiche salarié SANS compte, en place ───
   // ADR-777 (UX2) : parcours unique — accès non → fiche salarié sans compte.
-  await page.locator('[data-test="people-add"]').click()
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await page.locator('[data-test="person-add-first-name"] input').fill('Lina')
   await page.locator('[data-test="person-add-last-name"] input').fill(lastName)
   await page.locator('[data-test="person-add-access-no"] input').check()
@@ -151,7 +151,7 @@ test('salarié : créer sans compte → éditer RH → contrat → chevauchement
 
   await page.waitForURL(new RegExp(`/company/people/${ref}`), { timeout: 15000 })
   await settle(page)
-  await expect(page.locator('[data-test="person-account-state"]'), 'aucun compte inventé').toContainText('Aucun compte')
+  await expect(page.locator('[data-test="person-account-state"]'), 'aucun compte inventé').toContainText('Aucun accès à Leezr') // ADR-894.1 : current wording of « no account » (never an invented account)
   await expect(page.locator('[data-test="person-onboarding"]'), "checklist d'intégration reprise").toBeVisible()
   const file = await person(page, ref)
   expect(file.user_id, 'Employee sans User').toBeNull()
@@ -235,7 +235,7 @@ test('compte existant : invitation EN ATTENTE, jamais activée sans acceptation'
   test.skip(!!(await findRef(page, existing)), `${existing} est déjà membre de cette entreprise`)
 
   // ADR-777 (UX2) : parcours unique « Ajouter une personne » — accès oui, sans fiche salarié.
-  await page.locator('[data-test="people-add"]').click()
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await page.locator('[data-test="person-add-first-name"] input').fill('Compte')
   await page.locator('[data-test="person-add-last-name"] input').fill('Existant')
   await page.locator('[data-test="person-add-access-yes"] input').check()
@@ -251,7 +251,7 @@ test('compte existant : invitation EN ATTENTE, jamais activée sans acceptation'
   const ref = await findRef(page, existing)
   await page.goto(`/company/people/${ref}?tab=access`, { waitUntil: 'networkidle' })
   await settle(page)
-  await expect(page.locator('[data-test="person-account-state"]')).toContainText("En attente d'acceptation")
+  await expect(page.locator('[data-test="person-account-state"]')).toContainText('Invitation à accepter') // ADR-894.1 : current wording of the pending acceptance
   expect((await person(page, ref)).account.has_access, 'aucun accès activé').toBe(false)
   await expect(page.locator('[data-test="person-restore"]'), "un admin ne peut pas forcer l'activation").toHaveCount(0)
   const forced = await apiRequest(page, { method: 'POST', path: `/api/company/members/${body.member.id}/restore` })

@@ -123,6 +123,26 @@ class Adr867SingleSourceAndAmendmentsTest extends TestCase
         $this->assertSame('employment', $hr['hire_date']['canonical']);
     }
 
+    // ADR-894.1 — with Workforce and an HR file, an EMPTY canonical field is still a read-only projection (no second
+    // entry while the position is not set) ; a value typed before is kept and shown as historical, never counted.
+    public function test_an_empty_canonical_field_is_still_projected_and_history_is_kept(): void
+    {
+        $this->employee->forceFill(['job_role_id' => null])->save();
+        $def = FieldDefinition::whereNull('company_id')->where('code', 'job_title')->firstOrFail();
+        FieldValue::create(['field_definition_id' => $def->id, 'model_type' => 'employee', 'model_id' => $this->employee->id, 'value' => 'Ancien intitulé']);
+
+        $hr = collect($this->api()->getJson("/api/workforce/employees/{$this->employee->id}/fields")->assertOk()->json('fields'))->keyBy('code');
+        $this->assertSame('canonical', $hr['job_title']['source']);
+        $this->assertFalse($hr['job_title']['editable']);
+        $this->assertSame('missing', $hr['job_title']['status']);
+        $this->assertNull($hr['job_title']['value']);
+        $this->assertSame('employment', $hr['job_title']['canonical']);
+        $this->assertSame('Ancien intitulé', $hr['job_title']['historical'], 'kept, shown as history');
+
+        $this->api()->putJson("/api/workforce/employees/{$this->employee->id}/fields", ['fields' => ['job_title' => 'Chef']])->assertStatus(422);
+        $this->assertSame('Ancien intitulé', FieldValue::where('field_definition_id', $def->id)->value('value'), 'never deleted, never overwritten');
+    }
+
     public function test_a_canonical_field_cannot_be_stored_a_second_time(): void
     {
         $this->api()->putJson("/api/company/members/{$this->membershipId()}", ['dynamic_fields' => ['job_title' => 'Chauffeur PL']])

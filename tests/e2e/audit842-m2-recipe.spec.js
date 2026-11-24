@@ -11,7 +11,7 @@ import { fixtureJson, prepare } from './recipe-fixtures'
 test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 4.2 M2 recipe only (AUDIT_PASSWORD_FILE)')
 
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''
-const OUT = 'docs/bmad/leezr-4-2-audit/m2'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/m2` : 'docs/bmad/leezr-4-2-audit/m2' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const OWNER = 'owner.at4f8@audit842.test'
 
 // ADR-850 (M10) : M2 changes a password and enables 2FA → its OWN accounts (recreated by audit842-m2-fixture at every run).

@@ -4,7 +4,7 @@
 import { test } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
-const DIR = 'tests/e2e/__screens__/dms-m1'
+const DIR = process.env.E2E_OUT ? `${process.env.E2E_OUT}/dms-m1` : 'tests/e2e/__screens__/dms-m1' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const PERSON_REF = 'user-1'
 
 async function settle(page) {

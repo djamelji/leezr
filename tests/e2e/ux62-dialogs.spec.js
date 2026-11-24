@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/ux6-782'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux6-782` : 'docs/bmad/ux6-782' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const openNew = async (page, key) => {
   await page.goto('/company/documents/todo', { waitUntil: 'networkidle' })
   await page.waitForTimeout(800)

@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/ux6-782'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux6-782` : 'docs/bmad/ux6-782' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const shots = [
   ['shift', '/company/workforce/planning', '[data-test="shift-add"], [data-test="mobile-new-shift"]'],
   ['leave', '/company/workforce/leave', '[data-test="leave-new"]'],

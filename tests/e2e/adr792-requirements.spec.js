@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/adr792'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/adr792` : 'docs/bmad/adr792' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const settle = page => page.waitForTimeout(2000)
 
 test('propriétaire : configurer le poste Livreur, aperçu serveur, aucune écriture', async ({ page }) => {

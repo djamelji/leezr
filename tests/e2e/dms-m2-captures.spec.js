@@ -4,7 +4,7 @@
 import { test } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
-const DIR = 'tests/e2e/__screens__/dms-m2'
+const DIR = process.env.E2E_OUT ? `${process.env.E2E_OUT}/dms-m2` : 'tests/e2e/__screens__/dms-m2' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 
 async function settle(page) {
   await page.waitForLoadState('networkidle').catch(() => {})

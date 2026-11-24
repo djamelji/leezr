@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/ux5-781'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux5-781` : 'docs/bmad/ux5-781' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const PHASE = process.env.UX5_PHASE || 'before'
 const probe = page => page.evaluate(() => {
   const main = document.querySelector('main') || document.body

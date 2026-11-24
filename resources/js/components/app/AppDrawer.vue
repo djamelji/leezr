@@ -9,6 +9,7 @@ const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
   width: { type: Number, default: 420 },
+  dataTest: { type: String, default: undefined }, // ADR-894.1 : e2e hook on the drawer element itself (active state)
 })
 const emit = defineEmits(['update:modelValue'])
 const layer = ref(null)
@@ -45,6 +46,7 @@ const highestOpenLayer = () => Math.max(0, ...[...document.querySelectorAll('.ap
     location="end"
     :width="drawerWidth"
     class="app-drawer"
+    :data-test="dataTest"
     :style="layer ? { zIndex: layer } : undefined"
     :model-value="modelValue"
     @update:model-value="v => emit('update:modelValue', v)"

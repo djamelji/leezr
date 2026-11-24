@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import { test } from '@playwright/test'
 import { loginCompany, loginPlatform } from './helpers.js'
 
-const OUT = 'docs/bmad/leezr-4-2-audit/data/journeys'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/journeys` : 'docs/bmad/leezr-4-2-audit/data/journeys' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 // audit campaign only : skipped by a normal E2E run
 test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 4.2 audit campaign only (AUDIT_PASSWORD_FILE)')
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''

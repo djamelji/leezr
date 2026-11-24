@@ -11,7 +11,7 @@ import { prepare } from './recipe-fixtures'
 test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 4.2 M8.1 recipe only (AUDIT_PASSWORD_FILE)')
 
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''
-const OUT = 'docs/bmad/leezr-4-2-audit/m8/m81'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/m81` : 'docs/bmad/leezr-4-2-audit/m8/m81' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const OWNER = 'owner.at4f8@audit842.test'
 const env = { ...process.env, DB_DATABASE: process.env.E2E_DB_DATABASE || 'leezr_audit842', CACHE_PREFIX: 'leezr_audit842-', REDIS_PREFIX: 'leezr_audit842-' }
 const fixture = (...args) => execFileSync('php', ['scripts/audit842-m8-fixture.php', ...args], { env }).toString()

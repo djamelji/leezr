@@ -1,6 +1,6 @@
 import { test } from '@playwright/test'
 import { loginPlatform } from './helpers.js'
-const DIR = 'tests/e2e/__screens__/platform-after'
+const DIR = process.env.E2E_OUT ? `${process.env.E2E_OUT}/platform-after` : 'tests/e2e/__screens__/platform-after' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 async function settle(page){ await page.waitForLoadState('networkidle').catch(()=>{}); await page.waitForTimeout(2500); await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight)); await page.waitForTimeout(800); await page.evaluate(()=>window.scrollTo(0,0)); await page.waitForTimeout(1200) }
 async function shoot(page,w,h,path){ await page.setViewportSize({width:w,height:h}); await page.goto('/platform/dashboard/overview'); await settle(page); await page.screenshot({path}) }
 test('platform APRES admin', async ({ page }) => {

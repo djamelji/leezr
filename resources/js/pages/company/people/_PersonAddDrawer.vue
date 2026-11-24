@@ -1,4 +1,5 @@
 <script setup>
+import AppDrawer from '@/components/app/AppDrawer.vue'
 // ADR-777 (Company Experience 2.0 / UX2) — « Ajouter une personne » : UN seul parcours.
 //
 // L'utilisateur répond à une question métier (« aura-t-elle besoin de se connecter à Leezr ? ») ; la
@@ -151,23 +152,18 @@ const submit = async () => {
 </script>
 
 <template>
-  <VNavigationDrawer
-    temporary
-    :width="420"
-    location="end"
-    class="scrollable-content"
+  <!-- ADR-894.1 — the Leezr drawer (ADR-890) : rendered at the application root ; the raw drawer was laid out inside the
+       page, so on some layouts its form was off screen and its controls unreachable (m7-lot2 / m7-lot4 recipes) -->
+  <AppDrawer
     :model-value="props.modelValue"
+    :title="t('people.add.title')"
+    :width="420"
     data-test="person-add-drawer"
-    @update:model-value="v => emit('update:modelValue', v)"
+    @update:model-value="v => (v ? emit('update:modelValue', v) : close())"
   >
-    <AppDrawerTitle
-      :title="t('people.add.title')"
-      @cancel="close"
-    />
-    <VDivider />
-    <div style="block-size: calc(100vh - 56px); overflow-y: auto;">
+    <div>
       <VCard flat>
-        <VCardText>
+        <VCardText class="pa-0">
           <VAlert
             v-if="message"
             type="error"
@@ -410,7 +406,7 @@ const submit = async () => {
         </VCardText>
       </VCard>
     </div>
-  </VNavigationDrawer>
+  </AppDrawer>
 </template>
 
 <style scoped>

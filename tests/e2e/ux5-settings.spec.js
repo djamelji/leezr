@@ -9,7 +9,7 @@ import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/ux5-781'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux5-781` : 'docs/bmad/ux5-781' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const watch = page => {
   const bad = []
   let at = ''

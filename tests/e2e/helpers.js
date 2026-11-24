@@ -251,7 +251,7 @@ export function watchNetwork(page, { expectedRefusals = [] } = {}) {
 // de /company/workforce/employees, supprimé par ADR-802). Renvoie la réponse POST /workforce/employees.
 export async function createEmployeeViaTeam(page, { firstName, lastName, email = null }) {
   await page.goto('/company/people', { waitUntil: 'domcontentloaded' })
-  await page.locator('[data-test="people-add"]').click()
+  await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await page.locator('[data-test="person-add-drawer"]').waitFor({ state: 'visible', timeout: 15000 })
   await page.locator('[data-test="person-add-first-name"] input').fill(firstName)
   await page.locator('[data-test="person-add-last-name"] input').fill(lastName)

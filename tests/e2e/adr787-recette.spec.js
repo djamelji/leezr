@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
 const settle = page => page.waitForTimeout(2500)
-const OUT = 'docs/bmad/adr787'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/adr787` : 'docs/bmad/adr787' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 
 test('livreur : centre d\'aide utile, administration inaccessible même par URL', async ({ page }) => {
   await loginCompany(page, 'bob@leezr.test')

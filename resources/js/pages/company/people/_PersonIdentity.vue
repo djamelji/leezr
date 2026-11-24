@@ -150,6 +150,7 @@ const onRoleChange = async roleId => {
         :lock-name="lockName"
         :loading="fieldLoading"
         :company-roles="settingsStore.roles"
+        :show-role="false"
         @save="onSave"
         @role-change="onRoleChange"
       />

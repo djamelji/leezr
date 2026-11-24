@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { loginCompany } from './helpers.js'
 
-const OUT = 'docs/bmad/adr785'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/adr785` : 'docs/bmad/adr785' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 
 test('profil : NAF visible, champs à compléter signalés, format refusé sous le champ', async ({ page }) => {
   await loginCompany(page, 'owner@leezr.test')

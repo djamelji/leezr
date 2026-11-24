@@ -9,7 +9,7 @@ import { apiRequest, loginCompany } from './helpers.js'
 // audit campaign only : skipped by a normal E2E run
 test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 4.2 audit campaign only (AUDIT_PASSWORD_FILE)')
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''
-const OUT = 'docs/bmad/leezr-4-2-audit/data/isolation.json'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/isolation.json` : 'docs/bmad/leezr-4-2-audit/data/isolation.json' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const results = []
 
 const probe = async (page, who, label, path, headers = {}) => {

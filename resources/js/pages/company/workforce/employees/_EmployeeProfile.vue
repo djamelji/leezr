@@ -96,6 +96,7 @@ const formatDate = d => d ? new Date(d).toLocaleDateString(locale.value) : '—'
         variant="text"
         prepend-icon="tabler-edit"
         size="small"
+        data-test="employment-edit"
         @click="startEdit"
       >
         {{ $t('common.edit') }}
@@ -380,6 +381,7 @@ const formatDate = d => d ? new Date(d).toLocaleDateString(locale.value) : '—'
             >
               <AppSelect
                 v-model="formData.job_role_id"
+                data-test="employment-job-role"
                 :items="jobRoleItems"
                 :label="$t('employees.fields.jobRole')"
                 clearable
@@ -411,6 +413,7 @@ const formatDate = d => d ? new Date(d).toLocaleDateString(locale.value) : '—'
                 </VBtn>
                 <VBtn
                   type="submit"
+                  data-test="employment-save"
                   color="primary"
                   :loading="formLoading"
                 >

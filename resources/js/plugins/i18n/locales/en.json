@@ -5047,7 +5047,9 @@
       "people": "People",
       "hr": "HR",
       "roles": "Roles"
-    }
+    },
+    "selectAll": "Select all",
+    "selectRow": "Select {name}"
   },
   "home": {
     "title": "Home",

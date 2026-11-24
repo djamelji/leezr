@@ -7,7 +7,7 @@ import { loginCompany } from './helpers.js'
 
 const USER = process.env.RBAC_USER || 'bob@leezr.test'
 const TAG = process.env.RBAC_TAG || 'bob'
-const OUT = 'docs/bmad/adr786'
+const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/adr786` : 'docs/bmad/adr786' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const PAGES = (process.env.RBAC_PAGES || [
   '/dashboard', '/company/workforce/me', '/company/my-space/overview', '/company/my-space/payslips',
   '/company/my-space/documents', '/company/people', '/company/people/user-2', '/company/documents/people',
