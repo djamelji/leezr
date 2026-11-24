@@ -14245,7 +14245,18 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "cancelled": "Cancelled"
-    }
+    },
+    "receipt": "Receipt",
+    "addReceipt": "Add the receipt",
+    "receiptDone": "Receipt analysed and added",
+    "receiptsUnavailable": "Receipts unavailable: no antivirus analysis is configured on this environment. Expenses can still be declared without an attachment.",
+    "receiptState": {
+      "refused": "File refused by the antivirus",
+      "scan_failed": "Analysis failed, try again"
+    },
+    "withReceipt": "receipt attached",
+    "withoutReceipt": "no receipt",
+    "openReceipt": "Open the receipt"
   },
   "communications": {
     "title": "Communication & reporting",
@@ -14276,10 +14287,14 @@
     "published": "Announcement published",
     "myTitle": "Company announcements",
     "ack": "I have read it",
-    "ackDone": "Technical acknowledgement on {date}"
+    "ackDone": "Technical acknowledgement on {date}",
+    "audienceTarget": {
+      "department": "Department",
+      "job_role": "Position"
+    }
   },
   "reporting": {
-    "title": "HR indicators (12 months)",
+    "title": "HR indicators",
     "headcount": "{n} active employees",
     "indicator": "Indicator",
     "rows": {
@@ -14287,8 +14302,13 @@
       "exits": "Exits",
       "worked_hours": "Approved hours",
       "expenses": "Approved expenses",
-      "absence": "Absences (days) · {type}"
-    }
+      "absence": "Absences (days) · {type}",
+      "presence_days": "Days present",
+      "overtime_hours": "Identified overtime hours",
+      "late_arrivals": "Late arrivals (beyond tolerance)"
+    },
+    "months": "{n} months",
+    "sources": "Sources: hours, identified overtime (not paid hours), late arrivals and days present = lines of approved or locked timesheets, by actual day; absences = approved requests, counted in the month of their first day; expenses = approved expenses, by spending date. No estimated figure."
   },
   "glance": {
     "employment": "Employment",
@@ -14596,6 +14616,9 @@
       "time_mode_c_substitutes": "« No clocking » mode: required substitutes",
       "time_days_counting": "Day counting (day-based contracts only)",
       "time_geo_retention": "Retention of clock-in positions"
-    }
+    },
+    "validated": "Workforce rules validated",
+    "notValidated": "Workforce rules not validated",
+    "notValidatedHint": "{list}: active Market without its own working-time rules nor its own leave reference (FR types reused). Do not offer it commercially for Workforce before legal validation."
   }
 }

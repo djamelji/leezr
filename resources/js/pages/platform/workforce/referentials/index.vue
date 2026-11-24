@@ -276,6 +276,19 @@ const tabs = computed(() => [
           md="6"
         >
           <VCard :title="t('workforceRef.markets')">
+            <VCardText
+              v-if="data.markets.some(m => m.is_active && !m.workforce_validated)"
+              class="pt-0"
+            >
+              <VAlert
+                type="warning"
+                variant="tonal"
+                density="compact"
+                data-test="ref-markets-not-validated"
+              >
+                {{ t('workforceRef.notValidatedHint', { list: data.markets.filter(m => m.is_active && !m.workforce_validated).map(m => m.key).join(', ') }) }}
+              </VAlert>
+            </VCardText>
             <VList density="compact">
               <VListItem
                 v-for="m in data.markets"
@@ -284,10 +297,17 @@ const tabs = computed(() => [
                 :subtitle="t('workforceRef.marketRulesCount', { n: m.time_rules })"
               >
                 <template #append>
-                  <AppStatusChip
-                    :tone="m.is_active ? 'success' : 'secondary'"
-                    :label="m.is_active ? t('workforceRef.active') : t('workforceRef.inactive')"
-                  />
+                  <div class="d-flex flex-column align-end gap-1">
+                    <AppStatusChip
+                      :tone="m.is_active ? 'success' : 'secondary'"
+                      :label="m.is_active ? t('workforceRef.active') : t('workforceRef.inactive')"
+                    />
+                    <AppStatusChip
+                      :tone="m.workforce_validated ? 'success' : 'warning'"
+                      :label="m.workforce_validated ? t('workforceRef.validated') : t('workforceRef.notValidated')"
+                      :data-test="`ref-market-validated-${m.key}`"
+                    />
+                  </div>
                 </template>
               </VListItem>
             </VList>

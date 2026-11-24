@@ -75,7 +75,15 @@ class ExtensionsController extends Controller
 
     public function publish(Request $request): JsonResponse
     {
-        $d = $request->validate(['title' => 'required|string|max:150', 'body' => 'required|string|max:5000', 'audience' => 'required|in:all,department,job_role', 'audience_id' => 'nullable|integer', 'ack_required' => 'nullable|boolean']);
+        $companyId = (int) $request->attributes->get('company_id');
+        // ADR-898 — a targeted audience names a department / position OF THIS company (else nobody, silently)
+        $d = $request->validate(['title' => 'required|string|max:150', 'body' => 'required|string|max:5000', 'audience' => 'required|in:all,department,job_role',
+            'audience_id' => ['nullable', 'integer', 'required_unless:audience,all', ...($request->input('audience') === 'all' ? [] : [
+                \Illuminate\Validation\Rule::exists($request->input('audience') === 'department' ? 'workforce_departments' : 'workforce_job_roles', 'id')->where('company_id', $companyId)])],
+            'ack_required' => 'nullable|boolean']);
+        if ($d['audience'] === 'all') {
+            $d['audience_id'] = null;
+        }
         $a = $this->announcements->publish($request->attributes->get('company'), $request->user(), $d);
 
         return response()->json(['announcement' => $a->only(['id', 'title', 'status', 'published_at'])], 201);
@@ -117,6 +125,9 @@ class ExtensionsController extends Controller
     private function expense(Expense $e): array
     {
         return ['id' => $e->id, 'spent_on' => $e->spent_on?->toDateString(), 'category' => $e->category, 'amount' => $e->amount_cents / 100, 'currency' => $e->currency,
-            'description' => $e->description, 'status' => $e->status, 'decision_reason' => $e->decision_reason, 'version' => (int) $e->lock_version];
+            'description' => $e->description, 'status' => $e->status, 'decision_reason' => $e->decision_reason, 'version' => (int) $e->lock_version,
+            // ADR-898 — receipt state ; « available » = an antivirus engine is configured (otherwise the feature says it is unavailable)
+            'receipt' => ['status' => $e->receipt_status, 'name' => $e->receipt_status === 'clean' ? $e->receipt_name : null],
+            'receipts_available' => \App\Modules\Workforce\Expenses\ExpenseReceiptService::available()];
     }
 }

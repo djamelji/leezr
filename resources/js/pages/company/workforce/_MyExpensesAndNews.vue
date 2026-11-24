@@ -41,6 +41,22 @@ async function cancel(x) {
   try { await $api(`/workforce/me/expenses/${x.id}/cancel`, { method: 'POST', body: { expected_version: x.version } }); await load() }
   catch (e) { toast(errorsOf(e), 'error') }
 }
+// ADR-898 — receipt : analysed by the antivirus engine before being kept ; unavailable (and said so) without an engine
+const receiptsAvailable = computed(() => expenses.value.some(x => x.receipts_available))
+const uploading = ref(null)
+const fileInputs = ref({})
+async function attach(x, file) {
+  if (!file) return
+  uploading.value = x.id
+  const body = new FormData(); body.append('file', file)
+  try { await $api(`/workforce/me/expenses/${x.id}/receipt`, { method: 'POST', body }); toast(t('expenses.receiptDone'), 'success'); await load() }
+  catch (e) { toast(e?.data?.message || Object.values(e?.data?.errors || {})[0]?.[0] || t('common.error'), 'error') }
+  finally { uploading.value = null }
+}
+async function openReceipt(x) {
+  const res = await $api.raw(`/workforce/me/expenses/${x.id}/receipt`, { responseType: 'blob' })
+  window.open(URL.createObjectURL(res._data), '_blank', 'noopener')
+}
 const tone = s => ({ submitted: 'warning', approved: 'success', rejected: 'error', cancelled: 'secondary' })[s] || 'secondary'
 </script>
 
@@ -99,6 +115,16 @@ const tone = s => ({ submitted: 'warning', approved: 'success', rejected: 'error
       class="me-block mb-4"
       data-test="my-expenses"
     >
+      <VAlert
+        v-if="expenses.length && !receiptsAvailable"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="ma-3 mb-0"
+        data-test="my-expense-receipts-unavailable"
+      >
+        {{ t('expenses.receiptsUnavailable') }}
+      </VAlert>
       <div class="d-flex flex-wrap align-center justify-space-between gap-2 px-5 pt-4 pb-2">
         <h6 class="text-h6">
           {{ t('expenses.myTitle') }}
@@ -122,7 +148,46 @@ const tone = s => ({ submitted: 'warning', approved: 'success', rejected: 'error
           :key="x.id"
           :title="`${money(x.amount, x.currency)} · ${t(`expenses.categories.${x.category}`)}`"
           :subtitle="`${fmt(x.spent_on)} · ${x.description}`"
+          lines="two"
+          :data-test="`my-expense-${x.id}`"
         >
+          <div class="d-flex align-center flex-wrap gap-2 mt-1 text-body-2">
+            <template v-if="x.receipt?.status === 'clean'">
+              <VBtn
+                size="x-small"
+                variant="text"
+                prepend-icon="tabler-paperclip"
+                :data-test="`my-expense-receipt-open-${x.id}`"
+                @click="openReceipt(x)"
+              >
+                {{ x.receipt.name || t('expenses.receipt') }}
+              </VBtn>
+            </template>
+            <template v-else-if="x.status === 'submitted' && x.receipts_available">
+              <VBtn
+                size="x-small"
+                variant="tonal"
+                prepend-icon="tabler-upload"
+                :loading="uploading === x.id"
+                :data-test="`my-expense-receipt-add-${x.id}`"
+                @click="fileInputs[x.id]?.click()"
+              >
+                {{ t('expenses.addReceipt') }}
+              </VBtn>
+              <input
+                :ref="el => { if (el) fileInputs[x.id] = el }"
+                type="file"
+                hidden
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                :data-test="`my-expense-receipt-input-${x.id}`"
+                @change="attach(x, $event.target.files?.[0]); $event.target.value = ''"
+              >
+              <span
+                v-if="x.receipt?.status === 'refused' || x.receipt?.status === 'scan_failed'"
+                class="text-error"
+              >{{ t(`expenses.receiptState.${x.receipt.status}`) }}</span>
+            </template>
+          </div>
           <template #append>
             <AppStatusChip
               :tone="tone(x.status)"

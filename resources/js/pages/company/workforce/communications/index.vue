@@ -19,9 +19,26 @@ const list = ref([])
 const report = ref(null)
 const reportError = ref('')
 
+// ADR-898 — period of the reporting (3 to 24 months, server-bounded) ; the CSV follows the same period
+const months = ref(12)
+const monthOptions = [3, 6, 12, 24].map(n => ({ value: n, title: t('reporting.months', { n }) }))
+async function loadReport() {
+  try { report.value = await $api('/workforce/reporting', { query: { months: months.value } }); reportError.value = '' }
+  catch (e) { report.value = null; reportError.value = e?.data?.message || t('common.error') }
+}
+watch(months, loadReport)
+// ADR-898 — audience : everyone, one department or one position of the company
+const departments = ref([])
+const jobRoles = ref([])
+const audienceTargets = computed(() => (form.value.audience === 'department' ? departments.value : form.value.audience === 'job_role' ? jobRoles.value : []))
+async function loadTargets() {
+  const [d, j] = await Promise.all([$api('/workforce/departments').catch(() => ({})), $api('/workforce/job-roles').catch(() => ({}))])
+  departments.value = (d.departments || d.data || d || []).map?.(x => ({ value: x.id, title: x.name })) || []
+  jobRoles.value = (j.job_roles || j.data || j || []).map?.(x => ({ value: x.id, title: x.title || x.name })) || []
+}
 async function load() {
   list.value = (await $api('/workforce/announcements').catch(() => ({ announcements: [] }))).announcements || []
-  try { report.value = await $api('/workforce/reporting'); reportError.value = '' }
+  try { report.value = await $api('/workforce/reporting', { query: { months: months.value } }); reportError.value = '' }
   catch (e) { report.value = null; reportError.value = e?.data?.message || t('common.error') }
 }
 onMounted(load)
@@ -29,13 +46,13 @@ onMounted(load)
 const fmt = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value), { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 const drawer = ref(false)
 const form = ref({})
-const open = () => { form.value = { title: '', body: '', audience: 'all', ack_required: false }; drawer.value = true }
+const open = () => { form.value = { title: '', body: '', audience: 'all', audience_id: null, ack_required: false }; drawer.value = true; if (!departments.value.length) loadTargets() }
 async function publish() {
   try { await $api('/workforce/announcements', { method: 'POST', body: form.value }); drawer.value = false; toast(t('communications.published'), 'success'); await load() }
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
 }
 async function csv() {
-  const res = await $api.raw('/workforce/reporting', { query: { format: 'csv' }, responseType: 'blob' })
+  const res = await $api.raw('/workforce/reporting', { query: { format: 'csv', months: months.value }, responseType: 'blob' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(res._data); a.download = 'reporting-rh.csv'; a.click()
 }
 const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(locale.value), { month: 'short' })
@@ -128,6 +145,14 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
             <VCardTitle>{{ t('reporting.title') }}</VCardTitle>
             <VCardSubtitle>{{ t('reporting.headcount', { n: report.headcount.active }) }}</VCardSubtitle>
             <template #append>
+              <AppSelect
+                v-model="months"
+                :items="monthOptions"
+                density="compact"
+                class="me-2"
+                style="min-inline-size: 9rem;"
+                data-test="hr-reporting-months"
+              />
               <VBtn
                 variant="tonal"
                 prepend-icon="tabler-file-export"
@@ -154,7 +179,7 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
               </thead>
               <tbody>
                 <tr
-                  v-for="row in [['hires', report.hires], ['exits', report.exits], ['worked_hours', report.worked_hours], ['expenses', report.expenses]]"
+                  v-for="row in [['hires', report.hires], ['exits', report.exits], ['presence_days', report.presence_days], ['worked_hours', report.worked_hours], ['overtime_hours', report.overtime_hours], ['late_arrivals', report.late_arrivals], ['expenses', report.expenses]].filter(r => r[1])"
                   :key="row[0]"
                 >
                   <td>{{ t(`reporting.rows.${row[0]}`) }}</td>
@@ -182,6 +207,13 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
               </tbody>
             </VTable>
           </div>
+          <!-- ADR-898 — where each figure comes from (canonical sources only) -->
+          <VCardText
+            class="text-caption text-medium-emphasis"
+            data-test="hr-reporting-sources"
+          >
+            {{ t('reporting.sources') }}
+          </VCardText>
         </VCard>
       </VWindowItem>
     </VWindow>
@@ -204,8 +236,17 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
         />
         <AppSelect
           v-model="form.audience"
-          :items="[{ value: 'all', title: t('communications.audiences.all') }]"
+          :items="['all', 'department', 'job_role'].map(v => ({ value: v, title: t(`communications.audiences.${v}`) }))"
           :label="t('communications.audience')"
+          data-test="announcement-audience"
+          @update:model-value="form.audience_id = null"
+        />
+        <AppSelect
+          v-if="form.audience !== 'all'"
+          v-model="form.audience_id"
+          :items="audienceTargets"
+          :label="t(`communications.audienceTarget.${form.audience}`)"
+          data-test="announcement-audience-target"
         />
         <VCheckbox
           v-model="form.ack_required"

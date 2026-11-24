@@ -14263,7 +14263,18 @@
       "approved": "Validée",
       "rejected": "Refusée",
       "cancelled": "Annulée"
-    }
+    },
+    "receipt": "Justificatif",
+    "addReceipt": "Ajouter le justificatif",
+    "receiptDone": "Justificatif analysé et ajouté",
+    "receiptsUnavailable": "Justificatifs indisponibles : aucune analyse antivirus n’est configurée sur cet environnement. Vos notes restent déclarables sans pièce jointe.",
+    "receiptState": {
+      "refused": "Fichier refusé par l’antivirus",
+      "scan_failed": "Analyse impossible, réessayez"
+    },
+    "withReceipt": "justificatif joint",
+    "withoutReceipt": "sans justificatif",
+    "openReceipt": "Voir le justificatif"
   },
   "communications": {
     "title": "Communication & reporting",
@@ -14294,10 +14305,14 @@
     "published": "Annonce publiée",
     "myTitle": "Annonces de l'entreprise",
     "ack": "J'ai lu",
-    "ackDone": "Accusé technique du {date}"
+    "ackDone": "Accusé technique du {date}",
+    "audienceTarget": {
+      "department": "Service",
+      "job_role": "Poste"
+    }
   },
   "reporting": {
-    "title": "Indicateurs RH (12 mois)",
+    "title": "Indicateurs RH",
     "headcount": "{n} collaborateurs actifs",
     "indicator": "Indicateur",
     "rows": {
@@ -14305,8 +14320,13 @@
       "exits": "Sorties",
       "worked_hours": "Heures validées",
       "expenses": "Notes de frais validées",
-      "absence": "Absences (jours) · {type}"
-    }
+      "absence": "Absences (jours) · {type}",
+      "presence_days": "Jours de présence",
+      "overtime_hours": "Heures supplémentaires identifiées",
+      "late_arrivals": "Retards (au-delà de la tolérance)"
+    },
+    "months": "{n} mois",
+    "sources": "Sources : heures, heures supplémentaires identifiées (pas des heures payées), retards et jours de présence = lignes des feuilles de temps validées ou verrouillées, par jour réel ; absences = demandes approuvées, comptées dans le mois de leur premier jour ; notes de frais = notes validées, par date de dépense. Aucun chiffre estimé."
   },
   "glance": {
     "employment": "Emploi",
@@ -14614,6 +14634,9 @@
       "time_mode_c_substitutes": "Mode « sans pointage » : dispositifs de substitution exigés",
       "time_days_counting": "Décompte en jours (forfait jours seulement)",
       "time_geo_retention": "Conservation des positions de pointage"
-    }
+    },
+    "validated": "Règles Workforce validées",
+    "notValidated": "Règles Workforce non validées",
+    "notValidatedHint": "{list} : Market actif sans règles de temps de travail propres ni référentiel de congés propre (types FR réutilisés). Ne pas le proposer commercialement pour Workforce avant validation juridique."
   }
 }

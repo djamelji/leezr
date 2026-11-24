@@ -660,6 +660,9 @@ Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')
     Route::get('/expenses', [$ext, 'myExpenses']);
     Route::post('/expenses', [$ext, 'submitExpense'])->middleware('throttle:30,1');
     Route::post('/expenses/{id}/cancel', [$ext, 'cancelExpense'])->whereNumber('id');
+    // ADR-898 — receipt : antivirus-analysed upload (refused without an engine), read back by the employee
+    Route::post('/expenses/{id}/receipt', [\App\Modules\Workforce\Expenses\ExpenseReceiptController::class, 'attach'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::get('/expenses/{id}/receipt', [\App\Modules\Workforce\Expenses\ExpenseReceiptController::class, 'mine'])->whereNumber('id');
     Route::get('/announcements', [$ext, 'myAnnouncements']);
     Route::post('/announcements/{id}/ack', [$ext, 'acknowledge'])->whereNumber('id');
     Route::post('/break/start', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'startBreak']);
@@ -749,6 +752,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // ADR-873 — décision des notes de frais, annonces, reporting RH (collectif = « voir tout », contrôlé au contrôleur)
     $ext = \App\Modules\Workforce\Extensions\ExtensionsController::class;
     Route::post('expenses/{id}/decide', [$ext, 'decideExpense'])->whereNumber('id')->middleware($perm('workforce.expenses_approve'));
+    Route::get('expenses/{id}/receipt', [\App\Modules\Workforce\Expenses\ExpenseReceiptController::class, 'show'])->whereNumber('id')->middleware($perm('workforce.expenses_approve')); // ADR-898
     Route::get('announcements', [$ext, 'announcements'])->middleware($perm('workforce.view'));
     Route::post('announcements', [$ext, 'publish'])->middleware([$perm('workforce.announcements_manage'), 'throttle:20,1']);
     Route::get('reporting', [$ext, 'report'])->middleware($perm('workforce.view'));

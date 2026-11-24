@@ -51,8 +51,11 @@ class WorkforceReferentialsController
                     'is_paid' => $t['is_paid'] ?? null, 'requires_approval' => $t['requires_approval'] ?? null,
                 ])->values(),
             ]]),
+            // ADR-898 — a Market is « validated » for Workforce only with its own dated rules AND its own leave reference ;
+            // an active Market without them (GB today : FR leave types reused, no working-time rule) is flagged, never hidden
             'markets' => $markets->map(fn ($m) => ['key' => $m->key, 'name' => $m->name, 'is_active' => (bool) $m->is_active,
-                'time_rules' => $rules->where('market_key', $m->key)->count()])->values(),
+                'time_rules' => $rules->where('market_key', $m->key)->count(),
+                'workforce_validated' => $rules->where('market_key', $m->key)->isNotEmpty() && $m->key === 'FR'])->values(),
             'jobdomains' => Jobdomain::query()->orderBy('key')->get(['key', 'label', 'default_modules'])->map(fn ($j) => ['key' => $j->key, 'label' => $j->label,
                 'workforce_modules' => collect((array) $j->default_modules)->filter(fn ($k) => str_starts_with((string) $k, 'workforce'))->values()])->values(),
             // carry-over settings exist per leave type but NO process applies them (lot 5.1 §3) : stated, not hidden

@@ -51,6 +51,10 @@ const types = computed(() => ['all', ...new Set(items.value.map(i => i.type))])
 const shown = computed(() => (filter.value === 'all' ? items.value : items.value.filter(i => i.type === filter.value)))
 
 const describe = i => describeRequest(i, t, locale)
+async function openAttachment(i) {
+  const res = await $api.raw(i.attachment, { responseType: 'blob' })
+  window.open(URL.createObjectURL(res._data), '_blank', 'noopener')
+}
 
 // ADR-887 — a rejection asks its reason first (shared dialog)
 const reasonFor = ref(null)
@@ -160,6 +164,18 @@ async function run(item, action) {
             />
           </VListItemTitle>
           <VListItemSubtitle :class="{ 'request-sub--wrap': xs }">{{ describe(i) }}<template v-if="i.type !== 'time_correction'"> · {{ t('requests.since', { date: fmt(i.since) }) }}</template></VListItemSubtitle>
+          <!-- ADR-898 — an attachment (expense receipt, antivirus-clean) opens from the request itself -->
+          <VBtn
+            v-if="i.attachment"
+            size="x-small"
+            variant="text"
+            prepend-icon="tabler-paperclip"
+            class="px-0"
+            :data-test="`request-attachment-${i.type}-${i.id}`"
+            @click.stop="openAttachment(i)"
+          >
+            {{ t('expenses.openReceipt') }}
+          </VBtn>
           <div
             v-if="xs"
             class="d-flex gap-2 mt-2"

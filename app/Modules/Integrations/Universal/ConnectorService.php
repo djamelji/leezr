@@ -183,8 +183,10 @@ final class ConnectorService
                 'worked_minutes' => (int) $s->sum('total_worked_minutes'), 'overtime_minutes' => (int) $s->sum('total_overtime_minutes'),
                 'absence_days' => round($leaves->get($eid, collect())->sum('days_count_hundredths') / 100, 2),
                 'absence_codes' => $leaves->get($eid, collect())->map(fn ($l) => $l->leaveType?->code)->filter()->unique()->implode('|'),
-                'expenses' => number_format($expenses->get($eid, collect())->sum('amount_cents') / 100, 2, '.', '')];
-            $lines[] = implode($sep, array_map(fn ($col) => $this->csvCell(Transforms::apply($values[$col['source']] ?? '', $col['transforms'] ?? [], $template['decimal'] ?? ','), $sep), $template['columns']));
+                'expenses' => (int) $expenses->get($eid, collect())->sum('amount_cents')]; // ADR-898 : cents, formatted by the template
+            // ADR-898 — `expenses` is now in cents : a template saved before (no transform) still gets a formatted amount
+            $specs = fn ($col) => ($col['source'] === 'expenses' && ! collect($col['transforms'] ?? [])->contains('op', 'amount')) ? array_merge($col['transforms'] ?? [], [['op' => 'amount']]) : ($col['transforms'] ?? []);
+            $lines[] = implode($sep, array_map(fn ($col) => $this->csvCell(Transforms::apply($values[$col['source']] ?? '', $specs($col), $template['decimal'] ?? ','), $sep), $template['columns']));
             $items[] = ['ref' => 'employee:'.$eid, 'action' => 'create', 'status' => 'ok'];
         }
         $csv = implode("\n", $lines)."\n";
@@ -252,7 +254,7 @@ final class ConnectorService
             ['header' => 'heures_supplementaires', 'source' => 'overtime_minutes', 'transforms' => [['op' => 'hours']]],
             ['header' => 'jours_absence', 'source' => 'absence_days'],
             ['header' => 'codes_absence', 'source' => 'absence_codes', 'transforms' => [['op' => 'upper']]],
-            ['header' => 'frais', 'source' => 'expenses'], // ADR-873 — approved expense reports of the period
+            ['header' => 'frais', 'source' => 'expenses', 'transforms' => [['op' => 'amount']]], // ADR-873 · ADR-898 : same decimal separator as the hours
         ]];
     }
 

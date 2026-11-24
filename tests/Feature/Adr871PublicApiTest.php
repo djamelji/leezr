@@ -279,7 +279,7 @@ class Adr871PublicApiTest extends TestCase
         $r->assertOk()->assertHeader('X-Leezr-Missing-External-Ids', '1')->assertHeader('X-Leezr-Run-Status', 'partial');
         $lines = explode("\n", trim($r->getContent()));
         $this->assertSame('matricule;periode;heures_travaillees;heures_supplementaires;jours_absence;codes_absence;frais', $lines[0]);
-        $this->assertSame('A-001;2026-09;150,00;0,00;0;;0.00', $lines[1], 'only the APPROVED timesheet (submitted one excluded)');
+        $this->assertSame('A-001;2026-09;150,00;0,00;0;;0,00', $lines[1], 'only the APPROVED timesheet (submitted one excluded)');
         $this->assertCount(2, $lines, 'Léa has no external id: reported, not exported');
         $runId = $r->headers->get('X-Leezr-Run');
         $this->assertSame($runId, $admin()->post("/api/integrations/connections/{$cid}/payroll-export", ['period' => '2026-09'])->headers->get('X-Leezr-Run'), 'replay = same run');

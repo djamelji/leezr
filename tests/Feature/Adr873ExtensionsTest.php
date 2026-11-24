@@ -106,7 +106,7 @@ class Adr873ExtensionsTest extends TestCase
         $conn = $this->as($this->owner)->postJson('/api/integrations/connections', ['provider_key' => 'generic_payroll', 'label' => 'Paie'])->json('connection.id');
         \App\Modules\Integrations\Models\IntegrationExternalId::create(['company_id' => $this->c->id, 'integration_connection_id' => $conn, 'resource_type' => 'employee', 'resource_id' => $this->lea->id, 'external_id' => 'L-1']);
         $csv = $this->as($this->owner)->post("/api/integrations/connections/{$conn}/payroll-export", ['period' => '2026-09'])->getContent();
-        $this->assertStringContainsString('L-1;2026-09;0,00;0,00;0;;18.40', $csv);
+        $this->assertStringContainsString('L-1;2026-09;0,00;0,00;0;;18,40', $csv); // ADR-898 : the template's decimal separator, as the hours
 
         // another company never reaches it
         $b = $this->company('b');
@@ -146,7 +146,10 @@ class Adr873ExtensionsTest extends TestCase
 
     public function test_reporting_is_real_and_collective_only(): void
     {
-        \App\Core\Workforce\TimesheetPeriod::create(['company_id' => $this->c->id, 'employee_id' => $this->lea->id, 'period_start' => '2026-09-01', 'period_end' => '2026-09-07', 'status' => 'approved', 'total_worked_minutes' => 600]);
+        $tp = \App\Core\Workforce\TimesheetPeriod::create(['company_id' => $this->c->id, 'employee_id' => $this->lea->id, 'period_start' => '2026-09-01', 'period_end' => '2026-09-07', 'status' => 'approved', 'total_worked_minutes' => 600]);
+        // ADR-898 — reporting reads the canonical DAY lines of the timesheet (a generated timesheet always has them)
+        \App\Core\Workforce\TimesheetLine::create(['company_id' => $this->c->id, 'timesheet_period_id' => $tp->id, 'employee_id' => $this->lea->id, 'date' => '2026-09-02', 'worked_minutes' => 600,
+            'break_minutes' => 0, 'daily_overtime_minutes' => 0, 'planned_minutes' => 420, 'leave_minutes' => 0, 'is_leave_day' => false, 'is_rest_day' => false, 'anomalies' => [], 'source_snapshot' => []]);
         $r = $this->as($this->owner)->getJson('/api/workforce/reporting')->assertOk()->json();
         $this->assertSame(1, $r['headcount']['active']);
         $this->assertSame(1, $r['hires']['2026-03']);

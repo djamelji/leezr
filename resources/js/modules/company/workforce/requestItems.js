@@ -14,7 +14,7 @@ export function describeRequest(i, t, locale) {
   if (i.type === 'shift_swap') return t(s.kind === 'give' ? 'requests.give' : 'requests.swap', { with: s.with, day: fmt(s.date), from: s.start, to: s.end })
   if (i.type === 'time_correction') return t('requests.timeCorrection', { date: fmt(s.since) })
   if (i.type === 'document') return t('requests.document', { count: s.count || 0 })
-  if (i.type === 'expense') return t('requests.expense', { amount: new Intl.NumberFormat(loc, { style: 'currency', currency: s.currency || 'EUR' }).format(s.amount), category: t(`expenses.categories.${s.category}`), date: fmt(s.date) })
+  if (i.type === 'expense') return `${t('requests.expense', { amount: new Intl.NumberFormat(loc, { style: 'currency', currency: s.currency || 'EUR' }).format(s.amount), category: t(`expenses.categories.${s.category}`), date: fmt(s.date) })} · ${t(s.receipt ? 'expenses.withReceipt' : 'expenses.withoutReceipt')}` // ADR-898
   if (i.type === 'day_declaration') return t('requestsDay.day', { kind: t(`myTime.kinds.${s.kind}`), date: fmt(s.date) })
   if (i.type === 'amendment') return t('requests.amendment', { kind: t(`amendments.types.${s.kind}`), date: fmt(s.effective_date) })
 

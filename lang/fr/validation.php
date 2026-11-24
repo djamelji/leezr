@@ -16,6 +16,7 @@ return [
     'email' => 'Le champ :attribute doit être une adresse e-mail valide.',
     'max' => [
         'string' => 'Le champ :attribute ne doit pas dépasser :max caractères.',
+        'file' => 'Le fichier ne doit pas dépasser :max kilo-octets.', // ADR-898
     ],
     'min' => [
         'string' => 'Le champ :attribute doit contenir au moins :min caractères.',
@@ -50,4 +51,10 @@ return [
         'billing_interval' => 'fréquence de facturation',
         'coupon_code' => 'code promo',
     ],
+    // ADR-898 — file uploads (were shown in English)
+    'file' => 'Le champ :attribute doit être un fichier.',
+    'uploaded' => 'Le fichier n’a pas pu être téléversé.',
+    'mimes' => 'Format refusé : formats acceptés :values.',
+    'mimetypes' => 'Format refusé : formats acceptés :values.',
+    'image' => 'Le fichier doit être une image.',
 ];

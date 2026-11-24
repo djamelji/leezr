@@ -8,7 +8,7 @@ namespace App\Modules\Integrations\Universal;
  */
 final class Transforms
 {
-    public const ALLOWED = ['trim', 'upper', 'lower', 'default', 'if_empty', 'map', 'date', 'hours'];
+    public const ALLOWED = ['trim', 'upper', 'lower', 'default', 'if_empty', 'map', 'date', 'hours', 'amount']; // ADR-898 : amount
 
     public static function validate(array $specs): array
     {
@@ -33,6 +33,8 @@ final class Transforms
                 'map' => array_key_exists((string) $value, (array) ($t['table'] ?? [])) ? (string) $t['table'][(string) $value] : $value,
                 'date' => $value ? \Carbon\Carbon::parse((string) $value)->format((string) ($t['format'] ?? 'Y-m-d')) : '',
                 'hours' => number_format(((int) $value) / 60, 2, $decimal, ''),
+                // ADR-898 — an amount in cents, written with the template's decimal separator (like the hours)
+                'amount' => number_format(((int) $value) / 100, 2, $decimal, ''),
                 default => $value,
             };
         }

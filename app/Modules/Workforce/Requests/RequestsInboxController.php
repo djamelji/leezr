@@ -84,7 +84,8 @@ class RequestsInboxController extends Controller
                 ->filter(fn ($x) => $inScope($visible, (int) $x->employee_id))
                 ->each(function ($x) use (&$items, $name) {
                     $items[] = ['type' => 'expense', 'id' => $x->id, 'version' => (int) $x->lock_version, 'employee' => ['id' => $x->employee_id, 'name' => $name($x->employee)],
-                        'summary' => ['amount' => $x->amount_cents / 100, 'currency' => $x->currency, 'category' => $x->category, 'date' => $x->spent_on?->toDateString()], 'since' => $x->created_at?->toIso8601String(),
+                        'summary' => ['amount' => $x->amount_cents / 100, 'currency' => $x->currency, 'category' => $x->category, 'date' => $x->spent_on?->toDateString(), 'receipt' => $x->receipt_status === 'clean'],
+                        'attachment' => $x->receipt_status === 'clean' ? "/workforce/expenses/{$x->id}/receipt" : null, 'since' => $x->created_at?->toIso8601String(),
                         'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/expenses/{$x->id}/decide", 'body' => ['approve' => true]], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/expenses/{$x->id}/decide", 'body' => ['approve' => false], 'reason_field' => 'reason', 'reason_required' => false]]];
                 });
         }
