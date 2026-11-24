@@ -55,7 +55,7 @@ class WorkforceReferentialsController
             // an active Market without them (GB today : FR leave types reused, no working-time rule) is flagged, never hidden
             'markets' => $markets->map(fn ($m) => ['key' => $m->key, 'name' => $m->name, 'is_active' => (bool) $m->is_active,
                 'time_rules' => $rules->where('market_key', $m->key)->count(),
-                'workforce_validated' => $rules->where('market_key', $m->key)->isNotEmpty() && $m->key === 'FR'])->values(),
+                'workforce_validated' => \App\Core\Workforce\WorkforceMarketReadiness::ready($m->key)])->values(), // RC : the same rule as activation
             'jobdomains' => Jobdomain::query()->orderBy('key')->get(['key', 'label', 'default_modules'])->map(fn ($j) => ['key' => $j->key, 'label' => $j->label,
                 'workforce_modules' => collect((array) $j->default_modules)->filter(fn ($k) => str_starts_with((string) $k, 'workforce'))->values()])->values(),
             // carry-over settings exist per leave type but NO process applies them (lot 5.1 §3) : stated, not hidden

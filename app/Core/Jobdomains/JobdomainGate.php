@@ -125,6 +125,12 @@ class JobdomainGate
 
             // Activate default modules + auto-resolve dependencies (ADR-211)
             $defaultModules = $presets->modules;
+            // RC (doc 40) — no NEW Workforce activation for a Market without validated Workforce referentials (GB today) ;
+            // modules already active for this company stay untouched (only new rows would be created below)
+            if (! \App\Core\Workforce\WorkforceMarketReadiness::ready($company->market_key)) {
+                $active = CompanyModule::query()->where('company_id', $company->id)->where('is_enabled_for_company', true)->pluck('module_key')->all();
+                $defaultModules = array_values(array_filter($defaultModules, fn ($k) => ! \App\Core\Workforce\WorkforceMarketReadiness::isWorkforceModule($k) || in_array($k, $active, true)));
+            }
 
             // Expand with transitive requires so dependencies are auto-activated
             $allRequired = [];

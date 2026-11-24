@@ -30919,3 +30919,18 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 5. French file-validation messages ; Platform › Référentiels flags active Markets without validated Workforce rules (GB) — the administered `is_active` is not changed (Platform decision).
 
 **Proof** : clone transverse recipe (expense with EICAR refused by the antivirus and a clean receipt kept, approval, reporting, payroll file `RECETTE-BOB;2026-11;11,92;0,00;0;;23,50` ; Bob's week approved → reporting 20,4 h ; API service account → pending absence, idempotent replay, revocation 401, SSRF refusal ; targeted announcement reaching one person ; AI `not_configured`, nothing called ; GB flagged) ; `Adr898Lot7Test` (4) ; ADR-871 / ADR-873 expectations updated (decimal separator, day lines) ; PHP full suite 5049 passed / 0 failed / 13 skipped ; JS 70 / 70 ; E2E and build : see doc 39.
+
+## ADR-899 — Workforce 6.0 Release Candidate: integration checks, MariaDB 11.8 compatibility, Market readiness guard, upgrade tooling
+
+**Date** : 2026-11-24. **Status** : implemented locally (not pushed, not deployed). Decision file : `docs/bmad/leezr-workforce-6/40-release-candidate-dev.md` ; leave carry-over decision sheet : `41-fiche-decision-reports-conges.md`.
+
+**Context** : no new feature ; prepare a verifiable RC (46 commits) for a DEV recipe.
+
+**Decisions / corrections** :
+1. **Critical fix found on MariaDB** : `integration_sync_runs.status` (varchar 14) could not hold `awaiting_confirmation` (21) — the connector's volume guard answered 500 on MySQL / MariaDB (SQLite tests do not check lengths). Additive migration `2026_12_30_000001_widen_integration_sync_runs_status` (30).
+2. **`WorkforceMarketReadiness`** : no NEW Workforce activation (explicit enable → 422 `market_not_ready` ; jobdomain defaults filtered at creation) for a company whose Market has no reference leave list of its own (GB) ; activations in place never withdrawn ; a company without a Market follows the default Market ; same rule displayed in Platform › Référentiels. No legal rule invented.
+3. **`documents:scanner-check`** : deployment prerequisite proving the configured antivirus (clean → clean, EICAR → infected ; real / simulated / none stated).
+4. **`scripts/recipe/upgrade-leezr-test.sh`** : plan (read only) / rehearse on a fresh clone / apply on `leezr` only with `--i-have-go` after a verified backup ; business row counts compared before / after.
+5. Recipe tooling : `audit842-profiles.php` also resets an existing `creator842` operator ; two test fixtures made valid for the MySQL / MariaDB membership trigger.
+
+**Proof** : rehearsal on a fresh clone of `leezr` (47 / 47 topics, counts unchanged) ; isolated MariaDB 11.8.10 : 366 migrations on an empty base, RC migrations rolled back and replayed on `leezr` data, a copy of DEV data upgraded (18 migrations), data identical, current-contract uniqueness enforced, 108 Workforce 6.0 tests 0 error, app served on MariaDB without 5xx ; the 11 previously skipped E2E executed on marked audit clones (11 / 11) ; PHP 5050 passed / 0 failed / 13 skipped ; JS 70 / 70 ; E2E 54 passed / 2 skipped (both passed on a fresh clone) ; build green. Verdicts : Git GO, DEV conditional GO, PROD NO-GO.

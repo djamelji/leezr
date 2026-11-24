@@ -64,6 +64,21 @@ class ModuleActivationEngine
             ];
         }
 
+        // RC (doc 40) — Workforce is not activated for a company whose Market has no validated Workforce referentials
+        // (GB today). New activations only : a module already active for the company is never withdrawn.
+        if (\App\Core\Workforce\WorkforceMarketReadiness::isWorkforceModule($key)
+            && ! \App\Core\Workforce\WorkforceMarketReadiness::ready($company->market_key)
+            && ! CompanyModule::query()->where('company_id', $company->id)->where('module_key', $key)->where('is_enabled_for_company', true)->exists()) {
+            return [
+                'success' => false,
+                'status' => 422,
+                'data' => [
+                    'message' => __('modules.workforce_market_not_ready', ['market' => $company->market_key]),
+                    'reason' => 'market_not_ready',
+                ],
+            ];
+        }
+
         $entitlement = EntitlementResolver::check($company, $key);
 
         if (!$entitlement['entitled']) {

@@ -18,5 +18,6 @@ $perm = DB::table('platform_permissions')->where('key', 'create_companies')->val
 $role = DB::table('platform_roles')->where('key', 'audit842_creator')->value('id') ?? DB::table('platform_roles')->insertGetId(['key' => 'audit842_creator', 'name' => 'Audit 842 — création sociétés', 'created_at' => now(), 'updated_at' => now()]);
 DB::table('platform_role_permission')->updateOrInsert(['platform_role_id' => $role, 'platform_permission_id' => $perm]);
 $u = DB::table('platform_users')->where('email', 'creator842@platform.test')->value('id') ?? DB::table('platform_users')->insertGetId(['first_name' => 'Créa', 'last_name' => 'Audit', 'email' => 'creator842@platform.test', 'password' => $hash, 'created_at' => now(), 'updated_at' => now()]);
+DB::table('platform_users')->where('id', $u)->update(['password' => $hash]); // RC : an existing creator gets the audit password too
 DB::table('platform_role_user')->updateOrInsert(['platform_user_id' => $u, 'platform_role_id' => $role]);
 echo "company users $n, platform users $p + creator842\n";

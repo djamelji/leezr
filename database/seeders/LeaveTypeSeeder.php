@@ -40,6 +40,12 @@ class LeaveTypeSeeder extends Seeder
     /**
      * @return array<int, array<string, mixed>>
      */
+    /** RC — whether the Market has its OWN reference list (FR today) ; others fall back to FR and are not Workforce-ready. */
+    public static function hasOwnTypes(string $marketKey): bool
+    {
+        return $marketKey === 'FR';
+    }
+
     public static function typesForMarket(string $marketKey): array // ADR-897 : read by Platform › Référentiels Workforce
     {
         return match ($marketKey) {

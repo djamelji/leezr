@@ -5,4 +5,6 @@ return [
     'dependency_not_covered' => 'Inconsistent offer: ":module" is offered in the :plan plan, but the module it depends on (":dependency") is not at the same level. Include the dependency first.',
     'dependency_inconsistent' => 'These modules have inconsistent dependencies (cycle or unknown module).',
     'compatibility_in_use' => '":module" is still active in companies of this business: it stays compatible.',
+    // RC — Workforce activation guarded by the Market's validated referentials
+    'workforce_market_not_ready' => 'Workforce is not available yet for the :market market: its referentials (working-time rules, leave types) are not validated.',
 ];

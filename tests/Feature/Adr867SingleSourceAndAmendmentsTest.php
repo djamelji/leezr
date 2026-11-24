@@ -55,7 +55,9 @@ class Adr867SingleSourceAndAmendmentsTest extends TestCase
         $this->owner = User::factory()->create();
         $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
         $this->person = User::factory()->create(['first_name' => 'Karim', 'last_name' => 'Mansour']);
-        $this->company->memberships()->create(['user_id' => $this->person->id, 'role' => 'user']);
+        // RC : a non-owner member always has a role (the MySQL / MariaDB trigger refuses otherwise ; SQLite does not check)
+        $none = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->company->id, 'key' => 'none'.uniqid(), 'name' => 'Aucun droit']);
+        $this->company->memberships()->create(['user_id' => $this->person->id, 'role' => 'user', 'company_role_id' => $none->id]);
 
         $role = JobRole::create(['company_id' => $this->company->id, 'title' => 'Livreur']);
         $this->employee = Employee::create(['company_id' => $this->company->id, 'user_id' => $this->person->id, 'first_name' => 'Karim', 'last_name' => 'Mansour',

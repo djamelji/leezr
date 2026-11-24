@@ -217,7 +217,9 @@ class LeaveLifecycleTest extends TestCase
         $owner = \App\Core\Models\User::factory()->create();
         \App\Core\Models\Membership::create(['company_id' => $this->company->id, 'user_id' => $owner->id, 'role' => 'owner']);
         $plain = \App\Core\Models\User::factory()->create();
-        \App\Core\Models\Membership::create(['company_id' => $this->company->id, 'user_id' => $plain->id, 'role' => 'user']);
+        // RC : a non-owner member always has a role (the MySQL / MariaDB trigger refuses otherwise ; SQLite does not check)
+        $none = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->company->id, 'key' => 'none'.uniqid(), 'name' => 'Aucun droit']);
+        \App\Core\Models\Membership::create(['company_id' => $this->company->id, 'user_id' => $plain->id, 'role' => 'user', 'company_role_id' => $none->id]);
         $url = "/api/workforce/employees/{$emp->id}/leave-adjustments";
         $as = fn ($u) => $this->actingAs($u)->withHeaders(['X-Company-Id' => $this->company->id]);
 
