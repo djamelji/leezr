@@ -9699,7 +9699,8 @@
       },
       "onLeave": "On leave that day (approved absence)",
       "days": "{n} d",
-      "clockChange": "Clock change tonight: {real} of real work"
+      "clockChange": "Clock change tonight: {real} of real work",
+      "coverageObserved": "{o} actually present"
     },
     "day": {
       "timeline": "Timeline",
@@ -13824,7 +13825,8 @@
       "day_declaration": "Days",
       "expense": "Expenses",
       "time_correction": "Punches to correct",
-      "document": "Documents to review"
+      "document": "Documents to review",
+      "presence_incident": "Presence"
     },
     "actions": {
       "approve": "Approve",
@@ -13850,7 +13852,9 @@
       "required": "Reason (required)",
       "optional": "Reason (optional, sent to the employee)"
     },
-    "all": "All"
+    "all": "All",
+    "presenceIncident": "{kind} · {date} · planned {start}–{end}",
+    "presenceJustified": "justified by the employee"
   },
   "swaps": {
     "title": "Give away or swap this shift",
@@ -14644,5 +14648,141 @@
   },
   "time": {
     "zoneHint": "workplace time ({zone})"
+  },
+  "presence": {
+    "title": "Presence incident",
+    "type": {
+      "not_arrived": "Arrival not recorded",
+      "presumed_absence": "Presumed absence",
+      "late_arrival": "Late arrival",
+      "early_departure": "Early departure",
+      "missing_clock_out": "Clock-out missing",
+      "unplanned_work": "Punch outside planning",
+      "leave_presence_conflict": "Presence during an absence"
+    },
+    "status": {
+      "detected": "To handle",
+      "awaiting_justification": "Justification requested",
+      "awaiting_decision": "Justified · decision expected",
+      "regularised": "Regularised",
+      "confirmed": "Decided",
+      "dismissed": "Dismissed"
+    },
+    "qualification": {
+      "justified_absence": "Justified absence",
+      "unjustified_absence": "Unjustified absence",
+      "forgotten_punch": "Forgotten punch regularised",
+      "regularised_by_punch": "Punch recorded",
+      "justified": "Justified",
+      "unjustified": "Not justified",
+      "presence_confirmed": "Presence confirmed",
+      "leave_confirmed": "Absence kept",
+      "no_follow_up": "No follow-up"
+    },
+    "justifKind": {
+      "forgotten_punch": "Forgotten punch reported",
+      "absence": "Absence declared",
+      "other": "Employee's explanation"
+    },
+    "minutes": {
+      "not_arrived": "{min} min since the start of the shift",
+      "presumed_absence": "{min} min shift without punch",
+      "late_arrival": "arrived {min} min late",
+      "early_departure": "left {min} min early",
+      "missing_clock_out": "clock-out expected for {min} min",
+      "unplanned_work": "",
+      "leave_presence_conflict": ""
+    },
+    "events": {
+      "detected": "Detected",
+      "employee_reminded": "Reminder sent to the employee",
+      "manager_alerted": "Manager alerted",
+      "absence_alerted": "Manager told: presumed absence",
+      "escalated": "Escalated to HR",
+      "nature_changed": "The situation evolved",
+      "fact_reappeared": "The fact reappeared",
+      "reopened": "Reopened",
+      "shift_changed": "Shift changed",
+      "closed_by_system": "Closed automatically ({reason})",
+      "fact_withdrawn": "The fact vanished ({reason}) — decision kept",
+      "justification_requested": "Justification requested",
+      "justified": "Justification sent by the employee",
+      "decided": "Decision: {qualification}"
+    },
+    "reasons": {
+      "absence_approved": "absence approved",
+      "shift_cancelled_or_changed": "shift cancelled or changed",
+      "policy_without_punch": "no punch obligation",
+      "punch_recorded": "punch recorded"
+    },
+    "actor": {
+      "system": "Leezr",
+      "employee": "Employee",
+      "manager": "Manager"
+    },
+    "planned": "Planned",
+    "recorded": "Punched",
+    "open": "ongoing",
+    "noPunch": "no punch",
+    "rule": "Rule applied: arrival tolerance {tolerance} min.",
+    "proposed": "Proposed times: {from} – {to}",
+    "decision": "Motivated decision",
+    "askMessage": "Message to the employee (optional)",
+    "decideTitle": "Qualify the incident",
+    "qualificationLabel": "Qualification",
+    "absenceType": "Record the absence (optional)",
+    "absenceTypeHint": "Types without counter only (sick, unpaid…). Paid leave goes through a leave request.",
+    "clockIn": "Arrival (workplace time)",
+    "clockOut": "Departure (workplace time)",
+    "reasonLabel": "Reason of the decision *",
+    "blocksTimesheet": "Blocks the timesheet",
+    "cannotDecide": "You can view this incident; the decision belongs to an authorised manager.",
+    "actions": {
+      "ask": "Ask for a justification",
+      "decide": "Record the decision",
+      "replace": "Find a replacement",
+      "person": "Open the file",
+      "handle": "Handle",
+      "justify": "Justify"
+    },
+    "done": {
+      "asked": "Justification requested from the employee",
+      "decided": "Decision recorded",
+      "justified": "Justification sent"
+    },
+    "errors": {
+      "qualification": "Choose a qualification",
+      "reason": "Give the reason",
+      "text": "Explain the situation",
+      "times": "Give your real times"
+    },
+    "mine": {
+      "title": "To regularise",
+      "subtitle": "Situations noticed on your working time",
+      "empty": "Nothing to regularise",
+      "expected": "You were expected at {start}",
+      "why": {
+        "not_arrived": "Your shift started at {start} and no punch is recorded.",
+        "presumed_absence": "No punch for your shift {start}–{end}.",
+        "late_arrival": "Arrival punched {min} min after the start ({start}).",
+        "early_departure": "Departure punched {min} min before the end ({end}).",
+        "missing_clock_out": "Your clock-out was not punched.",
+        "leave_presence_conflict": "A punch exists during your approved absence."
+      },
+      "kind": "What happened?",
+      "kinds": {
+        "forgotten_punch": "I forgot to punch",
+        "absence": "I was absent",
+        "other": "Other explanation"
+      },
+      "text": "Your explanation *",
+      "absenceType": "Absence type",
+      "clockIn": "Real arrival time",
+      "clockOut": "Real departure time",
+      "send": "Send",
+      "yourJustification": "Your justification",
+      "decision": "Manager's decision",
+      "pending": "Waiting for your manager's decision"
+    }
   }
 }

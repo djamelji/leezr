@@ -31013,3 +31013,30 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
      absence alert at the end of the shift, escalation; lateness / early departure are never pushed (inbox only).
   6. `RecipeClock`: a controlled « now » for browser recipes, only with APP_ENV=local + a recipe clone + RECIPE_CLOCK_FILE.
 - **Consequences**: incidents exist without opening any screen; history untouched; decisions durable.
+
+## ADR-904 — P0 presence (C): operational resolution — work box, panel, employee justification, real coverage
+
+- **Date**: 2026-11-24 · **Context**: the audit found the manager in a dead end (row → file without action;
+  replacement only after an approved absence) and the employee unable to report a forgotten punch or an absence.
+- **Decision**:
+  1. `PresenceIncidentService`: request a justification (→ awaiting_justification, employee told), employee
+     justification on his OWN incident (forgotten punch with real times, absence with a type, other — he never writes a
+     punch), manager decision with a mandatory reason (→ confirmed + qualification). Side effects go through the
+     existing use cases (manual entry / closing an open punch; approved absence of a type WITHOUT counter — a
+     counter-consuming type must be a leave request); « unjustified » is a qualification only (no pay consequence).
+     The decision is saved before its side effects: the re-evaluation they trigger never overrides it. Motivated
+     decision sent to the employee (`workforce.request_decided`, kind presence).
+  2. Rights: list / detail for time_manage, timesheet_approve, timesheet_approve_team (perimeter of the time domain:
+     everyone with time_manage / timesheet_approve, else self + direct reports, never one's own incident); decide /
+     ask with time_manage or timesheet_approve_team (team only); recording an absence also needs leave_approve.
+  3. One work box: open incidents are items of « Demandes & validations » (type `presence_incident`); a forgotten
+     clock-out with its incident is no longer listed twice. One panel (`PresenceIncidentDrawer`, stock components)
+     opened from the Vue RH row (« Traiter »), the requests box and Temps & pointages.
+  4. Temps & pointages shows the canonical presence state (presumed absence, not arrived…) and named facts (late
+     arrival · 1 h 20, early departure…); the Vue RH counts open incidents.
+  5. Replacement: offered for a shift whose holder is not there (open « not arrived » / « presumed absence »), not only
+     after an approved absence; the panel opens the planning on the day with the guided replacement (ADR-717 flow,
+     never auto-published).
+  6. Real coverage: `observed_assigned` / `observed_gap` (today and past days) = planned minus people not there; shown
+     next to the planned coverage in the planning.
+- **Consequences**: from detection to decision without leaving the work box; the employee is part of the loop.

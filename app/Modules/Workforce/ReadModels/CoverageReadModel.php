@@ -99,10 +99,20 @@ class CoverageReadModel
         $categories = CoverageCategory::withoutGlobalScopes()
             ->where('company_id', $companyId)->get()->keyBy('id');
 
+        // ADR-904 — REAL coverage (today and past days) : a shift whose holder is not there (presence incident « not
+        // arrived » / « presumed absence », whatever its treatment, while the fact holds) does not cover. Future days : null.
+        $todayLocal = \Carbon\CarbonImmutable::now(\App\Core\Workforce\ShiftTime::companyZone($companyId))->toDateString();
+        $missingShifts = \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents')
+            ? \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)
+                ->whereIn('type', ['not_arrived', 'presumed_absence'])->where('fact_active', true)->whereNotNull('shift_id')
+                ->whereDate('local_date', '>=', $fromDate->toDateString())->whereDate('local_date', '<=', $toDate->toDateString())
+                ->pluck('shift_id')->flip()
+            : collect();
+
         $reqRows = [];
         $daily = [];
         for ($d = $fromDate->copy(); $d->lte($toDate); $d->addDay()) {
-            $daily[$d->toDateString()] = ['needed' => 0, 'assigned' => 0, 'gap' => 0, 'requirements' => 0];
+            $daily[$d->toDateString()] = ['needed' => 0, 'assigned' => 0, 'gap' => 0, 'requirements' => 0, 'observed_assigned' => $d->toDateString() <= $todayLocal ? 0 : null];
         }
 
         foreach ($requirements as $req) {
@@ -133,6 +143,8 @@ class CoverageReadModel
                 $intervals = [];
                 $minAssigned = 0;
                 $maxAssigned = 0;
+                $minObserved = 0;
+                $observable = $dayKey <= $todayLocal;
 
                 if ($winStart && $winEnd && $winStart->lt($winEnd)) {
                     // Bornes d'absence confirmée des salariés éligibles ce jour → segments supplémentaires
@@ -146,8 +158,10 @@ class CoverageReadModel
                     }
                     $segments = self::segments($winStart, $winEnd, $eligible, $activitiesByShift, $absenceBreaks);
                     $minAssigned = PHP_INT_MAX;
+                    $minObserved = PHP_INT_MAX;
                     foreach ($segments as [$segStart, $segEnd]) {
                         $emp = [];
+                        $obs = [];
                         foreach ($eligible as $s) {
                             if (! ($s->start_at->lte($segStart) && $s->end_at->gte($segEnd))) {
                                 continue;
@@ -165,8 +179,12 @@ class CoverageReadModel
                                 continue;
                             }
                             $emp[$s->employee_id] = true;
+                            if (! $missingShifts->has($s->id)) {
+                                $obs[$s->employee_id] = true;
+                            }
                         }
                         $assigned = count($emp);
+                        $minObserved = min($minObserved, count($obs));
                         $minAssigned = min($minAssigned, $assigned);
                         $maxAssigned = max($maxAssigned, $assigned);
                         $intervals[] = [
@@ -178,6 +196,9 @@ class CoverageReadModel
                     }
                     if ($minAssigned === PHP_INT_MAX) {
                         $minAssigned = 0;
+                    }
+                    if ($minObserved === PHP_INT_MAX) {
+                        $minObserved = 0;
                     }
                 }
 
@@ -205,6 +226,8 @@ class CoverageReadModel
                     'assigned' => $minAssigned,
                     'peak_assigned' => $maxAssigned,
                     'gap' => $headcount - $minAssigned,
+                    'observed_assigned' => $observable ? $minObserved : null, // ADR-904 : really there (planned minus not arrived)
+                    'observed_gap' => $observable ? $headcount - $minObserved : null,
                     'status' => $status,
                     'intervals' => $intervals,
                 ];
@@ -213,6 +236,9 @@ class CoverageReadModel
                 $daily[$dayKey]['assigned'] += $minAssigned;
                 $daily[$dayKey]['gap'] += ($headcount - $minAssigned);
                 $daily[$dayKey]['requirements']++;
+                if ($observable) {
+                    $daily[$dayKey]['observed_assigned'] += $minObserved;
+                }
             }
         }
 

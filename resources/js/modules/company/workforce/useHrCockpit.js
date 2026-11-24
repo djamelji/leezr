@@ -96,6 +96,7 @@ export function useHrCockpit() {
       if (state === 'present' && r.present?.on_break) state = 'break'
       if (r.anomaly && !['late', 'presumed_absence', 'absent'].includes(state)) state = 'anomaly'
       r.facts = server[r.employee_id]?.facts || []
+      r.incident = server[r.employee_id]?.incident || null
 
       return { ...r, planned, state }
     }).sort((a, b) => (STATE_ORDER[a.state] - STATE_ORDER[b.state]) || String(a.shifts[0]?.start || '~').localeCompare(String(b.shifts[0]?.start || '~')) || String(a.name).localeCompare(String(b.name)))
@@ -126,6 +127,7 @@ export function useHrCockpit() {
       absent: (d.absent || []).length,
       anomalies: (d.anomalies || []).length,
       inbox: inbox.value.length,
+      incidents: d.open_incidents ?? 0,
       headcount: d.headcount ?? 0,
     }
   })

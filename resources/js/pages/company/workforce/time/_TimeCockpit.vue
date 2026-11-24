@@ -12,6 +12,7 @@ import { useDisplay } from 'vuetify'
 import EmployeePicker from '@/components/workforce/EmployeePicker.vue'
 // PRODUCT-UX-2 (LOT B2) — panneau « Journée collaborateur » (constatation → action, dans le contexte).
 import DayDetailPanel from './_DayDetailPanel.vue'
+import PresenceIncidentDrawer from '@/components/workforce/PresenceIncidentDrawer.vue'
 
 const emit = defineEmits(['navigate']) // { tab, employeeId } — demande à l'espace de basculer d'onglet
 const { t, locale } = useI18n()
@@ -81,6 +82,11 @@ const statusColor = s => ({ working: 'success', on_break: 'warning', completed: 
 const fmtWall = w => (w ? wallHm(w) : null)
 const fmtTime = (iso, zone) => (iso ? instantHm(iso, zone) : null)
 const hint = computed(() => zoneHint(board.value?.[0]?.timezone))
+// ADR-904 — presence states (same vocabulary as the Vue RH) and the incident panel
+const PRESENCE_TONE = { presumed_absence: 'error', not_arrived: 'warning', awaiting_arrival: 'info', expected: 'primary', no_obligation: 'secondary', on_leave: 'secondary' }
+const PRESENCE_LABEL = { presumed_absence: 'presumed_absence', not_arrived: 'late', awaiting_arrival: 'awaiting', expected: 'upcoming', no_obligation: 'no_obligation', on_leave: 'absent' }
+const incidentOpen = ref(false)
+const incidentId = ref(null)
 const fmtMinutes = m => (m === null || m === undefined) ? null : formatMinutes(m) // ADR-779
 // Jamais "00:00" quand inconnu : « Non renseigné ».
 const orNa = v => v ?? `— ${t('timeCockpit.notProvided')}`
@@ -246,7 +252,17 @@ useLiveRefresh(['time.'], () => load())
                 {{ r.employee_name }}
               </td>
               <td>
-                <VChip :color="statusColor(r.status)" size="x-small" variant="tonal">
+                <!-- ADR-904 — the canonical presence state when nobody punched (never « not yet » after the shift) -->
+                <VChip
+                  v-if="PRESENCE_TONE[r.presence_state]"
+                  :color="PRESENCE_TONE[r.presence_state]"
+                  size="x-small"
+                  variant="tonal"
+                  :data-test="`time-presence-${r.employee_id}`"
+                >
+                  {{ t(`hrCockpitV2.state.${PRESENCE_LABEL[r.presence_state]}`) }}
+                </VChip>
+                <VChip v-else :color="statusColor(r.status)" size="x-small" variant="tonal">
                   {{ t('timeCockpit.status.' + r.status, r.status) }}
                 </VChip>
               </td>
@@ -267,6 +283,26 @@ useLiveRefresh(['time.'], () => load())
                   <VChip :color="reconColor(r.reconciliation)" size="x-small" variant="tonal">
                     {{ reconLabel(r.reconciliation) }}
                   </VChip>
+                  <VChip
+                    v-for="f in (r.facts || []).filter(x => ['late_arrival', 'early_departure', 'missing_clock_out', 'unplanned_work', 'leave_presence_conflict'].includes(x.type))"
+                    :key="f.type"
+                    color="warning"
+                    size="x-small"
+                    variant="tonal"
+                    :data-test="`time-fact-${f.type}-${r.employee_id}`"
+                  >
+                    {{ t(`presence.type.${f.type}`) }}<template v-if="f.minutes && ['late_arrival', 'early_departure'].includes(f.type)"> · {{ fmtMinutes(f.minutes) }}</template>
+                  </VChip>
+                  <VBtn
+                    v-if="r.incident_id"
+                    size="x-small"
+                    variant="tonal"
+                    color="primary"
+                    :data-test="`time-handle-${r.employee_id}`"
+                    @click.stop="incidentId = r.incident_id; incidentOpen = true"
+                  >
+                    {{ t('presence.actions.handle') }}
+                  </VBtn>
                   <VIcon
                     v-if="r.incomplete"
                     icon="tabler-alert-triangle"
@@ -413,6 +449,11 @@ useLiveRefresh(['time.'], () => load())
       @open-fiche="r => router.push(`/company/workforce/employees/${r.employee_id}`)"
       @go-planning="r => { dayPanelOpen = false; emit('navigate', { tab: 'planning', employeeId: r.employee_id }) }"
       @go-presence="r => { dayPanelOpen = false; emit('navigate', { tab: 'entries', employeeId: r.employee_id }) }"
+    />
+    <PresenceIncidentDrawer
+      v-model="incidentOpen"
+      :incident-id="incidentId"
+      @changed="load"
     />
   </div>
 </template>

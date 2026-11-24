@@ -83,6 +83,13 @@ final class HrCockpitReadModel
                 $shiftState[$row['shift_id']] = $row;
             }
         }
+        // ADR-904 — the open incident of each person today (the most severe), so the row offers « Traiter »
+        $openIncidents = \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents')
+            ? \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('local_date', $today)
+                ->whereIn('status', \App\Modules\Workforce\Presence\PresenceIncident::OPEN)->where('fact_active', true)
+                ->when($visible !== null, fn ($q) => $q->whereIn('employee_id', $visible))->get(['id', 'employee_id', 'type', 'status', 'severity'])
+                ->sortBy(fn ($i) => ['high' => 0, 'medium' => 1, 'low' => 2][$i->severity] ?? 3)->groupBy('employee_id')
+            : collect();
         $late = $shifts->filter(fn ($s) => ($shiftState[$s->id]['state'] ?? null) === 'not_arrived');
         $presumed = $shifts->filter(fn ($s) => ($shiftState[$s->id]['state'] ?? null) === 'presumed_absence');
 
@@ -140,7 +147,10 @@ final class HrCockpitReadModel
             'late' => $late->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'minutes' => (int) ($shiftState[$s->id]['minutes_late'] ?? 0)]))->values(),
             'presumed_absence' => $presumed->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'end' => $wall($s->end_at)]))->values(),
             // P0 présence — one state per person (server-side, the client never recomputes a state from the clock)
-            'people_state' => collect($presence['employees'])->mapWithKeys(fn ($p) => [$p['employee_id'] => ['state' => $p['state'], 'facts' => array_map(fn ($f) => ['type' => $f['type'], 'minutes' => $f['minutes'], 'shift_id' => $f['shift_id']], $p['facts'])]])->all(),
+            'people_state' => collect($presence['employees'])->mapWithKeys(fn ($p) => [$p['employee_id'] => ['state' => $p['state'],
+                'facts' => array_map(fn ($f) => ['type' => $f['type'], 'minutes' => $f['minutes'], 'shift_id' => $f['shift_id']], $p['facts']),
+                'incident' => ($oi = $openIncidents->get($p['employee_id'])?->first()) ? ['id' => $oi->id, 'type' => $oi->type, 'status' => $oi->status, 'count' => $openIncidents->get($p['employee_id'])->count()] : null]])->all(),
+            'open_incidents' => $openIncidents->flatten()->count(),
             'presence_counters' => $presence['counters'],
             'anomalies' => $stale->map(fn ($t) => $person($t->employee_id, ['kind' => 'open_punch', 'since' => $t->clock_in?->toIso8601String(), 'entry_id' => $t->id]))
                 ->concat($flaggedEntries->map(fn ($t) => $person($t->employee_id, ['kind' => $flagged[$t->id]->zone_status, 'since' => $t->clock_in?->toIso8601String(), 'entry_id' => $t->id])))->values(),

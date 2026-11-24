@@ -116,11 +116,33 @@ class RequestsInboxController extends Controller
 
         // ADR-881 — punches to correct (open for more than 12 h) in the time perimeter: a link to the correction screen
         // (the correction itself stays the existing guided flow with a mandatory reason).
+        $incidentEntries = [];
+        if (($can('workforce.time_manage') || $can('workforce.timesheet_approve_team')) && \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents')) {
+            // ADR-904 — open presence incidents of the perimeter : the work box of lateness / absence / forgotten punch
+            // (time_manage : everyone ; timesheet_approve_team : the own team). A forgotten clock-out that has its
+            // incident is listed once (as the incident), not twice.
+            $visible = $scope('time');
+            {
+                \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)
+                    ->whereIn('status', \App\Modules\Workforce\Presence\PresenceIncident::OPEN)->where('fact_active', true)
+                    ->with('employee:id,first_name,last_name')->orderBy('detected_at')->limit(200)->get()
+                    ->filter(fn ($i) => $inScope($visible, (int) $i->employee_id))
+                    ->each(function ($i) use (&$items, &$incidentEntries, $name) {
+                        if ($i->time_entry_id) {
+                            $incidentEntries[$i->time_entry_id] = true;
+                        }
+                        $items[] = ['type' => 'presence_incident', 'id' => $i->id, 'employee' => ['id' => $i->employee_id, 'name' => $name($i->employee)],
+                            'summary' => ['kind' => $i->type, 'status' => $i->status, 'date' => $i->local_date?->toDateString(), 'start' => $i->expected_start?->format('H:i'),
+                                'end' => $i->expected_end?->format('H:i'), 'minutes' => $i->minutes, 'justified' => $i->justified_at !== null, 'blocks_timesheet' => (bool) $i->blocks_timesheet],
+                            'since' => $i->detected_at?->toIso8601String(), 'presence_incident_id' => $i->id];
+                    });
+            }
+        }
         if ($can('workforce.time_manage')) {
             $visible = $scope('time');
             \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('clock_out')->where('clock_in', '<', now()->subHours(12))
                 ->with('employee:id,first_name,last_name')->orderBy('clock_in')->limit(100)->get()
-                ->filter(fn ($t) => $inScope($visible, (int) $t->employee_id))
+                ->filter(fn ($t) => $inScope($visible, (int) $t->employee_id) && ! isset($incidentEntries[$t->id]))
                 ->each(function ($t) use (&$items, $name) {
                     $items[] = ['type' => 'time_correction', 'id' => $t->id, 'employee' => ['id' => $t->employee_id, 'name' => $name($t->employee)],
                         'summary' => ['date' => $t->date?->toDateString(), 'since' => $t->clock_in?->toIso8601String()], 'since' => $t->clock_in?->toIso8601String(),

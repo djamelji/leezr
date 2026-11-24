@@ -9,5 +9,6 @@ return [
         'leave' => ':type du :from au :to',
         'day' => 'Journée du :date',
         'timesheet' => 'Feuille de temps du :from au :to',
+        'presence' => ':what du :date — décision : :decision',
     ],
 ];

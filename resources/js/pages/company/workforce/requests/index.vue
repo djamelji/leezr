@@ -7,6 +7,7 @@ import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import LiveIndicator from '@/components/app/LiveIndicator.vue'
 import RejectReasonDialog from './_RejectReasonDialog.vue'
+import PresenceIncidentDrawer from '@/components/workforce/PresenceIncidentDrawer.vue'
 import { live } from '@/core/live/liveClient'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
@@ -24,6 +25,10 @@ const loading = ref(true)
 const error = ref(false)
 const busy = ref(null)
 const filter = ref('all')
+// ADR-904 — a presence incident is handled in its panel (detail, justification, decision, replacement)
+const incidentOpen = ref(false)
+const incidentId = ref(null)
+const openIncident = i => { incidentId.value = i.presence_incident_id || i.id; incidentOpen.value = true }
 
 const fmt = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value), { day: 'numeric', month: 'short' }) : '')
 const icon = type => REQUEST_ICON[type] // ADR-892 — shared with the HR cockpit
@@ -43,7 +48,7 @@ async function load() {
 
 onMounted(load)
 let timer = null
-const offs = ['expense.', 'request.', 'time.day', 'leave', 'timesheet', 'shift_swap', 'contract.amendment', 'live.resync_required']
+const offs = ['presence.', 'expense.', 'request.', 'time.day', 'leave', 'timesheet', 'shift_swap', 'contract.amendment', 'live.resync_required']
   .map(p => live.on(p, () => { clearTimeout(timer); timer = setTimeout(load, 300) }))
 onBeforeUnmount(() => { offs.forEach(o => o()); clearTimeout(timer) })
 
@@ -195,6 +200,16 @@ async function run(item, action) {
               </VBtn>
             </template>
             <VBtn
+              v-else-if="i.type === 'presence_incident'"
+              size="small"
+              variant="tonal"
+              color="primary"
+              :data-test="`request-handle-presence-${i.id}`"
+              @click="openIncident(i)"
+            >
+              {{ t('presence.actions.handle') }}
+            </VBtn>
+            <VBtn
               v-else-if="i.link"
               size="small"
               variant="tonal"
@@ -223,6 +238,16 @@ async function run(item, action) {
                 </VBtn>
               </template>
               <VBtn
+                v-else-if="i.type === 'presence_incident'"
+                size="small"
+                variant="tonal"
+                color="primary"
+                :data-test="`request-handle-presence-${i.id}`"
+                @click="openIncident(i)"
+              >
+                {{ t('presence.actions.handle') }}
+              </VBtn>
+              <VBtn
                 v-else-if="i.link"
                 size="small"
                 variant="tonal"
@@ -235,6 +260,11 @@ async function run(item, action) {
         </VListItem>
       </VList>
     </VCard>
+    <PresenceIncidentDrawer
+      v-model="incidentOpen"
+      :incident-id="incidentId"
+      @changed="load"
+    />
     <RejectReasonDialog
       :target="reasonFor"
       @cancel="reasonFor = null"

@@ -9700,7 +9700,8 @@
       },
       "onLeave": "En congé ce jour (absence validée)",
       "days": "{n} j",
-      "clockChange": "Changement d’heure cette nuit : {real} de travail réel"
+      "clockChange": "Changement d’heure cette nuit : {real} de travail réel",
+      "coverageObserved": "{o} présents constatés"
     },
     "day": {
       "timeline": "Frise",
@@ -13842,7 +13843,8 @@
       "day_declaration": "Journées",
       "expense": "Notes de frais",
       "time_correction": "Pointages à corriger",
-      "document": "Documents à examiner"
+      "document": "Documents à examiner",
+      "presence_incident": "Présence"
     },
     "actions": {
       "approve": "Valider",
@@ -13868,7 +13870,9 @@
       "required": "Motif (obligatoire)",
       "optional": "Motif (facultatif, transmis au collaborateur)"
     },
-    "all": "Tout"
+    "all": "Tout",
+    "presenceIncident": "{kind} · {date} · prévu {start}–{end}",
+    "presenceJustified": "justifié par le salarié"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
@@ -14662,5 +14666,141 @@
   },
   "time": {
     "zoneHint": "heures du lieu de travail ({zone})"
+  },
+  "presence": {
+    "title": "Incident de présence",
+    "type": {
+      "not_arrived": "Arrivée non constatée",
+      "presumed_absence": "Absence présumée",
+      "late_arrival": "Arrivée en retard",
+      "early_departure": "Départ anticipé",
+      "missing_clock_out": "Sortie non pointée",
+      "unplanned_work": "Pointage hors planning",
+      "leave_presence_conflict": "Présence pendant une absence"
+    },
+    "status": {
+      "detected": "À traiter",
+      "awaiting_justification": "Justification demandée",
+      "awaiting_decision": "Justifié · décision attendue",
+      "regularised": "Régularisé",
+      "confirmed": "Décidé",
+      "dismissed": "Classé sans suite"
+    },
+    "qualification": {
+      "justified_absence": "Absence justifiée",
+      "unjustified_absence": "Absence injustifiée",
+      "forgotten_punch": "Oubli de pointage régularisé",
+      "regularised_by_punch": "Pointage enregistré",
+      "justified": "Justifié",
+      "unjustified": "Non justifié",
+      "presence_confirmed": "Présence confirmée",
+      "leave_confirmed": "Absence maintenue",
+      "no_follow_up": "Sans suite"
+    },
+    "justifKind": {
+      "forgotten_punch": "Oubli de pointage signalé",
+      "absence": "Absence déclarée",
+      "other": "Explication du salarié"
+    },
+    "minutes": {
+      "not_arrived": "{min} min depuis le début du créneau",
+      "presumed_absence": "créneau de {min} min sans pointage",
+      "late_arrival": "arrivé avec {min} min de retard",
+      "early_departure": "parti {min} min avant la fin",
+      "missing_clock_out": "sortie attendue depuis {min} min",
+      "unplanned_work": "",
+      "leave_presence_conflict": ""
+    },
+    "events": {
+      "detected": "Détecté",
+      "employee_reminded": "Rappel envoyé au salarié",
+      "manager_alerted": "Responsable alerté",
+      "absence_alerted": "Responsable prévenu : absence présumée",
+      "escalated": "Escaladé aux RH",
+      "nature_changed": "La situation a évolué",
+      "fact_reappeared": "Le fait est réapparu",
+      "reopened": "Rouvert",
+      "shift_changed": "Créneau modifié",
+      "closed_by_system": "Clos automatiquement ({reason})",
+      "fact_withdrawn": "Le fait a disparu ({reason}) — décision conservée",
+      "justification_requested": "Justification demandée",
+      "justified": "Justification envoyée par le salarié",
+      "decided": "Décision : {qualification}"
+    },
+    "reasons": {
+      "absence_approved": "absence approuvée",
+      "shift_cancelled_or_changed": "créneau annulé ou modifié",
+      "policy_without_punch": "pas d'obligation de pointage",
+      "punch_recorded": "pointage enregistré"
+    },
+    "actor": {
+      "system": "Leezr",
+      "employee": "Salarié",
+      "manager": "Responsable"
+    },
+    "planned": "Prévu",
+    "recorded": "Pointé",
+    "open": "en cours",
+    "noPunch": "aucun pointage",
+    "rule": "Règle appliquée : tolérance d'arrivée {tolerance} min.",
+    "proposed": "Heures proposées : {from} – {to}",
+    "decision": "Décision motivée",
+    "askMessage": "Message au salarié (facultatif)",
+    "decideTitle": "Qualifier l'incident",
+    "qualificationLabel": "Qualification",
+    "absenceType": "Enregistrer l'absence (facultatif)",
+    "absenceTypeHint": "Types sans compteur uniquement (maladie, sans solde…). Un congé payé passe par une demande d'absence.",
+    "clockIn": "Arrivée (heure du lieu)",
+    "clockOut": "Sortie (heure du lieu)",
+    "reasonLabel": "Motif de la décision *",
+    "blocksTimesheet": "Bloque la feuille de temps",
+    "cannotDecide": "Vous pouvez consulter cet incident ; la décision revient à un responsable habilité.",
+    "actions": {
+      "ask": "Demander une justification",
+      "decide": "Enregistrer la décision",
+      "replace": "Trouver un remplaçant",
+      "person": "Ouvrir la fiche",
+      "handle": "Traiter",
+      "justify": "Justifier"
+    },
+    "done": {
+      "asked": "Justification demandée au salarié",
+      "decided": "Décision enregistrée",
+      "justified": "Justification envoyée"
+    },
+    "errors": {
+      "qualification": "Choisissez une qualification",
+      "reason": "Indiquez le motif",
+      "text": "Expliquez la situation",
+      "times": "Indiquez vos heures réelles"
+    },
+    "mine": {
+      "title": "À régulariser",
+      "subtitle": "Situations relevées sur votre temps de travail",
+      "empty": "Rien à régulariser",
+      "expected": "Vous étiez attendu(e) à {start}",
+      "why": {
+        "not_arrived": "Votre créneau a commencé à {start} et aucun pointage n'est enregistré.",
+        "presumed_absence": "Aucun pointage pour votre créneau {start}–{end}.",
+        "late_arrival": "Arrivée pointée {min} min après le début ({start}).",
+        "early_departure": "Sortie pointée {min} min avant la fin ({end}).",
+        "missing_clock_out": "Votre sortie n'a pas été pointée.",
+        "leave_presence_conflict": "Un pointage existe pendant votre absence approuvée."
+      },
+      "kind": "Que s'est-il passé ?",
+      "kinds": {
+        "forgotten_punch": "J'ai oublié de pointer",
+        "absence": "J'étais absent(e)",
+        "other": "Autre explication"
+      },
+      "text": "Votre explication *",
+      "absenceType": "Type d'absence",
+      "clockIn": "Heure réelle d'arrivée",
+      "clockOut": "Heure réelle de sortie",
+      "send": "Envoyer",
+      "yourJustification": "Votre justification",
+      "decision": "Décision du responsable",
+      "pending": "En attente de la décision de votre responsable"
+    }
   }
 }

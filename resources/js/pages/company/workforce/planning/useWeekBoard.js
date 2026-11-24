@@ -25,11 +25,13 @@ export function useWeekBoard(ctx) {
     let need = 0
     let assigned = 0
     let gaps = 0
+    let observed = null // ADR-904 — really there (today / past days ; null for future days)
     ;(coverageLines.value || []).forEach(l => {
       const c = l.byDate?.[date]
       if (!c) return
       need += Number(c.headcount || 0)
       assigned += Math.min(Number(c.assigned || 0), Number(c.headcount || 0))
+      if (c.observed_assigned !== null && c.observed_assigned !== undefined) observed = (observed || 0) + Math.min(Number(c.observed_assigned), Number(c.headcount || 0))
       if (Number(c.gap || 0) > 0) gaps += Number(c.gap)
     })
 
@@ -38,7 +40,7 @@ export function useWeekBoard(ctx) {
       dayNum: d.getDate(),
       today: date === today.value,
       weekend: [0, 6].includes(d.getDay()),
-      coverage: need ? { need, assigned, gaps, pct: Math.round(assigned / need * 100), tone: gaps ? 'error' : 'success' } : null,
+      coverage: need ? { need, assigned, gaps, observed, pct: Math.round(assigned / need * 100), tone: (gaps || (observed !== null && observed < assigned)) ? 'error' : 'success' } : null,
     }
   }))
 

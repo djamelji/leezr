@@ -95,7 +95,7 @@ const shiftMinutes = x => formatMinutes(shiftMins(x.s)) // ADR-893.1 real time
         <span
           v-if="day.coverage"
           :class="`text-${day.coverage.tone}`"
-        > · {{ t('planning.board.coverageHint', { a: day.coverage.assigned, n: day.coverage.need }) }}</span>
+        > · {{ t('planning.board.coverageHint', { a: day.coverage.assigned, n: day.coverage.need }) }}<template v-if="day.coverage.observed !== null && day.coverage.observed !== undefined"> · <span data-test="coverage-observed">{{ t('planning.board.coverageObserved', { o: day.coverage.observed }) }}</span></template></span>
       </div>
       <VSpacer />
       <VSwitch

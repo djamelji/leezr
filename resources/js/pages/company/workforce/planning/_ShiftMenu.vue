@@ -3,7 +3,7 @@
 // State and actions come from the planning page through the shared planning context (one engine, one store).
 import { usePlanningCtx } from './planningContext'
 
-const { clipboard, copyDayToClipboard, copyShiftToClipboard, density, duplicateShiftAction, openActivityDay, openCancelShift, openDeleteShift, openEditShift, openPublish, openReplacement, shiftHasConfirmedAbsence, shiftMenuCtx, shiftMenuOpen, shiftMenuTarget } = usePlanningCtx()
+const { shiftNeedsReplacement, clipboard, copyDayToClipboard, copyShiftToClipboard, density, duplicateShiftAction, openActivityDay, openCancelShift, openDeleteShift, openEditShift, openPublish, openReplacement, shiftMenuCtx, shiftMenuOpen, shiftMenuTarget } = usePlanningCtx()
 </script>
 
 <template>
@@ -55,7 +55,7 @@ const { clipboard, copyDayToClipboard, copyShiftToClipboard, density, duplicateS
         @click="openPublish([shiftMenuCtx.shift.id])"
       />
       <VListItem
-        v-if="shiftMenuCtx.shift.status === 'published' && shiftHasConfirmedAbsence(shiftMenuCtx.row.employee_id, shiftMenuCtx.dayIdx)"
+        v-if="shiftNeedsReplacement(shiftMenuCtx.shift, shiftMenuCtx.row.employee_id, shiftMenuCtx.dayIdx)"
         prepend-icon="tabler-user-plus"
         :title="$t('planning.replacement.action')"
         data-test="find-replacement"

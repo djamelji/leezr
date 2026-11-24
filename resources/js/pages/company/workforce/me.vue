@@ -8,6 +8,7 @@ import MyTimeMode from './_MyTimeMode.vue'
 import AssistantPanel from '@/components/app/AssistantPanel.vue'
 import MyExpensesAndNews from './_MyExpensesAndNews.vue'
 import MyToday from './_MyToday.vue'
+import MyPresenceIncidents from './_MyPresenceIncidents.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
 import { useDisplay } from 'vuetify'
@@ -438,6 +439,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
       </template>
     </TimeSpaceHeader>
 
+    <!-- ADR-904 : ce qui est à régulariser (retard, absence présumée, oubli) passe en premier, avec l'action « Justifier » -->
+    <MyPresenceIncidents v-if="employee" />
     <!-- ADR-877 : « Mon aujourd'hui » d'abord (créneau du jour, état, raccourcis), puis le mode de suivi -->
     <MyToday
       v-if="employee"

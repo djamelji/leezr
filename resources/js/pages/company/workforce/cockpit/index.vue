@@ -10,6 +10,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatStrip from '@/components/app/AppStatStrip.vue'
 import LiveIndicator from '@/components/app/LiveIndicator.vue'
 import DayBoard from './_DayBoard.vue'
+import PresenceIncidentDrawer from '@/components/workforce/PresenceIncidentDrawer.vue'
 import WorkCenter from './_WorkCenter.vue'
 import Watch from './_Watch.vue'
 import { useCan } from '@/composables/useCan'
@@ -29,6 +30,9 @@ onMounted(() => { load(); loadAssistant() })
 
 const todayLabel = computed(() => new Date(now.value).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' }))
 const atLabel = computed(() => (data.value?.at ? instantHm(data.value.at, data.value.timezone) : '')) // P0 présence : workplace zone
+// ADR-904 — presence incident panel (opened from a row of the day)
+const incidentOpen = ref(false)
+const incidentId = ref(null)
 const description = computed(() => data.value
   ? t('hrCockpitV2.header', { day: todayLabel.value, scope: t(`hrCockpitV2.scope.${data.value.scope}`), at: atLabel.value })
   : todayLabel.value)
@@ -177,6 +181,7 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
             :rows="visibleRows"
             :now="now"
             :timezone="data?.timezone"
+            @open-incident="id => { incidentId = id; incidentOpen = true }"
             :loading="loading"
             :filtered="filtered"
             @clear-filter="clearFilters"
@@ -209,6 +214,11 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
       />
 
     </template>
+    <PresenceIncidentDrawer
+      v-model="incidentOpen"
+      :incident-id="incidentId"
+      @changed="load"
+    />
   </div>
 </template>
 

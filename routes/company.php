@@ -650,6 +650,9 @@ Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')
     Route::get('/', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'profile']);
     Route::get('/today', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'today']);
     Route::get('/shifts', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'shifts']);
+    // ADR-904 — my presence incidents : why I am flagged, my justification (never a punch change)
+    Route::get('/presence-incidents', [\App\Modules\Workforce\Presence\Http\MyPresenceIncidentController::class, 'index']);
+    Route::post('/presence-incidents/{id}/justify', [\App\Modules\Workforce\Presence\Http\MyPresenceIncidentController::class, 'justify'])->whereNumber('id')->middleware('throttle:30,1');
     // ADR-870 — pointage soumis à la politique effective (mode, canal, géolocalisation proportionnée, QR du site)
     Route::post('/clock-in', [\App\Modules\Workforce\Time\Policies\SelfClockController::class, 'clockIn'])->middleware('throttle:30,1');
     Route::post('/clock-out', [\App\Modules\Workforce\Time\Policies\SelfClockController::class, 'clockOut'])->middleware('throttle:30,1');
@@ -993,6 +996,12 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::post('shifts/bulk', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'bulkCreate'])->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/copy-week', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeek'])->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/{id}/duplicate', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'duplicate'])->middleware($perm('workforce.planning_manage'));
+    // ADR-904 — presence incidents (time perimeter) : list, detail, request a justification, decide
+    Route::get('presence-incidents', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team');
+    Route::get('presence-incidents/{id}', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team');
+    // decide : time_manage (whole company) or timesheet_approve_team (own team only — the perimeter is applied by the controller)
+    Route::post('presence-incidents/{id}/request-justification', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'requestJustification'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team');
+    Route::post('presence-incidents/{id}/decide', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'decide'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team');
     // ADR-717 — remplacement guidé (candidats en lecture ; création+publication du remplacement).
     Route::get('shifts/{id}/replacement-candidates', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replacementCandidates'])->middleware($perm('workforce.planning_view'));
     Route::post('shifts/{id}/replace', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replace'])->middleware($perm('workforce.planning_publish'));

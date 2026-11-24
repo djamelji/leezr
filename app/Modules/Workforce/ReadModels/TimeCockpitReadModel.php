@@ -95,8 +95,12 @@ class TimeCockpitReadModel
         // P0 présence — the canonical reading (same as Vue RH) : state per person, facts (lateness, early departure…)
         $presence = \App\Modules\Workforce\Presence\PresenceEvaluator::day($companyId, $d, $visibleIds === null ? null : array_map('intval', $visibleIds));
         $zone = $presence['timezone'];
+        $incidents = \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents')
+            ? \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('local_date', $d)
+                ->whereIn('status', \App\Modules\Workforce\Presence\PresenceIncident::OPEN)->where('fact_active', true)->orderBy('id')->pluck('id', 'employee_id')
+            : collect();
 
-        $rows = $empIds->map(function ($empId) use ($shifts, $entries, $onLeave, $filters, $presence, $zone) {
+        $rows = $empIds->map(function ($empId) use ($shifts, $entries, $onLeave, $filters, $presence, $zone, $incidents) {
             $empShifts = $shifts->get($empId, collect());
             $empEntries = $entries->get($empId, collect());
             $emp = $empShifts->first()?->employee ?? $empEntries->first()?->employee;
@@ -132,6 +136,7 @@ class TimeCockpitReadModel
                 'planned_end' => $shift?->end_at?->format('Y-m-d\TH:i:s'),
                 'timezone' => $shift?->timezone ?: $zone,
                 'presence_state' => $presence['employees'][$empId]['state'] ?? null,
+                'incident_id' => $incidents->get($empId), // ADR-904 : an open presence incident of the day
                 'facts' => array_map(fn ($f) => ['type' => $f['type'], 'minutes' => $f['minutes'], 'shift_id' => $f['shift_id']], $presence['employees'][$empId]['facts'] ?? []),
                 'actual_start' => $entry?->clock_in?->toIso8601String(),
                 'actual_end' => $entry?->clock_out?->toIso8601String(),

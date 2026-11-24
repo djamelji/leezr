@@ -520,6 +520,23 @@ const absenceChipLabel = a => {
 const shiftHasConfirmedAbsence = (employeeId, dayIdx) =>
   absencesFor(employeeId, dayIdx).some(isConfirmedAbsence)
 
+// ADR-904 — open presence incidents (not arrived / presumed absence) of the shown period : their shift can be replaced
+// even when no absence was approved (the person simply did not come).
+const presenceIncidentShifts = ref(new Set())
+const fetchPresenceIncidents = async () => {
+  if (!can('workforce.planning_publish')) return
+  try {
+    const from = weekDateIso.value
+    const d = new Date(currentWeekStart.value); d.setDate(d.getDate() + 6)
+    const res = await $api('/workforce/planning/presence-incidents', { query: { status: 'open', from, to: localIsoDate(d) } })
+    presenceIncidentShifts.value = new Set((res.incidents || []).filter(i => ['not_arrived', 'presumed_absence'].includes(i.type) && i.shift_id).map(i => i.shift_id))
+  }
+  catch { presenceIncidentShifts.value = new Set() }
+}
+const shiftNeedsReplacement = (shift, employeeId, dayIdx) => shift?.status === 'published'
+  && (shiftHasConfirmedAbsence(employeeId, dayIdx) || presenceIncidentShifts.value.has(shift.id))
+watch(weekDateIso, () => fetchPresenceIncidents(), { immediate: true })
+
 // ── Remplacement guidé (Lot 3 §2, ADR-717) ──────────────────
 const replacementOpen = ref(false)
 const replacementLoading = ref(false)
@@ -2787,7 +2804,12 @@ const confirmDeleteLocation = async () => {
 // ══════════════════════════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════════════════════════
+// ADR-904 — opened from a presence incident (« Trouver un remplaçant ») : the day of the incident, then the guided
+// replacement of that shift directly (same flow, same rules — ADR-717), even without an approved absence.
+const presenceRoute = useRoute()
 onMounted(async () => {
+  const q = presenceRoute.query || {}
+  if (q.date && /^\d{4}-\d{2}-\d{2}$/.test(String(q.date))) planningAnchor.value = new Date(`${q.date}T12:00:00`)
   employeesStore.fetchDepartments() // W-G4A : options de filtre du calendrier
   await Promise.all([
     fetchWeekData(),
@@ -2796,6 +2818,8 @@ onMounted(async () => {
     store.fetchCoverageCategories(),
     employeesStore.fetchEmployees({ perPage: 200, status: 'active' }),
   ])
+  if (q.replace && Number(q.replace) > 0)
+    openReplacement({ id: Number(q.replace), date: String(q.date || ''), start_at: String(q.rstart || ''), end_at: String(q.rend || ''), status: 'published' })
 })
 
 // Lazy-load tab data on first visit
@@ -3143,6 +3167,7 @@ provide(PLANNING_CTX, {
   shiftFormData,
   shiftFormLoading,
   shiftHasConfirmedAbsence,
+  shiftNeedsReplacement,
   shiftHex,
   shiftMenuCtx,
   shiftMenuOpen,

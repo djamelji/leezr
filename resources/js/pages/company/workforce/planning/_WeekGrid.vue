@@ -79,7 +79,7 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
             <div
               v-if="d.coverage"
               class="wk-cov"
-              :title="t('planning.board.coverageHint', { a: d.coverage.assigned, n: d.coverage.need })"
+              :title="t('planning.board.coverageHint', { a: d.coverage.assigned, n: d.coverage.need }) + (d.coverage.observed !== null && d.coverage.observed !== undefined ? ` · ${t('planning.board.coverageObserved', { o: d.coverage.observed })}` : '')"
               :data-test="`day-cov-${d.date}`"
             >
               <VProgressLinear

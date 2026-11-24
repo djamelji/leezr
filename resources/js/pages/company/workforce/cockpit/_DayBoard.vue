@@ -14,7 +14,7 @@ const props = defineProps({
   filtered: { type: Boolean, default: false },
   timezone: { type: String, default: null }, // P0 présence : zone of the place of work (instants are shown in it)
 })
-const emit = defineEmits(['clear-filter'])
+const emit = defineEmits(['clear-filter', 'open-incident'])
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -141,7 +141,7 @@ const openCorrection = r => router.push({ name: 'company-workforce-time', query:
           :key="r.employee_id"
           class="day-row"
           :data-test="`cockpit-row-${r.employee_id}`"
-          @click="openPerson(r)"
+          @click="r.incident ? emit('open-incident', r.incident.id) : openPerson(r)"
         >
           <template #prepend>
             <VAvatar
@@ -193,6 +193,18 @@ const openCorrection = r => router.push({ name: 'company-workforce-time', query:
           </div>
 
           <template #append>
+            <!-- ADR-904 — an open presence incident is handled from the row (panel : detail, justification, decision) -->
+            <VBtn
+              v-if="r.incident"
+              size="small"
+              variant="tonal"
+              color="primary"
+              class="me-1"
+              :data-test="`cockpit-handle-${r.employee_id}`"
+              @click.stop="emit('open-incident', r.incident.id)"
+            >
+              {{ t('presence.actions.handle') }}
+            </VBtn>
             <VMenu location="bottom end">
               <template #activator="{ props: mp }">
                 <IconBtn
