@@ -47,4 +47,5 @@ return [
     'timesheet_blocked' => 'Validation impossible : :count journée(s) à qualifier (:list). Traitez-les dans Demandes & validations.',
     'payroll_unjustified' => ':days jour(s) d\'absence injustifiée (décision RH) : aucun code d\'absence n\'est configuré pour cette qualification — donnée à compléter avant transmission.',
     'payroll_to_qualify' => ':count journée(s) de présence encore à qualifier.',
+    'timesheet_outdated' => 'Validation impossible : des pointages ou absences ont été régularisés après la génération de cette feuille (:list). Refusez-la puis régénérez-la pour qu\'elle reprenne les heures réelles.',
 ];

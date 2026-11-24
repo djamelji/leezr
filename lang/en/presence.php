@@ -27,4 +27,5 @@ return [
     'timesheet_blocked' => 'Approval impossible: :count day(s) to qualify (:list). Handle them in Requests & approvals.',
     'payroll_unjustified' => ':days day(s) of unjustified absence (HR decision): no absence code is configured for this qualification — data to complete before transmission.',
     'payroll_to_qualify' => ':count presence day(s) still to qualify.',
+    'timesheet_outdated' => 'Approval impossible: punches or absences were regularised after this timesheet was generated (:list). Reject it, then regenerate it so it carries the real hours.',
 ];

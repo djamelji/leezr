@@ -80,14 +80,28 @@ class P0PresenceDownstreamTest extends TestCase
         Carbon::setTestNow('2026-11-24 08:00:00');
         $sheets = [];
         foreach ([$a, $b] as $e) {
-            $sheets[$e->id] = app(GenerateTimesheetUseCase::class)->execute($this->co->id, $e->id, '2026-11-22', '2026-11-23');
+            $sheets[$e->id] = app(GenerateTimesheetUseCase::class)->execute($this->co->id, $e->id, '2026-11-23', '2026-11-24');
             app(SubmitTimesheetUseCase::class)->execute($sheets[$e->id], $this->owner->id);
         }
         $inc = fn ($e) => PresenceIncident::withoutGlobalScopes()->where('employee_id', $e->id)->value('id');
+        Carbon::setTestNow('2026-11-24 09:00:00'); // the decisions come one hour after the sheets were generated
         $this->api()->postJson('/api/workforce/planning/presence-incidents/'.$inc($a).'/decide', ['qualification' => 'forgotten_punch', 'reason' => 'Badgeuse HS', 'clock_in' => '2026-11-23T09:00', 'clock_out' => '2026-11-23T17:00'])->assertOk();
         $this->api()->postJson('/api/workforce/planning/presence-incidents/'.$inc($b).'/decide', ['qualification' => 'justified_absence', 'reason' => 'Arrêt reçu', 'leave_type_id' => $sick->id])->assertOk();
+        // the sheets were generated BEFORE the regularisations : approving them would carry stale hours → refused
+        $r = $this->api()->postJson("/api/workforce/timesheets/{$sheets[$a->id]->id}/approve", ['approval_note' => 'ok'])->assertStatus(422)->json();
+        $this->assertSame(['timesheet_outdated', ['2026-11-23']], [$r['code'], $r['days']]);
+        // the existing cycle : reject → reopen → regenerate → submit → approve, now with the real hours
         foreach ([$a, $b] as $e) {
-            $this->api()->postJson("/api/workforce/timesheets/{$sheets[$e->id]->id}/approve", ['approval_note' => 'ok'])->assertOk();
+            $id = $sheets[$e->id]->id;
+            $this->api()->postJson("/api/workforce/timesheets/{$id}/reject", ['rejection_reason' => 'Régularisations à reprendre'])->assertOk();
+            $this->api()->postJson("/api/workforce/timesheets/{$id}/reopen")->assertOk();
+            $fresh = app(GenerateTimesheetUseCase::class)->execute($this->co->id, $e->id, '2026-11-23', '2026-11-24');
+            app(SubmitTimesheetUseCase::class)->execute($fresh, $this->owner->id);
+            Carbon::setTestNow('2026-11-24 09:05:00');
+            $this->api()->postJson("/api/workforce/timesheets/{$fresh->id}/approve", ['approval_note' => 'ok'])->assertOk();
+            Carbon::setTestNow('2026-11-24 09:00:00');
         }
+        $lineA = \App\Core\Workforce\TimesheetLine::withoutGlobalScopes()->where('employee_id', $a->id)->get()->first(fn ($l) => \Carbon\Carbon::parse($l->date)->toDateString() === '2026-11-23');
+        $this->assertSame(480, (int) $lineA?->worked_minutes, 'the regularised punch is in the approved hours');
     }
 }

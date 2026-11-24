@@ -6,7 +6,6 @@ use App\Core\Models\Company;
 use App\Core\Models\User;
 use App\Core\Notifications\NotificationDispatcher;
 use App\Core\Workforce\Employee;
-use App\Modules\Workforce\Security\WorkforceAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -79,13 +78,19 @@ final class PresenceNotifier
         return $sent;
     }
 
-    /** Direct manager's account if any (and still a member), else the people who see everyone's time. */
+    public static function canDecide(Company $company, User $user): bool
+    {
+        return $user->hasCompanyPermission($company, 'workforce.time_manage') || $user->hasCompanyPermission($company, 'workforce.timesheet_approve_team');
+    }
+
+    /** Direct manager's account if any (still a member, and allowed to decide), else the people who see everyone's time. */
     public function managers(Company $company, Employee $employee): Collection
     {
         if ($employee->manager_id) {
             $mgr = Employee::withoutGlobalScopes()->where('company_id', $company->id)->find($employee->manager_id);
             $user = $mgr?->user_id ? User::find($mgr->user_id) : null;
-            if ($user && $company->memberships()->where('user_id', $user->id)->exists()) {
+            // only a manager who CAN act on it (decide for his team, or everyone's time) ; else the HR people are told
+            if ($user && $company->memberships()->where('user_id', $user->id)->exists() && self::canDecide($company, $user)) {
                 return collect([$user]);
             }
         }
@@ -93,11 +98,11 @@ final class PresenceNotifier
         return $this->hr($company);
     }
 
-    /** Members who see everyone's time (time_manage or timesheet_approve, or owner) — the same rule as the screens. */
+    /** Members who may DECIDE for everyone (time_manage, owner included) — never someone who could only read. */
     public function hr(Company $company): Collection
     {
         return $company->memberships()->with('user')->get()->pluck('user')->filter()
-            ->filter(fn (User $u) => WorkforceAccess::viewAllWith(fn (string $p) => $u->hasCompanyPermission($company, $p), 'time'))->values();
+            ->filter(fn (User $u) => $u->hasCompanyPermission($company, 'workforce.time_manage'))->values();
     }
 
     private function send(Company $company, string $topic, Collection $to, PresenceIncident $i, Employee $employee, string $stage): void

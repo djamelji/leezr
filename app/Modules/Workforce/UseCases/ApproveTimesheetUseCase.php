@@ -37,6 +37,11 @@ class ApproveTimesheetUseCase
             if ($blocking->isNotEmpty()) {
                 throw new \App\Modules\Workforce\Presence\TimesheetBlockedByPresence($blocking);
             }
+            // ADR-905 — generated before a regularisation (punch, absence) of its days : the hours would be stale
+            $outdated = \App\Modules\Workforce\Presence\PresenceTimesheetGuard::outdatedDays($locked);
+            if ($outdated !== []) {
+                throw new \App\Modules\Workforce\Presence\TimesheetOutdated($outdated);
+            }
 
             // CORR #8: Error anomalies require acknowledgment
             $hasErrors = $locked->lines()->get()->contains(fn ($line) => $line->hasErrorAnomalies());

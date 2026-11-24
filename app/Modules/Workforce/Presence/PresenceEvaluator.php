@@ -34,6 +34,9 @@ final class PresenceEvaluator
 
     public const BLOCKING_TYPES = ['presumed_absence', 'missing_clock_out', 'leave_presence_conflict'];
 
+    /** @var \Illuminate\Support\Collection<int, int> ids of replaced shifts of the day being evaluated */
+    private static $replaced;
+
     /**
      * @param  list<int>|null  $employeeIds  perimeter (null = whole company)
      * @return array{date: string, timezone: string, now: string, employees: array<int, array<string, mixed>>, counters: array<string, int>}
@@ -51,7 +54,9 @@ final class PresenceEvaluator
         $shifts = $in(Shift::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('date', $date)
             ->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED]))
             ->orderBy('start_at')->get(['id', 'employee_id', 'date', 'start_at', 'end_at', 'timezone', 'status', 'work_location_id', 'replaces_shift_id'])
-            ->reject(fn ($s) => $replaced->has($s->id))->groupBy('employee_id');
+            ->groupBy('employee_id');
+        // A REPLACED shift stays expected from its holder : the replacement covers the post, it does not erase that the
+        // holder did not come (his absence still needs a qualification). Flagged `replaced` for the screens.
         $entries = $in(TimeEntry::withoutGlobalScopes()->where('company_id', $companyId)->whereBetween('date', [$prev, $next]))
             ->orderBy('clock_in')->get(['id', 'employee_id', 'date', 'clock_in', 'clock_out', 'status', 'source'])->groupBy('employee_id');
         $leaves = $in(LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)
@@ -64,6 +69,7 @@ final class PresenceEvaluator
         $contracts = EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->whereIn('employee_id', $ids)
             ->whereIn('status', ['active', 'ended', 'terminated'])->get(['employee_id', 'start_date', 'end_date', 'status'])->groupBy('employee_id');
 
+        self::$replaced = $replaced;
         $out = [];
         foreach ($ids as $empId) {
             $emp = $employees->get($empId);
@@ -97,7 +103,7 @@ final class PresenceEvaluator
             $E = ShiftTime::endInstant($s);
             $row = ['shift_id' => $s->id, 'start' => $s->start_at->format('Y-m-d\TH:i:s'), 'end' => $s->end_at->format('Y-m-d\TH:i:s'),
                 'timezone' => ShiftTime::zone($s->timezone), 'start_at' => $iso($S), 'end_at' => $iso($E), 'work_location_id' => $s->work_location_id,
-                'first_in' => null, 'last_out' => null, 'minutes_late' => null, 'leave' => null];
+                'first_in' => null, 'last_out' => null, 'minutes_late' => null, 'leave' => null, 'replaced' => self::$replaced?->has($s->id) ?? false];
             $assoc = $entries->filter(fn ($e) => $e->clock_in && $e->clock_in->lt($E->addMinutes(self::ATTACH_MARGIN_MINUTES))
                 && ($e->clock_out ?? $now)->gt($S->subMinutes(self::ATTACH_MARGIN_MINUTES)));
             foreach ($assoc as $e) {

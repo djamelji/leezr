@@ -112,7 +112,7 @@ class TimesheetPeriod extends Model
 
     public function scopeForPeriod($query, $periodStart, $periodEnd)
     {
-        return $query->where('period_start', $periodStart)->where('period_end', $periodEnd);
+        return $query->whereDate('period_start', $periodStart)->whereDate('period_end', $periodEnd); // whereDate : same on MySQL, right on sqlite (date stored as datetime)
     }
 
     public function scopeOverlapping($query, $periodStart, $periodEnd)

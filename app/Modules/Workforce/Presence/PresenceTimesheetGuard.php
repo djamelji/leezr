@@ -33,7 +33,7 @@ final class PresenceTimesheetGuard
     public function openBlocking(TimesheetPeriod $period): Collection
     {
         return PresenceIncident::withoutGlobalScopes()->where('company_id', $period->company_id)->where('employee_id', $period->employee_id)
-            ->whereBetween('local_date', [CarbonImmutable::parse($period->period_start)->toDateString(), CarbonImmutable::parse($period->period_end)->toDateString()])
+            ->whereDate('local_date', '>=', CarbonImmutable::parse($period->period_start)->toDateString())->whereDate('local_date', '<=', CarbonImmutable::parse($period->period_end)->toDateString())
             ->whereIn('status', PresenceIncident::OPEN)->where('fact_active', true)->where('blocks_timesheet', true)->orderBy('local_date')->get();
     }
 
@@ -49,7 +49,7 @@ final class PresenceTimesheetGuard
     public static function summary(int $companyId, int $employeeId, string $from, string $to): array
     {
         $rows = PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
-            ->whereBetween('local_date', [$from, $to])->get(['type', 'status', 'qualification', 'minutes', 'local_date', 'blocks_timesheet', 'fact_active']);
+            ->whereDate('local_date', '>=', $from)->whereDate('local_date', '<=', $to)->get(['type', 'status', 'qualification', 'minutes', 'local_date', 'blocks_timesheet', 'fact_active']);
 
         return [
             'late_arrivals' => $rows->where('type', 'late_arrival')->count(),
@@ -103,8 +103,28 @@ final class PresenceTimesheetGuard
             'to_qualify' => app(self::class)->openBlocking($period)->map(fn ($i) => ['id' => $i->id, 'date' => $i->local_date->toDateString(), 'type' => $i->type, 'status' => $i->status])->values(),
             'summary' => self::summary($companyId, (int) $period->employee_id, $from, $to),
             'qualified' => PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $period->employee_id)
-                ->whereBetween('local_date', [$from, $to])->whereNotNull('qualification')->orderBy('local_date')->get(['id', 'local_date', 'type', 'qualification'])
+                ->whereDate('local_date', '>=', $from)->whereDate('local_date', '<=', $to)->whereNotNull('qualification')->orderBy('local_date')->get(['id', 'local_date', 'type', 'qualification'])
                 ->map(fn ($i) => ['id' => $i->id, 'date' => $i->local_date->toDateString(), 'type' => $i->type, 'qualification' => $i->qualification])->values(),
         ];
+    }
+
+    /**
+     * A timesheet generated BEFORE a regularisation (punch recorded / corrected, absence approved or cancelled) no longer
+     * says what happened : approving it would carry stale hours. Returns the changed days (empty = up to date).
+     */
+    public static function outdatedDays(TimesheetPeriod $period): array
+    {
+        $generatedAt = \App\Core\Workforce\TimesheetLine::withoutGlobalScopes()->where('timesheet_period_id', $period->id)->max('created_at');
+        if (! $generatedAt) {
+            return [];
+        }
+        $from = CarbonImmutable::parse($period->period_start)->toDateString();
+        $to = CarbonImmutable::parse($period->period_end)->toDateString();
+        $punches = \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->where('company_id', $period->company_id)->where('employee_id', $period->employee_id)
+            ->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->where('updated_at', '>', $generatedAt)->pluck('date')->map(fn ($d) => CarbonImmutable::parse($d)->toDateString());
+        $leaves = \App\Core\Workforce\LeaveRequest::withoutGlobalScopes()->where('company_id', $period->company_id)->where('employee_id', $period->employee_id)
+            ->whereDate('date_from', '<=', $to)->whereDate('date_to', '>=', $from)->where('updated_at', '>', $generatedAt)->pluck('date_from')->map(fn ($d) => CarbonImmutable::parse($d)->toDateString());
+
+        return $punches->merge($leaves)->unique()->sort()->values()->all();
     }
 }

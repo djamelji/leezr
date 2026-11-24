@@ -44,7 +44,9 @@ class P0PresenceIncidentEngineTest extends TestCase
     {
         $this->presenceCompany();
         $mgrUser = \App\Core\Models\User::factory()->create();
-        $this->co->memberships()->create(['user_id' => $mgrUser->id, 'role' => 'user']);
+        $teamRole = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->co->id, 'key' => 'team', 'name' => 'Chef']);
+        $teamRole->syncPermissionsSafe(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view', 'workforce.timesheet_approve_team'])->pluck('id')->all());
+        $this->co->memberships()->create(['user_id' => $mgrUser->id, 'role' => 'user', 'company_role_id' => $teamRole->id]);
         $boss = $this->presenceEmployee('Chef', null, true, $mgrUser);
         $salUser = \App\Core\Models\User::factory()->create();
         $this->co->memberships()->create(['user_id' => $salUser->id, 'role' => 'user']);
@@ -77,6 +79,9 @@ class P0PresenceIncidentEngineTest extends TestCase
         $events = $i->events()->pluck('event')->all();
         $this->assertSame(['detected', 'employee_reminded', 'manager_alerted', 'nature_changed', 'absence_alerted', 'escalated'], array_values(array_filter($events, fn ($e) => $e !== 'shift_changed')));
         $this->assertSame(1, $this->incidents()->count(), 'never a duplicate');
+        // a direct manager WITHOUT any right to decide is never the one alerted (found by the browser recipe)
+        $teamRole->syncPermissionsSafe(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view'])->pluck('id')->all());
+        $this->assertSame([$this->owner->id], app(\App\Modules\Workforce\Presence\PresenceNotifier::class)->managers($this->co, $sal->fresh())->pluck('id')->all());
         $this->assertSame(2, $sent($mgrUser, 'workforce.presence_incident'), 'then told it became a presumed absence');
         $this->assertSame(1, $sent($this->owner, 'workforce.presence_escalated'), 'escalated to who sees everyone\'s time');
         $this->assertSame(1, $sent($salUser, 'workforce.presence_reminder'));
