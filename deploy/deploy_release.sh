@@ -185,13 +185,17 @@ fi
 # PRODUCTION (main) : JAMAIS de reset destructif. Migrations additives + seeder
 # de référence idempotent uniquement. Protège les données clients réelles.
 # DEV (web3) : base réinitialisable + données de démo (pas de clients réels).
-cd "$RELEASE_DIR"
-if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "prod" ] || [ "$BRANCH" = "production" ]; then
+# ─── DEV security gate (doc 43) — preflight + verified backup, BOTH branches ─────────────────
+# deploy:preflight (read only) refuses an undeclared / unexpected environment, APP_ENV local|testing, APP_DEBUG on,
+# retired seeding flags, a public admin password, the simulated antivirus, and any account still accepting a public
+# password. It runs BEFORE the backup and the migrations : a refusal leaves the database and `current` untouched.
+verified_backup() {
   # ─── [4.9] Sauvegarde DB VÉRIFIÉE avant migration (PROD uniquement) — ADR-737 ───
   # Échec backup ⇒ abort AVANT migrate : base PROD intacte, `current` reste live.
   log "→ [4.9] Backup DB vérifié (avant migrations)"
   set -o pipefail
-  _envval() { grep -E "^$1=" "$SHARED_DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | sed -e 's/[[:space:]]*#.*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/" -e 's/[[:space:]]*$//'; }
+  # security gate : a missing key yields an empty value (handled by the explicit checks below), never a silent exit
+  _envval() { { grep -E "^$1=" "$SHARED_DIR/.env" 2>/dev/null || true; } | head -1 | cut -d= -f2- | sed -e 's/[[:space:]]*#.*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/" -e 's/[[:space:]]*$//'; }
   DB_H=$(_envval DB_HOST); DB_P=$(_envval DB_PORT); DB_N=$(_envval DB_DATABASE); DB_U=$(_envval DB_USERNAME); DB_W=$(_envval DB_PASSWORD)
   if [ -z "$DB_N" ] || [ -z "$DB_U" ]; then log "ERROR: credentials DB introuvables dans .env — ABORT avant migrate"; exit 1; fi
   BK_DIR="$SHARED_DIR/backups"; mkdir -p "$BK_DIR"; chmod 700 "$BK_DIR"   # hors webroot
@@ -200,7 +204,7 @@ if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "prod" ] || [ "$BRANCH" = "production
   printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$DB_H" "${DB_P:-3306}" "$DB_U" "$DB_W" > "$MYCNF"
   BK_FILE="$BK_DIR/pre-deploy_${TIMESTAMP}_${SHORT_SHA}.sql.gz"
   if ! mysqldump --defaults-extra-file="$MYCNF" --single-transaction --quick --routines --no-tablespaces "$DB_N" | gzip -c > "$BK_FILE"; then
-    log "ERROR: mysqldump a échoué — ABORT avant toute migration (base PROD intacte)"; exit 1
+    log "ERROR: mysqldump a échoué — ABORT avant toute migration (base intacte)"; exit 1
   fi
   chmod 600 "$BK_FILE"
   gzip -t "$BK_FILE" || { log "ERROR: backup gzip corrompu — ABORT"; exit 1; }
@@ -216,6 +220,15 @@ if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "prod" ] || [ "$BRANCH" = "production
   log "  Structure vérifiée: $CT_COUNT tables + dump complet"
   log "  Backup vérifié: $(basename "$BK_FILE") ($(du -h "$BK_FILE" | cut -f1)) — rétention 10 (hors webroot, chmod 600)"
   ls -1t "$BK_DIR"/pre-deploy_*.sql.gz 2>/dev/null | tail -n +11 | xargs -r rm -f
+}
+case "$BRANCH" in main|prod|production) DEPLOY_TARGET=prod ;; *) DEPLOY_TARGET=dev ;; esac
+EXPECT_DB=$(grep -E "^DB_DATABASE=" "$SHARED_DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | sed -e 's/[[:space:]]*#.*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/" -e 's/[[:space:]]*$//')
+log "→ [4.8] deploy:preflight (target=$DEPLOY_TARGET, database=$EXPECT_DB) — lecture seule, ABORT si refus"
+( cd "$RELEASE_DIR" && $PHP_BIN artisan deploy:preflight --target="$DEPLOY_TARGET" --expect-database="$EXPECT_DB" ) 2>&1 | tee -a "$LOG_FILE"
+
+cd "$RELEASE_DIR"
+if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "prod" ] || [ "$BRANCH" = "production" ]; then
+  verified_backup   # [4.9] backup verified before migrations (shared with DEV since the security gate)
 
   # ─── [4.95] Pré-check UNIQUE workforce_timesheet_periods — abort si doublons (ADR-699/737) ───
   log "→ [4.95] Pré-check doublons (company_id, employee_id, period_start, period_end)"
@@ -248,6 +261,7 @@ else
   # documents, demandes et preuves de recette PRÉSERVÉS entre déploiements. Population initiale
   # complète uniquement si la base est vide. Le reset destructif n'est JAMAIS fait au déploiement :
   # il passe par la commande explicite `php artisan leezr:dev-reset --force --i-have-a-backup`.
+  verified_backup   # DEV security gate : the DEV database is backed up and verified before any migration too
   log "→ [5/9] migrate --force (DEV additif — préserve les données de recette)"
   $PHP_BIN artisan migrate --force 2>&1 | tee -a "$LOG_FILE"
   log "→ [5.5] leezr:dev-bootstrap (non destructif : population initiale si vide, sinon bootstrap idempotent)"

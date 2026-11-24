@@ -373,7 +373,10 @@ class PlatformRolesCrudTest extends TestCase
     {
         $admin = PlatformRole::where('key', 'admin')->first();
 
-        // PlatformSeeder attaches users to admin — so it has users_count > 0
+        // DEV security gate : the seeder no longer creates dev@/prod@ ; the test attaches its own operator to the role
+        $operator = \App\Platform\Models\PlatformUser::create(['email' => 'operator-'.uniqid().'@platform.test', 'first_name' => 'Op', 'last_name' => 'Role', 'password' => 'Operator-Passw0rd-1']);
+        $operator->roles()->attach($admin->id);
+
         $response = $this->actingAs($this->platformAdmin, 'platform')
             ->deleteJson("/api/platform/roles/{$admin->id}");
 

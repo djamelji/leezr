@@ -49,17 +49,19 @@ class DevSeeder extends Seeder
         $this->call(NotificationTopicSeeder::class);
 
         // ─── Platform scope — demo platform admin ────────────────
-        $platformUser = PlatformUser::updateOrCreate(
+        // DEV security gate (doc 43) — never rewrites the credentials of an existing account, never a public password
+        $platformCreated = ! PlatformUser::where('email', 'admin@leezr.com')->exists();
+        $platformUser = \App\Core\System\SeedCredentials::upsert(PlatformUser::class,
             ['email' => 'admin@leezr.com'],
             [
                 'first_name' => 'Djamel',
                 'last_name' => 'Ji',
-                'password' => 'password',
+                'password' => \App\Core\System\SeedCredentials::NEW,
             ],
         );
 
         $adminRole = PlatformRole::where('key', 'admin')->first();
-        if ($adminRole && !$platformUser->hasRole('admin')) {
+        if ($platformCreated && $adminRole && !$platformUser->hasRole('admin')) { // a role is given at creation only
             $platformUser->roles()->attach($adminRole->id);
         }
 
@@ -134,12 +136,12 @@ class DevSeeder extends Seeder
         $settings->update(['ai' => $ai]);
 
         // ─── Company scope — demo company + users ────────────────
-        $owner = User::updateOrCreate(
+        $owner = \App\Core\System\SeedCredentials::upsert(User::class,
             ['email' => 'owner@leezr.test'],
             [
                 'first_name' => 'Djamel',
                 'last_name' => '',
-                'password' => 'password',
+                'password' => \App\Core\System\SeedCredentials::NEW,
                 'password_set_at' => now(),
             ],
         );
@@ -154,22 +156,22 @@ class DevSeeder extends Seeder
             ['role' => 'owner'],
         );
 
-        $admin = User::updateOrCreate(
+        $admin = \App\Core\System\SeedCredentials::upsert(User::class,
             ['email' => 'admin@leezr.test'],
             [
                 'first_name' => 'Alice',
                 'last_name' => 'Martin',
-                'password' => 'password',
+                'password' => \App\Core\System\SeedCredentials::NEW,
                 'password_set_at' => now(),
             ],
         );
 
-        $user = User::updateOrCreate(
+        $user = \App\Core\System\SeedCredentials::upsert(User::class,
             ['email' => 'bob@leezr.test'],
             [
                 'first_name' => 'Bob',
                 'last_name' => 'Dupont',
-                'password' => 'password',
+                'password' => \App\Core\System\SeedCredentials::NEW,
                 'password_set_at' => now(),
             ],
         );
@@ -191,12 +193,12 @@ class DevSeeder extends Seeder
         );
 
         // ─── Trial company — ADR-287 ────────────────────────────
-        $trialOwner = User::updateOrCreate(
+        $trialOwner = \App\Core\System\SeedCredentials::upsert(User::class,
             ['email' => 'trial@leezr.test'],
             [
                 'first_name' => 'Claire',
                 'last_name' => 'Essai',
-                'password' => 'password',
+                'password' => \App\Core\System\SeedCredentials::NEW,
                 'password_set_at' => now(),
             ],
         );
@@ -380,12 +382,12 @@ class DevSeeder extends Seeder
         // The pending company's subscription is seeded directly with status='pending'
         PlatformBillingPolicy::instance()->update(['admin_approval_required' => false]);
 
-        $pendingOwner = User::updateOrCreate(
+        $pendingOwner = \App\Core\System\SeedCredentials::upsert(User::class,
             ['email' => 'pending@leezr.test'],
             [
                 'first_name' => 'Marie',
                 'last_name' => 'Duval',
-                'password' => 'password',
+                'password' => \App\Core\System\SeedCredentials::NEW,
                 'password_set_at' => now(),
             ],
         );

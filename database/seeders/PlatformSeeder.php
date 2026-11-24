@@ -50,47 +50,18 @@ class PlatformSeeder extends Seeder
             $admin->permissions()->syncWithoutDetaching(array_map(fn ($k) => $byKey[$k], $attach));
         }
 
-        // Create platform admin user.
-        // SÉCURITÉ : aucun mot de passe prédéfini hors local/testing. En dev public/prod,
-        // le mot de passe vient de l'env (LEEZR_PLATFORM_ADMIN_PASSWORD) à la première création,
-        // sinon un aléatoire fort (reset via "mot de passe oublié"). Jamais réécrit au redéploiement.
-        $isDevEnv = app()->environment(['local', 'testing']);
+        // DEV security gate (doc 43) — the Platform owner account is CREATED once (env LEEZR_PLATFORM_ADMIN_PASSWORD when
+        // strong, otherwise a strong random value reset by « forgot password »). A synchronisation NEVER rewrites its
+        // credentials (any APP_ENV) and never grants a role to an EXISTING account. The former dev@ / prod@ test admins
+        // are no longer seeded here : `platform:provision-dev-accounts` (isolated environments, password from a file).
         $adminExists = PlatformUser::where('email', 'admin@leezr.com')->exists();
-        // ADR-832 — the profile name belongs to the account owner : written at creation only.
-        $adminAttrs = $adminExists ? [] : ['first_name' => 'Djamel', 'last_name' => 'Ji'];
-        if ($isDevEnv) {
-            $adminAttrs['password'] = 'password';
-        } elseif (!$adminExists) {
-            $adminAttrs['password'] = env('LEEZR_PLATFORM_ADMIN_PASSWORD') ?: Str::password(32);
-        }
-        $user = PlatformUser::updateOrCreate(
-            ['email' => 'admin@leezr.com'],
-            $adminAttrs,
-        );
-
-        // Attach role if not already attached
-        if (!$user->hasRole('super_admin')) {
+        if (! $adminExists) {
+            $configured = (string) env('LEEZR_PLATFORM_ADMIN_PASSWORD', '');
+            $user = PlatformUser::create([
+                'email' => 'admin@leezr.com', 'first_name' => 'Djamel', 'last_name' => 'Ji', // ADR-832 : profile written at creation only
+                'password' => \App\Core\System\SeedCredentials::isPublic($configured) ? \App\Core\System\SeedCredentials::forNewAccount() : $configured,
+            ]);
             $user->roles()->attach($superAdmin->id);
-        }
-
-        // Comptes de test (dev@/prod@) : créés uniquement en local/testing
-        // (ou si LEEZR_SEED_TEST_ADMINS activé). Jamais de compte à mot de passe connu en production.
-        if ($isDevEnv || env('LEEZR_SEED_TEST_ADMINS', false)) {
-            $devAdmin = PlatformUser::updateOrCreate(
-                ['email' => 'dev@leezr.com'],
-                ['first_name' => 'Dev', 'last_name' => 'Admin', 'password' => 'password'],
-            );
-            if (!$devAdmin->hasRole('admin')) {
-                $devAdmin->roles()->attach($admin->id);
-            }
-
-            $prodAdmin = PlatformUser::updateOrCreate(
-                ['email' => 'prod@leezr.com'],
-                ['first_name' => 'Prod', 'last_name' => 'Admin', 'password' => 'password'],
-            );
-            if (!$prodAdmin->hasRole('admin')) {
-                $prodAdmin->roles()->attach($admin->id);
-            }
         }
 
         // Seed platform settings singleton (idempotent — only creates if missing)
