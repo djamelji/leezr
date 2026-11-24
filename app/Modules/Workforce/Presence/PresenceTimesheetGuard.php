@@ -109,22 +109,68 @@ final class PresenceTimesheetGuard
     }
 
     /**
-     * A timesheet generated BEFORE a regularisation (punch recorded / corrected, absence approved or cancelled) no longer
-     * says what happened : approving it would carry stale hours. Returns the changed days (empty = up to date).
+     * A timesheet generated BEFORE a regularisation (punch recorded / corrected / deleted, absence approved or cancelled)
+     * no longer says what happened : approving it would carry stale hours. Compared with the SOURCE SNAPSHOT the lines
+     * keep (punch ids and times, absence ids) — never with clocks, so a change in the same second is seen too.
+     * Returns the days concerned (empty = up to date).
      */
     public static function outdatedDays(TimesheetPeriod $period): array
     {
-        $generatedAt = \App\Core\Workforce\TimesheetLine::withoutGlobalScopes()->where('timesheet_period_id', $period->id)->max('created_at');
-        if (! $generatedAt) {
+        $lines = \App\Core\Workforce\TimesheetLine::withoutGlobalScopes()->where('timesheet_period_id', $period->id)->get(['date', 'source_snapshot']);
+        if ($lines->isEmpty()) {
             return [];
         }
         $from = CarbonImmutable::parse($period->period_start)->toDateString();
         $to = CarbonImmutable::parse($period->period_end)->toDateString();
-        $punches = \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->where('company_id', $period->company_id)->where('employee_id', $period->employee_id)
-            ->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->where('updated_at', '>', $generatedAt)->pluck('date')->map(fn ($d) => CarbonImmutable::parse($d)->toDateString());
+        $snapEntries = [];
+        $snapLeaves = [];
+        foreach ($lines as $l) {
+            $snap = is_array($l->source_snapshot) ? $l->source_snapshot : (json_decode((string) $l->source_snapshot, true) ?: []);
+            foreach ($snap['time_entries'] ?? [] as $e) {
+                $snapEntries[$e['id']] = [self::instant($e['clock_in'] ?? null), self::instant($e['clock_out'] ?? null)];
+            }
+            foreach ($snap['leave_requests'] ?? [] as $lr) {
+                $snapLeaves[$lr['id']] = true;
+            }
+        }
+        $days = [];
+        $current = \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->where('company_id', $period->company_id)->where('employee_id', $period->employee_id)
+            ->where('status', \App\Core\Workforce\TimeEntry::STATUS_COMPLETED)
+            ->where(fn ($q) => $q->where(fn ($w) => $w->whereDate('date', '>=', $from)->whereDate('date', '<=', $to))->orWhereIn('id', array_keys($snapEntries)))
+            ->get(['id', 'date', 'clock_in', 'clock_out'])->keyBy('id');
+        foreach ($snapEntries as $id => [$in, $out]) { // changed or deleted since the generation
+            $e = $current->get($id);
+            if (! $e || self::instant($e->clock_in) !== $in || self::instant($e->clock_out) !== $out) {
+                $days[] = $e ? CarbonImmutable::parse($e->date)->toDateString() : $from;
+            }
+        }
+        foreach ($current as $id => $e) { // recorded after the generation
+            $d = CarbonImmutable::parse($e->date)->toDateString();
+            if (! isset($snapEntries[$id]) && $d >= $from && $d <= $to) {
+                $days[] = $d;
+            }
+        }
         $leaves = \App\Core\Workforce\LeaveRequest::withoutGlobalScopes()->where('company_id', $period->company_id)->where('employee_id', $period->employee_id)
-            ->whereDate('date_from', '<=', $to)->whereDate('date_to', '>=', $from)->where('updated_at', '>', $generatedAt)->pluck('date_from')->map(fn ($d) => CarbonImmutable::parse($d)->toDateString());
+            ->whereIn('status', [\App\Core\Workforce\LeaveRequest::STATUS_APPROVED, \App\Core\Workforce\LeaveRequest::STATUS_CONSUMED])
+            ->whereDate('date_from', '<=', $to)->whereDate('date_to', '>=', $from)->get(['id', 'date_from']);
+        foreach ($leaves as $lr) {
+            if (! isset($snapLeaves[$lr->id])) {
+                $days[] = max($from, CarbonImmutable::parse($lr->date_from)->toDateString());
+            }
+        }
+        foreach (array_keys($snapLeaves) as $id) {
+            if (! $leaves->contains('id', $id)) {
+                $days[] = $from; // an absence of the sheet was cancelled
+            }
+        }
+        $days = array_values(array_unique($days));
+        sort($days);
 
-        return $punches->merge($leaves)->unique()->sort()->values()->all();
+        return $days;
+    }
+
+    private static function instant($v): ?string
+    {
+        return $v ? CarbonImmutable::parse($v)->utc()->format('Y-m-d H:i:s') : null;
     }
 }

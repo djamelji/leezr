@@ -84,7 +84,7 @@ class P0PresenceDownstreamTest extends TestCase
             app(SubmitTimesheetUseCase::class)->execute($sheets[$e->id], $this->owner->id);
         }
         $inc = fn ($e) => PresenceIncident::withoutGlobalScopes()->where('employee_id', $e->id)->value('id');
-        Carbon::setTestNow('2026-11-24 09:00:00'); // the decisions come one hour after the sheets were generated
+        // the decisions come in the SAME second as the generation (frozen clock) : the staleness must still be seen
         $this->api()->postJson('/api/workforce/planning/presence-incidents/'.$inc($a).'/decide', ['qualification' => 'forgotten_punch', 'reason' => 'Badgeuse HS', 'clock_in' => '2026-11-23T09:00', 'clock_out' => '2026-11-23T17:00'])->assertOk();
         $this->api()->postJson('/api/workforce/planning/presence-incidents/'.$inc($b).'/decide', ['qualification' => 'justified_absence', 'reason' => 'Arrêt reçu', 'leave_type_id' => $sick->id])->assertOk();
         // the sheets were generated BEFORE the regularisations : approving them would carry stale hours → refused
@@ -97,9 +97,7 @@ class P0PresenceDownstreamTest extends TestCase
             $this->api()->postJson("/api/workforce/timesheets/{$id}/reopen")->assertOk();
             $fresh = app(GenerateTimesheetUseCase::class)->execute($this->co->id, $e->id, '2026-11-23', '2026-11-24');
             app(SubmitTimesheetUseCase::class)->execute($fresh, $this->owner->id);
-            Carbon::setTestNow('2026-11-24 09:05:00');
             $this->api()->postJson("/api/workforce/timesheets/{$fresh->id}/approve", ['approval_note' => 'ok'])->assertOk();
-            Carbon::setTestNow('2026-11-24 09:00:00');
         }
         $lineA = \App\Core\Workforce\TimesheetLine::withoutGlobalScopes()->where('employee_id', $a->id)->get()->first(fn ($l) => \Carbon\Carbon::parse($l->date)->toDateString() === '2026-11-23');
         $this->assertSame(480, (int) $lineA?->worked_minutes, 'the regularised punch is in the approved hours');
