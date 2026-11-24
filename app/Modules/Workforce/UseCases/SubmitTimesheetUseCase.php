@@ -13,6 +13,14 @@ class SubmitTimesheetUseCase
     // B3-checkpoint (ADR-699) — atomicité : transaction + verrou + re-check d'état dans le verrou.
     public function execute(TimesheetPeriod $period, int $submittedBy): TimesheetPeriod
     {
+        // ADR-905 — the days are evaluated on submission, so the validator sees at once what is still to qualify
+        // (the submission itself is never blocked : only the approval is)
+        try {
+            app(\App\Modules\Workforce\Presence\PresenceTimesheetGuard::class)->evaluatePeriod($period);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return DB::transaction(function () use ($period, $submittedBy) {
             $locked = TimesheetPeriod::withoutGlobalScopes()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
 

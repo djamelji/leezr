@@ -15,7 +15,8 @@ trait RespondsToDomainRefusals
         try {
             return response()->json($fn(), $status);
         } catch (\DomainException $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            // ADR-905 — a refusal that carries what to do next (e.g. the presence days to qualify) says it
+            return response()->json(method_exists($e, 'toPayload') ? $e->toPayload() : ['message' => $e->getMessage()], 422);
         }
     }
 

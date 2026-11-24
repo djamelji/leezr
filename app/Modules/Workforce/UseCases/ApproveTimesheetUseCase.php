@@ -20,11 +20,22 @@ class ApproveTimesheetUseCase
         int $approvedBy,
         ?string $approvalNote = null,
     ): TimesheetPeriod {
-        return DB::transaction(function () use ($period, $approvedBy, $approvalNote) {
+        // ADR-905 — the days are evaluated BEFORE the transaction (a refusal must not roll the incidents back)
+        $presenceGuard = app(\App\Modules\Workforce\Presence\PresenceTimesheetGuard::class);
+        $presenceGuard->evaluatePeriod($period);
+
+        return DB::transaction(function () use ($period, $approvedBy, $approvalNote, $presenceGuard) {
             $locked = TimesheetPeriod::withoutGlobalScopes()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== TimesheetPeriod::STATUS_SUBMITTED) {
                 throw new \DomainException("Cannot approve timesheet: status is '{$locked->status}', expected 'submitted'.");
+            }
+
+            // ADR-905 — a day that needs a business qualification (planned, nothing recorded, no absence, no decision ;
+            // punch left open ; presence during an approved absence) blocks the approval : refused, with the days.
+            $blocking = $presenceGuard->openBlocking($locked);
+            if ($blocking->isNotEmpty()) {
+                throw new \App\Modules\Workforce\Presence\TimesheetBlockedByPresence($blocking);
             }
 
             // CORR #8: Error anomalies require acknowledgment

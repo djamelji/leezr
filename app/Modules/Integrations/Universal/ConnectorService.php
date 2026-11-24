@@ -184,6 +184,12 @@ final class ConnectorService
                 'absence_days' => round($leaves->get($eid, collect())->sum('days_count_hundredths') / 100, 2),
                 'absence_codes' => $leaves->get($eid, collect())->map(fn ($l) => $l->leaveType?->code)->filter()->unique()->implode('|'),
                 'expenses' => (int) $expenses->get($eid, collect())->sum('amount_cents')]; // ADR-898 : cents, formatted by the template
+            // ADR-905 — presence decisions available to a template (sources), and reported when no column carries them
+            $presence = \App\Modules\Workforce\Presence\PresenceTimesheetGuard::summary((int) $c->company_id, (int) $eid, $from->toDateString(), $to->toDateString());
+            $values += ['unjustified_absence_days' => $presence['unjustified_absence_days'], 'late_arrivals' => $presence['late_arrivals'], 'late_minutes' => $presence['late_minutes']];
+            if ($presence['unjustified_absence_days'] > 0 && ! collect($template['columns'])->contains('source', 'unjustified_absence_days')) {
+                $items[] = ['ref' => 'employee:'.$eid, 'action' => 'warn', 'status' => 'warning', 'code' => 'unjustified_absence_without_column'];
+            }
             // ADR-898 — `expenses` is now in cents : a template saved before (no transform) still gets a formatted amount
             $specs = fn ($col) => ($col['source'] === 'expenses' && ! collect($col['transforms'] ?? [])->contains('op', 'amount')) ? array_merge($col['transforms'] ?? [], [['op' => 'amount']]) : ($col['transforms'] ?? []);
             $lines[] = implode($sep, array_map(fn ($col) => $this->csvCell(Transforms::apply($values[$col['source']] ?? '', $specs($col), $template['decimal'] ?? ','), $sep), $template['columns']));
@@ -195,7 +201,8 @@ final class ConnectorService
         }
 
         return DB::transaction(function () use ($c, $actor, $key, $items, $csv) {
-            $counts = ['exported' => count(array_filter($items, fn ($i) => $i['status'] === 'ok')), 'missing_external_id' => count(array_filter($items, fn ($i) => $i['status'] === 'error'))];
+            $counts = ['exported' => count(array_filter($items, fn ($i) => $i['status'] === 'ok')), 'missing_external_id' => count(array_filter($items, fn ($i) => $i['status'] === 'error')),
+                'presence_warnings' => count(array_filter($items, fn ($i) => $i['status'] === 'warning'))]; // ADR-905
             $run = IntegrationSyncRun::query()->create(['company_id' => $c->company_id, 'integration_connection_id' => $c->id, 'flow' => 'payroll_variables.export', 'trigger' => 'manual',
                 'status' => $counts['missing_external_id'] ? 'partial' : 'succeeded', 'idempotency_key' => $key, 'counts' => $counts, 'started_by' => $actor->id, 'started_at' => now(), 'finished_at' => now()]);
             foreach ($items as $i) {

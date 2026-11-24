@@ -45,4 +45,6 @@ return [
         'no_absence_code' => 'Aucun code d\'absence n\'est configuré pour cette qualification : la préparation de paie la signale comme donnée manquante.',
     ],
     'timesheet_blocked' => 'Validation impossible : :count journée(s) à qualifier (:list). Traitez-les dans Demandes & validations.',
+    'payroll_unjustified' => ':days jour(s) d\'absence injustifiée (décision RH) : aucun code d\'absence n\'est configuré pour cette qualification — donnée à compléter avant transmission.',
+    'payroll_to_qualify' => ':count journée(s) de présence encore à qualifier.',
 ];

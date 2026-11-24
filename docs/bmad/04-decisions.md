@@ -31040,3 +31040,24 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   6. Real coverage: `observed_assigned` / `observed_gap` (today and past days) = planned minus people not there; shown
      next to the planned coverage in the planning.
 - **Consequences**: from detection to decision without leaving the work box; the employee is part of the loop.
+
+## ADR-905 — P0 presence (D): downstream data — timesheet lock, reporting and payroll from decisions
+
+- **Date**: 2026-11-24 · **Context**: a timesheet with 8 h planned, 0 h recorded and no absence was submitted and
+  approved (audit G04): payroll received 0 h and no absence reason.
+- **Decision**:
+  1. `PresenceTimesheetGuard` (server): the approval is REFUSED while a day of the period has an open blocking incident
+     (presumed absence, punch left open, presence during an approved absence) — 422 `presence_to_qualify` with the days
+     and incidents. The days are evaluated before the approval transaction (a refusal never rolls the incidents back)
+     and on submission (the validator sees them at once). The approval of a period evaluates its own days even before
+     the company's activation day (explicit act, that employee and period only). No hour is ever fabricated.
+  2. Approvable once qualified: forgotten punch regularised (real punch recorded with reason), justified absence
+     (approved absence of a type without counter), unjustified absence (HR decision), approved leave, no punch
+     obligation (modes B/C), non-worked day. Late arrivals / early departures do not block (they are counted).
+  3. The timesheet page lists the days to qualify, each opening the incident panel.
+  4. Reporting: per month, late arrivals (incidents), absences decided justified / unjustified, days still to qualify
+     (screen and CSV). Payroll preparation: an unjustified absence is reported as missing data (no absence code exists
+     for it in the referential — none is invented), a day still to qualify as an error; the payroll variables export
+     offers `unjustified_absence_days`, `late_arrivals`, `late_minutes` as template sources and warns when a decision is
+     not carried by any column. No contribution engine, no DSN change, no automatic deduction from a presumed absence.
+- **Consequences**: what reaches reporting and payroll comes from authorised decisions; missing codes are said.

@@ -1,5 +1,6 @@
 <script setup>
 import { instantHm } from '@/utils/datetime'
+import PresenceIncidentDrawer from '@/components/workforce/PresenceIncidentDrawer.vue'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 // E3-B / B3 (ADR-699) — détail & validation d'une feuille de temps. Aligné STRICTEMENT sur les contrats
 // serveur (champs réels : anomaly_count, daily_overtime_minutes, leave_type_code, anomalies[].details).
@@ -47,6 +48,11 @@ onMounted(async () => {
 onBeforeUnmount(() => store.clearCurrentPeriod())
 
 const period = computed(() => store.currentPeriod)
+// ADR-905 — days still to qualify block the approval (server rule) : listed with a way to handle each one
+const toQualify = computed(() => period.value?.presence?.to_qualify || [])
+const incidentOpen = ref(false)
+const incidentId = ref(null)
+const openIncident = id => { incidentId.value = id; incidentOpen.value = true }
 
 // ── Helpers ──
 const fmtMin = m => {
@@ -172,6 +178,7 @@ const doApprove = async () => {
   if (hasErrorAnomaly.value && !approvalNote.value) return // note requise si anomalie erreur (garde-fou aligné serveur)
   const ok = await run(() => store.approveTimesheet(period.value.id, { approvalNote: approvalNote.value || undefined }), t('timesheets.approved'))
   if (ok) { showApprove.value = false; approvalNote.value = '' }
+  else { showApprove.value = false; await reload() } // ADR-905 : a refusal for days to qualify shows them on the page
 }
 const doReject = async () => {
   if (!rejectionReason.value) return
@@ -260,6 +267,28 @@ watchEffect(() => { if (period.value?.employee) document.title = `${period.value
           </VBtn>
         </template>
       </AppPageHeader>
+      <VAlert
+        v-if="toQualify.length && ['draft', 'submitted', 'rejected'].includes(period.status)"
+        type="error"
+        variant="tonal"
+        class="mb-5"
+        :title="$t('timesheets.presence.title', { n: toQualify.length })"
+        data-test="ts-presence-to-qualify"
+      >
+        {{ $t('timesheets.presence.text') }}
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <VBtn
+            v-for="i in toQualify"
+            :key="i.id"
+            size="small"
+            variant="outlined"
+            :data-test="`ts-presence-open-${i.id}`"
+            @click="openIncident(i.id)"
+          >
+            {{ fmtDate(i.date) }} · {{ $t(`presence.type.${i.type}`) }}
+          </VBtn>
+        </div>
+      </VAlert>
       <VAlert v-if="stateHint" :type="period.status === 'locked' ? undefined : (hasErrorAnomaly ? 'warning' : 'info')" :color="period.status === 'locked' ? 'secondary' : undefined" :icon="period.status === 'locked' ? 'tabler-lock' : undefined" variant="tonal" density="comfortable" class="mb-5">
         {{ stateHint }}
       </VAlert>
@@ -495,5 +524,10 @@ watchEffect(() => { if (period.value?.employee) document.title = `${period.value
         </VBtn>
       </template>
     </AppAdaptiveDialog>
+    <PresenceIncidentDrawer
+      v-model="incidentOpen"
+      :incident-id="incidentId"
+      @changed="reload"
+    />
   </div>
 </template>

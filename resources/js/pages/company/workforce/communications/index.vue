@@ -179,7 +179,7 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
               </thead>
               <tbody>
                 <tr
-                  v-for="row in [['hires', report.hires], ['exits', report.exits], ['presence_days', report.presence_days], ['worked_hours', report.worked_hours], ['overtime_hours', report.overtime_hours], ['late_arrivals', report.late_arrivals], ['expenses', report.expenses]].filter(r => r[1])"
+                  v-for="row in [['hires', report.hires], ['exits', report.exits], ['presence_days', report.presence_days], ['worked_hours', report.worked_hours], ['overtime_hours', report.overtime_hours], ['late_arrivals', report.late_arrivals], ['presence_late', report.presence_incidents?.late_arrivals], ['presence_unjustified', report.presence_incidents?.unjustified_absences], ['presence_justified', report.presence_incidents?.justified_absences], ['presence_to_qualify', report.presence_incidents?.to_qualify], ['expenses', report.expenses]].filter(r => r[1])"
                   :key="row[0]"
                 >
                   <td>{{ t(`reporting.rows.${row[0]}`) }}</td>

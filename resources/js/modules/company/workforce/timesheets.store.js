@@ -61,7 +61,7 @@ export const useTimesheetsStore = defineStore('workforceTimesheets', {
         // ANO-013: the show endpoint wraps the period as { period, lines, anomalies }, but the
         // detail page reads status/id/lines flat off currentPeriod. Normalize to a flat period
         // (+ lines/anomalies) so the status chip and the submit/approve/lock buttons work.
-        this._currentPeriod = { ...data.period, lines: data.lines ?? [], anomalies: data.anomalies ?? [] }
+        this._currentPeriod = { ...data.period, lines: data.lines ?? [], anomalies: data.anomalies ?? [], presence: data.presence ?? null } // ADR-905
 
         return data
       } finally {

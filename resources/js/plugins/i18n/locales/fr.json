@@ -9064,6 +9064,10 @@
         "not_verifiable": "Non vérifiable",
         "not_applicable": "Non applicable"
       }
+    },
+    "presence": {
+      "title": "{n} journée(s) à qualifier avant validation",
+      "text": "Une journée prévue sans pointage, sans absence ni décision (ou un pointage resté ouvert) ne peut pas être validée : aucune heure n'est inventée. Qualifiez-la — oubli régularisé, absence justifiée ou injustifiée — puis validez."
     }
   },
   "planning": {
@@ -14340,7 +14344,11 @@
       "absence": "Absences (jours) · {type}",
       "presence_days": "Jours de présence",
       "overtime_hours": "Heures supplémentaires identifiées",
-      "late_arrivals": "Retards (au-delà de la tolérance)"
+      "late_arrivals": "Retards (au-delà de la tolérance)",
+      "presence_late": "Retards constatés (incidents)",
+      "presence_unjustified": "Absences injustifiées (décidées)",
+      "presence_justified": "Absences justifiées (décidées)",
+      "presence_to_qualify": "Journées à qualifier"
     },
     "months": "{n} mois",
     "sources": "Sources : heures, heures supplémentaires identifiées (pas des heures payées), retards et jours de présence = lignes des feuilles de temps validées ou verrouillées, par jour réel ; absences = demandes approuvées, comptées dans le mois de leur premier jour ; notes de frais = notes validées, par date de dépense. Aucun chiffre estimé."

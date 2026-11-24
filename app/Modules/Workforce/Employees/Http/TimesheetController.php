@@ -76,10 +76,13 @@ class TimesheetController extends Controller
         $lines = TimesheetLineReadModel::forPeriod($period->id);
         $anomalies = TimesheetAnomalyReadModel::forPeriod($period->id);
 
+        $presence = \App\Modules\Workforce\Presence\PresenceTimesheetGuard::forTimesheet($period); // ADR-905 : days to qualify, qualified
+
         return response()->json([
             'period' => $period,
             'lines' => $lines,
             'anomalies' => $anomalies,
+            'presence' => $presence,
         ]);
     }
 

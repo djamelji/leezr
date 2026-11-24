@@ -161,6 +161,22 @@ class ComputePayrollUseCase
                     ];
                 }
 
+                // ADR-905 — presence decisions : an unjustified absence has no absence code in the referential (none is
+                // invented) → reported as missing data ; a day still to qualify is reported (the timesheet cannot be
+                // approved with one, this is a safety net). No deduction is derived from a presumed absence.
+                if (\Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents')) {
+                    $presence = \App\Modules\Workforce\Presence\PresenceTimesheetGuard::summary((int) $run->company_id, (int) $employee->id,
+                        \Carbon\Carbon::parse($run->period_start)->toDateString(), \Carbon\Carbon::parse($run->period_end)->toDateString());
+                    if ($presence['unjustified_absence_days'] > 0) {
+                        $lineAnomalies[] = ['type' => 'presence_unjustified_absence', 'severity' => 'warning',
+                            'message' => __('presence.payroll_unjustified', ['days' => $presence['unjustified_absence_days']])];
+                    }
+                    if ($presence['to_qualify'] > 0) {
+                        $lineAnomalies[] = ['type' => 'presence_to_qualify', 'severity' => 'error',
+                            'message' => __('presence.payroll_to_qualify', ['count' => $presence['to_qualify']])];
+                    }
+                }
+
                 // Calculate gross_basis_cents — supports monthly, hourly, daily compensation
                 $compensationType = $compensation->compensation_type ?? 'monthly';
                 $baseSalaryCents = $compensation->base_salary_cents;

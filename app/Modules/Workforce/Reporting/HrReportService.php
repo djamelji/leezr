@@ -61,14 +61,33 @@ final class HrReportService
         Expense::query()->where('company_id', $companyId)->where('status', 'approved')->whereDate('spent_on', '>=', $from->toDateString())->get(['spent_on', 'amount_cents'])
             ->each(function ($x) use (&$expenses) { $m = $x->spent_on->format('Y-m'); if (isset($expenses[$m])) { $expenses[$m] += $x->amount_cents / 100; } });
 
+        // ADR-905 — presence incidents (the canonical facts and the HR decisions on them), by month of the day concerned :
+        // late arrivals (detected beyond the tolerance), absences qualified justified / unjustified, days still to qualify.
+        $lateIncidents = $series(); $unjustified = $series(); $justified = $series(); $toQualify = $series();
+        if (\Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents')) {
+            \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('local_date', '>=', $from->toDateString())
+                ->get(['local_date', 'type', 'status', 'qualification', 'fact_active', 'blocks_timesheet'])
+                ->each(function ($i) use (&$lateIncidents, &$unjustified, &$justified, &$toQualify) {
+                    $m = $i->local_date->format('Y-m');
+                    if (! isset($lateIncidents[$m])) {
+                        return;
+                    }
+                    $lateIncidents[$m] += $i->type === 'late_arrival' ? 1 : 0;
+                    $unjustified[$m] += $i->qualification === 'unjustified_absence' ? 1 : 0;
+                    $justified[$m] += $i->qualification === 'justified_absence' ? 1 : 0;
+                    $toQualify[$m] += (in_array($i->status, \App\Modules\Workforce\Presence\PresenceIncident::OPEN, true) && $i->fact_active && $i->blocks_timesheet) ? 1 : 0;
+                });
+        }
+
         return [
+            'presence_incidents' => ['late_arrivals' => $lateIncidents, 'unjustified_absences' => $unjustified, 'justified_absences' => $justified, 'to_qualify' => $toQualify],
             'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'months' => $keys],
             'headcount' => ['active' => $employees->where('status', 'active')->count(),
                 'by_department' => $employees->where('status', 'active')->groupBy('department_id')->map(fn ($g, $d) => ['department' => $deptNames[$d] ?? null, 'count' => $g->count()])->values()->all()],
             'hires' => $hires, 'exits' => $exits, 'absence_days' => $absence, 'worked_hours' => $hours, 'expenses' => $expenses,
             // ADR-898 — identified overtime (engine's daily overtime, not paid hours), late arrivals (beyond the tolerance), days present
             'overtime_hours' => $overtime, 'late_arrivals' => $late, 'presence_days' => $presence,
-            'sources' => ['time' => 'approved_or_locked_timesheet_lines', 'absences' => 'approved_leave_requests_by_start_month', 'expenses' => 'approved_expenses_by_spending_date'],
+            'sources' => ['presence' => 'presence_incidents_by_day', 'time' => 'approved_or_locked_timesheet_lines', 'absences' => 'approved_leave_requests_by_start_month', 'expenses' => 'approved_expenses_by_spending_date'],
         ];
     }
 
@@ -81,6 +100,12 @@ final class HrReportService
         $rows[] = array_merge(['heures_supplementaires_identifiees'], array_values($s['overtime_hours']));
         $rows[] = array_merge(['retards'], array_values($s['late_arrivals']));
         $rows[] = array_merge(['jours_de_presence'], array_values($s['presence_days']));
+        if (isset($s['presence_incidents'])) { // ADR-905
+            $rows[] = array_merge(['retards_constates'], array_values($s['presence_incidents']['late_arrivals']));
+            $rows[] = array_merge(['absences_injustifiees_decidees'], array_values($s['presence_incidents']['unjustified_absences']));
+            $rows[] = array_merge(['absences_justifiees_decidees'], array_values($s['presence_incidents']['justified_absences']));
+            $rows[] = array_merge(['journees_a_qualifier'], array_values($s['presence_incidents']['to_qualify']));
+        }
         $rows[] = array_merge(['notes_de_frais_validees'], array_values($s['expenses']));
         foreach ($s['absence_days'] as $type => $vals) {
             $rows[] = array_merge(['absence_jours:'.$type], array_values($vals));

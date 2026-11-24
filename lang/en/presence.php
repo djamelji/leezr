@@ -25,4 +25,6 @@ return [
         'no_absence_code' => 'No absence code is configured for this qualification: payroll preparation reports it as missing data.',
     ],
     'timesheet_blocked' => 'Approval impossible: :count day(s) to qualify (:list). Handle them in Requests & approvals.',
+    'payroll_unjustified' => ':days day(s) of unjustified absence (HR decision): no absence code is configured for this qualification — data to complete before transmission.',
+    'payroll_to_qualify' => ':count presence day(s) still to qualify.',
 ];

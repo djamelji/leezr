@@ -9063,6 +9063,10 @@
         "not_verifiable": "Not verifiable",
         "not_applicable": "Not applicable"
       }
+    },
+    "presence": {
+      "title": "{n} day(s) to qualify before approval",
+      "text": "A planned day without punch, absence or decision (or a punch left open) cannot be approved: no hour is invented. Qualify it — forgotten punch regularised, justified or unjustified absence — then approve."
     }
   },
   "planning": {
@@ -14322,7 +14326,11 @@
       "absence": "Absences (days) · {type}",
       "presence_days": "Days present",
       "overtime_hours": "Identified overtime hours",
-      "late_arrivals": "Late arrivals (beyond tolerance)"
+      "late_arrivals": "Late arrivals (beyond tolerance)",
+      "presence_late": "Late arrivals (incidents)",
+      "presence_unjustified": "Unjustified absences (decided)",
+      "presence_justified": "Justified absences (decided)",
+      "presence_to_qualify": "Days to qualify"
     },
     "months": "{n} months",
     "sources": "Sources: hours, identified overtime (not paid hours), late arrivals and days present = lines of approved or locked timesheets, by actual day; absences = approved requests, counted in the month of their first day; expenses = approved expenses, by spending date. No estimated figure."
