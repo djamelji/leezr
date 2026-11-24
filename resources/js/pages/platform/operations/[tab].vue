@@ -15,7 +15,7 @@ definePage({
     layout: 'platform',
     platform: true,
     module: 'platform.alerts',
-    anyPermission: ['view_system_health', 'view_alerts', 'security.alerts.view', 'view_ai', 'view_usage_monitoring', 'manage_automations', 'realtime.metrics.view'], // ADR-801
+    anyPermission: ['view_system_health', 'view_alerts', 'security.alerts.view', 'view_ai', 'view_usage_monitoring', 'manage_automations', 'realtime.metrics.view', 'view_integrations'], // ADR-801 · ADR-897
     navActiveLink: 'platform-operations-tab',
   },
 })
@@ -36,7 +36,7 @@ const tabs = computed(() => [
   { title: t('platformUsage.title'), icon: 'tabler-gauge', tab: 'usage', permissionAny: ['view_usage_monitoring', 'view_ai'] },
   { title: t('platformOperations.tabs.automations'), icon: 'tabler-robot', tab: 'automations', permission: 'manage_automations' },
   { title: t('platformOperations.tabs.realtime'), icon: 'tabler-broadcast', tab: 'realtime', permission: 'realtime.metrics.view' },
-  { title: t('platformIntegrations.tab'), icon: 'tabler-plug-connected', tab: 'integrations', permission: 'manage_automations' }, // ADR-871
+  { title: t('platformIntegrations.tab'), icon: 'tabler-plug-connected', tab: 'integrations', permissionAny: ['view_integrations', 'manage_automations'] }, // ADR-871 · ADR-897
 ].filter(item => {
   if (item.permissionAny) return item.permissionAny.some(p => auth.hasPermission(p))
 

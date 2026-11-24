@@ -18,9 +18,15 @@ class MarketCrudController
         return response()->json(PlatformMarketReadModel::catalog());
     }
 
-    public function show(string $key): JsonResponse
+    public function show(Request $request, string $key): JsonResponse
     {
-        return response()->json(PlatformMarketReadModel::detail($key));
+        $detail = PlatformMarketReadModel::detail($key);
+        // ADR-897 — a reader (view_markets / publish_market_rules) sees the Market, never its list of companies
+        if (! $request->user()?->hasPermission('manage_markets')) {
+            $detail['companies'] = null;
+        }
+
+        return response()->json($detail);
     }
 
     public function store(Request $request, UpsertMarketUseCase $useCase): JsonResponse

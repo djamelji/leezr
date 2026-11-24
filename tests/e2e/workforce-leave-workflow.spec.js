@@ -19,6 +19,22 @@ async function requestLeave(page, from, to, days) {
 }
 
 // Unique non-overlapping future range per run (overlap is rejected by the use case).
+async function freeRange(page) {
+  await page.goto('/company/workforce/me', { waitUntil: 'networkidle' })
+  const busy = await page.evaluate(async () => {
+    const cid = document.cookie.match(/currentCompanyId=(\d+)/)?.[1] || '1'
+    const j = await (await fetch('/api/workforce/me/leaves', { headers: { Accept: 'application/json', 'X-Company-Id': cid } })).json().catch(() => ({}))
+    return (j.data || j.leaves || []).filter(l => ['pending', 'approved'].includes(l.status)).map(l => [String(l.date_from).slice(0, 10), String(l.date_to).slice(0, 10)])
+  })
+  let { from, to } = uniqueRange()
+  for (let i = 0; i < 400 && busy.some(([a, b]) => from <= b && to >= a); i++) {
+    const next = new Date(`${to}T12:00:00Z`); next.setUTCDate(next.getUTCDate() + 3)
+    from = next.toISOString().slice(0, 10); next.setUTCDate(next.getUTCDate() + 2); to = next.toISOString().slice(0, 10)
+  }
+
+  return { from, to }
+}
+
 function uniqueRange() {
   const base = new Date(2027, 0, 1 + (Date.now() % 600))
   const from = base.toISOString().slice(0, 10)
@@ -27,10 +43,10 @@ function uniqueRange() {
 }
 
 test('employee requests leave → manager approves → persists (multi-user)', async ({ page }) => {
-  const { from, to } = uniqueRange()
-
   // 1) Employee self-service request → 201 Created (ANO-007 path).
   await loginCompany(page, 'bob@leezr.test')
+  // ADR-897 : a range FREE of Bob's active requests (the clone keeps earlier runs ; an overlap is rightly refused)
+  const { from, to } = await freeRange(page)
   await requestLeave(page, from, to, 3)
   const created = await clickAndExpectApi(page, { urlPath: '/api/workforce/me/leaves', method: 'POST' },
     () => page.locator('[data-test="me-leave-submit"]').click())

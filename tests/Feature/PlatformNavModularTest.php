@@ -47,7 +47,7 @@ class PlatformNavModularTest extends TestCase
         $this->assertSame(['platform-companies', 'communications'], $t['clients']);
         $this->assertSame(['platform-billing'], $t['finance']);
         $this->assertSame(['catalog', 'platform-access', 'contract-templates'], $t['governance']); // ADR-638 (W-E2) + ADR-650 (W-CONTRACT-3B) ; ADR-802 : presets d'organisation via le JobDomain
-        $this->assertSame(['settings'], $t['configuration']);
+        $this->assertSame(['workforceReferentials', 'settings'], $t['configuration']); // ADR-897 : Référentiels Workforce (read only)
         $this->assertSame(['operations'], $t['system']);
     }
 

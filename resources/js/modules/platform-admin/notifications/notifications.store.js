@@ -8,11 +8,13 @@ import { $platformApi } from '@/utils/platformApi'
 export const usePlatformNotificationStore = defineStore('platformNotification', {
   state: () => ({
     _topics: [],
+    _install: null, // ADR-897 — topics declared in code vs installed (system:sync)
     _loading: false,
   }),
 
   getters: {
     topics: state => state._topics,
+    install: state => state._install,
     loading: state => state._loading,
   },
 
@@ -23,6 +25,7 @@ export const usePlatformNotificationStore = defineStore('platformNotification', 
         const data = await $platformApi('/notifications/topics')
 
         this._topics = data.topics ?? []
+        this._install = data.install ?? null
       }
       catch (e) {
         console.warn('[platform:notifications] fetchTopics failed', e)

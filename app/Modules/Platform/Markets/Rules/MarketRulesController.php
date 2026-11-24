@@ -15,6 +15,11 @@ use Illuminate\Validation\ValidationException;
  * with their versions. Existing rows are NEVER edited here (the code owns legal references and SystemSync re-aligns
  * them, ADR-832): Platform publishes a NEW version of an existing rule, effective from tomorrow at the earliest, with a
  * mandatory source reference, after an impact simulation (companies of the Market, version in force). Audited.
+ *
+ * ADR-897 (Lot 6) — a new version is first PROPOSED (manage_markets), then VALIDATED and published by an operator
+ * holding publish_market_rules — never the author himself when the four-eyes rule is on (config governance.four_eyes)
+ * — or rejected with a reason. Reading needs view_markets (or one of the two other rights). History shows who
+ * proposed and who validated each Platform version.
  */
 class MarketRulesController
 {
@@ -23,15 +28,40 @@ class MarketRulesController
         Market::query()->where('key', $marketKey)->firstOrFail();
         $rows = MarketRuleSet::query()->where('market_key', $marketKey)->orderBy('domain')->orderBy('rule_key')->orderByDesc('effective_from')->get();
         $today = now()->toDateString();
+        $ready = self::proposalsReady();
+        $origin = $ready ? MarketRuleProposal::query()->whereIn('market_rule_set_id', $rows->pluck('id'))->get()->keyBy('market_rule_set_id') : collect();
+        $names = self::names($origin->pluck('proposed_by')->merge($origin->pluck('decided_by'))->filter()->unique()->all());
 
-        return response()->json(['rules' => $rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key)->map(function ($versions) use ($today) {
+        return response()->json(['rules' => $rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key)->map(function ($versions) use ($today, $origin, $names) {
             $inForce = $versions->first(fn ($v) => $v->effective_from->toDateString() <= $today && (! $v->effective_until || $v->effective_until->toDateString() >= $today));
 
             return ['domain' => $versions->first()->domain, 'rule_key' => $versions->first()->rule_key, 'in_force_id' => $inForce?->id,
                 'versions' => $versions->map(fn ($v) => ['id' => $v->id, 'value' => $v->value, 'effective_from' => $v->effective_from->toDateString(),
                     'effective_until' => $v->effective_until?->toDateString(), 'source' => $v->source, 'reference' => $v->reference,
+                    'proposed_by_name' => ($o = $origin->get($v->id)) ? ($names[$o->proposed_by] ?? null) : null, 'validated_by_name' => $o ? ($names[$o->decided_by] ?? null) : null,
                     'state' => $v->id === $inForce?->id ? 'in_force' : ($v->effective_from->toDateString() > $today ? 'scheduled' : 'past')])->values()];
-        })->values(), 'companies' => Company::query()->where('market_key', $marketKey)->count()]);
+        })->values(), 'companies' => Company::query()->where('market_key', $marketKey)->count(),
+            'four_eyes' => (bool) config('governance.four_eyes', true),
+            'proposals_available' => $ready,
+            'proposals' => ! $ready ? [] : MarketRuleProposal::query()->where('market_key', $marketKey)->orderByRaw("status = 'pending' desc")->orderByDesc('id')->limit(50)->get()
+                ->map(fn ($p) => $this->proposalRow($p))->values()]);
+    }
+
+    /** Operator display names (first + last name) — operators only, never Company data. */
+    private static function names(array $ids): \Illuminate\Support\Collection
+    {
+        return \App\Platform\Models\PlatformUser::query()->whereIn('id', $ids)->get(['id', 'first_name', 'last_name'])
+            ->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
+    }
+
+    private function proposalRow(MarketRuleProposal $p): array
+    {
+        $names = self::names(array_filter([$p->proposed_by, $p->decided_by]));
+
+        return ['id' => $p->id, 'domain' => $p->domain, 'rule_key' => $p->rule_key, 'value' => $p->value, 'effective_from' => $p->effective_from->toDateString(),
+            'reference' => $p->reference, 'status' => $p->status, 'proposed_by' => $p->proposed_by, 'proposed_by_name' => $names[$p->proposed_by] ?? null,
+            'decided_by_name' => $p->decided_by ? ($names[$p->decided_by] ?? null) : null, 'decided_at' => $p->decided_at?->toIso8601String(),
+            'decision_reason' => $p->decision_reason, 'market_rule_set_id' => $p->market_rule_set_id, 'created_at' => $p->created_at?->toIso8601String()];
     }
 
     /** Impact of a new version (no write): companies concerned and the version it replaces. */
@@ -42,14 +72,78 @@ class MarketRulesController
         return response()->json(['companies' => Company::query()->where('market_key', $marketKey)->count(), 'replaces' => $current?->value, 'new' => $data['value'], 'effective_from' => $data['effective_from']]);
     }
 
-    public function publish(Request $request, string $marketKey): JsonResponse
+    /** Prepare a new dated version : it does not exist for anyone until validated. */
+    /** ADR-897 — an environment not yet migrated reads the rules (no proposal) instead of failing. */
+    private static function proposalsReady(): bool
     {
-        [$current, $data] = $this->validated($request, $marketKey);
-        $row = MarketRuleSet::query()->create(['market_key' => $marketKey, 'domain' => $data['domain'], 'rule_key' => $data['rule_key'], 'value' => $data['value'],
-            'effective_from' => $data['effective_from'], 'source' => 'platform', 'reference' => $data['reference']]);
-        app(AuditLogger::class)->logPlatform('market_rule.version_published', 'market_rule_set', (string) $row->id, ['diffBefore' => ['value' => $current?->value], 'diffAfter' => ['value' => $row->value, 'effective_from' => $data['effective_from'], 'reference' => $data['reference']]]);
+        return \Illuminate\Support\Facades\Schema::hasTable('market_rule_proposals');
+    }
 
-        return response()->json(['id' => $row->id], 201);
+    public function propose(Request $request, string $marketKey): JsonResponse
+    {
+        abort_unless(self::proposalsReady(), 503, __('market_rules.not_migrated'));
+        [$current, $data] = $this->validated($request, $marketKey);
+        if (MarketRuleProposal::query()->where('market_key', $marketKey)->where('domain', $data['domain'])->where('rule_key', $data['rule_key'])->where('status', MarketRuleProposal::PENDING)->exists()) {
+            throw ValidationException::withMessages(['rule_key' => __('market_rules.pending_exists')]);
+        }
+        $p = MarketRuleProposal::query()->create(['market_key' => $marketKey, 'domain' => $data['domain'], 'rule_key' => $data['rule_key'], 'value' => $data['value'],
+            'effective_from' => $data['effective_from'], 'reference' => $data['reference'], 'status' => MarketRuleProposal::PENDING, 'proposed_by' => (int) $request->user()->id]);
+        app(AuditLogger::class)->logPlatform('market_rule.version_proposed', 'market_rule_proposal', (string) $p->id, ['diffBefore' => ['value' => $current?->value], 'diffAfter' => ['value' => $p->value, 'effective_from' => $data['effective_from'], 'reference' => $data['reference']]]);
+
+        return response()->json(['proposal' => $this->proposalRow($p)], 201);
+    }
+
+    /** Validate and publish (publish_market_rules ; never the author when the four-eyes rule is on). */
+    public function approve(Request $request, string $marketKey, int $proposalId): JsonResponse
+    {
+        return app(MarketRuleProposalService::class)->transaction(function () use ($request, $marketKey, $proposalId) {
+            $p = $this->pending($marketKey, $proposalId);
+            $this->assertNotAuthor($request, $p);
+            $request->merge(['domain' => $p->domain, 'rule_key' => $p->rule_key, 'value' => $p->value, 'effective_from' => $p->effective_from->toDateString(), 'reference' => $p->reference]);
+            [$current] = $this->validated($request, $marketKey); // re-checked at validation time (date still in the future, structure, free date)
+            $row = app(MarketRuleProposalService::class)->publish($p, (int) $request->user()->id, $current?->value);
+
+            return response()->json(['id' => $row->id, 'proposal' => $this->proposalRow($p->fresh())]);
+        });
+    }
+
+    public function reject(Request $request, string $marketKey, int $proposalId): JsonResponse
+    {
+        $reason = $request->validate(['reason' => 'required|string|min:3|max:500'])['reason'];
+        $p = $this->pending($marketKey, $proposalId);
+        $this->assertNotAuthor($request, $p);
+        $p->update(['status' => MarketRuleProposal::REJECTED, 'decided_by' => (int) $request->user()->id, 'decided_at' => now(), 'decision_reason' => $reason]);
+        app(AuditLogger::class)->logPlatform('market_rule.version_rejected', 'market_rule_proposal', (string) $p->id, ['metadata' => ['reason' => $reason]]);
+
+        return response()->json(['proposal' => $this->proposalRow($p->fresh())]);
+    }
+
+    /** The author withdraws his own pending proposal. */
+    public function withdraw(Request $request, string $marketKey, int $proposalId): JsonResponse
+    {
+        $p = $this->pending($marketKey, $proposalId);
+        abort_unless((int) $p->proposed_by === (int) $request->user()->id, 403, __('market_rules.only_author_withdraws'));
+        $p->update(['status' => MarketRuleProposal::WITHDRAWN, 'decided_by' => (int) $request->user()->id, 'decided_at' => now()]);
+        app(AuditLogger::class)->logPlatform('market_rule.version_withdrawn', 'market_rule_proposal', (string) $p->id);
+
+        return response()->json(['proposal' => $this->proposalRow($p->fresh())]);
+    }
+
+    private function pending(string $marketKey, int $proposalId): MarketRuleProposal
+    {
+        $p = MarketRuleProposal::query()->where('market_key', $marketKey)->whereKey($proposalId)->lockForUpdate()->firstOrFail();
+        if ($p->status !== MarketRuleProposal::PENDING) {
+            abort(409, __('market_rules.already_decided'));
+        }
+
+        return $p;
+    }
+
+    private function assertNotAuthor(Request $request, MarketRuleProposal $p): void
+    {
+        if (config('governance.four_eyes', true) && (int) $p->proposed_by === (int) $request->user()->id) {
+            abort(403, __('market_rules.four_eyes'));
+        }
     }
 
     private function validated(Request $request, string $marketKey): array

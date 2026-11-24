@@ -254,7 +254,8 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
     <slot name="personal" />
 
     <!-- ═══ Dashboard Host (ADR-198 — stable grid position) ═══ -->
-    <DashboardHostContainer>
+    <!-- ADR-897 : no empty « Vue d'ensemble » block for someone who has no indicator and can not add one -->
+    <DashboardHostContainer v-if="canEdit || hasDashboardWidgets || dashboardStore.isLoading || showFirstSteps">
       <template #toolbar>
         <div class="d-flex align-center flex-wrap gap-2 mb-4">
           <h5 class="text-h5">

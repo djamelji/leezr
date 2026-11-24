@@ -72,6 +72,55 @@ const toggleActive = async topic => {
       {{ t('notifications.topicManagementDesc') }}
     </VCardSubtitle>
 
+    <!-- ADR-897 — topics declared in code but not installed / untranslated : signalled, installed only by system:sync -->
+    <VCardText
+      v-if="store.install"
+      class="pb-0"
+    >
+      <VAlert
+        v-if="store.install.missing.length || store.install.mismatch.length"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        data-test="notif-topics-missing"
+      >
+        <div class="font-weight-medium">
+          {{ t('notifications.install.missingTitle', { n: store.install.missing.length + store.install.mismatch.length }) }}
+        </div>
+        <div class="text-body-2">
+          <code
+            v-for="k in store.install.missing"
+            :key="k"
+            class="me-2"
+          >{{ k }}</code>
+          <code
+            v-for="m in store.install.mismatch"
+            :key="m.key"
+            class="me-2"
+          >{{ m.key }} ({{ m.database }} ≠ {{ m.code }})</code>
+        </div>
+        <div class="text-body-2 mt-1">
+          {{ t('notifications.install.missingHint') }}
+        </div>
+      </VAlert>
+      <VAlert
+        v-else
+        type="success"
+        variant="tonal"
+        density="compact"
+        data-test="notif-topics-ok"
+      >
+        {{ t('notifications.install.ok', { n: store.install.declared }) }}
+      </VAlert>
+      <div
+        v-if="store.install.untranslated.length"
+        class="text-body-2 text-medium-emphasis mt-2"
+        data-test="notif-topics-untranslated"
+      >
+        {{ t('notifications.install.untranslated', { list: [...new Set(store.install.untranslated.map(u => u.key))].join(', ') }) }}
+      </div>
+    </VCardText>
+
     <VDataTable
       :headers="headers"
       :items="store.topics"

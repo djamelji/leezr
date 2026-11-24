@@ -163,10 +163,9 @@ test('UX4 responsable : créneau, absence, présences (propriétaire, registre d
     await page.locator('[data-test="shift-duplicate"]').click()
     const next = new Date(`${day}T00:00:00`); next.setDate(next.getDate() + 1)
     await expect(page.locator('[data-test="shift-date"] input').first()).toHaveValue(iso(next))
-    const [dup] = await Promise.all([
-      page.waitForResponse(r => /\/api\/workforce\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST'),
-      page.locator('[data-test="shift-submit"]').click(),
-    ])
+    const isDup = r => /\/api\/workforce\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST'
+    const [firstDup] = await Promise.all([page.waitForResponse(isDup), page.locator('[data-test="shift-submit"]').click()])
+    const dup = await confirmOverstaffing(page, firstDup, isDup) // ADR-897 : the next day may already be covered on a reused clone
     expect(dup.status(), 'créneau dupliqué').toBe(201)
     m.dupliquer_creneau = await read(0)
 

@@ -26,7 +26,8 @@ class PlatformNotificationTopicController
             'delivery_count_7d' => $stats[$t->key] ?? 0,
         ]);
 
-        return response()->json(['topics' => $data]);
+        // ADR-897 — declared-but-not-installed topics are signalled (system:sync prerequisite), never installed from here
+        return response()->json(['topics' => $data, 'install' => \App\Core\Notifications\NotificationTopicInstallCheck::run()]);
     }
 
     public function update(Request $request, string $key): JsonResponse

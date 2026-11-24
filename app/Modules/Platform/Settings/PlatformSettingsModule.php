@@ -23,7 +23,8 @@ class PlatformSettingsModule implements ModuleDefinition
                         'title' => 'Settings',
                         'to' => ['name' => 'platform-settings-tab', 'params' => ['tab' => 'general']],
                         'icon' => 'tabler-settings',
-                        'permission' => 'manage_theme_settings',
+                        // ADR-897 — the menu entry follows the page (any of its tabs), as the route meta (ADR-801)
+                        'anyPermission' => ['manage_theme_settings', 'manage_session_settings', 'manage_maintenance', 'manage_billing', 'manage_notifications', 'manage_markets', 'manage_translations'],
                         'group' => 'configuration',
                         'sort' => 71,
                     ],

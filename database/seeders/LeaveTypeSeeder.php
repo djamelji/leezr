@@ -40,7 +40,7 @@ class LeaveTypeSeeder extends Seeder
     /**
      * @return array<int, array<string, mixed>>
      */
-    private static function typesForMarket(string $marketKey): array
+    public static function typesForMarket(string $marketKey): array // ADR-897 : read by Platform › Référentiels Workforce
     {
         return match ($marketKey) {
             'FR' => self::frenchTypes(),

@@ -188,10 +188,12 @@ test('W-HR-UX-4 — premier jour du salarié, A→Z (RH + salarié + manager)', 
     await rh.goto('/company/workforce/planning', { waitUntil: 'domcontentloaded' })
     await rh.waitForTimeout(1500)
     await shot(rh, 'C1-planning-page')
-    const s = await apiRequest(rh, {
-      method: 'POST', path: '/api/workforce/planning/shifts',
-      body: { employee_id: employeeId, date: tomorrow, start_at: `${tomorrow}T09:00:00`, end_at: `${tomorrow}T17:00:00`, timezone: 'Europe/Paris' },
-    })
+    const body = { employee_id: employeeId, date: tomorrow, start_at: `${tomorrow}T09:00:00`, end_at: `${tomorrow}T17:00:00`, timezone: 'Europe/Paris' }
+    let s = await apiRequest(rh, { method: 'POST', path: '/api/workforce/planning/shifts', body })
+    // ADR-897 : on a reused clone the day may already be covered — the over-staffing rule answers 422 with a signature ;
+    // the RH confirms (the rule is exercised, never bypassed : the same write is replayed with the server's signature)
+    if (s.status === 422 && s.json?.code === 'overstaffing_requires_confirmation')
+      s = await apiRequest(rh, { method: 'POST', path: '/api/workforce/planning/shifts', body: { ...body, overstaffing_ack: s.json.signature } })
     expect(s.status, `shift created <400 (${JSON.stringify(s.json)})`).toBeLessThan(400)
     shiftId = s.json?.id ?? s.json?.data?.id
     expect(shiftId, 'shift id returned').toBeTruthy()

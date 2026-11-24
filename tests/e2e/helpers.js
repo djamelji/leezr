@@ -70,7 +70,9 @@ export async function clickAndExpectApi(page, { urlIncludes, urlPath, method }, 
     page.waitForResponse(r => hit(r) && r.request().method() === method, { timeout: 20000 }),
     action(),
   ])
-  expect(resp.status(), `${method} ${urlPath || urlIncludes} → ${resp.status()}`).toBeLessThan(400)
+  // ADR-897 : the refusal message is part of the failure (a 422 must say WHY, never a bare status)
+  const why = resp.status() >= 400 ? ` ${(await resp.text().catch(() => '')).slice(0, 300)}` : ''
+  expect(resp.status(), `${method} ${urlPath || urlIncludes} → ${resp.status()}${why}`).toBeLessThan(400)
   return resp
 }
 

@@ -251,4 +251,25 @@ class LeaveLifecycleTest extends TestCase
         $this->assertSame(-200, $r->json('balance.available'));     // the yearly view shows this year's movement only
         $this->assertSame(0, \App\Core\Workforce\LeaveLedgerEntry::withoutGlobalScopes()->where('employee_id', $emp->id)->where('entry_type', 'carry_over')->count());
     }
+
+    /** ADR-897 — the employee sees this year's rights, the carry-over from previous years and the usable balance. */
+    public function test_employee_balances_split_year_rights_carry_over_and_usable(): void
+    {
+        $emp = $this->activeEmployee();
+        $type = $this->annualLeaveType();
+        $last = (int) now()->format('Y') - 1;
+        $credit = fn (int $amount, string $period, string $cid) => \App\Core\Workforce\Services\LeaveLedger::credit(companyId: $this->company->id, employeeId: $emp->id,
+            leaveTypeId: $type->id, amount: $amount, entryType: \App\Core\Workforce\LeaveLedgerEntry::TYPE_ACCRUAL, periodKey: $period, correlationId: $cid, description: 't');
+
+        $credit(500, "{$last}-12", 'a1');
+        $row = collect(\App\Modules\Workforce\ReadModels\LeaveBalanceReadModel::forEmployee($this->company->id, $emp->id))->firstWhere('leave_type_id', $type->id);
+        $this->assertSame(500, $row['usable']);          // left from last year, still usable (no expiry applied)
+        $this->assertSame(500, $row['carried_over']);
+
+        $credit(200, now()->format('Y-m'), 'a2');
+        $row = collect(\App\Modules\Workforce\ReadModels\LeaveBalanceReadModel::forEmployee($this->company->id, $emp->id))->firstWhere('leave_type_id', $type->id);
+        $this->assertSame(200, $row['available']);       // this year's view, unchanged meaning
+        $this->assertSame(700, $row['usable']);
+        $this->assertSame(500, $row['carried_over']);
+    }
 }

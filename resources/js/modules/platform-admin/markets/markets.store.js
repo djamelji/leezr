@@ -32,11 +32,12 @@ export const usePlatformMarketsStore = defineStore('platformMarkets', {
       })
 
       this._currentMarket = data.market
-      this._marketCompanies = data.companies.data
+      // ADR-897 : a reader / validator receives no list of companies (null)
+      this._marketCompanies = data.companies?.data ?? []
       this._marketCompaniesPagination = {
-        current_page: data.companies.current_page,
-        last_page: data.companies.last_page,
-        total: data.companies.total,
+        current_page: data.companies?.current_page ?? 1,
+        last_page: data.companies?.last_page ?? 1,
+        total: data.companies?.total ?? 0,
       }
 
       return data

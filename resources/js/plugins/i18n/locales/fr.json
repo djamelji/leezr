@@ -169,7 +169,8 @@
       "comms-support": "Support",
       "comms-documentation": "Documentation",
       "messaging-email": "E-mail",
-      "messaging-notifications": "Notifications"
+      "messaging-notifications": "Notifications",
+      "workforceReferentials": "Référentiels Workforce"
     },
     "company": {
       "dashboard": "Accueil",
@@ -4754,7 +4755,7 @@
       "clockOut": "Pointer le départ",
       "break": "Prendre une pause",
       "resume": "Reprendre",
-      "doneForToday": "Journée terminée",
+      "doneForToday": "Période terminée",
       "restartPeriod": "Recommencer une période"
     },
     "cards": {
@@ -4766,7 +4767,8 @@
     "empty": {
       "title": "Rien d'urgent pour l'instant",
       "hint": "Vos créneaux, pointages et demandes apparaîtront ici dès qu'ils seront disponibles."
-    }
+    },
+    "carried": "dont {days} j de report"
   },
   "people": {
     "loadError": "Impossible de charger la fiche.",
@@ -6850,7 +6852,13 @@
     "scopePlatform": "Plateforme",
     "scopeBoth": "Les deux",
     "platform_payment_collected_title": "Paiement encaissé",
-    "platform_payment_collected_body": "{company_name} a réglé {amount} (facture {invoice_number})."
+    "platform_payment_collected_body": "{company_name} a réglé {amount} (facture {invoice_number}).",
+    "install": {
+      "missingTitle": "{n} sujet(s) déclaré(s) dans le produit mais non installé(s) dans cette base",
+      "missingHint": "Les notifications de ces sujets ne partent pas. Ils sont installés par la synchronisation système du déploiement (system:sync) ; le déploiement s’arrête tant qu’ils manquent.",
+      "ok": "Les {n} sujets déclarés sont installés.",
+      "untranslated": "Sans traduction (le libellé est affiché à la place) : {list}"
+    }
   },
   "support": {
     "title": "Support",
@@ -8306,7 +8314,10 @@
       "worked": "{worked} travaillées",
       "breaks": "pauses {breaks}",
       "gap": "Interruption {from} – {to} · {duration} hors travail (ni travail ni pause)"
-    }
+    },
+    "leaveSplit": "Droits {year} : {yearDays} · report des années précédentes : {carried}",
+    "usable": "utilisable",
+    "usableHint": "Ce que vous pouvez poser : droits de l’année + report, moins les congés déjà posés."
   },
   "employees": {
     "title": "Collaborateurs",
@@ -14161,7 +14172,8 @@
     "status": {
       "available": "Disponible",
       "partner_access_required": "Accès partenaire requis",
-      "not_delivered": "Non livré"
+      "not_delivered": "Indisponible",
+      "not_configured": "Non configuré"
     },
     "counters": {
       "companies_with_api": "Entreprises avec API",
@@ -14171,7 +14183,27 @@
       "webhooks_dead": "Webhooks rejetés",
       "webhooks_blocked": "Webhooks bloqués (SSRF)",
       "sync_runs_failed_7d": "Synchronisations en échec (7 j)"
-    }
+    },
+    "services": "Services Platform à configurer",
+    "servicesHint": "État réel : un service n’est « disponible » que si ses identifiants sont en place ; aucun n’est présenté comme fonctionnel sans cela.",
+    "service": {
+      "external_signature": "Signature électronique externe (prestataire)",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "certified_email": "Envoi recommandé électronique"
+    },
+    "serviceHint": {
+      "available": "Configuré",
+      "not_configured": "Non configuré : identifiants absents (la signature interne reste utilisée).",
+      "partner_access_required": "En attente d’accès partenaire",
+      "not_delivered": "Indisponible : connecteur non livré."
+    },
+    "signatureLevels": "Niveaux : {levels} · prestataire certifié : {certified}",
+    "quotas": "Quotas appliqués",
+    "quotasHint": "Limites réellement appliquées par l’API publique, par plan.",
+    "plan": "Plan",
+    "ratePerMinute": "Appels API / minute",
+    "serviceAccounts": "Comptes de service actifs"
   },
   "assistant": {
     "title": "Assistant RH",
@@ -14400,7 +14432,31 @@
     "publish": "Publier la version",
     "impact": "{n} entreprise(s) concernée(s) à partir du {date}.",
     "published": "Version publiée",
-    "badJson": "Valeur JSON invalide"
+    "badJson": "Valeur JSON invalide",
+    "proposed": "Version proposée : elle attend la validation d’un autre opérateur.",
+    "propose": "Proposer cette version",
+    "pendingTitle": "À valider ({n})",
+    "fourEyesOn": "règle des quatre yeux active",
+    "proposedLine": "effet le {date} · proposée par {who} · {n} entreprise(s) du Market",
+    "approve": "Valider et publier",
+    "reject": "Refuser",
+    "withdraw": "Retirer ma proposition",
+    "fourEyesSelf": "Vous avez préparé cette version : un autre opérateur doit la valider.",
+    "byWho": "proposée par {author}, validée par {validator}",
+    "historyTitle": "Propositions refusées ou retirées",
+    "rejectTitle": "Refuser la version proposée",
+    "rejectReason": "Motif (transmis à l’auteur, conservé)",
+    "status": {
+      "pending": "À valider",
+      "published": "Publiée",
+      "rejected": "Refusée",
+      "withdrawn": "Retirée"
+    },
+    "done": {
+      "approve": "Version validée et publiée",
+      "reject": "Proposition refusée",
+      "withdraw": "Proposition retirée"
+    }
   },
   "outbox": {
     "title": "Bus d'événements",
@@ -14514,5 +14570,50 @@
     "title": "Contrat · {name}",
     "subtitle": "Contrat principal, conditions en vigueur, avenants, documents et signatures",
     "openFile": "Ouvrir la fiche"
+  },
+  "workforceRef": {
+    "eyebrow": "Configuration",
+    "title": "Référentiels Workforce",
+    "subtitle": "Ce que le produit définit pour les contrats, le temps de travail, le pointage et les congés, et les règles datées de chaque Market qui les encadrent.",
+    "failed": "Impossible de charger les référentiels.",
+    "tabs": {
+      "contracts": "Contrats & modèles",
+      "time": "Pointage",
+      "leave": "Congés",
+      "compat": "Compatibilités"
+    },
+    "howToChange": "Lecture seule. Les listes ci-dessous sont définies par le produit (elles évoluent avec une version) ; une borne datée d’un Market se change dans Market › Règles, par une proposition validée par un second opérateur.",
+    "contractTypes": "Types de contrat",
+    "workModels": "Modèles de travail",
+    "timeModes": "Modes de pointage",
+    "marketBounds": "Bornes du Market {market}",
+    "noRules": "Aucune règle de temps de travail datée pour {market}.",
+    "since": "depuis le {date}",
+    "scheduled": "nouvelle version le {date}",
+    "openRules": "Ouvrir Market › Règles",
+    "leaveTypes": "Types de congés de référence — {market}",
+    "leaveFallback": "{market} n’a pas de référentiel propre : les nouvelles sociétés reçoivent les types FR.",
+    "carryOverInert": "Le plafond et l’échéance de report sont paramétrés mais aucun traitement ne les applique encore (arbitrage en attente) : ce qui reste d’une année reste utilisable.",
+    "entitlement": "Droit annuel {days}",
+    "carryOver": "report paramétré {days}, échéance mois {month}",
+    "markets": "Markets",
+    "marketRulesCount": "{n} règle(s) de temps de travail datée(s)",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "jobdomains": "JobDomains — modules Workforce proposés",
+    "noWorkforce": "Aucun module Workforce proposé",
+    "rules": {
+      "weekly_hours_legal": "Durée légale hebdomadaire",
+      "daily_hours_max": "Durée quotidienne maximale",
+      "weekly_hours_max": "Durée hebdomadaire maximale",
+      "rest_daily_min": "Repos quotidien minimal",
+      "rest_weekly_min": "Repos hebdomadaire minimal",
+      "break_after_hours": "Pause obligatoire après",
+      "annual_leave_days": "Congés payés annuels",
+      "min_wage_hourly_cents": "Salaire minimum horaire",
+      "time_mode_c_substitutes": "Mode « sans pointage » : dispositifs de substitution exigés",
+      "time_days_counting": "Décompte en jours (forfait jours seulement)",
+      "time_geo_retention": "Conservation des positions de pointage"
+    }
   }
 }

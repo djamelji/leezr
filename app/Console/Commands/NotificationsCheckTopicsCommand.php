@@ -2,8 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Core\Notifications\NotificationTopic;
-use App\Core\Notifications\NotificationTopicRegistry;
 use Illuminate\Console\Command;
 
 /**
@@ -20,41 +18,19 @@ class NotificationsCheckTopicsCommand extends Command
 
     public function handle(): int
     {
-        NotificationTopicRegistry::boot();
-        $declared = NotificationTopicRegistry::all();
-        $installed = NotificationTopic::query()->get()->keyBy('key');
-        $missing = $mismatch = $untranslated = [];
-
-        foreach ($declared as $key => $def) {
-            $row = $installed->get($key);
-            if (! $row) {
-                $missing[] = $key;
-            } elseif ($row->category !== $def['category'] || $row->scope !== $def['scope']) {
-                $mismatch[] = "{$key} (db {$row->category}/{$row->scope} ≠ code {$def['category']}/{$def['scope']})";
-            }
-            $prefix = 'notifications.'.str_replace('.', '_', $key);
-            foreach (['fr', 'en'] as $loc) {
-                foreach (['title', 'body'] as $part) {
-                    if (trans()->get("{$prefix}.{$part}", [], $loc, false) === "{$prefix}.{$part}") {
-                        $untranslated[] = "{$key} [{$loc}.{$part}]";
-                    }
-                }
-            }
-        }
-        $retired = $installed->keys()->diff(array_keys($declared))->values()->all();
-        $ok = ! $missing && ! $mismatch;
+        $r = \App\Core\Notifications\NotificationTopicInstallCheck::run(); // ADR-897 : shared with Platform › Notifications
 
         if ($this->option('json')) {
-            $this->line(json_encode(compact('ok', 'missing', 'mismatch', 'untranslated', 'retired') + ['declared' => count($declared)], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            $this->line(json_encode($r, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
         } else {
-            $this->line(sprintf('Notification topics: %d declared, %d installed.', count($declared), $installed->count()));
-            foreach ($missing as $k) { $this->error("MISSING in database (run system:sync): {$k}"); }
-            foreach ($mismatch as $k) { $this->error("CATEGORY/SCOPE differs: {$k}"); }
-            foreach ($untranslated as $k) { $this->warn("untranslated (label fallback): {$k}"); }
-            foreach ($retired as $k) { $this->line("retired (database only, kept): {$k}"); }
-            $ok ? $this->info('OK — every declared topic is installed.') : $this->error('FAILED — notifications would not be delivered for the topics above.');
+            $this->line(sprintf('Notification topics: %d declared, %d installed.', $r['declared'], $r['installed']));
+            foreach ($r['missing'] as $k) { $this->error("MISSING in database (run system:sync): {$k}"); }
+            foreach ($r['mismatch'] as $m) { $this->error("CATEGORY/SCOPE differs: {$m['key']} (db {$m['database']} ≠ code {$m['code']})"); }
+            foreach ($r['untranslated'] as $u) { $this->warn("untranslated (label fallback): {$u['key']} [{$u['locale']}.{$u['part']}]"); }
+            foreach ($r['retired'] as $k) { $this->line("retired (database only, kept): {$k}"); }
+            $r['ok'] ? $this->info('OK — every declared topic is installed.') : $this->error('FAILED — notifications would not be delivered for the topics above.');
         }
 
-        return $ok ? self::SUCCESS : self::FAILURE;
+        return $r['ok'] ? self::SUCCESS : self::FAILURE;
     }
 }

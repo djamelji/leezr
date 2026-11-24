@@ -1,4 +1,5 @@
 <script setup>
+import { useDisplay } from 'vuetify'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { useDocumentHelpers } from '@/composables/useDocumentHelpers'
@@ -15,6 +16,14 @@ const props = defineProps({
 const emit = defineEmits(['refresh'])
 
 const { t, te } = useI18n()
+
+// ADR-897 (Lot 6) — on a phone the table was cut (state and actions off-screen) : a stacked list, the documents that
+// need an action first (refused, overdue, required and missing), same data, same actions.
+const { smAndDown } = useDisplay()
+const needsAction = d => d.request_status === 'rejected' || d.is_overdue || (d.required && !d.upload)
+const sortedDocuments = computed(() => [...props.documents].sort((a, b) => Number(needsAction(b)) - Number(needsAction(a))))
+const fmtDue = d => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+const docTitle = d => (te(`documents.type.${d.code}`) ? t(`documents.type.${d.code}`) : d.label)
 const { toast } = useAppToast()
 
 const { formatFileSize, fileFormatIcon, fileFormatLabel } = useDocumentHelpers()
@@ -146,7 +155,106 @@ const handleViewerDownload = () => {
             {{ t('documents.myDocumentsDescription') }}
           </p>
 
-          <VTable class="text-no-wrap">
+          <!-- phone : stacked list -->
+          <VList
+            v-if="smAndDown"
+            class="pa-0"
+            data-test="my-documents-mobile"
+          >
+            <template
+              v-for="(doc, i) in sortedDocuments"
+              :key="doc.code"
+            >
+              <VDivider v-if="i" />
+              <div
+                class="py-3"
+                :data-test="`my-document-row-${doc.code}`"
+              >
+                <div class="d-flex align-start justify-space-between gap-2">
+                  <div class="font-weight-medium text-high-emphasis">
+                    {{ docTitle(doc) }}
+                  </div>
+                  <VChip
+                    :color="doc.required ? 'error' : 'default'"
+                    size="x-small"
+                    variant="tonal"
+                  >
+                    {{ doc.required ? t('documents.required') : t('documents.optional') }}
+                  </VChip>
+                </div>
+                <div class="d-flex align-center gap-2 flex-wrap mt-1">
+                  <DocumentStateChip
+                    :state="doc.compliance_status"
+                    :request-status="doc.request_status"
+                    :data-test="`my-document-state-m-${doc.code}`"
+                  />
+                  <span
+                    v-if="doc.due_date"
+                    class="text-body-2"
+                    :class="doc.is_overdue ? 'text-error' : 'text-medium-emphasis'"
+                  >{{ t('documents.dueDate') }}: {{ fmtDue(doc.due_date) }}<span v-if="doc.is_overdue"> · {{ t('documents.overdue') }}</span></span>
+                </div>
+                <div
+                  v-if="doc.request_message"
+                  class="text-body-2 text-medium-emphasis mt-1 text-wrap"
+                >
+                  {{ doc.request_message }}
+                </div>
+                <div
+                  v-if="doc.request_status === 'rejected' && doc.request_review_note"
+                  class="text-body-2 text-error mt-1 text-wrap"
+                >
+                  {{ doc.request_review_note }}
+                </div>
+                <div class="text-caption text-disabled mt-1 text-wrap">
+                  {{ t('documents.maxSize', { size: doc.max_file_size_mb }) }} · {{ t('documents.acceptedFormatsList', { types: doc.accepted_types.map(x => x.toUpperCase()).join(', ') }) }}
+                </div>
+                <div class="d-flex gap-2 mt-2 flex-wrap">
+                  <VBtn
+                    size="small"
+                    variant="tonal"
+                    prepend-icon="tabler-upload"
+                    :loading="uploadingCode === doc.code"
+                    @click="$refs[`fileInputM_${doc.code}`]?.[0]?.click()"
+                  >
+                    {{ t('documents.upload') }}
+                  </VBtn>
+                  <input
+                    :ref="`fileInputM_${doc.code}`"
+                    type="file"
+                    hidden
+                    multiple
+                    :accept="doc.accepted_types.map(x => `.${x}`).join(',')"
+                    @change="openUploadDialog(doc, $event.target.files); $event.target.value = ''"
+                  >
+                  <VBtn
+                    v-if="doc.upload"
+                    size="small"
+                    variant="text"
+                    prepend-icon="tabler-eye"
+                    @click="openViewer(doc)"
+                  >
+                    {{ t('common.view') }}
+                  </VBtn>
+                  <VBtn
+                    v-if="doc.upload"
+                    size="small"
+                    variant="text"
+                    prepend-icon="tabler-download"
+                    :loading="downloadingCode === doc.code"
+                    @click="handleDownload(doc.code, doc.upload.file_name)"
+                  >
+                    {{ t('common.download') }}
+                  </VBtn>
+                </div>
+              </div>
+            </template>
+          </VList>
+
+          <VTable
+            v-else
+            class="text-no-wrap"
+          >
             <thead>
               <tr>
                 <th>{{ t('documents.title') }}</th>
@@ -187,7 +295,7 @@ const handleViewerDownload = () => {
                       icon="tabler-calendar-event"
                       size="14"
                       start
-                    />{{ t('documents.dueDate') }}: {{ doc.due_date }}
+                    />{{ t('documents.dueDate') }}: {{ fmtDue(doc.due_date) }}
                     <span v-if="doc.is_overdue"> · {{ t('documents.overdue') }}</span>
                   </div>
                   <div

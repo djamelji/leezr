@@ -14,6 +14,13 @@
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" href="{{ asset('favicon.ico') }}" />
+  {{-- ADR-897 — installable web app (manifest + icons) ; no service worker : no offline mode, no push --}}
+  <link rel="manifest" href="{{ asset('manifest.webmanifest') }}" />
+  <meta name="theme-color" content="#5D50E6" />
+  <link rel="apple-touch-icon" href="{{ asset('pwa/apple-touch-icon.png') }}" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Leezr" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{{ ucfirst($appName) }}</title>

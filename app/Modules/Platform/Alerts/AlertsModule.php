@@ -28,7 +28,7 @@ class AlertsModule implements ModuleDefinition
                     // ADR-601: Operations hub is reachable by holders of ANY operations capability
                     // (so view_ai / view_usage_monitoring users reach the Usage & Consumption page).
                     // The hub page itself falls back to the first tab the user is allowed to see.
-                    ['key' => 'operations', 'title' => 'Operations', 'to' => ['name' => 'platform-operations-tab', 'params' => ['tab' => 'health']], 'icon' => 'tabler-settings-cog', 'anyPermission' => ['view_system_health', 'view_alerts', 'security.alerts.view', 'view_ai', 'view_usage_monitoring', 'manage_automations', 'realtime.metrics.view'], 'group' => 'system', 'sort' => 60],
+                    ['key' => 'operations', 'title' => 'Operations', 'to' => ['name' => 'platform-operations-tab', 'params' => ['tab' => 'health']], 'icon' => 'tabler-settings-cog', 'anyPermission' => ['view_system_health', 'view_alerts', 'security.alerts.view', 'view_ai', 'view_usage_monitoring', 'manage_automations', 'realtime.metrics.view', 'view_integrations'], 'group' => 'system', 'sort' => 60], // ADR-897 : view_integrations
                 ],
                 routeNames: ['platform-alerts', 'platform-operations-tab'],
             ),

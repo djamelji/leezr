@@ -169,7 +169,8 @@
       "comms-support": "Support",
       "comms-documentation": "Documentation",
       "messaging-email": "Email",
-      "messaging-notifications": "Notifications"
+      "messaging-notifications": "Notifications",
+      "workforceReferentials": "Workforce referentials"
     },
     "company": {
       "dashboard": "Home",
@@ -4753,7 +4754,7 @@
       "clockOut": "Clock out",
       "break": "Take a break",
       "resume": "Resume",
-      "doneForToday": "Done for today",
+      "doneForToday": "Period completed",
       "restartPeriod": "Start a new period"
     },
     "cards": {
@@ -4765,7 +4766,8 @@
     "empty": {
       "title": "Nothing urgent right now",
       "hint": "Your shifts, clock-ins and requests will appear here as soon as they are available."
-    }
+    },
+    "carried": "incl. {days} d carried over"
   },
   "people": {
     "loadError": "Unable to load the file.",
@@ -6849,7 +6851,13 @@
     "scopePlatform": "Platform",
     "scopeBoth": "Both",
     "platform_payment_collected_title": "Payment collected",
-    "platform_payment_collected_body": "{company_name} paid {amount} (invoice {invoice_number})."
+    "platform_payment_collected_body": "{company_name} paid {amount} (invoice {invoice_number}).",
+    "install": {
+      "missingTitle": "{n} topic(s) declared by the product but not installed in this database",
+      "missingHint": "Notifications of these topics are not sent. They are installed by the deployment system sync (system:sync); the deployment stops while they are missing.",
+      "ok": "All {n} declared topics are installed.",
+      "untranslated": "Untranslated (the label is shown instead): {list}"
+    }
   },
   "support": {
     "title": "Support",
@@ -8305,7 +8313,10 @@
       "worked": "{worked} worked",
       "breaks": "breaks {breaks}",
       "gap": "Interruption {from} – {to} · {duration} off work (neither work nor break)"
-    }
+    },
+    "leaveSplit": "{year} rights: {yearDays} · carried over from previous years: {carried}",
+    "usable": "usable",
+    "usableHint": "What you can take: this year’s rights + carry-over, minus leave already booked."
   },
   "employees": {
     "title": "Employees",
@@ -14143,7 +14154,8 @@
     "status": {
       "available": "Available",
       "partner_access_required": "Partner access required",
-      "not_delivered": "Not delivered"
+      "not_delivered": "Unavailable",
+      "not_configured": "Not configured"
     },
     "counters": {
       "companies_with_api": "Companies using the API",
@@ -14153,7 +14165,27 @@
       "webhooks_dead": "Dead webhooks",
       "webhooks_blocked": "Blocked webhooks (SSRF)",
       "sync_runs_failed_7d": "Failed syncs (7 d)"
-    }
+    },
+    "services": "Platform services to configure",
+    "servicesHint": "Real state: a service is « available » only when its credentials are in place; none is presented as working otherwise.",
+    "service": {
+      "external_signature": "External e-signature (provider)",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "certified_email": "Registered electronic mail"
+    },
+    "serviceHint": {
+      "available": "Configured",
+      "not_configured": "Not configured: credentials missing (internal signature stays in use).",
+      "partner_access_required": "Waiting for partner access",
+      "not_delivered": "Unavailable: connector not delivered."
+    },
+    "signatureLevels": "Levels: {levels} · certified provider: {certified}",
+    "quotas": "Enforced quotas",
+    "quotasHint": "Limits actually enforced by the public API, per plan.",
+    "plan": "Plan",
+    "ratePerMinute": "API calls / minute",
+    "serviceAccounts": "Active service accounts"
   },
   "assistant": {
     "title": "HR assistant",
@@ -14382,7 +14414,31 @@
     "publish": "Publish the version",
     "impact": "{n} company(ies) concerned from {date}.",
     "published": "Version published",
-    "badJson": "Invalid JSON value"
+    "badJson": "Invalid JSON value",
+    "proposed": "Version proposed: it waits for another operator’s validation.",
+    "propose": "Propose this version",
+    "pendingTitle": "To validate ({n})",
+    "fourEyesOn": "four-eyes rule on",
+    "proposedLine": "effective {date} · proposed by {who} · {n} company(ies) of the Market",
+    "approve": "Validate and publish",
+    "reject": "Reject",
+    "withdraw": "Withdraw my proposal",
+    "fourEyesSelf": "You prepared this version: another operator must validate it.",
+    "byWho": "proposed by {author}, validated by {validator}",
+    "historyTitle": "Rejected or withdrawn proposals",
+    "rejectTitle": "Reject the proposed version",
+    "rejectReason": "Reason (sent to the author, kept)",
+    "status": {
+      "pending": "To validate",
+      "published": "Published",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "done": {
+      "approve": "Version validated and published",
+      "reject": "Proposal rejected",
+      "withdraw": "Proposal withdrawn"
+    }
   },
   "outbox": {
     "title": "Event bus",
@@ -14496,5 +14552,50 @@
     "title": "Contract · {name}",
     "subtitle": "Principal contract, conditions in force, amendments, documents and signatures",
     "openFile": "Open the file"
+  },
+  "workforceRef": {
+    "eyebrow": "Configuration",
+    "title": "Workforce referentials",
+    "subtitle": "What the product defines for contracts, working time, time tracking and leave, and the dated rules of each Market that bound them.",
+    "failed": "Unable to load the referentials.",
+    "tabs": {
+      "contracts": "Contracts & models",
+      "time": "Time tracking",
+      "leave": "Leave",
+      "compat": "Compatibility"
+    },
+    "howToChange": "Read only. The lists below are defined by the product (they change with a release); a dated Market bound is changed in Market › Rules, through a proposal validated by a second operator.",
+    "contractTypes": "Contract types",
+    "workModels": "Work models",
+    "timeModes": "Time-tracking modes",
+    "marketBounds": "Bounds of Market {market}",
+    "noRules": "No dated working-time rule for {market}.",
+    "since": "since {date}",
+    "scheduled": "new version on {date}",
+    "openRules": "Open Market › Rules",
+    "leaveTypes": "Reference leave types — {market}",
+    "leaveFallback": "{market} has no reference list of its own: new companies receive the FR types.",
+    "carryOverInert": "Carry-over cap and deadline are configured but no process applies them yet (decision pending): what is left of a year stays usable.",
+    "entitlement": "Annual entitlement {days}",
+    "carryOver": "configured carry-over {days}, deadline month {month}",
+    "markets": "Markets",
+    "marketRulesCount": "{n} dated working-time rule(s)",
+    "active": "Active",
+    "inactive": "Inactive",
+    "jobdomains": "JobDomains — Workforce modules offered",
+    "noWorkforce": "No Workforce module offered",
+    "rules": {
+      "weekly_hours_legal": "Legal weekly hours",
+      "daily_hours_max": "Maximum daily hours",
+      "weekly_hours_max": "Maximum weekly hours",
+      "rest_daily_min": "Minimum daily rest",
+      "rest_weekly_min": "Minimum weekly rest",
+      "break_after_hours": "Mandatory break after",
+      "annual_leave_days": "Annual paid leave",
+      "min_wage_hourly_cents": "Hourly minimum wage",
+      "time_mode_c_substitutes": "« No clocking » mode: required substitutes",
+      "time_days_counting": "Day counting (day-based contracts only)",
+      "time_geo_retention": "Retention of clock-in positions"
+    }
   }
 }

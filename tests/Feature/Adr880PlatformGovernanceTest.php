@@ -38,11 +38,13 @@ class Adr880PlatformGovernanceTest extends TestCase
         $this->assertSame('in_force', $geo['versions'][0]['state']);
 
         $body = ['domain' => 'workforce_time', 'rule_key' => 'time.geo_retention', 'value' => ['days' => 45], 'reference' => 'Délibération CNIL (test)'];
-        $as->postJson('/api/platform/markets/FR/rules', $body + ['effective_from' => now()->toDateString()])->assertStatus(422); // not retroactive, not today
-        $as->postJson('/api/platform/markets/FR/rules', ['value' => ['weeks' => 6]] + $body + ['effective_from' => now()->addDays(10)->toDateString()])->assertStatus(422); // structure kept
-        $as->postJson('/api/platform/markets/FR/rules', ['rule_key' => 'time.invented'] + $body + ['effective_from' => now()->addDays(10)->toDateString()])->assertStatus(422);
+        $url = '/api/platform/markets/FR/rules/proposals'; // ADR-897 : proposed, then validated by another operator
+        $as->postJson($url, $body + ['effective_from' => now()->toDateString()])->assertStatus(422); // not retroactive, not today
+        $as->postJson($url, ['value' => ['weeks' => 6]] + $body + ['effective_from' => now()->addDays(10)->toDateString()])->assertStatus(422); // structure kept
+        $as->postJson($url, ['rule_key' => 'time.invented'] + $body + ['effective_from' => now()->addDays(10)->toDateString()])->assertStatus(422);
         $as->postJson('/api/platform/markets/FR/rules/simulate', $body + ['effective_from' => now()->addDays(10)->toDateString()])->assertOk()->assertJsonPath('replaces.days', 60);
-        $as->postJson('/api/platform/markets/FR/rules', $body + ['effective_from' => now()->addDays(10)->toDateString()])->assertCreated();
+        $id = $as->postJson($url, $body + ['effective_from' => now()->addDays(10)->toDateString()])->assertCreated()->json('proposal.id');
+        $this->actingAs($this->operator(['publish_market_rules'], 'pub'), 'platform')->postJson("{$url}/{$id}/approve")->assertOk();
 
         $this->assertSame(60, MarketRuleSet::where('rule_key', 'time.geo_retention')->where('source', '!=', 'platform')->first()->value['days'], 'the existing version is untouched');
         $versions = collect($as->getJson('/api/platform/markets/FR/rules')->json('rules'))->firstWhere('rule_key', 'time.geo_retention')['versions'];

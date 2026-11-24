@@ -1,0 +1,315 @@
+<script setup>
+// ADR-897 (Lot 6) — Platform › Référentiels Workforce, READ ONLY : the lists defined by the code (contract types, work
+// models, time-tracking modes, reference leave types per Market) and the dated Market rules that bound them, with the
+// version in force. A dated change is prepared in Market › Règles (proposal → validation) ; no Company data here.
+import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import AppStatusChip from '@/components/app/AppStatusChip.vue'
+import { $platformApi } from '@/utils/platformApi'
+
+definePage({
+  meta: {
+    layout: 'platform',
+    platform: true,
+    module: 'platform.markets',
+    anyPermission: ['view_workforce_referentials', 'view_markets', 'manage_markets', 'publish_market_rules'],
+  },
+})
+
+const { t, te } = useI18n()
+const data = ref(null)
+const failed = ref(false)
+const tab = ref('contracts')
+
+onMounted(async () => {
+  try { data.value = await $platformApi('/workforce/referentials') }
+  catch { failed.value = true }
+})
+
+const ruleLabel = key => { const k = String(key).replaceAll('.', '_'); return te(`workforceRef.rules.${k}`) ? t(`workforceRef.rules.${k}`) : key }
+const fmtValue = v => (v ? Object.entries(v).map(([k, x]) => `${k}: ${Array.isArray(x) ? x.join(', ') : x}`).join(' · ') : '—')
+const fmtDate = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
+const days = h => (h === null || h === undefined ? '—' : `${(h / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })} j`)
+const marketTab = ref('FR')
+const timeRules = computed(() => (data.value?.rules || []).filter(r => r.market_key === marketTab.value))
+const leave = computed(() => data.value?.leave_types?.[marketTab.value] || { types: [], fallback: false })
+const tabs = computed(() => [
+  { value: 'contracts', icon: 'tabler-file-certificate', title: t('workforceRef.tabs.contracts') },
+  { value: 'time', icon: 'tabler-clock', title: t('workforceRef.tabs.time') },
+  { value: 'leave', icon: 'tabler-beach', title: t('workforceRef.tabs.leave') },
+  { value: 'compat', icon: 'tabler-world', title: t('workforceRef.tabs.compat') },
+])
+</script>
+
+<template>
+  <div data-test="workforce-referentials">
+    <AppPageHeader
+      :eyebrow="t('workforceRef.eyebrow')"
+      :title="t('workforceRef.title')"
+      :description="t('workforceRef.subtitle')"
+    />
+
+    <VAlert
+      v-if="failed"
+      type="error"
+      variant="tonal"
+    >
+      {{ t('workforceRef.failed') }}
+    </VAlert>
+    <VSkeletonLoader
+      v-else-if="!data"
+      type="card"
+    />
+    <template v-else>
+      <VTabs
+        v-model="tab"
+        class="v-tabs-pill mb-4"
+      >
+        <VTab
+          v-for="x in tabs"
+          :key="x.value"
+          :value="x.value"
+          :prepend-icon="x.icon"
+          :data-test="`ref-tab-${x.value}`"
+        >
+          {{ x.title }}
+        </VTab>
+      </VTabs>
+
+      <VAlert
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="mb-4"
+        icon="tabler-info-circle"
+      >
+        {{ t('workforceRef.howToChange') }}
+      </VAlert>
+
+      <!-- Contracts & work models (code lists) -->
+      <VRow
+        v-if="tab === 'contracts'"
+        class="card-grid card-grid-sm"
+      >
+        <VCol
+          cols="12"
+          md="6"
+        >
+          <VCard :title="t('workforceRef.contractTypes')">
+            <VList density="compact">
+              <VListItem
+                v-for="c in data.contract_types"
+                :key="c"
+                :title="te(`employees.contractTypes.${c}`) ? t(`employees.contractTypes.${c}`) : c"
+                :subtitle="c"
+              />
+            </VList>
+          </VCard>
+        </VCol>
+        <VCol
+          cols="12"
+          md="6"
+        >
+          <VCard :title="t('workforceRef.workModels')">
+            <VList density="compact">
+              <VListItem
+                v-for="m in data.work_models"
+                :key="m"
+                :title="te(`employees.workModels.${m}`) ? t(`employees.workModels.${m}`) : m"
+                :subtitle="te(`employees.contract.workModelHint.${m}`) ? t(`employees.contract.workModelHint.${m}`) : m"
+                lines="two"
+              />
+            </VList>
+          </VCard>
+        </VCol>
+      </VRow>
+
+      <!-- Market selector for time / leave -->
+      <VBtnToggle
+        v-if="tab === 'time' || tab === 'leave'"
+        v-model="marketTab"
+        mandatory
+        density="compact"
+        variant="outlined"
+        divided
+        class="mb-4"
+      >
+        <VBtn
+          v-for="m in data.markets"
+          :key="m.key"
+          :value="m.key"
+          :data-test="`ref-market-${m.key}`"
+        >
+          {{ m.key }}
+        </VBtn>
+      </VBtnToggle>
+
+      <!-- Time-tracking modes + dated Market bounds -->
+      <VRow
+        v-if="tab === 'time'"
+        class="card-grid card-grid-sm"
+      >
+        <VCol
+          cols="12"
+          md="5"
+        >
+          <VCard :title="t('workforceRef.timeModes')">
+            <VList density="compact">
+              <VListItem
+                v-for="m in data.time_modes"
+                :key="m"
+                :title="`${m} · ${t(`timePolicy.modes.${m}`)}`"
+                :subtitle="t(`timePolicy.modeHelp.${m}`)"
+                lines="two"
+              />
+            </VList>
+          </VCard>
+        </VCol>
+        <VCol
+          cols="12"
+          md="7"
+        >
+          <VCard
+            :title="t('workforceRef.marketBounds', { market: marketTab })"
+            data-test="ref-time-rules"
+          >
+            <VCardText
+              v-if="!timeRules.length"
+              class="text-medium-emphasis"
+            >
+              {{ t('workforceRef.noRules', { market: marketTab }) }}
+            </VCardText>
+            <VList
+              v-else
+              density="compact"
+            >
+              <VListItem
+                v-for="r in timeRules"
+                :key="`${r.domain}.${r.rule_key}`"
+                lines="three"
+              >
+                <VListItemTitle class="text-wrap">
+                  {{ ruleLabel(r.rule_key) }}
+                </VListItemTitle>
+                <VListItemSubtitle class="text-wrap">
+                  {{ fmtValue(r.value) }} · {{ t('workforceRef.since', { date: fmtDate(r.since) }) }}<template v-if="r.reference">
+                    · {{ r.reference }}
+                  </template>
+                </VListItemSubtitle>
+                <template #append>
+                  <AppStatusChip
+                    v-if="r.scheduled"
+                    tone="info"
+                    :label="t('workforceRef.scheduled', { date: fmtDate(r.scheduled.from) })"
+                  />
+                </template>
+              </VListItem>
+            </VList>
+            <VCardActions>
+              <VBtn
+                variant="text"
+                prepend-icon="tabler-gavel"
+                :to="{ name: 'platform-markets-key', params: { key: marketTab } }"
+                data-test="ref-open-market-rules"
+              >
+                {{ t('workforceRef.openRules') }}
+              </VBtn>
+            </VCardActions>
+          </VCard>
+        </VCol>
+      </VRow>
+
+      <!-- Reference leave types -->
+      <VCard
+        v-if="tab === 'leave'"
+        :title="t('workforceRef.leaveTypes', { market: marketTab })"
+        data-test="ref-leave-types"
+      >
+        <VCardText class="pt-0">
+          <VAlert
+            v-if="leave.fallback"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="mb-3"
+          >
+            {{ t('workforceRef.leaveFallback', { market: marketTab }) }}
+          </VAlert>
+          <VAlert
+            v-if="!data.carry_over_applied"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-3"
+          >
+            {{ t('workforceRef.carryOverInert') }}
+          </VAlert>
+        </VCardText>
+        <VList density="compact">
+          <VListItem
+            v-for="l in leave.types"
+            :key="l.code"
+            lines="three"
+          >
+            <VListItemTitle class="text-wrap">
+              {{ l.name }} <span class="text-medium-emphasis text-body-2">· {{ l.code }}</span>
+            </VListItemTitle>
+            <VListItemSubtitle class="text-wrap">
+              {{ l.description || '—' }}
+            </VListItemSubtitle>
+            <VListItemSubtitle class="text-wrap">
+              {{ t('workforceRef.entitlement', { days: days(l.annual_entitlement_hundredths) }) }}
+              <template v-if="l.carry_over_hundredths">
+                · {{ t('workforceRef.carryOver', { days: days(l.carry_over_hundredths), month: l.carry_over_deadline_month }) }}
+              </template>
+            </VListItemSubtitle>
+          </VListItem>
+        </VList>
+      </VCard>
+
+      <!-- Compatibilities -->
+      <VRow
+        v-if="tab === 'compat'"
+        class="card-grid card-grid-sm"
+      >
+        <VCol
+          cols="12"
+          md="6"
+        >
+          <VCard :title="t('workforceRef.markets')">
+            <VList density="compact">
+              <VListItem
+                v-for="m in data.markets"
+                :key="m.key"
+                :title="`${m.key} · ${m.name}`"
+                :subtitle="t('workforceRef.marketRulesCount', { n: m.time_rules })"
+              >
+                <template #append>
+                  <AppStatusChip
+                    :tone="m.is_active ? 'success' : 'secondary'"
+                    :label="m.is_active ? t('workforceRef.active') : t('workforceRef.inactive')"
+                  />
+                </template>
+              </VListItem>
+            </VList>
+          </VCard>
+        </VCol>
+        <VCol
+          cols="12"
+          md="6"
+        >
+          <VCard :title="t('workforceRef.jobdomains')">
+            <VList density="compact">
+              <VListItem
+                v-for="j in data.jobdomains"
+                :key="j.key"
+                :title="j.label || j.key"
+                :subtitle="j.workforce_modules.length ? j.workforce_modules.join(', ') : t('workforceRef.noWorkforce')"
+                lines="two"
+              />
+            </VList>
+          </VCard>
+        </VCol>
+      </VRow>
+    </template>
+  </div>
+</template>

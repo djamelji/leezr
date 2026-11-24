@@ -490,22 +490,35 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     });
 
     // Markets governance (ADR-104)
+    // ADR-897 — reading a Market and its rules : any of the three Market rights (no HR data here)
+    Route::middleware(['module.active:platform.markets', 'platform.permission:view_markets|manage_markets|publish_market_rules'])->group(function () {
+        Route::get('/markets/{key}', [MarketCrudController::class, 'show'])->where('key', '[A-Z]{2,10}'); // never « export »
+        Route::get('/markets/{marketKey}/rules', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'index']);
+    });
+    Route::middleware(['module.active:platform.markets', 'platform.permission:view_workforce_referentials|view_markets|manage_markets|publish_market_rules'])
+        ->get('/workforce/referentials', \App\Modules\Platform\Workforce\WorkforceReferentialsController::class);
+    // ADR-897 — validating / rejecting a proposed version : a distinct right (four-eyes rule in the controller)
+    Route::middleware(['module.active:platform.markets', 'platform.permission:publish_market_rules'])->group(function () {
+        Route::post('/markets/{marketKey}/rules/proposals/{proposalId}/approve', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'approve'])->whereNumber('proposalId');
+        Route::post('/markets/{marketKey}/rules/proposals/{proposalId}/reject', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'reject'])->whereNumber('proposalId');
+    });
+
     Route::middleware(['module.active:platform.markets', 'platform.permission:manage_markets'])->group(function () {
         // Markets CRUD
         Route::get('/markets/export', [MarketCrudController::class, 'export']);
         Route::post('/markets/import-preview', [MarketCrudController::class, 'importPreview']);
         Route::post('/markets/import-apply', [MarketCrudController::class, 'importApply']);
         Route::get('/markets', [MarketCrudController::class, 'index']);
-        Route::get('/markets/{key}', [MarketCrudController::class, 'show']);
         Route::post('/markets', [MarketCrudController::class, 'store']);
         Route::put('/markets/{id}', [MarketCrudController::class, 'update']);
         Route::put('/markets/{id}/toggle-active', [MarketCrudController::class, 'toggleActive']);
         Route::put('/markets/{id}/set-default', [MarketCrudController::class, 'setDefault']);
 
-        // ADR-880 — Market › Règles : versions datées, publication d'une nouvelle version (jamais d'édition du passé)
-        Route::get('/markets/{marketKey}/rules', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'index']);
+        // ADR-880 / ADR-897 — Market › Règles : a new dated version is PROPOSED here (manage_markets) ; reading and
+        // validation have their own rights (routes below)
         Route::post('/markets/{marketKey}/rules/simulate', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'simulate']);
-        Route::post('/markets/{marketKey}/rules', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'publish']);
+        Route::post('/markets/{marketKey}/rules/proposals', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'propose']);
+        Route::post('/markets/{marketKey}/rules/proposals/{proposalId}/withdraw', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'withdraw'])->whereNumber('proposalId');
 
         // Legal statuses (nested under market)
         Route::post('/markets/{marketKey}/legal-statuses', [LegalStatusController::class, 'store']);
@@ -744,7 +757,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     });
 
     // ── ADR-871 — integrations governance: provider catalogue + counters only (no HR data) ──
-    Route::middleware(['module.active:platform.automations', 'platform.permission:manage_automations'])
+    Route::middleware(['module.active:platform.automations', 'platform.permission:view_integrations|manage_automations']) // ADR-897
         ->get('/integrations', \App\Modules\Integrations\Platform\PlatformIntegrationsController::class);
 
     // ── Alert Center (ADR-438) ──────────────────────────────────

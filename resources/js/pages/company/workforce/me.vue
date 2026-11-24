@@ -846,12 +846,25 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
                 <div class="me-row__sub">
                   {{ t('workforceMe.hours.leaveDetail', { consumed: t('workforceMe.daysUnit', { count: toDays(balance.consumed) }), accrued: t('workforceMe.daysUnit', { count: toDays(balance.accrued) }) }) }}
                 </div>
+                <!-- ADR-897 — this year's rights vs what is left from previous years ; the value is what a request uses -->
+                <div
+                  v-if="balance.carried_over"
+                  class="me-row__sub"
+                  :data-test="`me-leave-carried-${balance.leave_type_id}`"
+                >
+                  {{ t('workforceMe.leaveSplit', { year: balance.period_year, yearDays: t('workforceMe.daysUnit', { count: toDays(balance.available) }), carried: t('workforceMe.daysUnit', { count: toDays(balance.carried_over) }) }) }}
+                </div>
               </div>
               <div
                 class="me-row__value"
-                :class="balance.available > 0 ? 'text-success' : 'text-error'"
+                :class="(balance.usable ?? balance.available) > 0 ? 'text-success' : 'text-error'"
+                :title="t('workforceMe.usableHint')"
+                :data-test="`me-leave-usable-${balance.leave_type_id}`"
               >
-                {{ t('workforceMe.daysUnit', { count: toDays(balance.available) }) }}
+                {{ t('workforceMe.daysUnit', { count: toDays(balance.usable ?? balance.available) }) }}
+                <div class="text-caption text-medium-emphasis">
+                  {{ t('workforceMe.usable') }}
+                </div>
               </div>
             </div>
           </VCard>

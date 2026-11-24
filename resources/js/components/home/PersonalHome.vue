@@ -422,8 +422,13 @@ onMounted(async () => {
             :key="b.leave_type_id || b.label || b.name"
             class="d-flex flex-column"
           >
-            <span class="text-h6 font-weight-medium text-high-emphasis">{{ ((b.available ?? b.balance_hundredths ?? 0) / 100).toLocaleString(displayLocale(), { maximumFractionDigits: 2 }) }} <span class="text-caption text-medium-emphasis">{{ t('employeeHome.days') }}</span></span>
+            <!-- ADR-897 — the usable balance (what a request checks), report from previous years said apart -->
+            <span class="text-h6 font-weight-medium text-high-emphasis">{{ ((b.usable ?? b.available ?? b.balance_hundredths ?? 0) / 100).toLocaleString(displayLocale(), { maximumFractionDigits: 2 }) }} <span class="text-caption text-medium-emphasis">{{ t('employeeHome.days') }}</span></span>
             <span class="text-caption text-medium-emphasis">{{ b.leave_type_name || b.name || b.label }}</span>
+            <span
+              v-if="b.carried_over"
+              class="text-caption text-medium-emphasis"
+            >{{ t('employeeHome.carried', { days: (b.carried_over / 100).toLocaleString(displayLocale(), { maximumFractionDigits: 2 }) }) }}</span>
           </div>
         </div>
       </VCardText>

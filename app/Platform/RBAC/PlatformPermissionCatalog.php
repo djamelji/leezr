@@ -15,14 +15,14 @@ class PlatformPermissionCatalog
      * ADR-852 — permissions granted EXPLICITLY only (two-operator procedures, ADR-846) : never offered automatically
      * to any role by the deployment sync, and not counted when deciding a role holds « every permission ».
      */
-    public const EXPLICIT_GRANT_ONLY = ['exceptional_company_export'];
+    public const EXPLICIT_GRANT_ONLY = ['exceptional_company_export', 'publish_market_rules']; // ADR-897 : publication = explicit grant
 
     /**
      * ADR-863 — read-only catalog rights (JobDomains, Modules, Document catalog had a manage right only). They exist
      * for a dedicated reader role (e.g. a DEV recipe account) : never offered automatically to a historical role
      * (admin already holds the manage rights, a superset).
      */
-    public const CATALOG_READ_ONLY = ['view_jobdomains', 'view_modules', 'view_document_catalog'];
+    public const CATALOG_READ_ONLY = ['view_jobdomains', 'view_modules', 'view_document_catalog', 'view_markets', 'view_workforce_referentials', 'view_integrations']; // ADR-897
 
     /** Permissions the admin role is never offered automatically, and that « every permission » does not count. */
     public static function notOfferedToAdmin(): array

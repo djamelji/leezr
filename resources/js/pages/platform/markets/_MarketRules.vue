@@ -2,6 +2,9 @@
 // ADR-880 — Platform › Market › Règles : règles datées du marché (paie, temps de travail, suivi du temps) et leurs
 // versions. Rien n'est modifié dans le passé : on publie une NOUVELLE version, au plus tôt demain, avec sa source, après
 // simulation de l'impact (entreprises du marché, version remplacée). Les références légales restent alignées sur le code.
+// ADR-897 — la version est PROPOSÉE (manage_markets) puis VALIDÉE par un autre opérateur (publish_market_rules, règle des
+// quatre yeux selon la configuration) ou refusée avec un motif ; l'historique dit qui a proposé et qui a validé.
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import AppDrawer from '@/components/app/AppDrawer.vue'
 import { useAppToast } from '@/composables/useAppToast'
@@ -10,6 +13,10 @@ import { $platformApi } from '@/utils/platformApi'
 const props = defineProps({ marketKey: { type: String, required: true } })
 const { t } = useI18n()
 const { toast } = useAppToast()
+const auth = usePlatformAuthStore()
+const canPropose = computed(() => auth.hasPermission('manage_markets'))
+const canPublish = computed(() => auth.hasPermission('publish_market_rules'))
+const myId = computed(() => auth.user?.id)
 
 const data = ref(null)
 const failed = ref(false)
@@ -44,9 +51,30 @@ async function simulate() {
   try { preview.value = await $platformApi(`/markets/${props.marketKey}/rules/simulate`, { method: 'POST', body: body() }) }
   catch (e) { formError.value = e instanceof SyntaxError ? t('marketRules.badJson') : (Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error')) }
 }
-async function publish() {
-  try { await $platformApi(`/markets/${props.marketKey}/rules`, { method: 'POST', body: body() }); drawer.value = false; toast(t('marketRules.published'), 'success'); await load() }
-  catch (e) { formError.value = Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error') }
+const errText = e => Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error')
+async function propose() {
+  try { await $platformApi(`/markets/${props.marketKey}/rules/proposals`, { method: 'POST', body: body() }); drawer.value = false; toast(t('marketRules.proposed'), 'success'); await load() }
+  catch (e) { formError.value = errText(e) }
+}
+
+// pending proposals : validate (publish), reject with a reason, or withdraw (author)
+const pending = computed(() => (data.value?.proposals || []).filter(p => p.status === 'pending'))
+const decided = computed(() => (data.value?.proposals || []).filter(p => p.status !== 'pending'))
+const isMine = p => p.proposed_by === myId.value
+const blockedByFourEyes = p => data.value?.four_eyes && isMine(p)
+const busy = ref(null)
+const rejectFor = ref(null)
+const rejectReason = ref('')
+async function decide(p, action, payload = {}) {
+  busy.value = p.id
+  try {
+    await $platformApi(`/markets/${props.marketKey}/rules/proposals/${p.id}/${action}`, { method: 'POST', body: payload })
+    toast(t(`marketRules.done.${action}`), 'success')
+    rejectFor.value = null
+    await load()
+  }
+  catch (e) { toast(errText(e), 'error') }
+  finally { busy.value = null }
 }
 </script>
 
@@ -83,6 +111,78 @@ async function publish() {
           {{ d }}
         </VChip>
       </div>
+      <!-- ADR-897 — waiting for validation -->
+      <div
+        v-if="pending.length"
+        class="px-6 pb-4"
+        data-test="market-rule-pending"
+      >
+        <div class="text-subtitle-2 mb-2">
+          {{ t('marketRules.pendingTitle', { n: pending.length }) }}
+          <span
+            v-if="data.four_eyes"
+            class="text-caption text-medium-emphasis"
+          >· {{ t('marketRules.fourEyesOn') }}</span>
+        </div>
+        <VCard
+          v-for="p in pending"
+          :key="p.id"
+          variant="outlined"
+          class="mb-2"
+          :data-test="`market-rule-proposal-${p.id}`"
+        >
+          <VCardText class="d-flex flex-column gap-1">
+            <div class="d-flex align-center gap-2 flex-wrap">
+              <AppStatusChip
+                tone="warning"
+                :label="t('marketRules.status.pending')"
+              />
+              <code>{{ p.rule_key }}</code>
+              <span>{{ show(p.value) }}</span>
+            </div>
+            <div class="text-body-2 text-medium-emphasis">
+              {{ t('marketRules.proposedLine', { date: p.effective_from, who: p.proposed_by_name || '—', n: data.companies }) }} · {{ p.reference }}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              <template v-if="canPublish && !blockedByFourEyes(p)">
+                <VBtn
+                  size="small"
+                  color="primary"
+                  :loading="busy === p.id"
+                  data-test="market-rule-approve"
+                  @click="decide(p, 'approve')"
+                >
+                  {{ t('marketRules.approve') }}
+                </VBtn>
+                <VBtn
+                  size="small"
+                  variant="tonal"
+                  color="error"
+                  data-test="market-rule-reject"
+                  @click="rejectFor = p; rejectReason = ''"
+                >
+                  {{ t('marketRules.reject') }}
+                </VBtn>
+              </template>
+              <span
+                v-else-if="canPublish"
+                class="text-caption text-medium-emphasis"
+                data-test="market-rule-four-eyes"
+              >{{ t('marketRules.fourEyesSelf') }}</span>
+              <VBtn
+                v-if="isMine(p)"
+                size="small"
+                variant="text"
+                data-test="market-rule-withdraw"
+                @click="decide(p, 'withdraw')"
+              >
+                {{ t('marketRules.withdraw') }}
+              </VBtn>
+            </div>
+          </VCardText>
+        </VCard>
+      </div>
+
       <VList lines="three">
         <VListItem
           v-for="r in rules"
@@ -103,9 +203,12 @@ async function publish() {
               :label="t(`marketRules.state.${v.state}`)"
             />
             <span>{{ show(v.value) }}</span>
-            <span class="text-medium-emphasis">· {{ t('marketRules.from', { date: v.effective_from }) }}<span v-if="v.effective_until"> → {{ v.effective_until }}</span> · {{ v.source }}<span v-if="v.reference"> · {{ v.reference }}</span></span>
+            <span class="text-medium-emphasis">· {{ t('marketRules.from', { date: v.effective_from }) }}<span v-if="v.effective_until"> → {{ v.effective_until }}</span> · {{ v.source }}<span v-if="v.reference"> · {{ v.reference }}</span><span v-if="v.proposed_by_name"> · {{ t('marketRules.byWho', { author: v.proposed_by_name, validator: v.validated_by_name || '—' }) }}</span></span>
           </div>
-          <template #append>
+          <template
+            v-if="canPropose"
+            #append
+          >
             <VBtn
               size="small"
               variant="tonal"
@@ -117,7 +220,65 @@ async function publish() {
           </template>
         </VListItem>
       </VList>
+
+      <!-- ADR-897 — decided proposals (rejected / withdrawn ; published ones are the versions above) -->
+      <div
+        v-if="decided.some(p => p.status !== 'published')"
+        class="px-6 pb-6"
+        data-test="market-rule-history"
+      >
+        <div class="text-subtitle-2 mb-2">
+          {{ t('marketRules.historyTitle') }}
+        </div>
+        <div
+          v-for="p in decided.filter(x => x.status !== 'published')"
+          :key="p.id"
+          class="text-body-2 mb-1"
+        >
+          <AppStatusChip
+            :tone="p.status === 'rejected' ? 'error' : 'secondary'"
+            :label="t(`marketRules.status.${p.status}`)"
+          />
+          <code class="ms-2">{{ p.rule_key }}</code> {{ show(p.value) }} · {{ p.effective_from }}
+          <span class="text-medium-emphasis">· {{ p.proposed_by_name }}<template v-if="p.decided_by_name"> → {{ p.decided_by_name }}</template><template v-if="p.decision_reason"> · « {{ p.decision_reason }} »</template></span>
+        </div>
+      </div>
     </template>
+
+    <!-- reject with a reason -->
+    <VDialog
+      :model-value="!!rejectFor"
+      max-width="440"
+      @update:model-value="v => !v && (rejectFor = null)"
+    >
+      <VCard :title="t('marketRules.rejectTitle')">
+        <VCardText>
+          <AppTextarea
+            v-model="rejectReason"
+            rows="2"
+            :label="t('marketRules.rejectReason')"
+            data-test="market-rule-reject-reason"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="rejectFor = null"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="error"
+            :disabled="rejectReason.trim().length < 3"
+            data-test="market-rule-reject-confirm"
+            @click="decide(rejectFor, 'reject', { reason: rejectReason })"
+          >
+            {{ t('marketRules.reject') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
 
     <AppDrawer
       v-model="drawer"
@@ -170,10 +331,10 @@ async function publish() {
           <VBtn
             color="primary"
             :disabled="!preview || !form.reference"
-            data-test="market-rule-publish"
-            @click="publish"
+            data-test="market-rule-propose"
+            @click="propose"
           >
-            {{ t('marketRules.publish') }}
+            {{ t('marketRules.propose') }}
           </VBtn>
         </div>
       </div>

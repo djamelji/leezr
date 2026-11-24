@@ -2,13 +2,14 @@
 import { usePlatformMarketsStore } from '@/modules/platform-admin/markets/markets.store'
 import { useAppToast } from '@/composables/useAppToast'
 import MarketRules from './_MarketRules.vue'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 definePage({
   meta: {
     layout: 'platform',
     platform: true,
     module: 'platform.markets',
-    permission: 'manage_markets', // ADR-801
+    anyPermission: ['manage_markets', 'view_markets', 'publish_market_rules'], // ADR-801 · ADR-897 : readers and validators see the rules
     navActiveLink: 'platform-settings-tab',
   },
 })
@@ -21,7 +22,10 @@ const { toast } = useAppToast()
 
 const isLoading = ref(true)
 const isSaving = ref(false)
-const activeTab = ref('general')
+// ADR-897 — a reader / validator (no manage_markets) only reaches the dated rules of the Market
+const canManage = computed(() => usePlatformAuthStore().hasPermission('manage_markets'))
+const activeTab = ref(canManage.value ? 'general' : 'rules')
+const backTo = computed(() => (canManage.value ? { name: 'platform-settings-tab', params: { tab: 'international' } } : { name: 'platform-workforce-referentials' }))
 
 // General form
 const form = reactive({
@@ -77,7 +81,7 @@ const loadMarket = async () => {
   }
   catch {
     toast(t('common.error'), 'error')
-    router.push({ name: 'platform-settings-tab', params: { tab: 'international' } })
+    router.push(backTo.value)
   }
   finally {
     isLoading.value = false
@@ -232,7 +236,7 @@ const legalHeaders = [
         icon="tabler-arrow-left"
         variant="text"
         class="me-2"
-        @click="router.push({ name: 'platform-settings-tab', params: { tab: 'international' } })"
+        @click="router.push(backTo)"
       />
       <div v-if="!isLoading">
         <h4 class="text-h4">
@@ -252,7 +256,10 @@ const legalHeaders = [
       v-model="activeTab"
       class="v-tabs-pill mb-6"
     >
-      <VTab value="general">
+      <VTab
+        v-if="canManage"
+        value="general"
+      >
         <VIcon
           size="20"
           start
@@ -260,7 +267,10 @@ const legalHeaders = [
         />
         {{ t('markets.tabs.general') }}
       </VTab>
-      <VTab value="legal">
+      <VTab
+        v-if="canManage"
+        value="legal"
+      >
         <VIcon
           size="20"
           start
@@ -268,7 +278,10 @@ const legalHeaders = [
         />
         {{ t('markets.tabs.legalStatuses') }}
       </VTab>
-      <VTab value="languages">
+      <VTab
+        v-if="canManage"
+        value="languages"
+      >
         <VIcon
           size="20"
           start
@@ -284,7 +297,10 @@ const legalHeaders = [
         />
         {{ t('marketRules.tab') }}
       </VTab>
-      <VTab value="companies">
+      <VTab
+        v-if="canManage"
+        value="companies"
+      >
         <VIcon
           size="20"
           start
