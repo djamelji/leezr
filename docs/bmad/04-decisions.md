@@ -30831,3 +30831,17 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 6. **History** : one punch (n° 27, company 1) carries the UTC day ; `workforce:regularise-time-entry-dates` (dry run by default, backup first, audit, refusal inside approved / locked periods, revert) validated on the clone and by `Adr8931RegulariseTimeEntryDatesTest`. NOT applied on a real base.
 
 **Proof** : PHP 5031 passed / 0 failed / 13 skipped ; JS 70/70 under UTC, Europe/Paris, America/New_York ; planning E2E on the clone 38 passed / 0 failed / 1 self-skipped ; build green ; browser recipe (night, DST night identical in three browser zones, over-staffing, drag, copy, undo, publish, 409, permissions, employee, polling with no SSE on leezr.test).
+
+## ADR-894 — Lot 4: HR files, contracts and amendments — contract sheet, guided amendment, signature completes the amendment
+
+**Date** : 2026-11-24. **Status** : implemented locally (not pushed, not deployed). Audit, plan, wireframes, recipe : `docs/bmad/leezr-workforce-6/34-lot4-dossiers-rh.md`.
+
+**Decisions** :
+1. **One person file** (ADR-753/768) is kept ; the contract registry opens a **contract sheet** in a drawer that assembles the SAME `EmployeeContract` + `EmployeeAmendments` components (no second editor).
+2. **Guided amendment** : provisions picked as chips (several → « mixed »), **before → after at the effective date** from the server's situation, effective date ≥ today, the next step said in words and the next action emphasised ; the situation table only shows when amendments exist.
+3. **Signature completes the amendment** : `FinalizeSignatureRequestUseCase` propagates a completed request to the amendment waiting for it through `AmendmentService::recordSignature` (same checks ; refusal logged, amendment left « to sign »). The amendment payload exposes the real signature state (signer roles and statuses) : « the employee signed : waiting for the employer ».
+4. **Contract** : a current draft is « in preparation » with Activate / Abandon on its card ; the create drawer is the Leezr `AppDrawer` ; contract refusals translated (`lang/*/contracts.php`) ; date-only values read as local days.
+5. **Documents area** filtered (all · requested · contracts & amendments · signatures) over the existing sources.
+6. **Stackable drawers** : `AppDrawer` alone keeps Vuetify's layering ; opened over another Leezr drawer it goes just above the highest open one (below menus / dialogs).
+
+**Proof** : full PHP suite 5032 passed / 0 failed / 13 skipped ; amendment end-to-end test (employee then employer sign → amendment signed by itself) ; contract tests 148/148 ; E2E `workforce-lot4-contracts` 2/2 ; browser recipe on the clone : contract created → activated, overlap refused (French message), amendment 35 h → 30 h with before/after, conflicting amendment refused, cancelled with reason, document, e-signature, employee signs on a phone, employer co-signs, amendment « Signed — applies on 03/12/2026 » ; reduced manager : no write action, API 403 ; other company 403.

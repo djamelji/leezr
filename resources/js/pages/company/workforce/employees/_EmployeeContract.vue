@@ -1,4 +1,5 @@
 <script setup>
+import AppDrawer from '@/components/app/AppDrawer.vue'
 import { $api } from '@/utils/api'
 import { useEmployeesStore } from '@/modules/company/workforce/employees.store'
 import StatusChip from '@/core/components/StatusChip.vue'
@@ -126,7 +127,7 @@ const cancelContract = async () => {
   finally { cancelling.value = false }
 }
 
-const formatDate = d => d ? new Date(d).toLocaleDateString(locale.value) : '—'
+const formatDate = d => (d ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? `${d}T00:00:00` : d).toLocaleDateString(locale.value) : '—') // ADR-894 local calendar day
 const formatSalary = (cents, currency) => {
   if (!cents)
     return '—'
@@ -162,9 +163,31 @@ const formatSalary = (cents, currency) => {
       color="primary"
     >
       <VCardTitle class="d-flex align-center gap-2">
-        <VIcon icon="tabler-file-check" />
-        {{ $t('employees.contract.currentContract') }}
+        <VIcon :icon="currentContract.status === 'draft' ? 'tabler-file-pencil' : 'tabler-file-check'" />
+        <!-- ADR-894 — a draft is « in preparation », not « in force » ; it is activated or abandoned right here -->
+        {{ currentContract.status === 'draft' ? $t('employees.contract.draftContract') : $t('employees.contract.currentContract') }}
         <VSpacer />
+        <template v-if="currentContract.status === 'draft' && can('workforce.contracts')">
+          <VBtn
+            size="small"
+            color="primary"
+            variant="tonal"
+            prepend-icon="tabler-player-play"
+            data-test="contract-activate-current"
+            @click="activateContract(currentContract.id)"
+          >
+            {{ $t('employees.contract.activate') }}
+          </VBtn>
+          <VBtn
+            size="small"
+            variant="text"
+            color="error"
+            data-test="contract-cancel-current"
+            @click="cancelTarget = currentContract.id"
+          >
+            {{ $t('employees.contract.abandon') }}
+          </VBtn>
+        </template>
         <VBtn
           v-can="'workforce.contracts'"
           variant="text"
@@ -363,28 +386,12 @@ const formatSalary = (cents, currency) => {
 
     <!-- Create Contract Drawer — ADR-890 : rendered at the application root (scrim over the whole page) -->
     <Teleport to=".v-application">
-    <VNavigationDrawer class="wf-scroll-drawer"
+    <!-- ADR-894 — the Leezr drawer (ADR-890 : rendered at the root, stackable over the contract sheet) -->
+    <AppDrawer
       v-model="isDrawerOpen"
-      temporary
-      location="end"
-      width="400"
+      :title="$t('employees.contract.addContract')"
     >
-      <div class="d-flex align-center pa-4">
-        <h5 class="text-h5 flex-grow-1">
-          {{ $t('employees.contract.addContract') }}
-        </h5>
-        <VBtn
-          :aria-label="$t('common.close')"
-          icon
-          variant="text"
-          size="small"
-          @click="isDrawerOpen = false"
-        >
-          <VIcon icon="tabler-x" />
-        </VBtn>
-      </div>
-      <VDivider />
-      <div class="pa-4">
+      <div>
         <VForm @submit.prevent="submitContract">
           <VRow>
             <VCol cols="12">
@@ -481,7 +488,7 @@ const formatSalary = (cents, currency) => {
             </VCol>
 
             <VCol cols="12">
-              <div class="d-flex gap-3 justify-end">
+              <div class="app-drawer-actions">
                 <VBtn
                   variant="outlined"
                   @click="isDrawerOpen = false"
@@ -501,7 +508,7 @@ const formatSalary = (cents, currency) => {
           </VRow>
         </VForm>
       </div>
-    </VNavigationDrawer>
+    </AppDrawer>
     </Teleport>
 
     <VDialog

@@ -31,10 +31,10 @@ class CreateContractUseCase
         // ADR-826 : the work model is the source of truth ; an unknown model or a days-based package paid by the
         // hour is refused here (readable 422 via the controller), never converted silently.
         if (! in_array($workModelKey, EmploymentContract::WORK_MODELS, true)) {
-            throw new \DomainException("Unknown work model « {$workModelKey} ».");
+            throw new \DomainException(__('contracts.unknown_work_model', ['key' => $workModelKey]));
         }
         if ($workModelKey === 'forfait_jours' && $compensationType === 'hourly') {
-            throw new \DomainException('A days-based package cannot be paid by the hour : choose a monthly or daily compensation.');
+            throw new \DomainException(__('contracts.days_package_hourly'));
         }
 
         return DB::transaction(function () use (
@@ -64,7 +64,7 @@ class CreateContractUseCase
                 ->exists();
 
             if ($overlap) {
-                throw new \DomainException('Contract period overlaps an existing active contract for this employee; succession must be non-overlapping.');
+                throw new \DomainException(__('contracts.overlap'));
             }
 
             // Deactivate previous current contract

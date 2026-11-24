@@ -170,6 +170,39 @@ class Adr885AmendmentDocumentSignatureTest extends TestCase
         ])->assertCreated()->json('amendment');
     }
 
+    // ADR-894 — the whole chain : contract → amendment → document → electronic signature by the person → the amendment is
+    // SIGNED by itself (no second HR click), the document is the signed one, history keeps the contract untouched
+    public function test_a_completed_electronic_signature_signs_the_amendment_by_itself(): void
+    {
+        $a = $this->amendmentFor($this->linked);
+        $url = "/api/workforce/employees/{$this->linked->id}/amendments/{$a['id']}";
+        $a = $this->as($this->owner)->postJson("{$url}/document", ['expected_version' => $a['version']])->assertOk()->json('amendment');
+        $a = $this->as($this->owner)->postJson("{$url}/request-signature", ['expected_version' => $a['version']])->assertOk()->json('amendment');
+        $this->assertSame('to_sign', $a['status']);
+
+        // the person signs through the existing ceremony (« Mes signatures » → public page)
+        $row = collect($this->as($this->person)->getJson('/api/workforce/signature/me')->assertOk()->json('signatures'))->firstWhere('request_id', $a['signature_request_id']);
+        $token = basename($this->as($this->person)->postJson("/api/workforce/signature/me/{$row['id']}/open")->assertOk()->json('url'));
+        $this->postJson("/api/public/signature/{$token}/sign")->assertOk();
+
+        // the employee signed : the amendment says the employer is now expected
+        $mid = collect($this->as($this->owner)->getJson("/api/workforce/employees/{$this->linked->id}/amendments")->assertOk()->json('amendments'))->firstWhere('id', $a['id']);
+        $this->assertSame('to_sign', $mid['status']);
+        $this->assertSame(['employee' => 'signed', 'company_representative' => 'invited'], collect($mid['signature']['signers'])->pluck('status', 'role')->all());
+        // the company representative (the requester) signs from his own « Mes signatures »
+        $own = collect($this->as($this->owner)->getJson('/api/workforce/signature/me')->assertOk()->json('signatures'))->firstWhere('request_id', $a['signature_request_id']);
+        $ownToken = basename($this->as($this->owner)->postJson("/api/workforce/signature/me/{$own['id']}/open")->assertOk()->json('url'));
+        $this->postJson("/api/public/signature/{$ownToken}/sign")->assertOk();
+        $after = collect($this->as($this->owner)->getJson("/api/workforce/employees/{$this->linked->id}/amendments")->assertOk()->json('amendments'))->firstWhere('id', $a['id']);
+        $this->assertContains($after['status'], ['signed', 'effective'], 'the amendment follows its completed signature');
+        $this->assertNotNull($after['signed_at']);
+        $this->assertSame($a['document_id'], $after['document_id']);
+        $contract = \App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('employee_id', $this->linked->id)->where('is_current', true)->first();
+        $this->assertNotSame(28.0, (float) $contract->weekly_hours, 'the contract row is never rewritten by an amendment');
+        // signed → no more transitions back
+        $this->as($this->owner)->postJson("{$url}/submit", ['expected_version' => $after['version']])->assertStatus(422);
+    }
+
     public function test_document_then_electronic_signature_through_the_existing_engines(): void
     {
         $a = $this->amendmentFor($this->linked);

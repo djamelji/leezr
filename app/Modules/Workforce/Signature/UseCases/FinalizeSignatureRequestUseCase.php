@@ -34,6 +34,35 @@ class FinalizeSignatureRequestUseCase
 
     public function execute(SignatureRequest $request): SignatureRequest
     {
+        $result = $this->finalize($request);
+        // ADR-894 — a completed request moves its SUBJECT forward : an amendment waiting for this signature is recorded as
+        // signed by its own service (same checks : version, situation unchanged, no conflicting amendment) and applies at
+        // its effective date. Before, the amendment stayed « waiting for the employee » until HR clicked again.
+        if ($result->status === SignatureRequest::STATUS_COMPLETED) {
+            $this->propagateToAmendment($result);
+        }
+
+        return $result;
+    }
+
+    private function propagateToAmendment(SignatureRequest $request): void
+    {
+        $amendment = \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()
+            ->where('company_id', $request->company_id)->where('signature_request_id', $request->id)
+            ->where('status', \App\Core\Workforce\EmploymentContractAmendment::STATUS_TO_SIGN)->first();
+        if (! $amendment) {
+            return;
+        }
+        try {
+            app(\App\Modules\Workforce\Contract\Amendments\AmendmentService::class)->recordSignature($amendment, (int) $amendment->lock_version, null);
+        } catch (\Throwable $e) {
+            // the signature itself is final ; the amendment stays « to sign » and HR records it (the reason is logged)
+            \Illuminate\Support\Facades\Log::warning('amendment.signature_propagation_refused', ['amendment' => $amendment->id, 'request' => $request->id, 'reason' => $e->getMessage()]);
+        }
+    }
+
+    private function finalize(SignatureRequest $request): SignatureRequest
+    {
         // ADR-771 : IDEMPOTENCE — une finalisation rejouée (webhook répété, relance) sur une demande déjà
         // complétée et scellée ne refait rien : même fichier, même état, aucun événement de plus.
         if ($request->status === SignatureRequest::STATUS_COMPLETED && $request->signed_document_path !== null) {

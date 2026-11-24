@@ -11,8 +11,29 @@ const props = defineProps({
   width: { type: Number, default: 420 },
 })
 const emit = defineEmits(['update:modelValue'])
+const layer = ref(null)
+watch(() => props.modelValue, (open, was) => {
+  if (open) {
+    layer.value = openDrawers > 0 ? highestOpenLayer() + 2 : null
+    openDrawers++
+  }
+  else if (was) {
+    openDrawers = Math.max(0, openDrawers - 1)
+    layer.value = null
+  }
+}, { immediate: true })
+onBeforeUnmount(() => { if (props.modelValue) openDrawers = Math.max(0, openDrawers - 1) })
 const { width: viewport } = useDisplay()
 const drawerWidth = computed(() => Math.min(props.width, viewport.value || props.width))
+</script>
+
+<script>
+// ADR-894 — drawers can STACK (an amendment drawer opened from the contract sheet). A drawer opened ALONE keeps Vuetify's
+// own layering (untouched) ; a drawer opened while another Leezr drawer is open goes just above the highest open one.
+// Vuetify overlays (menus, dialogs : 2000+) stay above both.
+let openDrawers = 0
+const highestOpenLayer = () => Math.max(0, ...[...document.querySelectorAll('.app-drawer.v-navigation-drawer--active')]
+  .map(el => Number.parseInt(getComputedStyle(el).zIndex, 10) || 0))
 </script>
 
 <template>
@@ -24,6 +45,7 @@ const drawerWidth = computed(() => Math.min(props.width, viewport.value || props
     location="end"
     :width="drawerWidth"
     class="app-drawer"
+    :style="layer ? { zIndex: layer } : undefined"
     :model-value="modelValue"
     @update:model-value="v => emit('update:modelValue', v)"
   >

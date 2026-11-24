@@ -4997,6 +4997,12 @@
       "documents": "Docs",
       "time": "Time",
       "access": "Access"
+    },
+    "docFilter": {
+      "all": "All",
+      "requested": "Requested from the person",
+      "generated": "Contracts & amendments",
+      "signatures": "Signatures"
     }
   },
   "peopleList": {
@@ -8368,7 +8374,8 @@
         "forfait_heures": "Agreed volume of hours; going beyond is reported and not prepared for payroll.",
         "forfait_jours": "Tracked in days, without overtime; payroll preparation needs a locked timesheet and refuses overtime."
       },
-      "otherContracts": "Other contracts (drafts and previous)"
+      "otherContracts": "Other contracts (drafts and previous)",
+      "draftContract": "Contract in preparation"
     },
     "contractTypes": {
       "cdi": "Permanent (CDI)",
@@ -13699,7 +13706,26 @@
     "eSignature": "electronic signature",
     "withDocument": "document attached",
     "initialContract": "Principal contract",
-    "since": "since {date}"
+    "since": "since {date}",
+    "dispositions": "Changed provisions",
+    "diff": {
+      "field": "Provision",
+      "before": "Before (on {date})",
+      "after": "After",
+      "today": "today"
+    },
+    "next": {
+      "document": "Next: generate the amendment document.",
+      "sign": "Next: start the electronic signature (or a paper signature).",
+      "submit": "Next: submit for signature.",
+      "waitingSignature": "Electronic signature sent: waiting for the employee.",
+      "paper": "To be signed on paper: mark it signed once signed.",
+      "scheduled": "Signed: applies on {date}.",
+      "waitingRole": {
+        "employee": "Electronic signature: waiting for the employee.",
+        "company": "The employee signed: waiting for the employer’s signature (in « My signatures »)."
+      }
+    }
   },
   "live": {
     "status": {
@@ -14437,5 +14463,10 @@
   "homeTeam": {
     "title": "The team today",
     "open": "Open the HR view"
+  },
+  "contractSheet": {
+    "title": "Contract · {name}",
+    "subtitle": "Principal contract, conditions in force, amendments, documents and signatures",
+    "openFile": "Open the file"
   }
 }

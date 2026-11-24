@@ -60,6 +60,15 @@ const editSignal = ref(0)
 
 // L'objet Employee complet (édition RH / contrat) — endpoint Workforce scoppé (ADR-767).
 const employee = ref(null)
+// ADR-894 — documents area filter : everything, requested from the person, generated (contracts, amendments), signatures
+const docFilter = ref('all')
+const docFilters = computed(() => [
+  { value: 'all', title: t('people.docFilter.all'), icon: 'tabler-files' },
+  { value: 'requested', title: t('people.docFilter.requested'), icon: 'tabler-file-upload' },
+  { value: 'generated', title: t('people.docFilter.generated'), icon: 'tabler-file-certificate' },
+  { value: 'signatures', title: t('people.docFilter.signatures'), icon: 'tabler-writing-sign' },
+])
+const showDocs = k => docFilter.value === 'all' || docFilter.value === k
 const loadEmployee = async () => {
   employee.value = null
   if (!store.employeeId || !store.can.view_hr) return
@@ -738,9 +747,29 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
               >
                 {{ t('people.tabs.documents') }}
               </h6>
+                  <!-- ADR-894 — one documents area, filtered (no new system : same DMS, generated documents, signatures, payslips) -->
+                  <VChipGroup
+                    v-model="docFilter"
+                    mandatory
+                    selected-class="text-primary"
+                    class="mb-4"
+                    data-test="person-doc-filter"
+                  >
+                    <VChip
+                      v-for="f in docFilters"
+                      :key="f.value"
+                      :value="f.value"
+                      variant="tonal"
+                      size="small"
+                      :prepend-icon="f.icon"
+                      :data-test="`person-doc-filter-${f.value}`"
+                    >
+                      {{ f.title }}
+                    </VChip>
+                  </VChipGroup>
                   <!-- ADR-810.1 : deux catégories distinctes, chacune titrée (jamais deux « Aucun document » anonymes). -->
                   <div
-                    v-if="can('documents.view') && store.personRef"
+                    v-if="can('documents.view') && store.personRef && showDocs('requested')"
                     class="mb-3"
                     data-test="person-documents-requested-title"
                   >
@@ -765,14 +794,14 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                     </VBtn>
                   </div>
                   <MemberDocumentsWorkflowPanel
-                    v-if="can('documents.view') && store.personRef"
+                    v-if="can('documents.view') && store.personRef && showDocs('requested')"
                     ref="documentsPanel"
                     :resource-base="`/company/people/${store.personRef}`"
                     :supports-requests="!!store.userId"
                     :can-edit="can('documents.manage')"
                     @create-custom-type="docTypeDrawerOpen = true"
                   />
-                  <template v-if="store.employeeId && store.employment?.documents && can('workforce_documents.view')">
+                  <template v-if="store.employeeId && store.employment?.documents && can('workforce_documents.view') && showDocs('generated')">
                     <div
                       class="mt-6 mb-3"
                       data-test="person-documents-generated-title"
@@ -787,7 +816,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                     <EmployeeDocumentsSection :employee-id="store.employeeId" />
                   </template>
                   <EmployeeSignaturesSection
-                    v-if="store.employeeId && store.can.view_signatures"
+                    v-if="store.employeeId && store.can.view_signatures && showDocs('signatures')"
                     :employee-id="store.employeeId"
                     class="mt-6"
                   />

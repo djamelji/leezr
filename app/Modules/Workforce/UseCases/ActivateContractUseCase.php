@@ -21,7 +21,7 @@ class ActivateContractUseCase
     public function execute(EmploymentContract $contract): EmploymentContract
     {
         if (! $contract->canTransitionTo(EmploymentContract::STATUS_ACTIVE)) {
-            throw new \DomainException('Cannot activate contract in its current status.');
+            throw new \DomainException(__('contracts.cannot_activate'));
         }
 
         $activated = DB::transaction(function () use ($contract) {

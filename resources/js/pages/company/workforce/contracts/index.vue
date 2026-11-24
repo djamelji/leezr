@@ -1,4 +1,5 @@
 <script setup>
+import ContractSheet from './_ContractSheet.vue'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatStrip from '@/components/app/AppStatStrip.vue'
 // ADR-822 — registre des contrats de travail de la société (lecture). La machine à états reste sur la
@@ -11,7 +12,6 @@ definePage({ meta: { module: 'workforce', permission: 'workforce.view' } })
 
 const { t, te } = useI18n()
 const { smAndDown } = useDisplay() // ADR-888 — rows stacked on phones instead of a clipped table
-const router = useRouter()
 
 const rows = ref([])
 const total = ref(0)
@@ -73,7 +73,10 @@ watch([status, endingSoon, withAmendments], () => { page.value = 1; load() })
 watch(page, load)
 onMounted(load)
 
-const open = item => router.push({ name: 'company-people-person-ref', params: { personRef: item.person_ref, tab: 'contract' } })
+// ADR-894 — a row opens the contract sheet in place (same components as the person file) ; the file stays one click away
+const sheetItem = ref(null)
+const sheetOpen = ref(false)
+const open = item => { sheetItem.value = item; sheetOpen.value = true }
 const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
 </script>
 
@@ -317,6 +320,11 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
         </template>
       </VDataTableServer>
     </VCard>
+    <ContractSheet
+      v-model="sheetOpen"
+      :item="sheetItem"
+      @changed="load"
+    />
   </div>
 </template>
 

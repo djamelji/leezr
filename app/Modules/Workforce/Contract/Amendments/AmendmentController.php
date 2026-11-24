@@ -145,6 +145,13 @@ class AmendmentController extends Controller
             'signed_at' => $a->signed_at?->toIso8601String(), 'applied_at' => $a->applied_at?->toIso8601String(),
             'cancelled_at' => $a->cancelled_at?->toIso8601String(), 'cancel_reason' => $a->cancel_reason,
             'created_at' => $a->created_at?->toIso8601String(),
+            // ADR-894 — the REAL state of the electronic signature (who signed, who is still expected) : roles only
+            'signature' => $a->signature_request_id ? (function () use ($a) {
+                $req = \App\Modules\Workforce\Signature\Models\SignatureRequest::withoutGlobalScopes()->with('signers')
+                    ->where('company_id', $a->company_id)->where('id', $a->signature_request_id)->first();
+
+                return $req ? ['status' => $req->status, 'signers' => $req->signers->sortBy('order')->map(fn ($x) => ['role' => $x->role, 'status' => $x->status])->values()] : null;
+            })() : null,
             'changes' => collect($a->changes ?? [])->map(fn ($c) => in_array($c['field'], Amendment::COMPENSATION_FIELDS, true) && ! $canComp
                 ? ['field' => $c['field'], 'before' => null, 'after' => null, 'masked' => true] : $c)->values(),
         ];

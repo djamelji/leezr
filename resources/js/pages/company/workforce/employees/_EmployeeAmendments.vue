@@ -44,12 +44,26 @@ const canComp = computed(() => can('workforce.compensation_manage'))
 const canReadComp = computed(() => can('workforce.compensation_read'))
 const currentContract = computed(() => (props.employee.contracts || []).find(c => c.is_current && ['active', 'suspended'].includes(c.status)))
 
-const fmtDate = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value)) : '—')
+// ADR-894 — a date-only value is a calendar day : read it as LOCAL midnight (a UTC parse showed the previous day west of UTC)
+const fmtDate = d => (d ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? `${d}T00:00:00` : d).toLocaleDateString(displayLocale(locale.value)) : '—')
 const money = c => (c == null ? '—' : new Intl.NumberFormat(displayLocale(locale.value), { style: 'currency', currency: 'EUR' }).format(c / 100))
 
 const statusTone = s => ({ draft: 'secondary', to_sign: 'warning', signed: 'info', effective: 'success', cancelled: 'secondary' })[s] || 'secondary'
 
 const STEPS = ['draft', 'to_sign', 'signed', 'effective']
+// ADR-894 — the next step in words (contract → amendment → document → signature → in force), so the order is obvious
+const nextStep = a => {
+  if (a.status === 'draft') return a.document_id ? t('amendments.next.sign') : (canGenerate.value ? t('amendments.next.document') : t('amendments.next.submit'))
+  if (a.status === 'to_sign' && a.signature_request_id) {
+    const waiting = (a.signature?.signers || []).find(x => x.status !== 'signed')
+
+    return waiting ? t(`amendments.next.waitingRole.${waiting.role === 'employee' ? 'employee' : 'company'}`) : t('amendments.next.waitingSignature')
+  }
+  if (a.status === 'to_sign') return t('amendments.next.paper')
+  if (a.status === 'signed') return t('amendments.next.scheduled', { date: fmtDate(a.effective_date) })
+
+  return ''
+}
 const today = localIsoDate()
 // newest first; the principal contract closes the timeline
 const timeline = computed(() => [...data.value.amendments].sort((x, y) => (y.effective_date || '').localeCompare(x.effective_date || '') || y.id - x.id))
@@ -103,7 +117,28 @@ const showField = f => ({
   end_date: ['dates', 'mixed'],
 })[f].includes(form.value.type) && (f !== 'base_salary_cents' || canComp.value)
 
+// ADR-894 — the manager picks the DISPOSITIONS that change (one or several → « mixed ») and sees before → after at the
+// effective date (the server's situation at that date), never a blind form.
+const dispositions = ref(['working_time'])
+watch(dispositions, v => { form.value.type = v.length > 1 ? 'mixed' : (v[0] || 'working_time') }, { deep: true })
+const dispositionItems = computed(() => types.value.filter(x => x.value !== 'mixed'))
+const before = ref(null)
+watch(() => [drawer.value, form.value.effective_date], async ([open, d]) => {
+  if (!open) return
+  try { before.value = (await $api(`/workforce/employees/${props.employee.id}/amendments`, { query: { date: d || today } })).situation }
+  catch { before.value = null }
+})
+const newValueOf = f => (f === 'base_salary_cents' && form.value.base_salary_cents !== null && form.value.base_salary_cents !== '' ? Math.round(Number(form.value.base_salary_cents) * 100) : form.value[f])
+const diffRows = computed(() => ['weekly_hours', 'work_model_key', 'base_salary_cents', 'job_role_id', 'end_date']
+  .filter(f => showField(f))
+  .map(f => {
+    const after = newValueOf(f)
+    const changed = after !== null && after !== '' && after !== undefined
+
+    return { key: f, label: fieldLabel(f), before: formatValue(f, before.value?.values?.[f]), after: changed ? formatValue(f, after) : '—', changed }
+  }))
 const openCreate = () => {
+  dispositions.value = ['working_time']
   form.value = { type: 'working_time', effective_date: '', weekly_hours: null, work_model_key: null, base_salary_cents: null, job_role_id: null, end_date: null, reason: '' }
   drawer.value = true
 }
@@ -215,8 +250,11 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
         </VAlert>
       </VCardText>
       <template v-else>
-        <!-- Situation at a date -->
-        <VCardText data-test="amendments-situation">
+        <!-- Situation at a date — ADR-894 : only when amendments exist (otherwise it repeated the contract card above) -->
+        <VCardText
+          v-if="data.amendments.length"
+          data-test="amendments-situation"
+        >
           <div class="d-flex flex-wrap align-center gap-3 mb-3">
             <span class="text-body-1 font-weight-medium">{{ t('amendments.situationAt') }}</span>
             <AppTextField
@@ -318,6 +356,16 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
                     >{{ t(`amendments.status.${st}`) }}</span>
                   </div>
                   <div
+                    v-if="nextStep(a)"
+                    class="text-caption text-primary mt-1 d-flex align-center gap-1"
+                    :data-test="`amendment-next-${a.id}`"
+                  >
+                    <VIcon
+                      icon="tabler-arrow-right"
+                      size="13"
+                    />{{ nextStep(a) }}
+                  </div>
+                  <div
                     v-if="meta(a)"
                     class="text-caption text-medium-emphasis mt-1"
                   >
@@ -343,6 +391,7 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
                     v-if="canGenerate && ['draft', 'to_sign'].includes(a.status)"
                     size="small"
                     variant="tonal"
+                    :color="a.status === 'draft' && !a.document_id ? 'primary' : undefined"
                     prepend-icon="tabler-file-plus"
                     :loading="busy === `document-${a.id}`"
                     :data-test="`amendment-document-${a.id}`"
@@ -427,15 +476,34 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
         :subtitle="t('amendments.newHint')"
       >
         <div class="d-flex flex-column gap-4">
-          <AppSelect
-            v-model="form.type"
-            :items="types"
-            :label="t('amendments.type')"
-            data-test="amendment-type"
-          />
+          <div>
+            <div class="text-body-2 font-weight-medium mb-2">
+              {{ t('amendments.dispositions') }}
+            </div>
+            <VChipGroup
+              v-model="dispositions"
+              multiple
+              mandatory
+              column
+              selected-class="text-primary"
+              data-test="amendment-type"
+            >
+              <VChip
+                v-for="d in dispositionItems"
+                :key="d.value"
+                :value="d.value"
+                filter
+                variant="tonal"
+                :data-test="`amendment-disposition-${d.value}`"
+              >
+                {{ d.title }}
+              </VChip>
+            </VChipGroup>
+          </div>
           <AppTextField
             v-model="form.effective_date"
             type="date"
+            :min="today"
             :label="t('amendments.effectiveDate')"
             :error-messages="formErrors.effective_date"
             data-test="amendment-date"
@@ -477,6 +545,35 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
             type="date"
             :label="t('amendments.fields.end_date')"
           />
+          <!-- avant → après, à la date d'effet (situation du serveur) -->
+          <VTable
+            density="compact"
+            class="amendment-diff"
+            data-test="amendment-diff"
+          >
+            <thead>
+              <tr>
+                <th>{{ t('amendments.diff.field') }}</th>
+                <th>{{ t('amendments.diff.before', { date: form.effective_date ? fmtDate(form.effective_date) : t('amendments.diff.today') }) }}</th>
+                <th>{{ t('amendments.diff.after') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="r in diffRows"
+                :key="r.key"
+                :data-test="`amendment-diff-${r.key}`"
+              >
+                <td class="text-medium-emphasis">
+                  {{ r.label }}
+                </td>
+                <td>{{ r.before }}</td>
+                <td :class="r.changed ? 'text-primary font-weight-medium' : 'text-disabled'">
+                  {{ r.after }}
+                </td>
+              </tr>
+            </tbody>
+          </VTable>
           <AppTextarea
             v-model="form.reason"
             rows="2"

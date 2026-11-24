@@ -4998,6 +4998,12 @@
       "documents": "Docs",
       "time": "Temps",
       "access": "Accès"
+    },
+    "docFilter": {
+      "all": "Tous",
+      "requested": "Demandés à la personne",
+      "generated": "Contrats & avenants",
+      "signatures": "Signatures"
     }
   },
   "peopleList": {
@@ -8369,7 +8375,8 @@
         "forfait_heures": "Volume d'heures convenu ; un dépassement est signalé et n'est pas préparé en paie.",
         "forfait_jours": "Suivi en jours, sans heures supplémentaires ; la préparation de paie exige une feuille verrouillée et refuse les heures supplémentaires."
       },
-      "otherContracts": "Autres contrats (brouillons et précédents)"
+      "otherContracts": "Autres contrats (brouillons et précédents)",
+      "draftContract": "Contrat en préparation"
     },
     "contractTypes": {
       "cdi": "CDI",
@@ -13717,7 +13724,26 @@
     "eSignature": "signature électronique",
     "withDocument": "document joint",
     "initialContract": "Contrat principal",
-    "since": "depuis le {date}"
+    "since": "depuis le {date}",
+    "dispositions": "Dispositions modifiées",
+    "diff": {
+      "field": "Disposition",
+      "before": "Avant (au {date})",
+      "after": "Après",
+      "today": "aujourd’hui"
+    },
+    "next": {
+      "document": "Étape suivante : générer le document de l’avenant.",
+      "sign": "Étape suivante : lancer la signature électronique (ou une signature papier).",
+      "submit": "Étape suivante : soumettre à signature.",
+      "waitingSignature": "Signature électronique envoyée : en attente du collaborateur.",
+      "paper": "À signer sur papier : marquez-le signé une fois signé.",
+      "scheduled": "Signé : s’appliquera le {date}.",
+      "waitingRole": {
+        "employee": "Signature électronique : en attente du collaborateur.",
+        "company": "Le collaborateur a signé : en attente de la signature de l’employeur (dans « Mes signatures »)."
+      }
+    }
   },
   "live": {
     "status": {
@@ -14455,5 +14481,10 @@
   "homeTeam": {
     "title": "L'équipe aujourd'hui",
     "open": "Ouvrir la Vue RH"
+  },
+  "contractSheet": {
+    "title": "Contrat · {name}",
+    "subtitle": "Contrat principal, conditions en vigueur, avenants, documents et signatures",
+    "openFile": "Ouvrir la fiche"
   }
 }
