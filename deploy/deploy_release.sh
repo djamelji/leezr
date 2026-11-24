@@ -51,6 +51,55 @@ log "  Artifact : $ARTIFACT_PATH"
 log "  App path : $APP_PATH"
 log "═══════════════════════════════════════════════════════════"
 
+# ─── [1/9] Create release directory ──────────────────────────────
+log "→ [1/9] Create release directory"
+mkdir -p "$RELEASE_DIR"
+
+# ─── [2/9] Unpack artifact ──────────────────────────────────────
+log "→ [2/9] Unpack artifact"
+tar xzf "$ARTIFACT_PATH" -C "$RELEASE_DIR"
+
+# Rename release with short SHA if metadata present
+VERSION="unknown"
+if [ -f "$RELEASE_DIR/.build-version" ]; then
+  VERSION=$(cat "$RELEASE_DIR/.build-version")
+  SHORT_SHA=$(echo "$VERSION" | head -c 7)
+  NEW_DIR="$RELEASES_DIR/${TIMESTAMP}_${SHORT_SHA}"
+  mv "$RELEASE_DIR" "$NEW_DIR"
+  RELEASE_DIR="$NEW_DIR"
+  log "  Version: $SHORT_SHA"
+fi
+
+# ─── [2.5] Remove Vite hot file if present (ADR-081) ─────────────
+rm -f "$RELEASE_DIR/public/hot"
+
+# ─── [3/9] Link shared .env + storage ───────────────────────────
+log "→ [3/9] Link shared .env + storage"
+
+# .env
+ln -sfn "$SHARED_DIR/.env" "$RELEASE_DIR/.env"
+
+# storage — remove the (empty) directory from artifact, symlink to shared
+rm -rf "$RELEASE_DIR/storage"
+ln -sfn "$SHARED_DIR/storage" "$RELEASE_DIR/storage"
+
+# bootstrap/cache must exist and be writable
+mkdir -p "$RELEASE_DIR/bootstrap/cache"
+chmod -R ug+w "$RELEASE_DIR/bootstrap/cache"
+
+# ─── [3.5] PREFLIGHT before ANY change outside the new release directory (security remediation gate) ───
+# Steps 1-3 only wrote inside $RELEASE_DIR (unpack, links). Nothing shared with the LIVE release — shared .env,
+# system packages, services, database — is touched before this check ; a refusal leaves `current` exactly as it was.
+case "$BRANCH" in main|prod|production) DEPLOY_TARGET=prod ;; *) DEPLOY_TARGET=dev ;; esac
+EXPECT_DB=$({ grep -E "^DB_DATABASE=" "$SHARED_DIR/.env" 2>/dev/null || true; } | head -1 | cut -d= -f2- | sed -e 's/[[:space:]]*#.*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/" -e 's/[[:space:]]*$//')
+log "→ [4.8] deploy:preflight (target=$DEPLOY_TARGET, database=$EXPECT_DB) — lecture seule, ABORT si refus"
+if ! ( cd "$RELEASE_DIR" && $PHP_BIN artisan deploy:preflight --target="$DEPLOY_TARGET" --expect-database="$EXPECT_DB" ) 2>&1 | tee -a "$LOG_FILE"; then
+  # never leave a half-built release behind (rollback.sh without a target could pick it — trap of 2026-11-19)
+  rm -rf "$RELEASE_DIR"
+  log "ABORT: preflight refused — new release removed, current release and shared configuration untouched"
+  exit 1
+fi
+
 # ─── [0/9] Ensure system dependencies (ADR-409) ─────────────────
 log "→ [0/9] Ensure system dependencies (ImageMagick, Tesseract, Ghostscript)"
 DEPS_NEEDED=""
@@ -105,42 +154,6 @@ if [ -f "$PYTHON_SCRIPTS/requirements.txt" ]; then
     "$PYTHON_SCRIPTS/.venv/bin/pip" install -q -r "$PYTHON_SCRIPTS/requirements.txt" 2>&1 | tee -a "$LOG_FILE" || log "  WARNING: pip install failed (non-fatal)"
   fi
 fi
-
-# ─── [1/9] Create release directory ──────────────────────────────
-log "→ [1/9] Create release directory"
-mkdir -p "$RELEASE_DIR"
-
-# ─── [2/9] Unpack artifact ──────────────────────────────────────
-log "→ [2/9] Unpack artifact"
-tar xzf "$ARTIFACT_PATH" -C "$RELEASE_DIR"
-
-# Rename release with short SHA if metadata present
-VERSION="unknown"
-if [ -f "$RELEASE_DIR/.build-version" ]; then
-  VERSION=$(cat "$RELEASE_DIR/.build-version")
-  SHORT_SHA=$(echo "$VERSION" | head -c 7)
-  NEW_DIR="$RELEASES_DIR/${TIMESTAMP}_${SHORT_SHA}"
-  mv "$RELEASE_DIR" "$NEW_DIR"
-  RELEASE_DIR="$NEW_DIR"
-  log "  Version: $SHORT_SHA"
-fi
-
-# ─── [2.5] Remove Vite hot file if present (ADR-081) ─────────────
-rm -f "$RELEASE_DIR/public/hot"
-
-# ─── [3/9] Link shared .env + storage ───────────────────────────
-log "→ [3/9] Link shared .env + storage"
-
-# .env
-ln -sfn "$SHARED_DIR/.env" "$RELEASE_DIR/.env"
-
-# storage — remove the (empty) directory from artifact, symlink to shared
-rm -rf "$RELEASE_DIR/storage"
-ln -sfn "$SHARED_DIR/storage" "$RELEASE_DIR/storage"
-
-# bootstrap/cache must exist and be writable
-mkdir -p "$RELEASE_DIR/bootstrap/cache"
-chmod -R ug+w "$RELEASE_DIR/bootstrap/cache"
 
 # ─── [4/9] Update build version + app version in shared .env ─────
 log "→ [4/9] Update APP_BUILD_VERSION=$VERSION"
@@ -221,10 +234,6 @@ verified_backup() {
   log "  Backup vérifié: $(basename "$BK_FILE") ($(du -h "$BK_FILE" | cut -f1)) — rétention 10 (hors webroot, chmod 600)"
   ls -1t "$BK_DIR"/pre-deploy_*.sql.gz 2>/dev/null | tail -n +11 | xargs -r rm -f
 }
-case "$BRANCH" in main|prod|production) DEPLOY_TARGET=prod ;; *) DEPLOY_TARGET=dev ;; esac
-EXPECT_DB=$(grep -E "^DB_DATABASE=" "$SHARED_DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | sed -e 's/[[:space:]]*#.*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/" -e 's/[[:space:]]*$//')
-log "→ [4.8] deploy:preflight (target=$DEPLOY_TARGET, database=$EXPECT_DB) — lecture seule, ABORT si refus"
-( cd "$RELEASE_DIR" && $PHP_BIN artisan deploy:preflight --target="$DEPLOY_TARGET" --expect-database="$EXPECT_DB" ) 2>&1 | tee -a "$LOG_FILE"
 
 cd "$RELEASE_DIR"
 if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "prod" ] || [ "$BRANCH" = "production" ]; then
