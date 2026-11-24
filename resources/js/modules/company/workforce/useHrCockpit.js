@@ -7,9 +7,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { $api } from '@/utils/api'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useCookie } from '@core/composable/useCookie'
-import { wallDate } from '@/modules/company/workforce/planningVisuals'
 
-const STATE_ORDER = { late: 0, anomaly: 1, present: 2, break: 3, upcoming: 4, unplanned: 5, done: 6, absent: 7 }
+const STATE_ORDER = { late: 0, presumed_absence: 1, anomaly: 2, awaiting: 3, present: 4, break: 5, upcoming: 6, unplanned: 7, done: 8, no_obligation: 9, absent: 10, outside_contract: 11 }
 
 export function useHrCockpit() {
   const data = ref(null)
@@ -81,17 +80,22 @@ export function useHrCockpit() {
     for (const p of d.present || []) row(p).present = p
     for (const l of d.late || []) row(l).late = l
     for (const a of d.absent || []) row(a).absent = a
+    for (const a of d.presumed_absence || []) row(a).presumed = a
     for (const a of d.anomalies || []) { const r = row(a); r.anomalies.push(a); if (!r.anomaly || String(a.since) < String(r.anomaly.since)) r.anomaly = a } // oldest first
-    const nowTs = now.value
+    // P0 présence — the STATE is the server's (PresenceEvaluator : effective tolerance, shift zone, never « done »
+    // without a punch) ; the browser never recomputes it from its own clock or time zone.
+    const server = d.people_state || {}
+    const LEGACY = { on_leave: 'absent', not_arrived: 'late', presumed_absence: 'presumed_absence', awaiting_arrival: 'awaiting', expected: 'upcoming',
+      completed: 'done', present: 'present', on_break: 'break', open_punch: 'anomaly', no_obligation: 'no_obligation', outside_contract: 'outside_contract', unplanned: 'unplanned' }
 
     return [...byId.values()].map(r => {
       const planned = r.shifts.length > 0
-      const finished = planned && r.shifts.every(s => wallDate(s.end).getTime() < nowTs)
-      const state = r.absent ? 'absent'
-        : r.late ? 'late'
-          : r.anomaly ? 'anomaly'
-            : r.present ? (r.present.on_break ? 'break' : (planned ? 'present' : 'unplanned'))
-              : finished ? 'done' : 'upcoming'
+      const canonical = server[r.employee_id]?.state
+      let state = r.absent ? 'absent' : (LEGACY[canonical] || (r.present ? 'present' : 'upcoming'))
+      if (state === 'present' && !planned) state = 'unplanned'
+      if (state === 'present' && r.present?.on_break) state = 'break'
+      if (r.anomaly && !['late', 'presumed_absence', 'absent'].includes(state)) state = 'anomaly'
+      r.facts = server[r.employee_id]?.facts || []
 
       return { ...r, planned, state }
     }).sort((a, b) => (STATE_ORDER[a.state] - STATE_ORDER[b.state]) || String(a.shifts[0]?.start || '~').localeCompare(String(b.shifts[0]?.start || '~')) || String(a.name).localeCompare(String(b.name)))
@@ -103,6 +107,7 @@ export function useHrCockpit() {
     if (f === 'expected') return rows.value.filter(r => r.planned)
     if (f === 'present') return rows.value.filter(r => r.present)
     if (f === 'late') return rows.value.filter(r => r.late)
+    if (f === 'presumed_absence') return rows.value.filter(r => r.state === 'presumed_absence')
     if (f === 'absent') return rows.value.filter(r => r.absent)
     if (f === 'anomalies') return rows.value.filter(r => r.anomaly)
 
@@ -117,6 +122,7 @@ export function useHrCockpit() {
       expected: d.expected ?? 0,
       present: (d.present || []).length,
       late: (d.late || []).length,
+      presumed_absence: (d.presumed_absence || []).length,
       absent: (d.absent || []).length,
       anomalies: (d.anomalies || []).length,
       inbox: inbox.value.length,

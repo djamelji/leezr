@@ -25,7 +25,8 @@ use Illuminate\Http\Request;
  */
 final class HrCockpitReadModel
 {
-    public const LATE_MINUTES = 10;
+    /** @deprecated P0 présence — the lateness threshold is the effective tolerance (PresenceRules), no constant. */
+    public const LATE_MINUTES = 15;
 
     public static function build(Request $request): array
     {
@@ -73,8 +74,17 @@ final class HrCockpitReadModel
             ->whereNotIn('id', $replaced)->orderBy('start_at')->get(['id', 'employee_id', 'start_at', 'end_at', 'timezone', 'lock_version']);
         $punchedToday = $scope(TimeEntry::query()->where('company_id', $companyId)->whereDate('date', $today))->pluck('employee_id')->unique()->all();
         $onLeave = $leaves->pluck('employee_id')->all();
-        $late = $shifts->filter(fn ($s) => $s->start_at->lte($wallNow($s->timezone)->subMinutes(self::LATE_MINUTES)) && $s->end_at->gt($wallNow($s->timezone))
-            && ! in_array($s->employee_id, $punchedToday, true) && ! in_array($s->employee_id, $onLeave, true));
+        // P0 présence — states and lateness come from THE canonical reading (PresenceEvaluator) : effective tolerance of
+        // each employee, instants compared in the shift's zone, never « done » without a punch.
+        $presence = \App\Modules\Workforce\Presence\PresenceEvaluator::day($companyId, $today, $visible === null ? null : array_map('intval', $visible));
+        $shiftState = [];
+        foreach ($presence['employees'] as $p) {
+            foreach ($p['shifts'] as $row) {
+                $shiftState[$row['shift_id']] = $row;
+            }
+        }
+        $late = $shifts->filter(fn ($s) => ($shiftState[$s->id]['state'] ?? null) === 'not_arrived');
+        $presumed = $shifts->filter(fn ($s) => ($shiftState[$s->id]['state'] ?? null) === 'presumed_absence');
 
         $flagged = TimeEntryPosition::query()->where('company_id', $companyId)->whereIn('zone_status', ['out_of_zone', 'no_position'])->whereDate('received_at', $today)
             ->get(['time_entry_id', 'zone_status'])->keyBy('time_entry_id');
@@ -127,11 +137,15 @@ final class HrCockpitReadModel
             'headcount' => $employees->count(),
             'present' => $present->map(fn ($t) => $person($t->employee_id, ['since' => $t->clock_in?->toIso8601String(), 'on_break' => $t->status === TimeEntry::STATUS_ON_BREAK, 'source' => $t->source]))->values(),
             'absent' => $leaves->map(fn ($l) => $person($l->employee_id, ['type' => $l->leaveType?->name ?? $l->leaveType?->code, 'until' => $l->date_to?->toDateString()]))->values(),
-            'late' => $late->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'minutes' => (int) $s->start_at->diffInMinutes($wallNow($s->timezone))]))->values(),
+            'late' => $late->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'minutes' => (int) ($shiftState[$s->id]['minutes_late'] ?? 0)]))->values(),
+            'presumed_absence' => $presumed->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'end' => $wall($s->end_at)]))->values(),
+            // P0 présence — one state per person (server-side, the client never recomputes a state from the clock)
+            'people_state' => collect($presence['employees'])->mapWithKeys(fn ($p) => [$p['employee_id'] => ['state' => $p['state'], 'facts' => array_map(fn ($f) => ['type' => $f['type'], 'minutes' => $f['minutes'], 'shift_id' => $f['shift_id']], $p['facts'])]])->all(),
+            'presence_counters' => $presence['counters'],
             'anomalies' => $stale->map(fn ($t) => $person($t->employee_id, ['kind' => 'open_punch', 'since' => $t->clock_in?->toIso8601String(), 'entry_id' => $t->id]))
                 ->concat($flaggedEntries->map(fn ($t) => $person($t->employee_id, ['kind' => $flagged[$t->id]->zone_status, 'since' => $t->clock_in?->toIso8601String(), 'entry_id' => $t->id])))->values(),
             'today' => $shifts->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'end' => $wall($s->end_at),
-                'state' => in_array($s->employee_id, $onLeave, true) ? 'absent' : ($present->contains('employee_id', $s->employee_id) ? 'present' : ($late->contains('id', $s->id) ? 'late' : ($s->end_at->lt($wallNow($s->timezone)) ? 'done' : 'upcoming')))]))->values(),
+                'state' => self::legacyState($shiftState[$s->id]['state'] ?? null, in_array($s->employee_id, $onLeave, true)), 'presence' => $shiftState[$s->id]['state'] ?? null]))->values(),
             'now_wall' => $wall($wallNow()),
             'timezone' => $tz,
             'documents_to_review' => $docs,
@@ -139,5 +153,24 @@ final class HrCockpitReadModel
             'payslips_this_month' => $payslips,
             'integrations' => $integrations,
         ];
+    }
+
+    /** The day board's vocabulary (absent, present, late, done, upcoming) + the states it lacked, from the canonical state. */
+    private static function legacyState(?string $state, bool $onLeave): string
+    {
+        if ($onLeave || $state === 'on_leave') {
+            return 'absent';
+        }
+
+        return match ($state) {
+            'present', 'on_break', 'open_punch' => 'present',
+            'not_arrived' => 'late',
+            'presumed_absence' => 'presumed_absence',
+            'awaiting_arrival' => 'awaiting',
+            'completed' => 'done',
+            'no_obligation' => 'no_obligation',
+            'outside_contract' => 'outside_contract',
+            default => 'upcoming',
+        };
     }
 }

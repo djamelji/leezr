@@ -1,4 +1,5 @@
 <script setup>
+import { instantHm } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 // E3-B / B3 (ADR-699) — détail & validation d'une feuille de temps. Aligné STRICTEMENT sur les contrats
 // serveur (champs réels : anomaly_count, daily_overtime_minutes, leave_type_code, anomalies[].details).
@@ -56,7 +57,7 @@ const fmtMin = m => {
 }
 const fmtDate = d => d ? new Date(d).toLocaleDateString(locale.value) : '—'
 const fmtDateTime = d => d ? new Date(d).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) : '—'
-const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }) : '—'
+const fmtTime = iso => (iso ? instantHm(iso) : '—') // P0 présence : punches in the workplace (company market) zone
 const dayName = d => d ? new Date(d).toLocaleDateString(locale.value, { weekday: 'short' }) : ''
 
 // ── Lignes (par jour) : réel depuis source_snapshot ; écart = constaté − planifié ──

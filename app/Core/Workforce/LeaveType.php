@@ -84,4 +84,11 @@ class LeaveType extends Model
     {
         return $query->where('is_system', true);
     }
+
+    /** P0 présence — does this type consume a counter (balance checked on request / approval) ? Types without accrual
+     *  (sick leave, maternity, paternity, unpaid…) never do : their legitimacy comes from the approval, not a balance. */
+    public function consumesBalance(): bool
+    {
+        return $this->accrual_mode !== self::ACCRUAL_NONE;
+    }
 }

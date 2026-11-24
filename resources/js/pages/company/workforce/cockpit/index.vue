@@ -14,7 +14,7 @@ import WorkCenter from './_WorkCenter.vue'
 import Watch from './_Watch.vue'
 import { useCan } from '@/composables/useCan'
 import { useHrCockpit } from '@/modules/company/workforce/useHrCockpit'
-import { displayLocale } from '@/utils/datetime'
+import { displayLocale, instantHm } from '@/utils/datetime'
 import { useDisplay } from 'vuetify'
 
 const { t, locale } = useI18n()
@@ -28,7 +28,7 @@ if (['expected', 'present', 'late', 'absent', 'anomalies'].includes(route.query.
 onMounted(() => { load(); loadAssistant() })
 
 const todayLabel = computed(() => new Date(now.value).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' }))
-const atLabel = computed(() => (data.value?.at ? new Date(data.value.at).toLocaleTimeString(displayLocale(locale.value), { hour: '2-digit', minute: '2-digit' }) : ''))
+const atLabel = computed(() => (data.value?.at ? instantHm(data.value.at, data.value.timezone) : '')) // P0 présence : workplace zone
 const description = computed(() => data.value
   ? t('hrCockpitV2.header', { day: todayLabel.value, scope: t(`hrCockpitV2.scope.${data.value.scope}`), at: atLabel.value })
   : todayLabel.value)
@@ -176,6 +176,7 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
           <DayBoard
             :rows="visibleRows"
             :now="now"
+            :timezone="data?.timezone"
             :loading="loading"
             :filtered="filtered"
             @clear-filter="clearFilters"

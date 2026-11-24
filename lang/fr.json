@@ -8,5 +8,7 @@
     "You are receiving this email because we received a password reset request for your account.": "Vous recevez cet e-mail car une réinitialisation du mot de passe de votre compte a été demandée.",
     "Reset Password": "Réinitialiser le mot de passe",
     "This password reset link will expire in :count minutes.": "Ce lien de réinitialisation expire dans :count minutes.",
-    "If you did not request a password reset, no further action is required.": "Si vous n'êtes pas à l'origine de cette demande, aucune action n'est nécessaire."
+    "If you did not request a password reset, no further action is required.": "Si vous n'êtes pas à l'origine de cette demande, aucune action n'est nécessaire.",
+    "(and :count more error)": "(et :count autre erreur)",
+    "(and :count more errors)": "(et :count autres erreurs)"
 }

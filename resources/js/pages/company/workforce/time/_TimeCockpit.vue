@@ -1,5 +1,5 @@
 <script setup>
-import { localIsoDate } from '@/utils/datetime'
+import { instantFromWall, instantHm, localIsoDate, wallHm, wallOf, zoneHint } from '@/utils/datetime'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { formatMinutes } from '@/utils/workUnits'
 // W-G5 (ADR-646) — cockpit Pointage : synthèse opérationnelle + tableau prévu/réalisé réconcilié +
@@ -77,7 +77,10 @@ const reconLabel = r => t('timeCockpit.recon.' + r, r)
 const reconColor = r => ({ matched: 'success', ambiguous: 'warning', not_clocked: 'secondary', no_shift: 'info' }[r] || 'secondary')
 const statusColor = s => ({ working: 'success', on_break: 'warning', completed: 'info', on_leave: 'primary', idle: 'secondary' }[s] || 'secondary')
 
-const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }) : null
+// P0 présence — planned = wall clock of the place of work (as served) ; punches = instants shown in the workplace zone.
+const fmtWall = w => (w ? wallHm(w) : null)
+const fmtTime = (iso, zone) => (iso ? instantHm(iso, zone) : null)
+const hint = computed(() => zoneHint(board.value?.[0]?.timezone))
 const fmtMinutes = m => (m === null || m === undefined) ? null : formatMinutes(m) // ADR-779
 // Jamais "00:00" quand inconnu : « Non renseigné ».
 const orNa = v => v ?? `— ${t('timeCockpit.notProvided')}`
@@ -110,8 +113,9 @@ const canCorrect = computed(() => can('workforce.time_manage'))
 const openCorrect = row => {
   correctRow.value = row
   correctForm.value = {
-    clock_in: row.actual_start ? row.actual_start.slice(0, 16) : '',
-    clock_out: row.actual_end ? row.actual_end.slice(0, 16) : '',
+    // P0 présence — edited in WORKPLACE time (was the UTC slice : 09:20 shown for a 10:20 Paris punch)
+    clock_in: row.actual_start ? wallOf(row.actual_start, row.timezone).slice(0, 16) : '',
+    clock_out: row.actual_end ? wallOf(row.actual_end, row.timezone).slice(0, 16) : '',
     reason: '',
   }
   correctOpen.value = true
@@ -121,8 +125,8 @@ const submitCorrect = async () => {
   correcting.value = true
   try {
     await store.correctTimeEntry(correctRow.value.time_entry_id, {
-      clockIn: correctForm.value.clock_in ? correctForm.value.clock_in + ':00' : undefined,
-      clockOut: correctForm.value.clock_out ? correctForm.value.clock_out + ':00' : undefined,
+      clockIn: correctForm.value.clock_in ? instantFromWall(correctForm.value.clock_in, correctRow.value.timezone) : undefined,
+      clockOut: correctForm.value.clock_out ? instantFromWall(correctForm.value.clock_out, correctRow.value.timezone) : undefined,
       reason: correctForm.value.reason,
     })
     toast(t('timeCockpit.correctionSaved'), 'success')
@@ -246,9 +250,9 @@ useLiveRefresh(['time.'], () => load())
                   {{ t('timeCockpit.status.' + r.status, r.status) }}
                 </VChip>
               </td>
-              <td>{{ fmtTime(r.planned_start) ? `${fmtTime(r.planned_start)} – ${fmtTime(r.planned_end)}` : orNa(null) }}</td>
+              <td>{{ fmtWall(r.planned_start) ? `${fmtWall(r.planned_start)} – ${fmtWall(r.planned_end)}` : orNa(null) }}</td>
               <td>
-                <span v-if="r.actual_start">{{ fmtTime(r.actual_start) }} – {{ fmtTime(r.actual_end) || t('timeCockpit.notClockedOut') }}</span>
+                <span v-if="r.actual_start">{{ fmtTime(r.actual_start, r.timezone) }} – {{ fmtTime(r.actual_end, r.timezone) || t('timeCockpit.notClockedOut') }}</span>
                 <span v-else class="text-disabled">— {{ t('timeCockpit.notClocked') }}</span>
               </td>
               <td>{{ orNa(fmtMinutes(r.worked_minutes)) }}</td>
@@ -302,11 +306,11 @@ useLiveRefresh(['time.'], () => load())
               <div class="d-flex align-center gap-3 text-caption text-medium-emphasis mt-1">
                 <span>
                   <VIcon icon="tabler-calendar" size="13" class="me-1" />
-                  {{ fmtTime(r.planned_start) ? `${fmtTime(r.planned_start)}–${fmtTime(r.planned_end)}` : '—' }}
+                  {{ fmtWall(r.planned_start) ? `${fmtWall(r.planned_start)}–${fmtWall(r.planned_end)}` : '—' }}
                 </span>
                 <span :class="r.actual_start ? '' : 'text-disabled'">
                   <VIcon icon="tabler-clock-record" size="13" class="me-1" />
-                  <template v-if="r.actual_start">{{ fmtTime(r.actual_start) }}–{{ fmtTime(r.actual_end) || '…' }}</template>
+                  <template v-if="r.actual_start">{{ fmtTime(r.actual_start, r.timezone) }}–{{ fmtTime(r.actual_end, r.timezone) || '…' }}</template>
                   <template v-else>{{ t('timeCockpit.notClocked') }}</template>
                 </span>
               </div>
@@ -357,7 +361,7 @@ useLiveRefresh(['time.'], () => load())
           density="compact"
           class="mb-4"
         >
-          {{ t('timeCockpit.col.planned') }}: {{ fmtTime(correctRow.planned_start) }} – {{ fmtTime(correctRow.planned_end) }}
+          {{ t('timeCockpit.col.planned') }}: {{ fmtWall(correctRow.planned_start) }} – {{ fmtWall(correctRow.planned_end) }}
         </VAlert>
 
         <VForm @submit.prevent="submitCorrect">

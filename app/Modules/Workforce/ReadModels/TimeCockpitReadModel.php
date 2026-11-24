@@ -43,6 +43,7 @@ class TimeCockpitReadModel
         $notClocked = $shiftEmp->reject(fn ($id) => $clockedEmp->has($id) || $onLeaveEmp->has($id))->count();
 
         $anomalies = count(TimeEntryReadModel::detectAnomalies($companyId, $d, $d));
+        $presence = \App\Modules\Workforce\Presence\PresenceEvaluator::day($companyId, $d, $visibleIds === null ? null : array_map('intval', $visibleIds));
 
         $pendingTimesheets = TimesheetPeriod::withoutGlobalScopes()
             ->where('company_id', $companyId)
@@ -56,6 +57,8 @@ class TimeCockpitReadModel
             'on_break' => $entries->where('status', TimeEntry::STATUS_ON_BREAK)->count(),
             'completed' => $entries->where('status', TimeEntry::STATUS_COMPLETED)->count(),
             'not_clocked' => $notClocked,
+            // P0 présence — the canonical counters (same numbers as Vue RH) ; documented in p0-presence/03-compteurs.md
+            'presence' => $presence['counters'],
             'incomplete' => $incomplete,
             'anomalies' => $anomalies,
             'pending_timesheets' => $pendingTimesheets,
@@ -89,8 +92,11 @@ class TimeCockpitReadModel
 
         $onLeave = self::approvedLeaveEmployees($companyId, $d, $visibleIds);
         $empIds = $shifts->keys()->merge($entries->keys())->unique();
+        // P0 présence — the canonical reading (same as Vue RH) : state per person, facts (lateness, early departure…)
+        $presence = \App\Modules\Workforce\Presence\PresenceEvaluator::day($companyId, $d, $visibleIds === null ? null : array_map('intval', $visibleIds));
+        $zone = $presence['timezone'];
 
-        $rows = $empIds->map(function ($empId) use ($shifts, $entries, $onLeave, $filters) {
+        $rows = $empIds->map(function ($empId) use ($shifts, $entries, $onLeave, $filters, $presence, $zone) {
             $empShifts = $shifts->get($empId, collect());
             $empEntries = $entries->get($empId, collect());
             $emp = $empShifts->first()?->employee ?? $empEntries->first()?->employee;
@@ -119,8 +125,14 @@ class TimeCockpitReadModel
                 'employee_name' => $emp?->full_name,
                 'department_id' => $emp?->department_id,
                 'status' => $status,
-                'planned_start' => $shift?->start_at?->toIso8601String(),
-                'planned_end' => $shift?->end_at?->toIso8601String(),
+                // P0 présence — a planned time is WALL CLOCK of the place of work : served without offset (it was serialized
+                // « +00:00 » and converted again by the browser : +1 h in Paris, −5 h in New York). Punches stay instants,
+                // shown in `timezone` (the shift's zone, else the market's) — never in the browser's zone.
+                'planned_start' => $shift?->start_at?->format('Y-m-d\TH:i:s'),
+                'planned_end' => $shift?->end_at?->format('Y-m-d\TH:i:s'),
+                'timezone' => $shift?->timezone ?: $zone,
+                'presence_state' => $presence['employees'][$empId]['state'] ?? null,
+                'facts' => array_map(fn ($f) => ['type' => $f['type'], 'minutes' => $f['minutes'], 'shift_id' => $f['shift_id']], $presence['employees'][$empId]['facts'] ?? []),
                 'actual_start' => $entry?->clock_in?->toIso8601String(),
                 'actual_end' => $entry?->clock_out?->toIso8601String(),
                 'worked_minutes' => $empEntries->isEmpty() ? null : $worked,

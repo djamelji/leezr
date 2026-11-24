@@ -1,5 +1,6 @@
 <script setup>
 import { formatMinutes } from '@/utils/workUnits'
+import { instantFromWall, instantHm, wallHm, wallOf } from '@/utils/datetime'
 // PRODUCT-UX-2 (LOT B2, P0) — panneau « Journée collaborateur » : depuis une ligne du cockpit, tout
 // le contexte PRÉVU / RÉEL / ANALYSE d'une journée + les ACTIONS AUTORISÉES (corriger le pointage via
 // le workflow TRACÉ existant, ouvrir la fiche, basculer sur Planning/Présences). Réutilise les
@@ -49,7 +50,9 @@ const loadDetail = async () => {
 watch(() => [props.modelValue, props.row?.employee_id], ([open]) => { if (open) loadDetail() }, { immediate: true })
 
 // ── Helpers ──
-const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }) : null
+// P0 présence — planned / shift = wall clock (as served) ; punches = instants in the workplace zone (r.timezone)
+const fmtWall = w => (w ? wallHm(w) : null)
+const fmtTime = iso => (iso ? instantHm(iso, r.value?.timezone) : null)
 const fmtMin = m => formatMinutes(m) // ADR-779 : « 7 h 30 »
 const reconColor = x => ({ matched: 'success', ambiguous: 'warning', not_clocked: 'secondary', no_shift: 'info' }[x] || 'secondary')
 const reconLabel = x => t(`timeCockpit.recon.${x}`, x)
@@ -108,8 +111,8 @@ const correcting = ref(false)
 const canCorrect = computed(() => props.canManage && !!r.value.time_entry_id)
 const openCorrect = () => {
   correctForm.value = {
-    clock_in: r.value.actual_start ? r.value.actual_start.slice(0, 16) : '',
-    clock_out: r.value.actual_end ? r.value.actual_end.slice(0, 16) : '',
+    clock_in: r.value.actual_start ? wallOf(r.value.actual_start, r.value.timezone).slice(0, 16) : '',
+    clock_out: r.value.actual_end ? wallOf(r.value.actual_end, r.value.timezone).slice(0, 16) : '',
     reason: '',
   }
   correctOpen.value = true
@@ -119,8 +122,8 @@ const submitCorrect = async () => {
   correcting.value = true
   try {
     await store.correctTimeEntry(r.value.time_entry_id, {
-      clockIn: correctForm.value.clock_in ? correctForm.value.clock_in + ':00' : undefined,
-      clockOut: correctForm.value.clock_out ? correctForm.value.clock_out + ':00' : undefined,
+      clockIn: correctForm.value.clock_in ? instantFromWall(correctForm.value.clock_in, r.value.timezone) : undefined,
+      clockOut: correctForm.value.clock_out ? instantFromWall(correctForm.value.clock_out, r.value.timezone) : undefined,
       reason: correctForm.value.reason,
     })
     toast(t('timeCockpit.correctionSaved'), 'success')
@@ -158,7 +161,7 @@ const submitCorrect = async () => {
           <VCard variant="tonal" class="flex-grow-1" color="primary">
             <VCardText class="py-3">
               <div class="text-overline mb-1">{{ t('timeCockpit.col.planned') }}</div>
-              <div class="text-h6">{{ fmtTime(r.planned_start) ? `${fmtTime(r.planned_start)} – ${fmtTime(r.planned_end)}` : '—' }}</div>
+              <div class="text-h6">{{ fmtWall(r.planned_start) ? `${fmtWall(r.planned_start)} – ${fmtWall(r.planned_end)}` : '—' }}</div>
               <div class="text-caption">{{ t('dayPanel.plannedDuration') }}: {{ fmtMin(r.planned_minutes) }}</div>
             </VCardText>
           </VCard>
@@ -204,7 +207,7 @@ const submitCorrect = async () => {
               data-test="day-shift-chip"
               @click="openShiftEdit(s)"
             >
-              {{ fmtTime(s.start_at) }}–{{ fmtTime(s.end_at) }} · {{ shiftStatusLabel(s.status) }}
+              {{ fmtWall(s.start_at) }}–{{ fmtWall(s.end_at) }} · {{ shiftStatusLabel(s.status) }}
             </VChip>
             <!-- Édition inline d'un créneau brouillon (réutilise le service updateShift) -->
             <VExpandTransition>

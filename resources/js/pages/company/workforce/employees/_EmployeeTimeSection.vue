@@ -1,14 +1,14 @@
 <script setup>
 // ADR-640 (W-C) — pointages récents du collaborateur (lazy, période bornée).
 import { $api } from '@/utils/api'
-import { displayLocale, formatDate } from '@/utils/datetime'
+import { formatDate, instantHm } from '@/utils/datetime'
 import StatusChip from '@/core/components/StatusChip.vue'
 const props = defineProps({ employeeId: { type: [String, Number], required: true } })
 const { t } = useI18n()
 const router = useRouter()
 const loading = ref(true)
 const entries = ref([])
-const hm = iso => (iso ? new Date(iso).toLocaleTimeString(displayLocale(), { hour: '2-digit', minute: '2-digit' }) : '')
+const hm = iso => (iso ? instantHm(iso) : '') // P0 présence : punches in the workplace zone
 onMounted(async () => {
   try {
     // ADR-823 : 30 derniers jours (le serveur ne renvoyait par défaut que la semaine en cours)

@@ -30961,3 +30961,30 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 3. `scripts/ops/dev-preflight-readonly.php` : read-only preflight runnable with the release already installed on a server (effective configuration including the config cache, database identity, RC migrations already applied, public-password accounts by email, backups, workers, scheduler, ClamAV) — the way to check DEV before any push.
 
 **Proof** : full-history secret scan (values never printed) : only a Stripe test key besides the documented SSH password ; GitHub (read) : 0 webhook, 4 shared CI secrets, public repository ; deploy section tested in isolation (refusal → exit 1, release removed, nothing else runs) ; read-only preflight run on the local copy of DEV data (6 exposed accounts, 0 / 11 RC migrations, no ClamAV).
+
+## ADR-902 — P0 presence (A): one canonical presence reading, workplace time on every screen, absences without counter
+
+- **Date**: 2026-11-24 · **Context**: product audit b627a57b (browser, isolated clone). Temps & pointages showed planned
+  hours +1 h in Paris; the Vue RH said « Terminé » for a shift without any punch; a sick leave was refused « Available: 0 ».
+- **Requalification of the hour gap** (same shift observed under Casablanca, Paris, UTC, New York): a DOUBLE conversion,
+  not a wanted one. The shift's wall clock was serialized as a UTC instant (`+00:00`) and converted again by the browser;
+  punches were converted into the BROWSER zone. No browser zone gave a right screen (Casablanca: planned right, punch
+  wrong; Paris: the reverse). Stored data were right: no data migration. Side finding: PHP tzdata 2025.2 and Node give
+  Casablanca UTC+1 on 2026-11-24, macOS/Chrome on the recipe machine give UTC+0 — the databases disagree (limit noted).
+- **Decision**:
+  1. `PresenceEvaluator` (Workforce module) is THE reading of presence for a day: published shifts not replaced, contract,
+     effective time policy (mode), approved absences, punches → one state per shift (expected, awaiting_arrival,
+     not_arrived, present, on_break, open_punch, completed, presumed_absence, on_leave, no_obligation, outside_contract)
+     and facts with a stable key (not_arrived→presumed_absence, late_arrival, early_departure, missing_clock_out,
+     unplanned_work, leave_presence_conflict). Never « done » without a punch. Modes B/C produce no punch fact.
+  2. `PresenceRules`: effective parameters key by key — employee → position → company time policy (`presence_rules`)
+     → company rule / Market rule (`CompanyPolicyResolver`, domain `workforce`) → documented product default (tolerance
+     15 min, the timesheet engine's existing default). The cockpit constant (10 min) is gone.
+  3. Vue RH and Temps & pointages read the evaluator (server state; the browser never recomputes a state from its clock).
+  4. Display convention: shift = wall clock shown as served (`wallHm`); punch = instant shown in the WORKPLACE zone
+     (`instantHm(iso, zone)`, default the company market zone), with the zone named when the browser's differs; punch
+     corrections are edited in workplace time and sent as instants (`instantFromWall`).
+  5. Balance is checked only for a leave type that consumes a counter (`LeaveType::consumesBalance`, accrual ≠ none);
+     paid / approval rules of the type unchanged. Leave and validation messages in French.
+- **Consequences**: same screen in every browser zone (browser proof, `p0-presence/captures/after-tz-*`). The evaluator
+  is the base of the incident engine (P0-B).

@@ -3,7 +3,7 @@
 // W-HR-UX-5 (P4) — action CONTEXTUELLE : programmer (et publier) un créneau pour CE collaborateur
 // directement depuis sa fiche, sans aller chercher la création dans la grille planning.
 import { $api } from '@/utils/api'
-import { displayLocale, formatDate } from '@/utils/datetime'
+import { formatDate, wallHm } from '@/utils/datetime'
 import StatusChip from '@/core/components/StatusChip.vue'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -15,7 +15,7 @@ const { t } = useI18n()
 const router = useRouter()
 const { toast } = useAppToast()
 const loading = ref(true)
-const hm = iso => (iso ? new Date(iso).toLocaleTimeString(displayLocale(), { hour: '2-digit', minute: '2-digit' }) : '')
+const hm = w => (w ? wallHm(w) : '') // P0 présence : shift times are wall clock, shown as served
 const shifts = ref([])
 
 const load = async () => {

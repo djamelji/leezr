@@ -29,21 +29,22 @@ class ApproveLeaveRequestUseCase
         // Guard: must be pending
         if ($request->status !== LeaveRequest::STATUS_PENDING) {
             throw new \DomainException(
-                "Cannot approve leave request — current status is '{$request->status}', expected 'pending'."
+                __('leave.not_pending')
             );
         }
 
-        // Guard: sufficient balance
-        $balance = LeaveLedger::computeBalance(
-            $request->company_id,
-            $request->employee_id,
-            $request->leave_type_id,
-        );
-
-        if ($balance['available'] < $request->days_count_hundredths) {
-            throw new \DomainException(
-                "Insufficient leave balance for approval. Available: {$balance['available']}, requested: {$request->days_count_hundredths}"
+        // Guard: sufficient balance — only for a type that consumes a counter (P0 présence, see RequestLeaveUseCase).
+        $type = \App\Core\Workforce\LeaveType::withoutCompanyScope()->where('company_id', $request->company_id)->find($request->leave_type_id);
+        if (! $type || $type->consumesBalance()) {
+            $balance = LeaveLedger::computeBalance(
+                $request->company_id,
+                $request->employee_id,
+                $request->leave_type_id,
             );
+
+            if ($balance['available'] < $request->days_count_hundredths) {
+                throw new \DomainException(__('leave.insufficient_balance_approval', ['available' => RequestLeaveUseCase::days($balance['available']), 'requested' => RequestLeaveUseCase::days($request->days_count_hundredths)]));
+            }
         }
 
         $periodKey = $request->date_from->format('Y-m');

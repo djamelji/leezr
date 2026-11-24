@@ -1,4 +1,5 @@
 <script setup>
+import { instantHm } from '@/utils/datetime'
 import { timeOfDay, wallDate } from '@/modules/company/workforce/planningVisuals'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
@@ -224,7 +225,7 @@ const meBreakResumeLabel = computed(() => {
   const d = clockStore.breakResumeAt
   if (!d) return null
 
-  return d.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
+  return instantHm(d.toISOString())
 })
 
 // ADR-783 (UX6.2) — faits du contrat (mêmes données, présentation compacte).
@@ -287,9 +288,8 @@ const hoursCaption = computed(() => {
 
 function formatTime(isoString) {
   if (!isoString) return '--:--'
-  const d = new Date(isoString)
 
-  return d.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
+  return instantHm(isoString) // P0 présence : a punch in the workplace (company market) zone, not the browser's
 }
 
 function formatDate(dateString) {

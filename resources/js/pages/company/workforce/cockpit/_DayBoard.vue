@@ -4,7 +4,7 @@
 // Presentation only : rows come from useHrCockpit.
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
-import { displayLocale } from '@/utils/datetime'
+import { displayLocale, instantHm, wallHm, wallOf, zoneHint } from '@/utils/datetime'
 import { useDisplay } from 'vuetify'
 
 const props = defineProps({
@@ -12,6 +12,7 @@ const props = defineProps({
   now: { type: Number, required: true },
   loading: { type: Boolean, default: false },
   filtered: { type: Boolean, default: false },
+  timezone: { type: String, default: null }, // P0 présence : zone of the place of work (instants are shown in it)
 })
 const emit = defineEmits(['clear-filter'])
 
@@ -22,23 +23,35 @@ const { smAndDown } = useDisplay()
 const H0 = 5
 const H1 = 23
 const hours = Array.from({ length: (H1 - H0) / 3 + 1 }, (_, i) => H0 + i * 3)
-const pct = d => { const x = new Date(d); return Math.min(100, Math.max(0, ((x.getHours() + x.getMinutes() / 60) - H0) / (H1 - H0) * 100)) }
-const nowPct = computed(() => pct(props.now))
-const hm = d => (d ? new Date(d).toLocaleTimeString(displayLocale(locale.value), { hour: '2-digit', minute: '2-digit' }) : '')
-const dayShort = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value), { day: 'numeric', month: 'short' }) : '')
+// P0 présence — the axis is WALL CLOCK of the place of work : shift times as served (no conversion), instants (punches,
+// « now ») placed through their wall time in the workplace zone, so the board is the same in every browser zone.
+const wallHours = w => { const m = String(w || '').match(/T(\d{2}):(\d{2})/); return m ? Number(m[1]) + Number(m[2]) / 60 : H0 }
+const pct = w => Math.min(100, Math.max(0, (wallHours(w) - H0) / (H1 - H0) * 100))
+const nowPct = computed(() => pct(wallOf(new Date(props.now).toISOString(), props.timezone)))
+const hm = w => wallHm(w)
+const at = iso => instantHm(iso, props.timezone)
+const atWall = iso => wallOf(iso, props.timezone)
+const hint = computed(() => zoneHint(props.timezone))
+const dayShort = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value), { day: 'numeric', month: 'short', timeZone: props.timezone || undefined }) : '')
 const initials = n => (n || '?').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()
 
 // state → theme tone (one vocabulary everywhere : chip, avatar, bar)
-const TONE = { late: 'warning', anomaly: 'error', present: 'success', break: 'info', upcoming: 'primary', unplanned: 'success', done: 'secondary', absent: 'secondary' }
+const TONE = { late: 'warning', presumed_absence: 'error', anomaly: 'error', awaiting: 'info', present: 'success', break: 'info', upcoming: 'primary', unplanned: 'success', done: 'secondary', absent: 'secondary', no_obligation: 'secondary', outside_contract: 'secondary' }
 const tone = s => TONE[s] || 'secondary'
 
 const detail = r => {
   if (r.state === 'absent') return t('hrCockpitV2.detail.absent', { type: r.absent.type || '', until: dayShort(r.absent.until) })
   if (r.state === 'late') return t('hrCockpitV2.detail.late', { min: r.late.minutes, start: hm(r.late.start) })
-  if (r.state === 'anomaly') return t(`hrCockpitV2.detail.anomaly.${r.anomaly.kind}`, { since: `${dayShort(r.anomaly.since)} ${hm(r.anomaly.since)}` })
+  if (r.state === 'presumed_absence') return t('hrCockpitV2.detail.presumed_absence', { start: hm(r.presumed?.start || r.shifts[0]?.start), end: hm(r.presumed?.end || r.shifts[0]?.end) })
+  if (r.state === 'awaiting') return t('hrCockpitV2.detail.awaiting', { start: hm(r.shifts[0]?.start) })
+  if (r.state === 'anomaly') return t(`hrCockpitV2.detail.anomaly.${r.anomaly.kind}`, { since: `${dayShort(r.anomaly.since)} ${at(r.anomaly.since)}` })
     + (r.anomalies.length > 1 ? ` · ${t('hrCockpitV2.detail.moreAnomalies', { n: r.anomalies.length - 1 })}` : '')
-  if (r.state === 'present' || r.state === 'unplanned') return t('hrCockpitV2.detail.present', { since: hm(r.present.since) })
-  if (r.state === 'break') return t('hrCockpitV2.detail.break', { since: hm(r.present.since) })
+  const late = (r.facts || []).find(f => f.type === 'late_arrival')
+  const lateTxt = late ? ` · ${t('hrCockpitV2.detail.lateArrival', { min: late.minutes })}` : ''
+  if (r.state === 'present' || r.state === 'unplanned') return t('hrCockpitV2.detail.present', { since: at(r.present.since) }) + lateTxt
+  if (r.state === 'break') return t('hrCockpitV2.detail.break', { since: at(r.present.since) }) + lateTxt
+  const early = (r.facts || []).find(f => f.type === 'early_departure')
+  if (r.state === 'done' && (late || early)) return r.shifts.map(s => `${hm(s.start)}–${hm(s.end)}`).join(' · ') + lateTxt + (early ? ` · ${t('hrCockpitV2.detail.earlyDeparture', { min: early.minutes })}` : '')
   if (r.planned) return r.shifts.map(s => `${hm(s.start)}–${hm(s.end)}`).join(' · ')
 
   return ''
@@ -60,7 +73,12 @@ const openCorrection = r => router.push({ name: 'company-workforce-time', query:
   >
     <VCardItem>
       <VCardTitle>{{ t('hrCockpitV2.today.title') }}</VCardTitle>
-      <VCardSubtitle>{{ t('hrCockpitV2.today.subtitle', { n: rows.length }) }}</VCardSubtitle>
+      <VCardSubtitle>
+        {{ t('hrCockpitV2.today.subtitle', { n: rows.length }) }}<span
+          v-if="hint"
+          data-test="cockpit-zone-hint"
+        > · {{ t('time.zoneHint', { zone: hint }) }}</span>
+      </VCardSubtitle>
       <template #append>
         <VBtn
           variant="text"
@@ -168,8 +186,8 @@ const openCorrection = r => router.push({ name: 'company-workforce-time', query:
               <span
                 v-if="r.present && !r.planned"
                 class="day-track__dot bg-success"
-                :style="{ insetInlineStart: `${pct(r.present.since)}%` }"
-                :title="hm(r.present.since)"
+                :style="{ insetInlineStart: `${pct(atWall(r.present.since))}%` }"
+                :title="at(r.present.since)"
               />
             </div>
           </div>

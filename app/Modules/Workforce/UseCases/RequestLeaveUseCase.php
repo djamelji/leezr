@@ -37,14 +37,14 @@ class RequestLeaveUseCase
     ): LeaveRequest {
         // Guard: employee must be active
         if ($employee->status !== Employee::STATUS_ACTIVE) {
-            throw new \DomainException("Employee must be active to request leave. Current status: {$employee->status}");
+            throw new \DomainException(__('leave.employee_not_active'));
         }
 
         // Guard: employee must have an active current contract
         $contract = $employee->currentContract;
 
         if (! $contract || $contract->status !== EmploymentContract::STATUS_ACTIVE) {
-            throw new \DomainException('Employee must have an active current contract to request leave.');
+            throw new \DomainException(__('leave.no_active_contract'));
         }
 
         // Guard: leave type must be enabled
@@ -54,7 +54,7 @@ class RequestLeaveUseCase
             ->first();
 
         if (! $leaveType || ! $leaveType->enabled) {
-            throw new \DomainException('Leave type is not enabled or does not exist.');
+            throw new \DomainException(__('leave.type_unavailable'));
         }
 
         // Guard: no date overlap with approved/consumed requests
@@ -66,11 +66,13 @@ class RequestLeaveUseCase
             ->exists();
 
         if ($overlap) {
-            throw new \DomainException('Date range overlaps with an existing leave request.');
+            throw new \DomainException(__('leave.overlap'));
         }
 
-        // Guard: sufficient balance (unless allow_negative)
-        if (! $allowNegative) {
+        // Guard: sufficient balance (unless allow_negative). P0 présence — ONLY for a type that consumes a counter (accrual
+        // monthly / annual / custom). A type without accrual (sick leave, maternity, unpaid…) has no balance to check : it
+        // was refused « Available: 0 » for everyone. Paid / approval rules of the type are unchanged.
+        if (! $allowNegative && $leaveType->consumesBalance()) {
             $balance = LeaveLedger::computeBalance(
                 $employee->company_id,
                 $employee->id,
@@ -78,9 +80,7 @@ class RequestLeaveUseCase
             );
 
             if ($balance['available'] < $daysCountHundredths) {
-                throw new \DomainException(
-                    "Insufficient leave balance. Available: {$balance['available']}, requested: {$daysCountHundredths}"
-                );
+                throw new \DomainException(__('leave.insufficient_balance', ['available' => self::days($balance['available']), 'requested' => self::days($daysCountHundredths)]));
             }
         }
 
@@ -122,5 +122,11 @@ class RequestLeaveUseCase
 
             return $request;
         });
+    }
+
+    /** Hundredths of a day → « 2,5 » (French decimal comma, as the forms show it). */
+    public static function days(int|float $hundredths): string
+    {
+        return rtrim(rtrim(number_format($hundredths / 100, 2, ',', ''), '0'), ',');
     }
 }

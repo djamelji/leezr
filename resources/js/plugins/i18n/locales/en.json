@@ -14504,8 +14504,12 @@
       "break": "On break",
       "upcoming": "Upcoming",
       "unplanned": "Present (unplanned)",
-      "done": "Done",
-      "absent": "Absent"
+      "done": "Done (punched)",
+      "absent": "Absent",
+      "presumed_absence": "Presumed absence",
+      "awaiting": "Expected",
+      "no_obligation": "No punch required",
+      "outside_contract": "Outside contract"
     },
     "detail": {
       "absent": "{type} until {until}",
@@ -14517,7 +14521,11 @@
         "out_of_zone": "punch out of zone · {since}",
         "no_position": "punch without position · {since}"
       },
-      "moreAnomalies": "+{n} more"
+      "moreAnomalies": "+{n} more",
+      "presumed_absence": "no punch · planned {start}–{end} · to qualify",
+      "awaiting": "expected at {start} · within tolerance",
+      "lateArrival": "arrived {min} min late",
+      "earlyDeparture": "left {min} min early"
     },
     "today": {
       "title": "Today's schedule",
@@ -14620,5 +14628,8 @@
     "validated": "Workforce rules validated",
     "notValidated": "Workforce rules not validated",
     "notValidatedHint": "{list}: active Market without its own working-time rules nor its own leave reference (FR types reused). Do not offer it commercially for Workforce before legal validation."
+  },
+  "time": {
+    "zoneHint": "workplace time ({zone})"
   }
 }

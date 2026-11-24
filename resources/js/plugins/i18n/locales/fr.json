@@ -14522,8 +14522,12 @@
       "break": "En pause",
       "upcoming": "À venir",
       "unplanned": "Présent (hors planning)",
-      "done": "Terminé",
-      "absent": "Absent"
+      "done": "Terminé (pointé)",
+      "absent": "Absent",
+      "presumed_absence": "Absence présumée",
+      "awaiting": "Attendu",
+      "no_obligation": "Sans pointage requis",
+      "outside_contract": "Hors contrat"
     },
     "detail": {
       "absent": "{type} jusqu'au {until}",
@@ -14535,7 +14539,11 @@
         "out_of_zone": "pointage hors zone · {since}",
         "no_position": "pointage sans position · {since}"
       },
-      "moreAnomalies": "+{n} autre(s)"
+      "moreAnomalies": "+{n} autre(s)",
+      "presumed_absence": "aucun pointage · prévu {start}–{end} · à qualifier",
+      "awaiting": "attendu à {start} · dans la tolérance",
+      "lateArrival": "arrivé avec {min} min de retard",
+      "earlyDeparture": "parti {min} min avant la fin"
     },
     "today": {
       "title": "Planning du jour",
@@ -14638,5 +14646,8 @@
     "validated": "Règles Workforce validées",
     "notValidated": "Règles Workforce non validées",
     "notValidatedHint": "{list} : Market actif sans règles de temps de travail propres ni référentiel de congés propre (types FR réutilisés). Ne pas le proposer commercialement pour Workforce avant validation juridique."
+  },
+  "time": {
+    "zoneHint": "heures du lieu de travail ({zone})"
   }
 }
