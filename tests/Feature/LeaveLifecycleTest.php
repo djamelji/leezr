@@ -207,4 +207,29 @@ class LeaveLifecycleTest extends TestCase
         $this->artisan('leave:consume-due')->assertSuccessful();
         $this->assertSame(LeaveRequest::STATUS_APPROVED, $req->fresh()->status, 'un congé futur n\'est pas encore consommé');
     }
+
+    // ADR-895 — HR adjusts a balance through the SAME ledger (adjustment entry) : reason required, never below zero,
+    // permission and audit ; the employee's balance shows it in « adjusted »
+    public function test_hr_adjusts_a_balance_through_the_ledger_with_a_reason_and_never_below_zero(): void
+    {
+        $emp = $this->activeEmployee();
+        $type = $this->annualLeaveType();
+        $owner = \App\Core\Models\User::factory()->create();
+        \App\Core\Models\Membership::create(['company_id' => $this->company->id, 'user_id' => $owner->id, 'role' => 'owner']);
+        $plain = \App\Core\Models\User::factory()->create();
+        \App\Core\Models\Membership::create(['company_id' => $this->company->id, 'user_id' => $plain->id, 'role' => 'user']);
+        $url = "/api/workforce/employees/{$emp->id}/leave-adjustments";
+        $as = fn ($u) => $this->actingAs($u)->withHeaders(['X-Company-Id' => $this->company->id]);
+
+        $as($plain)->postJson($url, ['leave_type_id' => $type->id, 'amount_hundredths' => 100, 'reason' => 'x'])->assertForbidden();
+        $as($owner)->postJson($url, ['leave_type_id' => $type->id, 'amount_hundredths' => 150])->assertStatus(422)->assertJsonValidationErrors('reason');
+        $as($owner)->postJson($url, ['leave_type_id' => $type->id, 'amount_hundredths' => -100, 'reason' => 'Correction'])->assertStatus(422)->assertJsonValidationErrors('amount_hundredths');
+
+        $r = $as($owner)->postJson($url, ['leave_type_id' => $type->id, 'amount_hundredths' => 150, 'reason' => 'Report de l’an dernier'])->assertCreated();
+        $this->assertSame(150, $r->json('balance.adjusted'));
+        $this->assertSame(150, $r->json('balance.available'));
+        $as($owner)->postJson($url, ['leave_type_id' => $type->id, 'amount_hundredths' => -50, 'reason' => 'Correction de saisie'])->assertCreated()->assertJsonPath('balance.available', 100);
+        $this->assertSame(2, \App\Core\Workforce\LeaveLedgerEntry::withoutGlobalScopes()->where('employee_id', $emp->id)->where('entry_type', 'adjustment')->count());
+        $this->assertSame(2, \App\Core\Audit\CompanyAuditLog::where('action', 'workforce.leave.adjusted')->count());
+    }
 }

@@ -13,6 +13,10 @@ return [
         'title' => 'Échange de créneau à valider',
         'body' => ':name et :with sont d\'accord pour le créneau du :day.',
     ],
+    'workforce_request_decided' => [
+        'title' => 'Votre demande : :outcome',
+        'body' => ':what — :outcome.:reason',
+    ],
     'workforce_shift_swap_decided' => [
         'title' => 'Échange de créneau : :outcome',
         'body' => 'Créneau du :day — :outcome.',

@@ -12,7 +12,7 @@ test('registre RH : chaque filtre de signature ne rend que l\'état affiché', a
   await page.goto('/company/documents/hr', { waitUntil: 'domcontentloaded' })
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {})
   await page.waitForTimeout(3500)
-  await page.screenshot({ path: 'tests/e2e/__screens__/adr773/01-registry.png', fullPage: true })
+  await page.screenshot({ path: `${process.env.E2E_OUT || 'tests/e2e/__screens__'}/adr773/01-registry.png`, fullPage: true })
 
   for (const state of ['pending', 'in_progress', 'signed', 'declined', 'expired', 'cancelled', 'failed']) {
     const res = await apiRequest(page, { path: `/api/workforce/documents?signature_status=${state}&per_page=50` })
@@ -25,6 +25,6 @@ test('registre RH : chaque filtre de signature ne rend que l\'état affiché', a
 
   await page.goto('/company/documents/vault', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(5000)
-  await page.screenshot({ path: 'tests/e2e/__screens__/adr773/02-vault.png', fullPage: true })
+  await page.screenshot({ path: `${process.env.E2E_OUT || 'tests/e2e/__screens__'}/adr773/02-vault.png`, fullPage: true })
   net.assertClean('ADR-773')
 })

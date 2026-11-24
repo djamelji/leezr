@@ -253,6 +253,17 @@ class NotificationTopicRegistry
                 'sort_order' => 5,
                 'description' => 'The outcome of a shift swap you are part of.',
             ],
+            // ADR-895 (Lot 5) — the employee receives the decision on his leave, day declaration or timesheet
+            'workforce.request_decided' => [
+                'label' => 'Request decided',
+                'category' => 'workforce',
+                'scope' => 'company',
+                'icon' => 'tabler-inbox',
+                'severity' => 'info',
+                'default_channels' => ['in_app'],
+                'sort_order' => 6,
+                'description' => 'The decision on your leave request, day declaration or timesheet.',
+            ],
             // ─── Billing topics ──────────────────────────────────────
             'billing.payment_failed' => [
                 'label' => 'Payment Failed',

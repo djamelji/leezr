@@ -14,7 +14,7 @@ test.use({ locale: 'fr-FR' })
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''
 const SET = process.env.GALLERY_SET || 'apres'
 const ONLY = process.env.GALLERY_ONLY ? new RegExp(process.env.GALLERY_ONLY) : null
-const OUT = `docs/bmad/leezr-5-design/captures/gallery/${SET}`
+const OUT = `${process.env.E2E_OUT || 'docs/bmad'}/leezr-5-design/captures/gallery/${SET}`
 
 /** the gallery : space, family, id, path (before = same path unless `before` is given) */
 export const PAGES = [

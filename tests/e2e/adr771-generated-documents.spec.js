@@ -31,6 +31,6 @@ test('fiche Collaborateur : les documents générés (contrat compris) sont dans
     ])
     expect(res.status()).toBe(200)
   }
-  await page.screenshot({ path: 'tests/e2e/__screens__/adr771/01-file-generated-documents.png', fullPage: true })
+  await page.screenshot({ path: `${process.env.E2E_OUT || 'tests/e2e/__screens__'}/adr771/01-file-generated-documents.png`, fullPage: true })
   net.assertClean('dossier des documents générés')
 })

@@ -9774,7 +9774,8 @@
       "title": "Solde",
       "reserved": "Réservé",
       "unavailable": "Solde indisponible",
-      "teamHint": "Aucun solde pour cette année dans votre périmètre. Les soldes apparaissent dès les premières acquisitions."
+      "teamHint": "Aucun solde pour cette année dans votre périmètre. Les soldes apparaissent dès les premières acquisitions.",
+      "adjusted": "Ajusté"
     },
     "config": {
       "newType": "Nouveau type de congé",
@@ -9823,7 +9824,16 @@
     "approved": "Congé approuvé",
     "rejected": "Congé refusé",
     "cancelled": "Congé annulé",
-    "reasonHidden": "Motif non visible avec vos droits."
+    "reasonHidden": "Motif non visible avec vos droits.",
+    "adjust": {
+      "action": "Ajuster",
+      "title": "Ajuster le solde",
+      "days": "Jours (+ ou −)",
+      "daysHint": "Par ex. 1,5 pour créditer, −1 pour retirer. Le solde ne peut pas devenir négatif.",
+      "reason": "Motif (obligatoire, conservé dans l’historique)",
+      "confirm": "Enregistrer l’ajustement",
+      "done": "Solde ajusté"
+    }
   },
   "dsn": {
     "title": "DSN — Déclarations sociales",
@@ -10785,7 +10795,10 @@
     "reviewNotice": "{n} information(s) à vérifier avant d'être considérée(s) comme définitive(s).",
     "confirmTitle": "Modifier une information contractuelle",
     "confirmText": "Ce salarié a un contrat établi. Les informations modifiées ne changent pas le contrat déjà généré ou signé ; la modification est tracée.",
-    "confirmBtn": "Confirmer la modification"
+    "confirmBtn": "Confirmer la modification",
+    "historicalTitle": "Anciennes saisies (non utilisées)",
+    "historicalCurrent": "valeur de référence actuelle : {value}",
+    "historicalNone": "aucune valeur de référence : à renseigner dans l’éditeur Emploi / Contrat"
   },
   "onboardingPortal": {
     "title": "Votre dossier d'arrivée",

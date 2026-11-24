@@ -13,6 +13,10 @@ return [
         'title' => 'Shift swap to approve',
         'body' => ':name and :with agreed on the shift of :day.',
     ],
+    'workforce_request_decided' => [
+        'title' => 'Your request: :outcome',
+        'body' => ':what — :outcome.:reason',
+    ],
     'workforce_shift_swap_decided' => [
         'title' => 'Shift swap: :outcome',
         'body' => 'Shift on :day — :outcome.',

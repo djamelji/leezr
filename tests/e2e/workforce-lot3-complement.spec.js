@@ -43,7 +43,7 @@ test('A — absence partielle : décompte proportionnel + champs heures rendus',
   // ADR-831 (D-21 bis) — the partial-absence switch reads « Quelques heures seulement (sur une journée) » (leaves.fields.partial).
   await page.getByLabel(/Quelques heures seulement|Absence partielle|Partial absence/i).first().check()
   await expect(page.getByLabel(/Heure de début|Start time/i).first()).toBeVisible()
-  await page.screenshot({ path: 'tests/e2e/__screens__/lot3-partial-leave-desktop.png', fullPage: true })
+  await page.screenshot({ path: `${process.env.E2E_OUT || 'tests/e2e/__screens__'}/lot3-partial-leave-desktop.png`, fullPage: true })
 })
 
 // ── Scénario B — remplacement guidé : endpoint candidats (fenêtre + candidats scopés) ──
@@ -87,5 +87,5 @@ test('D — sécurité : projection sans motif + endpoint protégé (accès dire
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/company/workforce/time?tab=planning', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
-  await page.screenshot({ path: 'tests/e2e/__screens__/lot3-planning-mobile.png', fullPage: true })
+  await page.screenshot({ path: `${process.env.E2E_OUT || 'tests/e2e/__screens__'}/lot3-planning-mobile.png`, fullPage: true })
 })

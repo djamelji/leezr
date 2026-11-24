@@ -17,7 +17,7 @@ test(`actions fiche ${REF} — ${TAG}`, async ({ page }) => {
     await actions.first().click()
     await page.waitForTimeout(500)
     out.menu = await page.locator('.v-overlay--active .v-list-item').allInnerTexts()
-    await page.screenshot({ path: `docs/bmad/adr786/${TAG}-person-${REF}-actions.jpg` })
+    await page.screenshot({ path: `${process.env.E2E_OUT || 'docs/bmad'}/adr786/${TAG}-person-${REF}-actions.jpg` })
     await page.keyboard.press('Escape')
   }
   for (const tab of await page.locator('.v-tab').allInnerTexts()) {
@@ -25,5 +25,5 @@ test(`actions fiche ${REF} — ${TAG}`, async ({ page }) => {
     await page.waitForTimeout(1200)
     out.tabs[tab.trim()] = (await page.locator('main .v-window-item--active, main .v-window').first().innerText().catch(() => '')).slice(0, 600)
   }
-  fs.writeFileSync(`docs/bmad/adr786/${TAG}-person-${REF}.json`, JSON.stringify(out, null, 2))
+  fs.writeFileSync(`${process.env.E2E_OUT || 'docs/bmad'}/adr786/${TAG}-person-${REF}.json`, JSON.stringify(out, null, 2))
 })

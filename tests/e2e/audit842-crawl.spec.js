@@ -9,7 +9,7 @@ import { test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { apiRequest, loginCompany, loginPlatform } from './helpers.js'
 
-const OUT = process.env.AUDIT_OUT || 'docs/bmad/leezr-4-2-audit/data/crawl'
+const OUT = process.env.AUDIT_OUT || (process.env.E2E_OUT ? `${process.env.E2E_OUT}/crawl` : 'docs/bmad/leezr-4-2-audit/data/crawl')
 const SCOPE = process.env.AUDIT_SCOPE || 'company'
 const USER = process.env.AUDIT_USER
 const TAG = process.env.AUDIT_TAG || USER

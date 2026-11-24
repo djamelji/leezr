@@ -40,6 +40,8 @@ const emit = defineEmits(['editable-codes'])
 watch(editable, v => emit('editable-codes', v.map(f => f.code)), { immediate: true })
 // ADR-867 — position, hire date and contract type are displayed by their own editor (Employment / Contract) : never twice.
 const readOnlyShown = computed(() => readOnly.value.filter(f => !f.canonical && !(hasAccount.value && f.managed_by_account && f.status !== 'needs_review')))
+// ADR-895 — a value typed BEFORE the single source existed : shown read-only, apart, never as the current value
+const historical = computed(() => fields.value.filter(f => f.canonical && f.historical !== null && f.historical !== undefined && f.historical !== ''))
 const changes = computed(() => Object.fromEntries(Object.entries(form.value).filter(([code, v]) => {
   const f = fields.value.find(x => x.code === code)
 
@@ -174,5 +176,26 @@ const statusText = f => (f.status === 'needs_review'
         </VBtn>
       </template>
     </AppDialog>
+    <VAlert
+      v-if="historical.length"
+      type="info"
+      variant="tonal"
+      density="compact"
+      class="mt-4"
+      icon="tabler-history"
+      data-test="employee-fields-historical"
+    >
+      <div class="text-body-2 font-weight-medium mb-1">
+        {{ t('employeeFields.historicalTitle') }}
+      </div>
+      <div
+        v-for="f in historical"
+        :key="f.code"
+        class="text-body-2"
+      >
+        {{ f.label }} : <span class="font-weight-medium">{{ f.historical }}</span>
+        <span class="text-medium-emphasis"> — {{ t(f.value ? 'employeeFields.historicalCurrent' : 'employeeFields.historicalNone', { value: f.value }) }}</span>
+      </div>
+    </VAlert>
   </div>
 </template>

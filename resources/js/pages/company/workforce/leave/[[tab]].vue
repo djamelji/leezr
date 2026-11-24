@@ -325,8 +325,34 @@ const balancesHeaders = computed(() => [
   { title: t('leaves.balances.accrued'), key: 'accrued', sortable: false, width: 120 },
   { title: t('leaves.balances.consumed'), key: 'consumed', sortable: false, width: 120 },
   { title: t('leaves.balances.pending'), key: 'pending', sortable: false, width: 120 },
+  { title: t('leaves.balances.adjusted'), key: 'adjusted', sortable: false, width: 120 },
   { title: t('leaves.balances.available'), key: 'available', sortable: false, width: 140 },
+  ...(can('workforce.leave_manage') ? [{ title: '', key: 'adjust', sortable: false, width: 110 }] : []),
 ])
+
+// ADR-895 — HR adjustment of a balance : the SAME ledger (adjustment entry), a reason always, audited server side
+const adjustTarget = ref(null)
+const adjustDays = ref(null)
+const adjustReason = ref('')
+const adjustErrors = ref({})
+const adjustBusy = ref(false)
+const openAdjust = item => { adjustTarget.value = item; adjustDays.value = null; adjustReason.value = ''; adjustErrors.value = {} }
+const submitAdjust = async () => {
+  adjustBusy.value = true
+  adjustErrors.value = {}
+  try {
+    await $api(`/workforce/employees/${balancesEmployee.value}/leave-adjustments`, { method: 'POST', body: {
+      leave_type_id: adjustTarget.value.leave_type_id ?? adjustTarget.value.leave_type?.id ?? adjustTarget.value.id,
+      amount_hundredths: Math.round(Number(adjustDays.value) * 100),
+      reason: adjustReason.value,
+    } })
+    toast(t('leaves.adjust.done'), 'success')
+    adjustTarget.value = null
+    await fetchBalances()
+  }
+  catch (e) { adjustErrors.value = e?.data?.errors || { reason: [e?.data?.message || t('common.error')] } }
+  finally { adjustBusy.value = false }
+}
 
 // ADR-823 — soldes de l'équipe (GET /workforce/leaves/balances, périmètre serveur)
 const teamBalances = ref([])
@@ -1058,6 +1084,22 @@ useLiveRefresh(['leave'], () => fetchData())
                 </VChip>
               </template>
 
+              <!-- ADR-895 — adjusted (ledger adjustments) and the HR adjustment action -->
+              <template #item.adjusted="{ item }">
+                <span class="text-medium-emphasis">{{ formatDuration(item.adjusted_hundredths ?? item.adjusted ?? 0) }}</span>
+              </template>
+              <template #item.adjust="{ item }">
+                <VBtn
+                  size="small"
+                  variant="text"
+                  prepend-icon="tabler-adjustments"
+                  :data-test="`leave-adjust-${item.leave_type_id ?? item.leave_type?.id ?? item.id}`"
+                  @click="openAdjust(item)"
+                >
+                  {{ t('leaves.adjust.action') }}
+                </VBtn>
+              </template>
+
               <!-- Empty state -->
               <template #no-data>
                 <div class="text-center pa-8">
@@ -1675,6 +1717,56 @@ useLiveRefresh(['leave'], () => fetchData())
             @click="confirmDeleteType"
           >
             {{ $t('common.delete') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+    <!-- ADR-895 — adjust a balance (days, + or -), a reason always -->
+    <VDialog
+      :model-value="!!adjustTarget"
+      max-width="440"
+      @update:model-value="v => !v && (adjustTarget = null)"
+    >
+      <VCard
+        :title="t('leaves.adjust.title')"
+        :subtitle="adjustTarget ? (adjustTarget.leave_type?.name || adjustTarget.leave_type_name || adjustTarget.name) : ''"
+        data-test="leave-adjust-dialog"
+      >
+        <VCardText class="d-flex flex-column gap-4">
+          <AppTextField
+            v-model="adjustDays"
+            type="number"
+            step="0.5"
+            :label="t('leaves.adjust.days')"
+            :hint="t('leaves.adjust.daysHint')"
+            persistent-hint
+            :error-messages="adjustErrors.amount_hundredths"
+            data-test="leave-adjust-days"
+          />
+          <AppTextarea
+            v-model="adjustReason"
+            rows="2"
+            :label="t('leaves.adjust.reason')"
+            :error-messages="adjustErrors.reason"
+            data-test="leave-adjust-reason"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="adjustTarget = null"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            :loading="adjustBusy"
+            :disabled="!adjustDays || !adjustReason"
+            data-test="leave-adjust-confirm"
+            @click="submitAdjust"
+          >
+            {{ t('leaves.adjust.confirm') }}
           </VBtn>
         </VCardActions>
       </VCard>

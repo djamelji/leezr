@@ -1,0 +1,13 @@
+<?php
+
+// ADR-895 (Lot 5) — wording of the decision sent to the employee (workforce.request_decided).
+return [
+    'approved' => 'acceptée',
+    'rejected' => 'refusée',
+    'reason' => ' Motif : :reason',
+    'what' => [
+        'leave' => ':type du :from au :to',
+        'day' => 'Journée du :date',
+        'timesheet' => 'Feuille de temps du :from au :to',
+    ],
+];

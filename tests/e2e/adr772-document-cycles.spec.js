@@ -19,7 +19,7 @@ test('coffre entreprise, registre RH et dossier salarié se chargent sans erreur
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {})
     await page.waitForTimeout(3500)
   }
-  await page.screenshot({ path: 'tests/e2e/__screens__/adr772/01-requests.png', fullPage: true })
+  await page.screenshot({ path: `${process.env.E2E_OUT || 'tests/e2e/__screens__'}/adr772/01-requests.png`, fullPage: true })
 
   // Le coffre expose l'état de la demande portée par l'entreprise.
   const vault = await apiRequest(page, { path: '/api/company/documents' })
@@ -35,7 +35,7 @@ test('coffre entreprise, registre RH et dossier salarié se chargent sans erreur
     await page.goto(`/company/people/${accountless.person_ref}?tab=documents`, { waitUntil: 'domcontentloaded' })
     await page.waitForTimeout(4000)
     await expect(page.locator('[data-test="person-header"]')).toBeVisible()
-    await page.screenshot({ path: 'tests/e2e/__screens__/adr772/02-accountless-file.png', fullPage: true })
+    await page.screenshot({ path: `${process.env.E2E_OUT || 'tests/e2e/__screens__'}/adr772/02-accountless-file.png`, fullPage: true })
   }
   net.assertClean('cycles documentaires')
 })

@@ -58,25 +58,24 @@ test('dialogue de création plein écran mobile + clavier (actions atteignables)
   await expect(page.locator('[data-test="person-add-drawer"].v-navigation-drawer--active')).toHaveCount(0, { timeout: 8000 })
 })
 
-test('filtres en bottom-sheet mobile + valeurs préservées au changement de largeur', async ({ page }) => {
+// ADR-895 — the employees list moved to /company/people (ADR-802/858) : the SAME intent is protected there — a filter
+// coming from the URL is applied and shown, the filters are reachable on a phone, and the value survives a width change.
+test('filtres de la liste Personnes : lien filtré, mobile, valeur conservée au changement de largeur', async ({ page }) => {
   await loginCompany(page, 'owner@leezr.test')
-  // Deep-link d'un filtre actif → compteur de filtres actifs attendu.
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/company/workforce/employees?status=active', { waitUntil: 'domcontentloaded' })
-  await page.locator('[data-test="fp-toggle"]').waitFor({ state: 'visible', timeout: 15000 })
-  await page.waitForTimeout(800)
-  // Compteur de filtres actifs présent (valeur venue de l'URL, préservée).
-  await expect(page.locator('[data-test="fp-toggle"] .v-chip').first()).toBeVisible({ timeout: 6000 })
-  // Ouvre le bottom-sheet : les filtres avancés sont accessibles sur mobile.
-  await page.locator('[data-test="fp-toggle"]').click()
-  await page.waitForTimeout(600)
-  await expect(page.getByText('Département', { exact: true }).first()).toBeVisible()
-  await page.locator('[data-test="fp-apply"]').click()
-  await page.waitForTimeout(400)
-  // Passage en desktop : la valeur (compteur) est préservée (pas de perte d'état).
+  await page.goto('/company/people?status=active', { waitUntil: 'domcontentloaded' })
+  const status = page.locator('[data-test="people-filter-employment_status"]')
+  await status.waitFor({ state: 'visible', timeout: 15000 })
+  // the value comes from the URL and is shown
+  await expect(status).not.toContainText(/^\s*Statut\s*$/)
+  await expect(page.locator('[data-test="people-filter-department"]')).toBeVisible()
+  await expect(page.locator('[data-test="people-filters-clear"]')).toBeVisible()
+  const mobileValue = (await status.innerText()).trim()
+  // desktop : the value is preserved (no state lost)
   await page.setViewportSize({ width: 1366, height: 900 })
   await page.waitForTimeout(800)
-  await expect(page.locator('[data-test="fp-toggle"] .v-chip').first()).toBeVisible({ timeout: 6000 })
+  await expect(page.locator('[data-test="people-filter-employment_status"]')).toContainText(mobileValue.split('\n').pop())
+  await expect(page).toHaveURL(/status=active/)
 })
 
 test('owner voit le salaire dans la fiche (compensation_read)', async ({ page }) => {

@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
 
-const OUT = process.env.AUDIT_OUT || 'docs/bmad/ux-774'
+const OUT = process.env.AUDIT_OUT || (process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux-774` : 'docs/bmad/ux-774')
 const PROFILE = process.env.AUDIT_USER || 'owner@leezr.test'
 const TAG = process.env.AUDIT_TAG || 'owner'
 const EXTRA = (process.env.AUDIT_EXTRA || '').split(',').filter(Boolean)

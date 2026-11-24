@@ -9773,7 +9773,8 @@
       "title": "Balance",
       "reserved": "Reserved",
       "unavailable": "Balance unavailable",
-      "teamHint": "No balance for this year in your scope. Balances appear with the first accruals."
+      "teamHint": "No balance for this year in your scope. Balances appear with the first accruals.",
+      "adjusted": "Adjusted"
     },
     "config": {
       "newType": "New leave type",
@@ -9822,7 +9823,16 @@
     "approved": "Leave approved",
     "rejected": "Leave rejected",
     "cancelled": "Leave cancelled",
-    "reasonHidden": "Reason not visible with your permissions."
+    "reasonHidden": "Reason not visible with your permissions.",
+    "adjust": {
+      "action": "Adjust",
+      "title": "Adjust the balance",
+      "days": "Days (+ or −)",
+      "daysHint": "E.g. 1.5 to credit, −1 to withdraw. The balance cannot become negative.",
+      "reason": "Reason (required, kept in the history)",
+      "confirm": "Save the adjustment",
+      "done": "Balance adjusted"
+    }
   },
   "dsn": {
     "title": "DSN - Social Declarations",
@@ -10784,7 +10794,10 @@
     "reviewNotice": "{n} piece(s) of information to check before being considered final.",
     "confirmTitle": "Change contractual information",
     "confirmText": "This employee has an established contract. Changed information does not alter the contract already generated or signed; the change is logged.",
-    "confirmBtn": "Confirm the change"
+    "confirmBtn": "Confirm the change",
+    "historicalTitle": "Earlier entries (not used)",
+    "historicalCurrent": "current reference value: {value}",
+    "historicalNone": "no reference value: set it in the Employment / Contract editor"
   },
   "onboardingPortal": {
     "title": "Your arrival file",

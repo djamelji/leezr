@@ -30,6 +30,7 @@ class RejectTimesheetUseCase
             $locked->rejected_at = now();
             $locked->rejection_reason = $rejectionReason;
             $locked->save();
+            \App\Modules\Workforce\Requests\RequestDecisionNotifier::afterCommit((int) $locked->company_id, (int) $locked->employee_id, 'timesheet', false, $rejectionReason, ['from' => \App\Modules\Workforce\Requests\RequestDecisionNotifier::day($locked->period_start), 'to' => \App\Modules\Workforce\Requests\RequestDecisionNotifier::day($locked->period_end)], 'timesheet:'.$locked->id); // ADR-895
 
             app(AuditLogger::class)->logCompany(
                 companyId: $locked->company_id,

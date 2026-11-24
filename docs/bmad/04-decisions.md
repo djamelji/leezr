@@ -30858,3 +30858,17 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 5. Recipe captures : 64 specs write under `E2E_OUT/<folder>` when set ; tracked reference captures untouched.
 
 **Proof** : PHP full suite 5033 passed / 0 failed / 13 skipped ; recipe on the clone (empty `job_title` projected, free write 422, position set in the Employment editor → projection and file header, position amendment effective today → applied at signature, other company 403) ; E2E : `m7-lot2-people` + `m7-lot4-recette` 8 passed / 1 skipped after the fixes ; `e3r-r4 › filtres en bottom-sheet` targets the removed `/company/workforce/employees` page (obsolete, left as is, decision pending).
+
+## ADR-895 — Lot 5: daily HR operations — decisions notified to the employee, audited balance adjustments, recipe of the three tracking modes
+
+**Date** : 2026-11-24. **Status** : implemented locally (not pushed, not deployed). Audit, plan, recipe : `docs/bmad/leezr-workforce-6/36-lot5-operations-rh.md`.
+
+**Context** : the targeted audit found the time-policy engine (ADR-870 : modes A/B/C, Market → Company → position → employee, dated, origin, Market guards, channels, geolocation off by default), the person-file « mode — origin », the mode-aware employee portal and the unified requests inbox already in place. Two real gaps : the employee was never NOTIFIED of a decision on his leave, day declaration or timesheet ; HR had NO way to adjust a leave balance although the ledger supports adjustments.
+
+**Decisions** :
+1. `workforce.request_decided` (one topic) sent after commit from the existing services (`Approve/RejectLeaveRequestUseCase`, `DayDeclarationService::decide`, `Approve/RejectTimesheetUseCase`) to the employee's account only, rendered in the recipient's language (words and dates), reason included on a refusal. A notification failure never blocks a decision.
+2. `POST /workforce/employees/{id}/leave-adjustments` (`workforce.leave_manage`, perimeter, reason required, never below zero) writes ONE `adjustment` entry of the existing ledger + audit ; Absences › Soldes shows « Ajusté » and an « Ajuster » dialog. No second counter.
+3. `leaves/{id}` routes constrained to numbers (404 instead of 500).
+4. E2E debts : `e3r-r4` rewritten to `/company/people` with the same intent ; literal capture paths routed through `E2E_OUT` ; earlier entries of canonical fields shown read-only, apart from the current reference value.
+
+**Proof** : clone recipe (Company policy, position policy, exception with reason, dated change, return to inheritance, mode C refused without substitute and without clock buttons, mode B declaration decided with reason and 409 on a second decision, mode A clock / break / correction, site QR, leave with server preview, overlap refused, approval reserving the ledger, planning absence, notifications « acceptée / refusée — motif », adjustment and negative refusal, timesheet approved from the inbox and notified, employee cannot decide, other company 403) ; PHP full suite 5034 passed / 0 failed / 13 skipped ; E2E 34 passed / 1 skipped ; build green.

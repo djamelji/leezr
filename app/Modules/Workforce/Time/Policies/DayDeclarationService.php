@@ -65,6 +65,7 @@ final class DayDeclarationService
                 throw new \DomainException(__('time_policy.already_decided'));
             }
             $d->forceFill(['status' => $approve ? 'approved' : 'rejected', 'decided_by' => $manager->id, 'decided_at' => now(), 'decision_reason' => $reason])->save();
+            \App\Modules\Workforce\Requests\RequestDecisionNotifier::afterCommit((int) $d->company_id, (int) $d->employee_id, 'day', (bool) $approve, $reason, ['date' => \App\Modules\Workforce\Requests\RequestDecisionNotifier::day($d->date)], 'day_declaration:'.$d->id); // ADR-895
             $this->audit($d, $approve ? 'approved' : 'rejected', null);
 
             return $d;

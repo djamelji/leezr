@@ -21,7 +21,7 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
         // n'est jamais modifiée (elle reste « system »).
         await page.waitForTimeout(300)
         const name = path.replace(/\//g, '_').replace(/^_/, '').replace(/\?.*/, '')
-        await page.screenshot({ path: `docs/bmad/adr787/${PHASE}-${name}-${vp}-${theme}.jpg`, fullPage: true, quality: 70, type: 'jpeg' })
+        await page.screenshot({ path: `${process.env.E2E_OUT || 'docs/bmad'}/adr787/${PHASE}-${name}-${vp}-${theme}.jpg`, fullPage: true, quality: 70, type: 'jpeg' })
       }
     })
   }

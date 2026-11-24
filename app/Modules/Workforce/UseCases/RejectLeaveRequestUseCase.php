@@ -34,6 +34,7 @@ class RejectLeaveRequestUseCase
             $request->review_note = $reviewNote;
             $request->reviewed_at = now();
             $request->save();
+            \App\Modules\Workforce\Requests\RequestDecisionNotifier::afterCommit((int) $request->company_id, (int) $request->employee_id, 'leave', false, $reviewNote, ['type' => $request->leaveType?->name ?? '', 'from' => \App\Modules\Workforce\Requests\RequestDecisionNotifier::day($request->date_from), 'to' => \App\Modules\Workforce\Requests\RequestDecisionNotifier::day($request->date_to)], 'leave_request:'.$request->id); // ADR-895
 
             app(AuditLogger::class)->logCompany(
                 companyId: $request->company_id,

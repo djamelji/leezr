@@ -48,6 +48,7 @@ class Adr870TimePoliciesTest extends TestCase
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         \App\Core\Markets\Market::firstOrCreate(['key' => 'FR'], ['name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
         $this->seed(\Database\Seeders\MarketRuleSetSeeder::class);
+        $this->seed(\Database\Seeders\NotificationTopicSeeder::class); // ADR-895 : decision notifications
         Notification::fake();
         Carbon::setTestNow('2026-09-28 08:00:00');
         $this->c = $this->company('a');
@@ -236,6 +237,11 @@ class Adr870TimePoliciesTest extends TestCase
         $this->as($this->owner)->postJson('/api'.$item['actions'][0]['url'], $item['actions'][0]['body'] + ['expected_version' => $item['version']])->assertOk()->assertJsonPath('declaration.status', 'approved');
         $this->as($this->owner)->postJson('/api'.$item['actions'][0]['url'], $item['actions'][0]['body'] + ['expected_version' => $item['version']])->assertStatus(409);
         $this->assertSame(1, \App\Core\Live\DomainEvent::where('type', 'time.day_approved')->count());
+        // ADR-895 — the employee RECEIVES the decision (in-app notification on her account, nobody else)
+        // (topics are seeded in production by the system sync ; here, explicitly)
+        $sent = \Illuminate\Support\Facades\DB::table('notification_events')->where('topic_key', 'workforce.request_decided')->get();
+        $this->assertCount(1, $sent);
+        $this->assertSame($this->leaU->id, (int) $sent->first()->recipient_id);
 
         // auto validation
         $this->as($this->owner)->putJson("/api/workforce/time-policies/{$daily}", ['name' => 'Jour', 'mode' => 'B', 'validation' => 'auto'])->assertOk();
