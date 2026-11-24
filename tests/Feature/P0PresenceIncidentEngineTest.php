@@ -175,4 +175,25 @@ class P0PresenceIncidentEngineTest extends TestCase
         putenv('RECIPE_CLOCK_FILE');
         @unlink($f);
     }
+
+    public function test_a_changed_shift_is_followed_and_a_replaced_shift_keeps_the_holder_incident(): void
+    {
+        $this->presenceCompany();
+        $e = $this->presenceEmployee('Modif');
+        $r = $this->presenceEmployee('Remplacant');
+        $s = $this->presenceShift($e, '2026-11-24', '09:00', '17:00');
+        $this->run_('2026-11-24 08:30:00', '2026-11-24');
+        $i = $this->incidents()->sole();
+        // the shift moves to 10:00 : the incident follows (same incident, times updated, event)
+        Shift::withoutGlobalScopes()->find($s->id)->forceFill(['start_at' => '2026-11-24 10:00:00'])->save();
+        $this->run_('2026-11-24 09:30:00');
+        $i = $i->fresh();
+        $this->assertSame('2026-11-24 10:00:00', $i->expected_start->format('Y-m-d H:i:s'));
+        $this->assertContains('shift_changed', $i->events()->pluck('event')->all());
+        // replaced (no-show) : the replacement covers the post, the holder's absence still has to be qualified
+        app(\App\Modules\Workforce\UseCases\CreateReplacementShiftUseCase::class)->execute(companyId: $this->co->id, originalShiftId: $s->id, replacementEmployeeId: $r->id, startAt: '2026-11-24 10:00:00', endAt: '2026-11-24 17:00:00');
+        $this->run_('2026-11-24 16:30:00');
+        $i = $i->fresh();
+        $this->assertSame(['presumed_absence', 'detected', true], [$i->type, $i->status, $i->fact_active]);
+    }
 }

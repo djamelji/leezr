@@ -160,4 +160,50 @@ class P0PresenceEvaluatorTest extends TestCase
         $this->assertSame('completed', $row['presence_state']);
         Carbon::setTestNow();
     }
+
+    public function test_split_shift_two_periods_presence_despite_leave_mode_b_and_changed_shift(): void
+    {
+        $this->presenceCompany();
+        // split shift 09–12 / 14–18 with two punched periods : no incident
+        $a = $this->presenceEmployee('Coupe');
+        $this->presenceShift($a, '2026-11-24', '09:00', '12:00');
+        $this->presenceShift($a, '2026-11-24', '14:00', '18:00');
+        $this->presencePunch($a, '2026-11-24', '2026-11-24 07:58:00', '2026-11-24 11:01:00');
+        $this->presencePunch($a, '2026-11-24', '2026-11-24 12:59:00', '2026-11-24 17:00:00');
+        $s = $this->stateAt($a->id, '2026-11-24', '2026-11-24 17:30:00');
+        $this->assertSame(['completed', 'completed'], array_column($s['shifts'], 'state'));
+        $this->assertSame([], $s['facts']);
+        // one punch covering both parts : no false « not arrived » on the afternoon
+        $b = $this->presenceEmployee('Continu');
+        $this->presenceShift($b, '2026-11-24', '09:00', '12:00');
+        $this->presenceShift($b, '2026-11-24', '14:00', '18:00');
+        $this->presencePunch($b, '2026-11-24', '2026-11-24 08:00:00', '2026-11-24 17:00:00');
+        $this->assertSame([], $this->stateAt($b->id, '2026-11-24', '2026-11-24 17:30:00')['facts']);
+        // afternoon missed : only that part is a presumed absence
+        $c = $this->presenceEmployee('Matin');
+        $sc1 = $this->presenceShift($c, '2026-11-24', '09:00', '12:00');
+        $sc2 = $this->presenceShift($c, '2026-11-24', '14:00', '18:00');
+        $this->presencePunch($c, '2026-11-24', '2026-11-24 08:00:00', '2026-11-24 11:00:00');
+        $f = $this->stateAt($c->id, '2026-11-24', '2026-11-24 17:30:00')['facts'];
+        $this->assertSame([['presumed_absence', $sc2->id]], array_map(fn ($x) => [$x['type'], $x['shift_id']], $f));
+
+        // presence during an approved absence
+        $d = $this->presenceEmployee('Conge');
+        $this->presenceShift($d, '2026-11-24', '09:00', '17:00');
+        $unpaid = \App\Core\Workforce\LeaveType::withoutCompanyScope()->create(['company_id' => $this->co->id, 'code' => 'unpaid', 'name' => 'Sans solde', 'accrual_mode' => 'none', 'is_paid' => false, 'requires_approval' => true, 'enabled' => true]);
+        $l = app(\App\Modules\Workforce\UseCases\RequestLeaveUseCase::class)->execute(employee: $d, leaveTypeId: $unpaid->id, dateFrom: '2026-11-24', dateTo: '2026-11-24', daysCountHundredths: 100);
+        app(\App\Modules\Workforce\UseCases\ApproveLeaveRequestUseCase::class)->execute(request: $l->fresh(), reviewerId: $this->owner->id);
+        $this->presencePunch($d, '2026-11-24', '2026-11-24 08:00:00', '2026-11-24 16:00:00');
+        $fd = $this->stateAt($d->id, '2026-11-24', '2026-11-24 17:30:00')['facts'];
+        $this->assertSame(['leave_presence_conflict'], array_column($fd, 'type'));
+        $this->assertTrue($fd[0]['blocks_timesheet']);
+
+        // mode B (daily declaration) : not subject to punching, no fact
+        $e = $this->presenceEmployee('Jour');
+        $this->presenceShift($e, '2026-11-24', '09:00', '17:00');
+        $policy = \App\Core\Workforce\TimePolicy::withoutGlobalScopes()->create(['company_id' => $this->co->id, 'name' => 'Journée', 'mode' => 'B', 'is_default' => false, 'channels' => ['web'], 'geolocation' => 'off', 'validation' => 'manager', 'half_day_allowed' => true, 'geo_radius_m' => 200, 'lock_version' => 0]);
+        \App\Core\Workforce\TimePolicyAssignment::withoutGlobalScopes()->create(['company_id' => $this->co->id, 'scope' => 'employee', 'scope_id' => $e->id, 'policy_id' => $policy->id, 'effective_from' => '2026-01-01']);
+        $se = $this->stateAt($e->id, '2026-11-24', '2026-11-24 17:30:00');
+        $this->assertSame(['B', 'no_obligation', []], [$se['mode'], $se['state'], $se['facts']]);
+    }
 }
