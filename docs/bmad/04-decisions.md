@@ -31182,3 +31182,10 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   hair salon FR (JobDomains created by a Platform administrator in the browser), services GB; DST night = 9 h. PHPUnit
   5087 / 0 / 13, JS 70/70, build OK, E2E 191 passed / 2 failed (pre-existing, flaky) / 1 skipped. Docs:
   `docs/bmad/leezr-workforce-6/conception-metier/cu/`.
+- **C0 arbitration dossier prepared (2026-11-25, PROPOSED, no code)**: D01–D50 grouped by theme and by dependency
+  (A foundations → C1 · B operational product → C2/C3 · C French suppletive law → C4–C6, legal review · D conventions →
+  C7), plus D51–D54 for Markets spanning several time zones (day of a fact in the place's zone, admitted zones per
+  Market, Market subdivisions for local holidays / rules, period anchored on the establishment). Findings: convention
+  rules applied without checking `verified_at`; single zone per Market and national-only holidays; punch day and shift
+  rule checks use the Market zone (12 consumers). Eight questions for the product owner. C1 and C3 not started. Doc:
+  `docs/bmad/leezr-workforce-6/conception-metier/c0/README.md`.
