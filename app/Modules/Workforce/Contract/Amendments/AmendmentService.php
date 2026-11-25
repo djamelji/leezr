@@ -49,6 +49,7 @@ final class AmendmentService
                 if (! array_key_exists($field, Amendment::FIELDS)) {
                     throw new AmendmentException(__('amendments.field_not_amendable', ['field' => $field]), 'changes');
                 }
+                $after = $this->checkTerm($field, $after, (int) $contract->company_id);
                 $before = $situation['values'][$field] ?? null;
                 if ($this->same($before, $after)) {
                     continue; // nothing to change
@@ -174,12 +175,13 @@ final class AmendmentService
             }
             $day = CarbonImmutable::parse($a->effective_date);
             $meta = $contract->metadata ?? [];
-            $meta['original_terms'] ??= [
-                'weekly_hours' => $contract->weekly_hours !== null ? (float) $contract->weekly_hours : null,
-                'work_model_key' => $contract->work_model_key, 'end_date' => $contract->end_date?->toDateString(),
-                'convention_collective_id' => $contract->convention_collective_id,
-                'job_role_id' => Employee::withoutGlobalScopes()->where('company_id', $contract->company_id)->where('id', $contract->employee_id)->value('job_role_id'),
-            ];
+            // C2 : freeze EVERY amendable term once, from the original situation (rebuilt by ContractSituation, which
+            // knows the `before` of older amendments) — so a past date is never read with an amended value.
+            $employee = Employee::withoutGlobalScopes()->where('company_id', $contract->company_id)->where('id', $contract->employee_id)->firstOrFail();
+            $situation = ContractSituation::at($employee, $contract->start_date->toDateString(), originalOnly: true);
+            $origin = $situation['values'] ?? [];
+            $meta['original_terms'] = ($meta['original_terms'] ?? []) + array_intersect_key($origin, array_flip(array_merge(
+                Amendment::FROZEN_CONTRACT_FIELDS, ['job_role_id', 'work_location_id', 'classification', 'conditions'])));
 
             $comp = [];
             foreach ($a->changes as $change) {
@@ -319,6 +321,33 @@ final class AmendmentService
                 throw new AmendmentException(__('amendments.conflict_open', ['id' => $o->id, 'fields' => implode(', ', array_map(fn ($f) => __('amendments.fields.'.$f), $overlap))]), 'changes');
             }
         }
+    }
+
+    /** C2 (ADR-907) — a regime / classification / establishment value must be well-formed (no legal bound : C4). */
+    private function checkTerm(string $field, mixed $after, int $companyId): mixed
+    {
+        $bad = fn () => throw new AmendmentException(__('amendments.invalid_value', ['field' => __('amendments.fields.'.$field)]), 'changes');
+        if ($after === '') {
+            $after = null;
+        }
+        if ($after === null) {
+            return null;
+        }
+        match ($field) {
+            'time_basis' => in_array($after, EmploymentContract::TIME_BASES, true) ?: $bad(),
+            'work_model_key' => in_array($after, EmploymentContract::WORK_MODELS, true) ?: $bad(),
+            'forfait_days' => (is_numeric($after) && (int) $after >= 1 && (int) $after <= 366) ?: $bad(),
+            'professional_category' => (is_string($after) && mb_strlen(trim($after)) <= 64) ?: $bad(),
+            'classification_coefficient' => (is_string($after) && mb_strlen(trim($after)) <= 32) ?: $bad(),
+            'establishment_id' => \App\Core\Workforce\Establishment::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('archived_at')->whereKey((int) $after)->exists() ?: $bad(),
+            default => true,
+        };
+
+        return match ($field) {
+            'forfait_days', 'establishment_id' => (int) $after,
+            'professional_category', 'classification_coefficient' => trim($after),
+            default => $after,
+        };
     }
 
     private function same(mixed $a, mixed $b): bool

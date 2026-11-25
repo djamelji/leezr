@@ -39,5 +39,11 @@ return [
         'work_location_id' => 'work location',
         'classification' => 'classification',
         'conditions' => 'conditions',
+        'time_basis' => 'full / part time',
+        'forfait_days' => 'package: days per year',
+        'professional_category' => 'professional category',
+        'classification_coefficient' => 'coefficient',
+        'establishment_id' => 'establishment',
     ],
+    'invalid_value' => 'Invalid value for “:field”.',
 ];

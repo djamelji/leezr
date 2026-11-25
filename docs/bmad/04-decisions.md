@@ -31251,3 +31251,25 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   `--confirm-database=<live name>` (explicit GO), refused in production ; `--notify` only with `--apply` ; first run
   starts at `--since` / today, never history. The global scheduler must never be enabled on leezr.test (38 tasks).
   No migration. Docs `conception-metier/c3/c31-ux-README.md`.
+- **C2 delivered (2026-11-25, local) — contract regime, classification, establishment, regulatory context**: five
+  notions kept apart and never deduced from one another — company trade (JobDomain, no regulatory effect), position
+  (JobRole), collective agreement (company-confirmed ; on the contract only when it differs), contractual regime, access
+  role (RBAC, no regulatory effect). One canonical column each on the contract (additive migration
+  `2026_12_31_000006`) : `time_basis` (full / part time, hourly model only), `forfait_days` (days package cap ; an hours
+  package keeps its volume in `weekly_hours`), `professional_category` + `classification_coefficient` (free entry shown
+  « unverified » : no validated grid, D01), `establishment_id` (D07). Amendments carry these fields (type
+  `establishment` added) ; every term is frozen at the first application (fix : place, classification and conditions
+  were not, a past date read the amended value). `RegulatoryContext::at(employee, date)` reads the dated situation
+  (signed amendments whose date is reached included), the establishment / subdivision / zone, the convention with its
+  origin and validated-rule count, and the rules the EXISTING engine resolves with their review status ; older
+  contracts get proposals (base from the resolved reference, establishment from the place or the primary one) that HR
+  confirms once (audited, never overwriting a carried term). `DatedContract` makes the timesheet and payroll
+  preparation read the contract at the period ; a regime change inside a period is an `info` line anomaly, never
+  prorated (D06 → C4). Zone / subdivision : place → contract establishment → primary → Market. No legal bound, no
+  convention, no rule invented. UI : « Cadre de travail » panel, contract form (base, days cap, establishment
+  preselected, « the company's agreement » default, classification with suggestions), amendment fields ; pre-existing
+  defect fixed : payroll line anomalies were never displayed (`has_anomalies` never sent). Recipe on clone : two
+  establishments, hire 35 h, part time 24 h, days package 218, regime / establishment / classification amendments,
+  historical contract confirmed, mobile, contract → time → payroll coherence. leezr.test : C2 migration pending
+  (« Cadre de travail » 500 until applied), upgrade proven on clone, awaiting GO. C4 not started.
+  Docs `docs/bmad/leezr-workforce-6/conception-metier/c2/`.

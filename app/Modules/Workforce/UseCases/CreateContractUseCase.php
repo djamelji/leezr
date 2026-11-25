@@ -27,7 +27,9 @@ class CreateContractUseCase
         string $compensationType = 'monthly',
         ?int $hourlyRateCents = null,
         ?int $dailyRateCents = null,
+        array $terms = [], // C2 (ADR-907) : time_basis, forfait_*, professional_category, classification_coefficient, classification, establishment_id
     ): EmploymentContract {
+        $terms = self::normalizeTerms($workModelKey, $terms, (int) $employee->company_id);
         $currency ??= \App\Core\Markets\MarketCurrency::ofCompany((int) $employee->company_id);
         // ADR-826 : the work model is the source of truth ; an unknown model or a days-based package paid by the
         // hour is refused here (readable 422 via the controller), never converted silently.
@@ -43,7 +45,7 @@ class CreateContractUseCase
             $weeklyHours, $endDate, $probationEndDate,
             $baseSalaryCents, $currency, $payFrequency,
             $overtimeRateBps, $customComplianceRules, $conventionCollectiveId,
-            $compensationType, $hourlyRateCents, $dailyRateCents,
+            $compensationType, $hourlyRateCents, $dailyRateCents, $terms,
         ) {
             // LOT G (ANO-016): forbid genuine period overlap with a non-terminated contract of the
             // same employee. Contiguous succession (e.g. CDD then CDI on non-overlapping dates) stays
@@ -86,6 +88,9 @@ class CreateContractUseCase
                 'is_current' => true,
                 'custom_compliance_rules' => $customComplianceRules,
                 'convention_collective_id' => $conventionCollectiveId,
+                'time_basis' => $terms['time_basis'], 'forfait_days' => $terms['forfait_days'], 'professional_category' => $terms['professional_category'],
+                'classification_coefficient' => $terms['classification_coefficient'], 'establishment_id' => $terms['establishment_id'],
+                'metadata' => $terms['classification'] !== null ? ['classification' => $terms['classification']] : null,
             ]);
 
             // Create initial compensation plan if any salary info provided
@@ -120,5 +125,34 @@ class CreateContractUseCase
 
             return $contract;
         });
+    }
+
+    /**
+     * C2 — one canonical value per term, consistent with the work model : a base (full / part time) only for an hourly
+     * contract, a days cap only for a days package; an hours package keeps its volume in weekly_hours ; the establishment must
+     * be one of the company's active establishments. No legal bound is checked here (no validated rule : C4).
+     *
+     * @return array{time_basis: ?string, forfait_days: ?int, professional_category: ?string, classification_coefficient: ?string, classification: ?string, establishment_id: ?int}
+     */
+    public static function normalizeTerms(string $workModelKey, array $terms, int $companyId): array
+    {
+        $str = fn ($k, $max) => isset($terms[$k]) && trim((string) $terms[$k]) !== '' ? mb_substr(trim((string) $terms[$k]), 0, $max) : null;
+        $basis = $terms['time_basis'] ?? null;
+        if ($basis !== null && ! in_array($basis, EmploymentContract::TIME_BASES, true)) {
+            throw new \DomainException(__('contracts.unknown_time_basis'));
+        }
+        $est = isset($terms['establishment_id']) && $terms['establishment_id'] !== null ? (int) $terms['establishment_id'] : null;
+        if ($est !== null && ! \App\Core\Workforce\Establishment::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('archived_at')->whereKey($est)->exists()) {
+            throw new \DomainException(__('contracts.unknown_establishment'));
+        }
+
+        return [
+            'time_basis' => $workModelKey === 'horaire' ? $basis : null,
+            'forfait_days' => $workModelKey === 'forfait_jours' && isset($terms['forfait_days']) && $terms['forfait_days'] !== null ? (int) $terms['forfait_days'] : null,
+            'professional_category' => $str('professional_category', 64),
+            'classification_coefficient' => $str('classification_coefficient', 32),
+            'classification' => $str('classification', 120),
+            'establishment_id' => $est,
+        ];
     }
 }

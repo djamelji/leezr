@@ -125,7 +125,7 @@ const lineHeaders = computed(() => [
     { title: t('payroll.lines.employerCost'), key: 'employer_cost', sortable: false, width: 130 },
   ] : []),
   { title: t('payroll.lines.preparation'), key: 'preparation', sortable: false, width: 130 },
-  { title: t('payroll.lines.anomalies'), key: 'anomalies', sortable: false, width: 100 },
+  { title: t('payroll.lines.anomalies'), key: 'anomalies', sortable: false, minWidth: 220 },
 ])
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -483,8 +483,26 @@ onBeforeUnmount(() => store.clearCurrentRun())
             {{ lineReadiness(item).label }}
           </VChip>
         </template>
+        <!-- C2 : the line's anomalies themselves (the former `has_anomalies` flag was never sent by the API) -->
         <template #item.anomalies="{ item }">
-          <VIcon v-if="item.has_anomalies" icon="tabler-alert-triangle" color="warning" size="20" />
+          <div
+            v-if="item.anomalies?.length"
+            class="d-flex flex-column gap-1 py-1"
+            :data-test="`pr-line-anomalies-${item.employee_id}`"
+          >
+            <span
+              v-for="(a, i) in item.anomalies"
+              :key="i"
+              class="d-inline-flex align-center gap-1 text-caption"
+            >
+              <VIcon
+                :icon="a.severity === 'error' ? 'tabler-alert-circle' : a.severity === 'info' ? 'tabler-info-circle' : 'tabler-alert-triangle'"
+                :color="a.severity === 'error' ? 'error' : a.severity === 'info' ? 'info' : 'warning'"
+                size="16"
+              />
+              {{ $t(`payroll.anomalies.types.${a.type}`, a.type) }}
+            </span>
+          </div>
           <span v-else class="text-medium-emphasis">&mdash;</span>
         </template>
       </VDataTableServer>

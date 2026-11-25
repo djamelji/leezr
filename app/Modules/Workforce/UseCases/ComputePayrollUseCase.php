@@ -68,8 +68,8 @@ class ComputePayrollUseCase
                     continue;
                 }
 
-                // Find active CompensationPlan via contract
-                $contract = $employee->currentContract;
+                // Find active CompensationPlan via contract — C2 : the contract as it stands at the end of the period
+                $contract = \App\Modules\Workforce\Contract\Amendments\DatedContract::at($employee, $run->period_end);
                 $compensation = null;
 
                 if ($contract) {
@@ -144,6 +144,17 @@ class ComputePayrollUseCase
 
                 // Line anomalies
                 $lineAnomalies = [];
+
+                // C2 : a regime change inside the period is signalled (the split computation belongs to C4 / D06)
+                $regimeChanges = \App\Modules\Workforce\Contract\Amendments\DatedContract::regimeChanges($employee, \Carbon\Carbon::parse($run->period_start)->toDateString(), \Carbon\Carbon::parse($run->period_end)->toDateString());
+                if ($regimeChanges !== []) {
+                    $lineAnomalies[] = [
+                        'type' => 'regime_changed_in_period',
+                        'severity' => 'info',
+                        'message' => 'The contractual regime changes inside the period (amendment) : the values at the end of the period are used, no proration',
+                        'changes' => $regimeChanges,
+                    ];
+                }
 
                 if ($timesheet->anomaly_count > 0) {
                     $lineAnomalies[] = [

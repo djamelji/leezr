@@ -8,4 +8,9 @@ return [
     'cannot_activate' => "Ce contrat ne peut pas être activé dans son état actuel.",
     'days_package_hourly' => "Un forfait jours ne peut pas être payé à l'heure : choisissez une rémunération mensuelle ou journalière.",
     'unknown_work_model' => "Modèle de travail inconnu « :key ».",
+    'unknown_time_basis' => "Base de temps inconnue : temps plein ou temps partiel.",
+    'unknown_establishment' => "Cet établissement n'existe pas (ou est archivé) dans votre entreprise.",
+    'confirm_closed' => "Ce contrat est clos ou annulé : rien à confirmer.",
+    'already_set_use_amendment' => "Cette valeur est déjà portée par le contrat : pour la changer, établissez un avenant.",
+    'nothing_to_confirm' => "Rien à confirmer.",
 ];

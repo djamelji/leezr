@@ -8,4 +8,9 @@ return [
     'cannot_activate' => "This contract cannot be activated in its current status.",
     'days_package_hourly' => "A days-based package cannot be paid by the hour: choose a monthly or daily pay.",
     'unknown_work_model' => "Unknown work model « :key ».",
+    'unknown_time_basis' => "Unknown time basis: full time or part time.",
+    'unknown_establishment' => "This establishment does not exist (or is archived) in your company.",
+    'confirm_closed' => "This contract is closed or cancelled: nothing to confirm.",
+    'already_set_use_amendment' => "The contract already carries this value: to change it, draw up an amendment.",
+    'nothing_to_confirm' => "Nothing to confirm.",
 ];

@@ -5,6 +5,7 @@ import { useEmployeesStore } from '@/modules/company/workforce/employees.store'
 import StatusChip from '@/core/components/StatusChip.vue'
 import { useCan } from '@/composables/useCan'
 import AppMoneyField from '@/components/AppMoneyField.vue'
+import RegulatoryContextCard from './_RegulatoryContextCard.vue'
 import { useAppToast } from '@/composables/useAppToast'
 
 const props = defineProps({
@@ -35,12 +36,41 @@ const formData = ref({
   base_salary_cents: null,
   hourly_rate_cents: null,
   daily_rate_cents: null,
+  // C2 (ADR-907) — regime, classification, establishment : entered once, here ; changed later by amendment
+  time_basis: 'full_time',
+  forfait_days: null,
+  professional_category: '',
+  classification_coefficient: '',
+  classification: '',
+  establishment_id: null,
 })
+
+// C2 — what the form offers : establishments (primary preselected), the company's confirmed convention (default :
+// the contract follows it, nothing copied), the categories already in use (no re-typing)
+const options = ref({ establishments: [], company_convention: null, categories_in_use: [] })
+async function loadOptions() {
+  try {
+    options.value = (await $api(`/workforce/employees/${props.employee.id}/regulatory-context`)).options
+    if (!formData.value.establishment_id)
+      formData.value.establishment_id = options.value.establishments.find(e => e.is_primary)?.id ?? options.value.establishments[0]?.id ?? null
+  }
+  catch { /* the form still works without proposals */ }
+}
+const establishmentItems = computed(() => options.value.establishments.map(e => ({ value: e.id, title: e.is_primary ? `${e.name} · ${t('c2.primary')}` : e.name })))
+const conventionItems = computed(() => {
+  const cc = options.value.company_convention
+  const own = { value: null, title: cc?.id ? t('c2.conventionOfCompany', { name: `${cc.name} (IDCC ${cc.idcc})` }) : (cc?.confirmed ? t('c2.conventionCompanyNone') : t('c2.conventionNoneConfirmed')) }
+
+  return [own, ...store.conventions.filter(c => c.id !== cc?.id).map(c => ({ value: c.id, title: t('c2.conventionOther', { name: `${c.short_name} (IDCC ${c.idcc})` }) }))]
+})
+const timeBasisItems = computed(() => ['full_time', 'part_time'].map(v => ({ value: v, title: t(`c2.timeBasis.${v}`) })))
 
 // W-HR-UX-1 — anti-ressaisie : préremplir la date de début du contrat avec la date d'embauche déjà saisie.
 watch(isDrawerOpen, v => {
   if (v && !formData.value.start_date && props.employee?.hire_date)
     formData.value.start_date = props.employee.hire_date
+  if (v)
+    loadOptions()
 })
 
 const allCompensationTypes = [
@@ -83,7 +113,7 @@ const submitContract = async () => {
       .catch(e => { toast(e?.data?.message || t('common.error'), 'error'); throw e })
     isDrawerOpen.value = false
     // Reset form
-    formData.value = { contract_type: 'cdi', work_model_key: 'horaire', weekly_hours: 35, start_date: '', convention_collective_id: null, compensation_type: 'monthly', base_salary_cents: null, hourly_rate_cents: null, daily_rate_cents: null }
+    formData.value = { contract_type: 'cdi', work_model_key: 'horaire', weekly_hours: 35, start_date: '', convention_collective_id: null, compensation_type: 'monthly', base_salary_cents: null, hourly_rate_cents: null, daily_rate_cents: null, time_basis: 'full_time', forfait_days: null, professional_category: '', classification_coefficient: '', classification: '', establishment_id: null }
     emit('updated')
   }
   catch { /* message affiché ci-dessus */ }
@@ -154,6 +184,13 @@ const formatSalary = (cents, currency) => {
         {{ $t('employees.contract.addContract') }}
       </VBtn>
     </div>
+
+    <!-- C2 (ADR-907) — the regulatory context at a date (regime, classification, establishment, convention) -->
+    <RegulatoryContextCard
+      v-if="currentContract"
+      :employee="employee"
+      @updated="emit('updated')"
+    />
 
     <!-- Current Contract Card -->
     <VCard
@@ -413,6 +450,19 @@ const formatSalary = (cents, currency) => {
               />
             </VCol>
             <VCol
+              v-if="formData.work_model_key === 'horaire'"
+              cols="12"
+            >
+              <AppSelect
+                v-model="formData.time_basis"
+                :items="timeBasisItems"
+                :label="$t('c2.fields.timeBasis')"
+                :hint="$t('c2.hints.timeBasis')"
+                persistent-hint
+                data-test="contract-time-basis"
+              />
+            </VCol>
+            <VCol
               v-if="!isDaysPackage"
               cols="12"
             >
@@ -421,6 +471,19 @@ const formatSalary = (cents, currency) => {
                 :label="weeklyHoursLabel"
                 type="number"
                 data-test="contract-weekly-hours"
+              />
+            </VCol>
+            <VCol
+              v-else
+              cols="12"
+            >
+              <AppTextField
+                v-model.number="formData.forfait_days"
+                :label="$t('c2.fields.forfaitDays')"
+                :hint="$t('c2.hints.noLegalCheck')"
+                persistent-hint
+                type="number"
+                data-test="contract-forfait-days"
               />
             </VCol>
             <VCol cols="12">
@@ -433,10 +496,60 @@ const formatSalary = (cents, currency) => {
             </VCol>
             <VCol cols="12">
               <AppSelect
+                v-model="formData.establishment_id"
+                :items="establishmentItems"
+                :label="$t('c2.fields.establishment')"
+                :hint="options.establishments.length ? $t('c2.hints.establishment') : $t('c2.hints.noEstablishment')"
+                persistent-hint
+                data-test="contract-establishment"
+              />
+            </VCol>
+            <VCol cols="12">
+              <AppSelect
                 v-model="formData.convention_collective_id"
-                :items="store.conventions.map(cc => ({ title: `${cc.short_name} (IDCC ${cc.idcc})`, value: cc.id }))"
+                :items="conventionItems"
                 :label="$t('employees.contract.conventionCollective')"
-                clearable
+                :hint="$t('c2.hints.convention')"
+                persistent-hint
+                data-test="contract-convention"
+              />
+            </VCol>
+            <!-- C2 — classification : free entry, shown « unverified » (no validated grid, D01) -->
+            <VCol cols="12">
+              <VDivider class="mb-2" />
+              <div class="text-subtitle-1 font-weight-medium">
+                {{ $t('c2.classificationSection') }}
+              </div>
+              <div class="text-caption text-medium-emphasis">
+                {{ $t('c2.hints.classification') }}
+              </div>
+            </VCol>
+            <VCol
+              cols="12"
+              sm="7"
+            >
+              <AppCombobox
+                v-model="formData.professional_category"
+                :items="options.categories_in_use"
+                :label="$t('c2.fields.category')"
+                data-test="contract-category"
+              />
+            </VCol>
+            <VCol
+              cols="12"
+              sm="5"
+            >
+              <AppTextField
+                v-model="formData.classification_coefficient"
+                :label="$t('c2.fields.coefficient')"
+                data-test="contract-coefficient"
+              />
+            </VCol>
+            <VCol cols="12">
+              <AppTextField
+                v-model="formData.classification"
+                :label="$t('c2.fields.classificationLabel')"
+                data-test="contract-classification"
               />
             </VCol>
 

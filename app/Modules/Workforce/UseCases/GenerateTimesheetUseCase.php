@@ -95,7 +95,7 @@ class GenerateTimesheetUseCase
 
             // Resolve policies for overtime/anomaly thresholds.
             $policyResolver = app(CompanyPolicyResolver::class);
-            $contract = $employee->currentContract;
+            $contract = \App\Modules\Workforce\Contract\Amendments\DatedContract::at($employee, $start); // C2 : the contract at the period
             $weeklyHours = $contract?->weekly_hours ?? 35.00;
 
             // LOT H: effective work-time / break rules from the normative resolver take precedence;

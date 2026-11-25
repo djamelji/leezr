@@ -25,14 +25,21 @@ class EmploymentContractAmendment extends Model
     public const STATUS_EFFECTIVE = 'effective';
     public const STATUS_CANCELLED = 'cancelled';
 
-    public const TYPES = ['compensation', 'working_time', 'position', 'classification', 'work_location', 'conditions', 'dates', 'mixed'];
+    public const TYPES = ['compensation', 'working_time', 'position', 'classification', 'work_location', 'establishment', 'conditions', 'dates', 'mixed'];
 
     /** Fields an amendment may change, with the contract / compensation attribute they read and write. */
     public const FIELDS = [
         'weekly_hours' => 'contract', 'work_model_key' => 'contract', 'end_date' => 'contract', 'convention_collective_id' => 'contract',
         'base_salary_cents' => 'compensation', 'hourly_rate_cents' => 'compensation', 'daily_rate_cents' => 'compensation', 'compensation_type' => 'compensation',
         'job_role_id' => 'position', 'work_location_id' => 'position', 'classification' => 'terms', 'conditions' => 'terms',
+        // C2 (ADR-907) — regime, classification and establishment
+        'time_basis' => 'contract', 'forfait_days' => 'contract',
+        'professional_category' => 'contract', 'classification_coefficient' => 'contract', 'establishment_id' => 'contract',
     ];
+
+    /** C2 — contract columns frozen in `original_terms` when the first amendment is applied. */
+    public const FROZEN_CONTRACT_FIELDS = ['weekly_hours', 'work_model_key', 'end_date', 'convention_collective_id', 'time_basis', 'forfait_days',
+        'professional_category', 'classification_coefficient', 'establishment_id'];
 
     /** Fields whose change requires the compensation right (ADR-767). */
     public const COMPENSATION_FIELDS = ['base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents', 'compensation_type'];

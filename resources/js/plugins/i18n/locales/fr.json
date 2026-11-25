@@ -8695,7 +8695,8 @@
         "work_model_compensation_mismatch": "Forfait jours rémunéré à l'heure : contrat et rémunération incohérents",
         "work_model_overtime_not_applicable": "Forfait jours : heures supplémentaires horaires non applicables",
         "work_model_overtime_not_qualified": "Forfait heures : dépassement du forfait non pris en charge",
-        "part_time_hours_beyond_contract": "Temps partiel : heures au-delà du contrat (complémentaires) non prises en charge"
+        "part_time_hours_beyond_contract": "Temps partiel : heures au-delà du contrat (complémentaires) non prises en charge",
+        "regime_changed_in_period": "Régime modifié pendant la période (avenant) : valeurs de fin de période, sans proratisation"
       },
       "andMore": " et {n} autre(s)",
       "excluded": "exclu de la période",
@@ -13753,7 +13754,8 @@
       "work_location": "Lieu de travail",
       "conditions": "Conditions",
       "dates": "Dates",
-      "mixed": "Plusieurs éléments"
+      "mixed": "Plusieurs éléments",
+      "establishment": "Établissement"
     },
     "status": {
       "draft": "Brouillon",
@@ -13791,7 +13793,12 @@
       "end_date": "Date de fin",
       "convention_collective_id": "Convention collective",
       "classification": "Classification",
-      "conditions": "Conditions"
+      "conditions": "Conditions",
+      "time_basis": "Temps plein / partiel",
+      "forfait_days": "Forfait : jours par an",
+      "professional_category": "Catégorie professionnelle",
+      "classification_coefficient": "Coefficient",
+      "establishment_id": "Établissement"
     },
     "workModels": {
       "horaire": "Horaire",
@@ -13812,7 +13819,8 @@
       "field": "Disposition",
       "before": "Avant (au {date})",
       "after": "Après",
-      "today": "aujourd’hui"
+      "today": "aujourd’hui",
+      "unchanged": "inchangé"
     },
     "next": {
       "document": "Étape suivante : générer le document de l’avenant.",
@@ -15069,5 +15077,83 @@
     "adjustmentsTitle": "{n} ajustement(s) de régularisation",
     "adjustmentsHint": "Corrections de périodes antérieures déjà validées, distinctes des lignes calculées (aucun montant calculé).",
     "filterLabel": "Filtrer par traitement"
+  },
+  "c2": {
+    "title": "Cadre de travail",
+    "subtitle": "Ce qui s'applique à cette personne à la date choisie, et d'où vient chaque valeur.",
+    "atDate": "Situation au",
+    "primary": "principal",
+    "conventionOfCompany": "Celle de l'entreprise : {name}",
+    "conventionNoneConfirmed": "Celle de l'entreprise (aucune confirmée)",
+    "conventionOther": "Autre convention pour ce contrat : {name}",
+    "timeBasis": {
+      "full_time": "Temps plein",
+      "part_time": "Temps partiel"
+    },
+    "fields": {
+      "timeBasis": "Temps plein ou partiel",
+      "forfaitDays": "Jours travaillés par an (plafond du forfait)",
+      "establishment": "Établissement de rattachement",
+      "category": "Catégorie professionnelle",
+      "coefficient": "Coefficient",
+      "classificationLabel": "Intitulé dans la classification"
+    },
+    "hints": {
+      "timeBasis": "Pour un horaire inférieur à la durée de référence, choisissez « Temps partiel ».",
+      "noLegalCheck": "Aucun plafond légal ou conventionnel n'est contrôlé ici (règle non validée).",
+      "establishment": "Entité de l'entreprise à laquelle le contrat est rattaché (fuseau, fériés locaux). Le lieu de travail reste choisi au planning.",
+      "noEstablishment": "Aucun établissement : créez-en un dans Réglages › Organisation › Établissements.",
+      "convention": "Par défaut, le contrat suit la convention confirmée par l'entreprise. Choisissez-en une autre seulement si elle diffère.",
+      "classification": "Saisie libre : aucune grille conventionnelle validée n'existe encore, la valeur est affichée « non vérifiée »."
+    },
+    "classificationSection": "Classification",
+    "labels": {
+      "regime": "Régime de travail",
+      "classification": "Catégorie et coefficient",
+      "establishment": "Établissement",
+      "convention": "Convention collective",
+      "position": "Poste",
+      "access": "Accès à Leezr",
+      "trade": "Métier de l'entreprise"
+    },
+    "status": {
+      "confirmed": "confirmé",
+      "proposed": "proposé — à confirmer",
+      "toComplete": "à compléter",
+      "unverified": "saisie libre — non vérifiée",
+      "proposedFromPlace": "déduit du lieu — à confirmer",
+      "proposedPrimary": "établissement principal — à confirmer",
+      "noEstablishment": "aucun établissement"
+    },
+    "origin": {
+      "contract": "contrat du {date}",
+      "amendment": "avenant du {date}",
+      "company_confirmed": "convention de l'entreprise (confirmée)",
+      "company_unconfirmed": "convention de l'entreprise non confirmée",
+      "company_none": "l'entreprise a indiqué qu'aucune convention ne s'applique"
+    },
+    "rule": {
+      "validated": "règle validée",
+      "toReview": "en relecture",
+      "inherited": "reprise — à revoir"
+    },
+    "reference": "référence {n} h / semaine",
+    "noLegalCheck": "aucun contrôle légal appliqué (règles non validées)",
+    "daysPerYear": "{n} jours / an",
+    "forfaitDaysMissing": "plafond annuel à renseigner",
+    "hoursPerWeek": "{n} h / semaine",
+    "coefficient": "coef. {c}",
+    "classificationEmpty": "non renseignée",
+    "noConvention": "Aucune convention",
+    "conventionRules": "{v} règle(s) validée(s) · {n} à valider",
+    "neverFromTrade": "jamais déduite du métier de l'entreprise",
+    "noAccount": "sans compte",
+    "noRegulatoryEffect": "sans effet réglementaire",
+    "tradeNoConvention": "n'impose aucune convention",
+    "changeByAmendment": "Un terme signé ne se modifie que par avenant (section Avenants).",
+    "confirm": "Confirmer",
+    "confirmed": "Confirmé.",
+    "noContract": "Aucun contrat en vigueur le {date}.",
+    "conventionCompanyNone": "Celle de l'entreprise : aucune convention (confirmé par l'entreprise)"
   }
 }

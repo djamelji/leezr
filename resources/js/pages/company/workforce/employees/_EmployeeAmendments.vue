@@ -80,6 +80,9 @@ const formatValue = (field, v) => {
   if (field === 'end_date') return fmtDate(v)
   if (field === 'job_role_id') return employeesStore.jobRoles.find(r => r.id === v)?.title || `#${v}`
   if (field === 'work_model_key') return t(`amendments.workModels.${v}`)
+  if (field === 'time_basis') return t(`c2.timeBasis.${v}`)
+  if (field === 'forfait_days') return t('c2.daysPerYear', { n: v })
+  if (field === 'establishment_id') return establishments.value.find(e => e.id === Number(v))?.name || `#${v}`
 
   return String(v)
 }
@@ -103,9 +106,18 @@ watch(date, load)
 // ── create ──
 const drawer = ref(false)
 
-const form = ref({ type: 'working_time', effective_date: '', weekly_hours: null, work_model_key: null, base_salary_cents: null, job_role_id: null, end_date: null, reason: '' })
+const EMPTY_FORM = () => ({ type: 'working_time', effective_date: '', weekly_hours: null, work_model_key: null, base_salary_cents: null, job_role_id: null, end_date: null, reason: '',
+  time_basis: null, forfait_days: null, professional_category: null, classification_coefficient: null, establishment_id: null }) // C2
+const form = ref(EMPTY_FORM())
 
-const types = computed(() => ['working_time', 'compensation', 'position', 'dates', 'mixed']
+// C2 (ADR-907) — establishments for the establishment change
+const establishments = ref([])
+async function loadEstablishments() {
+  try { establishments.value = (await $api(`/workforce/employees/${props.employee.id}/regulatory-context`)).options.establishments }
+  catch { establishments.value = [] }
+}
+
+const types = computed(() => ['working_time', 'compensation', 'position', 'classification', 'establishment', 'dates', 'mixed']
   .filter(k => k !== 'compensation' || canComp.value)
   .map(k => ({ value: k, title: t(`amendments.types.${k}`) })))
 
@@ -115,6 +127,11 @@ const showField = f => ({
   base_salary_cents: ['compensation', 'mixed'],
   job_role_id: ['position', 'mixed'],
   end_date: ['dates', 'mixed'],
+  time_basis: ['working_time', 'mixed'],
+  forfait_days: ['working_time', 'mixed'],
+  professional_category: ['classification', 'mixed'],
+  classification_coefficient: ['classification', 'mixed'],
+  establishment_id: ['establishment', 'mixed'],
 })[f].includes(form.value.type) && (f !== 'base_salary_cents' || canComp.value)
 
 // ADR-894 — the manager picks the DISPOSITIONS that change (one or several → « mixed ») and sees before → after at the
@@ -129,17 +146,18 @@ watch(() => [drawer.value, form.value.effective_date], async ([open, d]) => {
   catch { before.value = null }
 })
 const newValueOf = f => (f === 'base_salary_cents' && form.value.base_salary_cents !== null && form.value.base_salary_cents !== '' ? Math.round(Number(form.value.base_salary_cents) * 100) : form.value[f])
-const diffRows = computed(() => ['weekly_hours', 'work_model_key', 'base_salary_cents', 'job_role_id', 'end_date']
+const diffRows = computed(() => ['weekly_hours', 'work_model_key', 'time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'establishment_id', 'base_salary_cents', 'job_role_id', 'end_date']
   .filter(f => showField(f))
   .map(f => {
     const after = newValueOf(f)
     const changed = after !== null && after !== '' && after !== undefined
 
-    return { key: f, label: fieldLabel(f), before: formatValue(f, before.value?.values?.[f]), after: changed ? formatValue(f, after) : '—', changed }
+    return { key: f, label: fieldLabel(f), before: formatValue(f, before.value?.values?.[f]), after: changed ? formatValue(f, after) : t('amendments.diff.unchanged'), changed }
   }))
 const openCreate = () => {
   dispositions.value = ['working_time']
-  form.value = { type: 'working_time', effective_date: '', weekly_hours: null, work_model_key: null, base_salary_cents: null, job_role_id: null, end_date: null, reason: '' }
+  form.value = EMPTY_FORM()
+  loadEstablishments()
   drawer.value = true
 }
 
@@ -149,7 +167,7 @@ async function create() {
   formErrors.value = {}
 
   const changes = {}
-  for (const f of ['weekly_hours', 'work_model_key', 'job_role_id', 'end_date'])
+  for (const f of ['weekly_hours', 'work_model_key', 'job_role_id', 'end_date', 'time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'establishment_id'])
     if (showField(f) && form.value[f] !== null && form.value[f] !== '') changes[f] = form.value[f]
   if (showField('base_salary_cents') && form.value.base_salary_cents !== null && form.value.base_salary_cents !== '')
     changes.base_salary_cents = Math.round(Number(form.value.base_salary_cents) * 100)
@@ -195,7 +213,7 @@ const cancelReason = ref('')
 const situationRows = computed(() => {
   const s = data.value.situation
   if (!s) return []
-  const keys = ['weekly_hours', 'work_model_key', 'job_role_id', 'end_date']
+  const keys = ['weekly_hours', 'work_model_key', 'time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'establishment_id', 'job_role_id', 'end_date']
   if (canReadComp.value) keys.push('base_salary_cents')
 
   return keys.map(k => ({ key: k, value: formatValue(k, s.values[k]), origin: s.origins[k] }))
@@ -523,6 +541,46 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
             :items="['horaire', 'forfait_jours', 'forfait_heures'].map(v => ({ value: v, title: t(`amendments.workModels.${v}`) }))"
             :label="t('amendments.fields.work_model_key')"
             clearable
+          />
+          <!-- C2 (ADR-907) — regime, classification, establishment -->
+          <AppSelect
+            v-if="showField('time_basis')"
+            v-model="form.time_basis"
+            :items="['full_time', 'part_time'].map(v => ({ value: v, title: t(`c2.timeBasis.${v}`) }))"
+            :label="t('amendments.fields.time_basis')"
+            clearable
+            data-test="amendment-time-basis"
+          />
+          <AppTextField
+            v-if="showField('forfait_days')"
+            v-model.number="form.forfait_days"
+            type="number"
+            min="1"
+            max="366"
+            :label="t('amendments.fields.forfait_days')"
+            data-test="amendment-forfait-days"
+          />
+          <AppTextField
+            v-if="showField('professional_category')"
+            v-model="form.professional_category"
+            :label="t('amendments.fields.professional_category')"
+            :hint="t('c2.hints.classification')"
+            persistent-hint
+            data-test="amendment-category"
+          />
+          <AppTextField
+            v-if="showField('classification_coefficient')"
+            v-model="form.classification_coefficient"
+            :label="t('amendments.fields.classification_coefficient')"
+            data-test="amendment-coefficient"
+          />
+          <AppSelect
+            v-if="showField('establishment_id')"
+            v-model="form.establishment_id"
+            :items="establishments.map(e => ({ value: e.id, title: e.name }))"
+            :label="t('amendments.fields.establishment_id')"
+            clearable
+            data-test="amendment-establishment"
           />
           <AppTextField
             v-if="showField('base_salary_cents')"

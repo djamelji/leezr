@@ -294,8 +294,9 @@ class WorkforceRuleResolver
         if (! \Illuminate\Support\Facades\Schema::hasTable('workforce_establishments')) {
             return null;
         }
+        // C2 : the contract's establishment of attachment first (D07), else the establishment of its place of work
         $locId = $contract?->metadata['work_location_id'] ?? null;
-        $estId = $locId ? \Illuminate\Support\Facades\DB::table('workforce_work_locations')->where('company_id', $company->id)->where('id', $locId)->value('establishment_id') : null;
+        $estId = $contract?->establishment_id ?: ($locId ? \Illuminate\Support\Facades\DB::table('workforce_work_locations')->where('company_id', $company->id)->where('id', $locId)->value('establishment_id') : null);
         $q = \Illuminate\Support\Facades\DB::table('workforce_establishments')->where('company_id', $company->id)->whereNull('archived_at');
 
         return $estId ? (clone $q)->where('id', $estId)->value('subdivision_key') : $q->where('is_primary', true)->value('subdivision_key');

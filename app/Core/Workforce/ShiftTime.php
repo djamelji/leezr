@@ -39,16 +39,16 @@ final class ShiftTime
      * location zone gets an explicit refusal (was : « Europe/Paris » forced by templates / bulk, the application zone
      * — UTC — in bulk creation without a location).
      */
-    public static function placeZone(int $companyId, ?int $workLocationId = null): string
+    public static function placeZone(int $companyId, ?int $workLocationId = null, ?int $establishmentId = null): string
     {
         $db = \Illuminate\Support\Facades\DB::class;
-        $estId = null;
+        $estId = $establishmentId; // C2 : the contract's establishment when the place says nothing
         if ($workLocationId) {
             $loc = $db::table('workforce_work_locations')->where('company_id', $companyId)->where('id', $workLocationId)->first();
             if (is_string($loc?->timezone) && $loc->timezone !== '') {
                 return $loc->timezone;
             }
-            $estId = $loc->establishment_id ?? null;
+            $estId = $loc->establishment_id ?? $estId;
         }
         // C1 (D51) — then the establishment of the place, else the company's primary establishment, else the Market.
         if (\Illuminate\Support\Facades\Schema::hasTable('workforce_establishments')) {
@@ -76,7 +76,8 @@ final class ShiftTime
             ->where('is_current', true)->first();
         $loc = $contract?->metadata['work_location_id'] ?? null;
 
-        return self::placeZone($companyId, $loc ? (int) $loc : null);
+        // D51 / C2 : place → its establishment → the contract's establishment → primary establishment → Market
+        return self::placeZone($companyId, $loc ? (int) $loc : null, $contract?->establishment_id ? (int) $contract->establishment_id : null);
     }
 
     /**

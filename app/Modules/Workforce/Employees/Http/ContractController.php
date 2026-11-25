@@ -68,6 +68,13 @@ class ContractController extends Controller
             'compensation_type' => 'nullable|in:monthly,hourly,daily',
             'hourly_rate_cents' => 'nullable|integer|min:0',
             'daily_rate_cents' => 'nullable|integer|min:0',
+            // C2 (ADR-907)
+            'time_basis' => 'nullable|in:full_time,part_time',
+            'forfait_days' => 'nullable|integer|min:1|max:366',
+            'professional_category' => 'nullable|string|max:64',
+            'classification_coefficient' => 'nullable|string|max:32',
+            'classification' => 'nullable|string|max:120',
+            'establishment_id' => 'nullable|integer',
         ]);
 
         // ADR-767 : fixer une rémunération exige `workforce.compensation_manage` (créer un contrat
@@ -96,6 +103,7 @@ class ContractController extends Controller
                 compensationType: $validated['compensation_type'] ?? 'monthly',
                 hourlyRateCents: isset($validated['hourly_rate_cents']) ? (int) $validated['hourly_rate_cents'] : null,
                 dailyRateCents: isset($validated['daily_rate_cents']) ? (int) $validated['daily_rate_cents'] : null,
+                terms: array_intersect_key($validated, array_flip(['time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'classification', 'establishment_id'])),
             );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage(), 'errors' => ['start_date' => [$e->getMessage()]]], 422);

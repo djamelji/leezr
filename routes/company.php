@@ -854,6 +854,9 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::get('employees/{employeeId}/contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'index'])->middleware([$perm('workforce.view'), $employeeScope]);
     // ADR-867 — avenants : situation à une date (lecture) et cycle de vie (écriture, verrou + version)
     $am = \App\Modules\Workforce\Contract\Amendments\AmendmentController::class;
+    // C2 (ADR-907) — regulatory context at a date (read) ; HR confirms a term Leezr only proposed (fills an empty term once)
+    Route::get('employees/{employeeId}/regulatory-context', [\App\Modules\Workforce\Contract\Http\RegulatoryContextController::class, 'show'])->whereNumber('employeeId')->middleware([$perm('workforce.view'), $employeeScope]);
+    Route::post('employees/{employeeId}/contracts/{contractId}/confirm-terms', [\App\Modules\Workforce\Contract\Http\RegulatoryContextController::class, 'confirm'])->whereNumber(['employeeId', 'contractId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
     Route::get('employees/{employeeId}/amendments', [$am, 'index'])->whereNumber('employeeId')->middleware([$perm('workforce.view'), $employeeScope]);
     Route::post('employees/{employeeId}/contracts/{contractId}/amendments', [$am, 'store'])->whereNumber(['employeeId', 'contractId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
     Route::post('employees/{employeeId}/amendments/{amendmentId}/submit', [$am, 'submit'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $employeeScope]);

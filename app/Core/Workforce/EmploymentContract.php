@@ -42,6 +42,9 @@ class EmploymentContract extends Model
 
     const WORK_MODELS = ['horaire', 'forfait_jours', 'forfait_heures'];
 
+    /** C2 (ADR-907) — base of an hourly contract ; null on a contract older than C2 = proposed to HR, never imposed. */
+    const TIME_BASES = ['full_time', 'part_time'];
+
     protected $fillable = [
         'company_id',
         'convention_collective_id',
@@ -49,6 +52,8 @@ class EmploymentContract extends Model
         'contract_type',
         'work_model_key',
         'weekly_hours',
+        'time_basis', 'forfait_days', // C2 (an hours package keeps its volume in weekly_hours)
+        'professional_category', 'classification_coefficient', 'establishment_id', // C2
         'start_date',
         'end_date',
         'probation_end_date',
@@ -60,6 +65,8 @@ class EmploymentContract extends Model
 
     protected $casts = [
         'weekly_hours' => 'decimal:2',
+        'forfait_days' => 'integer',
+        'establishment_id' => 'integer',
         'start_date' => 'date',
         'end_date' => 'date',
         'probation_end_date' => 'date',

@@ -1,0 +1,42 @@
+[
+  {
+    "k": "05-changement-regime avant → après",
+    "v": "DISPOSITION AVANT (AU 01/12/2026) APRÈS Durée hebdomadaire 35 h 28 h Modèle de travail Horaire — Temps plein / partiel Temps plein Temps partiel Forfait : jours par an — —"
+  },
+  {
+    "k": "05-changement-regime statut",
+    "v": "signed"
+  },
+  {
+    "k": "06-changement-etablissement avant → après",
+    "v": "DISPOSITION AVANT (AU 01/01/2027) APRÈS Établissement Siège Paris Entrepôt Réunion"
+  },
+  {
+    "k": "06-changement-etablissement statut",
+    "v": "signed"
+  },
+  {
+    "k": "07-avenant-classification avant → après",
+    "v": "DISPOSITION AVANT (AU 15/12/2026) APRÈS Catégorie professionnelle Cadre — Coefficient Position 2.1 Position 2.2"
+  },
+  {
+    "k": "07-avenant-classification statut",
+    "v": "signed"
+  },
+  {
+    "k": "cadre embauche au 2026-11-30",
+    "v": "Cadre de travail Ce qui s'applique à cette personne à la date choisie, et d'où vient chaque valeur. Régime de travail Horaire · Temps plein · 35 h / semaine confirmé contrat du 1 novembre 2026 · référence 35 h / semaine en relecture · aucun contrôle légal appliqué (règles non validées) Catégorie et coefficient Employé · coef. 150 · Préparateur de commandes saisie libre — non vérifiée Établissement Siège Paris confirmé contrat du 1 novembre 2026 Convention collective Aucune convention l'entreprise a indiqué qu'aucune convention ne s'applique · jamais déduite du métier de l'entreprise Poste — Accès à Leezr Dispatcher · sans effet réglementaire Métier de l'entreprise Logistique · n'impose aucune convention Un terme signé ne se modifie que par avenant (section Avenants)."
+  },
+  {
+    "k": "cadre embauche au 2026-12-05",
+    "v": "Cadre de travail Ce qui s'applique à cette personne à la date choisie, et d'où vient chaque valeur. Régime de travail Horaire · Temps partiel · 28 h / semaine confirmé avenant du 1 décembre 2026 · référence 35 h / semaine en relecture · aucun contrôle légal appliqué (règles non validées) Catégorie et coefficient Employé · coef. 150 · Préparateur de commandes saisie libre — non vérifiée Établissement Siège Paris confirmé contrat du 1 novembre 2026 Convention collective Aucune convention l'entreprise a indiqué qu'aucune convention ne s'applique · jamais déduite du métier de l'entreprise Poste — Accès à Leezr Dispatcher · sans effet réglementaire Métier de l'entreprise Logistique · n'impose aucune convention Un terme signé ne se modifie que par avenant (section Avenants)."
+  },
+  {
+    "k": "cadre embauche au 2027-01-10",
+    "v": "Cadre de travail Ce qui s'applique à cette personne à la date choisie, et d'où vient chaque valeur. Régime de travail Horaire · Temps partiel · 28 h / semaine confirmé avenant du 1 décembre 2026 · référence 35 h / semaine en relecture · aucun contrôle légal appliqué (règles non validées) Catégorie et coefficient Employé · coef. 150 · Préparateur de commandes saisie libre — non vérifiée Établissement Entrepôt Réunion Indian/Reunion confirmé avenant du 1 janvier 2027 Convention collective Aucune convention l'entreprise a indiqué qu'aucune convention ne s'applique · jamais déduite du métier de l'entreprise Poste — Accès à Leezr Dispatcher · sans effet réglementaire Métier de l'entreprise Logistique · n'impose aucune convention Un terme signé ne se modifie que par avenant (section Avenants)."
+  },
+  {
+    "k": "erreurs (5xx / JS / console)",
+    "v": []
+  }
+]

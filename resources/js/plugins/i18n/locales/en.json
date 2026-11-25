@@ -8694,7 +8694,8 @@
         "work_model_compensation_mismatch": "Days-based package paid by the hour: contract and pay are incoherent",
         "work_model_overtime_not_applicable": "Days-based package: hourly overtime does not apply",
         "work_model_overtime_not_qualified": "Hours-based package: hours beyond the package not supported",
-        "part_time_hours_beyond_contract": "Part time: hours beyond the contract (complementary) not supported"
+        "part_time_hours_beyond_contract": "Part time: hours beyond the contract (complementary) not supported",
+        "regime_changed_in_period": "Regime changed during the period (amendment): end-of-period values, no proration"
       },
       "andMore": " and {n} more",
       "excluded": "excluded from the period",
@@ -13735,7 +13736,8 @@
       "work_location": "Work location",
       "conditions": "Conditions",
       "dates": "Dates",
-      "mixed": "Several items"
+      "mixed": "Several items",
+      "establishment": "Establishment"
     },
     "status": {
       "draft": "Draft",
@@ -13773,7 +13775,12 @@
       "end_date": "End date",
       "convention_collective_id": "Collective agreement",
       "classification": "Classification",
-      "conditions": "Conditions"
+      "conditions": "Conditions",
+      "time_basis": "Full / part time",
+      "forfait_days": "Package: days per year",
+      "professional_category": "Professional category",
+      "classification_coefficient": "Coefficient",
+      "establishment_id": "Establishment"
     },
     "workModels": {
       "horaire": "Hourly",
@@ -13794,7 +13801,8 @@
       "field": "Provision",
       "before": "Before (on {date})",
       "after": "After",
-      "today": "today"
+      "today": "today",
+      "unchanged": "unchanged"
     },
     "next": {
       "document": "Next: generate the amendment document.",
@@ -15051,5 +15059,83 @@
     "adjustmentsTitle": "{n} regularisation adjustment(s)",
     "adjustmentsHint": "Corrections of earlier, already validated periods, separate from the computed lines (no amount computed).",
     "filterLabel": "Filter by processing status"
+  },
+  "c2": {
+    "title": "Working framework",
+    "subtitle": "What applies to this person on the chosen date, and where each value comes from.",
+    "atDate": "Situation on",
+    "primary": "primary",
+    "conventionOfCompany": "The company's: {name}",
+    "conventionNoneConfirmed": "The company's (none confirmed)",
+    "conventionOther": "Another agreement for this contract: {name}",
+    "timeBasis": {
+      "full_time": "Full time",
+      "part_time": "Part time"
+    },
+    "fields": {
+      "timeBasis": "Full or part time",
+      "forfaitDays": "Days worked per year (package cap)",
+      "establishment": "Establishment of attachment",
+      "category": "Professional category",
+      "coefficient": "Coefficient",
+      "classificationLabel": "Title in the classification"
+    },
+    "hints": {
+      "timeBasis": "For hours below the reference duration, choose “Part time”.",
+      "noLegalCheck": "No legal or agreement cap is checked here (rule not validated).",
+      "establishment": "Company entity the contract is attached to (time zone, local holidays). The place of work is still chosen in the planning.",
+      "noEstablishment": "No establishment: create one in Settings › Organization › Establishments.",
+      "convention": "By default the contract follows the agreement confirmed by the company. Pick another one only if it differs.",
+      "classification": "Free entry: no validated agreement grid exists yet, the value is shown “not verified”."
+    },
+    "classificationSection": "Classification",
+    "labels": {
+      "regime": "Working regime",
+      "classification": "Category and coefficient",
+      "establishment": "Establishment",
+      "convention": "Collective agreement",
+      "position": "Position",
+      "access": "Access to Leezr",
+      "trade": "Company's trade"
+    },
+    "status": {
+      "confirmed": "confirmed",
+      "proposed": "proposed — to confirm",
+      "toComplete": "to complete",
+      "unverified": "free entry — not verified",
+      "proposedFromPlace": "deduced from the place — to confirm",
+      "proposedPrimary": "primary establishment — to confirm",
+      "noEstablishment": "no establishment"
+    },
+    "origin": {
+      "contract": "contract of {date}",
+      "amendment": "amendment of {date}",
+      "company_confirmed": "company's agreement (confirmed)",
+      "company_unconfirmed": "company's agreement not confirmed",
+      "company_none": "the company stated that no agreement applies"
+    },
+    "rule": {
+      "validated": "rule validated",
+      "toReview": "under review",
+      "inherited": "inherited — to review"
+    },
+    "reference": "reference {n} h / week",
+    "noLegalCheck": "no legal check applied (rules not validated)",
+    "daysPerYear": "{n} days / year",
+    "forfaitDaysMissing": "annual cap to fill in",
+    "hoursPerWeek": "{n} h / week",
+    "coefficient": "coef. {c}",
+    "classificationEmpty": "not filled in",
+    "noConvention": "No agreement",
+    "conventionRules": "{v} rule(s) validated · {n} to validate",
+    "neverFromTrade": "never deduced from the company's trade",
+    "noAccount": "no account",
+    "noRegulatoryEffect": "no regulatory effect",
+    "tradeNoConvention": "imposes no agreement",
+    "changeByAmendment": "A signed term only changes by amendment (Amendments section).",
+    "confirm": "Confirm",
+    "confirmed": "Confirmed.",
+    "noContract": "No contract in force on {date}.",
+    "conventionCompanyNone": "The company's: no agreement (confirmed by the company)"
   }
 }
