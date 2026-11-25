@@ -73,10 +73,17 @@ test('copier un shift (menu) puis coller dans une autre cellule → persistance'
   await dst.hover()
   const pasteBtn = dst.locator('[data-test="paste-cell"]')
   await pasteBtn.waitFor({ state: 'visible', timeout: 10000 })
-  const [resp] = await Promise.all([
-    page.waitForResponse(r => /\/planning\/shifts\/copy$/.test(r.url()) && r.request().method() === 'POST', { timeout: 20000 }),
-    pasteBtn.click({ force: true }),
-  ])
+  const copied = page.waitForResponse(r => /\/planning\/shifts\/copy$/.test(r.url()) && r.request().method() === 'POST' && r.status() !== 422, { timeout: 30000 })
+  await pasteBtn.click({ force: true })
+  // ADR-893 (lot 4B1) — when the day's coverage rule is already met, pasting asks to confirm the overstaffing
+  // (no write before). The cloned data carries such a rule : confirm it through the real dialog.
+  const confirm = page.locator('[data-test="overstaffing-confirm"]')
+  if (await confirm.isVisible({ timeout: 5000 }).catch(() => false) || await confirm.waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false)) {
+    const reason = page.locator('[data-test="overstaffing-reason"] textarea, [data-test="overstaffing-reason"] input').first()
+    if (await reason.isVisible().catch(() => false)) await reason.fill('E2E — renfort volontaire')
+    await confirm.click()
+  }
+  const resp = await copied
   expect(resp.status()).toBe(201)
 
   // Persistance après rechargement.
@@ -130,6 +137,6 @@ test('copier la semaine : prévisualisation → confirmation → persistance', a
     page.waitForResponse(r => /\/planning\/shifts\/copy-week\/apply$/.test(r.url()) && r.request().method() === 'POST', { timeout: 20000 }),
     confirm.click(),
   ])
-  expect(resp.status()).toBe(201)
+  expect(resp.status(), `copy-week apply: ${JSON.stringify(await resp.json().catch(() => null)).slice(0, 300)}`).toBe(201)
   expect((await resp.json()).created_count).toBeGreaterThanOrEqual(1)
 })

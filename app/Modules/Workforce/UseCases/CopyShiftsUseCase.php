@@ -165,6 +165,24 @@ class CopyShiftsUseCase
         $classified = [];
         $prospects = [];
 
+        // ADR-905.2 — the classification is CUMULATIVE, exactly like the commit : every target already accepted in this
+        // batch is materialised (savepoint, no model events) so that the overlap, daily rest and daily / weekly maxima of
+        // the next ones see it — the same rule engine (ShiftRuleValidator) and the same rows the commit will create.
+        // Before, the preview validated each target alone : « N to create » then the whole copy refused (weekly 48 h).
+        // Everything is rolled back : a preview never writes, a commit creates through CreateShiftUseCase afterwards.
+        DB::beginTransaction();
+        try {
+            $this->classifyInto($companyId, $ops, $visibleIds, $classified, $prospects);
+        } finally {
+            DB::rollBack();
+        }
+
+        return [$classified, $prospects];
+    }
+
+    /** @param array<int,array<string,mixed>> $classified @param array<int,array<string,mixed>> $prospects */
+    private function classifyInto(int $companyId, array $ops, ?array $visibleIds, array &$classified, array &$prospects): void
+    {
         foreach ($ops as $op) {
             $source = Shift::withoutGlobalScopes()
                 ->where('company_id', $companyId)->where('id', (int) $op['source_shift_id'])->first();
@@ -234,6 +252,13 @@ class CopyShiftsUseCase
             }
 
             $classified[] = $base + ['status' => 'applicable', 'reason' => null, '_source' => $source, '_delta' => $delta];
+            // provisional row (rolled back) : the next targets of the batch are checked against it
+            Shift::withoutEvents(fn () => Shift::withoutGlobalScopes()->forceCreate([
+                'company_id' => $companyId, 'employee_id' => $employeeId,
+                'schedule_template_id' => $source->schedule_template_id, 'work_location_id' => $source->work_location_id,
+                'template_snapshot' => $source->template_snapshot ?? [], 'date' => $targetDate,
+                'start_at' => $start, 'end_at' => $end, 'timezone' => $source->timezone, 'status' => Shift::STATUS_DRAFT,
+            ]));
             $prospects[] = [
                 'employee_id' => $employeeId, 'date' => $targetDate,
                 'start_at' => $start->toDateTimeString(), 'end_at' => $end->toDateTimeString(),
@@ -243,7 +268,6 @@ class CopyShiftsUseCase
         }
 
         // Nettoyage des clés internes pour la sortie preview (on garde _source/_delta seulement en commit).
-        return [$classified, $prospects];
     }
 
     /**

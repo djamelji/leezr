@@ -119,7 +119,9 @@ test('UX4 responsable : créneau, absence, présences (propriétaire, registre d
     const b = await page.locator('.fc-timegrid-slot-lane[data-time="11:30:00"]').first().boundingBox()
     // ADR-829 (D-21) : the slot-lane box spans the axis too (x can be negative) — aim inside the DAY column.
     const col = await page.locator('.fc-timegrid-col:not(.fc-timegrid-axis)').first().boundingBox()
-    const x = col.x + col.width * 0.6
+    // ADR-905.2 — the day may already hold shifts (they fill the column) : aim at the column's FREE BAND, which stays
+    // selectable on a busy day (a drag that starts on an existing shift opens that shift, by design).
+    const x = col.x + col.width - 12
     await page.mouse.move(x, a.y + 4)
     await page.mouse.down()
     await page.mouse.move(x, a.y + 40, { steps: 5 })

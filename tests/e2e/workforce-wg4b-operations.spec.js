@@ -9,6 +9,11 @@ import { apiRequest, capableEmployee, cleanupShifts, loginCompany, trackCreatedS
 // assumes a DEV draft shift « of the current week » : it creates its own draft today and removes it afterwards.
 const openDay = async page => {
   await page.locator('[data-test="plan-view-calendar"]').click()
+  // ADR-893 (Lot 3) — « Jour » opens on the team timeline ; the hour agenda (calendar) is one click away.
+  const agenda = page.locator('[data-test="day-style"] button', { hasText: /Agenda/ })
+  await agenda.waitFor({ state: 'visible', timeout: 12000 })
+  if ((await agenda.getAttribute('aria-pressed')) !== 'true' && !(await agenda.getAttribute('class'))?.includes('v-btn--active'))
+    await agenda.click()
   await expect(page.locator('.fc')).toBeVisible({ timeout: 12000 })
 }
 

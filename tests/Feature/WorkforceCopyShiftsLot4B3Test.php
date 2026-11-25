@@ -173,22 +173,46 @@ class WorkforceCopyShiftsLot4B3Test extends TestCase
         $this->assertSame(1, $res['created_count']);
     }
 
-    public function test_atomic_rollback_on_in_batch_conflict(): void
+    public function test_in_batch_conflict_is_announced_by_the_preview_and_the_commit_creates_exactly_that(): void
     {
-        // Deux copies vers la MÊME cellule → la 2e chevauche la 1re (créée dans la transaction) → rollback total.
+        // ADR-905.2 — two copies to the SAME cell : the preview is cumulative (like the commit), so the 2nd is announced
+        // blocked (overlap) instead of a « 2 to create » followed by a refused commit. The commit creates exactly what
+        // the preview announced, never an incomplete shift (activities cloned once, with their shift).
         $e = $this->emp();
         $src = $this->sourceShift($e->id, '2026-11-02', '09:00', '17:00');
         ScheduledActivity::create(['company_id' => $this->company->id, 'shift_id' => $src->id, 'employee_id' => $e->id, 'activity_type' => 'x', 'start_at' => '2026-11-02 09:00:00', 'end_at' => '2026-11-02 10:00:00', 'status' => ScheduledActivity::STATUS_PLANNED]);
         $ops = [$this->op($src->id, '2026-11-03'), $this->op($src->id, '2026-11-03')];
 
-        try {
-            app(CopyShiftsUseCase::class)->commit($this->company->id, $ops, null, null, null, 1);
-            $this->fail('Expected DomainException (overlap).');
-        } catch (\DomainException $ex) {
-            // attendu
+        $preview = app(CopyShiftsUseCase::class)->preview($this->company->id, $ops);
+        $this->assertSame(1, $preview['applicable_count']);
+        $this->assertSame('overlap', collect($preview['operations'])->firstWhere('status', 'blocked')['reason']);
+        $this->assertSame(1, Shift::withoutGlobalScopes()->count(), 'a preview never writes (provisional rows rolled back)');
+
+        $res = app(CopyShiftsUseCase::class)->commit($this->company->id, $ops, null, null, null, 1);
+        $this->assertSame(1, $res['created_count']);
+        $this->assertSame(2, Shift::withoutGlobalScopes()->count());
+        $this->assertSame(2, ScheduledActivity::withoutGlobalScopes()->count(), 'one activity cloned with its shift');
+    }
+
+    public function test_week_copy_preview_counts_the_weekly_maximum_cumulatively(): void
+    {
+        // ADR-905.2 — found by the E2E campaign : six 9 h days copied into an empty week ; each alone is fine, together
+        // they exceed the weekly maximum (48 h). The preview must block the ones beyond it, the commit then succeeds.
+        $this->seed(\Database\Seeders\MarketRuleSetSeeder::class); // FR rules : 10 h a day, 48 h a week, 11 h rest
+        $e = $this->emp();
+        $ops = [];
+        foreach (['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'] as $d) {
+            $src = $this->sourceShift($e->id, $d, '08:00', '17:30'); // 9 h 30 − 30 min break = 9 h
+            $ops[] = $this->op($src->id, Carbon::parse($d)->addWeek()->toDateString());
         }
-        $this->assertSame(1, Shift::withoutGlobalScopes()->count(), 'Rollback : aucun nouveau shift.');
-        $this->assertSame(1, ScheduledActivity::withoutGlobalScopes()->count(), 'Rollback : aucune activité clonée (pas de shift incomplet).');
+        $preview = app(CopyShiftsUseCase::class)->preview($this->company->id, $ops);
+        $blocked = collect($preview['operations'])->where('status', 'blocked');
+        $this->assertGreaterThan(0, $blocked->count(), 'beyond 48 h is announced');
+        $this->assertTrue($blocked->every(fn ($o) => $o['reason'] === 'regulatory'));
+        $this->assertSame(6, Shift::withoutGlobalScopes()->count(), 'a preview never writes');
+
+        $res = app(CopyShiftsUseCase::class)->commit($this->company->id, $ops, null, null, null, 1);
+        $this->assertSame($preview['applicable_count'], $res['created_count'], 'the commit creates exactly what was announced');
     }
 
     public function test_scope_blocks_out_of_scope_target(): void

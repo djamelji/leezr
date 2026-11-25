@@ -31080,3 +31080,29 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
      the change's migration) — same failure, same message ⇒ pre-existing.
 - **Consequences**: 66 specs in ~11 min instead of ~2 h; no change to the application's security nor to leezr.test's
   cache; the 32 stale limiter counters left by the recipe clock were removed from the local file cache only.
+
+## ADR-905.2 — Historical E2E failures settled: two planning defects fixed, obsolete scenarios adapted without weakening
+- **Date**: 2026-11-25
+- **Context**: 14 E2E failures pre-existing to the P0 (same failures replayed on b627a57b). Each was replayed in the
+  browser on a fresh marked clone (`leezr_audit_st1`) and qualified: real defect, obsolete scenario or test problem.
+- **Decision**:
+  1. Real defect — `TimeSpaceHeader` tested `computed(() => !!slots.more)`; `slots` is not reactive, so a page that
+     first rendered a view without `#more` (Planning › Modèles) never got its « ⋯ » back: on desktop the secondary
+     planning actions (Modèles view, bulk creation…) were lost until a reload. Now evaluated at every render.
+  2. Real defect — in the hour agenda the Vuexy calendar preset removes FullCalendar's column margin (measured 0 px):
+     on a day already holding a shift, no time range could be drawn over its hours (a drag hit the shift).
+     A planner keeps a 28 px free band on the right of each column (page style, more specific; the preset is untouched).
+  3. Obsolete scenarios adapted to the shipped UI (ADR-858 person preview, ADR-862 one main action + named menu,
+     ADR-893 Jour = timeline then agenda, ADR-894 current contract card, Leezr 5.0 people directory) and data-dependent
+     tests made deterministic (real overstaffing confirmation, free target cell, shift-rule probe, exact « sources
+     intact » measure). No assertion removed or loosened; several made stricter (content must be visible).
+  4. Real defect (found by the final campaign on fresh clones) — « Copier la semaine »: the preview validated each
+     target ALONE against the database, the commit creates them one by one (each checked against the previous ones):
+     « N to create » then the whole copy refused (« weekly maximum 48 h »). The classification is now cumulative —
+     each accepted target is materialised in a savepoint (no events, rolled back) so the overlap, daily rest and
+     daily / weekly maxima of the next ones see it, with the same `ShiftRuleValidator`. The commit creates exactly what
+     the preview announced; an in-batch conflict is announced as blocked (`overlap`) instead of failing the whole
+     commit (the former `test_atomic_rollback_on_in_batch_conflict` expectation, replaced; no incomplete shift).
+  5. Regression tests: `workforce-planning-905-2.spec.js` (defects 1-2, browser captures), PHPUnit
+     `WorkforceCopyShiftsLot4B3Test` (defect 4: both new tests fail without the fix).
+- **Consequences**: E2E campaign without historical failure; tests describe the current product.

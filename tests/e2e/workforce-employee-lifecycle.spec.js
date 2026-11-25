@@ -63,7 +63,9 @@ test('manager: create employee → add contract → schedule shift (persisted)',
   // A contract is created `draft`; it must be activated before the employee can be
   // scheduled (shift rule I4) or paid. Drives the Activate action exposed in the timeline.
   await page.waitForTimeout(1000)
-  const activate = page.locator('[data-test="contract-activate"]').first()
+  // ADR-894 (Lot 4) — a lone draft contract is the CURRENT card, whose Activate action is `contract-activate-current`
+  // (`contract-activate` stays on draft rows of the contract history, shown when there are several contracts).
+  const activate = page.locator('[data-test="contract-activate-current"], [data-test="contract-activate"]').first()
   await expect(activate, 'draft contract shows an Activate action').toBeVisible({ timeout: 10000 })
   await clickAndExpectApi(page,
     { urlIncludes: `/workforce/employees/${employeeId}/contracts/`, method: 'POST' },
@@ -105,6 +107,7 @@ test('manager: create employee → add contract → schedule shift (persisted)',
   await page.goto('/company/workforce/employees', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1500)
   // the list is paginated (≈50 people on the cloned data) : look the new employee up through the search box
-  await page.locator('[data-test="fp-search"] input').first().fill(lastName)
+  // (Leezr 5.0 L5 — the people directory has its own search field, `people-search`)
+  await page.locator('[data-test="people-search"] input').first().fill(lastName)
   await expect(page.getByText(fullName).first()).toBeVisible({ timeout: 10000 })
 })

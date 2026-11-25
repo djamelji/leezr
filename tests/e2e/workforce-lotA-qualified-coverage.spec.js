@@ -39,8 +39,9 @@ test('couverture qualifiée : formation ne gonfle pas Route (API persistée)', a
   const tplF = await api(page, 'POST', '/workforce/planning/templates', { name: `TF${stamp}`, start_time: '09:00', end_time: '17:00', coverage_category_id: formId })
   expect(tplR.status).toBe(201)
 
-  const emps = await api(page, 'GET', '/workforce/employees?per_page=6')
-  const employees = (emps.json.data ?? emps.json).slice(0, 5)
+  // Enough people to place 3 Route + 2 Formation shifts : some cloned people have no active contract (refused, by design).
+  const emps = await api(page, 'GET', '/workforce/employees?per_page=40')
+  const employees = (emps.json.data ?? emps.json)
   // Date unique par run (évite les résidus → 422).
   const base = new Date('2027-01-04T00:00:00')
   base.setDate(base.getDate() + (parseInt(stamp) % 600))
@@ -49,13 +50,18 @@ test('couverture qualifiée : formation ne gonfle pas Route (API persistée)', a
   // 3 shifts Route + 2 Formation (on compte les créations réellement réussies : contrats/conflits locaux).
   let routeCreated = 0
   let formCreated = 0
-  for (let i = 0; i < employees.length; i++) {
-    const isRoute = i < 3
+  for (let i = 0; i < employees.length && (routeCreated < 3 || formCreated < 2); i++) {
+    const isRoute = routeCreated < 3
     const tpl = isRoute ? tplR.json : tplF.json
-    const r = await api(page, 'POST', '/workforce/planning/shifts', {
+    const body = {
       employee_id: employees[i].id, date: day,
       start_at: `${day} 09:00:00`, end_at: `${day} 17:00:00`, timezone: 'Europe/Paris', schedule_template_id: tpl.id,
-    })
+    }
+    let r = await api(page, 'POST', '/workforce/planning/shifts', body)
+    // ADR-893 (lot 4B1) — a company coverage rule may already be met that day : the planner confirms the overstaffing
+    // (real confirmation path, signed preview), nothing is forced.
+    if (r.status === 422 && r.json?.code === 'overstaffing_requires_confirmation')
+      r = await api(page, 'POST', '/workforce/planning/shifts', { ...body, overstaffing_ack: r.json.signature })
     if (r.status === 201) { isRoute ? routeCreated++ : formCreated++ }
   }
   expect(routeCreated).toBeGreaterThan(0)

@@ -2,34 +2,36 @@
 // E3-A — captures « AVANT » (annuaire + fiche) sur l'ANCIENNE UI (build stashé). Attend un contenu
 // réel à l'écran (pas seulement le réseau) pour éviter de capturer le splash de boot du SPA.
 import { mkdirSync } from 'fs'
-import { test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { loginCompany } from './helpers'
 
-const OUT = process.env.E3_CAPTURE_DIR || '/private/tmp/claude-501/-Users-djamel-sites-leezr/b5712db8-7698-4fe2-b06f-1c13ecc2368f/scratchpad/e3a-before'
+// Captures go under test-results (the session scratchpad of the original lot no longer exists).
+const OUT = process.env.E3_CAPTURE_DIR || 'test-results/e3a-before'
 mkdirSync(OUT, { recursive: true })
 const EMP = process.env.E3_EMP_ID || '1'
 
 async function shootAnnuaire(page, name, dark = false) {
-  await page.goto('/company/workforce/employees', { waitUntil: 'domcontentloaded' })
+  await page.goto('/company/people', { waitUntil: 'domcontentloaded' })
   if (dark) {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.reload({ waitUntil: 'domcontentloaded' })
   }
   // Attendre une ligne de données réelle (fin du splash + fin du chargement table).
-  await page.getByText('Thomas Bernard', { exact: false }).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {})
+  // (the fixture name of the original lot is gone from the data : wait for any real row, and fail if none comes)
+  await expect(page.locator('[data-test^="people-row-"], .v-data-table tbody tr').first(), 'people directory shows rows').toBeVisible({ timeout: 20000 })
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false })
   if (dark) await page.emulateMedia({ colorScheme: 'light' })
 }
 
 async function shootFiche(page, name, dark = false) {
-  await page.goto(`/company/workforce/employees/${EMP}`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`/company/people/employee-${EMP}`, { waitUntil: 'domcontentloaded' })
   if (dark) {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.reload({ waitUntil: 'domcontentloaded' })
   }
   // Attendre l'onglet « Vue d'ensemble » / le nom (fin du splash + fin du spinner fiche).
-  await page.getByText('Djamel', { exact: false }).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {})
+  await expect(page.getByText(/Vue d'ensemble|Overview/).first(), 'person file shows its tabs').toBeVisible({ timeout: 20000 })
   await page.waitForTimeout(1000)
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false })
   if (dark) await page.emulateMedia({ colorScheme: 'light' })

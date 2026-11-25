@@ -160,7 +160,10 @@ defineExpose({ refetch })
 </script>
 
 <template>
-  <div class="planning-calendar">
+  <div
+    class="planning-calendar"
+    :class="{ 'planning-calendar--selectable': props.editable }"
+  >
     <VProgressLinear
       v-if="loading"
       indeterminate
@@ -186,5 +189,16 @@ defineExpose({ refetch })
     // Brouillon : rayé pour le distinguer du publié.
     .shift-draft { background-image: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,.25) 4px, rgba(255,255,255,.25) 8px); opacity: .85; }
   }
+}
+
+// ADR-905.2 — choosing a time range (ADR-779) must stay possible on a day where shifts already exist : by default a
+// shift fills its WHOLE column (the preset removes FullCalendar's margin : measured 0 px), so a drag starting on the busy hours hit the shift
+// instead of selecting a range. A planner keeps a FREE BAND on the right of each column, always selectable.
+// (more specific than the Vuexy calendar preset, which sets `.fc-direction-ltr .fc-timegrid-col-events { margin: 0 }`
+// — the preset itself is not modified)
+.planning-calendar.planning-calendar--selectable .fc.fc-direction-ltr .fc-timegrid-col-events,
+.planning-calendar.planning-calendar--selectable .fc.fc-direction-rtl .fc-timegrid-col-events {
+  margin-block: 0;
+  margin-inline: 2px 28px;
 }
 </style>

@@ -13,15 +13,24 @@ test('library: duplicate → WYSIWYG edit → faithful PDF preview → publish (
 
   await loginCompany(page, 'owner@leezr.test')
   await page.goto('/company/workforce/contract/templates', { waitUntil: 'networkidle' })
-  await expect(page.getByText(/exemples non validés|unvalidated examples/)).toBeVisible({ timeout: 10000 })
+  await expect(page.getByText(/exemples non validés|unvalidated examples/i).first()).toBeVisible({ timeout: 10000 })
 
   // Dupliquer le modèle Platform → brouillon Company.
-  await page.getByRole('button', { name: /Dupliquer|Duplicate/ }).first().click()
+  const [dup] = await Promise.all([
+    page.waitForResponse(r => /\/contract\/templates\/\d+\/duplicate/.test(r.url()) && r.request().method() === 'POST'),
+    page.getByRole('button', { name: /Dupliquer|Duplicate/ }).first().click(),
+  ])
+  expect(dup.status(), 'duplicate created').toBeLessThan(300)
+  const dupJson = await dup.json()
+  const tplId = dupJson.id ?? dupJson.data?.id ?? dupJson.template?.id
+  expect(tplId, 'duplicated template id').toBeTruthy()
   await expect(page.locator('.v-snackbar, [role="alert"]').first()).toBeVisible({ timeout: 8000 })
   await page.waitForTimeout(600)
 
   // Éditer : WYSIWYG Tiptap + insertion de variable AU CURSEUR.
-  await page.getByRole('button', { name: /^Modifier$|^Edit$/ }).first().click()
+  // ADR-862 (L7.13) — one main action per line (Publish for a draft), the others in the line's named menu.
+  await page.locator(`[data-test="tpl-more-${tplId}"]`).click()
+  await page.locator('.v-overlay--active .v-list-item').filter({ hasText: /^\s*(Modifier|Edit)\s*$/ }).click()
   const drawer = page.locator('.v-navigation-drawer--active').first()
   await drawer.locator('input').first().fill('CDI WYSIWYG E2E')
   const editor = drawer.locator('.ProseMirror').first()
@@ -48,7 +57,7 @@ test('library: duplicate → WYSIWYG edit → faithful PDF preview → publish (
   await drawer.getByRole('button', { name: /Enregistrer|Save/ }).click()
   await expect(page.locator('.v-snackbar, [role="alert"]').first()).toBeVisible({ timeout: 8000 })
   await page.waitForTimeout(500)
-  await page.getByRole('button', { name: /Publier|Publish/ }).first().click()
+  await page.locator(`[data-test="tpl-publish-${tplId}"]`).click()
   await expect(page.locator('.v-snackbar, [role="alert"]').first()).toBeVisible({ timeout: 8000 })
 
   // Persistance.
@@ -64,7 +73,9 @@ test('full generation from the employee file: default pre-selected → faithful 
   await loginCompany(page, 'owner@leezr.test')
   // ADR-826 : la fiche salarié est la fiche unifiée (ADR-768) ; la génération passe par son menu Actions.
   await page.goto('/company/workforce/employees', { waitUntil: 'networkidle' })
+  // ADR-858 (L5) — a row of the people directory opens the person PREVIEW ; the full file is one click further
   await page.locator('.v-data-table tbody tr').first().click()
+  await page.locator('[data-test="person-preview-open"]').click()
   await expect(page).toHaveURL(/\/company\/people\/employee-\d+/, { timeout: 15000 })
 
   await page.locator('[data-test="person-actions-menu"]').click()

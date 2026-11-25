@@ -106,10 +106,17 @@ test('M1.b — éditeur visuel : création composée, reload, application, modif
   const freeIdx = cells.filter(c => !c.busy).map(c => c.i)
   let shift = null
   for (const idx of freeIdx.slice(0, 20)) {
-    const [resp] = await Promise.all([
-      page.waitForResponse(r => /\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST', { timeout: 10000 }).catch(() => null),
-      page.locator('[data-droppable="1"]').nth(idx).click(),
-    ])
+    const posted = page.waitForResponse(r => /\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST' && r.status() !== 422, { timeout: 10000 }).catch(() => null)
+    await page.locator('[data-droppable="1"]').nth(idx).click()
+    // ADR-893 (lot 4B1) — a coverage rule already met that day asks to confirm the overstaffing (no write before) :
+    // confirm through the real dialog instead of leaving it open over the grid.
+    const confirm = page.locator('[data-test="overstaffing-confirm"]')
+    if (await confirm.waitFor({ state: 'visible', timeout: 2500 }).then(() => true).catch(() => false)) {
+      const reason = page.locator('[data-test="overstaffing-reason"] textarea, [data-test="overstaffing-reason"] input').first()
+      if (await reason.isVisible().catch(() => false)) await reason.fill('E2E — renfort volontaire')
+      await confirm.click()
+    }
+    const resp = await posted
     if (resp && resp.status() === 201) { shift = await resp.json(); break }
     await page.waitForTimeout(150)
   }

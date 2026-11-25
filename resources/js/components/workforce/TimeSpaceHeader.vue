@@ -23,7 +23,10 @@ const slots = useSlots()
 const { smAndDown } = useDisplay()
 // ADR-862 (L7 closure) — a view that brings its own secondary actions (#more) gets ONE « ⋯ » menu holding them,
 // the export and the preferences : Planning went from five header controls (description squeezed at 1440 px) to three.
-const folded = computed(() => !!slots.more)
+// ADR-905.2 — read at EVERY render, never cached : `slots` is not reactive, so a computed() kept its first value — a page
+// opened on a view without #more (Planning › Modèles) never got its « ⋯ » back on the week view (secondary actions lost
+// until a reload).
+const folded = () => !!slots.more
 const { can, moduleActive } = useCompanyPermissionContext()
 const space = usePersonalSpaceStore()
 // ADR-781 (UX5) — les préférences de l'espace, à un clic, seulement si l'utilisateur peut les ouvrir.
@@ -82,7 +85,7 @@ watchEffect(() => { if (!props.bare) document.title = `${pageTitle.value} · ${t
       data-test="time-space-header"
     >
       <template #actions>
-        <template v-if="!folded">
+        <template v-if="!folded()">
           <VBtn
             v-if="preferencesTo && !smAndDown"
             :to="preferencesTo"
@@ -106,7 +109,7 @@ watchEffect(() => { if (!props.bare) document.title = `${pageTitle.value} · ${t
         </template>
         <slot name="actions" />
         <VBtn
-          v-if="folded"
+          v-if="folded()"
           variant="tonal"
           color="secondary"
           icon

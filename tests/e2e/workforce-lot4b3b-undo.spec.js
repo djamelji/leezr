@@ -2,7 +2,7 @@
 // A : créer → annuler (disparition serveur) → rétablir (persistance). C : copie de semaine → annuler global.
 // D : refus sur modification concurrente. Fixtures isolées + nettoyées.
 import { test, expect } from '@playwright/test'
-import { loginCompany, apiRequest, trackCreatedShifts, cleanupShifts } from './helpers.js'
+import { loginCompany, apiRequest, trackCreatedShifts, cleanupShifts, cleanEmployeeRange } from './helpers.js'
 
 test.use({ ignoreHTTPSErrors: true })
 
@@ -98,8 +98,15 @@ test('C — copie de semaine → Annuler global (tous les brouillons retirés, s
   const emp = cap.emps[0]
 
   const prevMonday = await page.evaluate(() => { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day - 7); return d.toISOString().slice(0, 10) })
+  // DETERMINISTIC precondition (as in lot4b3-copy) : the target cell of the copied shift (same weekday, next week) is
+  // free — the copy never touches an existing shift, and the cloned data already holds drafts in the current week.
+  const target = await page.evaluate(d => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + 7); return x.toISOString().slice(0, 10) }, prevMonday)
+  await cleanEmployeeRange(page, emp, target, target)
   const srcMk = await apiRequest(page, { method: 'POST', path: '/api/workforce/planning/shifts', body: { employee_id: emp, date: prevMonday, start_at: `${prevMonday} 03:03:00`, end_at: `${prevMonday} 03:33:00`, timezone: 'Europe/Paris' } })
   test.skip(srcMk.status !== 201, 'Source semaine précédente impossible (capacité).')
+  // « sources intactes » measured exactly : the source day's shifts of that person before the copy (the cloned data may
+  // already hold some), compared after the global undo — plus the test's own source shift still there.
+  const sourceBefore = countFor(await weekShifts(page, prevMonday), emp, prevMonday)
 
   await gotoGrid(page)
   await page.locator('[data-test="grid-more"]').click() // ADR-823 : action déplacée dans le menu « Plus »
@@ -130,7 +137,10 @@ test('C — copie de semaine → Annuler global (tous les brouillons retirés, s
     void chk
   }
   // La source (semaine précédente) est intacte.
-  expect(countFor(await weekShifts(page, prevMonday), emp, prevMonday)).toBe(1)
+  const sourceAfter = await weekShifts(page, prevMonday)
+  expect(countFor(sourceAfter, emp, prevMonday), 'source day unchanged').toBe(sourceBefore)
+  const srcList = Array.isArray(sourceAfter.json?.data) ? sourceAfter.json.data : (sourceAfter.json || [])
+  expect(srcList.some(x => x.id === srcMk.json.id), 'the copied source shift is still there').toBe(true)
 })
 
 test('D — modification concurrente → Annuler refusé (pas d’écrasement)', async ({ page }) => {
@@ -141,14 +151,19 @@ test('D — modification concurrente → Annuler refusé (pas d’écrasement)',
   const cap = await capable(page, 1)
   test.skip(!cap, 'Pas de salarié avec capacité.')
   const emp = cap.emps[0]; const date = cap.date
-  const other = (await gridCells(page)).find(c => c.emp === emp && c.date !== date && !c.hasShift && !c.hasAbsence)
+  // The other day must be free AND allowed by the shift rules (daily rest…) — probed by a real creation, as capable() does.
+  let other = null
+  for (const c of (await gridCells(page)).filter(c => c.emp === emp && c.date !== date && !c.hasShift && !c.hasAbsence)) {
+    const probe = await apiRequest(page, { method: 'POST', path: '/api/workforce/planning/shifts', body: { employee_id: emp, date: c.date, start_at: `${c.date} 03:03:00`, end_at: `${c.date} 03:33:00`, timezone: 'Europe/Paris' } })
+    if (probe.status === 201) { await apiRequest(page, { method: 'DELETE', path: `/api/workforce/planning/shifts/${probe.json.id}` }); other = c; break }
+  }
   test.skip(!other, 'Pas d\'autre jour libre pour le déplacement.')
 
   // Crée un brouillon puis le DÉPLACE via l'API (opération enregistrée → operation_id).
   const mk = await apiRequest(page, { method: 'POST', path: '/api/workforce/planning/shifts', body: { employee_id: emp, date, start_at: `${date} 03:03:00`, end_at: `${date} 03:33:00`, timezone: 'Europe/Paris' } })
   expect(mk.status).toBe(201)
   const mv = await apiRequest(page, { method: 'PUT', path: `/api/workforce/planning/shifts/${mk.json.id}`, body: { date: other.date, start_at: `${other.date} 03:03:00`, end_at: `${other.date} 03:33:00` } })
-  expect(mv.status).toBeLessThan(300)
+  expect(mv.status, `move refused: ${JSON.stringify(mv.json).slice(0, 300)}`).toBeLessThan(300)
   const opId = mv.json.operation_id
   expect(opId).toBeTruthy()
 

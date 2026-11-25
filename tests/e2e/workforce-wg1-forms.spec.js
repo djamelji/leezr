@@ -60,6 +60,8 @@ test('contract money field keeps precision and shows currency', async ({ page })
   const row = page.locator('.v-data-table tbody tr').first()
   await expect(row).toBeVisible({ timeout: 10000 })
   await row.click()
+  // ADR-858 (L5) — a row of the people directory opens the person PREVIEW ; the full file is one click further.
+  await page.locator('[data-test="person-preview-open"]').click()
   // ADR-831 (D-21 bis) — the employee file lives in Équipe (ADR-802/777) : contracts are in « Documents & contrats ».
   await expect(page).toHaveURL(/\/company\/people\/employee-\d+/, { timeout: 8000 })
 
