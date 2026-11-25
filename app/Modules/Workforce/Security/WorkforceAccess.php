@@ -101,6 +101,30 @@ class WorkforceAccess
      *    (pas d'auto-approbation via la seule permission d'équipe).
      *  - aucune des deux → refusé. Owner bypass (via has()). Réutilise manager_id (1 niveau), pas d'ABAC.
      */
+    public static function canQualifyPresence(Request $request, int $employeeId): bool
+    {
+        // C3.1 (ADR-907) — QUALIFY the missing time / decide a presence incident of a person, never one's own :
+        //  - `time_manage` → company ;
+        //  - `presence_qualify` → the requester's TIME perimeter (company with a company-wide time right, else his
+        //    direct reports) — a validator can settle what blocks his validation without `time_manage` ;
+        //  - `timesheet_approve_team` → direct reports (existing).
+        $self = static::requesterEmployee($request);
+        if ($self && $self->id === $employeeId) {
+            return false;
+        }
+        if (static::has($request, 'workforce.time_manage')) {
+            return true;
+        }
+        if (static::has($request, 'workforce.presence_qualify') && static::canViewEmployeeData($request, $employeeId, 'time')) {
+            return true;
+        }
+        if (static::has($request, 'workforce.timesheet_approve_team') && $self) {
+            return Employee::withoutCompanyScope()->where('company_id', $self->company_id)->where('id', $employeeId)->where('manager_id', $self->id)->exists();
+        }
+
+        return false;
+    }
+
     public static function canApproveTimesheet(Request $request, int $employeeId): bool
     {
         // Périmètre Company : permission d'approbation Company explicite (ou owner).

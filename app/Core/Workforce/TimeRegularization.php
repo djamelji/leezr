@@ -14,7 +14,13 @@ class TimeRegularization extends Model
 
     public const KINDS = ['worked_added', 'worked_removed'];
 
-    protected $fillable = ['company_id', 'employee_id', 'local_date', 'timesheet_period_id', 'kind', 'from_at', 'to_at', 'timezone', 'minutes', 'reason', 'booked_on', 'created_by'];
+    // C3.1 — processing by payroll preparation (never a rewrite of the locked period)
+    public const TO_PROCESS = 'to_process';
+    public const INCLUDED = 'included';
+    public const DISMISSED = 'dismissed';
 
-    protected $casts = ['local_date' => 'date', 'booked_on' => 'date', 'from_at' => 'datetime', 'to_at' => 'datetime', 'minutes' => 'integer'];
+    protected $fillable = ['company_id', 'employee_id', 'local_date', 'timesheet_period_id', 'kind', 'from_at', 'to_at', 'timezone', 'minutes', 'reason', 'booked_on', 'created_by',
+        'status', 'payroll_run_id', 'processed_by', 'processed_at', 'processing_note'];
+
+    protected $casts = ['local_date' => 'date', 'booked_on' => 'date', 'from_at' => 'datetime', 'to_at' => 'datetime', 'minutes' => 'integer', 'processed_at' => 'datetime'];
 }

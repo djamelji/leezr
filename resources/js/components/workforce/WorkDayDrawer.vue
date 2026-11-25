@@ -234,6 +234,12 @@ const openIncidents = computed(() => (day.value?.incidents || []).filter(i => i.
           class="me-1"
         />
         {{ t('workday.regularizationLine', { sign: r.minutes > 0 ? '+' : '−', hm: hm(r.minutes), from: r.from, to: r.to, booked: r.booked_on, reason: r.reason }) }}
+        <!-- C3.1 — its processing by payroll preparation -->
+        <AppStatusChip
+          :tone="{ to_process: 'warning', included: 'success', dismissed: 'secondary' }[r.status] || 'warning'"
+          :label="t(`payrollReg.status.${r.status || 'to_process'}`)"
+          class="ms-1"
+        />
       </div>
 
       <!-- actions -->

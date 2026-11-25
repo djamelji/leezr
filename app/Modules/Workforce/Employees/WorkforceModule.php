@@ -86,6 +86,9 @@ class WorkforceModule implements ModuleDefinition
                 ['key' => 'workforce.timesheet_approve', 'label' => 'Approve Timesheets (Company)', 'is_admin' => true, 'hint' => 'Approve or reject any employee\'s submitted timesheets (company-wide).'],
                 // B3-checkpoint (ADR-699) — approbation limitée au PÉRIMÈTRE MANAGÉRIAL (rapports directs),
                 // à attribuer explicitement (hors bundles par défaut). Jamais d'auto-approbation par cette seule clé.
+                // C3.1 (ADR-907) — qualify the missing time of the people in one's TIME perimeter (never one's own) ; given
+                // explicitly (never through `time_manage`), so a validator can settle what blocks his validation.
+                ['key' => 'workforce.presence_qualify', 'label' => 'Qualify missing time (own perimeter)', 'hint' => 'Qualify late arrivals, early departures and absences of people in your time perimeter (never your own).'],
                 ['key' => 'workforce.timesheet_approve_team', 'label' => 'Approve Timesheets (Team)', 'hint' => 'Approve or reject timesheets of your direct reports only (not your own).'],
                 // ADR-870 — coordinates of clock-time positions (never in a default bundle: assigned explicitly ; every read logged).
                 // ADR-873 — expense approval and internal announcements
@@ -189,6 +192,13 @@ class WorkforceModule implements ModuleDefinition
                     'scope' => 'team', // ADR-803 : ses rapports directs seulement
                     'hint' => 'Approve/reject timesheets of direct reports only (team perimeter).',
                     'permissions' => ['workforce.timesheet_view', 'workforce.timesheet_approve_team'],
+                ],
+                // C3.1 — dedicated profile (modifies no existing bundle) : qualify the missing time of one's perimeter
+                [
+                    'key' => 'workforce.presence_qualifier',
+                    'label' => 'Missing time qualifier',
+                    'hint' => 'Qualify late arrivals, early departures and absences of people in your time perimeter.',
+                    'permissions' => ['workforce.timesheet_view', 'workforce.presence_qualify'],
                 ],
             ],
             scope: 'company',

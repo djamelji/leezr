@@ -25,6 +25,9 @@ use Carbon\Carbon;
  */
 class ShiftRuleValidator
 {
+    /** C3.1 — zone of the candidate being validated (set by validate()). */
+    private string $zone = 'UTC';
+
     public function __construct(private WorkforceRuleResolver $resolver) {}
 
     /**
@@ -44,7 +47,11 @@ class ShiftRuleValidator
         ?int $excludeShiftId = null,
         array $excludeIds = [],
         ?string $derogationReason = null,
+        ?string $timezone = null,
     ): array {
+        // C3.1 (ADR-907, D51) — the candidate's wall clock is read in ITS zone (the shift's / the place's), else the
+        // employee's (place → establishment → Market) ; never the Market's alone (was : companyZone).
+        $this->zone = $timezone ?: \App\Core\Workforce\ShiftTime::employeeZone($companyId, $employeeId);
         $company = Company::withoutGlobalScopes()->find($companyId);
         if (! $company) {
             throw new \DomainException('Company not found for rule resolution.');
@@ -52,8 +59,8 @@ class ShiftRuleValidator
 
         $rules = $this->resolver->resolveWorkTimeRules($company, $startAt, $contract);
 
-        // ADR-893.1 — durations are REAL elapsed time : the candidate's wall-clock values are read in the company zone
-        $zone = \App\Core\Workforce\ShiftTime::companyZone($companyId);
+        // ADR-893.1 — durations are REAL elapsed time ; C3.1 : in the candidate's zone
+        $zone = $this->zone;
         $workedMinutes = max(0, (int) \App\Core\Workforce\ShiftTime::instant($startAt, $zone)->diffInMinutes(\App\Core\Workforce\ShiftTime::instant($endAt, $zone)) - max(0, $breakMinutes));
 
         $this->checkDailyRest($rules, $companyId, $employeeId, $startAt, $endAt, $date, $excludeShiftId, $excludeIds);
@@ -96,7 +103,7 @@ class ShiftRuleValidator
 
         // Closest shift on an EARLIER day ending before this one starts.
         $prev = (clone $base)->whereDate('date', '<', $date)->where('end_at', '<=', $startAt)->orderByDesc('end_at')->first();
-        $zone = \App\Core\Workforce\ShiftTime::companyZone($companyId);
+        $zone = $this->zone; // C3.1 — the candidate's zone ; neighbours keep their own (`$prev->timezone`)
         $at = fn ($wall, $tz = null) => \App\Core\Workforce\ShiftTime::instant($wall, $tz ?: $zone);
         if ($prev && $at($prev->end_at, $prev->timezone)->diffInMinutes($at($startAt)) < $restMinutes) {
             throw new \DomainException(__('shift_rules.daily_rest', ['hours' => $restHours]));

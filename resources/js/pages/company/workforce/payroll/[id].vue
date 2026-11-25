@@ -1,4 +1,5 @@
 <script setup>
+import { $api } from '@/utils/api'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
@@ -147,7 +148,15 @@ function formatDate(d) {
 }
 
 // ── Data loading ─────────────────────────────────────────────────
+// C3.1 (ADR-907) — corrections after validation attached to THIS period : distinct adjustments, never mixed into the
+// computed lines (the locked period they correct stays as validated ; no amount computed here)
+const adjustments = ref([])
+async function loadAdjustments() {
+  try { adjustments.value = (await $api(`/workforce/payroll/${route.params.id}/regularizations`)).adjustments || [] }
+  catch { adjustments.value = [] }
+}
 async function reload() {
+  loadAdjustments()
   await Promise.all([
     store.fetchRun(route.params.id),
     store.fetchLines(route.params.id),
@@ -331,6 +340,23 @@ onBeforeUnmount(() => store.clearCurrentRun())
 
     <!-- Honest capability disclaimer -->
     <PayrollDisclaimer />
+
+    <VCard
+      v-if="adjustments.length"
+      class="mb-6"
+      data-test="pr-regularization-adjustments"
+      :title="$t('payrollReg.adjustmentsTitle', { n: adjustments.length })"
+      :subtitle="$t('payrollReg.adjustmentsHint')"
+    >
+      <VList density="compact">
+        <VListItem
+          v-for="a in adjustments"
+          :key="a.id"
+          :title="`${a.employee} · ${new Date(a.date + 'T12:00:00').toLocaleDateString(locale)} · ${a.minutes > 0 ? '+' : '−'}${Math.floor(Math.abs(a.minutes) / 60)} h ${String(Math.abs(a.minutes) % 60).padStart(2, '0')}`"
+          :subtitle="`« ${a.reason} »`"
+        />
+      </VList>
+    </VCard>
 
     <!-- C. Workflow stepper -->
     <VCard class="mb-6">

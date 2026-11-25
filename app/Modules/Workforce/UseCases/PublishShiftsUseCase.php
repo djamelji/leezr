@@ -99,6 +99,7 @@ class PublishShiftsUseCase
                         date: $dateString,
                         breakMinutes: $breakMinutes,
                         excludeShiftId: $shift->id,
+                        timezone: $shift->timezone, // C3.1 : the shift's own zone
                     );
                 } catch (\DomainException $e) {
                     throw new \DomainException("Shift #{$shift->id}: {$e->getMessage()}");

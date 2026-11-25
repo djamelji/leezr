@@ -1,0 +1,37 @@
+[
+  {
+    "k": "before Vue RH alerte détection",
+    "v": "La détection automatique ne s'exécute pas (tâches planifiées inactives) : retards et absences ne sont pas relevés automatiquement. Le temps manquant reste visible dans la journée de chaque personne."
+  },
+  {
+    "k": "before santé API",
+    "v": {
+      "status": "not_running",
+      "installed": {
+        "tables": true,
+        "command": true,
+        "scheduled": true,
+        "ok": true
+      },
+      "executed": {
+        "scheduler": "unknown",
+        "last_heartbeat_at": null,
+        "detector_last_run_at": null,
+        "detector_last_run_minutes": null,
+        "ok": false
+      },
+      "company": {
+        "status": "not_activated",
+        "since": null,
+        "last_day_done": null,
+        "last_run_at": null,
+        "last_run_minutes": null,
+        "open_incidents": 0
+      }
+    }
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

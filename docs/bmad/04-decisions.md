@@ -31217,3 +31217,23 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   red conflict, « Remplacer » on a past day) ; MySQL index name length. PHPUnit 5104/0/13, JS 70/70, build OK, E2E
   197/0/1. leezr.test : C3 migration pending (only the day panel affected), upgrade proven on clone, awaiting GO. C2/C4
   not started. Docs `docs/bmad/leezr-workforce-6/conception-metier/c3/`.
+- **C3.1 delivered (2026-11-25, local) — the four C3 diagnostics closed**: (1) a replacement is measured against the
+  holder's PLANNED contribution (`CoverageReadModel` counts the holder's shift as planned presence, the replacement
+  swaps it via `replaces_shift_id`) — never a new overstaffing; any person ADDED beyond the need still requires the
+  confirmation (`overstaffing_requires_confirmation`); the holder stays absent and keeps his shift. P1 test adapted to
+  the rule. (2) New permission `workforce.presence_qualify` + bundle `workforce.presence_qualifier` (never auto-granted,
+  `time_manage` never given); one server rule `WorkforceAccess::canQualifyPresence()` (time perimeter, direct reports
+  for `timesheet_approve_team`, never oneself) on routes, incident panel and day panel. (3) Regularisations get a
+  processing status (to_process → included in ONE later open payroll period as a distinct adjustment, or dismissed
+  with a reason; reopen while the period is open; audited; additive migration `2026_12_31_000005`); locked timesheets
+  and computed totals untouched, no amount computed (C4/C6). Screens: payroll › « Régularisations » tab, run detail
+  adjustments card, status on the day panel. (4) `ShiftRuleValidator` reads the candidate in its own zone; the
+  detector evaluates up to the most advanced local day across the company's zones (Market, places, establishments),
+  yesterday from the latest one. (5) `PresenceDetectionHealth` distinguishes installed / executed (scheduler heartbeat
+  + detector run ≤ 15 min) / active per company — command `workforce:presence-health`, Platform system-health section,
+  Vue RH alert; no queue worker needed. leezr.test: installed, not executed (no local scheduler), not activated — no
+  historical incident created. Browser recipe on clone (announced absence, replacement without prompt, partial absence,
+  role grant through the role editor then manager qualification, employee justification on mobile, late correction →
+  December period → included, catch-up after a simulated 3-day stop). Docs `conception-metier/c3/c31-README.md`.
+  leezr.test: C3.1 migration pending (regularisations tab 500 until applied), upgrade proven on clone, awaiting GO.
+  C2/C4 not started.

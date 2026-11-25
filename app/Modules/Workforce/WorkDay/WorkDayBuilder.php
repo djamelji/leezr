@@ -159,7 +159,8 @@ final class WorkDayBuilder
             ],
             'validation' => ['timesheet_period_id' => $period?->id, 'status' => $period?->status, 'validated' => $validated],
             'regularizations' => $regularizations->map(fn ($r) => ['id' => $r->id, 'kind' => $r->kind, 'minutes' => $r->minutes, 'reason' => $r->reason,
-                'from' => $r->from_at?->setTimezone($zone)->format('H:i'), 'to' => $r->to_at?->setTimezone($zone)->format('H:i'), 'booked_on' => $r->booked_on?->toDateString()])->values()->all(),
+                'from' => $r->from_at?->setTimezone($zone)->format('H:i'), 'to' => $r->to_at?->setTimezone($zone)->format('H:i'), 'booked_on' => $r->booked_on?->toDateString(),
+                'status' => $r->status ?? 'to_process', 'payroll_run_id' => $r->payroll_run_id ?? null])->values()->all(), // C3.1 : processing by payroll preparation
         ];
     }
 

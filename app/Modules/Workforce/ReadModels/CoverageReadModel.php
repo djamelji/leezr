@@ -31,7 +31,11 @@ class CoverageReadModel
      *   le balayage — utilisé par l'évaluation de sureffectif (ADR-719) pour comparer « avec » vs « sans »
      *   une affectation envisagée, en RÉUTILISANT exactement les mêmes règles de contribution qualifiée.
      */
-    public static function forRange(int $companyId, string $from, string $to, array $extraShifts = [], array $ignoreShiftIds = []): array
+    /**
+     * C3.1 — `$plannedPresenceShiftIds` : shifts counted as PRESENT whatever their holder's absence — the planned
+     * contribution of a replaced holder, used as the reference when a replacement is evaluated for overstaffing.
+     */
+    public static function forRange(int $companyId, string $from, string $to, array $extraShifts = [], array $ignoreShiftIds = [], array $plannedPresenceShiftIds = []): array
     {
         $fromDate = Carbon::parse($from)->startOfDay();
         $toDate = Carbon::parse($to)->startOfDay();
@@ -169,7 +173,7 @@ class CoverageReadModel
                             // Indisponibilité confirmée pendant CET intervalle → ne compte pas (évite
                             // d'inclure un absent ET de double-compter absent + remplaçant). Partiel géré
                             // par intervalle : présent avant/après la fenêtre d'absence.
-                            if ($isAbsentDuring((int) $s->employee_id, $segStart, $segEnd)) {
+                            if (! in_array($s->id, $plannedPresenceShiftIds, true) && $isAbsentDuring((int) $s->employee_id, $segStart, $segEnd)) {
                                 continue;
                             }
                             if (self::onBreak($s, $segStart, $segEnd)) {

@@ -59,15 +59,18 @@ final class PresenceIncidentDetector
             return null;
         }
         try {
-            $zone = ShiftTime::companyZone($company->id);
-            $today = $now->setTimezone($zone)->toDateString();
+            // C3.1 (ADR-907) — a company may span several zones : evaluate up to the most ADVANCED local day (a site
+            // already in tomorrow), and settle « yesterday » from the zone still the furthest behind (was : Market only).
+            $days = array_map(fn ($z) => $now->setTimezone($z)->toDateString(), ShiftTime::companyZones($company->id) ?: [ShiftTime::companyZone($company->id)]);
+            $today = max($days);
+            $earliestToday = min($days);
             $state = DB::table('workforce_presence_detection_states')->where('company_id', $company->id)->first();
             if (! $state) {
                 DB::table('workforce_presence_detection_states')->insertOrIgnore(['company_id' => $company->id, 'since' => $since ?? $today, 'created_at' => now(), 'updated_at' => now()]);
                 $state = DB::table('workforce_presence_detection_states')->where('company_id', $company->id)->first();
             }
             // from the day before the last one done (a presumed absence of yesterday settles today), never before `since`
-            $yesterday = CarbonImmutable::parse($today)->subDay()->toDateString();
+            $yesterday = CarbonImmutable::parse($earliestToday)->subDay()->toDateString();
             $candidate = $state->last_day_done ? CarbonImmutable::parse($state->last_day_done)->subDay()->toDateString() : $yesterday;
             $first = max((string) $state->since, min($candidate, $yesterday));
             $totals = ['created' => 0, 'updated' => 0, 'closed' => 0, 'notified' => 0, 'days' => []];

@@ -101,7 +101,13 @@ class P1WorkforceTest extends TestCase
         $this->assertSame(Shift::STATUS_PUBLISHED, $r->fresh()->status);
     }
 
-    public function test_a_replacement_beyond_the_need_asks_for_the_same_confirmation(): void
+    /**
+     * C3.1 (ADR-907) — a replacement is measured against the HOLDER's planned contribution (was : the holder ignored).
+     * Here the day is already planned beyond its need (holder + A + B = 3 for 2) : replacing the holder adds nobody to
+     * that plan, so no new confirmation ; the pre-existing excess stays visible in the coverage (never hidden). A real
+     * excess (a person added to the plan) still asks for confirmation (C31WorkDayFollowUpTest).
+     */
+    public function test_a_replacement_is_measured_against_the_holders_planned_contribution(): void
     {
         $this->presenceCompany();
         [$holder, $a, $b, $repl] = [$this->presenceEmployee('T'), $this->presenceEmployee('A'), $this->presenceEmployee('B'), $this->presenceEmployee('R')];
@@ -110,11 +116,10 @@ class P1WorkforceTest extends TestCase
         $this->presenceShift($a, '2026-11-26', '09:00', '17:00');
         $this->presenceShift($b, '2026-11-26', '09:00', '17:00');
 
-        $resp = $this->api()->postJson("/api/workforce/planning/shifts/{$s->id}/replace", ['employee_id' => $repl->id, 'start_at' => '2026-11-26 09:00', 'end_at' => '2026-11-26 17:00'])
-            ->assertStatus(422)->json();
-        $this->assertSame('overstaffing_requires_confirmation', $resp['code'], 'a structured confirmation, not a raw message');
-        $this->api()->postJson("/api/workforce/planning/shifts/{$s->id}/replace", ['employee_id' => $repl->id, 'start_at' => '2026-11-26 09:00', 'end_at' => '2026-11-26 17:00',
-            'overstaffing_ack' => $resp['signature']])->assertCreated();
+        $this->api()->postJson("/api/workforce/planning/shifts/{$s->id}/replace", ['employee_id' => $repl->id, 'start_at' => '2026-11-26 09:00', 'end_at' => '2026-11-26 17:00'])
+            ->assertCreated();
+        $req = collect(\App\Modules\Workforce\ReadModels\CoverageReadModel::forRange($this->co->id, '2026-11-26', '2026-11-26')['requirements'])->first();
+        $this->assertSame('over', $req['status'], 'the excess planned for that day stays visible in the coverage');
     }
 
     public function test_night_sunday_and_public_holiday_hours_are_measured_never_guessed(): void

@@ -21,6 +21,7 @@ class SystemHealthService
             $this->aiSection(),
             $this->queueSection(),
             $this->schedulerSection(),
+            $this->presenceDetectionSection(),
             $this->databaseSection(),
             $this->diskSection(),
             $this->alertsSection(),
@@ -81,6 +82,24 @@ class SystemHealthService
             ]];
         } catch (\Throwable) {
             return ['key' => 'queues', 'label' => 'Queues', 'status' => 'critical', 'details' => ['error' => 'Unable to check']];
+        }
+    }
+
+    /** C3.1 (ADR-907) — presence detection : installed · executed (heartbeat + detector run) · companies activated. */
+    private function presenceDetectionSection(): array
+    {
+        try {
+            $r = app(\App\Modules\Workforce\Presence\PresenceDetectionHealth::class)->report();
+            $activated = \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_detection_states')
+                ? \Illuminate\Support\Facades\DB::table('workforce_presence_detection_states')->count() : 0;
+            $status = ! $r['installed']['ok'] ? 'critical' : ($r['executed']['ok'] ? 'healthy' : 'warning');
+
+            return ['key' => 'presence_detection', 'label' => 'Presence detection', 'status' => $status, 'details' => [
+                'installed' => $r['installed']['ok'], 'scheduler' => $r['executed']['scheduler'],
+                'detector_last_run_at' => $r['executed']['detector_last_run_at'], 'companies_activated' => $activated,
+            ]];
+        } catch (\Throwable) {
+            return ['key' => 'presence_detection', 'label' => 'Presence detection', 'status' => 'warning', 'details' => ['error' => 'Unable to check']];
         }
     }
 

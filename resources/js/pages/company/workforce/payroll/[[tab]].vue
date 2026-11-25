@@ -1,4 +1,5 @@
 <script setup>
+import PayrollRegularizations from './_PayrollRegularizations.vue'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
@@ -20,7 +21,7 @@ const store = usePayrollStore()
 // PRODUCT-UX-2 / LOT C3 — unified "Paie & déclarations" space: periods are the
 // central object; DSN declarations (period-linked) live in a dedicated tab.
 const canDeclare = computed(() => can('workforce.payroll_export'))
-const activeTab = ref(['declarations', 'dsn'].includes(route.params.tab || route.query.tab) && canDeclare.value ? 'declarations' : 'periods') // ADR-824 : alias « dsn »
+const activeTab = ref(['declarations', 'dsn'].includes(route.params.tab || route.query.tab) && canDeclare.value ? 'declarations' : ((route.params.tab || route.query.tab) === 'regularizations' ? 'regularizations' : 'periods')) // ADR-824 : alias « dsn »
 const syncTabPath = v => {
   const { tab: _, ...query } = route.query
   const tab = v === 'periods' ? undefined : v
@@ -225,6 +226,11 @@ const goToRun = id => {
       <VTab value="periods" data-test="pd-tab-periods">
         <VIcon icon="tabler-calendar-stats" class="me-2" />
         {{ $t('payroll.tabs.periods') }}
+      </VTab>
+      <!-- C3.1 (ADR-907) — corrections after validation : distinct adjustments of a later period -->
+      <VTab value="regularizations" data-test="pd-tab-regularizations">
+        <VIcon icon="tabler-history" class="me-2" />
+        {{ $t('payrollReg.tab') }}
       </VTab>
       <VTab v-if="canDeclare" value="declarations" data-test="pd-tab-declarations">
         <VIcon icon="tabler-file-certificate" class="me-2" />
@@ -454,6 +460,10 @@ const goToRun = id => {
       </VDataTableServer>
     </VCard>
 
+      </VWindowItem>
+
+      <VWindowItem value="regularizations">
+        <PayrollRegularizations v-if="activeTab === 'regularizations'" />
       </VWindowItem>
 
       <VWindowItem v-if="canDeclare" value="declarations">

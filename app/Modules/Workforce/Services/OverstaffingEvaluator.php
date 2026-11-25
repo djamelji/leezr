@@ -47,6 +47,7 @@ class OverstaffingEvaluator
         // Groupe par jour + agrège les shifts à ignorer (déplacements).
         $byDate = [];
         $ignoreByDate = [];
+        $replacedByDate = [];
         foreach ($prospects as $p) {
             $date = substr($p['date'], 0, 10);
             $extra = new Shift;
@@ -65,13 +66,19 @@ class OverstaffingEvaluator
             if (! empty($p['ignore_shift_id'])) {
                 $ignoreByDate[$date][] = (int) $p['ignore_shift_id'];
             }
+            // C3.1 — a REPLACEMENT is tied to the holder's shift and need : the reference is the planned coverage WITH the
+            // holder (his planned contribution, even if absent) ; with the replacement, the holder's shift is replaced.
+            if (! empty($p['replaces_shift_id'])) {
+                $replacedByDate[$date][] = (int) $p['replaces_shift_id'];
+            }
         }
 
         $impacts = [];
         foreach ($byDate as $date => $extras) {
             $ignore = $ignoreByDate[$date] ?? [];
-            $without = CoverageReadModel::forRange($companyId, $date, $date, [], $ignore);
-            $with = CoverageReadModel::forRange($companyId, $date, $date, $extras, $ignore);
+            $replaced = $replacedByDate[$date] ?? [];
+            $without = CoverageReadModel::forRange($companyId, $date, $date, [], $ignore, $replaced);
+            $with = CoverageReadModel::forRange($companyId, $date, $date, $extras, array_merge($ignore, $replaced));
 
             foreach ($with['requirements'] as $wReq) {
                 $woReq = collect($without['requirements'])->first(fn ($r) => $r['requirement_id'] === $wReq['requirement_id'] && $r['date'] === $wReq['date']);

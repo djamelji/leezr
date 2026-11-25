@@ -3105,6 +3105,10 @@
       "workforce.announcements": {
         "label": "Annonces internes",
         "hint": "Publier des annonces et suivre les accusés techniques de lecture."
+      },
+      "workforce.presence_qualifier": {
+        "label": "Qualification du temps manquant",
+        "hint": "Qualifier retards, départs anticipés et absences des personnes de son périmètre (jamais soi-même)."
       }
     },
     "permissions": {
@@ -15007,5 +15011,56 @@
       "conflicts": "Conflits",
       "regularized": "Régularisé"
     }
+  },
+  "presenceHealth": {
+    "not_installed": "La détection automatique de présence n'est pas installée sur cet environnement.",
+    "not_running": "La détection automatique ne s'exécute pas (tâches planifiées inactives) : retards et absences ne sont pas relevés automatiquement. Le temps manquant reste visible dans la journée de chaque personne.",
+    "not_activated": "La détection automatique n'est pas encore activée pour votre entreprise : elle démarrera à sa première exécution planifiée.",
+    "stalled": "La détection automatique ne s'est plus exécutée depuis {minutes} min : les derniers retards et absences peuvent manquer."
+  },
+  "payrollReg": {
+    "tab": "Régularisations",
+    "intro": "Corrections faites APRÈS la validation d'une journée. La période verrouillée n'est jamais modifiée : chaque régularisation est intégrée comme ajustement distinct dans UNE période ultérieure encore ouverte, ou écartée avec un motif. Aucun montant n'est calculé ici.",
+    "all": "Toutes",
+    "status": {
+      "to_process": "À traiter",
+      "included": "Intégrée",
+      "dismissed": "Écartée"
+    },
+    "columns": {
+      "employee": "Collaborateur",
+      "day": "Journée corrigée",
+      "correction": "Correction",
+      "status": "Traitement"
+    },
+    "byOn": "par {who}, le {date}",
+    "lockedPeriod": "Feuille du {from} au {to} ({status})",
+    "periodStatus": {
+      "approved": "validée",
+      "locked": "verrouillée",
+      "submitted": "soumise",
+      "draft": "brouillon",
+      "rejected": "refusée"
+    },
+    "inRun": "dans la période du {from} au {to}",
+    "include": "Intégrer",
+    "dismiss": "Écarter",
+    "reopen": "Remettre à traiter",
+    "empty": "Aucune régularisation.",
+    "dialog": {
+      "include": "Intégrer comme ajustement",
+      "dismiss": "Écarter la régularisation",
+      "reopen": "Remettre à traiter"
+    },
+    "targetRun": "Période de paie (ultérieure, ouverte)",
+    "targetRunHint": "Jamais la période de la journée corrigée ; une seule période par régularisation",
+    "note": "Note",
+    "done": {
+      "include": "Régularisation intégrée comme ajustement",
+      "dismiss": "Régularisation écartée",
+      "reopen": "Régularisation remise à traiter"
+    },
+    "adjustmentsTitle": "{n} ajustement(s) de régularisation",
+    "adjustmentsHint": "Corrections de périodes antérieures déjà validées, distinctes des lignes calculées (aucun montant calculé)."
   }
 }

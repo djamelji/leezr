@@ -78,6 +78,9 @@ final class PresenceEvaluator
             }
             $out[$empId] = self::employee($emp, $date, $zone, $now, $shifts->get($empId, collect()), $entries->get($empId, collect()),
                 $leaves->get($empId, collect()), $contracts->get($empId));
+            // C3.1 (ADR-907) — the zone of THIS person's day (her shifts', else place → establishment → Market) ; the
+            // response `timezone` stays the company's default for headers only
+            $out[$empId]['timezone'] = ShiftTime::zone($shifts->get($empId)?->first()?->timezone ?: ShiftTime::employeeZone($companyId, (int) $empId));
         }
 
         return ['date' => $date, 'timezone' => $zone, 'now' => $now->toIso8601String(), 'employees' => $out, 'counters' => self::counters($out)];

@@ -1011,11 +1011,13 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::post('shifts/copy-week', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeek'])->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/{id}/duplicate', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'duplicate'])->middleware($perm('workforce.planning_manage'));
     // ADR-904 — presence incidents (time perimeter) : list, detail, request a justification, decide
-    Route::get('presence-incidents', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team');
-    Route::get('presence-incidents/{id}', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team');
+    Route::get('presence-incidents', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify');
+    Route::get('presence-incidents/{id}', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify');
     // decide : time_manage (whole company) or timesheet_approve_team (own team only — the perimeter is applied by the controller)
-    Route::post('presence-incidents/{id}/request-justification', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'requestJustification'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team');
-    Route::post('presence-incidents/{id}/decide', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'decide'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team');
+    Route::post('presence-incidents/{id}/request-justification', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'requestJustification'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team|workforce.presence_qualify'); // C3.1 : + presence_qualify (perimeter checked by the controller)
+    Route::get('presence-detection/health', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'detectionHealth'])
+        ->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify'); // C3.1
+    Route::post('presence-incidents/{id}/decide', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'decide'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team|workforce.presence_qualify'); // C3.1 : + presence_qualify (perimeter checked by the controller)
     // ADR-717 — remplacement guidé (candidats en lecture ; création+publication du remplacement).
     Route::get('shifts/{id}/replacement-candidates', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replacementCandidates'])->middleware($perm('workforce.planning_view'));
     Route::post('shifts/{id}/replace', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replace'])->middleware($perm('workforce.planning_publish'));
@@ -1036,6 +1038,13 @@ Route::prefix('workforce/payroll')->middleware('company.access:use-module,workfo
     Route::get('statistics', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'statistics'])->middleware($perm('workforce.payroll_prepare'));
     Route::get('/', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'index'])->middleware($perm('workforce.payroll_prepare'));
     Route::post('/', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'store'])->middleware($perm('workforce.payroll_prepare'));
+    // C3.1 (ADR-907) — corrections after validation : distinct adjustments of a later open period (literal routes first)
+    $reg = \App\Modules\Workforce\Payroll\Http\PayrollRegularizationController::class;
+    Route::get('regularizations', [$reg, 'index'])->middleware($perm('workforce.payroll_prepare'));
+    Route::post('regularizations/{id}/include', [$reg, 'include'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    Route::post('regularizations/{id}/dismiss', [$reg, 'dismiss'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    Route::post('regularizations/{id}/reopen', [$reg, 'reopen'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    Route::get('{id}/regularizations', [$reg, 'forRun'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::get('{id}', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'show'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::delete('{id}', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'destroy'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
 

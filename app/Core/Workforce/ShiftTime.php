@@ -79,6 +79,24 @@ final class ShiftTime
         return self::placeZone($companyId, $loc ? (int) $loc : null);
     }
 
+    /**
+     * C3.1 (ADR-907) — every zone a company works in : its Market's, its places', its establishments'. A company may
+     * span several zones (sites, territories) : « today » is not the same everywhere at the same instant.
+     *
+     * @return list<string>
+     */
+    public static function companyZones(int $companyId): array
+    {
+        $db = \Illuminate\Support\Facades\DB::class;
+        $zones = [\App\Core\Markets\CompanyMarket::of($companyId)?->timezone];
+        $zones = array_merge($zones, $db::table('workforce_work_locations')->where('company_id', $companyId)->whereNotNull('timezone')->where('timezone', '!=', '')->distinct()->pluck('timezone')->all());
+        if (\Illuminate\Support\Facades\Schema::hasTable('workforce_establishments')) {
+            $zones = array_merge($zones, $db::table('workforce_establishments')->where('company_id', $companyId)->whereNull('archived_at')->whereNotNull('timezone')->distinct()->pluck('timezone')->all());
+        }
+
+        return array_values(array_unique(array_filter($zones, fn ($z) => is_string($z) && $z !== '' && in_array($z, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true))));
+    }
+
     /** Local calendar day of an instant in a zone (a punch at 23:30 UTC is the next day in Paris). */
     public static function localDate(CarbonInterface $instant, ?string $timezone): string
     {

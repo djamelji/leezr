@@ -100,6 +100,7 @@ class UpdateShiftUseCase
                 date: $date,
                 breakMinutes: $breakMinutes,
                 excludeShiftId: $shift->id,
+                timezone: $shift->timezone, // C3.1 : the shift's own zone
             );
 
             // ADR-719 — SUREFFECTIF à la NOUVELLE position (exclut l'ancienne via ignore_shift_id).

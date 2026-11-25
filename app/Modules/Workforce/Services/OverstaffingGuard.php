@@ -49,7 +49,7 @@ class OverstaffingGuard
             companyId: $companyId,
             action: 'shift.overstaffing_confirmed',
             targetType: 'shift',
-            targetId: $prospect['ignore_shift_id'] ? (string) $prospect['ignore_shift_id'] : 'new',
+            targetId: ! empty($prospect['ignore_shift_id']) ? (string) $prospect['ignore_shift_id'] : (! empty($prospect['replaces_shift_id']) ? 'replaces:'.$prospect['replaces_shift_id'] : 'new'),
             options: ['metadata' => [
                 'category' => 'workforce.planning',
                 'mode' => $mode,

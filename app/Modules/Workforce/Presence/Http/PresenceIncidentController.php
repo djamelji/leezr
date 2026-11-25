@@ -48,7 +48,7 @@ class PresenceIncidentController extends Controller
                 'to_type' => $e->to_type, 'actor_kind' => $e->actor_kind, 'actor' => $users->get($e->actor_user_id)?->name, 'payload' => $e->payload, 'at' => $e->created_at?->toIso8601String()])->values(),
             'day' => $day['employees'][$i->employee_id] ?? null,
             'qualifications' => PresenceIncident::QUALIFICATIONS[$i->type] ?? [],
-            'can' => ['decide' => $request->user()->hasCompanyPermission($company, 'workforce.time_manage') || $request->user()->hasCompanyPermission($company, 'workforce.timesheet_approve_team'), 'record_absence' => $request->user()->hasCompanyPermission($company, 'workforce.leave_approve'),
+            'can' => ['decide' => \App\Modules\Workforce\Security\WorkforceAccess::canQualifyPresence($request, (int) $i->employee_id), 'record_absence' => $request->user()->hasCompanyPermission($company, 'workforce.leave_approve'),
                 'replace' => $request->user()->hasCompanyPermission($company, 'workforce.planning_publish') && $i->shift_id && in_array($i->type, ['not_arrived', 'presumed_absence'], true) && $i->isOpen()],
             'has_account' => (bool) $i->employee?->user_id,
             'absence_types' => \App\Core\Workforce\LeaveType::withoutCompanyScope()->where('company_id', $i->company_id)->where('enabled', true)->where('accrual_mode', 'none')->orderBy('sort_order')->get(['id', 'code', 'name']),
@@ -68,6 +68,7 @@ class PresenceIncidentController extends Controller
         $data = $request->validate(['qualification' => 'required|string|max:40', 'reason' => 'required|string|max:1000', 'leave_type_id' => 'nullable|integer',
             'clock_in' => 'nullable|string|max:40', 'clock_out' => 'nullable|string|max:40', 'expected_version' => 'nullable|integer']);
         $i = $this->scoped($request)->findOrFail($id);
+        abort_unless(\App\Modules\Workforce\Security\WorkforceAccess::canQualifyPresence($request, (int) $i->employee_id), 403, __('presence.errors.not_in_perimeter'));
         if (! empty($data['leave_type_id']) && ! $request->user()->hasCompanyPermission($request->attributes->get('company'), 'workforce.leave_approve')) {
             return response()->json(['message' => __('presence.errors.decision_needs_manage')], 403);
         }
@@ -99,5 +100,11 @@ class PresenceIncidentController extends Controller
             'proposed_clock_in' => $i->proposed_clock_in?->toIso8601String(), 'proposed_clock_out' => $i->proposed_clock_out?->toIso8601String(),
             'decision_reason' => $i->decision_reason, 'decided_at' => $i->decided_at?->toIso8601String(), 'detected_at' => $i->detected_at?->toIso8601String(),
             'rules' => $i->policy_snapshot, 'version' => (int) $i->lock_version];
+    }
+
+    /** C3.1 (ADR-907) — read-only health of the automatic detection for THIS company (installed · executed · active). */
+    public function detectionHealth(Request $request): JsonResponse
+    {
+        return response()->json(app(\App\Modules\Workforce\Presence\PresenceDetectionHealth::class)->report((int) $request->attributes->get('company_id')));
     }
 }

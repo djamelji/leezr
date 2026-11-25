@@ -18,6 +18,7 @@ import { useCan } from '@/composables/useCan'
 import { useHrCockpit } from '@/modules/company/workforce/useHrCockpit'
 import { displayLocale, instantHm } from '@/utils/datetime'
 import { useDisplay } from 'vuetify'
+import { $api } from '@/utils/api'
 
 const { t, locale } = useI18n()
 const { can } = useCan()
@@ -27,7 +28,13 @@ const { data, inbox, inboxError, assistant, loading, failed, filters, focus, now
 // ADR-892 — opened from the home band on one figure (?focus=late…) : the day is filtered on it
 const route = useRoute()
 if (['expected', 'present', 'late', 'presumed_absence', 'absent', 'anomalies'].includes(route.query.focus)) focus.value = route.query.focus
-onMounted(() => { load(); loadAssistant() })
+onMounted(() => { load(); loadAssistant(); loadDetection() })
+// C3.1 (ADR-907) — say it when the automatic detection is not really running (no green light without proof)
+const detection = ref(null)
+async function loadDetection() {
+  try { detection.value = await $api('/workforce/planning/presence-detection/health') }
+  catch { detection.value = null }
+}
 
 const todayLabel = computed(() => new Date(now.value).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' }))
 const atLabel = computed(() => (data.value?.at ? instantHm(data.value.at, data.value.timezone) : '')) // P0 présence : workplace zone
@@ -101,6 +108,16 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
         </VBtn>
       </template>
     </AppPageHeader>
+    <VAlert
+      v-if="detection && detection.status !== 'active'"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mb-4"
+      data-test="presence-detection-health"
+    >
+      {{ t(`presenceHealth.${detection.status}`, { minutes: detection.company?.last_run_minutes ?? '—' }) }}
+    </VAlert>
 
     <VAlert
       v-if="failed"

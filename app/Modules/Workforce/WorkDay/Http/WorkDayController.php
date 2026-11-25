@@ -23,7 +23,7 @@ class WorkDayController extends Controller
     {
         $employee = $this->employee($request, $employeeId);
         $self = WorkforceAccess::requesterEmployee($request)?->id === $employee->id;
-        abort_unless($self || WorkforceAccess::canViewEmployeeData($request, $employee->id, 'time'), 403);
+        abort_unless($self || WorkforceAccess::canViewEmployeeData($request, $employee->id, 'time') || WorkforceAccess::canQualifyPresence($request, $employee->id), 403);
 
         return response()->json($this->days->build((int) $employee->company_id, (int) $employee->id, $this->date($request)) + ['can' => $this->can($request, $employee),
             // the types a manager may record without the employee's own request (no balance consumed)
@@ -79,7 +79,7 @@ class WorkDayController extends Controller
     {
         return [
             'declare_absence' => WorkforceAccess::can($request, 'workforce.leave_approve') && WorkforceAccess::canViewEmployeeData($request, $employee->id, 'leave'),
-            'qualify' => WorkforceAccess::can($request, 'workforce.time_manage') || WorkforceAccess::can($request, 'workforce.timesheet_approve_team'),
+            'qualify' => WorkforceAccess::canQualifyPresence($request, $employee->id), // C3.1 : the same server rule as the decision
             'regularize' => WorkforceAccess::can($request, 'workforce.time_manage'),
             'replace' => WorkforceAccess::can($request, 'workforce.planning_publish'),
         ];

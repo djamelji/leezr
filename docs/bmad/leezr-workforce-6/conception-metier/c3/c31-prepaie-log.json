@@ -1,0 +1,78 @@
+[
+  {
+    "k": "5 période de décembre créée",
+    "v": [
+      201,
+      14
+    ]
+  },
+  {
+    "k": "5 pré-paie : régularisations à traiter",
+    "v": "Corrections faites APRÈS la validation d'une journée. La période verrouillée n'est jamais modifiée : chaque régularisation est intégrée comme ajustement distinct dans UNE période ultérieure encore ouverte, ou écartée avec un motif. Aucun montant n'est calculé ici. À traiter (1) Intégrée (0) Écartée (0) Toutes COLLABORATEUR JOURNÉE CORRIGÉE CORRECTION TRAITEMENT Val Validée par —, le 25 nov. 2026 23 nov. 2026 Feuille du 23 nov. 2026 au 24 nov. 2026 (validée) +1 h 00 (17:00–18:00) « Inventaire non pointé (recette C3.1) » À traiter Intégrer Écarter Éléments par page : 25 1-1 sur 1"
+  },
+  {
+    "k": "5 pré-paie : intégrée",
+    "v": "Corrections faites APRÈS la validation d'une journée. La période verrouillée n'est jamais modifiée : chaque régularisation est intégrée comme ajustement distinct dans UNE période ultérieure encore ouverte, ou écartée avec un motif. Aucun montant n'est calculé ici. À traiter (0) Intégrée (1) Écartée (0) Toutes COLLABORATEUR JOURNÉE CORRIGÉE CORRECTION TRAITEMENT Val Validée par —, le 25 nov. 2026 23 nov. 2026 Feuille du 23 nov. 2026 au 24 nov. 2026 (validée) +1 h 00 (17:00–18:00) « Inventaire non pointé (recette C3.1) » Intégrée dans la période du 1 déc. 2026 au 31 déc. 2026 Remettre à traiter Éléments par page : 25 1-1 sur 1"
+  },
+  {
+    "k": "5 période de décembre : ajustements",
+    "v": "1 ajustement(s) de régularisation Corrections de périodes antérieures déjà validées, distinctes des lignes calculées (aucun montant calculé). Val Validée · 23/11/2026 · +1 h 00 « Inventaire non pointé (recette C3.1) »"
+  },
+  {
+    "k": "5 journée de Val (statut)",
+    "v": " Régularisation +1 h 00 (17:00–18:00) enregistrée le 2026-11-25 · « Inventaire non pointé (recette C3.1) » Intégrée"
+  },
+  {
+    "k": "5 feuille verrouillée inchangée",
+    "v": [
+      [
+        "approved",
+        480
+      ],
+      [
+        "draft",
+        2700
+      ],
+      [
+        "submitted",
+        2400
+      ],
+      [
+        "approved",
+        2430
+      ],
+      [
+        "locked",
+        2399
+      ],
+      [
+        "rejected",
+        2400
+      ],
+      [
+        "submitted",
+        2400
+      ],
+      [
+        "approved",
+        2430
+      ],
+      [
+        "locked",
+        2400
+      ],
+      [
+        "locked",
+        9240
+      ],
+      [
+        "locked",
+        0
+      ]
+    ]
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

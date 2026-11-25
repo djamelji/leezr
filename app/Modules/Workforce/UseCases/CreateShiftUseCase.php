@@ -130,6 +130,7 @@ class CreateShiftUseCase
                 date: $date,
                 breakMinutes: $breakMinutes,
                 derogationReason: $derogationReason,
+                timezone: $timezone ?? null, // C3.1 : the shift's own zone
             );
 
             // ADR-719 — contrôle de SUREFFECTIF (après le réglementaire, dans la transaction = pas de
@@ -138,9 +139,10 @@ class CreateShiftUseCase
             $skipOverstaffing || app(\App\Modules\Workforce\Services\OverstaffingGuard::class)->enforce($companyId, [
                 'employee_id' => $employeeId, 'date' => $date,
                 'start_at' => $startAtCarbon->toDateTimeString(), 'end_at' => $endAtCarbon->toDateTimeString(),
-                // P1-3 — a REPLACEMENT takes the place of the replaced shift : the holder (absent) is not counted as staffed,
-                // the replacement is only overstaffing if it exceeds the need on its own (was : always « overstaffed »).
-                'work_location_id' => $workLocationId, 'template_snapshot' => $templateSnapshot, 'ignore_shift_id' => $replacesShiftId,
+                // C3.1 — a REPLACEMENT is evaluated against the holder's PLANNED contribution (his shift counted as present) :
+                // replacing an absent holder on his own need is never « overstaffed » ; only what exceeds what the holder
+                // would have provided is (was P1-3 : the holder ignored → a need already met by someone else alerted).
+                'work_location_id' => $workLocationId, 'template_snapshot' => $templateSnapshot, 'replaces_shift_id' => $replacesShiftId,
             ], $overstaffingAck, $overstaffingReason, $actorId);
 
             $shift = Shift::create([

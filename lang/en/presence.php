@@ -17,6 +17,7 @@ return [
         'leave_confirmed' => 'Absence kept', 'no_follow_up' => 'No follow-up',
     ],
     'errors' => [
+        'not_in_perimeter' => 'This person is not in your qualification perimeter (and you cannot qualify your own time).', // C3.1
         'not_open' => 'This incident has already been handled.', 'bad_qualification' => 'This qualification is not possible for this kind of incident.',
         'reason_required' => 'Give the reason of the decision.', 'leave_type_required' => 'Choose the absence type to record.',
         'leave_type_consumes' => 'This absence type consumes a balance: record it through a leave request.',

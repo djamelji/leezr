@@ -1,0 +1,16 @@
+[
+  {
+    "k": "4 puce cliquée",
+    "v": "Manager equipe (partiel)"
+  },
+  {
+    "k": "4 droits du rôle manager après attribution",
+    "v": [
+      "workforce.presence_qualify"
+    ]
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

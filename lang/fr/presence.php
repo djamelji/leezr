@@ -32,6 +32,7 @@ return [
         'no_follow_up' => 'Sans suite',
     ],
     'errors' => [
+        'not_in_perimeter' => 'Ce collaborateur n’est pas dans votre périmètre de qualification (et vous ne pouvez pas qualifier votre propre temps).', // C3.1
         'not_open' => 'Cet incident est déjà traité.',
         'bad_qualification' => 'Cette qualification n\'est pas possible pour ce type d\'incident.',
         'reason_required' => 'Indiquez le motif de la décision.',

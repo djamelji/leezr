@@ -3104,6 +3104,10 @@
       "workforce.announcements": {
         "label": "Internal announcements",
         "hint": "Publish announcements and follow technical read acknowledgements."
+      },
+      "workforce.presence_qualifier": {
+        "label": "Missing time qualifier",
+        "hint": "Qualify late arrivals, early departures and absences of people in your perimeter (never your own)."
       }
     },
     "permissions": {
@@ -14989,5 +14993,56 @@
       "conflicts": "Conflicts",
       "regularized": "Regularised"
     }
+  },
+  "presenceHealth": {
+    "not_installed": "Automatic presence detection is not installed on this environment.",
+    "not_running": "Automatic detection is not running (scheduled tasks inactive): late arrivals and absences are not raised automatically. Missing time stays visible in each person's day.",
+    "not_activated": "Automatic detection is not yet activated for your company: it will start at its first scheduled run.",
+    "stalled": "Automatic detection has not run for {minutes} min: the latest late arrivals and absences may be missing."
+  },
+  "payrollReg": {
+    "tab": "Regularisations",
+    "intro": "Corrections made AFTER a day was validated. The locked period is never changed: each regularisation is included as a distinct adjustment in ONE later period still open, or dismissed with a reason. No amount is computed here.",
+    "all": "All",
+    "status": {
+      "to_process": "To process",
+      "included": "Included",
+      "dismissed": "Dismissed"
+    },
+    "columns": {
+      "employee": "Employee",
+      "day": "Corrected day",
+      "correction": "Correction",
+      "status": "Processing"
+    },
+    "byOn": "by {who}, on {date}",
+    "lockedPeriod": "Timesheet {from} to {to} ({status})",
+    "periodStatus": {
+      "approved": "approved",
+      "locked": "locked",
+      "submitted": "submitted",
+      "draft": "draft",
+      "rejected": "rejected"
+    },
+    "inRun": "in the period {from} to {to}",
+    "include": "Include",
+    "dismiss": "Dismiss",
+    "reopen": "Back to process",
+    "empty": "No regularisation.",
+    "dialog": {
+      "include": "Include as an adjustment",
+      "dismiss": "Dismiss the regularisation",
+      "reopen": "Back to « to process »"
+    },
+    "targetRun": "Payroll period (later, open)",
+    "targetRunHint": "Never the corrected day's period; one period per regularisation",
+    "note": "Note",
+    "done": {
+      "include": "Regularisation included as an adjustment",
+      "dismiss": "Regularisation dismissed",
+      "reopen": "Regularisation set back to process"
+    },
+    "adjustmentsTitle": "{n} regularisation adjustment(s)",
+    "adjustmentsHint": "Corrections of earlier, already validated periods, separate from the computed lines (no amount computed)."
   }
 }
