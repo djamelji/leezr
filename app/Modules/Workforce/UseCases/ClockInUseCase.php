@@ -33,7 +33,7 @@ class ClockInUseCase
         $entry = TimeEntry::create([
             'company_id' => $employee->company_id,
             'employee_id' => $employee->id,
-            'date' => \App\Core\Workforce\ShiftTime::localDate($now, \App\Core\Workforce\ShiftTime::companyZone($employee->company_id)), // ADR-893 local day
+            'date' => \App\Core\Workforce\ShiftTime::localDate($now, \App\Core\Workforce\ShiftTime::employeeZone((int) $employee->company_id, (int) $employee->id)), // ADR-893 ; C3 : the employee's zone (place → establishment → Market) local day
             'clock_in' => $now,
             'status' => TimeEntry::STATUS_WORKING,
             'source' => $source,

@@ -652,6 +652,8 @@ Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')
     Route::get('/shifts', [\App\Modules\Workforce\Employees\Http\EmployeeSelfController::class, 'shifts']);
     // ADR-904 — my presence incidents : why I am flagged, my justification (never a punch change)
     Route::get('/presence-incidents', [\App\Modules\Workforce\Presence\Http\MyPresenceIncidentController::class, 'index']);
+    // C3 (ADR-907) — my canonical day (planned, worked, breaks, absences, missing time and its qualification)
+    Route::get('/workday', [\App\Modules\Workforce\WorkDay\Http\WorkDayController::class, 'mine']);
     Route::post('/presence-incidents/{id}/justify', [\App\Modules\Workforce\Presence\Http\MyPresenceIncidentController::class, 'justify'])->whereNumber('id')->middleware('throttle:30,1');
     // ADR-870 — pointage soumis à la politique effective (mode, canal, géolocalisation proportionnée, QR du site)
     Route::post('/clock-in', [\App\Modules\Workforce\Time\Policies\SelfClockController::class, 'clockIn'])->middleware('throttle:30,1');
@@ -777,6 +779,13 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::put('working-time-setup', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'save'])->middleware($perm('workforce.manage'));
     Route::post('working-time-setup/convention', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'confirmConvention'])->middleware($perm('workforce.manage'));
     Route::put('config/week-start', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'setWeekStart'])->middleware($perm('workforce.manage'));
+    // C3 (ADR-907) — canonical day of an employee : read (time scope), absence declared by a manager (leave approval +
+    // leave scope, leave module), regularisation after validation (time management + time scope)
+    Route::get('employees/{employeeId}/workday', [\App\Modules\Workforce\WorkDay\Http\WorkDayController::class, 'show'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
+    Route::post('employees/{employeeId}/workday/absence', [\App\Modules\Workforce\WorkDay\Http\WorkDayController::class, 'declareAbsence'])->whereNumber('employeeId')
+        ->middleware([$perm('workforce.leave_approve'), 'company.access:use-module,workforce_leave']);
+    Route::post('employees/{employeeId}/workday/regularizations', [\App\Modules\Workforce\WorkDay\Http\WorkDayController::class, 'regularize'])->whereNumber('employeeId')
+        ->middleware($perm('workforce.time_manage'));
     // C1 (ADR-907, D07 / D51–D54) — establishments of the company (legal entity, subdivision, time zone)
     Route::get('establishments', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'index'])->middleware($perm('workforce.view'));
     Route::post('establishments', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'store'])->middleware($perm('workforce.manage'));

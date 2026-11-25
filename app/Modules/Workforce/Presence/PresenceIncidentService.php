@@ -139,6 +139,44 @@ final class PresenceIncidentService
             return ['time_entry_id' => $entry->id, 'action' => 'recorded'];
         }
 
+        // C3 (ADR-907) — the exact missing window becomes a typed absence (leave engine with hours)
+        if ($q === 'partial_absence') {
+            if (empty($data['leave_type_id'])) {
+                throw ValidationException::withMessages(['leave_type_id' => __('presence.errors.leave_type_required')]);
+            }
+            $leave = app(\App\Modules\Workforce\WorkDay\WorkDayService::class)->absenceForIncident($actor, $employee, (int) $i->id, $i->local_date->toDateString(),
+                (int) $data['leave_type_id'], trim($data['reason']));
+            $i->forceFill(['leave_request_id' => $leave->id])->save();
+
+            return ['leave_request_id' => $leave->id, 'from' => substr((string) $leave->start_time, 0, 5), 'to' => substr((string) $leave->end_time, 0, 5)];
+        }
+
+        // C3 — worked during an approved absence : one of the two facts is kept, never both (I8)
+        if ($i->type === 'leave_presence_conflict' && $i->leave_request_id && in_array($q, ['presence_confirmed', 'leave_confirmed'], true)) {
+            $leave = \App\Core\Workforce\LeaveRequest::withoutGlobalScopes()->where('company_id', $i->company_id)->findOrFail($i->leave_request_id);
+            if ($q === 'presence_confirmed') {
+                if ($leave->date_from->toDateString() !== $leave->date_to->toDateString()) {
+                    throw ValidationException::withMessages(['qualification' => __('workday.errors.multi_day_leave')]);
+                }
+                app(\App\Modules\Workforce\UseCases\CancelLeaveRequestUseCase::class)->execute($leave, trim($data['reason']));
+
+                return ['leave_request_id' => $leave->id, 'action' => 'leave_cancelled'];
+            }
+            $window = $leave->absentWindowOn(\Illuminate\Support\Carbon::parse($i->local_date->toDateString()));
+            $zone = $i->timezone ?: ShiftTime::employeeZone((int) $i->company_id, (int) $i->employee_id);
+            $ls = ShiftTime::instant($window[0]->format('Y-m-d H:i:s'), $zone);
+            $le = ShiftTime::instant($window[1]->format('Y-m-d H:i:s'), $zone);
+            $removed = [];
+            foreach (TimeEntry::withoutGlobalScopes()->where('company_id', $i->company_id)->where('employee_id', $i->employee_id)->whereDate('date', $i->local_date)->get() as $e) {
+                if ($e->clock_in && $e->clock_out && $e->clock_in->lt($le) && $e->clock_out->gt($ls)) {
+                    $removed[] = ['id' => $e->id, 'clock_in' => $e->clock_in->toIso8601String(), 'clock_out' => $e->clock_out->toIso8601String()];
+                    app(\App\Modules\Workforce\UseCases\DeleteTimeEntryUseCase::class)->execute($e);
+                }
+            }
+
+            return ['leave_request_id' => $leave->id, 'action' => 'punches_removed', 'removed_punches' => $removed]; // trace kept in the event
+        }
+
         if ($q === 'justified_absence' && ! empty($data['leave_type_id'])) {
             $type = LeaveType::withoutCompanyScope()->where('company_id', $i->company_id)->find((int) $data['leave_type_id']);
             if (! $type) {

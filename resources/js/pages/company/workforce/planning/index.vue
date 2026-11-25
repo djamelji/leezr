@@ -29,6 +29,7 @@ import LocationDrawer from './_LocationDrawer.vue'
 import PlanningDialogs from './_PlanningDialogs.vue'
 import PreparePickers from './_PreparePickers.vue'
 import ShiftDrawers from './_ShiftDrawers.vue'
+import WorkDayDrawer from '@/components/workforce/WorkDayDrawer.vue'
 import ShiftMenu from './_ShiftMenu.vue'
 import TemplateLibrary from './_TemplateLibrary.vue'
 import TemplatesTab from './_TemplatesTab.vue'
@@ -546,6 +547,31 @@ const replacementData = ref({ candidates: [], window: null, unassured: [], cover
 const replacementTarget = ref(null)
 const replacementWindow = ref({ start: '', end: '' })
 const replacementAvailColor = s => ({ available: 'success', to_verify: 'warning', busy: 'secondary', unavailable: 'error' }[s] || 'secondary')
+
+// C3 (ADR-907) — the person's canonical day (absence, missing time, replacement, conflicts) from a shift
+const workDayOpen = ref(false)
+const workDayEmployee = ref(null)
+const workDayDate = ref(null)
+const openWorkDay = (shift, row) => {
+  workDayEmployee.value = shift?.employee_id ?? row?.employee_id ?? null
+  workDayDate.value = (shift?.date || shift?.start_at || '').slice(0, 10)
+  workDayOpen.value = !!workDayEmployee.value && !!workDayDate.value
+}
+// arriving from the day panel with « Remplacer » : open the existing replacement flow on that shift
+const replaceRoute = useRoute()
+const pendingReplace = ref(Number(replaceRoute.query.replace) || null)
+const tryPendingReplace = () => {
+  const s = pendingReplace.value && (store.weekShifts || []).find(x => x.id === pendingReplace.value)
+  if (!s) return
+  pendingReplace.value = null
+  // the click that asked for it must not count as a « click outside » the replacement panel : close the day panel,
+  // then open the replacement once its transition is over (was : both panels closed at once)
+  workDayOpen.value = false
+  setTimeout(() => openReplacement(s), 350)
+}
+watch(() => store.weekShifts, tryPendingReplace)
+// already on the planning (the day panel was opened here) : only the query changes, the page does not reload
+watch(() => replaceRoute.query.replace, v => { if (v) { pendingReplace.value = Number(v); tryPendingReplace() } })
 
 const openReplacement = async shift => {
   replacementShift.value = shift
@@ -3090,6 +3116,7 @@ provide(PLANNING_CTX, {
   openPublish,
   openReassign,
   openReplacement,
+  openWorkDay,
   openShiftMenu,
   openWeekApply,
   overstaffingBusy,
@@ -3506,6 +3533,12 @@ provide(PLANNING_CTX, {
     <!-- ═══════════════════════════════════════════════════════ -->
 
     <ShiftDrawers />
+    <WorkDayDrawer
+      v-model="workDayOpen"
+      :employee-id="workDayEmployee"
+      :date="workDayDate"
+      @changed="fetchWeekData()"
+    />
 
     <TemplateLibrary />
 

@@ -38,10 +38,12 @@ class PresenceIncident extends Model
 
     /** Final qualifications a manager may choose, per nature (P0 : conservative, no pay consequence is derived). */
     public const QUALIFICATIONS = [
-        'not_arrived' => ['justified_absence', 'unjustified_absence', 'forgotten_punch', 'no_follow_up'],
-        'presumed_absence' => ['justified_absence', 'unjustified_absence', 'forgotten_punch', 'no_follow_up'],
-        'late_arrival' => ['justified', 'unjustified', 'forgotten_punch', 'no_follow_up'],
-        'early_departure' => ['justified', 'unjustified', 'forgotten_punch', 'no_follow_up'],
+        // C3 (ADR-907) — `partial_absence` : the missing window becomes a TYPED absence (the leave engine, with hours) ;
+        // the fact stays visible (I3), the worked time is never touched (I1). Never chosen automatically.
+        'not_arrived' => ['partial_absence', 'justified_absence', 'unjustified_absence', 'forgotten_punch', 'no_follow_up'],
+        'presumed_absence' => ['partial_absence', 'justified_absence', 'unjustified_absence', 'forgotten_punch', 'no_follow_up'],
+        'late_arrival' => ['partial_absence', 'justified', 'unjustified', 'forgotten_punch', 'no_follow_up'],
+        'early_departure' => ['partial_absence', 'justified', 'unjustified', 'forgotten_punch', 'no_follow_up'],
         'missing_clock_out' => ['forgotten_punch', 'no_follow_up'],
         'unplanned_work' => ['justified', 'unjustified', 'no_follow_up'],
         'leave_presence_conflict' => ['presence_confirmed', 'leave_confirmed', 'no_follow_up'],

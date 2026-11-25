@@ -75,7 +75,8 @@ async function decide() {
   if (!form.value.reason.trim()) { errors.value = { reason: [t('presence.errors.reason')] }; return }
   busy.value = 'decide'
   const body = { qualification: form.value.qualification, reason: form.value.reason, expected_version: data.value.version }
-  if (form.value.qualification === 'justified_absence' && form.value.leave_type_id) body.leave_type_id = form.value.leave_type_id
+  // C3 (ADR-907) — a partial absence is TYPED : the missing window becomes an absence of that type (leave engine)
+  if (['justified_absence', 'partial_absence'].includes(form.value.qualification) && form.value.leave_type_id) body.leave_type_id = form.value.leave_type_id
   if (form.value.qualification === 'forgotten_punch') { body.clock_in = form.value.clock_in || null; body.clock_out = form.value.clock_out || null }
   try {
     await $api(`/workforce/planning/presence-incidents/${props.incidentId}/decide`, { method: 'POST', body })
@@ -213,7 +214,7 @@ const eventLabel = e => t(`presence.events.${e.event}`, { qualification: e.paylo
           data-test="presence-qualification"
         />
         <AppSelect
-          v-if="form.qualification === 'justified_absence' && data.can?.record_absence"
+          v-if="['justified_absence', 'partial_absence'].includes(form.qualification) && data.can?.record_absence"
           v-model="form.leave_type_id"
           :items="(data.absence_types || []).map(a => ({ value: a.id, title: a.name }))"
           :label="t('presence.absenceType')"

@@ -5,6 +5,7 @@ import { timeOfDay, wallDate } from '@/modules/company/workforce/planningVisuals
 // réelles (planning publié, pointage du jour), aucun bouton sans action.
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
 import { displayLocale, instantHm, localIsoDate, wallOf } from '@/utils/datetime'
+import WorkDayDrawer from '@/components/workforce/WorkDayDrawer.vue'
 
 const props = defineProps({
   shifts: { type: Array, default: () => [] },
@@ -33,6 +34,9 @@ const status = computed(() => {
   return { color: 'primary', icon: 'tabler-clock', text: t('myToday.notStarted') }
 })
 const go = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+// C3 (ADR-907) — « Ma journée » : my canonical day (planned, worked, breaks, absences, missing time and the decision)
+const dayOpen = ref(false)
+const dayDate = ref(todayIso)
 </script>
 
 <template>
@@ -76,6 +80,31 @@ const go = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth
           </div>
         </div>
       </div>
+      <div class="d-flex align-center gap-2 mt-3 flex-wrap">
+        <VBtn
+          variant="tonal"
+          prepend-icon="tabler-calendar-user"
+          data-test="my-workday-open"
+          @click="dayOpen = true"
+        >
+          {{ t('myToday.myDay') }}
+        </VBtn>
+        <AppTextField
+          v-model="dayDate"
+          type="date"
+          density="compact"
+          :max="todayIso"
+          style="max-inline-size: 170px;"
+          :aria-label="t('myToday.myDayDate')"
+          data-test="my-workday-date"
+          hide-details
+        />
+      </div>
+      <WorkDayDrawer
+        v-model="dayOpen"
+        :date="dayDate"
+        self
+      />
       <div
         class="my-today-links mt-4"
         role="navigation"

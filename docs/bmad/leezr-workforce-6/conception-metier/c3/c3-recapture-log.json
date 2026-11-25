@@ -1,0 +1,17 @@
+[
+  {
+    "k": "1 Léa après (recapture)",
+    "v": "Léa Départ · mardi 24 novembre Europe/Paris Prévu : 8 h 00 Travaillé : 3 h 00 Absences : 5 h 00 Prévu 09:00–17:00 09:00–12:00 Travaillé 3 h 00 12:00–17:00 Absence · Congé maladie (partielle) 5 h 00 Déclarer une absence"
+  },
+  {
+    "k": "1 Léa grille",
+    "v": {
+      "conflict": 0,
+      "text": "Congé maladie 12:00–17:00 09:00–17:00 8 h"
+    }
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

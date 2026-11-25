@@ -14412,7 +14412,9 @@
       "contract": "Contract"
     },
     "periodDone": "Period completed",
-    "periodsDone": "{n} periods completed today"
+    "periodsDone": "{n} periods completed today",
+    "myDay": "My day",
+    "myDayDate": "Day to view"
   },
   "hrCockpit": {
     "title": "HR view",
@@ -14741,7 +14743,8 @@
       "unjustified": "Not justified",
       "presence_confirmed": "Presence confirmed",
       "leave_confirmed": "Absence kept",
-      "no_follow_up": "No follow-up"
+      "no_follow_up": "No follow-up",
+      "partial_absence": "Partial absence (from… to…, with a type)"
     },
     "justifKind": {
       "forgotten_punch": "Forgotten punch reported",
@@ -14928,5 +14931,63 @@
     "scope": "Scope",
     "notValidated": "convention rule not validated, not applied",
     "requiresAgreement": "requires an agreement, setting ignored"
+  },
+  "workday": {
+    "open": "View the day",
+    "validated": "Day validated",
+    "partial": "partial",
+    "toQualify": "to qualify",
+    "plannedLine": "Planned {from}–{to}",
+    "replacedBy": "replaced by {name} ({from}–{to})",
+    "replace": "Replace",
+    "qualify": "Qualify",
+    "justify": "Justify",
+    "resolve": "Resolve",
+    "conflict": "Work during an absence ({type})",
+    "empty": "Nothing planned or punched that day.",
+    "regularizationLine": "Regularisation {sign}{hm} ({from}–{to}) recorded on {booked} · « {reason} »",
+    "declareAbsence": "Declare an absence",
+    "regularize": "Regularise (after validation)",
+    "requestAbsence": "Request an absence",
+    "justifyOrForgot": "Justify or report a forgotten punch",
+    "absenceType": "Absence type",
+    "absenceTypeHint": "Types without balance; paid leave is requested by the employee",
+    "wholeDay": "Whole day",
+    "regKindLabel": "Nature",
+    "regKind": {
+      "worked_added": "Worked time to add",
+      "worked_removed": "Worked time to remove"
+    },
+    "from": "From",
+    "to": "To",
+    "reason": "Reason",
+    "done": {
+      "absence": "Absence recorded",
+      "regularized": "Regularisation recorded"
+    },
+    "kind": {
+      "worked": "Worked",
+      "break": "Break",
+      "absence": "Absence",
+      "missing": "Missing time",
+      "unplanned": "Work outside planning",
+      "upcoming": "Upcoming",
+      "conflict": "Conflict"
+    },
+    "cause": {
+      "late": "Late",
+      "early_departure": "Early departure",
+      "not_arrived": "Not arrived",
+      "interruption": "Interruption"
+    },
+    "total": {
+      "planned": "Planned",
+      "worked": "Worked",
+      "breaks": "Breaks",
+      "absences": "Absences",
+      "missing": "To qualify",
+      "conflicts": "Conflicts",
+      "regularized": "Regularised"
+    }
   }
 }

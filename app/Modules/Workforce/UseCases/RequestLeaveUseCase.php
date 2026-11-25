@@ -63,7 +63,10 @@ class RequestLeaveUseCase
             ->where('employee_id', $employee->id)
             ->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED, LeaveRequest::STATUS_PENDING])
             ->overlapping($dateFrom, $dateTo)
-            ->exists();
+            ->get()
+            // C3 (ADR-907) — two absences WITH HOURS that do not intersect may share a day (several partial absences in
+            // one day) ; any absence without hours (whole days) still overlaps by date, as before.
+            ->contains(fn (LeaveRequest $other) => ! self::disjointHours($other, $dateFrom, $dateTo, $startTime, $endTime));
 
         if ($overlap) {
             throw new \DomainException(__('leave.overlap'));
@@ -128,5 +131,18 @@ class RequestLeaveUseCase
     public static function days(int|float $hundredths): string
     {
         return rtrim(rtrim(number_format($hundredths / 100, 2, ',', ''), '0'), ',');
+    }
+
+    /** Both have hours and their [start, end) windows (on the shared span of days) do not intersect. */
+    private static function disjointHours(LeaveRequest $other, string $from, string $to, ?string $start, ?string $end): bool
+    {
+        if (! $start || ! $end || ! $other->start_time || ! $other->end_time) {
+            return false;
+        }
+        $mine = [\Carbon\CarbonImmutable::parse("$from $start"), \Carbon\CarbonImmutable::parse("$to $end")];
+        $theirs = [\Carbon\CarbonImmutable::parse($other->date_from->toDateString().' '.substr((string) $other->start_time, 0, 5)),
+            \Carbon\CarbonImmutable::parse($other->date_to->toDateString().' '.substr((string) $other->end_time, 0, 5))];
+
+        return $mine[1] <= $theirs[0] || $theirs[1] <= $mine[0];
     }
 }

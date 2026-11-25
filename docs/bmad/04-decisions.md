@@ -31204,3 +31204,16 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   2 differences, both the intended discard of the unvalidated test convention 9999 (company 5). Misleading « verified »
   wording of the Company working-time framework fixed. Recipe : logistics FR, restaurant FR, hair salon FR, services GB
   (not configured). Docs `docs/bmad/leezr-workforce-6/conception-metier/c1/`. C3 not started.
+- **C3 delivered (2026-11-25, local) — canonical day, partial absences, replacements**: `WorkDayBuilder` (Workforce
+  module, universal) reads the existing sources once and partitions every planned minute into worked / break /
+  absence / missing (unplanned work added, conflicts counted once) — invariants I1, I2, I3, I6, I8 of doc 04. New
+  incident qualification `partial_absence` turns the exact missing window into a typed absence through the leave engine
+  (hours) ; managers declare an absence directly (whole day or from–to, never on worked time, types without balance) ;
+  leave/presence conflict resolutions have real effects (one-day leave cancelled, or conflicting punches removed with
+  their trace) ; a correction after validation is a dated regularisation (`workforce_time_regularizations`, one additive
+  migration) ; partial absences may share a day (time-aware leave overlap) ; punch day in the employee's zone. One panel
+  « Journée » (planning, Vue RH, Temps & pointages, « Ma journée » mobile) reusing the incident and replacement panels.
+  UI defects found by the recipe and fixed (replacement from the day panel, panel handover, partial absence shown as a
+  red conflict, « Remplacer » on a past day) ; MySQL index name length. PHPUnit 5104/0/13, JS 70/70, build OK, E2E
+  197/0/1. leezr.test : C3 migration pending (only the day panel affected), upgrade proven on clone, awaiting GO. C2/C4
+  not started. Docs `docs/bmad/leezr-workforce-6/conception-metier/c3/`.

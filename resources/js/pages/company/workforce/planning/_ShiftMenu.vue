@@ -3,7 +3,7 @@
 // State and actions come from the planning page through the shared planning context (one engine, one store).
 import { usePlanningCtx } from './planningContext'
 
-const { shiftNeedsReplacement, clipboard, copyDayToClipboard, copyShiftToClipboard, density, duplicateShiftAction, openActivityDay, openCancelShift, openDeleteShift, openEditShift, openPublish, openReplacement, shiftMenuCtx, shiftMenuOpen, shiftMenuTarget } = usePlanningCtx()
+const { shiftNeedsReplacement, clipboard, copyDayToClipboard, copyShiftToClipboard, density, duplicateShiftAction, openActivityDay, openWorkDay, openCancelShift, openDeleteShift, openEditShift, openPublish, openReplacement, shiftMenuCtx, shiftMenuOpen, shiftMenuTarget } = usePlanningCtx()
 </script>
 
 <template>
@@ -25,6 +25,13 @@ const { shiftNeedsReplacement, clipboard, copyDayToClipboard, copyShiftToClipboa
         :title="$t('planning.activities.dayDetail')"
         data-test="open-day-detail"
         @click="openActivityDay(shiftMenuCtx.shift, shiftMenuCtx.row)"
+      />
+      <!-- C3 (ADR-907) — the person's day : planned, worked, absences, missing time, replacement -->
+      <VListItem
+        prepend-icon="tabler-calendar-user"
+        :title="$t('workday.open')"
+        data-test="open-workday"
+        @click="openWorkDay(shiftMenuCtx.shift, shiftMenuCtx.row)"
       />
       <VListItem
         prepend-icon="tabler-edit"

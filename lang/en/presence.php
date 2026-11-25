@@ -11,6 +11,7 @@ return [
         'regularised' => 'Regularised', 'confirmed' => 'Decided', 'dismissed' => 'Dismissed',
     ],
     'qualification' => [
+        'partial_absence' => 'Partial absence (from… to…, with a type)', // C3
         'justified_absence' => 'Justified absence', 'unjustified_absence' => 'Unjustified absence', 'forgotten_punch' => 'Forgotten punch regularised',
         'regularised_by_punch' => 'Punch recorded', 'justified' => 'Justified', 'unjustified' => 'Not justified', 'presence_confirmed' => 'Presence confirmed',
         'leave_confirmed' => 'Absence kept', 'no_follow_up' => 'No follow-up',

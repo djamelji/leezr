@@ -66,6 +66,19 @@ final class ShiftTime
         return $tz;
     }
 
+    /**
+     * C3 (ADR-907, D51) — the zone of an EMPLOYEE's day when no shift says it : the work location of the current
+     * contract → its establishment → the company's primary establishment → the Market (never a hard-coded zone).
+     */
+    public static function employeeZone(int $companyId, int $employeeId): string
+    {
+        $contract = \App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->where('is_current', true)->first();
+        $loc = $contract?->metadata['work_location_id'] ?? null;
+
+        return self::placeZone($companyId, $loc ? (int) $loc : null);
+    }
+
     /** Local calendar day of an instant in a zone (a punch at 23:30 UTC is the next day in Paris). */
     public static function localDate(CarbonInterface $instant, ?string $timezone): string
     {

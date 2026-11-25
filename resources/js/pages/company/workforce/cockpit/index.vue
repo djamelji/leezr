@@ -10,6 +10,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatStrip from '@/components/app/AppStatStrip.vue'
 import LiveIndicator from '@/components/app/LiveIndicator.vue'
 import DayBoard from './_DayBoard.vue'
+import WorkDayDrawer from '@/components/workforce/WorkDayDrawer.vue'
 import PresenceIncidentDrawer from '@/components/workforce/PresenceIncidentDrawer.vue'
 import WorkCenter from './_WorkCenter.vue'
 import Watch from './_Watch.vue'
@@ -32,6 +33,10 @@ const todayLabel = computed(() => new Date(now.value).toLocaleDateString(display
 const atLabel = computed(() => (data.value?.at ? instantHm(data.value.at, data.value.timezone) : '')) // P0 présence : workplace zone
 // ADR-904 — presence incident panel (opened from a row of the day)
 const incidentOpen = ref(false)
+// C3 (ADR-907) — the canonical day of a person (today, in the place's zone)
+const dayOpen = ref(false)
+const dayEmployee = ref(null)
+const today = computed(() => new Date(now.value).toLocaleDateString('en-CA', { timeZone: data.value?.timezone || undefined })) // YYYY-MM-DD in the place's zone
 const incidentId = ref(null)
 const description = computed(() => data.value
   ? t('hrCockpitV2.header', { day: todayLabel.value, scope: t(`hrCockpitV2.scope.${data.value.scope}`), at: atLabel.value })
@@ -184,6 +189,7 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
             :now="now"
             :timezone="data?.timezone"
             @open-incident="id => { incidentId = id; incidentOpen = true }"
+            @open-day="id => { dayEmployee = id; dayOpen = true }"
             :loading="loading"
             :filtered="filtered"
             @clear-filter="clearFilters"
@@ -216,6 +222,12 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
       />
 
     </template>
+    <WorkDayDrawer
+      v-model="dayOpen"
+      :employee-id="dayEmployee"
+      :date="today"
+      @changed="load()"
+    />
     <PresenceIncidentDrawer
       v-model="incidentOpen"
       :incident-id="incidentId"

@@ -14,7 +14,7 @@ const props = defineProps({
   filtered: { type: Boolean, default: false },
   timezone: { type: String, default: null }, // P0 présence : zone of the place of work (instants are shown in it)
 })
-const emit = defineEmits(['clear-filter', 'open-incident'])
+const emit = defineEmits(['clear-filter', 'open-incident', 'open-day'])
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -221,6 +221,13 @@ const openCorrection = r => router.push({ name: 'company-workforce-time', query:
                 </IconBtn>
               </template>
               <VList density="compact">
+                <!-- C3 (ADR-907) — the person's day : absence, missing time, replacement, conflicts -->
+                <VListItem
+                  prepend-icon="tabler-calendar-user"
+                  :title="t('workday.open')"
+                  :data-test="`cockpit-day-${r.employee_id}`"
+                  @click="emit('open-day', r.employee_id)"
+                />
                 <VListItem
                   prepend-icon="tabler-user"
                   :title="t('hrCockpitV2.today.openFile')"

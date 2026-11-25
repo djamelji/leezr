@@ -23,7 +23,9 @@ const { days, rowInfo, stats } = useWeekBoard(ctx)
 
 const { t } = useI18n()
 const shiftDuration = s => formatMinutes(shiftMins(s)) // ADR-893.1 : real time, break deducted (= server work_minutes)
-const confirmedAbsence = (empId, i) => absencesFor(empId, i).some(isConfirmedAbsence)
+// C3 (ADR-907) — only a WHOLE-day confirmed absence conflicts with a shift ; a partial one (from–to) shares the day
+// with the worked time and is shown as its chip (with its window), never as a red conflict on the shift
+const confirmedAbsence = (empId, i) => absencesFor(empId, i).some(a => isConfirmedAbsence(a) && !a.start_time && !a.end_time)
 
 const rowMeta = row => {
   const parts = []

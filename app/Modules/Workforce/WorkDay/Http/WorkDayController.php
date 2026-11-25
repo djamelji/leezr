@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Modules\Workforce\WorkDay\Http;
+
+use App\Core\Workforce\Employee;
+use App\Http\Controllers\Controller;
+use App\Modules\Workforce\Security\WorkforceAccess;
+use App\Modules\Workforce\WorkDay\WorkDayBuilder;
+use App\Modules\Workforce\WorkDay\WorkDayService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * C3 (ADR-907) — the canonical day : read by the manager (time scope of the employee) or by the employee himself,
+ * absence declared by a manager (leave approval right + leave scope), regularisation after validation (time management
+ * right + time scope). Tenant-isolated : the employee is always looked up in the requesting company.
+ */
+class WorkDayController extends Controller
+{
+    public function __construct(private readonly WorkDayBuilder $days, private readonly WorkDayService $service) {}
+
+    public function show(Request $request, int $employeeId): JsonResponse
+    {
+        $employee = $this->employee($request, $employeeId);
+        $self = WorkforceAccess::requesterEmployee($request)?->id === $employee->id;
+        abort_unless($self || WorkforceAccess::canViewEmployeeData($request, $employee->id, 'time'), 403);
+
+        return response()->json($this->days->build((int) $employee->company_id, (int) $employee->id, $this->date($request)) + ['can' => $this->can($request, $employee),
+            // the types a manager may record without the employee's own request (no balance consumed)
+            'absence_types' => \App\Core\Workforce\LeaveType::withoutCompanyScope()->where('company_id', $employee->company_id)->where('enabled', true)
+                ->where('accrual_mode', \App\Core\Workforce\LeaveType::ACCRUAL_NONE)->orderBy('sort_order')->get(['id', 'code', 'name'])]);
+    }
+
+    public function mine(Request $request): JsonResponse
+    {
+        $employee = WorkforceAccess::requesterEmployee($request) ?? abort(404);
+
+        return response()->json($this->days->build((int) $employee->company_id, (int) $employee->id, $this->date($request)) + ['can' => ['self' => true]]);
+    }
+
+    public function declareAbsence(Request $request, int $employeeId): JsonResponse
+    {
+        $employee = $this->employee($request, $employeeId);
+        abort_unless(WorkforceAccess::canViewEmployeeData($request, $employee->id, 'leave'), 403);
+        $data = $request->validate(['date' => 'required|date_format:Y-m-d', 'leave_type_id' => 'required|integer', 'from' => 'nullable|date_format:H:i|required_with:to',
+            'to' => 'nullable|date_format:H:i|required_with:from', 'reason' => 'required|string|min:3|max:500']);
+        try {
+            $leave = $this->service->declareAbsence($request->user(), $employee, $data['date'], (int) $data['leave_type_id'], $data['from'] ?? null, $data['to'] ?? null, trim($data['reason']));
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['leave_request_id' => $leave->id, 'day' => $this->days->build((int) $employee->company_id, (int) $employee->id, $data['date'])], 201);
+    }
+
+    public function regularize(Request $request, int $employeeId): JsonResponse
+    {
+        $employee = $this->employee($request, $employeeId);
+        abort_unless(WorkforceAccess::canViewEmployeeData($request, $employee->id, 'time'), 403);
+        $data = $request->validate(['date' => 'required|date_format:Y-m-d', 'kind' => 'required|string', 'from' => 'required|date_format:H:i', 'to' => 'required|date_format:H:i',
+            'reason' => 'required|string|min:3|max:500']);
+        $r = $this->service->regularize($request->user(), $employee, $data['date'], $data['kind'], $data['from'], $data['to'], trim($data['reason']));
+
+        return response()->json(['regularization_id' => $r->id, 'day' => $this->days->build((int) $employee->company_id, (int) $employee->id, $data['date'])], 201);
+    }
+
+    private function employee(Request $request, int $id): Employee
+    {
+        return Employee::withoutGlobalScopes()->where('company_id', $request->attributes->get('company_id'))->findOrFail($id);
+    }
+
+    private function date(Request $request): string
+    {
+        return $request->validate(['date' => 'required|date_format:Y-m-d'])['date'];
+    }
+
+    /** What the requester may do on this day (the routes check again). */
+    private function can(Request $request, Employee $employee): array
+    {
+        return [
+            'declare_absence' => WorkforceAccess::can($request, 'workforce.leave_approve') && WorkforceAccess::canViewEmployeeData($request, $employee->id, 'leave'),
+            'qualify' => WorkforceAccess::can($request, 'workforce.time_manage') || WorkforceAccess::can($request, 'workforce.timesheet_approve_team'),
+            'regularize' => WorkforceAccess::can($request, 'workforce.time_manage'),
+            'replace' => WorkforceAccess::can($request, 'workforce.planning_publish'),
+        ];
+    }
+}

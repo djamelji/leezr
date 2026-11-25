@@ -14430,7 +14430,9 @@
       "contract": "Contrat"
     },
     "periodDone": "Période terminée",
-    "periodsDone": "{n} périodes terminées aujourd’hui"
+    "periodsDone": "{n} périodes terminées aujourd’hui",
+    "myDay": "Ma journée",
+    "myDayDate": "Jour à consulter"
   },
   "hrCockpit": {
     "title": "Vue RH",
@@ -14759,7 +14761,8 @@
       "unjustified": "Non justifié",
       "presence_confirmed": "Présence confirmée",
       "leave_confirmed": "Absence maintenue",
-      "no_follow_up": "Sans suite"
+      "no_follow_up": "Sans suite",
+      "partial_absence": "Absence partielle (de… à…, avec un type)"
     },
     "justifKind": {
       "forgotten_punch": "Oubli de pointage signalé",
@@ -14946,5 +14949,63 @@
     "scope": "Portée",
     "notValidated": "règle de convention non validée, non appliquée",
     "requiresAgreement": "exige un accord, réglage ignoré"
+  },
+  "workday": {
+    "open": "Voir la journée",
+    "validated": "Journée validée",
+    "partial": "partielle",
+    "toQualify": "à qualifier",
+    "plannedLine": "Prévu {from}–{to}",
+    "replacedBy": "remplacé par {name} ({from}–{to})",
+    "replace": "Remplacer",
+    "qualify": "Qualifier",
+    "justify": "Justifier",
+    "resolve": "Résoudre",
+    "conflict": "Travail pendant une absence ({type})",
+    "empty": "Rien de prévu ni de pointé ce jour-là.",
+    "regularizationLine": "Régularisation {sign}{hm} ({from}–{to}) enregistrée le {booked} · « {reason} »",
+    "declareAbsence": "Déclarer une absence",
+    "regularize": "Régulariser (après validation)",
+    "requestAbsence": "Demander une absence",
+    "justifyOrForgot": "Justifier ou signaler un oubli",
+    "absenceType": "Type d'absence",
+    "absenceTypeHint": "Types sans solde ; un congé payé se demande par le salarié",
+    "wholeDay": "Toute la journée",
+    "regKindLabel": "Nature",
+    "regKind": {
+      "worked_added": "Temps travaillé à ajouter",
+      "worked_removed": "Temps travaillé à retirer"
+    },
+    "from": "De",
+    "to": "À",
+    "reason": "Motif",
+    "done": {
+      "absence": "Absence enregistrée",
+      "regularized": "Régularisation enregistrée"
+    },
+    "kind": {
+      "worked": "Travaillé",
+      "break": "Pause",
+      "absence": "Absence",
+      "missing": "Temps manquant",
+      "unplanned": "Travail hors planning",
+      "upcoming": "À venir",
+      "conflict": "Conflit"
+    },
+    "cause": {
+      "late": "Retard",
+      "early_departure": "Départ anticipé",
+      "not_arrived": "Non arrivé",
+      "interruption": "Interruption"
+    },
+    "total": {
+      "planned": "Prévu",
+      "worked": "Travaillé",
+      "breaks": "Pauses",
+      "absences": "Absences",
+      "missing": "À qualifier",
+      "conflicts": "Conflits",
+      "regularized": "Régularisé"
+    }
   }
 }

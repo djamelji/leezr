@@ -20,6 +20,7 @@ return [
         'dismissed' => 'Classé sans suite',
     ],
     'qualification' => [
+        'partial_absence' => 'Absence partielle (de… à…, avec un type)', // C3
         'justified_absence' => 'Absence justifiée',
         'unjustified_absence' => 'Absence injustifiée',
         'forgotten_punch' => 'Oubli de pointage régularisé',

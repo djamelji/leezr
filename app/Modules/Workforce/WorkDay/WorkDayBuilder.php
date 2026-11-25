@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Modules\Workforce\WorkDay;
+
+use App\Core\Workforce\Employee;
+use App\Core\Workforce\LeaveRequest;
+use App\Core\Workforce\Shift;
+use App\Core\Workforce\ShiftTime;
+use App\Core\Workforce\TimeEntry;
+use App\Core\Workforce\TimeEntryBreak;
+use App\Core\Workforce\TimeRegularization;
+use App\Core\Workforce\TimesheetPeriod;
+use App\Core\Workforce\WorkDay\Intervals;
+use App\Modules\Workforce\Presence\PresenceIncident;
+use Carbon\CarbonImmutable;
+
+/**
+ * C3 (ADR-907, doc 04 §2) — THE canonical day of one person : one read of the existing sources (published shifts,
+ * punches and breaks, approved absences with their hours, presence incidents and their decisions, replacements,
+ * validation and regularisations), never a second store. Universal : no Market, no JobDomain, no rule value.
+ *
+ * Partition (doc 04 §2) : every PLANNED minute is exactly one of worked | break | absence (type) | missing (to
+ * qualify, or qualified without an absence). Work outside planning is added (unplanned), it erases nothing.
+ *  - I1 an absence never covers worked time (absence ∩ worked = conflict, counted ONCE as worked, shown as conflict) ;
+ *  - I2 a replaced shift stays the holder's planned time (flag + replacement shown) ;
+ *  - I3 a fact stays visible after its qualification ;
+ *  - I6 a validated day is shown as validated ; corrections after validation are listed regularisations ;
+ *  - I8 every minute is counted once (worked, then break, then absence, then missing).
+ * The day is the LOCAL day of the shifts (their zone) ; without a shift, the employee's zone (place → establishment →
+ * Market). Durations are real minutes (a DST night is counted as lived).
+ */
+final class WorkDayBuilder
+{
+    private const MISSING_FACTS = ['late' => ['late_arrival'], 'early_departure' => ['early_departure'], 'not_arrived' => ['not_arrived', 'presumed_absence'], 'interruption' => []];
+
+    public function build(int $companyId, int $employeeId, string $date, ?CarbonImmutable $now = null): array
+    {
+        $now ??= CarbonImmutable::now('UTC');
+        $employee = Employee::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($employeeId);
+
+        $shifts = Shift::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->whereDate('date', $date)->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED])->orderBy('start_at')->get();
+        $zone = ShiftTime::zone($shifts->first()?->timezone ?: ShiftTime::employeeZone($companyId, $employeeId));
+        $dayStart = CarbonImmutable::parse($date.' 00:00:00', $zone)->utc();
+        $dayEnd = $dayStart->addDay();
+
+        // ── planned (holder's shifts, replaced or not) and their replacements
+        $replacements = Shift::withoutGlobalScopes()->where('company_id', $companyId)->whereIn('replaces_shift_id', $shifts->pluck('id'))
+            ->where('status', '!=', Shift::STATUS_CANCELLED)->with('employee:id,first_name,last_name')->get()->groupBy('replaces_shift_id');
+        $planned = $shifts->map(fn ($s) => ['shift' => $s, 'from' => ShiftTime::startInstant($s), 'to' => ShiftTime::endInstant($s)])->all();
+        $plannedIv = array_map(fn ($p) => [$p['from'], $p['to']], $planned);
+
+        // ── worked (punches minus breaks) ; an open punch counts until now (shown as running)
+        $entries = TimeEntry::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->whereDate('date', $date)->orderBy('clock_in')->get();
+        $breaks = TimeEntryBreak::withoutGlobalScopes()->whereIn('time_entry_id', $entries->pluck('id'))->get();
+        $entryIv = [];
+        foreach ($entries as $e) {
+            if ($e->clock_in) {
+                $entryIv[] = [CarbonImmutable::instance($e->clock_in)->utc(), CarbonImmutable::instance($e->clock_out ?? $now)->utc()];
+            }
+        }
+        $breakIv = Intervals::intersect($breaks->filter(fn ($b) => $b->start_at)->map(fn ($b) => [CarbonImmutable::instance($b->start_at)->utc(), CarbonImmutable::instance($b->end_at ?? $now)->utc()])->all(), $entryIv);
+        $workedIv = Intervals::subtract($entryIv, $breakIv);
+
+        // ── approved absences (full day or hours) as instants of the day zone
+        $leaves = LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED])
+            ->whereDate('date_from', '<=', $date)->whereDate('date_to', '>=', $date)->with('leaveType:id,code,name')->get();
+        $absences = [];
+        foreach ($leaves as $l) {
+            $w = $l->absentWindowOn(\Illuminate\Support\Carbon::parse($date));
+            if ($w) {
+                $absences[] = ['leave' => $l, 'iv' => [[ShiftTime::instant($w[0]->format('Y-m-d H:i:s'), $zone), ShiftTime::instant($w[1]->format('Y-m-d H:i:s'), $zone)]]];
+            }
+        }
+        $absenceIv = array_merge(...array_map(fn ($a) => $a['iv'], $absences ?: [['iv' => []]]));
+
+        $incidents = PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->whereDate('local_date', $date)->get();
+
+        // ── partition of the planned time
+        $segments = [];
+        foreach ($planned as $p) {
+            $P = [[$p['from'], $p['to']]];
+            $w = Intervals::intersect($P, $workedIv);
+            $b = Intervals::intersect(Intervals::subtract($P, $w), $breakIv);
+            $rest = Intervals::subtract($P, array_merge($w, $b));
+            foreach ($absences as $a) {
+                foreach (Intervals::intersect($rest, $a['iv']) as $x) {
+                    $segments[] = $this->seg('absence', $x, $zone, ['shift_id' => $p['shift']->id, 'leave_request_id' => $a['leave']->id,
+                        'type' => $a['leave']->leaveType?->code, 'type_name' => $a['leave']->leaveType?->name, 'partial' => $a['leave']->start_time !== null]);
+                }
+                $rest = Intervals::subtract($rest, $a['iv']);
+            }
+            foreach ($w as $x) {
+                $segments[] = $this->seg('worked', $x, $zone, ['shift_id' => $p['shift']->id]);
+            }
+            foreach ($b as $x) {
+                $segments[] = $this->seg('break', $x, $zone, ['shift_id' => $p['shift']->id]);
+            }
+            foreach ($rest as $x) {
+                if ($x[0] >= $now) {
+                    $segments[] = $this->seg('upcoming', $x, $zone, ['shift_id' => $p['shift']->id]);
+
+                    continue;
+                }
+                $x = [$x[0], min($x[1], $now)];
+                $cause = $w === [] ? 'not_arrived' : ($x[0] == $p['from'] ? 'late' : ($x[1] == $p['to'] ? 'early_departure' : 'interruption'));
+                $incident = $incidents->first(fn ($i) => (int) $i->shift_id === (int) $p['shift']->id && in_array($i->type, self::MISSING_FACTS[$cause], true));
+                $segments[] = $this->seg('missing', $x, $zone, ['shift_id' => $p['shift']->id, 'cause' => $cause, 'incident_id' => $incident?->id,
+                    'incident_status' => $incident?->status, 'qualification' => $incident?->qualification, 'qualified' => $incident !== null && ! $incident->isOpen()]);
+            }
+        }
+        foreach (Intervals::subtract($workedIv, $plannedIv) as $x) {
+            $segments[] = $this->seg('unplanned', $x, $zone, []);
+        }
+        // I1 / I8 — worked time under an approved absence : counted once as worked, the overlap is a CONFLICT to resolve
+        $conflicts = [];
+        foreach ($absences as $a) {
+            foreach (Intervals::intersect($workedIv, $a['iv']) as $x) {
+                $incident = $incidents->first(fn ($i) => $i->type === 'leave_presence_conflict' && (int) $i->leave_request_id === (int) $a['leave']->id);
+                $conflicts[] = $this->seg('conflict', $x, $zone, ['leave_request_id' => $a['leave']->id, 'type' => $a['leave']->leaveType?->code,
+                    'type_name' => $a['leave']->leaveType?->name, 'incident_id' => $incident?->id, 'incident_status' => $incident?->status, 'qualification' => $incident?->qualification]);
+            }
+        }
+        usort($segments, fn ($x, $y) => strcmp($x['from_at'], $y['from_at']));
+
+        $sum = fn (string $kind, ?callable $f = null) => array_sum(array_map(fn ($s) => $s['minutes'], array_filter($segments, fn ($s) => $s['kind'] === $kind && (! $f || $f($s)))));
+        $period = TimesheetPeriod::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->whereDate('period_start', '<=', $date)->whereDate('period_end', '>=', $date)->orderByDesc('id')->first();
+        $validated = $period && in_array($period->status, [TimesheetPeriod::STATUS_APPROVED, TimesheetPeriod::STATUS_LOCKED], true);
+        $regularizations = TimeRegularization::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->whereDate('local_date', $date)->orderBy('id')->get();
+
+        return [
+            'employee' => ['id' => $employee->id, 'name' => trim($employee->first_name.' '.$employee->last_name)],
+            'date' => $date, 'timezone' => $zone,
+            'planned' => array_map(fn ($p) => $this->seg('planned', [$p['from'], $p['to']], $zone, ['shift_id' => $p['shift']->id, 'work_location_id' => $p['shift']->work_location_id,
+                'replaced_by' => ($replacements[$p['shift']->id] ?? collect())->map(fn ($r) => ['shift_id' => $r->id, 'employee_id' => $r->employee_id,
+                    'name' => trim(($r->employee?->first_name ?? '').' '.($r->employee?->last_name ?? '')), 'from' => ShiftTime::startInstant($r)->setTimezone($zone)->format('H:i'),
+                    'to' => ShiftTime::endInstant($r)->setTimezone($zone)->format('H:i')])->values()->all(),
+                'replaces_shift_id' => $p['shift']->replaces_shift_id]), $planned),
+            'segments' => $segments,
+            'conflicts' => $conflicts,
+            'punches' => $entries->map(fn ($e) => ['id' => $e->id, 'clock_in' => $e->clock_in?->toIso8601String(), 'clock_out' => $e->clock_out?->toIso8601String(), 'status' => $e->status, 'running' => $e->clock_out === null])->values()->all(),
+            'absences' => collect($absences)->map(fn ($a) => ['leave_request_id' => $a['leave']->id, 'type' => $a['leave']->leaveType?->code, 'type_name' => $a['leave']->leaveType?->name,
+                'from' => $a['iv'][0][0]->setTimezone($zone)->format('H:i'), 'to' => $a['iv'][0][1]->setTimezone($zone)->format('H:i'), 'partial' => $a['leave']->start_time !== null, 'status' => $a['leave']->status])->values()->all(),
+            'incidents' => $incidents->map(fn ($i) => ['id' => $i->id, 'type' => $i->type, 'status' => $i->status, 'qualification' => $i->qualification, 'minutes' => $i->minutes,
+                'shift_id' => $i->shift_id, 'open' => $i->isOpen(), 'fact_active' => (bool) $i->fact_active, 'lock_version' => $i->lock_version])->values()->all(),
+            'totals' => [
+                'planned' => Intervals::minutes($plannedIv),
+                'worked' => Intervals::minutes($workedIv),
+                'worked_in_planning' => $sum('worked'),
+                'unplanned' => $sum('unplanned'),
+                'breaks' => Intervals::minutes($breakIv),
+                'absences' => $sum('absence'),
+                'missing_to_qualify' => $sum('missing', fn ($s) => ! $s['qualified']),
+                'missing_qualified' => $sum('missing', fn ($s) => $s['qualified']),
+                'conflicts' => array_sum(array_column($conflicts, 'minutes')),
+                'regularized' => (int) $regularizations->sum('minutes'),
+            ],
+            'validation' => ['timesheet_period_id' => $period?->id, 'status' => $period?->status, 'validated' => $validated],
+            'regularizations' => $regularizations->map(fn ($r) => ['id' => $r->id, 'kind' => $r->kind, 'minutes' => $r->minutes, 'reason' => $r->reason,
+                'from' => $r->from_at?->setTimezone($zone)->format('H:i'), 'to' => $r->to_at?->setTimezone($zone)->format('H:i'), 'booked_on' => $r->booked_on?->toDateString()])->values()->all(),
+        ];
+    }
+
+    private function seg(string $kind, array $x, string $zone, array $extra): array
+    {
+        return ['kind' => $kind, 'from_at' => $x[0]->toIso8601String(), 'to_at' => $x[1]->toIso8601String(),
+            'from' => $x[0]->setTimezone($zone)->format('H:i'), 'to' => $x[1]->setTimezone($zone)->format('H:i'),
+            'minutes' => intdiv($x[1]->getTimestamp() - $x[0]->getTimestamp(), 60)] + $extra;
+    }
+}

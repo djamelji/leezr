@@ -13,6 +13,7 @@ import EmployeePicker from '@/components/workforce/EmployeePicker.vue'
 // PRODUCT-UX-2 (LOT B2) — panneau « Journée collaborateur » (constatation → action, dans le contexte).
 import DayDetailPanel from './_DayDetailPanel.vue'
 import PresenceIncidentDrawer from '@/components/workforce/PresenceIncidentDrawer.vue'
+import WorkDayDrawer from '@/components/workforce/WorkDayDrawer.vue'
 
 const emit = defineEmits(['navigate']) // { tab, employeeId } — demande à l'espace de basculer d'onglet
 const { t, locale } = useI18n()
@@ -90,6 +91,9 @@ const hint = computed(() => zoneHint(board.value?.[0]?.timezone))
 const PRESENCE_TONE = { presumed_absence: 'error', not_arrived: 'warning', awaiting_arrival: 'info', expected: 'primary', no_obligation: 'secondary', on_leave: 'secondary' }
 const PRESENCE_LABEL = { presumed_absence: 'presumed_absence', not_arrived: 'late', awaiting_arrival: 'awaiting', expected: 'upcoming', no_obligation: 'no_obligation', on_leave: 'absent' }
 const incidentOpen = ref(false)
+// C3 (ADR-907) — the canonical day of a person on the date shown
+const dayOpen = ref(false)
+const dayEmployee = ref(null)
 const incidentId = ref(null)
 const fmtMinutes = m => (m === null || m === undefined) ? null : formatMinutes(m) // ADR-779
 // Jamais "00:00" quand inconnu : « Non renseigné ».
@@ -307,6 +311,15 @@ useLiveRefresh(['time.'], () => load())
                   >
                     {{ t('presence.actions.handle') }}
                   </VBtn>
+                  <VBtn
+                    size="x-small"
+                    variant="text"
+                    prepend-icon="tabler-calendar-user"
+                    :data-test="`time-day-${r.employee_id}`"
+                    @click.stop="dayEmployee = r.employee_id; dayOpen = true"
+                  >
+                    {{ t('workday.open') }}
+                  </VBtn>
                   <VIcon
                     v-if="r.incomplete"
                     icon="tabler-alert-triangle"
@@ -453,6 +466,11 @@ useLiveRefresh(['time.'], () => load())
       @open-fiche="r => router.push(`/company/workforce/employees/${r.employee_id}`)"
       @go-planning="r => { dayPanelOpen = false; emit('navigate', { tab: 'planning', employeeId: r.employee_id }) }"
       @go-presence="r => { dayPanelOpen = false; emit('navigate', { tab: 'entries', employeeId: r.employee_id }) }"
+    />
+    <WorkDayDrawer
+      v-model="dayOpen"
+      :employee-id="dayEmployee"
+      :date="date"
     />
     <PresenceIncidentDrawer
       v-model="incidentOpen"
