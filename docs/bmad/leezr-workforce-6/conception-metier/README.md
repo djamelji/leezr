@@ -1,5 +1,9 @@
 # Workforce — Conception métier de référence (dossier indépendant)
 
+> **Exigence non négociable (2026-11-25) : Workforce est un moteur RH UNIVERSEL pour tous les JobDomains et tous
+> les Markets.** France, transport, logistique, 125 % / 150 % et conducteurs sont des **cas d'épreuve**, jamais
+> l'architecture — voir [13](13-architecture-universelle.md), [14](14-matrice-portabilite.md), [15](15-audit-universalite-scenarios.md).
+>
 > **Statut : PROPOSÉ (ADR-907), conception uniquement.** Aucun code, aucune migration, aucune écriture hors clone.
 > Établi le 2026-11-25 à partir : du code (`app/`, `resources/js/`, `database/`), des ADR 561→906, des audits
 > (`../audit-produit-reel/`, `../p0-presence/`, `../p1/`, `../stabilisation-e2e/`), des documents Workforce 6
@@ -27,6 +31,9 @@
 10. [Roadmap par dépendances métier](10-roadmap.md)
 11. [Décisions produit et validations juridiques](11-decisions-a-prendre.md)
 12. [Critères de recette de bout en bout](12-criteres-recette.md)
+13. [Architecture universelle : six couches, articulation, stratégies, extensions](13-architecture-universelle.md)
+14. [Matrice de portabilité : logistique FR, restauration FR, coiffure FR, Royaume-Uni](14-matrice-portabilite.md)
+15. [Audit d'universalité des 146 scénarios (+ 8 scénarios de portabilité)](15-audit-universalite-scenarios.md)
 
 `observations/` : captures et journal (`observations-log.json`) de l'exploration du 2026-11-25 (clone `leezr_audit_p1h`,
 rôles : responsable / propriétaire, salarié mobile, administrateur Platform). Script : `../p1/scenarios/obs-conception.mjs`.

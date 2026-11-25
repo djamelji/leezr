@@ -50,3 +50,8 @@ Bloque = lot de la roadmap qui ne peut pas démarrer sans la décision.
 | D43 | P | Délégation temporaire de validation | suppléant daté | C3 |
 | D44 | P | Nouvelles permissions (`rules.agreements_manage`, `payroll.period_close`) | à intégrer au catalogue RBAC | C1, C6 |
 | D45 | P | Date de bascule du nouveau décompte HS par Company / période | après simulation comparée validée par la RH | C4 |
+| D46 | P+J | Qui fixe le **mode d'articulation** d'une règle pour un Market (doc 13 §2) ? | Platform, avec la revue juridique de la version | CU, C1 |
+| D47 | P | Market par défaut quand une donnée manque (aujourd'hui repli implicite `'FR'`) | **aucun** repli : erreur explicite et donnée à compléter | CU |
+| D48 | P | Gouvernance des extensions métier (qui les active, versionnement, tests de contrat) | module activé par la Company, suggéré par le JobDomain, tests de contrat obligatoires | C4, C7 |
+| D49 | P+J | Royaume-Uni : constituer les règles (sources, revue) ou rester « non configuré » | rester « non configuré » jusqu'à une demande client | — |
+| D50 | P | Créer les JobDomains Restauration et Coiffure (presets) avant ou après C1 | après C1 (presets fondés sur les régimes et stratégies) | C1 |

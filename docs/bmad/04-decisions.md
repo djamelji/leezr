@@ -31157,3 +31157,16 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   validation fingerprint, governance, P1); replace the overtime computation; no rule without a verified source.
 - **Consequences**: no further feature lot (P2 stopped) before C0 decisions; first useful increment = C1 + C3
   (partial absences, clean replacement), then C2 + C4 (legal overtime counting with a comparative simulation).
+- **Amendment 1 (2026-11-25) — universality, non-negotiable**: Workforce is a UNIVERSAL HR engine for every JobDomain
+  and Market; France, transport, logistics, 125 % / 150 % and drivers are test cases, never architecture. Six layers
+  with strict boundaries (universal core · Market · conventions & agreements · JobDomain presets · Company · employee),
+  articulation by each rule's mode and scope per Market (not a last-writer chain), universal counting strategies
+  (daily, period, averaging, part-time, fixed days / hours, equivalence, counted events), explicit extension contracts
+  (TimeSourceAdapter, FactTypeProvider, PlanningConstraintProvider, CountingStrategyProvider, PayrollVariableContributor,
+  RuleDefinitionPack, PayrollDeclarationAdapter), unvalidated Markets / conventions signalled, never invented.
+  Portability matrix (logistics FR, restaurants FR, hair salon FR, a services activity in the UK — an active Market
+  with no rule) and a universality audit of the 146 scenarios (87 universal, 45 Market-valued, 12 convention-valued,
+  2 business extension) + 8 portability scenarios. Universality defects confirmed in code (shift time zone forced to
+  Europe/Paris when applying week templates / bulk creation, `if market !== 'FR'` in the weekly compliance check,
+  implicit `'FR'` fallbacks, logistics org profile in code, payroll constants, French DSN in Core) → new prerequisite
+  lot CU. Docs 13–15 in `docs/bmad/leezr-workforce-6/conception-metier/`. Design only.

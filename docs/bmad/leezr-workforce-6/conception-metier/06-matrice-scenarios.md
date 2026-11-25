@@ -1,5 +1,8 @@
 # 06 — Matrice des scénarios métier (146 scénarios)
 
+> Portée universelle de chaque scénario et formulation qui fait foi : [doc 15](15-audit-universalite-scenarios.md)
+> (les références françaises / logistiques ci-dessous sont des instances d'épreuve).
+
 **Lecture.** Chaque ligne = un scénario distinct. Colonnes : **Risque** (R1 légal / paie, R2 exploitation, R3 confort) ·
 **1 Situation** · **2 Règles** (doc 05, [J] = à valider) · **3 Action** (E = salarié, M = manager / exploitation,
 RH, P = Platform) · **4 Attendu** · **5 Données** modifiées · **6 Incidences** (couverture, feuille, paie, reporting,
