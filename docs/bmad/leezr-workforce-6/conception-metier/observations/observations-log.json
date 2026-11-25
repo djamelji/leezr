@@ -1,0 +1,76 @@
+[
+ {
+  "k": "O1 Temps de travail — cadre applicable",
+  "v": "Paramètres RH Configurez les règles de votre entreprise en un seul endroit, adaptées à votre pays, votre secteur et vos modules. Général Temps de travail & pauses Suivi du temps Contrats de travail Signature électronique A. Cadre applicable B. Rythme C. Repos D. Horaires E. Comportement Indiquez la convention collective applicable à votre entreprise. Leezr peut en suggérer une selon votre activité, mais c’est à vous de la confirmer. Règles légales du marché FR vérifiées et utilisées pour les contrôles (8 règles référencées). Convention collective applicable Confirmer cette convention Aucune convention ne s’applique Confirmé le 18/11/2026 Réglages détaillés (pauses, maxima, heures supplémentaires)"
+ },
+ {
+  "k": "O1 section rest",
+  "v": "A. Cadre applicable B. Rythme C. Repos D. Horaires E. Comportement Repos entre deux journées et sur la semaine. Vous pouvez renforcer les minimums légaux, jamais les réduire. Repos minimum entre deux journées (heures) Minimum légal : 11 (Code du travail L3131-1) · Valeur appliquée : 11 Contrôlé au planning Repos hebdomadaire minimum (heures) Minimum légal : 35 (Code du travail L3132-2) · Valeur appliquée : 35 Contrôlé au planning Jours travaillés consécutifs au maximum Valeur appliquée : — Non défini Jours de repos par semaine Valeur appliquée : — Enregistré (non contrôlé) Jours de repos consécutifs Enregistrer"
+ },
+ {
+  "k": "O1 section hours",
+  "v": "A. Cadre applicable B. Rythme C. Repos D. Horaires E. Comportement Durée cible des journées, pauses et horaires de nuit. Durée cible d’une journée (heures) Valeur appliquée : — Enregistré (non contrôlé) Pause cible (minutes) Valeur appliquée : 20 Enregistré (non contrôlé) Début du travail de nuit Valeur appliquée : — Non défini Fin du travail de nuit Valeur appliquée : — Enregistré (non contrôlé) Rotations et règles par établissement ou par équipe : prévues dans un prochain lot. Enregistrer"
+ },
+ {
+  "k": "O2 menu d'un créneau",
+  "v": [
+   "Détail de la journée",
+   "Modifier",
+   "Dupliquer (lendemain)",
+   "Copier ce créneau",
+   "Annuler"
+  ]
+ },
+ {
+  "k": "O3 Absences (page)",
+  "v": "PLANNING & TEMPS Absences Demandes, calendrier et soldes de l'équipe Préférences Exporter Nouvelle demande Planning Temps & pointages Absences Mon activité Demandes Calendrier Soldes Types de congés 1 En attente 6 Approuvées · 2026 1 Refusées · 2026 EMPLOYÉ TYPE DATES DURÉE STATUT BD Bob Dupont Congés payés 25/06/2028 → 27/06/2028 3 jours En attente Éléments par page : 10 1-1 sur 1"
+ },
+ {
+  "k": "O3 formulaire d'absence",
+  "v": "Nouvelle demande Collaborateur Type d'absence Date de début Date de fin Quelques heures seulement (sur une journée) Durée à décompter jour(s) Estimée à partir des dates (jours du calendrier) ; modifiable par demi-journée. Commentaire (facultatif) Annuler Envoyer la demande"
+ },
+ {
+  "k": "O4 feuilles de temps",
+  "v": "PLANNING & TEMPS Temps & pointages Prévu, réel et écarts — le travail de l'équipe au même endroit. Préférences Exporter Planning Temps & pointages Absences Mon activité Aujourd'hui Présences Feuilles de temps Générer une feuille de temps 1 Brouillon 2 Soumis 5 Approuvé 2 Verrouillé EMPLOYÉ PÉRIODE STATUT HEURES TRAVAILLÉES HEURES SUP. ANOMALIES RB Recette B3 27/11/2026 — 28/11/2026 Approuvé 5 h 0 min 2 RB Recette B3 16/11/2026 — 22/11/2026 Approuvé 3 h 0 min 1 RB Recette B3 09/11/2026 — 15/11/2026 Approuvé 4 h 0 min 1 CL Camille Laurent 26/10/2026 — 01/11/2026 Brouillon 45 h 10 h 0 YM Yanis Mo"
+ },
+ {
+  "k": "O5 fiche › contrat",
+  "v": "ÉQUIPE › FICHE COLLABORATEUR Recette B3 RB Aucun accès à Leezr Poste non défini Actif Modifier Actions Vue d'ensemble Informations & emploi Documents & contrats Temps & absences Accès & autorisations Contrat Contrat en cours Ajouter un contrat Actif Type de contrat CDI Modèle de travail Horaire — 35.00h/sem. Date de début 01/01/2026 Avenants Le contrat initial n'est jamais réécrit : chaque avenant s'applique à sa date d'effet. Nouvel avenant VIE DU CONTRAT Contrat principal depuis le 01/01/2026 Aucun avenant. Documents Tous Demandés à la personne Contrats & avenants Signatures Documents demandés à la personne Pièces administratives fournies par la personne (identité, permis, certificats…). Demander les pièces manquantes Créer un type personnalisé Demander un document DOCUMENTS OBLIGATOIRE STATUT Carte d'identité Max 10 MB · PDF, JPG, JPEG, PNG Obligatoire Demandé Téléverser Permis de con"
+ },
+ {
+  "k": "O5 formulaire de contrat",
+  "v": "Ajouter un contrat Type de contrat CDI Modèle de travail Horaire Temps pointé ; heures supplémentaires au-delà de la durée de référence. Au-delà d'un temps partiel : signalé, non préparé en paie. Heures hebdomadaires Date de début Convention collective Rémunération Type de rémunération Mensuel Salaire de base € Annuler Créer"
+ },
+ {
+  "k": "O6 portail salarié",
+  "v": "PLANNING & TEMPS Mon activité À régulariser Situations relevées sur votre temps de travail Absence présumée Justifié · décision attendue jeu. 26 nov. · Aucun pointage pour votre créneau 09:00–17:00. Votre justification : « Fièvre ce matin, arrêt de travail envoyé par mon médecin. » — En attente de la décision de votre responsable MERCREDI 25 NOVEMBRE Pas encore commencé Aucun créneau prévu prochainement Planning Congés Frais Documents Contrat Votre pointage du 20/10/2026 est resté ouvert. Votre responsable doit le corriger avant que vous puissiez commencer une nouvelle journée. Aujourd'hui Non démarré Heures travaillées 0 min Temps de pause 0 min Arrivée --:-- Mes heures Semaine du 22 nov. a"
+ },
+ {
+  "k": "O6 formulaire de demande",
+  "v": ""
+ },
+ {
+  "k": "O7 référentiels Workforce",
+  "v": "CONFIGURATION Référentiels Workforce Ce que le produit définit pour les contrats, le temps de travail, le pointage et les congés, et les règles datées de chaque Market qui les encadrent. Contrats & modèles Pointage Congés Compatibilités Lecture seule. Les listes ci-dessous sont définies par le produit (elles évoluent avec une version) ; une borne datée d’un Market se change dans Market › Règles, par une proposition validée par un second opérateur. Types de contrat CDI cdi CDD cdd Stage stage Alternance alternance Freelance freelance Modèles de travail Horaire Temps pointé ; heures supplémentaires au-delà de la durée de référence. Au-delà d'un temps partiel : signalé, non préparé en paie. Forfait jours Suivi en jours, sans heures supplémentaires ; la préparation de paie exige une feuille verrouillée et refuse les heures supplémentaires. Forfait heures Volume d'heures convenu ; un dépassement est signalé et n'est pas préparé en paie."
+ },
+ {
+  "k": "O7 Market FR",
+  "v": "France FR — EUR — fr-FR Général Statuts juridiques Langues Règles Entreprises Nom Clé Devise Locale Indicatif Fuseau horaire Ordre de tri Actif Par défaut Drapeau Code drapeau Réinitialiser le drapeau SVG du drapeau Enregistrer"
+ },
+ {
+  "k": "O7 Market FR › règles",
+  "v": "France FR — EUR — fr-FR Général Statuts juridiques Langues Règles Entreprises Règles du marché Règles datées (paie, temps de travail, suivi du temps) — 23 entreprise(s) sur ce marché. Le passé n'est jamais modifié : on publie une nouvelle version. Toutes workforce workforce_payroll workforce_time annual_leave_days workforce En vigueur unit: days · basis: working_days · amount: 25 · dès le 2000-01-01 · law · Code du travail L3141-3 Nouvelle version break_after_hours workforce En vigueur unit: hours · amount: 6 · break_min: 20 · break_unit: minutes · dès le 2000-01-01 · law · Code du travail L3121-16 Nouvelle version daily_hours_max workforce En vigueur unit: hours · amount: 10 · dès le 2000-01-01 · law · Code du travail L3121-18 Nouvelle version min_wage_hourly_cents workforce En vigueur amount: 1178 · currency: EUR · dès le 2026-01-01 · law · Décret D3231-3 (2026) Nouvelle version rest_daily_min workforce En vigueur unit: hours · amount: 11 · dès le 2000-01-01 · law · Code du travail L3131-1 Nouvelle version rest_weekly_min workforce En vigueur unit: hours · amount: 35 · dès le 2000-01-01 · law · Code du travail L3132-2 Nouvelle version weekly_hours_legal workforce En vigueur unit: hours · amount: 35 · dès le 2000-01-01 · law · Code du travail L3121-27 Nouvelle version weekly_hours_max workforce En vigueur unit: hours · amount: 48 · dès le 2000-01-01 · law · Code du travail L3121-20 Nouvelle version contribution_ags workforce_payroll En vigueur code: ags · label: AGS · catego"
+ },
+ {
+  "k": "O7 JobDomain (url)",
+  "v": "http://127.0.0.1:8842/platform/jobdomains"
+ },
+ {
+  "k": "O7 JobDomain onglets",
+  "v": []
+ },
+ {
+  "k": "O7 JobDomain › identité / conventions",
+  "v": ""
+ }
+]

@@ -31139,3 +31139,21 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   4 clicks; premium hours visible from the timesheet to the export without any invented rule.
 - **Addendum (campaign)**: the copy result kept on screen hid the planning's undo behind the drawer → the result offers
   « undo this copy » (same server-validated undo) and « close ». E2E 189/189 on four fresh isolated clones.
+
+## ADR-907 — Workforce: business design of reference (PROPOSED — design only, no implementation)
+- **Date**: 2026-11-25 · **Status**: PROPOSED (awaiting decisions D01–D45 and legal review)
+- **Context**: after P0/P1 the product still misses fundamental workforce situations (partial absence after an early
+  departure, absence kept when replaced, overtime bands and rates, conventions for logistics, rules by contract /
+  category / regime / dates). Code audit: overtime computed per DAY and paid at ONE rate (hard-coded 8 h band in
+  payroll, weekly overtime never paid), no professional category / regime on the contract, one convention in the
+  referential (metallurgy, no working-time rule), no canonical day model (no missing time, no partial absence from an
+  incident, no interruption).
+- **Decision (proposed)**: `docs/bmad/leezr-workforce-6/conception-metier/` — canonical time model (WorkDay partition
+  of minutes, invariants I1–I8), rule engine v2 (typed definitions, dated versions, scope, articulation mode:
+  public order / supplementary / floor / branch-locked / company-primacy / company-config, source, two-operator
+  validation + legal review, collective agreements), contract regime and classification, period-based counters
+  (overtime bands, complementary hours, quota, compensatory rest), 146-scenario matrix, UX journeys W1–W8,
+  dependency roadmap C0–C8, 45 decisions, end-to-end acceptance criteria. Keep what works (presence engine, ledger,
+  validation fingerprint, governance, P1); replace the overtime computation; no rule without a verified source.
+- **Consequences**: no further feature lot (P2 stopped) before C0 decisions; first useful increment = C1 + C3
+  (partial absences, clean replacement), then C2 + C4 (legal overtime counting with a comparative simulation).
