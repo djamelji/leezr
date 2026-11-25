@@ -21,3 +21,14 @@ panneau « Journée » (et ses 4 endpoints `…/workday…`) répond en erreur ;
 4. Contrôle navigateur réel sur `leezr.test` : panneau « Journée » depuis le planning, la Vue RH, Temps & pointages
    et « Ma journée » ; 0 erreur console, 0 réponse 5xx.
 En cas d'incident : analyse d'abord ; restauration contrôlée depuis la sauvegarde ; pas de retour arrière automatique.
+
+## Exécution sur GO — 2026-11-25 18:00 (rapport)
+| Étape | Résultat |
+|---|---|
+| Cible | `.env` : `APP_ENV=local`, socket `/tmp/mysql.sock`, base `leezr`, MySQL local sur 127.0.0.1 uniquement, aucun cache de configuration |
+| En attente | exactement `2026_12_31_000004_c3_time_regularizations` ; `--pretend` : aucun INSERT / UPDATE / DELETE |
+| Sauvegarde | `~/leezr-backups/leezr-avant-c3-20261125T180038.sql.gz` : gzip OK, SHA-256 vérifié, restaurée dans `leezr_audit_restore3` = `leezr` (237 tables, hors horodatage de session) |
+| Migration | DONE (70 ms) ; plus rien en attente ; empreinte : seules `workforce_time_regularizations` (créée, vide) et `migrations` (+1) changent |
+| Navigateur `leezr.test` (session propriétaire, lecture seule) | « Ma journée » (Mon activité), « Voir la journée » (menu d'un créneau du planning), Temps & pointages : 3 appels `…/workday` en **200**, panneau affiché (prévu 08:45–17:30, « Non arrivé · à qualifier »), 0 erreur console |
+| Journal Laravel | 0 erreur depuis la migration |
+Aucune écriture métier sur `leezr`.
