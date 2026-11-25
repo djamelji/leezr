@@ -20,6 +20,8 @@ if (/(^|\/\/)leezr\.test/.test(baseURL))
 if (process.env.E2E_DB_DATABASE) {
   process.env.DB_DATABASE = process.env.E2E_DB_DATABASE
   process.env.REDIS_PREFIX = process.env.E2E_REDIS_PREFIX || `${process.env.E2E_DB_DATABASE}-`
+  // ADR-905.1 — artisan commands launched by the specs keep their cache in the clone, like the recipe server
+  process.env.CACHE_STORE = 'database'
 }
 
 export default defineConfig({

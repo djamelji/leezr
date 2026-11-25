@@ -174,6 +174,11 @@ class P0PresenceIncidentEngineTest extends TestCase
         $this->assertNull(\App\Core\System\RecipeClock::apply(), 'testing env / non-clone database : never applied');
         putenv('RECIPE_CLOCK_FILE');
         @unlink($f);
+        // a simulated clock never writes into the machine's shared file cache (it would date limiter counters for everyone)
+        config(['cache.default' => 'file']);
+        $this->assertFalse(\App\Core\System\RecipeClock::cacheIsIsolated());
+        config(['cache.default' => 'database']);
+        $this->assertTrue(\App\Core\System\RecipeClock::cacheIsIsolated());
     }
 
     public function test_a_changed_shift_is_followed_and_a_replaced_shift_keeps_the_holder_incident(): void

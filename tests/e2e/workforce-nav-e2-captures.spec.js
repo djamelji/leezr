@@ -4,12 +4,12 @@
 // Ces captures alimentent l'artefact visuel de recette E2.
 import { mkdirSync } from 'fs'
 import { test } from '@playwright/test'
-import { loginCompany } from './helpers'
+import { FIXTURE_PASSWORD, loginCompany } from './helpers'
 
 // Dossier de sortie des captures ; surchargeable via E2_CAPTURE_DIR.
 const OUT = process.env.E2_CAPTURE_DIR || '/private/tmp/claude-501/-Users-djamel-sites-leezr/b5712db8-7698-4fe2-b06f-1c13ecc2368f/scratchpad/e2-artefact'
 mkdirSync(OUT, { recursive: true })
-const PW = 'password'
+const PW = FIXTURE_PASSWORD
 
 const PROFILES = [
   'owner@leezr.test',

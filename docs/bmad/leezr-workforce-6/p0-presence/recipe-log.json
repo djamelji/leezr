@@ -1,0 +1,391 @@
+[
+ {
+  "stage": "1-avant",
+  "what": "incidents",
+  "value": "(aucun)"
+ },
+ {
+  "stage": "1-avant",
+  "what": "Vue RH · Bob",
+  "value": "Bob Dupont Anomalie pointage ouvert depuis le 21 oct. 00:39 D Djamel À venir 08:45–17:30 TB Thomas Bernard841646 À venir 09:00–17:00"
+ },
+ {
+  "stage": "1-avant",
+  "what": "Vue RH · Thomas",
+  "value": "Thomas Bernard841646 À venir 09:00–17:00"
+ },
+ {
+  "stage": "1-avant",
+  "what": "Temps · Bob",
+  "value": "Bob Dupont À venir 09:00 – 17:00 — Non pointé — Non renseigné — Non pointé Thomas Bernard841646 À venir 09:00 – 17:00 — Non pointé — Non ren"
+ },
+ {
+  "stage": "2-debut",
+  "what": "incidents",
+  "value": "1\tnot_arrived\tdetected\t-\t1"
+ },
+ {
+  "stage": "2-debut",
+  "what": "Vue RH · Bob",
+  "value": "Bob Dupont Anomalie pointage ouvert depuis le 21 oct. 00:39 TB Thomas Bernard841646 Attendu attendu à 09:00 · dans la tolérance"
+ },
+ {
+  "stage": "2-debut",
+  "what": "Vue RH · Thomas",
+  "value": "Thomas Bernard841646 Attendu attendu à 09:00 · dans la tolérance"
+ },
+ {
+  "stage": "2-debut",
+  "what": "Temps · Bob",
+  "value": "Bob Dupont Attendu 09:00 – 17:00 — Non pointé — Non renseigné — Non pointé Thomas Bernard841646 Attendu 09:00 – 17:00 — Non pointé — Non ren"
+ },
+ {
+  "stage": "3-tolerance",
+  "what": "incidents",
+  "value": "1\tnot_arrived\tdetected\t-\t1\n3\tnot_arrived\tdetected\t-\t1\n1225\tnot_arrived\tdetected\t-\t1"
+ },
+ {
+  "stage": "3-tolerance",
+  "what": "notifications",
+  "value": "bob@leezr.test\tworkforce.presence_reminder\t1\nops@leezr.test\tworkforce.presence_incident\t1\nowner@leezr.test\tworkforce.presence_incident\t1\nowner@leezr.test\tworkforce.presence_reminder\t1\nthomas.bernard.841646@leezr.invalid\tworkforce.presence_reminder\t1"
+ },
+ {
+  "stage": "3-tolerance",
+  "what": "Vue RH · Bob",
+  "value": "Bob Dupont En retard 20 min de retard · prévu à 09:00 Traiter TB Thomas Bernard841646 En retard 20 min de retard · prévu à 09:00 Traiter FN Fatou Ndiaye Anomali"
+ },
+ {
+  "stage": "3-tolerance",
+  "what": "Vue RH · Thomas",
+  "value": "Thomas Bernard841646 En retard 20 min de retard · prévu à 09:00 Traiter FN Fatou Ndiaye Anomalie pointage ouvert depuis le 4 nov. 10:00 TG Thomas Girard Anomali"
+ },
+ {
+  "stage": "3-tolerance",
+  "what": "Temps · Bob",
+  "value": "Bob Dupont En retard 09:00 – 17:00 — Non pointé — Non renseigné — Non pointé Traiter Thomas Bernard841646 En retard 09:00 – 17:00 — Non poin"
+ },
+ {
+  "stage": "3-tolerance",
+  "what": "Bob mobile",
+  "value": "À régulariser Situations relevées sur votre temps de travail Arrivée non constatée À traiter mer. 25 nov. · Votre créneau a commencé à 09:00 et aucun pointage n'est enregistré. Justifier"
+ },
+ {
+  "stage": "4-alerte",
+  "what": "notifications",
+  "value": "bob@leezr.test\tworkforce.presence_reminder\t1\nops@leezr.test\tworkforce.presence_incident\t2\nowner@leezr.test\tworkforce.presence_incident\t3\nowner@leezr.test\tworkforce.presence_reminder\t1\nthomas.bernard.841646@leezr.invalid\tworkforce.presence_reminder\t1"
+ },
+ {
+  "stage": "4-alerte",
+  "what": "bouton Traiter sur la ligne de Bob",
+  "value": 1
+ },
+ {
+  "stage": "4-alerte",
+  "what": "panneau",
+  "value": "Arrivée non constatée Bob Dupont · mercredi 25 novembre À traiter Prévu 09:00–17:00 Pointéaucun pointage 35 min depuis le début du créneau Règle appliquée : tolérance d'arrivée 15 min. Message au salarié (facultatif) Demander une justification Qualifier l'incident Qualification Motif de la décision * Enregistrer la décision Trouver un remplaçant Ouvrir la fiche presence.history Détecté 09:20 · 25 "
+ },
+ {
+  "stage": "4-alerte",
+  "what": "statut après demande",
+  "value": "Justification demandée"
+ },
+ {
+  "stage": "5-escalade",
+  "what": "incidents",
+  "value": "1\tnot_arrived\tdetected\t-\t1\n3\tnot_arrived\tawaiting_justification\t-\t1\n1225\tnot_arrived\tdetected\t-\t1"
+ },
+ {
+  "stage": "5-escalade",
+  "what": "notifications",
+  "value": "bob@leezr.test\tworkforce.presence_reminder\t2\nops@leezr.test\tworkforce.presence_incident\t2\nowner@leezr.test\tworkforce.presence_incident\t3\nowner@leezr.test\tworkforce.presence_reminder\t1\nthomas.bernard.841646@leezr.invalid\tworkforce.presence_reminder\t1"
+ },
+ {
+  "stage": "5-escalade",
+  "what": "bouton Trouver un remplaçant",
+  "value": 1
+ },
+ {
+  "stage": "5-escalade",
+  "what": "candidats",
+  "value": [
+   "Recette B3 Disponible",
+   "Nadia Benali Disponible",
+   "Sophie Bernard Disponible",
+   "Thomas Bernard001407 Responsable d'exploitation Disponible"
+  ]
+ },
+ {
+  "stage": "5-escalade",
+  "what": "couverture",
+  "value": "(vue semaine : infobulle)"
+ },
+ {
+  "stage": "6-fin",
+  "what": "incidents",
+  "value": "1\tnot_arrived\tdetected\t-\t1\n3\tpresumed_absence\tawaiting_justification\t-\t1\n1225\tpresumed_absence\tdetected\t-\t1"
+ },
+ {
+  "stage": "6-fin",
+  "what": "notifications",
+  "value": "bob@leezr.test\tworkforce.presence_reminder\t2\nops@leezr.test\tworkforce.presence_incident\t3\nowner@leezr.test\tworkforce.presence_incident\t5\nowner@leezr.test\tworkforce.presence_reminder\t1\nthomas.bernard.841646@leezr.invalid\tworkforce.presence_reminder\t1"
+ },
+ {
+  "stage": "6-fin",
+  "what": "Vue RH · Bob",
+  "value": "Bob Dupont Absence présumée aucun pointage · prévu 09:00–17:00 · à qualifier Traiter TB Thomas Bernard841646 Absence présumée aucun pointage · prévu 09:00–17:00"
+ },
+ {
+  "stage": "6-fin",
+  "what": "Vue RH · Thomas",
+  "value": "Thomas Bernard841646 Absence présumée aucun pointage · prévu 09:00–17:00 · à qualifier Traiter FN Fatou Ndiaye Anomalie pointage ouvert depuis le 4 nov. 10:00 T"
+ },
+ {
+  "stage": "6-fin",
+  "what": "Temps · Bob",
+  "value": "Bob Dupont Absence présumée 09:00 – 17:00 — Non pointé — Non renseigné — Non pointé Traiter Thomas Bernard841646 Absence présumée 09:00 – 17"
+ },
+ {
+  "stage": "7-justif",
+  "what": "Bob mobile",
+  "value": "À régulariser Situations relevées sur votre temps de travail Absence présumée Justification demandée mer. 25 nov. · Aucun pointage pour votre créneau 09:00–17:00. Justifier"
+ },
+ {
+  "stage": "7-justif",
+  "what": "bouton Justifier",
+  "value": 1
+ },
+ {
+  "stage": "7-justif",
+  "what": "portail après envoi",
+  "value": "À régulariser Situations relevées sur votre temps de travail Absence présumée Justifié · décision attendue mer. 25 nov. · Aucun pointage pour votre créneau 09:00–17:00. Votre justification : « La badgeuse du quai ne fonctionnait pas, j'étais bien là (chef de q"
+ },
+ {
+  "stage": "7-justif",
+  "what": "incidents",
+  "value": "1\tnot_arrived\tdetected\t-\t1\n3\tpresumed_absence\tawaiting_decision\t-\t1\n1225\tpresumed_absence\tdetected\t-\t1"
+ },
+ {
+  "stage": "7-justif",
+  "what": "notifications",
+  "value": "bob@leezr.test\tworkforce.presence_reminder\t2\nops@leezr.test\tworkforce.presence_incident\t3\nowner@leezr.test\tworkforce.presence_incident\t5\nowner@leezr.test\tworkforce.presence_justified\t1\nowner@leezr.test\tworkforce.presence_reminder\t1\nthomas.bernard.841646@leezr.invalid\tworkforce.presence_reminder\t1"
+ },
+ {
+  "stage": "8-decision",
+  "what": "boîte de travail",
+  "value": "Bob Dupont Congés Congé du 25 juin au 27 juin · depuis le 17 oct. Valider Refuser Bob Dupont Pointages à corriger Pointage resté ouvert depuis le 21 oct. Ouvrir Yanis Moreau Pointages à corriger Pointage resté ouvert depuis le 3 nov. Ouvrir Yanis Moreau Pointages à corriger Pointage resté ouvert dep"
+ },
+ {
+  "stage": "8-decision",
+  "what": "panneau après décision",
+  "value": "Absence présumée Bob Dupont · mercredi 25 novembre Justifié · décision attendue Bloque la feuille de temps Prévu 09:00–17:00 Pointéaucun pointage créneau de 480 min sans pointage Règle appliquée : tolérance d'arrivée 15 min. Oubli de pointage signalé « La badgeuse du quai ne fonctionnait pas, j'étais bien là (chef de quai témoin). » Heures proposées : 09:02 – 17:00 Qualifier l'incident Qualification Oubli de pointage régularisé Arrivée (heure du lieu) Sortie (heure du lieu) Motif de la décision "
+ },
+ {
+  "stage": "8-decision",
+  "what": "incidents",
+  "value": "1\tnot_arrived\tdetected\t-\t1\n3\tpresumed_absence\tawaiting_decision\t-\t1\n1225\tpresumed_absence\tdetected\t-\t1"
+ },
+ {
+  "stage": "8-decision",
+  "what": "pointage enregistré",
+  "value": ""
+ },
+ {
+  "stage": "8-decision",
+  "what": "Bob mobile",
+  "value": "À régulariser Situations relevées sur votre temps de travail Absence présumée Justifié · décision attendue mer. 25 nov. · Aucun pointage pour votre créneau 09:00–17:00. Votre justification : « La badgeuse du quai ne fonc"
+ },
+ {
+  "stage": "9-feuilles",
+  "what": "génération 3",
+  "value": 201
+ },
+ {
+  "stage": "9-feuilles",
+  "what": "soumission 3",
+  "value": 200
+ },
+ {
+  "stage": "9-feuilles",
+  "what": "génération 1225",
+  "value": 201
+ },
+ {
+  "stage": "9-feuilles",
+  "what": "soumission 1225",
+  "value": 200
+ },
+ {
+  "stage": "9-feuilles",
+  "what": "approbation Thomas (non qualifié)",
+  "value": [
+   422,
+   "Approval impossible: 1 day(s) to qualify (25 Nov (Presumed absence)). Handle them in Requests & approvals."
+  ]
+ },
+ {
+  "stage": "9-feuilles",
+  "what": "bandeau feuille Thomas",
+  "value": "1 journée(s) à qualifier avant validation Une journée prévue sans pointage, sans absence ni décision (ou un pointage resté ouvert) ne peut pas être validée : aucune heure n'est inventée. Qualifiez-la — oubli régularisé, absence justifiée ou injustifiée — puis validez. 25/11/2026 · Absence présumée"
+ },
+ {
+  "stage": "9-feuilles",
+  "what": "approbation 1225 après qualification",
+  "value": 200
+ },
+ {
+  "stage": "9-feuilles",
+  "what": "approbation 3 après qualification",
+  "value": 422
+ },
+ {
+  "stage": "9-feuilles",
+  "what": "lignes du 25",
+  "value": "3\t480\t0\n1225\t480\t0"
+ },
+ {
+  "stage": "10-aval",
+  "what": "reporting",
+  "value": [
+   "Retards constatés (incidents) · · · · · · · · · · · · Absenc",
+   "Absences injustifiées (décidées) · · · · · · · · · · · 1 Abs",
+   "Absences justifiées (décidées) · · · · · · · · · · · · Journ",
+   "Journées à qualifier · · · · · · · · · · · 2 Notes de frais "
+  ]
+ },
+ {
+  "stage": "10-aval",
+  "what": "paie : synthèse Thomas",
+  "value": [
+   [
+    "Thomas Bernard841646",
+    "Presumed absence",
+    "Unjustified absence"
+   ]
+  ]
+ },
+ {
+  "stage": "10-aval",
+  "what": "notifications (bilan)",
+  "value": "bob@leezr.test\tworkforce.presence_reminder\t2\nops@leezr.test\tworkforce.presence_incident\t4\nowner@leezr.test\tworkforce.presence_incident\t6\nowner@leezr.test\tworkforce.presence_justified\t1\nowner@leezr.test\tworkforce.presence_reminder\t2\nthomas.bernard.841646@leezr.invalid\tworkforce.presence_reminder\t1\nthomas.bernard.841646@leezr.invalid\tworkforce.request_decided\t2"
+ },
+ {
+  "stage": "8b-ancien-pointage",
+  "what": "pointage ouvert",
+  "value": "27\t2026-10-20\t2026-10-20 22:39:34"
+ },
+ {
+  "stage": "8b-ancien-pointage",
+  "what": "clôture (correction existante, motif)",
+  "value": 200
+ },
+ {
+  "stage": "8c-decision",
+  "what": "panneau après décision",
+  "value": "Absence présumée Bob Dupont · mercredi 25 novembre Décidé Oubli de pointage régularisé Prévu 09:00–17:00 Pointé 09:02–17:00 créneau de 480 min sans pointage Règle appliquée : tolérance d'arrivée 15 min. Oubli de pointage signalé « La badgeuse du quai ne fonctionnait pas, j'étais bien là (chef de quai témoin). » Heures proposées : 09:02 – 17:00 Décision motivée Panne de badgeuse confirmée par le chef de quai. Ouvrir l"
+ },
+ {
+  "stage": "8c-decision",
+  "what": "incident",
+  "value": "presumed_absence\tconfirmed\tforgotten_punch\t0"
+ },
+ {
+  "stage": "8c-decision",
+  "what": "pointage enregistré",
+  "value": "2026-11-25 08:02:00\t2026-11-25 16:00:00\tmanual\tPanne de badgeuse confirmée par le chef de quai."
+ },
+ {
+  "stage": "8c-decision",
+  "what": "historique",
+  "value": "detected\tsystem · employee_reminded\tsystem · manager_alerted\tsystem · justification_requested\tmanager · nature_changed\tsystem · absence_alerted\tsystem · justified\temployee · decided\tmanager · fact_withdrawn\tsystem"
+ },
+ {
+  "stage": "9b-feuille-bob",
+  "what": "approbation (feuille d'avant la régularisation)",
+  "value": [
+   200,
+   null,
+   null
+  ]
+ },
+ {
+  "stage": "9b-feuille-bob",
+  "what": "refus",
+  "value": 422
+ },
+ {
+  "stage": "9b-feuille-bob",
+  "what": "réouverture",
+  "value": 422
+ },
+ {
+  "stage": "9b-feuille-bob",
+  "what": "régénération",
+  "value": 422
+ },
+ {
+  "stage": "9b-feuille-bob",
+  "what": "soumission",
+  "value": 422
+ },
+ {
+  "stage": "9b-feuille-bob",
+  "what": "approbation",
+  "value": 422
+ },
+ {
+  "stage": "9b-feuille-bob",
+  "what": "ligne du 25 (prévu / pointé)",
+  "value": "480\t0"
+ },
+ {
+  "stage": "10-aval",
+  "what": "Temps du 25 · Bob",
+  "value": ""
+ },
+ {
+  "stage": "10-aval",
+  "what": "reporting (presence_incidents)",
+  "value": {
+   "late_arrivals": {
+    "2026-09": 0,
+    "2026-10": 0,
+    "2026-11": 0
+   },
+   "unjustified_absences": {
+    "2026-09": 0,
+    "2026-10": 0,
+    "2026-11": 1
+   },
+   "justified_absences": {
+    "2026-09": 0,
+    "2026-10": 0,
+    "2026-11": 0
+   },
+   "to_qualify": {
+    "2026-09": 0,
+    "2026-10": 0,
+    "2026-11": 1
+   }
+  }
+ },
+ {
+  "stage": "10-aval",
+  "what": "paie (synthèse décisions, nov.)",
+  "value": "3\tforgotten_punch\t1\n1225\tunjustified_absence\t1"
+ },
+ {
+  "stage": "10-aval",
+  "what": "couverture du 25 (vue jour)",
+  "value": "3 pers. · 24 h · Couverture : 4 affectés sur 56 requis · 1 présents constatés"
+ },
+ {
+  "stage": "11-salarie",
+  "what": "portail Bob",
+  "value": "À régulariser Situations relevées sur votre temps de travail Absence présumée Oubli de pointage régularisé mer. 25 nov. · Aucun pointage pour votre créneau 09:00–17:00. Votre justification : « La badgeuse du quai ne fonctionnait pas, j'étais bien là (chef de quai témoin). » Décision du responsable : Panne de badgeuse c"
+ },
+ {
+  "stage": "11-salarie",
+  "what": "notifications de Bob",
+  "value": "workforce.presence_reminder\tVous étiez attendu(e) à 09:00\nworkforce.presence_reminder\tVous étiez attendu(e) à 09:00\nworkforce.request_decided\tVotre demande : acceptée\nworkforce.request_decided\tVotre demande : acceptée"
+ }
+]

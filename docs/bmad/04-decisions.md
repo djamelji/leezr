@@ -31061,3 +31061,22 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
      offers `unjustified_absence_days`, `late_arrivals`, `late_minutes` as template sources and warns when a decision is
      not carried by any column. No contribution engine, no DSN change, no automatic deduction from a presumed absence.
 - **Consequences**: what reaches reporting and payroll comes from authorised decisions; missing codes are said.
+
+## ADR-905.1 — Reliable, reproducible E2E campaign: recipe cache isolated in the clone, sharded clones
+- **Date**: 2026-11-25
+- **Context**: the P0 E2E campaign failed almost entirely with 429 on login, `Retry-After` ≈ 98 950 s. Cause: the
+  recipe server and the artisan commands of the specs used the machine-wide FILE cache (`storage/framework/cache`,
+  the cache prefix does not separate the file store). Under the controlled recipe clock (27/11) the login limiter wrote
+  counters expiring ~27 h later, which locked out every later campaign. Waiting between specs only hid the problem.
+- **Decision**:
+  1. The recipe server (`scripts/audit842-serve.sh`) keeps its cache in the CLONE (`CACHE_STORE=database`); the specs'
+     artisan commands do the same (`playwright.config.js`). The login limiter stays fully active (unchanged route
+     throttle, real counters), only its storage is isolated per clone. `E2E_PORT` lets several clones run side by side.
+  2. `RecipeClock` refuses to apply when the default cache store is the shared file cache (`cacheIsIsolated()`, tested):
+     a simulated clock can no longer date entries seen by leezr.test, another clone or a later campaign.
+  3. A campaign runs in shards, one fresh marked clone + one server per shard (`--shard=i/4`), no artificial pause.
+  4. Specs never hard-code the fixture password: `FIXTURE_PASSWORD` from the helpers (recipe secret on a clone).
+  5. A failure is qualified by replaying it on the pre-change commit (worktree + its own build + fresh clone without
+     the change's migration) — same failure, same message ⇒ pre-existing.
+- **Consequences**: 66 specs in ~11 min instead of ~2 h; no change to the application's security nor to leezr.test's
+  cache; the 32 stale limiter counters left by the recipe clock were removed from the local file cache only.

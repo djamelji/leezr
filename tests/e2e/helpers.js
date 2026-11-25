@@ -6,6 +6,8 @@ import { expect } from '@playwright/test'
 // ADR-864 — on the marked clone the recipe accounts have the recipe secret (AUDIT_PASSWORD_FILE), not the local demo
 // value : the historical specs that rely on the default password can then run there unchanged.
 const DEFAULT_PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : 'password'
+// The password of the fixture accounts for THIS campaign (recipe secret on a marked clone) — specs never hard-code one.
+export const FIXTURE_PASSWORD = DEFAULT_PASSWORD
 
 export async function loginCompany(page, email = 'owner@leezr.test', password = DEFAULT_PASSWORD) {
   // Robust login (same rationale as loginPlatform): wait for the real POST /login result,

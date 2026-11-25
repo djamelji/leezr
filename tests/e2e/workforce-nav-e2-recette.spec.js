@@ -7,9 +7,9 @@
 // Les entrées sont ciblées par HREF (sans ambiguïté) : les liens /company/workforce/<space> sont
 // propres à l'espace RH (le « Documents » d'ENTREPRISE pointe vers /company/documents, pas workforce).
 import { expect, test } from '@playwright/test'
-import { loginCompany } from './helpers'
+import { FIXTURE_PASSWORD, loginCompany } from './helpers'
 
-const PW = 'password'
+const PW = FIXTURE_PASSWORD
 const shot = name => test.info().outputPath(`${name}.png`)
 
 // ADR-831 (D-21 bis) — the matrix below is the one ADR-691 (E2.1) set right after ADR-690 (« Resp. exploitation »
