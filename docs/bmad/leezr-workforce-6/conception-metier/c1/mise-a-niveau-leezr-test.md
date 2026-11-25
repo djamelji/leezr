@@ -66,3 +66,18 @@ restauration complète du fichier de sauvegarde dans `leezr`. Avec le code actue
 Chaque lot se termine par la vérification sur **votre `leezr.test`** : migrations en attente listées, procédure
 préparée et éprouvée sur clone, puis application sur GO et contrôle navigateur réel (console + requêtes) — plus
 seulement sur clones.
+
+## 6. Exécution sur GO — 2026-11-25 16:58 (rapport)
+| Étape | Résultat |
+|---|---|
+| 1 Cible | `.env` : `APP_ENV=local`, `DB_HOST=localhost`, socket `/tmp/mysql.sock`, base `leezr` ; MySQL 9.6 local n'écoutant que sur 127.0.0.1 ; Valet sert ce même dossier (même `.env`, même inode) ; aucun cache de configuration — **aucune cible DEV / PROD possible** |
+| 2 Migrations en attente | exactement les 3 prévues ; `migrate --pretend` : aucun `INSERT` / `UPDATE` / `DELETE` |
+| 3 Sauvegarde | `~/leezr-backups/leezr-avant-mise-a-niveau-20261125T165824.sql.gz` : `gzip -t` OK, SHA-256 vérifié, **restaurée dans `leezr_audit_restore2` = `leezr`** (231 tables ; hors horodatage de session) |
+| 4 Migrations | 3 DONE (88 ms, 6 ms, 123 ms) ; plus rien en attente |
+| 5 Synchronisation | `--dry-run` = clone (mêmes 12 entrées) ; réelle **sans `--adopt`** : 6 créations, 1 évolution, 5 conflits conservés |
+| 6 Comptes, rôles, droits | `users`, `platform_users` (mots de passe inclus), `memberships`, rôles et permissions Company et Platform, `platform_role_permission`, `platform_role_user` : **identiques** ; seule nouveauté : la permission `review_market_rules_legal`, attribuée à **aucun** rôle |
+| 7 Données | pointages (74, dont #27, #1243, #1258), créneaux (1 059), contrats (223), congés (37), sociétés, politiques : **identiques** ; **36 règles historiques identiques à l'octet** ; +1 règle `weekly_reference_period` « à revoir » ; 0 règle « validée » ; JobDomain logistique : rôles et modules identiques, presets Workforce + 3 profils ; +33 fériés FR, +4 sujets de notification |
+| 8 Navigateur `leezr.test` (votre session propriétaire) | accueil, Vue RH, Mon activité, planning, temps & pointages, réglages RH (« 9 règle(s)… à revoir »), organisation › établissements, demandes, Mon espace, Personnes, fiche de Bob (vue d'ensemble, temps & absences, documents & contrats — contrat historique intact) : **les 10 endpoints anciennement en 500 répondent 200**, aucune requête en échec, aucune erreur console |
+| 9 Journal Laravel | dernier `ERROR` à 16:57:17 (avant la migration) ; depuis : **0 erreur**, 10 avertissements = conflits `system:sync` conservés |
+
+Aucune écriture métier de recette sur `leezr`. Aucun retour arrière n'a été nécessaire.
