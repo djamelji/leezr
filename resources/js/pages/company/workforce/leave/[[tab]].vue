@@ -1392,21 +1392,20 @@ useLiveRefresh(['leave'], () => fetchData())
               />
             </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="formData.date_from"
                 data-test="leave-from"
                 :label="$t('leaves.fields.dateFrom')"
-                :config="{ dateFormat: 'Y-m-d' }"
                 :rules="[v => !!v || $t('validation.required')]"
                 @update:model-value="computeDeduction"
               />
             </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="formData.date_to"
+                :min="formData.date_from || null"
                 data-test="leave-to"
                 :label="$t('leaves.fields.dateTo')"
-                :config="{ dateFormat: 'Y-m-d' }"
                 :rules="[v => !!v || $t('validation.required')]"
                 @update:model-value="computeDeduction"
               />

@@ -978,7 +978,7 @@ const submitRequest = async () => {
         </VAlert>
 
         <template v-if="adminUploadRequest?.document_type?.requires_expiration">
-          <AppDateTimePicker
+          <AppDateField
             v-model="adminUploadExpiresAt"
             :label="t('documents.expiresAt')"
             class="mt-4"

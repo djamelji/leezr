@@ -467,7 +467,10 @@
     "money": {
       "invalid": "Invalid amount",
       "negative": "Amount cannot be negative"
-    }
+    },
+    "dateNotBefore": "The date cannot be before {date}.",
+    "dateNotAfter": "The date cannot be after {date}.",
+    "dateInvalid": "Invalid date."
   },
   "dashboard": {
     "welcome": "Welcome, {name}",
@@ -8858,7 +8861,10 @@
       "horaire": "hourly",
       "forfait_jours": "days-based package",
       "forfait_heures": "hours-based package"
-    }
+    },
+    "periodEndAfterStart": "The end must be after the start.",
+    "periodPrefilled": "Suggested period: the month after the last period. You can change it.",
+    "periodFormatHint": "dd/mm/yyyy"
   },
   "timeTracking": {
     "tabs": {
@@ -15043,6 +15049,7 @@
       "reopen": "Regularisation set back to process"
     },
     "adjustmentsTitle": "{n} regularisation adjustment(s)",
-    "adjustmentsHint": "Corrections of earlier, already validated periods, separate from the computed lines (no amount computed)."
+    "adjustmentsHint": "Corrections of earlier, already validated periods, separate from the computed lines (no amount computed).",
+    "filterLabel": "Filter by processing status"
   }
 }

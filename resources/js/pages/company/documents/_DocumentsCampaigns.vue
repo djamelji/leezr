@@ -252,7 +252,7 @@ watch(drawer, open => { if (!open) campaignOpenRequested = 0 })
           rows="2"
           class="mb-4"
         />
-        <AppDateTimePicker
+        <AppDateField
           v-model="form.due_date"
           :label="t('documents.dueDate')"
           class="mb-4"

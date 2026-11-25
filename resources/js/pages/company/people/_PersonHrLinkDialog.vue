@@ -88,10 +88,9 @@ const submit = async () => {
     </template>
     <VRow v-else>
       <VCol cols="12">
-        <AppDateTimePicker
+        <AppDateField
           v-model="form.hire_date"
           :label="t('employees.fields.hireDate') + ' *'"
-          :config="{ dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y' }"
           :error-messages="errors.hire_date"
           data-test="hr-link-hire-date"
         />

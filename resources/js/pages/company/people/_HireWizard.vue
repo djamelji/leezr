@@ -170,7 +170,7 @@ if (props.isDialogVisible) prepare()
         <VCol cols="12" sm="6"><AppTextField v-model="form.first_name" :label="`${t('onboardingFile.firstName')} *`" :rules="[required]" data-test="onb-first-name" /></VCol>
         <VCol cols="12" sm="6"><AppTextField v-model="form.last_name" :label="`${t('onboardingFile.lastName')} *`" :rules="[required]" data-test="onb-last-name" /></VCol>
         <VCol cols="12" sm="6"><AppTextField v-model="form.email" :label="t('hiring.email')" type="email" :hint="t('hiring.emailHint')" persistent-hint data-test="onb-email" /></VCol>
-        <VCol cols="12" sm="6"><AppDateTimePicker v-model="form.hire_date" :label="`${t('onboardingFile.hireDate')} *`" :rules="[required]" data-test="onb-hire-date" /></VCol>
+        <VCol cols="12" sm="6"><AppDateField v-model="form.hire_date" :label="`${t('onboardingFile.hireDate')} *`" :rules="[required]" data-test="onb-hire-date" /></VCol>
         <VCol cols="12"><AppSelect v-model="form.job_role_id" :items="jobs" item-title="title" item-value="id" :label="`${t('hiring.position')} *`" :rules="[required]" :hint="t('hiring.positionHint')" persistent-hint data-test="onb-position" /></VCol>
       </VRow>
       <p class="text-caption text-medium-emphasis mt-3 mb-0">

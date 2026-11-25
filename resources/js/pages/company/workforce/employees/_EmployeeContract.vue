@@ -424,11 +424,10 @@ const formatSalary = (cents, currency) => {
               />
             </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="formData.start_date"
                 data-test="contract-start-date"
                 :label="$t('employees.contract.startDate')"
-                :config="{ dateFormat: 'Y-m-d' }"
                 :rules="[v => !!v || $t('validation.required')]"
               />
             </VCol>

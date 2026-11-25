@@ -573,10 +573,9 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
                 cols="12"
                 md="3"
               >
-                <AppDateTimePicker
+                <AppDateField
                   v-model="entriesDateFrom"
                   :label="$t('timeTracking.filters.from')"
-                  :config="{ dateFormat: 'Y-m-d' }"
                   clearable
                   density="compact"
                 />
@@ -585,10 +584,10 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
                 cols="12"
                 md="3"
               >
-                <AppDateTimePicker
+                <AppDateField
                   v-model="entriesDateTo"
+                  :min="entriesDateFrom || null"
                   :label="$t('timeTracking.filters.to')"
-                  :config="{ dateFormat: 'Y-m-d' }"
                   clearable
                   density="compact"
                 />
@@ -903,10 +902,10 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
                 cols="12"
                 md="3"
               >
-                <AppDateTimePicker
+                <AppDateField
                   v-model="tsPeriodStart"
                   :placeholder="$t('timesheets.filters.periodStart')"
-                  :config="{ dateFormat: 'Y-m' }"
+                  mode="month"
                   clearable
                   density="compact"
                 />
@@ -915,10 +914,11 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
                 cols="12"
                 md="3"
               >
-                <AppDateTimePicker
+                <AppDateField
                   v-model="tsPeriodEnd"
+                  :min="tsPeriodStart || null"
                   :placeholder="$t('timesheets.filters.periodEnd')"
-                  :config="{ dateFormat: 'Y-m' }"
+                  mode="month"
                   clearable
                   density="compact"
                 />
@@ -1205,26 +1205,26 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
               />
             </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="manualData.date"
                 :label="$t('timeTracking.fields.date')"
-                :config="{ dateFormat: 'Y-m-d' }"
                 :rules="[v => !!v || $t('validation.required')]"
               />
             </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="manualData.clockIn"
                 :label="$t('timeTracking.fields.clockIn')"
-                :config="{ dateFormat: 'Y-m-d H:i', enableTime: true }"
+                mode="datetime"
                 :rules="[v => !!v || $t('validation.required')]"
               />
             </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="manualData.clockOut"
+                :min="manualData.clockIn || null"
                 :label="$t('timeTracking.fields.clockOut')"
-                :config="{ dateFormat: 'Y-m-d H:i', enableTime: true }"
+                mode="datetime"
                 :rules="[v => !!v || $t('validation.required')]"
               />
             </VCol>
@@ -1348,20 +1348,19 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
               />
             </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="generateData.periodStart"
                 data-test="ts-gen-start"
                 :label="$t('timesheets.fields.periodStart')"
-                :config="{ dateFormat: 'Y-m-d' }"
                 :rules="[v => !!v || $t('validation.required')]"
               />
             </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="generateData.periodEnd"
+                :min="generateData.periodStart || null"
                 data-test="ts-gen-end"
                 :label="$t('timesheets.fields.periodEnd')"
-                :config="{ dateFormat: 'Y-m-d' }"
                 :rules="[v => !!v || $t('validation.required')]"
               />
             </VCol>

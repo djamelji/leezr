@@ -522,7 +522,7 @@ const bulkRetry = async () => {
           cols="6"
           md="3"
         >
-          <AppDateTimePicker
+          <AppDateField
             v-model="dateFrom"
             :placeholder="t('platformBilling.dateFrom')"
             density="compact"
@@ -533,8 +533,9 @@ const bulkRetry = async () => {
           cols="6"
           md="3"
         >
-          <AppDateTimePicker
+          <AppDateField
             v-model="dateTo"
+            :min="dateFrom || null"
             :placeholder="t('platformBilling.dateTo')"
             density="compact"
             clearable

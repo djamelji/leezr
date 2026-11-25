@@ -64,6 +64,20 @@ Pattern pour afficher un moyen de paiement (carte bancaire ou SEPA) dans une gri
 
 ---
 
+## Composition applicative : `AppDateField` (C3.1-UX, ADR-907)
+
+Champ de date commun, **composé** sur le preset `AppDateTimePicker` (`@core`, non modifié) avec une configuration
+partagée (`resources/js/utils/dateFieldConfig.js`) :
+- donnée **ISO** inchangée (`Y-m-d`, `Y-m-d H:i` en `mode="datetime"`, `Y-m` en `mode="month"`) ;
+- affichage lisible `jj/mm/aaaa` (`altInput`), **saisie clavier** autorisée, Échap ferme le calendrier, Entrée valide ;
+- calendrier dans la langue de l'utilisateur (fr, ar ; anglais sinon), semaine commençant le lundi ;
+- bornes `min` / `max` (ISO) : jours hors bornes grisés, message traduit si une date tapée est refusée ;
+- sélecteur de mois statique (le menu déroulant de flatpickr plante en mode natif mobile lors d'un changement d'année) ;
+- `config` conserve les options propres à un écran (appliquées en dernier).
+Utilisé par les 31 champs de date des 15 écrans qui employaient `AppDateTimePicker` directement.
+
+---
+
 ## Statut d'extraction
 
 | Catégorie | Extraits | Restants |

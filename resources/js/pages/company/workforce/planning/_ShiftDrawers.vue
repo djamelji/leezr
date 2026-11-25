@@ -25,11 +25,10 @@ const { bulkFormData, bulkFormLoading, drawerWidth, duplicateFromEdit, employeeI
           />
         </VCol>
         <VCol cols="12">
-          <AppDateTimePicker
+          <AppDateField
             v-model="shiftFormData.date"
             data-test="shift-date"
             :label="$t('planning.fields.date')"
-            :config="{ dateFormat: 'Y-m-d' }"
             :rules="[v => !!v || $t('validation.required')]"
           />
         </VCol>
@@ -200,18 +199,17 @@ const { bulkFormData, bulkFormLoading, drawerWidth, duplicateFromEdit, employeeI
             />
           </VCol>
           <VCol cols="6">
-            <AppDateTimePicker
+            <AppDateField
               v-model="bulkFormData.date_from"
               :label="$t('planning.fields.dateFrom')"
-              :config="{ dateFormat: 'Y-m-d' }"
               :rules="[v => !!v || $t('validation.required')]"
             />
           </VCol>
           <VCol cols="6">
-            <AppDateTimePicker
+            <AppDateField
               v-model="bulkFormData.date_to"
+              :min="bulkFormData.date_from || null"
               :label="$t('planning.fields.dateTo')"
-              :config="{ dateFormat: 'Y-m-d' }"
               :rules="[v => !!v || $t('validation.required')]"
             />
           </VCol>

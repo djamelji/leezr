@@ -31237,3 +31237,17 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   December period → included, catch-up after a simulated 3-day stop). Docs `conception-metier/c3/c31-README.md`.
   leezr.test: C3.1 migration pending (regularisations tab 500 until applied), upgrade proven on clone, awaiting GO.
   C2/C4 not started.
+- **C3.1-UX delivered (2026-11-25, local) — targeted UX fix and local recipe safety**: (1) payroll « Régularisations »
+  filters use the stock `AppSegmented` (no more overlap / truncation ; wraps on phones). (2) Shared date field
+  `AppDateField` composed on the Vuexy `AppDateTimePicker` (@core untouched) with one configuration
+  (`utils/dateFieldConfig.js`) : ISO data kept, readable `dd/mm/yyyy` display, keyboard entry (Escape closes, Enter
+  validates), calendar in the user's language starting Monday, `min` / `max` with translated messages when a typed
+  date is refused, static month selector (flatpickr's month dropdown crashed native mobile mode on a programmatic
+  year change — pre-existing on phones). All 31 date fields of the 15 screens migrated ; end fields bounded by their
+  start. (3) « Nouvelle période » : proposes the month after the latest period (or the current month), end after
+  start, required fields, validation before sending, server messages translated (`lang/*/payroll_period.php`).
+  (4) `workforce:presence-local-check` : heartbeat + presence detection ONLY (never `schedule:run`) — simulation by
+  default (one transaction always rolled back, no notification) ; `--apply` only on a marked recipe clone or with
+  `--confirm-database=<live name>` (explicit GO), refused in production ; `--notify` only with `--apply` ; first run
+  starts at `--since` / today, never history. The global scheduler must never be enabled on leezr.test (38 tasks).
+  No migration. Docs `conception-metier/c3/c31-ux-README.md`.

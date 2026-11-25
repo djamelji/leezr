@@ -100,10 +100,9 @@ const submit = async () => {
         <VCardItem><VCardTitle>{{ t('employeeFile.scheduleShift') }}</VCardTitle></VCardItem>
         <VDivider />
         <VCardText>
-          <AppDateTimePicker
+          <AppDateField
             v-model="form.date"
             :label="t('employeeFile.date') + ' *'"
-            :config="{ dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y' }"
             data-test="fiche-shift-date"
             class="mb-3"
           />

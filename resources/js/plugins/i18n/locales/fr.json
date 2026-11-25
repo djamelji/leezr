@@ -467,7 +467,10 @@
     "money": {
       "invalid": "Montant invalide",
       "negative": "Le montant ne peut pas être négatif"
-    }
+    },
+    "dateNotBefore": "La date ne peut pas être antérieure au {date}.",
+    "dateNotAfter": "La date ne peut pas être postérieure au {date}.",
+    "dateInvalid": "Date invalide."
   },
   "dashboard": {
     "welcome": "Bienvenue, {name}",
@@ -8859,7 +8862,10 @@
       "horaire": "horaire",
       "forfait_jours": "forfait jours",
       "forfait_heures": "forfait heures"
-    }
+    },
+    "periodEndAfterStart": "La fin doit être postérieure au début.",
+    "periodPrefilled": "Période proposée : le mois qui suit la dernière période. Modifiable.",
+    "periodFormatHint": "jj/mm/aaaa"
   },
   "timeTracking": {
     "tabs": {
@@ -15061,6 +15067,7 @@
       "reopen": "Régularisation remise à traiter"
     },
     "adjustmentsTitle": "{n} ajustement(s) de régularisation",
-    "adjustmentsHint": "Corrections de périodes antérieures déjà validées, distinctes des lignes calculées (aucun montant calculé)."
+    "adjustmentsHint": "Corrections de périodes antérieures déjà validées, distinctes des lignes calculées (aucun montant calculé).",
+    "filterLabel": "Filtrer par traitement"
   }
 }

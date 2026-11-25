@@ -2,6 +2,8 @@
 import PayrollRegularizations from './_PayrollRegularizations.vue'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { useAppToast } from '@/composables/useAppToast'
+import { $api } from '@/utils/api'
+import { nextMonthlyPeriod } from '@/utils/dateFieldConfig'
 import { useCan } from '@/composables/useCan'
 import { usePayrollStore } from '@/modules/company/workforce/payroll.store'
 import StatusChip from '@/core/components/StatusChip.vue'
@@ -139,15 +141,34 @@ const formData = ref({
   periodEnd: '',
 })
 const formLoading = ref(false)
+const createForm = ref()
+const prefilled = ref(false)
 
 const resetForm = () => {
   formData.value = {
     periodStart: '',
     periodEnd: '',
   }
+  prefilled.value = false
 }
 
+// C3.1-UX : the drawer proposes the month that follows the latest period (or the current month) — editable.
+watch(isDrawerOpen, async open => {
+  if (!open || formData.value.periodStart)
+    return
+  let lastEnd = null
+  try { lastEnd = (await $api('/workforce/payroll', { query: { per_page: 1, page: 1 } }))?.data?.[0]?.period_end ?? null }
+  catch { /* no proposal : the person fills both dates */ }
+  const p = nextMonthlyPeriod(lastEnd ? String(lastEnd).slice(0, 10) : null)
+  formData.value = { periodStart: p.start, periodEnd: p.end }
+  prefilled.value = true
+})
+const endAfterStart = v => !v || !formData.value.periodStart || v > formData.value.periodStart || t('payroll.periodEndAfterStart')
+
 const submitCreateRun = async () => {
+  const { valid } = await createForm.value.validate()
+  if (!valid)
+    return
   formLoading.value = true
   try {
     const run = await store.createRun({
@@ -287,10 +308,9 @@ const goToRun = id => {
             cols="12"
             md="3"
           >
-            <AppDateTimePicker
+            <AppDateField
               v-model="periodStartFilter"
               :placeholder="$t('payroll.filters.periodStart')"
-              :config="{ dateFormat: 'Y-m-d' }"
               clearable
               density="compact"
             />
@@ -299,10 +319,10 @@ const goToRun = id => {
             cols="12"
             md="3"
           >
-            <AppDateTimePicker
+            <AppDateField
               v-model="periodEndFilter"
+              :min="periodStartFilter || null"
               :placeholder="$t('payroll.filters.periodEnd')"
-              :config="{ dateFormat: 'Y-m-d' }"
               clearable
               density="compact"
             />
@@ -497,24 +517,39 @@ const goToRun = id => {
       <VDivider />
 
       <div class="pa-4">
-        <VForm @submit.prevent="submitCreateRun">
+        <VForm
+          ref="createForm"
+          @submit.prevent="submitCreateRun"
+        >
           <VRow>
+            <VCol
+              v-if="prefilled"
+              cols="12"
+            >
+              <div
+                class="text-body-2 text-medium-emphasis"
+                data-test="pr-prefilled"
+              >
+                {{ $t('payroll.periodPrefilled') }}
+              </div>
+            </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="formData.periodStart"
                 data-test="pr-start"
                 :label="$t('payroll.fields.periodStart')"
-                :config="{ dateFormat: 'Y-m-d' }"
+                :placeholder="$t('payroll.periodFormatHint')"
                 :rules="[v => !!v || $t('validation.required')]"
               />
             </VCol>
             <VCol cols="12">
-              <AppDateTimePicker
+              <AppDateField
                 v-model="formData.periodEnd"
                 data-test="pr-end"
                 :label="$t('payroll.fields.periodEnd')"
-                :config="{ dateFormat: 'Y-m-d' }"
-                :rules="[v => !!v || $t('validation.required')]"
+                :placeholder="$t('payroll.periodFormatHint')"
+                :min="formData.periodStart || null"
+                :rules="[v => !!v || $t('validation.required'), endAfterStart]"
               />
             </VCol>
             <VCol cols="12">

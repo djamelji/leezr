@@ -2,8 +2,9 @@
 // C3.1 (ADR-907) — corrections made AFTER validation, as payroll preparation sees them : the corrected day (its locked
 // period stays untouched), the correction, who and why, and its PROCESSING status : to process → included in ONE later
 // open period as a distinct adjustment, or dismissed with a reason (reopenable while that period is open). No amount
-// is computed here. Stock components only (VDataTable, AppStatusChip, AppSelect, AppTextarea, VDialog).
+// is computed here. Stock components only (VDataTable, AppSegmented, AppStatusChip, AppSelect, AppTextarea, VDialog).
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
+import AppSegmented from '@/components/app/AppSegmented.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -24,6 +25,10 @@ watch(filter, load)
 
 const day = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 const hm = m => `${m > 0 ? '+' : '−'}${Math.floor(Math.abs(m) / 60)} h ${String(Math.abs(m) % 60).padStart(2, '0')}`
+const filterItems = computed(() => [
+  ...['to_process', 'included', 'dismissed'].map(v => ({ value: v, label: `${t(`payrollReg.status.${v}`)} (${data.value.counts?.[v] || 0})` })),
+  { value: null, label: t('payrollReg.all') },
+])
 const TONE = { to_process: 'warning', included: 'success', dismissed: 'secondary' }
 const headers = computed(() => [
   { title: t('payrollReg.columns.employee'), key: 'employee' },
@@ -61,25 +66,18 @@ async function submit() {
     >
       {{ t('payrollReg.intro') }}
     </VAlert>
-    <VBtnToggle
-      v-model="filter"
-      density="compact"
-      variant="outlined"
-      divided
-      class="mb-4"
+    <!-- C3.1-UX : stock segmented control (ADR-855) instead of a divided VBtnToggle that overlapped and truncated its
+         labels ; wraps on a narrow screen rather than clipping -->
+    <div
+      class="payroll-reg-filters mb-4"
+      data-test="payroll-reg-filters"
     >
-      <VBtn
-        v-for="s in ['to_process', 'included', 'dismissed']"
-        :key="s"
-        :value="s"
-        :data-test="`payroll-reg-filter-${s}`"
-      >
-        {{ t(`payrollReg.status.${s}`) }} ({{ data.counts?.[s] || 0 }})
-      </VBtn>
-      <VBtn :value="null">
-        {{ t('payrollReg.all') }}
-      </VBtn>
-    </VBtnToggle>
+      <AppSegmented
+        v-model="filter"
+        :items="filterItems"
+        :aria-label="t('payrollReg.filterLabel')"
+      />
+    </div>
     <VCard>
       <VDataTable
         :headers="headers"
@@ -224,3 +222,8 @@ async function submit() {
     </VDialog>
   </div>
 </template>
+
+<style scoped>
+.payroll-reg-filters { max-inline-size: 100%; }
+.payroll-reg-filters :deep(.app-seg) { flex-wrap: wrap; max-inline-size: 100%; }
+</style>

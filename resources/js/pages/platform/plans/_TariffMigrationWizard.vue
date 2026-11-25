@@ -153,11 +153,10 @@ function toggle(id) {
             <VRadio :label="t('plans.migration.immediate')" value="immediate" />
             <VRadio :label="t('plans.migration.atRenewal')" value="at_renewal" />
           </VRadioGroup>
-          <AppDateTimePicker
+          <AppDateField
             v-if="timing === 'at_renewal'"
             v-model="effectiveAt"
             :label="t('plans.migration.effectiveAt')"
-            :config="{ enableTime: false }"
           />
         </div>
 

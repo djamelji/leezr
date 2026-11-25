@@ -21,7 +21,7 @@ class CreatePayrollRunUseCase
         $end = \Carbon\Carbon::parse($periodEnd);
 
         if ($start->gte($end)) {
-            throw new \DomainException('period_start must be before period_end.');
+            throw new \DomainException(__('payroll_period.end_before_start'));
         }
 
         // Guard: idempotency — no existing PayrollRun for this period
@@ -33,7 +33,7 @@ class CreatePayrollRunUseCase
             ->first();
 
         if ($existing) {
-            throw new \DomainException("A PayrollRun already exists for this period (ID: {$existing->id}, status: {$existing->status}).");
+            throw new \DomainException(__('payroll_period.already_exists', ['id' => $existing->id]));
         }
 
         // Resolve company currency

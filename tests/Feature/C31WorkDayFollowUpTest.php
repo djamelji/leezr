@@ -189,4 +189,50 @@ class C31WorkDayFollowUpTest extends TestCase
         $this->assertSame('active', $h->report($this->co->id, CarbonImmutable::now('UTC'))['company']['status']);
         $this->assertSame(0, DB::table('workforce_presence_incidents')->whereDate('local_date', '<', '2026-11-01')->count(), 'never before activation');
     }
+
+    public function test_local_check_simulates_by_default_and_applies_only_when_guarded(): void
+    {
+        $this->setUpCompany();
+        $e = $this->presenceEmployee('Local');
+        $this->presenceShift($e, '2026-11-24', '09:00', '17:00');
+        Carbon::setTestNow('2026-11-24 15:00:00');
+        $counts = fn () => [DB::table('workforce_presence_incidents')->count(), DB::table('workforce_presence_detection_states')->count(), DB::table('scheduler_heartbeats')->count()];
+
+        // simulation : the detection runs, then everything is rolled back
+        $this->artisan('workforce:presence-local-check', ['--company' => $this->co->id])->expectsOutputToContain('Rolled back')->assertSuccessful();
+        $this->assertSame([0, 0, 0], $counts(), 'a simulation keeps nothing');
+        $this->artisan('workforce:presence-local-check', ['--notify' => true])->assertFailed();
+
+        // a real run outside a marked clone, without the exact confirmation : refused, nothing written
+        $this->artisan('workforce:presence-local-check', ['--apply' => true, '--company' => $this->co->id])->expectsOutputToContain('Refused')->assertFailed();
+        $this->assertSame([0, 0, 0], $counts());
+
+        // on a guarded target : heartbeat + detection from today only (never history), no notification
+        $this->app->instance(\App\Console\Recipe\RecipeDatabaseGuard::class, new \Tests\Support\AllowingRecipeGuard);
+        $this->presenceShift($e, '2026-11-20', '09:00', '17:00');
+        $this->artisan('workforce:presence-local-check', ['--apply' => true, '--company' => $this->co->id])->expectsOutputToContain('Written')->assertSuccessful();
+        $this->assertSame([1, 1, 1], $counts());
+        $this->assertSame('2026-11-24', (string) DB::table('workforce_presence_incidents')->value('local_date'), 'the 2026-11-20 shift is history : not detected');
+        $this->assertSame(0, DB::table('notification_events')->count());
+    }
+
+    public function test_payroll_period_creation_messages_are_translated(): void
+    {
+        $this->setUpCompany();
+        app()->setLocale('fr');
+        $uc = app(\App\Modules\Workforce\UseCases\CreatePayrollRunUseCase::class);
+        $uc->execute($this->co->id, '2026-12-01', '2026-12-31', $this->owner->id);
+        try {
+            $uc->execute($this->co->id, '2026-12-01', '2026-12-31', $this->owner->id);
+            $this->fail('duplicate accepted');
+        } catch (\DomainException $ex) {
+            $this->assertStringContainsString('existe déjà', $ex->getMessage());
+        }
+        try {
+            $uc->execute($this->co->id, '2027-01-31', '2027-01-01', $this->owner->id);
+            $this->fail('end before start accepted');
+        } catch (\DomainException $ex) {
+            $this->assertStringContainsString('postérieure', $ex->getMessage());
+        }
+    }
 }

@@ -500,14 +500,15 @@ onMounted(async () => {
               {{ t('coupons.sectionValidity') }}
             </h6>
 
-            <AppDateTimePicker
+            <AppDateField
               v-model="form.starts_at"
               :label="t('coupons.startsAt')"
               class="mb-4"
             />
 
-            <AppDateTimePicker
+            <AppDateField
               v-model="form.expires_at"
+              :min="form.starts_at || null"
               :label="t('coupons.expiresAt')"
               class="mb-4"
             />

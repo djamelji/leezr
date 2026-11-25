@@ -96,7 +96,7 @@ const submit = async () => {
         cols="12"
         sm="6"
       >
-        <AppDateTimePicker
+        <AppDateField
           v-model="form.hire_date"
           :label="`${t('onboardingFile.hireDate')} *`"
           data-test="hiring-finalize-date"

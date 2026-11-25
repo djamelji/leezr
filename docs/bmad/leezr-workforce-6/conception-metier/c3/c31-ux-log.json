@@ -1,0 +1,321 @@
+[
+  {
+    "k": "light-desktop filtres",
+    "v": {
+      "pageOverflow": false,
+      "labels": [
+        "À traiter (0)",
+        "Intégrée (1)",
+        "Écartée (0)",
+        "Toutes"
+      ],
+      "clipped": 0,
+      "overlap": false,
+      "rows": 1,
+      "allVisible": true,
+      "filtersScroll": false,
+      "width": 1132
+    }
+  },
+  {
+    "k": "light-desktop filtre Intégrée",
+    "v": "Val Validée par Djamel, le 25 nov. 2026 23 nov. 2026 Feuille du 23 nov. 2026 au 24 nov. 2026 (validée) +1 h 00 (17:00–18"
+  },
+  {
+    "k": "light-desktop période proposée",
+    "v": {
+      "prefilled": 1,
+      "fields": [
+        {
+          "iso": "2027-03-01",
+          "shown": "text:01/03/2027"
+        },
+        {
+          "iso": "2027-03-31",
+          "shown": "text:31/03/2027"
+        }
+      ]
+    }
+  },
+  {
+    "k": "light-desktop calendrier",
+    "v": {
+      "month": "mars",
+      "weekdays": "lun mar mer jeu ven sam dim"
+    }
+  },
+  {
+    "k": "light-desktop fin saisie avant le début",
+    "v": [
+      {
+        "iso": "2027-03-01",
+        "shown": "text:01/03/2027"
+      },
+      {
+        "iso": "",
+        "shown": "text:"
+      }
+    ]
+  },
+  {
+    "k": "light-desktop envoi bloqué",
+    "v": {
+      "posts": 0,
+      "messages": [
+        "La date ne peut pas être antérieure au 1 mars 2027."
+      ]
+    }
+  },
+  {
+    "k": "light-desktop Échap",
+    "v": {
+      "calendarOpen": 0,
+      "drawerOpen": 1
+    }
+  },
+  {
+    "k": "light-desktop fin tapée au clavier",
+    "v": [
+      {
+        "iso": "2027-03-01",
+        "shown": "text:01/03/2027"
+      },
+      {
+        "iso": "2027-03-28",
+        "shown": "text:28/03/2027"
+      }
+    ]
+  },
+  {
+    "k": "light-desktop création",
+    "v": {
+      "posts": [
+        "/api/workforce/payroll"
+      ],
+      "url": "/company/workforce/payroll/17"
+    }
+  },
+  {
+    "k": "light-mobile filtres",
+    "v": {
+      "pageOverflow": false,
+      "labels": [
+        "À traiter (0)",
+        "Intégrée (1)",
+        "Écartée (0)",
+        "Toutes"
+      ],
+      "clipped": 0,
+      "overlap": false,
+      "rows": 2,
+      "allVisible": true,
+      "filtersScroll": false,
+      "width": 358
+    }
+  },
+  {
+    "k": "light-mobile filtre Intégrée",
+    "v": "Val Validée par Djamel, le 25 nov. 2026 23 nov. 2026 Feuille du 23 nov. 2026 au 24 nov. 2026 (validée) +1 h 00 (17:00–18"
+  },
+  {
+    "k": "light-mobile période proposée",
+    "v": {
+      "prefilled": 1,
+      "fields": [
+        {
+          "iso": "2027-03-29",
+          "shown": "date:2027-03-29"
+        },
+        {
+          "iso": "2027-03-31",
+          "shown": "date:2027-03-31"
+        }
+      ]
+    }
+  },
+  {
+    "k": "light-mobile champ natif",
+    "v": {
+      "count": 1,
+      "min": "2027-03-29"
+    }
+  },
+  {
+    "k": "light-mobile fin saisie avant le début",
+    "v": [
+      {
+        "iso": "2027-03-29",
+        "shown": "date:2027-03-29"
+      },
+      {
+        "iso": "",
+        "shown": "date:"
+      }
+    ]
+  },
+  {
+    "k": "light-mobile envoi bloqué",
+    "v": {
+      "posts": 0,
+      "messages": [
+        "La date ne peut pas être antérieure au 29 mars 2027."
+      ]
+    }
+  },
+  {
+    "k": "dark-desktop filtres",
+    "v": {
+      "pageOverflow": false,
+      "labels": [
+        "À traiter (0)",
+        "Intégrée (1)",
+        "Écartée (0)",
+        "Toutes"
+      ],
+      "clipped": 0,
+      "overlap": false,
+      "rows": 1,
+      "allVisible": true,
+      "filtersScroll": false,
+      "width": 1132
+    }
+  },
+  {
+    "k": "dark-desktop filtre Intégrée",
+    "v": "Val Validée par Djamel, le 25 nov. 2026 23 nov. 2026 Feuille du 23 nov. 2026 au 24 nov. 2026 (validée) +1 h 00 (17:00–18"
+  },
+  {
+    "k": "dark-desktop période proposée",
+    "v": {
+      "prefilled": 1,
+      "fields": [
+        {
+          "iso": "2027-03-29",
+          "shown": "text:29/03/2027"
+        },
+        {
+          "iso": "2027-03-31",
+          "shown": "text:31/03/2027"
+        }
+      ]
+    }
+  },
+  {
+    "k": "dark-desktop calendrier",
+    "v": {
+      "month": "mars",
+      "weekdays": "lun mar mer jeu ven sam dim"
+    }
+  },
+  {
+    "k": "dark-desktop fin saisie avant le début",
+    "v": [
+      {
+        "iso": "2027-03-29",
+        "shown": "text:29/03/2027"
+      },
+      {
+        "iso": "",
+        "shown": "text:"
+      }
+    ]
+  },
+  {
+    "k": "dark-desktop envoi bloqué",
+    "v": {
+      "posts": 0,
+      "messages": [
+        "La date ne peut pas être antérieure au 29 mars 2027."
+      ]
+    }
+  },
+  {
+    "k": "dark-desktop Échap",
+    "v": {
+      "calendarOpen": 0,
+      "drawerOpen": 1
+    }
+  },
+  {
+    "k": "dark-mobile filtres",
+    "v": {
+      "pageOverflow": false,
+      "labels": [
+        "À traiter (0)",
+        "Intégrée (1)",
+        "Écartée (0)",
+        "Toutes"
+      ],
+      "clipped": 0,
+      "overlap": false,
+      "rows": 2,
+      "allVisible": true,
+      "filtersScroll": false,
+      "width": 358
+    }
+  },
+  {
+    "k": "dark-mobile filtre Intégrée",
+    "v": "Val Validée par Djamel, le 25 nov. 2026 23 nov. 2026 Feuille du 23 nov. 2026 au 24 nov. 2026 (validée) +1 h 00 (17:00–18"
+  },
+  {
+    "k": "dark-mobile période proposée",
+    "v": {
+      "prefilled": 1,
+      "fields": [
+        {
+          "iso": "2027-03-29",
+          "shown": "date:2027-03-29"
+        },
+        {
+          "iso": "2027-03-31",
+          "shown": "date:2027-03-31"
+        }
+      ]
+    }
+  },
+  {
+    "k": "dark-mobile champ natif",
+    "v": {
+      "count": 1,
+      "min": "2027-03-29"
+    }
+  },
+  {
+    "k": "dark-mobile fin saisie avant le début",
+    "v": [
+      {
+        "iso": "2027-03-29",
+        "shown": "date:2027-03-29"
+      },
+      {
+        "iso": "",
+        "shown": "date:"
+      }
+    ]
+  },
+  {
+    "k": "dark-mobile envoi bloqué",
+    "v": {
+      "posts": 0,
+      "messages": [
+        "La date ne peut pas être antérieure au 29 mars 2027."
+      ]
+    }
+  },
+  {
+    "k": "pointages filtre (autre écran)",
+    "v": {
+      "count": 7,
+      "shown": ""
+    }
+  },
+  {
+    "k": "pointages calendrier",
+    "v": "lun mar mer jeu ven sam dim"
+  },
+  {
+    "k": "erreurs (5xx / JS / console)",
+    "v": []
+  }
+]

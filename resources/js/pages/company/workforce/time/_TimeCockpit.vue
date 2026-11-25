@@ -163,10 +163,9 @@ useLiveRefresh(['time.'], () => load())
       <VCardText>
         <VRow>
           <VCol cols="12" sm="6" md="3">
-            <AppDateTimePicker
+            <AppDateField
               v-model="date"
               :label="t('timeCockpit.date')"
-              :config="{ dateFormat: 'Y-m-d' }"
               density="compact"
             />
           </VCol>

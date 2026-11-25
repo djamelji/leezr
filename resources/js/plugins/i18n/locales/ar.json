@@ -840,5 +840,19 @@
         "authority_switched": "تغيّر نمط حساب المتطلبات"
       }
     }
+  },
+  "validation": {
+    "required": "هذا الحقل مطلوب",
+    "dateNotBefore": "لا يمكن أن يكون التاريخ قبل {date}.",
+    "dateNotAfter": "لا يمكن أن يكون التاريخ بعد {date}.",
+    "dateInvalid": "تاريخ غير صالح."
+  },
+  "payroll": {
+    "periodEndAfterStart": "يجب أن تكون النهاية بعد البداية.",
+    "periodPrefilled": "الفترة المقترحة: الشهر الذي يلي آخر فترة. يمكنك تعديلها.",
+    "periodFormatHint": "يوم/شهر/سنة"
+  },
+  "payrollReg": {
+    "filterLabel": "التصفية حسب حالة المعالجة"
   }
 }
