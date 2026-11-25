@@ -42,6 +42,18 @@ const tabs = computed(() => [
 
 // C1 (ADR-907) — convention rules : applied only once validated by a designated legal reviewer
 const conventions = ref(null)
+// C2.1 — normalized categories published by the Platform (data with source)
+const catFor = ref(null)
+const catForm = ref({})
+const catError = ref('')
+async function saveCategory() {
+  try {
+    await $platformApi('/rule-governance/categories', { method: 'POST', body: catForm.value })
+    catFor.value = null
+    conventions.value = await $platformApi('/rule-governance/conventions')
+  }
+  catch (e) { catError.value = Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error') }
+}
 watch(tab, async v => {
   if (v === 'conventions' && !conventions.value) {
     try { conventions.value = await $platformApi('/rule-governance/conventions') }
@@ -329,6 +341,33 @@ async function submitReview() {
             :key="c.id"
           >
             <VListSubheader>{{ c.idcc }} · {{ c.name }} · {{ c.market_key }} · {{ t('workforceRefC1.companies', { n: c.companies }) }}</VListSubheader>
+            <!-- C2.1 — normalized categories of this convention (data with source) -->
+            <div
+              class="px-4 pb-2 d-flex align-center flex-wrap gap-2"
+              :data-test="`ref-cc-categories-${c.id}`"
+            >
+              <span class="text-caption text-medium-emphasis">{{ t('c21.platform.categories') }} :</span>
+              <AppStatusChip
+                v-for="k in c.categories"
+                :key="k.id"
+                :tone="k.archived_at ? 'secondary' : 'info'"
+                :label="`${k.label} (${k.key})`"
+                size="x-small"
+              />
+              <span
+                v-if="!c.categories?.length"
+                class="text-caption text-medium-emphasis"
+              >{{ t('c21.platform.noCategory') }}</span>
+              <VBtn
+                size="x-small"
+                variant="text"
+                prepend-icon="tabler-plus"
+                :data-test="`ref-cc-category-add-${c.id}`"
+                @click="catError = ''; catFor = c; catForm = { market_key: c.market_key, convention_collective_id: c.id, key: '', label: '', source: '', reference: '' }"
+              >
+                {{ t('c21.platform.addCategory') }}
+              </VBtn>
+            </div>
             <VListItem
               v-for="r in c.rules"
               :key="r.id"
@@ -337,6 +376,7 @@ async function submitReview() {
             >
               <VListItemTitle class="text-wrap">
                 <code>{{ r.rule_key }}</code> · {{ fmtValue(r.value) }}
+                <span class="text-caption text-medium-emphasis">· {{ r.population_key ? r.population_key : t('c21.everyone') }}<template v-if="r.annex"> · {{ r.annex }}</template></span>
               </VListItemTitle>
               <VListItemSubtitle class="text-wrap">
                 {{ r.domain }}<template v-if="r.reference">
@@ -370,6 +410,63 @@ async function submitReview() {
           </template>
         </VList>
       </VCard>
+      <!-- C2.1 — publish a normalized category -->
+      <VDialog
+        :model-value="!!catFor"
+        max-width="520"
+        @update:model-value="v => !v && (catFor = null)"
+      >
+        <VCard :title="t('c21.platform.addCategoryTitle', { cc: catFor?.name || '' })">
+          <VCardText class="d-flex flex-column gap-3">
+            <AppTextField
+              v-model="catForm.label"
+              :label="t('c21.platform.label')"
+              data-test="ref-cat-label"
+            />
+            <AppTextField
+              v-model="catForm.key"
+              :label="t('c21.platform.key')"
+              :hint="t('c21.platform.keyHint')"
+              persistent-hint
+              data-test="ref-cat-key"
+            />
+            <AppTextField
+              v-model="catForm.source"
+              :label="t('c21.platform.source')"
+              data-test="ref-cat-source"
+            />
+            <AppTextField
+              v-model="catForm.reference"
+              :label="t('c21.platform.reference')"
+            />
+            <VAlert
+              v-if="catError"
+              type="error"
+              variant="tonal"
+              density="compact"
+            >
+              {{ catError }}
+            </VAlert>
+          </VCardText>
+          <VCardActions>
+            <VSpacer />
+            <VBtn
+              variant="text"
+              @click="catFor = null"
+            >
+              {{ t('common.cancel') }}
+            </VBtn>
+            <VBtn
+              color="primary"
+              :disabled="!catForm.label || !catForm.key || (catForm.source || '').length < 3"
+              data-test="ref-cat-submit"
+              @click="saveCategory"
+            >
+              {{ t('common.save') }}
+            </VBtn>
+          </VCardActions>
+        </VCard>
+      </VDialog>
       <VDialog
         :model-value="!!reviewFor"
         max-width="520"

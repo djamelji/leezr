@@ -1,0 +1,90 @@
+{
+    "livreur": {
+        "convention": [
+            3,
+            "company_confirmed"
+        ],
+        "population": {
+            "category": "personnel_roulant",
+            "work_model": "horaire",
+            "time_basis": "full_time"
+        },
+        "daily_hours_max (planning)": {
+            "value": 10,
+            "source": "market_law",
+            "convention layer": {
+                "value": 10,
+                "discarded": "not_validated",
+                "verdict": "selected"
+            }
+        }
+    },
+    "exploitation": {
+        "convention": [
+            3,
+            "company_confirmed"
+        ],
+        "population": {
+            "category": "cadre",
+            "work_model": "forfait_jours",
+            "time_basis": "not_applicable"
+        },
+        "daily_hours_max (planning)": {
+            "value": 10,
+            "source": "market_law",
+            "convention layer": "not concerned"
+        }
+    },
+    "depot": {
+        "convention": [
+            4,
+            "establishment"
+        ],
+        "population": {
+            "category": null,
+            "work_model": "horaire",
+            "time_basis": "full_time"
+        },
+        "daily_hours_max (planning)": {
+            "value": 10,
+            "source": "market_law",
+            "convention layer": "not concerned"
+        }
+    },
+    "payroll livreur": {
+        "frozen convention": [
+            3,
+            "company_confirmed"
+        ],
+        "frozen population": {
+            "category": "personnel_roulant",
+            "time_basis": "full_time",
+            "work_model": "horaire"
+        },
+        "convention rules applied": [],
+        "convention rules discarded": [
+            [
+                "prevoyance_fictive",
+                "population_excluded"
+            ]
+        ]
+    },
+    "payroll exploitation": {
+        "frozen convention": [
+            3,
+            "company_confirmed"
+        ],
+        "frozen population": {
+            "category": "cadre",
+            "time_basis": "not_applicable",
+            "work_model": "forfait_jours"
+        },
+        "convention rules applied": [],
+        "convention rules discarded": [
+            [
+                "prevoyance_fictive",
+                "not_validated"
+            ]
+        ]
+    }
+}

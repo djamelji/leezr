@@ -46,4 +46,5 @@ return [
         'establishment_id' => 'établissement',
     ],
     'invalid_value' => 'Valeur invalide pour « :field ».',
+    'convention_reason_required' => "Une convention propre au contrat est une exception : indiquez son motif (activité réelle, accord…).",
 ];

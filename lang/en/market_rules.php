@@ -20,4 +20,6 @@ return [
     'zone_not_admitted' => 'This time zone is not admitted for this Market: add it to its admitted zones first.',
     'legal_reviewer_required' => 'Only a designated legal reviewer (dedicated role) can perform this review.',
     'legal_review_not_author' => 'The reviewer can be neither the author nor the validator of this version.',
+    'category_convention_market' => "This agreement does not belong to this Market.",
+    'category_exists' => "This category already exists.",
 ];

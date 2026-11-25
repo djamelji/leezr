@@ -75,6 +75,9 @@ class ContractController extends Controller
             'classification_coefficient' => 'nullable|string|max:32',
             'classification' => 'nullable|string|max:120',
             'establishment_id' => 'nullable|integer',
+            // C2.1 — a convention on the contract is an EXCEPTION to the company's / establishment's : its reason is required
+            'convention_exception_reason' => 'nullable|required_with:convention_collective_id|string|min:5|max:500',
+            'category_ref_id' => 'nullable|integer',
         ]);
 
         // ADR-767 : fixer une rémunération exige `workforce.compensation_manage` (créer un contrat
@@ -90,7 +93,8 @@ class ContractController extends Controller
                 contractType: $validated['contract_type'],
                 workModelKey: $validated['work_model_key'],
                 startDate: $validated['start_date'],
-                weeklyHours: (float) ($validated['weekly_hours'] ?? 35.00),
+                // C2.1 : a days package has no weekly duration (was forced to 35) ; an hourly contract keeps the legacy 35 when absent
+                weeklyHours: $validated['work_model_key'] === 'forfait_jours' ? null : (float) ($validated['weekly_hours'] ?? 35.00),
                 endDate: $validated['end_date'] ?? null,
                 probationEndDate: $validated['probation_end_date'] ?? null,
                 baseSalaryCents: $validated['base_salary_cents'] ?? null,
@@ -103,7 +107,7 @@ class ContractController extends Controller
                 compensationType: $validated['compensation_type'] ?? 'monthly',
                 hourlyRateCents: isset($validated['hourly_rate_cents']) ? (int) $validated['hourly_rate_cents'] : null,
                 dailyRateCents: isset($validated['daily_rate_cents']) ? (int) $validated['daily_rate_cents'] : null,
-                terms: array_intersect_key($validated, array_flip(['time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'classification', 'establishment_id'])),
+                terms: array_intersect_key($validated, array_flip(['time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'classification', 'establishment_id', 'category_ref_id', 'convention_exception_reason'])),
             );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage(), 'errors' => ['start_date' => [$e->getMessage()]]], 422);

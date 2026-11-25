@@ -39,17 +39,24 @@ class PayrollCalculationEngine
         $marketKey = (string) (\App\Core\Markets\CompanyMarket::keyOf($company?->id) ?? '');
         $periodEnd = Carbon::parse($line->payrollRun->period_end);
 
-        // Step 1: Resolve CC from contract (via compensation_snapshot.contract_id)
-        $contractId = $line->compensation_snapshot['contract_id'] ?? null;
-        $conventionCollectiveId = null;
-        if ($contractId) {
-            $contract = EmploymentContract::withoutGlobalScopes()->find($contractId);
-            $conventionCollectiveId = $contract?->convention_collective_id;
+        // Step 1: the applicable convention and the employee's population — C2.1 : frozen by the payroll preparation on
+        // the contract as it stood at the end of the period (justified contract exception → establishment → company) ;
+        // older lines : the same resolution on their contract.
+        $snapshot = $line->compensation_snapshot ?? [];
+        $profile = $snapshot['population_profile'] ?? null;
+        if (array_key_exists('convention', $snapshot)) {
+            $conventionCollectiveId = $snapshot['convention']['id'] ?? null;
+        } else {
+            $contractId = $snapshot['contract_id'] ?? null;
+            $contract = $contractId ? EmploymentContract::withoutGlobalScopes()->where('company_id', $line->company_id)->whereKey($contractId)->first() : null;
+            $company = \App\Core\Models\Company::withoutGlobalScopes()->find($line->company_id);
+            $conventionCollectiveId = $company ? \App\Core\Workforce\Conventions\ApplicableConvention::resolve($company, $contract)['id'] : $contract?->convention_collective_id;
+            $profile ??= \App\Core\Workforce\Conventions\ConventionPopulation::profile($contract);
         }
 
         // Step 1b: Resolve rules with full 3-level chain (Market → CC → Company Override)
         $contributionRules = $this->ruleResolver->resolveContributionsWithCC(
-            $marketKey, $periodEnd, $conventionCollectiveId, $line->company_id
+            $marketKey, $periodEnd, $conventionCollectiveId, $line->company_id, $profile
         );
         $plafondSS = $this->ruleResolver->resolvePlafondSS($marketKey, $periodEnd);
         $csgMultiplier = $this->ruleResolver->resolveCsgBaseMultiplier($marketKey, $periodEnd);
@@ -103,7 +110,7 @@ class PayrollCalculationEngine
 
         // Step 10: Full resolver snapshot (for calculation_snapshot auditability)
         $ruleSnapshot = $this->ruleResolver->snapshotWithCC(
-            $marketKey, $periodEnd, $conventionCollectiveId, $line->company_id
+            $marketKey, $periodEnd, $conventionCollectiveId, $line->company_id, $profile
         );
 
         // Step 11: Regularization snapshot (Phase 4.3)

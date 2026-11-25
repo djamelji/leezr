@@ -11,7 +11,7 @@ import { useAppToast } from '@/composables/useAppToast'
 
 const props = defineProps({ employee: { type: Object, required: true } })
 const emit = defineEmits(['updated'])
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const { can } = useCan()
 const { toast } = useAppToast()
 
@@ -72,6 +72,27 @@ async function confirm(terms) {
   finally { busy.value = false }
 }
 const canConfirm = computed(() => can('workforce.contracts') && date.value === today)
+
+// C2.1 — normalized category : the free text is kept, HR confirms its correspondence once
+const refChoice = ref(null)
+watch(ctx, c => { refChoice.value = c?.classification?.reference_proposal?.id ?? null })
+const refItems = computed(() => (ctx.value?.classification?.choices || []).map(c => ({ value: c.id, title: c.convention ? c.label : `${c.label} · ${t('c21.marketLevel')}` })))
+const REF = { confirmed: ['success', 'c21.ref.confirmed'], proposed: ['warning', 'c21.ref.proposed'], to_map: ['warning', 'c21.ref.toMap'], none_published: ['secondary', 'c21.ref.nonePublished'] }
+
+// C2.1 — each provision of the convention, for THIS person : applied, excluded, unverifiable, conflict, not validated
+const OUTCOME = { applied: 'success', not_validated: 'secondary', not_concerned: 'secondary', conflict: 'error', unverifiable: 'warning' }
+const VERDICT = { concerned: 'success', excluded: 'secondary', unverifiable: 'warning' }
+const showProvisions = ref(false)
+const ruleLabel = k => (te(`c21.ruleKeys.${k}`) ? t(`c21.ruleKeys.${k}`) : k)
+const popText = pop => {
+  if (!pop)
+    return t('c21.everyone')
+  const label = k => (ctx.value?.classification?.choices || []).find(c => c.key === k)?.label || k
+
+  return Object.entries(pop).map(([d, v]) => `${t(`c21.dims.${d}`)} : ${v.map(x => d === 'categories' ? label(x) : (te(`c21.values.${x}`) ? t(`c21.values.${x}`) : x)).join(', ')}`).join(' · ')
+}
+const reasonText = c => c.reasons.map(r => (r.employee === null ? t('c21.reason.unknown', { dim: t(`c21.dims.${r.dimension}`) }) : t('c21.reason.other', { dim: t(`c21.dims.${r.dimension}`), v: te(`c21.values.${r.employee}`) ? t(`c21.values.${r.employee}`) : r.employee }))).join(' · ')
+const valueText = v => (v && typeof v === 'object' ? (v.amount ?? Object.entries(v).map(([k, x]) => `${k} ${x}`).join(', ')) : String(v))
 </script>
 
 <template>
@@ -166,6 +187,45 @@ const canConfirm = computed(() => can('workforce.contracts') && date.value === t
             :label="ctx.classification.status === 'empty' ? t('c2.status.toComplete') : t('c2.status.unverified')"
           />
         </div>
+        <!-- C2.1 — normalized category (what conventional populations target) -->
+        <div
+          class="d-flex align-center flex-wrap gap-2 mt-1"
+          data-test="rc-category-ref"
+        >
+          <span class="text-body-2">{{ t('c21.reference') }} :</span>
+          <span
+            v-if="ctx.classification.reference"
+            class="font-weight-medium"
+          >{{ ctx.classification.reference.label }}</span>
+          <AppStatusChip
+            :tone="REF[ctx.classification.reference_status][0]"
+            :label="t(REF[ctx.classification.reference_status][1])"
+          />
+          <template v-if="!ctx.classification.reference && refItems.length && canConfirm">
+            <div style="min-inline-size: 14rem;">
+              <AppSelect
+                v-model="refChoice"
+                :items="refItems"
+                density="compact"
+                :placeholder="t('c21.choose')"
+                data-test="rc-category-ref-select"
+              />
+            </div>
+            <VBtn
+              size="small"
+              variant="tonal"
+              :disabled="!refChoice"
+              :loading="busy"
+              data-test="rc-confirm-category"
+              @click="confirm({ category_ref_id: refChoice })"
+            >
+              {{ t('c2.confirm') }}
+            </VBtn>
+          </template>
+        </div>
+        <div class="text-caption text-medium-emphasis">
+          {{ t('c21.referenceHint') }}
+        </div>
       </div>
 
       <!-- establishment -->
@@ -216,7 +276,80 @@ const canConfirm = computed(() => can('workforce.contracts') && date.value === t
           />
         </div>
         <div class="text-caption text-medium-emphasis">
-          {{ originText(ctx.convention.origin) }} · {{ t('c2.neverFromTrade') }}
+          {{ originText(ctx.convention.origin) }}<template v-if="ctx.convention.origin?.activity">
+            · {{ t('c21.activity', { a: ctx.convention.origin.activity }) }}
+          </template><template v-if="ctx.convention.origin?.reason">
+            · {{ t('c21.reasonLabel', { r: ctx.convention.origin.reason }) }}
+          </template> · {{ t('c2.neverFromTrade') }}
+        </div>
+      </div>
+
+      <!-- C2.1 — the convention's provisions, for this person : why each applies, is excluded or cannot be verified -->
+      <div
+        v-if="ctx.provisions?.length"
+        data-test="rc-provisions"
+      >
+        <div class="d-flex align-center flex-wrap gap-2">
+          <div class="text-caption text-medium-emphasis">
+            {{ t('c21.provisions', { n: ctx.provisions.length }) }}
+          </div>
+          <VBtn
+            size="small"
+            variant="text"
+            data-test="rc-provisions-toggle"
+            @click="showProvisions = !showProvisions"
+          >
+            {{ showProvisions ? t('c21.hide') : t('c21.show') }}
+          </VBtn>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-1">
+          <AppStatusChip
+            v-for="pv in ctx.provisions"
+            :key="`${pv.domain}-${pv.rule_key}`"
+            :tone="OUTCOME[pv.outcome]"
+            :label="`${ruleLabel(pv.rule_key)} : ${t(`c21.outcome.${pv.outcome}`)}`"
+            :data-test="`rc-provision-${pv.rule_key}`"
+          />
+        </div>
+        <div
+          v-if="showProvisions"
+          class="d-flex flex-column gap-3"
+        >
+          <div
+            v-for="pv in ctx.provisions"
+            :key="`d-${pv.domain}-${pv.rule_key}`"
+            class="rc-provision"
+          >
+            <div class="font-weight-medium text-body-2">
+              {{ ruleLabel(pv.rule_key) }} — {{ t(`c21.outcomeLong.${pv.outcome}`) }}
+            </div>
+            <div
+              v-for="cand in pv.candidates"
+              :key="cand.rule_id"
+              class="d-flex align-center flex-wrap gap-2 text-caption"
+            >
+              <AppStatusChip
+                :tone="VERDICT[cand.verdict]"
+                :label="t(`c21.verdict.${cand.verdict}`)"
+                size="x-small"
+              />
+              <span>{{ popText(cand.population) }}<template v-if="cand.annex"> · {{ cand.annex }}</template></span>
+              <span class="text-medium-emphasis">· {{ t('c21.valueIs', { v: valueText(cand.value) }) }} · {{ t(`c21.review.${cand.review_status}`) }}</span>
+              <span
+                v-if="cand.reasons.length"
+                class="text-medium-emphasis"
+              >· {{ reasonText(cand) }}</span>
+              <AppStatusChip
+                v-if="cand.selected"
+                tone="primary"
+                :label="t('c21.selected')"
+                size="x-small"
+              />
+            </div>
+          </div>
+          <div class="text-caption text-medium-emphasis">
+            {{ t('c21.rulesNote') }}
+          </div>
         </div>
       </div>
 
@@ -251,3 +384,7 @@ const canConfirm = computed(() => can('workforce.contracts') && date.value === t
     </VCardText>
   </VCard>
 </template>
+
+<style scoped>
+.rc-provision { border-inline-start: 3px solid rgba(var(--v-theme-on-surface), .12); padding-inline-start: .75rem; }
+</style>

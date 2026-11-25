@@ -1,0 +1,44 @@
+[
+  {
+    "k": "03-livreur création",
+    "v": 201
+  },
+  {
+    "k": "exploitation : catégorie normalisée proposée depuis le libellé",
+    "v": "Cadre Le libellé libre est conservé ; la catégorie normalisée, confirmée par la RH, sert à appliquer les dispositions par population."
+  },
+  {
+    "k": "04-exploitation création",
+    "v": 201
+  },
+  {
+    "k": "05-rh création",
+    "v": 201
+  },
+  {
+    "k": "06-temps-partiel création",
+    "v": 201
+  },
+  {
+    "k": "exception sans motif",
+    "v": "Motif obligatoire (5 caractères au moins)."
+  },
+  {
+    "k": "07-exception-motivee création",
+    "v": 201
+  },
+  {
+    "k": "08-depot création",
+    "v": 201
+  },
+  {
+    "k": "forfait jours créé par le formulaire : durée hebdomadaire",
+    "v": null
+  },
+  {
+    "k": "erreurs (5xx / JS / console)",
+    "v": [
+      "console Failed to load resource: the server responded with a status of 422 (Unprocessable Content)"
+    ]
+  }
+]

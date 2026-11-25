@@ -505,6 +505,11 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     });
     Route::middleware(['module.active:platform.markets', 'platform.permission:view_workforce_referentials|view_markets|manage_markets|publish_market_rules'])
         ->get('/workforce/referentials', \App\Modules\Platform\Workforce\WorkforceReferentialsController::class);
+    // C2.1 (ADR-907) — normalized professional categories (data with source), published by the Platform
+    Route::middleware(['module.active:platform.markets', 'platform.permission:manage_markets|publish_market_rules'])->group(function () {
+        Route::post('/rule-governance/categories', [\App\Modules\Platform\Markets\Rules\MarketRuleLegalReviewController::class, 'createCategory']);
+        Route::post('/rule-governance/categories/{id}/archive', [\App\Modules\Platform\Markets\Rules\MarketRuleLegalReviewController::class, 'archiveCategory'])->whereNumber('id');
+    });
     // ADR-897 — validating / rejecting a proposed version : a distinct right (four-eyes rule in the controller)
     Route::middleware(['module.active:platform.markets', 'platform.permission:publish_market_rules'])->group(function () {
         Route::post('/markets/{marketKey}/rules/proposals/{proposalId}/approve', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'approve'])->whereNumber('proposalId');

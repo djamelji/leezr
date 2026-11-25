@@ -42,6 +42,10 @@ class EstablishmentController extends Controller
             'timezone' => 'nullable|string|timezone:all',
             'address' => 'nullable|string|max:255',
             'is_primary' => 'nullable|boolean',
+            // C2.1 — a convention of its own only with the establishment's real activity and a justification
+            'convention_collective_id' => 'nullable|integer|exists:convention_collectives,id',
+            'activity_label' => 'nullable|required_with:convention_collective_id|string|min:3|max:190',
+            'convention_justification' => 'nullable|required_with:convention_collective_id|string|min:5|max:500',
         ]);
     }
 }

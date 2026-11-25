@@ -43,6 +43,8 @@ const formData = ref({
   classification_coefficient: '',
   classification: '',
   establishment_id: null,
+  category_ref_id: null, // C2.1 — normalized category (what conventional populations target)
+  convention_exception_reason: '',
 })
 
 // C2 — what the form offers : establishments (primary preselected), the company's confirmed convention (default :
@@ -62,6 +64,15 @@ const conventionItems = computed(() => {
   const own = { value: null, title: cc?.id ? t('c2.conventionOfCompany', { name: `${cc.name} (IDCC ${cc.idcc})` }) : (cc?.confirmed ? t('c2.conventionCompanyNone') : t('c2.conventionNoneConfirmed')) }
 
   return [own, ...store.conventions.filter(c => c.id !== cc?.id).map(c => ({ value: c.id, title: t('c2.conventionOther', { name: `${c.short_name} (IDCC ${c.idcc})` }) }))]
+})
+const categoryRefItems = computed(() => (options.value.category_refs || []).map(c => ({ value: c.id, title: c.label })))
+// C2.1 — the free text may match a published category : proposed, the person keeps the choice
+watch(() => formData.value.professional_category, v => {
+  if (formData.value.category_ref_id || !v)
+    return
+  const m = (options.value.category_refs || []).find(c => c.label.toLowerCase() === String(v).trim().toLowerCase())
+  if (m)
+    formData.value.category_ref_id = m.id
 })
 const timeBasisItems = computed(() => ['full_time', 'part_time'].map(v => ({ value: v, title: t(`c2.timeBasis.${v}`) })))
 
@@ -106,14 +117,18 @@ const workModelOptions = [
 // Load conventions for the dropdown
 onMounted(() => store.fetchConventions())
 
+const contractForm = ref()
 const submitContract = async () => {
+  const { valid } = await contractForm.value.validate() // C2.1 : nothing is sent while a required reason is missing
+  if (!valid)
+    return
   formLoading.value = true
   try {
     await store.createContract(props.employee.id, formData.value)
       .catch(e => { toast(e?.data?.message || t('common.error'), 'error'); throw e })
     isDrawerOpen.value = false
     // Reset form
-    formData.value = { contract_type: 'cdi', work_model_key: 'horaire', weekly_hours: 35, start_date: '', convention_collective_id: null, compensation_type: 'monthly', base_salary_cents: null, hourly_rate_cents: null, daily_rate_cents: null, time_basis: 'full_time', forfait_days: null, professional_category: '', classification_coefficient: '', classification: '', establishment_id: null }
+    formData.value = { contract_type: 'cdi', work_model_key: 'horaire', weekly_hours: 35, start_date: '', convention_collective_id: null, compensation_type: 'monthly', base_salary_cents: null, hourly_rate_cents: null, daily_rate_cents: null, time_basis: 'full_time', forfait_days: null, professional_category: '', classification_coefficient: '', classification: '', establishment_id: null, category_ref_id: null, convention_exception_reason: '' }
     emit('updated')
   }
   catch { /* message affiché ci-dessus */ }
@@ -429,7 +444,10 @@ const formatSalary = (cents, currency) => {
       :title="$t('employees.contract.addContract')"
     >
       <div>
-        <VForm @submit.prevent="submitContract">
+        <VForm
+          ref="contractForm"
+          @submit.prevent="submitContract"
+        >
           <VRow>
             <VCol cols="12">
               <AppSelect
@@ -514,6 +532,20 @@ const formatSalary = (cents, currency) => {
                 data-test="contract-convention"
               />
             </VCol>
+            <!-- C2.1 — a convention of the contract is an exception : its reason is required (audited) -->
+            <VCol
+              v-if="formData.convention_collective_id"
+              cols="12"
+            >
+              <AppTextField
+                v-model="formData.convention_exception_reason"
+                :label="$t('c21.exceptionReason')"
+                :hint="$t('c21.exceptionHint')"
+                persistent-hint
+                :rules="[v => (v || '').trim().length >= 5 || $t('c21.exceptionRequired')]"
+                data-test="contract-convention-reason"
+              />
+            </VCol>
             <!-- C2 — classification : free entry, shown « unverified » (no validated grid, D01) -->
             <VCol cols="12">
               <VDivider class="mb-2" />
@@ -550,6 +582,18 @@ const formatSalary = (cents, currency) => {
                 v-model="formData.classification"
                 :label="$t('c2.fields.classificationLabel')"
                 data-test="contract-classification"
+              />
+            </VCol>
+            <VCol cols="12">
+              <AppSelect
+                v-model="formData.category_ref_id"
+                :items="categoryRefItems"
+                :label="$t('c21.referenceField')"
+                :hint="categoryRefItems.length ? $t('c21.referenceHint') : $t('c21.ref.nonePublished')"
+                persistent-hint
+                clearable
+                :disabled="!categoryRefItems.length"
+                data-test="contract-category-ref"
               />
             </VCol>
 

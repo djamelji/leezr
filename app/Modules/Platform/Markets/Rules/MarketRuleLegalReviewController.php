@@ -30,6 +30,20 @@ class MarketRuleLegalReviewController
         return response()->json($this->reviews->conventions($request->user('platform')));
     }
 
+    /** C2.1 — publish a normalized professional category (data, with its source). */
+    public function createCategory(Request $request, \App\Modules\Platform\Markets\Rules\ConventionCategoryService $service): JsonResponse
+    {
+        $data = $request->validate(['market_key' => 'required|string|max:10|exists:markets,key', 'convention_collective_id' => 'nullable|integer',
+            'key' => 'required|string|min:2|max:64', 'label' => 'required|string|min:2|max:160', 'source' => 'required|string|min:3|max:160', 'reference' => 'nullable|string|max:500']);
+
+        return response()->json($service->create($data), 201);
+    }
+
+    public function archiveCategory(int $id, \App\Modules\Platform\Markets\Rules\ConventionCategoryService $service): JsonResponse
+    {
+        return response()->json($service->archive($id));
+    }
+
     private function input(Request $request): array
     {
         return $request->validate(['decision' => 'required|in:validated,changes_requested', 'note' => 'required|string|min:10|max:500']);

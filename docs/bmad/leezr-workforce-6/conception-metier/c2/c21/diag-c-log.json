@@ -1,0 +1,68 @@
+[
+  {
+    "k": "1. création 7 jours sur 7 (planning)",
+    "v": [
+      {
+        "day": "2026-12-07",
+        "status": "already created (previous run)"
+      },
+      {
+        "day": "2026-12-08",
+        "status": "already created (previous run)"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "already created (previous run)"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "already created (previous run)"
+      },
+      {
+        "day": "2026-12-11",
+        "status": "already created (previous run)"
+      },
+      {
+        "day": "2026-12-12",
+        "status": "already created (previous run)"
+      },
+      {
+        "day": "2026-12-13",
+        "status": "already created (previous run)"
+      }
+    ]
+  },
+  {
+    "k": "2. API : 8e jour consécutif",
+    "v": [
+      201,
+      "créé"
+    ]
+  },
+  {
+    "k": "3. déplacement (endpoint du glisser-déposer)",
+    "v": [
+      200,
+      "déplacé"
+    ]
+  },
+  {
+    "k": "4. duplication de la semaine (aperçu, vers la semaine du 21)",
+    "v": [
+      200,
+      "{\"operations\":[{\"source_shift_id\":6630,\"target_employee_id\":1218,\"target_date\":\"2026-12-21\",\"status\":\"applicable\",\"reason\":null},{\"source_shift_id\":6631,\"target_employee_id\":1218,\"target_date\":\"2026-12-22\",\"status\":\"applicable\",\"reason\":null},{\"source_shift_id\":6632,\"target_employee_id\":1218,\"target_date\":\"2026-12-23\",\"status\":\"applicable\",\"reason\":null},{\"source_shift_id\":6633,\"target_employee_id\":1218,\"target_date\":\"2026-12-24\",\"status\":\"applicable\",\"reason\":null},{\"source_shift_id\":6634,\"target_employee_id\":1218,\"target_date\":\"2026-12-25\",\"status\":\"applicable\",\"reason\":null},{\"source_shift_"
+    ]
+  },
+  {
+    "k": "5. publication",
+    "v": [
+      200,
+      "publié",
+      8
+    ]
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

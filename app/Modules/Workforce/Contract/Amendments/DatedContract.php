@@ -22,9 +22,14 @@ final class DatedContract
         $c = $s['contract']->replicate();
         $c->id = $s['contract']->id;
         $c->exists = true;
-        foreach (['work_model_key', 'weekly_hours', 'end_date', 'convention_collective_id', 'time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'establishment_id'] as $k) {
+        foreach (['work_model_key', 'weekly_hours', 'end_date', 'convention_collective_id', 'time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'establishment_id', 'category_ref_id'] as $k) {
             $c->{$k} = $v[$k];
         }
+        // C2.1 : a convention set by an amendment is justified by that amendment's reason
+        $ccOrigin = $s['origins']['convention_collective_id'] ?? '';
+        $c->convention_exception_reason = str_starts_with($ccOrigin, 'amendment:')
+            ? \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $employee->company_id)->where('id', (int) substr($ccOrigin, 10))->value('reason')
+            : $s['contract']->convention_exception_reason;
         $c->metadata = array_merge($s['contract']->metadata ?? [], ['work_location_id' => $v['work_location_id'], 'classification' => $v['classification']]);
 
         return $c;

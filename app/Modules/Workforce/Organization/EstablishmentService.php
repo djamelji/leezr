@@ -28,6 +28,7 @@ final class EstablishmentService
         return [
             'establishments' => $rows->map(fn ($e) => $e->toArray() + ['locations' => (int) ($places[$e->id] ?? 0)])->values(),
             'market' => $market ? ['key' => $market->key, 'timezone' => $market->timezone, 'admitted_timezones' => $this->zones($market->key)] : null,
+            'conventions' => $market ? \App\Core\Workforce\ConventionCollective::query()->where('market_key', $market->key)->where('is_active', true)->orderBy('idcc')->get(['id', 'idcc', 'short_name']) : [],
             'subdivisions' => $market ? DB::table('market_subdivisions')->where('market_key', $market->key)->orderBy('sort_order')->orderBy('name')->get(['key', 'name', 'timezone']) : [],
         ];
     }
@@ -95,6 +96,13 @@ final class EstablishmentService
             throw ValidationException::withMessages(['subdivision_key' => __('establishments.unknown_subdivision')]);
         }
         $data['is_primary'] = (bool) ($data['is_primary'] ?? false);
+        // C2.1 — the establishment's convention must belong to the company's Market ; never deduced from the JobDomain
+        if (! empty($data['convention_collective_id']) && ! \App\Core\Workforce\ConventionCollective::query()->whereKey($data['convention_collective_id'])->where('market_key', (string) $marketKey)->exists()) {
+            throw ValidationException::withMessages(['convention_collective_id' => __('establishments.convention_other_market')]);
+        }
+        if (array_key_exists('convention_collective_id', $data) && empty($data['convention_collective_id'])) {
+            $data['convention_justification'] = null;
+        }
 
         return $data;
     }

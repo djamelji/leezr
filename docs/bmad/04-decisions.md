@@ -31273,3 +31273,27 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   historical contract confirmed, mobile, contract → time → payroll coherence. leezr.test : C2 migration pending
   (« Cadre de travail » 500 until applied), upgrade proven on clone, awaiting GO. C4 not started.
   Docs `docs/bmad/leezr-workforce-6/conception-metier/c2/`.
+- **C2.1 delivered (2026-11-25, local) — conventional populations, one applicable convention**: a provision meant
+  for one population never applies to another. `ApplicableConvention::resolve` (justified contract exception →
+  establishment convention with real activity + justification → company-confirmed convention ; never the JobDomain nor
+  the position) is shared by the working-time engine and payroll (the payroll preparation freezes the convention and
+  the population in the line snapshot ; the engine reads them) — fixes the C2 diagnostic (payroll read no convention
+  when it was the company's). Rule populations : closed dimensions (normalized category, work model, full / part
+  time ; a package is « not applicable » for the base) + annex label ; canonical derived `population_key` in the unique
+  key (several variants at the same date) ; `ConventionPopulation::select` is deterministic (concerned / excluded /
+  unverifiable ; most specific wins ; equal specificity with different values = conflict, nothing applied ; a more
+  specific unverifiable variant blocks) ; C1 kept (validated only). Normalized categories published by the Platform
+  (data with source, per convention or Market) ; free-text categories kept, HR confirms the correspondence once
+  (audited), amendable. Convention exception on a contract requires a reason (creation and amendment). Days package :
+  no artificial 35 h (proved on contract #552 created by the form ; `weekly_hours` nullable ; payroll's historical 35 h
+  fallback left to C4). UI : « Cadre de travail » explains every provision for the person (applied / excluded /
+  unverifiable / conflict / not validated, with reasons), category mapping, convention origin with reason / activity ;
+  contract form (normalized category, exception reason, validation before sending) ; establishment convention ;
+  Platform categories. Recipe on clone with FICTITIOUS conventions (transport company : driver, operations manager on
+  days package, HR manager, part-timer ; establishment convention ; justified exception), coherence contract →
+  planning → time → payroll. Three diagnostics without implementation : A complementary functions (one position per
+  employee), B tracking modes (not tied to the regime, not read by timesheet / payroll), C planning compliance
+  (reproduced : 8 consecutive days published without any block ; weekly rest resolved but never checked before
+  publication ; company rest policies never enforced) with a proposed lot. One additive migration
+  `2026_12_31_000007` (with C2's 000006) pending on leezr.test, awaiting GO. C4 not started.
+  Docs `docs/bmad/leezr-workforce-6/conception-metier/c2/c21/`.

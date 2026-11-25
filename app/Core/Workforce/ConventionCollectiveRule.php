@@ -35,6 +35,7 @@ class ConventionCollectiveRule extends Model
         'source',
         'reference',
         'verified_at', 'population', 'derogation', // ADR-799
+        'population_key', 'annex', // C2.1
         'review_status', 'reviewed_value', 'legal_reviewed_by', 'legal_reviewed_at', 'legal_review_note', // C1
     ];
 
@@ -50,6 +51,50 @@ class ConventionCollectiveRule extends Model
      * C1 (ADR-907) — a convention rule applies only once VALIDATED by a designated legal reviewer, for the value that
      * was reviewed. Anything else is listed by the resolvers as « discarded : not validated », never applied silently.
      */
+    /** C2.1 — dimensions a provision may target (anything else in `population` is refused). */
+    public const POPULATION_DIMENSIONS = ['categories', 'work_models', 'time_bases'];
+
+    protected static function booted(): void
+    {
+        // the canonical population key is derived, never typed : '' = the general provision (everyone)
+        static::saving(function (self $r) {
+            $r->population = self::normalizePopulation($r->population);
+            $r->population_key = self::populationKey($r->population);
+        });
+    }
+
+    /** @return array<string, list<string>>|null */
+    public static function normalizePopulation(mixed $population): ?array
+    {
+        if (! is_array($population)) {
+            return null;
+        }
+        $unknown = array_diff(array_keys($population), self::POPULATION_DIMENSIONS);
+        if ($unknown !== []) {
+            throw new \InvalidArgumentException('Unknown population dimension : '.implode(', ', $unknown));
+        }
+        $out = [];
+        foreach (self::POPULATION_DIMENSIONS as $d) {
+            $v = array_values(array_unique(array_filter(array_map(fn ($x) => mb_strtolower(trim((string) $x)), (array) ($population[$d] ?? [])), fn ($x) => $x !== '')));
+            sort($v);
+            if ($v !== []) {
+                $out[$d] = $v;
+            }
+        }
+
+        return $out === [] ? null : $out;
+    }
+
+    public static function populationKey(?array $population): string
+    {
+        $population = self::normalizePopulation($population);
+        if ($population === null) {
+            return '';
+        }
+
+        return implode(';', array_map(fn ($d) => $d.'='.implode(',', $population[$d]), array_keys($population)));
+    }
+
     public function effectiveReviewStatus(): string
     {
         return \App\Core\Rules\RuleReviewStatus::effective($this->review_status, $this->value, $this->reviewed_value);

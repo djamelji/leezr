@@ -71,10 +71,13 @@ final class RuleLegalReviewService
 
         return ['conventions' => $cc->map(fn ($c) => ['id' => $c->id, 'idcc' => $c->idcc, 'name' => $c->short_name, 'market_key' => $c->market_key,
             'companies' => Company::query()->where('default_convention_collective_id', $c->id)->count(),
+            'categories' => \App\Core\Workforce\ConventionCategory::query()->where('convention_collective_id', $c->id)->orderBy('label')->get(['id', 'key', 'label', 'source', 'archived_at']),
             'rules' => ($rules[$c->id] ?? collect())->map(fn ($r) => ['id' => $r->id, 'domain' => $r->domain, 'rule_key' => $r->rule_key, 'value' => $r->value,
+                'population' => $r->population, 'population_key' => (string) $r->population_key, 'annex' => $r->annex, // C2.1
                 'reference' => $r->reference, 'effective_from' => $r->effective_from?->toDateString(), 'review_status' => $r->effectiveReviewStatus(),
                 'applied' => $r->isApplicable(), 'legal_reviewed_by_name' => $r->legal_reviewed_by ? ($names[$r->legal_reviewed_by] ?? null) : null,
                 'legal_reviewed_at' => $r->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $r->legal_review_note])->values()])->values(),
+            'market_categories' => \App\Core\Workforce\ConventionCategory::query()->whereNull('convention_collective_id')->orderBy('market_key')->orderBy('label')->get(['id', 'market_key', 'key', 'label', 'source', 'archived_at']),
             'legal_reviewers' => self::designatedCount(), 'can_legal_review' => self::canReview($viewer)];
     }
 

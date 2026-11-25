@@ -15,7 +15,7 @@ class CreateContractUseCase
         string $contractType,
         string $workModelKey,
         string $startDate,
-        float $weeklyHours = 35.00,
+        ?float $weeklyHours = 35.00, // C2.1 : null for a days package
         ?string $endDate = null,
         ?string $probationEndDate = null,
         ?int $baseSalaryCents = null,
@@ -80,7 +80,7 @@ class CreateContractUseCase
                 'employee_id' => $employee->id,
                 'contract_type' => $contractType,
                 'work_model_key' => $workModelKey,
-                'weekly_hours' => $weeklyHours,
+                'weekly_hours' => $workModelKey === 'forfait_jours' ? null : $weeklyHours,
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'probation_end_date' => $probationEndDate,
@@ -90,6 +90,7 @@ class CreateContractUseCase
                 'convention_collective_id' => $conventionCollectiveId,
                 'time_basis' => $terms['time_basis'], 'forfait_days' => $terms['forfait_days'], 'professional_category' => $terms['professional_category'],
                 'classification_coefficient' => $terms['classification_coefficient'], 'establishment_id' => $terms['establishment_id'],
+                'category_ref_id' => $terms['category_ref_id'], 'convention_exception_reason' => $conventionCollectiveId ? $terms['convention_exception_reason'] : null,
                 'metadata' => $terms['classification'] !== null ? ['classification' => $terms['classification']] : null,
             ]);
 
@@ -153,6 +154,19 @@ class CreateContractUseCase
             'classification_coefficient' => $str('classification_coefficient', 32),
             'classification' => $str('classification', 120),
             'establishment_id' => $est,
+            'category_ref_id' => isset($terms['category_ref_id']) && $terms['category_ref_id'] !== null ? self::checkCategory((int) $terms['category_ref_id'], $companyId) : null,
+            'convention_exception_reason' => $str('convention_exception_reason', 500),
         ];
+    }
+
+    /** C2.1 — a normalized category must be published (not archived) for the company's Market. */
+    public static function checkCategory(int $id, int $companyId): int
+    {
+        $market = \App\Core\Models\Company::query()->whereKey($companyId)->value('market_key');
+        if (! \App\Core\Workforce\ConventionCategory::query()->whereKey($id)->where('market_key', $market)->whereNull('archived_at')->exists()) {
+            throw new \DomainException(__('contracts.unknown_category'));
+        }
+
+        return $id;
     }
 }

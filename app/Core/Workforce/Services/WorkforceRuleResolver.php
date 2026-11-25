@@ -201,11 +201,12 @@ class WorkforceRuleResolver
         $cc = $this->readConvention($company, $spec, $at, $contract);
         $discarded = [];
         if ($cc !== null && ! empty($cc['discarded'])) {
-            $chain[] = ['layer' => 'convention', 'value' => $cc['value'], 'reference' => $cc['reference'], 'discarded' => 'not_validated'];
-            $discarded[] = ['layer' => 'convention', 'ignored_value' => $cc['value'], 'reason' => 'not_validated'];
+            $reason = is_string($cc['discarded']) ? $cc['discarded'] : 'not_validated';
+            $chain[] = ['layer' => 'convention', 'value' => $cc['value'], 'reference' => $cc['reference'], 'discarded' => $reason, 'population' => $cc['population'] ?? null];
+            $discarded[] = ['layer' => 'convention', 'ignored_value' => $cc['value'], 'reason' => $reason];
             $cc = null;
         } elseif ($cc !== null) {
-            $chain[] = ['layer' => 'convention', 'value' => $cc['value'], 'reference' => $cc['reference'], 'override_mode' => $cc['override_mode'], 'review_status' => 'validated'];
+            $chain[] = ['layer' => 'convention', 'value' => $cc['value'], 'reference' => $cc['reference'], 'override_mode' => $cc['override_mode'], 'review_status' => 'validated', 'population' => $cc['population'] ?? null];
         }
 
         // (ADR-799 : plus de couche JobDomain — le métier ne fixe pas l'organisation du temps de travail.)
@@ -421,29 +422,39 @@ class WorkforceRuleResolver
             'review_status' => $rule->effectiveReviewStatus(), 'articulation' => $rule->articulation, 'scope' => $rule->scope ?? MarketRuleSet::NATIONAL];
     }
 
-    /** Applicable CC: the contract's, else the Company default. Reads a working_time rule. */
+    /**
+     * C2.1 — the applicable convention (ApplicableConvention : justified contract exception → establishment → company),
+     * then the variant of the provision whose POPULATION matches the employee (ConventionPopulation) ; a conflict or an
+     * unverifiable population applies nothing. C1 : the selected variant applies only once validated.
+     */
     private function readConvention(Company $company, array $spec, Carbon $at, ?EmploymentContract $contract): ?array
     {
         if (empty($spec['cc'])) {
             return null;
         }
-        $ccId = $contract?->convention_collective_id ?? $company->default_convention_collective_id;
-        if (! $ccId) {
+        $applicable = \App\Core\Workforce\Conventions\ApplicableConvention::resolve($company, $contract);
+        if (! $applicable['id']) {
             return null;
         }
-        $rule = ConventionCollectiveRule::where('convention_collective_id', $ccId)
+        $rules = ConventionCollectiveRule::where('convention_collective_id', $applicable['id'])
             ->domain(self::DOMAIN)
             ->forRule($spec['cc'])
             ->activeAt($at)
-            ->orderByDesc('effective_from')
-            ->first();
-        if (! $rule) {
+            ->get();
+        if ($rules->isEmpty()) {
             return null;
+        }
+        $sel = \App\Core\Workforce\Conventions\ConventionPopulation::select($rules, \App\Core\Workforce\Conventions\ConventionPopulation::profile($contract));
+        $population = ['verdict' => $sel['verdict'], 'candidates' => $sel['candidates'], 'convention' => $applicable];
+        $rule = $sel['rule'];
+        if (! $rule) {
+            return $sel['verdict'] === 'none' ? null
+                : ['value' => null, 'reference' => null, 'override_mode' => null, 'effective_from' => null, 'discarded' => 'population_'.$sel['verdict'], 'population' => $population];
         }
         $value = is_array($rule->value) ? ($rule->value['amount'] ?? reset($rule->value)) : $rule->value;
 
         return ['value' => $value, 'reference' => $rule->reference, 'override_mode' => $rule->override_mode, 'effective_from' => $rule->effective_from?->toDateString(),
-            'discarded' => ! $rule->isApplicable()]; // C1 : a convention rule applies only once validated
+            'discarded' => $rule->isApplicable() ? false : 'not_validated', 'population' => $population]; // C1 : validated only
     }
 
     private function readCompanyPolicy(Company $company, array $spec, Carbon $at, string $source): ?array

@@ -173,6 +173,7 @@ class PayrollRuleResolver
         Carbon $at,
         ?int $conventionCollectiveId = null,
         ?int $companyId = null,
+        ?array $profile = null, // C2.1 : the employee's population (category, work model, base) ; null = unknown
     ): array {
         // Level 1: Market rules (base légale)
         $marketRules = $this->resolveContributions($marketKey, $at);
@@ -183,18 +184,7 @@ class PayrollRuleResolver
         }
 
         // Level 2: Convention Collective rules
-        $ccRulesRaw = [];
-        if ($conventionCollectiveId !== null) {
-            $ccRulesRaw = ConventionCollectiveRule::where('convention_collective_id', $conventionCollectiveId)
-                ->domain('workforce_payroll')
-                ->whereIn('rule_type', ['contribution', 'benefit'])
-                ->activeAt($at)
-                ->orderBy('rule_key')
-                ->get()
-                ->filter(fn (ConventionCollectiveRule $r) => $r->isApplicable()) // C1 : validated convention rules only
-                ->values()
-                ->toArray();
-        }
+        $ccRulesRaw = $conventionCollectiveId !== null ? $this->selectConventionRules($conventionCollectiveId, $at, $profile)['applied']->toArray() : [];
 
         foreach ($ccRulesRaw as $ccRule) {
             $ruleKey = $ccRule['rule_key'];
@@ -246,6 +236,36 @@ class PayrollRuleResolver
     }
 
     /**
+     * C2.1 (ADR-907) — per provision (rule_key), the variant of the employee's population (ConventionPopulation), applied
+     * only if validated (C1). Everything else is listed with its reason (population excluded / unverifiable / conflict,
+     * not validated) — never applied silently.
+     *
+     * @return array{applied: \Illuminate\Support\Collection, discarded: list<array<string, mixed>>}
+     */
+    public function selectConventionRules(int $conventionId, Carbon $at, ?array $profile): array
+    {
+        $profile ??= ['category' => null, 'work_model' => null, 'time_basis' => null];
+        $applied = collect();
+        $discarded = [];
+        $all = ConventionCollectiveRule::where('convention_collective_id', $conventionId)->domain('workforce_payroll')
+            ->whereIn('rule_type', ['contribution', 'benefit'])->activeAt($at)->orderBy('rule_key')->get();
+        foreach ($all->groupBy('rule_key') as $key => $versions) {
+            $sel = \App\Core\Workforce\Conventions\ConventionPopulation::select($versions, $profile);
+            if ($sel['rule'] && $sel['rule']->isApplicable()) {
+                $applied->push($sel['rule']);
+            } elseif ($sel['rule']) {
+                $discarded[] = ['rule_key' => $key, 'reason' => 'not_validated', 'review_status' => $sel['rule']->effectiveReviewStatus(), 'population' => $sel['rule']->population];
+            } elseif ($sel['verdict'] !== 'none') {
+                $discarded[] = ['rule_key' => $key, 'reason' => 'population_'.$sel['verdict'], 'candidates' => $sel['candidates']];
+            } else {
+                $discarded[] = ['rule_key' => $key, 'reason' => 'population_excluded', 'candidates' => $sel['candidates']];
+            }
+        }
+
+        return ['applied' => $applied->values(), 'discarded' => $discarded];
+    }
+
+    /**
      * Full snapshot with CC + Company Override context — for audit trail.
      * Contains all data needed to explain a calculation without DB access.
      */
@@ -254,8 +274,9 @@ class PayrollRuleResolver
         Carbon $at,
         ?int $conventionCollectiveId = null,
         ?int $companyId = null,
+        ?array $profile = null,
     ): array {
-        $rules = $this->resolveContributionsWithCC($marketKey, $at, $conventionCollectiveId, $companyId);
+        $rules = $this->resolveContributionsWithCC($marketKey, $at, $conventionCollectiveId, $companyId, $profile);
         $plafondSS = $this->resolvePlafondSS($marketKey, $at);
         $csgMultiplier = $this->resolveCsgBaseMultiplier($marketKey, $at);
 
@@ -264,14 +285,9 @@ class PayrollRuleResolver
         if ($conventionCollectiveId !== null) {
             $cc = ConventionCollective::find($conventionCollectiveId);
             if ($cc) {
-                $ccRulesAll = ConventionCollectiveRule::where('convention_collective_id', $conventionCollectiveId)
-                    ->domain('workforce_payroll')
-                    ->whereIn('rule_type', ['contribution', 'benefit'])
-                    ->activeAt($at)
-                    ->get();
-                // C1 (ADR-907) — a convention rule not validated by the legal reviewer is listed, never applied.
-                $ccRulesApplied = $ccRulesAll->filter(fn ($r) => $r->isApplicable())->values();
-                $ccRulesDiscarded = $ccRulesAll->reject(fn ($r) => $r->isApplicable())->values();
+                // C1 + C2.1 — a rule is applied only for the employee's population AND once validated ; the others are listed
+                $sel = $this->selectConventionRules($conventionCollectiveId, $at, $profile);
+                $ccRulesApplied = $sel['applied'];
 
                 $modesUsed = $ccRulesApplied->pluck('override_mode')->unique()->values()->toArray();
 
@@ -290,7 +306,7 @@ class PayrollRuleResolver
                         'value' => $r->value,
                     ])->toArray(),
                     'rules_applied_count' => $ccRulesApplied->count(),
-                    'rules_discarded' => $ccRulesDiscarded->map(fn ($r) => ['rule_key' => $r->rule_key, 'reason' => 'not_validated', 'review_status' => $r->effectiveReviewStatus()])->toArray(),
+                    'rules_discarded' => $sel['discarded'],
                     'override_modes_used' => $modesUsed,
                 ];
             }

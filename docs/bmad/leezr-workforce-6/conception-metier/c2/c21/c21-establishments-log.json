@@ -1,0 +1,10 @@
+[
+  {
+    "k": "établissements",
+    "v": "L’établissement est l’entité légale à laquelle les personnes sont rattachées. Il porte le fuseau horaire et la subdivision du Market (règles et jours fériés régionaux) des lieux qui lui sont rattachés. Ajouter un établissement NOM SUBDIVISION DU MARKET FUSEAU HORAIRE LIEUX Siège Paris Établissement principal Aucune (règles nationales) Europe/Paris 0 Dépôt Réunion Aucune (règles nationales) Europe/Paris 0 Éléments par page : 10 1-2 sur 2"
+  },
+  {
+    "k": "erreurs (5xx / JS / console)",
+    "v": []
+  }
+]

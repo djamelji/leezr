@@ -84,21 +84,30 @@ final class RegulatoryContext
             'origin' => $v['establishment_id'] ? $origin('establishment_id') : null];
         $out['market']['subdivision'] = $this->rules->subdivisionFor($company, $dated);
 
-        // convention : the contract's only when it differs ; else the company's (confirmed or not) ; never the JobDomain
-        $ccId = $v['convention_collective_id'] ?: $company->default_convention_collective_id;
-        $ccOrigin = $v['convention_collective_id'] ? $origin('convention_collective_id')
-            : ($company->default_convention_collective_id ? ['kind' => $company->convention_confirmed_at ? 'company_confirmed' : 'company_unconfirmed'] : ['kind' => $company->convention_confirmed_at ? 'company_none' : 'company_unconfirmed']);
-        $cc = $ccId ? ConventionCollective::query()->find($ccId) : null;
-        $ccRules = $cc ? ConventionCollectiveRule::query()->where('convention_collective_id', $cc->id)->get() : collect();
+        // C2.1 — the convention resolved exactly as the engines do (ApplicableConvention on the contract AS IT STANDS at the
+        // date : justified contract exception → establishment → company) ; never the JobDomain, never the position
+        $engineContract = \App\Modules\Workforce\Contract\Amendments\DatedContract::at($employee, $day);
+        $applicable = \App\Core\Workforce\Conventions\ApplicableConvention::resolve($company, $engineContract);
+        $cc = $applicable['id'] ? ConventionCollective::query()->find($applicable['id']) : null;
+        $ccOrigin = ['kind' => $applicable['origin'], 'reason' => $applicable['reason'], 'activity' => $applicable['activity']]
+            + (str_starts_with($applicable['origin'], 'contract') ? (array) $origin('convention_collective_id') : []);
+        $ccOrigin['kind'] = $applicable['origin'];
+        $profile = \App\Core\Workforce\Conventions\ConventionPopulation::profile($engineContract);
+        $provisions = $cc ? $this->provisions($cc->id, $day, $profile) : [];
         $out['convention'] = ['id' => $cc?->id, 'idcc' => $cc?->idcc, 'name' => $cc?->short_name ?? $cc?->full_name, 'origin' => $ccOrigin,
             'catalogue_verified' => $cc?->verified_at !== null,
-            'rules' => ['validated' => $ccRules->filter(fn ($r) => $r->isApplicable())->count(), 'not_validated' => $ccRules->reject(fn ($r) => $r->isApplicable())->count()]];
-        if (($ccOrigin['kind'] ?? null) === 'company_unconfirmed') {
+            'rules' => ['validated' => collect($provisions)->where('outcome', 'applied')->count(), 'not_validated' => collect($provisions)->where('outcome', 'not_validated')->count()]];
+        $out['population'] = $profile;
+        $out['provisions'] = $provisions;
+        if ($applicable['origin'] === 'company_unconfirmed') {
             $warnings[] = 'convention_unconfirmed';
+        }
+        if ($applicable['origin'] === 'contract_unjustified') {
+            $warnings[] = 'convention_exception_unjustified';
         }
 
         // rules resolved by the existing engine at the date (value, source, review status) — nothing invented
-        $resolved = $this->rules->resolveWorkTimeRules($company, Carbon::parse($day), $dated);
+        $resolved = $this->rules->resolveWorkTimeRules($company, Carbon::parse($day), $engineContract); // C2.1 : the very contract the engines read
         foreach (['weekly_hours_reference', 'weekly_hours_max', 'daily_hours_max'] as $k) {
             if (isset($resolved[$k])) {
                 $r = $resolved[$k];
@@ -129,14 +138,49 @@ final class RegulatoryContext
             'origin' => $origin('work_model_key'), 'hours_origin' => $origin('weekly_hours'), 'basis_origin' => $v['time_basis'] !== null ? $origin('time_basis') : null,
             'legal_checks' => 'not_applied', // no validated rule (C4)
         ];
+        // C2.1 — the free-text category is kept ; its normalized reference is confirmed by HR (proposed when a published
+        // category bears the same label — never deduced from the position or the JobDomain)
+        $ref = $v['category_ref_id'] ? \App\Core\Workforce\ConventionCategory::query()->find($v['category_ref_id']) : null;
+        $usable = \App\Core\Workforce\ConventionCategory::usable((string) $company->market_key, $cc?->id);
+        $proposal = ! $ref && $v['professional_category'] ? $usable->first(fn ($c) => mb_strtolower(trim($c->label)) === mb_strtolower(trim($v['professional_category'])) || mb_strtolower($c->key) === mb_strtolower(trim($v['professional_category']))) : null;
         $out['classification'] = ['category' => $v['professional_category'], 'coefficient' => $v['classification_coefficient'], 'label' => $v['classification'],
             'status' => ($v['professional_category'] || $v['classification_coefficient'] || $v['classification']) ? 'unverified' : 'empty',
-            'origin' => $origin('professional_category'), 'grid' => null]; // D01 : no validated grid → free entry, unverified
+            'origin' => $origin('professional_category'), 'grid' => null, // D01 : no validated grid → free entry, unverified
+            'reference' => $ref ? ['id' => $ref->id, 'key' => $ref->key, 'label' => $ref->label, 'source' => $ref->source, 'origin' => $origin('category_ref_id')] : null,
+            'reference_status' => $ref ? 'confirmed' : ($proposal ? 'proposed' : ($usable->isEmpty() ? 'none_published' : 'to_map')),
+            'reference_proposal' => $proposal ? ['id' => $proposal->id, 'key' => $proposal->key, 'label' => $proposal->label] : null,
+            // the categories of the convention that APPLIES to this person (and the Market's)
+            'choices' => $usable->map(fn ($c) => ['id' => $c->id, 'key' => $c->key, 'label' => $c->label, 'convention' => $c->convention_collective_id !== null])->values()];
+        if (! $ref) {
+            $warnings[] = 'category_not_mapped';
+        }
         if ($out['classification']['status'] === 'empty') {
             $warnings[] = 'classification_empty';
         }
         $out['amendments'] = $situation['amendments'];
         $out['warnings'] = array_values(array_unique($warnings));
+
+        return $out;
+    }
+
+    /**
+     * C2.1 — every provision of the convention at the date, for THIS employee : the variant of his population (or why
+     * none : excluded, unverifiable, conflict) and whether it applies (validated) — what the engines will do, explained.
+     */
+    private function provisions(int $conventionId, string $day, array $profile): array
+    {
+        $rules = ConventionCollectiveRule::query()->where('convention_collective_id', $conventionId)->activeAt($day)->orderBy('rule_key')->get();
+        $out = [];
+        foreach ($rules->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key) as $versions) {
+            $sel = \App\Core\Workforce\Conventions\ConventionPopulation::select($versions, $profile);
+            $first = $versions->first();
+            $outcome = match (true) {
+                $sel['rule'] !== null && $sel['rule']->isApplicable() => 'applied',
+                $sel['rule'] !== null => 'not_validated',
+                default => $sel['verdict'] === 'none' ? 'not_concerned' : $sel['verdict'],
+            };
+            $out[] = ['domain' => $first->domain, 'rule_key' => $first->rule_key, 'outcome' => $outcome, 'candidates' => $sel['candidates']];
+        }
 
         return $out;
     }
@@ -180,6 +224,8 @@ final class RegulatoryContext
         return [
             'establishments' => Establishment::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('archived_at')->orderByDesc('is_primary')->orderBy('name')->get(['id', 'name', 'is_primary', 'subdivision_key', 'timezone']),
             'company_convention' => ['id' => $cc?->id, 'idcc' => $cc?->idcc, 'name' => $cc?->short_name ?? $cc?->full_name, 'confirmed' => $company->convention_confirmed_at !== null],
+            'category_refs' => \App\Core\Workforce\ConventionCategory::usable((string) $company->market_key, $cc?->id)->map(fn ($c) => ['id' => $c->id, 'key' => $c->key, 'label' => $c->label, 'convention' => $c->convention_collective_id !== null])->values(),
+            'conventions' => ConventionCollective::query()->where('market_key', $company->market_key)->where('is_active', true)->orderBy('idcc')->get(['id', 'idcc', 'short_name']),
             'categories_in_use' => EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->whereNotNull('professional_category')->distinct()->orderBy('professional_category')->pluck('professional_category'),
         ];
     }

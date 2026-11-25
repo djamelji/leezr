@@ -15130,7 +15130,10 @@
       "amendment": "avenant du {date}",
       "company_confirmed": "convention de l'entreprise (confirmée)",
       "company_unconfirmed": "convention de l'entreprise non confirmée",
-      "company_none": "l'entreprise a indiqué qu'aucune convention ne s'applique"
+      "company_none": "l'entreprise a indiqué qu'aucune convention ne s'applique",
+      "contract_exception": "propre au contrat (exception motivée)",
+      "contract_unjustified": "propre au contrat, sans motif (à justifier)",
+      "establishment": "convention de l'établissement"
     },
     "rule": {
       "validated": "règle validée",
@@ -15155,5 +15158,97 @@
     "confirmed": "Confirmé.",
     "noContract": "Aucun contrat en vigueur le {date}.",
     "conventionCompanyNone": "Celle de l'entreprise : aucune convention (confirmé par l'entreprise)"
+  },
+  "c21": {
+    "marketLevel": "catégorie du Market",
+    "choose": "Choisir…",
+    "reference": "Catégorie normalisée",
+    "referenceField": "Catégorie normalisée (ce que visent les dispositions conventionnelles)",
+    "referenceHint": "Le libellé libre est conservé ; la catégorie normalisée, confirmée par la RH, sert à appliquer les dispositions par population.",
+    "ref": {
+      "confirmed": "confirmée",
+      "proposed": "proposée — à confirmer",
+      "toMap": "à faire correspondre",
+      "nonePublished": "aucune catégorie publiée"
+    },
+    "provisions": "Dispositions de la convention ({n})",
+    "show": "Voir le détail",
+    "hide": "Masquer le détail",
+    "outcome": {
+      "applied": "appliquée",
+      "not_validated": "non validée",
+      "not_concerned": "non concerné",
+      "conflict": "conflit",
+      "unverifiable": "non vérifiable"
+    },
+    "outcomeLong": {
+      "applied": "appliquée à cette personne (variante de sa population, validée)",
+      "not_validated": "concerne cette personne, mais non validée par le relecteur juridique : non appliquée",
+      "not_concerned": "aucune variante ne concerne cette personne",
+      "conflict": "deux variantes de même précision s'appliquent avec des valeurs différentes : aucune n'est appliquée (à arbitrer)",
+      "unverifiable": "une variante pourrait concerner cette personne mais sa population est inconnue : rien n'est appliqué"
+    },
+    "verdict": {
+      "concerned": "concerne",
+      "excluded": "exclue",
+      "unverifiable": "non vérifiable"
+    },
+    "selected": "retenue",
+    "everyone": "tous les salariés",
+    "valueIs": "valeur {v}",
+    "review": {
+      "validated": "validée",
+      "to_review": "à relire",
+      "draft": "brouillon",
+      "inherited": "reprise — à revoir"
+    },
+    "dims": {
+      "categories": "catégorie",
+      "work_models": "mode de décompte",
+      "time_bases": "temps plein / partiel"
+    },
+    "values": {
+      "horaire": "horaire",
+      "forfait_jours": "forfait jours",
+      "forfait_heures": "forfait heures",
+      "full_time": "temps plein",
+      "part_time": "temps partiel",
+      "not_applicable": "sans objet (forfait)"
+    },
+    "reason": {
+      "unknown": "{dim} inconnue pour cette personne",
+      "other": "{dim} de la personne : {v}"
+    },
+    "ruleKeys": {
+      "break_min_minutes": "Pause minimale",
+      "break_target_minutes": "Pause de référence",
+      "break_max_minutes": "Pause maximale",
+      "break_paid": "Pause rémunérée",
+      "daily_hours_max": "Durée quotidienne maximale",
+      "weekly_hours_max": "Durée hebdomadaire maximale",
+      "weekly_hours_reference": "Durée hebdomadaire de référence"
+    },
+    "rulesNote": "Une disposition ne s'applique qu'à la population qu'elle vise, et seulement une fois validée par le relecteur juridique. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste.",
+    "activity": "activité : {a}",
+    "reasonLabel": "motif : {r}",
+    "exceptionReason": "Motif de cette convention propre au contrat",
+    "exceptionHint": "Exception à la convention de l'entreprise ou de l'établissement : indiquez la raison juridique (activité réelle, accord…). Tracé.",
+    "exceptionRequired": "Motif obligatoire (5 caractères au moins).",
+    "estConvention": "Convention de l'établissement",
+    "estConventionCompany": "Celle de l'entreprise",
+    "estConventionHint": "Seulement si l'activité réelle de cet établissement relève d'une autre convention ; sinon il suit celle de l'entreprise.",
+    "estActivity": "Activité réelle de l'établissement",
+    "estJustification": "Justification",
+    "platform": {
+      "categories": "Catégories normalisées",
+      "noCategory": "aucune",
+      "addCategory": "Publier une catégorie",
+      "addCategoryTitle": "Catégorie normalisée — {cc}",
+      "label": "Libellé",
+      "key": "Clé",
+      "keyHint": "Identifiant stable visé par les populations (ex. cadre, personnel_roulant).",
+      "source": "Source (texte, article, annexe)",
+      "reference": "Référence"
+    }
   }
 }

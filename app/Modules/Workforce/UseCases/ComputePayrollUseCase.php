@@ -324,6 +324,9 @@ class ComputePayrollUseCase
                     'contract_type' => $contract->contract_type,
                     'work_model_key' => $contract->work_model_key,
                     'weekly_hours' => $contract->weekly_hours,
+                    // C2.1 : the applicable convention and the employee's population, at the end of the period (frozen)
+                    'convention' => $coreCompany ? \App\Core\Workforce\Conventions\ApplicableConvention::resolve($coreCompany, $contract) : null,
+                    'population_profile' => \App\Core\Workforce\Conventions\ConventionPopulation::profile($contract),
                 ];
 
                 // Build timesheet_snapshot

@@ -35,11 +35,12 @@ class EmploymentContractAmendment extends Model
         // C2 (ADR-907) — regime, classification and establishment
         'time_basis' => 'contract', 'forfait_days' => 'contract',
         'professional_category' => 'contract', 'classification_coefficient' => 'contract', 'establishment_id' => 'contract',
+        'category_ref_id' => 'contract', // C2.1
     ];
 
     /** C2 — contract columns frozen in `original_terms` when the first amendment is applied. */
     public const FROZEN_CONTRACT_FIELDS = ['weekly_hours', 'work_model_key', 'end_date', 'convention_collective_id', 'time_basis', 'forfait_days',
-        'professional_category', 'classification_coefficient', 'establishment_id'];
+        'professional_category', 'classification_coefficient', 'establishment_id', 'category_ref_id'];
 
     /** Fields whose change requires the compensation right (ADR-767). */
     public const COMPENSATION_FIELDS = ['base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents', 'compensation_type'];

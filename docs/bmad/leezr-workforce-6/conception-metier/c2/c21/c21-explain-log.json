@@ -1,0 +1,62 @@
+[
+  {
+    "k": "09-livreur-dispositions catégorie / convention",
+    "v": "Catégorie normalisée : Personnel roulant confirmée || Convention collective FICTIF Transport (IDCC TST1) 0 règle(s) validée(s) · 3 à valider convention de l'entreprise (confirmée) · jamais déduite du métier de l'entreprise"
+  },
+  {
+    "k": "09-livreur-dispositions dispositions",
+    "v": "Dispositions de la convention (6) Masquer le détail Pause maximale : non concerné Pause minimale : non validée Pause rémunérée : non concerné Pause de référence : non validée Durée quotidienne maximale : non validée prevoyance_fictive : non concerné Pause maximale — aucune variante ne concerne cette personne exclue mode de décompte : forfait jours · valeur 60 · à relire · mode de décompte de la personne : horaire exclue catégorie : Cadre · valeur 50 · à relire · catégorie de la personne : personnel_roulant Pause minimale — concerne cette personne, mais non validée par le relecteur juridique : non appliquée concerne catégorie : Personnel roulant · valeur 45 · à relire retenue exclue catégorie : Cadre · valeur 30 · à relire · catégorie de la personne : personnel_roulant Pause rémunérée — aucune variante ne concerne cette personne exclue temps plein / partiel : temps partiel · valeur true · à relire · temps plein / partiel de la personne : temps plein Pause de référence — concerne cette personne, mais non validée par le relecteur juridique : non appliquée exclue catégorie : Cadre · valeur 40 · à relire · catégorie de la personne : personnel_roulant concerne tous les salariés · valeur 20 · à relire retenue Durée quotidienne maximale — concerne cette personne, mais non validée par le relecteur juridique : non appliquée concerne catégorie : Personnel roulant · mode de décompte : horaire · Annexe 1 — personnel roulant (FICTIF) · valeur 10 · à relire retenue prevoyance_fictive — aucune variante ne concerne cette personne exclue catégorie : Cadre · valeur base gross, employee_rate_bps 0, employer_rate_bps 150 · à relire · catégorie de la personne : personnel_roulant Une disposition ne s'applique qu'à la population qu'elle vise, et seulement une fois validée par le relecteur juridique. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste."
+  },
+  {
+    "k": "10-exploitation-dispositions catégorie / convention",
+    "v": "Catégorie normalisée : Cadre confirmée || Convention collective FICTIF Transport (IDCC TST1) 0 règle(s) validée(s) · 3 à valider convention de l'entreprise (confirmée) · jamais déduite du métier de l'entreprise"
+  },
+  {
+    "k": "10-exploitation-dispositions dispositions",
+    "v": "Dispositions de la convention (6) Masquer le détail Pause maximale : conflit Pause minimale : non validée Pause rémunérée : non concerné Pause de référence : non validée Durée quotidienne maximale : non concerné prevoyance_fictive : non validée Pause maximale — deux variantes de même précision s'appliquent avec des valeurs différentes : aucune n'est appliquée (à arbitrer) concerne mode de décompte : forfait jours · valeur 60 · à relire concerne catégorie : Cadre · valeur 50 · à relire Pause minimale — concerne cette personne, mais non validée par le relecteur juridique : non appliquée exclue catégorie : Personnel roulant · valeur 45 · à relire · catégorie de la personne : cadre concerne catégorie : Cadre · valeur 30 · à relire retenue Pause rémunérée — aucune variante ne concerne cette personne exclue temps plein / partiel : temps partiel · valeur true · à relire · temps plein / partiel de la personne : sans objet (forfait) Pause de référence — concerne cette personne, mais non validée par le relecteur juridique : non appliquée concerne catégorie : Cadre · valeur 40 · à relire retenue concerne tous les salariés · valeur 20 · à relire Durée quotidienne maximale — aucune variante ne concerne cette personne exclue catégorie : Personnel roulant · mode de décompte : horaire · Annexe 1 — personnel roulant (FICTIF) · valeur 10 · à relire · catégorie de la personne : cadre · mode de décompte de la personne : forfait jours prevoyance_fictive — concerne cette personne, mais non validée par le relecteur juridique : non appliquée concerne catégorie : Cadre · valeur base gross, employee_rate_bps 0, employer_rate_bps 150 · à relire retenue Une disposition ne s'applique qu'à la population qu'elle vise, et seulement une fois validée par le relecteur juridique. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste."
+  },
+  {
+    "k": "11-rh-avant-correspondance catégorie / convention",
+    "v": "Catégorie normalisée : à faire correspondre Confirmer || Convention collective FICTIF Transport (IDCC TST1) 0 règle(s) validée(s) · 0 à valider convention de l'entreprise (confirmée) · jamais déduite du métier de l'entreprise"
+  },
+  {
+    "k": "11-rh-avant-correspondance dispositions",
+    "v": "Dispositions de la convention (6) Masquer le détail Pause maximale : non vérifiable Pause minimale : non vérifiable Pause rémunérée : non concerné Pause de référence : non vérifiable Durée quotidienne maximale : non vérifiable prevoyance_fictive : non vérifiable Pause maximale — une variante pourrait concerner cette personne mais sa population est inconnue : rien n'est appliqué exclue mode de décompte : forfait jours · valeur 60 · à relire · mode de décompte de la personne : horaire non vérifiable catégorie : Cadre · valeur 50 · à relire · catégorie inconnue pour cette personne Pause minimale — une variante pourrait concerner cette personne mais sa population est inconnue : rien n'est appliqué non vérifiable catégorie : Personnel roulant · valeur 45 · à relire · catégorie inconnue pour cette personne non vérifiable catégorie : Cadre · valeur 30 · à relire · catégorie inconnue pour cette personne Pause rémunérée — aucune variante ne concerne cette personne exclue temps plein / partiel : temps partiel · valeur true · à relire · temps plein / partiel de la personne : temps plein Pause de référence — une variante pourrait concerner cette personne mais sa population est inconnue : rien n'est appliqué non vérifiable catégorie : Cadre · valeur 40 · à relire · catégorie inconnue pour cette personne concerne tous les salariés · valeur 20 · à relire Durée quotidienne maximale — une variante pourrait concerner cette personne mais sa population est inconnue : rien n'est appliqué non vérifiable catégorie : Personnel roulant · mode de décompte : horaire · Annexe 1 — personnel roulant (FICTIF) · valeur 10 · à relire · catégorie inconnue pour cette personne prevoyance_fictive — une variante pourrait concerner cette personne mais sa population est inconnue : rien n'est appliqué non vérifiable catégorie : Cadre · valeur base gross, employee_rate_bps 0, employer_rate_bps 150 · à relire · catégorie inconnue pour cette personne Une disposition ne s'applique qu'à la population qu'elle vise, et seulement une fois validée par le relecteur juridique. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste."
+  },
+  {
+    "k": "12-rh-apres-correspondance catégorie / convention",
+    "v": "Catégorie normalisée : Cadre confirmée || Convention collective FICTIF Transport (IDCC TST1) 0 règle(s) validée(s) · 4 à valider convention de l'entreprise (confirmée) · jamais déduite du métier de l'entreprise"
+  },
+  {
+    "k": "12-rh-apres-correspondance dispositions",
+    "v": "Dispositions de la convention (6) Masquer le détail Pause maximale : non validée Pause minimale : non validée Pause rémunérée : non concerné Pause de référence : non validée Durée quotidienne maximale : non concerné prevoyance_fictive : non validée Pause maximale — concerne cette personne, mais non validée par le relecteur juridique : non appliquée exclue mode de décompte : forfait jours · valeur 60 · à relire · mode de décompte de la personne : horaire concerne catégorie : Cadre · valeur 50 · à relire retenue Pause minimale — concerne cette personne, mais non validée par le relecteur juridique : non appliquée exclue catégorie : Personnel roulant · valeur 45 · à relire · catégorie de la personne : cadre concerne catégorie : Cadre · valeur 30 · à relire retenue Pause rémunérée — aucune variante ne concerne cette personne exclue temps plein / partiel : temps partiel · valeur true · à relire · temps plein / partiel de la personne : temps plein Pause de référence — concerne cette personne, mais non validée par le relecteur juridique : non appliquée concerne catégorie : Cadre · valeur 40 · à relire retenue concerne tous les salariés · valeur 20 · à relire Durée quotidienne maximale — aucune variante ne concerne cette personne exclue catégorie : Personnel roulant · mode de décompte : horaire · Annexe 1 — personnel roulant (FICTIF) · valeur 10 · à relire · catégorie de la personne : cadre prevoyance_fictive — concerne cette personne, mais non validée par le relecteur juridique : non appliquée concerne catégorie : Cadre · valeur base gross, employee_rate_bps 0, employer_rate_bps 150 · à relire retenue Une disposition ne s'applique qu'à la population qu'elle vise, et seulement une fois validée par le relecteur juridique. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste."
+  },
+  {
+    "k": "13-temps-partiel-dispositions catégorie / convention",
+    "v": "Catégorie normalisée : Employé confirmée || Convention collective FICTIF Transport (IDCC TST1) 0 règle(s) validée(s) · 2 à valider convention de l'entreprise (confirmée) · jamais déduite du métier de l'entreprise"
+  },
+  {
+    "k": "13-temps-partiel-dispositions dispositions",
+    "v": "Dispositions de la convention (6) Masquer le détail Pause maximale : non concerné Pause minimale : non concerné Pause rémunérée : non validée Pause de référence : non validée Durée quotidienne maximale : non concerné prevoyance_fictive : non concerné Pause maximale — aucune variante ne concerne cette personne exclue mode de décompte : forfait jours · valeur 60 · à relire · mode de décompte de la personne : horaire exclue catégorie : Cadre · valeur 50 · à relire · catégorie de la personne : employe Pause minimale — aucune variante ne concerne cette personne exclue catégorie : Personnel roulant · valeur 45 · à relire · catégorie de la personne : employe exclue catégorie : Cadre · valeur 30 · à relire · catégorie de la personne : employe Pause rémunérée — concerne cette personne, mais non validée par le relecteur juridique : non appliquée concerne temps plein / partiel : temps partiel · valeur true · à relire retenue Pause de référence — concerne cette personne, mais non validée par le relecteur juridique : non appliquée exclue catégorie : Cadre · valeur 40 · à relire · catégorie de la personne : employe concerne tous les salariés · valeur 20 · à relire retenue Durée quotidienne maximale — aucune variante ne concerne cette personne exclue catégorie : Personnel roulant · mode de décompte : horaire · Annexe 1 — personnel roulant (FICTIF) · valeur 10 · à relire · catégorie de la personne : employe prevoyance_fictive — aucune variante ne concerne cette personne exclue catégorie : Cadre · valeur base gross, employee_rate_bps 0, employer_rate_bps 150 · à relire · catégorie de la personne : employe Une disposition ne s'applique qu'à la population qu'elle vise, et seulement une fois validée par le relecteur juridique. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste."
+  },
+  {
+    "k": "14-exception-motivee catégorie / convention",
+    "v": "Catégorie normalisée : aucune catégorie publiée || Convention collective FICTIF Entreposage (IDCC TST2) 0 règle(s) validée(s) · 0 à valider propre au contrat (exception motivée) · motif : Salarié affecté à l'entreposage selon accord (FICTIF) · jamais déduite du métier de l'entreprise"
+  },
+  {
+    "k": "14-exception-motivee dispositions",
+    "v": ""
+  },
+  {
+    "k": "15-etablissement-convention catégorie / convention",
+    "v": "Catégorie normalisée : aucune catégorie publiée || Convention collective FICTIF Entreposage (IDCC TST2) 0 règle(s) validée(s) · 0 à valider convention de l'établissement · activité : Entreposage de marchandises (activité réelle, FICTIF) · motif : Activité principale distincte de celle de l'entreprise (FICTIF) · jamais déduite du métier de l'entreprise"
+  },
+  {
+    "k": "15-etablissement-convention dispositions",
+    "v": ""
+  },
+  {
+    "k": "erreurs (5xx / JS / console)",
+    "v": []
+  }
+]

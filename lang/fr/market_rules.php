@@ -20,4 +20,6 @@ return [
     'zone_not_admitted' => 'Ce fuseau n’est pas admis pour ce Market : ajoutez-le d’abord à ses fuseaux admis.',
     'legal_reviewer_required' => 'Seul un relecteur juridique désigné (rôle dédié) peut réaliser cette revue.',
     'legal_review_not_author' => 'Le relecteur ne peut être ni l’auteur ni le validateur de cette version.',
+    'category_convention_market' => "Cette convention n'appartient pas à ce Market.",
+    'category_exists' => "Cette catégorie existe déjà.",
 ];

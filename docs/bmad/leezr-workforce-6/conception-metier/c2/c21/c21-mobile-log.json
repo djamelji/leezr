@@ -1,0 +1,18 @@
+[
+  {
+    "k": "16-mobile-livreur catégorie / convention",
+    "v": "Catégorie normalisée : Personnel roulant confirmée || Convention collective FICTIF Transport (IDCC TST1) 0 règle(s) validée(s) · 3 à valider convention de l'entreprise (confirmée) · jamais déduite du métier de l'entreprise"
+  },
+  {
+    "k": "16-mobile-livreur dispositions",
+    "v": "Dispositions de la convention (6) Masquer le détail Pause maximale : non concerné Pause minimale : non validée Pause rémunérée : non concerné Pause de référence : non validée Durée quotidienne maximale : non validée prevoyance_fictive : non concerné Pause maximale — aucune variante ne concerne cette personne exclue mode de décompte : forfait jours · valeur 60 · à relire · mode de décompte de la personne : horaire exclue catégorie : Cadre · valeur 50 · à relire · catégorie de la personne : personnel_roulant Pause minimale — concerne cette personne, mais non validée par le relecteur juridique : non appliquée concerne catégorie : Personnel roulant · valeur 45 · à relire retenue exclue catégorie : Cadre · valeur 30 · à relire · catégorie de la personne : personnel_roulant Pause rémunérée — aucune variante ne concerne cette personne exclue temps plein / partiel : temps partiel · valeur true · à relire · temps plein / partiel de la personne : temps plein Pause de référence — concerne cette personne, mais non validée par le relecteur juridique : non appliquée exclue catégorie : Cadre · valeur 40 · à relire · catégorie de la personne : personnel_roulant concerne tous les salariés · valeur 20 · à relire retenue Durée quotidienne maximale — concerne cette personne, mais non validée par le relecteur juridique : non appliquée concerne catégorie : Personnel roulant · mode de décompte : horaire · Annexe 1 — personnel roulant (FICTIF) · valeur 10 · à relire retenue prevoyance_fictive — aucune variante ne concerne cette personne exclue catégorie : Cadre · valeur base gross, employee_rate_bps 0, employer_rate_bps 150 · à relire · catégorie de la personne : personnel_roulant Une disposition ne s'applique qu'à la population qu'elle vise, et seulement une fois validée par le relecteur juridique. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste."
+  },
+  {
+    "k": "mobile débordement",
+    "v": false
+  },
+  {
+    "k": "erreurs (5xx / JS / console)",
+    "v": []
+  }
+]

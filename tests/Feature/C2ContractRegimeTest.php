@@ -161,12 +161,12 @@ class C2ContractRegimeTest extends TestCase
         $cc2 = \App\Core\Workforce\ConventionCollective::query()->create(['idcc' => '9002', 'full_name' => 'CC test B', 'short_name' => 'CC B', 'market_key' => 'FR', 'is_active' => true]);
         $this->co->forceFill(['default_convention_collective_id' => $cc1->id, 'convention_confirmed_at' => now()])->save();
         [$a] = $this->hire('Alice', ['work_model_key' => 'horaire', 'weekly_hours' => 35, 'time_basis' => 'full_time', 'establishment_id' => $this->paris->id]);
-        [$b] = $this->hire('Bruno', ['work_model_key' => 'horaire', 'weekly_hours' => 39, 'time_basis' => 'full_time', 'establishment_id' => $this->lyon->id, 'convention_collective_id' => $cc2->id]);
+        [$b] = $this->hire('Bruno', ['work_model_key' => 'horaire', 'weekly_hours' => 39, 'time_basis' => 'full_time', 'establishment_id' => $this->lyon->id, 'convention_collective_id' => $cc2->id, 'convention_exception_reason' => 'Activité réelle différente (C2.1 : motif exigé)']);
 
         $ca = $this->context($a, '2026-11-25');
         $cb = $this->context($b, '2026-11-25');
         $this->assertSame(['9001', 'company_confirmed'], [$ca['convention']['idcc'], $ca['convention']['origin']['kind']]);
-        $this->assertSame(['9002', 'contract'], [$cb['convention']['idcc'], $cb['convention']['origin']['kind']]);
+        $this->assertSame(['9002', 'contract_exception'], [$cb['convention']['idcc'], $cb['convention']['origin']['kind']]);
         $this->assertSame(['Siège Paris', 'Entrepôt Réunion'], [$ca['establishment']['name'], $cb['establishment']['name']]);
         $this->assertSame(['Europe/Paris', 'Indian/Reunion'], [ShiftTime::employeeZone($this->co->id, $a->id), ShiftTime::employeeZone($this->co->id, $b->id)]);
         $this->assertSame('logistique', $ca['trade']['key'], 'one JobDomain for the whole company');

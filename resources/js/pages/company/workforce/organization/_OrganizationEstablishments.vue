@@ -12,7 +12,7 @@ const { toast } = useAppToast()
 const { can } = useCan()
 const canManage = computed(() => can('workforce.manage'))
 
-const data = ref({ establishments: [], market: null, subdivisions: [] })
+const data = ref({ establishments: [], market: null, subdivisions: [], conventions: [] })
 const loading = ref(false)
 const load = async () => {
   loading.value = true
@@ -35,8 +35,8 @@ const drawer = ref(false)
 const editingId = ref(null)
 const form = ref({})
 const saving = ref(false)
-const openCreate = () => { editingId.value = null; form.value = { name: '', legal_identifier: '', subdivision_key: null, timezone: null, address: '', is_primary: !data.value.establishments.length }; drawer.value = true }
-const openEdit = e => { editingId.value = e.id; form.value = { name: e.name, legal_identifier: e.legal_identifier || '', subdivision_key: e.subdivision_key, timezone: e.timezone, address: e.address || '', is_primary: e.is_primary }; drawer.value = true }
+const openCreate = () => { editingId.value = null; form.value = { name: '', legal_identifier: '', subdivision_key: null, timezone: null, address: '', is_primary: !data.value.establishments.length, convention_collective_id: null, activity_label: '', convention_justification: '' }; drawer.value = true }
+const openEdit = e => { editingId.value = e.id; form.value = { name: e.name, legal_identifier: e.legal_identifier || '', subdivision_key: e.subdivision_key, timezone: e.timezone, address: e.address || '', is_primary: e.is_primary, convention_collective_id: e.convention_collective_id ?? null, activity_label: e.activity_label || '', convention_justification: e.convention_justification || '' }; drawer.value = true }
 const errText = e => Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error')
 async function submit() {
   saving.value = true
@@ -179,6 +179,31 @@ async function toggleArchive(e) {
           :label="t('establishments.address')"
           class="mb-3"
         />
+        <!-- C2.1 — a convention of its own only for a real distinct activity, justified (never deduced from the trade) -->
+        <AppSelect
+          v-model="form.convention_collective_id"
+          :items="[{ value: null, title: t('c21.estConventionCompany') }, ...(data.conventions || []).map(c => ({ value: c.id, title: `${c.short_name} (IDCC ${c.idcc})` }))]"
+          :label="t('c21.estConvention')"
+          :hint="t('c21.estConventionHint')"
+          persistent-hint
+          class="mb-3"
+          data-test="org-est-convention"
+        />
+        <template v-if="form.convention_collective_id">
+          <AppTextField
+            v-model="form.activity_label"
+            :label="t('c21.estActivity')"
+            class="mb-3"
+            data-test="org-est-activity"
+          />
+          <AppTextarea
+            v-model="form.convention_justification"
+            rows="2"
+            :label="t('c21.estJustification')"
+            class="mb-3"
+            data-test="org-est-justification"
+          />
+        </template>
         <VSwitch
           v-model="form.is_primary"
           :label="t('establishments.primary')"

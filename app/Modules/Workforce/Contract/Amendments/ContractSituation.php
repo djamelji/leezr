@@ -71,6 +71,7 @@ final class ContractSituation
             'professional_category' => $original('professional_category', $contract->professional_category),
             'classification_coefficient' => $original('classification_coefficient', $contract->classification_coefficient),
             'establishment_id' => ($e = $original('establishment_id', $contract->establishment_id)) !== null ? (int) $e : null,
+            'category_ref_id' => ($cr = $original('category_ref_id', $contract->category_ref_id)) !== null ? (int) $cr : null, // C2.1
         ];
         $origin = 'contract:'.$contract->id;
         $origins = array_fill_keys(array_keys($values), $origin);
@@ -103,7 +104,7 @@ final class ContractSituation
         }
 
         // C2 : one type per term, whatever its source (an amendment stores JSON numbers)
-        foreach (['weekly_hours' => 'float', 'forfait_days' => 'int', 'establishment_id' => 'int', 'convention_collective_id' => 'int', 'job_role_id' => 'int', 'work_location_id' => 'int'] as $k => $type) {
+        foreach (['weekly_hours' => 'float', 'forfait_days' => 'int', 'establishment_id' => 'int', 'category_ref_id' => 'int', 'convention_collective_id' => 'int', 'job_role_id' => 'int', 'work_location_id' => 'int'] as $k => $type) {
             if (isset($values[$k]) && is_numeric($values[$k])) {
                 $values[$k] = $type === 'float' ? (float) $values[$k] : (int) $values[$k];
             }

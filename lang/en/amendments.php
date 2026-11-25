@@ -46,4 +46,5 @@ return [
         'establishment_id' => 'establishment',
     ],
     'invalid_value' => 'Invalid value for “:field”.',
+    'convention_reason_required' => "A convention specific to the contract is an exception: state its reason (actual activity, agreement…).",
 ];

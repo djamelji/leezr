@@ -54,6 +54,7 @@ class EmploymentContract extends Model
         'weekly_hours',
         'time_basis', 'forfait_days', // C2 (an hours package keeps its volume in weekly_hours)
         'professional_category', 'classification_coefficient', 'establishment_id', // C2
+        'category_ref_id', 'convention_exception_reason', // C2.1
         'start_date',
         'end_date',
         'probation_end_date',
@@ -67,6 +68,7 @@ class EmploymentContract extends Model
         'weekly_hours' => 'decimal:2',
         'forfait_days' => 'integer',
         'establishment_id' => 'integer',
+        'category_ref_id' => 'integer',
         'start_date' => 'date',
         'end_date' => 'date',
         'probation_end_date' => 'date',

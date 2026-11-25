@@ -41,6 +41,10 @@ final class AmendmentService
             if (! in_array($type, Amendment::TYPES, true)) {
                 throw new AmendmentException(__('amendments.unknown_type'), 'type');
             }
+            // C2.1 — a convention set on the contract is an exception to the company's / establishment's : justified
+            if (array_key_exists('convention_collective_id', $changes) && $changes['convention_collective_id'] !== null && mb_strlen(trim((string) $reason)) < 5) {
+                throw new AmendmentException(__('amendments.convention_reason_required'), 'reason');
+            }
 
             $employee = Employee::withoutGlobalScopes()->where('company_id', $contract->company_id)->where('id', $contract->employee_id)->firstOrFail();
             $situation = ContractSituation::at($employee, $day->toDateString(), includeSigned: true);
@@ -340,11 +344,12 @@ final class AmendmentService
             'professional_category' => (is_string($after) && mb_strlen(trim($after)) <= 64) ?: $bad(),
             'classification_coefficient' => (is_string($after) && mb_strlen(trim($after)) <= 32) ?: $bad(),
             'establishment_id' => \App\Core\Workforce\Establishment::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('archived_at')->whereKey((int) $after)->exists() ?: $bad(),
+            'category_ref_id' => (function () use ($after, $companyId, $bad) { try { \App\Modules\Workforce\UseCases\CreateContractUseCase::checkCategory((int) $after, $companyId); return true; } catch (\DomainException) { return $bad(); } })(),
             default => true,
         };
 
         return match ($field) {
-            'forfait_days', 'establishment_id' => (int) $after,
+            'forfait_days', 'establishment_id', 'category_ref_id' => (int) $after,
             'professional_category', 'classification_coefficient' => trim($after),
             default => $after,
         };

@@ -15112,7 +15112,10 @@
       "amendment": "amendment of {date}",
       "company_confirmed": "company's agreement (confirmed)",
       "company_unconfirmed": "company's agreement not confirmed",
-      "company_none": "the company stated that no agreement applies"
+      "company_none": "the company stated that no agreement applies",
+      "contract_exception": "specific to the contract (justified exception)",
+      "contract_unjustified": "specific to the contract, no reason (to justify)",
+      "establishment": "establishment's agreement"
     },
     "rule": {
       "validated": "rule validated",
@@ -15137,5 +15140,97 @@
     "confirmed": "Confirmed.",
     "noContract": "No contract in force on {date}.",
     "conventionCompanyNone": "The company's: no agreement (confirmed by the company)"
+  },
+  "c21": {
+    "marketLevel": "Market category",
+    "choose": "Choose…",
+    "reference": "Normalized category",
+    "referenceField": "Normalized category (what agreement provisions target)",
+    "referenceHint": "The free label is kept; the normalized category, confirmed by HR, is used to apply provisions by population.",
+    "ref": {
+      "confirmed": "confirmed",
+      "proposed": "proposed — to confirm",
+      "toMap": "to map",
+      "nonePublished": "no category published"
+    },
+    "provisions": "Agreement provisions ({n})",
+    "show": "Show details",
+    "hide": "Hide details",
+    "outcome": {
+      "applied": "applied",
+      "not_validated": "not validated",
+      "not_concerned": "not concerned",
+      "conflict": "conflict",
+      "unverifiable": "not verifiable"
+    },
+    "outcomeLong": {
+      "applied": "applied to this person (variant of their population, validated)",
+      "not_validated": "concerns this person but is not validated by the legal reviewer: not applied",
+      "not_concerned": "no variant concerns this person",
+      "conflict": "two equally specific variants apply with different values: none is applied (to settle)",
+      "unverifiable": "a variant may concern this person but their population is unknown: nothing is applied"
+    },
+    "verdict": {
+      "concerned": "concerns",
+      "excluded": "excluded",
+      "unverifiable": "not verifiable"
+    },
+    "selected": "selected",
+    "everyone": "all employees",
+    "valueIs": "value {v}",
+    "review": {
+      "validated": "validated",
+      "to_review": "to review",
+      "draft": "draft",
+      "inherited": "inherited — to review"
+    },
+    "dims": {
+      "categories": "category",
+      "work_models": "work model",
+      "time_bases": "full / part time"
+    },
+    "values": {
+      "horaire": "hourly",
+      "forfait_jours": "days package",
+      "forfait_heures": "hours package",
+      "full_time": "full time",
+      "part_time": "part time",
+      "not_applicable": "not applicable (package)"
+    },
+    "reason": {
+      "unknown": "{dim} unknown for this person",
+      "other": "person's {dim}: {v}"
+    },
+    "ruleKeys": {
+      "break_min_minutes": "Minimum break",
+      "break_target_minutes": "Reference break",
+      "break_max_minutes": "Maximum break",
+      "break_paid": "Paid break",
+      "daily_hours_max": "Maximum daily duration",
+      "weekly_hours_max": "Maximum weekly duration",
+      "weekly_hours_reference": "Reference weekly duration"
+    },
+    "rulesNote": "A provision applies only to the population it targets, and only once validated by the legal reviewer. Nothing is deduced from the company's trade or the position title.",
+    "activity": "activity: {a}",
+    "reasonLabel": "reason: {r}",
+    "exceptionReason": "Reason for this contract-specific agreement",
+    "exceptionHint": "Exception to the company's or establishment's agreement: state the legal reason (actual activity, agreement…). Logged.",
+    "exceptionRequired": "Reason required (at least 5 characters).",
+    "estConvention": "Establishment's agreement",
+    "estConventionCompany": "The company's",
+    "estConventionHint": "Only if this establishment's actual activity falls under another agreement; otherwise it follows the company's.",
+    "estActivity": "Establishment's actual activity",
+    "estJustification": "Justification",
+    "platform": {
+      "categories": "Normalized categories",
+      "noCategory": "none",
+      "addCategory": "Publish a category",
+      "addCategoryTitle": "Normalized category — {cc}",
+      "label": "Label",
+      "key": "Key",
+      "keyHint": "Stable identifier targeted by populations (e.g. cadre, personnel_roulant).",
+      "source": "Source (text, article, annex)",
+      "reference": "Reference"
+    }
   }
 }

@@ -36,6 +36,15 @@ final class ContractTermsConfirmation
                 }
                 $c->establishment_id === null ? $set['establishment_id'] = (int) $terms['establishment_id'] : throw ValidationException::withMessages(['establishment_id' => __('contracts.already_set_use_amendment')]);
             }
+            // C2.1 — the normalized category matching the contract's free-text one (the text is kept as it is)
+            if (array_key_exists('category_ref_id', $terms) && $terms['category_ref_id'] !== null) {
+                try {
+                    \App\Modules\Workforce\UseCases\CreateContractUseCase::checkCategory((int) $terms['category_ref_id'], (int) $c->company_id);
+                } catch (\DomainException $e) {
+                    throw ValidationException::withMessages(['category_ref_id' => $e->getMessage()]);
+                }
+                $c->category_ref_id === null ? $set['category_ref_id'] = (int) $terms['category_ref_id'] : throw ValidationException::withMessages(['category_ref_id' => __('contracts.already_set_use_amendment')]);
+            }
             if ($set === []) {
                 throw ValidationException::withMessages(['terms' => __('contracts.nothing_to_confirm')]);
             }
