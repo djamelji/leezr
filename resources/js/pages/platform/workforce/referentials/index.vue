@@ -31,7 +31,7 @@ const fmtDate = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(undefined
 const days = h => (h === null || h === undefined ? '—' : `${(h / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })} j`)
 const marketTab = ref('FR')
 const timeRules = computed(() => (data.value?.rules || []).filter(r => r.market_key === marketTab.value))
-const leave = computed(() => data.value?.leave_types?.[marketTab.value] || { types: [], fallback: false })
+const leave = computed(() => data.value?.leave_types?.[marketTab.value] || { types: [], not_configured: false })
 const tabs = computed(() => [
   { value: 'contracts', icon: 'tabler-file-certificate', title: t('workforceRef.tabs.contracts') },
   { value: 'time', icon: 'tabler-clock', title: t('workforceRef.tabs.time') },
@@ -226,7 +226,7 @@ const tabs = computed(() => [
       >
         <VCardText class="pt-0">
           <VAlert
-            v-if="leave.fallback"
+            v-if="leave.not_configured"
             type="warning"
             variant="tonal"
             density="compact"

@@ -87,7 +87,7 @@ class ContractController extends Controller
                 endDate: $validated['end_date'] ?? null,
                 probationEndDate: $validated['probation_end_date'] ?? null,
                 baseSalaryCents: $validated['base_salary_cents'] ?? null,
-                currency: $validated['currency'] ?? 'EUR',
+                currency: $validated['currency'] ?? null, // CU : the Market's currency
                 payFrequency: $validated['pay_frequency'] ?? 'monthly',
                 overtimeRateBps: (int) ($validated['overtime_rate_bps'] ?? 2500),
                 conventionCollectiveId: isset($validated['convention_collective_id'])

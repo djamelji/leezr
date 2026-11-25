@@ -44,7 +44,7 @@ class CreatePayrollRunUseCase
             'period_start' => $start->toDateString(),
             'period_end' => $end->toDateString(),
             'status' => PayrollRun::STATUS_DRAFT,
-            'currency' => $company->currency ?? 'EUR',
+            'currency' => \App\Core\Markets\MarketCurrency::ofCompany((int) $companyId), // CU : the Market's currency (companies.currency does not exist)
             'idempotency_key' => $idempotencyKey,
         ]);
 

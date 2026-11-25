@@ -31170,3 +31170,15 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   Europe/Paris when applying week templates / bulk creation, `if market !== 'FR'` in the weekly compliance check,
   implicit `'FR'` fallbacks, logistics org profile in code, payroll constants, French DSN in Core) → new prerequisite
   lot CU. Docs 13–15 in `docs/bmad/leezr-workforce-6/conception-metier/`. Design only.
+- **CU delivered (2026-11-25, local)**: universal core without France / Logistics assumptions — the zone of a created
+  shift is the place's (location → company Market → explicit refusal) in week-template, bulk-template, bulk-create and
+  undo paths (Europe/Paris was forced; bulk-create also converted template hours to UTC and stored them as wall clock,
+  hidden by a non-existent `companies.timezone`); one company-Market resolver (`CompanyMarket`: own Market → the Market
+  Platform declared as default → none) replaces every `?? 'FR'` (readiness, absence types — no French list for another
+  Market —, signature, payroll); the regulatory week is the Market rule `weekly_reference_period` (FR, L3121-35) instead
+  of `if 'FR'`; the company currency is its Market's (`MarketCurrency`; `companies.currency` did not exist: everything
+  was EUR); organisation profiles are JobDomain data; DSN coupling audited, extraction prepared; Workforce stays
+  non-activatable for a Market without validated referentials (kept). Recipe on clones: logistics FR, restaurant FR and
+  hair salon FR (JobDomains created by a Platform administrator in the browser), services GB; DST night = 9 h. PHPUnit
+  5087 / 0 / 13, JS 70/70, build OK, E2E 191 passed / 2 failed (pre-existing, flaky) / 1 skipped. Docs:
+  `docs/bmad/leezr-workforce-6/conception-metier/cu/`.

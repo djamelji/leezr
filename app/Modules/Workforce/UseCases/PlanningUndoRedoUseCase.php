@@ -155,7 +155,7 @@ class PlanningUndoRedoUseCase
         return match ($op->type) {
             'create_shift' => [app(CreateShiftUseCase::class)->execute(
                 companyId: $companyId, employeeId: $i['employee_id'], date: $i['date'],
-                startAt: $i['start_at'], endAt: $i['end_at'], timezone: $i['timezone'] ?? 'Europe/Paris',
+                startAt: $i['start_at'], endAt: $i['end_at'], timezone: $i['timezone'] ?? \App\Core\Workforce\ShiftTime::placeZone($companyId, $i['work_location_id'] ?? null),
                 scheduleTemplateId: $i['schedule_template_id'] ?? null, workLocationId: $i['work_location_id'] ?? null,
                 notes: $i['notes'] ?? null, overstaffingAck: $ack, overstaffingReason: $reason,
             )->id],

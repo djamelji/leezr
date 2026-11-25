@@ -24,6 +24,8 @@ use Tests\TestCase;
  */
 class Adr898Lot7Test extends TestCase
 {
+    use \Tests\Support\EnsuresDefaultMarket;
+
     use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
 
     private Company $c;
@@ -34,6 +36,7 @@ class Adr898Lot7Test extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market (no silent French fallback any more)
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         $this->seed(\Database\Seeders\NotificationTopicSeeder::class);
         Notification::fake();

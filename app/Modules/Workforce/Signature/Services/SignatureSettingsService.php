@@ -86,7 +86,7 @@ class SignatureSettingsService
     {
         $cfg = $this->resolve($companyId);
         $company = $company ?? \App\Core\Models\Company::withoutGlobalScopes()->find($companyId);
-        $market = $company?->market_key ?? 'FR';
+        $market = (string) (\App\Core\Markets\CompanyMarket::keyOf($company?->id) ?? ''); // CU : no Market → nothing Market-specific offered
         $providerKey = $cfg['provider'];
         $adapter = SignatureProviderManager::adapterFor($providerKey);
 

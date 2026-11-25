@@ -223,7 +223,7 @@ class ApplyWeekTemplateUseCase
             foreach ($toCreate as [$empId, $date, $s, $e, $tpl]) {
                 $created[] = app(CreateShiftUseCase::class)->execute(
                     companyId: $companyId, employeeId: $empId, date: $date,
-                    startAt: $s->toDateTimeString(), endAt: $e->toDateTimeString(), timezone: 'Europe/Paris',
+                    startAt: $s->toDateTimeString(), endAt: $e->toDateTimeString(), timezone: \App\Core\Workforce\ShiftTime::placeZone($companyId, $tpl->work_location_id), // CU : the place's zone, never Paris by default
                     scheduleTemplateId: $tpl->id, workLocationId: $tpl->work_location_id,
                     skipOverstaffing: true, materializeComposition: $materialize,
                 )->id;

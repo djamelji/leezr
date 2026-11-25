@@ -53,16 +53,9 @@ class BulkCreateShiftsUseCase
             }
         }
 
-        // Resolve timezone: location → company
-        $timezone = null;
-        if ($workLocationId) {
-            $location = WorkLocation::withoutGlobalScopes()->find($workLocationId);
-            $timezone = $location?->timezone;
-        }
-        if (! $timezone) {
-            $company = \App\Core\Models\Company::withoutGlobalScopes()->find($companyId);
-            $timezone = $company?->timezone ?? config('app.timezone');
-        }
+        // CU — zone of the place : location → company's Market (was : `companies.timezone`, a column that does not exist,
+        // so a bulk creation without location fell back to the application zone, UTC — one hour off in Paris in winter)
+        $timezone = \App\Core\Workforce\ShiftTime::placeZone($companyId, $workLocationId);
 
         $dates = CarbonPeriod::create($dateFrom, $dateTo)->toArray();
         $totalShifts = count($employeeIds) * count($dates);
@@ -99,9 +92,11 @@ class BulkCreateShiftsUseCase
                 foreach ($dates as $dateCarbon) {
                     $dateString = $dateCarbon->toDateString();
 
-                    // Compute start_at/end_at in UTC from template times + date + timezone
-                    $startAt = Carbon::parse("{$dateString} {$template->start_time}", $timezone)->utc();
-                    $endAt = Carbon::parse("{$dateString} {$template->end_time}", $timezone)->utc();
+                    // ADR-893 — a shift is WALL-CLOCK time of its zone (`timezone` column) : the template's hours are stored as
+                    // they are. CU — was : converted to UTC instants and stored as wall clock ; hidden while the stored zone
+                    // was UTC (missing `companies.timezone`), one hour off as soon as the zone is the real one.
+                    $startAt = Carbon::parse("{$dateString} {$template->start_time}");
+                    $endAt = Carbon::parse("{$dateString} {$template->end_time}");
 
                     // Handle overnight shifts (end_time < start_time means next day)
                     if ($endAt->lte($startAt)) {

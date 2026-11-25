@@ -40,7 +40,6 @@ class TenantScopeBypassGuardTest extends TestCase
         'app/Modules/Workforce/UseCases/ComputePayrollCalculationsUseCase.php',
         'app/Modules/Workforce/UseCases/ExportPayrollDsnUseCase.php',
         'app/Modules/Workforce/UseCases/AccrueLeaveUseCase.php',
-        'app/Modules/Workforce/UseCases/BulkCreateShiftsUseCase.php',
         'app/Modules/Workforce/UseCases/UpdateShiftUseCase.php',
         'app/Modules/Workforce/Services/WorkTimeComplianceChecker.php',
         // Timesheet — PK dérivée de la période/run tenant-résolu (whereKey) — B

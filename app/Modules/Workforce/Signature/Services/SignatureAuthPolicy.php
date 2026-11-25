@@ -26,7 +26,7 @@ class SignatureAuthPolicy
     /** Niveau d'assurance minimal EXIGÉ pour ce signataire. */
     public function requiredAssurance(SignatureRequest $request, SignatureSigner $signer, ?Company $company = null): string
     {
-        $market = $company?->market_key ?? 'FR';
+        $market = (string) (\App\Core\Markets\CompanyMarket::keyOf($company?->id) ?? ''); // CU : no Market → no Market reinforcement, never the French one
         $isInternal = $this->identity->isInternal($signer);
 
         // Défaut sain non contournable vers le bas.

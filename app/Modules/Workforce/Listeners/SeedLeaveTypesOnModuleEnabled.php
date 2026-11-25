@@ -25,10 +25,11 @@ class SeedLeaveTypesOnModuleEnabled
             return;
         }
 
-        app(LeaveTypeSeeder::class)->seedForCompany(
-            $event->company->id,
-            $event->company->market_key ?: 'FR',
-        );
+        // CU (ADR-907) — the company's Market (or the Market Platform declared as default) ; none → no leave types,
+        // never the French list by default
+        if ($market = \App\Core\Markets\CompanyMarket::keyOf($event->company->id)) {
+            app(LeaveTypeSeeder::class)->seedForCompany($event->company->id, $market);
+        }
 
         // ADR-818 (chantier G) — Congés activé APRÈS les contrats : les salariés déjà sous contrat actif
         // n'avaient aucun solde (« activez votre contrat » alors qu'il l'est). On ouvre leur part du mois

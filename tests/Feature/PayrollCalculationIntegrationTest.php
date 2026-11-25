@@ -44,6 +44,7 @@ class PayrollCalculationIntegrationTest extends TestCase
             'key' => 'FR', 'name' => 'France', 'currency' => 'EUR',
             'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000,
             'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '',
+            'is_default' => true, // CU (ADR-907) : the declared default Market (companies without market_key follow it)
         ]);
 
         // Seed FR contribution rules

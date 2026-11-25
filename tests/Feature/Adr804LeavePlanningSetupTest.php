@@ -22,6 +22,8 @@ use Tests\TestCase;
  */
 class Adr804LeavePlanningSetupTest extends TestCase
 {
+    use \Tests\Support\EnsuresDefaultMarket;
+
     use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
 
     private Company $company;
@@ -35,6 +37,7 @@ class Adr804LeavePlanningSetupTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market (no silent French fallback any more)
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_leave', 'workforce_planning']]);
         [$this->company, $this->owner] = $this->makeCompany('A');

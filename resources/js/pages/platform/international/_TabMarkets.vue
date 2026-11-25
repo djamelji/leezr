@@ -84,10 +84,11 @@ const createLoading = ref(false)
 const createForm = ref({
   key: '',
   name: '',
-  currency: 'EUR',
-  locale: 'fr-FR',
-  timezone: 'Europe/Paris',
-  dial_code: '+33',
+  // CU (ADR-907) — a new Market is entered explicitly, never prefilled with France's values
+  currency: '',
+  locale: '',
+  timezone: '',
+  dial_code: '',
 })
 
 const headers = [
@@ -116,10 +117,10 @@ const openCreateDialog = () => {
   createForm.value = {
     key: '',
     name: '',
-    currency: 'EUR',
-    locale: 'fr-FR',
-    timezone: 'Europe/Paris',
-    dial_code: '+33',
+    currency: '',
+    locale: '',
+    timezone: '',
+    dial_code: '',
   }
   isCreateDialogOpen.value = true
 }

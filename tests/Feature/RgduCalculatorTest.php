@@ -382,6 +382,7 @@ class RgduCalculatorTest extends TestCase
             'timezone' => 'Europe/Paris',
             'vat_rate_bps' => 2000,
             'dial_code' => '+33',
+            'is_default' => true, // CU (ADR-907) : the declared default Market
             'flag_code' => 'fr',
             'flag_svg' => '',
         ]);

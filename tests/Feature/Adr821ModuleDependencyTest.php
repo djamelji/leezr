@@ -24,6 +24,8 @@ use Tests\TestCase;
  */
 class Adr821ModuleDependencyTest extends TestCase
 {
+    use \Tests\Support\EnsuresDefaultMarket;
+
     use RefreshDatabase;
 
     private Company $company;
@@ -31,6 +33,7 @@ class Adr821ModuleDependencyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market (no silent French fallback any more)
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         ModuleRegistry::sync();
         Jobdomain::where('key', 'logistique')->update(['default_modules' => ['core.members', 'logistics_shipments', 'workforce', 'workforce_leave', 'workforce_planning', 'workforce_payroll', 'workforce_documents']]);

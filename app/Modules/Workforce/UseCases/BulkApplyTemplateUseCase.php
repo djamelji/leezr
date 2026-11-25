@@ -129,7 +129,7 @@ class BulkApplyTemplateUseCase
                     date: $c['date'],
                     startAt: $c['date'].' '.substr($template->start_time, 0, 5).':00',
                     endAt: $this->endDateTime($c['date'], $template),
-                    timezone: 'Europe/Paris',
+                    timezone: \App\Core\Workforce\ShiftTime::placeZone($companyId, $template->work_location_id), // CU : the place's zone
                     scheduleTemplateId: $template->id,
                     workLocationId: $template->work_location_id,
                     skipOverstaffing: true, // sureffectif déjà traité cumulativement

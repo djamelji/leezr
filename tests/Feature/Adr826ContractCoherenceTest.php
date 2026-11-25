@@ -14,6 +14,8 @@ use Tests\TestCase;
 /** ADR-826 — contract / compensation coherence and controlled remediation of unknown work models. */
 class Adr826ContractCoherenceTest extends TestCase
 {
+    use \Tests\Support\EnsuresDefaultMarket;
+
     use RefreshDatabase;
 
     private function contract(Company $c, string $model): EmploymentContract
@@ -33,6 +35,7 @@ class Adr826ContractCoherenceTest extends TestCase
 
     public function test_incoherent_contracts_are_refused_at_creation(): void
     {
+        $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market
         $c = Company::create(['name' => 'Coh', 'slug' => 'coh-'.uniqid(), 'jobdomain_key' => 'logistique']);
         $e = Employee::withoutGlobalScopes()->create(['company_id' => $c->id, 'first_name' => 'B', 'last_name' => 'B', 'hire_date' => '2024-01-01', 'status' => 'active']);
         foreach ([['forfait_jours', 'hourly'], ['on_site', 'monthly']] as [$model, $pay]) {

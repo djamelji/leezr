@@ -14662,7 +14662,7 @@
     "scheduled": "new version on {date}",
     "openRules": "Open Market › Rules",
     "leaveTypes": "Reference leave types — {market}",
-    "leaveFallback": "{market} has no reference list of its own: new companies receive the FR types.",
+    "leaveFallback": "{market} has no validated absence reference list: no type is offered and Workforce cannot be activated there (no other country’s rules are applied).",
     "carryOverInert": "Carry-over cap and deadline are configured but no process applies them yet (decision pending): what is left of a year stays usable.",
     "entitlement": "Annual entitlement {days}",
     "carryOver": "configured carry-over {days}, deadline month {month}",

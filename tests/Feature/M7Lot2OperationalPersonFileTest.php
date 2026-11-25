@@ -22,6 +22,8 @@ use Tests\TestCase;
  */
 class M7Lot2OperationalPersonFileTest extends TestCase
 {
+    use \Tests\Support\EnsuresDefaultMarket;
+
     use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
 
     private Company $company;
@@ -50,6 +52,7 @@ class M7Lot2OperationalPersonFileTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market (no silent French fallback any more)
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         Notification::fake();
 

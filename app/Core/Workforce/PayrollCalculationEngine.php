@@ -34,7 +34,9 @@ class PayrollCalculationEngine
     public function calculate(PayrollLine $line, ?array $priorCumuls = null): CalculationResult
     {
         $company = Company::find($line->company_id);
-        $marketKey = $company?->market_key ?? 'FR';
+        // CU (ADR-907) — the company's Market only : without one, no rule resolves (explicit « missing rule » anomalies),
+        // never the French rules by default
+        $marketKey = (string) (\App\Core\Markets\CompanyMarket::keyOf($company?->id) ?? '');
         $periodEnd = Carbon::parse($line->payrollRun->period_end);
 
         // Step 1: Resolve CC from contract (via compensation_snapshot.contract_id)
@@ -319,13 +321,18 @@ class PayrollCalculationEngine
             ];
         }
 
-        $currency = $company?->currency ?? 'EUR';
-        $marketKey = $company?->market_key ?? 'FR';
-        if ($marketKey === 'FR' && $currency !== 'EUR') {
+        // CU (ADR-907) — currency consistency against the company's OWN Market (data), not a French special case
+        $market = \App\Core\Markets\CompanyMarket::of($company?->id);
+        $marketKey = (string) ($market?->key ?? '');
+        $marketCurrency = $market?->currency;
+        $currency = $company?->currency ?? $marketCurrency;
+        if ($marketCurrency === null || $currency !== $marketCurrency) {
             $anomalies[] = [
                 'type' => 'unsupported_currency',
                 'severity' => 'blocking',
-                'message' => "Currency {$currency} is not supported for FR market contributions",
+                'message' => $marketCurrency === null
+                    ? 'No Market configured for this company : contributions cannot be computed'
+                    : "Currency {$currency} is not supported for {$marketKey} market contributions",
             ];
         }
 

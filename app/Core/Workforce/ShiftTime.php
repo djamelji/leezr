@@ -33,6 +33,28 @@ final class ShiftTime
         return self::zone($tz);
     }
 
+    /**
+     * CU (ADR-907, universality) — THE zone of a shift being CREATED : the work location's zone, else the zone of the
+     * company's Market. Never a hard-coded zone, never a silent fallback : a company whose Market has no zone and no
+     * location zone gets an explicit refusal (was : « Europe/Paris » forced by templates / bulk, the application zone
+     * — UTC — in bulk creation without a location).
+     */
+    public static function placeZone(int $companyId, ?int $workLocationId = null): string
+    {
+        if ($workLocationId) {
+            $tz = \Illuminate\Support\Facades\DB::table('workforce_work_locations')->where('company_id', $companyId)->where('id', $workLocationId)->value('timezone');
+            if (is_string($tz) && $tz !== '') {
+                return $tz;
+            }
+        }
+        $tz = \App\Core\Markets\CompanyMarket::of($companyId)?->timezone;
+        if (! is_string($tz) || $tz === '') {
+            throw new \DomainException(__('shift_rules.zone_not_configured'));
+        }
+
+        return $tz;
+    }
+
     /** Local calendar day of an instant in a zone (a punch at 23:30 UTC is the next day in Paris). */
     public static function localDate(CarbonInterface $instant, ?string $timezone): string
     {

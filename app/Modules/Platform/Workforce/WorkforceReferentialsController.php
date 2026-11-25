@@ -42,8 +42,8 @@ class WorkforceReferentialsController
             'time_modes' => TimePolicy::MODES,
             'rules' => $rules,
             'leave_types' => $markets->mapWithKeys(fn ($m) => [$m->key => [
-                // the seeder holds one reference list (FR) ; other Markets fall back to it — shown, never hidden
-                'fallback' => $m->key !== 'FR',
+                // CU (ADR-907) — a Market without its own reference list has NONE (no French fallback) — shown, never hidden
+                'not_configured' => LeaveTypeSeeder::typesForMarket($m->key) === [],
                 'types' => collect(LeaveTypeSeeder::typesForMarket($m->key))->map(fn ($t) => [
                     'code' => $t['code'], 'name' => $t['name'], 'description' => $t['description'] ?? null,
                     'annual_entitlement_hundredths' => $t['annual_entitlement_hundredths'] ?? null, 'accrual_mode' => $t['accrual_mode'] ?? null,

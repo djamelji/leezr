@@ -143,9 +143,14 @@ class WorkTimeComplianceChecker
     // ── Semaine RÉGLEMENTAIRE (≠ semaine d'affichage week_start_day) : max hebdo + repos hebdo ──
     private function weekly(TimesheetPeriod $period, Collection $lines, array $rules, string $market, bool $isForfait, ?string $workModel): array
     {
-        // Période réglementaire : seul le Market FR est qualifié ici (semaine CIVILE lundi→dimanche, L3121).
-        // Sinon : non vérifiable (ne pas présumer la période légale, ne pas utiliser la préférence d'affichage).
-        if ($market !== 'FR') {
+        // CU (ADR-907) — the regulatory week is a rule of the Market (`weekly_reference_period`, data) ; a Market without
+        // it is not verifiable (never presume a legal period, never use the display preference). Was : `if ($market !== 'FR')`.
+        $refRule = \App\Core\Markets\MarketRuleSet::query()->where('market_key', $market)->where('domain', 'workforce')
+            ->where('rule_key', 'weekly_reference_period')->whereDate('effective_from', '<=', $period->period_end)
+            ->orderByDesc('effective_from')->first();
+        $startDay = ['monday' => Carbon::MONDAY, 'tuesday' => Carbon::TUESDAY, 'wednesday' => Carbon::WEDNESDAY, 'thursday' => Carbon::THURSDAY,
+            'friday' => Carbon::FRIDAY, 'saturday' => Carbon::SATURDAY, 'sunday' => Carbon::SUNDAY][$refRule?->value['start_day'] ?? ''] ?? null;
+        if ($startDay === null) {
             return [[
                 'rule_key' => 'weekly', 'check_type' => 'weekly', 'market' => $market, 'source' => null, 'reference' => null,
                 'effective_date' => null, 'threshold_minutes' => null, 'observed_minutes' => null, 'period' => null,
@@ -157,10 +162,10 @@ class WorkTimeComplianceChecker
         $end = Carbon::parse($period->period_end)->endOfDay();
         $out = [];
 
-        // Semaines civiles (lundi) chevauchant la période.
-        $weekMon = $start->copy()->startOfWeek(Carbon::MONDAY);
+        // Regulatory weeks (start day from the Market rule) overlapping the period.
+        $weekMon = $start->copy()->startOfWeek($startDay);
         while ($weekMon->lte($end)) {
-            $weekSun = $weekMon->copy()->endOfWeek(Carbon::SUNDAY);
+            $weekSun = $weekMon->copy()->addDays(6)->endOfDay();
             $label = $weekMon->toDateString().'→'.$weekSun->toDateString();
             // La période couvre-t-elle INTÉGRALEMENT cette semaine réglementaire ?
             $covers = $start->lte($weekMon) && $end->gte($weekSun);

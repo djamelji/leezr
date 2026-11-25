@@ -22,6 +22,8 @@ use Tests\TestCase;
 /** ADR-874 — HR cockpit: real « now » (present / late / absent / anomalies / today), perimeter, tenant. */
 class Adr874HrCockpitTest extends TestCase
 {
+    use \Tests\Support\EnsuresDefaultMarket;
+
     use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
 
     public function test_the_cockpit_reflects_the_real_day_within_the_readers_perimeter(): void
@@ -30,6 +32,7 @@ class Adr874HrCockpitTest extends TestCase
         Notification::fake();
         Carbon::setTestNow('2026-09-28 10:00:00');
         \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning']]);
+        $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market
         $c = Company::create(['name' => 'A', 'slug' => 'ck-'.uniqid(), 'jobdomain_key' => 'logistique', 'plan_key' => 'business']);
         $this->activateCompanyModules($c);
         foreach (['workforce', 'workforce_planning'] as $m) {

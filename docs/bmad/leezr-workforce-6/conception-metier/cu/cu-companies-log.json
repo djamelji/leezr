@@ -1,0 +1,233 @@
+[
+ {
+  "k": "F fixture",
+  "v": {
+   "resto": {
+    "company_id": 112,
+    "market": "FR",
+    "jobdomain": "restauration",
+    "workforce_refused": null,
+    "currency": null,
+    "employees": {
+     "Plein": 1825,
+     "Partiel": 1826
+    }
+   },
+   "coiffure": {
+    "company_id": 113,
+    "market": "FR",
+    "jobdomain": "coiffure",
+    "workforce_refused": null,
+    "currency": null,
+    "employees": {
+     "Plein": 1827,
+     "Partiel": 1828
+    }
+   },
+   "gb": {
+    "company_id": 115,
+    "market": "GB",
+    "jobdomain": "beta-services",
+    "workforce_refused": "The module RH & Effectifs could not be activated: Workforce is not available yet for the GB market: its referentials (working-time rules, leave types) are not validated. · activation : market_not_ready",
+    "currency": null,
+    "employees": {
+     "Plein": 1829,
+     "Partiel": 1830
+    }
+   },
+   "logistique": {
+    "company_id": 1
+   }
+  }
+ },
+ {
+  "k": "gb société",
+  "v": {
+   "market": "GB",
+   "jobdomain": "beta-services",
+   "refus_workforce": "The module RH & Effectifs could not be activated: Workforce is not available yet for the GB market: its referentials (working-time rules, leave types) are not validated. · activation : market_not_ready",
+   "devise_contrat": null
+  }
+ },
+ {
+  "k": "gb profils d'organisation (JobDomain)",
+  "v": []
+ },
+ {
+  "k": "gb application en série",
+  "v": 201
+ },
+ {
+  "k": "gb créneaux créés (heure murale, fuseau)",
+  "v": "1829\t2026-11-27 09:00\t2026-11-27 17:00\tEurope/London\tNULL\n1830\t2026-11-27 09:00\t2026-11-27 17:00\tEurope/London\tNULL"
+ },
+ {
+  "k": "gb types d'absence",
+  "v": [
+   403,
+   null
+  ]
+ },
+ {
+  "k": "gb conformité hebdomadaire",
+  "v": [
+   201,
+   200,
+   [
+    "weekly:not_verifiable"
+   ]
+  ]
+ },
+ {
+  "k": "gb temps de travail (cadre)",
+  "v": "Paramètres RH Configurez les règles de votre entreprise en un seul endroit, adaptées à votre pays, votre secteur et vos modules. Général Temps de travail & pauses Suivi du temps A. Cadre applicable B. Rythme C. Repos D. Horaires E. Comportement Indiquez la convention collective applicable à votre entreprise. Leezr peut en suggérer une selon votre activité, mais c’est à vous de la confirmer. Contrôle juridique indispo"
+ },
+ {
+  "k": "resto société",
+  "v": {
+   "market": "FR",
+   "jobdomain": "restauration",
+   "refus_workforce": null,
+   "devise_contrat": null
+  }
+ },
+ {
+  "k": "resto profils d'organisation (JobDomain)",
+  "v": []
+ },
+ {
+  "k": "resto application en série",
+  "v": 201
+ },
+ {
+  "k": "resto créneaux créés (heure murale, fuseau)",
+  "v": "1825\t2026-11-27 09:00\t2026-11-27 17:00\tEurope/Paris\tNULL\n1826\t2026-11-27 09:00\t2026-11-27 17:00\tEurope/Paris\tNULL"
+ },
+ {
+  "k": "resto types d'absence",
+  "v": [
+   200,
+   [
+    "annual_leave",
+    "rtt",
+    "sick_leave",
+    "maternity",
+    "paternity",
+    "unpaid"
+   ]
+  ]
+ },
+ {
+  "k": "resto conformité hebdomadaire",
+  "v": [
+   201,
+   200,
+   [
+    "weekly_hours_max:pass",
+    "weekly_rest_min_hours:not_verifiable"
+   ]
+  ]
+ },
+ {
+  "k": "resto temps de travail (cadre)",
+  "v": "Paramètres RH Configurez les règles de votre entreprise en un seul endroit, adaptées à votre pays, votre secteur et vos modules. Général Temps de travail & pauses Suivi du temps A. Cadre applicable B. Rythme C. Repos D. Horaires E. Comportement Indiquez la convention collective applicable à votre entreprise. Leezr peut en suggérer une selon votre activité, mais c’est à vous de la confirmer. Règles légales du marché F"
+ },
+ {
+  "k": "coiffure société",
+  "v": {
+   "market": "FR",
+   "jobdomain": "coiffure",
+   "refus_workforce": null,
+   "devise_contrat": null
+  }
+ },
+ {
+  "k": "coiffure profils d'organisation (JobDomain)",
+  "v": []
+ },
+ {
+  "k": "coiffure application en série",
+  "v": 201
+ },
+ {
+  "k": "coiffure créneaux créés (heure murale, fuseau)",
+  "v": "1827\t2026-11-27 09:00\t2026-11-27 17:00\tEurope/Paris\tNULL\n1828\t2026-11-27 09:00\t2026-11-27 17:00\tEurope/Paris\tNULL"
+ },
+ {
+  "k": "coiffure types d'absence",
+  "v": [
+   200,
+   [
+    "annual_leave",
+    "rtt",
+    "sick_leave",
+    "maternity",
+    "paternity",
+    "unpaid"
+   ]
+  ]
+ },
+ {
+  "k": "coiffure conformité hebdomadaire",
+  "v": [
+   201,
+   200,
+   [
+    "weekly_hours_max:pass",
+    "weekly_rest_min_hours:not_verifiable"
+   ]
+  ]
+ },
+ {
+  "k": "coiffure temps de travail (cadre)",
+  "v": "Paramètres RH Configurez les règles de votre entreprise en un seul endroit, adaptées à votre pays, votre secteur et vos modules. Général Temps de travail & pauses Suivi du temps A. Cadre applicable B. Rythme C. Repos D. Horaires E. Comportement Indiquez la convention collective applicable à votre entreprise. Leezr peut en suggérer une selon votre activité, mais c’est à vous de la confirmer. Règles légales du marché F"
+ },
+ {
+  "k": "logi profils d'organisation (JobDomain)",
+  "v": [
+   {
+    "key": "last_mile_delivery",
+    "label": "Livraison dernier kilomètre"
+   },
+   {
+    "key": "freight_transport",
+    "label": "Transport de marchandises"
+   },
+   {
+    "key": "warehouse_operations",
+    "label": "Opérations d'entrepôt"
+   }
+  ]
+ },
+ {
+  "k": "logi-jour application en série",
+  "v": 201
+ },
+ {
+  "k": "logi-jour créneaux créés (heure murale, fuseau)",
+  "v": "1344\t2026-11-27 09:00\t2026-11-27 17:00\tEurope/Paris\tNULL\n1348\t2026-11-27 09:00\t2026-11-27 17:00\tEurope/Paris\tNULL"
+ },
+ {
+  "k": "logi-nuit-dst application en série",
+  "v": 201
+ },
+ {
+  "k": "logi-nuit-dst créneaux créés (heure murale, fuseau)",
+  "v": "1348\t2026-10-24 22:00\t2026-10-25 06:00\tEurope/Paris\tNULL"
+ },
+ {
+  "k": "logi contrat historique (Bob)",
+  "v": "ÉQUIPE › FICHE COLLABORATEUR Bob Dupont BD Accès actif Driver bob@leezr.test Poste non défini Direction Actif Modifier Actions Vue d'ensemble Informations & emploi Documents & contrats Temps & absences Accès & autorisations Contrat Contrat en cours Ajouter un contrat Actif Type de contrat CDI Modèle de travail Horaire — 35.00h/sem. Date de début 01/10/2025 Rémunération Mensuel "
+ },
+ {
+  "k": "manager planning (permissions)",
+  "v": [
+   "http://127.0.0.1:8842/company/workforce/planning",
+   "PLANNING & TEMPS Planning Organisez les journées : créneaux, modèles et lieux d'intervention Actualisé il y a 2 s Nouveau créneau Préparer ma semaine Planning T"
+  ]
+ },
+ {
+  "k": "manager profil d'organisation (API)",
+  "v": 200
+ }
+]

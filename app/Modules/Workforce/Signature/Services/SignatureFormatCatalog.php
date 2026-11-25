@@ -51,7 +51,7 @@ class SignatureFormatCatalog
      */
     public static function describe(Company $company): array
     {
-        $market = $company->market_key ?? 'FR';
+        $market = (string) (\App\Core\Markets\CompanyMarket::keyOf($company->id) ?? ''); // CU : no Market → no Market format
         $pdfsig = app(NativePadesSignatureService::class)->pdfsigAvailable();
         $caOk = app(DevCertificateAuthority::class)->issuanceEnabled();
         $out = [];

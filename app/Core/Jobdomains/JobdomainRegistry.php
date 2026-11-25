@@ -415,6 +415,13 @@ class JobdomainRegistry
 
         return [
             'schema_version' => 1,
+            // CU (ADR-907) — the organisation profiles of THIS JobDomain are its data (were hard-coded in the Workforce
+            // module, OrgProfileRegistry) ; Workforce reads them from the JobDomain, it knows no business.
+            'org_profiles' => [
+                ['key' => 'last_mile_delivery', 'label' => 'Livraison dernier kilomètre'],
+                ['key' => 'freight_transport', 'label' => 'Transport de marchandises'],
+                ['key' => 'warehouse_operations', 'label' => 'Opérations d\'entrepôt'],
+            ],
             'coverage_categories' => [
                 ['code' => 'route', 'name' => 'Route', 'color' => '#4b6bfb'],
                 ['code' => 'preparation', 'name' => 'Préparation', 'color' => '#0ea5a3'],

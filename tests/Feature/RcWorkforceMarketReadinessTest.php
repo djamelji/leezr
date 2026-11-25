@@ -24,7 +24,7 @@ class RcWorkforceMarketReadinessTest extends TestCase
         parent::setUp();
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         foreach ([['FR', 'France', 'EUR', 'fr-FR', 'Europe/Paris'], ['GB', 'United Kingdom', 'GBP', 'en-GB', 'Europe/London']] as [$k, $n, $c, $l, $tz]) {
-            Market::firstOrCreate(['key' => $k], ['name' => $n, 'currency' => $c, 'locale' => $l, 'timezone' => $tz, 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => strtolower($k), 'flag_svg' => '', 'is_active' => true]);
+            Market::firstOrCreate(['key' => $k], ['name' => $n, 'currency' => $c, 'locale' => $l, 'timezone' => $tz, 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => strtolower($k), 'flag_svg' => '', 'is_active' => true, 'is_default' => $k === 'FR']); // CU : FR is the declared default, as in the reference data
         }
         $this->seed(\Database\Seeders\MarketRuleSetSeeder::class);
     }

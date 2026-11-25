@@ -17,7 +17,7 @@ class LeaveTypeSeeder extends Seeder
      * Seed system leave types for a specific company.
      * Called during registration or manually via artisan tinker.
      */
-    public static function seedForCompany(int $companyId, string $marketKey = 'FR'): void
+    public static function seedForCompany(int $companyId, string $marketKey): void
     {
         $types = self::typesForMarket($marketKey);
 
@@ -40,17 +40,17 @@ class LeaveTypeSeeder extends Seeder
     /**
      * @return array<int, array<string, mixed>>
      */
-    /** RC — whether the Market has its OWN reference list (FR today) ; others fall back to FR and are not Workforce-ready. */
+    /** RC — whether the Market has its OWN reference list (FR today) ; a Market without one is not Workforce-ready. */
     public static function hasOwnTypes(string $marketKey): bool
     {
-        return $marketKey === 'FR';
+        return self::typesForMarket($marketKey) !== [];
     }
 
     public static function typesForMarket(string $marketKey): array // ADR-897 : read by Platform › Référentiels Workforce
     {
         return match ($marketKey) {
             'FR' => self::frenchTypes(),
-            default => self::frenchTypes(), // fallback to FR
+            default => [], // CU (ADR-907) — no reference list for this Market : none (was : the French list, silently)
         };
     }
 

@@ -23,7 +23,7 @@ class WorkforceDemoSeeder extends Seeder
         }
 
         // Seed leave types for this company
-        LeaveTypeSeeder::seedForCompany($company->id, $company->market_key ?? 'FR');
+        LeaveTypeSeeder::seedForCompany($company->id, $company->market_key);
 
         // ─── Demo employees ────────────────────────────────────
         $users = User::whereHas('memberships', fn ($q) => $q->where('company_id', $company->id))->get();

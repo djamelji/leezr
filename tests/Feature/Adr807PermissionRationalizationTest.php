@@ -27,6 +27,8 @@ use Tests\TestCase;
  */
 class Adr807PermissionRationalizationTest extends TestCase
 {
+    use \Tests\Support\EnsuresDefaultMarket;
+
     use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
 
     private const INERT = ['documentation.view', 'jobdomain.manage', 'shipments.delete', 'shipments.manage_fields', 'workforce.admin',
@@ -35,6 +37,7 @@ class Adr807PermissionRationalizationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market (no silent French fallback any more)
         $this->seed(\Database\Seeders\PlatformSeeder::class);
     }
 

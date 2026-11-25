@@ -30,6 +30,8 @@ use Tests\TestCase;
  */
 class Adr771GeneratedContractFilingTest extends TestCase
 {
+    use \Tests\Support\EnsuresDefaultMarket;
+
     use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
 
     private const MODULES = ['workforce', 'workforce_documents', 'workforce_contract', 'workforce_signature'];
@@ -50,6 +52,7 @@ class Adr771GeneratedContractFilingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market (no silent French fallback any more)
         Storage::fake('local');
         Notification::fake();
         $this->seed(\Database\Seeders\PlatformSeeder::class);

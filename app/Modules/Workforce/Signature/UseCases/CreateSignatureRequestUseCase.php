@@ -87,7 +87,7 @@ class CreateSignatureRequestUseCase
         $providerKey = $adapter->key();
 
         $level = $level ?: $cfg['default_level'];
-        $marketKey = $company->market_key ?? 'FR';
+        $marketKey = (string) (\App\Core\Markets\CompanyMarket::keyOf($company->id) ?? ''); // CU : no Market → level refused explicitly below
         if (! SignatureLevelCatalog::supports($marketKey, $providerKey, $level)) {
             throw ValidationException::withMessages(['signature_level' => "Signature level '{$level}' is not supported by provider '{$providerKey}' for market '{$marketKey}'."]);
         }

@@ -14680,7 +14680,7 @@
     "scheduled": "nouvelle version le {date}",
     "openRules": "Ouvrir Market › Règles",
     "leaveTypes": "Types de congés de référence — {market}",
-    "leaveFallback": "{market} n’a pas de référentiel propre : les nouvelles sociétés reçoivent les types FR.",
+    "leaveFallback": "{market} n’a pas de référentiel d’absences validé : aucun type n’est proposé et Workforce n’y est pas activable (aucune règle d’un autre pays n’est appliquée).",
     "carryOverInert": "Le plafond et l’échéance de report sont paramétrés mais aucun traitement ne les applique encore (arbitrage en attente) : ce qui reste d’une année reste utilisable.",
     "entitlement": "Droit annuel {days}",
     "carryOver": "report paramétré {days}, échéance mois {month}",

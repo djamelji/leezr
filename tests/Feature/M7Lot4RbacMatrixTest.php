@@ -28,6 +28,8 @@ use Tests\TestCase;
  */
 class M7Lot4RbacMatrixTest extends TestCase
 {
+    use \Tests\Support\EnsuresDefaultMarket;
+
     use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
 
     private const MODULES = ['workforce', 'workforce_documents', 'workforce_planning', 'workforce_leave', 'workforce_signature'];
@@ -48,6 +50,7 @@ class M7Lot4RbacMatrixTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market (no silent French fallback any more)
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         Notification::fake();
         Storage::fake('local');

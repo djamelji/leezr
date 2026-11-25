@@ -3,27 +3,36 @@
 namespace App\Modules\Workforce\Organization;
 
 /**
- * ADR-636 (W-E) — catalogue des profils organisationnels (`org_profile_key`) cohérent avec les
- * JobDomains réellement déclarés. Source unique de vérité (pas de switch en dur dans Vue : le front
- * consomme ce catalogue via l'API). Un profil doit appartenir au JobDomain de la Company pour être valide.
+ * ADR-636 (W-E) — catalogue des profils organisationnels (`org_profile_key`) d'un JobDomain. Source unique de vérité
+ * consommée par l'API (pas de switch en dur dans Vue). Un profil doit appartenir au JobDomain de la Company pour être valide.
  *
- * Seuls les profils de JobDomains RÉELLEMENT enregistrés sont listés (aujourd'hui : `logistique`).
- * restaurant / hair_salon / professional_services attendront la déclaration de leurs JobDomains.
+ * CU (ADR-907) — les profils sont des DONNÉES du JobDomain (`jobdomains.workforce_presets.org_profiles`, gouvernées par
+ * Platform) ; ce module Workforce ne connaît aucun métier (ils étaient codés ici pour la logistique). Un JobDomain sans
+ * profils n'en propose aucun.
  */
 class OrgProfileRegistry
 {
-    private const PROFILES = [
-        'logistique' => [
-            ['key' => 'last_mile_delivery', 'label' => 'Livraison dernier kilomètre'],
-            ['key' => 'freight_transport', 'label' => 'Transport de marchandises'],
-            ['key' => 'warehouse_operations', 'label' => 'Opérations d\'entrepôt'],
-        ],
-    ];
+    /** @var array<string, array<int, array{key: string, label: string}>> */
+    private static array $memo = [];
 
-    /** Profils disponibles pour un JobDomain. */
+    /** Profils disponibles pour un JobDomain (données du JobDomain). */
     public static function forJobdomain(?string $jobdomainKey): array
     {
-        return self::PROFILES[$jobdomainKey] ?? [];
+        if (! $jobdomainKey) {
+            return [];
+        }
+        if (! array_key_exists($jobdomainKey, self::$memo)) {
+            $presets = \App\Core\Jobdomains\Jobdomain::query()->where('key', $jobdomainKey)->value('workforce_presets');
+            $presets = is_string($presets) ? json_decode($presets, true) : $presets;
+            self::$memo[$jobdomainKey] = array_values(array_filter((array) ($presets['org_profiles'] ?? []), fn ($p) => is_array($p) && isset($p['key'], $p['label'])));
+        }
+
+        return self::$memo[$jobdomainKey];
+    }
+
+    public static function flush(): void
+    {
+        self::$memo = [];
     }
 
     public static function isValid(?string $jobdomainKey, ?string $profileKey): bool

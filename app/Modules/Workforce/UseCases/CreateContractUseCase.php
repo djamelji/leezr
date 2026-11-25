@@ -19,7 +19,7 @@ class CreateContractUseCase
         ?string $endDate = null,
         ?string $probationEndDate = null,
         ?int $baseSalaryCents = null,
-        string $currency = 'EUR',
+        ?string $currency = null, // CU (ADR-907) — null = the company's Market currency (was : 'EUR' for every Market)
         string $payFrequency = 'monthly',
         int $overtimeRateBps = 2500,
         ?array $customComplianceRules = null,
@@ -28,6 +28,7 @@ class CreateContractUseCase
         ?int $hourlyRateCents = null,
         ?int $dailyRateCents = null,
     ): EmploymentContract {
+        $currency ??= \App\Core\Markets\MarketCurrency::ofCompany((int) $employee->company_id);
         // ADR-826 : the work model is the source of truth ; an unknown model or a days-based package paid by the
         // hour is refused here (readable 422 via the controller), never converted silently.
         if (! in_array($workModelKey, EmploymentContract::WORK_MODELS, true)) {

@@ -202,7 +202,7 @@ final class AmendmentService
                 $current = CompensationPlan::withoutGlobalScopes()->where('contract_id', $contract->id)
                     ->where(fn ($q) => $q->whereNull('effective_until')->orWhereDate('effective_until', '>=', $day->toDateString()))
                     ->orderByDesc('effective_from')->orderByDesc('id')->first();
-                $base = $current ? $current->only(['compensation_type', 'base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents', 'currency', 'pay_frequency', 'overtime_rate_bps']) : ['currency' => 'EUR', 'pay_frequency' => 'monthly', 'compensation_type' => 'monthly'];
+                $base = $current ? $current->only(['compensation_type', 'base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents', 'currency', 'pay_frequency', 'overtime_rate_bps']) : ['currency' => \App\Core\Markets\MarketCurrency::ofCompany((int) $contract->company_id), 'pay_frequency' => 'monthly', 'compensation_type' => 'monthly'];
                 if ($current) {
                     $current->forceFill(['effective_until' => $day->subDay()->toDateString()])->save();
                 }

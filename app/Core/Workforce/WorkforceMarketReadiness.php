@@ -19,9 +19,10 @@ final class WorkforceMarketReadiness
 
     public static function ready(?string $marketKey): bool
     {
-        // a company without a Market follows the default Market (as the rest of the product) : never blocked by omission
-        $marketKey ??= \App\Core\Markets\Market::query()->where('is_default', true)->value('key') ?? 'FR';
+        // CU (ADR-907) — a company without a Market follows the Market Platform DECLARED as default ; with none declared,
+        // it is explicitly not ready (was : a silent fallback to France).
+        $marketKey ??= \App\Core\Markets\Market::query()->where('is_default', true)->value('key');
 
-        return LeaveTypeSeeder::hasOwnTypes($marketKey);
+        return $marketKey !== null && LeaveTypeSeeder::hasOwnTypes($marketKey);
     }
 }

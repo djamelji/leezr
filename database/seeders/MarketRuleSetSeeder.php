@@ -10,6 +10,17 @@ class MarketRuleSetSeeder extends Seeder
     public function run(): void
     {
         $rules = [
+            // CU (ADR-907) — the REGULATORY week, as data (was : `if ($market !== 'FR')` in the compliance checker) :
+            // Monday 0:00 → Sunday 24:00 unless an agreement says otherwise. Same behaviour, now read from the Market.
+            [
+                'market_key' => 'FR',
+                'domain' => 'workforce',
+                'rule_key' => 'weekly_reference_period',
+                'value' => ['start_day' => 'monday', 'start_time' => '00:00', 'unit' => 'week'],
+                'effective_from' => '2000-01-01',
+                'source' => 'law',
+                'reference' => 'Code du travail L3121-35',
+            ],
             [
                 'market_key' => 'FR',
                 'domain' => 'workforce',

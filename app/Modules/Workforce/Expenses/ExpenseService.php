@@ -41,7 +41,7 @@ final class ExpenseService
             throw ValidationException::withMessages($errors);
         }
         $company = Company::query()->where('id', $me->company_id)->first();
-        $currency = \App\Core\Markets\Market::query()->where('key', $company?->market_key)->value('currency') ?? 'EUR';
+        $currency = \App\Core\Markets\MarketCurrency::ofCompany($company?->id); // CU : never EUR by default
         $e = Expense::query()->create(['company_id' => $me->company_id, 'employee_id' => $me->id, 'spent_on' => $day->toDateString(), 'category' => $d['category'],
             'amount_cents' => $cents, 'currency' => $currency, 'description' => trim((string) $d['description']), 'status' => 'submitted', 'lock_version' => 0]);
         $this->audit($e, 'submitted');
