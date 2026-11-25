@@ -22,7 +22,9 @@ async function navbarIdentity(page) {
   for (let attempt = 0; attempt < 3; attempt++) {
     await avatar.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
     await avatar.click({ force: true }).catch(() => {})
-    const overlay = page.locator('.v-overlay-container .v-overlay--active').last()
+    // the avatar menu itself (identified by its entries), never « the last active overlay » : a toast or snackbar
+    // (realtime refresh, notifications) is also an active overlay and was read instead (empty name, 1 run in 3)
+    const overlay = page.locator('.v-overlay-container .v-overlay--active').filter({ has: page.locator('[data-test^="avatar-menu-"]') }).last()
     const ok = await overlay.waitFor({ state: 'visible', timeout: 6000 }).then(() => true).catch(() => false)
     if (ok) {
       const name = await overlay.locator('h6').first().innerText().catch(() => '')

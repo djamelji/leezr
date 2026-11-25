@@ -103,7 +103,7 @@ test('Company : en-têtes harmonisés des familles (propriétaire et profil limi
   const bad = watch(page)
   const { loginCompany } = await import('./helpers.js')
   const PAGES = [['/company/documents/overview', 'Documents'], ['/company/shipments', 'Logistique'], ['/company/modules', 'Réglages'],
-    ['/company/settings', 'Réglages'], ['/company/workforce/contracts', 'Documents'], ['/company/workforce/payroll', 'Paie'], ['/company/my-space/overview', 'Mon espace']]
+    ['/company/settings', 'Réglages'], ['/company/workforce/contracts', 'Équipe'] /* family « Équipe » since ADR-888 */, ['/company/workforce/payroll', 'Paie'], ['/company/my-space/overview', 'Mon espace']]
   for (const width of [1440, 390]) {
     await page.goto('about:blank') // ADR-862 : close the realtime stream before dropping the session (was : 401 on its reconnect)
     await page.context().clearCookies()
