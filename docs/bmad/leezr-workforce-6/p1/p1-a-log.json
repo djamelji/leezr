@@ -1,0 +1,52 @@
+[
+ {
+  "stage": "A0",
+  "what": "détection 09:10 (tolérance 15)",
+  "value": "{\"created\":1,\"updated\":0,\"closed\":0,\"notified\":1,\"days\":[\"2026-11-26\"]}"
+ },
+ {
+  "stage": "A0",
+  "what": "incidents",
+  "value": "1\tnot_arrived\tdetected"
+ },
+ {
+  "stage": "A1",
+  "what": "enregistrement politique",
+  "value": 201
+ },
+ {
+  "stage": "A1",
+  "what": "détection après réglage",
+  "value": "{\"created\":3,\"updated\":0,\"closed\":0,\"notified\":0,\"days\":[\"2026-11-26\"]}"
+ },
+ {
+  "stage": "A1",
+  "what": "incidents",
+  "value": "1\tnot_arrived\tdetected\n2\tnot_arrived\tdetected\n3\tnot_arrived\tdetected\n1233\tlate_arrival\tdetected"
+ },
+ {
+  "stage": "A2",
+  "what": "Vue RH (en-tête + compteurs)",
+  "value": "ÉQUIPE Vue RH jeudi 26 novembre · toute l'entreprise · situation à 09:10 Actualisé il y a 3 s Planifier Demandes · 11 Toutes les équipes Tous les sites Attendus 5 · sur 52 Présents 2 En retard 3 Absence présumée 0 Absents 0 Pointages à corriger 5 À traiter 11 Planning du jour 8 personne(s) Ouvrir le planning 5 h 8 h 11 h 14 h 17 h 20 h 23 h D Djamel En retard 25 min de retard · prévu à 08:45 Traiter AM Alice Martin En retard 10 min de retard · prévu à 09:00 Traiter BD Bob Dupont En retard 10 min de retard · prévu à 09:00 · pointage ouvert depuis le 21 oct. 00:39 Traiter FN Fatou Ndiaye Anomalie pointage ouvert depuis le 4 nov. 10:00 TG Thomas Girard Anomalie pointage ouvert depuis le 4 nov. 23:05 YM Yanis Moreau Anomalie pointage ouvert depuis le 3 nov. 09:00 · +1 autre(s) RB Recette B3 Présent au travail depuis 09:06 · arrivé avec 6 min de retard Traiter SB Sophie Bernard Présent au tra"
+ },
+ {
+  "stage": "A2",
+  "what": "Temps & pointages",
+  "value": "PLANNING & TEMPS Temps & pointages Prévu, réel et écarts — le travail de l'équipe au même endroit. Préférences Exporter Planning Temps & pointages Absences Mon activité Aujourd'hui Présences Feuilles de temps Date Département Employé Statut 2 En travail 0 En pause 0 Terminés 3 En retard 0 Absence présumée 5 Pointages à corriger 0 Durées à vérifier 2 Feuilles à valider EMPLOYÉ STATUT PRÉVU RÉALISÉ TRAVAILLÉ ÉCART RATTACHEMENT Djamel En retard 08:45 – 17:30 — Non pointé — Non renseigné — Non pointé Traiter Alice Martin En retard 09:00 – 17:00 — Non pointé — Non renseigné — Non pointé Traiter Sophie Bernard En travail 09:00 – 17:00 09:00 – Fin manquante 0 min — Rattaché Recette B3 En travail 09:00 – 17:00 09:06 – Fin manquante 0 min — Rattaché Arrivée en retard · 6 min Traiter Bob Dupont En retard 09:00 – 17:00 — Non pointé — Non renseigné — Non pointé Traiter Corriger le pointage Ajouter un pointage Employé Date Heure d'arrivée Heure de départ Annuler Créer Générer une feuille de temps Employé Début de période Fin de période Annuler Générer"
+ },
+ {
+  "stage": "A2",
+  "what": "Demandes",
+  "value": "ÉQUIPE Demandes & validations Tout ce qui attend votre décision, au même endroit. Actualisé il y a 3 s Tout · 11 Congés · 1 Pointages à corriger · 5 Feuilles de temps · 2 Présence · 3 Bob Dupont Congés Congé du 25 juin au 27 juin · depuis le 17 oct. Valider Refuser Bob Dupont Pointages à corriger Pointage resté ouvert depuis le 21 oct. Ouvrir Yanis Moreau Pointages à corriger Pointage resté ouvert depuis le 3 nov. Ouvrir Yanis Moreau Pointages à corriger Pointage resté ouvert depuis le 4 nov. Ouvrir Fatou Ndiaye Pointages à corriger Pointage resté ouvert depuis le 4 nov. Ouvrir Yanis Moreau Feuilles de temps Feuille de temps du 26 oct. au 1 nov. · depuis le 4 nov. Valider Refuser Marc Olivie"
+ },
+ {
+  "stage": "A2",
+  "what": "Reporting",
+  "value": "ÉQUIPE Communication & reporting Annonces à vos équipes et indicateurs RH réels. Annonces Reporting RH Indicateurs RH 52 collaborateurs actifs 12 mois CSV INDICATEUR DÉC. JANV. FÉVR. MARS AVR. MAI JUIN JUIL. AOÛT SEPT. OCT. NOV. Embauches · 35 · · 1 · · · · · 13 2 Sorties · · · · · · · · · · · · Jours de présence · · · · · · · · · · 20 · Heures validées · · · · · · · · · · 161 · Heures supplémentaires identifiées · · · · · · · · · · 26 · Heures de nuit (validées) · plage de nuit non définie (Réglages › Temps de travail) · · · · · · · · · · · · Heures du dimanche (validées) · · · · · · · · · · · · Heures de jours fériés (validées) · · · · · · · · · · · · Retards (au-delà de la tolérance) · · · · · · · · · · · · Retards constatés (incidents) · · · · · · · · · · · 1 Absences injustifiées (décidées) · · · · · · · · · · · · Absences justifiées (décidées) · · · · · · · · · · · · Journées à qualifier · · · · · · · · · · · · Notes de frais validées · · · · · · · · · · · · Absences (jours) · Congés payés · · · · · · · 3 · · · 4 Sources : heures, heures supplémentaires identifiées (pas des heures payées), retards et jours de présence = lignes des feuilles de temps validées ou verrouillées, par jour réel ; absences = demandes approuvées, comptées dans le mois de leur premier jour ; notes de frais = notes validées, par date de dépense. Aucun chiffre estimé."
+ },
+ {
+  "stage": "A2",
+  "what": "API cockpit",
+  "value": "null"
+ }
+]

@@ -187,6 +187,12 @@ final class ConnectorService
             // ADR-905 — presence decisions available to a template (sources), and reported when no column carries them
             $presence = \App\Modules\Workforce\Presence\PresenceTimesheetGuard::summary((int) $c->company_id, (int) $eid, $from->toDateString(), $to->toDateString());
             $values += ['unjustified_absence_days' => $presence['unjustified_absence_days'], 'late_arrivals' => $presence['late_arrivals'], 'late_minutes' => $presence['late_minutes']];
+            // P1-8 — measured night / Sunday / public-holiday minutes of the period's timesheet lines, available to a
+            // template column (source) ; Leezr computes no majoration and no pay rule from them
+            $premium = \App\Core\Workforce\TimesheetLine::query()->whereIn('timesheet_period_id', $s->pluck('id'))->get(['metadata']);
+            $values += ['night_minutes' => (int) $premium->sum(fn ($l) => (int) ($l->metadata['night_minutes'] ?? 0)),
+                'sunday_minutes' => (int) $premium->sum(fn ($l) => (int) ($l->metadata['sunday_minutes'] ?? 0)),
+                'holiday_minutes' => (int) $premium->sum(fn ($l) => (int) ($l->metadata['holiday_minutes'] ?? 0))];
             if ($presence['unjustified_absence_days'] > 0 && ! collect($template['columns'])->contains('source', 'unjustified_absence_days')) {
                 $items[] = ['ref' => 'employee:'.$eid, 'action' => 'warn', 'status' => 'warning', 'code' => 'unjustified_absence_without_column'];
             }

@@ -25,7 +25,7 @@ const { data, inbox, inboxError, assistant, loading, failed, filters, focus, now
 
 // ADR-892 — opened from the home band on one figure (?focus=late…) : the day is filtered on it
 const route = useRoute()
-if (['expected', 'present', 'late', 'absent', 'anomalies'].includes(route.query.focus)) focus.value = route.query.focus
+if (['expected', 'present', 'late', 'presumed_absence', 'absent', 'anomalies'].includes(route.query.focus)) focus.value = route.query.focus
 onMounted(() => { load(); loadAssistant() })
 
 const todayLabel = computed(() => new Date(now.value).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' }))
@@ -52,6 +52,8 @@ const kpis = computed(() => {
     { key: 'expected', icon: 'tabler-calendar-user', tone: 'primary', toneValue: false, label: t('hrCockpitV2.kpi.expected'), value: c.expected, sub: t('hrCockpitV2.kpi.of', { n: c.headcount }) },
     { key: 'present', icon: 'tabler-player-play', tone: 'success', toneValue: false, label: t('hrCockpitV2.kpi.present'), value: c.present },
     { key: 'late', icon: 'tabler-clock-exclamation', tone: c.late ? 'warning' : 'muted', label: t('hrCockpitV2.kpi.late'), value: c.late },
+    // P1-4 — the same « presumed absence » as Temps & pointages (shift over without a punch, to be qualified)
+    { key: 'presumed_absence', icon: 'tabler-user-off', tone: c.presumed_absence ? 'error' : 'muted', label: t('hrCockpitV2.kpi.presumed_absence'), value: c.presumed_absence },
     { key: 'absent', icon: 'tabler-beach', tone: 'info', toneValue: false, label: t('hrCockpitV2.kpi.absent'), value: c.absent },
     { key: 'anomalies', icon: 'tabler-alert-triangle', tone: c.anomalies ? 'error' : 'muted', label: t('hrCockpitV2.kpi.anomalies'), value: c.anomalies },
     { key: 'inbox', icon: 'tabler-inbox', tone: c.inbox ? 'primary' : 'muted', label: t('hrCockpitV2.kpi.inbox'), value: c.inbox },

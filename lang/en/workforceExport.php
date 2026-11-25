@@ -18,7 +18,7 @@ return [
         'clock_in' => 'Clock in', 'clock_out' => 'Clock out', 'break_minutes' => 'Breaks (min)', 'worked_minutes' => 'Worked (min)',
         'worked_hhmm' => 'Worked (hh:mm)', 'status' => 'Status', 'source' => 'Source', 'start' => 'Start', 'end' => 'End',
         'type' => 'Type', 'duration_minutes' => 'Duration (min)', 'planned_minutes' => 'Planned (min)',
-        'difference_minutes' => 'Worked − planned (min)', 'overtime_identified_minutes' => 'Identified overtime (min)',
+        'difference_minutes' => 'Worked − planned (min)', 'overtime_identified_minutes' => 'Identified overtime (min)', 'night_minutes' => 'Night hours (min)', 'sunday_minutes' => 'Sunday hours (min)', 'holiday_minutes' => 'Public holiday hours (min)', 'holiday' => 'Public holiday',
         'leave_minutes' => 'Leave (min)', 'leave_type' => 'Leave type', 'rest_day' => 'Rest day', 'anomalies' => 'Anomalies',
         'timesheet_status' => 'Timesheet status', 'validated' => 'Validated', 'site' => 'Site', 'timezone' => 'Timezone',
         'shift_minutes' => 'Shift span (min)', 'from' => 'From', 'to' => 'To', 'start_time' => 'Start time', 'end_time' => 'End time',

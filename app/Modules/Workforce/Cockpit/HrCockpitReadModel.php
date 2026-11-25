@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 /**
  * ADR-874 — « Vue RH », the operational HR cockpit: what is happening NOW in the reader's perimeter, from real records
  * only (never an estimate or a decorative counter): present (working / on break), absent today (approved leave), late
- * (published shift started > 10 min ago without a punch), anomalies (punch open > 12 h, punch out of zone / without
+ * (published shift started beyond the effective tolerance without a punch), anomalies (punch to correct — PunchAnomalies —, punch out of zone / without
  * position), today's planning (published shifts), documents to review, payslips published this month, integration
  * health. Perimeter = the domain « see all » authority, otherwise one's own team (same rule as every other screen).
  */
@@ -63,15 +63,20 @@ final class HrCockpitReadModel
         $person = fn ($id, array $extra = []) => ['employee_id' => $id, 'name' => $name($id)] + $extra;
 
         $active = $scope(TimeEntry::query()->where('company_id', $companyId)->whereNull('clock_out')->whereIn('status', [TimeEntry::STATUS_WORKING, TimeEntry::STATUS_ON_BREAK]))->get();
-        $present = $active->filter(fn ($t) => $t->clock_in && $t->clock_in->gt($now->copy()->subHours(14)));
-        $stale = $active->filter(fn ($t) => $t->clock_in && $t->clock_in->lte($now->copy()->subHours(12)));
+        // P1-4 — « punch to correct » = ONE definition (PunchAnomalies, the presence engine's clock-out deadline), the
+        // same set as Temps & pointages and Demandes & validations ; a person still within her shift is present.
+        $openIds = \App\Modules\Workforce\Presence\PunchAnomalies::open($companyId, null, $now)->pluck('entry.id')->all();
+        $stale = $scope(TimeEntry::query()->where('company_id', $companyId)->whereIn('id', $openIds ?: [0]))->get();
+        $present = $active->filter(fn ($t) => $t->clock_in && $t->clock_in->gt($now->copy()->subHours(14)) && ! in_array($t->id, $openIds, true));
 
         $leaves = $scope(LeaveRequest::query()->where('company_id', $companyId)->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED])
             ->whereDate('date_from', '<=', $today)->whereDate('date_to', '>=', $today))->with('leaveType:id,name,code')->get();
 
         $replaced = Shift::query()->where('company_id', $companyId)->whereNotNull('replaces_shift_id')->where('status', '!=', 'cancelled')->pluck('replaces_shift_id')->all();
+        // P1-4 — a REPLACED shift stays in the reading : its holder is still expected and his absence still has to be
+        // qualified (ADR-905, same as the presence engine and Temps & pointages) ; the line says it was replaced.
         $shifts = $scope(Shift::query()->where('company_id', $companyId)->where('status', Shift::STATUS_PUBLISHED)->whereDate('date', $today))
-            ->whereNotIn('id', $replaced)->orderBy('start_at')->get(['id', 'employee_id', 'start_at', 'end_at', 'timezone', 'lock_version']);
+            ->orderBy('start_at')->get(['id', 'employee_id', 'start_at', 'end_at', 'timezone', 'lock_version']);
         $punchedToday = $scope(TimeEntry::query()->where('company_id', $companyId)->whereDate('date', $today))->pluck('employee_id')->unique()->all();
         $onLeave = $leaves->pluck('employee_id')->all();
         // P0 présence — states and lateness come from THE canonical reading (PresenceEvaluator) : effective tolerance of
@@ -155,7 +160,7 @@ final class HrCockpitReadModel
             'anomalies' => $stale->map(fn ($t) => $person($t->employee_id, ['kind' => 'open_punch', 'since' => $t->clock_in?->toIso8601String(), 'entry_id' => $t->id]))
                 ->concat($flaggedEntries->map(fn ($t) => $person($t->employee_id, ['kind' => $flagged[$t->id]->zone_status, 'since' => $t->clock_in?->toIso8601String(), 'entry_id' => $t->id])))->values(),
             'today' => $shifts->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'end' => $wall($s->end_at),
-                'state' => self::legacyState($shiftState[$s->id]['state'] ?? null, in_array($s->employee_id, $onLeave, true)), 'presence' => $shiftState[$s->id]['state'] ?? null]))->values(),
+                'state' => self::legacyState($shiftState[$s->id]['state'] ?? null, in_array($s->employee_id, $onLeave, true)), 'presence' => $shiftState[$s->id]['state'] ?? null, 'replaced' => in_array($s->id, $replaced, true)]))->values(),
             'now_wall' => $wall($wallNow()),
             'timezone' => $tz,
             'documents_to_review' => $docs,

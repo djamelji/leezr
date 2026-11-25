@@ -42,7 +42,7 @@ class TimeExportService
     public const COLUMNS = [
         'entries' => ['date', 'employee_number', 'last_name', 'first_name', 'department', 'clock_in', 'clock_out', 'break_minutes', 'worked_minutes', 'worked_hhmm', 'status', 'source'],
         'breaks' => ['date', 'employee_number', 'last_name', 'first_name', 'start', 'end', 'type', 'duration_minutes'],
-        'daily' => ['date', 'employee_number', 'last_name', 'first_name', 'planned_minutes', 'worked_minutes', 'difference_minutes', 'break_minutes', 'overtime_identified_minutes', 'leave_minutes', 'leave_type', 'rest_day', 'anomalies', 'timesheet_status', 'validated'],
+        'daily' => ['date', 'employee_number', 'last_name', 'first_name', 'planned_minutes', 'worked_minutes', 'difference_minutes', 'break_minutes', 'overtime_identified_minutes', 'night_minutes', 'sunday_minutes', 'holiday_minutes', 'holiday', 'leave_minutes', 'leave_type', 'rest_day', 'anomalies', 'timesheet_status', 'validated'],
         'planning' => ['date', 'employee_number', 'last_name', 'first_name', 'site', 'start', 'end', 'timezone', 'shift_minutes', 'status'],
         'leaves' => ['employee_number', 'last_name', 'first_name', 'leave_type', 'from', 'to', 'start_time', 'end_time', 'days', 'hours', 'status', 'reviewed_at'],
     ];
@@ -201,6 +201,11 @@ class TimeExportService
             'daily' => [
                 $m->date?->toDateString(), ...$person($m->employee), (int) $m->planned_minutes, (int) $m->worked_minutes,
                 (int) $m->worked_minutes - (int) $m->planned_minutes, (int) $m->break_minutes, (int) $m->daily_overtime_minutes,
+                // P1-8 — measured night / Sunday / public-holiday minutes (line metadata) ; no majoration, no pay rule
+                // night window not defined → night hours unknown : empty cell, never a misleading 0
+                (is_array($m->metadata) && array_key_exists('night_window', $m->metadata) && ! $m->metadata['night_window']) ? '' : (int) ($m->metadata['night_minutes'] ?? 0),
+                (int) ($m->metadata['sunday_minutes'] ?? 0), (int) ($m->metadata['holiday_minutes'] ?? 0),
+                (string) ($m->metadata['holiday_name'] ?? ''),
                 (int) $m->leave_minutes, $m->leave_type_code ?? '', $this->label('bool', $m->is_rest_day ? 'yes' : 'no'),
                 is_array($m->anomalies) ? count($m->anomalies) : 0, $this->label('timesheet', $m->timesheetPeriod?->status),
                 $this->label('bool', in_array($m->timesheetPeriod?->status, [TimesheetPeriod::STATUS_APPROVED, TimesheetPeriod::STATUS_LOCKED], true) ? 'yes' : 'no'),

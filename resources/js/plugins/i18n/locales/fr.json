@@ -9017,7 +9017,10 @@
       "planned": "Planifié",
       "worked": "Constaté",
       "overtime": "Heures sup.",
-      "breaks": "Pauses"
+      "breaks": "Pauses",
+      "night": "Nuit",
+      "sunday": "Dimanche",
+      "holiday": "Jours fériés"
     },
     "history": {
       "title": "Historique",
@@ -9068,6 +9071,14 @@
     "presence": {
       "title": "{n} journée(s) à qualifier avant validation",
       "text": "Une journée prévue sans pointage, sans absence ni décision (ou un pointage resté ouvert) ne peut pas être validée : aucune heure n'est inventée. Qualifiez-la — oubli régularisé, absence justifiée ou injustifiée — puis validez."
+    },
+    "premium": {
+      "column": "Nuit · dimanche · férié",
+      "night": "Nuit",
+      "sunday": "Dimanche",
+      "holiday": "Férié",
+      "noCalendar": "calendrier non configuré",
+      "noNightWindow": "plage de nuit non définie"
     }
   },
   "planning": {
@@ -9616,14 +9627,21 @@
       "clipboard": "{n} copié(s)",
       "dayLabel": "Journée ({n} créneaux)",
       "pasteHere": "Coller ici",
-      "done": "{n} brouillon(s) créé(s) · {blocked} ignoré(s)",
+      "done": "{n} brouillon(s) créé(s) · {blocked} non copié(s)",
       "noneApplicable": "Aucune cellule applicable (conflits/absences).",
       "sourceWeek": "Semaine source",
       "prevWeek": "Semaine précédente",
       "weekBefore2": "Il y a 2 semaines",
       "employeesOptional": "Collaborateurs (tous si vide)",
       "previewBtn": "Prévisualiser",
-      "confirmWeek": "Copier {n} créneau(x)"
+      "confirmWeek": "Copier {n} créneau(x)",
+      "total": "Copie complète : les {n} créneau(x) de la semaine source seront créés en brouillon (non publiés).",
+      "partial": "Copie partielle : {n} créneau(x) sur {total} seront créés en brouillon (non publiés) ; {m} ne seront pas copiés — un créneau existant n'est jamais écrasé.",
+      "confirmWeekOverstaffed": "Copier {n} créneau(x) malgré le dépassement",
+      "overstaffImpact": "{a} affectés pour {n} requis",
+      "coverageNeed": "Besoin de couverture",
+      "result": "{n} brouillon(s) créé(s), non publiés — à publier depuis la semaine · {m} créneau(x) non copié(s).",
+      "undoCopy": "Annuler cette copie"
     },
     "bulk": {
       "selected": "{n} cellule(s) sélectionnée(s)",
@@ -9645,7 +9663,9 @@
         "absent": "Collaborateur absent",
         "overlap": "Chevauchement avec un créneau",
         "regulatory": "Règle de temps de travail",
-        "unknown": "Non applicable"
+        "unknown": "Non applicable",
+        "published_collision": "Créneau publié à la même heure",
+        "invalid_source": "Créneau source introuvable"
       }
     },
     "rowSummary": "{hours} · {days} j",
@@ -9705,7 +9725,8 @@
       "onLeave": "En congé ce jour (absence validée)",
       "days": "{n} j",
       "clockChange": "Changement d’heure cette nuit : {real} de travail réel",
-      "coverageObserved": "{o} présents constatés"
+      "coverageObserved": "{o} présents constatés",
+      "coverageObservedShort": "{o} présent(s)"
     },
     "day": {
       "timeline": "Frise",
@@ -10093,8 +10114,11 @@
       "completed": "Terminés",
       "not_clocked": "Non pointés",
       "incomplete": "Incomplets",
-      "anomalies": "Anomalies",
-      "pending_timesheets": "Feuilles à valider"
+      "anomalies": "Pointages à corriger",
+      "pending_timesheets": "Feuilles à valider",
+      "late": "En retard",
+      "presumed_absence": "Absence présumée",
+      "duration_alerts": "Durées à vérifier"
     },
     "recon": {
       "matched": "Rattaché",
@@ -12805,7 +12829,11 @@
       "end_time": "Heure de fin",
       "days": "Jours",
       "hours": "Heures",
-      "reviewed_at": "Décision le"
+      "reviewed_at": "Décision le",
+      "night_minutes": "Heures de nuit (min)",
+      "sunday_minutes": "Heures du dimanche (min)",
+      "holiday_minutes": "Heures jour férié (min)",
+      "holiday": "Jour férié"
     }
   },
   "companyClosure": {
@@ -14348,10 +14376,15 @@
       "presence_late": "Retards constatés (incidents)",
       "presence_unjustified": "Absences injustifiées (décidées)",
       "presence_justified": "Absences justifiées (décidées)",
-      "presence_to_qualify": "Journées à qualifier"
+      "presence_to_qualify": "Journées à qualifier",
+      "night_hours": "Heures de nuit (validées)",
+      "sunday_hours": "Heures du dimanche (validées)",
+      "holiday_hours": "Heures de jours fériés (validées)"
     },
     "months": "{n} mois",
-    "sources": "Sources : heures, heures supplémentaires identifiées (pas des heures payées), retards et jours de présence = lignes des feuilles de temps validées ou verrouillées, par jour réel ; absences = demandes approuvées, comptées dans le mois de leur premier jour ; notes de frais = notes validées, par date de dépense. Aucun chiffre estimé."
+    "sources": "Sources : heures, heures supplémentaires identifiées (pas des heures payées), retards et jours de présence = lignes des feuilles de temps validées ou verrouillées, par jour réel ; absences = demandes approuvées, comptées dans le mois de leur premier jour ; notes de frais = notes validées, par date de dépense. Aucun chiffre estimé.",
+    "holidayNoCalendar": "calendrier des jours fériés non configuré pour votre pays",
+    "nightNoWindow": "plage de nuit non définie (Réglages › Temps de travail)"
   },
   "glance": {
     "employment": "Emploi",
@@ -14537,8 +14570,9 @@
       "present": "Présents",
       "late": "En retard",
       "absent": "Absents",
-      "anomalies": "Anomalies",
-      "inbox": "À traiter"
+      "anomalies": "Pointages à corriger",
+      "inbox": "À traiter",
+      "presumed_absence": "Absence présumée"
     },
     "state": {
       "late": "En retard",
@@ -14568,7 +14602,8 @@
       "presumed_absence": "aucun pointage · prévu {start}–{end} · à qualifier",
       "awaiting": "attendu à {start} · dans la tolérance",
       "lateArrival": "arrivé avec {min} min de retard",
-      "earlyDeparture": "parti {min} min avant la fin"
+      "earlyDeparture": "parti {min} min avant la fin",
+      "replaced": "remplacé(e) sur ce créneau"
     },
     "today": {
       "title": "Planning du jour",

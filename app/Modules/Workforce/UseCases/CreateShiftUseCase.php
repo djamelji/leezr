@@ -33,10 +33,11 @@ class CreateShiftUseCase
         ?array $snapshotOverride = null,
         bool $materializeComposition = false,
         ?string $derogationReason = null,
+        ?int $replacesShiftId = null,
     ): Shift {
         return DB::transaction(function () use (
             $companyId, $employeeId, $date, $startAt, $endAt, $timezone,
-            $scheduleTemplateId, $workLocationId, $notes, $overstaffingAck, $overstaffingReason, $actorId, $skipOverstaffing, $snapshotOverride, $materializeComposition, $derogationReason
+            $scheduleTemplateId, $workLocationId, $notes, $overstaffingAck, $overstaffingReason, $actorId, $skipOverstaffing, $snapshotOverride, $materializeComposition, $derogationReason, $replacesShiftId
         ) {
             $startAtCarbon = Carbon::parse($startAt);
             $endAtCarbon = Carbon::parse($endAt);
@@ -137,7 +138,9 @@ class CreateShiftUseCase
             $skipOverstaffing || app(\App\Modules\Workforce\Services\OverstaffingGuard::class)->enforce($companyId, [
                 'employee_id' => $employeeId, 'date' => $date,
                 'start_at' => $startAtCarbon->toDateTimeString(), 'end_at' => $endAtCarbon->toDateTimeString(),
-                'work_location_id' => $workLocationId, 'template_snapshot' => $templateSnapshot, 'ignore_shift_id' => null,
+                // P1-3 — a REPLACEMENT takes the place of the replaced shift : the holder (absent) is not counted as staffed,
+                // the replacement is only overstaffing if it exceeds the need on its own (was : always « overstaffed »).
+                'work_location_id' => $workLocationId, 'template_snapshot' => $templateSnapshot, 'ignore_shift_id' => $replacesShiftId,
             ], $overstaffingAck, $overstaffingReason, $actorId);
 
             $shift = Shift::create([

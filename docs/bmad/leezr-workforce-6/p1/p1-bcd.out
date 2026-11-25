@@ -1,0 +1,65 @@
+[B] détection 11:30: {"created":0,"updated":3,"closed":0,"notified":8,"days":["2026-11-26"]}
+[B] incidents: 1	not_arrived	detected	-
+2	not_arrived	detected	-
+3	not_arrived	detected	-
+1233	late_arrival	detected	-
+[B] notifications: admin@leezr.test	workforce.presence_reminder	1
+bob@leezr.test	workforce.presence_reminder	1
+ops@leezr.test	workforce.presence_incident	3
+owner@leezr.test	workforce.presence_incident	3
+owner@leezr.test	workforce.presence_reminder	1
+[B] panneau (Bob): Arrivée non constatée Bob Dupont · jeudi 26 novembre À traiter Prévu 09:00–17:00 Pointéaucun pointage 150 min depuis le début du créneau Règle appliquée : tolérance d'arrivée 5 min. Message au salarié (facultatif) Demander une justification Qualifier l'incident Qualification Motif de la décision * Enregistrer la décision Trouver un remplaçant Ouvrir la fiche presence.history Détecté 09:10 · 26 nov. · Leezr Rappel env
+[B] statut après demande: Justification demandée
+[B] candidats: ["Nadia Benali Disponible","Thomas Bernard001407 Responsable d'exploitation Disponible","Thomas Bernard116860 Responsable d'exploitation Disponible","Thomas Bernard210220 Responsable d'exploitation Disponible","Thomas Bernard426592 Responsable d'exploitation Disponible"]
+[B] remplacement (réponse): [422,"{\"message\":\"Cette affectation d\\u00e9passe le besoin de couverture.\",\"code\":\"overstaffing_requires_confirmation\",\"mode\":\"warn_confirm\",\"requires_reason\":false,\"signature\":\"1a844f9ec7770fc02ebb538239df"]
+[B] confirmation de sureffectif: Dépassement du besoin Cette affectation dépasse l'effectif requis sur les créneaux suivants : Présence (toutes catégories) · 09:00–17:00 5 affectés pour 1 requis Quai P1 · 09:00–17:00 5 affectés pour 4 requis Besoin 1165
+[B] remplacement après confirmation: 201
+[B] clics depuis la ligne de Bob: 6
+[B] créneaux du jour: 6625	1	published	08:45	17:30	-
+6630	2	published	09:00	17:00	-
+6631	1344	published	09:00	17:00	-
+6632	1233	published	09:00	17:00	-
+6633	3	published	09:00	17:00	-
+6634	1348	published	09:00	17:00	-
+[B] incidents: 1	not_arrived	detected	-
+2	not_arrived	detected	-
+3	not_arrived	awaiting_justification	-
+1233	late_arrival	detected	-
+1348	not_arrived	detected	-
+[C] détection 11:40: {"created":0,"updated":3,"closed":0,"notified":2,"days":["2026-11-26"]}
+[C] incidents: 1	not_arrived	detected	-
+2	late_arrival	detected	-
+3	not_arrived	awaiting_justification	-
+1233	late_arrival	detected	-
+1348	not_arrived	detected	-
+[C] alice : À régulariser: À régulariser Situations relevées sur votre temps de travail Arrivée en retard À traiter jeu. 26 nov. · Arrivée pointée 80 min après le début (09:00). Justifier
+[C] alice : motif proposé par défaut: Autre explication
+[C] alice : après envoi: À régulariser Situations relevées sur votre temps de travail Arrivée en retard Justifié · décision attendue jeu. 26 nov. · Arrivée pointée 80 min après le début (09:00). Votre justification : « Train supprimé ce matin (grève), arrivée à 10:20. » — En attente d
+[C] bob : À régulariser: À régulariser Situations relevées sur votre temps de travail Arrivée non constatée Justification demandée jeu. 26 nov. · Votre créneau a commencé à 09:00 et aucun pointage n'est enregistré. Justifier
+[C] bob : motif proposé par défaut: J'ai oublié de pointer
+[C] types proposés: ["Congé maladie","Congé maternité","Congé paternité","Congé sans solde"]
+[C] bob : après envoi: À régulariser Situations relevées sur votre temps de travail Arrivée non constatée Justifié · décision attendue jeu. 26 nov. · Votre créneau a commencé à 09:00 et aucun pointage n'est enregistré. Votre justification : « Fièvre ce matin, arrêt de travail envoyé
+[C] incidents: 1	not_arrived	detected	-
+2	late_arrival	awaiting_decision	-
+3	not_arrived	awaiting_decision	-
+1233	late_arrival	detected	-
+1348	not_arrived	detected	-
+[C] notifications: admin@leezr.test	workforce.presence_reminder	1
+bob@leezr.test	workforce.presence_reminder	2
+ops@leezr.test	workforce.presence_incident	4
+ops@leezr.test	workforce.presence_justified	2
+owner@leezr.test	workforce.presence_incident	4
+owner@leezr.test	workforce.presence_justified	2
+owner@leezr.test	workforce.presence_reminder	1
+[D] détection 17:30: {"created":0,"updated":3,"closed":0,"notified":6,"days":["2026-11-26"]}
+[D] incidents: 1	presumed_absence	detected	-
+2	late_arrival	awaiting_decision	-
+3	presumed_absence	awaiting_decision	-
+1233	late_arrival	detected	-
+1344	early_departure	detected	-
+1348	presumed_absence	detected	-
+[D] Vue RH: ÉQUIPE Vue RH jeudi 26 novembre · toute l'entreprise · situation à 17:30 Actualisé il y a 3 s Planifier Demandes · 13 Toutes les équipes Tous les sites Attendus 6 · sur 52 Présents 0 En retard 0 Absence présumée 3 Absents 0 Pointages à corriger 5 À traiter 13 Planning du jour 9 personne(s) Ouvrir le planning 5 h 8 h 11 h 14 h 17 h 20 h 23 h D Djamel Absence présumée aucun pointage · prévu 08:45–17:30 · à qualifier Traiter BD Bob Dupont Absence présumée aucun pointage · prévu 09:00–17:00 · à qualifier · remplacé(e) sur ce créneau · pointage ouvert depuis le 21 oct. 00:39 Traiter NB Nadia Benali Absence présumée aucun pointage · prévu 09:00–17:00 · à qualifier Traiter FN Fatou Ndiaye Anomalie pointage ouvert depuis le 4 nov. 10:00 TG Thomas Girard Anomalie pointage ouvert depuis le 4 nov. 23:05 YM Yanis Moreau Anomalie pointage ouvert depuis le 3 nov. 09:00 · +1 autre(s) AM Alice Martin Te
+[D] Temps: PLANNING & TEMPS Temps & pointages Prévu, réel et écarts — le travail de l'équipe au même endroit. Préférences Exporter Planning Temps & pointages Absences Mon activité Aujourd'hui Présences Feuilles de temps Date Département Employé Statut 0 En travail 0 En pause 3 Terminés 0 En retard 3 Absence présumée 5 Pointages à corriger 2 Durées à vérifier 2 Feuilles à valider EMPLOYÉ STATUT PRÉVU RÉALISÉ TRAVAILLÉ ÉCART RATTACHEMENT Djamel Absence présumée 08:45 – 17:30 — Non pointé — Non renseigné — Non pointé Traiter Alice Martin Terminé 09:00 – 17:00 10:20 – 17:05 6 h 45 1 h 15 Rattaché Arrivée en retard · 1 h 20 Traiter Corriger Sophie Bernard Terminé 09:00 – 17:00 09:00 – 15:00 6 h 2 h Rattaché Départ anticipé · 2 h Traiter Corriger Recette B3 Terminé 09:00 – 17:00 09:06 – 17:00 7 h 54 6 min Rattaché Arrivée en retard · 6 min Traiter Corriger Bob Dupont Absence présumée 09:00 – 17:00 — Non pointé — Non renseigné — Non pointé Traiter Nadia Benali Absence présumée 09:00 – 17:00 — Non pointé — Non renseigné — Non pointé Traiter Corriger le pointage Ajouter un pointage Employé Date Heure d'arrivée Heure de départ Annuler Créer Générer une feuille de temps Employé Début de période Fin de période Annuler Générer
+[D] Demandes: ÉQUIPE Demandes & validations Tout ce qui attend votre décision, au même endroit. Actualisé il y a 3 s Tout · 13 Congés · 1 Pointages à corriger · 5 Feuilles de temps · 2 Présence · 5 Bob Dupont Congés Congé du 25 juin au 27 juin · depuis le 17 oct. Valider Refuser Bob Dupont Pointages à corriger Pointage resté ouvert depuis le 21 oct. Ouvrir Yanis Moreau Pointages à corriger Pointage resté ouvert
+[D] Planning jour (couverture): 6 pers. · 48 h · Couverture : 5 affectés sur 56 requis · 3 présents constatés Afficher toute l’équipe 07h 08h 09h 10h 11h 12h 13h 14h 15h 16h 17h 18h 19h D Djamel Responsable d'exploitation 08:45–17:30 8 h · Accompagnement RB Recette B3 09:00–17:00 8 h NB Nadia Benali 09:00–17:00 8 h SB Sophie Berna
+[D] Planning semaine (couverture 26): Couverture : 5 affectés sur 56 requis · 3 présents constatés

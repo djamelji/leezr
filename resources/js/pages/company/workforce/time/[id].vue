@@ -145,8 +145,25 @@ const totals = computed(() => {
     { key: 'worked', icon: 'tabler-clock-check', color: 'success', value: fmtMin(p.total_worked_minutes) },
     { key: 'overtime', icon: 'tabler-clock-plus', color: p.total_overtime_minutes > 0 ? 'warning' : 'secondary', value: fmtMin(p.total_overtime_minutes) },
     { key: 'breaks', icon: 'tabler-coffee', color: 'info', value: fmtMin(p.total_break_minutes) },
+    // P1-8 — hours worked at night, on Sundays and on public holidays (measured from the lines ; no majoration computed)
+    { key: 'night', icon: 'tabler-moon', color: 'secondary', value: premium.value.nightWindowMissing ? t('timesheets.premium.noNightWindow') : fmtMin(premium.value.night) },
+    { key: 'sunday', icon: 'tabler-calendar-event', color: 'secondary', value: fmtMin(premium.value.sunday) },
+    { key: 'holiday', icon: 'tabler-flag', color: 'secondary', value: premium.value.holidayCalendarMissing ? t('timesheets.premium.noCalendar') : fmtMin(premium.value.holiday) },
   ]
 })
+const premium = computed(() => {
+  const ls = period.value?.lines || []
+  const sum = k => ls.reduce((s, l) => s + (l.metadata?.[k] || 0), 0)
+
+  return { night: sum('night_minutes'), sunday: sum('sunday_minutes'), holiday: sum('holiday_minutes'), holidayCalendarMissing: ls.some(l => l.metadata?.holiday_calendar === 'missing'),
+    nightWindowMissing: ls.length > 0 && ls.every(l => l.metadata && 'night_window' in l.metadata && !l.metadata.night_window) }
+})
+// one line : « Nuit 1 h 30 · Dimanche · Férié (Noël) » — what the day holds, measured
+const premiumText = l => [
+  l.metadata?.night_minutes ? `${t('timesheets.premium.night')} ${fmtMin(l.metadata.night_minutes)}` : null,
+  l.metadata?.sunday_minutes ? t('timesheets.premium.sunday') : null,
+  l.metadata?.holiday_name ? `${t('timesheets.premium.holiday')} (${l.metadata.holiday_name})` : null,
+].filter(Boolean).join(' · ')
 
 // ── Transitions (SmartActionBar) — strictement selon le moteur réel ──
 const actionLoading = ref(false)
@@ -316,6 +333,7 @@ watchEffect(() => { if (period.value?.employee) document.title = `${period.value
               <th>{{ $t('timesheets.grid.worked') }}</th>
               <th>{{ $t('timeCockpit.col.gap') }}</th>
               <th>{{ $t('timesheets.grid.overtime') }}</th>
+              <th>{{ $t('timesheets.premium.column') }}</th>
               <th>{{ $t('timesheets.grid.anomalies') }}</th>
             </tr>
           </thead>
@@ -336,6 +354,10 @@ watchEffect(() => { if (period.value?.employee) document.title = `${period.value
                 <span v-else class="text-disabled">—</span>
               </td>
               <td><span :class="l.daily_overtime_minutes > 0 ? 'text-warning' : 'text-disabled'">{{ fmtMin(l.daily_overtime_minutes) }}</span></td>
+              <td :data-test="`ts-premium-${l.date?.slice(0, 10)}`">
+                <span v-if="premiumText(l)" class="text-body-2">{{ premiumText(l) }}</span>
+                <span v-else class="text-disabled">—</span>
+              </td>
               <td>
                 <template v-if="lineTechAnomalies(l).length">
                   <VIcon v-for="(a, i) in lineTechAnomalies(l)" :key="i" :icon="anomalyIcon(a.type)" :color="sevColor(a.severity)" size="20" class="me-1">

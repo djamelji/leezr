@@ -84,6 +84,8 @@ class ShiftReplacementController extends Controller
             'employee_id' => 'required|integer',
             'start_at' => 'required|date',
             'end_at' => 'required|date|after:start_at',
+            'overstaffing_ack' => 'nullable|string|max:128',
+            'overstaffing_reason' => 'nullable|string|max:500',
         ]);
 
         $shift = Shift::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
@@ -102,6 +104,8 @@ class ShiftReplacementController extends Controller
                 startAt: $validated['start_at'],
                 endAt: $validated['end_at'],
                 reviewerId: $request->user()?->id,
+                overstaffingAck: $validated['overstaffing_ack'] ?? null,
+                overstaffingReason: $validated['overstaffing_reason'] ?? null,
             );
 
             // Le remplacement publié a enregistré son intention dans l'outbox (via PublishShiftsUseCase) ;
@@ -109,6 +113,10 @@ class ShiftReplacementController extends Controller
             app(\App\Modules\Workforce\Services\PlanningOutbox::class)->flush();
 
             return response()->json(['replacement' => $replacement], 201);
+        } catch (\App\Modules\Workforce\Exceptions\OverstaffingConfirmationRequired $e) {
+            // P1-3 — the replacement beyond the need asks for the same confirmation as any assignment (was : a raw
+            // English message, no way to confirm)
+            return response()->json($e->toPayload(), 422);
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

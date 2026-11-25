@@ -9016,7 +9016,10 @@
       "planned": "Planned",
       "worked": "Actual",
       "overtime": "Overtime",
-      "breaks": "Breaks"
+      "breaks": "Breaks",
+      "night": "Night",
+      "sunday": "Sunday",
+      "holiday": "Public holidays"
     },
     "history": {
       "title": "History",
@@ -9067,6 +9070,14 @@
     "presence": {
       "title": "{n} day(s) to qualify before approval",
       "text": "A planned day without punch, absence or decision (or a punch left open) cannot be approved: no hour is invented. Qualify it — forgotten punch regularised, justified or unjustified absence — then approve."
+    },
+    "premium": {
+      "column": "Night · Sunday · holiday",
+      "night": "Night",
+      "sunday": "Sunday",
+      "holiday": "Holiday",
+      "noCalendar": "calendar not configured",
+      "noNightWindow": "night window not defined"
     }
   },
   "planning": {
@@ -9615,14 +9626,21 @@
       "clipboard": "{n} copied",
       "dayLabel": "Day ({n} shifts)",
       "pasteHere": "Paste here",
-      "done": "{n} draft(s) created · {blocked} skipped",
+      "done": "{n} draft(s) created · {blocked} not copied",
       "noneApplicable": "No applicable cell (conflicts/absences).",
       "sourceWeek": "Source week",
       "prevWeek": "Previous week",
       "weekBefore2": "2 weeks ago",
       "employeesOptional": "Employees (all if empty)",
       "previewBtn": "Preview",
-      "confirmWeek": "Copy {n} shift(s)"
+      "confirmWeek": "Copy {n} shift(s)",
+      "total": "Full copy: the {n} shift(s) of the source week will be created as drafts (not published).",
+      "partial": "Partial copy: {n} of {total} shift(s) will be created as drafts (not published); {m} will not be copied — an existing shift is never overwritten.",
+      "confirmWeekOverstaffed": "Copy {n} shift(s) despite the overstaffing",
+      "overstaffImpact": "{a} assigned for {n} required",
+      "coverageNeed": "Coverage need",
+      "result": "{n} draft(s) created, not published — publish them from the week · {m} shift(s) not copied.",
+      "undoCopy": "Undo this copy"
     },
     "bulk": {
       "selected": "{n} cell(s) selected",
@@ -9644,7 +9662,9 @@
         "absent": "Employee absent",
         "overlap": "Overlaps a shift",
         "regulatory": "Work-time rule",
-        "unknown": "Not applicable"
+        "unknown": "Not applicable",
+        "published_collision": "Published shift at the same time",
+        "invalid_source": "Source shift not found"
       }
     },
     "rowSummary": "{hours} · {days}d",
@@ -9704,7 +9724,8 @@
       "onLeave": "On leave that day (approved absence)",
       "days": "{n} d",
       "clockChange": "Clock change tonight: {real} of real work",
-      "coverageObserved": "{o} actually present"
+      "coverageObserved": "{o} actually present",
+      "coverageObservedShort": "{o} present"
     },
     "day": {
       "timeline": "Timeline",
@@ -10092,8 +10113,11 @@
       "completed": "Completed",
       "not_clocked": "Not clocked",
       "incomplete": "Incomplete",
-      "anomalies": "Anomalies",
-      "pending_timesheets": "Timesheets to approve"
+      "anomalies": "Punches to correct",
+      "pending_timesheets": "Timesheets to approve",
+      "late": "Late",
+      "presumed_absence": "Presumed absence",
+      "duration_alerts": "Durations to check"
     },
     "recon": {
       "matched": "Matched",
@@ -12787,7 +12811,11 @@
       "end_time": "End time",
       "days": "Days",
       "hours": "Hours",
-      "reviewed_at": "Decided on"
+      "reviewed_at": "Decided on",
+      "night_minutes": "Night hours (min)",
+      "sunday_minutes": "Sunday hours (min)",
+      "holiday_minutes": "Public holiday hours (min)",
+      "holiday": "Public holiday"
     }
   },
   "companyClosure": {
@@ -14330,10 +14358,15 @@
       "presence_late": "Late arrivals (incidents)",
       "presence_unjustified": "Unjustified absences (decided)",
       "presence_justified": "Justified absences (decided)",
-      "presence_to_qualify": "Days to qualify"
+      "presence_to_qualify": "Days to qualify",
+      "night_hours": "Night hours (validated)",
+      "sunday_hours": "Sunday hours (validated)",
+      "holiday_hours": "Public holiday hours (validated)"
     },
     "months": "{n} months",
-    "sources": "Sources: hours, identified overtime (not paid hours), late arrivals and days present = lines of approved or locked timesheets, by actual day; absences = approved requests, counted in the month of their first day; expenses = approved expenses, by spending date. No estimated figure."
+    "sources": "Sources: hours, identified overtime (not paid hours), late arrivals and days present = lines of approved or locked timesheets, by actual day; absences = approved requests, counted in the month of their first day; expenses = approved expenses, by spending date. No estimated figure.",
+    "holidayNoCalendar": "no public-holiday calendar configured for your country",
+    "nightNoWindow": "night window not defined (Settings › Working time)"
   },
   "glance": {
     "employment": "Employment",
@@ -14519,8 +14552,9 @@
       "present": "Present",
       "late": "Late",
       "absent": "Absent",
-      "anomalies": "Anomalies",
-      "inbox": "To handle"
+      "anomalies": "Punches to correct",
+      "inbox": "To handle",
+      "presumed_absence": "Presumed absence"
     },
     "state": {
       "late": "Late",
@@ -14550,7 +14584,8 @@
       "presumed_absence": "no punch · planned {start}–{end} · to qualify",
       "awaiting": "expected at {start} · within tolerance",
       "lateArrival": "arrived {min} min late",
-      "earlyDeparture": "left {min} min early"
+      "earlyDeparture": "left {min} min early",
+      "replaced": "replaced on this shift"
     },
     "today": {
       "title": "Today's schedule",

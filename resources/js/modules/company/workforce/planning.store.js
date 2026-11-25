@@ -110,10 +110,10 @@ export const usePlanningStore = defineStore('workforcePlanning', {
       return await $api(`/workforce/planning/shifts/${shiftId}/replacement-candidates`)
     },
     // ADR-717 — crée + publie le shift de remplacement sur la fenêtre choisie.
-    async replaceShift(shiftId, { employeeId, startAt, endAt }) {
+    async replaceShift(shiftId, { employeeId, startAt, endAt, ack = null, reason = null }) {
       return await $api(`/workforce/planning/shifts/${shiftId}/replace`, {
         method: 'POST',
-        body: { employee_id: employeeId, start_at: startAt, end_at: endAt },
+        body: { employee_id: employeeId, start_at: startAt, end_at: endAt, overstaffing_ack: ack, overstaffing_reason: reason },
       })
     },
 

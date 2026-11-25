@@ -120,15 +120,27 @@ class GenerateTimesheetUseCase
             $minimumBreak = $ruleMinutes('min_duration_minutes')
                 ?? (int) ($policyResolver->get($companyId, 'workforce', 'minimum_break_minutes') ?? 20);
 
-            $arrivalTolerance = (int) ($policyResolver->get($companyId, 'workforce', 'arrival_tolerance_minutes') ?? 15);
+            // P1-1 — ONE tolerance : the effective presence rules (employee → position → company policy → company / Market
+            // rule → product default), the very values the presence engine, the Vue RH and the reporting use. Was : the
+            // company rule only, so a tolerance set in Réglages › Retards et absences never reached the timesheets.
+            $marketKey = $coreCompany?->market_key; // the company already loaded above (no new scope bypass)
+            $presenceRules = fn (string $day) => \App\Modules\Workforce\Presence\PresenceRules::for($employee, $day);
             $standardDayMinutes = (int) ($policyResolver->get($companyId, 'workforce', 'standard_day_minutes') ?? ($weeklyHours / 5 * 60));
 
             // Paid breaks that COUNT as working time are added back to worked minutes (default: excluded).
             $breakIncludedInWorktime = (bool) ($breakRules['included_in_worktime']['value'] ?? false);
             $breakPaid = (bool) ($breakRules['paid']['value'] ?? false);
             // Night-work window (effective, may be undocumented → null → night minutes stay 0).
-            $nightStart = $workTimeRules['night_work_start']['value'] ?? null;
-            $nightEnd = $workTimeRules['night_work_end']['value'] ?? null;
+            $nightWindowMemo = [];
+            $nightWindowAt = function (Carbon $day) use (&$nightWindowMemo, $coreCompany, $contract) {
+                $k = $day->toDateString();
+                if (! array_key_exists($k, $nightWindowMemo)) {
+                    $r = $coreCompany ? app(\App\Core\Workforce\Services\WorkforceRuleResolver::class)->resolveWorkTimeRules($coreCompany, $day->copy(), $contract) : [];
+                    $nightWindowMemo[$k] = [$r['night_work_start']['value'] ?? null, $r['night_work_end']['value'] ?? null];
+                }
+
+                return $nightWindowMemo[$k];
+            };
 
             // Load source data for the period
             $allocator = app(AccountingDayAllocator::class);
@@ -338,7 +350,7 @@ class GenerateTimesheetUseCase
                     if ($firstEntry?->clock_in && $firstShift) {
                         // ADR-893 — punch = UTC instant, shift = wall clock : compare instants
                         $delay = $firstEntry->clock_in->diffInMinutes(\App\Core\Workforce\ShiftTime::startInstant($firstShift), false);
-                        if ($delay < -$arrivalTolerance) {
+                        if ($delay < -$presenceRules($dateCarbon->toDateString())['arrival_tolerance_minutes']) {
                             $anomalies[] = [
                                 'type' => TimesheetLine::ANOMALY_LATE_ARRIVAL,
                                 'severity' => TimesheetLine::SEVERITY_INFO,
@@ -356,7 +368,7 @@ class GenerateTimesheetUseCase
 
                     if ($lastEntry?->clock_out && $lastShift) {
                         $early = \App\Core\Workforce\ShiftTime::endInstant($lastShift)->diffInMinutes($lastEntry->clock_out, false);
-                        if ($early < -$arrivalTolerance) {
+                        if ($early < -$presenceRules($dateCarbon->toDateString())['departure_tolerance_minutes']) {
                             $anomalies[] = [
                                 'type' => TimesheetLine::ANOMALY_EARLY_DEPARTURE,
                                 'severity' => TimesheetLine::SEVERITY_INFO,
@@ -375,6 +387,9 @@ class GenerateTimesheetUseCase
                 // computed — it requires a per-Market public-holiday calendar that does not exist yet
                 // (documented in ADR); omitted rather than guessed.
                 $nightMinutes = 0;
+                // P1-8 — the night window in force ON THAT DAY (a company setting has an effective date : a period across
+                // it applies the window from that date on ; was : the window of the period's first day for every day)
+                [$nightStart, $nightEnd] = $nightWindowAt($dateCarbon);
                 if (is_string($nightStart) && is_string($nightEnd)) {
                     foreach ($dayAllocations as $alloc) {
                         $e = $alloc['entry'];
@@ -384,6 +399,11 @@ class GenerateTimesheetUseCase
                     }
                 }
                 $sundayMinutes = $dateCarbon->isSunday() ? $workedMinutes : 0;
+                // P1-8 — hours worked on a public holiday, from the Market's calendar (DATA, no majoration computed) ;
+                // no calendar for that year → `holiday_calendar` = missing, the screens say so, nothing is guessed.
+                $holidays = \App\Core\Markets\PublicHolidays::calendarFor($marketKey, (int) $dateCarbon->year);
+                $holidayName = $holidays[$dateString] ?? null;
+                $holidayMinutes = $holidayName !== null ? $workedMinutes : 0;
 
                 // --- Create line ---
                 TimesheetLine::create([
@@ -403,6 +423,12 @@ class GenerateTimesheetUseCase
                     'metadata' => [
                         'night_minutes' => $nightMinutes,
                         'sunday_minutes' => $sundayMinutes,
+                        'holiday_minutes' => $holidayMinutes,
+                        'holiday_name' => $holidayName,
+                        'holiday_calendar' => $holidays === null ? 'missing' : 'market',
+                        // P1-8 — the night window applied (convention / company setting) ; null = not defined : the night
+                        // hours are then unknown (said on screen), not zero
+                        'night_window' => (is_string($nightStart) && is_string($nightEnd)) ? $nightStart.'–'.$nightEnd : null,
                         'weekly_overtime_minutes' => 0, // renseigné après la boucle (dernier jour de semaine)
                         'paid_break_minutes' => $paidBreakMinutes,
                         'break_included_in_worktime' => $breakIncludedInWorktime,
@@ -495,6 +521,16 @@ class GenerateTimesheetUseCase
             $winEnd->addDay();
         }
         $winEnd = $winEnd->utc();
+
+        // P1-8 — only the part of the punch that belongs to THIS local day (the line's day, ADR-893) : a punch across
+        // midnight is split between two lines ; counting it whole on both doubled the night hours (5 h → 10 h).
+        $dayStart = Carbon::parse($day->toDateString(), $zone)->startOfDay()->utc();
+        $dayEnd = $dayStart->copy()->addDay();
+        $clockIn = $clockIn->greaterThan($dayStart) ? $clockIn : $dayStart;
+        $clockOut = $clockOut->lessThan($dayEnd) ? $clockOut : $dayEnd;
+        if ($clockOut->lte($clockIn)) {
+            return 0;
+        }
 
         $minutes = 0;
         foreach ([0, -1] as $offset) {

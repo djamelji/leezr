@@ -3,7 +3,7 @@
 // State and actions come from the planning page through the shared planning context (one engine, one store).
 import { usePlanningCtx } from './planningContext'
 
-const { bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoading, bulkNeedsReason, bulkPreview, bulkReason, confirmBulkApply, confirmCopyWeek, confirmOverstaffing, confirmPublish, confirmReplacement, copyWeekBusy, copyWeekForm, copyWeekOpen, copyWeekPreviewData, covEdit, density, employeeItems, locale, overstaffingBusy, overstaffingDialog, overstaffingInfo, overstaffingReason, prevWeek, publishDialog, publishLoading, publishPreview, replacementAvailColor, replacementData, replacementFetching, replacementLoading, replacementOpen, replacementTarget, replacementWindow, runCopyWeekPreview, saveCovEdit, timeOfDay, viewportWidth } = usePlanningCtx()
+const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeekReason, copyWeekResult, bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoading, bulkNeedsReason, bulkPreview, bulkReason, confirmBulkApply, confirmCopyWeek, confirmOverstaffing, confirmPublish, confirmReplacement, copyWeekBusy, copyWeekForm, copyWeekOpen, copyWeekPreviewData, covEdit, density, employeeItems, locale, overstaffingBusy, overstaffingDialog, overstaffingInfo, overstaffingReason, prevWeek, publishDialog, publishLoading, publishPreview, replacementAvailColor, replacementData, replacementFetching, replacementLoading, replacementOpen, replacementTarget, replacementWindow, runCopyWeekPreview, saveCovEdit, timeOfDay, viewportWidth } = usePlanningCtx()
 </script>
 
 <template>
@@ -25,6 +25,7 @@ const { bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoad
           icon
           variant="text"
           size="small"
+          data-test="copy-week-close"
           @click="copyWeekOpen = false"
         >
           <VIcon icon="tabler-x" />
@@ -60,6 +61,18 @@ const { bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoad
       </VBtn>
 
       <template v-if="copyWeekPreviewData">
+        <!-- P1-6 — total or partial copy, said before anything is written -->
+        <VAlert
+          :type="copyWeekPreviewData.blocked_count ? 'warning' : 'info'"
+          variant="tonal"
+          density="compact"
+          class="mb-3"
+          data-test="copy-week-scope"
+        >
+          {{ copyWeekPreviewData.blocked_count
+            ? $t('planning.copy.partial', { n: copyWeekPreviewData.applicable_count, total: copyWeekPreviewData.applicable_count + copyWeekPreviewData.blocked_count, m: copyWeekPreviewData.blocked_count })
+            : $t('planning.copy.total', { n: copyWeekPreviewData.applicable_count }) }}
+        </VAlert>
         <div class="d-flex gap-3 mb-3">
           <VChip
             color="success"
@@ -77,27 +90,97 @@ const { bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoad
             {{ $t('planning.bulk.blocked', { n: copyWeekPreviewData.blocked_count }) }}
           </VChip>
         </div>
+        <!-- why some shifts are not copied (never overwritten) -->
+        <VList
+          v-if="copyWeekBlockedByReason.length"
+          density="compact"
+          class="mb-3 py-0"
+          data-test="copy-week-blocked-reasons"
+        >
+          <VListItem
+            v-for="r in copyWeekBlockedByReason"
+            :key="r.reason"
+            prepend-icon="tabler-ban"
+            :title="$t(`planning.bulk.reasons.${r.reason}`, $t('planning.bulk.reasons.unknown'))"
+          >
+            <template #append>
+              <span class="text-body-2 font-weight-medium">{{ r.n }}</span>
+            </template>
+          </VListItem>
+        </VList>
         <VAlert
           v-if="copyWeekPreviewData.overstaffing?.overstaffed"
           type="warning"
           variant="tonal"
           density="compact"
           class="mb-3"
+          data-test="copy-week-overstaffing"
         >
-          {{ $t('planning.overstaffing.title') }} —
-          {{ copyWeekPreviewData.overstaffing.impacts.length }}
+          <div class="font-weight-medium mb-1">
+            {{ $t('planning.overstaffing.title') }}
+          </div>
+          <div
+            v-for="(im, k) in copyWeekPreviewData.overstaffing.impacts"
+            :key="k"
+            class="text-body-2"
+          >
+            {{ im.label || im.category_name || $t('planning.copy.coverageNeed') }} · {{ im.date }} {{ im.window?.start }}–{{ im.window?.end }} · {{ $t('planning.copy.overstaffImpact', { a: im.projected, n: im.required }) }}
+          </div>
         </VAlert>
+        <AppTextarea
+          v-if="copyWeekNeedsReason"
+          v-model="copyWeekReason"
+          :label="$t('planning.overstaffing.reason')"
+          rows="2"
+          class="mb-3"
+          data-test="copy-week-reason"
+        />
         <VBtn
           color="primary"
           block
           :loading="copyWeekBusy"
-          :disabled="!copyWeekPreviewData.applicable_count"
+          :disabled="!copyWeekPreviewData.applicable_count || (copyWeekNeedsReason && !copyWeekReason.trim())"
           data-test="copy-week-confirm"
           @click="confirmCopyWeek"
         >
-          {{ $t('planning.copy.confirmWeek', { n: copyWeekPreviewData.applicable_count }) }}
+          {{ copyWeekPreviewData.overstaffing?.overstaffed
+            ? $t('planning.copy.confirmWeekOverstaffed', { n: copyWeekPreviewData.applicable_count })
+            : $t('planning.copy.confirmWeek', { n: copyWeekPreviewData.applicable_count }) }}
         </VBtn>
       </template>
+      <!-- P1-6 — the result stays on screen : drafts created (not published), shifts not copied -->
+      <VAlert
+        v-if="copyWeekResult"
+        type="success"
+        variant="tonal"
+        class="mt-3"
+        data-test="copy-week-result"
+      >
+        {{ $t('planning.copy.result', { n: copyWeekResult.created, m: copyWeekResult.blocked }) }}
+        <!-- the result keeps its way back : undo this copy here (same server-validated undo), or close -->
+        <div class="d-flex gap-2 mt-3">
+          <VBtn
+            v-if="copyWeekResult.created"
+            size="small"
+            variant="tonal"
+            color="secondary"
+            prepend-icon="tabler-arrow-back-up"
+            :loading="undoBusy"
+            data-test="copy-week-undo"
+            @click="async () => { await doUndo(); copyWeekOpen = false }"
+          >
+            {{ $t('planning.copy.undoCopy') }}
+          </VBtn>
+          <VBtn
+            size="small"
+            variant="text"
+            data-test="copy-week-done"
+            @click="copyWeekOpen = false"
+          >
+            {{ $t('common.close') }}
+          </VBtn>
+        </div>
+      </VAlert>
     </div>
   </VNavigationDrawer>
 

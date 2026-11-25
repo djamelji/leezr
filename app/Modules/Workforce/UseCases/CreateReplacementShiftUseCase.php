@@ -31,6 +31,8 @@ class CreateReplacementShiftUseCase
         string $startAt,
         string $endAt,
         ?int $reviewerId = null,
+        ?string $overstaffingAck = null,
+        ?string $overstaffingReason = null,
     ): Shift {
         $original = Shift::withoutGlobalScopes()
             ->where('company_id', $companyId)->findOrFail($originalShiftId);
@@ -52,7 +54,7 @@ class CreateReplacementShiftUseCase
         }
 
         return DB::transaction(function () use (
-            $companyId, $original, $replacementEmployeeId, $start, $end, $reviewerId
+            $companyId, $original, $replacementEmployeeId, $start, $end, $reviewerId, $overstaffingAck, $overstaffingReason
         ) {
             // 1) Brouillon pour le remplaçant (hérite modèle/lieu → même catégorie de couverture).
             $draft = app(CreateShiftUseCase::class)->execute(
@@ -65,6 +67,10 @@ class CreateReplacementShiftUseCase
                 scheduleTemplateId: $original->schedule_template_id,
                 workLocationId: $original->work_location_id,
                 notes: null,
+                overstaffingAck: $overstaffingAck,
+                overstaffingReason: $overstaffingReason,
+                actorId: $reviewerId,
+                replacesShiftId: $original->id,
             );
 
             // 2) Lien d'audit vers l'affectation initiale.

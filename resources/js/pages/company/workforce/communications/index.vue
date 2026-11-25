@@ -179,10 +179,23 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
               </thead>
               <tbody>
                 <tr
-                  v-for="row in [['hires', report.hires], ['exits', report.exits], ['presence_days', report.presence_days], ['worked_hours', report.worked_hours], ['overtime_hours', report.overtime_hours], ['late_arrivals', report.late_arrivals], ['presence_late', report.presence_incidents?.late_arrivals], ['presence_unjustified', report.presence_incidents?.unjustified_absences], ['presence_justified', report.presence_incidents?.justified_absences], ['presence_to_qualify', report.presence_incidents?.to_qualify], ['expenses', report.expenses]].filter(r => r[1])"
+                  v-for="row in [['hires', report.hires], ['exits', report.exits], ['presence_days', report.presence_days], ['worked_hours', report.worked_hours], ['overtime_hours', report.overtime_hours], ['night_hours', report.night_hours], ['sunday_hours', report.sunday_hours], ['holiday_hours', report.holiday_hours], ['late_arrivals', report.late_arrivals], ['presence_late', report.presence_incidents?.late_arrivals], ['presence_unjustified', report.presence_incidents?.unjustified_absences], ['presence_justified', report.presence_incidents?.justified_absences], ['presence_to_qualify', report.presence_incidents?.to_qualify], ['expenses', report.expenses]].filter(r => r[1])"
                   :key="row[0]"
                 >
-                  <td>{{ t(`reporting.rows.${row[0]}`) }}</td>
+                  <td>
+                    {{ t(`reporting.rows.${row[0]}`) }}
+                    <!-- P1-8 — no public-holiday calendar for the company's market : said, never guessed -->
+                    <span
+                      v-if="row[0] === 'night_hours' && report.night_window === false"
+                      class="text-caption text-warning"
+                      data-test="report-night-no-window"
+                    > · {{ t('reporting.nightNoWindow') }}</span>
+                    <span
+                      v-if="row[0] === 'holiday_hours' && report.holiday_calendar === false"
+                      class="text-caption text-warning"
+                      data-test="report-holiday-no-calendar"
+                    > · {{ t('reporting.holidayNoCalendar') }}</span>
+                  </td>
                   <td
                     v-for="m in report.period.months"
                     :key="m"

@@ -31106,3 +31106,36 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   5. Regression tests: `workforce-planning-905-2.spec.js` (defects 1-2, browser captures), PHPUnit
      `WorkforceCopyShiftsLot4B3Test` (defect 4: both new tests fail without the fix).
 - **Consequences**: E2E campaign without historical failure; tests describe the current product.
+
+## ADR-906 — Workforce P1: one threshold and one counter everywhere, a no-show really replaceable, premium hours measured, week copy explicit
+- **Date**: 2026-11-25
+- **Context**: GO P1 limited to the real gaps of the product audit (G06–G21), after checking in the browser what the P0
+  already solved (notifications, named late / early facts, actions from the Vue RH, employee justification). Recipe on a
+  fresh marked clone with the controlled clock (`docs/bmad/leezr-workforce-6/p1/`).
+- **Decision**:
+  1. ONE tolerance: timesheets read `PresenceRules` (employee → position → company policy → company / Market rule →
+     default), like the presence engine; early departure uses the departure tolerance. Defining the company rule from
+     the built-in one starts from its name (was a 422 on an empty name).
+  2. ONE « punch to correct »: `PunchAnomalies` = an open punch past its clock-out deadline (shift end + effective
+     `missing_clock_out_after_minutes`, else 12 h) — the presence engine's rule — used by the Vue RH, Temps & pointages,
+     the requests inbox (a followed missing clock-out is grouped with them) and `detectAnomalies` (a person at work is
+     no longer an anomaly). Same label everywhere. Temps & pointages shows the canonical counters (late, presumed
+     absence, punches to correct, duration checks). The Vue RH shows today's state first, an older anomaly beside it, a
+     « presumed absence » card, and keeps replaced shifts in its reading (holder still expected, ADR-905).
+  3. Replacement: the replaced shift is excluded from the overstaffing evaluation (`ignore_shift_id`); beyond the need
+     the replacement asks for the same signed confirmation as any assignment (structured 422, dialog, reason).
+  4. Premium hours, measured only: public holidays per Market as DATA (`market_public_holidays`, FR national days of
+     art. L3133-1 for 2025-2027, insert-or-ignore, synced by `SystemSeeder`; no regional day, no majoration); timesheet
+     lines carry `holiday_minutes`, `holiday_name`, `holiday_calendar`, `night_window`; the night window is resolved
+     day by day (from its effective date, never backwards) and a punch across midnight counts only its part of each day
+     (was counted whole on both days). Shown on the timesheet, the reporting (rows + CSV), the daily export (4 columns)
+     and offered as payroll-export sources; « not configured » / « not defined » instead of a misleading 0.
+  5. Real coverage visible in the week grid (« N present » under assigned / required).
+  6. « Copier la semaine »: total or partial copy said before writing, blocked reasons grouped, overstaffing detailed
+     with its reason when the policy requires one, explicit confirm label, result kept on screen (drafts, not published).
+  7. Employee justification: a late arrival / early departure defaults to « other explanation » (was « forgot to punch »).
+- **Not done**: leave carry-over / caps (legal arbitration), any pay amount or majoration, regional holidays.
+- **Consequences**: same numbers on every screen at the same instant (proved 09:10 and 17:30); a no-show replaced in
+  4 clicks; premium hours visible from the timesheet to the export without any invented rule.
+- **Addendum (campaign)**: the copy result kept on screen hid the planning's undo behind the drawer → the result offers
+  « undo this copy » (same server-validated undo) and « close ». E2E 189/189 on four fresh isolated clones.

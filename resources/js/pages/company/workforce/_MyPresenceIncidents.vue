@@ -42,7 +42,10 @@ function justify(i) {
   current.value = i
   errors.value = {}
   // the real times are typed in WORKPLACE time, pre-filled with the planned ones
-  form.value = { kind: i.type === 'late_arrival' || i.type === 'missing_clock_out' || i.type === 'early_departure' ? 'forgotten_punch' : 'forgotten_punch', text: '', clock_in: (i.start || '').slice(0, 16), clock_out: (i.end || '').slice(0, 16), leave_type_id: null }
+  // P1-5 — the default reason follows the fact : a late arrival / early departure happened (the punch exists) → explain
+  // it ; a missing clock-out → the forgotten punch ; no punch at all → forgotten punch (the most frequent), editable
+  const kind = ['late_arrival', 'early_departure', 'unplanned_work'].includes(i.type) ? 'other' : 'forgotten_punch'
+  form.value = { kind, text: '', clock_in: (i.start || '').slice(0, 16), clock_out: (i.end || '').slice(0, 16), leave_type_id: null }
   open.value = true
 }
 async function send() {

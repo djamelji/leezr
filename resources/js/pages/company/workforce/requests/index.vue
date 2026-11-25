@@ -52,8 +52,11 @@ const offs = ['presence.', 'expense.', 'request.', 'time.day', 'leave', 'timeshe
   .map(p => live.on(p, () => { clearTimeout(timer); timer = setTimeout(load, 300) }))
 onBeforeUnmount(() => { offs.forEach(o => o()); clearTimeout(timer) })
 
-const types = computed(() => ['all', ...new Set(items.value.map(i => i.type))])
-const shown = computed(() => (filter.value === 'all' ? items.value : items.value.filter(i => i.type === filter.value)))
+// P1-4 — a forgotten clock-out followed by the presence engine is a punch to correct too : one group, the same number
+// as the « Pointages à corriger » of the Vue RH and Temps & pointages
+const group = i => (i.type === 'presence_incident' && i.summary?.kind === 'missing_clock_out' ? 'time_correction' : i.type)
+const types = computed(() => ['all', ...new Set(items.value.map(group))])
+const shown = computed(() => (filter.value === 'all' ? items.value : items.value.filter(i => group(i) === filter.value)))
 
 const describe = i => describeRequest(i, t, locale)
 async function openAttachment(i) {
@@ -111,7 +114,7 @@ async function run(item, action) {
           :data-test="`requests-filter-${k}`"
           @click="filter = k"
         >
-          {{ t(`requests.types.${k}`) }} · {{ k === 'all' ? items.length : items.filter(i => i.type === k).length }}
+          {{ t(`requests.types.${k}`) }} · {{ k === 'all' ? items.length : items.filter(i => group(i) === k).length }}
         </VChip>
       </div>
       <VDivider />

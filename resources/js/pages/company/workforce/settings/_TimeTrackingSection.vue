@@ -50,7 +50,9 @@ const blank = () => ({ id: null, name: '', mode: 'A', substitution: null, half_d
 
 // ADR-886 — `asDefault` : the company card defines the company rule ; « Nouvelle politique » never replaces it silently
 function edit(p, asDefault = false) {
-  form.value = p ? { ...blank(), ...JSON.parse(JSON.stringify(p)) } : { ...blank(), as_default: asDefault }
+  // P1-1 — defining the company rule from the built-in one (to set a tolerance, for instance) starts from its name :
+  // an empty name was refused (422) although the user only meant to adjust one value.
+  form.value = p ? { ...blank(), ...JSON.parse(JSON.stringify(p)) } : { ...blank(), as_default: asDefault, name: asDefault ? t('timePolicy.builtinName') : '' }
   if (!form.value.presence_rules || Array.isArray(form.value.presence_rules)) form.value.presence_rules = {} // ADR-903
   errors.value = {}
   editor.value = true

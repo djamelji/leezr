@@ -1,0 +1,242 @@
+[
+ {
+  "stage": "E",
+  "what": "portée",
+  "value": "Copie partielle : 6 créneau(x) sur 9 seront créés en brouillon (non publiés) ; 3 ne seront pas copiés — un créneau existant n'est jamais écrasé."
+ },
+ {
+  "stage": "E",
+  "what": "motifs",
+  "value": "Créneau publié à la même heure 2 Règle de temps de travail 1"
+ },
+ {
+  "stage": "E",
+  "what": "dépassement",
+  "value": "Dépassement du besoin Besoin de couverture · 2026-11-24 08:45–17:30 · 2 affectés pour 1 requis Besoin de couverture · 2026-11-25 06:15–06:45 · 2 affectés pour 1 requis Besoin de couverture · 2026-11-26 06:15–06:45 · 2 affectés pour 1 requis"
+ },
+ {
+  "stage": "E",
+  "what": "bouton",
+  "value": "Copier 6 créneau(x) malgré le dépassement"
+ },
+ {
+  "stage": "E",
+  "what": "application",
+  "value": [
+   201,
+   6
+  ]
+ },
+ {
+  "stage": "E",
+  "what": "résultat affiché",
+  "value": "6 brouillon(s) créé(s), non publiés — à publier depuis la semaine · 3 créneau(x) non copié(s)."
+ },
+ {
+  "stage": "E",
+  "what": "brouillons de la semaine avant / après",
+  "value": [
+   "0",
+   "6"
+  ]
+ },
+ {
+  "stage": "E",
+  "what": "publiés de la semaine (inchangés)",
+  "value": "13"
+ },
+ {
+  "stage": "F",
+  "what": "fixture",
+  "value": "{\"holidays_fr_2026\":11}"
+ },
+ {
+  "stage": "F",
+  "what": "f1 génération / soumission / approbation",
+  "value": [
+   201,
+   200,
+   200
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "f1 lignes (nuit / dimanche / férié / plage)",
+  "value": "2026-11-11\t240\t0\t0\t240\tArmistice 1918\tnull"
+ },
+ {
+  "stage": "F",
+  "what": "f1 feuille : totaux",
+  "value": [
+   "Nuit plage de nuit non définie",
+   "Dimanche 0h00",
+   "Jours fériés 4h00"
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "f1 ligne 2026-11-11",
+  "value": "Férié (Armistice 1918)"
+ },
+ {
+  "stage": "F",
+  "what": "champs plage de nuit",
+  "value": [
+   1,
+   1
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "enregistrement plage de nuit",
+  "value": 200
+ },
+ {
+  "stage": "F",
+  "what": "f3 génération / soumission / approbation",
+  "value": [
+   201,
+   200,
+   200
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "f3 lignes (nuit / dimanche / férié / plage)",
+  "value": "2026-11-22\t180\t0\t180\t0\tnull\tnull"
+ },
+ {
+  "stage": "F",
+  "what": "f3 feuille : totaux",
+  "value": [
+   "Nuit plage de nuit non définie",
+   "Dimanche 3h00",
+   "Jours fériés 0h00"
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "f3 ligne 2026-11-22",
+  "value": "Dimanche"
+ },
+ {
+  "stage": "F",
+  "what": "f3 ligne 2026-11-22",
+  "value": "Dimanche"
+ },
+ {
+  "stage": "F",
+  "what": "horloge 29/11",
+  "value": "{\"created\":2,\"updated\":0,\"closed\":0,\"notified\":4,\"days\":[\"2026-11-26\",\"2026-11-27\",\"2026-11-28\",\"2026-11-29\"]}"
+ },
+ {
+  "stage": "F",
+  "what": "f4 génération / soumission / approbation",
+  "value": [
+   201,
+   200,
+   200
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "f4 lignes (nuit / dimanche / férié / plage)",
+  "value": "2026-11-27\t180\t180\t0\t0\tnull\t21:00–06:00\n2026-11-28\t120\t120\t0\t0\tnull\t21:00–06:00"
+ },
+ {
+  "stage": "F",
+  "what": "f4 feuille : totaux",
+  "value": [
+   "Nuit 5h00",
+   "Dimanche 0h00",
+   "Jours fériés 0h00",
+   "Nuit 3h00",
+   "Nuit 2h00"
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "f4 ligne 2026-11-27",
+  "value": "Nuit 3h00"
+ },
+ {
+  "stage": "F",
+  "what": "f4 ligne 2026-11-28",
+  "value": "Nuit 2h00"
+ },
+ {
+  "stage": "F",
+  "what": "reporting",
+  "value": [
+   "Heures de nuit (validées) · · · · · · · · · · · 5 Heures du dimanche (validées) ",
+   "Heures du dimanche (validées) · · · · · · · · · · · 3 Heures de jours fériés (va",
+   "Heures de jours fériés (validées) · · · · · · · · · · · 4 Retards (au-delà de la"
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "export journalier (dialogue)",
+  "value": [
+   200,
+   [
+    "night_minutes",
+    "sunday_minutes",
+    "holiday_minutes",
+    "holiday"
+   ],
+   []
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "aperçu affiché",
+  "value": "Prévu / réalisé 16 ligne(s) Télécharger (CSV) DATE MATRICULE NOM PRÉNOM PRÉVU (MIN) TRAVAILLÉ (MIN) ÉCART RÉALISÉ − PRÉVU (MIN) PAUSES (MIN) HEURES SUP. IDENTIFIÉES (MIN) HEURES DE NUIT (MIN) HEURES DU DIMANCHE (MIN) HEURES JOUR FÉRIÉ (MIN) JOUR FÉRIÉ ABSENCE (MIN) TYPE D'ABSENCE JOUR DE REPOS ANOMALIES STATUT DE LA FEUILLE VALIDÉ 2026-11-09 R-68076 B3 Recette 0 0 0 0 0 0 0 0 non 0 approuvée oui 2"
+ },
+ {
+  "stage": "F",
+  "what": "CSV en-têtes ajoutés",
+  "value": [
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "stage": "F",
+  "what": "CSV journalier",
+  "value": [
+   200,
+   [
+    [
+     "2026-11-11",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "2026-11-22",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "2026-11-27",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "2026-11-28",
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  ]
+ }
+]

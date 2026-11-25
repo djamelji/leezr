@@ -132,12 +132,12 @@ class Adr844WorkforceTimeExportTest extends TestCase
 
         $daily = $this->csv($this->owner, 'daily');
         $alice = collect($daily)->firstWhere(1, 'A-1');
-        // planned 450 · worked 480 · +30 · break 30 · overtime 30 · validated
-        $this->assertSame(['450', '480', '30', '30', '30', '0', '', 'non', '0', 'approuvée', 'oui'], array_slice($alice, 4));
+        // planned 450 · worked 480 · +30 · break 30 · overtime 30 · night 0 · Sunday 0 · holiday 0 (no holiday) · validated
+        $this->assertSame(['450', '480', '30', '30', '30', '0', '0', '0', '', '0', '', 'non', '0', 'approuvée', 'oui'], array_slice($alice, 4));
         $bruno = collect($daily)->firstWhere(1, 'B-1');
         $this->assertSame(['420', '0', '-420'], array_slice($bruno, 4, 3));
-        $this->assertSame(['420', 'CP'], array_slice($bruno, 9, 2));
-        $this->assertSame(['soumise', 'non'], array_slice($bruno, 13, 2), 'submitted ≠ validated');
+        $this->assertSame(['420', 'CP'], array_slice($bruno, 13, 2));
+        $this->assertSame(['soumise', 'non'], array_slice($bruno, 17, 2), 'submitted ≠ validated');
 
         $preview = $this->as($this->owner)->getJson('/api/workforce/exports/time/preview?'.http_build_query(['from' => '2026-03-01', 'to' => '2026-03-31', 'datasets' => ['daily', 'leaves', 'entries']]))->assertOk();
         $this->assertContains('unvalidated:1', $preview->json('datasets.daily.warnings'));

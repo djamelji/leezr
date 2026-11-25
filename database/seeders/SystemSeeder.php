@@ -72,6 +72,7 @@ class SystemSeeder extends Seeder
 
         // ─── Workforce system data (ADR-479→536) ──────────────
         $this->call(MarketRuleSetSeeder::class);
+        $this->call(MarketPublicHolidaySeeder::class); // P1-8 — public holidays per Market (data, insert-or-ignore)
         $this->call(ConventionCollectiveSeeder::class);
         $this->call(WorkforcePayrollRuleSeeder::class);
         $this->call(PayslipDraftTemplateSeeder::class);

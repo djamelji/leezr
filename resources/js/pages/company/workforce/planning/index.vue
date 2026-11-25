@@ -566,21 +566,15 @@ const openReplacement = async shift => {
 const confirmReplacement = async () => {
   if (!replacementTarget.value) return
   replacementLoading.value = true
+  const day = replacementShift.value.date?.split('T')[0] || replacementShift.value.date
+  const at = v => (timeOfDay(v) ? `${day} ${timeOfDay(v)}` : v)
+  const id = replacementShift.value.id
+  const body = { employeeId: replacementTarget.value, startAt: at(replacementWindow.value.start), endAt: at(replacementWindow.value.end) }
   try {
-    await store.replaceShift(replacementShift.value.id, {
-      employeeId: replacementTarget.value,
-      startAt: timeOfDay(replacementWindow.value.start)
-        ? `${replacementShift.value.date?.split('T')[0] || replacementShift.value.date} ${timeOfDay(replacementWindow.value.start)}`
-        : replacementWindow.value.start,
-      endAt: timeOfDay(replacementWindow.value.end)
-        ? `${replacementShift.value.date?.split('T')[0] || replacementShift.value.date} ${timeOfDay(replacementWindow.value.end)}`
-        : replacementWindow.value.end,
-    })
-    toast(t('planning.replacement.done'), 'success')
-    replacementOpen.value = false
-    fetchWeekData()
-  } catch (e) {
-    toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error')
+    // P1-3 — the same write path as any assignment : a replacement beyond the need opens the overstaffing confirmation
+    // (server signature), never a raw error
+    const done = await performWrite((ack, reason) => store.replaceShift(id, { ...body, ack, reason }), t('planning.replacement.done'))
+    if (done || overstaffingDialog.value) replacementOpen.value = false
   } finally {
     replacementLoading.value = false
   }
@@ -1626,6 +1620,17 @@ const copyWeekOpen = ref(false)
 const copyWeekForm = ref({ fromOffset: -1, employeeIds: [], repeatWeeks: 1 })
 const copyWeekPreviewData = ref(null)
 const copyWeekBusy = ref(false)
+// P1-6 — « Copier la semaine » made explicit : total or partial copy, why some shifts are not copied, the overstaffing
+// with its reason when the policy asks for one, and the result kept on screen (drafts created, nothing published)
+const copyWeekReason = ref('')
+const copyWeekResult = ref(null)
+const copyWeekBlockedByReason = computed(() => {
+  const out = {}
+  for (const o of (copyWeekPreviewData.value?.operations || []).filter(x => x.status === 'blocked')) out[o.reason] = (out[o.reason] || 0) + 1
+
+  return Object.entries(out).map(([reason, n]) => ({ reason, n })).sort((a, b) => b.n - a.n)
+})
+const copyWeekNeedsReason = computed(() => !!copyWeekPreviewData.value?.overstaffing?.overstaffed && copyWeekPreviewData.value?.mode === 'warn_confirm_reason')
 const weekStartIso = offset => {
   const d = new Date(currentWeekStart.value)
   d.setDate(d.getDate() + offset * 7)
@@ -1635,10 +1640,13 @@ const weekStartIso = offset => {
 const openCopyWeek = () => {
   copyWeekForm.value = { fromOffset: -1, employeeIds: [], repeatWeeks: 1 }
   copyWeekPreviewData.value = null
+  copyWeekReason.value = ''
+  copyWeekResult.value = null
   copyWeekOpen.value = true
 }
 const runCopyWeekPreview = async () => {
   copyWeekBusy.value = true
+  copyWeekResult.value = null
   try {
     copyWeekPreviewData.value = await store.copyWeekPreview({
       from_week_start: weekStartIso(copyWeekForm.value.fromOffset),
@@ -1660,10 +1668,11 @@ const confirmCopyWeek = async () => {
       to_week_start: weekDateIso.value,
       employee_ids: copyWeekForm.value.employeeIds.length ? copyWeekForm.value.employeeIds : undefined,
     }
-    const res = await store.copyWeekApply({ ...base, overstaffing_ack: os?.overstaffed ? os.signature : null })
+    const res = await store.copyWeekApply({ ...base, overstaffing_ack: os?.overstaffed ? os.signature : null, overstaffing_reason: copyWeekReason.value || null })
     pushUndo(res, t('planning.copy.copyWeek'))
     toast(t('planning.copy.done', { n: res.created_count, blocked: res.blocked.length }), 'success')
-    copyWeekOpen.value = false
+    copyWeekResult.value = { created: res.created_count, blocked: res.blocked.length }
+    copyWeekPreviewData.value = null
     fetchWeekData()
   } catch (e) {
     if ((e?.data?.code || e?.response?._data?.code) === 'overstaffing_requires_confirmation') {
@@ -2932,6 +2941,10 @@ provide(PLANNING_CTX, {
   copyWeekForm,
   copyWeekOpen,
   copyWeekPreviewData,
+  copyWeekReason,
+  copyWeekResult,
+  copyWeekBlockedByReason,
+  copyWeekNeedsReason,
   covCellColor,
   covEdit,
   coverageCategoryItems,

@@ -1,0 +1,35 @@
+[E] portée: Copie partielle : 6 créneau(x) sur 9 seront créés en brouillon (non publiés) ; 3 ne seront pas copiés — un créneau existant n'est jamais écrasé.
+[E] motifs: Créneau publié à la même heure 2 Règle de temps de travail 1
+[E] dépassement: Dépassement du besoin Besoin de couverture · 2026-11-24 08:45–17:30 · 2 affectés pour 1 requis Besoin de couverture · 2026-11-25 06:15–06:45 · 2 affectés pour 1 requis Besoin de couverture · 2026-11-26 06:15–06:45 · 2 affectés pour 1 requis
+[E] bouton: Copier 6 créneau(x) malgré le dépassement
+[E] application: [201,6]
+[E] résultat affiché: 6 brouillon(s) créé(s), non publiés — à publier depuis la semaine · 3 créneau(x) non copié(s).
+[E] brouillons de la semaine avant / après: ["0","6"]
+[E] publiés de la semaine (inchangés): 13
+[F] fixture: {"holidays_fr_2026":11}
+[F] f1 génération / soumission / approbation: [201,200,200]
+[F] f1 lignes (nuit / dimanche / férié / plage): 2026-11-11	240	0	0	240	Armistice 1918	null
+[F] f1 feuille : totaux: ["Nuit plage de nuit non définie","Dimanche 0h00","Jours fériés 4h00"]
+[F] f1 ligne 2026-11-11: Férié (Armistice 1918)
+[F] champs plage de nuit: [1,1]
+[F] enregistrement plage de nuit: 200
+[F] f3 génération / soumission / approbation: [201,200,200]
+[F] f3 lignes (nuit / dimanche / férié / plage): 2026-11-22	180	0	180	0	null	null
+[F] f3 feuille : totaux: ["Nuit plage de nuit non définie","Dimanche 3h00","Jours fériés 0h00"]
+[F] f3 ligne 2026-11-22: Dimanche
+[F] f3 ligne 2026-11-22: Dimanche
+[F] horloge 29/11: {"created":2,"updated":0,"closed":0,"notified":4,"days":["2026-11-26","2026-11-27","2026-11-28","2026-11-29"]}
+[F] f4 génération / soumission / approbation: [201,200,200]
+[F] f4 lignes (nuit / dimanche / férié / plage): 2026-11-27	180	180	0	0	null	21:00–06:00
+2026-11-28	120	120	0	0	null	21:00–06:00
+[F] f4 feuille : totaux: ["Nuit 5h00","Dimanche 0h00","Jours fériés 0h00","Nuit 3h00","Nuit 2h00"]
+[F] f4 ligne 2026-11-27: Nuit 3h00
+[F] f4 ligne 2026-11-28: Nuit 2h00
+[F] reporting: ["Heures de nuit (validées) · · · · · · · · · · · 5 Heures du dimanche (validées) ","Heures du dimanche (validées) · · · · · · · · · · · 3 Heures de jours fériés (va","Heures de jours fériés (validées) · · · · · · · · · · · 4 Retards (au-delà de la"]
+[F] export journalier (dialogue): [200,["night_minutes","sunday_minutes","holiday_minutes","holiday"],[]]
+[F] aperçu affiché: Prévu / réalisé 16 ligne(s) Télécharger (CSV) DATE MATRICULE NOM PRÉNOM PRÉVU (MIN) TRAVAILLÉ (MIN) ÉCART RÉALISÉ − PRÉVU (MIN) PAUSES (MIN) HEURES SUP. IDENTIFIÉES (MIN) HEURES DE NUIT (MIN) HEURES DU DIMANCHE (MIN) HEURES JOUR FÉRIÉ (MIN) JOUR FÉRIÉ ABSENCE (MIN) TYPE D'ABSENCE JOUR DE REPOS ANOMALIES STATUT DE LA FEUILLE VALIDÉ 2026-11-09 R-68076 B3 Recette 0 0 0 0 0 0 0 0 non 0 approuvée oui 2
+[F] CSV en-têtes ajoutés: [null,null,null,null]
+[F] CSV journalier: [200,[["2026-11-11",null,null,null,null],["2026-11-22",null,null,null,null],["2026-11-27",null,null,null,null],["2026-11-28",null,null,null,null]]]
+[CSV] en-têtes: [null,null,null,null]
+[CSV] lignes: [["2026-11-11",null,null,null,null],["2026-11-22",null,null,null,null],["2026-11-27",null,null,null,null],["2026-11-28",null,null,null,null]]
+[CSV] date · nuit · dimanche · férié · jour férié: [["2026-11-11","","0","240","Armistice 1918"],["2026-11-22","","180","0",""],["2026-11-27","180","0","0",""],["2026-11-28","120","0","0",""]]

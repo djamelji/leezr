@@ -125,6 +125,9 @@ test('C — copie de semaine → Annuler global (tous les brouillons retirés, s
   expect(applyBody.created_count).toBeGreaterThanOrEqual(1)
   const createdIds = applyBody.created
 
+  // ADR-906 (P1) — the copy drawer now keeps its result on screen : close it, then the planning's global undo
+  await expect(page.locator('[data-test="copy-week-result"]')).toBeVisible()
+  await page.locator('[data-test="copy-week-done"]').click()
   // Annuler l'opération GLOBALE → tous les brouillons créés sont retirés ; la source demeure.
   const [undo] = await Promise.all([
     page.waitForResponse(r => /\/operations\/\d+\/undo$/.test(r.url()), { timeout: 20000 }),

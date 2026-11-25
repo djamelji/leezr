@@ -18,7 +18,7 @@ return [
         'clock_in' => 'Arrivée', 'clock_out' => 'Départ', 'break_minutes' => 'Pauses (min)', 'worked_minutes' => 'Travaillé (min)',
         'worked_hhmm' => 'Travaillé (hh:mm)', 'status' => 'Statut', 'source' => 'Origine', 'start' => 'Début', 'end' => 'Fin',
         'type' => 'Type', 'duration_minutes' => 'Durée (min)', 'planned_minutes' => 'Prévu (min)',
-        'difference_minutes' => 'Écart réalisé − prévu (min)', 'overtime_identified_minutes' => 'Heures sup. identifiées (min)',
+        'difference_minutes' => 'Écart réalisé − prévu (min)', 'overtime_identified_minutes' => 'Heures sup. identifiées (min)', 'night_minutes' => 'Heures de nuit (min)', 'sunday_minutes' => 'Heures du dimanche (min)', 'holiday_minutes' => 'Heures jour férié (min)', 'holiday' => 'Jour férié',
         'leave_minutes' => 'Absence (min)', 'leave_type' => "Type d'absence", 'rest_day' => 'Jour de repos', 'anomalies' => 'Anomalies',
         'timesheet_status' => 'Statut de la feuille de temps', 'validated' => 'Validé', 'site' => 'Site', 'timezone' => 'Fuseau horaire',
         'shift_minutes' => 'Durée du créneau (min)', 'from' => 'Du', 'to' => 'Au', 'start_time' => 'Heure de début', 'end_time' => 'Heure de fin',

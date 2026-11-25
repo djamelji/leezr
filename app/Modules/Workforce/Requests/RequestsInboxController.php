@@ -140,8 +140,8 @@ class RequestsInboxController extends Controller
         }
         if ($can('workforce.time_manage')) {
             $visible = $scope('time');
-            \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('clock_out')->where('clock_in', '<', now()->subHours(12))
-                ->with('employee:id,first_name,last_name')->orderBy('clock_in')->limit(100)->get()
+            // P1-4 — the same « punch to correct » as the Vue RH and Temps & pointages (PunchAnomalies)
+            \App\Modules\Workforce\Presence\PunchAnomalies::open($companyId)->pluck('entry')->take(100)
                 ->filter(fn ($t) => $inScope($visible, (int) $t->employee_id) && ! isset($incidentEntries[$t->id]))
                 ->each(function ($t) use (&$items, $name) {
                     $items[] = ['type' => 'time_correction', 'id' => $t->id, 'employee' => ['id' => $t->employee_id, 'name' => $name($t->employee)],

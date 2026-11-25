@@ -90,6 +90,15 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
               />
               <span :class="`text-${d.coverage.tone}`">{{ d.coverage.assigned }}/{{ d.coverage.need }}</span>
             </div>
+            <!-- P1-7 — REAL coverage (today and past days), distinct from the planned one above : people really there -->
+            <div
+              v-if="d.coverage && d.coverage.observed !== null && d.coverage.observed !== undefined"
+              class="wk-cov-observed"
+              :class="d.coverage.observed < d.coverage.assigned ? 'text-error' : 'text-medium-emphasis'"
+              :data-test="`day-cov-observed-${d.date}`"
+            >
+              {{ t('planning.board.coverageObservedShort', { o: d.coverage.observed }) }}
+            </div>
           </th>
           <th class="text-end wk-total-head">
             {{ t('planning.board.total') }}
@@ -533,6 +542,16 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
   .plan-emp-row td { border-block-end: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.6)); }
 }
 .wk-cell--today { background-color: rgba(var(--v-theme-primary), 0.04); }
+.wk-cov-observed {
+  padding-inline: 10px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: none;
+  white-space: nowrap;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+
 .wk-cov {
   display: flex;
   align-items: center;

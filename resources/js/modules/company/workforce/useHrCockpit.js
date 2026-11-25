@@ -19,7 +19,7 @@ export function useHrCockpit() {
   const refreshing = ref(false)
   const failed = ref(null) // null | { pending, message }
   const filters = useCookie('hrCockpitFilters', { default: () => ({ department_id: null, location_id: null }) })
-  const focus = ref(null) // expected | present | late | absent | anomalies
+  const focus = ref(null) // expected | present | late | presumed_absence | absent | anomalies
   const now = ref(Date.now())
   let inflight = null
 
@@ -94,7 +94,9 @@ export function useHrCockpit() {
       let state = r.absent ? 'absent' : (LEGACY[canonical] || (r.present ? 'present' : 'upcoming'))
       if (state === 'present' && !planned) state = 'unplanned'
       if (state === 'present' && r.present?.on_break) state = 'break'
-      if (r.anomaly && !['late', 'presumed_absence', 'absent'].includes(state)) state = 'anomaly'
+      // P1-4 — the state of TODAY comes first (same as Temps & pointages) ; an older punch to correct is shown beside it,
+      // it only becomes the state of a person who has nothing planned today
+      if (r.anomaly && !canonical && !['late', 'presumed_absence', 'absent'].includes(state)) state = 'anomaly'
       r.facts = server[r.employee_id]?.facts || []
       r.incident = server[r.employee_id]?.incident || null
 
@@ -108,6 +110,7 @@ export function useHrCockpit() {
     if (f === 'expected') return rows.value.filter(r => r.planned)
     if (f === 'present') return rows.value.filter(r => r.present)
     if (f === 'late') return rows.value.filter(r => r.late)
+    if (f === 'presumed_absence') return rows.value.filter(r => r.state === 'presumed_absence')
     if (f === 'presumed_absence') return rows.value.filter(r => r.state === 'presumed_absence')
     if (f === 'absent') return rows.value.filter(r => r.absent)
     if (f === 'anomalies') return rows.value.filter(r => r.anomaly)

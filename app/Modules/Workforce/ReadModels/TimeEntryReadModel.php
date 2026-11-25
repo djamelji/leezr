@@ -126,8 +126,9 @@ class TimeEntryReadModel
     {
         $anomalies = [];
 
-        // Missing clock_out on a working entry
-        if ($entry->status === TimeEntry::STATUS_WORKING && ! $entry->clock_out) {
+        // Missing clock_out : an open punch whose clock-out deadline has passed (P1-4 — PunchAnomalies, the presence
+        // engine's rule) ; a person at work within her shift is not an anomaly (was : every working entry).
+        if (! $entry->clock_out && $entry->clock_in && \App\Modules\Workforce\Presence\PunchAnomalies::deadline($entry)->isPast()) {
             $anomalies[] = [
                 'type' => 'missing_clock_out',
                 'severity' => 'warning',

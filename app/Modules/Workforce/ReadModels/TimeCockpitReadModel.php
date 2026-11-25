@@ -42,7 +42,11 @@ class TimeCockpitReadModel
         $onLeaveEmp = self::approvedLeaveEmployees($companyId, $d, $visibleIds);
         $notClocked = $shiftEmp->reject(fn ($id) => $clockedEmp->has($id) || $onLeaveEmp->has($id))->count();
 
-        $anomalies = count(TimeEntryReadModel::detectAnomalies($companyId, $d, $d));
+        // P1-4 — « punches to correct » = PunchAnomalies (same number as the Vue RH and the inbox, every date : an open
+        // punch of last month still has to be corrected) ; was : every open punch of the day, people at work included.
+        $anomalies = \App\Modules\Workforce\Presence\PunchAnomalies::open($companyId, $visibleIds === null ? null : array_map('intval', $visibleIds))->count();
+        // Duration checks of the day (more than 10 h, long shift without a break) : a different question, named apart.
+        $durationAlerts = collect(TimeEntryReadModel::detectAnomalies($companyId, $d, $d))->filter(fn ($a) => ($a['type'] ?? null) !== 'missing_clock_out')->count();
         $presence = \App\Modules\Workforce\Presence\PresenceEvaluator::day($companyId, $d, $visibleIds === null ? null : array_map('intval', $visibleIds));
 
         $pendingTimesheets = TimesheetPeriod::withoutGlobalScopes()
@@ -61,6 +65,7 @@ class TimeCockpitReadModel
             'presence' => $presence['counters'],
             'incomplete' => $incomplete,
             'anomalies' => $anomalies,
+            'duration_alerts' => $durationAlerts,
             'pending_timesheets' => $pendingTimesheets,
         ];
     }

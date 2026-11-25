@@ -55,9 +55,13 @@ const kpis = computed(() => {
     { key: 'working', icon: 'tabler-player-play', color: 'success', value: s.working, status: 'working', mobile: true },
     { key: 'on_break', icon: 'tabler-coffee', color: 'warning', value: s.on_break, status: 'on_break' },
     { key: 'completed', icon: 'tabler-circle-check', color: 'info', value: s.completed, status: 'completed' },
-    { key: 'not_clocked', icon: 'tabler-user-off', color: 'secondary', value: s.not_clocked, status: null, mobile: true },
-    { key: 'incomplete', icon: 'tabler-alert-triangle', color: 'warning', value: s.incomplete, status: null },
+    // P1-4 — the canonical counters (same numbers as the Vue RH and Demandes & validations at the same instant) :
+    // late = shift started beyond the effective tolerance without a punch ; presumed absence = shift over without a
+    // punch ; punches to correct = open punches past their clock-out deadline (every date).
+    { key: 'late', icon: 'tabler-clock-exclamation', color: 'warning', value: s.presence?.not_arrived ?? 0, status: null, mobile: true },
+    { key: 'presumed_absence', icon: 'tabler-user-off', color: 'error', value: s.presence?.presumed_absence ?? 0, status: null, mobile: true },
     { key: 'anomalies', icon: 'tabler-exclamation-circle', color: 'error', value: s.anomalies, status: null, mobile: true },
+    { key: 'duration_alerts', icon: 'tabler-hourglass', color: 'warning', value: s.duration_alerts ?? 0, status: null },
     { key: 'pending_timesheets', icon: 'tabler-file-time', color: 'primary', value: s.pending_timesheets, status: null, mobile: true },
   ]
 })

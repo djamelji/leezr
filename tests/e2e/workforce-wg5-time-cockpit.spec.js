@@ -21,7 +21,10 @@ test('cockpit shows KPIs and the reconciled operational table', async ({ page })
 
   // KPIs présents.
   await expect(page.getByText(/Terminés|Completed/).first()).toBeVisible()
-  await expect(page.getByText(/Anomalies/).first()).toBeVisible()
+  // ADR-906 (P1) — the canonical counters, same label and number as the Vue RH and the requests inbox
+  await expect(page.getByText(/Pointages à corriger|Punches to correct/).first()).toBeVisible()
+  await expect(page.getByText(/En retard|Late/).first()).toBeVisible()
+  await expect(page.getByText(/Absence présumée|Presumed absence/).first()).toBeVisible()
   await expect(page.getByText(/Feuilles à valider|Timesheets to approve/).first()).toBeVisible()
 
   // Tableau avec en-têtes prévu/réalisé/rattachement.
