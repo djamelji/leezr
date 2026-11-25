@@ -16,6 +16,7 @@ class Market extends Model
         'vat_rate_bps',
         'locale',
         'timezone',
+        'admitted_timezones', // C1 (ADR-907, D52)
         'dial_code',
         'flag_code',
         'flag_svg',
@@ -31,7 +32,14 @@ class Market extends Model
         'is_default' => 'boolean',
         'is_eu' => 'boolean',
         'sort_order' => 'integer',
+        'admitted_timezones' => 'array',
     ];
+
+    /** C1 (D52) — the zones a place of this Market may use : its default zone plus the declared ones. */
+    public function admittedZones(): array
+    {
+        return array_values(array_unique(array_filter([$this->timezone, ...($this->admitted_timezones ?? [])])));
+    }
 
     public function legalStatuses(): HasMany
     {

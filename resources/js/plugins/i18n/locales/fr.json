@@ -11421,7 +11421,7 @@
       "behavior": "Comportement"
     },
     "frameworkIntro": "Indiquez la convention collective applicable à votre entreprise. Leezr peut en suggérer une selon votre activité, mais c’est à vous de la confirmer.",
-    "legalAvailable": "Règles légales du marché {market} vérifiées et utilisées pour les contrôles ({n} règles référencées).",
+    "legalAvailable": "Règles légales du marché {market} utilisées pour les contrôles ({n} règles référencées).",
     "legalUnavailable": "Contrôle juridique indisponible : aucune règle légale vérifiée pour ce marché. Aucune garantie de conformité n’est donnée.",
     "convention": "Convention collective applicable",
     "suggested": "suggérée pour votre activité",
@@ -11490,7 +11490,8 @@
     "rotationsLater": "Rotations et règles par établissement ou par équipe : prévues dans un prochain lot.",
     "save": "Enregistrer",
     "saved": "Organisation du temps de travail enregistrée.",
-    "error": "Enregistrement impossible."
+    "error": "Enregistrement impossible.",
+    "legalToReview": "{n} règle(s) du Market s’appliquent avec le statut « à revoir » : leur revue juridique n’a pas encore été faite."
   },
   "moduleSetup": {
     "title": "Configuration du module",
@@ -14534,7 +14535,27 @@
       "approve": "Version validée et publiée",
       "reject": "Proposition refusée",
       "withdraw": "Proposition retirée"
-    }
+    },
+    "legacyMode": "hérité du code (à revoir)",
+    "national": "National",
+    "mode": "Mode",
+    "modeFor": "Mode d’articulation · {key}",
+    "modeHint": "Vide = comportement historique du moteur",
+    "favourable": "Sens favorable",
+    "scope": "Portée",
+    "reviewedBy": "revue juridique : {who}, {date}",
+    "legalReview": "Revue juridique",
+    "legalReviewTitle": "Revue juridique de la version",
+    "reviewNote": "Note de revue (source vérifiée, portée)",
+    "reviewNoteHint": "10 caractères minimum ; conservée avec la décision",
+    "reviewDone": "Revue juridique enregistrée",
+    "decision": {
+      "validated": "Valider",
+      "changes_requested": "Demander une correction"
+    },
+    "noReviewer": "Aucun relecteur juridique n’est désigné : aucune règle ne peut passer « validée ». Les règles publiées s’appliquent avec le statut « à revoir ». Désignez un relecteur en lui attribuant le rôle « Legal reviewer ».",
+    "notConfiguredTitle": "{n} règle(s) définie(s) sans version pour ce Market",
+    "notConfiguredHint": "Non configurées : les contrôles correspondants sont « non vérifiables ». Une première version se propose puis passe par les quatre yeux et la revue juridique ; aucune valeur n’est préremplie."
   },
   "outbox": {
     "title": "Bus d'événements",
@@ -14845,5 +14866,85 @@
       "decision": "Décision du responsable",
       "pending": "En attente de la décision de votre responsable"
     }
+  },
+  "ruleReview": {
+    "draft": "Brouillon",
+    "to_review": "À revoir",
+    "validated": "Validée"
+  },
+  "ruleModes": {
+    "public_order": "Ordre public",
+    "supplementary": "Supplétif",
+    "floor": "Plancher",
+    "ceiling": "Plafond",
+    "branch_locked": "Verrouillé par la branche",
+    "company_primacy": "Primauté de l’accord d’entreprise",
+    "company_config": "Choix de l’entreprise",
+    "contract_favour": "Faveur du contrat",
+    "dir": {
+      "higher": "plus haut = plus favorable",
+      "lower": "plus bas = plus favorable"
+    }
+  },
+  "marketGeo": {
+    "title": "Géographie du Market",
+    "hint": "Fuseaux admis et subdivisions (régions, territoires) qui peuvent porter leurs propres règles et jours fériés.",
+    "zones": "Fuseaux admis",
+    "default": "par défaut",
+    "editZones": "Modifier les fuseaux admis",
+    "zonesHint": "Le fuseau par défaut ({zone}) est toujours admis. Ajoutez les autres fuseaux du territoire du Market.",
+    "subdivisions": "Subdivisions",
+    "addSubdivision": "Ajouter une subdivision",
+    "editSubdivision": "Modifier la subdivision",
+    "noSubdivision": "Aucune subdivision déclarée : seules les règles nationales s’appliquent.",
+    "key": "Clé",
+    "keyHint": "Minuscules, chiffres, tirets ; non modifiable ensuite",
+    "name": "Nom",
+    "zone": "Fuseau de la subdivision",
+    "zoneHint": "Parmi les fuseaux admis du Market",
+    "saved": "Géographie enregistrée",
+    "removed": "Subdivision supprimée"
+  },
+  "workforceRefC1": {
+    "tab": "Conventions",
+    "title": "Règles des conventions collectives",
+    "hint": "Une règle de convention ne s’applique qu’après revue juridique par un relecteur désigné. Les autres sont listées, jamais appliquées.",
+    "applied": "Appliquée",
+    "notApplied": "Non appliquée",
+    "companies": "{n} entreprise(s) rattachée(s)",
+    "empty": "Aucune convention."
+  },
+  "establishments": {
+    "tab": "Établissements",
+    "intro": "L’établissement est l’entité légale à laquelle les personnes sont rattachées. Il porte le fuseau horaire et la subdivision du Market (règles et jours fériés régionaux) des lieux qui lui sont rattachés.",
+    "add": "Ajouter un établissement",
+    "edit": "Modifier l’établissement",
+    "name": "Nom",
+    "legalId": "Identifiant légal",
+    "legalIdHint": "Selon le Market (texte libre)",
+    "subdivision": "Subdivision du Market",
+    "noSubdivision": "Aucune (règles nationales)",
+    "timezone": "Fuseau horaire",
+    "timezoneHint": "Vide = fuseau du Market ({zone})",
+    "address": "Adresse",
+    "primary": "Établissement principal",
+    "locations": "Lieux",
+    "archived": "Archivé",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "created": "Établissement créé",
+    "updated": "Établissement mis à jour",
+    "empty": "Aucun établissement : le fuseau et les règles nationales du Market s’appliquent.",
+    "none": "Aucun",
+    "establishment": "Établissement",
+    "warning": "Attention"
+  },
+  "hrSettingsC1": {
+    "review": "Statut juridique",
+    "mode": "Articulation",
+    "legacy": "historique",
+    "scope": "Portée",
+    "notValidated": "règle de convention non validée, non appliquée",
+    "requiresAgreement": "exige un accord, réglage ignoré"
   }
 }

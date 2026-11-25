@@ -9,6 +9,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import { useWorldStore } from '@/core/stores/world'
 import { useDisplay } from 'vuetify'
+import { $api } from '@/utils/api'
 
 const { t } = useI18n()
 const store = usePlanningStore()
@@ -43,6 +44,15 @@ const load = async () => {
 }
 onMounted(load)
 
+// C1 (ADR-907) — a place may belong to an establishment (zone, Market subdivision)
+const establishments = ref([])
+onMounted(async () => {
+  try { establishments.value = ((await $api('/workforce/establishments')).establishments || []).filter(e => !e.archived_at) }
+  catch { establishments.value = [] }
+})
+const establishmentOptions = computed(() => establishments.value.map(e => ({ title: e.name, value: e.id })))
+const establishmentName = id => establishments.value.find(e => e.id === id)?.name
+
 // Drawer
 const drawer = ref(false)
 const editingId = ref(null)
@@ -55,13 +65,13 @@ const saving = ref(false)
 const openCreate = () => {
   editingId.value = null
   // ADR-781 (UX5) — fuseau de l'entreprise (marché) prérempli ; modifiable dans les options.
-  form.value = { name: '', type: 'internal', address: '', timezone: world.timezone || '', client_name: '', enabled: true }
+  form.value = { name: '', type: 'internal', address: '', timezone: world.timezone || '', client_name: '', enabled: true, establishment_id: null }
   moreOpen.value = false
   drawer.value = true
 }
 const openEdit = item => {
   editingId.value = item.id
-  form.value = { name: item.name, type: item.type, address: item.address ?? '', timezone: item.timezone ?? '', client_name: item.client_name ?? '', enabled: item.is_active ?? item.enabled ?? true }
+  form.value = { name: item.name, type: item.type, address: item.address ?? '', timezone: item.timezone ?? '', client_name: item.client_name ?? '', enabled: item.is_active ?? item.enabled ?? true, establishment_id: item.establishment_id ?? null }
   drawer.value = true
 }
 const submit = async () => {
@@ -123,6 +133,7 @@ const doDelete = async () => {
             <span class="font-weight-medium">{{ item.name }}</span>
           </div>
           <div v-if="item.client_name" class="text-caption text-medium-emphasis ms-6">{{ item.client_name }}</div>
+          <div v-if="item.establishment_id && establishmentName(item.establishment_id)" class="text-caption text-medium-emphasis ms-6">{{ $t('establishments.establishment') }} : {{ establishmentName(item.establishment_id) }}</div>
         </template>
         <template #item.type="{ item }">
           <VChip size="small" variant="tonal">{{ typeLabel(item.type) }}</VChip>
@@ -154,6 +165,7 @@ const doDelete = async () => {
           <AppSelect v-model="form.type" :items="typeOptions" :label="$t('organization.locations.columns.type')" class="mb-3" />
           <AppTextField v-if="form.type === 'client_site'" v-model="form.client_name" :label="$t('organization.locations.clientName')" class="mb-3" />
           <AppTextField v-model="form.address" :label="$t('organization.locations.columns.address')" class="mb-3" />
+          <AppSelect v-if="establishmentOptions.length" v-model="form.establishment_id" :items="establishmentOptions" clearable :label="$t('establishments.establishment')" class="mb-3" data-test="org-loc-establishment" />
           <VBtn variant="text" size="small" class="px-0 mb-2" :prepend-icon="moreOpen ? 'tabler-chevron-up' : 'tabler-chevron-down'" data-test="org-loc-more" @click="moreOpen = !moreOpen">
             {{ $t('settingsHub.moreOptions') }}
           </VBtn>

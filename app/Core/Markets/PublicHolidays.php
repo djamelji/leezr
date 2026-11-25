@@ -13,16 +13,21 @@ final class PublicHolidays
     /** @var array<string, ?array<string, string>> */
     private static array $memo = [];
 
-    /** @return array<string, string>|null date => name, null = no calendar for that Market and year */
-    public static function calendarFor(?string $marketKey, int $year): ?array
+    /**
+     * @return array<string, string>|null date => name, null = no calendar for that Market and year
+     *
+     * C1 (ADR-907, D53) — with a Market subdivision (region / territory of the place's establishment), the national
+     * holidays PLUS that subdivision's own ones (`scope` = subdivision key, data with a source). Without, national only.
+     */
+    public static function calendarFor(?string $marketKey, int $year, ?string $subdivision = null): ?array
     {
         if (! $marketKey) {
             return null;
         }
-        $key = $marketKey.'|'.$year;
+        $key = $marketKey.'|'.$year.'|'.($subdivision ?? '');
         if (! array_key_exists($key, self::$memo)) {
-            $rows = DB::table('market_public_holidays')->where('market_key', $marketKey)->where('scope', 'national')
-                ->whereBetween('date', ["$year-01-01", "$year-12-31"])->pluck('name', 'date')->all();
+            $rows = DB::table('market_public_holidays')->where('market_key', $marketKey)->whereIn('scope', array_values(array_filter(['national', $subdivision])))
+                ->whereBetween('date', ["$year-01-01", "$year-12-31"])->orderBy('date')->pluck('name', 'date')->all();
             self::$memo[$key] = $rows ? collect($rows)->mapWithKeys(fn ($n, $d) => [substr((string) $d, 0, 10) => $n])->all() : null;
         }
 

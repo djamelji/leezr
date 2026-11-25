@@ -33,7 +33,9 @@ class WorkforceReferentialsController
 
                 return ['market_key' => $v0->market_key, 'domain' => $v0->domain, 'rule_key' => $v0->rule_key,
                     'value' => $inForce?->value, 'since' => $inForce?->effective_from->toDateString(), 'source' => $inForce?->source, 'reference' => $inForce?->reference,
-                    'scheduled' => $next ? ['value' => $next->value, 'from' => $next->effective_from->toDateString()] : null, 'versions' => $versions->count()];
+                    'scheduled' => $next ? ['value' => $next->value, 'from' => $next->effective_from->toDateString()] : null, 'versions' => $versions->count(),
+                    // C1 (ADR-907) — legal review status and articulation of the version in force (null = historical behaviour)
+                    'review_status' => $inForce?->effectiveReviewStatus(), 'articulation' => $inForce?->articulation];
             })->values();
 
         return response()->json([

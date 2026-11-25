@@ -61,6 +61,15 @@ class PlatformUser extends Authenticatable implements HasLocalePreference
         return $this->hasRole('super_admin');
     }
 
+    /**
+     * C1 (ADR-907) — a permission held through a ROLE, without the super-admin bypass : used where the act must be
+     * performed by a designated person (legal review), never by whoever has every right.
+     */
+    public function holdsExplicitly(string $key): bool
+    {
+        return $this->roles()->whereHas('permissions', fn ($q) => $q->where('key', $key))->exists();
+    }
+
     public function hasPermission(string $key): bool
     {
         if ($this->isSuperAdmin()) {

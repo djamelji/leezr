@@ -191,6 +191,8 @@ class PayrollRuleResolver
                 ->activeAt($at)
                 ->orderBy('rule_key')
                 ->get()
+                ->filter(fn (ConventionCollectiveRule $r) => $r->isApplicable()) // C1 : validated convention rules only
+                ->values()
                 ->toArray();
         }
 
@@ -262,11 +264,14 @@ class PayrollRuleResolver
         if ($conventionCollectiveId !== null) {
             $cc = ConventionCollective::find($conventionCollectiveId);
             if ($cc) {
-                $ccRulesApplied = ConventionCollectiveRule::where('convention_collective_id', $conventionCollectiveId)
+                $ccRulesAll = ConventionCollectiveRule::where('convention_collective_id', $conventionCollectiveId)
                     ->domain('workforce_payroll')
                     ->whereIn('rule_type', ['contribution', 'benefit'])
                     ->activeAt($at)
                     ->get();
+                // C1 (ADR-907) — a convention rule not validated by the legal reviewer is listed, never applied.
+                $ccRulesApplied = $ccRulesAll->filter(fn ($r) => $r->isApplicable())->values();
+                $ccRulesDiscarded = $ccRulesAll->reject(fn ($r) => $r->isApplicable())->values();
 
                 $modesUsed = $ccRulesApplied->pluck('override_mode')->unique()->values()->toArray();
 
@@ -285,6 +290,7 @@ class PayrollRuleResolver
                         'value' => $r->value,
                     ])->toArray(),
                     'rules_applied_count' => $ccRulesApplied->count(),
+                    'rules_discarded' => $ccRulesDiscarded->map(fn ($r) => ['rule_key' => $r->rule_key, 'reason' => 'not_validated', 'review_status' => $r->effectiveReviewStatus()])->toArray(),
                     'override_modes_used' => $modesUsed,
                 ];
             }

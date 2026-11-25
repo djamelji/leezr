@@ -33,19 +33,46 @@ const inForce = r => r.versions.find(v => v.id === r.in_force_id)
 const show = v => Object.entries(v || {}).map(([k, x]) => `${k}: ${Array.isArray(x) ? x.join(', ') : x}`).join(' · ')
 const tone = s => ({ in_force: 'success', scheduled: 'info', past: 'secondary' })[s]
 
-// new version
+// C1 (ADR-907) — statut de revue juridique, mode d'articulation (null = comportement historique codé), portée
+const reviewTone = s => ({ validated: 'success', to_review: 'warning' })[s] || 'secondary'
+const modeLabel = m => t(`ruleModes.${m}`)
+const artText = a => (a ? Object.entries(a).map(([k, x]) => `${k} : ${modeLabel(x.mode)}${x.favourable ? ` (${t(`ruleModes.dir.${x.favourable}`)})` : ''}`).join(' · ') : t('marketRules.legacyMode'))
+const scopeLabel = sc => (!sc || sc === 'national' ? t('marketRules.national') : (data.value?.subdivisions || []).find(x => x.key === sc)?.name || sc)
+const missingDefinitions = computed(() => (data.value?.definitions || []).filter(d => !(data.value?.rules || []).some(r => r.domain === d.domain && r.rule_key === d.rule_key && r.scope === 'national')))
+
+// new version (or FIRST version of a defined rule)
 const drawer = ref(false)
 const form = ref({})
 const preview = ref(null)
 const formError = ref('')
 function openVersion(r) {
   const cur = inForce(r)?.value || r.versions[0]?.value || {}
-  form.value = { domain: r.domain, rule_key: r.rule_key, valueText: JSON.stringify(cur, null, 2), effective_from: new Date(Date.now() + 864e5).toISOString().slice(0, 10), reference: '' }
+  form.value = { domain: r.domain, rule_key: r.rule_key, scope: r.scope || 'national', articulation: {}, valueText: JSON.stringify(cur, null, 2), effective_from: new Date(Date.now() + 864e5).toISOString().slice(0, 10), reference: '' }
   preview.value = null
   formError.value = ''
   drawer.value = true
 }
-const body = () => ({ domain: form.value.domain, rule_key: form.value.rule_key, value: JSON.parse(form.value.valueText), effective_from: form.value.effective_from, reference: form.value.reference })
+function openFirst(def) {
+  // the structure only (keys) : the values are data, never pre-filled
+  openVersion({ domain: def.domain, rule_key: def.rule_key, scope: 'national', versions: [{ value: Object.fromEntries(def.keys.map(k => [k, null])) }] })
+}
+const valueKeys = computed(() => { try { return Object.keys(JSON.parse(form.value.valueText || '{}')) } catch { return [] } })
+const articulationBody = () => Object.fromEntries(Object.entries(form.value.articulation || {}).filter(([, x]) => x?.mode).map(([k, x]) => [k, x.favourable ? x : { mode: x.mode }]))
+const body = () => ({ domain: form.value.domain, rule_key: form.value.rule_key, scope: form.value.scope, articulation: articulationBody(), value: JSON.parse(form.value.valueText), effective_from: form.value.effective_from, reference: form.value.reference })
+
+// legal review (designated reviewer only ; never the author nor the publisher)
+const reviewFor = ref(null)
+const reviewForm = ref({ decision: 'validated', note: '' })
+const canReviewVersion = v => data.value?.can_legal_review && v.proposed_by !== myId.value && v.validated_by !== myId.value
+async function submitReview() {
+  try {
+    await $platformApi(`/markets/${props.marketKey}/rules/versions/${reviewFor.value.id}/legal-review`, { method: 'POST', body: reviewForm.value })
+    toast(t('marketRules.reviewDone'), 'success')
+    reviewFor.value = null
+    await load()
+  }
+  catch (e) { toast(errText(e), 'error') }
+}
 async function simulate() {
   formError.value = ''
   try { preview.value = await $platformApi(`/markets/${props.marketKey}/rules/simulate`, { method: 'POST', body: body() }) }
@@ -111,6 +138,17 @@ async function decide(p, action, payload = {}) {
           {{ d }}
         </VChip>
       </div>
+      <!-- C1 — no designated legal reviewer : nothing can become « validated » -->
+      <VAlert
+        v-if="!data.legal_reviewers"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        class="mx-6 mb-4"
+        data-test="market-rule-no-reviewer"
+      >
+        {{ t('marketRules.noReviewer') }}
+      </VAlert>
       <!-- ADR-897 — waiting for validation -->
       <div
         v-if="pending.length"
@@ -192,6 +230,13 @@ async function decide(p, action, payload = {}) {
           <VListItemTitle class="d-flex align-center gap-2 flex-wrap">
             <code>{{ r.rule_key }}</code>
             <span class="text-caption text-medium-emphasis">{{ r.domain }}</span>
+            <VChip
+              size="x-small"
+              :color="r.scope === 'national' ? undefined : 'info'"
+              :data-test="`market-rule-scope-${r.rule_key}`"
+            >
+              {{ scopeLabel(r.scope) }}
+            </VChip>
           </VListItemTitle>
           <div
             v-for="v in r.versions"
@@ -202,7 +247,27 @@ async function decide(p, action, payload = {}) {
               :tone="tone(v.state)"
               :label="t(`marketRules.state.${v.state}`)"
             />
+            <AppStatusChip
+              :tone="reviewTone(v.review_status)"
+              :label="t(`ruleReview.${v.review_status}`)"
+              :data-test="`market-rule-review-${v.id}`"
+            />
             <span>{{ show(v.value) }}</span>
+            <span class="text-caption text-medium-emphasis">· {{ t('marketRules.mode') }} : {{ artText(v.articulation) }}</span>
+            <span
+              v-if="v.legal_reviewed_by_name"
+              class="text-caption text-medium-emphasis"
+            >· {{ t('marketRules.reviewedBy', { who: v.legal_reviewed_by_name, date: (v.legal_reviewed_at || '').slice(0, 10) }) }}<template v-if="v.legal_review_note"> · « {{ v.legal_review_note }} »</template></span>
+            <VBtn
+              v-if="canReviewVersion(v) && v.review_status !== 'validated'"
+              size="x-small"
+              variant="tonal"
+              color="success"
+              :data-test="`market-rule-legal-review-${v.id}`"
+              @click="reviewFor = v; reviewForm = { decision: 'validated', note: '' }"
+            >
+              {{ t('marketRules.legalReview') }}
+            </VBtn>
             <span class="text-medium-emphasis">· {{ t('marketRules.from', { date: v.effective_from }) }}<span v-if="v.effective_until"> → {{ v.effective_until }}</span> · {{ v.source }}<span v-if="v.reference"> · {{ v.reference }}</span><span v-if="v.proposed_by_name"> · {{ t('marketRules.byWho', { author: v.proposed_by_name, validator: v.validated_by_name || '—' }) }}</span></span>
           </div>
           <template
@@ -220,6 +285,32 @@ async function decide(p, action, payload = {}) {
           </template>
         </VListItem>
       </VList>
+
+      <!-- C1 — rules defined by the engine without a version for this Market : « not configured » -->
+      <div
+        v-if="missingDefinitions.length"
+        class="px-6 pb-4"
+        data-test="market-rule-not-configured"
+      >
+        <div class="text-subtitle-2 mb-1">
+          {{ t('marketRules.notConfiguredTitle', { n: missingDefinitions.length }) }}
+        </div>
+        <div class="text-body-2 text-medium-emphasis mb-2">
+          {{ t('marketRules.notConfiguredHint') }}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <VChip
+            v-for="d in missingDefinitions"
+            :key="`${d.domain}|${d.rule_key}`"
+            size="small"
+            :prepend-icon="canPropose ? 'tabler-plus' : undefined"
+            :data-test="`market-rule-first-${d.rule_key}`"
+            @click="canPropose && openFirst(d)"
+          >
+            {{ d.rule_key }}
+          </VChip>
+        </div>
+      </div>
 
       <!-- ADR-897 — decided proposals (rejected / withdrawn ; published ones are the versions above) -->
       <div
@@ -244,6 +335,59 @@ async function decide(p, action, payload = {}) {
         </div>
       </div>
     </template>
+
+    <!-- C1 — legal review by a designated reviewer -->
+    <VDialog
+      :model-value="!!reviewFor"
+      max-width="520"
+      @update:model-value="v => !v && (reviewFor = null)"
+    >
+      <VCard :title="t('marketRules.legalReviewTitle')">
+        <VCardText class="d-flex flex-column gap-3">
+          <div class="text-body-2">
+            <code>{{ reviewFor?.id }}</code> · {{ show(reviewFor?.value) }} · {{ reviewFor?.reference }}
+          </div>
+          <VRadioGroup
+            v-model="reviewForm.decision"
+            inline
+          >
+            <VRadio
+              value="validated"
+              :label="t('marketRules.decision.validated')"
+            />
+            <VRadio
+              value="changes_requested"
+              :label="t('marketRules.decision.changes_requested')"
+            />
+          </VRadioGroup>
+          <AppTextarea
+            v-model="reviewForm.note"
+            rows="3"
+            :label="t('marketRules.reviewNote')"
+            :hint="t('marketRules.reviewNoteHint')"
+            persistent-hint
+            data-test="market-rule-review-note"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="reviewFor = null"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            :disabled="reviewForm.note.trim().length < 10"
+            data-test="market-rule-review-confirm"
+            @click="submitReview"
+          >
+            {{ t('marketRules.legalReview') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
 
     <!-- reject with a reason -->
     <VDialog
@@ -291,6 +435,34 @@ async function decide(p, action, payload = {}) {
           :label="t('marketRules.value')"
           class="font-monospace"
         />
+        <AppSelect
+          v-model="form.scope"
+          :items="[{ title: t('marketRules.national'), value: 'national' }, ...(data?.subdivisions || []).map(x => ({ title: x.name, value: x.key }))]"
+          :label="t('marketRules.scope')"
+          data-test="market-rule-scope"
+        />
+        <div
+          v-for="k in valueKeys"
+          :key="k"
+          class="d-flex gap-2"
+        >
+          <AppSelect
+            :model-value="form.articulation[k]?.mode || null"
+            :items="(data?.modes || []).map(m => ({ title: modeLabel(m), value: m }))"
+            clearable
+            :label="t('marketRules.modeFor', { key: k })"
+            :hint="t('marketRules.modeHint')"
+            :data-test="`market-rule-mode-${k}`"
+            @update:model-value="m => form.articulation[k] = m ? { ...(form.articulation[k] || {}), mode: m } : null"
+          />
+          <AppSelect
+            v-if="['branch_locked', 'contract_favour'].includes(form.articulation[k]?.mode)"
+            :model-value="form.articulation[k]?.favourable || null"
+            :items="['higher', 'lower'].map(d => ({ title: t(`ruleModes.dir.${d}`), value: d }))"
+            :label="t('marketRules.favourable')"
+            @update:model-value="d => form.articulation[k] = { ...form.articulation[k], favourable: d }"
+          />
+        </div>
         <AppTextField
           v-model="form.effective_from"
           type="date"

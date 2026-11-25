@@ -1,0 +1,122 @@
+[
+  {
+    "k": "logi règle durée quotidienne",
+    "v": {
+      "value": 10,
+      "source": "market_law",
+      "review": "to_review",
+      "mode": {
+        "mode": "ceiling",
+        "origin": "legacy"
+      }
+    }
+  },
+  {
+    "k": "logi cadre légal",
+    "v": "Règles légales du marché FR vérifiées et utilisées pour les contrôles (9 règles référencées). 9 règle(s) du Market s’appliquent avec le statut « à revoir » : leur revue juridique n’a pas encore été faite."
+  },
+  {
+    "k": "logi établissement hors fuseau admis",
+    "v": [
+      201,
+      [
+        "The time zone America/New_York is not admitted for the FR Market: check it with Leezr before using it."
+      ]
+    ]
+  },
+  {
+    "k": "logi établissements",
+    "v": "L’établissement est l’entité légale à laquelle les personnes sont rattachées. Il porte le fuseau horaire et la subdivision du Market (règles et jours fériés régionaux) des lieux qui lui sont rattachés. Ajouter un établissement NOM SUBDIVISION DU MARKET FUSEAU HORAIRE LIEUX Siège LOGI Établissement principal Aucune (règles nationales) Europe/Paris 0 Bureau hors zone logi Aucune (règles nationales) America/New_York 0 Éléments par page : 10 1-2 sur 2"
+  },
+  {
+    "k": "resto règle durée quotidienne",
+    "v": {
+      "value": 10,
+      "source": "market_law",
+      "review": "to_review",
+      "mode": {
+        "mode": "ceiling",
+        "origin": "legacy"
+      }
+    }
+  },
+  {
+    "k": "resto cadre légal",
+    "v": "Règles légales du marché FR vérifiées et utilisées pour les contrôles (9 règles référencées). 9 règle(s) du Market s’appliquent avec le statut « à revoir » : leur revue juridique n’a pas encore été faite."
+  },
+  {
+    "k": "resto établissement hors fuseau admis",
+    "v": [
+      201,
+      [
+        "The time zone America/New_York is not admitted for the FR Market: check it with Leezr before using it."
+      ]
+    ]
+  },
+  {
+    "k": "resto établissements",
+    "v": "L’établissement est l’entité légale à laquelle les personnes sont rattachées. Il porte le fuseau horaire et la subdivision du Market (règles et jours fériés régionaux) des lieux qui lui sont rattachés. Ajouter un établissement NOM SUBDIVISION DU MARKET FUSEAU HORAIRE LIEUX Siège RESTO Établissement principal Aucune (règles nationales) Europe/Paris 0 Bureau hors zone resto Aucune (règles nationales) America/New_York 0 Éléments par page : 10 1-2 sur 2"
+  },
+  {
+    "k": "coiffure règle durée quotidienne",
+    "v": {
+      "value": 10,
+      "source": "market_law",
+      "review": "to_review",
+      "mode": {
+        "mode": "ceiling",
+        "origin": "legacy"
+      }
+    }
+  },
+  {
+    "k": "coiffure cadre légal",
+    "v": "Règles légales du marché FR vérifiées et utilisées pour les contrôles (9 règles référencées). 9 règle(s) du Market s’appliquent avec le statut « à revoir » : leur revue juridique n’a pas encore été faite."
+  },
+  {
+    "k": "coiffure établissement hors fuseau admis",
+    "v": [
+      201,
+      [
+        "The time zone America/New_York is not admitted for the FR Market: check it with Leezr before using it."
+      ]
+    ]
+  },
+  {
+    "k": "coiffure établissements",
+    "v": "L’établissement est l’entité légale à laquelle les personnes sont rattachées. Il porte le fuseau horaire et la subdivision du Market (règles et jours fériés régionaux) des lieux qui lui sont rattachés. Ajouter un établissement NOM SUBDIVISION DU MARKET FUSEAU HORAIRE LIEUX Siège COIFFURE Établissement principal Aucune (règles nationales) Europe/Paris 0 Bureau hors zone coiffure Aucune (règles nationales) America/New_York 0 Éléments par page : 10 1-2 sur 2"
+  },
+  {
+    "k": "gb règle durée quotidienne",
+    "v": {
+      "value": null,
+      "source": "to_complete",
+      "review": null,
+      "mode": {
+        "mode": "ceiling",
+        "origin": "legacy"
+      }
+    }
+  },
+  {
+    "k": "gb cadre légal",
+    "v": "Contrôle juridique indisponible : aucune règle légale vérifiée pour ce marché. Aucune garantie de conformité n’est donnée."
+  },
+  {
+    "k": "gb établissement hors fuseau admis",
+    "v": [
+      201,
+      [
+        "The time zone America/New_York is not admitted for the GB Market: check it with Leezr before using it."
+      ]
+    ]
+  },
+  {
+    "k": "gb établissements",
+    "v": "L’établissement est l’entité légale à laquelle les personnes sont rattachées. Il porte le fuseau horaire et la subdivision du Market (règles et jours fériés régionaux) des lieux qui lui sont rattachés. Ajouter un établissement NOM SUBDIVISION DU MARKET FUSEAU HORAIRE LIEUX Siège GB Établissement principal Aucune (règles nationales) Europe/London 0 Bureau hors zone gb Aucune (règles nationales) America/New_York 0 Éléments par page : 10 1-2 sur 2"
+  },
+  {
+    "k": "société 5 convention de test",
+    "v": "9999\tbreak_min_minutes\tto_review"
+  }
+]

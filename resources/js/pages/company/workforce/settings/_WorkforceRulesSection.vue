@@ -118,6 +118,30 @@ onMounted(load)
             >
               {{ t('hrSettings.sources.' + r.source, r.source) }}
             </VChip>
+            <!-- C1 (ADR-907) — statut juridique de la borne du Market, mode d'articulation, portée, couches écartées -->
+            <VChip
+              v-if="r.market_review_status"
+              :color="r.market_review_status === 'validated' ? 'success' : 'warning'"
+              size="x-small"
+              variant="tonal"
+              class="ms-1"
+              :data-test="`rule-review-${r.key}`"
+            >
+              {{ t('ruleReview.' + r.market_review_status) }}
+            </VChip>
+            <div
+              v-if="r.articulation"
+              class="text-caption text-medium-emphasis mt-1"
+            >
+              {{ t('hrSettingsC1.mode') }} : {{ t('ruleModes.' + r.articulation.mode) }}<span v-if="r.articulation.origin === 'legacy'"> ({{ t('hrSettingsC1.legacy') }})</span><span v-if="r.scope && r.scope !== 'national'"> · {{ t('hrSettingsC1.scope') }} : {{ r.scope }}</span>
+            </div>
+            <div
+              v-for="c in (r.conflicts || []).filter(x => ['not_validated', 'requires_agreement'].includes(x.reason))"
+              :key="c.layer + c.reason"
+              class="text-caption text-warning"
+            >
+              {{ c.ignored_value }} · {{ t(c.reason === 'not_validated' ? 'hrSettingsC1.notValidated' : 'hrSettingsC1.requiresAgreement') }}
+            </div>
             <!-- ADR-782 (UX6.1) : pas de seconde pastille identique à l'origine -->
             <VChip
               v-if="r.status === 'to_complete' && t('hrSettings.sources.' + r.source, r.source) !== t('hrSettings.toComplete')"

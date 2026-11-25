@@ -104,6 +104,14 @@ const SECTIONS = ['framework', 'rhythm', 'rest', 'hours', 'behavior']
         data-test="wt-legal-check"
       >
         {{ data.framework.legal_check === 'available' ? t('workingTime.legalAvailable', { market: data.framework.market, n: data.framework.legal_rules.length }) : t('workingTime.legalUnavailable') }}
+        <!-- C1 (ADR-907) — the Market rules applied are not yet legally reviewed : said, never hidden -->
+        <div
+          v-if="data.framework.legal_rules.some(r => r.review_status && r.review_status !== 'validated')"
+          class="mt-1"
+          data-test="wt-legal-to-review"
+        >
+          {{ t('workingTime.legalToReview', { n: data.framework.legal_rules.filter(r => r.review_status !== 'validated').length }) }}
+        </div>
       </VAlert>
       <AppSelect
         v-model="convention"

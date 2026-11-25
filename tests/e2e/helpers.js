@@ -284,10 +284,18 @@ export async function openPlanningTemplates(page, { navigate = true } = {}) {
   const templatesView = page.locator('[data-test="template-new"]:visible').first()
   await more.or(templatesView).first().waitFor({ state: 'visible', timeout: 30000 })
   if (await templatesView.isVisible()) return
-  await more.click()
+  // C1 campaign : opened right after `domcontentloaded`, the « Plus » menu could be closed by a re-render of the
+  // header while the page finishes loading (item detached, then never back : 90 s timeout, 1 run in 5). Let the page
+  // settle, then reopen the menu if its item disappears ; the view reached is asserted by the callers, unchanged.
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {})
   const item = page.locator('[data-test="plan-view-templates"]')
-  await item.waitFor({ state: 'visible', timeout: 10000 })
-  await item.click()
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (await templatesView.isVisible()) return
+    await more.click({ timeout: 10000 }).catch(() => {})
+    const clicked = await item.click({ timeout: 8000 }).then(() => true).catch(() => false)
+    if (clicked) break
+    await page.keyboard.press('Escape').catch(() => {})
+  }
   await page.waitForTimeout(500)
 }
 

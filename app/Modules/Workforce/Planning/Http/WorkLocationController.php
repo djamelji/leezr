@@ -32,9 +32,12 @@ class WorkLocationController extends Controller
             'client_reference' => 'nullable|string|max:50',
             'address' => 'nullable|string|max:500',
             'timezone' => 'nullable|string|max:50',
+            'establishment_id' => 'nullable|integer',
         ]);
 
         try {
+            $establishmentId = isset($validated['establishment_id']) ? (int) $validated['establishment_id'] : null;
+            app(\App\Modules\Workforce\Organization\EstablishmentService::class)->assertAttachable((int) $request->attributes->get('company_id'), $establishmentId);
             $location = app(CreateWorkLocationUseCase::class)->execute(
                 companyId: $request->attributes->get('company_id'),
                 name: $validated['name'],
@@ -44,8 +47,11 @@ class WorkLocationController extends Controller
                 address: $validated['address'] ?? null,
                 timezone: $validated['timezone'] ?? null,
             );
+            if ($establishmentId) {
+                app(\App\Modules\Workforce\Organization\EstablishmentService::class)->attachLocation($location, $establishmentId);
+            }
 
-            return response()->json($location, 201);
+            return response()->json($location->fresh(), 201);
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -69,9 +75,14 @@ class WorkLocationController extends Controller
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
             'geo_radius_m' => 'nullable|integer|min:50|max:5000',
+            'establishment_id' => 'nullable|integer',
         ]);
 
         try {
+            if ($request->has('establishment_id')) {
+                app(\App\Modules\Workforce\Organization\EstablishmentService::class)->attachLocation($location, isset($validated['establishment_id']) ? (int) $validated['establishment_id'] : null);
+            }
+
             return response()->json(app(UpdateWorkLocationUseCase::class)->execute($location, $validated));
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);

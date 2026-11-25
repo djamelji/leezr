@@ -18,13 +18,14 @@ use Tests\TestCase;
  */
 class WorkforceNormativeResolutionTest extends TestCase
 {
-    use RefreshDatabase;
+    use \Tests\Support\ValidatedConventionRules, RefreshDatabase;
 
     private WorkforceRuleResolver $resolver;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->conventionRulesAreLegallyValidated(); // C1 : fixtures of validated convention rules
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         \App\Core\Markets\MarketRegistry::sync();
         $this->seed(\Database\Seeders\MarketRuleSetSeeder::class);

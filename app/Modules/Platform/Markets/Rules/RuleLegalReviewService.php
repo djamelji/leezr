@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Modules\Platform\Markets\Rules;
+
+use App\Core\Audit\AuditLogger;
+use App\Core\Markets\MarketRuleSet;
+use App\Core\Models\Company;
+use App\Core\Rules\RuleReviewStatus;
+use App\Core\Workforce\ConventionCollective;
+use App\Core\Workforce\ConventionCollectiveRule;
+use App\Platform\Models\PlatformUser;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * C1 (ADR-907, D39) — LEGAL REVIEW of a published Market rule version or of a convention rule.
+ *  - only a DESIGNATED reviewer : `review_market_rules_legal` held through a role (the super-admin bypass never counts) ;
+ *  - never the operator who proposed nor the one who published the version (a third pair of eyes) ;
+ *  - bound to the value reviewed (a later change of value makes it « to review » again), mandatory note, audited ;
+ *  - `changes_requested` keeps the rule « to review » with the note : nothing is deleted or rewritten.
+ */
+final class RuleLegalReviewService
+{
+    public const PERMISSION = 'review_market_rules_legal';
+
+    public static function designatedCount(): int
+    {
+        return PlatformUser::query()->whereHas('roles.permissions', fn ($q) => $q->where('key', self::PERMISSION))->count();
+    }
+
+    public static function canReview(?PlatformUser $user): bool
+    {
+        return (bool) $user?->holdsExplicitly(self::PERMISSION);
+    }
+
+    public function reviewMarketRule(PlatformUser $user, string $marketKey, int $versionId, array $data): string
+    {
+        return DB::transaction(function () use ($user, $marketKey, $versionId, $data) {
+            $row = MarketRuleSet::query()->withoutGlobalScope(MarketRuleSet::SCOPE_GUARD)->where('market_key', $marketKey)->whereKey($versionId)->lockForUpdate()->firstOrFail();
+            $origin = Schema::hasTable('market_rule_proposals') ? MarketRuleProposal::query()->where('market_rule_set_id', $row->id)->first() : null;
+            $this->assertReviewer($user, array_filter([$origin?->proposed_by, $origin?->decided_by]));
+            $before = $row->effectiveReviewStatus();
+            $this->apply($row, $user, $data);
+            app(AuditLogger::class)->logPlatform('market_rule.legal_review', 'market_rule_set', (string) $row->id, ['diffBefore' => ['review_status' => $before],
+                'diffAfter' => ['review_status' => $row->effectiveReviewStatus(), 'note' => $data['note']], 'metadata' => ['decision' => $data['decision'], 'value' => $row->value, 'scope' => $row->scope]]);
+
+            return $row->effectiveReviewStatus();
+        });
+    }
+
+    public function reviewConventionRule(PlatformUser $user, int $conventionId, int $ruleId, array $data): string
+    {
+        return DB::transaction(function () use ($user, $conventionId, $ruleId, $data) {
+            $row = ConventionCollectiveRule::query()->where('convention_collective_id', $conventionId)->whereKey($ruleId)->lockForUpdate()->firstOrFail();
+            $this->assertReviewer($user, []);
+            $before = $row->effectiveReviewStatus();
+            $this->apply($row, $user, $data);
+            app(AuditLogger::class)->logPlatform('convention_rule.legal_review', 'convention_collective_rule', (string) $row->id, ['diffBefore' => ['review_status' => $before],
+                'diffAfter' => ['review_status' => $row->effectiveReviewStatus(), 'note' => $data['note']], 'metadata' => ['decision' => $data['decision'], 'value' => $row->value]]);
+
+            return $row->effectiveReviewStatus();
+        });
+    }
+
+    public function conventions(?PlatformUser $viewer): array
+    {
+        $cc = ConventionCollective::query()->orderBy('market_key')->orderBy('short_name')->get();
+        $rules = ConventionCollectiveRule::query()->whereIn('convention_collective_id', $cc->pluck('id'))->orderBy('domain')->orderBy('rule_key')->get()->groupBy('convention_collective_id');
+        $names = PlatformUser::query()->whereIn('id', $rules->flatten()->pluck('legal_reviewed_by')->filter()->unique())->get(['id', 'first_name', 'last_name'])
+            ->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
+
+        return ['conventions' => $cc->map(fn ($c) => ['id' => $c->id, 'idcc' => $c->idcc, 'name' => $c->short_name, 'market_key' => $c->market_key,
+            'companies' => Company::query()->where('default_convention_collective_id', $c->id)->count(),
+            'rules' => ($rules[$c->id] ?? collect())->map(fn ($r) => ['id' => $r->id, 'domain' => $r->domain, 'rule_key' => $r->rule_key, 'value' => $r->value,
+                'reference' => $r->reference, 'effective_from' => $r->effective_from?->toDateString(), 'review_status' => $r->effectiveReviewStatus(),
+                'applied' => $r->isApplicable(), 'legal_reviewed_by_name' => $r->legal_reviewed_by ? ($names[$r->legal_reviewed_by] ?? null) : null,
+                'legal_reviewed_at' => $r->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $r->legal_review_note])->values()])->values(),
+            'legal_reviewers' => self::designatedCount(), 'can_legal_review' => self::canReview($viewer)];
+    }
+
+    private function assertReviewer(PlatformUser $user, array $excluded): void
+    {
+        abort_unless(self::canReview($user), 403, __('market_rules.legal_reviewer_required'));
+        abort_if(in_array((int) $user->id, array_map('intval', $excluded), true), 403, __('market_rules.legal_review_not_author'));
+    }
+
+    private function apply($row, PlatformUser $user, array $data): void
+    {
+        $validated = $data['decision'] === 'validated';
+        $row->forceFill(['review_status' => $validated ? RuleReviewStatus::VALIDATED : RuleReviewStatus::TO_REVIEW, 'reviewed_value' => $validated ? $row->value : null,
+            'legal_reviewed_by' => $user->id, 'legal_reviewed_at' => now(), 'legal_review_note' => $data['note']])->save();
+    }
+}

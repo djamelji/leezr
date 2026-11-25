@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Core\Rules;
+
+/**
+ * C1 (ADR-907) — the rule DEFINITIONS the universal engine knows : a key, its domain and the STRUCTURE of its value
+ * (keys, which ones are numeric). Never a value, a country or a trade : the values are dated versions of each Market,
+ * governed by Platform (proposal → second operator → legal review). A Market without a version of a defined rule is
+ * « not configured » (to_complete), and a first version can be proposed for it (e.g. a Market not yet configured).
+ */
+final class RuleDefinitionRegistry
+{
+    /** domain => rule_key => [keys => value keys, numeric => numeric keys] */
+    private const DEFINITIONS = [
+        'workforce' => [
+            'weekly_reference_period' => ['keys' => ['start_day', 'start_time', 'unit'], 'numeric' => []],
+            'weekly_hours_legal' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
+            'daily_hours_max' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
+            'weekly_hours_max' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
+            'rest_daily_min' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
+            'rest_weekly_min' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
+            'break_after_hours' => ['keys' => ['amount', 'unit', 'break_min', 'break_unit'], 'numeric' => ['amount', 'break_min']],
+            'annual_leave_days' => ['keys' => ['amount', 'unit', 'basis'], 'numeric' => ['amount']],
+            'min_wage_hourly_cents' => ['keys' => ['amount', 'currency'], 'numeric' => ['amount']],
+        ],
+        'workforce_time' => [
+            'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],
+            'time.days_counting' => ['keys' => ['work_models'], 'numeric' => []],
+            'time.geo_retention' => ['keys' => ['days'], 'numeric' => ['days']],
+        ],
+    ];
+
+    public static function get(string $domain, string $ruleKey): ?array
+    {
+        return self::DEFINITIONS[$domain][$ruleKey] ?? null;
+    }
+
+    /** @return array<int, array{domain: string, rule_key: string, keys: array}> */
+    public static function all(): array
+    {
+        $out = [];
+        foreach (self::DEFINITIONS as $domain => $rules) {
+            foreach ($rules as $key => $def) {
+                $out[] = ['domain' => $domain, 'rule_key' => $key, 'keys' => $def['keys']];
+            }
+        }
+
+        return $out;
+    }
+
+    /** A first version must give exactly the defined keys, numeric where numeric. */
+    public static function assertValue(string $domain, string $ruleKey, array $value): void
+    {
+        $def = self::get($domain, $ruleKey) ?? throw new \InvalidArgumentException(__('market_rules.unknown_definition'));
+        $keys = array_keys($value);
+        sort($keys);
+        $expected = $def['keys'];
+        sort($expected);
+        if ($keys !== $expected) {
+            throw new \InvalidArgumentException(__('market_rules.definition_keys', ['keys' => implode(', ', $def['keys'])]));
+        }
+        foreach ($def['numeric'] as $k) {
+            if (! is_numeric($value[$k])) {
+                throw new \InvalidArgumentException(__('market_rules.definition_numeric', ['key' => $k]));
+            }
+        }
+    }
+}

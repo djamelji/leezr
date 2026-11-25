@@ -42,13 +42,14 @@ use Tests\TestCase;
  */
 class Adr799WorkingTimeFrameworkTest extends TestCase
 {
-    use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
+    use \Tests\Support\ValidatedConventionRules, RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
 
     private PlatformUser $admin;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->conventionRulesAreLegallyValidated(); // C1 : fixtures of validated convention rules
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         MarketRegistry::sync();
         $this->seed(\Database\Seeders\MarketRuleSetSeeder::class);

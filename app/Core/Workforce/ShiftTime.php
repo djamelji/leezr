@@ -41,8 +41,19 @@ final class ShiftTime
      */
     public static function placeZone(int $companyId, ?int $workLocationId = null): string
     {
+        $db = \Illuminate\Support\Facades\DB::class;
+        $estId = null;
         if ($workLocationId) {
-            $tz = \Illuminate\Support\Facades\DB::table('workforce_work_locations')->where('company_id', $companyId)->where('id', $workLocationId)->value('timezone');
+            $loc = $db::table('workforce_work_locations')->where('company_id', $companyId)->where('id', $workLocationId)->first();
+            if (is_string($loc?->timezone) && $loc->timezone !== '') {
+                return $loc->timezone;
+            }
+            $estId = $loc->establishment_id ?? null;
+        }
+        // C1 (D51) — then the establishment of the place, else the company's primary establishment, else the Market.
+        if (\Illuminate\Support\Facades\Schema::hasTable('workforce_establishments')) {
+            $est = $db::table('workforce_establishments')->where('company_id', $companyId)->whereNull('archived_at');
+            $tz = $estId ? (clone $est)->where('id', $estId)->value('timezone') : $est->where('is_primary', true)->value('timezone');
             if (is_string($tz) && $tz !== '') {
                 return $tz;
             }

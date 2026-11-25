@@ -36,8 +36,29 @@ const tabs = computed(() => [
   { value: 'contracts', icon: 'tabler-file-certificate', title: t('workforceRef.tabs.contracts') },
   { value: 'time', icon: 'tabler-clock', title: t('workforceRef.tabs.time') },
   { value: 'leave', icon: 'tabler-beach', title: t('workforceRef.tabs.leave') },
+  { value: 'conventions', icon: 'tabler-gavel', title: t('workforceRefC1.tab') },
   { value: 'compat', icon: 'tabler-world', title: t('workforceRef.tabs.compat') },
 ])
+
+// C1 (ADR-907) — convention rules : applied only once validated by a designated legal reviewer
+const conventions = ref(null)
+watch(tab, async v => {
+  if (v === 'conventions' && !conventions.value) {
+    try { conventions.value = await $platformApi('/rule-governance/conventions') }
+    catch { conventions.value = { conventions: [], legal_reviewers: 0, can_legal_review: false } }
+  }
+})
+const reviewTone = s => ({ validated: 'success', to_review: 'warning' })[s] || 'secondary'
+const reviewFor = ref(null)
+const reviewForm = ref({ decision: 'validated', note: '' })
+async function submitReview() {
+  try {
+    await $platformApi(`/rule-governance/conventions/${reviewFor.value.cc}/rules/${reviewFor.value.rule.id}/legal-review`, { method: 'POST', body: reviewForm.value })
+    reviewFor.value = null
+    conventions.value = await $platformApi('/rule-governance/conventions')
+  }
+  catch { /* surfaced by $platformApi */ }
+}
 </script>
 
 <template>
@@ -197,6 +218,13 @@ const tabs = computed(() => [
                 </VListItemSubtitle>
                 <template #append>
                   <AppStatusChip
+                    v-if="r.review_status"
+                    :tone="reviewTone(r.review_status)"
+                    :label="t(`ruleReview.${r.review_status}`)"
+                    class="me-1"
+                    :data-test="`ref-rule-review-${r.rule_key}`"
+                  />
+                  <AppStatusChip
                     v-if="r.scheduled"
                     tone="info"
                     :label="t('workforceRef.scheduled', { date: fmtDate(r.scheduled.from) })"
@@ -265,6 +293,129 @@ const tabs = computed(() => [
           </VListItem>
         </VList>
       </VCard>
+
+      <!-- C1 — convention rules and their legal review status -->
+      <VCard
+        v-if="tab === 'conventions'"
+        :title="t('workforceRefC1.title')"
+        :subtitle="t('workforceRefC1.hint')"
+        data-test="ref-conventions"
+      >
+        <VCardText v-if="conventions && !conventions.legal_reviewers">
+          <VAlert
+            type="warning"
+            variant="tonal"
+            density="compact"
+          >
+            {{ t('marketRules.noReviewer') }}
+          </VAlert>
+        </VCardText>
+        <VSkeletonLoader
+          v-if="!conventions"
+          type="list-item-two-line"
+        />
+        <VCardText
+          v-else-if="!conventions.conventions.length"
+          class="text-medium-emphasis"
+        >
+          {{ t('workforceRefC1.empty') }}
+        </VCardText>
+        <VList
+          v-else
+          density="compact"
+        >
+          <template
+            v-for="c in conventions.conventions"
+            :key="c.id"
+          >
+            <VListSubheader>{{ c.idcc }} · {{ c.name }} · {{ c.market_key }} · {{ t('workforceRefC1.companies', { n: c.companies }) }}</VListSubheader>
+            <VListItem
+              v-for="r in c.rules"
+              :key="r.id"
+              lines="two"
+              :data-test="`ref-cc-rule-${r.id}`"
+            >
+              <VListItemTitle class="text-wrap">
+                <code>{{ r.rule_key }}</code> · {{ fmtValue(r.value) }}
+              </VListItemTitle>
+              <VListItemSubtitle class="text-wrap">
+                {{ r.domain }}<template v-if="r.reference">
+                  · {{ r.reference }}
+                </template><template v-if="r.legal_reviewed_by_name">
+                  · {{ t('marketRules.reviewedBy', { who: r.legal_reviewed_by_name, date: (r.legal_reviewed_at || '').slice(0, 10) }) }}
+                </template>
+              </VListItemSubtitle>
+              <template #append>
+                <div class="d-flex align-center gap-1">
+                  <AppStatusChip
+                    :tone="reviewTone(r.review_status)"
+                    :label="t(`ruleReview.${r.review_status}`)"
+                  />
+                  <AppStatusChip
+                    :tone="r.applied ? 'success' : 'secondary'"
+                    :label="r.applied ? t('workforceRefC1.applied') : t('workforceRefC1.notApplied')"
+                  />
+                  <VBtn
+                    v-if="conventions.can_legal_review && r.review_status !== 'validated'"
+                    size="x-small"
+                    variant="tonal"
+                    color="success"
+                    @click="reviewFor = { cc: c.id, rule: r }; reviewForm = { decision: 'validated', note: '' }"
+                  >
+                    {{ t('marketRules.legalReview') }}
+                  </VBtn>
+                </div>
+              </template>
+            </VListItem>
+          </template>
+        </VList>
+      </VCard>
+      <VDialog
+        :model-value="!!reviewFor"
+        max-width="520"
+        @update:model-value="v => !v && (reviewFor = null)"
+      >
+        <VCard :title="t('marketRules.legalReviewTitle')">
+          <VCardText class="d-flex flex-column gap-3">
+            <VRadioGroup
+              v-model="reviewForm.decision"
+              inline
+            >
+              <VRadio
+                value="validated"
+                :label="t('marketRules.decision.validated')"
+              />
+              <VRadio
+                value="changes_requested"
+                :label="t('marketRules.decision.changes_requested')"
+              />
+            </VRadioGroup>
+            <AppTextarea
+              v-model="reviewForm.note"
+              rows="3"
+              :label="t('marketRules.reviewNote')"
+              :hint="t('marketRules.reviewNoteHint')"
+              persistent-hint
+            />
+          </VCardText>
+          <VCardActions>
+            <VSpacer />
+            <VBtn
+              variant="text"
+              @click="reviewFor = null"
+            >
+              {{ t('common.cancel') }}
+            </VBtn>
+            <VBtn
+              color="primary"
+              :disabled="reviewForm.note.trim().length < 10"
+              @click="submitReview"
+            >
+              {{ t('marketRules.legalReview') }}
+            </VBtn>
+          </VCardActions>
+        </VCard>
+      </VDialog>
 
       <!-- Compatibilities -->
       <VRow

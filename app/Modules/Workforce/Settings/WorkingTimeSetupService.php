@@ -83,13 +83,14 @@ final class WorkingTimeSetupService
         $available = ConventionCollective::active()->forMarket((string) $market)->orderBy('short_name')->get();
         $present = fn ($cc) => $cc ? ['id' => $cc->id, 'idcc' => $cc->idcc, 'name' => $cc->short_name, 'full_name' => $cc->full_name, 'verified' => $cc->verified_at !== null,
             'version' => $cc->version_label, 'effective_from' => $cc->effective_from?->toDateString(), 'source' => $cc->legal_source_url,
-            'verified_rules' => $cc->rules()->whereNotNull('verified_at')->count(), 'rules' => $cc->rules()->count()] : null;
-        $legalRules = DB::table('market_rule_sets')->where('market_key', $market)->where('domain', 'workforce')->get(['rule_key', 'reference']);
+            // C1 : a convention rule counts as verified (and applies) only once validated by the legal reviewer
+            'verified_rules' => $cc->rules()->get()->filter(fn ($r) => $r->isApplicable())->count(), 'rules' => $cc->rules()->count()] : null;
+        $legalRules = \App\Core\Markets\MarketRuleSet::query()->where('market_key', (string) $market)->where('domain', 'workforce')->get(); // national versions (C1 scope guard)
 
         return [
             'market' => $market,
             'legal_check' => $legalRules->whereNotNull('reference')->isNotEmpty() ? 'available' : 'unavailable',
-            'legal_rules' => $legalRules->map(fn ($l) => ['key' => $l->rule_key, 'reference' => $l->reference])->values()->all(),
+            'legal_rules' => $legalRules->map(fn ($l) => ['key' => $l->rule_key, 'reference' => $l->reference, 'review_status' => $l->effectiveReviewStatus()])->values()->all(),
             'suggested' => $available->whereIn('id', $suggestedIds)->map($present)->values()->all(),
             'available' => $available->map($present)->values()->all(),
             'current' => $present($this->company->defaultConventionCollective ?? null),

@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 class ConventionCollectiveRuleResolutionTest extends TestCase
 {
-    use RefreshDatabase;
+    use \Tests\Support\ValidatedConventionRules, RefreshDatabase;
 
     protected Company $company;
     protected ConventionCollective $cc;
@@ -27,6 +27,7 @@ class ConventionCollectiveRuleResolutionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->conventionRulesAreLegallyValidated(); // C1 : fixtures of validated convention rules
         Model::unguard();
 
         Market::create([

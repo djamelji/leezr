@@ -27,7 +27,7 @@ use Tests\TestCase;
 
 class PayrollCCEngineIntegrationTest extends TestCase
 {
-    use RefreshDatabase;
+    use \Tests\Support\ValidatedConventionRules, RefreshDatabase;
 
     protected Company $company;
     protected User $user;
@@ -41,6 +41,7 @@ class PayrollCCEngineIntegrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->conventionRulesAreLegallyValidated(); // C1 : fixtures of validated convention rules
         Model::unguard();
 
         Market::create([

@@ -1,0 +1,21 @@
+[
+  {
+    "k": "logi établissement territoire",
+    "v": {
+      "subdivision": "recette-territoire",
+      "timezone": "Indian/Reunion"
+    }
+  },
+  {
+    "k": "logi lieu rattaché",
+    "v": [
+      201,
+      9,
+      null
+    ]
+  },
+  {
+    "k": "logi fuseau du lieu (moteur)",
+    "v": "47\tQuai territoire de recette\t9"
+  }
+]

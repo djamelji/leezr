@@ -4,6 +4,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import OrganizationPresetCard from './_OrganizationPresetCard.vue'
 import OrganizationLocations from './_OrganizationLocations.vue'
+import OrganizationEstablishments from './_OrganizationEstablishments.vue'
 import AppMoneyField from '@/components/AppMoneyField.vue'
 import AppConfirmDialog from '@/components/AppConfirmDialog.vue'
 
@@ -320,6 +321,17 @@ onMounted(() => {
             class="me-2"
           />
           {{ $t('organization.tabs.locations') }}
+        </VTab>
+        <VTab
+          value="establishments"
+          data-test="org-tab-establishments"
+        >
+          <VIcon
+            icon="tabler-building-community"
+            size="20"
+            class="me-2"
+          />
+          {{ $t('establishments.tab') }}
         </VTab>
       </VTabs>
 
@@ -800,6 +812,11 @@ onMounted(() => {
             value="locations"
           >
             <OrganizationLocations />
+          </VWindowItem>
+
+          <!-- C1 (ADR-907) — establishments : legal entity, zone, Market subdivision -->
+          <VWindowItem value="establishments">
+            <OrganizationEstablishments v-if="currentTab === 'establishments'" />
           </VWindowItem>
         </VWindow>
       </VCardText>

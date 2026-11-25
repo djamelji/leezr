@@ -11420,7 +11420,7 @@
       "behavior": "Behaviour"
     },
     "frameworkIntro": "Indicate the collective agreement that applies to your company. Leezr may suggest one from your activity, but you confirm it.",
-    "legalAvailable": "Legal rules of market {market} verified and used for checks ({n} referenced rules).",
+    "legalAvailable": "Legal rules of market {market} used for checks ({n} referenced rules).",
     "legalUnavailable": "Legal check unavailable: no verified legal rule for this market. No compliance guarantee is given.",
     "convention": "Applicable collective agreement",
     "suggested": "suggested for your activity",
@@ -11489,7 +11489,8 @@
     "rotationsLater": "Rotations and rules per site or team: planned for a next lot.",
     "save": "Save",
     "saved": "Working time organisation saved.",
-    "error": "Could not save."
+    "error": "Could not save.",
+    "legalToReview": "{n} Market rule(s) apply with the « to review » status: their legal review has not been done yet."
   },
   "moduleSetup": {
     "title": "Module configuration",
@@ -14516,7 +14517,27 @@
       "approve": "Version validated and published",
       "reject": "Proposal rejected",
       "withdraw": "Proposal withdrawn"
-    }
+    },
+    "legacyMode": "inherited from the code (to review)",
+    "national": "National",
+    "mode": "Mode",
+    "modeFor": "Articulation mode · {key}",
+    "modeHint": "Empty = historical engine behaviour",
+    "favourable": "Favourable direction",
+    "scope": "Scope",
+    "reviewedBy": "legal review: {who}, {date}",
+    "legalReview": "Legal review",
+    "legalReviewTitle": "Legal review of the version",
+    "reviewNote": "Review note (source checked, scope)",
+    "reviewNoteHint": "At least 10 characters; kept with the decision",
+    "reviewDone": "Legal review recorded",
+    "decision": {
+      "validated": "Validate",
+      "changes_requested": "Request a correction"
+    },
+    "noReviewer": "No legal reviewer is designated: no rule can become « validated ». Published rules apply with the « to review » status. Designate a reviewer by granting the « Legal reviewer » role.",
+    "notConfiguredTitle": "{n} defined rule(s) without a version for this Market",
+    "notConfiguredHint": "Not configured: the related checks are « not verifiable ». A first version is proposed, then goes through four eyes and the legal review; no value is pre-filled."
   },
   "outbox": {
     "title": "Event bus",
@@ -14827,5 +14848,85 @@
       "decision": "Manager's decision",
       "pending": "Waiting for your manager's decision"
     }
+  },
+  "ruleReview": {
+    "draft": "Draft",
+    "to_review": "To review",
+    "validated": "Validated"
+  },
+  "ruleModes": {
+    "public_order": "Public order",
+    "supplementary": "Suppletive",
+    "floor": "Floor",
+    "ceiling": "Ceiling",
+    "branch_locked": "Locked by the branch",
+    "company_primacy": "Company agreement primacy",
+    "company_config": "Company choice",
+    "contract_favour": "Contract favour",
+    "dir": {
+      "higher": "higher = more favourable",
+      "lower": "lower = more favourable"
+    }
+  },
+  "marketGeo": {
+    "title": "Market geography",
+    "hint": "Admitted time zones and subdivisions (regions, territories) that may carry their own rules and public holidays.",
+    "zones": "Admitted time zones",
+    "default": "default",
+    "editZones": "Edit admitted time zones",
+    "zonesHint": "The default zone ({zone}) is always admitted. Add the other zones of the Market's territory.",
+    "subdivisions": "Subdivisions",
+    "addSubdivision": "Add a subdivision",
+    "editSubdivision": "Edit the subdivision",
+    "noSubdivision": "No subdivision declared: national rules only.",
+    "key": "Key",
+    "keyHint": "Lowercase, digits, dashes; cannot be changed later",
+    "name": "Name",
+    "zone": "Subdivision time zone",
+    "zoneHint": "Among the Market's admitted zones",
+    "saved": "Geography saved",
+    "removed": "Subdivision removed"
+  },
+  "workforceRefC1": {
+    "tab": "Conventions",
+    "title": "Collective agreement rules",
+    "hint": "A convention rule applies only after a legal review by a designated reviewer. The others are listed, never applied.",
+    "applied": "Applied",
+    "notApplied": "Not applied",
+    "companies": "{n} company(ies) attached",
+    "empty": "No convention."
+  },
+  "establishments": {
+    "tab": "Establishments",
+    "intro": "The establishment is the legal entity people are attached to. It carries the time zone and the Market subdivision (regional rules and holidays) of the places attached to it.",
+    "add": "Add an establishment",
+    "edit": "Edit the establishment",
+    "name": "Name",
+    "legalId": "Legal identifier",
+    "legalIdHint": "Depends on the Market (free text)",
+    "subdivision": "Market subdivision",
+    "noSubdivision": "None (national rules)",
+    "timezone": "Time zone",
+    "timezoneHint": "Empty = the Market's zone ({zone})",
+    "address": "Address",
+    "primary": "Primary establishment",
+    "locations": "Places",
+    "archived": "Archived",
+    "archive": "Archive",
+    "restore": "Restore",
+    "created": "Establishment created",
+    "updated": "Establishment updated",
+    "empty": "No establishment: the Market's zone and national rules apply.",
+    "none": "None",
+    "establishment": "Establishment",
+    "warning": "Warning"
+  },
+  "hrSettingsC1": {
+    "review": "Legal status",
+    "mode": "Articulation",
+    "legacy": "historical",
+    "scope": "Scope",
+    "notValidated": "convention rule not validated, not applied",
+    "requiresAgreement": "requires an agreement, setting ignored"
   }
 }

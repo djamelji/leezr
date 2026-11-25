@@ -12,7 +12,7 @@ class MarketRuleProposal extends Model
     public const REJECTED = 'rejected';
     public const WITHDRAWN = 'withdrawn';
 
-    protected $fillable = ['market_key', 'domain', 'rule_key', 'value', 'effective_from', 'reference', 'status', 'proposed_by', 'decided_by', 'decided_at', 'decision_reason', 'market_rule_set_id'];
+    protected $fillable = ['market_key', 'domain', 'rule_key', 'scope', 'articulation', 'value', 'effective_from', 'reference', 'status', 'proposed_by', 'decided_by', 'decided_at', 'decision_reason', 'market_rule_set_id'];
 
-    protected $casts = ['value' => 'array', 'effective_from' => 'date', 'decided_at' => 'datetime'];
+    protected $casts = ['articulation' => 'array', 'value' => 'array', 'effective_from' => 'date', 'decided_at' => 'datetime'];
 }

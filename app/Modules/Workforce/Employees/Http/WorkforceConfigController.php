@@ -92,8 +92,13 @@ class WorkforceConfigController
             'mutability' => $r['mutability'],       // mandatory | configurable | to_complete
             'status' => $r['status'],               // configured | default | to_complete
             'effective_from' => $r['effective_from'],
-            'conflicts' => $r['conflicts'] ?? [],   // less-favorable values that were ignored
+            'conflicts' => $r['conflicts'] ?? [],   // less-favorable values that were ignored (C1 : + not_validated / requires_agreement)
             'editable' => $r['mutability'] === 'configurable',
+            // C1 (ADR-907) — legal status of the Market layer (to_review | validated), articulation and geographic scope
+            'review_status' => $r['review_status'] ?? null,
+            'market_review_status' => $r['market_review_status'] ?? null,
+            'articulation' => $r['articulation'] ?? null,
+            'scope' => $r['scope'] ?? null,
         ])->values()->all();
     }
 

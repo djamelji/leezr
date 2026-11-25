@@ -35,6 +35,7 @@ class ConventionCollectiveRule extends Model
         'source',
         'reference',
         'verified_at', 'population', 'derogation', // ADR-799
+        'review_status', 'reviewed_value', 'legal_reviewed_by', 'legal_reviewed_at', 'legal_review_note', // C1
     ];
 
     protected $casts = [
@@ -42,7 +43,22 @@ class ConventionCollectiveRule extends Model
         'effective_from' => 'date',
         'effective_until' => 'date',
         'verified_at' => 'datetime', 'population' => 'array', 'derogation' => 'array',
+        'reviewed_value' => 'array', 'legal_reviewed_at' => 'datetime',
     ];
+
+    /**
+     * C1 (ADR-907) — a convention rule applies only once VALIDATED by a designated legal reviewer, for the value that
+     * was reviewed. Anything else is listed by the resolvers as « discarded : not validated », never applied silently.
+     */
+    public function effectiveReviewStatus(): string
+    {
+        return \App\Core\Rules\RuleReviewStatus::effective($this->review_status, $this->value, $this->reviewed_value);
+    }
+
+    public function isApplicable(): bool
+    {
+        return $this->effectiveReviewStatus() === \App\Core\Rules\RuleReviewStatus::VALIDATED;
+    }
 
     // ── Relationships ──
 

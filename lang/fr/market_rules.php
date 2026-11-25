@@ -7,4 +7,17 @@ return [
     'already_decided' => 'Cette proposition a déjà été traitée.',
     'four_eyes' => 'Règle des quatre yeux : la personne qui a préparé cette version ne peut pas la valider elle-même.',
     'not_migrated' => 'La préparation de versions n\'est pas encore installée sur cet environnement (migration en attente).',
+    // C1 (ADR-907)
+    'articulation_unknown_key' => 'Le mode d’articulation vise une clé absente de la valeur (:key).',
+    'articulation_unknown_mode' => 'Mode d’articulation inconnu (:mode).',
+    'articulation_needs_direction' => 'Ce mode exige le sens favorable (plus haut ou plus bas) pour :key.',
+    'unknown_definition' => 'Cette règle n’est pas définie par le moteur : seule une nouvelle version d’une règle existante ou une première version d’une règle définie peut être proposée.',
+    'definition_keys' => 'La valeur doit contenir exactement : :keys.',
+    'definition_numeric' => 'La clé :key doit être un nombre.',
+    'unknown_subdivision' => 'Cette subdivision n’existe pas pour ce Market.',
+    'subdivision_exists' => 'Cette subdivision existe déjà.',
+    'subdivision_in_use' => 'Cette subdivision est utilisée (règles, jours fériés ou établissements) : elle ne peut pas être supprimée.',
+    'zone_not_admitted' => 'Ce fuseau n’est pas admis pour ce Market : ajoutez-le d’abord à ses fuseaux admis.',
+    'legal_reviewer_required' => 'Seul un relecteur juridique désigné (rôle dédié) peut réaliser cette revue.',
+    'legal_review_not_author' => 'Le relecteur ne peut être ni l’auteur ni le validateur de cette version.',
 ];

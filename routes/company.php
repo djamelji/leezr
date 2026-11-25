@@ -777,6 +777,11 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::put('working-time-setup', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'save'])->middleware($perm('workforce.manage'));
     Route::post('working-time-setup/convention', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'confirmConvention'])->middleware($perm('workforce.manage'));
     Route::put('config/week-start', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'setWeekStart'])->middleware($perm('workforce.manage'));
+    // C1 (ADR-907, D07 / D51–D54) — establishments of the company (legal entity, subdivision, time zone)
+    Route::get('establishments', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'index'])->middleware($perm('workforce.view'));
+    Route::post('establishments', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'store'])->middleware($perm('workforce.manage'));
+    Route::put('establishments/{id}', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'update'])->whereNumber('id')->middleware($perm('workforce.manage'));
+    Route::post('establishments/{id}/archive', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'archive'])->whereNumber('id')->middleware($perm('workforce.manage'));
 
     Route::get('employees/summary', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'summary'])->middleware($perm('workforce.view'));
     Route::get('employees', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'index'])->middleware($perm('workforce.view'));

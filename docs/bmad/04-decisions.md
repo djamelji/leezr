@@ -31189,3 +31189,18 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   rules applied without checking `verified_at`; single zone per Market and national-only holidays; punch day and shift
   rule checks use the Market zone (12 consumers). Eight questions for the product owner. C1 and C3 not started. Doc:
   `docs/bmad/leezr-workforce-6/conception-metier/c0/README.md`.
+- **C1 delivered (2026-11-25, local) — universal rule engine**: dated Market rule versions gain a scope (national or a
+  Market subdivision), an articulation per value key carried by the version (public_order, supplementary, floor, ceiling,
+  branch_locked, company_primacy, company_config, contract_favour ; null = historical coded behaviour, shown « inherited,
+  to review »), a review status (draft = proposal → to_review = published with four eyes → validated = legal review) bound
+  to the reviewed value, and a legal-review trace. Legal review needs `review_market_rules_legal` granted through a role
+  (explicit grant only ; the super-admin bypass never counts ; never the author nor the publisher ; mandatory note ;
+  audited) — no reviewer is designated, no review is simulated. Published Market versions apply with their status shown
+  (the 12 historical French rules unchanged, « to review ») ; convention rules apply only once validated (working time
+  and payroll). Rule definitions registry (structure only) allows a first version for a Market without rules. Markets
+  get admitted time zones and subdivisions (regional holidays via `scope`) ; companies get establishments (legal
+  entity, subdivision, zone, primary) and places may belong to one ; shift zone = place → its establishment → primary
+  establishment → Market. One additive migration. Proof : same-clone snapshot of 6,642 resolved rules before/after →
+  2 differences, both the intended discard of the unvalidated test convention 9999 (company 5). Misleading « verified »
+  wording of the Company working-time framework fixed. Recipe : logistics FR, restaurant FR, hair salon FR, services GB
+  (not configured). Docs `docs/bmad/leezr-workforce-6/conception-metier/c1/`. C3 not started.

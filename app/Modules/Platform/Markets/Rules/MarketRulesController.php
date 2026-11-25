@@ -26,21 +26,32 @@ class MarketRulesController
     public function index(string $marketKey): JsonResponse
     {
         Market::query()->where('key', $marketKey)->firstOrFail();
-        $rows = MarketRuleSet::query()->where('market_key', $marketKey)->orderBy('domain')->orderBy('rule_key')->orderByDesc('effective_from')->get();
+        // C1 — every scope (national and subdivisions) is listed here
+        $rows = MarketRuleSet::query()->withoutGlobalScope(MarketRuleSet::SCOPE_GUARD)->where('market_key', $marketKey)->orderBy('domain')->orderBy('rule_key')->orderBy('scope')->orderByDesc('effective_from')->get();
         $today = now()->toDateString();
         $ready = self::proposalsReady();
         $origin = $ready ? MarketRuleProposal::query()->whereIn('market_rule_set_id', $rows->pluck('id'))->get()->keyBy('market_rule_set_id') : collect();
-        $names = self::names($origin->pluck('proposed_by')->merge($origin->pluck('decided_by'))->filter()->unique()->all());
+        $names = self::names($origin->pluck('proposed_by')->merge($origin->pluck('decided_by'))->merge($rows->pluck('legal_reviewed_by'))->filter()->unique()->all());
 
-        return response()->json(['rules' => $rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key)->map(function ($versions) use ($today, $origin, $names) {
+        return response()->json(['rules' => $rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key.'|'.$r->scope)->map(function ($versions) use ($today, $origin, $names) {
             $inForce = $versions->first(fn ($v) => $v->effective_from->toDateString() <= $today && (! $v->effective_until || $v->effective_until->toDateString() >= $today));
 
-            return ['domain' => $versions->first()->domain, 'rule_key' => $versions->first()->rule_key, 'in_force_id' => $inForce?->id,
+            return ['domain' => $versions->first()->domain, 'rule_key' => $versions->first()->rule_key, 'scope' => $versions->first()->scope, 'in_force_id' => $inForce?->id,
                 'versions' => $versions->map(fn ($v) => ['id' => $v->id, 'value' => $v->value, 'effective_from' => $v->effective_from->toDateString(),
                     'effective_until' => $v->effective_until?->toDateString(), 'source' => $v->source, 'reference' => $v->reference,
-                    'proposed_by_name' => ($o = $origin->get($v->id)) ? ($names[$o->proposed_by] ?? null) : null, 'validated_by_name' => $o ? ($names[$o->decided_by] ?? null) : null,
+                    'proposed_by' => ($o = $origin->get($v->id))?->proposed_by, 'validated_by' => $o?->decided_by,
+                    'proposed_by_name' => $o ? ($names[$o->proposed_by] ?? null) : null, 'validated_by_name' => $o ? ($names[$o->decided_by] ?? null) : null,
+                    // C1 — articulation (null = historical behaviour coded in the engine), review status and legal trace
+                    'articulation' => $v->articulation, 'review_status' => $v->effectiveReviewStatus(),
+                    'legal_reviewed_by_name' => $v->legal_reviewed_by ? ($names[$v->legal_reviewed_by] ?? null) : null,
+                    'legal_reviewed_at' => $v->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $v->legal_review_note,
                     'state' => $v->id === $inForce?->id ? 'in_force' : ($v->effective_from->toDateString() > $today ? 'scheduled' : 'past')])->values()];
         })->values(), 'companies' => Company::query()->where('market_key', $marketKey)->count(),
+            'definitions' => \App\Core\Rules\RuleDefinitionRegistry::all(),
+            'modes' => \App\Core\Rules\ArticulationMode::ALL,
+            'subdivisions' => app(MarketGeographyService::class)->subdivisions($marketKey),
+            'legal_reviewers' => RuleLegalReviewService::designatedCount(),
+            'can_legal_review' => RuleLegalReviewService::canReview(request()->user('platform')),
             'four_eyes' => (bool) config('governance.four_eyes', true),
             'proposals_available' => $ready,
             'proposals' => ! $ready ? [] : MarketRuleProposal::query()->where('market_key', $marketKey)->orderByRaw("status = 'pending' desc")->orderByDesc('id')->limit(50)->get()
@@ -58,7 +69,8 @@ class MarketRulesController
     {
         $names = self::names(array_filter([$p->proposed_by, $p->decided_by]));
 
-        return ['id' => $p->id, 'domain' => $p->domain, 'rule_key' => $p->rule_key, 'value' => $p->value, 'effective_from' => $p->effective_from->toDateString(),
+        return ['id' => $p->id, 'domain' => $p->domain, 'rule_key' => $p->rule_key, 'scope' => $p->scope ?? MarketRuleSet::NATIONAL, 'articulation' => $p->articulation,
+            'value' => $p->value, 'effective_from' => $p->effective_from->toDateString(),
             'reference' => $p->reference, 'status' => $p->status, 'proposed_by' => $p->proposed_by, 'proposed_by_name' => $names[$p->proposed_by] ?? null,
             'decided_by_name' => $p->decided_by ? ($names[$p->decided_by] ?? null) : null, 'decided_at' => $p->decided_at?->toIso8601String(),
             'decision_reason' => $p->decision_reason, 'market_rule_set_id' => $p->market_rule_set_id, 'created_at' => $p->created_at?->toIso8601String()];
@@ -83,10 +95,11 @@ class MarketRulesController
     {
         abort_unless(self::proposalsReady(), 503, __('market_rules.not_migrated'));
         [$current, $data] = $this->validated($request, $marketKey);
-        if (MarketRuleProposal::query()->where('market_key', $marketKey)->where('domain', $data['domain'])->where('rule_key', $data['rule_key'])->where('status', MarketRuleProposal::PENDING)->exists()) {
+        if (MarketRuleProposal::query()->where('market_key', $marketKey)->where('domain', $data['domain'])->where('rule_key', $data['rule_key'])->where('scope', $data['scope'])->where('status', MarketRuleProposal::PENDING)->exists()) {
             throw ValidationException::withMessages(['rule_key' => __('market_rules.pending_exists')]);
         }
         $p = MarketRuleProposal::query()->create(['market_key' => $marketKey, 'domain' => $data['domain'], 'rule_key' => $data['rule_key'], 'value' => $data['value'],
+            'scope' => $data['scope'], 'articulation' => $data['articulation'],
             'effective_from' => $data['effective_from'], 'reference' => $data['reference'], 'status' => MarketRuleProposal::PENDING, 'proposed_by' => (int) $request->user()->id]);
         app(AuditLogger::class)->logPlatform('market_rule.version_proposed', 'market_rule_proposal', (string) $p->id, ['diffBefore' => ['value' => $current?->value], 'diffAfter' => ['value' => $p->value, 'effective_from' => $data['effective_from'], 'reference' => $data['reference']]]);
 
@@ -99,7 +112,8 @@ class MarketRulesController
         return app(MarketRuleProposalService::class)->transaction(function () use ($request, $marketKey, $proposalId) {
             $p = $this->pending($marketKey, $proposalId);
             $this->assertNotAuthor($request, $p);
-            $request->merge(['domain' => $p->domain, 'rule_key' => $p->rule_key, 'value' => $p->value, 'effective_from' => $p->effective_from->toDateString(), 'reference' => $p->reference]);
+            $request->merge(['domain' => $p->domain, 'rule_key' => $p->rule_key, 'value' => $p->value, 'effective_from' => $p->effective_from->toDateString(), 'reference' => $p->reference,
+                'scope' => $p->scope ?? MarketRuleSet::NATIONAL, 'articulation' => $p->articulation]);
             [$current] = $this->validated($request, $marketKey); // re-checked at validation time (date still in the future, structure, free date)
             $row = app(MarketRuleProposalService::class)->publish($p, (int) $request->user()->id, $current?->value);
 
@@ -146,19 +160,34 @@ class MarketRulesController
         }
     }
 
+    /**
+     * C1 — a version may be scoped to a subdivision of the Market and carry its articulation (per value key). A FIRST
+     * version (a Market or a subdivision without one) is accepted only for a rule DEFINED by the engine, with exactly
+     * its structure : the value itself is data, proposed and reviewed like any version (never pre-filled).
+     */
     private function validated(Request $request, string $marketKey): array
     {
         Market::query()->where('key', $marketKey)->firstOrFail();
         $data = $request->validate(['domain' => 'required|string|max:40', 'rule_key' => 'required|string|max:80', 'value' => 'required|array',
-            'effective_from' => 'required|date|after:today', 'reference' => 'required|string|max:255']);
-        $current = MarketRuleSet::query()->where('market_key', $marketKey)->where('domain', $data['domain'])->where('rule_key', $data['rule_key'])->activeAt(now())->orderByDesc('effective_from')->first();
-        if (! $current) {
-            throw ValidationException::withMessages(['rule_key' => 'Only a new version of an existing rule can be published here.']);
+            'effective_from' => 'required|date|after:today', 'reference' => 'required|string|max:255',
+            'scope' => 'nullable|string|max:40', 'articulation' => 'nullable|array']);
+        $data['scope'] = $data['scope'] ?? MarketRuleSet::NATIONAL;
+        if ($data['scope'] !== MarketRuleSet::NATIONAL && ! app(MarketGeographyService::class)->exists($marketKey, $data['scope'])) {
+            throw ValidationException::withMessages(['scope' => __('market_rules.unknown_subdivision')]);
         }
-        if (array_keys($data['value']) !== array_keys((array) $current->value)) {
-            throw ValidationException::withMessages(['value' => 'The new version must keep the structure of the rule ('.implode(', ', array_keys((array) $current->value)).').']);
+        $versions = MarketRuleSet::query()->withoutGlobalScope(MarketRuleSet::SCOPE_GUARD)->where('market_key', $marketKey)->where('domain', $data['domain'])->where('rule_key', $data['rule_key']);
+        $current = (clone $versions)->where('scope', $data['scope'])->activeAt(now())->orderByDesc('effective_from')->first();
+        try {
+            if (! $current) {
+                \App\Core\Rules\RuleDefinitionRegistry::assertValue($data['domain'], $data['rule_key'], $data['value']);
+            } elseif (array_keys($data['value']) !== array_keys((array) $current->value)) {
+                throw ValidationException::withMessages(['value' => 'The new version must keep the structure of the rule ('.implode(', ', array_keys((array) $current->value)).').']);
+            }
+            $data['articulation'] = \App\Core\Rules\ArticulationMode::normalise($data['articulation'] ?? null, array_keys($data['value']));
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['value' => $e->getMessage()]);
         }
-        if (MarketRuleSet::query()->where('market_key', $marketKey)->where('domain', $data['domain'])->where('rule_key', $data['rule_key'])->whereDate('effective_from', $data['effective_from'])->exists()) {
+        if ((clone $versions)->where('scope', $data['scope'])->whereDate('effective_from', $data['effective_from'])->exists()) {
             throw ValidationException::withMessages(['effective_from' => 'A version already starts on this date.']);
         }
 

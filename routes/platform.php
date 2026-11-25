@@ -494,6 +494,14 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     Route::middleware(['module.active:platform.markets', 'platform.permission:view_markets|manage_markets|publish_market_rules'])->group(function () {
         Route::get('/markets/{key}', [MarketCrudController::class, 'show'])->where('key', '[A-Z]{2,10}'); // never « export »
         Route::get('/markets/{marketKey}/rules', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'index']);
+        // C1 (ADR-907) — geography (admitted zones, subdivisions) and convention rules with their review status
+        Route::get('/markets/{marketKey}/geography', [\App\Modules\Platform\Markets\Rules\MarketGeographyController::class, 'show']);
+        Route::get('/rule-governance/conventions', [\App\Modules\Platform\Markets\Rules\MarketRuleLegalReviewController::class, 'conventions']);
+    });
+    // C1 (ADR-907, D39) — legal review : a designated reviewer (explicit role grant, checked again in the controller)
+    Route::middleware(['module.active:platform.markets', 'platform.permission:review_market_rules_legal'])->group(function () {
+        Route::post('/markets/{marketKey}/rules/versions/{versionId}/legal-review', [\App\Modules\Platform\Markets\Rules\MarketRuleLegalReviewController::class, 'reviewMarketRule'])->whereNumber('versionId');
+        Route::post('/rule-governance/conventions/{conventionId}/rules/{ruleId}/legal-review', [\App\Modules\Platform\Markets\Rules\MarketRuleLegalReviewController::class, 'reviewConventionRule'])->whereNumber('conventionId')->whereNumber('ruleId');
     });
     Route::middleware(['module.active:platform.markets', 'platform.permission:view_workforce_referentials|view_markets|manage_markets|publish_market_rules'])
         ->get('/workforce/referentials', \App\Modules\Platform\Workforce\WorkforceReferentialsController::class);
@@ -519,6 +527,11 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::post('/markets/{marketKey}/rules/simulate', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'simulate']);
         Route::post('/markets/{marketKey}/rules/proposals', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'propose']);
         Route::post('/markets/{marketKey}/rules/proposals/{proposalId}/withdraw', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'withdraw'])->whereNumber('proposalId');
+        // C1 (ADR-907, D52/D53) — admitted zones and subdivisions of a Market
+        Route::put('/markets/{marketKey}/zones', [\App\Modules\Platform\Markets\Rules\MarketGeographyController::class, 'zones']);
+        Route::post('/markets/{marketKey}/subdivisions', [\App\Modules\Platform\Markets\Rules\MarketGeographyController::class, 'storeSubdivision']);
+        Route::put('/markets/{marketKey}/subdivisions/{subKey}', [\App\Modules\Platform\Markets\Rules\MarketGeographyController::class, 'updateSubdivision']);
+        Route::delete('/markets/{marketKey}/subdivisions/{subKey}', [\App\Modules\Platform\Markets\Rules\MarketGeographyController::class, 'destroySubdivision']);
 
         // Legal statuses (nested under market)
         Route::post('/markets/{marketKey}/legal-statuses', [LegalStatusController::class, 'store']);

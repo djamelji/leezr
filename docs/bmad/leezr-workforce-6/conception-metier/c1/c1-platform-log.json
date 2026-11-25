@@ -1,0 +1,56 @@
+[
+  {
+    "k": "P1 bandeau relecteur",
+    "v": "Aucun relecteur juridique n’est désigné : aucune règle ne peut passer « validée ». Les règles publiées s’appliquent avec le statut « à revoir ». Désignez un relecteur en lui attribuant le rôle « Legal reviewer »."
+  },
+  {
+    "k": "P1 règle daily_hours_max",
+    "v": "daily_hours_max workforce National En vigueur À revoir unit: hours · amount: 10 · Mode : hérité du code (à revoir) · dès le 2000-01-01 · law · Code du travail L3121-18 Nouvelle version"
+  },
+  {
+    "k": "P2 géographie",
+    "v": "Géographie du Market Fuseaux admis et subdivisions (régions, territoires) qui peuvent porter leurs propres règles et jours fériés. Fuseaux admis : Europe/Paris · par défaut Indian/Reunion Modifier les fuseaux admis Subdivisions Ajouter une subdivision Territoire de recette recette-territoire · Indian/Reunion"
+  },
+  {
+    "k": "P3 revue par super-admin",
+    "v": 403
+  },
+  {
+    "k": "P3 relecteurs désignés / peut relire",
+    "v": [
+      0,
+      false
+    ]
+  },
+  {
+    "k": "P4 proposition (auteur)",
+    "v": [
+      201,
+      "pending"
+    ]
+  },
+  {
+    "k": "P4 auteur valide lui-même",
+    "v": 403
+  },
+  {
+    "k": "P4 publication (2e opérateur)",
+    "v": 200
+  },
+  {
+    "k": "P4 version publiée",
+    "v": "time.geo_retention workforce_time National Programmée À revoir days: 60 · Mode : days : Plafond · dès le 2026-11-28 · platform · Recette C1 (clone) — circuit de publication, valeur inchangée · proposée par Djamel Ji, validée par Gov T En vigueur À revoir days: 60 · Mode : hérité du code (à revoir) · dès le 2000-01-01 · custom · Doctrine CNIL géolocalisation des salariés (conservation limitée) — à valider Nouvelle version"
+  },
+  {
+    "k": "P5 GB non configuré",
+    "v": "12 règle(s) définie(s) sans version pour ce Market Non configurées : les contrôles correspondants sont « non vérifiables ». Une première version se propose puis passe par les quatre yeux et la revue juridique ; aucune valeur n’est préremplie. weekly_reference_period weekly_hours_legal daily_hours_max weekly_hours_max rest_daily_min rest_weekly_min break_after_hours annual_leave_days min_wage_hourly_cents time.mode_c_substitutes time.days_counting time.geo_retention"
+  },
+  {
+    "k": "P6 conventions",
+    "v": "Règles des conventions collectives Une règle de convention ne s’applique qu’après revue juridique par un relecteur désigné. Les autres sont listées, jamais appliquées. Aucun relecteur juridique n’est désigné : aucune règle ne peut passer « validée ». Les règles publiées s’appliquent avec le statut « à revoir ». Désignez un relecteur en lui attribuant le rôle « Legal reviewer ». 9999 · CC Beta · FR · 1 entreprise(s) rattachée(s) break_min_minutes · amount: 25 workforce · Art. 12 À revoir Non appliquée 3248 · Métallurgie · FR · 0 entreprise(s) rattachée(s) contribution_cc_mutuelle · code: cc_mutuelle · label: Mutuelle obligatoire CC Métallurgie · category: complementaire · base_type: deplafonne · employee_rate_bps: 50 · employer_rate_bps: 100 workforce_payroll · Couverture frais de santé obligatoire (indicatif) À revoir Non appliquée contribution_cc_prevoyance · code: cc_prevoyance · label: Prévoyance CC Métallurgie · category: complementaire · base_type: plafonne_ss · employee_rate_bps: 30 · employer_rate_bps: 120 workforce_payroll · Régime de prévoyance obligatoire (indicatif) À revoir Non appliquée seniority_bonus_cc_metallurgie · label: Prime ancienneté CC Métallurgie · tiers: [object Object], [object Object], [object Object], [object Object], [object Object] workforce_payroll · Prime d'ancienneté conventionnelle (indicatif) À revoir Non appliquée"
+  },
+  {
+    "k": "P6 référentiels temps FR",
+    "v": "Bornes du Market FR Congés payés annuels unit: days · basis: working_days · amount: 25 · depuis le 1 janv. 2000 · Code du travail L3141-3 À revoir Pause obligatoire après unit: hours · amount: 6 · break_min: 20 · break_unit: minutes · depuis le 1 janv. 2000 · Code du travail L3121-16 À revoir Durée quotidienne maximale unit: hours · amount: 10 · depuis le 1 janv. 2000 · Code du travail L3121-18 À revoir Salaire minimum horaire amount: 1178 · currency: EUR · depuis le 1 janv. 2026 · Décret D3231-3 (2026) À revoir Repos quotidien minimal unit: hours · amount: 11 · depuis le 1 janv. 2000 · Code du travail L3131-1 À revoir Repos hebdomadaire minimal unit: hours · amount: 35 · depuis le 1 janv. 2000 · Code du travail L3132-2 À revoir Décompte en jours (forfait jours seulement) work_models: forfait_jours · depuis le 1 janv. 2000 · Code du travail L3121-58 (forfait annuel en jours) À revoir Conservation des positions de pointage days: 60 · depuis le 1 janv. 2000 · Doctrine CNIL géolocalisation des salariés (conservation limitée) — à valider À revoir nouvelle version le 28 nov. 2026 Mode « sans pointage » : dispositifs de substitution exigés mechanisms: collective_schedule_posted, weekly_declaration · depuis le 1 janv. 2000 · Code du travail D3171-8 (décompte si pas d'horaire collectif affiché) — à valider À revoir Durée légale hebdomadaire unit: hours · amount: 35 · depuis le 1 janv. 2000 · Code du travail L3121-27 À revoir Durée hebdomadaire maximale unit: hours · amount: 48 · depuis le 1 janv. 2000 · Code du travail L3121-20 À revoir weekly_reference_period unit: week · start_day: monday · start_time: 00:00 · depuis le 1 janv. 2000 · Code du travail L3121-35 À revoir Ouvrir Market › Règles"
+  }
+]

@@ -31,6 +31,9 @@ class MarketsModule implements ModuleDefinition
                 ['key' => 'view_markets', 'label' => 'View markets and their dated rules (read only)'],
                 ['key' => 'publish_market_rules', 'label' => 'Validate and publish a proposed Market rule version'],
                 ['key' => 'view_workforce_referentials', 'label' => 'View the Workforce referentials (read only)'],
+                // C1 (ADR-907, D39) — legal review of rule versions and convention rules : a DESIGNATED reviewer only
+                // (explicit role grant ; the super-admin bypass never counts as a legal review)
+                ['key' => 'review_market_rules_legal', 'label' => 'Legal review of Market rule versions and convention rules (designated reviewer)'],
             ],
             bundles: [
                 [
@@ -50,6 +53,12 @@ class MarketsModule implements ModuleDefinition
                     'label' => 'Market rules publisher',
                     'hint' => 'Validate (or reject) a Market rule version prepared by another operator.',
                     'permissions' => ['view_markets', 'publish_market_rules'],
+                ],
+                [
+                    'key' => 'markets.legal_review',
+                    'label' => 'Legal reviewer',
+                    'hint' => 'Review a published rule version or a convention rule against its legal source ; a rule is « validated » only after this review.',
+                    'permissions' => ['view_markets', 'review_market_rules_legal'],
                 ],
             ],
             scope: 'admin',

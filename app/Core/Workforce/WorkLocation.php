@@ -33,6 +33,7 @@ class WorkLocation extends Model
         'latitude',
         'longitude',
         'geo_radius_m',
+        'establishment_id', // C1 (ADR-907) — the establishment the place belongs to (zone, subdivision)
     ];
 
     protected $hidden = ['qr_secret'];

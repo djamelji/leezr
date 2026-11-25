@@ -18,20 +18,26 @@ async function logout(page) {
 // Open the navbar user menu and return the identity it displays (display_name + role subtitle).
 // Retried because a member-detail page may transiently intercept the first click.
 async function navbarIdentity(page) {
-  const avatar = page.locator('.layout-navbar .v-avatar.cursor-pointer').last()
+  // The account menu (avatar « Menu du compte ») ALWAYS shows the session name in its header (h6). Read that header —
+  // never « the last active overlay » (a toast / snackbar is one too) nor entries that depend on the navigation load.
+  const avatar = page.locator('.layout-navbar [aria-label="Menu du compte"]').last()
+  // the menu is rendered where Vuetify places it (not always in .v-overlay-container) : the active overlay's header
+  const header = page.locator('.v-overlay--active h6.text-h6').last()
   for (let attempt = 0; attempt < 3; attempt++) {
     await avatar.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-    await avatar.click({ force: true }).catch(() => {})
-    // the avatar menu itself (identified by its entries), never « the last active overlay » : a toast or snackbar
-    // (realtime refresh, notifications) is also an active overlay and was read instead (empty name, 1 run in 3)
-    const overlay = page.locator('.v-overlay-container .v-overlay--active').filter({ has: page.locator('[data-test^="avatar-menu-"]') }).last()
-    const ok = await overlay.waitFor({ state: 'visible', timeout: 6000 }).then(() => true).catch(() => false)
-    if (ok) {
-      const name = await overlay.locator('h6').first().innerText().catch(() => '')
-      const role = await overlay.locator('.v-list-item-subtitle').first().innerText().catch(() => '')
+    await avatar.click({ timeout: 5000 }).catch(() => {})
+    let name = ''
+    for (let i = 0; i < 12 && !name; i++) { // ≤ 6 s, every read bounded (an absent element never blocks the test)
+      name = (await header.textContent({ timeout: 500 }).catch(() => '') || '').trim()
+      if (!name) await page.waitForTimeout(500)
+    }
+    if (name) {
+      const menu = page.locator('.v-overlay--active').filter({ has: header }).last()
+      const role = ((await menu.locator('.v-list-item-subtitle').first().textContent({ timeout: 1000 }).catch(() => '')) || '').trim()
       await page.keyboard.press('Escape').catch(() => {})
       await page.waitForTimeout(400)
-      if (name.trim()) return { name: name.trim(), role: role.trim() }
+
+      return { name, role }
     }
     await page.keyboard.press('Escape').catch(() => {})
     await page.waitForTimeout(500)

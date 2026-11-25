@@ -3,6 +3,7 @@
 namespace App\Core\Workforce\Services;
 
 use App\Core\Markets\MarketRuleSet;
+use App\Core\Rules\ArticulationMode;
 use App\Core\Models\Company;
 use App\Core\Policies\CompanyPolicy;
 use App\Core\Workforce\ConventionCollectiveRule;
@@ -185,19 +186,26 @@ class WorkforceRuleResolver
      */
     private function resolveRule(Company $company, string $key, array $spec, Carbon $at, ?EmploymentContract $contract, array $alreadyResolved): array
     {
-        $nature = $spec['nature'];
         $chain = [];
+        $subdivision = $this->subdivisionFor($company, $contract);
 
-        // Layer 1 — Market legal baseline.
-        $legal = $this->readMarket($company, $spec, $at);
+        // Layer 1 — Market legal baseline (C1 : the subdivision's own version first, else the national one).
+        $legal = $this->readMarket($company, $spec, $at, $subdivision);
         if ($legal !== null) {
-            $chain[] = ['layer' => 'market_law', 'value' => $legal['value'], 'reference' => $legal['reference']];
+            $chain[] = ['layer' => 'market_law', 'value' => $legal['value'], 'reference' => $legal['reference'], 'review_status' => $legal['review_status'], 'scope' => $legal['scope']];
         }
+        // C1 — the mode carried by the dated Market version (D46), else the behaviour coded here (legacy, to review).
+        [$nature, $mode, $modeOrigin, $favourable] = $this->modeOf($spec, $legal);
 
-        // Layer 2 — Convention collective (applicable to the contract, else Company default).
+        // Layer 2 — Convention collective (applicable to the contract, else Company default) : VALIDATED only.
         $cc = $this->readConvention($company, $spec, $at, $contract);
-        if ($cc !== null) {
-            $chain[] = ['layer' => 'convention', 'value' => $cc['value'], 'reference' => $cc['reference'], 'override_mode' => $cc['override_mode']];
+        $discarded = [];
+        if ($cc !== null && ! empty($cc['discarded'])) {
+            $chain[] = ['layer' => 'convention', 'value' => $cc['value'], 'reference' => $cc['reference'], 'discarded' => 'not_validated'];
+            $discarded[] = ['layer' => 'convention', 'ignored_value' => $cc['value'], 'reason' => 'not_validated'];
+            $cc = null;
+        } elseif ($cc !== null) {
+            $chain[] = ['layer' => 'convention', 'value' => $cc['value'], 'reference' => $cc['reference'], 'override_mode' => $cc['override_mode'], 'review_status' => 'validated'];
         }
 
         // (ADR-799 : plus de couche JobDomain — le métier ne fixe pas l'organisation du temps de travail.)
@@ -212,7 +220,85 @@ class WorkforceRuleResolver
         // (Layers 5/6 — contract-specific derogations / individual — extensible; the applicable CC
         //  is already selected from the contract above. No per-contract policy store yet.)
 
-        return $this->combine($nature, $spec, $key, $chain, $legal, $cc, $jobdomain, $companyVal, $alreadyResolved);
+        $res = in_array($mode, [ArticulationMode::SUPPLEMENTARY, ArticulationMode::COMPANY_PRIMACY, ArticulationMode::BRANCH_LOCKED, ArticulationMode::CONTRACT_FAVOUR], true)
+            ? $this->combineMode($mode, $favourable, $spec, $chain, $legal, $cc, $companyVal)
+            : $this->combine($nature, $spec, $key, $chain, $legal, $cc, $jobdomain, $companyVal, $alreadyResolved);
+        $res['conflicts'] = [...($res['conflicts'] ?? []), ...$discarded];
+        $res['articulation'] = ['mode' => $mode, 'origin' => $modeOrigin];
+        $res['market_review_status'] = $legal['review_status'] ?? null;
+        $res['review_status'] = match ($res['source']) { 'market_law' => $legal['review_status'] ?? null, 'convention' => 'validated', default => null };
+        $res['scope'] = $legal['scope'] ?? null;
+
+        return $res;
+    }
+
+    /** C1 — [nature for the historical combine, mode, origin (version|legacy), favourable direction]. */
+    private function modeOf(array $spec, ?array $legal): array
+    {
+        $path = $spec['market']['path'] ?? null;
+        $art = ($path && isset($legal['articulation'][$path])) ? $legal['articulation'][$path] : null;
+        if ($art === null) {
+            return [$spec['nature'], ArticulationMode::FROM_NATURE[$spec['nature']] ?? ArticulationMode::COMPANY_CONFIG, 'legacy', null];
+        }
+        $nature = [ArticulationMode::PUBLIC_ORDER => 'fixed_legal', ArticulationMode::FLOOR => 'legal_min', ArticulationMode::CEILING => 'legal_max', ArticulationMode::COMPANY_CONFIG => 'config'][$art['mode']] ?? $spec['nature'];
+
+        return [$nature, $art['mode'], 'version', $art['favourable'] ?? null];
+    }
+
+    /**
+     * C1 — modes that need an agreement or a direction. No company AGREEMENT store exists yet (D25, later lot) : a
+     * unilateral Company setting is never an agreement, it is ignored and reported (requires_agreement).
+     */
+    private function combineMode(string $mode, ?string $favourable, array $spec, array $chain, ?array $legal, ?array $cc, ?array $companyVal): array
+    {
+        $legalVal = $legal['value'] ?? null;
+        $conflicts = [];
+        $pick = function ($v, $src, $ref, $from) use ($spec, $chain, &$conflicts) {
+            return $this->out($v, $src, $ref, $spec['policy'] ? 'configurable' : 'mandatory', 'configured', $from, $chain, $conflicts);
+        };
+        $better = fn ($a, $b) => $favourable === 'lower' ? ((float) $a < (float) $b) : ((float) $a > (float) $b);
+
+        if ($mode === ArticulationMode::SUPPLEMENTARY || $mode === ArticulationMode::COMPANY_PRIMACY) {
+            if ($companyVal !== null && $companyVal['value'] !== null) {
+                $conflicts[] = ['layer' => 'company', 'ignored_value' => $companyVal['value'], 'reason' => 'requires_agreement'];
+            }
+            if ($cc !== null && $cc['value'] !== null) {
+                return $pick($cc['value'], 'convention', $cc['reference'] ?? null, $cc['effective_from'] ?? null);
+            }
+
+            return $legalVal !== null ? $pick($legalVal, 'market_law', $legal['reference'], $legal['effective_from'])
+                : $this->out(null, 'to_complete', null, 'to_complete', 'to_complete', null, $chain, $conflicts);
+        }
+
+        // branch_locked : the convention value, the company may only do better ; contract_favour : better only.
+        $base = $mode === ArticulationMode::BRANCH_LOCKED && $cc !== null && $cc['value'] !== null
+            ? [$cc['value'], 'convention', $cc['reference'] ?? null, $cc['effective_from'] ?? null]
+            : [$legalVal, $legalVal !== null ? 'market_law' : 'to_complete', $legal['reference'] ?? null, $legal['effective_from'] ?? null];
+        if ($companyVal !== null && $companyVal['value'] !== null) {
+            if ($base[0] === null || $better($companyVal['value'], $base[0])) {
+                $base = [$companyVal['value'], 'company', null, $companyVal['effective_from'] ?? null];
+            } else {
+                $conflicts[] = ['layer' => 'company', 'ignored_value' => $companyVal['value'], 'reason' => 'less_favorable_than_legal'];
+            }
+        }
+
+        return $base[0] === null ? $this->out(null, 'to_complete', null, 'to_complete', 'to_complete', null, $chain, $conflicts) : $pick(...$base);
+    }
+
+    /**
+     * C1 — the Market subdivision of the context : the contract's work location → its establishment (D07, D53) ;
+     * else the company's primary establishment ; else none (national versions only).
+     */
+    public function subdivisionFor(Company $company, ?EmploymentContract $contract): ?string
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('workforce_establishments')) {
+            return null;
+        }
+        $locId = $contract?->metadata['work_location_id'] ?? null;
+        $estId = $locId ? \Illuminate\Support\Facades\DB::table('workforce_work_locations')->where('company_id', $company->id)->where('id', $locId)->value('establishment_id') : null;
+        $q = \Illuminate\Support\Facades\DB::table('workforce_establishments')->where('company_id', $company->id)->whereNull('archived_at');
+
+        return $estId ? (clone $q)->where('id', $estId)->value('subdivision_key') : $q->where('is_primary', true)->value('subdivision_key');
     }
 
     private function combine(string $nature, array $spec, string $key, array $chain, ?array $legal, ?array $cc, ?array $jobdomain, ?array $companyVal, array $alreadyResolved): array
@@ -315,17 +401,12 @@ class WorkforceRuleResolver
 
     // ── Layer readers ──────────────────────────────────────────────────────────────────────
 
-    private function readMarket(Company $company, array $spec, Carbon $at): ?array
+    private function readMarket(Company $company, array $spec, Carbon $at, ?string $subdivision = null): ?array
     {
         if (empty($spec['market']) || ! $company->market_key) {
             return null;
         }
-        $rule = MarketRuleSet::where('market_key', $company->market_key)
-            ->domain(self::DOMAIN)
-            ->forRule($spec['market']['rule'])
-            ->activeAt($at)
-            ->orderByDesc('effective_from')
-            ->first();
+        $rule = MarketRuleSet::applicable($company->market_key, self::DOMAIN, $spec['market']['rule'], $at, $subdivision);
         if (! $rule) {
             return null;
         }
@@ -335,7 +416,8 @@ class WorkforceRuleResolver
         }
         $value = isset($spec['market']['scale']) ? (int) $raw * $spec['market']['scale'] : $raw;
 
-        return ['value' => $value, 'reference' => $rule->reference, 'effective_from' => $rule->effective_from?->toDateString()];
+        return ['value' => $value, 'reference' => $rule->reference, 'effective_from' => $rule->effective_from?->toDateString(),
+            'review_status' => $rule->effectiveReviewStatus(), 'articulation' => $rule->articulation, 'scope' => $rule->scope ?? MarketRuleSet::NATIONAL];
     }
 
     /** Applicable CC: the contract's, else the Company default. Reads a working_time rule. */
@@ -359,7 +441,8 @@ class WorkforceRuleResolver
         }
         $value = is_array($rule->value) ? ($rule->value['amount'] ?? reset($rule->value)) : $rule->value;
 
-        return ['value' => $value, 'reference' => $rule->reference, 'override_mode' => $rule->override_mode, 'effective_from' => $rule->effective_from?->toDateString()];
+        return ['value' => $value, 'reference' => $rule->reference, 'override_mode' => $rule->override_mode, 'effective_from' => $rule->effective_from?->toDateString(),
+            'discarded' => ! $rule->isApplicable()]; // C1 : a convention rule applies only once validated
     }
 
     private function readCompanyPolicy(Company $company, array $spec, Carbon $at, string $source): ?array
@@ -410,6 +493,18 @@ class WorkforceRuleResolver
         if (($resolved[$ruleKey]['mutability'] ?? null) === 'mandatory' || empty($spec['policy'])) {
             throw new \DomainException("Rule '{$ruleKey}' is mandatory (legal) and cannot be overridden.");
         }
+        // C1 — the mode of the dated Market version governs what a unilateral Company setting may do.
+        [$nature, $mode, , $favourable] = $this->modeOf($spec, $this->readMarket($company, $spec, $at));
+        if ($value !== null && $mode === ArticulationMode::PUBLIC_ORDER) {
+            throw new \DomainException("Rule '{$ruleKey}' is mandatory (legal) and cannot be overridden.");
+        }
+        if ($value !== null && in_array($mode, [ArticulationMode::SUPPLEMENTARY, ArticulationMode::COMPANY_PRIMACY], true)) {
+            throw new \DomainException("'{$ruleKey}' can only be changed by a collective or company agreement, not by a setting.");
+        }
+        if ($value !== null && in_array($mode, ArticulationMode::NEED_DIRECTION, true)) {
+            $nature = $favourable === 'lower' ? 'legal_max' : 'legal_min';
+        }
+        $spec['nature'] = $nature;
         // ADR-799 : une valeur moins favorable qu'un minimum / maximum LÉGAL VÉRIFIÉ est refusée (jamais
         // présentée comme conforme) ; sans référence légale vérifiée, elle est acceptée mais signalée.
         if ($value !== null && in_array($spec['nature'], ['legal_min', 'legal_max'], true)) {

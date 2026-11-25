@@ -2,6 +2,7 @@
 import { usePlatformMarketsStore } from '@/modules/platform-admin/markets/markets.store'
 import { useAppToast } from '@/composables/useAppToast'
 import MarketRules from './_MarketRules.vue'
+import MarketGeography from './_MarketGeography.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 definePage({
@@ -570,6 +571,11 @@ const legalHeaders = [
 
       <!-- ADR-880 — Règles du marché (versions datées) -->
       <VWindowItem value="rules">
+        <!-- C1 (ADR-907) — fuseaux admis et subdivisions du Market -->
+        <MarketGeography
+          v-if="activeTab === 'rules'"
+          :market-key="String(route.params.key)"
+        />
         <MarketRules
           v-if="activeTab === 'rules'"
           :market-key="String(route.params.key)"
