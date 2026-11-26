@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Modules\Workforce\Leave;
+
+use App\Core\Workforce\LeaveLedgerEntry;
+use App\Core\Workforce\LeaveType;
+use App\Core\Workforce\Services\LeaveLedger;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * C5 (ADR-909) — closing a leave period (the ledger's period keys, YYYY-MM, grouped by year) : for each type whose
+ * Company CONFIGURED a carry-over cap, the available balance is carried up to that cap into the next period and the rest
+ * expires ; a negative balance (advance) is carried as a debt. A type without a configured cap (0 = the default) is NEVER closed (nothing
+ * expires by default). Pending requests block the closing of that person / type (decide them first). Carried amounts
+ * still unused after the type's deadline month expire. Every movement is a ledger entry with an idempotency key :
+ * replaying changes nothing. Simulation by default.
+ */
+class LeavePeriodClosingService
+{
+    /** @return array{rows: array<int, array>, blocked: array<int, array>, skipped_types: array<int, string>} */
+    public function close(int $companyId, int $year, bool $apply): array
+    {
+        $rows = $blocked = $skipped = [];
+        $types = LeaveType::withoutCompanyScope()->where('company_id', $companyId)->whereIn('accrual_mode', [LeaveType::ACCRUAL_MONTHLY, 'annual', 'custom'])->get();
+        foreach ($types as $t) {
+            if ((int) $t->carry_over_hundredths <= 0) { // 0 is the column default = never configured : closing it would expire every balance
+                $skipped[] = $t->code;
+
+                continue;
+            }
+            $employees = LeaveLedgerEntry::withoutCompanyScope()->where('company_id', $companyId)->where('leave_type_id', $t->id)
+                ->where('period_key', 'LIKE', "{$year}%")->distinct()->pluck('employee_id');
+            foreach ($employees as $eid) {
+                $b = LeaveLedger::computeBalance($companyId, (int) $eid, $t->id, $year);
+                if ($b['reserved'] > 0) {
+                    $blocked[] = ['employee_id' => (int) $eid, 'type' => $t->code, 'reason' => 'pending_requests', 'reserved' => $b['reserved']];
+
+                    continue;
+                }
+                $avail = $b['available'];
+                $carry = $avail > 0 ? min($avail, (int) $t->carry_over_hundredths) : $avail; // a debt is carried whole
+                $expire = $avail > 0 ? $avail - $carry : 0;
+                $rows[] = ['employee_id' => (int) $eid, 'type' => $t->code, 'available' => $avail, 'carried' => $carry, 'expired' => $expire];
+                if ($apply && ($carry !== 0 || $expire > 0)) {
+                    DB::transaction(fn () => $this->post($companyId, (int) $eid, $t, $year, $carry, $expire));
+                }
+            }
+        }
+
+        return ['rows' => $rows, 'blocked' => $blocked, 'skipped_types' => $skipped, 'expired_carry' => $this->expireCarried($companyId, $year, $apply)];
+    }
+
+    private function post(int $companyId, int $eid, LeaveType $t, int $year, int $carry, int $expire): void
+    {
+        $corr = (string) Str::uuid();
+        $key = "{$eid}:{$t->id}:{$year}";
+        $common = fn ($desc) => ['companyId' => $companyId, 'employeeId' => $eid, 'leaveTypeId' => $t->id, 'correlationId' => $corr, 'description' => $desc,
+            'actorType' => 'system', 'auditCategory' => 'workforce.leave.closing'];
+        if ($expire > 0) {
+            LeaveLedger::debit(...$common("Period {$year} closed — expired beyond the carry-over cap"), amount: $expire, entryType: LeaveLedgerEntry::TYPE_ADJUSTMENT,
+                periodKey: "{$year}-12", idempotencyKey: "close:expire:{$key}");
+        }
+        if ($carry > 0) {
+            LeaveLedger::debit(...$common("Period {$year} closed — carried to ".($year + 1)), amount: $carry, entryType: LeaveLedgerEntry::TYPE_ADJUSTMENT,
+                periodKey: "{$year}-12", idempotencyKey: "close:out:{$key}");
+            LeaveLedger::credit(...$common("Carried from {$year}"), amount: $carry, entryType: LeaveLedgerEntry::TYPE_CARRY_OVER,
+                periodKey: ($year + 1).'-01', idempotencyKey: "close:in:{$key}");
+        } elseif ($carry < 0) { // advance taken : the debt moves to the next period
+            LeaveLedger::credit(...$common("Period {$year} closed — advance carried to ".($year + 1)), amount: -$carry, entryType: LeaveLedgerEntry::TYPE_ADJUSTMENT,
+                periodKey: "{$year}-12", idempotencyKey: "close:out:{$key}");
+            LeaveLedger::debit(...$common("Advance carried from {$year}"), amount: -$carry, entryType: LeaveLedgerEntry::TYPE_ADJUSTMENT,
+                periodKey: ($year + 1).'-01', idempotencyKey: "close:in:{$key}");
+        }
+    }
+
+    /** Carried amounts received in $year, still unused after the type's deadline month (only once that month is over). */
+    public function expireCarried(int $companyId, int $year, bool $apply): array
+    {
+        $out = [];
+        $types = LeaveType::withoutCompanyScope()->where('company_id', $companyId)->whereNotNull('carry_over_deadline_month')->get();
+        foreach ($types as $t) {
+            $m = (int) $t->carry_over_deadline_month;
+            $deadline = sprintf('%d-%02d', $year, $m);
+            if (now()->format('Y-m') <= $deadline) {
+                continue; // the deadline month is not over
+            }
+            $carried = LeaveLedgerEntry::withoutCompanyScope()->where('company_id', $companyId)->where('leave_type_id', $t->id)
+                ->where('entry_type', LeaveLedgerEntry::TYPE_CARRY_OVER)->where('period_key', 'LIKE', "{$year}%")->selectRaw('employee_id, SUM(credit) as c')->groupBy('employee_id')->get();
+            foreach ($carried as $row) {
+                $used = (int) LeaveLedgerEntry::withoutCompanyScope()->where('company_id', $companyId)->where('leave_type_id', $t->id)->where('employee_id', $row->employee_id)
+                    ->where('entry_type', LeaveLedgerEntry::TYPE_CONSUMPTION)->where('period_key', '>=', "{$year}-01")->where('period_key', '<=', $deadline)->sum('debit');
+                $avail = LeaveLedger::computeBalance($companyId, (int) $row->employee_id, $t->id, $year)['available'];
+                $lapse = max(0, min((int) $row->c - $used, $avail)); // used first from the carried amount, never more than available
+                $out[] = ['employee_id' => (int) $row->employee_id, 'type' => $t->code, 'carried' => (int) $row->c, 'used' => $used, 'expired' => $lapse];
+                if ($apply && $lapse > 0) {
+                    LeaveLedger::debit(companyId: $companyId, employeeId: (int) $row->employee_id, leaveTypeId: $t->id, amount: $lapse, entryType: LeaveLedgerEntry::TYPE_ADJUSTMENT,
+                        periodKey: $deadline, correlationId: (string) Str::uuid(), idempotencyKey: "close:carry-expire:{$row->employee_id}:{$t->id}:{$year}",
+                        description: "Carried amount unused after {$deadline} — expired", actorType: 'system', auditCategory: 'workforce.leave.closing');
+                }
+            }
+        }
+
+        return $out;
+    }
+}

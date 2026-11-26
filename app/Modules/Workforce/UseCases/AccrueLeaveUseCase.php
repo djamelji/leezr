@@ -57,11 +57,20 @@ class AccrueLeaveUseCase
                 $q->where('status', EmploymentContract::STATUS_ACTIVE);
             })
             ->get();
+        // C5 — an exit INSIDE the month still acquires its covered days (the contract ended this month)
+        $monthStart = $periodKey.'-01';
+        $monthEnd = \Carbon\Carbon::parse($monthStart)->endOfMonth()->toDateString();
+        $leavers = Employee::withoutCompanyScope()->where('company_id', $companyId)->whereNotIn('id', $employees->pluck('id'))
+            ->whereIn('id', EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->where('status', EmploymentContract::STATUS_TERMINATED)
+                ->whereBetween('end_date', [$monthStart, $monthEnd])->select('employee_id'))->get();
+        $employees = $employees->concat($leavers);
 
         $processedCount = 0;
 
         foreach ($employees as $employee) {
-            if ($this->accrueEmployee($companyId, $employee->id, $leaveTypes, $periodKey, $month)) {
+            // C5 : entry / exit inside the month and validated suspensions (never a full month by default)
+            $f = \App\Modules\Workforce\Leave\LeaveAcquisitionFactor::forMonth($employee, $periodKey);
+            if ($this->accrueEmployee($companyId, $employee->id, $leaveTypes, $periodKey, $month, $f['factor'], $f)) {
                 $processedCount++;
             }
         }
@@ -115,20 +124,12 @@ class AccrueLeaveUseCase
             return false;
         }
 
-        // Prorata temporis du MOIS D'EMBAUCHE : un salarié arrivé en cours de mois n'acquiert que la
-        // fraction du mois réellement couverte (jours calendaires de la date d'embauche à la fin du
-        // mois / jours du mois). Évite de sur-créditer une part mensuelle pleine à un dernier-jour.
-        // Règle explicite (pro-rata temporis), jamais un droit légal inventé ; ≤ la part mensuelle.
-        $factor = 1.0;
+        // Prorata temporis du mois (entrée, sortie, suspensions validées) — C5 : même calcul que le batch.
         $employee = Employee::withoutCompanyScope()->find($employeeId);
-        $hire = $employee?->hire_date;
-        if ($hire && $hire->format('Y-m') === $periodKey) {
-            $daysInMonth = (int) $hire->daysInMonth;
-            $daysWorked = $daysInMonth - (int) $hire->day + 1;
-            $factor = $daysWorked / $daysInMonth;
-        }
+        $f = $employee ? \App\Modules\Workforce\Leave\LeaveAcquisitionFactor::forMonth($employee, $periodKey) : ['factor' => 1.0];
+        $factor = $f['factor'];
 
-        return $this->accrueEmployee($companyId, $employeeId, $leaveTypes, $periodKey, $month, $factor);
+        return $this->accrueEmployee($companyId, $employeeId, $leaveTypes, $periodKey, $month, $factor, $f);
     }
 
     /**
@@ -137,7 +138,7 @@ class AccrueLeaveUseCase
      * @param  \Illuminate\Support\Collection<int,LeaveType>  $leaveTypes
      * @param  float  $prorationFactor  1.0 = mois complet (batch) ; < 1.0 = prorata du mois d'embauche.
      */
-    private function accrueEmployee(int $companyId, int $employeeId, $leaveTypes, string $periodKey, int $month, float $prorationFactor = 1.0): bool
+    private function accrueEmployee(int $companyId, int $employeeId, $leaveTypes, string $periodKey, int $month, float $prorationFactor = 1.0, array $basis = []): bool
     {
         $accrued = false;
 
@@ -163,7 +164,8 @@ class AccrueLeaveUseCase
                 periodKey: $periodKey,
                 correlationId: (string) Str::uuid(),
                 idempotencyKey: $idempotencyKey,
-                description: ($prorated ? 'Pro-rata hire-month accrual' : 'Monthly accrual')." for {$leaveType->code} — period {$periodKey}",
+                description: ($prorated ? 'Pro-rata accrual' : 'Monthly accrual')." for {$leaveType->code} — period {$periodKey}"
+                    .($basis ? " — {$basis['covered_days']}/{$basis['days_in_month']} days covered, {$basis['suspended_days']} suspended (suspension rule: {$basis['suspension']})" : ''),
                 actorType: 'system',
                 auditCategory: 'workforce.leave.accrual',
             );

@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Core\Workforce\EmploymentContract;
+use App\Core\Workforce\LeaveLedgerEntry;
+use App\Core\Workforce\LeaveRequest;
+use App\Core\Workforce\LeaveType;
+use App\Core\Workforce\Services\LeaveLedger;
+use App\Modules\Workforce\Leave\LeavePeriodClosingService;
+use App\Modules\Workforce\UseCases\AccrueLeaveUseCase;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BuildsPresenceCompany;
+use Tests\TestCase;
+
+/**
+ * C5 (ADR-909) — the leave engine : acquisition per month (entry / exit inside the month, suspensions ONLY with a
+ * validated rule), balances acquired / pending / taken / available, period closing with the Company's carry-over cap,
+ * expiry of unused carried amounts, advance carried as a debt, pending requests blocking, replay without double entry.
+ * Entitlements and caps are TEST FIXTURE values (a Company configuration), never legal ones.
+ */
+class WfLeaveEngineC5Test extends TestCase
+{
+    use BuildsPresenceCompany, RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function cp(array $extra = []): LeaveType
+    {
+        return LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'CP', 'name' => 'Congés payés', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 2400,
+            'is_paid' => true, 'enabled' => true] + $extra);
+    }
+
+    private function bal($e, $t, ?int $y = null): array
+    {
+        return LeaveLedger::computeBalance($this->co->id, $e->id, $t->id, $y);
+    }
+
+    private function acc($e, $t, string $p): int
+    {
+        return (int) LeaveLedgerEntry::where('employee_id', $e->id)->where('leave_type_id', $t->id)->where('entry_type', 'accrual')->where('period_key', $p)->sum('credit');
+    }
+
+    public function test_acquisition_entry_exit_and_suspension_only_with_a_validated_rule(): void
+    {
+        $this->presenceCompany();
+        Carbon::setTestNow('2026-05-20 12:00:00'); // people created in May (their activation credits May)
+        $t = $this->cp();
+        $full = $this->presenceEmployee('Plein');
+        $new = $this->presenceEmployee('Entree');
+        $new->update(['hire_date' => '2026-06-16']); // 15 of 30 days
+        $sick = $this->presenceEmployee('Arret');
+        $mal = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'MAL', 'name' => 'Maladie', 'accrual_mode' => 'none', 'enabled' => true, 'category' => 'sickness']);
+        LeaveRequest::create(['company_id' => $this->co->id, 'employee_id' => $sick->id, 'leave_type_id' => $mal->id, 'date_from' => '2026-06-01', 'date_to' => '2026-06-10', 'status' => 'approved', 'days_count_hundredths' => 0]);
+        Carbon::setTestNow('2026-06-30 12:00:00');
+
+        app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-06');
+        $this->assertSame([200, 100, 200], [$this->acc($full, $t, '2026-06'), $this->acc($new, $t, '2026-06'), $this->acc($sick, $t, '2026-06')], 'no validated suspension rule : nothing deducted');
+        $this->assertStringContainsString('not_evaluated', LeaveLedgerEntry::where('employee_id', $sick->id)->where('period_key', '2026-06')->value('description'));
+
+        // a validated rule (fixture) : sickness suspends acquisition — 10 of 30 days
+        $v = ['categories' => ['sickness']];
+        \App\Core\Markets\MarketRuleSet::query()->create(['market_key' => 'FR', 'domain' => 'workforce', 'rule_key' => 'leave_accrual_suspension', 'value' => $v,
+            'effective_from' => '2020-01-01', 'source' => 'test', 'reference' => 'fixture', 'review_status' => 'validated', 'reviewed_value' => $v]);
+        LeaveRequest::create(['company_id' => $this->co->id, 'employee_id' => $sick->id, 'leave_type_id' => $mal->id, 'date_from' => '2026-07-01', 'date_to' => '2026-07-31', 'start_time' => '10:00', 'end_time' => '10:15', 'status' => 'approved', 'days_count_hundredths' => 0]);
+        LeaveRequest::create(['company_id' => $this->co->id, 'employee_id' => $sick->id, 'leave_type_id' => $mal->id, 'date_from' => '2026-07-21', 'date_to' => '2026-07-30', 'status' => 'approved', 'days_count_hundredths' => 0]);
+        // exit inside the month : contract ended on the 15th
+        EmploymentContract::withoutGlobalScopes()->where('employee_id', $full->id)->update(['status' => 'terminated', 'end_date' => '2026-07-15']);
+        app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-07');
+        $this->assertSame((int) round(200 * 15 / 31), $this->acc($full, $t, '2026-07'), 'exit : covered days only');
+        $this->assertSame((int) round(200 * 21 / 31), $this->acc($sick, $t, '2026-07'), '10 suspended days ; a 15-minute absence suspends nothing');
+        // replay : no double credit
+        app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-07');
+        $this->assertSame((int) round(200 * 21 / 31), $this->acc($sick, $t, '2026-07'));
+    }
+
+    public function test_closing_carry_over_cap_expiry_debt_and_pending_block(): void
+    {
+        $this->presenceCompany();
+        [$a, $b, $c] = [$this->presenceEmployee('A'), $this->presenceEmployee('B'), $this->presenceEmployee('C')]; // before any accruing type exists
+        Carbon::setTestNow('2027-01-05 09:00:00');
+        $t = $this->cp(['carry_over_hundredths' => 500, 'carry_over_deadline_month' => 3]);
+        $none = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'RTT', 'name' => 'RTT', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 1200, 'enabled' => true]);
+        $credit = fn ($e, $tt, $n, $k) => LeaveLedger::credit(companyId: $this->co->id, employeeId: $e->id, leaveTypeId: $tt->id, amount: $n, entryType: LeaveLedgerEntry::TYPE_ACCRUAL, periodKey: '2026-06', correlationId: 'c', idempotencyKey: $k);
+        $credit($a, $t, 1200, 'a'); // 12 days left → 5 carried, 7 expire
+        $credit($a, $none, 300, 'n'); // no cap configured : never closed
+        $credit($b, $t, 200, 'b');
+        LeaveLedger::debit(companyId: $this->co->id, employeeId: $b->id, leaveTypeId: $t->id, amount: 500, entryType: LeaveLedgerEntry::TYPE_CONSUMPTION, periodKey: '2026-08', correlationId: 'c', idempotencyKey: 'bd'); // advance : -3
+        $credit($c, $t, 800, 'c');
+        LeaveLedger::debit(companyId: $this->co->id, employeeId: $c->id, leaveTypeId: $t->id, amount: 100, entryType: LeaveLedgerEntry::TYPE_RESERVATION, periodKey: '2026-12', correlationId: 'c', idempotencyKey: 'cr'); // pending
+
+        $svc = app(LeavePeriodClosingService::class);
+        $sim = $svc->close($this->co->id, 2026, false);
+        $this->assertSame(0, LeaveLedgerEntry::where('idempotency_key', 'LIKE', 'close:%')->count(), 'simulation writes nothing');
+        $this->assertSame(['RTT'], $sim['skipped_types']);
+        $this->assertSame([['employee_id' => $c->id, 'type' => 'CP', 'reason' => 'pending_requests', 'reserved' => 100]], $sim['blocked']);
+
+        $svc->close($this->co->id, 2026, true);
+        $svc->close($this->co->id, 2026, true); // replay
+        $this->assertSame([0, 500], [$this->bal($a, $t, 2026)['available'], $this->bal($a, $t, 2027)['available']], '5 carried, 7 expired');
+        $this->assertSame(500, $this->bal($a, $t)['available']);
+        $this->assertSame(300, $this->bal($a, $none)['available'], 'a type without cap keeps its balance');
+        $this->assertSame([0, -300], [$this->bal($b, $t, 2026)['available'], $this->bal($b, $t, 2027)['available']], 'the advance is carried as a debt');
+        $this->assertSame(700, $this->bal($c, $t)['available'], 'blocked : untouched');
+
+        // carried amount partly used before the deadline month (March), the rest expires once March is over
+        LeaveLedger::debit(companyId: $this->co->id, employeeId: $a->id, leaveTypeId: $t->id, amount: 200, entryType: LeaveLedgerEntry::TYPE_CONSUMPTION, periodKey: '2027-02', correlationId: 'c', idempotencyKey: 'ad');
+        $this->assertSame([], array_filter($svc->expireCarried($this->co->id, 2027, true), fn ($r) => $r['expired'] > 0), 'before the deadline nothing expires');
+        Carbon::setTestNow('2027-04-02 09:00:00');
+        $svc->expireCarried($this->co->id, 2027, true);
+        $svc->expireCarried($this->co->id, 2027, true);
+        $this->assertSame(0, $this->bal($a, $t, 2027)['available'], '5 carried − 2 used → 3 expired');
+    }
+}

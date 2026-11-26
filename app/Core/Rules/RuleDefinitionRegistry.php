@@ -37,6 +37,7 @@ final class RuleDefinitionRegistry
             // deadlines of the stoppage / AT-MP formalities ({formality: hours}) — definitions only, no value coded
             'absence_category_floor' => ['keys' => [], 'numeric' => []],
             'stoppage_formality_delays' => ['keys' => [], 'numeric' => []],
+            'leave_accrual_suspension' => ['keys' => ['categories'], 'numeric' => []], // C5 : the absence categories that suspend leave acquisition
         ],
         'workforce_time' => [
             'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],

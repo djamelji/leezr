@@ -31520,4 +31520,10 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - a counter type in days refuses an absence at hours (it was recorded with 0 day, never debited);
   - an hours / minutes type debits the exact window;
   - a 15-minute absence is proven end to end: worked time kept, availability only on the window, timesheet 15 min, not a leave day, night shift.
+- **C5 leave engine**:
+  - monthly acquisition counts covered calendar days (entry / exit inside the month; leavers of the month are now included);
+  - suspensions only through the validated rule `leave_accrual_suspension`, otherwise « not_evaluated » and nothing deducted;
+  - `leave:close-period` (simulation by default, guarded) carries up to the Company cap, expires the rest, carries an advance as a debt, expires unused carried amounts after the deadline month, is blocked by pending requests and idempotent;
+  - a cap of 0 (column default) means not configured and is never closed.
+  - No legal value coded; the FR reference period stays an open legal point.
 

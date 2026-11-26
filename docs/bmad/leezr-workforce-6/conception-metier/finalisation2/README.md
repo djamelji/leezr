@@ -17,3 +17,18 @@
 
 ## Étape 2 — types d'absence et circuit de justification (migration 000012, sur GO)
 Voir la suite de ce document et `scenarios/`.
+
+## Étape 4 — moteur de congés (C5)
+- **Acquisition mensuelle** (`LeaveAcquisitionFactor`) : jours calendaires couverts par l'emploi. Une entrée ou une sortie en cours de mois n'acquiert que les jours couverts. Un salarié sorti dans le mois est désormais traité ; avant, il recevait un mois plein ou rien.
+- **Suspensions** : elles ne s'appliquent qu'avec une règle validée (`leave_accrual_suspension`, catégories). Sans règle, rien n'est déduit et l'écriture du registre indique « suspension rule: not_evaluated ». Une absence partielle ne suspend jamais un jour.
+- **Soldes** : acquis, en attente (réservé), pris et disponible, calculés depuis le registre. Les heures sont décomptées dans l'unité du type (étape 3). L'avance reste possible via `allow_negative`.
+- **Clôture de période** (`leave:close-period {année}`, simulation par défaut, garde de base sur `--apply`) :
+  - le solde est reporté jusqu'au plafond **configuré par la société**, le reste expire ;
+  - une avance passe en dette sur la période suivante ;
+  - un montant reporté inutilisé expire une fois le mois limite écoulé ;
+  - une demande en attente bloque la clôture de la personne ;
+  - le rejeu est idempotent.
+- **Plafond à 0** (valeur par défaut de la colonne) : il signifie « non configuré », donc **jamais clôturé**. Rien n'expire par défaut.
+- **Corrections rétroactives** : ajustements audités existants (ADR-895).
+- **Valeurs légales** : aucune n'est codée. Droits annuels, plafonds et mois limites sont des réglages de la société. Seul le référentiel validé peut définir les suspensions. La période de référence suit les clés du registre (année civile) tant qu'aucun référentiel n'est publié : c'est un **point juridique ouvert** pour la France.
+- **Hors périmètre, sans règle publiée** : équivalences légales (« 4 semaines = 1 mois »), fractionnement, temps partiel (aucune réduction appliquée), maintien de salaire.
