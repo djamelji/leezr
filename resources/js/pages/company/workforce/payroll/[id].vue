@@ -9,6 +9,7 @@ import { usePayrollStore } from '@/modules/company/workforce/payroll.store'
 import { useI18n } from 'vue-i18n'
 import PayrollDisclaimer from './_PayrollDisclaimer.vue'
 import EmployeePreparationPanel from './_EmployeePreparationPanel.vue'
+import PayrollDecisions from './_PayrollDecisions.vue'
 
 definePage({ path: '/company/workforce/payroll/:id(\\d+)', meta: { module: 'workforce_payroll', permission: 'workforce.payroll_prepare' } }) // ADR-820
 
@@ -341,6 +342,11 @@ onBeforeUnmount(() => store.clearCurrentRun())
 
     <!-- Honest capability disclaimer -->
     <PayrollDisclaimer />
+    <PayrollDecisions
+      v-if="run"
+      :run="run"
+      @changed="store.fetchRun(route.params.id)"
+    />
 
     <VCard
       v-if="adjustments.length"

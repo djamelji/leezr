@@ -31526,4 +31526,11 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - `leave:close-period` (simulation by default, guarded) carries up to the Company cap, expires the rest, carries an advance as a debt, expires unused carried amounts after the deadline month, is blocked by pending requests and idempotent;
   - a cap of 0 (column default) means not configured and is never closed.
   - No legal value coded; the FR reference period stays an open legal point.
+- **C6 pre-payroll closing**:
+  - line-level blocking decisions (`presence_to_qualify`, `absence_authorization_undecided`) now block validation (they previously did not);
+  - missing documents are warnings only;
+  - absence variables carry the type's payroll effect;
+  - controlled reopening (validated only, reason, never exported nor DSN beyond draft, audited) and a decision history;
+  - existing acts / independents / overtime handling reused, not duplicated;
+  - no destination rubric catalogue (no spec available).
 

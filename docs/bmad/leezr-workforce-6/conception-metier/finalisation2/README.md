@@ -32,3 +32,26 @@ Voir la suite de ce document et `scenarios/`.
 - **Corrections rétroactives** : ajustements audités existants (ADR-895).
 - **Valeurs légales** : aucune n'est codée. Droits annuels, plafonds et mois limites sont des réglages de la société. Seul le référentiel validé peut définir les suspensions. La période de référence suit les clés du registre (année civile) tant qu'aucun référentiel n'est publié : c'est un **point juridique ouvert** pour la France.
 - **Hors périmètre, sans règle publiée** : équivalences légales (« 4 semaines = 1 mois »), fractionnement, temps partiel (aucune réduction appliquée), maintien de salaire.
+
+## Étape 5 — clôture de pré-paie (C6)
+- **Déjà en place**, vérifié et non dupliqué :
+  - feuilles verrouillées exigées ;
+  - indépendants exclus (prestations à régler) ;
+  - actes approuvés comptés une fois (`acts_cents`), actes en attente signalés ;
+  - heures sup qualifiées par C4 ;
+  - décompte en jours ;
+  - anomalies de période avec justification écrite ;
+  - anomalies de calcul bloquantes ;
+  - une seule pré-paie par période ;
+  - recalcul sans doublon de ligne ;
+  - régularisations ;
+  - export ;
+  - DSN non opérationnelle (aucune transmission).
+- **Défaut corrigé** : une anomalie de **ligne** de niveau erreur (`presence_to_qualify`) ne bloquait pas la validation. Désormais, une journée à qualifier ou une absence sans décision d'autorisation **bloque**. Elles se décident là où elles vivent (présence, dossier d'absence), jamais par une note.
+- **Absences** : un justificatif attendu, en retard ou refusé donne un **avertissement**, sans retenue automatique. Chaque absence de la période devient une variable de la ligne (`metadata.variables.absences` : type, heures, effet de paie du type, autorisation, justificatif).
+- **Réouverture contrôlée** (`POST payroll/{id}/reopen`, `workforce.payroll_validate`) :
+  - réservée à une pré-paie validée, avec un motif ;
+  - jamais une période exportée, ni une période dont une DSN a dépassé le brouillon : on corrige alors par une régularisation ;
+  - auditée.
+- **Historique des décisions** : `GET payroll/{id}/history`, carte « Décisions et historique ».
+- **Catalogues de rubriques par destination** : aucune spécification d'éditeur de paie n'est disponible. L'export reste au format existant, et rien n'est annoncé comme compatible.

@@ -1112,6 +1112,9 @@ Route::prefix('workforce/payroll')->middleware('company.access:use-module,workfo
     Route::post('{id}/compute', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'compute'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::post('{id}/compute-calculations', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'computeCalculations'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::post('{id}/validate', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'validate'])->whereNumber('id')->middleware($perm('workforce.payroll_validate'));
+    // C6 (ADR-909) — controlled reopening (validated, not exported, reason) and the decision history
+    Route::post('{id}/reopen', [\App\Modules\Workforce\Payroll\Http\PayrollDecisionController::class, 'reopen'])->whereNumber('id')->middleware($perm('workforce.payroll_validate'));
+    Route::get('{id}/history', [\App\Modules\Workforce\Payroll\Http\PayrollDecisionController::class, 'history'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::post('{id}/export', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'export'])->whereNumber('id')->middleware($perm('workforce.payroll_export'));
     Route::post('{id}/recompute', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'recompute'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
 

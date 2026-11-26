@@ -16,4 +16,6 @@ return [
     'durations' => ['full' => 'full day', 'partial' => 'hours', 'multi' => 'several days'],
     'partial_needs_hours_unit' => 'This type is counted in days: an absence at hours cannot debit it. Choose a type counted in hours, or a full day.',
     'hours_unit_needs_hours' => 'This type is counted in hours: give the hours of the absence.',
+    'payroll_authorization' => ':count absence(s) without an authorization decision (to review or not authorized): decide in the absence file.',
+    'payroll_documents' => ':count absence(s) with a document expected, late or refused (information, no automatic deduction).',
 ];

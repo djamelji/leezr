@@ -16,4 +16,6 @@ return [
     'durations' => ['full' => 'journée', 'partial' => 'heures', 'multi' => 'plusieurs jours'],
     'partial_needs_hours_unit' => 'Ce type se décompte en jours : une absence à heures ne peut pas le débiter. Choisissez un type décompté en heures, ou une journée.',
     'hours_unit_needs_hours' => 'Ce type se décompte en heures : indiquez les heures de l\'absence.',
+    'payroll_authorization' => ':count absence(s) sans décision d\'autorisation (à examiner ou non autorisée) : à décider dans le dossier d\'absence.',
+    'payroll_documents' => ':count absence(s) avec un justificatif attendu, en retard ou refusé (information, aucune retenue automatique).',
 ];

@@ -15870,5 +15870,21 @@
     "expected": "{n} document(s) expected",
     "before": "before {date}",
     "open": "File"
+  },
+  "payrollDecisions": {
+    "title": "Decisions and history",
+    "reason": "Reason for reopening",
+    "reopen": "Reopen the pre-payroll",
+    "reopened": "Pre-payroll reopened: recompute, then validate again.",
+    "exportedHint": "Exported period: it is not reopened. Correct it by a regularization in a later period.",
+    "empty": "No decision yet.",
+    "actions": {
+      "created": "Created",
+      "computed": "Computed",
+      "recomputed": "Recomputed",
+      "validated": "Validated",
+      "reopened": "Reopened",
+      "exported": "Exported"
+    }
   }
 }

@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class ValidatePayrollUseCase
 {
+    public const BLOCKING_LINE_ANOMALIES = ['presence_to_qualify', 'absence_authorization_undecided'];
+
     public function execute(PayrollRun $run, int $actorId, ?string $validationNote = null): PayrollRun
     {
         // Guard: status must be computed
@@ -28,6 +30,20 @@ class ValidatePayrollUseCase
         $validationNote = $validationNote !== null ? trim($validationNote) : null;
         if ($run->hasErrorAnomalies() && ($validationNote === null || $validationNote === '')) {
             throw new \DomainException('PayrollRun has error-level anomalies. A validation_note is required to proceed.');
+        }
+
+        // C6 (ADR-909) — line decisions that BLOCK : a day still to qualify, an absence whose authorization is not decided.
+        // They are decided where they live (presence / absence file), never waved through by a note.
+        $blocking = [];
+        foreach ($run->lines()->get(['id', 'employee_id', 'anomalies']) as $line) {
+            foreach ((array) $line->anomalies as $a) {
+                if (in_array($a['type'] ?? null, self::BLOCKING_LINE_ANOMALIES, true)) {
+                    $blocking[$a['type']] = ($blocking[$a['type']] ?? 0) + 1;
+                }
+            }
+        }
+        if ($blocking) {
+            throw new \DomainException(__('payroll_period.blocking_line_anomalies', ['list' => collect($blocking)->map(fn ($n, $k) => __("payroll_period.blocking.{$k}").' ('.$n.')')->implode(', ')]));
         }
 
         // Guard: all lines must have calculations (Phase 3 — ADR-496)

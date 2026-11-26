@@ -237,6 +237,11 @@ class ComputePayrollUseCase
                     }
                 }
 
+                // C6 (ADR-909) — absence decisions / documents and approved acts of the period (variables, never counted twice)
+                $pre = \App\Modules\Workforce\Payroll\PrePayrollVariables::forEmployee((int) $run->company_id, (int) $employee->id,
+                    \Carbon\Carbon::parse($run->period_start)->toDateString(), \Carbon\Carbon::parse($run->period_end)->toDateString());
+                array_push($lineAnomalies, ...$pre['anomalies']);
+
                 // Calculate gross_basis_cents — supports monthly, hourly, daily compensation
                 $compensationType = $compensation->compensation_type ?? 'monthly';
                 $baseSalaryCents = $compensation->base_salary_cents;
@@ -470,6 +475,7 @@ class ComputePayrollUseCase
                     'timesheet_snapshot' => $timesheetSnapshot,
                     'export_payload' => null, // Built on export
                     'anomalies' => ! empty($lineAnomalies) ? $lineAnomalies : null,
+                    'metadata' => ['variables' => $pre['variables']], // C6
                 ]);
             }
 

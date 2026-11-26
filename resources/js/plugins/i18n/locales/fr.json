@@ -15888,5 +15888,21 @@
     "expected": "{n} justificatif(s) attendu(s)",
     "before": "avant le {date}",
     "open": "Dossier"
+  },
+  "payrollDecisions": {
+    "title": "Décisions et historique",
+    "reason": "Motif de la réouverture",
+    "reopen": "Rouvrir la pré-paie",
+    "reopened": "Pré-paie rouverte : recalculez puis validez de nouveau.",
+    "exportedHint": "Période exportée : elle ne se rouvre pas. Corrigez par une régularisation sur une période suivante.",
+    "empty": "Aucune décision pour le moment.",
+    "actions": {
+      "created": "Créée",
+      "computed": "Calculée",
+      "recomputed": "Recalculée",
+      "validated": "Validée",
+      "reopened": "Rouverte",
+      "exported": "Exportée"
+    }
   }
 }
