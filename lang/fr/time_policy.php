@@ -30,4 +30,13 @@ return [
         'whatsapp' => 'WhatsApp',
         'telegram' => 'Telegram',
     ],
+    // C2.3
+    'tracking_pending' => 'Mise à niveau en attente : la politique par régime de contrat sera disponible après la migration C2.3.',
+    'half_day_hours' => 'En déclaration d\'heures, une demi-journée se déclare avec ses horaires (journée travaillée).',
+    'hours_required' => 'Indiquez l\'heure de début et de fin (HH:MM).',
+    'break_too_long' => 'La pause ne peut pas couvrir toute la journée.',
+    'week_size' => 'Une semaine compte de 1 à 7 jours.',
+    'not_own_declaration' => 'Vous ne pouvez pas déclarer pour vous-même par cette voie : utilisez Mon espace.',
+    'payroll_zero_days' => 'Aucune journée travaillée sur la période (contrat décompté en jours).',
+    'payroll_mixed_counting' => 'Le décompte a changé pendant la période (heures puis jours, ou l\'inverse) : à vérifier, rien n\'est converti.',
 ];

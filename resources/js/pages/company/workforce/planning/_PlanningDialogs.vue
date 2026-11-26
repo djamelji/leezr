@@ -473,7 +473,20 @@ const formatPlanDate = d => new Date(`${d}T12:00:00`).toLocaleDateString(unref(l
           class="mb-4"
           data-test="replacement-compliance"
         >
-          <PlanningComplianceReport :report="replacementCompliance.compliance" />
+          <VAlert
+            v-if="replacementCompliance.message"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-2"
+            data-test="replacement-refused"
+          >
+            {{ replacementCompliance.message }}
+          </VAlert>
+          <PlanningComplianceReport
+            v-if="replacementCompliance.compliance"
+            :report="replacementCompliance.compliance"
+          />
           <template v-if="replacementCompliance.code === 'planning_compliance_ack_required'">
             <VCheckbox
               v-model="replacementAck"
@@ -541,7 +554,10 @@ const formatPlanDate = d => new Date(`${d}T12:00:00`).toLocaleDateString(unref(l
             class="mb-3"
             data-test="publish-compliance-status"
           >
-            <template v-if="publishBlocked">
+            <template v-if="publishSummary.referential">
+              {{ $t('planning.compliance.referential', { market: publishSummary.market || '—' }) }}
+            </template>
+            <template v-else-if="publishBlocked">
               {{ $t('planning.compliance.blocked', { n: publishSummary.blocking, people: publishSummary.concerned }) }}
               <template v-if="publishPartial">
                 {{ $t('planning.compliance.partial', { publish: publishPlan.publish.length, keep: publishPlan.keep_draft.length }) }}

@@ -28,6 +28,10 @@ use Carbon\CarbonImmutable;
  *  - I8 every minute is counted once (worked, then break, then absence, then missing).
  * The day is the LOCAL day of the shifts (their zone) ; without a shift, the employee's zone (place → establishment →
  * Market). Durations are real minutes (a DST night is counted as lived).
+ *
+ * C2.3 — the day follows the person's tracking mode that day : declared hours are the worked time of a person who
+ * declares (no punch expected) ; a person tracked by declaration who has not declared yet is « to declare », never
+ * « missing » / absent ; a person counted in days has a declared DAY (whole / half), never minutes invented.
  */
 final class WorkDayBuilder
 {
@@ -61,6 +65,22 @@ final class WorkDayBuilder
         }
         $breakIv = Intervals::intersect($breaks->filter(fn ($b) => $b->start_at)->map(fn ($b) => [CarbonImmutable::instance($b->start_at)->utc(), CarbonImmutable::instance($b->end_at ?? $now)->utc()])->all(), $entryIv);
         $workedIv = Intervals::subtract($entryIv, $breakIv);
+
+        // ── C2.3 : the tracking mode of the day and its declaration
+        $policy = \App\Modules\Workforce\Time\Policies\TimePolicyResolver::at($employee, $date);
+        $tracking = $policy['tracking'] ?? match ($policy['mode']) { 'B' => 'days', 'C' => 'substitute', default => 'clock' };
+        $declarative = in_array($tracking, ['hours', 'days'], true);
+        $decl = \App\Core\Workforce\DayDeclaration::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->whereDate('date', $date)->where('status', '!=', 'rejected')->first();
+        $declaredBreak = 0;
+        if ($tracking === 'hours' && $entries->isEmpty() && $decl && $decl->kind === 'worked' && ($decl->start_time ?? null) && ($decl->end_time ?? null)) {
+            $a = ShiftTime::instant($date.' '.substr((string) $decl->start_time, 0, 5).':00', $zone);
+            $b = ShiftTime::instant($date.' '.substr((string) $decl->end_time, 0, 5).':00', $zone);
+            $b = $b->lte($a) ? $b->addDay() : $b;
+            $entryIv = [[$a, $b]];
+            $workedIv = $entryIv; // the break is declared as a duration (not placed) : deducted from the totals
+            $declaredBreak = (int) ($decl->break_minutes ?? 0);
+        }
 
         // ── approved absences (full day or hours) as instants of the day zone
         $leaves = LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
@@ -104,6 +124,12 @@ final class WorkDayBuilder
                     continue;
                 }
                 $x = [$x[0], min($x[1], $now)];
+                if ($declarative) { // C2.3 — no punch is expected : never « missing »
+                    $kind = $tracking === 'days' && $decl && $decl->days() > 0 ? 'declared_day' : ($decl ? 'declared_off' : 'to_declare');
+                    $segments[] = $this->seg($kind, $x, $zone, ['shift_id' => $p['shift']->id]);
+
+                    continue;
+                }
                 $cause = $w === [] ? 'not_arrived' : ($x[0] == $p['from'] ? 'late' : ($x[1] == $p['to'] ? 'early_departure' : 'interruption'));
                 $incident = $incidents->first(fn ($i) => (int) $i->shift_id === (int) $p['shift']->id && in_array($i->type, self::MISSING_FACTS[$cause], true));
                 $segments[] = $this->seg('missing', $x, $zone, ['shift_id' => $p['shift']->id, 'cause' => $cause, 'incident_id' => $incident?->id,
@@ -145,12 +171,19 @@ final class WorkDayBuilder
                 'from' => $a['iv'][0][0]->setTimezone($zone)->format('H:i'), 'to' => $a['iv'][0][1]->setTimezone($zone)->format('H:i'), 'partial' => $a['leave']->start_time !== null, 'status' => $a['leave']->status])->values()->all(),
             'incidents' => $incidents->map(fn ($i) => ['id' => $i->id, 'type' => $i->type, 'status' => $i->status, 'qualification' => $i->qualification, 'minutes' => $i->minutes,
                 'shift_id' => $i->shift_id, 'open' => $i->isOpen(), 'fact_active' => (bool) $i->fact_active, 'lock_version' => $i->lock_version])->values()->all(),
+            // C2.3 — how the day is tracked and what was declared
+            'tracking' => ['mode' => $tracking, 'counting' => $policy['counting'] ?? 'hours', 'policy' => $policy['name'], 'origin' => $policy['origin']],
+            'declaration' => $decl ? ['id' => $decl->id, 'kind' => $decl->kind, 'status' => $decl->status, 'days' => $decl->days(),
+                'start_time' => ($decl->start_time ?? null) ? substr((string) $decl->start_time, 0, 5) : null, 'end_time' => ($decl->end_time ?? null) ? substr((string) $decl->end_time, 0, 5) : null,
+                'break_minutes' => $decl->break_minutes ?? null, 'worked_minutes' => $decl->worked_minutes ?? null, 'declared_by' => $decl->declared_by ?? null] : null,
             'totals' => [
                 'planned' => Intervals::minutes($plannedIv),
-                'worked' => Intervals::minutes($workedIv),
+                'worked' => max(0, Intervals::minutes($workedIv) - $declaredBreak),
+                'to_declare' => $sum('to_declare'),
+                'declared_days' => $tracking === 'days' ? ($decl?->days() ?? 0.0) : null,
                 'worked_in_planning' => $sum('worked'),
                 'unplanned' => $sum('unplanned'),
-                'breaks' => Intervals::minutes($breakIv),
+                'breaks' => Intervals::minutes($breakIv) + $declaredBreak,
                 'absences' => $sum('absence'),
                 'missing_to_qualify' => $sum('missing', fn ($s) => ! $s['qualified']),
                 'missing_qualified' => $sum('missing', fn ($s) => $s['qualified']),

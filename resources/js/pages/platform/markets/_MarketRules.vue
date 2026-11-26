@@ -38,6 +38,10 @@ const reviewTone = s => ({ validated: 'success', to_review: 'warning' })[s] || '
 const modeLabel = m => t(`ruleModes.${m}`)
 const artText = a => (a ? Object.entries(a).map(([k, x]) => `${k} : ${modeLabel(x.mode)}${x.favourable ? ` (${t(`ruleModes.dir.${x.favourable}`)})` : ''}`).join(' · ') : t('marketRules.legacyMode'))
 const scopeLabel = sc => (!sc || sc === 'national' ? t('marketRules.national') : (data.value?.subdivisions || []).find(x => x.key === sc)?.name || sc)
+// C2.2.1 — the essential working-time referential : a missing rule blocks every planning publication of this Market
+const essential = computed(() => data.value?.essential || [])
+const essentialMissing = computed(() => essential.value.filter(e => e.status === 'missing'))
+const firstFor = e => (data.value?.definitions || []).find(d => d.domain === e.domain && d.rule_key === e.rule_key)
 const missingDefinitions = computed(() => (data.value?.definitions || []).filter(d => !(data.value?.rules || []).some(r => r.domain === d.domain && r.rule_key === d.rule_key && r.scope === 'national')))
 
 // new version (or FIRST version of a defined rule)
@@ -148,6 +152,36 @@ async function decide(p, action, payload = {}) {
         data-test="market-rule-no-reviewer"
       >
         {{ t('marketRules.noReviewer') }}
+      </VAlert>
+      <!-- C2.2.1 — essential working-time referential : complete it here (proposal → second operator → legal review) -->
+      <VAlert
+        v-if="essential.length"
+        :type="essentialMissing.length ? 'error' : 'info'"
+        variant="tonal"
+        density="compact"
+        class="mx-6 mb-4"
+        data-test="market-rule-essential"
+      >
+        <div class="font-weight-medium mb-1">
+          {{ essentialMissing.length ? t('marketRules.essentialMissing', { n: essentialMissing.length }) : t('marketRules.essentialComplete') }}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <VChip
+            v-for="e in essential"
+            :key="e.rule_key"
+            size="small"
+            label
+            :color="e.status === 'missing' ? 'error' : reviewTone(e.status)"
+            :prepend-icon="e.status === 'missing' && canPropose ? 'tabler-plus' : undefined"
+            :data-test="`market-rule-essential-${e.rule_key}`"
+            @click="e.status === 'missing' && canPropose && firstFor(e) && openFirst(firstFor(e))"
+          >
+            {{ e.rule_key }} · {{ t(`marketRules.essentialStatus.${e.status}`) }}
+          </VChip>
+        </div>
+        <div class="text-caption mt-1">
+          {{ t('marketRules.essentialHint') }}
+        </div>
       </VAlert>
       <!-- ADR-897 — waiting for validation -->
       <div

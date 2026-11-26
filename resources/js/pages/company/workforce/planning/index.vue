@@ -582,6 +582,7 @@ watch(() => replaceRoute.query.replace, v => { if (v) { pendingReplace.value = N
 const replacementCompliance = ref(null)
 const replacementAck = ref(false)
 const replacementAckReason = ref('')
+watch(replacementTarget, () => { replacementCompliance.value = null; replacementAck.value = false }) // another candidate : a fresh answer
 const openReplacement = async shift => {
   replacementCompliance.value = null
   replacementAck.value = false
@@ -613,7 +614,7 @@ const confirmReplacement = async () => {
     // (server signature), never a raw error
     const needsAck = replacementCompliance.value?.code === 'planning_compliance_ack_required'
     const write = (ack, reason) => store.replaceShift(id, { ...body, ack, reason, acknowledge: needsAck && replacementAck.value, complianceReason: needsAck ? replacementAckReason.value.trim() : null })
-      .catch(e => { const b = e?.data || e?.response?._data; if (b?.compliance) replacementCompliance.value = b; throw e })
+      .catch(e => { const b = e?.data || e?.response?._data; if (b?.compliance || b?.message) replacementCompliance.value = b; throw e }) // the refusal stays in the drawer
     const done = await performWrite(write, t('planning.replacement.done'))
     if (done || overstaffingDialog.value) replacementOpen.value = false
   } finally {
@@ -1948,11 +1949,11 @@ const publishPreview = computed(() => {
 // an imperative rule cannot be published, a company exception needs a reason ; the server re-checks everything.
 const publishSummary = computed(() => complianceSummary(publishReport.value))
 const boardSummary = computed(() => complianceSummary(boardReport.value))
-const publishBlocked = computed(() => publishSummary.value.blocking > 0)
+const publishBlocked = computed(() => publishSummary.value.blocking > 0 || publishSummary.value.referential)
 // C2.2.1 — SELECTIVE publication : when some shifts are blocked, the eligible ones (recomputed by the server with their
 // dependencies) can be published, the others stay drafts — shown before, never silent
 const publishPlan = computed(() => publishReport.value?.plan ?? null)
-const publishPartial = computed(() => publishBlocked.value && (publishPlan.value?.publish?.length ?? 0) > 0)
+const publishPartial = computed(() => publishBlocked.value && !publishSummary.value.referential && (publishPlan.value?.publish?.length ?? 0) > 0)
 const publishNeedsReason = computed(() => publishPartial.value ? !!publishPlan.value.needs_approval : !publishBlocked.value && publishSummary.value.approval > 0)
 const publishNeedsAck = computed(() => publishPartial.value ? !!publishPlan.value.needs_acknowledgement : !publishBlocked.value && !!publishReport.value?.needs_acknowledgement)
 const publishCanConfirm = computed(() => !publishReportLoading.value

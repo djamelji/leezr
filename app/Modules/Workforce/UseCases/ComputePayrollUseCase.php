@@ -164,7 +164,17 @@ class ComputePayrollUseCase
                     ];
                 }
 
-                if ($timesheet->total_worked_minutes === 0) {
+                // C2.3 — a contract counted in DAYS : worked days (fractions), never hours nor hourly overtime
+                $daysCounting = in_array($timesheet->counting ?? null, ['days', 'mixed'], true);
+                $workedDaysCounted = $daysCounting ? (float) $timesheetLines->sum(fn ($l) => (float) ($l->day_fraction ?? 0)) : null;
+                if ($daysCounting && $workedDaysCounted <= 0) {
+                    $lineAnomalies[] = ['type' => 'zero_worked_days', 'severity' => 'warning', 'message' => __('time_policy.payroll_zero_days')];
+                }
+                if (($timesheet->counting ?? null) === 'mixed') {
+                    $lineAnomalies[] = ['type' => 'counting_changed', 'severity' => 'warning', 'message' => __('time_policy.payroll_mixed_counting')];
+                }
+
+                if (! $daysCounting && $timesheet->total_worked_minutes === 0) {
                     $lineAnomalies[] = [
                         'type' => PayrollRun::ANOMALY_ZERO_WORKED,
                         'severity' => 'warning',
@@ -231,8 +241,8 @@ class ComputePayrollUseCase
                 }
 
                 // Compute base pay per compensation type
-                $monthlyHours = $weeklyHours * 52 / 12;
-                $overtimeHours = $timesheet->total_overtime_minutes / 60;
+                $monthlyHours = $daysCounting ? 0.0 : $weeklyHours * 52 / 12; // C2.3 : no implicit hours behind a days counting
+                $overtimeHours = $daysCounting ? 0.0 : $timesheet->total_overtime_minutes / 60;
                 $overtimeMultiplier = 1 + ($overtimeRateBps / 10000);
 
                 if ($compensationType === 'hourly') {
@@ -243,7 +253,8 @@ class ComputePayrollUseCase
                 } elseif ($compensationType === 'daily') {
                     // Daily: gross = worked_days × daily_rate
                     // Count distinct worked days from timesheet lines
-                    $workedDays = $timesheetLines->filter(fn ($line) => ($line->worked_minutes ?? 0) > 0 && ! $line->is_leave_day)->count();
+                    $workedDays = $daysCounting ? $workedDaysCounted // C2.3 : declared days and half days
+                        : $timesheetLines->filter(fn ($line) => ($line->worked_minutes ?? 0) > 0 && ! $line->is_leave_day)->count();
                     $dailyRate = $compensation->daily_rate_cents ?? 0;
                     $baseSalaryCents = (int) round($workedDays * $dailyRate);
                 }
@@ -306,6 +317,9 @@ class ComputePayrollUseCase
                     'overtime_daily_hours' => round($dailyOvertimeHours, 2),
                     'total_hours' => round($monthlyHours + $overtimeHours, 2),
                     'base_hours' => round($monthlyHours, 2),
+                    // C2.3 — how the time was counted ; days are never converted into hours
+                    'counting' => $timesheet->counting ?? 'hours',
+                    'worked_days' => $workedDaysCounted,
                 ];
 
                 // Build compensation_snapshot
@@ -340,6 +354,7 @@ class ComputePayrollUseCase
                     'total_overtime_minutes' => $timesheet->total_overtime_minutes,
                     'total_planned_minutes' => $timesheet->total_planned_minutes,
                     'total_leave_days_hundredths' => $timesheet->total_leave_days_hundredths,
+                    'counting' => $timesheet->counting ?? 'hours', 'total_worked_days' => $timesheet->total_worked_days ?? null, // C2.3
                     'anomaly_count' => $timesheet->anomaly_count,
                     'locked_at' => $timesheet->locked_at?->toIso8601String(),
                     'locked_by' => $timesheet->locked_by,

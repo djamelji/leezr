@@ -957,7 +957,7 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
               </div>
               <div class="d-flex align-center flex-wrap gap-x-3 text-caption text-medium-emphasis mt-1">
                 <span>{{ formatDate(item.period_start) }} — {{ formatDate(item.period_end) }}</span>
-                <span class="font-weight-medium">{{ formatHours(item.total_worked_minutes) }}</span>
+                <span class="font-weight-medium">{{ item.counting === 'days' ? $t('tracking.daysValue', { n: Number(item.total_worked_days ?? 0).toLocaleString($i18n.locale) }) : formatHours(item.total_worked_minutes) }}</span>
                 <span v-if="item.anomaly_count > 0" class="text-error"><VIcon icon="tabler-alert-triangle" size="14" class="me-1" />{{ item.anomaly_count }}</span>
               </div>
             </template>
@@ -997,7 +997,7 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
 
             <!-- Worked hours -->
             <template #item.total_worked_minutes="{ item }">
-              {{ formatHours(item.total_worked_minutes) }}
+              {{ item.counting === 'days' ? $t('tracking.daysValue', { n: Number(item.total_worked_days ?? 0).toLocaleString($i18n.locale) }) : formatHours(item.total_worked_minutes) }}
             </template>
 
             <!-- Overtime -->

@@ -31346,3 +31346,32 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - No migration. Recipe on a fresh clone (5 scenarios plus mobile); leezr.test read only.
   - Docs: `docs/bmad/leezr-workforce-6/conception-metier/c2/c221/`.
   - Validation: PHPUnit 5152 / 0 failure / 13 skipped; JS 75/75; build OK; E2E 196 passed / 2 skipped.
+- **C2.2.1 review + C2.3 (2026-11-26, local) — individual work tracking modes**:
+  - **C2.2.1 review:**
+    - A Market without its **essential working-time referential** (`RuleDefinitionRegistry::ESSENTIAL`: reference week, daily and weekly rest, maximum durations) refuses publication outright (`planning_compliance_referential_incomplete`). No acknowledgement lifts it; the Platform completes it through the existing proposal circuit.
+    - The Platform Rules tab now shows an essential-referential panel. French historic values stay « to review » with their warning.
+    - Acknowledgement is kept for interpretation questions only.
+    - Replacement and swap approval were proven in the browser. The replacement refusal now stays in the drawer.
+    - Coverage shows the **published** coverage next to the forecast with drafts.
+    - `SchemaGate` caches per database: a migrated recipe clone had made the non-migrated local site fail.
+  - **C2.3:**
+    - **Effective mode** = policy (A punch | B declaration | C) × contract regime at the date (Market `time.days_counting`, no coded fallback):
+      - A → hourly punch, or punched **days** on a days package (warning);
+      - B → **declared hours** on an hourly contract, **days / half days** on an eligible regime.
+    - Counting follows the contract: days are never converted into hours, and there is no hourly overtime on days counting.
+    - Neither a position nor a role exempts from hourly tracking, and a mode never changes a contract.
+    - New dated level: a policy per **contract regime** (`scope = work_model`, `scope_key`).
+    - Person file « Suivi du temps »: mode, origin, dated history (past, current, scheduled), reader's rights, dated individual exception, declaring for a colleague (`time_manage`, never oneself, `declared_by` traced), forfait counter (contract cap; calendar year shown as a presentation, the reference period is not published) and workload reviews (no frequency imposed).
+    - Self-service: week of declared hours (leave shown) and days with counter.
+    - Integrations:
+      - timesheet per day mode (declared hours; declaration missing / pending instead of missing punch; day fraction and total days; no overtime on days);
+      - C3 day (« to declare » / « declared day », never « missing »);
+      - incidents mode A only;
+      - cockpit « no obligation »;
+      - planning row label;
+      - payroll preparation in days next to hourly profiles.
+    - Existing permissions only.
+    - One additive migration `2026_12_31_000008_c23_tracking_modes`, prepared and rehearsed (up / down / up) on a clone, **not applied on leezr (awaiting GO)**; the code degrades through `SchemaGate`.
+    - Recipe on clone (transport company, owner / manager / employee, desktop and mobile); leezr.test read only.
+  - Docs: `docs/bmad/leezr-workforce-6/conception-metier/c2/c23/`.
+  - Validation: PHPUnit 5164 / 0 failure / 13 skipped; JS 75/75; build OK; E2E 196 passed / 2 skipped (audit crawl by design; drag-a-template E2E skipped since 26 Nov on data drift, diagnosed, open).

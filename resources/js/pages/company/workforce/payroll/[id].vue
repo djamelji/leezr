@@ -470,7 +470,7 @@ onBeforeUnmount(() => store.clearCurrentRun())
             <div v-if="item.employee?.employee_number || item.employee_number" class="text-body-2 text-medium-emphasis">{{ item.employee?.employee_number || item.employee_number }}</div>
           </div>
         </template>
-        <template #item.worked_minutes="{ item }">{{ formatHours(item.worked_minutes) }}</template>
+        <template #item.worked_minutes="{ item }">{{ item.gross_breakdown?.counting === 'days' ? $t('tracking.daysValue', { n: Number(item.gross_breakdown?.worked_days ?? 0).toLocaleString($i18n.locale) }) : formatHours(item.worked_minutes) }}</template>
         <template #item.total_overtime_minutes="{ item }">
           <span :class="item.total_overtime_minutes > 0 ? 'text-warning font-weight-medium' : ''">{{ formatHours(item.total_overtime_minutes) }}</span>
         </template>

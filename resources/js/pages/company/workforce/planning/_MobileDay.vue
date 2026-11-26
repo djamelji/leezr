@@ -50,7 +50,7 @@ const { absenceChipColor, absenceChipLabel, can, canRedo, canUndo, clipboard, co
             <span
               v-if="shownDay.coverage"
               :class="`text-${shownDay.coverage.tone}`"
-            > · {{ shownDay.coverage.assigned }}/{{ shownDay.coverage.need }}</span>
+            > · {{ shownDay.coverage.assigned }}/{{ shownDay.coverage.need }}<template v-if="shownDay.coverage.published !== shownDay.coverage.assigned"> ({{ $t('planning.board.coveragePublishedShort', { p: shownDay.coverage.published, n: shownDay.coverage.need }) }})</template></span>
           </div>
         </div>
         <VBtn

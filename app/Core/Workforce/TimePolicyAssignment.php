@@ -15,7 +15,7 @@ class TimePolicyAssignment extends Model
 
     public const SCOPES = ['company', 'job_role', 'employee'];
 
-    protected $fillable = ['company_id', 'scope', 'scope_id', 'policy_id', 'effective_from', 'effective_to', 'reason', 'created_by'];
+    protected $fillable = ['company_id', 'scope', 'scope_id', 'scope_key', 'policy_id', 'effective_from', 'effective_to', 'reason', 'created_by']; // C2.3 : scope_key = regime for scope work_model
 
     protected $casts = ['effective_from' => 'date', 'effective_to' => 'date'];
 

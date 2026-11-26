@@ -30,4 +30,13 @@ return [
         'whatsapp' => 'WhatsApp',
         'telegram' => 'Telegram',
     ],
+    // C2.3
+    'tracking_pending' => 'Upgrade pending: the policy per contract regime will be available after the C2.3 migration.',
+    'half_day_hours' => 'When declaring hours, a half day is declared with its times (worked day).',
+    'hours_required' => 'Give the start and end time (HH:MM).',
+    'break_too_long' => 'The break cannot cover the whole day.',
+    'week_size' => 'A week has 1 to 7 days.',
+    'not_own_declaration' => 'You cannot declare for yourself this way: use My space.',
+    'payroll_zero_days' => 'No worked day in the period (contract counted in days).',
+    'payroll_mixed_counting' => 'The counting changed during the period (hours then days, or the reverse): to check, nothing is converted.',
 ];

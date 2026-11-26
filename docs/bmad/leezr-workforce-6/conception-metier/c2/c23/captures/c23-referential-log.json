@@ -1,0 +1,32 @@
+{
+ "LOG": [
+  {
+   "k": "18. publication — référentiel incomplet",
+   "v": "Publication impossible : le référentiel essentiel du temps de travail du Market « FR » est incomplet. Une confirmation ne suffit pas."
+  },
+  {
+   "k": "18b. détail",
+   "v": "Référentiel du Market « FR » incomplet Repos hebdomadaire : aucune valeur publiée ni configurée — non vérifiable. Seule la Platform peut le compléter (Marchés › Règles › référentiel essentiel). Prévenez votre interlocuteur Leezr."
+  },
+  {
+   "k": "18c. case de reconnaissance proposée ?",
+   "v": 0
+  },
+  {
+   "k": "18d. bouton Publier ?",
+   "v": 0
+  },
+  {
+   "k": "18e. API avec reconnaissance + motif",
+   "v": [
+    422,
+    "planning_compliance_referential_incomplete"
+   ]
+  },
+  {
+   "k": "19. Platform — référentiel essentiel",
+   "v": "Référentiel essentiel du temps de travail incomplet : 1 règle(s) manquante(s). Les sociétés de ce Market ne peuvent pas publier de planning. weekly_reference_period · à revoir rest_daily_min · à revoir rest_weekly_min · absente daily_hours_max · à revoir weekly_hours_max · à revoir Semaine de référence, repos quotidien et hebdomadaire, durées maximales. Une règle « à revoir » reste utilisable avec avertissement ; seule une règle absente bloque."
+  }
+ ],
+ "errors": []
+}

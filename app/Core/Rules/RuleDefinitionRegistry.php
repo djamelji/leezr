@@ -34,6 +34,25 @@ final class RuleDefinitionRegistry
         ],
     ];
 
+    /**
+     * C2.2.1 — the ESSENTIAL working-time referential : without a version of each of these, no planning can be checked
+     * (rest, maxima, reference week) and publication is refused until the Platform completes the Market. Keys only.
+     */
+    public const ESSENTIAL = ['workforce' => ['weekly_reference_period', 'rest_daily_min', 'rest_weekly_min', 'daily_hours_max', 'weekly_hours_max']];
+
+    /** @return list<array{domain: string, rule_key: string}> */
+    public static function essential(): array
+    {
+        $out = [];
+        foreach (self::ESSENTIAL as $domain => $keys) {
+            foreach ($keys as $k) {
+                $out[] = ['domain' => $domain, 'rule_key' => $k];
+            }
+        }
+
+        return $out;
+    }
+
     public static function get(string $domain, string $ruleKey): ?array
     {
         return self::DEFINITIONS[$domain][$ruleKey] ?? null;

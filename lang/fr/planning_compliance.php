@@ -34,6 +34,7 @@ return [
     'weekly_rest_shared' => 'Semaine du :from au :to : le seul repos possible (:length continues) sert déjà de repos hebdomadaire à la semaine précédente. Peut-il compter pour les deux semaines ? Question soumise au relecteur juridique : non vérifiable.',
     'work_days_night' => 'Semaine du :from au :to : :observed jours planifiés, mais :touched jours calendaires touchés en comptant les nuits (maximum :limit). Le décompte d\'une nuit sur deux jours est soumis au relecteur juridique : non vérifiable.',
     'publish_ack_required' => 'Des contrôles essentiels n\'ont pas pu être vérifiés. Pour publier quand même, confirmez-le explicitement et indiquez un motif : la publication sera enregistrée comme « non vérifiée », jamais comme conforme.',
+    'publish_referential_incomplete' => 'Publication impossible : le référentiel essentiel du temps de travail du Market « :market » est incomplet (:rules). Une confirmation ne suffit pas : la Platform doit le compléter (Marchés › :market › Règles).',
     'publish_plan_changed' => 'Le planning a changé depuis l\'aperçu : la liste des créneaux publiables n\'est plus la même. Vérifiez le nouvel aperçu.',
     'publish_nothing_eligible' => 'Aucun créneau de la sélection ne peut être publié en l\'état.',
     'kept_draft' => 'Reste en brouillon',

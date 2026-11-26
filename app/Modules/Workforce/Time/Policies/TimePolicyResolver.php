@@ -13,13 +13,21 @@ use Carbon\CarbonImmutable;
 /**
  * ADR-870 — the ONLY reader of the effective time-tracking policy (portal, clock engine, cockpit, pre-payroll).
  *
- * Order: employee exception > position (job role) > Company assignment > Company default policy > built-in mode A.
+ * Order: employee exception > contract regime (C2.3, scope `work_model`) > position (job role) > Company assignment >
+ * Company default policy > built-in mode A.
+ *
+ * C2.3 — the EFFECTIVE tracking mode (`tracking`) and the counting follow the CONTRACT at that date :
+ *  - counting is in DAYS only when the contract's regime is listed by the Market (`time.days_counting`) — whatever the
+ *    mode (a forfait in mode A counts the punched days, never hours) ; without that Market data nothing is counted in
+ *    days (no coded fallback) ;
+ *  - mode B on a contract counted in hours is a DECLARATION OF HOURS (hourly tracking kept) : neither a position nor a
+ *    role ever exempts someone from hourly tracking ;
+ *  - a mode that does not suit the contract is reported (warnings / conflicts), the contract is never changed.
  * Every level is dated (`effective_from` / `effective_to`): the policy that applied on a past day is reproducible and
  * historical punches are never reinterpreted. Floors that the specific level can never relax:
  *  - mode C needs a substitution mechanism accepted by the Market (`workforce_time` / `time.mode_c_substitutes`),
  *    otherwise the policy is « to review » and the closest compliant mode (A) applies;
- *  - mode B counts DAYS only on a `forfait_jours` contract; on any other regime it is a declaration modality and the
- *    counting stays in hours (warning, never a silent change of regime);
+ *  - mode B counts DAYS only on a contract regime the Market lists ; on any other regime it is a declaration of hours ;
  *  - channels are a SUBSET of the Company policy's channels, minus channels without a configured provider;
  *  - geolocation « required » needs a written justification, otherwise conditional applies (conflict reported).
  * Country specifics are Market DATA (MarketRuleSet), never a code branch.
@@ -52,11 +60,20 @@ final class TimePolicyResolver
         $companyPolicy = $pick('company', null)?->policy
             ?? ($schemaReady ? TimePolicy::withoutGlobalScopes()->where('company_id', $employee->company_id)->where('is_default', true)->first() : null);
 
+        $workModel = ContractSituation::at($employee, $day)['values']['work_model_key'] ?? null;
+        // C2.3 — a policy chosen for the contract regime (dated) ; ignored until the C2.3 schema is migrated
+        $pickRegime = fn () => ($workModel && $schemaReady && \App\Core\System\SchemaGate::ready('tracking_modes'))
+            ? TimePolicyAssignment::withoutGlobalScopes()->tap($active)->where('scope', 'work_model')->where('scope_key', $workModel)
+                ->orderByDesc('effective_from')->orderByDesc('id')->with('policy')->first()
+            : null;
+
         $origin = 'builtin';
         $policy = null;
         $assignment = null;
         if ($a = $pick('employee', (int) $employee->id)) {
             [$policy, $origin, $assignment] = [$a->policy, 'employee', $a];
+        } elseif ($a = $pickRegime()) {
+            [$policy, $origin, $assignment] = [$a->policy, 'work_model', $a];
         } elseif ($employee->job_role_id && ($a = $pick('job_role', (int) $employee->job_role_id))) {
             [$policy, $origin, $assignment] = [$a->policy, 'job_role', $a];
         } elseif ($companyPolicy) {
@@ -75,14 +92,15 @@ final class TimePolicyResolver
             $mode = 'A';
         }
 
-        $workModel = ContractSituation::at($employee, $day)['values']['work_model_key'] ?? null;
-        $counting = 'hours';
-        if ($mode === 'B') {
-            if (in_array($workModel, $rules['days_counting_work_models'], true)) {
-                $counting = 'days';
-            } else {
-                $warnings[] = 'mode_b_counts_hours';
-            }
+        // C2.3 — counting follows the contract (Market data) ; the mode only says how the time is captured
+        $eligibleDays = $workModel !== null && in_array($workModel, $rules['days_counting_work_models'], true);
+        $counting = $eligibleDays ? 'days' : 'hours';
+        $tracking = match ($mode) { 'B' => $eligibleDays ? 'days' : 'hours', 'C' => 'substitute', default => 'clock' };
+        if ($mode === 'A' && $eligibleDays) {
+            $warnings[] = 'clock_on_days_contract'; // punched days are counted as days ; no hourly overtime
+        }
+        if (! $rules['days_counting_defined']) {
+            $warnings[] = 'days_counting_not_published'; // no Market data : nothing is counted in days
         }
 
         // Channels: subset of the Company's, minus providers not configured.
@@ -112,6 +130,9 @@ final class TimePolicyResolver
             'configured_mode' => $policy?->mode ?? 'A',
             'substitution' => $mode === 'C' ? $substitution : null,
             'counting' => $counting,
+            'tracking' => $tracking,          // C2.3 — clock | hours | days | substitute
+            'eligible_days' => $eligibleDays, // C2.3 — the contract regime is counted in days (Market data)
+            'days_counting_review' => $rules['days_counting_review'],
             'work_model' => $workModel,
             'half_day_allowed' => (bool) ($policy?->half_day_allowed ?? true),
             'validation' => $policy?->validation ?? 'manager',
@@ -136,10 +157,16 @@ final class TimePolicyResolver
                 ->activeAt($day)->orderByDesc('effective_from')->value('value');
         };
 
+        $days = MarketRuleSet::query()->where('market_key', $marketKey)->where('domain', 'workforce_time')->where('rule_key', 'time.days_counting')
+            ->activeAt($day)->orderByDesc('effective_from')->first();
+
         return [
             // No Market rule → mode C cannot be justified (the safe side).
             'mode_c_substitutes' => array_values((array) ($read('time.mode_c_substitutes')['mechanisms'] ?? [])),
-            'days_counting_work_models' => array_values((array) ($read('time.days_counting')['work_models'] ?? ['forfait_jours'])),
+            // C2.3 — no coded fallback : without Market data no regime is counted in days (reported)
+            'days_counting_work_models' => array_values((array) ($days?->value['work_models'] ?? [])),
+            'days_counting_defined' => $days !== null,
+            'days_counting_review' => $days?->effectiveReviewStatus(),
             // Shortest sensible retention when the Market says nothing.
             'geo_retention_days' => (int) ($read('time.geo_retention')['days'] ?? 30),
         ];

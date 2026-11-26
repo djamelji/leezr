@@ -1,0 +1,66 @@
+{
+ "LOG": [
+  {
+   "k": "7. Mon espace — grille de la semaine",
+   "v": 1
+  },
+  {
+   "k": "7a. congé du mardi reflété",
+   "v": "Congés payés"
+  },
+  {
+   "k": "7b. total affiché",
+   "v": "14 h 30"
+  },
+  {
+   "k": "7c. semaine envoyée",
+   "v": [
+    201,
+    [
+     "2026-11-23 worked 450 declared",
+     "2026-11-25 worked 420 declared"
+    ]
+   ]
+  },
+  {
+   "k": "7d. clock-in refusé en mode déclaration",
+   "v": 422
+  },
+  {
+   "k": "7m. Mon espace — grille de la semaine",
+   "v": 1
+  },
+  {
+   "k": "7m. débordement horizontal",
+   "v": false
+  },
+  {
+   "k": "8. Lucie — jours déclarés (lun., mar., demi-journée mer.)",
+   "v": [
+    201,
+    [
+     "2026-11-23 worked",
+     "2026-11-24 worked",
+     "2026-11-25 half_am"
+    ]
+   ]
+  },
+  {
+   "k": "8b. compteur du forfait (mobile)",
+   "v": "Jours travaillés : 3,5 / 218 · Restant : 214,5"
+  },
+  {
+   "k": "8c. pas d'heures demandées",
+   "v": 0
+  },
+  {
+   "k": "8d. débordement horizontal",
+   "v": false
+  },
+  {
+   "k": "8e. pointage refusé (forfait en déclaration)",
+   "v": 422
+  }
+ ],
+ "errors": []
+}

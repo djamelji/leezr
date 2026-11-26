@@ -21,6 +21,10 @@ const {
 
 const { days, rowInfo, stats } = useWeekBoard(ctx)
 
+// C2.3 — how each person's time is tracked (from the week's compliance report) : the planning is the same for all, the
+// row says who punches, who declares hours, who is counted in days
+const trackingOf = row => (ctx.boardReport?.value?.employees || []).find(e => e.employee_id === row.employee_id)?.tracking || null
+
 const { t } = useI18n()
 const shiftDuration = s => formatMinutes(shiftMins(s)) // ADR-893.1 : real time, break deducted (= server work_minutes)
 // C3 (ADR-907) — only a WHOLE-day confirmed absence conflicts with a shift ; a partial one (from–to) shares the day
@@ -81,7 +85,7 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
             <div
               v-if="d.coverage"
               class="wk-cov"
-              :title="t('planning.board.coverageHint', { a: d.coverage.assigned, n: d.coverage.need }) + (d.coverage.observed !== null && d.coverage.observed !== undefined ? ` · ${t('planning.board.coverageObserved', { o: d.coverage.observed })}` : '')"
+              :title="t('planning.board.coverageHint', { a: d.coverage.assigned, n: d.coverage.need }) + (d.coverage.published !== d.coverage.assigned ? ` · ${t('planning.board.coveragePublished', { p: d.coverage.published })}` : '') + (d.coverage.observed !== null && d.coverage.observed !== undefined ? ` · ${t('planning.board.coverageObserved', { o: d.coverage.observed })}` : '')"
               :data-test="`day-cov-${d.date}`"
             >
               <VProgressLinear
@@ -91,6 +95,14 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
                 rounded
               />
               <span :class="`text-${d.coverage.tone}`">{{ d.coverage.assigned }}/{{ d.coverage.need }}</span>
+            </div>
+            <!-- C2.2.1 — coverage already PUBLISHED (what the employees were told), when drafts change the forecast above -->
+            <div
+              v-if="d.coverage && d.coverage.published !== d.coverage.assigned"
+              class="wk-cov-observed text-medium-emphasis"
+              :data-test="`day-cov-published-${d.date}`"
+            >
+              {{ t('planning.board.coveragePublishedShort', { p: d.coverage.published, n: d.coverage.need }) }}
             </div>
             <!-- P1-7 — REAL coverage (today and past days), distinct from the planned one above : people really there -->
             <div
@@ -307,6 +319,11 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
                     v-else-if="rowMeta(row)"
                     class="text-caption text-medium-emphasis text-truncate"
                   >{{ rowMeta(row) }}</span>
+                  <span
+                    v-if="trackingOf(row) && trackingOf(row) !== 'clock'"
+                    class="text-caption text-info"
+                    :data-test="`plan-tracking-${row.employee_id}`"
+                  >{{ t(`tracking.mode.${trackingOf(row)}`) }}</span>
                 </div>
               </div>
             </td>

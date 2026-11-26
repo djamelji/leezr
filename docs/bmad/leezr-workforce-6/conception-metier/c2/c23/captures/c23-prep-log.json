@@ -1,0 +1,52 @@
+{
+ "LOG": [
+  {
+   "k": "16. remplacement — candidat présent",
+   "v": 1
+  },
+  {
+   "k": "16b. remplacement refusé par les contrôles du planning",
+   "v": [
+    422,
+    null,
+    "Repos quotidien insuffisant : au moins 11 h entre deux journées travaillées.",
+    []
+   ]
+  },
+  {
+   "k": "16c. refus affiché dans le volet",
+   "v": "Repos quotidien insuffisant : au moins 11 h entre deux journées travaillées."
+  },
+  {
+   "k": "16d. aucun remplacement créé",
+   "v": 0
+  },
+  {
+   "k": "17. échange proposé (Sal → Bob)",
+   "v": [
+    422,
+    "Une demande est déjà en cours pour ce créneau."
+   ]
+  },
+  {
+   "k": "17b. échange déjà accepté (rejeu)",
+   "v": 2
+  },
+  {
+   "k": "17c. demande visible",
+   "v": 1
+  },
+  {
+   "k": "17d. approbation refusée par les contrôles du planning",
+   "v": [
+    422,
+    "Le planning refuse ce changement : Repos quotidien insuffisant : au moins 11 h entre deux journées travaillées."
+   ]
+  },
+  {
+   "k": "17e. échange toujours « accepté » (rien appliqué)",
+   "v": "accepted"
+  }
+ ],
+ "errors": []
+}

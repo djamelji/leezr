@@ -23,6 +23,10 @@ class TimesheetLine extends Model
     const ANOMALY_LATE_ARRIVAL = 'late_arrival';
     const ANOMALY_EARLY_DEPARTURE = 'early_departure';
 
+    // C2.3 — a day tracked by DECLARATION (hours or days) : never « missing punch »
+    const ANOMALY_DECLARATION_MISSING = 'declaration_missing';
+    const ANOMALY_DECLARATION_PENDING = 'declaration_pending';
+
     // --- Anomaly severity ---
 
     const SEVERITY_ERROR = 'error';
@@ -38,6 +42,8 @@ class TimesheetLine extends Model
         self::ANOMALY_UNPLANNED_WORK => self::SEVERITY_INFO,
         self::ANOMALY_LEAVE_CONFLICT => self::SEVERITY_ERROR,
         self::ANOMALY_LATE_ARRIVAL => self::SEVERITY_INFO,
+        self::ANOMALY_DECLARATION_MISSING => self::SEVERITY_INFO,
+        self::ANOMALY_DECLARATION_PENDING => self::SEVERITY_INFO,
         self::ANOMALY_EARLY_DEPARTURE => self::SEVERITY_INFO,
     ];
 
@@ -74,6 +80,8 @@ class TimesheetLine extends Model
         'leave_type_code',
         'is_leave_day',
         'is_rest_day',
+        'tracking_mode', // C2.3 — clock | hours | days | substitute
+        'day_fraction',  // C2.3 — worked day fraction (days counting)
         'anomalies',
         'source_snapshot',
         'metadata',

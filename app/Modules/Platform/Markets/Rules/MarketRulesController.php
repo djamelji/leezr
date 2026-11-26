@@ -48,6 +48,13 @@ class MarketRulesController
                     'state' => $v->id === $inForce?->id ? 'in_force' : ($v->effective_from->toDateString() > $today ? 'scheduled' : 'past')])->values()];
         })->values(), 'companies' => Company::query()->where('market_key', $marketKey)->count(),
             'definitions' => \App\Core\Rules\RuleDefinitionRegistry::all(),
+            // C2.2.1 — the essential working-time referential of this Market : missing ⇒ Companies cannot publish plannings
+            'essential' => collect(\App\Core\Rules\RuleDefinitionRegistry::essential())->map(function ($d) use ($rows, $today) {
+                $v = $rows->first(fn ($r) => $r->domain === $d['domain'] && $r->rule_key === $d['rule_key'] && ($r->scope ?? 'national') === 'national'
+                    && $r->effective_from->toDateString() <= $today && (! $r->effective_until || $r->effective_until->toDateString() >= $today));
+
+                return $d + ['status' => $v ? $v->effectiveReviewStatus() : 'missing'];
+            })->values(),
             'modes' => \App\Core\Rules\ArticulationMode::ALL,
             'subdivisions' => app(MarketGeographyService::class)->subdivisions($marketKey),
             'legal_reviewers' => RuleLegalReviewService::designatedCount(),

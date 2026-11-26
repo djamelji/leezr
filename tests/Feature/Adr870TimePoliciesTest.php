@@ -127,7 +127,9 @@ class Adr870TimePoliciesTest extends TestCase
         $oct = TimePolicyResolver::at($this->karim, '2026-10-01');
         $this->assertSame(['B', 'job_role'], [$oct['mode'], $oct['origin']]);
         $this->assertSame('hours', $oct['counting'], 'hourly contract: mode B is a declaration modality, counting stays in hours');
-        $this->assertContains('mode_b_counts_hours', $oct['warnings']);
+        // C2.3 — on an hourly contract mode B IS the declaration of hours (hourly tracking kept) : no position exempts from it
+        $this->assertSame('hours', $oct['tracking']);
+        $this->assertFalse($oct['eligible_days']);
 
         // an individual exception touches nobody else; never retroactive; restore closes it at a date
         $this->as($this->owner)->postJson('/api/workforce/time-policies/assign', ['scope' => 'employee', 'scope_id' => $this->lea->id, 'policy_id' => $daily, 'effective_from' => '2026-09-01', 'reason' => 'x'])->assertStatus(422);
@@ -228,7 +230,11 @@ class Adr870TimePoliciesTest extends TestCase
         $this->as($this->leaU)->postJson('/api/workforce/me/day-declarations', ['date' => '2026-09-29', 'kind' => 'worked'])->assertStatus(422); // future
         $this->as($this->leaU)->postJson('/api/workforce/me/day-declarations', ['date' => '2026-09-20', 'kind' => 'worked'])->assertStatus(422); // too late
         $this->as($this->leaU)->postJson('/api/workforce/me/day-declarations', ['date' => '2026-09-28', 'kind' => 'half_am'])->assertStatus(422); // half day not allowed
-        $d = $this->as($this->leaU)->postJson('/api/workforce/me/day-declarations', ['date' => '2026-09-28', 'kind' => 'worked'])->assertCreated()->json('declaration');
+        // C2.3 — an hourly contract declares its HOURS (start, end, break) : a worked day without them is refused
+        $this->as($this->leaU)->postJson('/api/workforce/me/day-declarations', ['date' => '2026-09-28', 'kind' => 'worked'])->assertStatus(422);
+        $d = $this->as($this->leaU)->postJson('/api/workforce/me/day-declarations', ['date' => '2026-09-28', 'kind' => 'worked', 'start_time' => '08:30', 'end_time' => '17:00', 'break_minutes' => 60])
+            ->assertCreated()->json('declaration');
+        $this->assertSame([450, 'hours'], [$d['worked_minutes'], $d['counting']]);
         $this->assertSame('declared', $d['status']);
 
         $item = collect($this->as($this->owner)->getJson('/api/workforce/requests')->assertOk()->json('items'))->firstWhere('type', 'day_declaration');

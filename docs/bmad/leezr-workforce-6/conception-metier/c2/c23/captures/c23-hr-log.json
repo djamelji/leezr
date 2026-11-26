@@ -1,0 +1,153 @@
+{
+ "LOG": [
+  {
+   "k": "12. feuilles de temps (semaine du 23)",
+   "v": {
+    "livreur": {
+     "status": 201,
+     "counting": "hours",
+     "worked_minutes": 960,
+     "worked_days": null,
+     "overtime": 120,
+     "anomalies": [
+      "2026-11-23 insufficient_break",
+      "2026-11-24 insufficient_break",
+      "2026-11-26 missing_time_entry",
+      "2026-11-27 missing_time_entry"
+     ]
+    },
+    "rh": {
+     "status": 201,
+     "counting": "hours",
+     "worked_minutes": 1020,
+     "worked_days": null,
+     "overtime": 180,
+     "anomalies": [
+      "2026-11-23 insufficient_break",
+      "2026-11-24 insufficient_break",
+      "2026-11-25 missing_time_entry",
+      "2026-11-26 missing_time_entry",
+      "2026-11-27 missing_time_entry"
+     ]
+    },
+    "ops": {
+     "status": 201,
+     "counting": "days",
+     "worked_minutes": 0,
+     "worked_days": 3.5,
+     "overtime": 0,
+     "anomalies": [
+      "2026-11-23 declaration_pending",
+      "2026-11-24 declaration_pending",
+      "2026-11-25 declaration_pending",
+      "2026-11-26 declaration_pending"
+     ]
+    },
+    "sal": {
+     "status": 201,
+     "counting": "hours",
+     "worked_minutes": 1110,
+     "worked_days": null,
+     "overtime": 30,
+     "anomalies": [
+      "2026-11-23 declaration_pending",
+      "2026-11-25 declaration_pending"
+     ]
+    }
+   }
+  },
+  {
+   "k": "13. journée C3 du 24 — sal",
+   "v": {
+    "mode": "hours",
+    "totals": {
+     "planned": 510,
+     "worked": 0,
+     "to_declare": 0,
+     "declared_days": null,
+     "worked_in_planning": 0,
+     "unplanned": 0,
+     "breaks": 0,
+     "absences": 510,
+     "missing_to_qualify": 0,
+     "missing_qualified": 0,
+     "conflicts": 0,
+     "regularized": 0
+    },
+    "kinds": [
+     "absence"
+    ]
+   }
+  },
+  {
+   "k": "13. journée C3 du 24 — ops",
+   "v": {
+    "mode": "days",
+    "totals": {
+     "planned": 510,
+     "worked": 0,
+     "to_declare": 0,
+     "declared_days": 1,
+     "worked_in_planning": 0,
+     "unplanned": 0,
+     "breaks": 0,
+     "absences": 0,
+     "missing_to_qualify": 0,
+     "missing_qualified": 0,
+     "conflicts": 0,
+     "regularized": 0
+    },
+    "kinds": [
+     "declared_day"
+    ]
+   }
+  },
+  {
+   "k": "13. journée C3 du 24 — livreur",
+   "v": {
+    "mode": "clock",
+    "totals": {
+     "planned": 480,
+     "worked": 480,
+     "to_declare": 0,
+     "declared_days": null,
+     "worked_in_planning": 480,
+     "unplanned": 0,
+     "breaks": 0,
+     "absences": 0,
+     "missing_to_qualify": 0,
+     "missing_qualified": 0,
+     "conflicts": 0,
+     "regularized": 0
+    },
+    "kinds": [
+     "worked"
+    ]
+   }
+  },
+  {
+   "k": "15. pré-paie de la semaine (clone)",
+   "v": {
+    "create": "existing",
+    "compute": 200,
+    "lines": [
+     "1218 · hours · 960 min · HS 120",
+     "1220 · days · 3.5 j · HS 0",
+     "1237 · hours · 1110 min · HS 30"
+    ],
+    "excluded": [
+     "1219 missing_timesheet"
+    ]
+   }
+  },
+  {
+   "k": "14. cockpit RH (aujourd'hui)",
+   "v": [
+    "Collab Interne upcoming",
+    "Lucie Durand290594 no_obligation",
+    "Sal Arie no_obligation"
+   ]
+  }
+ ],
+ "errors": []
+}

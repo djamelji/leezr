@@ -79,7 +79,11 @@ final class PlanningComplianceEngine
         }
 
         $critical = collect($people)->flatMap(fn ($p) => collect($p['unverifiable'])->where('critical', true)
-            ->map(fn ($u) => ['employee_id' => $p['employee_id'], 'name' => $p['name'], 'key' => $u['key'], 'cause' => $u['cause'], 'message' => $u['message']]))->values()->all();
+            ->map(fn ($u) => ['employee_id' => $p['employee_id'], 'name' => $p['name'], 'key' => $u['key'], 'cause' => $u['cause'], 'message' => $u['message']]))->values();
+        // C2.2.1 — the Market's ESSENTIAL referential is missing (no rule, no reference week) : never lifted by a checkbox ;
+        // only the Platform completes it. A reading to settle (interpretation) still needs an explicit acknowledgement.
+        $referential = $critical->where('cause', 'rule')->unique('key')->values();
+        $critical = $critical->where('cause', '!=', 'rule')->values()->all();
 
         return [
             'from' => $from, 'to' => $to, 'status' => $people ? $status : 'empty',
@@ -88,6 +92,9 @@ final class PlanningComplianceEngine
             // C2.2.1 — critical checks that could not be evaluated : publishing needs an explicit acknowledgement
             'critical_unverifiable' => $critical,
             'needs_acknowledgement' => $critical !== [],
+            'referential_incomplete' => $referential->isNotEmpty(),
+            'referential_missing' => $referential->map(fn ($u) => ['key' => $u['key'], 'message' => $u['message']])->all(),
+            'market_key' => $company->market_key,
             'counts' => collect($people)->countBy('status')->all(),
             'employees' => $people,
         ];
@@ -258,6 +265,8 @@ final class PlanningComplianceEngine
 
         return [
             'employee_id' => $employee->id, 'name' => trim($employee->first_name.' '.$employee->last_name), 'zone' => $zone,
+            // C2.3 — how this person's time is tracked (shown on the planning row) ; the planning stays the same for all
+            'tracking' => \App\Modules\Workforce\Time\Policies\TimePolicyResolver::at($employee, $fromD->toDateString())['tracking'] ?? 'clock',
             'work_model' => $first['work_model'], 'status' => $status === self::INFO ? ($ctx->unverifiable ? 'unverified' : 'compliant') : $status,
             'findings' => $ctx->findings, 'unverifiable' => array_values($ctx->unverifiable), 'checks' => $ctx->checks,
             // C2.2.1 — what was really checked and passed (against values whose validation status is said), never a certificate

@@ -34,6 +34,7 @@ return [
     'weekly_rest_shared' => 'Week from :from to :to: the only possible rest (:length continuous) already serves as the previous week\'s weekly rest. Can it count for both weeks? Question for the legal reviewer: not verifiable.',
     'work_days_night' => 'Week from :from to :to: :observed planned days, but :touched calendar days touched when nights are counted (maximum :limit). How a night over two days counts is for the legal reviewer: not verifiable.',
     'publish_ack_required' => 'Some essential checks could not be verified. To publish anyway, confirm it explicitly and give a reason: the publication will be recorded as « not verified », never as compliant.',
+    'publish_referential_incomplete' => 'Publication impossible: the essential working-time referential of the Market « :market » is incomplete (:rules). A confirmation is not enough: the Platform must complete it (Markets › :market › Rules).',
     'publish_plan_changed' => 'The planning changed since the preview: the list of publishable shifts is no longer the same. Check the new preview.',
     'publish_nothing_eligible' => 'No shift of the selection can be published as it stands.',
     'kept_draft' => 'Stays a draft',

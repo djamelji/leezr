@@ -39,6 +39,8 @@ class TimesheetPeriod extends Model
         'total_planned_minutes',
         'total_leave_days_hundredths',
         'anomaly_count',
+        'counting',          // C2.3 — hours | days (from the contract regime)
+        'total_worked_days', // C2.3 — days counting only
         'submitted_by',
         'submitted_at',
         'approved_by',

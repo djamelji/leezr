@@ -27,7 +27,7 @@ class TimePolicyController extends Controller
         $company = $request->attributes->get('company');
         $policies = TimePolicy::withoutGlobalScopes()->where('company_id', $company->id)->orderByDesc('is_default')->orderBy('name')->get();
         $today = now()->toDateString();
-        $assignments = TimePolicyAssignment::withoutGlobalScopes()->where('company_id', $company->id)->whereIn('scope', ['job_role', 'employee'])
+        $assignments = TimePolicyAssignment::withoutGlobalScopes()->where('company_id', $company->id)->whereIn('scope', ['job_role', 'employee', 'work_model'])
             ->where(fn ($q) => $q->whereNull('effective_to')->orWhereDate('effective_to', '>=', $today))->orderBy('effective_from')->get();
         $roles = JobRole::withoutGlobalScopes()->where('company_id', $company->id)->orderBy('title')->get(['id', 'title']);
         $roleCounts = Employee::withoutGlobalScopes()->where('company_id', $company->id)->where('status', 'active')->whereNotNull('job_role_id')
@@ -39,6 +39,9 @@ class TimePolicyController extends Controller
             'policies' => $policies->map(fn ($p) => $this->presentPolicy($p))->values(),
             'positions' => $roles->map(fn ($r) => ['id' => $r->id, 'title' => $r->title, 'employees' => (int) ($roleCounts[$r->id] ?? 0),
                 'assignments' => $assignments->where('scope', 'job_role')->where('scope_id', $r->id)->map(fn ($a) => $this->presentAssignment($a))->values()])->values(),
+            // C2.3 — a policy per contract regime (dated) ; null until the C2.3 schema is migrated
+            'regimes' => \App\Core\System\SchemaGate::ready('tracking_modes') ? collect(\App\Core\Workforce\EmploymentContract::WORK_MODELS)->map(fn ($k) => ['key' => $k,
+                'assignments' => $assignments->where('scope', 'work_model')->where('scope_key', $k)->map(fn ($a) => $this->presentAssignment($a))->values()])->values() : null,
             'exceptions' => $assignments->where('scope', 'employee')->map(fn ($a) => $this->presentAssignment($a) + ['employee' => ['id' => $a->scope_id, 'name' => $empNames[$a->scope_id] ?? null]])->values(),
             'substitutes' => TimePolicyResolver::substitutesFor($company),
             'channels' => collect(TimePolicy::CHANNELS)->map(fn ($c) => ['key' => $c, 'available' => ! in_array($c, TimePolicyResolver::PROVIDER_CHANNELS, true) || TimePolicyResolver::providerConfigured($c)])->values(),
@@ -74,10 +77,15 @@ class TimePolicyController extends Controller
     public function assign(Request $request): JsonResponse
     {
         $company = $request->attributes->get('company');
-        $d = $request->validate(['scope' => 'required|in:job_role,employee', 'scope_id' => 'required|integer', 'policy_id' => 'nullable|integer',
+        $d = $request->validate(['scope' => 'required|in:job_role,employee,work_model', 'scope_id' => 'required_unless:scope,work_model|nullable|integer',
+            'scope_key' => 'required_if:scope,work_model|nullable|string|max:40', 'policy_id' => 'nullable|integer',
             'effective_from' => 'required|date', 'reason' => 'nullable|string|max:300']);
         $policy = isset($d['policy_id']) ? TimePolicy::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $d['policy_id'])->firstOrFail() : null;
-        $a = $this->policies->assign($company, $request->user(), $d['scope'], (int) $d['scope_id'], $policy, $d['effective_from'], $d['reason'] ?? null);
+        try { // C2.3 — scope work_model : a policy per contract regime (dated)
+            $a = $this->policies->assign($company, $request->user(), $d['scope'], isset($d['scope_id']) ? (int) $d['scope_id'] : null, $policy, $d['effective_from'], $d['reason'] ?? null, $d['scope_key'] ?? null);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['assignment' => $a ? $this->presentAssignment($a) : null], $a ? 201 : 200);
     }
@@ -110,9 +118,11 @@ class TimePolicyController extends Controller
     public function declare(Request $request): JsonResponse
     {
         $me = $this->me($request);
-        $d = $request->validate(['date' => 'required|date', 'kind' => 'required|string', 'note' => 'nullable|string|max:300']);
+        $d = $request->validate(['date' => 'required|date', 'kind' => 'required|string', 'note' => 'nullable|string|max:300',
+            'start_time' => 'nullable|string|max:5', 'end_time' => 'nullable|string|max:5', 'break_minutes' => 'nullable|integer|min:0|max:720']); // C2.3 : declared hours
         try {
-            return response()->json(['declaration' => $this->presentDay($this->days->declare($me, $d['date'], $d['kind'], $d['note'] ?? null))], 201);
+            return response()->json(['declaration' => $this->presentDay($this->days->declare($me, $d['date'], $d['kind'], $d['note'] ?? null,
+                array_intersect_key($d, array_flip(['start_time', 'end_time', 'break_minutes']))))], 201);
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -194,11 +204,14 @@ class TimePolicyController extends Controller
 
     private function presentAssignment(TimePolicyAssignment $a): array
     {
-        return ['id' => $a->id, 'scope' => $a->scope, 'scope_id' => $a->scope_id, 'policy_id' => $a->policy_id, 'from' => $a->effective_from?->toDateString(), 'to' => $a->effective_to?->toDateString(), 'reason' => $a->reason];
+        return ['id' => $a->id, 'scope' => $a->scope, 'scope_id' => $a->scope_id, 'scope_key' => $a->scope_key ?? null, 'policy_id' => $a->policy_id, 'from' => $a->effective_from?->toDateString(), 'to' => $a->effective_to?->toDateString(), 'reason' => $a->reason];
     }
 
-    private function presentDay(DayDeclaration $d): array
+    public function presentDay(DayDeclaration $d): array
     {
-        return ['id' => $d->id, 'date' => $d->date?->toDateString(), 'kind' => $d->kind, 'note' => $d->note, 'status' => $d->status, 'days' => $d->days(), 'version' => (int) $d->lock_version, 'decision_reason' => $d->decision_reason];
+        return ['id' => $d->id, 'date' => $d->date?->toDateString(), 'kind' => $d->kind, 'note' => $d->note, 'status' => $d->status, 'days' => $d->days(), 'version' => (int) $d->lock_version, 'decision_reason' => $d->decision_reason,
+            // C2.3 — declared hours (hourly contract) / counting, and who declared when it was not the employee
+            'start_time' => $d->start_time ? substr((string) $d->start_time, 0, 5) : null, 'end_time' => $d->end_time ? substr((string) $d->end_time, 0, 5) : null,
+            'break_minutes' => $d->break_minutes, 'worked_minutes' => $d->worked_minutes, 'counting' => $d->counting, 'declared_by' => $d->declared_by];
     }
 }

@@ -26,6 +26,7 @@ import EmployeeAmendments from '@/pages/company/workforce/employees/_EmployeeAme
 import EmploymentAtAGlance from './_EmploymentAtAGlance.vue'
 import EmployeePlanningSection from '@/pages/company/workforce/employees/_EmployeePlanningSection.vue'
 import EmployeeTimeSection from '@/pages/company/workforce/employees/_EmployeeTimeSection.vue'
+import EmployeeTrackingPanel from '@/pages/company/workforce/employees/_EmployeeTrackingPanel.vue'
 import EmployeeLeaveSection from '@/pages/company/workforce/employees/_EmployeeLeaveSection.vue'
 import EmployeeDocumentsSection from '@/pages/company/workforce/employees/_EmployeeDocumentsSection.vue'
 import EmployeeSignaturesSection from '@/pages/company/workforce/employees/_EmployeeSignaturesSection.vue'
@@ -896,6 +897,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                     :min-height="80"
                     transition="none"
                   >
+                    <EmployeeTrackingPanel :employee-id="store.employeeId" />
                     <EmployeeTimeSection :employee-id="store.employeeId" />
                   </VLazy>
                 </section>

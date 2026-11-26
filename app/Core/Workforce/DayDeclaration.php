@@ -16,9 +16,10 @@ class DayDeclaration extends Model
 
     public const KINDS = ['worked', 'half_am', 'half_pm', 'rest', 'absence'];
 
-    protected $fillable = ['company_id', 'employee_id', 'date', 'kind', 'note', 'status', 'policy_id', 'decided_by', 'decided_at', 'decision_reason', 'lock_version'];
+    protected $fillable = ['company_id', 'employee_id', 'date', 'kind', 'note', 'status', 'policy_id', 'decided_by', 'decided_at', 'decision_reason', 'lock_version',
+        'start_time', 'end_time', 'break_minutes', 'worked_minutes', 'counting', 'declared_by']; // C2.3
 
-    protected $casts = ['date' => 'date', 'decided_at' => 'datetime', 'lock_version' => 'integer'];
+    protected $casts = ['date' => 'date', 'decided_at' => 'datetime', 'lock_version' => 'integer', 'break_minutes' => 'integer', 'worked_minutes' => 'integer'];
 
     public function employee(): BelongsTo
     {

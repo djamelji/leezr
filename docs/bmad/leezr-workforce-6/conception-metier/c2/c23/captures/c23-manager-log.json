@@ -1,0 +1,45 @@
+{
+ "LOG": [
+  {
+   "k": "9. demandes — déclarations à valider (périmètre équipe)",
+   "v": [
+    "Sal Arie 2026-11-26",
+    "Sal Arie 2026-11-23",
+    "Sal Arie 2026-11-25",
+    "Lucie Durand290594 2026-11-23",
+    "Lucie Durand290594 2026-11-24",
+    "Lucie Durand290594 2026-11-25",
+    "Lucie Durand290594 2026-11-26"
+   ]
+  },
+  {
+   "k": "9b. validation (écran)",
+   "v": 200
+  },
+  {
+   "k": "10. droits du manager sur la fiche de Sal",
+   "v": "Déclarer pour cette personne Approuver Définir une exception Suivi de charge"
+  },
+  {
+   "k": "10b. « déclarer pour » proposé ?",
+   "v": 0
+  },
+  {
+   "k": "10c. déclarer pour Sal par l'API sans time_manage",
+   "v": 403
+  },
+  {
+   "k": "10d. fiche hors périmètre (RH 1219)",
+   "v": 404
+  },
+  {
+   "k": "11. manager mobile — fiche forfait",
+   "v": "Suivi du temps Suivi en jours Décompte en jours Politique « Déclaration » — politique du régime de contrat · contrat au forfait jours Déclarer pour cette personne Approuver Définir une exception Suivi de charge HISTORIQUE DU MODE passé 26 nov. 2025 → 31 oct. 2026 Pointage horaire · Décompte en heures · sans contrat · Pointage (politique de l'entreprise) passé 1 nov. 2026 → 15 nov. 2026 Pointage ho"
+  },
+  {
+   "k": "11b. débordement horizontal",
+   "v": false
+  }
+ ],
+ "errors": []
+}

@@ -73,14 +73,21 @@ final class TimePolicyService
         });
     }
 
-    public function assign(Company $company, User $actor, string $scope, ?int $scopeId, ?TimePolicy $policy, string $from, ?string $reason): ?TimePolicyAssignment
+    public function assign(Company $company, User $actor, string $scope, ?int $scopeId, ?TimePolicy $policy, string $from, ?string $reason, ?string $scopeKey = null): ?TimePolicyAssignment
     {
-        if (! in_array($scope, ['job_role', 'employee'], true)) {
+        if (! in_array($scope, ['job_role', 'employee', 'work_model'], true)) {
             throw ValidationException::withMessages(['scope' => __('time_policy.bad_scope')]);
         }
-        $exists = $scope === 'job_role'
-            ? JobRole::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $scopeId)->exists()
-            : Employee::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $scopeId)->exists();
+        // C2.3 — a policy per contract regime : the regime must be a known work model ; it never changes a contract
+        if ($scope === 'work_model' && ! \App\Core\System\SchemaGate::ready('tracking_modes')) {
+            throw new \DomainException(__('time_policy.tracking_pending'));
+        }
+        $exists = match ($scope) {
+            'job_role' => JobRole::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $scopeId)->exists(),
+            'work_model' => in_array($scopeKey, \App\Core\Workforce\EmploymentContract::WORK_MODELS, true),
+            default => Employee::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $scopeId)->exists(),
+        };
+        $scopeId = $scope === 'work_model' ? null : $scopeId;
         if (! $exists) {
             abort(404);
         }
@@ -92,9 +99,10 @@ final class TimePolicyService
             throw ValidationException::withMessages(['effective_from' => __('time_policy.no_past')]); // history is never rewritten
         }
 
-        return DB::transaction(function () use ($company, $actor, $scope, $scopeId, $policy, $day, $reason) {
+        return DB::transaction(function () use ($company, $actor, $scope, $scopeId, $policy, $day, $reason, $scopeKey) {
             // close what is open at that date for the same scope (the past is kept as is)
-            $open = TimePolicyAssignment::withoutGlobalScopes()->where('company_id', $company->id)->where('scope', $scope)->where('scope_id', $scopeId)
+            $open = TimePolicyAssignment::withoutGlobalScopes()->where('company_id', $company->id)->where('scope', $scope)
+                ->when($scope === 'work_model', fn ($q) => $q->where('scope_key', $scopeKey), fn ($q) => $q->where('scope_id', $scopeId))
                 ->where(fn ($q) => $q->whereNull('effective_to')->orWhereDate('effective_to', '>=', $day->toDateString()))->lockForUpdate()->get();
             foreach ($open as $a) {
                 if ($a->effective_from->gte($day)) {
@@ -106,9 +114,10 @@ final class TimePolicyService
             $created = null;
             if ($policy) { // null = restore the inherited policy from that date
                 $created = TimePolicyAssignment::withoutGlobalScopes()->create(['company_id' => $company->id, 'scope' => $scope, 'scope_id' => $scopeId,
+                    'scope_key' => $scope === 'work_model' ? $scopeKey : null,
                     'policy_id' => $policy->id, 'effective_from' => $day->toDateString(), 'reason' => $reason, 'created_by' => $actor->id]);
             }
-            $this->audit($company, $policy ? 'assigned' : 'restored', $scope, $scopeId, null, ['policy_id' => $policy?->id, 'from' => $day->toDateString(), 'reason' => $reason]);
+            $this->audit($company, $policy ? 'assigned' : 'restored', $scope, $scopeId, null, ['policy_id' => $policy?->id, 'from' => $day->toDateString(), 'reason' => $reason, 'scope_key' => $scopeKey]);
             $this->emit($company, $scope, $scopeId);
 
             return $created;

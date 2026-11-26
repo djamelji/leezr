@@ -140,6 +140,9 @@ class PublishShiftsUseCase
             if ($report['needs_approval'] && mb_strlen($reason) < 5) {
                 throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, 'planning_compliance_reason_required');
             }
+            if ($report['referential_incomplete'] ?? false) { // C2.2.1 — no checkbox lifts a missing Market referential
+                throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, 'planning_compliance_referential_incomplete');
+            }
             if ($report['needs_acknowledgement'] && (! $acknowledgeUnverifiable || mb_strlen($reason) < 5)) {
                 throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, 'planning_compliance_ack_required');
             }

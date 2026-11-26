@@ -144,6 +144,16 @@ class C221PlanningComplianceTest extends TestCase
         $this->assertCount(1, $w, 'the real elapsed time is measured, not the wall clock');
     }
 
+    public function test_the_platform_sees_the_essential_referential_of_a_market(): void
+    {
+        $this->setUpCompany();
+        MarketRuleSet::query()->where('rule_key', 'rest_weekly_min')->delete();
+        $rows = collect(app(\App\Modules\Platform\Markets\Rules\MarketRulesController::class)->index('FR')->getData(true)['essential'])->keyBy('rule_key');
+        $this->assertSame('missing', $rows['rest_weekly_min']['status']);
+        $this->assertSame('to_review', $rows['rest_daily_min']['status'], 'the historic French values stay « to review », never shown validated');
+        $this->assertSame(['weekly_reference_period', 'rest_daily_min', 'rest_weekly_min', 'daily_hours_max', 'weekly_hours_max'], $rows->keys()->all());
+    }
+
     public function test_the_reference_week_is_the_markets_and_is_cut_in_the_employees_zone(): void
     {
         $this->setUpCompany();
@@ -315,19 +325,20 @@ class C221PlanningComplianceTest extends TestCase
         $this->assertFalse($p['validated_only'], 'checked against values not legally validated : said');
         $this->assertSame('validation', collect($p['unverifiable'])->firstWhere('key', 'to_review')['cause']);
 
-        // a critical rule missing (no reference week) : acknowledgement + reason required ; a breach is never lifted by it
+        // the Market's essential referential missing (no reference week) : refused outright — no checkbox lifts it, only
+        // the Platform completes the Market (C2.2.1 review) ; a breach is never lifted either
         MarketRuleSet::query()->where('rule_key', 'weekly_reference_period')->delete();
         $more = $this->days($e, $this->range('2026-12-14', 5));
-        $r = $this->publish($more)->assertStatus(422)->assertJsonPath('code', 'planning_compliance_ack_required');
-        $this->assertSame(['reference_period', 'rule'], [$r->json('compliance.critical_unverifiable.0.key'), $r->json('compliance.critical_unverifiable.0.cause')]);
-        $long = $this->raw($e, '2026-12-21', '06:00', '19:00')->id; // 13 h : over the daily maximum
-        $this->publish([$long], ['acknowledge_unverifiable' => true, 'compliance_reason' => 'Je prends la responsabilité'])->assertStatus(422)->assertJsonPath('code', 'planning_compliance_blocked');
-        $this->publish($more, ['acknowledge_unverifiable' => true, 'compliance_reason' => 'Semaine de référence non publiée'])->assertOk();
-        $this->assertSame('reference_period', Shift::query()->find($more[0])->metadata['compliance']['unverified_acknowledged'][0]['key']);
-        $this->assertSame('draft', Shift::query()->find($long)->status);
+        $r = $this->publish($more)->assertStatus(422)->assertJsonPath('code', 'planning_compliance_referential_incomplete');
+        $this->assertTrue($r->json('compliance.referential_incomplete'));
+        $this->assertSame('reference_period', $r->json('compliance.referential_missing.0.key'));
+        $this->assertStringContainsString('« FR »', $r->json('message'));
+        $this->publish($more, ['acknowledge_unverifiable' => true, 'compliance_reason' => 'Semaine de référence non publiée'])->assertStatus(422)
+            ->assertJsonPath('code', 'planning_compliance_referential_incomplete');
+        $this->assertSame(0, Shift::query()->whereIn('id', $more)->where('status', 'published')->count());
     }
 
-    public function test_a_replacement_also_needs_the_explicit_acknowledgement_of_a_critical_unknown(): void
+    public function test_a_replacement_follows_the_same_publication_controls_and_a_missing_referential_is_never_acknowledged(): void
     {
         $this->setUpCompany();
         $a = $this->person('Titulaire');
@@ -336,10 +347,11 @@ class C221PlanningComplianceTest extends TestCase
         $this->publish([$s])->assertOk();
         MarketRuleSet::query()->where('rule_key', 'weekly_reference_period')->delete();
         $body = ['employee_id' => $b->id, 'start_at' => '2026-12-09 08:00:00', 'end_at' => '2026-12-09 12:00:00'];
-        $this->api()->postJson("/api/workforce/planning/shifts/$s/replace", $body)->assertStatus(422)->assertJsonPath('code', 'planning_compliance_ack_required')
-            ->assertJsonPath('compliance.critical_unverifiable.0.key', 'reference_period');
-        $r = $this->api()->postJson("/api/workforce/planning/shifts/$s/replace", $body + ['acknowledge_unverifiable' => true, 'compliance_reason' => 'Remplacement urgent, semaine non publiée'])->assertCreated();
-        $this->assertSame('reference_period', Shift::query()->find($r->json('replacement.id'))->metadata['compliance']['unverified_acknowledged'][0]['key']);
+        $this->api()->postJson("/api/workforce/planning/shifts/$s/replace", $body)->assertStatus(422)->assertJsonPath('code', 'planning_compliance_referential_incomplete');
+        $this->api()->postJson("/api/workforce/planning/shifts/$s/replace", $body + ['acknowledge_unverifiable' => true, 'compliance_reason' => 'Remplacement urgent, semaine non publiée'])
+            ->assertStatus(422)->assertJsonPath('code', 'planning_compliance_referential_incomplete');
+        $this->assertSame(0, Shift::query()->where('replaces_shift_id', $s)->count(), 'rolled back : no replacement created');
+        $this->assertSame('published', Shift::query()->find($s)->status);
     }
 
     // ── 4. selective publication ────────────────────────────────────────────────────────────────────────────────────

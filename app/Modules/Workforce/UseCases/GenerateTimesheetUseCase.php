@@ -191,6 +191,23 @@ class GenerateTimesheetUseCase
                 }
             }
 
+            // C2.3 — how EACH day is tracked (the mode and the contract may change inside the period) ; the declarations
+            // of mode B (hours or days, not rejected). Before the C2.3 migration : punches only, as before.
+            $c23 = \App\Core\System\SchemaGate::ready('tracking_modes');
+            $trackMemo = [];
+            $trackingAt = function (string $d) use (&$trackMemo, $employee, $c23) {
+                if (! $c23) {
+                    return ['tracking' => 'clock', 'counting' => 'hours'];
+                }
+
+                return $trackMemo[$d] ??= array_intersect_key(\App\Modules\Workforce\Time\Policies\TimePolicyResolver::at($employee, $d) + ['tracking' => 'clock'], array_flip(['tracking', 'counting']));
+            };
+            $declarations = $c23 ? \App\Core\Workforce\DayDeclaration::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])->where('status', '!=', 'rejected')->get()
+                ->keyBy(fn ($d) => $d->date->toDateString()) : collect();
+            $countingSeen = [];
+            $todayLocal = \Carbon\CarbonImmutable::now($zone)->toDateString();
+
             // Generate lines for each day in the period
             $dates = CarbonPeriod::create($start, $end);
 
@@ -285,10 +302,39 @@ class GenerateTimesheetUseCase
                     ];
                 }
 
+                // --- C2.3 : the day as it is tracked ---
+                $track = $trackingAt($dateString);
+                $countingSeen[$track['counting']] = true;
+                $decl = $declarations->get($dateString);
+                $dayFraction = null;
+                $declaredDay = in_array($track['tracking'], ['hours', 'days'], true);
+                if ($track['tracking'] === 'hours' && $decl && $decl->kind === 'worked' && (int) $decl->worked_minutes > 0 && empty($dayAllocations)) {
+                    $workedMinutes = (int) $decl->worked_minutes; // declared hours (never a punch invented)
+                    $breakMinutes = (int) ($decl->break_minutes ?? 0);
+                }
+                if ($track['counting'] === 'days') {
+                    // a worked day or half day (declared, or punched in mode A) ; never hours ; never on a leave day
+                    $dayFraction = $decl ? $decl->days() : (! empty($dayAllocations) ? 1.0 : 0.0);
+                    if ($isLeaveDay && $dayFraction > 0) {
+                        $anomalies[] = ['type' => TimesheetLine::ANOMALY_LEAVE_CONFLICT, 'severity' => TimesheetLine::SEVERITY_ERROR,
+                            'details' => ['leave_request_ids' => $dayLeaves->pluck('id')->toArray(), 'declared_kind' => $decl?->kind, 'day_fraction' => $dayFraction]];
+                        $dayFraction = 0.0;
+                    }
+                }
+                if ($declaredDay && ! $isLeaveDay && $dateString <= $todayLocal) {
+                    if (! $decl && $dayShifts->isNotEmpty()) {
+                        $anomalies[] = ['type' => TimesheetLine::ANOMALY_DECLARATION_MISSING, 'severity' => TimesheetLine::SEVERITY_INFO,
+                            'details' => ['tracking' => $track['tracking'], 'shift_ids' => $dayShifts->pluck('id')->toArray()]];
+                    } elseif ($decl && $decl->status === 'declared') {
+                        $anomalies[] = ['type' => TimesheetLine::ANOMALY_DECLARATION_PENDING, 'severity' => TimesheetLine::SEVERITY_INFO,
+                            'details' => ['tracking' => $track['tracking'], 'declaration_id' => $decl->id]];
+                    }
+                }
+
                 // --- Anomaly detection ---
 
-                // Missing time entry: shift exists but no completed entry
-                if ($dayShifts->isNotEmpty() && empty($dayAllocations) && ! $isLeaveDay) {
+                // Missing time entry: shift exists but no completed entry — only for a day tracked by PUNCH (C2.3)
+                if (! $declaredDay && $dayShifts->isNotEmpty() && empty($dayAllocations) && ! $isLeaveDay) {
                     $anomalies[] = [
                         'type' => TimesheetLine::ANOMALY_MISSING_TIME_ENTRY,
                         'severity' => TimesheetLine::SEVERITY_INFO,
@@ -327,10 +373,10 @@ class GenerateTimesheetUseCase
                 // Heures supplémentaires journalières — P0 (ADR-701) : la QUANTITÉ constatée est conservée
                 // dans la colonne `daily_overtime_minutes` (ci-dessous) ; elle N'EST PLUS écrite comme une
                 // anomalie technique. Une heure sup est un CONSTAT à qualifier, pas une anomalie de pointage.
-                $dailyOvertimeMinutes = max(0, $workedMinutes - $dailyThreshold);
+                $dailyOvertimeMinutes = $track['counting'] === 'days' ? 0 : max(0, $workedMinutes - $dailyThreshold); // C2.3 : no hourly overtime on days
 
                 // Insufficient break
-                if ($workedMinutes > 360 && $breakMinutes < $minimumBreak) {
+                if ($track['counting'] !== 'days' && $workedMinutes > 360 && $breakMinutes < $minimumBreak) {
                     $anomalies[] = [
                         'type' => TimesheetLine::ANOMALY_INSUFFICIENT_BREAK,
                         'severity' => TimesheetLine::SEVERITY_WARNING,
@@ -420,6 +466,7 @@ class GenerateTimesheetUseCase
                     'is_leave_day' => $isLeaveDay,
                     'is_rest_day' => false,
                     'anomalies' => ! empty($anomalies) ? $anomalies : null,
+                ] + ($c23 ? ['tracking_mode' => $track['tracking'], 'day_fraction' => $dayFraction] : []) + [
                     'metadata' => [
                         'night_minutes' => $nightMinutes,
                         'sunday_minutes' => $sundayMinutes,
@@ -433,6 +480,7 @@ class GenerateTimesheetUseCase
                         'paid_break_minutes' => $paidBreakMinutes,
                         'break_included_in_worktime' => $breakIncludedInWorktime,
                         'break_paid' => $breakPaid,
+                        'declaration' => $decl ? ['id' => $decl->id, 'kind' => $decl->kind, 'status' => $decl->status, 'declared_by' => $decl->declared_by] : null, // C2.3
                     ],
                     'source_snapshot' => [
                         'time_entries' => $timeEntrySnapshots,
@@ -451,7 +499,9 @@ class GenerateTimesheetUseCase
             }
             $weeklyThreshold = (int) ($weeklyHours * 60);
             foreach ($weeklyWorked as $weekNum => $total) {
-                if ($total > $weeklyThreshold) {
+                // C2.3 — a week counted in days has no hourly overtime (whatever was punched)
+                $daysWeek = $allLines->filter(fn ($l) => $l->date->isoWeek() === $weekNum)->contains(fn ($l) => $l->day_fraction !== null);
+                if (! $daysWeek && $total > $weeklyThreshold) {
                     // Add weekly overtime anomaly to the last day of that week in the period
                     $lastDayOfWeek = $allLines
                         ->filter(fn ($l) => $l->date->isoWeek() === $weekNum)
@@ -477,6 +527,10 @@ class GenerateTimesheetUseCase
 
             // Recompute totals
             $period->recomputeTotals();
+            if ($c23) { // C2.3 — the period's counting (from the contract) and its worked days (never hours)
+                $period->counting = isset($countingSeen['days']) ? (isset($countingSeen['hours']) ? 'mixed' : 'days') : 'hours';
+                $period->total_worked_days = isset($countingSeen['days']) ? round((float) $period->lines()->sum('day_fraction'), 2) : null;
+            }
             $period->save();
 
             app(AuditLogger::class)->logCompany(

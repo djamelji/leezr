@@ -9737,7 +9737,9 @@
       "days": "{n} j",
       "clockChange": "Changement d’heure cette nuit : {real} de travail réel",
       "coverageObserved": "{o} présents constatés",
-      "coverageObservedShort": "{o} présent(s)"
+      "coverageObservedShort": "{o} présent(s)",
+      "coveragePublished": "dont {p} publiés (le reste en brouillon)",
+      "coveragePublishedShort": "publié {p}/{n}"
     },
     "day": {
       "timeline": "Frise",
@@ -9805,7 +9807,10 @@
         "interpretation": "à confirmer par le juriste",
         "regime": "régime du contrat"
       },
-      "needsAck": "Des contrôles essentiels n'ont pas pu être vérifiés : publication possible seulement avec une confirmation explicite et un motif (enregistrée « non vérifiée »)."
+      "needsAck": "Des contrôles essentiels n'ont pas pu être vérifiés : publication possible seulement avec une confirmation explicite et un motif (enregistrée « non vérifiée »).",
+      "referential": "Publication impossible : le référentiel essentiel du temps de travail du Market « {market} » est incomplet. Une confirmation ne suffit pas.",
+      "referentialTitle": "Référentiel du Market « {market} » incomplet",
+      "referentialHint": "Seule la Platform peut le compléter (Marchés › Règles › référentiel essentiel). Prévenez votre interlocuteur Leezr."
     }
   },
   "leaves": {
@@ -14122,7 +14127,12 @@
       "missing_clock_out_after_minutes": "Sortie oubliée après la fin du créneau (min)",
       "employee_reminder_enabled": "Rappeler au salarié qu'il est attendu",
       "inherited": "Hérité · défaut {value}"
-    }
+    },
+    "regimesTitle": "Par régime de contrat",
+    "regimesHint": "Une politique datée par régime : par exemple, les contrats au forfait jours en suivi en jours. Le contrat n'est jamais modifié ; un contrat horaire reste suivi en heures, même en déclaration.",
+    "regimeInherits": "Politique de l'entreprise (pas de politique propre)",
+    "regimeScheduled": "à partir du {date} : {name}",
+    "regimeTitle": "Régime : contrat {title}"
   },
   "myTime": {
     "declared": "Journée enregistrée",
@@ -14636,7 +14646,15 @@
     },
     "noReviewer": "Aucun relecteur juridique n’est désigné : aucune règle ne peut passer « validée ». Les règles publiées s’appliquent avec le statut « à revoir ». Désignez un relecteur en lui attribuant le rôle « Legal reviewer ».",
     "notConfiguredTitle": "{n} règle(s) définie(s) sans version pour ce Market",
-    "notConfiguredHint": "Non configurées : les contrôles correspondants sont « non vérifiables ». Une première version se propose puis passe par les quatre yeux et la revue juridique ; aucune valeur n’est préremplie."
+    "notConfiguredHint": "Non configurées : les contrôles correspondants sont « non vérifiables ». Une première version se propose puis passe par les quatre yeux et la revue juridique ; aucune valeur n’est préremplie.",
+    "essentialMissing": "Référentiel essentiel du temps de travail incomplet : {n} règle(s) manquante(s). Les sociétés de ce Market ne peuvent pas publier de planning.",
+    "essentialComplete": "Référentiel essentiel du temps de travail présent.",
+    "essentialHint": "Semaine de référence, repos quotidien et hebdomadaire, durées maximales. Une règle « à revoir » reste utilisable avec avertissement ; seule une règle absente bloque.",
+    "essentialStatus": {
+      "missing": "absente",
+      "to_review": "à revoir",
+      "validated": "validée"
+    }
   },
   "outbox": {
     "title": "Bus d'événements",
@@ -15311,5 +15329,123 @@
       "source": "Source (texte, article, annexe)",
       "reference": "Référence"
     }
+  },
+  "tracking": {
+    "title": "Suivi du temps",
+    "mode": {
+      "clock": "Pointage horaire",
+      "hours": "Déclaration des heures",
+      "days": "Suivi en jours",
+      "substitute": "Sans pointage individuel"
+    },
+    "counting": {
+      "hours": "Décompte en heures",
+      "days": "Décompte en jours"
+    },
+    "origin": {
+      "employee": "exception individuelle",
+      "work_model": "politique du régime de contrat",
+      "job_role": "politique du poste",
+      "company": "politique de l'entreprise",
+      "builtin": "réglage par défaut"
+    },
+    "originLine": "Politique « {policy} » — {origin}",
+    "regime": "contrat {regime}",
+    "builtin": "pointage (par défaut)",
+    "workModel": {
+      "horaire": "horaire",
+      "forfait_jours": "au forfait jours",
+      "forfait_heures": "au forfait heures"
+    },
+    "warnings": {
+      "clock_on_days_contract": "Pointage sur un contrat décompté en jours : les journées pointées sont comptées en jours, jamais en heures ni en heures supplémentaires.",
+      "days_counting_not_published": "Le Market ne publie aucun régime décompté en jours : tout est décompté en heures.",
+      "mode_c_without_substitute": "Mode sans pointage non admis par le Market : le pointage s'applique.",
+      "geo_required_without_justification": "Géolocalisation obligatoire sans justification : géolocalisation conditionnelle appliquée."
+    },
+    "schemaPending": "Mise à niveau en attente : déclaration des heures, politique par régime et suivi de charge seront disponibles après la migration C2.3.",
+    "rights": {
+      "declare_for": "Déclarer pour cette personne",
+      "approve": "Approuver",
+      "set_exception": "Définir une exception",
+      "review": "Suivi de charge"
+    },
+    "setException": "Définir une exception",
+    "exceptionHint": "Datée et motivée. Elle ne modifie jamais le contrat ; un mode inadapté au contrat est signalé.",
+    "exceptionSaved": "Exception enregistrée",
+    "inherit": "Revenir à la politique héritée",
+    "policy": "Politique",
+    "from": "À partir du",
+    "reason": "Motif",
+    "declareFor": "Déclarer pour cette personne",
+    "declareForHint": "Tracé : la déclaration indique qu'elle a été saisie par un tiers ; elle suit la validation de la politique.",
+    "declared": "Déclaration enregistrée",
+    "date": "Date",
+    "dayKind": "Journée",
+    "start": "Début",
+    "end": "Fin",
+    "breakMin": "Pause (min)",
+    "history": "Historique du mode",
+    "open": "en cours",
+    "state": {
+      "past": "passé",
+      "current": "en vigueur",
+      "scheduled": "programmé"
+    },
+    "counterTitle": "Compteur du forfait — {year}",
+    "cap": "Plafond du contrat",
+    "capMissing": "non renseigné",
+    "worked": "Jours travaillés",
+    "remaining": "Restant",
+    "pending": "Dont en attente",
+    "leave": "Jours de congé",
+    "overCap": "Plafond du forfait dépassé.",
+    "conflicts": "Journée déclarée travaillée sur un congé (non comptée) : {dates}",
+    "referenceNote": "Affichage par année civile : la période de référence du forfait n'est pas publiée comme donnée, ce n'est pas une règle.",
+    "reviews": "Suivi de la charge de travail",
+    "addReview": "Nouveau suivi",
+    "reviewHint": "Revue périodique tracée. Aucune fréquence n'est imposée par l'application.",
+    "reviewSaved": "Suivi enregistré",
+    "noReview": "Aucun suivi enregistré.",
+    "reviewDate": "Date du suivi",
+    "workloadLabel": "Charge de travail",
+    "workload": {
+      "adapted": "charge adaptée",
+      "heavy": "charge lourde",
+      "excessive": "charge excessive"
+    },
+    "restRespected": "Repos quotidien et hebdomadaire respectés",
+    "balance": "Équilibre vie professionnelle / personnelle préservé",
+    "restOk": "repos respectés",
+    "restKo": "repos non respectés",
+    "balanceOk": "équilibre préservé",
+    "balanceKo": "équilibre à revoir",
+    "actions": "Actions décidées",
+    "declarations": "Déclarations récentes",
+    "kind": {
+      "worked": "Journée travaillée",
+      "half_am": "Demi-journée (matin)",
+      "half_pm": "Demi-journée (après-midi)",
+      "rest": "Repos",
+      "absence": "Absence"
+    },
+    "status": {
+      "declared": "à valider",
+      "approved": "validée",
+      "rejected": "refusée"
+    },
+    "byOther": "saisie par un tiers",
+    "week": {
+      "title": "Déclarer ma semaine",
+      "hint": "Heures réalisées, jour par jour. Une journée future ne se déclare pas.",
+      "send": "Envoyer la semaine",
+      "sent": "Semaine envoyée",
+      "total": "Total",
+      "leave": "Congé",
+      "modeHint": "Vous déclarez vos heures (sans pointage) ; elles sont validées selon la politique de l'entreprise."
+    },
+    "daysValue": "{n} j",
+    "notApplicable": "sans objet (jours)",
+    "noContract": "sans contrat"
   }
 }

@@ -1,0 +1,62 @@
+{
+ "LOG": [
+  {
+   "k": "1. réglages — par régime de contrat",
+   "v": "horaire Politique de l'entreprise (pas de politique propre) Changer au forfait jours Déclaration Changer au forfait heures Politique de l'entreprise (pas de politique propre) Changer"
+  },
+  {
+   "k": "2. planning — mode sur la ligne",
+   "v": {
+    "sal": "Déclaration des heures",
+    "ops": "Suivi en jours",
+    "livreur": 0
+   }
+  },
+  {
+   "k": "3. fiche livreur",
+   "v": "Suivi du temps Pointage horaire Décompte en heures Politique « Pointage » — politique de l'entreprise · contrat horaire Déclarer pour cette personne Approuver Définir une exception Suivi de charge Définir une exception HISTORIQUE DU MODE passé 26 nov. 2025 → 31 oct. 2026 Pointage horaire · Décompte en heures · sans contrat · Pointage (politique de l'entreprise) en vigueur 1 nov. 2026 → en cours Pointage horaire · Décompte en heures · contrat horaire · Pointage (politique de l'entreprise)"
+  },
+  {
+   "k": "3. fiche rh",
+   "v": "Suivi du temps Pointage horaire Décompte en heures Politique « Pointage » — politique de l'entreprise · contrat horaire Déclarer pour cette personne Approuver Définir une exception Suivi de charge Définir une exception HISTORIQUE DU MODE passé 26 nov. 2025 → 31 oct. 2026 Pointage horaire · Décompte en heures · sans contrat · Pointage (politique de l'entreprise) en vigueur 1 nov. 2026 → en cours Pointage horaire · Décompte en heures · contrat horaire · Pointage (politique de l'entreprise)"
+  },
+  {
+   "k": "3. fiche ops",
+   "v": "Suivi du temps Suivi en jours Décompte en jours Politique « Déclaration » — politique du régime de contrat · contrat au forfait jours Déclarer pour cette personne Approuver Définir une exception Suivi de charge Définir une exception Déclarer pour cette personne HISTORIQUE DU MODE passé 26 nov. 2025 → 31 oct. 2026 Pointage horaire · Décompte en heures · sans contrat · Pointage (politique de l'entreprise) passé 1 nov. 2026 → 15 nov. 2026 Pointage horaire · Décompte en jours · contrat au forfait jours · Pointage (politique de l'entreprise) en vigueur 16 nov. 2026 → en cours Suivi en jours · Décompte en jours · contrat au forfait jours · Déclaration (politique du régime de contrat) COMPTEUR DU F"
+  },
+  {
+   "k": "3. fiche sal",
+   "v": "Suivi du temps Déclaration des heures Décompte en heures Politique « Déclaration » — exception individuelle · contrat horaire Déclarer pour cette personne Approuver Définir une exception Suivi de charge Définir une exception Déclarer pour cette personne HISTORIQUE DU MODE passé 26 nov. 2025 → 31 déc. 2025 Pointage horaire · Décompte en heures · sans contrat · Pointage (politique de l'entreprise) passé 1 janv. 2026 → 15 nov. 2026 Pointage horaire · Décompte en heures · contrat horaire · Pointage (politique de l'entreprise) en vigueur 16 nov. 2026 → en cours Déclaration des heures · Décompte en heures · contrat horaire · Déclaration (exception individuelle) DÉCLARATIONS RÉCENTES 26 nov. 2026 J"
+  },
+  {
+   "k": "4b. suivi affiché",
+   "v": "SUIVI DE LA CHARGE DE TRAVAIL Nouveau suivi 26 nov. 2026 · charge lourde · repos respectés · équilibre préservé · Djamel Actions décidées : Répartir les astreintes du mois (FICTIF) 26 nov. 2026 · charge lourde · repos respectés · équilibre préservé · Djamel Actions décidées : Répartir les astreintes du mois (FICTIF)"
+  },
+  {
+   "k": "5. déclaration pour Sal (par le propriétaire)",
+   "v": [
+    201,
+    "tracée (declared_by)"
+   ]
+  },
+  {
+   "k": "6. changement de mode à date future (07/12), par l'écran",
+   "v": [
+    201,
+    "2026-12-07"
+   ]
+  },
+  {
+   "k": "6b. historique",
+   "v": "HISTORIQUE DU MODE passé 26 nov. 2025 → 31 oct. 2026 Pointage horaire · Décompte en heures · sans contrat · Pointage (politique de l'entreprise) en vigueur 1 nov. 2026 → 6 déc. 2026 Pointage horaire · Décompte en heures · contrat horaire · Pointage (politique de l'entreprise) programmé 7 déc. 2026 → en cours Déclaration des heures · Décompte en heures · contrat horaire · Déclaration (exception individuelle)"
+  },
+  {
+   "k": "6c. contrat inchangé",
+   "v": {
+    "work_model_key": "horaire",
+    "time_basis": "part_time"
+   }
+  }
+ ],
+ "errors": []
+}

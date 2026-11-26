@@ -103,8 +103,8 @@ const close = () => emit('update:modelValue', false)
       <!-- Work time -->
       <div class="text-overline text-medium-emphasis">{{ $t('payroll.prep.sectionTime') }}</div>
       <VRow class="mb-1">
-        <VCol cols="6"><div class="text-body-2 text-medium-emphasis">{{ $t('payroll.lineDetail.time.worked') }}</div><div class="font-weight-medium">{{ fmtHours(detail.worked_minutes) }}</div></VCol>
-        <VCol cols="6"><div class="text-body-2 text-medium-emphasis">{{ $t('payroll.lineDetail.time.overtime') }}</div><div class="font-weight-medium">{{ fmtHours(detail.total_overtime_minutes) }}</div></VCol>
+        <VCol cols="6"><div class="text-body-2 text-medium-emphasis">{{ $t('payroll.lineDetail.time.worked') }}</div><div class="font-weight-medium">{{ detail.gross_breakdown?.counting === 'days' ? $t('tracking.daysValue', { n: Number(detail.gross_breakdown?.worked_days ?? 0).toLocaleString($i18n.locale) }) : fmtHours(detail.worked_minutes) }}</div></VCol>
+        <VCol cols="6"><div class="text-body-2 text-medium-emphasis">{{ $t('payroll.lineDetail.time.overtime') }}</div><div class="font-weight-medium">{{ detail.gross_breakdown?.counting === 'days' ? $t('tracking.notApplicable') : fmtHours(detail.total_overtime_minutes) }}</div></VCol>
         <VCol cols="6"><div class="text-body-2 text-medium-emphasis">{{ $t('payroll.lineDetail.time.planned') }}</div><div class="font-weight-medium">{{ fmtHours(detail.planned_minutes) }}</div></VCol>
         <VCol cols="6"><div class="text-body-2 text-medium-emphasis">{{ $t('payroll.lineDetail.time.breaks') }}</div><div class="font-weight-medium">{{ fmtHours(detail.break_minutes) }}</div></VCol>
       </VRow>

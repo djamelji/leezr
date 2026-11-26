@@ -52,5 +52,8 @@ export function complianceSummary(report) {
     warning: findings.filter(f => f.severity === 'warning').length,
     concerned: people.filter(e => e.findings.some(f => ['blocking', 'approval', 'warning'].includes(f.severity))).length,
     critical: report?.critical_unverifiable ?? [],
+    referential: !!report?.referential_incomplete, // C2.2.1 — the Market's essential referential is missing : refused
+    referentialMissing: report?.referential_missing ?? [],
+    market: report?.market_key ?? null,
   }
 }

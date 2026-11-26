@@ -91,7 +91,8 @@ const assignError = ref('')
 const employees = ref([])
 
 async function openAssign(scope, target, current) {
-  assign.value = { scope, scope_id: target?.id || null, title: target?.title || target?.name || '', policy_id: current?.policy_id ?? null, effective_from: today(), reason: '' }
+  assign.value = { scope, scope_id: target?.id || null, title: target?.title || target?.name || '', policy_id: current?.policy_id ?? null, effective_from: today(), reason: '',
+    ...(scope === 'work_model' ? { scope_key: target.key, scope_id: null } : {}) } // C2.3 — a policy per contract regime
   assignError.value = ''
   assignOpen.value = true
   if (scope === 'employee' && !employees.value.length) {
@@ -300,6 +301,50 @@ const channelItems = computed(() => (data.value?.channels || []).map(c => ({ ...
         </VCard>
         </VCol>
       </VRow>
+
+      <!-- C2.3 — a policy per contract REGIME (dated) : e.g. days package → days tracking. It never changes a contract ;
+           a position or a role never exempts someone from hourly tracking (only the contract regime counts in days). -->
+      <template v-if="data.regimes">
+        <h6 class="text-h6 mb-1">
+          {{ t('timePolicy.regimesTitle') }}
+        </h6>
+        <p class="text-body-2 text-medium-emphasis mb-3">
+          {{ t('timePolicy.regimesHint') }}
+        </p>
+        <VList
+          class="mb-6 border rounded py-0"
+          lines="two"
+          data-test="time-regimes"
+        >
+          <VListItem
+            v-for="r in data.regimes"
+            :key="r.key"
+            :data-test="`time-regime-${r.key}`"
+          >
+            <VListItemTitle class="font-weight-medium">
+              {{ t(`tracking.workModel.${r.key}`) }}
+            </VListItemTitle>
+            <VListItemSubtitle>
+              {{ currentOf(r) ? byId[currentOf(r).policy_id]?.name : t('timePolicy.regimeInherits') }}<template v-if="(r.assignments || []).some(a => a.from > today())">
+                · {{ t('timePolicy.regimeScheduled', { date: r.assignments.find(a => a.from > today()).from, name: byId[r.assignments.find(a => a.from > today()).policy_id]?.name }) }}
+              </template>
+            </VListItemSubtitle>
+            <template
+              v-if="canManage"
+              #append
+            >
+              <VBtn
+                size="small"
+                variant="text"
+                :data-test="`time-regime-change-${r.key}`"
+                @click="openAssign('work_model', { key: r.key, title: t(`tracking.workModel.${r.key}`) }, r.assignments[r.assignments.length - 1])"
+              >
+                {{ t('timePolicy.cascade.change') }}
+              </VBtn>
+            </template>
+          </VListItem>
+        </VList>
+      </template>
 
       <!-- Postes métier -->
       <h6 class="text-h6 mb-1">
@@ -618,7 +663,7 @@ const channelItems = computed(() => (data.value?.channels || []).map(c => ({ ...
     <!-- Assignment -->
     <AppDrawer
       v-model="assignOpen"
-      :title="assign.scope === 'employee' ? t('timePolicy.exceptionTitle') : t('timePolicy.positionTitle', { title: assign.title })"
+      :title="assign.scope === 'employee' ? t('timePolicy.exceptionTitle') : assign.scope === 'work_model' ? t('timePolicy.regimeTitle', { title: assign.title }) : t('timePolicy.positionTitle', { title: assign.title })"
     >
       <div class="d-flex flex-column gap-4">
         <AppSelect

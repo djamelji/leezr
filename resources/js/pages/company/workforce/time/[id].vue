@@ -142,8 +142,9 @@ const totals = computed(() => {
 
   return [
     { key: 'planned', icon: 'tabler-calendar', color: 'primary', value: fmtMin(p.total_planned_minutes) },
-    { key: 'worked', icon: 'tabler-clock-check', color: 'success', value: fmtMin(p.total_worked_minutes) },
-    { key: 'overtime', icon: 'tabler-clock-plus', color: p.total_overtime_minutes > 0 ? 'warning' : 'secondary', value: fmtMin(p.total_overtime_minutes) },
+    // C2.3 — a contract counted in days : worked DAYS, and no hourly overtime (never a conversion)
+    { key: 'worked', icon: 'tabler-clock-check', color: 'success', value: p.counting === 'days' ? t('tracking.daysValue', { n: Number(p.total_worked_days ?? 0).toLocaleString(locale.value) }) : fmtMin(p.total_worked_minutes) },
+    { key: 'overtime', icon: 'tabler-clock-plus', color: p.total_overtime_minutes > 0 ? 'warning' : 'secondary', value: p.counting === 'days' ? t('tracking.notApplicable') : fmtMin(p.total_overtime_minutes) },
     { key: 'breaks', icon: 'tabler-coffee', color: 'info', value: fmtMin(p.total_break_minutes) },
     // P1-8 — hours worked at night, on Sundays and on public holidays (measured from the lines ; no majoration computed)
     { key: 'night', icon: 'tabler-moon', color: 'secondary', value: premium.value.nightWindowMissing ? t('timesheets.premium.noNightWindow') : fmtMin(premium.value.night) },

@@ -660,6 +660,9 @@ Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')
     Route::post('/clock-out', [\App\Modules\Workforce\Time\Policies\SelfClockController::class, 'clockOut'])->middleware('throttle:30,1');
     Route::get('/time-policy', [\App\Modules\Workforce\Time\Policies\TimePolicyController::class, 'mine']);
     Route::post('/day-declarations', [\App\Modules\Workforce\Time\Policies\TimePolicyController::class, 'declare'])->middleware('throttle:30,1');
+    // C2.3 (ADR-907) — my tracking (mode, history, forfait counter) and my week of declarations
+    Route::get('/tracking', [\App\Modules\Workforce\Time\Tracking\TrackingModeController::class, 'mine']);
+    Route::post('/day-declarations/week', [\App\Modules\Workforce\Time\Tracking\TrackingModeController::class, 'myWeek'])->middleware('throttle:30,1');
     // ADR-873 — mes notes de frais, annonces
     $ext = \App\Modules\Workforce\Extensions\ExtensionsController::class;
     Route::get('/expenses', [$ext, 'myExpenses']);
@@ -770,6 +773,11 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('time-policies/{id}/default', [$tp, 'makeDefault'])->whereNumber('id')->middleware($perm('workforce.manage'));
     Route::post('time-policies/assign', [$tp, 'assign'])->middleware($perm('workforce.manage'));
     Route::get('employees/{employeeId}/time-policy', [$tp, 'effective'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
+    // C2.3 (ADR-907) — tracking of one person (mode, origin, history, rights, counter, reviews) ; declare for a colleague
+    $tm = \App\Modules\Workforce\Time\Tracking\TrackingModeController::class;
+    Route::get('employees/{employeeId}/tracking', [$tm, 'show'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
+    Route::post('employees/{employeeId}/day-declarations', [$tm, 'declareFor'])->whereNumber('employeeId')->middleware([$perm('workforce.time_manage'), 'throttle:30,1']);
+    Route::post('employees/{employeeId}/workload-reviews', [$tm, 'storeReview'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
     Route::post('day-declarations/{id}/decide', [$tp, 'decideDay'])->whereNumber('id')->middleware($perm('workforce.view')); // + timesheet_approve(_team) checked in the controller
     Route::get('time-entries/{entryId}/position', [$tp, 'position'])->whereNumber('entryId')->middleware($perm('workforce.time_geo_view'));
     Route::post('locations/{locationId}/site-qr', [$tp, 'siteQr'])->whereNumber('locationId')->middleware($perm('workforce.manage'));

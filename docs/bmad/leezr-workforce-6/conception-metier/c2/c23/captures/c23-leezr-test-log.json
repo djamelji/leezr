@@ -1,0 +1,20 @@
+{
+ "status": {
+  "/workforce/time-policies": 200,
+  "/workforce/employees/1/tracking": 200,
+  "/workforce/me/tracking": 200,
+  "/workforce/me/time-policy": 200,
+  "/workforce/employees/1/workday": 422,
+  "/workforce/planning/compliance?from=2026-11-23&to=2026-11-29": 200
+ },
+ "regimes": null,
+ "tracking": {
+  "mode": "clock",
+  "schema_ready": false,
+  "reviews": null
+ },
+ "panel": "Suivi du temps Pointage horaire Décompte en heures Politique « pointage (par défaut) » — réglage par défaut · contrat horaire Mise à niveau en attente : déclaration des heures, politique par régime et suivi de charge seront disponibles après la migration C2.3. Déclarer pour cette personne Approuver Définir une exception Suivi de charge Définir une exception HISTORIQUE DU MODE passé 26 nov. 2025 → 31 mars 2026 Pointage horaire · Décompte en heures · sans contrat · pointage (par défaut) (réglage p",
+ "regimesBlock": 0,
+ "writes": [],
+ "errs": []
+}

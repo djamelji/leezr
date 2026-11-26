@@ -30,6 +30,30 @@ const populationText = p => {
     v-if="report"
     data-test="compliance-report"
   >
+    <!-- C2.2.1 — the Market's essential referential is missing : no checkbox lifts it, only the Platform completes it -->
+    <VAlert
+      v-if="summary.referential"
+      type="error"
+      variant="tonal"
+      density="compact"
+      class="mb-3"
+      data-test="compliance-referential"
+    >
+      <div class="font-weight-medium">
+        {{ t('planning.compliance.referentialTitle', { market: summary.market || '—' }) }}
+      </div>
+      <ul class="text-caption ps-4">
+        <li
+          v-for="m in summary.referentialMissing"
+          :key="m.key"
+        >
+          {{ m.message }}
+        </li>
+      </ul>
+      <div class="text-caption">
+        {{ t('planning.compliance.referentialHint') }}
+      </div>
+    </VAlert>
     <div
       v-for="person in summary.people"
       :key="person.employee_id"

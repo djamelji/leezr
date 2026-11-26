@@ -9736,7 +9736,9 @@
       "days": "{n} d",
       "clockChange": "Clock change tonight: {real} of real work",
       "coverageObserved": "{o} actually present",
-      "coverageObservedShort": "{o} present"
+      "coverageObservedShort": "{o} present",
+      "coveragePublished": "of which {p} published (the rest are drafts)",
+      "coveragePublishedShort": "published {p}/{n}"
     },
     "day": {
       "timeline": "Timeline",
@@ -9804,7 +9806,10 @@
         "interpretation": "to be confirmed by the legal reviewer",
         "regime": "contract regime"
       },
-      "needsAck": "Some essential checks could not be verified: publishing needs an explicit confirmation and a reason (recorded « not verified »)."
+      "needsAck": "Some essential checks could not be verified: publishing needs an explicit confirmation and a reason (recorded « not verified »).",
+      "referential": "Publication impossible: the essential working-time referential of the Market « {market} » is incomplete. A confirmation is not enough.",
+      "referentialTitle": "Market « {market} » referential incomplete",
+      "referentialHint": "Only the Platform can complete it (Markets › Rules › essential referential). Tell your Leezr contact."
     }
   },
   "leaves": {
@@ -14104,7 +14109,12 @@
       "missing_clock_out_after_minutes": "Forgotten clock-out after the shift end (min)",
       "employee_reminder_enabled": "Remind the employee they are expected",
       "inherited": "Inherited · default {value}"
-    }
+    },
+    "regimesTitle": "Per contract regime",
+    "regimesHint": "A dated policy per regime: e.g. days package contracts in days tracking. The contract is never changed; an hourly contract stays tracked in hours, even when declared.",
+    "regimeInherits": "Company policy (no own policy)",
+    "regimeScheduled": "from {date}: {name}",
+    "regimeTitle": "Regime: {title} contract"
   },
   "myTime": {
     "declared": "Day saved",
@@ -14618,7 +14628,15 @@
     },
     "noReviewer": "No legal reviewer is designated: no rule can become « validated ». Published rules apply with the « to review » status. Designate a reviewer by granting the « Legal reviewer » role.",
     "notConfiguredTitle": "{n} defined rule(s) without a version for this Market",
-    "notConfiguredHint": "Not configured: the related checks are « not verifiable ». A first version is proposed, then goes through four eyes and the legal review; no value is pre-filled."
+    "notConfiguredHint": "Not configured: the related checks are « not verifiable ». A first version is proposed, then goes through four eyes and the legal review; no value is pre-filled.",
+    "essentialMissing": "Essential working-time referential incomplete: {n} rule(s) missing. Companies of this Market cannot publish plannings.",
+    "essentialComplete": "Essential working-time referential present.",
+    "essentialHint": "Reference week, daily and weekly rest, maximum durations. A rule « to review » stays usable with a warning; only a missing rule blocks.",
+    "essentialStatus": {
+      "missing": "missing",
+      "to_review": "to review",
+      "validated": "validated"
+    }
   },
   "outbox": {
     "title": "Event bus",
@@ -15293,5 +15311,123 @@
       "source": "Source (text, article, annex)",
       "reference": "Reference"
     }
+  },
+  "tracking": {
+    "title": "Time tracking",
+    "mode": {
+      "clock": "Hourly punch",
+      "hours": "Declared hours",
+      "days": "Days tracking",
+      "substitute": "No individual punch"
+    },
+    "counting": {
+      "hours": "Counted in hours",
+      "days": "Counted in days"
+    },
+    "origin": {
+      "employee": "individual exception",
+      "work_model": "contract regime policy",
+      "job_role": "position policy",
+      "company": "company policy",
+      "builtin": "default setting"
+    },
+    "originLine": "Policy « {policy} » — {origin}",
+    "regime": "{regime} contract",
+    "builtin": "punch (default)",
+    "workModel": {
+      "horaire": "hourly",
+      "forfait_jours": "days package",
+      "forfait_heures": "hours package"
+    },
+    "warnings": {
+      "clock_on_days_contract": "Punching on a contract counted in days: punched days count as days, never as hours nor overtime.",
+      "days_counting_not_published": "The Market publishes no regime counted in days: everything is counted in hours.",
+      "mode_c_without_substitute": "No-punch mode not accepted by the Market: punching applies.",
+      "geo_required_without_justification": "Mandatory geolocation without justification: conditional geolocation applied."
+    },
+    "schemaPending": "Upgrade pending: declared hours, regime policies and workload reviews will be available after the C2.3 migration.",
+    "rights": {
+      "declare_for": "Declare for this person",
+      "approve": "Approve",
+      "set_exception": "Set an exception",
+      "review": "Workload review"
+    },
+    "setException": "Set an exception",
+    "exceptionHint": "Dated and justified. It never changes the contract; a mode that does not suit the contract is reported.",
+    "exceptionSaved": "Exception saved",
+    "inherit": "Back to the inherited policy",
+    "policy": "Policy",
+    "from": "From",
+    "reason": "Reason",
+    "declareFor": "Declare for this person",
+    "declareForHint": "Recorded: the declaration says it was entered by someone else; it follows the policy's validation.",
+    "declared": "Declaration saved",
+    "date": "Date",
+    "dayKind": "Day",
+    "start": "Start",
+    "end": "End",
+    "breakMin": "Break (min)",
+    "history": "Mode history",
+    "open": "ongoing",
+    "state": {
+      "past": "past",
+      "current": "in force",
+      "scheduled": "scheduled"
+    },
+    "counterTitle": "Days package counter — {year}",
+    "cap": "Contract cap",
+    "capMissing": "not set",
+    "worked": "Worked days",
+    "remaining": "Remaining",
+    "pending": "Of which pending",
+    "leave": "Leave days",
+    "overCap": "Days package cap exceeded.",
+    "conflicts": "Day declared worked on a leave (not counted): {dates}",
+    "referenceNote": "Shown per calendar year: the reference period of the package is not published as data, this is not a rule.",
+    "reviews": "Workload follow-up",
+    "addReview": "New review",
+    "reviewHint": "Recorded periodic review. No frequency is imposed by the application.",
+    "reviewSaved": "Review saved",
+    "noReview": "No review recorded.",
+    "reviewDate": "Review date",
+    "workloadLabel": "Workload",
+    "workload": {
+      "adapted": "suitable workload",
+      "heavy": "heavy workload",
+      "excessive": "excessive workload"
+    },
+    "restRespected": "Daily and weekly rest respected",
+    "balance": "Work / private life balance preserved",
+    "restOk": "rest respected",
+    "restKo": "rest not respected",
+    "balanceOk": "balance preserved",
+    "balanceKo": "balance to review",
+    "actions": "Agreed actions",
+    "declarations": "Recent declarations",
+    "kind": {
+      "worked": "Worked day",
+      "half_am": "Half day (morning)",
+      "half_pm": "Half day (afternoon)",
+      "rest": "Rest",
+      "absence": "Absence"
+    },
+    "status": {
+      "declared": "to validate",
+      "approved": "approved",
+      "rejected": "rejected"
+    },
+    "byOther": "entered by someone else",
+    "week": {
+      "title": "Declare my week",
+      "hint": "Hours worked, day by day. A future day cannot be declared.",
+      "send": "Send the week",
+      "sent": "Week sent",
+      "total": "Total",
+      "leave": "Leave",
+      "modeHint": "You declare your hours (no punch); they are validated as the company policy says."
+    },
+    "daysValue": "{n} d",
+    "notApplicable": "n/a (days)",
+    "noContract": "no contract"
   }
 }

@@ -127,11 +127,11 @@ const originLabel = computed(() => {
             class="text-body-1 font-weight-medium"
             data-test="glance-policy"
           >
-            {{ t(`timePolicy.modes.${policy.mode}`) }} — {{ originLabel }}
+            {{ policy.tracking ? t(`tracking.mode.${policy.tracking}`) : t(`timePolicy.modes.${policy.mode}`) }} — {{ originLabel }}
           </div>
           <div class="text-body-2 text-medium-emphasis">
             {{ policy.mode === 'A' ? (policy.channels || []).map(c => t(`timePolicy.channels.${c}`)).join(', ') : '' }}<span v-if="policy.mode === 'A' && policy.geolocation !== 'off'"> · {{ t(`timePolicy.geo.${policy.geolocation}`) }}</span>
-            <span v-if="policy.warnings?.includes('mode_b_counts_hours')">{{ t('glance.countsHours') }}</span>
+            <span v-if="policy.counting === 'days'">{{ t('tracking.counting.days') }}</span>
           </div>
           <VAlert
             v-if="policy.conflicts?.length"

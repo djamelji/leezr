@@ -116,7 +116,7 @@ class CoverageReadModel
         $reqRows = [];
         $daily = [];
         for ($d = $fromDate->copy(); $d->lte($toDate); $d->addDay()) {
-            $daily[$d->toDateString()] = ['needed' => 0, 'assigned' => 0, 'gap' => 0, 'requirements' => 0, 'observed_assigned' => $d->toDateString() <= $todayLocal ? 0 : null];
+            $daily[$d->toDateString()] = ['needed' => 0, 'assigned' => 0, 'published_assigned' => 0, 'gap' => 0, 'published_gap' => 0, 'requirements' => 0, 'observed_assigned' => $d->toDateString() <= $todayLocal ? 0 : null];
         }
 
         foreach ($requirements as $req) {
@@ -148,6 +148,7 @@ class CoverageReadModel
                 $minAssigned = 0;
                 $maxAssigned = 0;
                 $minObserved = 0;
+                $minPublished = 0; // C2.2.1 — what the employees have been told (drafts out) vs the forecast (drafts in)
                 $observable = $dayKey <= $todayLocal;
 
                 if ($winStart && $winEnd && $winStart->lt($winEnd)) {
@@ -163,9 +164,11 @@ class CoverageReadModel
                     $segments = self::segments($winStart, $winEnd, $eligible, $activitiesByShift, $absenceBreaks);
                     $minAssigned = PHP_INT_MAX;
                     $minObserved = PHP_INT_MAX;
+                    $minPublished = PHP_INT_MAX;
                     foreach ($segments as [$segStart, $segEnd]) {
                         $emp = [];
                         $obs = [];
+                        $pub = [];
                         foreach ($eligible as $s) {
                             if (! ($s->start_at->lte($segStart) && $s->end_at->gte($segEnd))) {
                                 continue;
@@ -183,12 +186,16 @@ class CoverageReadModel
                                 continue;
                             }
                             $emp[$s->employee_id] = true;
+                            if (($s->status ?? null) !== Shift::STATUS_DRAFT) {
+                                $pub[$s->employee_id] = true;
+                            }
                             if (! $missingShifts->has($s->id)) {
                                 $obs[$s->employee_id] = true;
                             }
                         }
                         $assigned = count($emp);
                         $minObserved = min($minObserved, count($obs));
+                        $minPublished = min($minPublished, count($pub));
                         $minAssigned = min($minAssigned, $assigned);
                         $maxAssigned = max($maxAssigned, $assigned);
                         $intervals[] = [
@@ -203,6 +210,9 @@ class CoverageReadModel
                     }
                     if ($minObserved === PHP_INT_MAX) {
                         $minObserved = 0;
+                    }
+                    if ($minPublished === PHP_INT_MAX) {
+                        $minPublished = 0;
                     }
                 }
 
@@ -230,6 +240,10 @@ class CoverageReadModel
                     'assigned' => $minAssigned,
                     'peak_assigned' => $maxAssigned,
                     'gap' => $headcount - $minAssigned,
+                    // C2.2.1 — published coverage (drafts excluded) : the forecast above counts the drafts
+                    'published_assigned' => $minPublished,
+                    'published_gap' => $headcount - $minPublished,
+                    'published_status' => $minPublished >= $headcount ? 'covered' : 'under',
                     'observed_assigned' => $observable ? $minObserved : null, // ADR-904 : really there (planned minus not arrived)
                     'observed_gap' => $observable ? $headcount - $minObserved : null,
                     'status' => $status,
@@ -239,6 +253,8 @@ class CoverageReadModel
                 $daily[$dayKey]['needed'] += $headcount;
                 $daily[$dayKey]['assigned'] += $minAssigned;
                 $daily[$dayKey]['gap'] += ($headcount - $minAssigned);
+                $daily[$dayKey]['published_assigned'] += $minPublished;
+                $daily[$dayKey]['published_gap'] += ($headcount - $minPublished);
                 $daily[$dayKey]['requirements']++;
                 if ($observable) {
                     $daily[$dayKey]['observed_assigned'] += $minObserved;
