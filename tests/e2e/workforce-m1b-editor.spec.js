@@ -6,6 +6,24 @@
 import { test, expect } from '@playwright/test'
 import { loginCompany, apiRequest, trackCreatedShifts, cleanupShifts, openPlanningTemplates } from './helpers.js'
 
+// G.1 (ADR-909) — DETERMINISTIC target : a free cell the SERVER accepts for this template's hours (proven by a create +
+// delete through the API : no legal-rest refusal, no overstaffing confirmation). Before, the first free cell was taken
+// blindly : in a full shard, earlier specs leave shifts that make the product rightly refuse it (« Repos quotidien
+// insuffisant », « dépasse le besoin de couverture ») ; its dialog / message then covered the grid and every further
+// click waited until the 180 s test timeout.
+async function plannableCellIndex(page, tpl) {
+  const cells = await page.$$eval('[data-droppable="1"]', els => els.map((e, i) => ({ i, emp: Number(e.dataset.emp), date: e.dataset.date, busy: !!e.querySelector('.plan-shift') || !!e.querySelector('.plan-absence') })))
+  const hm = v => String(v || '').slice(0, 5)
+  const tried = []
+  for (const c of cells.filter(x => !x.busy && x.emp && x.date).slice(0, 40)) {
+    const end = hm(tpl.end_time) <= hm(tpl.start_time) ? new Date(new Date(`${c.date}T12:00:00Z`).getTime() + 864e5).toISOString().slice(0, 10) : c.date
+    const r = await apiRequest(page, { method: 'POST', path: '/api/workforce/planning/shifts', body: { employee_id: c.emp, date: c.date, start_at: `${c.date} ${hm(tpl.start_time)}:00`, end_at: `${end} ${hm(tpl.end_time)}:00`, timezone: 'Europe/Paris', schedule_template_id: tpl.id } })
+    if (r.status === 201) { await apiRequest(page, { method: 'DELETE', path: `/api/workforce/planning/shifts/${r.json.id}` }); return { idx: c.i, tried } }
+    tried.push(`${c.emp}@${c.date}: ${r.status} ${(r.json?.message || r.json?.code || '').slice(0, 60)}`)
+  }
+  return { idx: null, tried: tried.slice(0, 6) }
+}
+
 test.use({ ignoreHTTPSErrors: true })
 
 const API = '/api/workforce/planning'
@@ -102,25 +120,14 @@ test('M1.b — éditeur visuel : création composée, reload, application, modif
   await card.click()
   await page.waitForTimeout(300)
 
-  const cells = await page.$$eval('[data-droppable="1"]', els => els.map((e, i) => ({ i, busy: !!e.querySelector('.plan-shift') || !!e.querySelector('.plan-absence') })))
-  const freeIdx = cells.filter(c => !c.busy).map(c => c.i)
-  let shift = null
-  for (const idx of freeIdx.slice(0, 20)) {
-    const posted = page.waitForResponse(r => /\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST' && r.status() !== 422, { timeout: 10000 }).catch(() => null)
-    await page.locator('[data-droppable="1"]').nth(idx).click()
-    // ADR-893 (lot 4B1) — a coverage rule already met that day asks to confirm the overstaffing (no write before) :
-    // confirm through the real dialog instead of leaving it open over the grid.
-    const confirm = page.locator('[data-test="overstaffing-confirm"]')
-    if (await confirm.waitFor({ state: 'visible', timeout: 2500 }).then(() => true).catch(() => false)) {
-      const reason = page.locator('[data-test="overstaffing-reason"] textarea, [data-test="overstaffing-reason"] input').first()
-      if (await reason.isVisible().catch(() => false)) await reason.fill('E2E — renfort volontaire')
-      await confirm.click()
-    }
-    const resp = await posted
-    if (resp && resp.status() === 201) { shift = await resp.json(); break }
-    await page.waitForTimeout(150)
-  }
-  test.skip(!shift, 'Aucune cellule planifiable (base DEV saturée) — application UI non confirmée.')
+  const target = await plannableCellIndex(page, tpl)
+  expect(target.idx, `a cell the server accepts for this template : ${JSON.stringify(target.tried)}`).not.toBeNull()
+  const [resp] = await Promise.all([
+    page.waitForResponse(r => /\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST', { timeout: 15000 }).catch(() => null),
+    page.locator('[data-droppable="1"]').nth(target.idx).click({ timeout: 10000 }),
+  ])
+  expect(resp?.status(), `applying the template to the proven cell : ${resp ? JSON.stringify(await resp.json().catch(() => null)).slice(0, 200) : 'no request'}`).toBe(201)
+  const shift = await resp.json()
 
   // 8) Activités matérialisées (lecture de vérification).
   const act1 = await apiRequest(page, { method: 'GET', path: `${API}/activities?shift_id=${shift.id}` })
