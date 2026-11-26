@@ -144,6 +144,29 @@ class Adr870TimePoliciesTest extends TestCase
     }
 
     /** ADR-886 — a policy created from the library (as_default=false) never silently becomes the company rule. */
+    /** Step 6 (ADR-909) — each level changes what the EMPLOYEE sees in « Mon temps », and an ACCESS role changes nothing. */
+    public function test_levels_reach_the_employee_space_and_an_access_role_never_changes_tracking_or_contract(): void
+    {
+        $mine = fn () => $this->as($this->karimU)->getJson('/api/workforce/me/tracking')->assertOk()->json('effective');
+        $this->assertSame('builtin', $mine()['origin']);
+        $this->policy(['name' => 'Entreprise', 'mode' => 'A']);
+        $this->assertSame(['A', 'company', 'clock'], [$mine()['mode'], $mine()['origin'], $mine()['tracking']]);
+        $daily = $this->policy(['name' => 'Déclaratif', 'mode' => 'B']);
+        $this->as($this->owner)->postJson('/api/workforce/time-policies/assign', ['scope' => 'job_role', 'scope_id' => $this->driver->id, 'policy_id' => $daily, 'effective_from' => '2026-09-28'])->assertCreated();
+        $this->assertSame(['B', 'job_role', 'hours'], [$mine()['mode'], $mine()['origin'], $mine()['tracking']], 'the position default reaches Karim : he declares his hours');
+        $clock = $this->policy(['name' => 'Pointage individuel', 'mode' => 'A']);
+        $this->as($this->owner)->postJson('/api/workforce/time-policies/assign', ['scope' => 'employee', 'scope_id' => $this->karim->id, 'policy_id' => $clock, 'effective_from' => '2026-09-28', 'reason' => 'Travail sur site client'])->assertCreated();
+        $this->assertSame(['A', 'employee', 'clock'], [$mine()['mode'], $mine()['origin'], $mine()['tracking']], 'the individual file wins');
+
+        // an ACCESS role (RBAC) is not a regime : giving Karim a manager's rights changes neither his tracking nor his contract
+        $contract = \App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('employee_id', $this->karim->id)->first()->only(['work_model_key', 'weekly_hours', 'contract_type', 'status']);
+        $role = CompanyRole::create(['company_id' => $this->c->id, 'key' => 'mgr'.uniqid(), 'name' => 'Manager', 'is_administrative' => true]);
+        $role->syncPermissionsSafe(CompanyPermission::whereIn('key', ['workforce.view', 'workforce.time_manage'])->pluck('id')->all());
+        $this->c->memberships()->where('user_id', $this->karimU->id)->update(['company_role_id' => $role->id]);
+        $this->assertSame(['A', 'employee'], [$mine()['mode'], $mine()['origin']]);
+        $this->assertSame($contract, \App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('employee_id', $this->karim->id)->first()->only(['work_model_key', 'weekly_hours', 'contract_type', 'status']));
+    }
+
     public function test_a_library_policy_does_not_replace_the_company_rule_silently(): void
     {
         $this->policy(['name' => 'Livreurs', 'mode' => 'B', 'as_default' => false]);

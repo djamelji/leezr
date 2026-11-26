@@ -55,3 +55,8 @@ Voir la suite de ce document et `scenarios/`.
   - auditée.
 - **Historique des décisions** : `GET payroll/{id}/history`, carte « Décisions et historique ».
 - **Catalogues de rubriques par destination** : aucune spécification d'éditeur de paie n'est disponible. L'export reste au format existant, et rien n'est annoncé comme compatible.
+
+## Étape 6 — niveaux du mode de suivi
+- **Résolution** (`TimePolicyResolver`, datée, origine affichée) : fiche individuelle (exception motivée) > régime du contrat > **poste** (profil) > société > règle intégrée.
+- **Démonstration** (`Adr870TimePoliciesTest::test_levels_reach_the_employee_space…`) : chaque niveau change ce que le salarié voit dans `me/tracking` (mode, origine, pointage ou déclaration).
+- **Rôle d'accès** : donner au salarié des droits de manager ne change **ni** son suivi **ni** son contrat. Statut, régime, suivi et rémunération restent des données distinctes.
