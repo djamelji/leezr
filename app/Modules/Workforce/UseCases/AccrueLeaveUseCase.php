@@ -64,7 +64,8 @@ class AccrueLeaveUseCase
         $leavers = Employee::withoutCompanyScope()->where('company_id', $companyId)->whereNotIn('id', $employees->pluck('id'))
             ->whereIn('id', EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->where('status', EmploymentContract::STATUS_TERMINATED)
                 ->whereBetween('end_date', [$monthStart, $monthEnd])->select('employee_id'))->get();
-        $employees = $employees->concat($leavers);
+        // ADR-910 R6 (GA-19) — paid leave is acquired by SALARIED people only (never an independent, never a status to confirm)
+        $employees = $employees->concat($leavers)->filter(fn (Employee $e) => $e->isSalaried())->values();
 
         $processedCount = 0;
 
@@ -128,6 +129,9 @@ class AccrueLeaveUseCase
 
         // Prorata temporis du mois (entrée, sortie, suspensions validées) — C5 : même calcul que le batch.
         $employee = Employee::withoutCompanyScope()->find($employeeId);
+        if ($employee && ! $employee->isSalaried()) { // ADR-910 R6
+            return false;
+        }
         $f = $employee ? \App\Modules\Workforce\Leave\LeaveAcquisitionFactor::forMonth($employee, $periodKey) : ['factor' => 1.0];
         $factor = $f['factor'];
 

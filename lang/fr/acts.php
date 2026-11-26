@@ -23,4 +23,12 @@ return [
     'payroll_piece_minimum' => 'Rémunération à l\'acte : la rémunération minimale applicable n\'est pas publiée par le Market ; elle n\'est pas vérifiée.',
     'export_cols' => ['employee_number' => 'Matricule', 'name' => 'Nom', 'status' => 'Statut', 'date' => 'Date', 'act' => 'Code', 'act_name' => 'Prestation',
         'quantity' => 'Quantité', 'unit_amount' => 'Tarif unitaire', 'total' => 'Total', 'currency' => 'Devise', 'reference' => 'Référence', 'record_id' => 'N° Leezr'],
+    'status_to_confirm' => 'Statut à confirmer : le contrat (freelance ou contrat de travail) ne correspond pas au statut déclaré. Ni ligne de paie, ni congés, ni export tant qu\'il n\'est pas confirmé dans la fiche.',
+    'status_confirm_reason' => 'Confirmer un statut incohérent avec le contrat exige une explication (5 caractères au moins).',
+    'statuses' => [
+        'employee' => 'salarié',
+        'independent' => 'indépendant',
+        'contractor' => 'prestataire externe',
+        'to_confirm' => 'à confirmer',
+    ],
 ];

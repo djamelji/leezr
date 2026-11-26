@@ -23,4 +23,12 @@ return [
     'payroll_piece_minimum' => 'Pay per act: the applicable minimum pay is not published by the Market; it is not checked.',
     'export_cols' => ['employee_number' => 'Number', 'name' => 'Name', 'status' => 'Status', 'date' => 'Date', 'act' => 'Code', 'act_name' => 'Act',
         'quantity' => 'Quantity', 'unit_amount' => 'Unit rate', 'total' => 'Total', 'currency' => 'Currency', 'reference' => 'Reference', 'record_id' => 'Leezr no.'],
+    'status_to_confirm' => 'Status to confirm: the contract (freelance or employment contract) does not match the declared status. No payroll line, no leave, no export until it is confirmed on the file.',
+    'status_confirm_reason' => 'Confirming a status incoherent with the contract requires an explanation (at least 5 characters).',
+    'statuses' => [
+        'employee' => 'employee',
+        'independent' => 'independent',
+        'contractor' => 'external contractor',
+        'to_confirm' => 'to confirm',
+    ],
 ];

@@ -67,7 +67,7 @@ class LeaveBalanceReadModel
             $employee = \App\Core\Workforce\Employee::withoutGlobalScopes()->where('company_id', $companyId)->find($employeeId);
             $types = \App\Core\Workforce\LeaveType::withoutCompanyScope()->where('company_id', $companyId)->enabled()->where('accrual_mode', \App\Core\Workforce\LeaveType::ACCRUAL_MONTHLY)->get();
             $month = now()->format('Y-m');
-            $f = $employee && $types->isNotEmpty() ? \App\Modules\Workforce\Leave\LeaveAcquisitionFactor::forMonth($employee, $month)['factor'] : 0;
+            $f = $employee && $employee->isSalaried() && $types->isNotEmpty() ? \App\Modules\Workforce\Leave\LeaveAcquisitionFactor::forMonth($employee, $month)['factor'] : 0; // R6 : salaried only
             foreach ($types as $t) {
                 $base = (int) floor($t->annual_entitlement_hundredths / 12);
                 $base = (int) now()->format('n') === 12 ? $t->annual_entitlement_hundredths - 11 * $base : $base;

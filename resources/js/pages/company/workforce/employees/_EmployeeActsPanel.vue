@@ -25,8 +25,8 @@ const totals = computed(() => Object.entries(data.value?.summary?.total_by_curre
 
 // status
 const stOpen = ref(false)
-const st = ref({ worker_status: 'employee', reason: '' })
-const openStatus = () => { st.value = { worker_status: data.value.worker_status, reason: '' }; stOpen.value = true }
+const st = ref({ worker_status: 'employee', reason: '', confirm_incoherence: false })
+const openStatus = () => { st.value = { worker_status: data.value.worker_status, reason: '', confirm_incoherence: false }; stOpen.value = true }
 const saveStatus = async () => {
   try {
     const r = await $api(`/workforce/employees/${props.employeeId}/worker-status`, { method: 'PUT', body: st.value })
@@ -89,10 +89,10 @@ const confirmAct = async () => {
         <VChip
           size="small"
           label
-          :color="data.worker_status === 'employee' ? 'primary' : 'warning'"
+          :color="(data.effective_status || data.worker_status) === 'to_confirm' ? 'error' : (data.worker_status === 'employee' ? 'primary' : 'warning')"
           data-test="acts-worker-status"
         >
-          {{ t(`acts.workerStatus.${data.worker_status}`) }}
+          {{ t(`acts.workerStatus.${data.effective_status || data.worker_status}`) }}
         </VChip>
         <VChip
           v-if="data.compensation_type"
@@ -249,6 +249,15 @@ const confirmAct = async () => {
       <AppTextField
         v-model="st.reason"
         :label="t('acts.reason')"
+      />
+      <VCheckbox
+        v-if="data.status_warnings?.length || data.effective_status === 'to_confirm'"
+        v-model="st.confirm_incoherence"
+        :label="t('acts.confirmIncoherence')"
+        density="compact"
+        hide-details
+        class="mt-2"
+        data-test="acts-status-confirm"
       />
       <div class="d-flex justify-end gap-2 mt-4">
         <VBtn

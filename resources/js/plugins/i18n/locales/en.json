@@ -15583,7 +15583,8 @@
     "workerStatus": {
       "employee": "Employee",
       "independent": "Independent",
-      "contractor": "Contractor"
+      "contractor": "Contractor",
+      "to_confirm": "Status to confirm"
     },
     "workerStatusLabel": "Status",
     "tracked": "Services tracked",
@@ -15640,7 +15641,9 @@
     "contest": "Contest",
     "contestHint": "Explain why the decision does not match what you did.",
     "contested": "Contest sent",
-    "myTodayActs": "You declare your services (no punching)."
+    "myTodayActs": "You declare your services (no punching).",
+    "statusToConfirmHint": "The contract does not match the declared status: no payroll, no leave, no export until the status is confirmed (file › Time & absences › Services).",
+    "confirmIncoherence": "I confirm this status despite the contract type (reason required, recorded)"
   },
   "functions": {
     "title": "Functions",

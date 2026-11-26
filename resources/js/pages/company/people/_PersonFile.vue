@@ -440,6 +440,17 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                 {{ accountMeta.label }}
               </VChip>
               <VChip
+                v-if="store.employment?.worker_status && store.employment.worker_status.effective !== 'employee'"
+                :color="store.employment.worker_status.effective === 'to_confirm' ? 'error' : 'info'"
+                size="small"
+                variant="tonal"
+                label
+                :title="store.employment.worker_status.effective === 'to_confirm' ? t('acts.statusToConfirmHint') : undefined"
+                data-test="person-worker-status"
+              >
+                {{ t(`acts.workerStatus.${store.employment.worker_status.effective}`) }}
+              </VChip>
+              <VChip
                 v-if="store.account.is_owner"
                 color="primary"
                 size="small"

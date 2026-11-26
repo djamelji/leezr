@@ -27,7 +27,31 @@ class Employee extends Model
     /** An independent or a contractor invoices services : outside the salary payroll preparation. */
     public function isSalaried(): bool
     {
-        return in_array($this->worker_status ?? 'employee', ['employee'], true);
+        return $this->workerStatus() === 'employee';
+    }
+
+    public const EMPLOYMENT_CONTRACTS = ['cdi', 'cdd', 'stage', 'alternance'];
+
+    /**
+     * ADR-910 R6 (GA-19) — the EFFECTIVE status : the declared status (employee | independent | contractor ; empty = the
+     * historical « employee ») read WITH the current contract's type. An incoherent pair — a freelance contract read
+     * as an employee (empty or declared), a contract of employment with an independent status — is `to_confirm` until
+     * someone confirms it for that contract (recorded) : never a salary line, never paid leave, never an export by
+     * default. Nothing is rewritten automatically.
+     */
+    public function workerStatus(): string
+    {
+        $declared = $this->worker_status ?: null;
+        $c = $this->relationLoaded('currentContract') ? $this->currentContract : $this->currentContract()->first();
+        $type = $c?->contract_type;
+        $status = $declared ?? 'employee';
+        $coherent = $status === 'employee' ? $type !== 'freelance' : ! in_array($type, self::EMPLOYMENT_CONTRACTS, true);
+        if ($coherent) {
+            return $status;
+        }
+        $confirmed = ($this->metadata ?? [])['worker_status_confirmation'] ?? null;
+
+        return $confirmed && (int) ($confirmed['contract_id'] ?? 0) === (int) $c?->id && ($confirmed['status'] ?? null) === $status ? $status : 'to_confirm';
     }
 
     const STATUSES = [

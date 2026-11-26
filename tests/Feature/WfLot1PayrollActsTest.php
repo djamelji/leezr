@@ -79,6 +79,8 @@ class WfLot1PayrollActsTest extends TestCase
         $mixed = $this->employee('Mixte', 'horaire', 35, 'mixed', [[420, null]], 'hours');
         $indep = $this->employee('Indep', 'horaire', 35, 'monthly', [[0, null]], 'hours');
         $indep->forceFill(['worker_status' => 'independent'])->save();
+        // ADR-910 R6 — a coherent independent works under a freelance contract (independent + CDI is « to confirm », WfR6)
+        EmploymentContract::withoutGlobalScopes()->where('employee_id', $indep->id)->update(['contract_type' => 'freelance']);
         $this->act($piece, 'approved', 40, 500);
         $this->act($piece, 'declared', 3, 500);
         $this->act($mixed, 'approved', 10, 500);

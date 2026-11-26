@@ -15601,7 +15601,8 @@
     "workerStatus": {
       "employee": "Salarié",
       "independent": "Indépendant",
-      "contractor": "Prestataire"
+      "contractor": "Prestataire",
+      "to_confirm": "Statut à confirmer"
     },
     "workerStatusLabel": "Statut",
     "tracked": "Prestations suivies",
@@ -15658,7 +15659,9 @@
     "contest": "Contester",
     "contestHint": "Expliquez pourquoi la décision ne correspond pas à ce que vous avez réalisé.",
     "contested": "Contestation envoyée",
-    "myTodayActs": "Vous déclarez vos prestations (pas de pointage)."
+    "myTodayActs": "Vous déclarez vos prestations (pas de pointage).",
+    "statusToConfirmHint": "Le contrat ne correspond pas au statut déclaré : ni paie, ni congés, ni export tant que le statut n'est pas confirmé (fiche › Temps & absences › Prestations).",
+    "confirmIncoherence": "Je confirme ce statut malgré le type de contrat (motif obligatoire, enregistré)"
   },
   "functions": {
     "title": "Fonctions",

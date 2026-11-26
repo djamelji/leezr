@@ -180,7 +180,8 @@ final class ActService
         foreach (ActRecord::withoutGlobalScopes()->with('type')->where('company_id', $companyId)->where('status', 'approved')
             ->whereBetween('date', [$from, $to])->whereIn('employee_id', $people->keys())->orderBy('employee_id')->orderBy('date')->get() as $r) {
             $p = $people[$r->employee_id];
-            if (($kind === 'payroll') !== $p->isSalaried()) {
+            // ADR-910 R6 (GA-19) — a status to confirm is exported nowhere (neither salary variables nor services to settle)
+            if ($p->workerStatus() === 'to_confirm' || ($kind === 'payroll') !== $p->isSalaried()) {
                 continue;
             }
             $rows[] = ['employee_number' => $p->employee_number, 'name' => trim($p->first_name.' '.$p->last_name), 'status' => $p->worker_status ?? 'employee',
@@ -228,11 +229,25 @@ final class ActService
     }
 
     /** The person's STATUS (employee / independent / contractor), audited. */
-    public function setStatus(Employee $e, string $status, ?string $reason): void
+    /**
+     * ADR-910 R6 — set the declared status ; a status incoherent with the current contract stays « to confirm » unless the
+     * person deciding confirms it explicitly, with a reason, for THAT contract (recorded, audited, never automatic).
+     */
+    public function setStatus(Employee $e, string $status, ?string $reason, bool $confirmIncoherence = false, ?int $actorId = null): void
     {
         $before = $e->worker_status ?? 'employee';
-        $e->forceFill(['worker_status' => $status])->save();
-        app(AuditLogger::class)->logCompany((int) $e->company_id, 'workforce.worker_status_changed', 'employee', (string) $e->id, ['metadata' => ['from' => $before, 'to' => $status, 'reason' => $reason]]);
+        $meta = $e->metadata ?? [];
+        unset($meta['worker_status_confirmation']);
+        $e->forceFill(['worker_status' => $status, 'metadata' => $meta])->save();
+        if ($e->fresh()->workerStatus() === 'to_confirm' && $confirmIncoherence) {
+            if (mb_strlen(trim((string) $reason)) < 5) {
+                throw new ActException(__('acts.status_confirm_reason'), 'reason');
+            }
+            $meta['worker_status_confirmation'] = ['status' => $status, 'contract_id' => $e->currentContract()->value('id'), 'reason' => trim($reason), 'by' => $actorId, 'at' => now()->toIso8601String()];
+            $e->forceFill(['metadata' => $meta])->save();
+        }
+        app(AuditLogger::class)->logCompany((int) $e->company_id, 'workforce.worker_status_changed', 'employee', (string) $e->id,
+            ['actorId' => $actorId, 'metadata' => ['from' => $before, 'to' => $status, 'reason' => $reason, 'incoherence_confirmed' => isset($meta['worker_status_confirmation']), 'effective' => $e->fresh()->workerStatus()]]);
     }
 
     private function isSelf(ActRecord $r, User $by): bool

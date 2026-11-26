@@ -47,8 +47,13 @@ class ComputePayrollUseCase
                 // Lot 1 — an independent / contractor invoices services : never a salary line (their approved acts are
                 // exported as services to settle) ; said, never silent
                 if (\App\Core\System\SchemaGate::ready('acts') && ! $employee->isSalaried()) {
-                    $runAnomalies[] = ['type' => 'not_salaried', 'severity' => 'info', 'employee_id' => $employee->id, 'employee_name' => $employee->full_name,
-                        'worker_status' => $employee->worker_status, 'message' => __('acts.payroll_not_salaried')];
+                    // ADR-910 R6 (GA-19) — a status incoherent with the contract is never guessed : neither a salary line
+                    // nor an independent's exclusion, the person stays missing until the status is confirmed
+                    $runAnomalies[] = $employee->workerStatus() === 'to_confirm'
+                        ? ['type' => 'worker_status_to_confirm', 'severity' => 'error', 'employee_id' => $employee->id, 'employee_name' => $employee->full_name,
+                            'worker_status' => $employee->worker_status, 'message' => __('acts.status_to_confirm')]
+                        : ['type' => 'not_salaried', 'severity' => 'info', 'employee_id' => $employee->id, 'employee_name' => $employee->full_name,
+                            'worker_status' => $employee->worker_status, 'message' => __('acts.payroll_not_salaried')];
                     continue;
                 }
                 // ADR-910 R0 (GA-02) — EVERY locked timesheet covering the period (weekly, monthly, across two months),

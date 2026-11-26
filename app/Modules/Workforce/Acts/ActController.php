@@ -147,10 +147,10 @@ class ActController
     public function setStatus(Request $request, int $employeeId): JsonResponse
     {
         $e = $this->visible($request, $employeeId);
-        $d = $request->validate(['worker_status' => 'required|in:employee,independent,contractor', 'reason' => 'nullable|string|max:500']);
-        $this->acts->setStatus($e, $d['worker_status'], $d['reason'] ?? null);
-
-        return response()->json(['worker_status' => $e->worker_status, 'warnings' => self::statusWarnings($e)]);
+        $d = $request->validate(['worker_status' => 'required|in:employee,independent,contractor', 'reason' => 'nullable|string|max:500', 'confirm_incoherence' => 'nullable|boolean']);
+        $this->acts->setStatus($e, $d['worker_status'], $d['reason'] ?? null, (bool) ($d['confirm_incoherence'] ?? false), $request->user()?->id);
+        $e = $e->fresh();
+        return response()->json(['worker_status' => $e->worker_status, 'effective_status' => $e->workerStatus(), 'warnings' => self::statusWarnings($e)]);
     }
 
     public static function statusWarnings(Employee $e): array
@@ -178,7 +178,7 @@ class ActController
         $plan = $e->currentContract ? \App\Core\Workforce\CompensationPlan::withoutGlobalScopes()->where('contract_id', $e->currentContract->id)->orderByDesc('effective_from')->first() : null;
 
         return [
-            'worker_status' => $e->worker_status ?: 'employee', 'status_warnings' => self::statusWarnings($e), 'acts_tracked' => (bool) ($p['acts'] ?? false), 'tracking' => $p['tracking'] ?? 'clock',
+            'worker_status' => $e->worker_status ?: 'employee', 'effective_status' => $e->workerStatus(), 'status_warnings' => self::statusWarnings($e), 'acts_tracked' => (bool) ($p['acts'] ?? false), 'tracking' => $p['tracking'] ?? 'clock',
             'compensation_type' => $plan?->compensation_type, 'from' => $from, 'to' => $to,
             'types' => ActType::withoutGlobalScopes()->where('company_id', $e->company_id)->where('is_active', true)->orderBy('name')->get(['id', 'key', 'name', 'unit'])
                 ->map(fn ($t) => $t->toArray() + ['rate' => ($r = $this->acts->rateAt($e, $t->id, now()->toDateString())) ? ['amount_cents' => $r->amount_cents, 'currency' => $r->currency, 'scope' => $r->scope] : null])->values(),

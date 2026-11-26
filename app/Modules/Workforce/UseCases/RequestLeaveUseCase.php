@@ -56,6 +56,11 @@ class RequestLeaveUseCase
         if (! $leaveType || ! $leaveType->enabled) {
             throw new \DomainException(__('leave.type_unavailable'));
         }
+        // ADR-910 R6 (GA-19) — a balance-based leave (paid leave acquired monthly) belongs to SALARIED people : never
+        // requested for an independent, a contractor, or a status still to confirm (an unavailability stays possible)
+        if ($leaveType->accrual_mode === LeaveType::ACCRUAL_MONTHLY && ! $employee->isSalaried()) {
+            throw new \DomainException(__('leave.not_salaried', ['status' => __('acts.statuses.'.$employee->workerStatus())]));
+        }
         // Finalisation 2 (ADR-908) — the type's policy : never an archived type ; only the durations it allows
         if (\App\Core\System\SchemaGate::ready('absences')) {
             if ($leaveType->archived_at !== null) {

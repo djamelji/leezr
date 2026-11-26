@@ -120,6 +120,9 @@ class PersonFileReadModel
         $employment = ($employee && $hasWorkforce && $can['view_hr'])
             ? \App\Modules\Workforce\ReadModels\EmployeeFileReadModel::overview($company, $employee, $can['view_compensation'], $can['view_access'])
             : null;
+        if ($employment) { // ADR-910 R6 (GA-19) — the status is part of the identity (declared, effective), visible on the file
+            $employment['worker_status'] = ['declared' => $employee->worker_status ?: null, 'effective' => $employee->workerStatus()];
+        }
 
         // ── Onglets disponibles (module + permission + existence des données) ──
         $sections = ['overview', 'personal'];
