@@ -86,6 +86,13 @@ final class TimePolicyResolver
         $rules = self::marketRules($market, $day);
 
         $mode = $policy?->mode ?? 'A';
+        // Lot 1 — mode D (acts only, no time tracking) exists for an INDEPENDENT / CONTRACTOR only : a salaried person
+        // always keeps a time tracking (the obligations of time and rest are never removed by tracking acts)
+        $workerStatus = $employee->worker_status ?: 'employee';
+        if ($mode === 'D' && $workerStatus === 'employee') {
+            $conflicts[] = 'acts_only_for_salaried';
+            $mode = 'A';
+        }
         $substitution = $policy?->substitution;
         if ($mode === 'C' && (! $substitution || ! in_array($substitution, $rules['mode_c_substitutes'], true))) {
             $conflicts[] = 'mode_c_without_substitute';
@@ -98,7 +105,7 @@ final class TimePolicyResolver
         // C2.3.1 — a contract that DECLARES a days package whose eligibility the Market does not establish keeps its
         // regime : it is never counted in hours by default, the counting is « unknown » (calculations refused)
         $counting = $eligibleDays ? 'days' : ($eligibility['declared_days'] ? 'unknown' : 'hours');
-        $tracking = match ($mode) { 'B' => $eligibility['declared_days'] || $eligibleDays ? 'days' : 'hours', 'C' => 'substitute', default => 'clock' };
+        $tracking = match ($mode) { 'B' => $eligibility['declared_days'] || $eligibleDays ? 'days' : 'hours', 'C' => 'substitute', 'D' => 'acts', default => 'clock' };
         if ($mode === 'A' && ($eligibleDays || $eligibility['declared_days'])) {
             $warnings[] = 'clock_on_days_contract'; // punched days are counted as days ; no hourly overtime
         }
@@ -136,7 +143,10 @@ final class TimePolicyResolver
             'configured_mode' => $policy?->mode ?? 'A',
             'substitution' => $mode === 'C' ? $substitution : null,
             'counting' => $counting,
-            'tracking' => $tracking,          // C2.3 — clock | hours | days | substitute
+            'tracking' => $tracking,          // C2.3 — clock | hours | days | substitute ; Lot 1 : acts (independent only)
+            // Lot 1 — acts / services tracked IN ADDITION to the time (mixed), or alone (mode D, independent)
+            'acts' => $mode === 'D' || (bool) ($policy?->acts_tracking ?? false),
+            'worker_status' => $workerStatus,
             'eligible_days' => $eligibleDays, // C2.3 — the contract regime is counted in days (Market data)
             // C2.3.1 — what the contract declares vs what the Market establishes (eligible | unverifiable | not_days)
             'days_eligibility' => $eligibility,

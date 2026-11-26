@@ -95,7 +95,7 @@ class CreateContractUseCase
             ]);
 
             // Create initial compensation plan if any salary info provided
-            $hasSalaryInfo = $baseSalaryCents !== null || $hourlyRateCents !== null || $dailyRateCents !== null;
+            $hasSalaryInfo = $baseSalaryCents !== null || $hourlyRateCents !== null || $dailyRateCents !== null || $compensationType === 'piece'; // Lot 1 : paid per act, no amount on the plan
             if ($hasSalaryInfo) {
                 CompensationPlan::create([
                     'company_id' => $employee->company_id,

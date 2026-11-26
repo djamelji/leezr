@@ -27,6 +27,7 @@ import EmploymentAtAGlance from './_EmploymentAtAGlance.vue'
 import EmployeePlanningSection from '@/pages/company/workforce/employees/_EmployeePlanningSection.vue'
 import EmployeeTimeSection from '@/pages/company/workforce/employees/_EmployeeTimeSection.vue'
 import EmployeeTrackingPanel from '@/pages/company/workforce/employees/_EmployeeTrackingPanel.vue'
+import EmployeeActsPanel from '@/pages/company/workforce/employees/_EmployeeActsPanel.vue'
 import EmployeeLeaveSection from '@/pages/company/workforce/employees/_EmployeeLeaveSection.vue'
 import EmployeeDocumentsSection from '@/pages/company/workforce/employees/_EmployeeDocumentsSection.vue'
 import EmployeeSignaturesSection from '@/pages/company/workforce/employees/_EmployeeSignaturesSection.vue'
@@ -897,8 +898,12 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                     :min-height="80"
                     transition="none"
                   >
-                    <EmployeeTrackingPanel :employee-id="store.employeeId" />
-                    <EmployeeTimeSection :employee-id="store.employeeId" />
+                    <!-- ONE root : VLazy's transition renders a single child (two panels hid the punches since C2.3) -->
+                    <div>
+                      <EmployeeActsPanel :employee-id="store.employeeId" />
+                      <EmployeeTrackingPanel :employee-id="store.employeeId" />
+                      <EmployeeTimeSection :employee-id="store.employeeId" />
+                    </div>
                   </VLazy>
                 </section>
                 <VDivider

@@ -65,7 +65,7 @@ class ContractController extends Controller
             'pay_frequency' => 'nullable|in:monthly,biweekly,weekly',
             'overtime_rate_bps' => 'nullable|integer|min:0',
             'convention_collective_id' => 'nullable|integer|exists:convention_collectives,id',
-            'compensation_type' => 'nullable|in:monthly,hourly,daily',
+            'compensation_type' => 'nullable|in:monthly,hourly,daily,piece,mixed',
             'hourly_rate_cents' => 'nullable|integer|min:0',
             'daily_rate_cents' => 'nullable|integer|min:0',
             // C2 (ADR-907)
@@ -82,7 +82,7 @@ class ContractController extends Controller
 
         // ADR-767 : fixer une rémunération exige `workforce.compensation_manage` (créer un contrat
         // — `workforce.contracts` — ne donne pas le droit de décider du salaire).
-        $setsCompensation = isset($validated['base_salary_cents']) || isset($validated['hourly_rate_cents']) || isset($validated['daily_rate_cents']);
+        $setsCompensation = isset($validated['base_salary_cents']) || isset($validated['hourly_rate_cents']) || isset($validated['daily_rate_cents']) || in_array($validated['compensation_type'] ?? null, ['piece', 'mixed'], true);
         abort_if($setsCompensation && ! WorkforceAccess::canManageCompensation($request), 403, 'Not authorized to set compensation.');
 
         // ADR-768 : une règle métier refusée (chevauchement de contrats) est une erreur 422 lisible,

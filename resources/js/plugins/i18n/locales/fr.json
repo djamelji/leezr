@@ -8419,7 +8419,9 @@
     "compensationTypes": {
       "monthly": "Mensuel",
       "hourly": "Horaire",
-      "daily": "Journalier"
+      "daily": "Journalier",
+      "piece": "À l'acte (prestations)",
+      "mixed": "Fixe + actes"
     },
     "workModels": {
       "horaire": "Horaire",
@@ -8696,7 +8698,17 @@
         "work_model_overtime_not_applicable": "Forfait jours : heures supplémentaires horaires non applicables",
         "work_model_overtime_not_qualified": "Forfait heures : dépassement du forfait non pris en charge",
         "part_time_hours_beyond_contract": "Temps partiel : heures au-delà du contrat (complémentaires) non prises en charge",
-        "regime_changed_in_period": "Régime modifié pendant la période (avenant) : valeurs de fin de période, sans proratisation"
+        "regime_changed_in_period": "Régime modifié pendant la période (avenant) : valeurs de fin de période, sans proratisation",
+        "not_salaried": "Indépendants / prestataires : hors préparation de paie (prestations à régler)",
+        "acts_pending": "Prestations en attente ou contestées (non intégrées)",
+        "acts_currency_mismatch": "Prestations dans une autre devise (non intégrées)",
+        "piece_minimum_unverifiable": "Rémunération à l'acte : minimum applicable non vérifié",
+        "counting_unknown": "Forfait jours sans éligibilité publiée par le Market : ligne refusée",
+        "overtime_unqualified": "Heures au-delà d'un seuil hérité : à qualifier",
+        "zero_worked_days": "Aucune journée travaillée (décompte en jours)",
+        "counting_changed": "Décompte changé pendant la période",
+        "presence_unjustified_absence": "Absence non justifiée (aucune retenue calculée)",
+        "presence_to_qualify": "Journées de présence à qualifier"
       },
       "andMore": " et {n} autre(s)",
       "excluded": "exclu de la période",
@@ -14058,12 +14070,14 @@
     "modes": {
       "A": "Pointage horaire",
       "B": "Suivi journalier",
-      "C": "Sans pointage individuel"
+      "C": "Sans pointage individuel",
+      "D": "Prestations uniquement (indépendants)"
     },
     "modeHelp": {
       "A": "Arrivée, pauses, départ ; heures réelles.",
       "B": "Le collaborateur confirme sa journée ; jours comptés au forfait jours, sinon les heures restent la référence.",
-      "C": "Aucun bouton de pointage ; exige un mécanisme de substitution accepté par votre marché."
+      "C": "Aucun bouton de pointage ; exige un mécanisme de substitution accepté par votre marché.",
+      "D": "Pour un indépendant ou un prestataire : il déclare ses prestations, sans suivi du temps. Un salarié garde toujours un suivi du temps (le pointage s'applique)."
     },
     "substitution": "Mécanisme de substitution",
     "noSubstitute": "Votre marché n'accepte aucun mécanisme : mode indisponible",
@@ -14143,7 +14157,9 @@
     "regimesHint": "Une politique datée par régime : par exemple, les contrats au forfait jours en suivi en jours. Le contrat n'est jamais modifié ; un contrat horaire reste suivi en heures, même en déclaration.",
     "regimeInherits": "Politique de l'entreprise (pas de politique propre)",
     "regimeScheduled": "à partir du {date} : {name}",
-    "regimeTitle": "Régime : contrat {title}"
+    "regimeTitle": "Régime : contrat {title}",
+    "actsTracking": "Suivre aussi des prestations (actes)",
+    "actsTrackingHint": "Coupes, livraisons, interventions… déclarées en plus du temps, validées puis exportées."
   },
   "myTime": {
     "declared": "Journée enregistrée",
@@ -15348,7 +15364,8 @@
       "clock": "Pointage horaire",
       "hours": "Déclaration des heures",
       "days": "Suivi en jours",
-      "substitute": "Sans pointage individuel"
+      "substitute": "Sans pointage individuel",
+      "acts": "Prestations"
     },
     "counting": {
       "hours": "Décompte en heures",
@@ -15375,7 +15392,8 @@
       "days_counting_not_published": "Le Market ne publie aucun régime décompté en jours.",
       "mode_c_without_substitute": "Mode sans pointage non admis par le Market : le pointage s'applique.",
       "geo_required_without_justification": "Géolocalisation obligatoire sans justification : géolocalisation conditionnelle appliquée.",
-      "days_eligibility_unverifiable": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : le régime est conservé, rien n'est décompté en heures, et la paie comme la publication du planning sont refusées tant que la Platform n'a pas publié ce référentiel."
+      "days_eligibility_unverifiable": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : le régime est conservé, rien n'est décompté en heures, et la paie comme la publication du planning sont refusées tant que la Platform n'a pas publié ce référentiel.",
+      "acts_only_for_salaried": "Prestations seules réservées aux indépendants : un salarié garde un suivi du temps, le pointage s'applique."
     },
     "schemaPending": "Mise à niveau en attente : déclaration des heures, politique par régime et suivi de charge seront disponibles après la migration C2.3.",
     "rights": {
@@ -15464,5 +15482,101 @@
     "eligibilityUnverifiable": "Éligibilité au décompte en jours non vérifiable (référentiel Market absent).",
     "eligibilityToReview": "Éligibilité au décompte en jours : donnée Market « à revoir ».",
     "legacyNoHours": "Journée confirmée (ancien mode, sans heures) : heures à compléter"
+  },
+  "acts": {
+    "title": "Prestations (actes)",
+    "subtitle": "Types de prestations réalisées (coupe, livraison, intervention…), leurs tarifs datés et les exports. Le suivi des prestations s'active dans une politique de suivi.",
+    "addType": "Nouveau type",
+    "editType": "Modifier le type",
+    "presets": "Suggérés pour votre activité :",
+    "noType": "Aucun type de prestation.",
+    "type": "Prestation",
+    "unit": "Unité",
+    "companyRate": "Tarif entreprise en vigueur",
+    "inactive": "désactivé",
+    "noRate": "sans tarif",
+    "addRate": "Nouveau tarif",
+    "ratesHistory": "Tarifs datés (historique)",
+    "open": "en cours",
+    "export": "Export d'une période",
+    "from": "Du",
+    "to": "Au",
+    "exportPayroll": "Variables de paie (salariés)",
+    "exportSettlement": "Prestations à régler (indépendants)",
+    "exportHint": "Seules les prestations validées sont exportées. Les salariés et les indépendants ne sont jamais mélangés.",
+    "active": "Actif",
+    "typeSaved": "Type enregistré",
+    "rateSaved": "Tarif enregistré",
+    "rateHint": "Le tarif s'applique à partir de sa date ; le précédent s'arrête la veille. Une prestation garde le tarif de sa date.",
+    "scopeLabel": "S'applique à",
+    "scope": {
+      "company": "Toute l'entreprise",
+      "job_role": "Un poste",
+      "employee": "Une personne"
+    },
+    "amount": "Montant par unité ({currency})",
+    "reason": "Motif",
+    "panelTitle": "Statut, rémunération et prestations",
+    "workerStatus": {
+      "employee": "Salarié",
+      "independent": "Indépendant",
+      "contractor": "Prestataire"
+    },
+    "workerStatusLabel": "Statut",
+    "tracked": "Prestations suivies",
+    "notTracked": "Prestations non suivies",
+    "changeStatus": "Changer le statut",
+    "dimensionsHint": "Le statut, le régime du contrat, le suivi du temps et la rémunération sont indépendants : changer l'un ne modifie jamais les autres.",
+    "statusHint": "Un indépendant ou un prestataire n'entre pas dans la préparation de paie ; ses prestations validées sont exportées comme prestations à régler.",
+    "statusSaved": "Statut enregistré",
+    "statusWarnings": {
+      "employee_with_freelance_contract": "Statut salarié avec un contrat « freelance » : à vérifier.",
+      "independent_with_employment_contract": "Statut indépendant / prestataire avec un contrat de travail : à vérifier (le contrat n'est pas modifié)."
+    },
+    "month": "Prestations du {from} au {to}",
+    "approvedTotal": "Total validé",
+    "declareFor": "Déclarer une prestation",
+    "declareForHint": "Saisie pour cette personne, tracée ; elle reste à valider.",
+    "pendingSummary": "{pending} en attente · {contested} contestée(s) · {unpriced} sans tarif",
+    "none": "Aucune prestation sur la période.",
+    "status": {
+      "declared": "à valider",
+      "approved": "validée",
+      "contested": "contestée",
+      "rejected": "refusée",
+      "cancelled": "annulée",
+      "rectified": "rectifiée"
+    },
+    "approve": "Valider",
+    "reject": "Refuser",
+    "rectify": "Rectifier",
+    "cancel": "Annuler",
+    "approved": "Prestation validée",
+    "rejected": "Prestation refusée",
+    "declared": "Prestation déclarée",
+    "possibleDuplicate": "Prestation déclarée — une prestation identique existe déjà ce jour-là : doublon possible.",
+    "done": {
+      "rectify": "Prestation rectifiée (l'ancienne est conservée)",
+      "cancel": "Prestation annulée",
+      "reject": "Prestation refusée"
+    },
+    "dialog": {
+      "reject": "Refuser la prestation",
+      "rectify": "Rectifier la quantité",
+      "cancel": "Annuler la prestation"
+    },
+    "date": "Date",
+    "quantity": "Quantité",
+    "reference": "Référence (facultatif)",
+    "referenceHint": "N° de bon, de ticket… Évite les doublons.",
+    "myTitle": "Mes prestations",
+    "myHintActsOnly": "Vous déclarez les prestations réalisées ; elles sont validées puis réglées.",
+    "myHintMixed": "En plus de votre temps, vous déclarez les prestations réalisées ; elles sont validées puis intégrées à votre rémunération.",
+    "noTypeYet": "Aucun type de prestation n'est encore défini par l'entreprise.",
+    "declare": "Déclarer",
+    "contest": "Contester",
+    "contestHint": "Expliquez pourquoi la décision ne correspond pas à ce que vous avez réalisé.",
+    "contested": "Contestation envoyée",
+    "myTodayActs": "Vous déclarez vos prestations (pas de pointage)."
   }
 }

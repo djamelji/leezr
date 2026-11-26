@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'unknown_type' => 'Unknown or disabled act type.',
+    'future' => 'A future act cannot be declared.',
+    'quantity' => 'The quantity must be between 0.01 and 10,000.',
+    'not_tracked' => 'Acts are not tracked for this person (tracking policy).',
+    'duplicate' => 'An act with the reference “:reference” is already recorded (duplicate).',
+    'version' => 'This act was just changed by someone else: reload.',
+    'not_pending' => 'This act is not awaiting a decision.',
+    'not_self' => 'You cannot decide on your own acts.',
+    'no_rate' => 'No rate in force on the date of the act: set the rate before approving.',
+    'reason_required' => 'Give a reason (at least 3 characters).',
+    'contest_own' => 'Only the person concerned can contest their act.',
+    'contest_invalid' => 'Only an approved or rejected act can be contested, with a reason.',
+    'cannot_cancel' => 'You cannot cancel this act in its current state.',
+    'cannot_rectify' => 'This act cannot be rectified (reason and quantity required).',
+    'type_exists' => 'This act type already exists.',
+    'rate_overlap' => 'A rate already starts on or after this date: rates are dated, they are never rewritten.',
+    'payroll_not_salaried' => 'Independent / contractor: no payroll preparation; their approved acts are exported as services to settle.',
+    'payroll_currency_mismatch' => 'Some acts are in another currency than the pay: not included.',
+    'payroll_pending' => ':count act(s) awaiting a decision or contested: not included.',
+    'payroll_piece_minimum' => 'Pay per act: the applicable minimum pay is not published by the Market; it is not checked.',
+    'export_cols' => ['employee_number' => 'Number', 'name' => 'Name', 'status' => 'Status', 'date' => 'Date', 'act' => 'Code', 'act_name' => 'Act',
+        'quantity' => 'Quantity', 'unit_amount' => 'Unit rate', 'total' => 'Total', 'currency' => 'Currency', 'reference' => 'Reference', 'record_id' => 'Leezr no.'],
+];

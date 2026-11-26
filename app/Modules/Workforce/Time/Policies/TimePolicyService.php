@@ -41,6 +41,10 @@ final class TimePolicyService
                 'geo_justification' => ($data['geolocation'] ?? 'off') === 'required' ? trim((string) ($data['geo_justification'] ?? '')) : null,
                 'geo_radius_m' => (int) ($data['geo_radius_m'] ?? 200), 'correction_delay_days' => $data['correction_delay_days'] ?? null,
             ];
+            // Lot 1 — acts tracked in addition to the time (mixed) ; mode D tracks acts only (independent / contractor)
+            if (\App\Core\System\SchemaGate::ready('acts')) {
+                $values['acts_tracking'] = $data['mode'] === 'D' || (bool) ($data['acts_tracking'] ?? ($policy?->acts_tracking ?? false));
+            }
             // ADR-903 — presence rules : only the known keys, null = inherit ; an absent field keeps the stored rules
             if (array_key_exists('presence_rules', $data)) {
                 $rules = array_intersect_key((array) ($data['presence_rules'] ?? []), \App\Modules\Workforce\Presence\PresenceRules::KEYS);

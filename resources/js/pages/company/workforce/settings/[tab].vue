@@ -10,6 +10,7 @@ import WorkingTimeSetup from '../_WorkingTimeSetup.vue'
 import ContractSettingsSection from './_ContractSettingsSection.vue'
 import SignatureSettingsSection from './_SignatureSettingsSection.vue'
 import TimeTrackingSection from './_TimeTrackingSection.vue'
+import ActsSection from './_ActsSection.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
@@ -326,6 +327,7 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
           <!-- ADR-870 — Suivi du temps (politiques Company / poste / collaborateur) -->
           <VWindowItem value="timetracking">
             <TimeTrackingSection />
+            <ActsSection />
           </VWindowItem>
 
           <!-- Contrats de travail (W-CONTRACT-3B) — visible si module Contract actif -->

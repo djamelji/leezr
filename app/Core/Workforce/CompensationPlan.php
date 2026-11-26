@@ -14,7 +14,7 @@ class CompensationPlan extends Model
 
     const PAY_FREQUENCIES = ['monthly', 'biweekly', 'weekly'];
 
-    const COMPENSATION_TYPES = ['monthly', 'hourly', 'daily'];
+    const COMPENSATION_TYPES = ['monthly', 'hourly', 'daily', 'piece', 'mixed']; // Lot 1 : piece = per act only, mixed = fixed + acts
 
     protected $fillable = [
         'company_id',

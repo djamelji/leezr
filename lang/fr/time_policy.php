@@ -42,4 +42,5 @@ return [
     'payroll_counting_unknown' => 'Forfait jours déclaré au contrat, mais son éligibilité n\'est pas établie par le Market (référentiel « régimes décomptés en jours » absent) : ni jours ni heures ne sont calculés, la ligne n\'est pas préparée.',
     'payroll_overtime_unqualified' => ':hours h au-delà d\'un seuil quotidien hérité : constat à qualifier, pas une variable réglementaire fiable (qualification des heures supplémentaires : lot C4).',
     'dsn_overtime_unqualified' => 'DSN refusée : des heures au-delà d\'un seuil hérité ne sont pas qualifiées en heures supplémentaires (lot C4). Elles ne peuvent pas être déclarées comme telles.',
+    'mode_d_no_clock' => 'Vous déclarez vos prestations (Mon activité › Mes prestations) : pas de pointage.',
 ];

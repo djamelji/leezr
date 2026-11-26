@@ -47,6 +47,13 @@ class ComputePayrollUseCase
             $coreCompany = \App\Core\Models\Company::withoutGlobalScopes()->find($run->company_id);
 
             foreach ($employees as $employee) {
+                // Lot 1 — an independent / contractor invoices services : never a salary line (their approved acts are
+                // exported as services to settle) ; said, never silent
+                if (\App\Core\System\SchemaGate::ready('acts') && ! $employee->isSalaried()) {
+                    $runAnomalies[] = ['type' => 'not_salaried', 'severity' => 'info', 'employee_id' => $employee->id, 'employee_name' => $employee->full_name,
+                        'worker_status' => $employee->worker_status, 'message' => __('acts.payroll_not_salaried')];
+                    continue;
+                }
                 // Find locked TimesheetPeriod covering this payroll period
                 $timesheet = TimesheetPeriod::withoutGlobalScopes()
                     ->where('company_id', $run->company_id)
@@ -277,6 +284,37 @@ class ComputePayrollUseCase
                     $baseSalaryCents = (int) round($workedDays * $dailyRate);
                 }
                 // monthly: $baseSalaryCents is already correct from $compensation->base_salary_cents
+                // Lot 1 — paid per act : no fixed base ; mixed : the fixed base (as monthly) + the acts below
+                if ($compensationType === 'piece') {
+                    $baseSalaryCents = 0;
+                }
+                // Lot 1 — APPROVED acts of the period (priced at their date) : a remuneration variable of a salaried person
+                $actsCents = 0;
+                $actsDetail = [];
+                if (\App\Core\System\SchemaGate::ready('acts')) {
+                    $acts = \App\Modules\Workforce\Acts\ActRecord::withoutGlobalScopes()->with('type:id,key,name')->where('company_id', $run->company_id)
+                        ->where('employee_id', $employee->id)->where('status', 'approved')
+                        ->whereBetween('date', [\Carbon\Carbon::parse($run->period_start)->toDateString(), \Carbon\Carbon::parse($run->period_end)->toDateString()])->get();
+                    foreach ($acts->groupBy('act_type_id') as $g) {
+                        $actsDetail[] = ['key' => $g->first()->type?->key, 'name' => $g->first()->type?->name, 'quantity' => round($g->sum('quantity'), 2),
+                            'total_cents' => (int) $g->sum('total_cents'), 'currency' => $g->first()->currency];
+                    }
+                    $foreign = $acts->filter(fn ($a) => $a->currency !== null && $a->currency !== ($compensation->currency ?? $a->currency));
+                    if ($foreign->isNotEmpty()) {
+                        $lineAnomalies[] = ['type' => 'acts_currency_mismatch', 'severity' => 'error', 'message' => __('acts.payroll_currency_mismatch')];
+                    }
+                    $actsCents = (int) $acts->reject(fn ($a) => $foreign->contains('id', $a->id))->sum('total_cents');
+                    $pendingActs = \App\Modules\Workforce\Acts\ActRecord::withoutGlobalScopes()->where('company_id', $run->company_id)->where('employee_id', $employee->id)
+                        ->whereIn('status', ['declared', 'contested'])->whereBetween('date', [\Carbon\Carbon::parse($run->period_start)->toDateString(), \Carbon\Carbon::parse($run->period_end)->toDateString()])->count();
+                    if ($pendingActs > 0) {
+                        $lineAnomalies[] = ['type' => 'acts_pending', 'severity' => 'warning', 'count' => $pendingActs, 'message' => __('acts.payroll_pending', ['count' => $pendingActs])];
+                    }
+                    if ($compensationType === 'piece') {
+                        // the minimum remuneration of a salaried person paid per act is a legal rule the Market does not
+                        // publish here : not checked, said (never assumed compliant)
+                        $lineAnomalies[] = ['type' => 'piece_minimum_unverifiable', 'severity' => 'warning', 'message' => __('acts.payroll_piece_minimum')];
+                    }
+                }
 
                 // Overtime valorization
                 $overtimeCents = (int) round($overtimeHours * $hourlyRateCents * $overtimeMultiplier);
@@ -311,7 +349,7 @@ class ComputePayrollUseCase
                 }
                 $unpaidLeaveDeductionCents = (int) round($unpaidLeaveDays * $dailyDeductionRate);
 
-                $grossBasisCents = $baseSalaryCents + $overtimeCents - $unpaidLeaveDeductionCents;
+                $grossBasisCents = $baseSalaryCents + $overtimeCents + $actsCents - $unpaidLeaveDeductionCents;
 
                 // Build gross_breakdown
                 $grossBreakdown = [
@@ -341,6 +379,9 @@ class ComputePayrollUseCase
                     // C2.3.1 — overtime from an inherited threshold : NOT qualified (no qualification engine before C4)
                     'overtime_qualified' => false,
                     'overtime_unqualified_minutes' => $unqualifiedOvertime,
+                    // Lot 1 — approved acts of the period (variable of remuneration), per act type
+                    'acts_cents' => $actsCents,
+                    'acts' => $actsDetail,
                 ];
 
                 // Build compensation_snapshot

@@ -21,6 +21,15 @@ class Employee extends Model
     const STATUS_SUSPENDED = 'suspended';
     const STATUS_TERMINATED = 'terminated';
 
+    /** Workforce finalisation Lot 1 — the person's STATUS (never the contract regime, never the tracking, never the pay). */
+    const WORKER_STATUSES = ['employee', 'independent', 'contractor'];
+
+    /** An independent or a contractor invoices services : outside the salary payroll preparation. */
+    public function isSalaried(): bool
+    {
+        return in_array($this->worker_status ?? 'employee', ['employee'], true);
+    }
+
     const STATUSES = [
         self::STATUS_ACTIVE,
         self::STATUS_INACTIVE,
@@ -48,6 +57,7 @@ class Employee extends Model
         'hire_date',
         'termination_date',
         'status',
+        'worker_status', // Lot 1 — employee | independent | contractor (null = employee, the historical meaning)
         'preparatory_at',
         'metadata',
         'department_id',

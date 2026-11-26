@@ -46,7 +46,7 @@ const errors = ref({})
 const saving = ref(false)
 // ADR-903 — product defaults (PresenceRules::KEYS), shown as the inherited value of an empty field
 const PRESENCE_DEFAULTS = { arrival_tolerance_minutes: 15, departure_tolerance_minutes: 15, employee_reminder_after_minutes: 15, manager_alert_after_minutes: 30, escalation_after_minutes: 120, missing_clock_out_after_minutes: 120 }
-const blank = () => ({ id: null, name: '', mode: 'A', substitution: null, half_day_allowed: true, validation: 'manager', channels: ['web', 'mobile'], geolocation: 'off', geo_justification: '', geo_radius_m: 200, correction_delay_days: 7, presence_rules: {} })
+const blank = () => ({ id: null, name: '', mode: 'A', acts_tracking: false, substitution: null, half_day_allowed: true, validation: 'manager', channels: ['web', 'mobile'], geolocation: 'off', geo_justification: '', geo_radius_m: 200, correction_delay_days: 7, presence_rules: {} })
 
 // ADR-886 — `asDefault` : the company card defines the company rule ; « Nouvelle politique » never replaces it silently
 function edit(p, asDefault = false) {
@@ -116,8 +116,8 @@ async function saveAssign(restore = false) {
 }
 
 // ADR-886 — cascade readings (display only; the resolver stays the server's TimePolicyResolver)
-const MODE_ICON = { A: 'tabler-clock-play', B: 'tabler-calendar-check', C: 'tabler-file-check' }
-const MODE_COLOR = { A: 'primary', B: 'info', C: 'secondary' }
+const MODE_ICON = { A: 'tabler-clock-play', B: 'tabler-calendar-check', C: 'tabler-file-check', D: 'tabler-receipt' }
+const MODE_COLOR = { A: 'primary', B: 'info', C: 'secondary', D: 'warning' }
 const currentOf = r => [...(r.assignments || [])].filter(a => a.from <= today()).pop() || null
 const positionsWithOwn = computed(() => (data.value?.positions || []).filter(r => currentOf(r)).length)
 const usage = p => {
@@ -543,7 +543,7 @@ const channelItems = computed(() => (data.value?.channels || []).map(c => ({ ...
             :error-messages="errors.mode"
           >
             <VRadio
-              v-for="m in ['A', 'B', 'C']"
+              v-for="m in ['A', 'B', 'C', 'D']"
               :key="m"
               :value="m"
               :data-test="`time-policy-mode-${m}`"
@@ -572,6 +572,15 @@ const channelItems = computed(() => (data.value?.channels || []).map(c => ({ ...
           v-if="form.mode === 'B'"
           v-model="form.half_day_allowed"
           :label="t('timePolicy.halfDay')"
+        />
+        <!-- Lot 1 — acts / services tracked in addition to the time (mixed) -->
+        <VSwitch
+          v-if="form.mode !== 'D'"
+          v-model="form.acts_tracking"
+          :label="t('timePolicy.actsTracking')"
+          :hint="t('timePolicy.actsTrackingHint')"
+          persistent-hint
+          data-test="time-policy-acts"
         />
         <template v-if="form.mode === 'A'">
           <div>

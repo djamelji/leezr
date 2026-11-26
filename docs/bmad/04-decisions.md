@@ -31419,3 +31419,29 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
     - real Chrome 158 (headed): POST 201, shift shown and persisted;
     - recipe on `leezr_audit_c231` (owner / manager / employee / days package, desktop and mobile);
     - leezr.test read only after migration: 22 screens with 200, 0 write, 0 error.
+
+## ADR-908 — Workforce finalisation (2026-11-26, local) — Lot 1 : status, tracking and pay per act
+- **Context**: the GO « finalisation fonctionnelle ». The inventory (`docs/bmad/leezr-workforce-6/conception-metier/finalisation/00-inventaire.md`) found:
+  - no worker status (`freelance` was a contract type);
+  - no piece-rate pay;
+  - no catalogue of acts.
+- **Decision**: four independent dimensions:
+  - status on the person (`worker_status`);
+  - regime on the contract (C2);
+  - tracking on the policy (C2.3 + `acts_tracking`, mode D « services only » for independents only);
+  - pay on the compensation plan (`piece`, `mixed`).
+- **Acts engine**: one universal engine (`App\Modules\Workforce\Acts`):
+  - catalogue, with JobDomain suggestions carrying names only, never prices;
+  - dated rates resolved person > position > company;
+  - acts priced at their date, guarded against duplicates;
+  - decisions never by oneself, contest, rectification as a new record, cancellation, audit;
+  - payroll variable for salaried people; services to settle for independents (never a payroll line); CSV exports split.
+- **Legal limit**: the minimum pay of a salaried person paid per act is not published by the Market, so it is reported as unverified.
+- **Also fixed**: the person file's `VLazy` rendered only its first child (punches hidden since C2.3).
+- **Migration**: `2026_12_31_000009_wf_lot1_acts` is additive, rehearsed up / down / up on clone, and **not applied on leezr (GO required)**; the code is gated by `SchemaGate::ready('acts')`.
+- **Validation**:
+  - `WfLot1ActsTest` and `WfLot1PayrollActsTest`;
+  - 344 targeted tests;
+  - invariants green;
+  - browser recipe on `leezr_audit_wfl1` (desktop, mobile, dark).
+

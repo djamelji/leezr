@@ -27,6 +27,8 @@ final class SchemaGate
         // C2.3 — individual tracking modes (declared hours, regime-level policies, days on timesheets, workload reviews)
         'tracking_modes' => ['workforce_time_policy_assignments' => ['scope_key'], 'workforce_day_declarations' => ['worked_minutes', 'declared_by'],
             'workforce_timesheet_lines' => ['day_fraction'], 'workforce_timesheet_periods' => ['total_worked_days'], 'workforce_workload_reviews' => []],
+        // Workforce finalisation Lot 1 — worker status, acts tracking, acts catalogue / rates / records
+        'acts' => ['workforce_employees' => ['worker_status'], 'workforce_time_policies' => ['acts_tracking'], 'workforce_act_types' => [], 'workforce_act_rates' => [], 'workforce_act_records' => []],
     ];
 
     /** @var array<string, bool> */

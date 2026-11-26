@@ -29,6 +29,9 @@ final class TimeClockGate
         if ($p['mode'] === 'C') {
             throw new \DomainException(__('time_policy.mode_c_no_clock'));
         }
+        if ($p['mode'] === 'D') { // Lot 1 — acts only (independent / contractor) : services are declared, never punched
+            throw new \DomainException(__('time_policy.mode_d_no_clock'));
+        }
         if ($p['mode'] === 'B') {
             throw new \DomainException(__('time_policy.mode_b_declare'));
         }

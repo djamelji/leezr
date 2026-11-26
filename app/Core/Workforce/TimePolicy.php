@@ -13,14 +13,14 @@ class TimePolicy extends Model
 
     protected $table = 'workforce_time_policies';
 
-    public const MODES = ['A', 'B', 'C'];
+    public const MODES = ['A', 'B', 'C', 'D']; // D = acts only (independent / contractor), Lot 1
     public const CHANNELS = ['web', 'mobile', 'qr', 'kiosk', 'whatsapp', 'telegram'];
     public const GEO = ['off', 'conditional', 'required'];
     public const VALIDATION = ['auto', 'manager', 'hr'];
 
-    protected $fillable = ['company_id', 'name', 'is_default', 'mode', 'substitution', 'half_day_allowed', 'validation', 'channels',
+    protected $fillable = ['company_id', 'name', 'is_default', 'mode', 'acts_tracking', 'substitution', 'half_day_allowed', 'validation', 'channels',
         'geolocation', 'geo_justification', 'geo_radius_m', 'correction_delay_days', 'presence_rules', 'lock_version'];
 
-    protected $casts = ['is_default' => 'boolean', 'half_day_allowed' => 'boolean', 'channels' => 'array', 'geo_radius_m' => 'integer',
+    protected $casts = ['is_default' => 'boolean', 'acts_tracking' => 'boolean', 'half_day_allowed' => 'boolean', 'channels' => 'array', 'geo_radius_m' => 'integer',
         'correction_delay_days' => 'integer', 'presence_rules' => 'array', 'lock_version' => 'integer'];
 }

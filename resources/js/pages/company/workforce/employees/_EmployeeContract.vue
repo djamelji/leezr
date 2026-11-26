@@ -88,6 +88,9 @@ const allCompensationTypes = [
   { title: t('employees.compensationTypes.monthly'), value: 'monthly' },
   { title: t('employees.compensationTypes.hourly'), value: 'hourly' },
   { title: t('employees.compensationTypes.daily'), value: 'daily' },
+  // Lot 1 — paid per act (no fixed base) ; mixed = fixed monthly base + acts (rates : Réglages › Temps › Prestations)
+  { title: t('employees.compensationTypes.piece'), value: 'piece' },
+  { title: t('employees.compensationTypes.mixed'), value: 'mixed' },
 ]
 
 // ADR-826 : le formulaire suit le modèle de temps (même règle que le serveur) — un forfait jours ne se paie pas à
@@ -616,7 +619,7 @@ const formatSalary = (cents, currency) => {
               />
             </VCol>
             <VCol
-              v-if="can('workforce.compensation_manage') && formData.compensation_type === 'monthly'"
+              v-if="can('workforce.compensation_manage') && ['monthly', 'mixed'].includes(formData.compensation_type)"
               cols="12"
             >
               <AppMoneyField

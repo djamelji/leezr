@@ -26,6 +26,7 @@ const punchTime = iso => (iso ? instantHm(iso) : '')
 const dayLabel = d => (typeof d === 'string' ? wallDate(d) : new Date(d)).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' })
 const status = computed(() => {
   if (clock.timePolicy?.mode === 'C') return { color: 'secondary', icon: 'tabler-calendar-check', text: t('myToday.noClock') }
+  if (clock.timePolicy?.mode === 'D') return { color: 'warning', icon: 'tabler-receipt', text: t('acts.myTodayActs') } // Lot 1 : acts only (independent)
   if (clock.timePolicy?.mode === 'B') return { color: 'info', icon: 'tabler-sun', text: t('myToday.confirmDay') }
   if (clock.isOnBreak) return { color: 'warning', icon: 'tabler-coffee', text: t('myToday.onBreak') }
   if (clock.isWorking) return { color: 'success', icon: 'tabler-player-play', text: t('myToday.working', { at: punchTime(clock.todayClock?.clock_in) }) }

@@ -8418,7 +8418,9 @@
     "compensationTypes": {
       "monthly": "Monthly",
       "hourly": "Hourly",
-      "daily": "Daily"
+      "daily": "Daily",
+      "piece": "Per act (services)",
+      "mixed": "Fixed + acts"
     },
     "workModels": {
       "horaire": "Hourly",
@@ -8695,7 +8697,17 @@
         "work_model_overtime_not_applicable": "Days-based package: hourly overtime does not apply",
         "work_model_overtime_not_qualified": "Hours-based package: hours beyond the package not supported",
         "part_time_hours_beyond_contract": "Part time: hours beyond the contract (complementary) not supported",
-        "regime_changed_in_period": "Regime changed during the period (amendment): end-of-period values, no proration"
+        "regime_changed_in_period": "Regime changed during the period (amendment): end-of-period values, no proration",
+        "not_salaried": "Independents / contractors: outside payroll (services to settle)",
+        "acts_pending": "Services pending or contested (not included)",
+        "acts_currency_mismatch": "Services in another currency (not included)",
+        "piece_minimum_unverifiable": "Pay per act: applicable minimum not checked",
+        "counting_unknown": "Days package without Market eligibility: line refused",
+        "overtime_unqualified": "Hours beyond an inherited threshold: to qualify",
+        "zero_worked_days": "No worked day (counted in days)",
+        "counting_changed": "Counting changed during the period",
+        "presence_unjustified_absence": "Unjustified absence (no deduction computed)",
+        "presence_to_qualify": "Presence days to qualify"
       },
       "andMore": " and {n} more",
       "excluded": "excluded from the period",
@@ -14040,12 +14052,14 @@
     "modes": {
       "A": "Clock in/out",
       "B": "Daily tracking",
-      "C": "No individual clocking"
+      "C": "No individual clocking",
+      "D": "Services only (independents)"
     },
     "modeHelp": {
       "A": "Arrival, breaks, departure; real hours.",
       "B": "The employee confirms the day; counted in days on a days-based agreement, otherwise hours remain the reference.",
-      "C": "No clock button; needs a substitution mechanism accepted by your market."
+      "C": "No clock button; needs a substitution mechanism accepted by your market.",
+      "D": "For an independent or a contractor: they declare their services, without time tracking. A salaried person always keeps a time tracking (punching applies)."
     },
     "substitution": "Substitution mechanism",
     "noSubstitute": "Your market accepts no mechanism: mode unavailable",
@@ -14125,7 +14139,9 @@
     "regimesHint": "A dated policy per regime: e.g. days package contracts in days tracking. The contract is never changed; an hourly contract stays tracked in hours, even when declared.",
     "regimeInherits": "Company policy (no own policy)",
     "regimeScheduled": "from {date}: {name}",
-    "regimeTitle": "Regime: {title} contract"
+    "regimeTitle": "Regime: {title} contract",
+    "actsTracking": "Also track services (acts)",
+    "actsTrackingHint": "Cuts, deliveries, interventions… declared in addition to the time, approved then exported."
   },
   "myTime": {
     "declared": "Day saved",
@@ -15330,7 +15346,8 @@
       "clock": "Hourly punch",
       "hours": "Declared hours",
       "days": "Days tracking",
-      "substitute": "No individual punch"
+      "substitute": "No individual punch",
+      "acts": "Services"
     },
     "counting": {
       "hours": "Counted in hours",
@@ -15357,7 +15374,8 @@
       "days_counting_not_published": "The Market publishes no work model counted in days.",
       "mode_c_without_substitute": "No-punch mode not accepted by the Market: punching applies.",
       "geo_required_without_justification": "Mandatory geolocation without justification: conditional geolocation applied.",
-      "days_eligibility_unverifiable": "Days package declared in the contract, but its eligibility is not established by the Market: the work model is kept, nothing is counted in hours, and payroll and planning publication are refused until the Platform publishes this referential."
+      "days_eligibility_unverifiable": "Days package declared in the contract, but its eligibility is not established by the Market: the work model is kept, nothing is counted in hours, and payroll and planning publication are refused until the Platform publishes this referential.",
+      "acts_only_for_salaried": "Services only is for independents: a salaried person keeps a time tracking, punching applies."
     },
     "schemaPending": "Upgrade pending: declared hours, regime policies and workload reviews will be available after the C2.3 migration.",
     "rights": {
@@ -15446,5 +15464,101 @@
     "eligibilityUnverifiable": "Eligibility to counting in days not verifiable (no Market referential).",
     "eligibilityToReview": "Eligibility to counting in days: Market data “to review”.",
     "legacyNoHours": "Day confirmed (former mode, no hours): hours to complete"
+  },
+  "acts": {
+    "title": "Services (acts)",
+    "subtitle": "Types of services performed (cut, delivery, intervention…), their dated rates and the exports. Tracking services is switched on in a tracking policy.",
+    "addType": "New type",
+    "editType": "Edit the type",
+    "presets": "Suggested for your activity:",
+    "noType": "No service type.",
+    "type": "Service",
+    "unit": "Unit",
+    "companyRate": "Company rate in force",
+    "inactive": "disabled",
+    "noRate": "no rate",
+    "addRate": "New rate",
+    "ratesHistory": "Dated rates (history)",
+    "open": "open",
+    "export": "Export a period",
+    "from": "From",
+    "to": "To",
+    "exportPayroll": "Payroll variables (salaried)",
+    "exportSettlement": "Services to settle (independents)",
+    "exportHint": "Only approved services are exported. Salaried people and independents are never mixed.",
+    "active": "Active",
+    "typeSaved": "Type saved",
+    "rateSaved": "Rate saved",
+    "rateHint": "The rate applies from its date; the previous one ends the day before. A service keeps the rate of its date.",
+    "scopeLabel": "Applies to",
+    "scope": {
+      "company": "The whole company",
+      "job_role": "A position",
+      "employee": "A person"
+    },
+    "amount": "Amount per unit ({currency})",
+    "reason": "Reason",
+    "panelTitle": "Status, pay and services",
+    "workerStatus": {
+      "employee": "Employee",
+      "independent": "Independent",
+      "contractor": "Contractor"
+    },
+    "workerStatusLabel": "Status",
+    "tracked": "Services tracked",
+    "notTracked": "Services not tracked",
+    "changeStatus": "Change the status",
+    "dimensionsHint": "Status, contract regime, time tracking and pay are independent: changing one never changes the others.",
+    "statusHint": "An independent or a contractor is not in the payroll preparation; their approved services are exported as services to settle.",
+    "statusSaved": "Status saved",
+    "statusWarnings": {
+      "employee_with_freelance_contract": "Employee status with a “freelance” contract: to check.",
+      "independent_with_employment_contract": "Independent / contractor status with an employment contract: to check (the contract is not changed)."
+    },
+    "month": "Services from {from} to {to}",
+    "approvedTotal": "Approved total",
+    "declareFor": "Declare a service",
+    "declareForHint": "Entered for this person, traced; it still has to be approved.",
+    "pendingSummary": "{pending} pending · {contested} contested · {unpriced} without a rate",
+    "none": "No service in the period.",
+    "status": {
+      "declared": "to approve",
+      "approved": "approved",
+      "contested": "contested",
+      "rejected": "rejected",
+      "cancelled": "cancelled",
+      "rectified": "rectified"
+    },
+    "approve": "Approve",
+    "reject": "Reject",
+    "rectify": "Rectify",
+    "cancel": "Cancel",
+    "approved": "Service approved",
+    "rejected": "Service rejected",
+    "declared": "Service declared",
+    "possibleDuplicate": "Service declared — an identical one already exists that day: possible duplicate.",
+    "done": {
+      "rectify": "Service rectified (the previous one is kept)",
+      "cancel": "Service cancelled",
+      "reject": "Service rejected"
+    },
+    "dialog": {
+      "reject": "Reject the service",
+      "rectify": "Rectify the quantity",
+      "cancel": "Cancel the service"
+    },
+    "date": "Date",
+    "quantity": "Quantity",
+    "reference": "Reference (optional)",
+    "referenceHint": "Delivery note, ticket number… Avoids duplicates.",
+    "myTitle": "My services",
+    "myHintActsOnly": "You declare the services performed; they are approved then settled.",
+    "myHintMixed": "In addition to your time, you declare the services performed; they are approved then added to your pay.",
+    "noTypeYet": "The company has not defined any service type yet.",
+    "declare": "Declare",
+    "contest": "Contest",
+    "contestHint": "Explain why the decision does not match what you did.",
+    "contested": "Contest sent",
+    "myTodayActs": "You declare your services (no punching)."
   }
 }

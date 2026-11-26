@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'unknown_type' => 'Type de prestation inconnu ou désactivé.',
+    'future' => 'Une prestation future ne se déclare pas.',
+    'quantity' => 'La quantité doit être comprise entre 0,01 et 10 000.',
+    'not_tracked' => 'Le suivi des prestations n\'est pas activé pour cette personne (politique de suivi).',
+    'duplicate' => 'Une prestation portant la référence « :reference » est déjà enregistrée (doublon).',
+    'version' => 'Cette prestation vient d\'être modifiée par quelqu\'un d\'autre : rechargez.',
+    'not_pending' => 'Cette prestation n\'attend pas de décision.',
+    'not_self' => 'Vous ne pouvez pas décider de vos propres prestations.',
+    'no_rate' => 'Aucun tarif en vigueur à la date de la prestation : définissez le tarif avant de valider.',
+    'reason_required' => 'Indiquez un motif (3 caractères au moins).',
+    'contest_own' => 'Seule la personne concernée peut contester sa prestation.',
+    'contest_invalid' => 'Seule une prestation validée ou refusée peut être contestée, avec un motif.',
+    'cannot_cancel' => 'Cette prestation ne peut pas être annulée par vous dans son état actuel.',
+    'cannot_rectify' => 'Cette prestation ne peut pas être rectifiée (motif et quantité requis).',
+    'type_exists' => 'Ce type de prestation existe déjà.',
+    'rate_overlap' => 'Un tarif commence déjà à cette date ou après : la tarification est datée, elle ne se réécrit pas.',
+    'payroll_not_salaried' => 'Indépendant / prestataire : pas de préparation de paie ; ses prestations validées sont exportées comme prestations à régler.',
+    'payroll_currency_mismatch' => 'Des prestations sont dans une autre devise que la rémunération : non intégrées.',
+    'payroll_pending' => ':count prestation(s) en attente de décision ou contestée(s) : non intégrées.',
+    'payroll_piece_minimum' => 'Rémunération à l\'acte : la rémunération minimale applicable n\'est pas publiée par le Market ; elle n\'est pas vérifiée.',
+    'export_cols' => ['employee_number' => 'Matricule', 'name' => 'Nom', 'status' => 'Statut', 'date' => 'Date', 'act' => 'Code', 'act_name' => 'Prestation',
+        'quantity' => 'Quantité', 'unit_amount' => 'Tarif unitaire', 'total' => 'Total', 'currency' => 'Devise', 'reference' => 'Référence', 'record_id' => 'N° Leezr'],
+];

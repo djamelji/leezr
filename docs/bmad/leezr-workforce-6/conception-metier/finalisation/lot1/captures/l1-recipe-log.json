@@ -1,0 +1,89 @@
+[
+ {
+  "k": "1a. préréglages proposés",
+  "v": "Suggérés pour votre activité : Livraison Enlèvement"
+ },
+ {
+  "k": "1b. tarif delivery",
+  "v": ""
+ },
+ {
+  "k": "1b. tarif coupe",
+  "v": "Tarif enregistré"
+ },
+ {
+  "k": "1b. catalogue",
+  "v": "PRESTATION UNITÉ TARIF ENTREPRISE EN VIGUEUR Coupe coupe 5,00 € Nouveau tarif Livraison livraison 3,00 € Nouveau tarif"
+ },
+ {
+  "k": "1c. politique « Pointage + prestations »",
+  "v": "Politique enregistrée"
+ },
+ {
+  "k": "1c. politique « Prestations (indépendants) »",
+  "v": "Politique enregistrée"
+ },
+ {
+  "k": "2a. statut Ilyes",
+  "v": "Indépendant"
+ },
+ {
+  "k": "2b. salarié en prestations seules",
+  "v": "Prestations seules réservées aux indépendants : un salarié garde un suivi du temps, le pointage s'applique."
+ },
+ {
+  "k": "3a. mobile Ilyes — pas de pointage",
+  "v": true
+ },
+ {
+  "k": "3b. doublon refusé",
+  "v": "Une prestation portant la référence « TOURNEE-2611 » est déjà enregistrée (doublon)."
+ },
+ {
+  "k": "4a. Nina — coupes",
+  "v": "Mes prestations En plus de votre temps, vous déclarez les prestations réalisées ; elles sont validées puis intégrées à votre rémunération. Prestation Coupe · 5,00 € Date Quantité Référence (facultatif) Total validé : 0,00 € Déclarer 26 nov. 2026 6 × Coupe 30,00 € à valider Annuler"
+ },
+ {
+  "k": "4b. Thomas — saisi par la RH",
+  "v": "PRESTATIONS DU 1 NOV. 2026 AU 30 NOV. 2026 Total validé : 0,00 € Déclarer une prestation 1 en attente · 0 contestée(s) · 0 sans tarif 26 nov. 2026 3 × Livraison 9,00 € à valider Valider Refuser Rectifier Annuler"
+ },
+ {
+  "k": "5a. validé (1818)",
+  "v": "36,00 €"
+ },
+ {
+  "k": "5a. validé (1819)",
+  "v": "30,00 €"
+ },
+ {
+  "k": "5a. validé (1219)",
+  "v": "9,00 €"
+ },
+ {
+  "k": "5b. contestation",
+  "v": "Mes prestations Vous déclarez les prestations réalisées ; elles sont validées puis réglées. Prestation Coupe · 5,00 € Date Quantité Référence (facultatif) Total validé : 0,00 € Déclarer 26 nov. 2026 12 × Livraison 36,00 € contestée"
+ },
+ {
+  "k": "5c. rectifiée",
+  "v": "PRESTATIONS DU 1 NOV. 2026 AU 30 NOV. 2026 Total validé : 42,00 € Déclarer une prestation 26 nov. 2026 14 × Livraison 42,00 € TOURNEE-2611·r1 validée Rectifier Annuler 26 nov. 2026 12 × Livraison 36,00 € TOURNEE-2611 rectifiée"
+ },
+ {
+  "k": "6. export payroll",
+  "v": [
+   "Nom | Statut | Date | Code | Prestation | Quantité | \"Tarif unitaire\" | Total",
+   "\"Thomas Bernard809069\" | employee | 2026-11-26 | delivery | Livraison | 3 | 3 | 9",
+   "\"Nina Coiffure\" | employee | 2026-11-26 | coupe | Coupe | 6 | 5 | 30"
+  ]
+ },
+ {
+  "k": "6. export settlement",
+  "v": [
+   "Nom | Statut | Date | Code | Prestation | Quantité | \"Tarif unitaire\" | Total",
+   "\"Ilyes Indépendant\" | independent | 2026-11-26 | delivery | Livraison | 14 | 3 | 42"
+  ]
+ },
+ {
+  "k": "errors",
+  "v": []
+ }
+]

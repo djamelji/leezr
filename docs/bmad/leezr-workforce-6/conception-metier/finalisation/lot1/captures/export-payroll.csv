@@ -1,0 +1,3 @@
+Matricule;Nom;Statut;Date;Code;Prestation;Quantité;"Tarif unitaire";Total;Devise;Référence;"N° Leezr"
+EMP-000033;"Thomas Bernard809069";employee;2026-11-26;delivery;Livraison;3;3;9;EUR;;3
+L1-NIN;"Nina Coiffure";employee;2026-11-26;coupe;Coupe;6;5;30;EUR;;2
