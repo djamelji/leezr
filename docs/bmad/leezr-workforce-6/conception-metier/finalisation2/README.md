@@ -60,3 +60,13 @@ Voir la suite de ce document et `scenarios/`.
 - **Résolution** (`TimePolicyResolver`, datée, origine affichée) : fiche individuelle (exception motivée) > régime du contrat > **poste** (profil) > société > règle intégrée.
 - **Démonstration** (`Adr870TimePoliciesTest::test_levels_reach_the_employee_space…`) : chaque niveau change ce que le salarié voit dans `me/tracking` (mode, origine, pointage ou déclaration).
 - **Rôle d'accès** : donner au salarié des droits de manager ne change **ni** son suivi **ni** son contrat. Statut, régime, suivi et rémunération restent des données distinctes.
+
+## Étape 8 — preuves
+- **PHPUnit complet** : 5185 réussis, 0 échec, 13 ignorés. La 1ʳᵉ passe avait révélé 4 régressions de ce lot, corrigées dans `f68b9c6e` :
+  - événement `leave.requested` perdu à la création ;
+  - modification d'identité d'un type système ignorée en silence au lieu d'être refusée ;
+  - type utilisé désormais archivé (test mis à jour).
+- **E2E** : 4 clones **reconstruits à neuf** (migrations 000009 à 000012 sur les clones seulement) ; 195 réussis, 0 échec, 3 ignorés. Une 1ʳᵉ campagne avait tourné sur des clones anciens que `make-clone` refusait d'écraser ; ses 3 échecs ne se reproduisent pas sur un clone neuf.
+- **Build** : propre. **Processus** : aucun test, serveur ni Playwright restant ; ports 8885 et 8891 à 8894 libres.
+- **Recette navigateur** : voir `scenarios/RESULTATS.md`.
+- **`leave:close-period 2026` sur le clone** : 10 soldes, 5 bloqués par des demandes en attente, `rtt` non clôturé (pas de plafond). Le CP de la société 1 a un plafond de 5 jours : appliqué à l'année civile, il ferait expirer 20 jours à 3 personnes. **Ne pas appliquer sur leezr** avant décision sur la période de référence.
