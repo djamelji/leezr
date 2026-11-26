@@ -83,3 +83,22 @@ Voir la suite de ce document et `scenarios/`.
   - PHPUnit : 5187 réussis, 0 échec, 13 ignorés ;
   - E2E sur 4 clones recréés : 195 réussis, 1 échec, 2 ignorés. L'échec (`workforce-planning-905-2` : tracé d'une plage, champ horaire encore vide) passe seul sur un clone neuf : **instable**, sans lien avec ce lot ;
   - aucun processus restant, ports libres.
+
+## G.1 — stabilisation finale
+1. **GB.**
+   - Cause : la fixture de recette écrivait une ligne `company_modules` « activée » **sans raison d'activation** quand le produit refusait. Et la garde réglementaire acceptait cette simple ligne comme « déjà active » (`ModuleActivationEngine`, `JobdomainGate`) : c'était un contournement possible du garde-fou.
+   - Correctif : « déjà actif » signifie activation **effective** (raison existante).
+   - Le catalogue distingue `requested_not_effective`, `active` et `market_not_ready` (nouvel état d'affichage, jamais vendable).
+   - La fixture ne force plus rien.
+   - Prouvé en navigateur : carte « Indisponible : référentiels du pays non validés », activation 422 `market_not_ready`.
+2. **E2E 905-2 (tracé d'une plage).**
+   - Cause mesurée : le relâchement du geste était hors de l'écran (y = 951 pour 900 px) quand du contenu s'ajoutait au-dessus.
+   - Correctif : plage centrée, et les deux extrémités sont prouvées sur le calendrier.
+   - Vrais gestes dans Chrome : panneau prérempli 09:00–12:00.
+3. **Copie de semaine.**
+   - Candidat choisi sans absence le jour cible, avec applicabilité prouvée par l'aperçu du produit ; sinon le test échoue avec les motifs.
+   - Plus aucun « skip » dépendant des données.
+   - **M1.b et M2**, même famille : la première cellule libre était refusée à juste titre (repos quotidien insuffisant, sureffectif). Le voile du refus bloquait ensuite chaque clic jusqu'au dépassement de 180 s. Ils visent désormais une cellule prouvée planifiable par le serveur, avec un clic borné à 10 s.
+4. **Campagne E2E finale sur 4 clones neufs** : **197 réussis, 0 échec, 1 ignoré** (`audit842-crawl`, réservé à la campagne d'audit 4.2) ; processus et ports libérés.
+5. **Clôture des congés** : « Simulation hypothétique… aucun solde n'est modifié ». L'API renvoie `hypothetical: true` et `balances_modified: false`, avec un résultat identique avant et après.
+6. **Détection de présence** : avertissement commun (cockpit, Temps & pointages, Absences), affiché seulement aux personnes autorisées. Un salarié n'a plus de 403 : c'était une régression de G.1, trouvée par l'E2E UX4 puis corrigée.

@@ -31533,4 +31533,11 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - controlled reopening (validated only, reason, never exported nor DSN beyond draft, audited) and a decision history;
   - existing acts / independents / overtime handling reused, not duplicated;
   - no destination rubric catalogue (no spec available).
+- **G.1 stabilisation**:
+  - market guard on EFFECTIVE activation (activation reason), never the cache row;
+  - catalogue states requested / active / market_not_ready;
+  - recipe fixture no longer forces modules;
+  - deterministic E2E fixtures (server-proven cells, week-copy candidates) and the 905-2 viewport cause;
+  - hypothetical leave-closing preview;
+  - shared presence-detection warning (rights-gated).
 
