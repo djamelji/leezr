@@ -89,6 +89,12 @@ final class PayrollPopulation
             $own = $runAnomalies->get($e->id, collect());
             if ($line) {
                 $blocking = self::lineBlocking((array) $line->anomalies, $hours[$e->id] ?? null);
+                // ADR-910 R6 — re-checked from the CURRENT status : a salary line computed for a person whose status is
+                // now to confirm (or not salaried) is never validated nor exported as it stands — recompute the period
+                if (\App\Core\System\SchemaGate::ready('acts') && ! $e->isSalaried()) {
+                    $blocking[] = ['type' => $e->workerStatus() === 'to_confirm' ? 'worker_status_to_confirm' : 'not_salaried',
+                        'severity' => 'error', 'message' => $e->workerStatus() === 'to_confirm' ? __('acts.status_to_confirm') : __('payroll_population.line_not_salaried')];
+                }
                 $row['state'] = $blocking ? 'blocked' : 'calculated';
                 $row['line_id'] = $line->id;
                 $row['reasons'] = array_map(fn ($a) => array_intersect_key($a, array_flip(['type', 'message', 'minutes', 'missing_variables'])), $blocking);

@@ -99,7 +99,7 @@ class WfLeaveEngineC5Test extends TestCase
         $sim = $svc->close($this->co->id, 2026, false);
         $this->assertSame(0, LeaveLedgerEntry::where('idempotency_key', 'LIKE', 'close:%')->count(), 'simulation writes nothing');
         $this->assertSame(['RTT'], $sim['skipped_types']);
-        $this->assertSame([['employee_id' => $c->id, 'type' => 'CP', 'reason' => 'pending_requests', 'reserved' => 100]], $sim['blocked']);
+        $this->assertSame([['employee_id' => $c->id, 'type' => 'CP', 'type_name' => $t->name, 'reason' => 'pending_requests', 'reserved' => 100]], $sim['blocked']); // ADR-910 R7 : the label beside the code
 
         // B : without VALIDATED rules (reference period, carry-over / expiry) the closing is a preview only — applying is refused
         $this->assertSame(['reference_period_unknown', 'carry_over_rule_unknown'], $sim['gate']['reasons']);

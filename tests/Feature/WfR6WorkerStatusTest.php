@@ -69,6 +69,9 @@ class WfR6WorkerStatusTest extends TestCase
         $this->assertSame(['to_confirm', 'independent', 'to_confirm', 'employee'], [$ilyes->workerStatus(), $indep->workerStatus(), $odd->workerStatus(), $sal->workerStatus()]);
         $this->assertNull($ilyes->fresh()->worker_status, 'nothing rewritten automatically');
 
+        \App\Core\Workforce\TimesheetPeriod::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'employee_id' => $sal->id, 'period_start' => '2026-06-01', 'period_end' => '2026-06-30',
+            'status' => 'locked', 'total_worked_minutes' => 9000, 'total_break_minutes' => 0, 'total_overtime_minutes' => 0, 'total_planned_minutes' => 0, 'total_leave_days_hundredths' => 0,
+            'anomaly_count' => 0, 'counting' => 'hours', 'locked_at' => now(), 'locked_by' => $this->user->id]);
         // payroll : the status to confirm is missing (blocks), the coherent independent is excluded by status
         $run = app(ComputePayrollUseCase::class)->execute(PayrollRun::withoutGlobalScopes()->create(['company_id' => $this->company->id,
             'period_start' => '2026-06-01', 'period_end' => '2026-06-30', 'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']), $this->user->id)->fresh();
@@ -76,6 +79,12 @@ class WfR6WorkerStatusTest extends TestCase
         $this->assertSame(['missing', 'worker_status_to_confirm'], [$state[$ilyes->id]['state'], $state[$ilyes->id]['reasons'][0]['type']]);
         $this->assertSame('excluded', $state[$indep->id]['state']);
         $this->assertSame('missing', $state[$odd->id]['state']);
+        // a salary line computed BEFORE the status became incoherent : blocked from the current status, never validated
+        $this->assertSame('calculated', $state[$sal->id]['state']);
+        EmploymentContract::withoutGlobalScopes()->where('employee_id', $sal->id)->update(['contract_type' => 'freelance']);
+        $now = collect(PayrollPopulation::summary($run->fresh())['people'])->firstWhere('employee_id', $sal->id);
+        $this->assertSame(['blocked', 'worker_status_to_confirm'], [$now['state'], collect($now['reasons'])->last()['type']]);
+        EmploymentContract::withoutGlobalScopes()->where('employee_id', $sal->id)->update(['contract_type' => 'cdi']);
 
         // paid leave : acquired by the salaried only ; never requested by an independent or a status to confirm
         $cp = LeaveType::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'code' => 'CP', 'name' => 'Congés payés', 'accrual_mode' => LeaveType::ACCRUAL_MONTHLY, 'annual_entitlement_hundredths' => 2500, 'enabled' => true, 'is_paid' => true]);

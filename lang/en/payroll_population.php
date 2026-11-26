@@ -50,4 +50,5 @@ return [
         'status' => 'A partial export is made on a computed period, before its validation.',
         'only_calculated' => 'A partial export only contains calculated lines without blocking (:count refused).',
     ],
+    'line_not_salaried' => 'A salary line exists for a person who is not an employee (status changed since the computation): recompute the period.',
 ];

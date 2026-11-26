@@ -51,4 +51,5 @@ return [
         'status' => 'Un export partiel se fait sur une période calculée, avant sa validation.',
         'only_calculated' => 'Un export partiel ne contient que des lignes calculées sans blocage (:count refusée(s)).',
     ],
+    'line_not_salaried' => 'Une ligne de salaire existe pour une personne qui n\'est pas salariée (statut changé depuis le calcul) : recalculez la période.',
 ];
