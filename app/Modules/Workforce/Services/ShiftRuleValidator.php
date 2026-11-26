@@ -54,7 +54,7 @@ class ShiftRuleValidator
         $this->zone = $timezone ?: \App\Core\Workforce\ShiftTime::employeeZone($companyId, $employeeId);
         $company = Company::withoutGlobalScopes()->find($companyId);
         if (! $company) {
-            throw new \DomainException('Company not found for rule resolution.');
+            throw new \DomainException(__('workforce_errors.company_not_found_for_rule_resolution'));
         }
 
         $rules = $this->resolver->resolveWorkTimeRules($company, $startAt, $contract);

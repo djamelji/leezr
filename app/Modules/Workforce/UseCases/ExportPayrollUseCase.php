@@ -11,7 +11,7 @@ class ExportPayrollUseCase
     {
         // Guard: status must be validated
         if ($run->status !== PayrollRun::STATUS_VALIDATED) {
-            throw new \DomainException("Cannot export PayrollRun: status is '{$run->status}', expected 'validated'.");
+            throw new \DomainException(__('workforce_errors.cannot_export_payrollrun_status_is_expected_validated', ['p1' => $run->status]));
         }
 
         // ADR-910 R0 (GA-01) — re-checked at export from the CURRENT data : complete population, every timesheet read

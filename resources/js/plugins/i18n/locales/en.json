@@ -8753,7 +8753,15 @@
         "counting_changed": "Counting changed during the period",
         "presence_unjustified_absence": "Unjustified absence (no deduction computed)",
         "presence_to_qualify": "Presence days to qualify",
-        "counting_unverifiable": "Counting not verifiable (hours not valued)"
+        "counting_unverifiable": "Counting not verifiable (hours not valued)",
+        "absence_authorization_undecided": "Absence authorization undecided",
+        "absence_document_missing": "Absence document missing",
+        "exclusion_invalid": "Exclusion not demonstrated",
+        "not_prepared": "Not prepared",
+        "overtime_carried": "Carried hours to qualify",
+        "week_across_periods": "Week across two periods",
+        "worker_status_to_confirm": "Status to confirm",
+        "time_missing_to_qualify": "Missing time to qualify"
       },
       "andMore": " and {n} more",
       "excluded": "excluded from the period",
@@ -15940,7 +15948,16 @@
       "recomputed": "Recomputed",
       "validated": "Validated",
       "reopened": "Reopened",
-      "exported": "Exported"
+      "exported": "Exported",
+      "recompute_initiated": "Recompute requested",
+      "payroll_calculations_computed": "Gross-to-net computed",
+      "timesheets_generated": "Missing timesheets generated",
+      "timesheets_locked": "Approved timesheets locked",
+      "employee_excluded": "Exclusion proposed",
+      "employee_exclusion_approved": "Exclusion approved",
+      "employee_exclusion_removed": "Exclusion removed",
+      "hours_decided": "Decision on hours not valued",
+      "partial_exported": "Partial export"
     }
   },
   "leaveClosing": {
@@ -16070,5 +16087,8 @@
       "imposed": "Imposed by the Market"
     },
     "chooseFirst": "Choose the category and the document rule (required, optional or not required) before saving."
+  },
+  "a11y": {
+    "skipToContent": "Skip to content"
   }
 }

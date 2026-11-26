@@ -487,6 +487,7 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
             <td
               class="wk-total"
               :data-test="`row-total-${row.employee_id}`"
+              :data-a11y-label="rowInfo(row).noContract ? undefined : t('planning.grid.loadHint', { planned: formatMinutes(rowInfo(row).load.mins), target: formatMinutes(rowInfo(row).load.target) })"
             >
               <template v-if="!rowInfo(row).noContract">
                 <div

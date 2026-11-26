@@ -17,13 +17,13 @@ class UpdateCoverageRequirementUseCase
         if (array_key_exists('department_id', $data) && ! empty($data['department_id'])) {
             $ok = Department::withoutGlobalScopes()->where('id', $data['department_id'])->where('company_id', $req->company_id)->exists();
             if (! $ok) {
-                throw new \DomainException('Department does not belong to this company.');
+                throw new \DomainException(__('workforce_errors.department_does_not_belong_to_this_company'));
             }
         }
         if (array_key_exists('work_location_id', $data) && ! empty($data['work_location_id'])) {
             $ok = WorkLocation::withoutGlobalScopes()->where('id', $data['work_location_id'])->where('company_id', $req->company_id)->exists();
             if (! $ok) {
-                throw new \DomainException('Work location does not belong to this company.');
+                throw new \DomainException(__('workforce_errors.work_location_does_not_belong_to_this'));
             }
         }
 

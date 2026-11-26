@@ -30,7 +30,7 @@ class CreateScheduleTemplateUseCase
             ->exists();
 
         if ($exists) {
-            throw new \DomainException("A schedule template named '{$name}' already exists.");
+            throw new \DomainException(__('workforce_errors.a_schedule_template_named_already_exists', ['p1' => $name]));
         }
 
         if ($workLocationId) {
@@ -40,7 +40,7 @@ class CreateScheduleTemplateUseCase
                 ->first();
 
             if (! $location) {
-                throw new \DomainException('Work location does not belong to this company.');
+                throw new \DomainException(__('workforce_errors.work_location_does_not_belong_to_this'));
             }
         }
 
@@ -51,7 +51,7 @@ class CreateScheduleTemplateUseCase
                 ->exists();
 
             if (! $dept) {
-                throw new \DomainException('Department does not belong to this company.');
+                throw new \DomainException(__('workforce_errors.department_does_not_belong_to_this_company'));
             }
         }
 

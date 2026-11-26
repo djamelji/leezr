@@ -1,4 +1,5 @@
 <script setup>
+import { displayLocale } from '@/utils/datetime'
 // ADR-893 (Lot 3) — Planning, smartphone : the day of the week as a list (one line per person, tactile actions) — never a compressed grid.
 // State and actions come from the planning page through the shared planning context (one engine, one store).
 import { formatMinutes } from '@/utils/workUnits'
@@ -10,7 +11,7 @@ import { useWeekBoard } from './useWeekBoard'
 const ctx = usePlanningCtx()
 const { days } = useWeekBoard(ctx)
 const { departmentItems, gridDepartment, rowSearch } = ctx
-const dayInitial = d => new Date(`${d.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })
+const dayInitial = d => new Date(`${d.date}T00:00:00`).toLocaleDateString(displayLocale(), { weekday: 'narrow' })
 const shownDay = computed(() => days.value[mobileDayIdx.value] || null)
 const filtersOpen = ref(false)
 

@@ -23,9 +23,7 @@ class RejectLeaveRequestUseCase
     ): LeaveRequest {
         // Guard: must be pending
         if ($request->status !== LeaveRequest::STATUS_PENDING) {
-            throw new \DomainException(
-                "Cannot reject leave request — current status is '{$request->status}', expected 'pending'."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_reject_leave_request_current_status_is', ['p1' => $request->status]));
         }
 
         return DB::transaction(function () use ($request, $reviewerId, $reviewNote) {

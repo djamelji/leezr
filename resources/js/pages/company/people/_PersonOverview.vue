@@ -210,7 +210,7 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
             <VListItem prepend-icon="tabler-file-text">
               <VListItemSubtitle>{{ t('employeeFile.tabs.contract') }}</VListItemSubtitle>
               <VListItemTitle v-if="contract">
-                {{ contract.contract_type?.toUpperCase() }} · {{ contract.weekly_hours }} h / {{ t('personOverview.week') }}
+                {{ contract.contract_type ? t(`employees.contractTypes.${contract.contract_type}`, contract.contract_type) : '' }} · {{ contract.weekly_hours }} h / {{ t('personOverview.week') }}
                 <span v-if="contract.start_date"> · {{ t('personOverview.since', { date: formatDate(contract.start_date) }) }}</span>
               </VListItemTitle>
               <VListItemTitle

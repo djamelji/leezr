@@ -16,14 +16,14 @@ class StartBreakUseCase
         }
 
         if ($entry->status !== TimeEntry::STATUS_WORKING) {
-            throw new \DomainException("Cannot start break: time entry is in status {$entry->status}");
+            throw new \DomainException(__('workforce_errors.cannot_start_break_time_entry_is_in', ['p1' => $entry->status]));
         }
 
         // Guard: no open break
         $openBreak = $entry->breaks()->whereNull('end_at')->first();
 
         if ($openBreak) {
-            throw new \DomainException('A break is already in progress.');
+            throw new \DomainException(__('workforce_errors.a_break_is_already_in_progress'));
         }
 
         // Atomicité : passage ON_BREAK + ouverture de la pause ensemble.

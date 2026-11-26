@@ -27,16 +27,16 @@ class BulkGenerateDocumentUseCase
     ): array {
         // Guard: module enabled
         if (! ModuleGate::isEnabledGlobally('workforce_documents')) {
-            throw new \DomainException('Module workforce_documents is not enabled for this company.');
+            throw new \DomainException(__('workforce_errors.module_workforce_documents_is_not_enabled_for'));
         }
 
         // Guard: bulk limit
         if (count($subjectIds) > self::MAX_BULK_SIZE) {
-            throw new \DomainException('Bulk generation limited to ' . self::MAX_BULK_SIZE . ' documents. Received: ' . count($subjectIds));
+            throw new \DomainException(__('workforce_errors.limit_exceeded', ['p1' => count($subjectIds), 'p2' => self::MAX_BULK_SIZE]));
         }
 
         if (empty($subjectIds)) {
-            throw new \DomainException('No subject IDs provided.');
+            throw new \DomainException(__('workforce_errors.no_subject_ids_provided'));
         }
 
         $documents = [];

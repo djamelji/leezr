@@ -890,5 +890,8 @@
   },
   "payrollReg": {
     "filterLabel": "التصفية حسب حالة المعالجة"
+  },
+  "a11y": {
+    "skipToContent": "انتقل إلى المحتوى"
   }
 }

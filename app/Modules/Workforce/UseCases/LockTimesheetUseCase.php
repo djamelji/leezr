@@ -25,7 +25,7 @@ class LockTimesheetUseCase
             $locked = TimesheetPeriod::withoutGlobalScopes()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== TimesheetPeriod::STATUS_APPROVED) {
-                throw new \DomainException("Cannot lock timesheet: status is '{$locked->status}', expected 'approved'.");
+                throw new \DomainException(__('workforce_errors.cannot_lock_timesheet_status_is_expected_approved', ['p1' => $locked->status]));
             }
 
             \App\Modules\Workforce\Time\TimesheetPeriodClock::assertDecidable($locked); // ADR-910 R1 (GA-14)
@@ -36,9 +36,7 @@ class LockTimesheetUseCase
                 ->exists();
 
             if (! $payrollActive) {
-                throw new \DomainException(
-                    'Cannot lock timesheet: the Payroll module (workforce_payroll) is not activated for this company.'
-                );
+                throw new \DomainException(__('workforce_errors.cannot_lock_timesheet_the_payroll_module_workforce'));
             }
 
             // LOT H: freeze the EFFECTIVE normative rules in force at the end of the period into the

@@ -26,9 +26,7 @@ class CancelLeaveRequestUseCase
     ): LeaveRequest {
         // Guard: must be pending or approved
         if (! in_array($request->status, [LeaveRequest::STATUS_PENDING, LeaveRequest::STATUS_APPROVED], true)) {
-            throw new \DomainException(
-                "Cannot cancel leave request — current status is '{$request->status}'. Only pending or approved requests can be cancelled."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_cancel_leave_request_current_status_is', ['p1' => $request->status]));
         }
 
         $wasApproved = $request->status === LeaveRequest::STATUS_APPROVED;

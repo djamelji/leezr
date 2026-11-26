@@ -34,7 +34,7 @@ class CompositionMaterializer
             $offset = (int) ($a['offset_minutes'] ?? 0);
             $duration = (int) ($a['duration_minutes'] ?? 0);
             if ($duration <= 0) {
-                throw new \DomainException('Template activity has a non-positive duration.');
+                throw new \DomainException(__('workforce_errors.template_activity_has_a_non_positive_duration'));
             }
             $start = $shift->start_at->copy()->addMinutes($offset);
             $end = $start->copy()->addMinutes($duration);

@@ -114,7 +114,7 @@ class WfPrePayrollC6Test extends TestCase
         try { // the decision guard is lifted ; what remains is the fixture's lack of contribution rules (out of this test)
             app(ValidatePayrollUseCase::class)->execute($run->fresh(), $this->user->id, 'x');
         } catch (\DomainException $x) {
-            $this->assertStringContainsString('calculation(s) have blocking anomalies', $x->getMessage());
+            $this->assertSame(__('workforce_errors.cannot_validate_calculation_s_have_blocking_anomalies', ['p1' => 1]), $x->getMessage());
         }
         \App\Core\Workforce\PayrollCalculation::withoutGlobalScopes()->update(['blocking_anomalies' => null]); // fixture : contribution rules assumed published
         $run = app(ValidatePayrollUseCase::class)->execute($run->fresh(), $this->user->id, 'Justificatif en retard suivi par la RH');

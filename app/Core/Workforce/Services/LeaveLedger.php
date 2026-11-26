@@ -185,7 +185,7 @@ class LeaveLedger
         string $auditCategory,
     ): LeaveLedgerEntry {
         if (! in_array($entryType, LeaveLedgerEntry::ENTRY_TYPES, true)) {
-            throw new \DomainException("Invalid ledger entry type: {$entryType}");
+            throw new \DomainException(__('workforce_errors.invalid_ledger_entry_type', ['p1' => $entryType]));
         }
 
         return DB::transaction(function () use (

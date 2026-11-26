@@ -12,7 +12,7 @@ class RecomputePayrollUseCase
     {
         // Guard: only from computed status
         if ($run->status !== PayrollRun::STATUS_COMPUTED) {
-            throw new \DomainException("Cannot recompute PayrollRun: status is '{$run->status}', expected 'computed'.");
+            throw new \DomainException(__('workforce_errors.cannot_recompute_payrollrun_status_is_expected_computed', ['p1' => $run->status]));
         }
 
         // Audit old snapshot summary before deletion

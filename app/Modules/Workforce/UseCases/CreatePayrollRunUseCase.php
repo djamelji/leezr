@@ -13,7 +13,7 @@ class CreatePayrollRunUseCase
     {
         // Guard: module enabled
         if (! ModuleGate::isEnabledGlobally('workforce_payroll')) {
-            throw new \DomainException('Module workforce_payroll is not enabled for this company.');
+            throw new \DomainException(__('workforce_errors.module_workforce_payroll_is_not_enabled_for'));
         }
 
         // Guard: period_start < period_end

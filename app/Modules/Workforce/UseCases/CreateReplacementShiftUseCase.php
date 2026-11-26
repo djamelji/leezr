@@ -41,7 +41,7 @@ class CreateReplacementShiftUseCase
 
         // Le remplacement ne s'applique qu'à une affectation PUBLIÉE (un brouillon se modifie directement).
         if ($original->status !== Shift::STATUS_PUBLISHED) {
-            throw new \DomainException('Only a published shift can be replaced.');
+            throw new \DomainException(__('workforce_errors.only_a_published_shift_can_be_replaced'));
         }
 
         $start = Carbon::parse($startAt);
@@ -49,10 +49,10 @@ class CreateReplacementShiftUseCase
 
         // La fenêtre de remplacement doit tenir dans le shift initial (on ne remplace pas au-delà).
         if ($start->lt($original->start_at) || $end->gt($original->end_at)) {
-            throw new \DomainException('Replacement window must fall within the original shift.');
+            throw new \DomainException(__('workforce_errors.replacement_window_must_fall_within_the_original'));
         }
         if ($replacementEmployeeId === (int) $original->employee_id) {
-            throw new \DomainException('Replacement must be a different employee than the original.');
+            throw new \DomainException(__('workforce_errors.replacement_must_be_a_different_employee_than'));
         }
 
         return DB::transaction(function () use (

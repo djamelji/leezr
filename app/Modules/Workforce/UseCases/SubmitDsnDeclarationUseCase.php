@@ -54,16 +54,12 @@ class SubmitDsnDeclarationUseCase
 
         // --- Guard: must be exported ---
         if ($declaration->status !== DsnDeclaration::STATUS_EXPORTED) {
-            throw new \DomainException(
-                "Cannot submit DsnDeclaration: status is '{$declaration->status}', expected 'exported'."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_submit_dsndeclaration_status_is_expected_exported', ['p1' => $declaration->status]));
         }
 
         // --- Guard: file must exist ---
         if (empty($declaration->file_path)) {
-            throw new \DomainException(
-                'Cannot submit DsnDeclaration: no DSN file path set.'
-            );
+            throw new \DomainException(__('workforce_errors.cannot_submit_dsndeclaration_no_dsn_file_path'));
         }
 
         // --- Pre-flight checks ---
@@ -82,9 +78,7 @@ class SubmitDsnDeclarationUseCase
 
         // --- Submission lock (anti-double submit) ---
         if (! $this->lockService->acquire($declaration->id)) {
-            throw new \DomainException(
-                'DSN submission already in progress for this declaration (locked).'
-            );
+            throw new \DomainException(__('workforce_errors.dsn_submission_already_in_progress_for_this'));
         }
 
         // --- Resolve effective gateway (dry-run check) ---
@@ -148,9 +142,7 @@ class SubmitDsnDeclarationUseCase
 
                     // Business rejection = non-retryable
                     if ($this->isBusinessError($result)) {
-                        throw new \DomainException(
-                            "DSN gateway submission rejected (business error): {$result->error}"
-                        );
+                        throw new \DomainException(__('workforce_errors.dsn_gateway_submission_rejected_business_error', ['p1' => $result->error]));
                     }
 
                     $lastException = new \DomainException("DSN gateway submission failed: {$result->error}");
@@ -204,16 +196,12 @@ class SubmitDsnDeclarationUseCase
                 return $declaration; // Already final — noop
             }
 
-            throw new \DomainException(
-                "Cannot poll DsnDeclaration: status is '{$declaration->status}', expected 'submitted'."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_poll_dsndeclaration_status_is_expected_submitted', ['p1' => $declaration->status]));
         }
 
         // --- Guard: must have submission reference ---
         if (empty($declaration->submission_reference)) {
-            throw new \DomainException(
-                'Cannot poll DsnDeclaration: no submission_reference.'
-            );
+            throw new \DomainException(__('workforce_errors.cannot_poll_dsndeclaration_no_submission_reference'));
         }
 
         // --- Resolve polling gateway ---
@@ -335,13 +323,13 @@ class SubmitDsnDeclarationUseCase
         $disk = \Illuminate\Support\Facades\Storage::disk(config('workforce.dsn.file_disk', 'local'));
 
         if (! $disk->exists($declaration->file_path)) {
-            throw new \DomainException('dsn_payload_tampered: DSN file missing at expected path.');
+            throw new \DomainException(__('workforce_errors.dsn_payload_tampered_dsn_file_missing_at'));
         }
 
         $recomputedHash = hash('sha256', $disk->get($declaration->file_path));
 
         if ($recomputedHash !== $declaration->payload_hash) {
-            throw new \DomainException('dsn_payload_tampered: payload hash does not match stored file.');
+            throw new \DomainException(__('workforce_errors.dsn_payload_tampered_payload_hash_does_not'));
         }
     }
 

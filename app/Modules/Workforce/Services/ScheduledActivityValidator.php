@@ -25,10 +25,10 @@ class ScheduledActivityValidator
     public function assertValid(Shift $shift, Carbon $startAt, Carbon $endAt, array $opts = [], ?int $ignoreId = null): void
     {
         if ($endAt->lte($startAt)) {
-            throw new \DomainException('Activity end must be after its start.');
+            throw new \DomainException(__('workforce_errors.activity_end_must_be_after_its_start'));
         }
         if ($startAt->lt($shift->start_at) || $endAt->gt($shift->end_at)) {
-            throw new \DomainException('Activity must stay within the shift boundaries.');
+            throw new \DomainException(__('workforce_errors.activity_must_stay_within_the_shift_boundaries'));
         }
 
         $nonExclusive = (bool) ($opts['non_exclusive'] ?? false);
@@ -37,7 +37,7 @@ class ScheduledActivityValidator
         if (! $nonExclusive) {
             foreach ($this->breakWindows($shift) as [$bStart, $bEnd]) {
                 if ($startAt->lt($bEnd) && $endAt->gt($bStart)) {
-                    throw new \DomainException('Activity overlaps a planned break.');
+                    throw new \DomainException(__('workforce_errors.activity_overlaps_a_planned_break'));
                 }
             }
         }
@@ -55,7 +55,7 @@ class ScheduledActivityValidator
                     continue;
                 }
                 if ($startAt->lt($o->end_at) && $endAt->gt($o->start_at)) {
-                    throw new \DomainException('Activity overlaps another activity in the same shift.');
+                    throw new \DomainException(__('workforce_errors.activity_overlaps_another_activity_in_the_same'));
                 }
             }
         }
@@ -70,7 +70,7 @@ class ScheduledActivityValidator
 
         $workable = $this->workableMinutes($shift);
         if ($occupiedMinutes > $workable) {
-            throw new \DomainException('Activities exceed the shift workable time (break preserved).');
+            throw new \DomainException(__('workforce_errors.activities_exceed_the_shift_workable_time_break'));
         }
     }
 

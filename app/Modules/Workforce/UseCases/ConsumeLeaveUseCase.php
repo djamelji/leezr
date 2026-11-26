@@ -28,9 +28,7 @@ class ConsumeLeaveUseCase
     {
         // Guard: must be approved
         if ($request->status !== LeaveRequest::STATUS_APPROVED) {
-            throw new \DomainException(
-                "Cannot consume leave request — current status is '{$request->status}', expected 'approved'."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_consume_leave_request_current_status_is', ['p1' => $request->status]));
         }
 
         $idempotencyKey = "consume:{$request->id}";

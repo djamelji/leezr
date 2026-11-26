@@ -20,7 +20,7 @@ class UpdateDocumentTemplateUseCase
     ): DocumentTemplate {
         // Guard: system templates cannot be edited by company
         if ($template->is_system && $template->company_id !== null) {
-            throw new \DomainException('Cannot modify a system template at company level.');
+            throw new \DomainException(__('workforce_errors.cannot_modify_a_system_template_at_company'));
         }
 
         $bodyChanged = $bodyHtml !== null && $bodyHtml !== $template->body_html;
@@ -62,7 +62,7 @@ class UpdateDocumentTemplateUseCase
                 // I13: Validate variables — échec → rollback auto de la transaction
                 $missing = $newTemplate->validateVariables();
                 if (! empty($missing)) {
-                    throw new \DomainException('Template uses undefined variables: ' . implode(', ', $missing));
+                    throw new \DomainException(__('workforce_errors.template_undefined_variables', ['p1' => implode(', ', $missing)]));
                 }
 
                 return $newTemplate;
@@ -96,7 +96,7 @@ class UpdateDocumentTemplateUseCase
         // I13: Revalidate
         $missing = $template->validateVariables();
         if (! empty($missing)) {
-            throw new \DomainException('Template uses undefined variables: ' . implode(', ', $missing));
+            throw new \DomainException(__('workforce_errors.template_undefined_variables', ['p1' => implode(', ', $missing)]));
         }
 
         $template->save();

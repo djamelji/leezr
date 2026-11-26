@@ -83,7 +83,7 @@ class RepeatWeekTemplateUseCase
     {
         $wt = WeekTemplate::withoutGlobalScopes()->where('id', $weekTemplateId)->where('company_id', $companyId)->first();
         if (! $wt) {
-            throw new \DomainException('Week template not found or does not belong to this company.');
+            throw new \DomainException(__('workforce_errors.week_template_not_found_or_does_not'));
         }
         $perWeek = 0;
         foreach (WeekTemplateLine::withoutGlobalScopes()->where('week_template_id', $weekTemplateId)->get() as $ln) {
@@ -91,7 +91,7 @@ class RepeatWeekTemplateUseCase
         }
         $total = $perWeek * count($weeks);
         if ($total > self::MAX_REPEAT_CELLS) {
-            throw new \DomainException("Repeat volume exceeds the limit ({$total} > ".self::MAX_REPEAT_CELLS.'). Reduce the horizon or the week template size.');
+            throw new \DomainException(__('workforce_errors.limit_exceeded', ['p1' => $total, 'p2' => self::MAX_REPEAT_CELLS]));
         }
     }
 

@@ -39,7 +39,7 @@ class BulkCreateShiftsUseCase
             ->first();
 
         if (! $template) {
-            throw new \DomainException('Schedule template not found or does not belong to this company.');
+            throw new \DomainException(__('workforce_errors.schedule_template_not_found_or_does_not'));
         }
 
         if ($workLocationId) {
@@ -49,7 +49,7 @@ class BulkCreateShiftsUseCase
                 ->exists();
 
             if (! $locationExists) {
-                throw new \DomainException('Work location does not belong to this company.');
+                throw new \DomainException(__('workforce_errors.work_location_does_not_belong_to_this'));
             }
         }
 
@@ -62,7 +62,7 @@ class BulkCreateShiftsUseCase
 
         // CORR #7: Bulk limit controlled by entitlement
         if ($totalShifts > $bulkLimit) {
-            throw new \DomainException("Bulk create limit exceeded: {$totalShifts} shifts requested, maximum is {$bulkLimit}.");
+            throw new \DomainException(__('workforce_errors.bulk_create_limit_exceeded_shifts_requested_maximum', ['p1' => $totalShifts, 'p2' => $bulkLimit]));
         }
 
         $templateSnapshot = $template->toSnapshot();
@@ -81,12 +81,12 @@ class BulkCreateShiftsUseCase
                     ->first();
 
                 if (! $employee || $employee->status !== Employee::STATUS_ACTIVE) {
-                    throw new \DomainException("Employee #{$employeeId} is not active.");
+                    throw new \DomainException(__('workforce_errors.employee_is_not_active', ['p1' => $employeeId]));
                 }
 
                 $contract = $employee->currentContract;
                 if (! $contract || $contract->status !== EmploymentContract::STATUS_ACTIVE) {
-                    throw new \DomainException("Employee #{$employeeId} has no active contract.");
+                    throw new \DomainException(__('workforce_errors.employee_has_no_active_contract', ['p1' => $employeeId]));
                 }
 
                 foreach ($dates as $dateCarbon) {
@@ -113,7 +113,7 @@ class BulkCreateShiftsUseCase
                         ->exists();
 
                     if ($hasLeave) {
-                        throw new \DomainException("Employee #{$employeeId} has approved leave on {$dateString}.");
+                        throw new \DomainException(__('workforce_errors.employee_has_approved_leave_on', ['p1' => $employeeId, 'p2' => $dateString]));
                     }
 
                     // I2: Double booking
@@ -124,7 +124,7 @@ class BulkCreateShiftsUseCase
                         ->exists();
 
                     if ($hasOverlap) {
-                        throw new \DomainException("Employee #{$employeeId} already has a shift overlapping on {$dateString}.");
+                        throw new \DomainException(__('workforce_errors.employee_already_has_a_shift_overlapping_on', ['p1' => $employeeId, 'p2' => $dateString]));
                     }
 
                     // LOT F: effective work-time rules (daily rest, daily/weekly max, night work).

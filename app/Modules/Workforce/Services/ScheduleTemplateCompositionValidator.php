@@ -45,26 +45,26 @@ class ScheduleTemplateCompositionValidator
 
         $shiftDuration = $this->durationMinutes($startTime, $endTime);
         if ($shiftDuration <= 0) {
-            throw new \DomainException('Invalid shift duration for composition.');
+            throw new \DomainException(__('workforce_errors.invalid_shift_duration_for_composition'));
         }
 
         $activities = [];
         $i = 0;
         foreach (($composition['activities'] ?? []) as $a) {
             if (! is_array($a)) {
-                throw new \DomainException('Invalid activity entry.');
+                throw new \DomainException(__('workforce_errors.invalid_activity_entry'));
             }
             $offset = (int) ($a['offset_minutes'] ?? -1);
             $duration = (int) ($a['duration_minutes'] ?? 0);
             if ($offset < 0 || $duration <= 0) {
-                throw new \DomainException('Activity offset_minutes must be >= 0 and duration_minutes > 0.');
+                throw new \DomainException(__('workforce_errors.activity_offset_minutes_must_be_0_and'));
             }
             if ($offset + $duration > $shiftDuration) {
-                throw new \DomainException('Activity exceeds the shift boundaries.');
+                throw new \DomainException(__('workforce_errors.activity_exceeds_the_shift_boundaries'));
             }
             $priority = $a['priority'] ?? 'normal';
             if (! in_array($priority, ScheduledActivity::PRIORITIES, true)) {
-                throw new \DomainException('Invalid activity priority.');
+                throw new \DomainException(__('workforce_errors.invalid_activity_priority'));
             }
             $activities[] = [
                 'id' => isset($a['id']) && $a['id'] !== '' ? (string) $a['id'] : 'a'.(++$i),
@@ -87,19 +87,19 @@ class ScheduleTemplateCompositionValidator
 
         $ids = array_column($activities, 'id');
         if (count($ids) !== count(array_unique($ids))) {
-            throw new \DomainException('Duplicate activity id in composition.');
+            throw new \DomainException(__('workforce_errors.duplicate_activity_id_in_composition'));
         }
 
         $breaks = [];
         $j = 0;
         foreach (($composition['breaks'] ?? []) as $b) {
             if (! is_array($b)) {
-                throw new \DomainException('Invalid break entry.');
+                throw new \DomainException(__('workforce_errors.invalid_break_entry'));
             }
             $offset = (int) ($b['offset_minutes'] ?? -1);
             $duration = (int) ($b['duration_minutes'] ?? 0);
             if ($offset < 0 || $duration <= 0 || $offset + $duration > $shiftDuration) {
-                throw new \DomainException('Break window exceeds the shift boundaries.');
+                throw new \DomainException(__('workforce_errors.break_window_exceeds_the_shift_boundaries'));
             }
             $breaks[] = [
                 'id' => isset($b['id']) && $b['id'] !== '' ? (string) $b['id'] : 'b'.(++$j),
@@ -126,12 +126,12 @@ class ScheduleTemplateCompositionValidator
             $ax = $exclusive[$x];
             for ($y = $x + 1; $y < $n; $y++) {
                 if ($this->overlap($ax, $exclusive[$y])) {
-                    throw new \DomainException('Two exclusive activities overlap in the composition.');
+                    throw new \DomainException(__('workforce_errors.two_exclusive_activities_overlap_in_the_composition'));
                 }
             }
             foreach ($breaks as $b) {
                 if ($this->overlap($ax, $b)) {
-                    throw new \DomainException('An activity overlaps a planned break.');
+                    throw new \DomainException(__('workforce_errors.an_activity_overlaps_a_planned_break'));
                 }
             }
         }

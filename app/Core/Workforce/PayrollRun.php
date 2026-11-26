@@ -125,7 +125,7 @@ class PayrollRun extends Model
     public function transitionTo(string $newStatus): void
     {
         if (! $this->canTransitionTo($newStatus)) {
-            throw new \DomainException("Cannot transition PayrollRun from {$this->status} to {$newStatus}");
+            throw new \DomainException(__('workforce_errors.cannot_transition_payrollrun_from_to', ['p1' => $this->status, 'p2' => $newStatus]));
         }
         $this->status = $newStatus;
     }

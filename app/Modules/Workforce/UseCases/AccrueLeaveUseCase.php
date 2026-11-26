@@ -29,13 +29,13 @@ class AccrueLeaveUseCase
         $parts = explode('-', $periodKey);
 
         if (count($parts) !== 2) {
-            throw new \DomainException("Invalid period_key format: '{$periodKey}'. Expected 'YYYY-MM'.");
+            throw new \DomainException(__('workforce_errors.invalid_period_key_format_expected_yyyy_mm', ['p1' => $periodKey]));
         }
 
         $month = (int) $parts[1];
 
         if ($month < 1 || $month > 12) {
-            throw new \DomainException("Invalid month in period_key: {$month}");
+            throw new \DomainException(__('workforce_errors.invalid_month_in_period_key', ['p1' => $month]));
         }
         self::assertAccruable($companyId, $periodKey);
 
@@ -109,11 +109,11 @@ class AccrueLeaveUseCase
     {
         $parts = explode('-', $periodKey);
         if (count($parts) !== 2) {
-            throw new \DomainException("Invalid period_key format: '{$periodKey}'. Expected 'YYYY-MM'.");
+            throw new \DomainException(__('workforce_errors.invalid_period_key_format_expected_yyyy_mm', ['p1' => $periodKey]));
         }
         $month = (int) $parts[1];
         if ($month < 1 || $month > 12) {
-            throw new \DomainException("Invalid month in period_key: {$month}");
+            throw new \DomainException(__('workforce_errors.invalid_month_in_period_key', ['p1' => $month]));
         }
         self::assertAccruable($companyId, $periodKey, checkOrder: false);
 

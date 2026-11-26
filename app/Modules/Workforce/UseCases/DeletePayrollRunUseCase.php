@@ -11,7 +11,7 @@ class DeletePayrollRunUseCase
     {
         // Guard: only draft can be deleted
         if ($run->status !== PayrollRun::STATUS_DRAFT) {
-            throw new \DomainException("Cannot delete PayrollRun: status is '{$run->status}', expected 'draft'.");
+            throw new \DomainException(__('workforce_errors.cannot_delete_payrollrun_status_is_expected_draft', ['p1' => $run->status]));
         }
 
         $runId = $run->id;

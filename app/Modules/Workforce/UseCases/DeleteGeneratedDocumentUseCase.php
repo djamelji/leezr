@@ -12,7 +12,7 @@ class DeleteGeneratedDocumentUseCase
     {
         // I2: Signed documents cannot be deleted (boot() also enforces this)
         if ($doc->isSigned()) {
-            throw new \DomainException('Cannot delete a signed document.');
+            throw new \DomainException(__('workforce_errors.cannot_delete_a_signed_document'));
         }
 
         $docId = $doc->id;

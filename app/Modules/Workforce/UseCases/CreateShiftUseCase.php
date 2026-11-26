@@ -44,7 +44,7 @@ class CreateShiftUseCase
 
             // I6: Cohérence temporelle
             if ($endAtCarbon->lte($startAtCarbon)) {
-                throw new \DomainException('Shift end_at must be after start_at.');
+                throw new \DomainException(__('workforce_errors.shift_end_at_must_be_after_start'));
             }
 
             // I3: Employee actif
@@ -54,13 +54,13 @@ class CreateShiftUseCase
                 ->first();
 
             if (! $employee || $employee->status !== Employee::STATUS_ACTIVE) {
-                throw new \DomainException('Employee must be active to be assigned a shift.');
+                throw new \DomainException(__('workforce_errors.employee_must_be_active_to_be_assigned'));
             }
 
             // I4: Contrat actif
             $contract = $employee->currentContract;
             if (! $contract || $contract->status !== EmploymentContract::STATUS_ACTIVE) {
-                throw new \DomainException('Employee must have an active contract.');
+                throw new \DomainException(__('workforce_errors.employee_must_have_an_active_contract'));
             }
 
             // I1: Pas de shift sur congé approved/consumed
@@ -73,7 +73,7 @@ class CreateShiftUseCase
                 ->exists();
 
             if ($hasLeave) {
-                throw new \DomainException("Cannot assign shift: employee has approved leave on {$date}.");
+                throw new \DomainException(__('workforce_errors.cannot_assign_shift_employee_has_approved_leave', ['p1' => $date]));
             }
 
             // I2: Pas de double booking (datetime overlap)
@@ -84,7 +84,7 @@ class CreateShiftUseCase
                 ->exists();
 
             if ($hasOverlap) {
-                throw new \DomainException('Cannot assign shift: employee already has a shift during this time.');
+                throw new \DomainException(__('workforce_errors.cannot_assign_shift_employee_already_has_a'));
             }
 
             // I5: Cross-company checks
@@ -96,7 +96,7 @@ class CreateShiftUseCase
                     ->first();
 
                 if (! $template) {
-                    throw new \DomainException('Schedule template does not belong to this company.');
+                    throw new \DomainException(__('workforce_errors.schedule_template_does_not_belong_to_this'));
                 }
 
                 $templateSnapshot = $template->toSnapshot();
@@ -115,7 +115,7 @@ class CreateShiftUseCase
                     ->exists();
 
                 if (! $locationExists) {
-                    throw new \DomainException('Work location does not belong to this company.');
+                    throw new \DomainException(__('workforce_errors.work_location_does_not_belong_to_this'));
                 }
             }
 

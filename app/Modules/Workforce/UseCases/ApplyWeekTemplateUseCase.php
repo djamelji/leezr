@@ -198,7 +198,7 @@ class ApplyWeekTemplateUseCase
             }
 
             if (count($toCreate) > self::MAX_CELLS) {
-                throw new \DomainException('Apply limit exceeded ('.count($toCreate).' > '.self::MAX_CELLS.').');
+                throw new \DomainException(__('workforce_errors.limit_exceeded', ['p1' => count($toCreate), 'p2' => self::MAX_CELLS]));
             }
 
             // SUREFFECTIF CUMULATIF (revalidé au commit) — confirmation serveur selon politique.
@@ -247,7 +247,7 @@ class ApplyWeekTemplateUseCase
         $company = Company::findOrFail($companyId);
         $wt = WeekTemplate::withoutGlobalScopes()->where('id', $weekTemplateId)->where('company_id', $companyId)->first();
         if (! $wt) {
-            throw new \DomainException('Week template not found or does not belong to this company.');
+            throw new \DomainException(__('workforce_errors.week_template_not_found_or_does_not'));
         }
         $weekStart = $this->resolveWeekStart($company, $targetDate);
         $lines = $wt->lines()->get();

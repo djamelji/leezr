@@ -50,7 +50,7 @@ class PublishShiftsUseCase
                 ->get();
 
             if ($shifts->count() !== count($shiftIds)) {
-                throw new \DomainException('Some shifts were not found or do not belong to this company.');
+                throw new \DomainException(__('workforce_errors.some_shifts_were_not_found_or_do'));
             }
 
             $now = now();
@@ -59,7 +59,7 @@ class PublishShiftsUseCase
             foreach ($shifts as $shift) {
                 // I7: Must be draft
                 if ($shift->status !== Shift::STATUS_DRAFT) {
-                    throw new \DomainException("Shift #{$shift->id} is not in draft status (current: {$shift->status}).");
+                    throw new \DomainException(__('workforce_errors.shift_is_not_in_draft_status_current', ['p1' => $shift->id, 'p2' => $shift->status]));
                 }
 
                 // I3: Employee active
@@ -69,13 +69,13 @@ class PublishShiftsUseCase
                     ->first();
 
                 if (! $employee || $employee->status !== Employee::STATUS_ACTIVE) {
-                    throw new \DomainException("Shift #{$shift->id}: employee is not active.");
+                    throw new \DomainException(__('workforce_errors.shift_employee_is_not_active', ['p1' => $shift->id]));
                 }
 
                 // I4: Contract active
                 $contract = $employee->currentContract;
                 if (! $contract || $contract->status !== EmploymentContract::STATUS_ACTIVE) {
-                    throw new \DomainException("Shift #{$shift->id}: employee has no active contract.");
+                    throw new \DomainException(__('workforce_errors.shift_employee_has_no_active_contract', ['p1' => $shift->id]));
                 }
 
                 // I1: No leave overlap
@@ -89,7 +89,7 @@ class PublishShiftsUseCase
                     ->exists();
 
                 if ($hasLeave) {
-                    throw new \DomainException("Shift #{$shift->id}: employee has approved leave on {$dateString}.");
+                    throw new \DomainException(__('workforce_errors.shift_employee_has_approved_leave_on', ['p1' => $shift->id, 'p2' => $dateString]));
                 }
 
                 // I2: No double booking (check against non-batch shifts + within batch)
@@ -102,7 +102,7 @@ class PublishShiftsUseCase
                     ->exists();
 
                 if ($hasOverlap) {
-                    throw new \DomainException("Shift #{$shift->id}: employee already has a shift during this time.");
+                    throw new \DomainException(__('workforce_errors.shift_employee_already_has_a_shift_during', ['p1' => $shift->id]));
                 }
 
                 // LOT F → C2.2 : the effective work-time rules are re-checked below for the whole batch by the prospective
@@ -116,9 +116,7 @@ class PublishShiftsUseCase
                 for ($i = 0; $i < $sorted->count() - 1; $i++) {
                     for ($j = $i + 1; $j < $sorted->count(); $j++) {
                         if ($sorted[$i]->start_at < $sorted[$j]->end_at && $sorted[$i]->end_at > $sorted[$j]->start_at) {
-                            throw new \DomainException(
-                                "Shifts #{$sorted[$i]->id} and #{$sorted[$j]->id} overlap for the same employee."
-                            );
+                            throw new \DomainException(__('workforce_errors.shifts_and_overlap_for_the_same_employee', ['p1' => $sorted[$i]->id, 'p2' => $sorted[$j]->id]));
                         }
                     }
                 }

@@ -15,14 +15,14 @@ class RejectTimesheetUseCase
         string $rejectionReason,
     ): TimesheetPeriod {
         if (empty(trim($rejectionReason))) {
-            throw new \DomainException('A rejection reason is required.');
+            throw new \DomainException(__('workforce_errors.a_rejection_reason_is_required'));
         }
 
         return DB::transaction(function () use ($period, $rejectedBy, $rejectionReason) {
             $locked = TimesheetPeriod::withoutGlobalScopes()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== TimesheetPeriod::STATUS_SUBMITTED) {
-                throw new \DomainException("Cannot reject timesheet: status is '{$locked->status}', expected 'submitted'.");
+                throw new \DomainException(__('workforce_errors.cannot_reject_timesheet_status_is_expected_submitted', ['p1' => $locked->status]));
             }
 
             $locked->transitionTo(TimesheetPeriod::STATUS_REJECTED);

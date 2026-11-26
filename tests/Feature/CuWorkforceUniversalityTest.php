@@ -93,7 +93,9 @@ class CuWorkforceUniversalityTest extends TestCase
     public function test_regulatory_week_is_market_data_france_unchanged(): void
     {
         $weekly = $this->weeklyResults('FR', 'Europe/Paris');
-        $this->assertTrue($weekly->contains(fn ($r) => $r['rule_key'] === 'weekly_hours_max' && $r['status'] !== WorkTimeComplianceChecker::STATUS_NOT_VERIFIABLE),
+        // ADR-910 R4 — checked against the Market's week and threshold ; « to review » values make it not verifiable, never
+        // « compliant » : the week was read (a threshold applied), the value's review status is said
+        $this->assertTrue($weekly->contains(fn ($r) => $r['rule_key'] === 'weekly_hours_max' && $r['threshold_minutes'] !== null && $r['rule_review_status'] === 'to_review'),
             'the French regulatory week (Monday → Sunday) is still checked, now read from the Market rule');
     }
 

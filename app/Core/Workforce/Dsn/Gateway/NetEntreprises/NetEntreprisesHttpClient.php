@@ -66,9 +66,7 @@ class NetEntreprisesHttpClient implements NetEntreprisesClientInterface
         if ($response->status() === 401) {
             $this->invalidateToken();
 
-            throw new \DomainException(
-                'Authentication failed: invalid or expired token (HTTP 401).'
-            );
+            throw new \DomainException(__('workforce_errors.authentication_failed_invalid_or_expired_token_http'));
         }
 
         $body = $response->body();
@@ -129,9 +127,7 @@ class NetEntreprisesHttpClient implements NetEntreprisesClientInterface
         if ($response->status() === 401) {
             $this->invalidateToken();
 
-            throw new \DomainException(
-                'Authentication failed during poll: invalid or expired token (HTTP 401).'
-            );
+            throw new \DomainException(__('workforce_errors.authentication_failed_during_poll_invalid_or_expired'));
         }
 
         $body = $response->body();
@@ -200,9 +196,7 @@ class NetEntreprisesHttpClient implements NetEntreprisesClientInterface
             $parsed = $this->parseXmlResponse($body);
             $errorMsg = $parsed['message'] ?? $parsed['libelle'] ?? "HTTP {$response->status()}";
 
-            throw new \DomainException(
-                "NE authentication failed: {$errorMsg}"
-            );
+            throw new \DomainException(__('workforce_errors.ne_authentication_failed', ['p1' => $errorMsg]));
         }
 
         // Extract token from response
@@ -210,9 +204,7 @@ class NetEntreprisesHttpClient implements NetEntreprisesClientInterface
         $token = $this->extractToken($body);
 
         if (! $token) {
-            throw new \DomainException(
-                'NE authentication succeeded but no token found in response.'
-            );
+            throw new \DomainException(__('workforce_errors.ne_authentication_succeeded_but_no_token_found'));
         }
 
         // Cache token

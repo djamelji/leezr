@@ -13,7 +13,7 @@ class TemplateVariableSchemaReadModel
     public static function availableVariables(string $subjectType): array
     {
         if (! in_array($subjectType, DocumentTemplate::SUBJECT_TYPES, true)) {
-            throw new \DomainException("Invalid subject type: {$subjectType}");
+            throw new \DomainException(__('workforce_errors.invalid_subject_type', ['p1' => $subjectType]));
         }
 
         return DocumentVariableResolver::availableVariables($subjectType);

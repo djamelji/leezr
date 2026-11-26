@@ -7,7 +7,9 @@ import { $api } from '@/utils/api'
 
 const props = defineProps({ run: { type: Object, required: true } })
 const emit = defineEmits(['changed'])
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
+// ADR-910 R7 (GA-33) — an exclusion's reason is a code : its label, never the code
+const reasonText = r => (r && te(`payrollPopulation.reasons.${r}`) ? t(`payrollPopulation.reasons.${r}`) : r)
 const { toast } = useAppToast()
 const { can } = useCan()
 const history = ref([])
@@ -78,8 +80,8 @@ const dt = v => (v ? new Date(v).toLocaleString(locale.value, { day: 'numeric', 
         class="text-caption py-1"
         data-test="payroll-history-row"
       >
-        <strong>{{ dt(h.at) }}</strong> · {{ t(`payrollDecisions.actions.${h.action.replace('payroll_run.', '')}`, h.action) }}<template v-if="h.reason || h.note">
-          — « {{ h.reason || h.note }} »
+        <strong>{{ dt(h.at) }}</strong> · {{ t(`payrollDecisions.actions.${h.action.replace('payroll_run.', '').replace('.', '_')}`, h.action) }}<template v-if="h.reason || h.note">
+          — « {{ reasonText(h.reason) || h.note }} »
         </template>
       </div>
     </VCardText>

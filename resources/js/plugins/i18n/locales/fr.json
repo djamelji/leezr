@@ -8754,7 +8754,15 @@
         "counting_changed": "Décompte changé pendant la période",
         "presence_unjustified_absence": "Absence non justifiée (aucune retenue calculée)",
         "presence_to_qualify": "Journées de présence à qualifier",
-        "counting_unverifiable": "Décompte non vérifiable (heures non valorisées)"
+        "counting_unverifiable": "Décompte non vérifiable (heures non valorisées)",
+        "absence_authorization_undecided": "Autorisation d'absence non décidée",
+        "absence_document_missing": "Justificatif d'absence manquant",
+        "exclusion_invalid": "Exclusion non démontrée",
+        "not_prepared": "Non préparé",
+        "overtime_carried": "Heures reportées à qualifier",
+        "week_across_periods": "Semaine à cheval sur deux périodes",
+        "worker_status_to_confirm": "Statut à confirmer",
+        "time_missing_to_qualify": "Temps manquant à qualifier"
       },
       "andMore": " et {n} autre(s)",
       "excluded": "exclu de la période",
@@ -15958,7 +15966,16 @@
       "recomputed": "Recalculée",
       "validated": "Validée",
       "reopened": "Rouverte",
-      "exported": "Exportée"
+      "exported": "Exportée",
+      "recompute_initiated": "Recalcul demandé",
+      "payroll_calculations_computed": "Calcul brut-net effectué",
+      "timesheets_generated": "Feuilles manquantes générées",
+      "timesheets_locked": "Feuilles approuvées verrouillées",
+      "employee_excluded": "Exclusion proposée",
+      "employee_exclusion_approved": "Exclusion approuvée",
+      "employee_exclusion_removed": "Exclusion retirée",
+      "hours_decided": "Décision sur des heures non valorisées",
+      "partial_exported": "Export partiel"
     }
   },
   "leaveClosing": {
@@ -16088,5 +16105,8 @@
       "imposed": "Imposée par le Market"
     },
     "chooseFirst": "Choisissez la catégorie et la règle de justificatif (obligatoire, facultatif ou non requis) avant d'enregistrer."
+  },
+  "a11y": {
+    "skipToContent": "Aller au contenu"
   }
 }

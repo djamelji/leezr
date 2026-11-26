@@ -417,6 +417,8 @@ const { addCompositionActivity, addCompositionBreak, addWeekLine, applyAssignmen
             v-model="presetForm.color"
             type="color"
             class="plan-cov-color-input"
+            :aria-label="$t('planning.templates.fields.color')"
+            :title="$t('planning.templates.fields.color')"
           >
           <VSwitch
             v-model="presetForm.enabled"

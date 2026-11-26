@@ -519,21 +519,21 @@ class WorkforceRuleResolver
     {
         $at ??= now();
         if (! isset($catalog[$ruleKey])) {
-            throw new \DomainException("Unknown rule '{$ruleKey}'.");
+            throw new \DomainException(__('workforce_errors.unknown_rule', ['p1' => $ruleKey]));
         }
         $spec = $catalog[$ruleKey];
         $resolved = $this->resolveCatalog($company, $catalog, $at, null);
 
         if (($resolved[$ruleKey]['mutability'] ?? null) === 'mandatory' || empty($spec['policy'])) {
-            throw new \DomainException("Rule '{$ruleKey}' is mandatory (legal) and cannot be overridden.");
+            throw new \DomainException(__('workforce_errors.rule_is_mandatory_legal_and_cannot_be', ['p1' => $ruleKey]));
         }
         // C1 — the mode of the dated Market version governs what a unilateral Company setting may do.
         [$nature, $mode, , $favourable] = $this->modeOf($spec, $this->readMarket($company, $spec, $at));
         if ($value !== null && $mode === ArticulationMode::PUBLIC_ORDER) {
-            throw new \DomainException("Rule '{$ruleKey}' is mandatory (legal) and cannot be overridden.");
+            throw new \DomainException(__('workforce_errors.rule_is_mandatory_legal_and_cannot_be', ['p1' => $ruleKey]));
         }
         if ($value !== null && in_array($mode, [ArticulationMode::SUPPLEMENTARY, ArticulationMode::COMPANY_PRIMACY], true)) {
-            throw new \DomainException("'{$ruleKey}' can only be changed by a collective or company agreement, not by a setting.");
+            throw new \DomainException(__('workforce_errors.can_only_be_changed_by_a_collective', ['p1' => $ruleKey]));
         }
         if ($value !== null && in_array($mode, ArticulationMode::NEED_DIRECTION, true)) {
             $nature = $favourable === 'lower' ? 'legal_max' : 'legal_min';
@@ -546,12 +546,12 @@ class WorkforceRuleResolver
             if ($legal !== null && $legal['value'] !== null && ($legal['reference'] ?? null)) {
                 $worse = $spec['nature'] === 'legal_min' ? ((float) $value < (float) $legal['value']) : ((float) $value > (float) $legal['value']);
                 if ($worse) {
-                    throw new \DomainException("'{$ruleKey}' ({$value}) is less favorable than the applicable legal rule ({$legal['value']}, {$legal['reference']}).");
+                    throw new \DomainException(__('workforce_errors.is_less_favorable_than_the_applicable_legal', ['p1' => $ruleKey, 'p2' => $value, 'p3' => $legal['value'], 'p4' => $legal['reference']]));
                 }
             }
         }
         if ($value !== null && isset($spec['range']) && ((float) $value < $spec['range'][0] || (float) $value > $spec['range'][1])) {
-            throw new \DomainException("'{$ruleKey}' must be between {$spec['range'][0]} and {$spec['range'][1]}.");
+            throw new \DomainException(__('workforce_errors.must_be_between_and', ['p1' => $ruleKey, 'p2' => $spec['range'][0], 'p3' => $spec['range'][1]]));
         }
         if ($value !== null && ($spec['type'] ?? null) === 'enum' && ! empty($spec['enum']) && ! in_array($value, $spec['enum'], true)) {
             throw new \DomainException("'{$ruleKey}' must be one of ".implode(', ', $spec['enum']).'.');
@@ -560,7 +560,7 @@ class WorkforceRuleResolver
         if ($value !== null && isset($spec['clamp_min'])) {
             $min = $resolved[$spec['clamp_min']]['value'] ?? null;
             if ($min !== null && (int) $value < (int) $min) {
-                throw new \DomainException("'{$ruleKey}' ({$value}) cannot be below the legal minimum ({$min}).");
+                throw new \DomainException(__('workforce_errors.cannot_be_below_the_legal_minimum', ['p1' => $ruleKey, 'p2' => $value, 'p3' => $min]));
             }
         }
 

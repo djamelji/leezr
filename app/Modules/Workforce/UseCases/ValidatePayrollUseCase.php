@@ -15,12 +15,12 @@ class ValidatePayrollUseCase
     {
         // Guard: status must be computed
         if ($run->status !== PayrollRun::STATUS_COMPUTED) {
-            throw new \DomainException("Cannot validate PayrollRun: status is '{$run->status}', expected 'computed'.");
+            throw new \DomainException(__('workforce_errors.cannot_validate_payrollrun_status_is_expected_computed', ['p1' => $run->status]));
         }
 
         // Guard I14: cannot validate if employee_count = 0
         if ($run->employee_count === 0) {
-            throw new \DomainException('Cannot validate PayrollRun with zero employees.');
+            throw new \DomainException(__('workforce_errors.cannot_validate_payrollrun_with_zero_employees'));
         }
 
         // ADR-910 R0 (GA-01) — a note NEVER waives an excluded or blocked person : the period must be complete (every
@@ -50,9 +50,7 @@ class ValidatePayrollUseCase
             ->count();
 
         if ($linesWithoutCalc > 0) {
-            throw new \DomainException(
-                "Cannot validate: {$linesWithoutCalc} payroll line(s) have no calculation. Run ComputePayrollCalculations first."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_validate_payroll_line_s_have_no', ['p1' => $linesWithoutCalc]));
         }
 
         // Guard: no blocking anomalies in calculations (Phase 3 — ADR-496)
@@ -62,9 +60,7 @@ class ValidatePayrollUseCase
             ->count();
 
         if ($blockingCount > 0) {
-            throw new \DomainException(
-                "Cannot validate: {$blockingCount} calculation(s) have blocking anomalies."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_validate_calculation_s_have_blocking_anomalies', ['p1' => $blockingCount]));
         }
 
         // Atomicité : le run passe à VALIDATED et ses calculations aussi, ensemble.

@@ -12,7 +12,7 @@ class DeleteTimeEntryUseCase
     {
         // Guard: cannot delete active entries (working or on_break)
         if (in_array($entry->status, [TimeEntry::STATUS_WORKING, TimeEntry::STATUS_ON_BREAK], true)) {
-            throw new \DomainException("Cannot delete a time entry with status '{$entry->status}'. Clock out first.");
+            throw new \DomainException(__('workforce_errors.cannot_delete_a_time_entry_with_status', ['p1' => $entry->status]));
         }
 
         // Guard: check if entry is referenced in a locked/approved timesheet

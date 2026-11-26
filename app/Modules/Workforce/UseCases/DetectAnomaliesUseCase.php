@@ -20,9 +20,7 @@ class DetectAnomaliesUseCase
     public function execute(TimesheetPeriod $period): TimesheetPeriod
     {
         if (! in_array($period->status, [TimesheetPeriod::STATUS_DRAFT, TimesheetPeriod::STATUS_SUBMITTED], true)) {
-            throw new \DomainException(
-                "Cannot detect anomalies: timesheet is in status '{$period->status}'. Only draft or submitted timesheets can be re-scanned."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_detect_anomalies_timesheet_is_in_status', ['p1' => $period->status]));
         }
 
         $lines = $period->lines()->get();

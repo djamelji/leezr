@@ -172,7 +172,7 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
               {{ item.employee_name }}
             </VListItemTitle>
             <VListItemSubtitle>
-              {{ (item.contract_type || '').toUpperCase() }} · {{ t('contractsRegister.hours', { h: Number(item.weekly_hours || 0).toLocaleString() }) }} · {{ formatDate(item.start_date) }}
+              {{ item.contract_type ? t(`employees.contractTypes.${item.contract_type}`, item.contract_type) : '' }} · {{ t('contractsRegister.hours', { h: Number(item.weekly_hours || 0).toLocaleString() }) }} · {{ formatDate(item.start_date) }}
             </VListItemSubtitle>
             <div class="d-flex flex-wrap gap-1 mt-1">
               <VChip
@@ -245,7 +245,7 @@ const daysLeft = d => Math.ceil((new Date(d) - new Date()) / 86400000)
         </template>
         <template #item.contract_type="{ item }">
           <div class="font-weight-medium">
-            {{ (item.contract_type || '').toUpperCase() }}
+            {{ item.contract_type ? t(`employees.contractTypes.${item.contract_type}`, item.contract_type) : '' }}
           </div>
           <div class="text-caption text-medium-emphasis">
             {{ t('contractsRegister.hours', { h: Number(item.weekly_hours || 0).toLocaleString() }) }}

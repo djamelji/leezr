@@ -69,6 +69,11 @@ watch([
 </script>
 
 <template>
+  <!-- ADR-910 R7 (GA-30) — first stop of the keyboard : skip the menu, go to the page content -->
+  <a
+    class="app-skip-link"
+    href="#main-content"
+  >{{ $t('a11y.skipToContent') }}</a>
   <Component
     v-bind="layoutAttrs"
     :is="configStore.appContentLayoutNav === AppContentLayoutNav.Vertical ? DefaultLayoutWithVerticalNav : DefaultLayoutWithHorizontalNav"
@@ -76,6 +81,10 @@ watch([
     <AppLoadingIndicator ref="refLoadingIndicator" />
 
     <AppShellGate>
+      <span
+        id="main-content"
+        tabindex="-1"
+      />
       <PendingInvitationsCard />
       <RouterView v-slot="{ Component }">
         <Suspense

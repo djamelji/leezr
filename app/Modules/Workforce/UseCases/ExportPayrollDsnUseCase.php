@@ -44,9 +44,7 @@ class ExportPayrollDsnUseCase
     {
         // Guard: status must be validated or exported
         if (! in_array($run->status, [PayrollRun::STATUS_VALIDATED, PayrollRun::STATUS_EXPORTED], true)) {
-            throw new \DomainException(
-                "Cannot generate DSN: PayrollRun status is '{$run->status}', expected 'validated' or 'exported'."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_generate_dsn_payrollrun_status_is_expected', ['p1' => $run->status]));
         }
 
         // Guard: all calculations must be validated
@@ -64,7 +62,7 @@ class ExportPayrollDsnUseCase
         $linesWithoutCalc = $lines->filter(fn ($l) => ! $calculations->has($l->id));
         if ($linesWithoutCalc->isNotEmpty()) {
             throw new \DomainException(
-                'Cannot generate DSN: ' . $linesWithoutCalc->count() . ' payroll line(s) have no validated calculation.'
+                __('workforce_errors.dsn_lines_without_calculation', ['p1' => $linesWithoutCalc->count()])
             );
         }
 
@@ -78,8 +76,7 @@ class ExportPayrollDsnUseCase
             // Submitted or accepted — immutable, cannot regenerate
             if (! $existing->canRegenerate()) {
                 throw new \DomainException(
-                    "Cannot regenerate DsnDeclaration: status is '{$existing->status}'. "
-                    . 'Only draft, validated, exported, or rejected declarations can be regenerated.'
+                    __('workforce_errors.dsn_cannot_regenerate', ['p1' => $existing->status])
                 );
             }
 

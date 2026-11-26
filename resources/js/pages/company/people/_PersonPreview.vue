@@ -1,4 +1,5 @@
 <script setup>
+import { displayLocale } from '@/utils/datetime'
 // ADR-858 (Leezr 5.0 L5) — quick view of a person (V22 side panel). Reads the SAME person file the full page reads
 // (`GET /company/people/{ref}`, facets filtered server-side) and shows only the situation : position and reporting
 // line, access, contract basics, onboarding steps, what is missing. Never the compensation, never a sensitive field :
@@ -47,7 +48,7 @@ const subtitle = computed(() => [pos.value?.job_role || props.row?.job_role, pos
 const EMP_TONE = { active: 'success', preparatory: 'info', on_leave: 'info', suspended: 'warning', terminated: 'secondary', inactive: 'secondary' }
 const ACCESS_TONE = { connected: 'success', active: 'success', invited: 'warning', pending_acceptance: 'warning', invitation_expired: 'secondary', suspended: 'error', none: 'secondary' }
 const contractType = c => (te(`employees.contractTypes.${c}`) ? t(`employees.contractTypes.${c}`) : c)
-const fmtDate = d => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
+const fmtDate = d => (d ? new Date(d).toLocaleDateString(displayLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 
 // onboarding steps from the server's own checklist ; a step of an inactive module is not shown
 const steps = computed(() => {

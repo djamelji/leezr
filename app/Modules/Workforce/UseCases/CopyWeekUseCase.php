@@ -27,7 +27,7 @@ class CopyWeekUseCase
         $deltaDays = $source->diffInDays($target, false);
 
         if ($deltaDays === 0) {
-            throw new \DomainException('Source and target weeks must differ.');
+            throw new \DomainException(__('workforce_errors.source_and_target_weeks_must_differ'));
         }
 
         $shifts = ShiftReadModel::forWeek($companyId, $source);

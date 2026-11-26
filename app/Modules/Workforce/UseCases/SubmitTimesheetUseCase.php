@@ -26,18 +26,18 @@ class SubmitTimesheetUseCase
 
             // I3: Must be draft
             if ($locked->status !== TimesheetPeriod::STATUS_DRAFT) {
-                throw new \DomainException("Cannot submit timesheet: status is '{$locked->status}', expected 'draft'.");
+                throw new \DomainException(__('workforce_errors.cannot_submit_timesheet_status_is_expected_draft', ['p1' => $locked->status]));
             }
 
             // I10: Employee not terminated
             $employee = Employee::withoutGlobalScopes()->find($locked->employee_id);
             if ($employee && $employee->status === Employee::STATUS_TERMINATED) {
-                throw new \DomainException('Cannot submit timesheet for a terminated employee.');
+                throw new \DomainException(__('workforce_errors.cannot_submit_timesheet_for_a_terminated_employee'));
             }
 
             // Must have at least one line
             if ($locked->lines()->count() === 0) {
-                throw new \DomainException('Cannot submit an empty timesheet. Generate lines first.');
+                throw new \DomainException(__('workforce_errors.cannot_submit_an_empty_timesheet_generate_lines'));
             }
 
             // I5: Capture policy snapshot at submission

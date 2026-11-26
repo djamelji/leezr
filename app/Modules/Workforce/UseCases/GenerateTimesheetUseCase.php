@@ -27,7 +27,7 @@ class GenerateTimesheetUseCase
         $end = Carbon::parse($periodEnd);
 
         if ($end->lt($start)) { // ADR-910 R0 — a one-day sheet is legitimate (a range left uncovered, a leaver's last day)
-            throw new \DomainException('Period end must be after period start.');
+            throw new \DomainException(__('workforce_errors.period_end_must_be_after_period_start'));
         }
 
         // I10: Employee not terminated
@@ -37,11 +37,11 @@ class GenerateTimesheetUseCase
             ->first();
 
         if (! $employee) {
-            throw new \DomainException('Employee not found in this company.');
+            throw new \DomainException(__('workforce_errors.employee_not_found_in_this_company'));
         }
 
         if ($employee->status === Employee::STATUS_TERMINATED) {
-            throw new \DomainException('Cannot generate timesheet for a terminated employee.');
+            throw new \DomainException(__('workforce_errors.cannot_generate_timesheet_for_a_terminated_employee'));
         }
 
         return DB::transaction(function () use ($companyId, $employeeId, $start, $end, $employee) {
@@ -57,10 +57,16 @@ class GenerateTimesheetUseCase
                 ->first();
 
             if ($existing) {
-                if ($existing->status !== TimesheetPeriod::STATUS_DRAFT) {
-                    throw new \DomainException(
-                        "A timesheet for this period already exists in status '{$existing->status}'. Only draft timesheets can be regenerated."
-                    );
+                // ADR-910 R7 — a SUBMITTED sheet made stale by a decision (an incident qualified, an absence recorded) is
+                // regenerated in place, in one action, and stays submitted for its approver (was : reject → reopen →
+                // regenerate → submit) ; said on the sheet and audited. Approved / locked sheets are never regenerated.
+                if (! in_array($existing->status, [TimesheetPeriod::STATUS_DRAFT, TimesheetPeriod::STATUS_SUBMITTED], true)) {
+                    throw new \DomainException(__('workforce_errors.a_timesheet_for_this_period_already_exists', ['p1' => $existing->status]));
+                }
+                if ($existing->status === TimesheetPeriod::STATUS_SUBMITTED) {
+                    $existing->forceFill(['metadata' => array_merge($existing->metadata ?? [], ['regenerated_after_submission' => now()->toIso8601String()])])->saveQuietly();
+                    app(\App\Core\Audit\AuditLogger::class)->logCompany(companyId: $companyId, action: 'timesheet.regenerated_after_submission', targetType: 'timesheet_period',
+                        targetId: (string) $existing->id, options: ['actorId' => auth()->id(), 'metadata' => ['category' => 'workforce.time', 'employee_id' => $employeeId]]);
                 }
 
                 // Delete existing lines for regeneration
@@ -75,7 +81,7 @@ class GenerateTimesheetUseCase
                     ->exists();
 
                 if ($hasOverlap) {
-                    throw new \DomainException('An overlapping timesheet period already exists for this employee.');
+                    throw new \DomainException(__('workforce_errors.an_overlapping_timesheet_period_already_exists_for'));
                 }
 
                 try {
@@ -89,7 +95,7 @@ class GenerateTimesheetUseCase
                 } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
                     // Course concurrente : une autre requête a créé la même période (identité métier) entre-temps.
                     // La contrainte d'unicité DB (ADR-699) ferme la fenêtre → réponse 422 cohérente, pas de doublon.
-                    throw new \DomainException('A timesheet for this period already exists for this employee.');
+                    throw new \DomainException(__('workforce_errors.a_timesheet_for_this_period_already_exists_2'));
                 }
             }
 

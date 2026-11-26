@@ -28,7 +28,7 @@ class ApproveTimesheetUseCase
             $locked = TimesheetPeriod::withoutGlobalScopes()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== TimesheetPeriod::STATUS_SUBMITTED) {
-                throw new \DomainException("Cannot approve timesheet: status is '{$locked->status}', expected 'submitted'.");
+                throw new \DomainException(__('workforce_errors.cannot_approve_timesheet_status_is_expected_submitted', ['p1' => $locked->status]));
             }
 
             \App\Modules\Workforce\Time\TimesheetPeriodClock::assertDecidable($locked); // ADR-910 R1 (GA-14)
@@ -48,9 +48,7 @@ class ApproveTimesheetUseCase
             // CORR #8: Error anomalies require acknowledgment
             $hasErrors = $locked->lines()->get()->contains(fn ($line) => $line->hasErrorAnomalies());
             if ($hasErrors && empty($approvalNote)) {
-                throw new \DomainException(
-                    'This timesheet has error-level anomalies. An approval note is required to acknowledge them.'
-                );
+                throw new \DomainException(__('workforce_errors.this_timesheet_has_error_level_anomalies_an'));
             }
 
             $locked->transitionTo(TimesheetPeriod::STATUS_APPROVED);

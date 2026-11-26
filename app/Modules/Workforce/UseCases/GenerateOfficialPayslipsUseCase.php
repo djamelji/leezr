@@ -28,17 +28,15 @@ class GenerateOfficialPayslipsUseCase
     {
         // Guard 1: run must be validated
         if ($run->status !== PayrollRun::STATUS_VALIDATED) {
-            throw new \DomainException(
-                "Cannot generate official payslips: PayrollRun status is '{$run->status}', expected 'validated'."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_generate_official_payslips_payrollrun_status_is', ['p1' => $run->status]));
         }
 
         // Guard: modules enabled
         if (! ModuleGate::isEnabledGlobally('workforce_payroll')) {
-            throw new \DomainException('Module workforce_payroll is not enabled.');
+            throw new \DomainException(__('workforce_errors.module_workforce_payroll_is_not_enabled'));
         }
         if (! ModuleGate::isEnabledGlobally('workforce_documents')) {
-            throw new \DomainException('Module workforce_documents is not enabled.');
+            throw new \DomainException(__('workforce_errors.module_workforce_documents_is_not_enabled'));
         }
 
         // Guard 4: Company must have siret + naf_code — ADR-785 : lus dans l'identité légale canonique
@@ -46,10 +44,10 @@ class GenerateOfficialPayslipsUseCase
         $company = Company::findOrFail($run->company_id);
         $identity = \App\Company\Fields\ReadModels\CompanyLegalIdentity::for($company);
         if (empty($identity['siret'])) {
-            throw new \DomainException('Cannot generate official payslips: Company SIRET is missing.');
+            throw new \DomainException(__('workforce_errors.cannot_generate_official_payslips_company_siret_is'));
         }
         if (empty($identity['naf_code'])) {
-            throw new \DomainException('Cannot generate official payslips: Company NAF code is missing.');
+            throw new \DomainException(__('workforce_errors.cannot_generate_official_payslips_company_naf_code'));
         }
 
         // Guard 2+3: all calculations validated, no blocking anomalies
@@ -57,27 +55,21 @@ class GenerateOfficialPayslipsUseCase
 
         $linesWithoutCalc = $lines->filter(fn ($l) => $l->calculation === null)->count();
         if ($linesWithoutCalc > 0) {
-            throw new \DomainException(
-                "Cannot generate official payslips: {$linesWithoutCalc} line(s) have no calculation."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_generate_official_payslips_line_s_have', ['p1' => $linesWithoutCalc]));
         }
 
         $nonValidatedCalcs = $lines->filter(
             fn ($l) => $l->calculation->status !== PayrollCalculation::STATUS_VALIDATED
         )->count();
         if ($nonValidatedCalcs > 0) {
-            throw new \DomainException(
-                "Cannot generate official payslips: {$nonValidatedCalcs} calculation(s) are not validated."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_generate_official_payslips_calculation_s_are', ['p1' => $nonValidatedCalcs]));
         }
 
         $blockingCount = $lines->filter(
             fn ($l) => $l->calculation->hasBlockingAnomalies()
         )->count();
         if ($blockingCount > 0) {
-            throw new \DomainException(
-                "Cannot generate official payslips: {$blockingCount} calculation(s) have blocking anomalies."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_generate_official_payslips_calculation_s_have', ['p1' => $blockingCount]));
         }
 
         // Guard 5: template must exist and be active

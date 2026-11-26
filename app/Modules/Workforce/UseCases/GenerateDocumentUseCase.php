@@ -36,12 +36,12 @@ class GenerateDocumentUseCase
     ): GeneratedDocument {
         // Guard: module enabled
         if (! ModuleGate::isEnabledGlobally('workforce_documents')) {
-            throw new \DomainException('Module workforce_documents is not enabled for this company.');
+            throw new \DomainException(__('workforce_errors.module_workforce_documents_is_not_enabled_for'));
         }
 
         // Guard: valid subject type
         if (! in_array($subjectType, DocumentTemplate::SUBJECT_TYPES, true)) {
-            throw new \DomainException("Invalid subject type: {$subjectType}");
+            throw new \DomainException(__('workforce_errors.invalid_subject_type', ['p1' => $subjectType]));
         }
 
         // Resolve template (company override > platform)
@@ -49,7 +49,7 @@ class GenerateDocumentUseCase
 
         // Guard: template subject_type matches
         if ($template->subject_type !== $subjectType) {
-            throw new \DomainException("Template '{$templateCode}' is for subject '{$template->subject_type}', not '{$subjectType}'.");
+            throw new \DomainException(__('workforce_errors.template_is_for_subject_not', ['p1' => $templateCode, 'p2' => $template->subject_type, 'p3' => $subjectType]));
         }
 
         // Load subject with cross-company guard
@@ -63,7 +63,7 @@ class GenerateDocumentUseCase
         $usedVars = $template->extractUsedVariables();
         $missingVars = array_diff($usedVars, array_keys($variables));
         if (! empty($missingVars)) {
-            throw new \DomainException('Cannot generate: missing variables: ' . implode(', ', $missingVars));
+            throw new \DomainException(__('workforce_errors.missing_variables', ['p1' => implode(', ', $missingVars)]));
         }
 
         // Build idempotency key. ADR-771 : la garde précède la génération du PDF — régénérer un document
@@ -112,9 +112,7 @@ class GenerateDocumentUseCase
 
                 // If vault was forced but creation failed (e.g. no resolvable user_id), abort
                 if ($forceVault && $memberDocumentId === null) {
-                    throw new \DomainException(
-                        "Cannot create vault entry for {$subjectType}#{$subjectId}: no resolvable user_id."
-                    );
+                    throw new \DomainException(__('workforce_errors.cannot_create_vault_entry_for_no_resolvable', ['p1' => $subjectType, 'p2' => $subjectId]));
                 }
             }
 
@@ -169,12 +167,12 @@ class GenerateDocumentUseCase
         $subject = $modelClass::withoutGlobalScopes()->where('id', $subjectId)->first();
 
         if (! $subject) {
-            throw new \DomainException("Subject {$subjectType}#{$subjectId} not found.");
+            throw new \DomainException(__('workforce_errors.subject_not_found', ['p1' => $subjectType, 'p2' => $subjectId]));
         }
 
         // Cross-company guard (I10)
         if ($subject->company_id !== $companyId) {
-            throw new \DomainException("Subject {$subjectType}#{$subjectId} does not belong to company #{$companyId}.");
+            throw new \DomainException(__('workforce_errors.subject_does_not_belong_to_company', ['p1' => $subjectType, 'p2' => $subjectId, 'p3' => $companyId]));
         }
 
         return $subject;

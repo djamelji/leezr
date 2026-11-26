@@ -1,4 +1,5 @@
 <script setup>
+import { displayLocale } from '@/utils/datetime'
 // ADR-897 (Lot 6) — Platform › Référentiels Workforce, READ ONLY : the lists defined by the code (contract types, work
 // models, time-tracking modes, reference leave types per Market) and the dated Market rules that bound them, with the
 // version in force. A dated change is prepared in Market › Règles (proposal → validation) ; no Company data here.
@@ -27,8 +28,8 @@ onMounted(async () => {
 
 const ruleLabel = key => { const k = String(key).replaceAll('.', '_'); return te(`workforceRef.rules.${k}`) ? t(`workforceRef.rules.${k}`) : key }
 const fmtValue = v => (v ? Object.entries(v).map(([k, x]) => `${k}: ${Array.isArray(x) ? x.join(', ') : x}`).join(' · ') : '—')
-const fmtDate = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
-const days = h => (h === null || h === undefined ? '—' : `${(h / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })} j`)
+const fmtDate = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(displayLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
+const days = h => (h === null || h === undefined ? '—' : `${(h / 100).toLocaleString(displayLocale(), { maximumFractionDigits: 2 })} j`)
 const marketTab = ref('FR')
 const timeRules = computed(() => (data.value?.rules || []).filter(r => r.market_key === marketTab.value))
 const leave = computed(() => data.value?.leave_types?.[marketTab.value] || { types: [], not_configured: false })

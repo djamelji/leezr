@@ -65,7 +65,7 @@ class FakeNetEntreprisesClient implements NetEntreprisesClientInterface
             'pending_then_accepted' => $this->pollPendingThenAccepted(),
             'pending_then_rejected' => $this->pollPendingThenRejected(),
             'business_rejection' => $this->pollBusinessRejection(),
-            'authentication_failed' => throw new \DomainException('authentication_failed: Invalid credentials'),
+            'authentication_failed' => throw new \DomainException(__('workforce_errors.authentication_failed_invalid_credentials')),
             'network_timeout' => throw new \RuntimeException('network_timeout: Connection timed out'),
             default => NetEntreprisesPollResponse::pending(),
         };

@@ -24,7 +24,7 @@ class PlanningUndoRedoUseCase
     {
         $this->guardOwnership($op, $userId);
         if ($op->status !== PlanningOperation::STATUS_ACTIVE) {
-            throw new \DomainException('Operation already undone.'); // idempotence / double-clic
+            throw new \DomainException(__('workforce_errors.operation_already_undone')); // idempotence / double-clic
         }
 
         return DB::transaction(function () use ($op, $ack, $reason) {
@@ -50,7 +50,7 @@ class PlanningUndoRedoUseCase
     {
         $this->guardOwnership($op, $userId);
         if ($op->status !== PlanningOperation::STATUS_UNDONE) {
-            throw new \DomainException('Operation is not undone.');
+            throw new \DomainException(__('workforce_errors.operation_is_not_undone'));
         }
 
         return DB::transaction(function () use ($op, $ack, $reason) {
@@ -78,7 +78,7 @@ class PlanningUndoRedoUseCase
     {
         // Jamais rejouable par un autre utilisateur/tenant : l'opération appartient à son initiateur.
         if ((int) $op->user_id !== $userId) {
-            throw new \DomainException('Not authorized to undo/redo this operation.');
+            throw new \DomainException(__('workforce_errors.not_authorized_to_undo_redo_this_operation'));
         }
     }
 
@@ -92,7 +92,7 @@ class PlanningUndoRedoUseCase
         foreach ($shifts as $s) {
             if ($s->status !== Shift::STATUS_DRAFT) {
                 // Un élément est devenu publié → on n'annule RIEN (pas 29/30 en silence).
-                throw new \DomainException('Cannot undo: a created shift is no longer a draft (published or modified).');
+                throw new \DomainException(__('workforce_errors.cannot_undo_a_created_shift_is_no'));
             }
         }
         foreach ($shifts as $s) {
@@ -107,14 +107,14 @@ class PlanningUndoRedoUseCase
         $p = $op->move_payload;
         $shift = Shift::withoutGlobalScopes()->where('company_id', $op->company_id)->find($p['shift_id']);
         if (! $shift) {
-            throw new \DomainException('Cannot undo: shift no longer exists.');
+            throw new \DomainException(__('workforce_errors.cannot_undo_shift_no_longer_exists'));
         }
         if ($shift->status !== Shift::STATUS_DRAFT) {
-            throw new \DomainException('Cannot undo: shift is published.');
+            throw new \DomainException(__('workforce_errors.cannot_undo_shift_is_published'));
         }
         // Concurrence : si le shift a changé depuis le déplacement (updated_at ≠ after), refus explicite.
         if ($p['after']['updated_at'] && Carbon::parse($p['after']['updated_at'])->ne($shift->updated_at)) {
-            throw new \DomainException('CONCURRENT_CHANGE: shift modified by someone else since the move.');
+            throw new \DomainException(__('workforce_errors.concurrent_change_shift_modified_by_someone_else'));
         }
         $b = $p['before'];
         app(UpdateShiftUseCase::class)->execute($shift, [
@@ -132,10 +132,10 @@ class PlanningUndoRedoUseCase
         $p = $op->move_payload;
         $shift = Shift::withoutGlobalScopes()->where('company_id', $op->company_id)->find($p['shift_id']);
         if (! $shift || $shift->status !== Shift::STATUS_DRAFT) {
-            throw new \DomainException('Cannot redo: shift unavailable or published.');
+            throw new \DomainException(__('workforce_errors.cannot_redo_shift_unavailable_or_published'));
         }
         if ($p['before']['updated_at'] && Carbon::parse($p['before']['updated_at'])->ne($shift->updated_at)) {
-            throw new \DomainException('CONCURRENT_CHANGE: shift modified by someone else.');
+            throw new \DomainException(__('workforce_errors.concurrent_change_shift_modified_by_someone_else_2'));
         }
         $a = $p['after'];
         app(UpdateShiftUseCase::class)->execute($shift, [

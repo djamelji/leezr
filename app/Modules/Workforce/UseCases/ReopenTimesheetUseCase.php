@@ -21,7 +21,7 @@ class ReopenTimesheetUseCase
             $period = TimesheetPeriod::withoutGlobalScopes()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
 
             if ($period->status !== TimesheetPeriod::STATUS_REJECTED) {
-                throw new \DomainException("Cannot reopen timesheet: status is '{$period->status}', expected 'rejected'.");
+                throw new \DomainException(__('workforce_errors.cannot_reopen_timesheet_status_is_expected_rejected', ['p1' => $period->status]));
             }
 
             // Capture summary of old snapshot for audit

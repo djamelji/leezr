@@ -19,12 +19,12 @@ class ComputePayrollUseCase
     {
         // Guard: status must be draft
         if ($run->status !== PayrollRun::STATUS_DRAFT) {
-            throw new \DomainException("Cannot compute PayrollRun: status is '{$run->status}', expected 'draft'.");
+            throw new \DomainException(__('workforce_errors.cannot_compute_payrollrun_status_is_expected_draft', ['p1' => $run->status]));
         }
 
         // Guard: module enabled
         if (! ModuleGate::isEnabledGlobally('workforce_payroll')) {
-            throw new \DomainException('Module workforce_payroll is not enabled for this company.');
+            throw new \DomainException(__('workforce_errors.module_workforce_payroll_is_not_enabled_for'));
         }
 
         DB::transaction(function () use ($run, $actorId) {
@@ -174,7 +174,7 @@ class ComputePayrollUseCase
                     $lineAnomalies[] = [
                         'type' => 'regime_changed_in_period',
                         'severity' => 'info',
-                        'message' => 'The contractual regime changes inside the period (amendment) : the values at the end of the period are used, no proration',
+                        'message' => __('workforce_errors.payroll_regime_changes'),
                         'changes' => $regimeChanges,
                     ];
                 }
@@ -183,7 +183,7 @@ class ComputePayrollUseCase
                     $lineAnomalies[] = [
                         'type' => PayrollRun::ANOMALY_TIMESHEET_HAS_ERRORS,
                         'severity' => 'warning',
-                        'message' => "Timesheet has {$timesheet->anomaly_count} anomalies",
+                        'message' => __('workforce_errors.payroll_timesheet_anomalies', ['p1' => $timesheet->anomaly_count]),
                     ];
                 }
 
@@ -232,7 +232,7 @@ class ComputePayrollUseCase
                     $lineAnomalies[] = [
                         'type' => PayrollRun::ANOMALY_ZERO_WORKED,
                         'severity' => 'warning',
-                        'message' => 'Locked timesheet has zero worked minutes',
+                        'message' => __('workforce_errors.payroll_zero_worked'),
                     ];
                 }
 
@@ -271,7 +271,7 @@ class ComputePayrollUseCase
                     $lineAnomalies[] = [
                         'type' => PayrollRun::ANOMALY_ZERO_BASE_SALARY,
                         'severity' => 'error',
-                        'message' => "Base salary is zero for {$employee->first_name} {$employee->last_name}",
+                        'message' => __('workforce_errors.payroll_base_zero', ['p1' => trim($employee->first_name.' '.$employee->last_name)]),
                     ];
                 }
 
@@ -279,7 +279,7 @@ class ComputePayrollUseCase
                     $lineAnomalies[] = [
                         'type' => PayrollRun::ANOMALY_ZERO_BASE_SALARY,
                         'severity' => 'error',
-                        'message' => "Hourly rate is zero for {$employee->first_name} {$employee->last_name}",
+                        'message' => __('workforce_errors.payroll_hourly_zero', ['p1' => trim($employee->first_name.' '.$employee->last_name)]),
                     ];
                 }
 
@@ -287,7 +287,7 @@ class ComputePayrollUseCase
                     $lineAnomalies[] = [
                         'type' => PayrollRun::ANOMALY_ZERO_BASE_SALARY,
                         'severity' => 'error',
-                        'message' => "Daily rate is zero for {$employee->first_name} {$employee->last_name}",
+                        'message' => __('workforce_errors.payroll_daily_zero', ['p1' => trim($employee->first_name.' '.$employee->last_name)]),
                     ];
                 }
 
@@ -295,7 +295,7 @@ class ComputePayrollUseCase
                     $lineAnomalies[] = [
                         'type' => PayrollRun::ANOMALY_INVALID_WEEKLY_HOURS,
                         'severity' => 'error',
-                        'message' => "Weekly hours invalid ({$weeklyHours}) for {$employee->first_name} {$employee->last_name}",
+                        'message' => __('workforce_errors.payroll_weekly_invalid', ['p1' => $weeklyHours, 'p2' => trim($employee->first_name.' '.$employee->last_name)]),
                     ];
                 }
 

@@ -17,12 +17,12 @@ class CompleteShiftUseCase
     {
         // I7: Must be published
         if ($shift->status !== Shift::STATUS_PUBLISHED) {
-            throw new \DomainException("Cannot complete shift: status is '{$shift->status}', expected 'published'.");
+            throw new \DomainException(__('workforce_errors.cannot_complete_shift_status_is_expected_published', ['p1' => $shift->status]));
         }
 
         // Guard: end_at must have passed
         if (! \App\Core\Workforce\ShiftTime::hasEnded($shift)) {
-            throw new \DomainException('Cannot complete shift before its end time.');
+            throw new \DomainException(__('workforce_errors.cannot_complete_shift_before_its_end_time'));
         }
 
         $shift->transitionTo(Shift::STATUS_COMPLETED);

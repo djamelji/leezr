@@ -17,7 +17,7 @@ class CreateCoverageRequirementUseCase
         $this->guardScope($companyId, $data);
 
         if (empty($data['date']) && ! isset($data['day_of_week'])) {
-            throw new \DomainException('A coverage requirement needs either a date or a day_of_week.');
+            throw new \DomainException(__('workforce_errors.a_coverage_requirement_needs_either_a_date'));
         }
 
         $req = CoverageRequirement::create([
@@ -52,13 +52,13 @@ class CreateCoverageRequirementUseCase
         if (! empty($data['department_id'])) {
             $ok = Department::withoutGlobalScopes()->where('id', $data['department_id'])->where('company_id', $companyId)->exists();
             if (! $ok) {
-                throw new \DomainException('Department does not belong to this company.');
+                throw new \DomainException(__('workforce_errors.department_does_not_belong_to_this_company'));
             }
         }
         if (! empty($data['work_location_id'])) {
             $ok = WorkLocation::withoutGlobalScopes()->where('id', $data['work_location_id'])->where('company_id', $companyId)->exists();
             if (! $ok) {
-                throw new \DomainException('Work location does not belong to this company.');
+                throw new \DomainException(__('workforce_errors.work_location_does_not_belong_to_this'));
             }
         }
     }

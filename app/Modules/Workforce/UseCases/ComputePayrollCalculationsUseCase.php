@@ -22,12 +22,12 @@ class ComputePayrollCalculationsUseCase
     {
         // Guard: status must be computed
         if ($run->status !== PayrollRun::STATUS_COMPUTED) {
-            throw new \DomainException("Cannot compute calculations: PayrollRun status is '{$run->status}', expected 'computed'.");
+            throw new \DomainException(__('workforce_errors.cannot_compute_calculations_payrollrun_status_is_expected', ['p1' => $run->status]));
         }
 
         // Guard: module enabled globally
         if (! ModuleGate::isEnabledGlobally('workforce_payroll')) {
-            throw new \DomainException('Module workforce_payroll is not enabled for this company.');
+            throw new \DomainException(__('workforce_errors.module_workforce_payroll_is_not_enabled_for'));
         }
 
         DB::transaction(function () use ($run, $actorId) {

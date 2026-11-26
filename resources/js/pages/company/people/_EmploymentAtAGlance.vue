@@ -82,7 +82,7 @@ const originLabel = computed(() => {
         </div>
         <template v-if="contract">
           <div class="text-body-1 font-weight-medium">
-            {{ (v.contract_type || '').toUpperCase() }} · {{ v.weekly_hours ? t('glance.hours', { n: v.weekly_hours }) : '' }}
+            {{ v.contract_type ? t(`employees.contractTypes.${v.contract_type}`, v.contract_type) : '' }} · {{ v.weekly_hours ? t('glance.hours', { n: v.weekly_hours }) : '' }}
           </div>
           <div class="text-body-2 text-medium-emphasis">
             {{ t('glance.from', { date: day(v.start_date) }) }}<span v-if="v.end_date"> · {{ t('glance.to', { date: day(v.end_date) }) }}</span>

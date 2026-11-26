@@ -1,7 +1,7 @@
 <script setup>
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { $platformApi } from '@/utils/platformApi'
-import { formatDate } from '@/utils/datetime'
+import { displayLocale, formatDate } from '@/utils/datetime'
 
 const { t } = useI18n()
 const store = usePlatformPaymentsStore()
@@ -152,7 +152,7 @@ watch(companyId, val => {
 const formatShortDate = dateStr => {
   if (!dateStr) return '—'
 
-  return new Date(dateStr).toLocaleDateString(undefined, {
+  return new Date(dateStr).toLocaleDateString(displayLocale(), {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',

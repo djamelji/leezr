@@ -1,0 +1,210 @@
+{
+ "R": {
+  "payroll desktop-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "absences-files desktop-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "time desktop-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "planning desktop-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Responsable d'exploitation",
+    "Accompagnement",
+    "Congé maladie 08:45–09:01",
+    "Congés payés",
+    "Thomas Bernard001407",
+    "Thomas Bernard116860",
+    "Thomas Bernard210220",
+    "Thomas Bernard426592"
+   ],
+   "raw": []
+  },
+  "me desktop-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "person-ilyes desktop-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "first-tab desktop-light": "app-skip-link Aller au contenu",
+  "payroll desktop-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "absences-files desktop-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "time desktop-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "planning desktop-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Responsable d'exploitation",
+    "Accompagnement",
+    "Congé maladie 08:45–09:01",
+    "Congés payés",
+    "Thomas Bernard001407",
+    "Thomas Bernard116860",
+    "Thomas Bernard210220",
+    "Thomas Bernard426592"
+   ],
+   "raw": []
+  },
+  "me desktop-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "person-ilyes desktop-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "first-tab desktop-dark": "app-skip-link Aller au contenu",
+  "payroll mobile-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Sophie Bernard\nBloqué",
+    "Testor Import1793246499669\nManquant",
+    "Testor Import1793248075782\nManquant",
+    "Testor Import1793248280587\nManquant"
+   ],
+   "raw": []
+  },
+  "absences-files mobile-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "time mobile-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Thomas Bernard811203",
+    "Thomas Bernard001407",
+    "Thomas Bernard809069",
+    "Testor Import1793248280587"
+   ],
+   "raw": []
+  },
+  "planning mobile-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Responsable d'exploitation"
+   ],
+   "raw": []
+  },
+  "me mobile-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "person-ilyes mobile-light": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Informations du collaborateur",
+    "Signature du contrat",
+    "Accès à l'espace collaborateur",
+    "Programmer le premier créneau",
+    "Freelance · 35.00 h / semaine · depuis l",
+    "Pointage horaire — hérité de l'entrepris"
+   ],
+   "raw": []
+  },
+  "first-tab mobile-light": "app-skip-link Aller au contenu",
+  "payroll mobile-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Sophie Bernard\nBloqué",
+    "Testor Import1793246499669\nManquant",
+    "Testor Import1793248075782\nManquant",
+    "Testor Import1793248280587\nManquant"
+   ],
+   "raw": []
+  },
+  "absences-files mobile-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "time mobile-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Thomas Bernard811203",
+    "Thomas Bernard001407",
+    "Thomas Bernard809069",
+    "Testor Import1793248280587"
+   ],
+   "raw": []
+  },
+  "planning mobile-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Responsable d'exploitation"
+   ],
+   "raw": []
+  },
+  "me mobile-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [],
+   "raw": []
+  },
+  "person-ilyes mobile-dark": {
+   "overflowX": false,
+   "unnamed": 0,
+   "trunc": [
+    "Informations du collaborateur",
+    "Signature du contrat",
+    "Accès à l'espace collaborateur",
+    "Programmer le premier créneau",
+    "Freelance · 35.00 h / semaine · depuis l",
+    "Pointage horaire — hérité de l'entrepris"
+   ],
+   "raw": []
+  },
+  "first-tab mobile-dark": "app-skip-link Aller au contenu"
+ },
+ "errors": [],
+ "net": []
+}

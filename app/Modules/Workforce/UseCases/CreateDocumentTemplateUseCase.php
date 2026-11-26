@@ -56,7 +56,7 @@ class CreateDocumentTemplateUseCase
         $missing = $template->validateVariables();
         if (! empty($missing)) {
             $template->delete();
-            throw new \DomainException('Template uses undefined variables: ' . implode(', ', $missing));
+            throw new \DomainException(__('workforce_errors.template_undefined_variables', ['p1' => implode(', ', $missing)]));
         }
 
         app(AuditLogger::class)->logCompany(

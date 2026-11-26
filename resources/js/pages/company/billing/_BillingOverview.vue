@@ -1,4 +1,5 @@
 <script setup>
+import { displayLocale } from '@/utils/datetime'
 import { useCompanyBillingStore } from '@/modules/company/billing/billing.store'
 import { subscriptionStatusColor } from '@/utils/billing'
 import { formatMoney } from '@/utils/money'
@@ -76,7 +77,7 @@ const nextBillingDate = computed(() => {
   const date = preview.value?.next_billing_date
   if (!date) return '—'
 
-  return new Date(date).toLocaleDateString(undefined, {
+  return new Date(date).toLocaleDateString(displayLocale(), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

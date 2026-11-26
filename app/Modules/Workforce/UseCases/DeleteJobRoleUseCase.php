@@ -10,7 +10,7 @@ class DeleteJobRoleUseCase
     public function execute(JobRole $jobRole): void
     {
         if ($jobRole->employees()->exists()) {
-            throw new \DomainException('Cannot delete job role with assigned employees');
+            throw new \DomainException(__('workforce_errors.cannot_delete_job_role_with_assigned_employees'));
         }
 
         $title = $jobRole->title;

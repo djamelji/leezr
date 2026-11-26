@@ -86,6 +86,7 @@ const { ActivityDay, activityDayEmployee, activityDayOpen, activityDayShift, add
           type="color"
           class="plan-cov-color-input"
           :title="$t('planning.templates.fields.color')"
+          :aria-label="$t('planning.templates.fields.color')"
         >
         <VBtn
           color="primary"

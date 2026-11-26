@@ -1,7 +1,7 @@
 <script setup>
 // ADR-640 (W-C) — congés du collaborateur (lazy). Réutilise les endpoints existants (scopés W-D).
 import { $api } from '@/utils/api'
-import { formatDate } from '@/utils/datetime'
+import { displayLocale, formatDate } from '@/utils/datetime'
 import StatusChip from '@/core/components/StatusChip.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
 import { useCan } from '@/composables/useCan'
@@ -53,7 +53,7 @@ onMounted(reload)
         <VCol v-for="(b, i) in balances" :key="i" cols="12" sm="6" md="4">
           <div class="pa-3 rounded border">
             <div class="text-caption text-medium-emphasis">{{ b.leave_type_name || b.type || b.code }}</div>
-            <div class="text-h6">{{ ((b.available_hundredths ?? b.available ?? 0) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 }) }} {{ t('employeeFile.days') }}</div>
+            <div class="text-h6">{{ ((b.available_hundredths ?? b.available ?? 0) / 100).toLocaleString(displayLocale(), { maximumFractionDigits: 2 }) }} {{ t('employeeFile.days') }}</div>
           </div>
         </VCol>
       </VRow>

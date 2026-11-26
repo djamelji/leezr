@@ -84,11 +84,11 @@ class BulkApplyTemplateUseCase
     public function commit(int $companyId, int $templateId, array $cells, ?array $visibleIds, ?string $ack, ?string $reason, ?int $actorId): array
     {
         if (count($cells) > self::MAX_CELLS) {
-            throw new \DomainException('Bulk limit exceeded ('.count($cells).' > '.self::MAX_CELLS.').');
+            throw new \DomainException(__('workforce_errors.limit_exceeded', ['p1' => count($cells), 'p2' => self::MAX_CELLS]));
         }
         $template = $this->loadTemplate($companyId, $templateId);
         if (! $template) {
-            throw new \DomainException('Schedule template not found or does not belong to this company.');
+            throw new \DomainException(__('workforce_errors.schedule_template_not_found_or_does_not'));
         }
 
         return DB::transaction(function () use ($companyId, $template, $templateId, $cells, $visibleIds, $ack, $reason, $actorId) {

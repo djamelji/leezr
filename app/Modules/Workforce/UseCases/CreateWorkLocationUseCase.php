@@ -26,7 +26,7 @@ class CreateWorkLocationUseCase
             ->exists();
 
         if ($exists) {
-            throw new \DomainException("A work location named '{$name}' already exists.");
+            throw new \DomainException(__('workforce_errors.a_work_location_named_already_exists', ['p1' => $name]));
         }
 
         $location = WorkLocation::create([

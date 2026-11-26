@@ -12,13 +12,13 @@ class EndBreakUseCase
     public function execute(TimeEntry $entry): TimeEntryBreak
     {
         if ($entry->status !== TimeEntry::STATUS_ON_BREAK) {
-            throw new \DomainException("Cannot end break: time entry is in status {$entry->status}");
+            throw new \DomainException(__('workforce_errors.cannot_end_break_time_entry_is_in', ['p1' => $entry->status]));
         }
 
         $openBreak = $entry->breaks()->whereNull('end_at')->first();
 
         if (! $openBreak) {
-            throw new \DomainException('No open break found.');
+            throw new \DomainException(__('workforce_errors.no_open_break_found'));
         }
 
         // Atomicité : clôture de la pause + retour WORKING ensemble.

@@ -1299,7 +1299,7 @@ const absenceFileId = ref(null)
             <template #item.name="{ item }">
               <div class="py-2">
                 <span class="font-weight-medium text-high-emphasis">{{ item.name }}</span>
-                <span class="text-caption text-disabled ms-2">{{ item.code }}</span>
+
                 <VChip
                   v-if="item.is_system"
                   size="x-small"

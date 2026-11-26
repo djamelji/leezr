@@ -64,7 +64,7 @@ class CopyShiftsUseCase
     public function commit(int $companyId, array $ops, ?array $visibleIds, ?string $ack, ?string $reason, ?int $actorId): array
     {
         if (count($ops) > self::MAX_OPS) {
-            throw new \DomainException('Copy limit exceeded ('.count($ops).' > '.self::MAX_OPS.').');
+            throw new \DomainException(__('workforce_errors.limit_exceeded', ['p1' => count($ops), 'p2' => self::MAX_OPS]));
         }
 
         return DB::transaction(function () use ($companyId, $ops, $visibleIds, $ack, $reason, $actorId) {

@@ -25,17 +25,15 @@ class GeneratePayslipDraftsUseCase
     {
         // Guard: run must be validated
         if ($run->status !== PayrollRun::STATUS_VALIDATED) {
-            throw new \DomainException(
-                "Cannot generate payslip drafts: PayrollRun status is '{$run->status}', expected 'validated'."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_generate_payslip_drafts_payrollrun_status_is', ['p1' => $run->status]));
         }
 
         // Guard: modules enabled
         if (! ModuleGate::isEnabledGlobally('workforce_payroll')) {
-            throw new \DomainException('Module workforce_payroll is not enabled.');
+            throw new \DomainException(__('workforce_errors.module_workforce_payroll_is_not_enabled'));
         }
         if (! ModuleGate::isEnabledGlobally('workforce_documents')) {
-            throw new \DomainException('Module workforce_documents is not enabled.');
+            throw new \DomainException(__('workforce_errors.module_workforce_documents_is_not_enabled'));
         }
 
         // Guard: all calculations must be validated with no blocking anomalies
@@ -43,27 +41,21 @@ class GeneratePayslipDraftsUseCase
 
         $linesWithoutCalc = $lines->filter(fn ($l) => $l->calculation === null)->count();
         if ($linesWithoutCalc > 0) {
-            throw new \DomainException(
-                "Cannot generate payslip drafts: {$linesWithoutCalc} line(s) have no calculation."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_generate_payslip_drafts_line_s_have', ['p1' => $linesWithoutCalc]));
         }
 
         $nonValidatedCalcs = $lines->filter(
             fn ($l) => $l->calculation->status !== PayrollCalculation::STATUS_VALIDATED
         )->count();
         if ($nonValidatedCalcs > 0) {
-            throw new \DomainException(
-                "Cannot generate payslip drafts: {$nonValidatedCalcs} calculation(s) are not validated."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_generate_payslip_drafts_calculation_s_are', ['p1' => $nonValidatedCalcs]));
         }
 
         $blockingCount = $lines->filter(
             fn ($l) => $l->calculation->hasBlockingAnomalies()
         )->count();
         if ($blockingCount > 0) {
-            throw new \DomainException(
-                "Cannot generate payslip drafts: {$blockingCount} calculation(s) have blocking anomalies."
-            );
+            throw new \DomainException(__('workforce_errors.cannot_generate_payslip_drafts_calculation_s_have', ['p1' => $blockingCount]));
         }
 
         // Verify template exists (fail fast before iterating)

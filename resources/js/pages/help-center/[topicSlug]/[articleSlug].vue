@@ -1,4 +1,5 @@
 <script setup>
+import { displayLocale } from '@/utils/datetime'
 import DOMPurify from 'dompurify'
 import { useHelpCenter } from '@/composables/useHelpCenter'
 import { useReturnNavigation } from '@/composables/useReturnNavigation'
@@ -31,7 +32,7 @@ const lastUpdated = computed(() => {
   if (!article.value?.article?.updated_at) return ''
   const d = new Date(article.value.article.updated_at)
 
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+  return d.toLocaleDateString(displayLocale(), { year: 'numeric', month: 'long', day: 'numeric' })
 })
 
 const sanitizedContent = computed(() => {

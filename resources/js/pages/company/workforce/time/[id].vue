@@ -225,6 +225,8 @@ const actions = computed(() => {
   if (s === 'submitted') {
     list.push({ id: 'approve', label: t('timesheets.actions.approve'), icon: 'tabler-check', permission: 'workforce.timesheet_approve', primary: true, color: 'success', dataTest: 'ts-approve', handler: () => { approvalNote.value = ''; showApprove.value = true } })
     list.push({ id: 'reject', label: t('timesheets.actions.reject'), icon: 'tabler-x', permission: 'workforce.timesheet_approve', danger: true, dataTest: 'ts-reject', handler: () => { rejectionReason.value = ''; showReject.value = true } })
+    // ADR-910 R7 — a decision made since the submission (incident qualified, absence) : regenerate in place, one action
+    list.push({ id: 'regenerate', label: t('timesheets.actions.regenerate'), icon: 'tabler-refresh', permission: 'workforce.time_manage', variant: 'outlined', dataTest: 'ts-regenerate', handler: doRegenerate })
   }
   if (s === 'approved') list.push({ id: 'lock', label: t('timesheets.actions.lock'), icon: 'tabler-lock', permission: 'workforce.time_approve', primary: true, color: 'primary', dataTest: 'ts-lock', handler: doLock })
   if (s === 'rejected') list.push({ id: 'reopen', label: t('timesheets.actions.reopen'), icon: 'tabler-refresh', permission: 'workforce.time_manage', primary: true, color: 'warning', dataTest: 'ts-reopen', handler: doReopen })

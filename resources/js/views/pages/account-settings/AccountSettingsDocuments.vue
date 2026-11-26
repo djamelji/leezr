@@ -1,4 +1,5 @@
 <script setup>
+import { displayLocale } from '@/utils/datetime'
 import { useDisplay } from 'vuetify'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
@@ -22,7 +23,7 @@ const { t, te } = useI18n()
 const { smAndDown } = useDisplay()
 const needsAction = d => d.request_status === 'rejected' || d.is_overdue || (d.required && !d.upload)
 const sortedDocuments = computed(() => [...props.documents].sort((a, b) => Number(needsAction(b)) - Number(needsAction(a))))
-const fmtDue = d => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+const fmtDue = d => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString(displayLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 const docTitle = d => (te(`documents.type.${d.code}`) ? t(`documents.type.${d.code}`) : d.label)
 const { toast } = useAppToast()
 

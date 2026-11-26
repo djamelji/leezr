@@ -252,3 +252,29 @@
 .wf-scroll-drawer ~ .v-navigation-drawer__scrim {
   position: fixed;
 }
+
+// ADR-910 R7 (GA-35) — a long menu label (« Demandes & validations », « Communication & reporting ») is read in full : it
+// wraps on two lines in the expanded vertical menu instead of being cut ; the collapsed menu (icons only) is unchanged.
+.layout-vertical-nav:not(.layout-vertical-nav-collapsed) .nav-items .nav-item-title,
+.layout-vertical-nav.hovered .nav-items .nav-item-title {
+  line-height: 1.25;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+// ADR-910 R7 (GA-30) — skip link : invisible until it receives the keyboard focus (first Tab of every page)
+.app-skip-link {
+  position: absolute;
+  z-index: 10000;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+  transform: translateY(-200%);
+}
+
+.app-skip-link:focus {
+  transform: none;
+}

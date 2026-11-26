@@ -10,11 +10,11 @@ class DeleteDepartmentUseCase
     public function execute(Department $department): void
     {
         if ($department->employees()->exists()) {
-            throw new \DomainException('Cannot delete department with assigned employees');
+            throw new \DomainException(__('workforce_errors.cannot_delete_department_with_assigned_employees'));
         }
 
         if ($department->children()->exists()) {
-            throw new \DomainException('Cannot delete department with sub-departments');
+            throw new \DomainException(__('workforce_errors.cannot_delete_department_with_sub_departments'));
         }
 
         $name = $department->name;

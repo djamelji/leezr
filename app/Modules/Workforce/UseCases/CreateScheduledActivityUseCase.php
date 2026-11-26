@@ -32,7 +32,7 @@ class CreateScheduledActivityUseCase
                 ->findOrFail($shiftId);
 
             if ($shift->status === Shift::STATUS_CANCELLED) {
-                throw new \DomainException('Cannot add an activity to a cancelled shift.');
+                throw new \DomainException(__('workforce_errors.cannot_add_an_activity_to_a_cancelled'));
             }
 
             $startAt = Carbon::parse($data['start_at']);
@@ -42,7 +42,7 @@ class CreateScheduledActivityUseCase
             if ($locationId) {
                 $ok = WorkLocation::withoutGlobalScopes()->where('id', $locationId)->where('company_id', $companyId)->exists();
                 if (! $ok) {
-                    throw new \DomainException('Work location does not belong to this company.');
+                    throw new \DomainException(__('workforce_errors.work_location_does_not_belong_to_this'));
                 }
             }
 

@@ -97,8 +97,11 @@ class Adr812UxCorrectionsTest extends TestCase
         $page = file_get_contents(resource_path('js/pages/company/workforce/planning/index.vue'));
         foreach (['CreateShiftUseCase', 'UpdateShiftUseCase'] as $uc) {
             $src = file_get_contents(app_path("Modules/Workforce/UseCases/{$uc}.php"));
-            $this->assertStringContainsString("'Employee must have an active contract.'", $src, $uc);
+            // ADR-910 R7 (GA-29) — the refusal is a translation key ; its English text is still the one the page maps
+            $this->assertStringContainsString("__('workforce_errors.employee_must_have_an_active_contract')", $src, $uc);
         }
+        $this->assertSame('Employee must have an active contract.', trans('workforce_errors.employee_must_have_an_active_contract', [], 'en'));
+        $this->assertSame('Le salarié doit avoir un contrat actif.', trans('workforce_errors.employee_must_have_an_active_contract', [], 'fr'));
         $this->assertStringContainsString("'Employee must have an active contract.': 'planning.errorNoActiveContract'", $page);
         $this->assertStringContainsString("'Employee must be active to be assigned a shift.': 'planning.errorEmployeeInactive'", $page);
         $this->assertStringContainsString('shiftErrorMessage(', $page);

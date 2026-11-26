@@ -1,4 +1,5 @@
 <script setup>
+import { displayLocale } from '@/utils/datetime'
 // C5 (ADR-909, B) — what a period closing WOULD do (carry-over, expiry, debts, blocked people) BEFORE anything happens.
 // Read only : the closing itself is refused while the applicable rules (reference period, carry-over / expiry) are not
 // validated ; nothing is ever removed on a guess.
@@ -9,7 +10,7 @@ const year = ref(new Date().getFullYear())
 const data = ref(null)
 const load = async () => { data.value = await $api('/workforce/leaves/closing-preview', { query: { year: year.value } }).catch(() => null) }
 watch(year, load, { immediate: true })
-const d = v => (v / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })
+const d = v => (v / 100).toLocaleString(displayLocale(), { maximumFractionDigits: 2 })
 const lost = computed(() => (data.value?.rows || []).filter(r => r.expired > 0))
 </script>
 
@@ -89,7 +90,7 @@ const lost = computed(() => (data.value?.rows || []).filter(r => r.expired > 0))
             :key="`${r.employee_id}-${r.type}`"
           >
             <td>{{ r.name }}</td>
-            <td>{{ r.type }}</td>
+            <td>{{ r.type_name || r.type }}</td>
             <td class="text-end">
               {{ d(r.available) }}
             </td>
@@ -108,7 +109,7 @@ const lost = computed(() => (data.value?.rows || []).filter(r => r.expired > 0))
             :key="`b-${r.employee_id}-${r.type}`"
           >
             <td>{{ r.name }}</td>
-            <td>{{ r.type }}</td>
+            <td>{{ r.type_name || r.type }}</td>
             <td
               colspan="3"
               class="text-warning"
