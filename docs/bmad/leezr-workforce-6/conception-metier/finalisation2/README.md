@@ -70,3 +70,16 @@ Voir la suite de ce document et `scenarios/`.
 - **Build** : propre. **Processus** : aucun test, serveur ni Playwright restant ; ports 8885 et 8891 à 8894 libres.
 - **Recette navigateur** : voir `scenarios/RESULTATS.md`.
 - **`leave:close-period 2026` sur le clone** : 10 soldes, 5 bloqués par des demandes en attente, `rtt` non clôturé (pas de plafond). Le CP de la société 1 a un plafond de 5 jours : appliqué à l'année civile, il ferait expirer 20 jours à 3 personnes. **Ne pas appliquer sur leezr** avant décision sur la période de référence.
+
+## Campagne G (GO du 2026-11-26) — migration 000012, C5 juridique, preuves produit
+- **A** : 000012 appliquée sur `leezr` (voir `integration/README.md`).
+- **B** : audit FR (`C5-AUDIT-FR.md`). La clôture des congés est **bloquée** tant que la période de référence et la règle de report / expiration ne sont pas validées ; seul l'aperçu des conséquences est montré.
+- **C et D** : voir `scenarios/RESULTATS-G.md`.
+- **E — E2E ignorés**, 3 lors de la campagne précédente, 2 lors de celle-ci :
+  - `audit842-crawl` : réservé à la campagne d'audit 4.2 (`AUDIT_SCOPE`), toujours ignoré ;
+  - `lot4b3-copy` et `lot4b3b-undo` : ils s'ignorent eux-mêmes quand la semaine source ne contient **aucun créneau copiable**. Cela dépend de la date du jour et des données du clone, pas du produit ; selon la répartition entre les lots de specs, 0, 1 ou 2 sont ignorés.
+- **E — suppression des clones** : `scripts/recipe/drop-clone.sh` exige le motif `leezr_(audit|clone|recipe)_…`, refuse `leezr`, `c1leezr*`, `*dev*` et `*prod*`, un hôte non local, ainsi que toute base sans marqueur `_recipe_clone_identity` à son nom. Refus testés : `leezr`, `c1leezrdev`, `leezr_audit_prod_x`, un nom avec `;`, une base sans marqueur. Le contrôle de restauration supprime un nom **fixe** (`leezr_restore_c23v`), jamais une variable.
+- **Tests finaux** :
+  - PHPUnit : 5187 réussis, 0 échec, 13 ignorés ;
+  - E2E sur 4 clones recréés : 195 réussis, 1 échec, 2 ignorés. L'échec (`workforce-planning-905-2` : tracé d'une plage, champ horaire encore vide) passe seul sur un clone neuf : **instable**, sans lien avec ce lot ;
+  - aucun processus restant, ports libres.
