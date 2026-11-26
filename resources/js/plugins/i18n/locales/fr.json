@@ -8708,7 +8708,8 @@
         "zero_worked_days": "Aucune journée travaillée (décompte en jours)",
         "counting_changed": "Décompte changé pendant la période",
         "presence_unjustified_absence": "Absence non justifiée (aucune retenue calculée)",
-        "presence_to_qualify": "Journées de présence à qualifier"
+        "presence_to_qualify": "Journées de présence à qualifier",
+        "counting_unverifiable": "Décompte non vérifiable (heures non valorisées)"
       },
       "andMore": " et {n} autre(s)",
       "excluded": "exclu de la période",
@@ -15681,6 +15682,51 @@
       "reported": "signalée",
       "confirmed": "constatée",
       "justified": "justifiée"
+    }
+  },
+  "counting": {
+    "title": "Décompte du temps",
+    "subtitle": "Heures normales, supplémentaires et complémentaires calculées par le nouveau moteur à partir des seules règles validées (Market, textes conventionnels applicables), avec leur origine. Comparez avec l'ancien calcul avant toute bascule.",
+    "mode": {
+      "legacy": "Calcul hérité (seuil quotidien)",
+      "c4": "Nouveau décompte (règles validées)"
+    },
+    "since": "depuis le",
+    "lastSimulation": "dernière simulation le {date}",
+    "simulate": "Simuler sur la période",
+    "switch": "Basculer",
+    "switchHint": "La bascule s'applique à partir d'une date à venir, après une simulation de moins de 30 jours. Les périodes passées et verrouillées ne sont jamais recalculées.",
+    "engine": "Calcul",
+    "from": "À partir du",
+    "reason": "Motif",
+    "switched": "Bascule enregistrée",
+    "summary": "{people} personne(s) · {computed} calculée(s) · {unverifiable} non vérifiable(s) · {differences} écart(s)",
+    "cols": {
+      "name": "Collaborateur",
+      "old": "Ancien (seuil hérité)",
+      "new": "Nouveau : heures sup.",
+      "complementary": "Heures complémentaires",
+      "status": "Statut"
+    },
+    "status": {
+      "computed": "calculé",
+      "partial": "en partie vérifiable",
+      "unverifiable": "non vérifiable",
+      "not_applicable": "sans objet"
+    },
+    "reasons": {
+      "reference_week_missing": "semaine de référence absente du Market",
+      "reference_week_to_review": "semaine de référence « à revoir »",
+      "week_cut_by_period": "semaine coupée par la période",
+      "regime_changed_in_week": "changement de régime dans la semaine",
+      "days_package": "forfait jours (décompte en jours)",
+      "hours_package_overrun_to_qualify": "forfait heures : dépassement à qualifier",
+      "weekly_hours_legal_missing": "durée de référence absente",
+      "weekly_hours_legal_to_review": "durée de référence « à revoir »",
+      "overtime_scale_missing": "barème des heures sup. absent",
+      "overtime_scale_to_review": "barème des heures sup. « à revoir »",
+      "complementary_hours_scale_missing": "barème des heures complémentaires absent",
+      "complementary_hours_scale_to_review": "barème des heures complémentaires « à revoir »"
     }
   }
 }

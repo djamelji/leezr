@@ -309,6 +309,10 @@ class ExportPayrollDsnUseCase
 
         // C2.3.1 — hours beyond an inherited threshold are not qualified overtime before C4 : they are never declared
         // as overtime (types 002 / 003 / 010) ; the export is refused instead of presenting them as reliable
+        if (($breakdown['counting_engine'] ?? 'legacy') === 'c4' && (int) ($breakdown['overtime_cents'] ?? 0) > 0) {
+            // C4 tranches carry validated rates ; their DSN type codes are a Market extension mapping not configured yet
+            throw new \DomainException(__('counting.dsn_mapping_missing'));
+        }
         if (($breakdown['overtime_qualified'] ?? false) !== true && (int) ($breakdown['overtime_cents'] ?? 0) > 0) {
             throw new \DomainException(__('time_policy.dsn_overtime_unqualified'));
         }

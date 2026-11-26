@@ -805,6 +805,12 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // Lot 3 (ADR-907) — the supporting document of an absence (fail-closed antivirus) ; the person or a leave reader in perimeter
     Route::post('absences/{leaveId}/justification', [\App\Modules\Workforce\Absences\AbsenceJustificationController::class, 'store'])->whereNumber('leaveId')->middleware('throttle:20,1');
     Route::get('absences/{leaveId}/justification', [\App\Modules\Workforce\Absences\AbsenceJustificationController::class, 'show'])->whereNumber('leaveId');
+    // Lot 5 (C4, ADR-908) — counting explained, comparative simulation, dated switch per Company
+    $ct = \App\Modules\Workforce\Counting\CountingController::class;
+    Route::get('employees/{employeeId}/counting', [$ct, 'forEmployee'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
+    Route::get('counting/state', [$ct, 'state'])->middleware($perm('workforce.view'));
+    Route::post('counting/simulate', [$ct, 'simulate'])->middleware([$perm('workforce.payroll_prepare'), 'throttle:10,1']);
+    Route::post('counting/switch', [$ct, 'switch'])->middleware($perm('workforce.manage'));
     Route::get('time-entries/{entryId}/position', [$tp, 'position'])->whereNumber('entryId')->middleware($perm('workforce.time_geo_view'));
     Route::post('locations/{locationId}/site-qr', [$tp, 'siteQr'])->whereNumber('locationId')->middleware($perm('workforce.manage'));
     Route::get('config/week-start', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'weekStart'])->middleware($perm('workforce.view'));

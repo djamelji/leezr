@@ -26,6 +26,13 @@ final class RuleDefinitionRegistry
             'break_after_hours' => ['keys' => ['amount', 'unit', 'break_min', 'break_unit'], 'numeric' => ['amount', 'break_min']],
             'annual_leave_days' => ['keys' => ['amount', 'unit', 'basis'], 'numeric' => ['amount']],
             'min_wage_hourly_cents' => ['keys' => ['amount', 'currency'], 'numeric' => ['amount']],
+            // C4 (ADR-908 Lot 5) — counting scales and premiums : DEFINITIONS only (the Platform proposes values, the
+            // legal reviewer validates them) ; no value is coded anywhere
+            'overtime_scale' => ['keys' => ['tranches'], 'numeric' => []],            // [{from_hours, to_hours|null, rate_bps}] per reference week
+            'complementary_hours_scale' => ['keys' => ['tranches'], 'numeric' => []], // [{up_to_percent, rate_bps}] of the contractual hours
+            'night_work_premium' => ['keys' => ['rate_bps'], 'numeric' => ['rate_bps']],
+            'sunday_work_premium' => ['keys' => ['rate_bps'], 'numeric' => ['rate_bps']],
+            'holiday_work_premium' => ['keys' => ['rate_bps'], 'numeric' => ['rate_bps']],
         ],
         'workforce_time' => [
             'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],

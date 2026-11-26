@@ -1,0 +1,31 @@
+[
+ {
+  "k": "D1 état",
+  "v": "Décompte du temps Heures normales, supplémentaires et complémentaires calculées par le nouveau moteur à partir des seules règles validées (Market, textes conventionnels applicables), avec leur origine. Comparez avec l'ancien calcul avant toute bascule. Calcul hérité (seuil quotidien) Simuler sur la période Basculer"
+ },
+ {
+  "k": "D2 simulation",
+  "v": "8 personne(s) · 0 calculée(s) · 8 non vérifiable(s) · 0 écart(s)"
+ },
+ {
+  "k": "D3 lignes",
+  "v": [
+   "Sophie Bernard 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir »",
+   "Léa Garnier 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir »",
+   "Karim Haddad 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir »",
+   "Camille Laurent 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir »"
+  ]
+ },
+ {
+  "k": "D4 bascule datée",
+  "v": 200
+ },
+ {
+  "k": "D5 état après bascule",
+  "v": "Décompte du temps Heures normales, supplémentaires et complémentaires calculées par le nouveau moteur à partir des seules règles validées (Market, textes conventionnels applicables), avec leur origine. Comparez avec l'ancien calcul avant toute bascule. Calcul hérité (seuil quotidien) Nouveau décompte (règles validées) depuis le 27 nov. 2026 · dernière simulation le 26 nov. 2026 Simuler sur la période Basculer 8 personne(s) · 0 calculée(s) · 8 non vérifiable(s) · 0 écart(s) COLLABORATEUR ANCIEN (SEUIL HÉRITÉ) NOUVEAU : HEURES SUP. HEURES COMPLÉMENTAIRES STATUT Sophie Bernard 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir » Léa Garnier 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir » Karim Haddad 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir » Camille Laurent 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir » Yanis Moreau 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir » Fatou Ndiaye 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir » Marc Olivier 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir » Hugo Petit 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir »"
+ },
+ {
+  "k": "errors",
+  "v": []
+ }
+]

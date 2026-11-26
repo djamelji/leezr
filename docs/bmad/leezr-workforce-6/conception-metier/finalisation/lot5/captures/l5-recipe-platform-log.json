@@ -1,0 +1,35 @@
+[
+ {
+  "k": "P1 Market FR › Règles : définitions C4 visibles",
+  "v": [
+   [
+    "overtime_scale",
+    true
+   ],
+   [
+    "complementary_hours_scale",
+    true
+   ],
+   [
+    "night_work_premium",
+    true
+   ],
+   [
+    "forfait_review_frequency",
+    true
+   ]
+  ]
+ },
+ {
+  "k": "P2 création JobDomain Restauration",
+  "v": 200
+ },
+ {
+  "k": "P2 création JobDomain Coiffure",
+  "v": 200
+ },
+ {
+  "k": "errors",
+  "v": []
+ }
+]

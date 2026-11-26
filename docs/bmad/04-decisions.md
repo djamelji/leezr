@@ -31471,4 +31471,16 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - Browser recipe of the full chain with the isolated command `workforce:presence-local-check`.
   - No migration (`metadata` of the leave request).
   - Validation: `WfLot3AbsencesTest` 3/3; regression C3 / presence / leaves / payroll green.
+- **Lot 5 — C4 (2026-11-26, local) — time counting and pay variables**:
+  - Rule DEFINITIONS (no value): overtime scale, complementary hours scale, night / Sunday / holiday premiums.
+  - One reader (`CountingRules`): applicable collective text validated for the contract's population, then the dated Market version; only VALIDATED values are used.
+  - Universal deterministic engine (`TimeCountingEngine`) with status and origin per figure:
+    - reference week from the Market; strategy by the dated contract regime (full time, part time, hours package, days package never in hours);
+    - a week cut by the period or a regime change is « unverifiable », never prorated.
+  - Comparative simulation old / new (read only, audited).
+  - Dated switch per Company (future date, simulation < 30 days, never global, locked periods never recomputed).
+  - Once switched: payroll values each validated tranche at its rate, never an unrated minute; the coded 25 / 50 % ventilation is unused; the DSN mapping of tranches is not configured, so the DSN is refused.
+  - **Legal blocker**: FR values « to review », so the counting is unverifiable in France until validated.
+  - No migration (company policy + audit).
+  - Validation: `WfLot5CountingTest` 3/3 (test market « ZZ », fictitious fixtures); regression payroll / DSN green; recipe Platform + 3 JobDomains + simulation / switch.
 

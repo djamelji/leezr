@@ -24,7 +24,7 @@ final class AbsenceState
         if (($l->metadata['absence_state'] ?? null) === 'confirmed') {
             return 'confirmed'; // declared / qualified by an authorised person (WorkDayService)
         }
-        $type = $l->leaveType && array_key_exists('accrual_mode', $l->leaveType->getAttributes()) ? $l->leaveType : $l->leaveType()->withoutGlobalScopes()->first();
+        $type = $l->leaveType && array_key_exists('accrual_mode', $l->leaveType->getAttributes()) ? $l->leaveType : \App\Core\Workforce\LeaveType::withoutGlobalScopes()->where('company_id', $l->company_id)->where('id', $l->leave_type_id)->first();
         if ($type?->consumesBalance()) {
             return $approved ? 'leave' : 'leave_request'; // a paid leave (balance) : asked, then approved
         }

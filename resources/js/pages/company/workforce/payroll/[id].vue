@@ -1,6 +1,7 @@
 <script setup>
 import { $api } from '@/utils/api'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import CountingPanel from './_CountingPanel.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import StatusChip from '@/core/components/StatusChip.vue'
@@ -426,6 +427,12 @@ onBeforeUnmount(() => store.clearCurrentRun())
     </VCard>
 
     <!-- E. Anomaly banner — ADR-822 : regroupées par type (une ligne par personne noyait la page) -->
+    <!-- Lot 5 (C4) — which counting applies, comparative simulation of the run's period, dated switch -->
+    <CountingPanel
+      v-if="run?.period_start"
+      :from="String(run.period_start).slice(0, 10)"
+      :to="String(run.period_end).slice(0, 10)"
+    />
     <VAlert
       v-if="run.anomaly_count > 0 && run.anomalies?.length"
       type="warning"

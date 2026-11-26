@@ -8707,7 +8707,8 @@
         "zero_worked_days": "No worked day (counted in days)",
         "counting_changed": "Counting changed during the period",
         "presence_unjustified_absence": "Unjustified absence (no deduction computed)",
-        "presence_to_qualify": "Presence days to qualify"
+        "presence_to_qualify": "Presence days to qualify",
+        "counting_unverifiable": "Counting not verifiable (hours not valued)"
       },
       "andMore": " and {n} more",
       "excluded": "excluded from the period",
@@ -15663,6 +15664,51 @@
       "reported": "reported",
       "confirmed": "confirmed",
       "justified": "justified"
+    }
+  },
+  "counting": {
+    "title": "Time counting",
+    "subtitle": "Normal, overtime and complementary hours computed by the new engine from validated rules only (Market, applicable collective texts), with their origin. Compare with the old computation before any switch.",
+    "mode": {
+      "legacy": "Inherited computation (daily threshold)",
+      "c4": "New counting (validated rules)"
+    },
+    "since": "since",
+    "lastSimulation": "last simulation on {date}",
+    "simulate": "Simulate on the period",
+    "switch": "Switch",
+    "switchHint": "The switch applies from a coming date, after a simulation less than 30 days old. Past and locked periods are never recomputed.",
+    "engine": "Computation",
+    "from": "From",
+    "reason": "Reason",
+    "switched": "Switch recorded",
+    "summary": "{people} person(s) · {computed} computed · {unverifiable} not verifiable · {differences} difference(s)",
+    "cols": {
+      "name": "Employee",
+      "old": "Old (inherited threshold)",
+      "new": "New: overtime",
+      "complementary": "Complementary hours",
+      "status": "Status"
+    },
+    "status": {
+      "computed": "computed",
+      "partial": "partly verifiable",
+      "unverifiable": "not verifiable",
+      "not_applicable": "not applicable"
+    },
+    "reasons": {
+      "reference_week_missing": "reference week missing from the Market",
+      "reference_week_to_review": "reference week “to review”",
+      "week_cut_by_period": "week cut by the period",
+      "regime_changed_in_week": "regime changed within the week",
+      "days_package": "days package (counted in days)",
+      "hours_package_overrun_to_qualify": "hours package: overrun to qualify",
+      "weekly_hours_legal_missing": "reference duration missing",
+      "weekly_hours_legal_to_review": "reference duration “to review”",
+      "overtime_scale_missing": "overtime scale missing",
+      "overtime_scale_to_review": "overtime scale “to review”",
+      "complementary_hours_scale_missing": "complementary hours scale missing",
+      "complementary_hours_scale_to_review": "complementary hours scale “to review”"
     }
   }
 }

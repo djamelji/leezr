@@ -190,10 +190,24 @@ class ComputePayrollUseCase
                     $lineAnomalies[] = ['type' => 'counting_changed', 'severity' => 'warning', 'message' => __('time_policy.payroll_mixed_counting')];
                 }
 
+                // C4 (ADR-908 Lot 5) — a Company SWITCHED to the new counting (dated, after a simulation) : overtime and
+                // complementary hours come from the engine (validated rules only, with their origin) ; otherwise the
+                // legacy computation below is unchanged (no silent change for anyone)
+                $periodFrom = \Carbon\Carbon::parse($run->period_start)->toDateString();
+                $periodTo = \Carbon\Carbon::parse($run->period_end)->toDateString();
+                $c4 = ! $daysCounting && \App\Modules\Workforce\Counting\CountingSwitch::modeAt((int) $run->company_id, $periodFrom) === 'c4'
+                    ? app(\App\Modules\Workforce\Counting\TimeCountingEngine::class)->forPeriod($employee, $periodFrom, $periodTo) : null;
+                $c4Tranches = $c4 ? array_merge(...array_map(fn ($w) => array_merge(
+                    array_map(fn ($t) => $t + ['kind' => 'overtime'], $w['overtime']['tranches'] ?? []),
+                    array_map(fn ($t) => $t + ['kind' => 'complementary'], $w['complementary']['tranches'] ?? [])), $c4['weeks'])) : [];
+                $c4Unrated = (int) array_sum(array_map(fn ($t) => $t['rate_bps'] === null ? $t['minutes'] : 0, $c4Tranches));
+                if ($c4 && $c4['status'] !== 'computed' && $c4['status'] !== 'not_applicable') {
+                    $lineAnomalies[] = ['type' => 'counting_unverifiable', 'severity' => 'warning', 'reasons' => $c4['reasons'], 'message' => __('counting.payroll_unverifiable', ['reasons' => implode(', ', $c4['reasons'])])];
+                }
                 // C2.3.1 — hours beyond the INHERITED daily threshold : kept and valued as before (no amount changes
                 // silently), but a finding to qualify, never a reliable regulatory variable before C4 (the DSN refuses them)
-                $unqualifiedOvertime = $daysCounting ? 0 : (int) $timesheet->total_overtime_minutes;
-                if ($unqualifiedOvertime > 0) {
+                $unqualifiedOvertime = $daysCounting ? 0 : ($c4 ? $c4Unrated : (int) $timesheet->total_overtime_minutes);
+                if (! $c4 && $unqualifiedOvertime > 0) {
                     $basis = $timesheetLines->pluck('metadata')->map(fn ($m) => $m['overtime_basis']['daily_source'] ?? null)->filter()->unique()->values()->all();
                     $lineAnomalies[] = ['type' => 'overtime_unqualified', 'severity' => 'warning', 'minutes' => $unqualifiedOvertime,
                         'basis' => $basis ?: ['not_recorded'], 'message' => __('time_policy.payroll_overtime_unqualified', ['hours' => round($unqualifiedOvertime / 60, 2)])];
@@ -267,12 +281,12 @@ class ComputePayrollUseCase
 
                 // Compute base pay per compensation type
                 $monthlyHours = $daysCounting ? 0.0 : $weeklyHours * 52 / 12; // C2.3 : no implicit hours behind a days counting
-                $overtimeHours = $daysCounting ? 0.0 : $timesheet->total_overtime_minutes / 60;
+                $overtimeHours = $daysCounting || $c4 ? 0.0 : $timesheet->total_overtime_minutes / 60;
                 $overtimeMultiplier = 1 + ($overtimeRateBps / 10000);
 
                 if ($compensationType === 'hourly') {
                     // Hourly: gross = worked_hours × hourly_rate (excluding overtime which is computed separately)
-                    $baseWorkedMinutes = $timesheet->total_worked_minutes - $timesheet->total_overtime_minutes;
+                    $baseWorkedMinutes = $timesheet->total_worked_minutes - ($c4 ? $c4['totals']['overtime_minutes'] + $c4['totals']['complementary_minutes'] : $timesheet->total_overtime_minutes);
                     $baseWorkedHours = max(0, $baseWorkedMinutes) / 60;
                     $baseSalaryCents = (int) round($baseWorkedHours * $hourlyRateCents);
                 } elseif ($compensationType === 'daily') {
@@ -339,6 +353,12 @@ class ComputePayrollUseCase
                     $overtime25Cents += ($overtimeCents - $ventilatedSum);
                 }
 
+                if ($c4) { // C4 : each RATED tranche valued at its validated rate ; an unrated minute is never valued
+                    $overtimeCents = (int) round(array_sum(array_map(fn ($t) => $t['rate_bps'] === null ? 0 : $t['minutes'] / 60 * $hourlyRateCents * (1 + $t['rate_bps'] / 10000), $c4Tranches)));
+                    [$overtime25Cents, $overtime50Cents, $overtimeDailyCents, $weeklyHs25Hours, $weeklyHs50Hours, $dailyOvertimeHours] = [0, 0, 0, 0.0, 0.0, 0.0];
+                    $overtimeHours = array_sum(array_map(fn ($t) => $t['rate_bps'] === null ? 0 : $t['minutes'], $c4Tranches)) / 60;
+                }
+
                 // Unpaid leave deduction
                 $workingDaysPerMonth = 260 / 12;
                 $unpaidLeaveDays = $unpaidLeaveHundredths / 100;
@@ -377,7 +397,11 @@ class ComputePayrollUseCase
                     'counting' => $timesheet->counting ?? 'hours',
                     'worked_days' => $workedDaysCounted,
                     // C2.3.1 — overtime from an inherited threshold : NOT qualified (no qualification engine before C4)
-                    'overtime_qualified' => false,
+                    'overtime_qualified' => $c4 !== null && $c4Unrated === 0, // C4 : qualified only when every minute has a validated rate
+                    'counting_engine' => $c4 ? 'c4' : 'legacy',
+                    'counting_status' => $c4['status'] ?? null,
+                    'overtime_tranches' => $c4 ? array_values(array_filter($c4Tranches, fn ($t) => $t['minutes'] > 0)) : null,
+                    'complementary_minutes' => $c4['totals']['complementary_minutes'] ?? 0,
                     'overtime_unqualified_minutes' => $unqualifiedOvertime,
                     // Lot 1 — approved acts of the period (variable of remuneration), per act type
                     'acts_cents' => $actsCents,
