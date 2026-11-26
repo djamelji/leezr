@@ -299,6 +299,7 @@ const formality = (k, status) => { stop.value = { ...stop.value, formalities: { 
             v-model="ext.reason"
             :label="t('absenceFile.reason')"
             class="flex-grow-1"
+            style="min-inline-size: 200px;"
             data-test="absence-file-extend-reason"
           />
           <VBtn

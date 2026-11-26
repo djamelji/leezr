@@ -654,7 +654,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
       </VBtn>
       <VBtn
         v-if="activeTab === 'config'"
-        v-can="'workforce.leave_request'"
+        v-can="'workforce.leave_manage'"
         color="primary"
         prepend-icon="tabler-plus"
         @click="openCreateType"
@@ -1322,7 +1322,6 @@ const declareAbsenceOpen = ref(false) // Lot 3
                   variant="text"
                   size="x-small"
                   color="primary"
-                  :disabled="item.is_system"
                   @click.stop="openEditType(item)"
                 >
                   <VIcon
@@ -1532,6 +1531,16 @@ const declareAbsenceOpen = ref(false) // Lot 3
         <VForm @submit.prevent="submitLeaveType">
           <VRow>
             <VCol cols="12">
+              <VAlert
+                v-if="editingType?.is_system"
+                type="info"
+                variant="tonal"
+                density="compact"
+                class="mb-3"
+                data-test="leave-type-system-note"
+              >
+                {{ $t('absencePolicy.systemNote') }}
+              </VAlert>
               <AppTextField
                 v-model="typeFormData.code"
                 :label="$t('leaves.config.fields.code')"
@@ -1542,6 +1551,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
             <VCol cols="12">
               <AppTextField
                 v-model="typeFormData.name"
+                :disabled="!!editingType?.is_system"
                 :label="$t('leaves.config.fields.name')"
                 :rules="[v => !!v || $t('validation.required')]"
               />
@@ -1557,6 +1567,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
             <VCol cols="12">
               <AppSelect
                 v-model="typeFormData.accrual_mode"
+                :disabled="!!editingType?.is_system"
                 :items="accrualModeOptions"
                 :label="$t('leaves.config.fields.accrualMode')"
                 :rules="[v => !!v || $t('validation.required')]"
@@ -1565,6 +1576,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
             <VCol cols="12">
               <AppTextField
                 v-model.number="typeFormData.annual_entitlement_days"
+                :disabled="!!editingType?.is_system"
                 :label="$t('leaves.config.fields.annualDays')"
                 :hint="$t('leaves.config.fields.annualDaysHint')"
                 persistent-hint
@@ -1576,6 +1588,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
             <VCol cols="6">
               <VSwitch
                 v-model="typeFormData.requires_approval"
+                :disabled="!!editingType?.is_system"
                 :label="$t('leaves.config.fields.requiresApproval')"
                 color="primary"
               />
@@ -1583,6 +1596,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
             <VCol cols="6">
               <VSwitch
                 v-model="typeFormData.is_paid"
+                :disabled="!!editingType?.is_system"
                 :label="$t('leaves.config.fields.isPaid')"
                 color="primary"
               />

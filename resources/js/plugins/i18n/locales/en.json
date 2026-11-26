@@ -15767,7 +15767,8 @@
       "manager": "Manager",
       "hr": "HR"
     },
-    "extendable": "Extension possible"
+    "extendable": "Extension possible",
+    "systemNote": "Type defined by the Market: its code, accrual and name stay fixed. Its policy (document, delay, durations, declarers, validators, payroll effect) is your company's, never below the Market floor."
   },
   "absenceFile": {
     "title": "Absence file",

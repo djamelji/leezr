@@ -15785,7 +15785,8 @@
       "manager": "Manager",
       "hr": "RH"
     },
-    "extendable": "Prolongation possible"
+    "extendable": "Prolongation possible",
+    "systemNote": "Type défini par le Market : son code, son acquisition et son nom restent fixés. Sa politique (justificatif, délai, durées, déclarants, valideurs, effet de paie) est celle de votre entreprise, sans jamais descendre sous le plancher du Market."
   },
   "absenceFile": {
     "title": "Dossier d'absence",
