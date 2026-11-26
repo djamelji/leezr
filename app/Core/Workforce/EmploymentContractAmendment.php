@@ -34,6 +34,7 @@ class EmploymentContractAmendment extends Model
         'job_role_id' => 'position', 'work_location_id' => 'position', 'classification' => 'terms', 'conditions' => 'terms',
         // C2 (ADR-907) — regime, classification and establishment
         'time_basis' => 'contract', 'forfait_days' => 'contract',
+        'forfait_reference_start' => 'contract', 'forfait_hours_volume' => 'contract', 'forfait_hours_period' => 'contract', // Lot 4
         'professional_category' => 'contract', 'classification_coefficient' => 'contract', 'establishment_id' => 'contract',
         'category_ref_id' => 'contract', // C2.1
     ];

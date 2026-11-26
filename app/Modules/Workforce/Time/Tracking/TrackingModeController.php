@@ -48,6 +48,8 @@ class TrackingModeController extends Controller
                 ->whereDate('date', '>=', now()->subDays(35)->toDateString())->orderByDesc('date')->get()
                 ->map(fn ($d) => app(TimePolicyController::class)->presentDay($d))->values(),
             'counter' => $daysEver ? ForfaitDaysCounter::for($e, (int) ($request->query('year') ?: now()->year)) : null,
+            // Lot 4 — an hours package : contractual volume and period, hours worked, overrun to qualify
+            'hours_counter' => ($now['work_model'] ?? null) === 'forfait_heures' ? ForfaitHoursCounter::for($e) : null,
             'reviews' => $daysEver && $ready ? WorkloadReview::withoutGlobalScopes()->where('company_id', $e->company_id)->where('employee_id', $e->id)
                 ->orderByDesc('review_date')->limit(20)->get()->map(fn ($r) => $this->presentReview($r))->values() : null,
         ]);
@@ -95,7 +97,8 @@ class TrackingModeController extends Controller
         }
 
         return response()->json(['effective' => $p, 'history' => TrackingModeHistory::for($me), 'leave_days' => (object) $leaveDays,
-            'counter' => in_array($p['counting'] ?? 'hours', ['days', 'unknown'], true) ? ForfaitDaysCounter::for($me, (int) now()->year) : null]);
+            'counter' => in_array($p['counting'] ?? 'hours', ['days', 'unknown'], true) ? ForfaitDaysCounter::for($me, (int) now()->year) : null,
+            'hours_counter' => ($p['work_model'] ?? null) === 'forfait_heures' ? ForfaitHoursCounter::for($me) : null]);
     }
 
     public function storeReview(Request $request, int $employeeId): JsonResponse

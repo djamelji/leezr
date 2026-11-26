@@ -8692,7 +8692,7 @@
         "zero_worked_minutes": "Zero worked hours",
         "compensation_gap": "Compensation gap",
         "work_model_unknown": "Unknown work model on the contract (to be corrected)",
-        "work_model_tracking_unsupported": "Days-based package: period statement missing (day tracking not supported)",
+        "work_model_tracking_unsupported": "Days package: no locked days statement for the period",
         "work_model_compensation_mismatch": "Days-based package paid by the hour: contract and pay are incoherent",
         "work_model_overtime_not_applicable": "Days-based package: hourly overtime does not apply",
         "work_model_overtime_not_qualified": "Hours-based package: hours beyond the package not supported",
@@ -13869,7 +13869,10 @@
       "forfait_days": "Package: days per year",
       "professional_category": "Professional category",
       "classification_coefficient": "Coefficient",
-      "establishment_id": "Establishment"
+      "establishment_id": "Establishment",
+      "forfait_reference_start": "Package: reference period start (MM-DD)",
+      "forfait_hours_volume": "Package: hours volume",
+      "forfait_hours_period": "Package: volume period"
     },
     "workModels": {
       "horaire": "Hourly",
@@ -15185,7 +15188,10 @@
       "establishment": "Establishment of attachment",
       "category": "Professional category",
       "coefficient": "Coefficient",
-      "classificationLabel": "Title in the classification"
+      "classificationLabel": "Title in the classification",
+      "forfaitReferenceStart": "Reference period start (MM-DD)",
+      "forfaitHoursVolume": "Package volume (hours)",
+      "forfaitHoursPeriod": "Package period"
     },
     "hints": {
       "timeBasis": "For hours below the reference duration, choose “Part time”.",
@@ -15193,7 +15199,8 @@
       "establishment": "Company entity the contract is attached to (time zone, local holidays). The place of work is still chosen in the planning.",
       "noEstablishment": "No establishment: create one in Settings › Organization › Establishments.",
       "convention": "By default the contract follows the agreement confirmed by the company. Pick another one only if it differs.",
-      "classification": "Free entry: no validated agreement grid exists yet, the value is shown “not verified”."
+      "classification": "Free entry: no validated agreement grid exists yet, the value is shown “not verified”.",
+      "forfaitReferenceStart": "Given by the package agreement (e.g. 01-01, 06-01). Without it, no balance is computed."
     },
     "classificationSection": "Classification",
     "labels": {
@@ -15463,7 +15470,31 @@
     "noContract": "no contract",
     "eligibilityUnverifiable": "Eligibility to counting in days not verifiable (no Market referential).",
     "eligibilityToReview": "Eligibility to counting in days: Market data “to review”.",
-    "legacyNoHours": "Day confirmed (former mode, no hours): hours to complete"
+    "legacyNoHours": "Day confirmed (former mode, no hours): hours to complete",
+    "referenceContract": "Contract reference period: from {from} to {to}.",
+    "lastReview": "Last workload review: {date}",
+    "noReviewYet": "No workload review recorded",
+    "nextReview": "next expected on {date}",
+    "nextReviewAfterFirst": "frequency published, from the first review",
+    "reviewFrequencyUnknown": "frequency not published by the Market: due date not determinable",
+    "reviewAlerts": {
+      "workload_heavy": "Last review: heavy workload.",
+      "workload_excessive": "Last review: excessive workload — action expected.",
+      "rest_not_respected": "Last review: rest not respected.",
+      "balance_to_review": "Last review: work / life balance to review.",
+      "review_overdue": "Workload review overdue against the published frequency."
+    },
+    "hoursCounterTitle": "Hours package — from {from} to {to}",
+    "hoursVolume": "Contract volume",
+    "hoursWorked": "Hours worked",
+    "period": {
+      "week": "week",
+      "month": "month",
+      "year": "year"
+    },
+    "hoursVolumeMissing": "Package volume and period not recorded in the contract: not computed.",
+    "hoursOverrun": "{duration} beyond the package volume: a finding to qualify (no overtime computed here).",
+    "counterTitleContract": "Days package — contract reference period"
   },
   "acts": {
     "title": "Services (acts)",

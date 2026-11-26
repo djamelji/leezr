@@ -1,4 +1,5 @@
 <script setup>
+import { formatDate } from '@/utils/datetime'
 // ADR-870 (Workforce 6.0 phase 4) — « Mon temps » selon la politique EFFECTIVE (résolue par le serveur) :
 //  - mode B : confirmer sa journée (travaillée, demi-journée si autorisée, repos, absence) + derniers jours ;
 //  - mode C : aucun bouton de pointage, explication du mécanisme ;
@@ -242,8 +243,11 @@ defineExpose({ policy })
           {{ t('tracking.worked') }} : <strong>{{ Number(counter.worked_days).toLocaleString(locale) }}</strong><template v-if="counter.cap !== null">
             · {{ t('tracking.cap') }} : {{ counter.cap }}
           </template>
+          <template v-if="counter.remaining_days !== null && counter.remaining_days !== undefined">
+            · {{ t('tracking.remaining') }} : <strong data-test="my-forfait-remaining">{{ Number(counter.remaining_days).toLocaleString(locale) }}</strong>
+          </template>
           <div class="text-caption text-medium-emphasis">
-            {{ t('tracking.referenceNote') }}
+            {{ counter.reference === 'contract' ? t('tracking.referenceContract', { from: formatDate(counter.cap_period.from), to: formatDate(counter.cap_period.to) }) : t('tracking.referenceNote') }}
           </div>
         </div>
         <div

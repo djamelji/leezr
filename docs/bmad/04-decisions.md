@@ -31451,4 +31451,12 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - UI: « Fonctions » card on the person file; « Fonction exercée » in the shift panel; function title on the grid.
   - Migration `2026_12_31_000010_wf_lot2_functions` is additive, clone only, **GO required**.
   - Validation: `WfLot2FunctionsTest` 3/3; browser recipe (morning delivery / afternoon training, future removal refused after the date).
+- **Lot 4 (2026-11-26, local) — days and hours packages**:
+  - New dated, amendable contract terms entered by HR from the package agreement (never legal values): `forfait_reference_start`, `forfait_hours_volume` and `forfait_hours_period`.
+  - Days package: balance and cap overrun are computed only against the CONTRACTUAL period, and only when the Market establishes the eligibility.
+  - Workload reviews: findings become alerts. The review frequency is Market data (`time.forfait_review_frequency`, registered for Platform proposals); when it is not published, the due date is « not determinable ».
+  - Hours package: counter of volume and period; an overrun is a finding to qualify (C4).
+  - Payroll: refused lines stay visible with their reasons; the obsolete « day tracking not supported » label is corrected.
+  - Migration `2026_12_31_000011_wf_lot4_forfaits` is additive, clone only, **GO required**.
+  - Validation: `WfLot4ForfaitsTest` 3/3; regression 192 targeted tests; browser recipe.
 

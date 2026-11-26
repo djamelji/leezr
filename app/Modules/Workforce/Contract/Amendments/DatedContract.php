@@ -22,7 +22,7 @@ final class DatedContract
         $c = $s['contract']->replicate();
         $c->id = $s['contract']->id;
         $c->exists = true;
-        foreach (['work_model_key', 'weekly_hours', 'end_date', 'convention_collective_id', 'time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'establishment_id', 'category_ref_id'] as $k) {
+        foreach (['work_model_key', 'weekly_hours', 'end_date', 'convention_collective_id', 'time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'establishment_id', 'category_ref_id'] as $k) {
             $c->{$k} = $v[$k];
         }
         // C2.1 : a convention set by an amendment is justified by that amendment's reason

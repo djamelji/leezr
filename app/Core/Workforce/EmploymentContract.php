@@ -52,7 +52,8 @@ class EmploymentContract extends Model
         'contract_type',
         'work_model_key',
         'weekly_hours',
-        'time_basis', 'forfait_days', // C2 (an hours package keeps its volume in weekly_hours)
+        'time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', // Lot 4
+        // C2 (an hours package keeps its volume in weekly_hours)
         'professional_category', 'classification_coefficient', 'establishment_id', // C2
         'category_ref_id', 'convention_exception_reason', // C2.1
         'start_date',

@@ -27,8 +27,19 @@ final class ForfaitDaysCounter
 {
     public static function for(Employee $employee, int $year): array
     {
-        $from = CarbonImmutable::create($year, 1, 1);
-        $to = $from->endOfYear()->startOfDay();
+        // Lot 4 — the CONTRACTUAL reference period (start « MM-DD », entered from the package agreement) when recorded ;
+        // otherwise the calendar year, as a presentation only (no balance computed against it)
+        $probe = CarbonImmutable::today()->year === $year ? CarbonImmutable::today() : CarbonImmutable::create($year, 6, 30);
+        $reference = ContractSituation::at($employee, $probe->toDateString())['values']['forfait_reference_start'] ?? null;
+        if (is_string($reference) && preg_match('/^(\d\d)-(\d\d)$/', $reference, $m)) {
+            $from = CarbonImmutable::create($year, (int) $m[1], (int) $m[2]);
+            $from = $from->gt($probe) ? $from->subYear() : $from;
+            $to = $from->addYear()->subDay();
+        } else {
+            $reference = null;
+            $from = CarbonImmutable::create($year, 1, 1);
+            $to = $from->endOfYear()->startOfDay();
+        }
         $at = min($to, CarbonImmutable::today()->max($from));
         $values = ContractSituation::at($employee, $at)['values'] ?? [];
         $cap = isset($values['forfait_days']) && $values['forfait_days'] !== null ? (int) $values['forfait_days'] : null;
@@ -82,17 +93,53 @@ final class ForfaitDaysCounter
         }
 
         $eligibility = TimePolicyResolver::at($employee, $at->toDateString())['days_eligibility'] ?? null;
+        $computable = $reference !== null && $cap !== null && ($eligibility['status'] ?? null) === 'eligible';
 
         return [
             'year' => $year, 'cap' => $cap, 'cap_source' => $cap !== null ? 'contract' : null,
-            // C2.3.1 — no contractual reference period recorded : nothing computed against the cap over a calendar year
-            'worked_days' => $worked, 'pending_days' => $pending, 'remaining_days' => null, 'over_cap' => null,
-            'cap_period' => null, 'cap_comparison' => 'not_computed', 'eligibility' => $eligibility,
+            // C2.3.1 / Lot 4 — a balance only against the CONTRACTUAL period and an eligibility the Market establishes
+            'worked_days' => $worked, 'pending_days' => $pending,
+            'remaining_days' => $computable ? round($cap - $worked, 2) : null, 'over_cap' => $computable ? $worked > $cap : null,
+            'cap_period' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'source' => $reference ? 'contract' : 'calendar_presentation'],
+            'cap_comparison' => $computable ? 'computed' : ($reference ? 'eligibility_unverifiable' : 'not_computed'), 'eligibility' => $eligibility,
+            'review' => self::review($employee),
             'rest_days_declared' => $rest, 'absence_days_declared' => $absence,
             'leave_days' => count($leaveDates), 'conflicts' => array_values(array_unique($conflicts)),
             'by_month' => array_map(fn ($v) => round($v, 1), $byMonth),
-            'reference' => 'calendar_year', 'reference_published' => false, // a presentation, not a published rule
+            'reference' => $reference ? 'contract' : 'calendar_year', 'reference_published' => false, // never a Market rule
+            'reference_start' => $reference,
         ];
+    }
+
+    /**
+     * Lot 4 — workload follow-up : last review, its findings as alerts ; the review FREQUENCY is Market data
+     * (`workforce_time / time.forfait_review_frequency`, months) — none published = « not determinable », never invented.
+     */
+    public static function review(Employee $employee): array
+    {
+        $last = \App\Core\System\SchemaGate::ready('tracking_modes') ? \App\Core\Workforce\WorkloadReview::withoutGlobalScopes()
+            ->where('company_id', $employee->company_id)->where('employee_id', $employee->id)->orderByDesc('review_date')->first() : null;
+        $company = \App\Core\Models\Company::withoutGlobalScopes()->where('id', $employee->company_id)->first();
+        $rule = $company?->market_key ? \App\Core\Markets\MarketRuleSet::query()->where('market_key', $company->market_key)->where('domain', 'workforce_time')
+            ->where('rule_key', 'time.forfait_review_frequency')->activeAt(now()->toDateString())->orderByDesc('effective_from')->first() : null;
+        $months = is_numeric($rule?->value['months'] ?? null) ? (int) $rule->value['months'] : null;
+        $next = $months && $last ? $last->review_date->copy()->addMonths($months)->toDateString() : null;
+        $alerts = [];
+        if ($last && in_array($last->workload, ['heavy', 'excessive'], true)) {
+            $alerts[] = 'workload_'.$last->workload;
+        }
+        if ($last && ! $last->rest_respected) {
+            $alerts[] = 'rest_not_respected';
+        }
+        if ($last && ! $last->balance_ok) {
+            $alerts[] = 'balance_to_review';
+        }
+        if ($next && $next < now()->toDateString()) {
+            $alerts[] = 'review_overdue';
+        }
+
+        return ['last_date' => $last?->review_date?->toDateString(), 'frequency_months' => $months, 'frequency_review' => $rule?->effectiveReviewStatus(),
+            'next_due' => $next, 'determinable' => $months !== null, 'alerts' => $alerts];
     }
 
     /** A day of a contract counted in days, or declaring a days package (eligibility unverifiable) — never an hourly day. */

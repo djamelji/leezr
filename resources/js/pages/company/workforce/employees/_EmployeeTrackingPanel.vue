@@ -226,7 +226,7 @@ const saveReview = async () => {
         <VDivider />
         <VCardText data-test="tracking-counter">
           <div class="text-overline text-medium-emphasis mb-2">
-            {{ t('tracking.counterTitle', { year: counter.year }) }}
+            {{ counter.reference === 'contract' ? t('tracking.counterTitleContract') : t('tracking.counterTitle', { year: counter.year }) }}
           </div>
           <div class="d-flex flex-wrap gap-4 text-body-2">
             <span>{{ t('tracking.cap') }} : <strong>{{ counter.cap ?? t('tracking.capMissing') }}</strong></span>
@@ -270,8 +270,62 @@ const saveReview = async () => {
             class="text-caption text-medium-emphasis mt-1"
             data-test="tracking-counter-reference"
           >
-            {{ t('tracking.referenceNote') }}
+            {{ counter.reference === 'contract' ? t('tracking.referenceContract', { from: formatDate(counter.cap_period.from), to: formatDate(counter.cap_period.to) }) : t('tracking.referenceNote') }}
           </div>
+          <!-- Lot 4 — workload follow-up : last review, frequency from the Market (never invented), alerts -->
+          <div
+            v-if="counter.review"
+            class="text-caption mt-1"
+            data-test="tracking-counter-review"
+          >
+            {{ counter.review.last_date ? t('tracking.lastReview', { date: formatDate(counter.review.last_date) }) : t('tracking.noReviewYet') }} ·
+            {{ counter.review.determinable ? (counter.review.next_due ? t('tracking.nextReview', { date: formatDate(counter.review.next_due) }) : t('tracking.nextReviewAfterFirst')) : t('tracking.reviewFrequencyUnknown') }}
+          </div>
+          <VAlert
+            v-for="a in counter.review?.alerts || []"
+            :key="a"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="mt-2"
+            :data-test="`tracking-review-alert-${a}`"
+          >
+            {{ t(`tracking.reviewAlerts.${a}`) }}
+          </VAlert>
+        </VCardText>
+      </template>
+
+      <!-- Lot 4 — hours package : contractual volume and period, hours worked, overrun (a finding to qualify) -->
+      <template v-if="data.hours_counter">
+        <VDivider />
+        <VCardText data-test="tracking-hours-counter">
+          <div class="text-overline text-medium-emphasis mb-2">
+            {{ t('tracking.hoursCounterTitle', { from: formatDate(data.hours_counter.from), to: formatDate(data.hours_counter.to) }) }}
+          </div>
+          <div
+            v-if="data.hours_counter.computable"
+            class="d-flex flex-wrap gap-4 text-body-2"
+          >
+            <span>{{ t('tracking.hoursVolume') }} : <strong>{{ data.hours_counter.volume_hours }} h / {{ t(`tracking.period.${data.hours_counter.period}`) }}</strong></span>
+            <span>{{ t('tracking.hoursWorked') }} : <strong>{{ hm(data.hours_counter.worked_minutes) }}</strong></span>
+            <span v-if="data.hours_counter.remaining_minutes > 0">{{ t('tracking.remaining') }} : {{ hm(data.hours_counter.remaining_minutes) }}</span>
+          </div>
+          <div
+            v-else
+            class="text-body-2 text-medium-emphasis"
+          >
+            {{ t('tracking.hoursVolumeMissing') }}
+          </div>
+          <VAlert
+            v-if="data.hours_counter.overrun_minutes > 0"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="mt-2"
+            data-test="tracking-hours-overrun"
+          >
+            {{ t('tracking.hoursOverrun', { duration: hm(data.hours_counter.overrun_minutes) }) }}
+          </VAlert>
         </VCardText>
       </template>
 

@@ -71,6 +71,8 @@ class ContractController extends Controller
             // C2 (ADR-907)
             'time_basis' => 'nullable|in:full_time,part_time',
             'forfait_days' => 'nullable|integer|min:1|max:366',
+            'forfait_reference_start' => ['nullable', 'regex:/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/'], // Lot 4 — contractual reference period
+            'forfait_hours_volume' => 'nullable|numeric|min:0.5|max:3000', 'forfait_hours_period' => 'nullable|in:week,month,year',
             'professional_category' => 'nullable|string|max:64',
             'classification_coefficient' => 'nullable|string|max:32',
             'classification' => 'nullable|string|max:120',
@@ -107,7 +109,7 @@ class ContractController extends Controller
                 compensationType: $validated['compensation_type'] ?? 'monthly',
                 hourlyRateCents: isset($validated['hourly_rate_cents']) ? (int) $validated['hourly_rate_cents'] : null,
                 dailyRateCents: isset($validated['daily_rate_cents']) ? (int) $validated['daily_rate_cents'] : null,
-                terms: array_intersect_key($validated, array_flip(['time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'classification', 'establishment_id', 'category_ref_id', 'convention_exception_reason'])),
+                terms: array_intersect_key($validated, array_flip(['time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'classification', 'establishment_id', 'category_ref_id', 'convention_exception_reason'])),
             );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage(), 'errors' => ['start_date' => [$e->getMessage()]]], 422);

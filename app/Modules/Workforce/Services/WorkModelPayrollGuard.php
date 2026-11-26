@@ -31,7 +31,7 @@ class WorkModelPayrollGuard
         $model = $contract?->work_model_key;
         if ($model === 'forfait_jours') {
             return ['type' => PayrollRun::ANOMALY_WORK_MODEL_TRACKING_UNSUPPORTED, 'work_model' => $model,
-                'message' => 'Days-based package : day tracking is not supported yet ; a locked timesheet is required as the period statement.'];
+                'message' => 'Days-based package : no locked days statement (timesheet counted in days) covers the period.'];
         }
         if ($contract && ! in_array($model, EmploymentContract::WORK_MODELS, true)) {
             return $this->unknown($model);

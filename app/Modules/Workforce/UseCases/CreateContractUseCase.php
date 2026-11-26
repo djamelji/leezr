@@ -91,6 +91,7 @@ class CreateContractUseCase
                 'time_basis' => $terms['time_basis'], 'forfait_days' => $terms['forfait_days'], 'professional_category' => $terms['professional_category'],
                 'classification_coefficient' => $terms['classification_coefficient'], 'establishment_id' => $terms['establishment_id'],
                 'category_ref_id' => $terms['category_ref_id'], 'convention_exception_reason' => $conventionCollectiveId ? $terms['convention_exception_reason'] : null,
+            ] + (\App\Core\System\SchemaGate::ready('forfaits') ? array_intersect_key($terms, array_flip(['forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period'])) : []) + [
                 'metadata' => $terms['classification'] !== null ? ['classification' => $terms['classification']] : null,
             ]);
 
@@ -149,6 +150,10 @@ class CreateContractUseCase
 
         return [
             'time_basis' => $workModelKey === 'horaire' ? $basis : null,
+            // Lot 4 — the contractual reference period / volume of a package (entered from the agreement, never a legal value)
+            'forfait_reference_start' => $workModelKey === 'forfait_jours' && isset($terms['forfait_reference_start']) && preg_match('/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/', (string) $terms['forfait_reference_start']) ? $terms['forfait_reference_start'] : null,
+            'forfait_hours_volume' => $workModelKey === 'forfait_heures' && isset($terms['forfait_hours_volume']) && is_numeric($terms['forfait_hours_volume']) ? (float) $terms['forfait_hours_volume'] : null,
+            'forfait_hours_period' => $workModelKey === 'forfait_heures' && in_array($terms['forfait_hours_period'] ?? null, ['week', 'month', 'year'], true) ? $terms['forfait_hours_period'] : null,
             'forfait_days' => $workModelKey === 'forfait_jours' && isset($terms['forfait_days']) && $terms['forfait_days'] !== null ? (int) $terms['forfait_days'] : null,
             'professional_category' => $str('professional_category', 64),
             'classification_coefficient' => $str('classification_coefficient', 32),

@@ -8693,7 +8693,7 @@
         "zero_worked_minutes": "Aucune heure travaillée",
         "compensation_gap": "Écart de rémunération",
         "work_model_unknown": "Modèle de temps inconnu sur le contrat (à corriger)",
-        "work_model_tracking_unsupported": "Forfait jours : relevé de la période manquant (suivi en jours non pris en charge)",
+        "work_model_tracking_unsupported": "Forfait jours : relevé de jours verrouillé manquant pour la période",
         "work_model_compensation_mismatch": "Forfait jours rémunéré à l'heure : contrat et rémunération incohérents",
         "work_model_overtime_not_applicable": "Forfait jours : heures supplémentaires horaires non applicables",
         "work_model_overtime_not_qualified": "Forfait heures : dépassement du forfait non pris en charge",
@@ -13887,7 +13887,10 @@
       "forfait_days": "Forfait : jours par an",
       "professional_category": "Catégorie professionnelle",
       "classification_coefficient": "Coefficient",
-      "establishment_id": "Établissement"
+      "establishment_id": "Établissement",
+      "forfait_reference_start": "Forfait : début de la période de référence (MM-JJ)",
+      "forfait_hours_volume": "Forfait : volume d'heures",
+      "forfait_hours_period": "Forfait : période du volume"
     },
     "workModels": {
       "horaire": "Horaire",
@@ -15203,7 +15206,10 @@
       "establishment": "Établissement de rattachement",
       "category": "Catégorie professionnelle",
       "coefficient": "Coefficient",
-      "classificationLabel": "Intitulé dans la classification"
+      "classificationLabel": "Intitulé dans la classification",
+      "forfaitReferenceStart": "Début de la période de référence (MM-JJ)",
+      "forfaitHoursVolume": "Volume du forfait (heures)",
+      "forfaitHoursPeriod": "Période du forfait"
     },
     "hints": {
       "timeBasis": "Pour un horaire inférieur à la durée de référence, choisissez « Temps partiel ».",
@@ -15211,7 +15217,8 @@
       "establishment": "Entité de l'entreprise à laquelle le contrat est rattaché (fuseau, fériés locaux). Le lieu de travail reste choisi au planning.",
       "noEstablishment": "Aucun établissement : créez-en un dans Réglages › Organisation › Établissements.",
       "convention": "Par défaut, le contrat suit la convention confirmée par l'entreprise. Choisissez-en une autre seulement si elle diffère.",
-      "classification": "Saisie libre : aucune grille conventionnelle validée n'existe encore, la valeur est affichée « non vérifiée »."
+      "classification": "Saisie libre : aucune grille conventionnelle validée n'existe encore, la valeur est affichée « non vérifiée ».",
+      "forfaitReferenceStart": "Indiquée par la convention de forfait (ex. 01-01, 06-01). Sans elle, aucun solde n'est calculé."
     },
     "classificationSection": "Classification",
     "labels": {
@@ -15481,7 +15488,31 @@
     "noContract": "sans contrat",
     "eligibilityUnverifiable": "Éligibilité au décompte en jours non vérifiable (référentiel Market absent).",
     "eligibilityToReview": "Éligibilité au décompte en jours : donnée Market « à revoir ».",
-    "legacyNoHours": "Journée confirmée (ancien mode, sans heures) : heures à compléter"
+    "legacyNoHours": "Journée confirmée (ancien mode, sans heures) : heures à compléter",
+    "referenceContract": "Période de référence du contrat : du {from} au {to}.",
+    "lastReview": "Dernier entretien de charge : {date}",
+    "noReviewYet": "Aucun entretien de charge enregistré",
+    "nextReview": "prochain attendu le {date}",
+    "nextReviewAfterFirst": "fréquence publiée, à partir du premier entretien",
+    "reviewFrequencyUnknown": "fréquence non publiée par le Market : échéance non déterminable",
+    "reviewAlerts": {
+      "workload_heavy": "Dernier entretien : charge lourde.",
+      "workload_excessive": "Dernier entretien : charge excessive — action attendue.",
+      "rest_not_respected": "Dernier entretien : repos non respectés.",
+      "balance_to_review": "Dernier entretien : équilibre vie professionnelle / personnelle à revoir.",
+      "review_overdue": "Entretien de charge en retard sur la fréquence publiée."
+    },
+    "hoursCounterTitle": "Forfait heures — du {from} au {to}",
+    "hoursVolume": "Volume du contrat",
+    "hoursWorked": "Heures réalisées",
+    "period": {
+      "week": "semaine",
+      "month": "mois",
+      "year": "an"
+    },
+    "hoursVolumeMissing": "Volume et période du forfait non renseignés au contrat : décompte non calculé.",
+    "hoursOverrun": "Dépassement de {duration} sur le volume du forfait : constat à qualifier (aucune heure supplémentaire calculée ici).",
+    "counterTitleContract": "Forfait jours — période de référence du contrat"
   },
   "acts": {
     "title": "Prestations (actes)",

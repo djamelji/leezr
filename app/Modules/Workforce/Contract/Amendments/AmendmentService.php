@@ -341,6 +341,9 @@ final class AmendmentService
             'time_basis' => in_array($after, EmploymentContract::TIME_BASES, true) ?: $bad(),
             'work_model_key' => in_array($after, EmploymentContract::WORK_MODELS, true) ?: $bad(),
             'forfait_days' => (is_numeric($after) && (int) $after >= 1 && (int) $after <= 366) ?: $bad(),
+            'forfait_reference_start' => (is_string($after) && preg_match('/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/', $after)) ?: $bad(),
+            'forfait_hours_volume' => (is_numeric($after) && (float) $after > 0 && (float) $after <= 3000) ?: $bad(),
+            'forfait_hours_period' => in_array($after, ['week', 'month', 'year'], true) ?: $bad(),
             'professional_category' => (is_string($after) && mb_strlen(trim($after)) <= 64) ?: $bad(),
             'classification_coefficient' => (is_string($after) && mb_strlen(trim($after)) <= 32) ?: $bad(),
             'establishment_id' => \App\Core\Workforce\Establishment::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('archived_at')->whereKey((int) $after)->exists() ?: $bad(),
@@ -350,6 +353,7 @@ final class AmendmentService
 
         return match ($field) {
             'forfait_days', 'establishment_id', 'category_ref_id' => (int) $after,
+            'forfait_hours_volume' => (float) $after,
             'professional_category', 'classification_coefficient' => trim($after),
             default => $after,
         };

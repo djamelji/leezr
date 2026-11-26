@@ -1,0 +1,50 @@
+[
+ {
+  "k": "1. Lucie déclare 2026-11-23",
+  "v": 201
+ },
+ {
+  "k": "1. Lucie déclare 2026-11-24",
+  "v": 201
+ },
+ {
+  "k": "1. Lucie déclare 2026-11-25",
+  "v": 201
+ },
+ {
+  "k": "1b. compteur mobile",
+  "v": "Jours travaillés : 2,5 · Plafond indiqué au contrat : 218 · Restant : 215,5 Période de référence du contrat : du 1 juin 2026 au 31 mai 2027."
+ },
+ {
+  "k": "2a. compteur",
+  "v": "FORFAIT JOURS — PÉRIODE DE RÉFÉRENCE DU CONTRAT Plafond indiqué au contrat : 218 Jours travaillés : 2,5 Restant : 215,5 Dont en attente : 2,5 Jours de congé : 1 Éligibilité au décompte en jours : donnée Market « à revoir ». Période de référence du contrat : du 1 juin 2026 au 31 mai 2027. Aucun entretien de charge enregistré · fréquence non publiée par le Market : échéance non déterminable"
+ },
+ {
+  "k": "2b. alertes de charge",
+  "v": "FORFAIT JOURS — PÉRIODE DE RÉFÉRENCE DU CONTRAT Plafond indiqué au contrat : 218 Jours travaillés : 2,5 Restant : 215,5 Dont en attente : 2,5 Jours de congé : 1 Éligibilité au décompte en jours : donnée Market « à revoir ». Période de référence du contrat : du 1 juin 2026 au 31 mai 2027. Dernier entretien de charge : 26 nov. 2026 · fréquence non publiée par le Market : échéance non déterminable Dernier entretien : charge lourde. Dernier entretien : repos non respectés."
+ },
+ {
+  "k": "3. forfait heures",
+  "v": "FORFAIT HEURES — DU 1 NOV. 2026 AU 30 NOV. 2026 Volume du contrat : 20 h / mois Heures réalisées : 24 h 00 Dépassement de 4 h 00 sur le volume du forfait : constat à qualifier (aucune heure supplémentaire calculée ici)."
+ },
+ {
+  "k": "4a. lot de novembre existant (recalcul sur le clone)",
+  "v": [
+   422,
+   "Une période de paie existe déjà pour ces dates (n° 13).",
+   13
+  ]
+ },
+ {
+  "k": "4b. recalcul",
+  "v": 200
+ },
+ {
+  "k": "4c. lignes refusées et motifs",
+  "v": "Anomalies détectées Feuille de temps manquante (54) exclu de la période — Djamel , Alice Martin, Bob Dupont, E2E Lifecycle835322, E2E Lifecycle425227 et 49 autre(s) Forfait jours : relevé de la période manquant (suivi en jours non pris en charge) (1) exclu de la période — Lucie Durand290594 (forfait jours)"
+ },
+ {
+  "k": "errors",
+  "v": []
+ }
+]

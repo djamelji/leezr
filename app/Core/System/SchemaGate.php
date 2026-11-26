@@ -30,6 +30,8 @@ final class SchemaGate
         // Workforce finalisation Lot 1 — worker status, acts tracking, acts catalogue / rates / records
         // Lot 2 — complementary functions, function exercised on a shift
         'functions' => ['workforce_employee_functions' => [], 'workforce_shifts' => ['job_role_id']],
+        // Lot 4 — contractual reference period / volume of a package
+        'forfaits' => ['workforce_employment_contracts' => ['forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period']],
         'acts' => ['workforce_employees' => ['worker_status'], 'workforce_time_policies' => ['acts_tracking'], 'workforce_act_types' => [], 'workforce_act_rates' => [], 'workforce_act_records' => []],
     ];
 

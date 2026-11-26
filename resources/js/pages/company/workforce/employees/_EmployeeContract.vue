@@ -39,6 +39,7 @@ const formData = ref({
   // C2 (ADR-907) — regime, classification, establishment : entered once, here ; changed later by amendment
   time_basis: 'full_time',
   forfait_days: null,
+  forfait_reference_start: '', forfait_hours_volume: null, forfait_hours_period: null, // Lot 4
   professional_category: '',
   classification_coefficient: '',
   classification: '',
@@ -131,7 +132,7 @@ const submitContract = async () => {
       .catch(e => { toast(e?.data?.message || t('common.error'), 'error'); throw e })
     isDrawerOpen.value = false
     // Reset form
-    formData.value = { contract_type: 'cdi', work_model_key: 'horaire', weekly_hours: 35, start_date: '', convention_collective_id: null, compensation_type: 'monthly', base_salary_cents: null, hourly_rate_cents: null, daily_rate_cents: null, time_basis: 'full_time', forfait_days: null, professional_category: '', classification_coefficient: '', classification: '', establishment_id: null, category_ref_id: null, convention_exception_reason: '' }
+    formData.value = { contract_type: 'cdi', work_model_key: 'horaire', weekly_hours: 35, start_date: '', convention_collective_id: null, compensation_type: 'monthly', base_salary_cents: null, hourly_rate_cents: null, daily_rate_cents: null, time_basis: 'full_time', forfait_days: null, forfait_reference_start: '', forfait_hours_volume: null, forfait_hours_period: null, professional_category: '', classification_coefficient: '', classification: '', establishment_id: null, category_ref_id: null, convention_exception_reason: '' }
     emit('updated')
   }
   catch { /* message affiché ci-dessus */ }
@@ -506,7 +507,35 @@ const formatSalary = (cents, currency) => {
                 type="number"
                 data-test="contract-forfait-days"
               />
+              <!-- Lot 4 — the contractual reference period of the package (from the agreement, never a legal value) -->
+              <AppTextField
+                v-model="formData.forfait_reference_start"
+                class="mt-3"
+                :label="$t('c2.fields.forfaitReferenceStart')"
+                :hint="$t('c2.hints.forfaitReferenceStart')"
+                persistent-hint
+                placeholder="01-01"
+                data-test="contract-forfait-reference"
+              />
             </VCol>
+            <template v-if="formData.work_model_key === 'forfait_heures'">
+              <VCol cols="6">
+                <AppTextField
+                  v-model.number="formData.forfait_hours_volume"
+                  :label="$t('c2.fields.forfaitHoursVolume')"
+                  type="number"
+                  data-test="contract-forfait-hours-volume"
+                />
+              </VCol>
+              <VCol cols="6">
+                <AppSelect
+                  v-model="formData.forfait_hours_period"
+                  :items="['week', 'month', 'year'].map(p => ({ value: p, title: $t(`tracking.period.${p}`) }))"
+                  :label="$t('c2.fields.forfaitHoursPeriod')"
+                  data-test="contract-forfait-hours-period"
+                />
+              </VCol>
+            </template>
             <VCol cols="12">
               <AppDateField
                 v-model="formData.start_date"

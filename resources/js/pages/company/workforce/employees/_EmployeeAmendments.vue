@@ -107,7 +107,7 @@ watch(date, load)
 const drawer = ref(false)
 
 const EMPTY_FORM = () => ({ type: 'working_time', effective_date: '', weekly_hours: null, work_model_key: null, base_salary_cents: null, job_role_id: null, end_date: null, reason: '',
-  time_basis: null, forfait_days: null, professional_category: null, classification_coefficient: null, establishment_id: null }) // C2
+  time_basis: null, forfait_days: null, forfait_reference_start: null, forfait_hours_volume: null, forfait_hours_period: null, professional_category: null, classification_coefficient: null, establishment_id: null }) // C2 + Lot 4
 const form = ref(EMPTY_FORM())
 
 // C2 (ADR-907) — establishments for the establishment change
@@ -129,6 +129,7 @@ const showField = f => ({
   end_date: ['dates', 'mixed'],
   time_basis: ['working_time', 'mixed'],
   forfait_days: ['working_time', 'mixed'],
+  forfait_reference_start: ['working_time', 'mixed'], forfait_hours_volume: ['working_time', 'mixed'], forfait_hours_period: ['working_time', 'mixed'], // Lot 4
   professional_category: ['classification', 'mixed'],
   classification_coefficient: ['classification', 'mixed'],
   establishment_id: ['establishment', 'mixed'],
@@ -146,7 +147,7 @@ watch(() => [drawer.value, form.value.effective_date], async ([open, d]) => {
   catch { before.value = null }
 })
 const newValueOf = f => (f === 'base_salary_cents' && form.value.base_salary_cents !== null && form.value.base_salary_cents !== '' ? Math.round(Number(form.value.base_salary_cents) * 100) : form.value[f])
-const diffRows = computed(() => ['weekly_hours', 'work_model_key', 'time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'establishment_id', 'base_salary_cents', 'job_role_id', 'end_date']
+const diffRows = computed(() => ['weekly_hours', 'work_model_key', 'time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'establishment_id', 'base_salary_cents', 'job_role_id', 'end_date']
   .filter(f => showField(f))
   .map(f => {
     const after = newValueOf(f)
@@ -167,7 +168,7 @@ async function create() {
   formErrors.value = {}
 
   const changes = {}
-  for (const f of ['weekly_hours', 'work_model_key', 'job_role_id', 'end_date', 'time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'establishment_id'])
+  for (const f of ['weekly_hours', 'work_model_key', 'job_role_id', 'end_date', 'time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'establishment_id'])
     if (showField(f) && form.value[f] !== null && form.value[f] !== '') changes[f] = form.value[f]
   if (showField('base_salary_cents') && form.value.base_salary_cents !== null && form.value.base_salary_cents !== '')
     changes.base_salary_cents = Math.round(Number(form.value.base_salary_cents) * 100)
@@ -213,7 +214,7 @@ const cancelReason = ref('')
 const situationRows = computed(() => {
   const s = data.value.situation
   if (!s) return []
-  const keys = ['weekly_hours', 'work_model_key', 'time_basis', 'forfait_days', 'professional_category', 'classification_coefficient', 'establishment_id', 'job_role_id', 'end_date']
+  const keys = ['weekly_hours', 'work_model_key', 'time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'establishment_id', 'job_role_id', 'end_date']
   if (canReadComp.value) keys.push('base_salary_cents')
 
   return keys.map(k => ({ key: k, value: formatValue(k, s.values[k]), origin: s.origins[k] }))
@@ -559,6 +560,26 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
             max="366"
             :label="t('amendments.fields.forfait_days')"
             data-test="amendment-forfait-days"
+          />
+          <AppTextField
+            v-if="showField('forfait_reference_start')"
+            v-model="form.forfait_reference_start"
+            placeholder="01-01"
+            :label="t('amendments.fields.forfait_reference_start')"
+            data-test="amendment-forfait-reference"
+          />
+          <AppTextField
+            v-if="showField('forfait_hours_volume')"
+            v-model.number="form.forfait_hours_volume"
+            type="number"
+            :label="t('amendments.fields.forfait_hours_volume')"
+          />
+          <AppSelect
+            v-if="showField('forfait_hours_period')"
+            v-model="form.forfait_hours_period"
+            :items="['week', 'month', 'year'].map(p => ({ value: p, title: t(`tracking.period.${p}`) }))"
+            :label="t('amendments.fields.forfait_hours_period')"
+            clearable
           />
           <AppTextField
             v-if="showField('professional_category')"

@@ -31,6 +31,8 @@ final class RuleDefinitionRegistry
             'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],
             'time.days_counting' => ['keys' => ['work_models'], 'numeric' => []],
             'time.geo_retention' => ['keys' => ['days'], 'numeric' => ['days']],
+            // Lot 4 — how often the workload of a days package is reviewed (months) : Market data, none invented
+            'time.forfait_review_frequency' => ['keys' => ['months'], 'numeric' => ['months']],
         ],
     ];
 

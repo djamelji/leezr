@@ -68,6 +68,10 @@ final class ContractSituation
             // C2 (ADR-907)
             'time_basis' => $original('time_basis', $contract->time_basis),
             'forfait_days' => ($d = $original('forfait_days', $contract->forfait_days)) !== null ? (int) $d : null,
+            // Lot 4 — the CONTRACTUAL reference period / volume of a package (never a legal value)
+            'forfait_reference_start' => $original('forfait_reference_start', $contract->forfait_reference_start ?? null),
+            'forfait_hours_volume' => ($hv = $original('forfait_hours_volume', $contract->forfait_hours_volume ?? null)) !== null ? (float) $hv : null,
+            'forfait_hours_period' => $original('forfait_hours_period', $contract->forfait_hours_period ?? null),
             'professional_category' => $original('professional_category', $contract->professional_category),
             'classification_coefficient' => $original('classification_coefficient', $contract->classification_coefficient),
             'establishment_id' => ($e = $original('establishment_id', $contract->establishment_id)) !== null ? (int) $e : null,
@@ -104,7 +108,7 @@ final class ContractSituation
         }
 
         // C2 : one type per term, whatever its source (an amendment stores JSON numbers)
-        foreach (['weekly_hours' => 'float', 'forfait_days' => 'int', 'establishment_id' => 'int', 'category_ref_id' => 'int', 'convention_collective_id' => 'int', 'job_role_id' => 'int', 'work_location_id' => 'int'] as $k => $type) {
+        foreach (['weekly_hours' => 'float', 'forfait_hours_volume' => 'float', 'forfait_days' => 'int', 'establishment_id' => 'int', 'category_ref_id' => 'int', 'convention_collective_id' => 'int', 'job_role_id' => 'int', 'work_location_id' => 'int'] as $k => $type) {
             if (isset($values[$k]) && is_numeric($values[$k])) {
                 $values[$k] = $type === 'float' ? (float) $values[$k] : (int) $values[$k];
             }
