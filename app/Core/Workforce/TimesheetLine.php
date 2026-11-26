@@ -26,6 +26,9 @@ class TimesheetLine extends Model
     // C2.3 — a day tracked by DECLARATION (hours or days) : never « missing punch »
     const ANOMALY_DECLARATION_MISSING = 'declaration_missing';
     const ANOMALY_DECLARATION_PENDING = 'declaration_pending';
+    // C2.3.1 — a day confirmed in the former mode B without hours (to complete) ; a days package not established
+    const ANOMALY_DECLARATION_WITHOUT_HOURS = 'declaration_without_hours';
+    const ANOMALY_COUNTING_UNKNOWN = 'counting_unknown';
 
     // --- Anomaly severity ---
 
@@ -44,6 +47,8 @@ class TimesheetLine extends Model
         self::ANOMALY_LATE_ARRIVAL => self::SEVERITY_INFO,
         self::ANOMALY_DECLARATION_MISSING => self::SEVERITY_INFO,
         self::ANOMALY_DECLARATION_PENDING => self::SEVERITY_INFO,
+        self::ANOMALY_DECLARATION_WITHOUT_HOURS => self::SEVERITY_WARNING,
+        self::ANOMALY_COUNTING_UNKNOWN => self::SEVERITY_ERROR,
         self::ANOMALY_EARLY_DEPARTURE => self::SEVERITY_INFO,
     ];
 

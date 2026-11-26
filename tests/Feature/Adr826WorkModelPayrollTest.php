@@ -38,6 +38,9 @@ class Adr826WorkModelPayrollTest extends TestCase
             'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
         DB::table('market_rule_sets')->insert(['market_key' => 'FR', 'domain' => 'workforce', 'rule_key' => 'weekly_hours_legal',
             'value' => json_encode(['unit' => 'hours', 'amount' => 35]), 'effective_from' => '2020-01-01', 'source' => 'test', 'reference' => 'ADR-826 test', 'created_at' => now(), 'updated_at' => now()]);
+        // C2.3.1 — the eligibility of a days package is Market data (test value, not a legal one)
+        DB::table('market_rule_sets')->insert(['market_key' => 'FR', 'domain' => 'workforce_time', 'rule_key' => 'time.days_counting',
+            'value' => json_encode(['work_models' => ['forfait_jours']]), 'effective_from' => '2020-01-01', 'source' => 'test', 'reference' => 'C2.3.1 test', 'created_at' => now(), 'updated_at' => now()]);
         PlatformModule::create(['key' => 'workforce_payroll', 'name' => 'Payroll', 'is_enabled_globally' => true]);
         $this->company = Company::create(['name' => 'WM Co', 'slug' => 'wm-co-'.uniqid(), 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
         $this->user = User::factory()->create();

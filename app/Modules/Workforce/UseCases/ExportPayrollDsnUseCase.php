@@ -307,6 +307,12 @@ class ExportPayrollDsnUseCase
             ];
         }
 
+        // C2.3.1 — hours beyond an inherited threshold are not qualified overtime before C4 : they are never declared
+        // as overtime (types 002 / 003 / 010) ; the export is refused instead of presenting them as reliable
+        if (($breakdown['overtime_qualified'] ?? false) !== true && (int) ($breakdown['overtime_cents'] ?? 0) > 0) {
+            throw new \DomainException(__('time_policy.dsn_overtime_unqualified'));
+        }
+
         // Type 002 — Heures supplémentaires 25%
         $ot25Cents = $breakdown['overtime_25_cents'] ?? 0;
         $ot25Hours = $breakdown['overtime_25_hours'] ?? 0;

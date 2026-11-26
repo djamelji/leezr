@@ -1,0 +1,17 @@
+{
+ "browser": "158.0.8127.88",
+ "requests": [
+  "POST /api/workforce/planning/shifts → 201",
+  "DELETE /api/workforce/planning/shifts/6675 → 200"
+ ],
+ "errors": [],
+ "template": 201,
+ "created": {
+  "status": 201,
+  "employee_ok": true,
+  "date_ok": true,
+  "status_shift": "draft"
+ },
+ "visible_without_reload": true,
+ "persisted": true
+}

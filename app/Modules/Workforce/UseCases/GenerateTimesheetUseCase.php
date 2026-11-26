@@ -112,9 +112,20 @@ class GenerateTimesheetUseCase
 
             // Daily overtime threshold: resolver hours → legacy policy → weekly/5.
             $otThresholdHours = $ruleHours('overtime_daily_threshold_hours');
+            $legacyDailyThreshold = $otThresholdHours === null ? $policyResolver->get($companyId, 'workforce', 'overtime_daily_threshold') : null;
             $dailyThreshold = $otThresholdHours !== null
                 ? (int) round($otThresholdHours * 60)
-                : (int) (($policyResolver->get($companyId, 'workforce', 'overtime_daily_threshold') ?? ($weeklyHours / 5)) * 60);
+                : (int) (($legacyDailyThreshold ?? ($weeklyHours / 5)) * 60);
+            // C2.3.1 — WHERE the daily threshold comes from. Hours beyond it are a FINDING to qualify, never a
+            // regulatory variable before C4 (no overtime qualification engine exists) : the provenance is recorded on
+            // every line so no screen or export presents them as reliable overtime.
+            $otRule = $workTimeRules['overtime_daily_threshold_hours'] ?? null;
+            $overtimeBasis = [
+                'daily_source' => $otThresholdHours !== null ? 'rule:'.($otRule['source'] ?? 'unknown') : ($legacyDailyThreshold !== null ? 'company_policy' : 'derived_weekly_over_5'),
+                'daily_threshold_minutes' => $dailyThreshold,
+                'weekly_source' => $ruleHours('weekly_hours_reference') !== null ? 'rule' : ($contract?->weekly_hours !== null ? 'contract' : 'default_35'),
+                'qualified' => false,
+            ];
 
             // Minimum break: resolver legal_min → legacy policy → 20.
             $minimumBreak = $ruleMinutes('min_duration_minutes')
@@ -206,6 +217,7 @@ class GenerateTimesheetUseCase
                 ->whereBetween('date', [$start->toDateString(), $end->toDateString()])->where('status', '!=', 'rejected')->get()
                 ->keyBy(fn ($d) => $d->date->toDateString()) : collect();
             $countingSeen = [];
+            $unknownReported = false;
             $todayLocal = \Carbon\CarbonImmutable::now($zone)->toDateString();
 
             // Generate lines for each day in the period
@@ -312,7 +324,20 @@ class GenerateTimesheetUseCase
                     $workedMinutes = (int) $decl->worked_minutes; // declared hours (never a punch invented)
                     $breakMinutes = (int) ($decl->break_minutes ?? 0);
                 }
-                if ($track['counting'] === 'days') {
+                // D — a day confirmed in the former mode B (« journée confirmée », no hours) on a contract counted in hours :
+                // kept as it is (never deleted, never read as zero worked minutes without saying so) and to complete
+                if ($track['tracking'] === 'hours' && $decl && $decl->days() > 0 && $decl->worked_minutes === null && empty($dayAllocations)) {
+                    $anomalies[] = ['type' => TimesheetLine::ANOMALY_DECLARATION_WITHOUT_HOURS, 'severity' => TimesheetLine::SEVERITY_WARNING,
+                        'details' => ['declaration_id' => $decl->id, 'declared_kind' => $decl->kind, 'status' => $decl->status]];
+                }
+                if ($track['counting'] === 'unknown' && ! $unknownReported) {
+                    // A — a contract DECLARING a days package whose eligibility the Market does not establish : the regime is
+                    // kept, nothing is counted in hours, the calculations that need it (payroll) are refused
+                    $unknownReported = true;
+                    $anomalies[] = ['type' => TimesheetLine::ANOMALY_COUNTING_UNKNOWN, 'severity' => TimesheetLine::SEVERITY_ERROR,
+                        'details' => ['work_model' => $contract?->work_model_key, 'market_key' => $marketKey]];
+                }
+                if (in_array($track['counting'], ['days', 'unknown'], true)) {
                     // a worked day or half day (declared, or punched in mode A) ; never hours ; never on a leave day
                     $dayFraction = $decl ? $decl->days() : (! empty($dayAllocations) ? 1.0 : 0.0);
                     if ($isLeaveDay && $dayFraction > 0) {
@@ -373,10 +398,10 @@ class GenerateTimesheetUseCase
                 // Heures supplémentaires journalières — P0 (ADR-701) : la QUANTITÉ constatée est conservée
                 // dans la colonne `daily_overtime_minutes` (ci-dessous) ; elle N'EST PLUS écrite comme une
                 // anomalie technique. Une heure sup est un CONSTAT à qualifier, pas une anomalie de pointage.
-                $dailyOvertimeMinutes = $track['counting'] === 'days' ? 0 : max(0, $workedMinutes - $dailyThreshold); // C2.3 : no hourly overtime on days
+                $dailyOvertimeMinutes = $track['counting'] !== 'hours' ? 0 : max(0, $workedMinutes - $dailyThreshold); // C2.3 : no hourly overtime on days (nor on an unknown counting)
 
                 // Insufficient break
-                if ($track['counting'] !== 'days' && $workedMinutes > 360 && $breakMinutes < $minimumBreak) {
+                if ($track['counting'] === 'hours' && $workedMinutes > 360 && $breakMinutes < $minimumBreak) {
                     $anomalies[] = [
                         'type' => TimesheetLine::ANOMALY_INSUFFICIENT_BREAK,
                         'severity' => TimesheetLine::SEVERITY_WARNING,
@@ -481,6 +506,8 @@ class GenerateTimesheetUseCase
                         'break_included_in_worktime' => $breakIncludedInWorktime,
                         'break_paid' => $breakPaid,
                         'declaration' => $decl ? ['id' => $decl->id, 'kind' => $decl->kind, 'status' => $decl->status, 'declared_by' => $decl->declared_by] : null, // C2.3
+                        // C2.3.1 — the hours beyond the threshold are a finding to qualify (C4), with their provenance
+                        'overtime_basis' => $dailyOvertimeMinutes > 0 ? $overtimeBasis : null,
                     ],
                     'source_snapshot' => [
                         'time_entries' => $timeEntrySnapshots,
@@ -518,6 +545,7 @@ class GenerateTimesheetUseCase
                             'actual_weekly' => $total,
                             'threshold' => $weeklyThreshold,
                             'week_number' => $weekNum,
+                            'weekly_source' => $overtimeBasis['weekly_source'], 'qualified' => false, // C2.3.1
                         ];
                         $lastDayOfWeek->metadata = $meta;
                         $lastDayOfWeek->save();
@@ -528,8 +556,9 @@ class GenerateTimesheetUseCase
             // Recompute totals
             $period->recomputeTotals();
             if ($c23) { // C2.3 — the period's counting (from the contract) and its worked days (never hours)
-                $period->counting = isset($countingSeen['days']) ? (isset($countingSeen['hours']) ? 'mixed' : 'days') : 'hours';
-                $period->total_worked_days = isset($countingSeen['days']) ? round((float) $period->lines()->sum('day_fraction'), 2) : null;
+                // C2.3.1 — an unknown counting (days package not established by the Market) wins : nothing is computed on it
+                $period->counting = isset($countingSeen['unknown']) ? 'unknown' : (isset($countingSeen['days']) ? (isset($countingSeen['hours']) ? 'mixed' : 'days') : 'hours');
+                $period->total_worked_days = isset($countingSeen['days']) || isset($countingSeen['unknown']) ? round((float) $period->lines()->sum('day_fraction'), 2) : null;
             }
             $period->save();
 

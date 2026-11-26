@@ -176,6 +176,7 @@ final class PlanningComplianceEngine
             }
             $rules = $at(CarbonImmutable::parse($date, $zone));
             if ($rules['forfait']) {
+                $this->daysEligibility($ctx, $rules);
                 $this->unverifiable($ctx, 'regime', __('planning_compliance.regime_hours', ['model' => $rules['work_model']]), [], 'regime');
 
                 continue;
@@ -286,6 +287,9 @@ final class PlanningComplianceEngine
                 'contract' => $contract,
                 'work_model' => $contract?->work_model_key,
                 'forfait' => in_array($contract?->work_model_key, self::FORFAIT, true),
+                // C2.3.1 — a days package the contract declares but the Market does not establish (eligibility unverifiable)
+                'days_unverifiable' => (\App\Modules\Workforce\Time\Policies\TimePolicyResolver::daysEligibility($contract?->work_model_key,
+                    \App\Modules\Workforce\Time\Policies\TimePolicyResolver::marketRules((string) $company->market_key, $key))['status'] ?? null) === 'unverifiable',
                 'work' => $this->resolver->resolveWorkTimeRules($company, $at, $contract),
                 'org' => $this->resolver->resolveOrganizationRules($company, $at, $contract),
                 'limits' => $this->resolver->resolvePlanningLimits($company, $at, $contract),
@@ -327,6 +331,7 @@ final class PlanningComplianceEngine
     private function weekMax(\stdClass $ctx, \Closure $add, array $rules, int $sum, array $ids, array $dates, array $label): void
     {
         if ($rules['forfait']) {
+            $this->daysEligibility($ctx, $rules);
             $this->unverifiable($ctx, 'regime', __('planning_compliance.regime_hours', ['model' => $rules['work_model']]), [], 'regime');
 
             return;
@@ -600,6 +605,18 @@ final class PlanningComplianceEngine
     {
         $was = $ctx->checks[$check] ?? 'pass';
         $ctx->checks[$check] = (! $ok || $was === 'violation') ? 'violation' : ($was === 'not_verifiable' ? 'not_verifiable' : 'pass');
+    }
+
+    /**
+     * C2.3.1 — whether the hourly maxima apply to a declared days package depends on its eligibility, which only the
+     * Market establishes : when it does not, it is a missing ESSENTIAL referential (critical, cause `rule`) — the
+     * publication is refused, no checkbox lifts it, the Platform completes the Market data.
+     */
+    private function daysEligibility(\stdClass $ctx, array $rules): void
+    {
+        if ($rules['days_unverifiable'] ?? false) {
+            $this->unverifiable($ctx, 'days_eligibility', __('planning_compliance.days_eligibility', ['model' => $rules['work_model']]), [], 'rule', true);
+        }
     }
 
     private function unverifiable(\stdClass $ctx, string $key, string $message, array $detail = [], string $cause = 'rule', bool $critical = false): void

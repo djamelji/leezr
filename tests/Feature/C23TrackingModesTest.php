@@ -130,12 +130,87 @@ class C23TrackingModesTest extends TestCase
         $this->assertContains('clock_on_days_contract', $o['warnings']);
         $this->assertSame($before, EmploymentContract::query()->where('employee_id', $p['ops']->id)->first()->only(['work_model_key', 'forfait_days', 'weekly_hours']));
 
-        // no Market data on the regimes counted in days : nothing is counted in days (no coded fallback), said
+        // no Market data on the regimes counted in days : nothing is counted in days (no coded fallback), said — and
+        // C2.3.1 : the declared days package is NOT counted in hours either (counting unknown, regime kept)
         MarketRuleSet::query()->where('rule_key', 'time.days_counting')->delete();
         $this->assign(['scope' => 'employee', 'scope_id' => $p['ops']->id, 'policy_id' => null]);
         $n = $at($p['ops']);
-        $this->assertSame(['hours', 'hours'], [$n['tracking'], $n['counting']]);
+        $this->assertSame(['days', 'unknown', 'unverifiable', true], [$n['tracking'], $n['counting'], $n['days_eligibility']['status'], $n['days_eligibility']['declared_days']]);
         $this->assertContains('days_counting_not_published', $n['warnings']);
+        $this->assertContains('days_eligibility_unverifiable', $n['warnings']);
+        $this->assertSame(['hours', 'not_days'], [$at($p['driver'])['counting'], $at($p['driver'])['days_eligibility']['status']], 'an hourly contract is unchanged');
+        $this->assertSame($before, EmploymentContract::query()->where('employee_id', $p['ops']->id)->first()->only(['work_model_key', 'forfait_days', 'weekly_hours']));
+    }
+
+    public function test_c231_a_days_package_without_market_eligibility_is_never_computed_on_a_guess(): void
+    {
+        $this->setUpCompany();
+        $p = $this->transport();
+        MarketRuleSet::query()->where('rule_key', 'time.days_counting')->delete();
+        $before = EmploymentContract::query()->where('employee_id', $p['ops']->id)->first()->only(['work_model_key', 'forfait_days', 'weekly_hours', 'status']);
+        $opsU = User::query()->find($p['ops']->user_id);
+        // the person still declares days (a fact), never hours
+        $this->api($opsU)->postJson('/api/workforce/me/day-declarations/week', ['days' => [['date' => '2026-11-23', 'kind' => 'worked'], ['date' => '2026-11-24', 'kind' => 'half_am']]])->assertCreated();
+        TimeEntry::create(['company_id' => $this->co->id, 'employee_id' => $p['ops']->id, 'date' => '2026-11-25', 'clock_in' => '2026-11-25 06:00:00', 'clock_out' => '2026-11-25 19:30:00',
+            'status' => TimeEntry::STATUS_COMPLETED, 'source' => 'web', 'total_worked_minutes' => 810, 'total_break_minutes' => 0]);
+
+        $ts = app(GenerateTimesheetUseCase::class)->execute($this->co->id, $p['ops']->id, '2026-11-23', '2026-11-29');
+        $this->assertSame(['unknown', 0], [$ts->counting, (int) $ts->total_overtime_minutes], 'no hourly overtime on an unknown counting');
+        $types = $ts->lines()->get()->flatMap(fn ($l) => array_column($l->anomalies ?? [], 'type'));
+        $this->assertSame(1, $types->filter(fn ($t) => $t === 'counting_unknown')->count(), 'reported once, as an error');
+
+        // the forfait counter shows the declared days, never a balance nor an overrun against a calendar year
+        $c = ForfaitDaysCounter::for($p['ops']->fresh(), 2026);
+        $this->assertSame([218, null, null, 'unverifiable', 'not_computed'], [$c['cap'], $c['remaining_days'], $c['over_cap'], $c['eligibility']['status'], $c['cap_comparison']]);
+
+        // the planning cannot be published : a missing ESSENTIAL referential, no checkbox lifts it
+        $shift = app(\App\Modules\Workforce\UseCases\CreateShiftUseCase::class)->execute(companyId: $this->co->id, employeeId: $p['ops']->id, date: '2026-11-27',
+            startAt: '2026-11-27 09:00:00', endAt: '2026-11-27 17:00:00', timezone: 'Europe/Paris', skipOverstaffing: true);
+        try {
+            app(\App\Modules\Workforce\UseCases\PublishShiftsUseCase::class)->execute($this->co->id, [$shift->id], acknowledgeUnverifiable: true, complianceReason: 'Je publie quand même');
+            $this->fail('published without the Market referential');
+        } catch (\App\Modules\Workforce\Exceptions\PlanningComplianceRefused $x) {
+            $this->assertSame('planning_compliance_referential_incomplete', $x->refusal);
+            $this->assertContains('days_eligibility', array_column($x->report['referential_missing'], 'key'));
+        }
+        $this->assertSame('draft', $shift->fresh()->status);
+        $this->assertSame($before, EmploymentContract::query()->where('employee_id', $p['ops']->id)->first()->only(['work_model_key', 'forfait_days', 'weekly_hours', 'status']), 'the contract is never changed');
+    }
+
+    public function test_c231_hours_beyond_the_daily_threshold_carry_their_provenance_and_are_never_qualified(): void
+    {
+        $this->setUpCompany();
+        $p = $this->transport();
+        TimeEntry::create(['company_id' => $this->co->id, 'employee_id' => $p['driver']->id, 'date' => '2026-11-23', 'clock_in' => '2026-11-23 06:00:00', 'clock_out' => '2026-11-23 17:00:00',
+            'status' => TimeEntry::STATUS_COMPLETED, 'source' => 'web', 'total_worked_minutes' => 660, 'total_break_minutes' => 0]);
+        $ts = app(GenerateTimesheetUseCase::class)->execute($this->co->id, $p['driver']->id, '2026-11-23', '2026-11-29');
+        $l = $ts->lines()->get()->keyBy(fn ($l) => $l->date->toDateString())['2026-11-23'];
+        $this->assertGreaterThan(0, (int) $l->daily_overtime_minutes, 'the finding is kept (data preserved)');
+        $basis = $l->metadata['overtime_basis'];
+        $this->assertFalse($basis['qualified']);
+        $this->assertContains(explode(':', $basis['daily_source'])[0], ['rule', 'company_policy', 'derived_weekly_over_5']);
+        $this->assertSame((int) $basis['daily_threshold_minutes'], 660 - (int) $l->daily_overtime_minutes);
+    }
+
+    public function test_c231_a_day_confirmed_in_the_former_mode_without_hours_is_kept_and_reported_never_read_as_zero(): void
+    {
+        $this->setUpCompany();
+        $p = $this->transport();
+        // a declaration written before C2.3 (« journée confirmée », no hours) on the office employee's hourly contract
+        $legacy = DayDeclaration::withoutGlobalScopes()->forceCreate(['company_id' => $this->co->id, 'employee_id' => $p['office']->id, 'date' => '2026-11-23',
+            'kind' => 'worked', 'status' => 'approved']);
+        $ts = app(GenerateTimesheetUseCase::class)->execute($this->co->id, $p['office']->id, '2026-11-23', '2026-11-29');
+        $line = $ts->lines()->get()->keyBy(fn ($l) => $l->date->toDateString())['2026-11-23'];
+        $this->assertContains('declaration_without_hours', array_column($line->anomalies ?? [], 'type'), 'said, never a silent zero');
+        $this->assertNotNull(DayDeclaration::withoutGlobalScopes()->find($legacy->id), 'never deleted');
+        $this->assertNull(DayDeclaration::withoutGlobalScopes()->find($legacy->id)->worked_minutes, 'no hours invented');
+
+        // the person completes it with hours : the same declaration, back to « declared »
+        $u = User::query()->find($p['office']->user_id);
+        $this->api($u)->postJson('/api/workforce/me/day-declarations/week', ['days' => [['date' => '2026-11-23', 'kind' => 'worked', 'start_time' => '09:00', 'end_time' => '17:00', 'break_minutes' => 60]]])->assertCreated();
+        $d = DayDeclaration::withoutGlobalScopes()->find($legacy->id);
+        $this->assertSame([420, 'declared'], [(int) $d->worked_minutes, $d->status]);
+        $this->assertSame(1, DayDeclaration::withoutGlobalScopes()->where('employee_id', $p['office']->id)->whereDate('date', '2026-11-23')->count());
     }
 
     public function test_a_mode_changed_at_a_future_date_keeps_its_history_and_is_shown_before_it_applies(): void
@@ -275,7 +350,8 @@ class C23TrackingModesTest extends TestCase
         LeaveRequest::withoutGlobalScopes()->forceCreate(['company_id' => $this->co->id, 'employee_id' => $p['ops']->id, 'leave_type_id' => $type->id, 'date_from' => '2026-11-25', 'date_to' => '2026-11-25',
             'days_count_hundredths' => 100, 'status' => LeaveRequest::STATUS_APPROVED]);
         $c = ForfaitDaysCounter::for($p['ops']->fresh(), 2026);
-        $this->assertSame([218, 1.5, 216.5, ['2026-11-25'], 1, false], [$c['cap'], $c['worked_days'], $c['remaining_days'], $c['conflicts'], $c['leave_days'], $c['reference_published']]);
+        // C2.3.1 — no balance against the calendar year : the reference period of the cap is recorded nowhere
+        $this->assertSame([218, 1.5, null, null, ['2026-11-25'], 1, false], [$c['cap'], $c['worked_days'], $c['remaining_days'], $c['over_cap'], $c['conflicts'], $c['leave_days'], $c['reference_published']]);
         $this->assertSame(1.5, $this->api($u)->getJson('/api/workforce/me/tracking')->assertOk()->json('counter.worked_days'));
     }
 

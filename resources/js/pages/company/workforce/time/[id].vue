@@ -117,6 +117,8 @@ const lineAnomSeverity = l => {
 
 // Heures sup. HEBDOMADAIRES constatées (metadata, dernier jour de semaine) — distinctes des journalières.
 const weeklyOvertimeMinutes = computed(() => (period.value?.lines || []).reduce((s, l) => s + (l.metadata?.weekly_overtime_minutes || 0), 0))
+// C2.3.1 — where the threshold behind those hours comes from (recorded at generation) : never regulatory overtime before C4
+const overtimeSources = computed(() => [...new Set((period.value?.lines || []).map(l => l.metadata?.overtime_basis?.daily_source).filter(Boolean).map(s => s.startsWith('rule:') ? 'rule' : s))])
 const hasOvertime = computed(() => (period.value?.total_overtime_minutes || 0) > 0 || weeklyOvertimeMinutes.value > 0)
 
 // ── P1a — contrôles réglementaires (statut SERVEUR) ──
@@ -143,8 +145,8 @@ const totals = computed(() => {
   return [
     { key: 'planned', icon: 'tabler-calendar', color: 'primary', value: fmtMin(p.total_planned_minutes) },
     // C2.3 — a contract counted in days : worked DAYS, and no hourly overtime (never a conversion)
-    { key: 'worked', icon: 'tabler-clock-check', color: 'success', value: p.counting === 'days' ? t('tracking.daysValue', { n: Number(p.total_worked_days ?? 0).toLocaleString(locale.value) }) : fmtMin(p.total_worked_minutes) },
-    { key: 'overtime', icon: 'tabler-clock-plus', color: p.total_overtime_minutes > 0 ? 'warning' : 'secondary', value: p.counting === 'days' ? t('tracking.notApplicable') : fmtMin(p.total_overtime_minutes) },
+    { key: 'worked', icon: 'tabler-clock-check', color: 'success', value: ['days', 'unknown'].includes(p.counting) ? t('tracking.daysValue', { n: Number(p.total_worked_days ?? 0).toLocaleString(locale.value) }) : fmtMin(p.total_worked_minutes) },
+    { key: 'overtime', icon: 'tabler-clock-plus', color: p.total_overtime_minutes > 0 ? 'warning' : 'secondary', value: ['days', 'unknown'].includes(p.counting) ? t('tracking.notApplicable') : fmtMin(p.total_overtime_minutes) },
     { key: 'breaks', icon: 'tabler-coffee', color: 'info', value: fmtMin(p.total_break_minutes) },
     // P1-8 — hours worked at night, on Sundays and on public holidays (measured from the lines ; no majoration computed)
     { key: 'night', icon: 'tabler-moon', color: 'secondary', value: premium.value.nightWindowMissing ? t('timesheets.premium.noNightWindow') : fmtMin(premium.value.night) },
@@ -307,6 +309,9 @@ watchEffect(() => { if (period.value?.employee) document.title = `${period.value
           </VBtn>
         </div>
       </VAlert>
+      <VAlert v-if="period.counting === 'unknown'" type="error" variant="tonal" density="comfortable" class="mb-5" data-test="timesheet-counting-unknown">
+        {{ $t('timesheets.countingUnknown') }}
+      </VAlert>
       <VAlert v-if="stateHint" :type="period.status === 'locked' ? undefined : (hasErrorAnomaly ? 'warning' : 'info')" :color="period.status === 'locked' ? 'secondary' : undefined" :icon="period.status === 'locked' ? 'tabler-lock' : undefined" variant="tonal" density="comfortable" class="mb-5">
         {{ stateHint }}
       </VAlert>
@@ -411,6 +416,9 @@ watchEffect(() => { if (period.value?.employee) document.title = `${period.value
           <VAlert type="info" variant="tonal" density="comfortable" class="mb-0">
             {{ $t('timesheets.overtime.hint') }}
           </VAlert>
+          <div v-if="overtimeSources.length" class="text-caption text-medium-emphasis mt-2" data-test="timesheet-overtime-basis">
+            {{ $t('timesheets.overtimeUnqualified', { source: overtimeSources.map(s => $t(`timesheets.overtimeSource.${s}`)).join(', ') }) }}
+          </div>
         </VCardText>
       </VCard>
 

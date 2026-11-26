@@ -23,6 +23,7 @@ return [
     'company_reason' => 'Dérogation motivée : « :reason ».',
     'no_derogation' => 'Règle impérative : aucune dérogation applicable n\'est publiée, une confirmation ne suffit pas.',
     'regime_hours' => 'Régime « :model » : les durées horaires maximales ne s\'appliquent pas telles quelles ; régime non qualifié.',
+    'days_eligibility' => 'forfait jours déclaré au contrat sans éligibilité publiée par le Market (time.days_counting) : l\'application des durées maximales ne peut pas être vérifiée',
     'reference_missing' => 'Semaine de référence non publiée pour ce Market : contrôles hebdomadaires non vérifiables.',
     'rule_missing' => ':rule : aucune valeur publiée ni configurée — non vérifiable.',
     'convention_discarded' => 'Disposition conventionnelle « :rule » (:value, population : :population) identifiée mais non appliquée : :reason.',

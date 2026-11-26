@@ -102,6 +102,15 @@ class ComputePayrollUseCase
                     $runAnomalies[] = array_merge(['severity' => 'error', 'employee_id' => $employee->id, 'employee_name' => $employee->full_name], $exclusion);
                     continue;
                 }
+                // C2.3.1 — a contract DECLARING a days package whose eligibility the Market does not establish : its counting
+                // is unknown (neither days nor hours by default) → the line is refused, never computed on a guess
+                $periodEnd = \Carbon\Carbon::parse($run->period_end)->toDateString();
+                if (($timesheet->counting ?? null) === 'unknown'
+                    || (\App\Modules\Workforce\Time\Policies\TimePolicyResolver::at($employee, $periodEnd)['counting'] ?? 'hours') === 'unknown') {
+                    $runAnomalies[] = ['severity' => 'error', 'employee_id' => $employee->id, 'employee_name' => $employee->full_name,
+                        'type' => 'counting_unknown', 'message' => __('time_policy.payroll_counting_unknown'), 'work_model' => $contract?->work_model_key];
+                    continue;
+                }
 
                 // Track pay frequencies
                 $payFrequencies[] = $compensation->pay_frequency;
@@ -172,6 +181,15 @@ class ComputePayrollUseCase
                 }
                 if (($timesheet->counting ?? null) === 'mixed') {
                     $lineAnomalies[] = ['type' => 'counting_changed', 'severity' => 'warning', 'message' => __('time_policy.payroll_mixed_counting')];
+                }
+
+                // C2.3.1 — hours beyond the INHERITED daily threshold : kept and valued as before (no amount changes
+                // silently), but a finding to qualify, never a reliable regulatory variable before C4 (the DSN refuses them)
+                $unqualifiedOvertime = $daysCounting ? 0 : (int) $timesheet->total_overtime_minutes;
+                if ($unqualifiedOvertime > 0) {
+                    $basis = $timesheetLines->pluck('metadata')->map(fn ($m) => $m['overtime_basis']['daily_source'] ?? null)->filter()->unique()->values()->all();
+                    $lineAnomalies[] = ['type' => 'overtime_unqualified', 'severity' => 'warning', 'minutes' => $unqualifiedOvertime,
+                        'basis' => $basis ?: ['not_recorded'], 'message' => __('time_policy.payroll_overtime_unqualified', ['hours' => round($unqualifiedOvertime / 60, 2)])];
                 }
 
                 if (! $daysCounting && $timesheet->total_worked_minutes === 0) {
@@ -320,6 +338,9 @@ class ComputePayrollUseCase
                     // C2.3 — how the time was counted ; days are never converted into hours
                     'counting' => $timesheet->counting ?? 'hours',
                     'worked_days' => $workedDaysCounted,
+                    // C2.3.1 — overtime from an inherited threshold : NOT qualified (no qualification engine before C4)
+                    'overtime_qualified' => false,
+                    'overtime_unqualified_minutes' => $unqualifiedOvertime,
                 ];
 
                 // Build compensation_snapshot

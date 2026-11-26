@@ -1,0 +1,153 @@
+{
+ "status": {
+  "/workforce/time-policies": 200,
+  "/workforce/employees/1/tracking": 200,
+  "/workforce/me/tracking": 200,
+  "/workforce/me/time-policy": 200,
+  "/workforce/planning/compliance?from=2026-11-23&to=2026-11-29": 200,
+  "/workforce/timesheets/143": 200,
+  "/workforce/payroll/runs/13": 404
+ },
+ "pages": {
+  "d:fiche-temps": {
+   "http": 200,
+   "sel": 1,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:fiche-emploi": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:contrats": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:planning": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:cockpit-rh": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:temps-pointages": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:feuille": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:mon-activite": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:paie": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:paie-run": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "d:reglages-temps": {
+   "http": 200,
+   "sel": 1,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:fiche-temps": {
+   "http": 200,
+   "sel": 1,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:fiche-emploi": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:contrats": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:planning": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:cockpit-rh": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:temps-pointages": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:feuille": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:mon-activite": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:paie": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:paie-run": {
+   "http": 200,
+   "sel": null,
+   "sqlText": false,
+   "schemaPending": false
+  },
+  "m:reglages-temps": {
+   "http": 200,
+   "sel": 1,
+   "sqlText": false,
+   "schemaPending": false
+  }
+ },
+ "writes": [],
+ "errs": [],
+ "tracking": {
+  "mode": "clock",
+  "counting": "hours",
+  "eligibility": "not_days",
+  "schema_ready": true
+ }
+}

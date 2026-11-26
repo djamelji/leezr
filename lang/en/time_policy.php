@@ -39,4 +39,7 @@ return [
     'not_own_declaration' => 'You cannot declare for yourself this way: use My space.',
     'payroll_zero_days' => 'No worked day in the period (contract counted in days).',
     'payroll_mixed_counting' => 'The counting changed during the period (hours then days, or the reverse): to check, nothing is converted.',
+    'payroll_counting_unknown' => 'Days package declared in the contract, but its eligibility is not established by the Market (no “work models counted in days” referential): neither days nor hours are computed, the line is not prepared.',
+    'payroll_overtime_unqualified' => ':hours h beyond an inherited daily threshold: a finding to qualify, not a reliable regulatory variable (overtime qualification: lot C4).',
+    'dsn_overtime_unqualified' => 'DSN refused: hours beyond an inherited threshold are not qualified as overtime (lot C4). They cannot be declared as such.',
 ];

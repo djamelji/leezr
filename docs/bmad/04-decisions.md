@@ -31375,3 +31375,47 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
     - Recipe on clone (transport company, owner / manager / employee, desktop and mobile); leezr.test read only.
   - Docs: `docs/bmad/leezr-workforce-6/conception-metier/c2/c23/`.
   - Validation: PHPUnit 5164 / 0 failure / 13 skipped; JS 75/75; build OK; E2E 196 passed / 2 skipped (audit crawl by design; drag-a-template E2E skipped since 26 Nov on data drift, diagnosed, open).
+- **C2.3.1 (2026-11-26, local) — migration applied on leezr.test local, and stabilisation**:
+  - **Migration (GO received)**:
+    - Before writing: recipe and E2E processes stopped; per-database `SchemaGate` keys proven; one pending migration and its exact SQL (`--pretend`).
+    - Fresh backup, gzip-verified with its sha256, restored on a clone: 238 of 239 tables identical by `CHECKSUM TABLE`, `sessions` being live traffic. The migration was rehearsed on that clone.
+    - After applying it, contracts, amendments, roles, policies and Market rules are byte-identical, and the original columns of the 4 altered tables are intact.
+    - `system:sync --dry-run` proposed nothing for C2.3, only the 5 known administered conflicts, so no sync was applied.
+  - **A — a declared days package without Market eligibility**:
+    - The contract *declares* a days package (`forfait_jours`, a structural property of the contract model, `TimePolicyResolver::DECLARED_DAYS_MODELS`). Only the Market data `time.days_counting` *establishes* its eligibility.
+    - Without it, `days_eligibility.status = unverifiable` and `counting = unknown`. The regime is kept, the person still declares days, and nothing is counted in hours by default (the C2.3 « everything in hours » fallback is removed).
+    - Timesheet: anomaly `counting_unknown` (error), no overtime, period counting `unknown`.
+    - Payroll: the line is refused (run anomaly `counting_unknown`).
+    - Planning: critical unverifiable `days_eligibility` with cause `rule`, so `referential_incomplete` refuses publication with no checkbox. The Platform completes `time.days_counting` through the existing proposals.
+    - No historical contract is touched.
+  - **B — forfait counter**:
+    - No reference period is recorded, neither in the contract nor in the Market. The counter therefore no longer computes a balance or a cap overrun against the calendar year (`remaining_days` / `over_cap` = null, `cap_comparison = not_computed`).
+    - It shows the declared days and the contract cap side by side, with the eligibility status.
+    - Workload reviews: no frequency imposed (unchanged).
+  - **C — hours beyond an inherited daily threshold**:
+    - The threshold comes from a rule, the historical company setting, or weekly hours ÷ 5.
+    - Its provenance is recorded on every timesheet line (`metadata.overtime_basis`, `qualified = false`).
+    - Payroll amounts are kept unchanged (no silent money change). The line carries `overtime_qualified = false`, `overtime_unqualified_minutes` and an `overtime_unqualified` warning.
+    - The **DSN export is refused** while such hours are not qualified (C4).
+    - Screens say « au-delà du seuil (à qualifier) » with the source.
+  - **D — former « journée confirmée » (no hours) on an hourly contract**:
+    - Kept and never deleted; the timesheet anomaly `declaration_without_hours` replaces a silent 0.
+    - The week grid shows « heures à compléter » and never prefills invented hours. Completing it updates the same declaration back to « declared ».
+    - leezr.test holds 0 declarations and 0 mode-B policies, so no real impact.
+  - **E — drag-a-template E2E reactivated**:
+    - The target row is isolated (grid search) and the palette filtered on the template. The cell is centred inside the scroll container, away from the 48 px auto-scroll edges.
+    - The element under the pointer is checked before release. The POST and the shift are asserted, with no more « target not reached » skip.
+  - No new migration.
+  - **Recipe defects fixed**:
+    - missing `glance.policyOrigin.work_model` label (a C2.3 defect);
+    - « ancien mode » mention truncated on mobile;
+    - raw `forfait_jours` key in the refusal message.
+  - Docs: `docs/bmad/leezr-workforce-6/conception-metier/c2/c23/c231/`.
+  - **Validation**:
+    - PHPUnit 5157 / 0 failure / 13 skipped;
+    - JS 75/75;
+    - build OK;
+    - E2E 197 passed / 1 skipped (audit crawl, by design) / 0 failed on 4 fresh clones of the migrated base; drag-a-template 20/20 in `--repeat-each=5`;
+    - real Chrome 158 (headed): POST 201, shift shown and persisted;
+    - recipe on `leezr_audit_c231` (owner / manager / employee / days package, desktop and mobile);
+    - leezr.test read only after migration: 22 screens with 200, 0 write, 0 error.

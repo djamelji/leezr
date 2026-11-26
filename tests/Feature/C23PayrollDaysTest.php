@@ -36,6 +36,7 @@ class C23PayrollDaysTest extends TestCase
         Model::unguard();
         Market::create(['key' => 'FR', 'name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris',
             'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
+        $this->seed(\Database\Seeders\MarketRuleSetSeeder::class); // C2.3.1 : the days counting is Market data (FR, « to review »)
         PlatformModule::create(['key' => 'workforce_payroll', 'name' => 'Payroll', 'is_enabled_globally' => true]);
         $this->company = Company::create(['name' => 'C23 Co', 'slug' => 'c23-'.uniqid(), 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
         $this->user = User::factory()->create();
@@ -83,5 +84,34 @@ class C23PayrollDaysTest extends TestCase
         $this->assertSame(30000, (int) $line($daily)->gross_breakdown['base_salary_cents'], '1.5 day × 200 € : half days counted, never hours');
         $d = $line($driver);
         $this->assertSame(['hours', 2100], [$d->gross_breakdown['counting'], (int) $d->worked_minutes], 'the hourly people of the same run are unchanged');
+    }
+
+    public function test_c231_a_days_package_whose_eligibility_the_market_does_not_establish_is_refused_not_guessed(): void
+    {
+        \App\Core\Markets\MarketRuleSet::query()->where('rule_key', 'time.days_counting')->delete();
+        $ops = $this->employee('Exploitation', 'forfait_jours', null, 'monthly', [[0, 1.0], [0, 1.0]], 'days');
+        $driver = $this->employee('Livreur', 'horaire', 35, 'monthly', [[420, null]], 'hours');
+        $run = PayrollRun::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'period_start' => '2026-05-01', 'period_end' => '2026-05-31',
+            'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']);
+        $run = app(ComputePayrollUseCase::class)->execute($run, $this->user->id)->fresh();
+        $this->assertNull(PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $ops->id)->first(), 'never computed in days nor in hours');
+        $this->assertContains('counting_unknown', collect($run->anomalies)->where('employee_id', $ops->id)->pluck('type')->all());
+        $this->assertNotNull(PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $driver->id)->first(), 'the hourly people are prepared');
+    }
+
+    public function test_c231_hours_beyond_an_inherited_threshold_are_kept_but_never_declared_as_overtime(): void
+    {
+        $e = $this->employee('Livreur', 'horaire', 35, 'monthly', [[480, null], [480, null]], 'hours');
+        TimesheetPeriod::withoutGlobalScopes()->where('employee_id', $e->id)->update(['total_overtime_minutes' => 120]);
+        DB::table('workforce_timesheet_lines')->where('employee_id', $e->id)->update(['daily_overtime_minutes' => 60,
+            'metadata' => json_encode(['overtime_basis' => ['daily_source' => 'derived_weekly_over_5', 'qualified' => false]])]);
+        $run = PayrollRun::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'period_start' => '2026-05-01', 'period_end' => '2026-05-31',
+            'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']);
+        $run = app(ComputePayrollUseCase::class)->execute($run, $this->user->id)->fresh();
+        $l = PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $e->id)->first();
+        $this->assertSame([false, 120], [$l->gross_breakdown['overtime_qualified'], (int) $l->gross_breakdown['overtime_unqualified_minutes']]);
+        $this->assertGreaterThan(0, (int) $l->gross_breakdown['overtime_cents'], 'the amount is kept as before (nothing changes silently)');
+        $a = collect($l->anomalies)->firstWhere('type', 'overtime_unqualified');
+        $this->assertSame([120, ['derived_weekly_over_5']], [$a['minutes'], $a['basis']]);
     }
 }

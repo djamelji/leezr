@@ -8705,7 +8705,7 @@
       "title": "Payroll Lines by Employee",
       "employee": "Employee",
       "worked": "Worked",
-      "overtime": "Overtime",
+      "overtime": "Beyond threshold",
       "grossBasis": "Gross Basis",
       "netPayable": "Net Payable",
       "employerCost": "Employer Cost",
@@ -8723,7 +8723,7 @@
         "title": "Working time",
         "planned": "Planned",
         "worked": "Worked",
-        "overtime": "Overtime",
+        "overtime": "Beyond threshold (to qualify)",
         "breaks": "Breaks"
       },
       "leave": {
@@ -8966,7 +8966,7 @@
       "clockOut": "Clock Out",
       "worked": "Worked",
       "break": "Break",
-      "overtime": "Overtime",
+      "overtime": "Beyond threshold",
       "leave": "Leave",
       "anomalies": "Anomalies",
       "restDay": "Rest"
@@ -8999,7 +8999,11 @@
         "unplanned_work": "Unplanned work",
         "leave_conflict": "Leave conflict",
         "late_arrival": "Late arrival",
-        "early_departure": "Early departure"
+        "early_departure": "Early departure",
+        "declaration_missing": "Declaration missing",
+        "declaration_pending": "Declaration to approve",
+        "declaration_without_hours": "Day confirmed without hours (former mode)",
+        "counting_unknown": "Counting not verifiable (days package)"
       }
     },
     "dialogs": {
@@ -9026,7 +9030,7 @@
     "totals": {
       "planned": "Planned",
       "worked": "Actual",
-      "overtime": "Overtime",
+      "overtime": "Beyond threshold (to qualify)",
       "breaks": "Breaks",
       "night": "Night",
       "sunday": "Sunday",
@@ -9089,7 +9093,14 @@
       "holiday": "Holiday",
       "noCalendar": "calendar not configured",
       "noNightWindow": "night window not defined"
-    }
+    },
+    "overtimeUnqualified": "Hours beyond an inherited daily threshold ({source}): a finding to qualify, not regulatory overtime (qualification: lot C4).",
+    "overtimeSource": {
+      "company_policy": "historical company setting",
+      "derived_weekly_over_5": "weekly hours ÷ 5",
+      "rule": "working-time rule"
+    },
+    "countingUnknown": "Days package declared in the contract, but its eligibility is not established by the Market: declared days are shown, no calculation (hours, overtime, payroll) is made."
   },
   "planning": {
     "title": "Planning",
@@ -14476,7 +14487,8 @@
       "employee": "customised",
       "job_role": "inherited from the position {role}",
       "company": "inherited from the company",
-      "builtin": "default setting"
+      "builtin": "default setting",
+      "work_model": "inherited from the contract regime"
     },
     "countsHours": "Hourly regime: counted in hours.",
     "policyToReview": "Setting to review: the market does not allow the chosen configuration.",
@@ -15322,7 +15334,8 @@
     },
     "counting": {
       "hours": "Counted in hours",
-      "days": "Counted in days"
+      "days": "Counted in days",
+      "unknown": "Counting not verifiable"
     },
     "origin": {
       "employee": "individual exception",
@@ -15341,9 +15354,10 @@
     },
     "warnings": {
       "clock_on_days_contract": "Punching on a contract counted in days: punched days count as days, never as hours nor overtime.",
-      "days_counting_not_published": "The Market publishes no regime counted in days: everything is counted in hours.",
+      "days_counting_not_published": "The Market publishes no work model counted in days.",
       "mode_c_without_substitute": "No-punch mode not accepted by the Market: punching applies.",
-      "geo_required_without_justification": "Mandatory geolocation without justification: conditional geolocation applied."
+      "geo_required_without_justification": "Mandatory geolocation without justification: conditional geolocation applied.",
+      "days_eligibility_unverifiable": "Days package declared in the contract, but its eligibility is not established by the Market: the work model is kept, nothing is counted in hours, and payroll and planning publication are refused until the Platform publishes this referential."
     },
     "schemaPending": "Upgrade pending: declared hours, regime policies and workload reviews will be available after the C2.3 migration.",
     "rights": {
@@ -15374,8 +15388,8 @@
       "current": "in force",
       "scheduled": "scheduled"
     },
-    "counterTitle": "Days package counter — {year}",
-    "cap": "Contract cap",
+    "counterTitle": "Declared days — {year}",
+    "cap": "Cap stated in the contract",
     "capMissing": "not set",
     "worked": "Worked days",
     "remaining": "Remaining",
@@ -15383,7 +15397,7 @@
     "leave": "Leave days",
     "overCap": "Days package cap exceeded.",
     "conflicts": "Day declared worked on a leave (not counted): {dates}",
-    "referenceNote": "Shown per calendar year: the reference period of the package is not published as data, this is not a rule.",
+    "referenceNote": "Calendar-year display (presentation). The package's reference period is recorded neither in the contract nor in the Market: no balance and no cap overrun is computed.",
     "reviews": "Workload follow-up",
     "addReview": "New review",
     "reviewHint": "Recorded periodic review. No frequency is imposed by the application.",
@@ -15428,6 +15442,9 @@
     },
     "daysValue": "{n} d",
     "notApplicable": "n/a (days)",
-    "noContract": "no contract"
+    "noContract": "no contract",
+    "eligibilityUnverifiable": "Eligibility to counting in days not verifiable (no Market referential).",
+    "eligibilityToReview": "Eligibility to counting in days: Market data “to review”.",
+    "legacyNoHours": "Day confirmed (former mode, no hours): hours to complete"
   }
 }

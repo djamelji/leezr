@@ -16,6 +16,12 @@ use Carbon\CarbonImmutable;
  * punched days of a person in mode A — never on an approved leave (a worked declaration on a leave is a CONFLICT, not
  * counted) ; leaves are shown apart. Nothing is converted into hours. The reference period of the cap is not published
  * as data : the window shown is the calendar year, said as a presentation, never as a rule.
+ *
+ * C2.3.1 — the cap belongs to a CONTRACTUAL reference period that no data records (neither the contract nor the
+ * Market) : the counter therefore never computes « remaining days » nor « over the cap » against the calendar year
+ * (they would read as contractual) ; it shows the declared days of the window and the contract's cap side by side.
+ * A declared days package whose eligibility the Market does not establish is counted the same way, marked
+ * « unverifiable » (`eligibility`).
  */
 final class ForfaitDaysCounter
 {
@@ -47,7 +53,7 @@ final class ForfaitDaysCounter
         $byMonth = array_fill(1, 12, 0.0);
         foreach ($decl as $d) {
             $date = $d->date->toDateString();
-            if (! (TimePolicyResolver::at($employee, $date)['eligible_days'] ?? false)) {
+            if (! self::daysDay($employee, $date)) {
                 continue; // a day of the contract counted in hours (before / after a regime change) is not a forfait day
             }
             $days = $d->days();
@@ -68,20 +74,30 @@ final class ForfaitDaysCounter
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->whereNotNull('clock_in')->pluck('date')
             ->map(fn ($d) => CarbonImmutable::parse($d)->toDateString())->unique();
         foreach ($punched as $date) {
-            if ($declared->has($date) || isset($leaveDates[$date]) || ! (TimePolicyResolver::at($employee, $date)['eligible_days'] ?? false)) {
+            if ($declared->has($date) || isset($leaveDates[$date]) || ! self::daysDay($employee, $date)) {
                 continue;
             }
             $worked += 1;
             $byMonth[(int) substr($date, 5, 2)] += 1;
         }
 
+        $eligibility = TimePolicyResolver::at($employee, $at->toDateString())['days_eligibility'] ?? null;
+
         return [
             'year' => $year, 'cap' => $cap, 'cap_source' => $cap !== null ? 'contract' : null,
-            'worked_days' => $worked, 'pending_days' => $pending, 'remaining_days' => $cap !== null ? $cap - $worked : null,
-            'over_cap' => $cap !== null && $worked > $cap, 'rest_days_declared' => $rest, 'absence_days_declared' => $absence,
+            // C2.3.1 — no contractual reference period recorded : nothing computed against the cap over a calendar year
+            'worked_days' => $worked, 'pending_days' => $pending, 'remaining_days' => null, 'over_cap' => null,
+            'cap_period' => null, 'cap_comparison' => 'not_computed', 'eligibility' => $eligibility,
+            'rest_days_declared' => $rest, 'absence_days_declared' => $absence,
             'leave_days' => count($leaveDates), 'conflicts' => array_values(array_unique($conflicts)),
             'by_month' => array_map(fn ($v) => round($v, 1), $byMonth),
             'reference' => 'calendar_year', 'reference_published' => false, // a presentation, not a published rule
         ];
+    }
+
+    /** A day of a contract counted in days, or declaring a days package (eligibility unverifiable) — never an hourly day. */
+    private static function daysDay(Employee $employee, string $date): bool
+    {
+        return in_array(TimePolicyResolver::at($employee, $date)['counting'] ?? 'hours', ['days', 'unknown'], true);
     }
 }

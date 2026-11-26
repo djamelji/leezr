@@ -93,14 +93,20 @@ final class TimePolicyResolver
         }
 
         // C2.3 — counting follows the contract (Market data) ; the mode only says how the time is captured
-        $eligibleDays = $workModel !== null && in_array($workModel, $rules['days_counting_work_models'], true);
-        $counting = $eligibleDays ? 'days' : 'hours';
-        $tracking = match ($mode) { 'B' => $eligibleDays ? 'days' : 'hours', 'C' => 'substitute', default => 'clock' };
-        if ($mode === 'A' && $eligibleDays) {
+        $eligibility = self::daysEligibility($workModel, $rules);
+        $eligibleDays = $eligibility['status'] === 'eligible';
+        // C2.3.1 — a contract that DECLARES a days package whose eligibility the Market does not establish keeps its
+        // regime : it is never counted in hours by default, the counting is « unknown » (calculations refused)
+        $counting = $eligibleDays ? 'days' : ($eligibility['declared_days'] ? 'unknown' : 'hours');
+        $tracking = match ($mode) { 'B' => $eligibility['declared_days'] || $eligibleDays ? 'days' : 'hours', 'C' => 'substitute', default => 'clock' };
+        if ($mode === 'A' && ($eligibleDays || $eligibility['declared_days'])) {
             $warnings[] = 'clock_on_days_contract'; // punched days are counted as days ; no hourly overtime
         }
         if (! $rules['days_counting_defined']) {
             $warnings[] = 'days_counting_not_published'; // no Market data : nothing is counted in days
+        }
+        if ($eligibility['status'] === 'unverifiable') {
+            $warnings[] = 'days_eligibility_unverifiable';
         }
 
         // Channels: subset of the Company's, minus providers not configured.
@@ -132,6 +138,8 @@ final class TimePolicyResolver
             'counting' => $counting,
             'tracking' => $tracking,          // C2.3 — clock | hours | days | substitute
             'eligible_days' => $eligibleDays, // C2.3 — the contract regime is counted in days (Market data)
+            // C2.3.1 — what the contract declares vs what the Market establishes (eligible | unverifiable | not_days)
+            'days_eligibility' => $eligibility,
             'days_counting_review' => $rules['days_counting_review'],
             'work_model' => $workModel,
             'half_day_allowed' => (bool) ($policy?->half_day_allowed ?? true),
@@ -146,6 +154,27 @@ final class TimePolicyResolver
             'conflicts' => $conflicts,
             'warnings' => $warnings,
             'date' => $day,
+        ];
+    }
+
+    /**
+     * C2.3.1 — a contract regime that DECLARES a days package (a structural property of the contract model : its cap
+     * lives in `forfait_days`), distinguished from its eligibility, which only the Market data establishes
+     * (`time.days_counting`, with its review status). Never a legal value in code : without the Market data the
+     * eligibility is « unverifiable », the regime is kept and nothing is counted in hours by default.
+     */
+    public const DECLARED_DAYS_MODELS = ['forfait_jours'];
+
+    public static function daysEligibility(?string $workModel, array $rules): array
+    {
+        $declared = $workModel !== null && in_array($workModel, self::DECLARED_DAYS_MODELS, true);
+        $listed = $workModel !== null && in_array($workModel, $rules['days_counting_work_models'], true);
+
+        return [
+            'declared_days' => $declared,
+            'status' => $listed ? 'eligible' : ($declared ? 'unverifiable' : 'not_days'),
+            'market_defined' => (bool) $rules['days_counting_defined'],
+            'review' => $listed ? $rules['days_counting_review'] : null,
         ];
     }
 

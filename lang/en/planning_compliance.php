@@ -23,6 +23,7 @@ return [
     'company_reason' => 'Justified exception: “:reason”.',
     'no_derogation' => 'Mandatory rule: no applicable derogation is published, a confirmation is not enough.',
     'regime_hours' => 'Work model “:model”: hourly maximums do not apply as such; model not qualified.',
+    'days_eligibility' => 'days package declared in the contract without eligibility published by the Market (time.days_counting): whether the maximum durations apply cannot be checked',
     'reference_missing' => 'No reference week published for this Market: weekly checks not verifiable.',
     'rule_missing' => ':rule: no value published or configured — not verifiable.',
     'convention_discarded' => 'Collective agreement provision « :rule » (:value, population: :population) identified but not applied: :reason.',

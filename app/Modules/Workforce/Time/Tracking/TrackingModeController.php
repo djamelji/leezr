@@ -34,7 +34,7 @@ class TrackingModeController extends Controller
         $now = TimePolicyResolver::at($e);
         $ready = SchemaGate::ready('tracking_modes');
         $history = TrackingModeHistory::for($e);
-        $daysEver = collect($history)->contains(fn ($s) => $s['counting'] === 'days');
+        $daysEver = collect($history)->contains(fn ($s) => in_array($s['counting'], ['days', 'unknown'], true)); // C2.3.1 : a declared days package too
 
         return response()->json([
             'effective' => $now, 'history' => $history, 'schema_ready' => $ready,
@@ -95,7 +95,7 @@ class TrackingModeController extends Controller
         }
 
         return response()->json(['effective' => $p, 'history' => TrackingModeHistory::for($me), 'leave_days' => (object) $leaveDays,
-            'counter' => ($p['counting'] ?? 'hours') === 'days' ? ForfaitDaysCounter::for($me, (int) now()->year) : null]);
+            'counter' => in_array($p['counting'] ?? 'hours', ['days', 'unknown'], true) ? ForfaitDaysCounter::for($me, (int) now()->year) : null]);
     }
 
     public function storeReview(Request $request, int $employeeId): JsonResponse

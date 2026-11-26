@@ -75,6 +75,67 @@ async function gotoGrid(page) {
 
 const cell = (page, emp, date) => page.locator(`[data-droppable="1"][data-emp="${emp}"][data-date="${date}"]`).first()
 
+// C2.3.1 — deterministic drag : the target row is ISOLATED (grid search on the employee's name, so it is the first row,
+// next to the palette), the target cell is CENTRED inside the scroll container (far from the 48 px auto-scroll edges)
+// before the drag starts, and the element under the pointer is checked to BE the target before release. No more skip
+// on « target not reached » : the POST must leave and the shift must appear.
+async function isolateRow(page, emp) {
+  const e = await apiRequest(page, { method: 'GET', path: '/api/workforce/employees?per_page=1000' })
+  const list = Array.isArray(e.json) ? e.json : (e.json?.data || e.json?.employees || [])
+  const p = list.find(x => Number(x.id) === Number(emp)) || {}
+  const full = `${p.first_name || ''} ${p.last_name || ''}`.trim()
+  expect(full, 'employee name readable').not.toBe('')
+  await page.locator('[data-test="grid-search"] input').fill(full)
+  await page.waitForTimeout(400)
+  // the search may keep homonyms : the target row must be visible, and be the first one
+  await expect(page.locator(`[data-droppable="1"][data-emp="${emp}"]`).first()).toBeVisible()
+  const firstEmp = await page.locator('[data-droppable="1"]').first().getAttribute('data-emp')
+  expect(Number(firstEmp), 'target row first after the search').toBe(Number(emp))
+}
+
+async function centreInGrid(target) {
+  await target.evaluate(el => {
+    const sc = el.closest('.planning-scroll')
+    el.scrollIntoView({ block: 'center', inline: 'center' })
+    if (sc) {
+      const r = sc.getBoundingClientRect(), c = el.getBoundingClientRect()
+      sc.scrollTop += (c.top + c.height / 2) - (r.top + r.height / 2)
+      sc.scrollLeft += (c.left + c.width / 2) - (r.left + r.width / 2)
+    }
+  })
+}
+
+async function deterministicDrag(page, source, target) {
+  await centreInGrid(target)
+  await expect(source).toBeInViewport()
+  await expect(target).toBeInViewport()
+  const s = await source.boundingBox()
+  const t = await target.boundingBox()
+  const edge = await target.evaluate(el => {
+    const r = el.closest('.planning-scroll')?.getBoundingClientRect()
+    const c = el.getBoundingClientRect(), x = c.left + c.width / 2, y = c.top + c.height / 2
+
+    return r ? Math.min(x - r.left, r.right - x, y - r.top, r.bottom - y) : 999
+  })
+  expect(edge, 'target away from the auto-scroll edges').toBeGreaterThan(48)
+  const tx = t.x + t.width / 2, ty = t.y + t.height / 2
+  await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(s.x + s.width / 2 + 10, s.y + s.height / 2 + 10) // threshold (not a click)
+  await page.mouse.move(tx, ty, { steps: 12 })
+  await page.waitForTimeout(150)
+  // the element under the pointer IS the target cell (no drift) — then release
+  const under = await page.evaluate(([x, y]) => {
+    const c = document.elementFromPoint(x, y)?.closest('[data-droppable="1"]')
+
+    return c ? { emp: Number(c.dataset.emp), date: c.dataset.date } : null
+  }, [tx, ty])
+  await page.mouse.move(tx, ty)
+  await page.mouse.up()
+
+  return under
+}
+
 test('A — modèle glissé vers une cellule : création serveur + persistance après reload', async ({ page }) => {
   test.setTimeout(120000)
   await loginCompany(page)
@@ -85,27 +146,27 @@ test('A — modèle glissé vers une cellule : création serveur + persistance a
 
   await gotoGrid(page)
   const row = await schedulableEmployee(page, '06:15', '06:45', 1) // même fenêtre que le modèle glissé
-  test.skip(!row, 'Aucun salarié planifiable avec jours libres.')
+  expect(row, 'a schedulable employee with a free day exists on the recipe clone').not.toBeNull()
   const date = row.dates[0]
+  await isolateRow(page, row.emp)
 
+  // the palette is filtered on the dragged template (shared E2E bases accumulate templates : the card may be off-screen)
+  await page.getByPlaceholder(/Rechercher un modèle|Search a template|Search templates/i).fill(name)
   const card = page.locator('[data-test="palette-template"]', { hasText: name }).first()
-  const [resp] = await Promise.all([
-    page.waitForResponse(r => /\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST', { timeout: 20000 }).catch(() => null),
-    pointerDrag(page, card, cell(page, row.emp, date)),
+  await expect(card).toBeVisible()
+  const target = cell(page, row.emp, date)
+  const [resp, under] = await Promise.all([
+    page.waitForResponse(r => /\/planning\/shifts$/.test(r.url()) && r.request().method() === 'POST', { timeout: 20000 }),
+    deterministicDrag(page, card, target),
   ])
-  // Base E2E saturée (48h) ou cible hors d'atteinte : skip honnête (mécanisme palette→création aussi
-  // prouvé par le test 4B.2 application groupée, et le déplacement par pointeur par le scénario B).
-  test.skip(!resp || resp.status() !== 201, 'Capacité/cible indisponible sur la base E2E partagée.')
+  expect(under, 'released on the target cell').toEqual({ emp: row.emp, date })
   expect(resp.status()).toBe(201)
   const createdShift = await resp.json()
-
-  // Sur la base E2E saturée, les seuls salariés avec capacité sont loin dans la liste → l'auto-scroll du
-  // drag peut dériver vers une cellule voisine. Si le drop n'a pas atteint la cible visée, skip honnête
-  // (le mécanisme est prouvé par B — déplacement pointeur — et 4B.2 — création groupée).
-  test.skip(createdShift.employee_id !== row.emp, 'Cible lointaine non atteinte de façon fiable (base saturée).')
+  expect(createdShift.employee_id).toBe(row.emp)
   expect((createdShift.date || '').slice(0, 10)).toBe(date)
 
-  // Persistance UI : la cellule porte un shift après rechargement (autorité serveur déjà confirmée).
+  // the shift appears in the cell (without reload), then persists after reload (server authority)
+  await expect(target.locator('.plan-shift').first()).toBeVisible({ timeout: 10000 })
   await gotoGrid(page)
   const after = (await cells(page)).find(c => c.emp === row.emp && c.date === date)
   expect(after?.hasShift).toBeTruthy()

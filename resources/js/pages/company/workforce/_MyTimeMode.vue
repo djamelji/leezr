@@ -64,9 +64,13 @@ function buildWeek() {
 
     const leave = leaveDays.value?.[iso]
 
-    return { date: iso, future: iso > today(), leave: leave !== undefined ? (leave || t('tracking.week.leave')) : null, kind: ex?.kind || (leave !== undefined ? 'absence' : k < 5 ? 'worked' : 'rest'),
-      start_time: ex?.start_time || '08:00', end_time: ex?.end_time || '16:00', break_minutes: ex?.break_minutes ?? 30, status: ex?.status || null,
-      include: !ex && leave === undefined && iso <= today() }
+    // C2.3.1 — a day confirmed in the former mode (no hours) : kept, shown as such, never prefilled with invented hours
+    const legacy = !!ex && ex.worked_minutes == null && ['worked', 'half_am', 'half_pm'].includes(ex.kind)
+
+    return { date: iso, future: iso > today(), leave: leave !== undefined ? (leave || t('tracking.week.leave')) : null, legacy,
+      kind: legacy ? 'worked' : (ex?.kind || (leave !== undefined ? 'absence' : k < 5 ? 'worked' : 'rest')),
+      start_time: legacy ? '' : (ex?.start_time || '08:00'), end_time: legacy ? '' : (ex?.end_time || '16:00'), break_minutes: ex?.break_minutes ?? (legacy ? 0 : 30), status: ex?.status || null,
+      include: (!ex || legacy) && leave === undefined && iso <= today() }
   })
 }
 const minutesOf = r => {
@@ -97,7 +101,7 @@ watch([policy, days], () => { if (hoursMode.value) buildWeek() })
 watch(policy, async p => {
   const tr = p ? await $api('/workforce/me/tracking').catch(() => null) : null
   leaveDays.value = tr?.leave_days || {}
-  counter.value = p?.counting === 'days' ? (tr?.counter || null) : null
+  counter.value = ['days', 'unknown'].includes(p?.counting) ? (tr?.counter || null) : null
   if (hoursMode.value) buildWeek()
 })
 
@@ -133,7 +137,7 @@ defineExpose({ policy })
         <VCardTitle>{{ hoursMode ? t('tracking.week.title') : t('myTime.modeB.title') }}</VCardTitle>
       </VCardItem>
       <p class="text-body-2 text-medium-emphasis px-6 mb-0">
-        {{ policy.counting === 'days' ? t('myTime.modeB.days') : t('tracking.week.modeHint') }}
+        {{ policy.counting === 'days' ? t('myTime.modeB.days') : policy.counting === 'unknown' ? t('tracking.eligibilityUnverifiable') : t('tracking.week.modeHint') }}
       </p>
       <!-- C2.3 — declared hours : my week, day by day (never a future day) -->
       <VCardText
@@ -203,6 +207,17 @@ defineExpose({ policy })
             :tone="tone(r.status)"
             :label="t(`myTime.status.${r.status}`)"
           />
+          <div
+            v-if="r.legacy"
+            class="text-caption text-warning w-100"
+            :data-test="`my-week-legacy-${r.date}`"
+          >
+            <VIcon
+              icon="tabler-alert-triangle"
+              size="14"
+              class="me-1"
+            />{{ t('tracking.legacyNoHours') }}
+          </div>
         </div>
         <div class="d-flex align-center gap-3 mt-2">
           <span class="text-body-2">{{ t('tracking.week.total') }} : <strong data-test="my-week-total">{{ hm(weekTotal) }}</strong></span>
@@ -225,8 +240,11 @@ defineExpose({ policy })
           data-test="my-forfait-counter"
         >
           {{ t('tracking.worked') }} : <strong>{{ Number(counter.worked_days).toLocaleString(locale) }}</strong><template v-if="counter.cap !== null">
-            / {{ counter.cap }} · {{ t('tracking.remaining') }} : <strong>{{ Number(counter.remaining_days).toLocaleString(locale) }}</strong>
+            · {{ t('tracking.cap') }} : {{ counter.cap }}
           </template>
+          <div class="text-caption text-medium-emphasis">
+            {{ t('tracking.referenceNote') }}
+          </div>
         </div>
         <div
           v-if="todayDecl"

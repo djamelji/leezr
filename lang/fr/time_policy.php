@@ -39,4 +39,7 @@ return [
     'not_own_declaration' => 'Vous ne pouvez pas déclarer pour vous-même par cette voie : utilisez Mon espace.',
     'payroll_zero_days' => 'Aucune journée travaillée sur la période (contrat décompté en jours).',
     'payroll_mixed_counting' => 'Le décompte a changé pendant la période (heures puis jours, ou l\'inverse) : à vérifier, rien n\'est converti.',
+    'payroll_counting_unknown' => 'Forfait jours déclaré au contrat, mais son éligibilité n\'est pas établie par le Market (référentiel « régimes décomptés en jours » absent) : ni jours ni heures ne sont calculés, la ligne n\'est pas préparée.',
+    'payroll_overtime_unqualified' => ':hours h au-delà d\'un seuil quotidien hérité : constat à qualifier, pas une variable réglementaire fiable (qualification des heures supplémentaires : lot C4).',
+    'dsn_overtime_unqualified' => 'DSN refusée : des heures au-delà d\'un seuil hérité ne sont pas qualifiées en heures supplémentaires (lot C4). Elles ne peuvent pas être déclarées comme telles.',
 ];

@@ -320,6 +320,19 @@ class ExportPayrollDsnUseCaseTest extends TestCase
     // Guards
     // ═══════════════════════════════════════════════════════════════
 
+    /** C2.3.1 — hours beyond an inherited threshold are not qualified overtime before C4 : never declared as such. */
+    public function test_unqualified_overtime_is_never_declared_as_overtime(): void
+    {
+        \Illuminate\Support\Facades\DB::table('workforce_payroll_lines')->where('id', $this->line->id)->update(['gross_breakdown' => json_encode(array_merge($this->line->gross_breakdown, ['overtime_cents' => 4500, 'overtime_daily_cents' => 4500, 'overtime_daily_hours' => 2.0, 'overtime_qualified' => false]))]);
+        try {
+            (new ExportPayrollDsnUseCase)->execute($this->run, $this->user->id);
+            $this->fail('declared unqualified overtime');
+        } catch (\DomainException $e) {
+            $this->assertStringContainsString('C4', $e->getMessage());
+        }
+        $this->assertSame(0, DsnDeclaration::withoutGlobalScopes()->where('payroll_run_id', $this->run->id)->count(), 'nothing written');
+    }
+
     public function test_blocks_draft_status(): void
     {
         $this->run->status = PayrollRun::STATUS_DRAFT;

@@ -8706,7 +8706,7 @@
       "title": "Lignes de paie par employé",
       "employee": "Employé",
       "worked": "Travaillé",
-      "overtime": "Heures sup.",
+      "overtime": "Au-delà du seuil",
       "grossBasis": "Brut base",
       "netPayable": "Net à payer",
       "employerCost": "Coût employeur",
@@ -8724,7 +8724,7 @@
         "title": "Temps de travail",
         "planned": "Planifié",
         "worked": "Travaillé",
-        "overtime": "Heures supplémentaires",
+        "overtime": "Au-delà du seuil (à qualifier)",
         "breaks": "Pauses"
       },
       "leave": {
@@ -8967,7 +8967,7 @@
       "clockOut": "Départ",
       "worked": "Travaillé",
       "break": "Pause",
-      "overtime": "Heures sup.",
+      "overtime": "Au-delà du seuil",
       "leave": "Congé",
       "anomalies": "Anomalies",
       "restDay": "Repos"
@@ -9000,7 +9000,11 @@
         "unplanned_work": "Travail non planifié",
         "leave_conflict": "Conflit avec un congé",
         "late_arrival": "Arrivée tardive",
-        "early_departure": "Départ anticipé"
+        "early_departure": "Départ anticipé",
+        "declaration_missing": "Déclaration manquante",
+        "declaration_pending": "Déclaration à valider",
+        "declaration_without_hours": "Journée confirmée sans heures (ancien mode)",
+        "counting_unknown": "Décompte non vérifiable (forfait jours)"
       }
     },
     "dialogs": {
@@ -9027,7 +9031,7 @@
     "totals": {
       "planned": "Planifié",
       "worked": "Constaté",
-      "overtime": "Heures sup.",
+      "overtime": "Au-delà du seuil (à qualifier)",
       "breaks": "Pauses",
       "night": "Nuit",
       "sunday": "Dimanche",
@@ -9090,7 +9094,14 @@
       "holiday": "Férié",
       "noCalendar": "calendrier non configuré",
       "noNightWindow": "plage de nuit non définie"
-    }
+    },
+    "overtimeUnqualified": "Heures au-delà d'un seuil quotidien hérité ({source}) : un constat à qualifier, pas des heures supplémentaires réglementaires (qualification : lot C4).",
+    "overtimeSource": {
+      "company_policy": "réglage historique de l'entreprise",
+      "derived_weekly_over_5": "durée hebdomadaire ÷ 5",
+      "rule": "règle de temps de travail"
+    },
+    "countingUnknown": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : les jours déclarés sont affichés, aucun calcul (heures, heures supplémentaires, paie) n'est fait."
   },
   "planning": {
     "title": "Planning",
@@ -14494,7 +14505,8 @@
       "employee": "personnalisé",
       "job_role": "hérité du poste {role}",
       "company": "hérité de l'entreprise",
-      "builtin": "réglage par défaut"
+      "builtin": "réglage par défaut",
+      "work_model": "hérité du régime du contrat"
     },
     "countsHours": "Régime horaire : décompte en heures.",
     "policyToReview": "Réglage à revoir : le marché n'autorise pas la configuration choisie.",
@@ -15340,7 +15352,8 @@
     },
     "counting": {
       "hours": "Décompte en heures",
-      "days": "Décompte en jours"
+      "days": "Décompte en jours",
+      "unknown": "Décompte non vérifiable"
     },
     "origin": {
       "employee": "exception individuelle",
@@ -15359,9 +15372,10 @@
     },
     "warnings": {
       "clock_on_days_contract": "Pointage sur un contrat décompté en jours : les journées pointées sont comptées en jours, jamais en heures ni en heures supplémentaires.",
-      "days_counting_not_published": "Le Market ne publie aucun régime décompté en jours : tout est décompté en heures.",
+      "days_counting_not_published": "Le Market ne publie aucun régime décompté en jours.",
       "mode_c_without_substitute": "Mode sans pointage non admis par le Market : le pointage s'applique.",
-      "geo_required_without_justification": "Géolocalisation obligatoire sans justification : géolocalisation conditionnelle appliquée."
+      "geo_required_without_justification": "Géolocalisation obligatoire sans justification : géolocalisation conditionnelle appliquée.",
+      "days_eligibility_unverifiable": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : le régime est conservé, rien n'est décompté en heures, et la paie comme la publication du planning sont refusées tant que la Platform n'a pas publié ce référentiel."
     },
     "schemaPending": "Mise à niveau en attente : déclaration des heures, politique par régime et suivi de charge seront disponibles après la migration C2.3.",
     "rights": {
@@ -15392,8 +15406,8 @@
       "current": "en vigueur",
       "scheduled": "programmé"
     },
-    "counterTitle": "Compteur du forfait — {year}",
-    "cap": "Plafond du contrat",
+    "counterTitle": "Jours déclarés — {year}",
+    "cap": "Plafond indiqué au contrat",
     "capMissing": "non renseigné",
     "worked": "Jours travaillés",
     "remaining": "Restant",
@@ -15401,7 +15415,7 @@
     "leave": "Jours de congé",
     "overCap": "Plafond du forfait dépassé.",
     "conflicts": "Journée déclarée travaillée sur un congé (non comptée) : {dates}",
-    "referenceNote": "Affichage par année civile : la période de référence du forfait n'est pas publiée comme donnée, ce n'est pas une règle.",
+    "referenceNote": "Affichage par année civile (présentation). La période de référence du forfait n'est enregistrée ni au contrat ni au Market : aucun solde ni dépassement du plafond n'est calculé.",
     "reviews": "Suivi de la charge de travail",
     "addReview": "Nouveau suivi",
     "reviewHint": "Revue périodique tracée. Aucune fréquence n'est imposée par l'application.",
@@ -15446,6 +15460,9 @@
     },
     "daysValue": "{n} j",
     "notApplicable": "sans objet (jours)",
-    "noContract": "sans contrat"
+    "noContract": "sans contrat",
+    "eligibilityUnverifiable": "Éligibilité au décompte en jours non vérifiable (référentiel Market absent).",
+    "eligibilityToReview": "Éligibilité au décompte en jours : donnée Market « à revoir ».",
+    "legacyNoHours": "Journée confirmée (ancien mode, sans heures) : heures à compléter"
   }
 }

@@ -122,7 +122,7 @@ const saveReview = async () => {
           <VChip
             size="small"
             label
-            :color="eff.counting === 'days' ? 'info' : 'secondary'"
+            :color="eff.counting === 'days' ? 'info' : eff.counting === 'unknown' ? 'warning' : 'secondary'"
             data-test="tracking-counting"
           >
             {{ t(`tracking.counting.${eff.counting}`) }}
@@ -253,7 +253,23 @@ const saveReview = async () => {
           >
             {{ t('tracking.conflicts', { dates: counter.conflicts.map(formatDate).join(', ') }) }}
           </VAlert>
-          <div class="text-caption text-medium-emphasis mt-1">
+          <div
+            v-if="counter.eligibility?.status === 'unverifiable'"
+            class="text-caption text-warning mt-1"
+            data-test="tracking-counter-unverifiable"
+          >
+            {{ t('tracking.eligibilityUnverifiable') }}
+          </div>
+          <div
+            v-else-if="counter.eligibility?.review && counter.eligibility.review !== 'validated'"
+            class="text-caption text-medium-emphasis mt-1"
+          >
+            {{ t('tracking.eligibilityToReview') }}
+          </div>
+          <div
+            class="text-caption text-medium-emphasis mt-1"
+            data-test="tracking-counter-reference"
+          >
             {{ t('tracking.referenceNote') }}
           </div>
         </VCardText>

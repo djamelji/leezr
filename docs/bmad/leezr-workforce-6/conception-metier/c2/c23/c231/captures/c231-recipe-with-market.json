@@ -1,0 +1,74 @@
+[
+ {
+  "k": "B. fiche Lucie — compteur",
+  "v": "JOURS DÉCLARÉS — 2026 Plafond indiqué au contrat : 218 Jours travaillés : 0 Dont en attente : 0 Jours de congé : 1 Éligibilité au décompte en jours : donnée Market « à revoir ». Affichage par année civile (présentation). La période de référence du forfait n'est enregistrée ni au contrat ni au Market : aucun solde ni dépassement du plafond n'est calculé."
+ },
+ {
+  "k": "B. mot « Restant » absent",
+  "v": true
+ },
+ {
+  "k": "C. feuille livreur générée",
+  "v": 201
+ },
+ {
+  "k": "C. totaux",
+  "v": "Planifié 40h00 Constaté 18h30 Au-delà du seuil (à qualifier) 4h30 Pauses 0h00 Nuit plage de nuit non définie Dimanche 0h00 Jours fériés 0h00"
+ },
+ {
+  "k": "C. provenance",
+  "v": "Heures au-delà d'un seuil quotidien hérité (durée hebdomadaire ÷ 5) : un constat à qualifier, pas des heures supplémentaires réglementaires (qualification : lot C4)."
+ },
+ {
+  "k": "D. feuille Sal générée",
+  "v": 201
+ },
+ {
+  "k": "D. lundi : anomalies",
+  "v": [
+   "declaration_without_hours"
+  ]
+ },
+ {
+  "k": "D. mobile Sal — lundi signalé",
+  "v": "Journée confirmée (ancien mode, sans heures) : heures à compléter"
+ },
+ {
+  "k": "D. heures pré-remplies (doivent être vides)",
+  "v": [
+   "",
+   ""
+  ]
+ },
+ {
+  "k": "D. semaine envoyée",
+  "v": 201
+ },
+ {
+  "k": "D. manager — déclaration de Sal",
+  "v": {
+   "status": "declared",
+   "worked_minutes": 450,
+   "rights": {
+    "declare_for": false,
+    "review": false,
+    "set_exception": false,
+    "approve": true
+   }
+  }
+ },
+ {
+  "k": "D. feuille Sal après complétion",
+  "v": {
+   "generated": 201,
+   "worked": 450,
+   "anomalies": [
+    "declaration_pending"
+   ]
+  }
+ },
+ {
+  "k": "errors",
+  "v": []
+ }
+]

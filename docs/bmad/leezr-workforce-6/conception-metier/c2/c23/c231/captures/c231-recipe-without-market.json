@@ -1,0 +1,43 @@
+[
+ {
+  "k": "A. fiche Lucie — décompte",
+  "v": "Décompte non vérifiable"
+ },
+ {
+  "k": "A. avertissement",
+  "v": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : le régime est conservé, rien n'est décompté en heures, et la paie comme la publication du planning sont refusées tant que la Platform n'a pas publié ce référentiel."
+ },
+ {
+  "k": "A. compteur",
+  "v": "JOURS DÉCLARÉS — 2026 Plafond indiqué au contrat : 218 Jours travaillés : 0 Dont en attente : 0 Jours de congé : 1 Éligibilité au décompte en jours non vérifiable (référentiel Market absent). Affichage par année civile (présentation). La période de référence du forfait n'est enregistrée ni au contrat ni au Market : aucun solde ni dépassement du plafond n'est calculé."
+ },
+ {
+  "k": "A. feuille Lucie générée",
+  "v": 201
+ },
+ {
+  "k": "A. feuille — alerte",
+  "v": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : les jours déclarés sont affichés, aucun calcul (heures, heures supplémentaires, paie) n'est fait."
+ },
+ {
+  "k": "A. feuille — totaux",
+  "v": "Planifié 42h30 Constaté 0 j Au-delà du seuil (à qualifier) sans objet (jours) Pauses 0h00 Nuit plage de nuit non définie Dimanche 0h00 Jours fériés 0h00"
+ },
+ {
+  "k": "A. publication refusée",
+  "v": {
+   "draft": 201,
+   "status": 422,
+   "code": "planning_compliance_referential_incomplete",
+   "message": "Publication impossible : le référentiel essentiel du temps de travail du Market « FR » est incomplet (forfait jours déclaré au contrat sans éligibilité publiée par le Market (time.days_counting) : l'application des durées maximales ne peut pas être vérifiée). Une confirmation ne suffit pas : la Platform doit le compléter (Marchés › FR › Règles)."
+  }
+ },
+ {
+  "k": "A. mobile Lucie",
+  "v": "Confirmer ma journée Éligibilité au décompte en jours non vérifiable (référentiel Market absent). Jours travaillés : 0 · Plafond indiqué au contrat : 218 Affichage par année civile (présentation). La période de référence du forfait n'est enregistrée ni au contrat ni au Market : aucun solde ni dépassement du plafond n'est calculé. Journée travaillée Demi-journée (matin) Demi-journée (après-midi) Re"
+ },
+ {
+  "k": "errors",
+  "v": []
+ }
+]
