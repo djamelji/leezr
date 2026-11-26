@@ -35,6 +35,8 @@ use Tests\TestCase;
  */
 class WorkforceScheduleTemplateCompositionM1Test extends TestCase
 {
+    use \Tests\Support\SeedsMarketWorkforceRules;
+
     use RefreshDatabase;
 
     private Company $company;
@@ -57,6 +59,7 @@ class WorkforceScheduleTemplateCompositionM1Test extends TestCase
         }
         $this->route = CoverageCategory::create(['company_id' => $this->company->id, 'code' => 'ROUTE', 'name' => 'Route', 'color' => '#3b82f6', 'enabled' => true]);
         Model::reguard();
+        $this->seedMarketWorkforceRules(); // C2.2.1 — a configured Market (values to review) : no critical unknown at publication
     }
 
     protected function tearDown(): void

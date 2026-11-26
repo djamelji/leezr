@@ -1,0 +1,37 @@
+[
+ {
+  "k": "semaines 1 et 2 (mar.–sam.) publiées",
+  "v": [
+   200,
+   200
+  ]
+ },
+ {
+  "k": "carte du dimanche (RH)",
+  "v": "trouvée"
+ },
+ {
+  "k": "2a. dialogue (dimanche seul) : statut",
+  "v": "Des contrôles essentiels n'ont pas pu être vérifiés : publication possible seulement avec une confirmation explicite et un motif (enregistrée « non vérifiée »)."
+ },
+ {
+  "k": "2b. reconnaissance demandée",
+  "v": "Contrôles essentiels non vérifiables Thomas Bernard809069 — Semaine du lundi 10 mai au dimanche 16 mai : le seul repos possible (56 h continues) sert déjà de repos hebdomadaire à la semaine précédente. Peut-il compter pour les deux semaines ? Question soumise au relecteur juridique : non vérifiable. Je publie en sachant que ces contrôles n'ont pas pu être vérifiés. La publication sera enregistrée « non vérifiée », jamais « conforme »."
+ },
+ {
+  "k": "2c. bouton Publier désactivé avant reconnaissance",
+  "v": true
+ },
+ {
+  "k": "mobile débordement",
+  "v": false
+ },
+ {
+  "k": "2d. publication avec reconnaissance explicite",
+  "v": 200
+ },
+ {
+  "k": "erreurs JS / serveur",
+  "v": []
+ }
+]

@@ -1,0 +1,44 @@
+[
+ {
+  "k": "4a. liste périmée envoyée par l'API",
+  "v": {
+   "status": 422,
+   "code": "planning_compliance_plan_changed",
+   "plan": [
+    6709,
+    6710,
+    6713
+   ]
+  }
+ },
+ {
+  "k": "4b. statut",
+  "v": "Publication impossible : 2 infraction(s) à une règle impérative pour 1 salarié(s). Corrigez les créneaux signalés. 3 créneau(x) peuvent être publiés ; 2 resteront en brouillon."
+ },
+ {
+  "k": "4c. plan",
+  "v": "Sera publié (3) Collab Interne · lun. 7 juin 08:00–14:00 Collab Interne · mar. 8 juin 14:00–22:00 Collab Interne · ven. 11 juin 08:00–12:00 Restera en brouillon (2) Collab Interne · mer. 9 juin 07:00–12:00 Repos insuffisant entre mardi 8 juin 22:00 et mercredi 9 juin 07:00 : 9 h (minimum 11 h). Collab Interne · jeu. 10 juin 06:00–19:00 Durée de travail du jeudi 10 juin : 13 h (maximum 10 h)."
+ },
+ {
+  "k": "4d. bouton",
+  "v": "Publier les 3 créneau(x) publiables"
+ },
+ {
+  "k": "4e. publication des créneaux publiables",
+  "v": 200
+ },
+ {
+  "k": "4f. état après",
+  "v": [
+   "2027-06-07 published",
+   "2027-06-08 published",
+   "2027-06-09 draft",
+   "2027-06-10 draft",
+   "2027-06-11 published"
+  ]
+ },
+ {
+  "k": "erreurs JS / serveur",
+  "v": []
+ }
+]

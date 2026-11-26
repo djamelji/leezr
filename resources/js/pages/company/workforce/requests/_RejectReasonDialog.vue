@@ -9,6 +9,9 @@ const { t } = useI18n()
 const text = ref('')
 watch(() => props.target, () => { text.value = '' })
 const required = computed(() => !!props.target?.action?.reason_required)
+const ack = computed(() => props.target?.action?.ack ?? null) // C2.2.1 — approving with essential checks not verifiable
+const acknowledged = ref(false)
+watch(() => props.target, () => { acknowledged.value = false })
 
 function confirm() {
   const { item, action } = props.target
@@ -24,11 +27,28 @@ function confirm() {
     max-width="480"
     @update:model-value="v => { if (!v) emit('cancel') }"
   >
+    <VAlert
+      v-if="ack"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mb-3"
+      data-test="request-ack"
+    >
+      {{ ack }}
+      <VCheckbox
+        v-model="acknowledged"
+        density="compact"
+        hide-details
+        :label="t('planning.compliance.ackLabel')"
+        data-test="request-ack-check"
+      />
+    </VAlert>
     <AppTextarea
       v-model="text"
       rows="3"
       autofocus
-      :label="required ? t('requests.reason.required') : t('requests.reason.optional')"
+      :label="ack ? t('planning.compliance.ackReasonLabel') : required ? t('requests.reason.required') : t('requests.reason.optional')"
       data-test="request-reject-reason"
     />
     <div class="d-flex justify-end gap-2 mt-4">
@@ -39,12 +59,12 @@ function confirm() {
         {{ t('common.cancel') }}
       </VBtn>
       <VBtn
-        color="error"
-        :disabled="required && !text.trim()"
+        :color="ack ? 'success' : 'error'"
+        :disabled="(required && !text.trim()) || (!!ack && (!acknowledged || text.trim().length < 5))"
         data-test="request-reject-confirm"
         @click="confirm"
       >
-        {{ t('requests.actions.reject') }}
+        {{ ack ? t('requests.actions.approve') : t('requests.actions.reject') }}
       </VBtn>
     </div>
   </AppDialog>

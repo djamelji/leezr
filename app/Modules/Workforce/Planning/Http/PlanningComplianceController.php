@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * C2.2 (ADR-907) — prospective compliance, read only : the alerts of the planned weeks (drafts included) and the preview
- * of a publication (exactly what the server will decide when publishing). Bounded to the company and the reader's
+ * of a publication (exactly what the server will decide when publishing) with its selective plan (C2.2.1). Bounded to the company and the reader's
  * planning perimeter.
  */
 class PlanningComplianceController extends Controller
@@ -38,8 +38,20 @@ class PlanningComplianceController extends Controller
             return response()->json(['message' => 'No shift found.'], 422);
         }
 
-        return response()->json(app(PlanningComplianceEngine::class)->evaluate($companyId, $this->visible($request, $shifts->pluck('employee_id')->unique()->all()),
-            $shifts->min(fn ($s) => $s->date->toDateString()), $shifts->max(fn ($s) => $s->date->toDateString()), ['batch' => $shifts->pluck('id')->all()]));
+        $visible = $this->visible($request, $shifts->pluck('employee_id')->unique()->all());
+        $shifts = $shifts->whereIn('employee_id', $visible);
+        if ($shifts->isEmpty()) {
+            return response()->json(['message' => 'No shift found.'], 422);
+        }
+        $ids = $shifts->pluck('id')->all();
+        // the planning as it will be published (C2.2.1) — exactly what the server decides ; plus the SELECTIVE plan :
+        // what can be published now and what stays a draft, recomputed by the server at publication
+        $report = app(PlanningComplianceEngine::class)->evaluate($companyId, $visible,
+            $shifts->min(fn ($s) => $s->date->toDateString()), $shifts->max(fn ($s) => $s->date->toDateString()), ['batch' => $ids, 'resulting' => true]);
+        $plan = app(\App\Modules\Workforce\Planning\Compliance\PublicationPlanner::class)->plan($companyId, $ids);
+
+        return response()->json($report + ['plan' => ['publish' => $plan['publish'], 'publish_items' => $plan['publish_items'], 'keep_draft' => $plan['keep_draft'],
+            'needs_acknowledgement' => $plan['report']['needs_acknowledgement'] ?? false, 'needs_approval' => $plan['report']['needs_approval'] ?? false]]);
     }
 
     /** @param list<int> $ids */

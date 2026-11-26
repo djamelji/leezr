@@ -84,6 +84,13 @@ async function run(item, action) {
   }
   catch (e) {
     const status = e?.statusCode || e?.response?.status
+    const body = e?.data || e?.response?._data
+    // C2.2.1 — essential checks not verifiable : approve again only with an explicit acknowledgement and a reason
+    if (body?.code === 'planning_compliance_ack_required' && !action.ack) {
+      reasonFor.value = { item, action: { ...action, ack: body.message, reason_field: 'reason', reason_required: true, body: { ...(action.body || {}), acknowledge_unverifiable: true } } }
+
+      return
+    }
     toast(status === 409 ? t('requests.alreadyHandled') : (e?.data?.message || e?.response?._data?.message || t('common.error')), status === 409 ? 'warning' : 'error')
     await load()
   }

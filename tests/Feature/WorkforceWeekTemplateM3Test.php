@@ -35,6 +35,8 @@ use Tests\TestCase;
  */
 class WorkforceWeekTemplateM3Test extends TestCase
 {
+    use \Tests\Support\SeedsMarketWorkforceRules;
+
     use RefreshDatabase;
 
     private Company $company;
@@ -65,6 +67,7 @@ class WorkforceWeekTemplateM3Test extends TestCase
 
         $this->tplDay = $this->enrichedTemplate('09:00', '17:00')->id;
         $this->tplEve = $this->enrichedTemplate('18:00', '20:00', false)->id;
+        $this->seedMarketWorkforceRules(); // C2.2.1 — a configured Market (values to review) : no critical unknown at publication
     }
 
     protected function tearDown(): void

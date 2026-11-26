@@ -33,6 +33,8 @@ class CreateReplacementShiftUseCase
         ?int $reviewerId = null,
         ?string $overstaffingAck = null,
         ?string $overstaffingReason = null,
+        bool $acknowledgeUnverifiable = false, // C2.2.1 — explicit acknowledgement of critical checks not verifiable
+        ?string $complianceReason = null,
     ): Shift {
         $original = Shift::withoutGlobalScopes()
             ->where('company_id', $companyId)->findOrFail($originalShiftId);
@@ -54,7 +56,7 @@ class CreateReplacementShiftUseCase
         }
 
         return DB::transaction(function () use (
-            $companyId, $original, $replacementEmployeeId, $start, $end, $reviewerId, $overstaffingAck, $overstaffingReason
+            $companyId, $original, $replacementEmployeeId, $start, $end, $reviewerId, $overstaffingAck, $overstaffingReason, $acknowledgeUnverifiable, $complianceReason
         ) {
             // 1) Brouillon pour le remplaçant (hérite modèle/lieu → même catégorie de couverture).
             $draft = app(CreateShiftUseCase::class)->execute(
@@ -78,7 +80,7 @@ class CreateReplacementShiftUseCase
             $draft->save();
 
             // 3) Publication atomique (re-valide au publish).
-            app(PublishShiftsUseCase::class)->execute($companyId, [$draft->id]);
+            app(PublishShiftsUseCase::class)->execute($companyId, [$draft->id], $complianceReason, $reviewerId, $acknowledgeUnverifiable);
 
             app(AuditLogger::class)->logCompany(
                 companyId: $companyId,

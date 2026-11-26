@@ -34,6 +34,8 @@ use Tests\TestCase;
  */
 class WorkforceE2EJourneyB4Test extends TestCase
 {
+    use \Tests\Support\SeedsMarketWorkforceRules;
+
     use RefreshDatabase;
 
     private const MODULES = ['workforce', 'workforce_planning', 'workforce_leave', 'workforce_payroll'];
@@ -49,6 +51,7 @@ class WorkforceE2EJourneyB4Test extends TestCase
         }
         CompanyPermissionCatalog::sync();
         Model::reguard();
+        $this->seedMarketWorkforceRules(); // C2.2.1 — a configured Market (values to review) : no critical unknown at publication
     }
 
     protected function tearDown(): void

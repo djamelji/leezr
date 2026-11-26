@@ -110,10 +110,14 @@ export const usePlanningStore = defineStore('workforcePlanning', {
       return await $api(`/workforce/planning/shifts/${shiftId}/replacement-candidates`)
     },
     // ADR-717 — crée + publie le shift de remplacement sur la fenêtre choisie.
-    async replaceShift(shiftId, { employeeId, startAt, endAt, ack = null, reason = null }) {
+    async replaceShift(shiftId, { employeeId, startAt, endAt, ack = null, reason = null, acknowledge = false, complianceReason = null }) {
       return await $api(`/workforce/planning/shifts/${shiftId}/replace`, {
         method: 'POST',
-        body: { employee_id: employeeId, start_at: startAt, end_at: endAt, overstaffing_ack: ack, overstaffing_reason: reason },
+        body: {
+          employee_id: employeeId, start_at: startAt, end_at: endAt, overstaffing_ack: ack, overstaffing_reason: reason,
+          ...(acknowledge ? { acknowledge_unverifiable: true } : {}), // C2.2.1
+          ...(complianceReason ? { compliance_reason: complianceReason } : {}),
+        },
       })
     },
 
@@ -184,10 +188,17 @@ export const usePlanningStore = defineStore('workforcePlanning', {
       this._weekShifts = []
     },
 
-    async publishShifts(shiftIds, complianceReason = null) {
+    // C2.2.1 — acknowledge : essential checks not verifiable accepted explicitly ; eligible : the list shown by the preview
+    // (selective publication — the server recomputes it and refuses if it changed)
+    async publishShifts(shiftIds, complianceReason = null, { acknowledge = false, eligible = null } = {}) {
       const data = await $api('/workforce/planning/shifts/publish', {
         method: 'POST',
-        body: { shift_ids: shiftIds, ...(complianceReason ? { compliance_reason: complianceReason } : {}) },
+        body: {
+          shift_ids: shiftIds,
+          ...(complianceReason ? { compliance_reason: complianceReason } : {}),
+          ...(acknowledge ? { acknowledge_unverifiable: true } : {}),
+          ...(eligible ? { expected_shift_ids: eligible } : {}),
+        },
       })
       this._weekShifts = []
       return data

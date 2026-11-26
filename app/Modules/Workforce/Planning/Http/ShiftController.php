@@ -200,10 +200,11 @@ class ShiftController extends Controller
 
     public function publish(Request $request): JsonResponse
     {
-        $validated = $request->validate(['shift_ids' => 'required|array|min:1', 'shift_ids.*' => 'integer', 'compliance_reason' => 'nullable|string|max:500']);
+        $validated = $request->validate(['shift_ids' => 'required|array|min:1', 'shift_ids.*' => 'integer', 'compliance_reason' => 'nullable|string|max:500', 'acknowledge_unverifiable' => 'nullable|boolean', 'expected_shift_ids' => 'nullable|array', 'expected_shift_ids.*' => 'integer']);
 
         return $this->domain(function () use ($request, $validated) { // C2.2 : the compliance engine decides (422 + report)
-            $shifts = app(PublishShiftsUseCase::class)->execute(companyId: $request->attributes->get('company_id'), shiftIds: $validated['shift_ids'], complianceReason: $validated['compliance_reason'] ?? null, actorId: $request->user()?->id);
+            $shifts = app(PublishShiftsUseCase::class)->execute(companyId: $request->attributes->get('company_id'), shiftIds: $validated['shift_ids'], complianceReason: $validated['compliance_reason'] ?? null, actorId: $request->user()?->id,
+                acknowledgeUnverifiable: (bool) ($validated['acknowledge_unverifiable'] ?? false), expectedEligible: $request->has('expected_shift_ids') ? ($validated['expected_shift_ids'] ?? []) : null); // C2.2.1
             // ADR-717 — l'intention a été enregistrée dans la transaction (outbox) ; flush post-commit
             // immédiat (la commande planifiée rattrape tout échec ou crash post-commit). Idempotent.
             app(\App\Modules\Workforce\Services\PlanningOutbox::class)->flush();

@@ -1,0 +1,47 @@
+[
+ {
+  "k": "1a. 12 jours (mar. 6 → sam. 17 avril) publiés par l'API",
+  "v": {
+   "status": 422,
+   "code": null
+  }
+ },
+ {
+  "k": "1b. 13e jour (dim. 18) créé : alerte anticipée",
+  "v": {
+   "status": 201,
+   "compliance": "blocking",
+   "findings": [
+    "blocking · Repos hebdomadaire insuffisant dans la semaine du lundi 12 avr. au dimanche 18 avr. : plus long repos continu 18 h (minimum 35 h).",
+    "blocking · Jours travaillés dans la semaine du lundi 12 avr. au dimanche 18 avr. : 7 (maximum 6).",
+    "warning · Règle de l'entreprise : 0 jour(s) de repos dans la semaine du lundi 12 avr. au dimanche 18 avr. (attendu : 2)."
+   ]
+  }
+ },
+ {
+  "k": "1c. semaine du 12 avec le 13e jour",
+  "v": {
+   "checks": {
+    "daily_rest": "pass",
+    "daily_max": "pass",
+    "weekly_max": "pass",
+    "weekly_rest": "violation",
+    "work_days_week": "violation",
+    "consecutive_legal": "not_verifiable"
+   },
+   "findings": [
+    "blocking · Repos hebdomadaire insuffisant dans la semaine du lundi 12 avr. au dimanche 18 avr. : plus long repos continu 18 h (minimum 35 h).",
+    "blocking · Jours travaillés dans la semaine du lundi 12 avr. au dimanche 18 avr. : 7 (maximum 6).",
+    "warning · Règle de l'entreprise : 0 jour(s) de repos dans la semaine du lundi 12 avr. au dimanche 18 avr. (attendu : 2)."
+   ]
+  }
+ },
+ {
+  "k": "1d. détail de la semaine (écran)",
+  "v": "Conformité du planning Semaine affichée, brouillons compris. La publication refait tous les contrôles. Collab Interne Bloquant Repos hebdomadaire insuffisant dans la semaine du lundi 12 avr. au dimanche 18 avr. : plus long repos continu 18 h (minimum 35 h). Repos hebdomadaire · Droit du Market · Code du travail L3132-2 règle à revoir Action possible : Libérer au moins une journée pour obtenir un repos continu de 35 h dans la semaine. Règle impérative : aucune dérogation applicable n'est publiée, une confirmation ne suffit pas. Jours travaillés dans la semaine du lundi 12 avr. au dimanche 18 avr. : 7 (maximum 6). Jours travaillés par semaine · Droit du Market · FICTIF — recette C2.2.1 (aucune valeur légale publiée) règle à revoir Action possible : Libérer 1 jour(s) dans la semaine. Règle impérative : aucune dérogation applicable n'est publiée, une confirmation ne suffit pas. Règle de l'entreprise : 0 jour(s) de repos dans la semaine du lundi 12 avr. au dimanche 18 avr. (attendu : 2). Jours de repos de l'entreprise · Règle de l'entreprise Action possible : Libérer 2 jour(s) dans la semaine. Contrôles effectués : repos quotidien, durée quotidienne, durée hebdomadaire (avec des valeurs"
+ },
+ {
+  "k": "erreurs JS / serveur",
+  "v": []
+ }
+]

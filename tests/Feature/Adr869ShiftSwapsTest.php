@@ -27,6 +27,8 @@ use Tests\TestCase;
  */
 class Adr869ShiftSwapsTest extends TestCase
 {
+    use \Tests\Support\SeedsMarketWorkforceRules;
+
     use \Tests\Support\EnsuresDefaultMarket;
 
     use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
@@ -45,6 +47,7 @@ class Adr869ShiftSwapsTest extends TestCase
     {
         parent::setUp();
         $this->ensureDefaultMarket(); // CU (ADR-907) : the declared default Market (no silent French fallback any more)
+        $this->seedMarketWorkforceRules(); // C2.2.1 — a configured Market (values to review) : no critical unknown at publication
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         $this->seed(\Database\Seeders\NotificationTopicSeeder::class);
         Notification::fake();
@@ -70,7 +73,7 @@ class Adr869ShiftSwapsTest extends TestCase
     private function company(string $tag): Company
     {
         \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning']]);
-        $c = Company::create(['name' => strtoupper($tag), 'slug' => 'sw-'.$tag.'-'.uniqid(), 'jobdomain_key' => 'logistique', 'plan_key' => 'business']);
+        $c = Company::create(['name' => strtoupper($tag), 'slug' => 'sw-'.$tag.'-'.uniqid(), 'jobdomain_key' => 'logistique', 'plan_key' => 'business', 'market_key' => 'FR']); // C2.2.1 : a configured Market
         $this->activateCompanyModules($c);
         foreach (['workforce', 'workforce_planning'] as $m) {
             \App\Core\Modules\CompanyModuleActivationReason::firstOrCreate(['company_id' => $c->id, 'module_key' => $m], ['reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT]);

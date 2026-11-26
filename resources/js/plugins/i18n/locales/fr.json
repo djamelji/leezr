@@ -9749,8 +9749,8 @@
     "compliance": {
       "bar": "Conformité de la semaine : {n} point(s) à traiter pour {people} salarié(s).",
       "details": "Voir le détail",
-      "compliant": "Conforme aux règles validées.",
-      "unverified": "Aucune infraction détectée — conformité non vérifiable (règles manquantes ou à revoir).",
+      "compliant": "Conforme : tous les contrôles essentiels ont été vérifiés avec des règles validées.",
+      "unverified": "Aucune infraction détectée sur les contrôles effectués — conformité non vérifiable (donnée, règle ou validation manquante).",
       "blocked": "Publication impossible : {n} infraction(s) à une règle impérative pour {people} salarié(s). Corrigez les créneaux signalés.",
       "needsReason": "Une règle de l'entreprise demande un motif pour publier ce planning.",
       "warnings": "{n} avertissement(s) : la publication reste possible.",
@@ -9777,7 +9777,35 @@
         "categories": "catégorie",
         "work_models": "régime",
         "time_bases": "temps de travail"
-      }
+      },
+      "verified": "Contrôles effectués",
+      "verifiedToReview": "avec des valeurs non validées juridiquement",
+      "critical": "essentiel",
+      "ackTitle": "Contrôles essentiels non vérifiables",
+      "ackLabel": "Je publie en sachant que ces contrôles n'ont pas pu être vérifiés. La publication sera enregistrée « non vérifiée », jamais « conforme ».",
+      "ackReasonLabel": "Motif de la publication sans vérification (tracé)",
+      "partial": "{publish} créneau(x) peuvent être publiés ; {keep} resteront en brouillon.",
+      "willPublish": "Sera publié ({n})",
+      "staysDraft": "Restera en brouillon ({n})",
+      "publishEligible": "Publier les {n} créneau(x) publiables",
+      "selectiveHint": "Seuls les créneaux de la liste « Sera publié » sont publiés. Le serveur recalcule cette liste et refuse si elle a changé.",
+      "checks": {
+        "daily_rest": "repos quotidien",
+        "daily_max": "durée quotidienne",
+        "weekly_max": "durée hebdomadaire",
+        "weekly_rest": "repos hebdomadaire",
+        "work_days_week": "jours par semaine",
+        "consecutive_legal": "jours consécutifs",
+        "weekly_hours_avg": "moyenne glissante"
+      },
+      "causes": {
+        "data": "donnée manquante",
+        "rule": "règle absente",
+        "validation": "non validée",
+        "interpretation": "à confirmer par le juriste",
+        "regime": "régime du contrat"
+      },
+      "needsAck": "Des contrôles essentiels n'ont pas pu être vérifiés : publication possible seulement avec une confirmation explicite et un motif (enregistrée « non vérifiée »)."
     }
   },
   "leaves": {

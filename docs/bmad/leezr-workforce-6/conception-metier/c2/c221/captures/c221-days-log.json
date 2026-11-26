@@ -1,0 +1,27 @@
+[
+ {
+  "k": "3a. 7 dates, repos de 44 h dans la semaine (règle FICTIVE 6 jours, à revoir)",
+  "v": "Conformité du planning Semaine affichée, brouillons compris. La publication refait tous les contrôles. Testor Import1793248280587 Bloquant Jours travaillés dans la semaine du lundi 17 mai au dimanche 23 mai : 7 (maximum 6). Jours travaillés par semaine · Droit du Market · FICTIF — recette C2.2.1 (aucune valeur légale publiée) règle à revoir Action possible : Libérer 1 jour(s) dans la semaine. Règle impérative : aucune dérogation applicable n'est publiée, une confirmation ne suffit pas. Règle de l'entreprise : 0 jour(s) de repos dans la semaine du lundi 17 mai au dimanche 23 mai (attendu : 2). Jours de repos de l'entreprise · Règle de l'entreprise Action possible : Libérer 2 jour(s) dans la semaine. Contrôles effectués : repos quotidien, durée quotidienne, durée hebdomadaire, repos hebdomadaire (avec des valeurs non validées juridiquement) Contrôles non vérifiables (2) Fermer"
+ },
+ {
+  "k": "3b. contrôles",
+  "v": {
+   "daily_rest": "pass",
+   "daily_max": "pass",
+   "weekly_max": "pass",
+   "weekly_rest": "pass",
+   "work_days_week": "violation",
+   "consecutive_legal": "not_verifiable"
+  }
+ },
+ {
+  "k": "3c. nuit du samedi au dimanche : lecture à confirmer",
+  "v": [
+   "essentiel · Semaine du lundi 24 mai au dimanche 30 mai : 6 jours planifiés, mais 7 jours calendaires touchés en comptant les nuits (maximum 6). Le décompte d'une nuit sur deux jours est soumis au relecteur juridique : non vérifiable."
+  ]
+ },
+ {
+  "k": "erreurs JS / serveur",
+  "v": []
+ }
+]

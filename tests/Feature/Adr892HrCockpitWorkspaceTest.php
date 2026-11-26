@@ -25,11 +25,14 @@ use Tests\TestCase;
  */
 class Adr892HrCockpitWorkspaceTest extends TestCase
 {
+    use \Tests\Support\SeedsMarketWorkforceRules;
+
     use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
 
     public function test_wall_clock_day_filters_inside_the_perimeter_and_deadlines(): void
     {
         $this->seed(\Database\Seeders\PlatformSeeder::class);
+        $this->seedMarketWorkforceRules(); // C2.2.1 — a configured Market (values to review) : no critical unknown at publication
         Notification::fake();
         Carbon::setTestNow('2026-09-28 08:30:00'); // UTC = 10:30 in Paris
         \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning']]);

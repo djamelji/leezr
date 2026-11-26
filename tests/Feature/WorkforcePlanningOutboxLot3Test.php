@@ -26,6 +26,8 @@ use Tests\TestCase;
  */
 class WorkforcePlanningOutboxLot3Test extends TestCase
 {
+    use \Tests\Support\SeedsMarketWorkforceRules;
+
     use RefreshDatabase;
 
     private Company $company;
@@ -47,6 +49,7 @@ class WorkforcePlanningOutboxLot3Test extends TestCase
             \App\Core\Modules\CompanyModuleActivationReason::create(['company_id' => $this->company->id, 'module_key' => $m, 'reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT]);
         }
         Model::reguard();
+        $this->seedMarketWorkforceRules(); // C2.2.1 — a configured Market (values to review) : no critical unknown at publication
     }
 
     protected function tearDown(): void

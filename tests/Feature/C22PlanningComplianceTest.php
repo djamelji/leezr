@@ -154,7 +154,11 @@ class C22PlanningComplianceTest extends TestCase
         $five = array_map(fn ($d) => $this->raw($e, $d, '07:00', '17:00')->id, ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25']);
         $this->raw($e, '2026-12-26', '07:00', '09:00');
         $w = $this->findings($this->publish($five)->assertStatus(422), 'weekly_max')[0];
-        $this->assertSame([3120, 2880], [$w['observed'], $w['limit']], 'the other draft of the week counts : 52 h > 48 h');
+        // C2.2.1 — the publication judges the planning AS IT WILL BE PUBLISHED : the Saturday draft stays out (50 h > 48 h) ;
+        // the forecast board, drafts included, still counts it (52 h)
+        $this->assertSame([3000, 2880], [$w['observed'], $w['limit']], 'published + batch : 50 h > 48 h');
+        $board = $this->api()->getJson('/api/workforce/planning/compliance?from=2026-12-21&to=2026-12-27')->assertOk();
+        $this->assertSame(3120, $this->findings($board, 'weekly_max')[0]['observed'], 'the forecast counts every draft : 52 h');
     }
 
     public function test_a_conventional_rule_applies_to_its_population_only_and_a_missing_or_unvalidated_rule_is_not_verifiable(): void

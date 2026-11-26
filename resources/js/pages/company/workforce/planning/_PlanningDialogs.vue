@@ -4,7 +4,10 @@ import PlanningComplianceReport from './_PlanningComplianceReport.vue'
 // State and actions come from the planning page through the shared planning context (one engine, one store).
 import { usePlanningCtx } from './planningContext'
 
-const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeekReason, copyWeekResult, bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoading, bulkNeedsReason, bulkPreview, bulkReason, confirmBulkApply, confirmCopyWeek, confirmOverstaffing, confirmPublish, confirmReplacement, copyWeekBusy, copyWeekForm, copyWeekOpen, copyWeekPreviewData, covEdit, density, employeeItems, locale, overstaffingBusy, overstaffingDialog, overstaffingInfo, overstaffingReason, prevWeek, publishDialog, publishLoading, publishPreview, publishReport, publishReportLoading, publishReason, publishSummary, publishBlocked, publishNeedsReason, boardOpen, boardReport, boardSummary, replacementAvailColor, replacementData, replacementFetching, replacementLoading, replacementOpen, replacementTarget, replacementWindow, runCopyWeekPreview, saveCovEdit, timeOfDay, viewportWidth } = usePlanningCtx()
+const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeekReason, copyWeekResult, bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoading, bulkNeedsReason, bulkPreview, bulkReason, confirmBulkApply, confirmCopyWeek, confirmOverstaffing, confirmPublish, confirmReplacement, copyWeekBusy, copyWeekForm, copyWeekOpen, copyWeekPreviewData, covEdit, density, employeeItems, locale, overstaffingBusy, overstaffingDialog, overstaffingInfo, overstaffingReason, prevWeek, publishDialog, publishLoading, publishPreview, publishReport, publishReportLoading, publishReason, publishSummary, publishBlocked, publishNeedsReason, publishPlan, publishPartial, publishNeedsAck, publishCanConfirm, publishAck, replacementCompliance, replacementAck, replacementAckReason, boardOpen, boardReport, boardSummary, replacementAvailColor, replacementData, replacementFetching, replacementLoading, replacementOpen, replacementTarget, replacementWindow, runCopyWeekPreview, saveCovEdit, timeOfDay, viewportWidth } = usePlanningCtx()
+
+// C2.2.1 — a planned day, short and in the user's language (the server gives the times in the shift's own zone)
+const formatPlanDate = d => new Date(`${d}T12:00:00`).toLocaleDateString(unref(locale) || undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 </script>
 
 <template>
@@ -464,6 +467,31 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
           {{ $t('planning.replacement.noCandidate') }}
         </VAlert>
 
+        <!-- C2.2.1 — the publication engine's answer for the replacement : who, what, which rule ; explicit acknowledgement -->
+        <div
+          v-if="replacementCompliance"
+          class="mb-4"
+          data-test="replacement-compliance"
+        >
+          <PlanningComplianceReport :report="replacementCompliance.compliance" />
+          <template v-if="replacementCompliance.code === 'planning_compliance_ack_required'">
+            <VCheckbox
+              v-model="replacementAck"
+              density="compact"
+              hide-details
+              :label="$t('planning.compliance.ackLabel')"
+              data-test="replacement-ack-check"
+            />
+            <AppTextarea
+              v-model="replacementAckReason"
+              :label="$t('planning.compliance.ackReasonLabel')"
+              rows="2"
+              auto-grow
+              class="mt-2"
+              data-test="replacement-ack-reason"
+            />
+          </template>
+        </div>
         <div class="d-flex gap-2">
           <VBtn
             variant="outlined"
@@ -475,7 +503,7 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
           <VBtn
             color="primary"
             :loading="replacementLoading"
-            :disabled="!replacementTarget"
+            :disabled="!replacementTarget || (replacementCompliance?.code === 'planning_compliance_ack_required' && (!replacementAck || replacementAckReason.trim().length < 5))"
             data-test="confirm-replacement"
             @click="confirmReplacement"
           >
@@ -507,7 +535,7 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
         />
         <template v-else-if="publishReport">
           <VAlert
-            :type="publishBlocked ? 'error' : publishNeedsReason || publishSummary.warning ? 'warning' : publishSummary.status === 'compliant' ? 'success' : 'info'"
+            :type="publishBlocked ? 'error' : publishNeedsAck || publishNeedsReason || publishSummary.warning ? 'warning' : publishSummary.status === 'compliant' ? 'success' : 'info'"
             variant="tonal"
             density="compact"
             class="mb-3"
@@ -515,6 +543,12 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
           >
             <template v-if="publishBlocked">
               {{ $t('planning.compliance.blocked', { n: publishSummary.blocking, people: publishSummary.concerned }) }}
+              <template v-if="publishPartial">
+                {{ $t('planning.compliance.partial', { publish: publishPlan.publish.length, keep: publishPlan.keep_draft.length }) }}
+              </template>
+            </template>
+            <template v-else-if="publishNeedsAck">
+              {{ $t('planning.compliance.needsAck') }}
             </template>
             <template v-else-if="publishNeedsReason">
               {{ $t('planning.compliance.needsReason') }}
@@ -529,11 +563,88 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
               {{ $t('planning.compliance.unverified') }}
             </template>
           </VAlert>
+          <!-- C2.2.1 — selective publication : what will be published, what stays a draft and why -->
+          <VRow
+            v-if="publishPartial"
+            class="mb-2"
+            data-test="publish-plan"
+          >
+            <VCol
+              cols="12"
+              md="6"
+            >
+              <div class="text-body-2 font-weight-medium mb-1">
+                {{ $t('planning.compliance.willPublish', { n: publishPlan.publish.length }) }}
+              </div>
+              <VChip
+                v-for="p in publishPlan.publish_items"
+                :key="p.shift_id"
+                size="small"
+                label
+                color="success"
+                class="me-1 mb-1"
+                :data-test="`plan-publish-${p.shift_id}`"
+              >
+                {{ p.name }} · {{ formatPlanDate(p.date) }} {{ p.start_at }}–{{ p.end_at }}
+              </VChip>
+            </VCol>
+            <VCol
+              cols="12"
+              md="6"
+            >
+              <div class="text-body-2 font-weight-medium mb-1">
+                {{ $t('planning.compliance.staysDraft', { n: publishPlan.keep_draft.length }) }}
+              </div>
+              <div
+                v-for="k in publishPlan.keep_draft"
+                :key="k.shift_id"
+                class="text-caption mb-2"
+                :data-test="`plan-keep-${k.shift_id}`"
+              >
+                <span class="font-weight-medium">{{ k.name }} · {{ formatPlanDate(k.date) }} {{ k.start_at }}–{{ k.end_at }}</span>
+                <div
+                  v-for="(r, i) in k.reasons"
+                  :key="i"
+                  class="text-medium-emphasis"
+                >
+                  {{ r.message }}
+                </div>
+              </div>
+            </VCol>
+          </VRow>
           <PlanningComplianceReport :report="publishReport" />
+          <!-- C2.2.1 — essential checks not verifiable : explicit, recorded acknowledgement (never a derogation) -->
+          <VAlert
+            v-if="publishNeedsAck"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="mt-2"
+            data-test="publish-ack"
+          >
+            <div class="font-weight-medium mb-1">
+              {{ $t('planning.compliance.ackTitle') }}
+            </div>
+            <ul class="text-caption ps-4 mb-1">
+              <li
+                v-for="u in publishSummary.critical"
+                :key="`${u.employee_id}-${u.key}`"
+              >
+                {{ u.name }} — {{ u.message }}
+              </li>
+            </ul>
+            <VCheckbox
+              v-model="publishAck"
+              density="compact"
+              hide-details
+              :label="$t('planning.compliance.ackLabel')"
+              data-test="publish-ack-check"
+            />
+          </VAlert>
           <AppTextarea
-            v-if="publishNeedsReason"
+            v-if="publishNeedsReason || publishNeedsAck"
             v-model="publishReason"
-            :label="$t('planning.compliance.reasonLabel')"
+            :label="publishNeedsReason ? $t('planning.compliance.reasonLabel') : $t('planning.compliance.ackReasonLabel')"
             :rules="[v => (v || '').trim().length >= 5 || $t('planning.compliance.reasonRequired')]"
             rows="2"
             auto-grow
@@ -547,7 +658,7 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
           density="compact"
           class="text-caption mt-3"
         >
-          {{ $t('planning.publishAtomicHint') }}
+          {{ publishPartial ? $t('planning.compliance.selectiveHint') : $t('planning.publishAtomicHint') }}
         </VAlert>
       </VCardText>
       <VCardText class="d-flex justify-end gap-2 pt-0">
@@ -562,11 +673,21 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
           v-if="!publishBlocked"
           color="success"
           :loading="publishLoading"
-          :disabled="publishReportLoading || (publishNeedsReason && (publishReason || '').trim().length < 5)"
+          :disabled="!publishCanConfirm"
           data-test="publish-confirm"
           @click="confirmPublish"
         >
           {{ $t('planning.publish') }}
+        </VBtn>
+        <VBtn
+          v-else-if="publishPartial"
+          color="success"
+          :loading="publishLoading"
+          :disabled="!publishCanConfirm"
+          data-test="publish-eligible"
+          @click="confirmPublish"
+        >
+          {{ $t('planning.compliance.publishEligible', { n: publishPlan.publish.length }) }}
         </VBtn>
       </VCardText>
     </VCard>

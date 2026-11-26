@@ -100,11 +100,11 @@ class ShiftSwapController extends Controller
     public function decide(Request $request, int $id): JsonResponse
     {
         $companyId = (int) $request->attributes->get('company_id');
-        $data = $request->validate(['approve' => 'required|boolean', 'expected_version' => 'required|integer', 'reason' => 'nullable|string|max:300']);
+        $data = $request->validate(['approve' => 'required|boolean', 'expected_version' => 'required|integer', 'reason' => 'nullable|string|max:300', 'acknowledge_unverifiable' => 'nullable|boolean']);
         $swap = $this->swap($companyId, $id);
         abort_unless($this->covers($request, $swap), 403, __('swaps.outside_perimeter'));
 
-        return $this->run(fn () => $this->service->decide($swap, $request->user(), (bool) $data['approve'], (int) $data['expected_version'], $data['reason'] ?? null), null);
+        return $this->run(fn () => $this->service->decide($swap, $request->user(), (bool) $data['approve'], (int) $data['expected_version'], $data['reason'] ?? null, (bool) ($data['acknowledge_unverifiable'] ?? false)), null);
     }
 
     // ── helpers ─────────────────────────────────────────────────────────
@@ -125,7 +125,7 @@ class ShiftSwapController extends Controller
         try {
             return response()->json(['swap' => $this->present($op()->load(['shift:id,date,start_at,end_at', 'targetShift:id,date,start_at,end_at', 'requester:id,first_name,last_name', 'target:id,first_name,last_name']), $me)], $status);
         } catch (SwapException $e) {
-            return response()->json(['message' => $e->getMessage(), 'errors' => ['swap' => [$e->getMessage()]]], 422);
+            return response()->json(['message' => $e->getMessage(), 'errors' => ['swap' => [$e->getMessage()]]] + ($e->refusal ? ['code' => $e->refusal] : []), 422);
         }
     }
 

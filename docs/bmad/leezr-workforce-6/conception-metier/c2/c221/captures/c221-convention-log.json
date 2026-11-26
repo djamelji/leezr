@@ -1,0 +1,25 @@
+[
+ {
+  "k": "5a. statut",
+  "v": "Aucune infraction détectée sur les contrôles effectués — conformité non vérifiable (donnée, règle ou validation manquante)."
+ },
+ {
+  "k": "5b. rapport",
+  "v": "Collab Interne Non vérifiable Contrôles effectués : repos quotidien, durée quotidienne, durée hebdomadaire, repos hebdomadaire, jours par semaine (avec des valeurs non validées juridiquement) Contrôles non vérifiables (4) règle absente Jours travaillés consécutifs : aucune valeur publiée ni configurée — non vérifiable. non validée Disposition conventionnelle « durée quotidienne maximale » (10, population : personnel_roulant · horaire) identifiée mais non appliquée : non validée juridiquement. non validée Disposition conventionnelle « repos quotidien » (12 h, population : personnel_roulant) identifiée mais non appliquée : non validée juridiquement. non validée Valeurs du Market à revoir, non certifiées juridiquement : repos quotidien, durée quotidienne, semaine de référence, durée hebdomadaire, repos hebdomadaire, jours par semaine."
+ },
+ {
+  "k": "5c. publication",
+  "v": 200
+ },
+ {
+  "k": "5d. statut enregistré",
+  "v": [
+   "2027-06-14 published unverified",
+   "2027-06-15 published unverified"
+  ]
+ },
+ {
+  "k": "erreurs JS / serveur",
+  "v": []
+ }
+]

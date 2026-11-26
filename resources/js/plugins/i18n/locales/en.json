@@ -9748,8 +9748,8 @@
     "compliance": {
       "bar": "Week compliance: {n} item(s) to handle for {people} employee(s).",
       "details": "See details",
-      "compliant": "Compliant with the validated rules.",
-      "unverified": "No breach detected — compliance not verifiable (rules missing or to review).",
+      "compliant": "Compliant: every essential check was verified with validated rules.",
+      "unverified": "No breach found on the checks performed — compliance not verifiable (missing data, rule or validation).",
       "blocked": "Cannot publish: {n} breach(es) of a mandatory rule for {people} employee(s). Fix the flagged shifts.",
       "needsReason": "A company rule requires a reason to publish this planning.",
       "warnings": "{n} warning(s): publishing remains possible.",
@@ -9776,7 +9776,35 @@
         "categories": "category",
         "work_models": "work model",
         "time_bases": "working time"
-      }
+      },
+      "verified": "Checks performed",
+      "verifiedToReview": "with values not legally validated",
+      "critical": "essential",
+      "ackTitle": "Essential checks not verifiable",
+      "ackLabel": "I publish knowing these checks could not be verified. The publication will be recorded « not verified », never « compliant ».",
+      "ackReasonLabel": "Reason for publishing without verification (recorded)",
+      "partial": "{publish} shift(s) can be published; {keep} will stay drafts.",
+      "willPublish": "Will be published ({n})",
+      "staysDraft": "Stays a draft ({n})",
+      "publishEligible": "Publish the {n} publishable shift(s)",
+      "selectiveHint": "Only the shifts listed under « Will be published » are published. The server recomputes this list and refuses if it changed.",
+      "checks": {
+        "daily_rest": "daily rest",
+        "daily_max": "daily duration",
+        "weekly_max": "weekly duration",
+        "weekly_rest": "weekly rest",
+        "work_days_week": "days per week",
+        "consecutive_legal": "consecutive days",
+        "weekly_hours_avg": "rolling average"
+      },
+      "causes": {
+        "data": "missing data",
+        "rule": "no rule",
+        "validation": "not validated",
+        "interpretation": "to be confirmed by the legal reviewer",
+        "regime": "contract regime"
+      },
+      "needsAck": "Some essential checks could not be verified: publishing needs an explicit confirmation and a reason (recorded « not verified »)."
     }
   },
   "leaves": {

@@ -32,6 +32,8 @@ use Tests\TestCase;
  */
 class WorkforceReplacementLot3Test extends TestCase
 {
+    use \Tests\Support\SeedsMarketWorkforceRules;
+
     use RefreshDatabase;
 
     private Company $company;
@@ -54,6 +56,7 @@ class WorkforceReplacementLot3Test extends TestCase
         }
         $this->type = LeaveType::create(['company_id' => $this->company->id, 'code' => 'CP', 'name' => 'Congés payés', 'is_paid' => true, 'enabled' => true]);
         Model::reguard();
+        $this->seedMarketWorkforceRules(); // C2.2.1 — a configured Market (values to review) : no critical unknown at publication
     }
 
     protected function tearDown(): void

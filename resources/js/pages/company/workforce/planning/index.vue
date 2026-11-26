@@ -464,7 +464,7 @@ const goToDay = iso => {
 const gridLoading = ref(false)
 
 // C2.2 (ADR-907) — prospective compliance (board alerts + publication preview)
-const { boardReport, boardOpen, publishReport, publishReportLoading, publishReason, loadBoardCompliance, loadPublishPreview } = usePlanningCompliance()
+const { boardReport, boardOpen, publishReport, publishReportLoading, publishReason, publishAck, loadBoardCompliance, loadPublishPreview } = usePlanningCompliance()
 const fetchWeekData = async () => {
   gridLoading.value = true
   try {
@@ -577,7 +577,15 @@ watch(() => store.weekShifts, tryPendingReplace)
 // already on the planning (the day panel was opened here) : only the query changes, the page does not reload
 watch(() => replaceRoute.query.replace, v => { if (v) { pendingReplace.value = Number(v); tryPendingReplace() } })
 
+// C2.2.1 — the replacement is published by the same engine : its refusal (who, what, rule) is shown in the drawer and an
+// essential check not verifiable needs the same explicit acknowledgement + reason as any publication
+const replacementCompliance = ref(null)
+const replacementAck = ref(false)
+const replacementAckReason = ref('')
 const openReplacement = async shift => {
+  replacementCompliance.value = null
+  replacementAck.value = false
+  replacementAckReason.value = ''
   replacementShift.value = shift
   replacementTarget.value = null
   replacementOpen.value = true
@@ -603,7 +611,10 @@ const confirmReplacement = async () => {
   try {
     // P1-3 — the same write path as any assignment : a replacement beyond the need opens the overstaffing confirmation
     // (server signature), never a raw error
-    const done = await performWrite((ack, reason) => store.replaceShift(id, { ...body, ack, reason }), t('planning.replacement.done'))
+    const needsAck = replacementCompliance.value?.code === 'planning_compliance_ack_required'
+    const write = (ack, reason) => store.replaceShift(id, { ...body, ack, reason, acknowledge: needsAck && replacementAck.value, complianceReason: needsAck ? replacementAckReason.value.trim() : null })
+      .catch(e => { const b = e?.data || e?.response?._data; if (b?.compliance) replacementCompliance.value = b; throw e })
+    const done = await performWrite(write, t('planning.replacement.done'))
     if (done || overstaffingDialog.value) replacementOpen.value = false
   } finally {
     replacementLoading.value = false
@@ -1938,7 +1949,15 @@ const publishPreview = computed(() => {
 const publishSummary = computed(() => complianceSummary(publishReport.value))
 const boardSummary = computed(() => complianceSummary(boardReport.value))
 const publishBlocked = computed(() => publishSummary.value.blocking > 0)
-const publishNeedsReason = computed(() => !publishBlocked.value && publishSummary.value.approval > 0)
+// C2.2.1 — SELECTIVE publication : when some shifts are blocked, the eligible ones (recomputed by the server with their
+// dependencies) can be published, the others stay drafts — shown before, never silent
+const publishPlan = computed(() => publishReport.value?.plan ?? null)
+const publishPartial = computed(() => publishBlocked.value && (publishPlan.value?.publish?.length ?? 0) > 0)
+const publishNeedsReason = computed(() => publishPartial.value ? !!publishPlan.value.needs_approval : !publishBlocked.value && publishSummary.value.approval > 0)
+const publishNeedsAck = computed(() => publishPartial.value ? !!publishPlan.value.needs_acknowledgement : !publishBlocked.value && !!publishReport.value?.needs_acknowledgement)
+const publishCanConfirm = computed(() => !publishReportLoading.value
+  && (!(publishNeedsReason.value || publishNeedsAck.value) || publishReason.value.trim().length >= 5)
+  && (!publishNeedsAck.value || publishAck.value))
 const openPublish = ids => {
   publishTargetIds.value = [...new Set(ids)].filter(Boolean)
   if (!publishTargetIds.value.length) { toast(t('planning.publishNoDraft'), 'warning'); return }
@@ -1946,17 +1965,26 @@ const openPublish = ids => {
   loadPublishPreview(publishTargetIds.value)
 }
 const confirmPublish = async () => {
-  if (publishBlocked.value || (publishNeedsReason.value && publishReason.value.trim().length < 5)) return
+  if ((publishBlocked.value && !publishPartial.value) || !publishCanConfirm.value) return
   publishLoading.value = true
   try {
-    await store.publishShifts(publishTargetIds.value, publishNeedsReason.value ? publishReason.value.trim() : null)
+    await store.publishShifts(publishTargetIds.value, publishNeedsReason.value || publishNeedsAck.value ? publishReason.value.trim() : null, {
+      acknowledge: publishNeedsAck.value && publishAck.value,
+      eligible: publishPartial.value ? publishPlan.value.publish : null,
+    })
     toast(t('planning.published'), 'success')
     selectedDraftIds.value = []
     publishDialog.value = false
     fetchWeekData()
   } catch (error) {
     const body = error.data || error.response?._data
-    if (body?.compliance) { publishReport.value = body.compliance; return } // the server's report replaces the preview
+    if (body?.code === 'planning_compliance_plan_changed') { // the planning moved meanwhile : show the new plan, publish nothing
+      toast(body.message, 'warning')
+      loadPublishPreview(publishTargetIds.value)
+
+      return
+    }
+    if (body?.compliance) { publishReport.value = { ...body.compliance, plan: body.plan ?? publishReport.value?.plan }; return } // the server's report replaces the preview
     // Publication atomique : un conflit annule tout → message serveur explicite.
     toast(body?.message || t('planning.publishConflict'), 'error')
   } finally {
@@ -3162,6 +3190,14 @@ provide(PLANNING_CTX, {
   publishSummary,
   publishBlocked,
   publishNeedsReason,
+  replacementCompliance,
+  replacementAck,
+  replacementAckReason,
+  publishPlan,
+  publishPartial,
+  publishNeedsAck,
+  publishCanConfirm,
+  publishAck,
   boardReport,
   boardOpen,
   boardSummary,

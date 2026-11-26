@@ -9,6 +9,7 @@ export function usePlanningCompliance() {
   const publishReport = ref(null)
   const publishReportLoading = ref(false)
   const publishReason = ref('')
+  const publishAck = ref(false) // C2.2.1 — explicit acknowledgement of essential checks not verifiable
 
   const loadBoardCompliance = async (from, to) => {
     try {
@@ -21,6 +22,7 @@ export function usePlanningCompliance() {
   const loadPublishPreview = async ids => {
     publishReport.value = null
     publishReason.value = ''
+    publishAck.value = false
     publishReportLoading.value = true
     try {
       publishReport.value = await $api('/workforce/planning/shifts/publish/preview', { method: 'POST', body: { shift_ids: ids } })
@@ -31,8 +33,10 @@ export function usePlanningCompliance() {
     }
   }
 
-  return { boardReport, boardOpen, publishReport, publishReportLoading, publishReason, loadBoardCompliance, loadPublishPreview }
+  return { boardReport, boardOpen, publishReport, publishReportLoading, publishReason, publishAck, loadBoardCompliance, loadPublishPreview }
 }
+
+const RANK = { blocking: 4, approval: 3, warning: 2, unverified: 1, compliant: 0 }
 
 /** Findings that matter for the reader (the batch's when publishing), and the people concerned. */
 export function complianceSummary(report) {
@@ -41,10 +45,12 @@ export function complianceSummary(report) {
 
   return {
     status: report?.status ?? 'empty',
-    people: people.filter(e => e.findings.length || e.unverifiable.length),
+    // C2.2.1 — the people to act on first : blocking, then a reason, a warning, an unknown
+    people: people.filter(e => e.findings.length || e.unverifiable.length).sort((a, b) => (RANK[b.status] ?? 0) - (RANK[a.status] ?? 0)),
     blocking: findings.filter(f => f.severity === 'blocking').length,
     approval: findings.filter(f => f.severity === 'approval').length,
     warning: findings.filter(f => f.severity === 'warning').length,
     concerned: people.filter(e => e.findings.some(f => ['blocking', 'approval', 'warning'].includes(f.severity))).length,
+    critical: report?.critical_unverifiable ?? [],
   }
 }

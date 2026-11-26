@@ -1,0 +1,9 @@
+{
+ "bar": "Conformité de la semaine : 1 point(s) à traiter pour 1 salarié(s). Voir le détail",
+ "detail": "Conformité du planning Semaine affichée, brouillons compris. La publication refait tous les contrôles. Djamel Avertissement Règle de l'entreprise : les 2 jours de repos de la semaine du lundi 23 nov. au dimanche 29 nov. doivent être consécutifs. Jours de repos de l'entreprise · Règle de l'entreprise Action possible : Regrouper les jours de repos de la semaine (jours consécutifs). Contrôles effectués : repos quotidien, durée quotidienne, durée hebdomadaire, repos hebdomadaire (avec des valeurs non validées juridiquement) Contrôles non vérifiables (3) Bob Dupont Non vérifiable Contrôles effectués : repos quotidien, durée quotidienne, durée hebdomadaire, repos hebdomadaire (avec des valeurs non",
+ "status": {
+  "compliance": 200
+ },
+ "errs": [],
+ "writes": []
+}

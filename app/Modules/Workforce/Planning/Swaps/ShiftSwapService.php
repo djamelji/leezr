@@ -90,9 +90,9 @@ final class ShiftSwapService
     }
 
     /** Manager decision. Approve applies the change through the replacement engine (all invariants re-validated). */
-    public function decide(ShiftSwap $swap, User $manager, bool $approve, int $expectedVersion, ?string $reason = null): ShiftSwap
+    public function decide(ShiftSwap $swap, User $manager, bool $approve, int $expectedVersion, ?string $reason = null, bool $acknowledgeUnverifiable = false): ShiftSwap
     {
-        return $this->transition($swap, $expectedVersion, function (ShiftSwap $s) use ($manager, $approve, $reason) {
+        return $this->transition($swap, $expectedVersion, function (ShiftSwap $s) use ($manager, $approve, $reason, $acknowledgeUnverifiable) {
             $this->assertStatus($s, ['accepted']);
             $s->forceFill(['decided_by' => $manager->id, 'decided_at' => now(), 'decision_reason' => $reason]);
             if (! $approve) {
@@ -110,12 +110,17 @@ final class ShiftSwapService
             }
             $replace = app(CreateReplacementShiftUseCase::class);
             try {
-                $replace->execute($s->company_id, $shift->id, (int) $s->target_employee_id, $shift->start_at->toDateTimeString(), $shift->end_at->toDateTimeString(), $manager->id);
+                // C2.2.1 — a critical check not verifiable needs the manager's explicit acknowledgement, with the decision's reason
+                $replace->execute($s->company_id, $shift->id, (int) $s->target_employee_id, $shift->start_at->toDateTimeString(), $shift->end_at->toDateTimeString(), $manager->id,
+                    acknowledgeUnverifiable: $acknowledgeUnverifiable, complianceReason: $reason);
                 if ($other) {
-                    $replace->execute($s->company_id, $other->id, (int) $s->requester_employee_id, $other->start_at->toDateTimeString(), $other->end_at->toDateTimeString(), $manager->id);
+                    $replace->execute($s->company_id, $other->id, (int) $s->requester_employee_id, $other->start_at->toDateTimeString(), $other->end_at->toDateTimeString(), $manager->id,
+                        acknowledgeUnverifiable: $acknowledgeUnverifiable, complianceReason: $reason);
                 }
             } catch (\DomainException $e) {
-                throw new SwapException(__('swaps.invariant_refused', ['reason' => $e->getMessage()]));
+                // C2.2.1 — an essential check not verifiable : the manager may approve again with an explicit acknowledgement
+                throw new SwapException(__('swaps.invariant_refused', ['reason' => $e->getMessage()]),
+                    $e instanceof \App\Modules\Workforce\Exceptions\PlanningComplianceRefused ? $e->refusal : null);
             }
             $s->status = 'applied';
         }, $approve ? 'approved' : 'rejected');

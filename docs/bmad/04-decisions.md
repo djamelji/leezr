@@ -31321,3 +31321,28 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   not started. Docs `docs/bmad/leezr-workforce-6/conception-metier/c2/c22/`.
   Validation : PHPUnit 5140 / 0 failure / 13 skipped ; JS 75/75 ; build OK ; E2E 196 passed / 1 skipped (one selector
   tightened : `wg4b` now waits for the reassignment snackbar itself, the compliance bar being `role=alert` too).
+- **C2.2.1 (2026-11-26, local) — planning compliance finishing**:
+  - **Weekly rest** checked against Cass. soc. 13 Nov 2025 n° 24-10.733.
+    - Rule applied: 24 consecutive hours in each civil week, plus the daily-rest hours, contiguous and possibly spilling over the week boundary. Up to 12 consecutive days are possible.
+    - The reference week is the Market's and is cut in the employee's zone.
+    - Readings not settled are « not verifiable » (cause `interpretation`, critical), never presumed: one rest serving two weeks (detected whatever the published range) and a night touching a 7th calendar day.
+    - Reference week « to review » is reported.
+  - **Worked days per week** (`work_days_week_max`) and consecutive days (`consecutive_work_days_max`) stay distinct Market → convention population → company rules. Demonstrated with fictitious values only; no legal value is published.
+  - **Three states:**
+    - compliant: every essential check verified with validated rules;
+    - non-compliant: blocked;
+    - not verifiable: cause data / rule / validation / interpretation / regime, plus the checks performed.
+  - **Essential check not verifiable** (daily rest, daily and weekly maxima, weekly rest) ⇒ explicit acknowledgement plus reason. This applies to screen, API, replacement and swap approval.
+    - Recorded on the shifts and in the audit (`unverified_acknowledged`, author).
+    - Never a derogation, never « compliant ».
+    - A rule only « to review » needs none.
+    - Consequence: a Market without labour rules asks it at every publication. Tests about other features now run in a configured Market.
+  - **Selective publication** (`PublicationPlanner`):
+    - the planning is judged as it will be published (published + batch);
+    - dependencies are handled, with deterministic per-employee chronological selection;
+    - the client sends `expected_shift_ids`; a different recomputed list is refused (`planning_compliance_plan_changed`);
+    - nothing is ever partially published silently.
+  - **Non-validated targeted provision:** not applied (Market value binds), shown with its value and population; it binds only once validated.
+  - No migration. Recipe on a fresh clone (5 scenarios plus mobile); leezr.test read only.
+  - Docs: `docs/bmad/leezr-workforce-6/conception-metier/c2/c221/`.
+  - Validation: PHPUnit 5152 / 0 failure / 13 skipped; JS 75/75; build OK; E2E 196 passed / 2 skipped.

@@ -3,24 +3,32 @@
 namespace App\Modules\Workforce\Exceptions;
 
 /**
- * C2.2 (ADR-907) — a publication refused by the prospective compliance engine : a breach of an imperative rule
- * (`planning_compliance_blocked`, no confirmation lifts it) or a company constraint whose behaviour asks for a written
- * reason (`planning_compliance_reason_required`). Carries the full report so the screen says who, what, when, which
- * rule and what to do.
+ * C2.2 (ADR-907) — a publication refused by the prospective compliance engine. Carries the full report so the screen says
+ * who, what, when, which rule and what to do.
+ *  - `planning_compliance_blocked` : a breach of an imperative rule — no confirmation lifts it ;
+ *  - `planning_compliance_reason_required` : a company constraint whose behaviour asks for a written reason ;
+ *  - `planning_compliance_ack_required` (C2.2.1) : a critical check could not be verified — publishing needs an explicit,
+ *    recorded acknowledgement with a reason (published « not verified », never « compliant », never a derogation) ;
+ *  - `planning_compliance_plan_changed` (C2.2.1) : a selective publication whose eligible shifts differ from the preview ;
+ *  - `planning_compliance_nothing_eligible` (C2.2.1) : no shift of the selection can be published.
  */
 class PlanningComplianceRefused extends \DomainException
 {
-    public function __construct(public array $report, public bool $reasonOnly)
+    private const MESSAGES = [
+        'planning_compliance_blocked' => 'planning_compliance.publish_blocked',
+        'planning_compliance_reason_required' => 'planning_compliance.publish_reason_required',
+        'planning_compliance_ack_required' => 'planning_compliance.publish_ack_required',
+        'planning_compliance_plan_changed' => 'planning_compliance.publish_plan_changed',
+        'planning_compliance_nothing_eligible' => 'planning_compliance.publish_nothing_eligible',
+    ];
+
+    public function __construct(public array $report, public string $refusal, public ?array $plan = null)
     {
-        parent::__construct(__($reasonOnly ? 'planning_compliance.publish_reason_required' : 'planning_compliance.publish_blocked'));
+        parent::__construct(__(self::MESSAGES[$refusal]));
     }
 
     public function toPayload(): array
     {
-        return [
-            'message' => $this->getMessage(),
-            'code' => $this->reasonOnly ? 'planning_compliance_reason_required' : 'planning_compliance_blocked',
-            'compliance' => $this->report,
-        ];
+        return ['message' => $this->getMessage(), 'code' => $this->refusal, 'compliance' => $this->report] + ($this->plan !== null ? ['plan' => $this->plan] : []);
     }
 }

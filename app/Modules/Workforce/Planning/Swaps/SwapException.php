@@ -2,5 +2,11 @@
 
 namespace App\Modules\Workforce\Planning\Swaps;
 
-/** ADR-869 — a business rule refused the swap operation (422, readable message). */
-class SwapException extends \DomainException {}
+/** A swap refused by its own rules or by a planning invariant ; $refusal names a refusal the screen can act on (C2.2.1). */
+class SwapException extends \DomainException
+{
+    public function __construct(string $message = '', public ?string $refusal = null)
+    {
+        parent::__construct($message);
+    }
+}

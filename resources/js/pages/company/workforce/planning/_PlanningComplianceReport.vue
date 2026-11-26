@@ -12,6 +12,11 @@ const color = s => ({ blocking: 'error', approval: 'warning', warning: 'warning'
 const icon = s => ({ blocking: 'tabler-ban', approval: 'tabler-signature', warning: 'tabler-alert-triangle', info: 'tabler-info-circle' })[s] ?? 'tabler-point'
 const statusColor = s => ({ blocking: 'error', approval: 'warning', warning: 'warning', unverified: 'info', compliant: 'success' })[s] ?? 'secondary'
 
+const causeColor = c => ({ data: 'warning', rule: 'warning', interpretation: 'warning', validation: 'info', regime: 'secondary' })[c] ?? 'secondary'
+
+// C2.2.1 — what was really checked and passed : said with the validation status of the values, never a certificate
+const verifiedText = person => (person.verified ?? []).map(c => t(`planning.compliance.checks.${c}`)).join(', ')
+
 const populationText = p => {
   if (!p?.population) return ''
   const parts = Object.entries(p.population).map(([dim, values]) => `${t(`planning.compliance.dim.${dim}`)} : ${values.join(', ')}`)
@@ -93,6 +98,15 @@ const populationText = p => {
           </div>
         </VListItem>
       </VList>
+      <div
+        v-if="(person.verified ?? []).length"
+        class="text-caption text-medium-emphasis mt-1"
+        :data-test="`compliance-verified-${person.employee_id}`"
+      >
+        {{ t('planning.compliance.verified') }} : {{ verifiedText(person) }}<template v-if="!person.validated_only">
+          ({{ t('planning.compliance.verifiedToReview') }})
+        </template>
+      </div>
       <VExpansionPanels
         v-if="person.unverifiable.length"
         variant="accordion"
@@ -107,7 +121,27 @@ const populationText = p => {
               <li
                 v-for="u in person.unverifiable"
                 :key="u.key"
+                class="mb-1"
+                :data-test="`compliance-unverifiable-${u.cause}`"
               >
+                <VChip
+                  size="x-small"
+                  label
+                  :color="causeColor(u.cause)"
+                  class="me-1"
+                >
+                  {{ t(`planning.compliance.causes.${u.cause}`) }}
+                </VChip>
+                <VChip
+                  v-if="u.critical"
+                  size="x-small"
+                  label
+                  color="error"
+                  variant="outlined"
+                  class="me-1"
+                >
+                  {{ t('planning.compliance.critical') }}
+                </VChip>
                 {{ u.message }}
               </li>
             </ul>

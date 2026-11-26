@@ -16,12 +16,32 @@ class PublishShiftsUseCase
      * Publish a batch of draft shifts atomically.
      * All shifts must pass validation or none are published (I8).
      *
+     * C2.2.1 — $acknowledgeUnverifiable : the publisher explicitly accepts that critical checks could not be verified (with
+     * a reason) ; $expectedEligible : SELECTIVE publication — only the eligible shifts of the selection are published, and
+     * the server recomputes that list : if it differs from what the publisher saw, nothing is published.
+     *
      * @param  array<int>  $shiftIds
+     * @param  array<int>|null  $expectedEligible
      * @return Collection<Shift>
      */
-    public function execute(int $companyId, array $shiftIds, ?string $complianceReason = null, ?int $actorId = null): Collection
+    public function execute(int $companyId, array $shiftIds, ?string $complianceReason = null, ?int $actorId = null, bool $acknowledgeUnverifiable = false, ?array $expectedEligible = null): Collection
     {
-        return DB::transaction(function () use ($companyId, $shiftIds, $complianceReason, $actorId) {
+        return DB::transaction(function () use ($companyId, $shiftIds, $complianceReason, $actorId, $acknowledgeUnverifiable, $expectedEligible) {
+            $keptDraft = [];
+            if ($expectedEligible !== null) {
+                Shift::withoutGlobalScopes()->where('company_id', $companyId)->whereIn('id', $shiftIds)->lockForUpdate()->get(['id']);
+                $plan = app(\App\Modules\Workforce\Planning\Compliance\PublicationPlanner::class)->plan($companyId, $shiftIds);
+                $expected = array_values(array_unique(array_map('intval', $expectedEligible)));
+                sort($expected);
+                if ($plan['publish'] === []) {
+                    throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($plan['report'] ?? [], 'planning_compliance_nothing_eligible', $this->planPayload($plan));
+                }
+                if ($plan['publish'] !== $expected) {
+                    throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($plan['report'] ?? [], 'planning_compliance_plan_changed', $this->planPayload($plan));
+                }
+                $shiftIds = $plan['publish'];
+                $keptDraft = $plan['keep_draft'];
+            }
             // Lock shifts for update (CORR #6)
             $shifts = Shift::withoutGlobalScopes()
                 ->where('company_id', $companyId)
@@ -111,15 +131,27 @@ class PublishShiftsUseCase
             $reason = trim((string) $complianceReason);
             $report = app(\App\Modules\Workforce\Planning\Compliance\PlanningComplianceEngine::class)->evaluate(
                 $companyId, $shifts->pluck('employee_id')->unique()->values()->all(),
-                $shifts->min(fn ($s) => $s->date->toDateString()), $shifts->max(fn ($s) => $s->date->toDateString()), ['batch' => $shiftIds],
+                $shifts->min(fn ($s) => $s->date->toDateString()), $shifts->max(fn ($s) => $s->date->toDateString()),
+                ['batch' => $shiftIds, 'resulting' => true], // C2.2.1 : the planning as it will be published (other drafts stay out)
             );
             if ($report['blocking']) {
-                throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, false);
+                throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, 'planning_compliance_blocked');
             }
             if ($report['needs_approval'] && mb_strlen($reason) < 5) {
-                throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, true);
+                throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, 'planning_compliance_reason_required');
             }
-            $compliance = ['status' => $report['status'], 'reason' => $report['needs_approval'] ? mb_substr($reason, 0, 500) : null, 'checked_at' => $now->toIso8601String()];
+            if ($report['needs_acknowledgement'] && (! $acknowledgeUnverifiable || mb_strlen($reason) < 5)) {
+                throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, 'planning_compliance_ack_required');
+            }
+            $compliance = [
+                'status' => $report['status'],
+                'reason' => $report['needs_approval'] || $report['needs_acknowledgement'] ? mb_substr($reason, 0, 500) : null,
+                // C2.2.1 — published knowingly NOT verified on these points (never a derogation, never « compliant »)
+                'unverified_acknowledged' => $report['needs_acknowledgement'] ? collect($report['critical_unverifiable'])->map(fn ($u) => ['employee_id' => $u['employee_id'], 'key' => $u['key'], 'cause' => $u['cause']])->values()->all() : null,
+                'acknowledged_by' => $report['needs_acknowledgement'] ? $actorId : null,
+                'kept_draft' => $keptDraft ? array_column($keptDraft, 'shift_id') : null,
+                'checked_at' => $now->toIso8601String(),
+            ];
 
             // All validated — publish all
             foreach ($shifts as $shift) {
@@ -154,5 +186,10 @@ class PublishShiftsUseCase
 
             return $shifts;
         });
+    }
+
+    private function planPayload(array $plan): array
+    {
+        return ['publish' => $plan['publish'], 'keep_draft' => $plan['keep_draft']];
     }
 }

@@ -44,12 +44,24 @@ final class PlanningComplianceEngine
     private const FORFAIT = ['forfait_jours', 'forfait_heures'];
     private const DAYS = ['monday' => 1, 'tuesday' => 2, 'wednesday' => 3, 'thursday' => 4, 'friday' => 5, 'saturday' => 6, 'sunday' => 0];
 
+    /**
+     * C2.2.1 — the checks every planning must pass to be published safely. One of them that cannot be evaluated
+     * (no rule, no reference week, or a reading the legal reviewer must settle) is a CRITICAL unknown : the publication
+     * then needs an explicit, recorded acknowledgement — never a derogation, never « compliant ». Any published rule that
+     * cannot be evaluated for a reason of interpretation is critical too.
+     */
+    public const CRITICAL = ['daily_rest', 'daily_max', 'weekly_max', 'weekly_rest'];
+
+    /** Why a check is not verifiable : missing data, no rule, a rule not validated, a reading to settle, the contract regime. */
+    public const CAUSES = ['data', 'rule', 'validation', 'interpretation', 'regime'];
+
     public function __construct(private WorkforceRuleResolver $resolver) {}
 
     /**
      * @param  list<int>  $employeeIds
-     * @param  array{batch?: list<int>, virtual?: list<array>, exclude?: list<int>}  $opts  batch = shifts being published
-     *                                                                                    (only findings touching it block)
+     * @param  array{batch?: list<int>, virtual?: list<array>, exclude?: list<int>, resulting?: bool}  $opts  batch = shifts
+     *        being published (only findings touching it block) ; resulting = evaluate the planning AS IT WILL BE PUBLISHED
+     *        (published shifts + the batch ; the other drafts stay out until they are published themselves)
      */
     public function evaluate(int $companyId, array $employeeIds, string $from, string $to, array $opts = []): array
     {
@@ -66,10 +78,16 @@ final class PlanningComplianceEngine
             $status = self::RANK[$p['status']] > self::RANK[$status] ? $p['status'] : $status;
         }
 
+        $critical = collect($people)->flatMap(fn ($p) => collect($p['unverifiable'])->where('critical', true)
+            ->map(fn ($u) => ['employee_id' => $p['employee_id'], 'name' => $p['name'], 'key' => $u['key'], 'cause' => $u['cause'], 'message' => $u['message']]))->values()->all();
+
         return [
             'from' => $from, 'to' => $to, 'status' => $people ? $status : 'empty',
             'blocking' => $status === self::BLOCKING,
             'needs_approval' => collect($people)->flatMap(fn ($p) => $p['findings'])->contains(fn ($f) => $f['in_batch'] && $f['severity'] === self::APPROVAL),
+            // C2.2.1 — critical checks that could not be evaluated : publishing needs an explicit acknowledgement
+            'critical_unverifiable' => $critical,
+            'needs_acknowledgement' => $critical !== [],
             'counts' => collect($people)->countBy('status')->all(),
             'employees' => $people,
         ];
@@ -107,9 +125,10 @@ final class PlanningComplianceEngine
         $ctx->unverifiable = [];
         $ctx->toReview = [];
         $ctx->checks = [];
+        $ctx->restUsed = []; // gap start => [the reference week that counted it as its weekly rest, that week is in the range]
 
-        if ($zoneMissing) {
-            $this->unverifiable($ctx, 'zone', __('shift_rules.zone_not_configured'));
+        if ($zoneMissing) { // instants stay exact (each shift carries its zone) ; the weeks are cut in the fallback zone
+            $this->unverifiable($ctx, 'zone', __('shift_rules.zone_not_configured'), [], 'data');
         }
         $at = fn (CarbonImmutable $d) => $this->rulesAt($ctx, $company, $employee, $d);
         $first = $at($fromD);
@@ -150,7 +169,7 @@ final class PlanningComplianceEngine
             }
             $rules = $at(CarbonImmutable::parse($date, $zone));
             if ($rules['forfait']) {
-                $this->unverifiable($ctx, 'regime', __('planning_compliance.regime_hours', ['model' => $rules['work_model']]));
+                $this->unverifiable($ctx, 'regime', __('planning_compliance.regime_hours', ['model' => $rules['work_model']]), [], 'regime');
 
                 continue;
             }
@@ -171,16 +190,29 @@ final class PlanningComplianceEngine
         // ── reference weeks : weekly maximum, weekly rest, worked days, rolling average ──
         $ref = $this->referencePeriod($company, $toD, $first['contract']);
         if ($ref === null) {
-            $this->unverifiable($ctx, 'reference_period', __('planning_compliance.reference_missing'));
+            $this->unverifiable($ctx, 'reference_period', __('planning_compliance.reference_missing'), [], 'rule', true);
+            $ctx->checks['weekly_rest'] = 'not_verifiable';
         } else {
+            if (($ref['review_status'] ?? null) !== 'validated') {
+                $ctx->toReview['weekly_reference_period'] = true; // the week itself is a Market value to review
+            }
             $weekly = [];
-            for ($ws = $this->weekStart($fromD->subWeeks($rollWeeks), $ref); $ws->lte($toD); $ws = $ws->addWeek()) {
+            // C2.2.1 — the neighbouring weeks are read too (silently) : a rest shared with them is seen whatever the range
+            $prevWs = $this->weekStart($fromD, $ref)->subWeek();
+            $lastWs = $this->weekStart($toD, $ref)->addWeek();
+            $startWs = $this->weekStart($fromD->subWeeks($rollWeeks), $ref);
+            for ($ws = $startWs->lt($prevWs) ? $startWs : $prevWs; $ws->lte($lastWs); $ws = $ws->addWeek()) {
                 $we = $ws->addWeek();
                 $dates = array_map(fn ($n) => $ws->addDays($n)->toDateString(), range(0, 6));
                 $wItems = collect($items)->filter(fn ($i) => in_array($i['date'], $dates, true));
                 $weekly[$ws->toDateString()] = ['sum' => (int) $wItems->sum('work'), 'ids' => $wItems->pluck('id')->all()];
-                if ($we->lte($fromD) || $wItems->isEmpty() || ! $wItems->contains(fn ($i) => $inRange($i['date']))) {
-                    continue; // padding weeks only feed the rolling average
+                if ($we->lte($fromD) || $ws->gt($toD) || $wItems->isEmpty() || ! $wItems->contains(fn ($i) => $inRange($i['date']))) {
+                    if ($wItems->isNotEmpty() && $ws->gte($prevWs)) {
+                        $this->weekRest($ctx, $add, $at($ws->startOfDay()), $items, $ws, $we, [], $dates,
+                            ['from' => $this->day($dates[0], $zone), 'to' => $this->day($dates[6], $zone)], true);
+                    }
+
+                    continue; // padding weeks feed the rolling average and the shared-rest reading only
                 }
                 $rules = $at($ws->startOfDay());
                 $label = ['from' => $this->day($dates[0], $zone), 'to' => $this->day($dates[6], $zone)];
@@ -203,7 +235,9 @@ final class PlanningComplianceEngine
                         if (($layer['layer'] ?? null) === 'convention' && ! empty($layer['discarded'])) {
                             $this->unverifiable($ctx, "convention:$key", __('planning_compliance.convention_discarded', [
                                 'rule' => __("planning_compliance.rules.$key"), 'reason' => __('planning_compliance.discarded.'.$layer['discarded']),
-                            ]), ['rule' => $key, 'reason' => $layer['discarded'], 'reference' => $layer['reference'] ?? null, 'population' => $layer['population'] ?? null]);
+                                'value' => $this->provisionValue($key, $layer['value'] ?? null), 'population' => $this->populationLabel($layer['population'] ?? null),
+                            ]), ['rule' => $key, 'reason' => $layer['discarded'], 'reference' => $layer['reference'] ?? null, 'population' => $this->population($layer['population'] ?? null),
+                                'value' => $layer['value'] ?? null, 'applied' => false], 'validation');
                         }
                     }
                 }
@@ -211,7 +245,7 @@ final class PlanningComplianceEngine
         }
         if ($ctx->toReview) {
             $this->unverifiable($ctx, 'to_review', __('planning_compliance.to_review', ['rules' => implode(', ', array_map(fn ($k) => __("planning_compliance.rules.$k"), array_keys($ctx->toReview)))]),
-                ['rules' => array_keys($ctx->toReview)]);
+                ['rules' => array_keys($ctx->toReview)], 'validation');
         }
 
         $status = $ctx->unverifiable ? 'unverified' : 'compliant';
@@ -226,6 +260,9 @@ final class PlanningComplianceEngine
             'employee_id' => $employee->id, 'name' => trim($employee->first_name.' '.$employee->last_name), 'zone' => $zone,
             'work_model' => $first['work_model'], 'status' => $status === self::INFO ? ($ctx->unverifiable ? 'unverified' : 'compliant') : $status,
             'findings' => $ctx->findings, 'unverifiable' => array_values($ctx->unverifiable), 'checks' => $ctx->checks,
+            // C2.2.1 — what was really checked and passed (against values whose validation status is said), never a certificate
+            'verified' => array_keys(array_filter($ctx->checks, fn ($c) => $c === 'pass')),
+            'validated_only' => $ctx->toReview === [] && ! collect($ctx->unverifiable)->contains(fn ($u) => $u['cause'] === 'validation'),
         ];
     }
 
@@ -256,6 +293,7 @@ final class PlanningComplianceEngine
             ->where('status', '!=', Shift::STATUS_CANCELLED)
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
             ->when(! empty($opts['exclude']), fn ($q) => $q->whereNotIn('id', $opts['exclude']))
+            ->when(! empty($opts['resulting']), fn ($q) => $q->where(fn ($w) => $w->where('status', '!=', Shift::STATUS_DRAFT)->orWhereIn('id', $opts['batch'] ?? [])))
             ->get();
         $out = $rows->map(fn (Shift $s) => $this->item($s->id, $s->date->toDateString(), $s->start_at, $s->end_at, $s->timezone ?: $zone,
             (int) ($s->template_snapshot['break_duration_minutes'] ?? 0), $s->status, $s->metadata['rule_derogation']['reason'] ?? null))->all();
@@ -280,7 +318,7 @@ final class PlanningComplianceEngine
     private function weekMax(\stdClass $ctx, \Closure $add, array $rules, int $sum, array $ids, array $dates, array $label): void
     {
         if ($rules['forfait']) {
-            $this->unverifiable($ctx, 'regime', __('planning_compliance.regime_hours', ['model' => $rules['work_model']]));
+            $this->unverifiable($ctx, 'regime', __('planning_compliance.regime_hours', ['model' => $rules['work_model']]), [], 'regime');
 
             return;
         }
@@ -303,12 +341,15 @@ final class PlanningComplianceEngine
      * inside the week). A rest straddling two weeks counts, so a series crossing a week boundary is not blocked
      * arbitrarily ; a week fully worked is.
      */
-    private function weekRest(\stdClass $ctx, \Closure $add, array $rules, array $items, CarbonImmutable $ws, CarbonImmutable $we, array $ids, array $dates, array $label): void
+    private function weekRest(\stdClass $ctx, \Closure $add, array $rules, array $items, CarbonImmutable $ws, CarbonImmutable $we, array $ids, array $dates, array $label, bool $silent = false): void
     {
         $r = $rules['work']['weekly_rest_min_hours'] ?? null;
-        if (! $this->has($ctx, 'weekly_rest', $r)) {
+        if (($r['value'] ?? null) === null || ! is_numeric($r['value'])) {
+            $silent || $this->has($ctx, 'weekly_rest', $r);
+
             return;
         }
+        $silent || $this->review($ctx, 'weekly_rest', $r);
         $min = (int) round($r['value'] * 60);
         $daily = $rules['work']['daily_rest_min_hours']['value'] ?? null;
         $inside = $daily !== null && $daily * 60 < $min ? $min - (int) round($daily * 60) : $min;
@@ -325,6 +366,8 @@ final class PlanningComplianceEngine
         [$wa, $wb] = [$ws->getTimestamp(), $we->getTimestamp()];
         $best = 0;
         $ok = false;
+        $shared = null;
+        $chosen = [];
         foreach ($gaps as [$a, $b]) {
             $overlap = (int) floor((min($b, $wb) - max($a, $wa)) / 60);
             if ($overlap <= 0) {
@@ -332,14 +375,49 @@ final class PlanningComplianceEngine
             }
             $length = ($a === PHP_INT_MIN || $b === PHP_INT_MAX) ? PHP_INT_MAX : (int) floor(($b - $a) / 60);
             $best = max($best, $overlap); // shown : the longest continuous rest INSIDE the week
-            $ok = $ok || ($length >= $min && $overlap >= $inside);
+            if ($length < $min || $overlap < $inside) {
+                continue;
+            }
+            // C2.2.1 — one rest already counted for the previous week, too short to give each week its own full rest :
+            // whether it may count twice is a reading the legal reviewer must settle (never presumed either way)
+            $usedBefore = isset($ctx->restUsed[$a]) && $ctx->restUsed[$a][0] !== $wa;
+            if ($usedBefore && $length !== PHP_INT_MAX && $length < 2 * $min) {
+                $shared ??= [$a, $b, $length, $ctx->restUsed[$a][1]];
+
+                continue;
+            }
+            $ok = true;
+            $chosen[] = [$a, $b];
+        }
+        // the rest the week counts : preferably one that does not run into the next week (it stays free for it)
+        if ($chosen !== []) {
+            $pick = collect($chosen)->first(fn ($g) => $g[1] <= $wb) ?? $chosen[0];
+            $ctx->restUsed[$pick[0]] ??= [$wa, ! $silent];
+        }
+        if ($silent) { // a neighbouring week : only a rest it shares with a week of the range is reported
+            if (! $ok && $shared !== null && $shared[3]) {
+                $this->unverifiable($ctx, 'interpretation:weekly_rest:'.$ws->toDateString(), __('planning_compliance.weekly_rest_shared', $label + ['length' => $this->hm($shared[2]), 'limit' => $this->hm($min)]),
+                    ['check' => 'weekly_rest', 'week' => $ws->toDateString(), 'question' => 'shared_rest'], 'interpretation', true);
+                $ctx->checks['weekly_rest'] = ($ctx->checks['weekly_rest'] ?? null) === 'violation' ? 'violation' : 'not_verifiable';
+            }
+
+            return;
+        }
+        if (! $ok && $shared !== null) {
+            $this->unverifiable($ctx, 'interpretation:weekly_rest:'.$ws->toDateString(), __('planning_compliance.weekly_rest_shared', $label + ['length' => $this->hm($shared[2]), 'limit' => $this->hm($min)]),
+                ['check' => 'weekly_rest', 'week' => $ws->toDateString(), 'question' => 'shared_rest'], 'interpretation', true);
+            $ctx->checks['weekly_rest'] = ($ctx->checks['weekly_rest'] ?? null) === 'violation' ? 'violation' : 'not_verifiable';
+
+            return;
         }
         if (! $ok) {
             $add($this->finding('weekly_rest', $this->severity($r), $r, $ids, $dates, $best, $min,
                 __('planning_compliance.weekly_rest', $label + ['observed' => $this->hm($best), 'limit' => $this->hm($min)]),
                 __('planning_compliance.weekly_rest_action', ['limit' => $this->hm($min)])));
         }
-        $this->pass($ctx, 'weekly_rest', $ok);
+        if (($ctx->checks['weekly_rest'] ?? null) !== 'not_verifiable' || ! $ok) {
+            $this->pass($ctx, 'weekly_rest', $ok);
+        }
     }
 
     /** Worked days in the reference week : the legal limit when published ; the company's rest days as an additional condition. */
@@ -350,11 +428,20 @@ final class PlanningComplianceEngine
         $r = $rules['limits']['work_days_week_max'] ?? null;
         if ($this->has($ctx, 'work_days_week', $r)) {
             $max = (int) $r['value'];
+            // C2.2.1 — a worked day is the planned day of a shift ; a night shift also touches the next calendar day.
+            // Counted both ways : over the limit only when the night's second day is counted ⇒ a reading to settle.
+            $touched = $wItems->flatMap(fn ($i) => $this->calendarDays($i, $zone))->filter(fn ($d) => in_array($d, $dates, true))->unique()->count();
             if ($n > $max) {
                 $add($this->finding('work_days_week', $this->severity($r), $r, $wItems->pluck('id')->all(), $dates, $n, $max,
                     __('planning_compliance.work_days_week', $label + ['observed' => $n, 'limit' => $max]), __('planning_compliance.free_days_week_action', ['count' => $n - $max])));
+                $this->pass($ctx, 'work_days_week', false);
+            } elseif ($touched > $max) {
+                $this->unverifiable($ctx, 'interpretation:work_days_week:'.$dates[0], __('planning_compliance.work_days_night', $label + ['observed' => $n, 'touched' => $touched, 'limit' => $max]),
+                    ['check' => 'work_days_week', 'week' => $dates[0], 'question' => 'night_second_day'], 'interpretation', true);
+                $ctx->checks['work_days_week'] = ($ctx->checks['work_days_week'] ?? null) === 'violation' ? 'violation' : 'not_verifiable';
+            } else {
+                $this->pass($ctx, 'work_days_week', true);
             }
-            $this->pass($ctx, 'work_days_week', $n <= $max);
         }
         $rest = $rules['org']['weekly_rest_days'] ?? null;
         if (($rest['value'] ?? null) === null) {
@@ -445,12 +532,45 @@ final class PlanningComplianceEngine
 
     // ── helpers ──
 
+    /** C2.2.1 — the value of a provision not applied, as the reader knows it (hours shown as hours). */
+    private function provisionValue(string $key, mixed $value): string
+    {
+        $amount = is_array($value) ? ($value['amount'] ?? null) : $value;
+        if (! is_numeric($amount)) {
+            return '—';
+        }
+
+        return str_contains($key, 'hours') ? $this->hm((int) round($amount * 60)) : (string) $amount;
+    }
+
+    /** C2.2.1 — the population a provision targets, in plain words (« personnel_roulant »), or « tous ». */
+    private function populationLabel(?array $p): string
+    {
+        $sel = $this->population($p)['population'] ?? null;
+
+        return $sel ? implode(' · ', array_map(fn ($v) => implode(', ', (array) $v), array_values($sel))) : __('planning_compliance.everyone');
+    }
+
+    /** @return list<string> the local calendar days a shift touches (end excluded : a shift ending at midnight stays on its day) */
+    private function calendarDays(array $i, string $zone): array
+    {
+        $out = [];
+        $d = $i['start']->setTimezone($zone)->startOfDay();
+        $end = $i['end']->setTimezone($zone)->subSecond();
+        for (; $d->lte($end); $d = $d->addDay()) {
+            $out[] = $d->toDateString();
+        }
+
+        return $out;
+    }
+
     /** A rule usable for a check : a value, else reported « not verifiable » (never presumed). Records its review status. */
     private function has(\stdClass $ctx, string $check, ?array $r): bool
     {
         if (($r['value'] ?? null) === null || ! is_numeric($r['value'])) {
-            $this->unverifiable($ctx, "missing:$check", __('planning_compliance.rule_missing', ['rule' => __("planning_compliance.checks.$check")]));
-            $ctx->checks[$check] = 'not_verifiable';
+            $this->unverifiable($ctx, "missing:$check", __('planning_compliance.rule_missing', ['rule' => __("planning_compliance.checks.$check")]),
+                ['check' => $check], 'rule', in_array($check, self::CRITICAL, true));
+            $ctx->checks[$check] ??= 'not_verifiable';
 
             return false;
         }
@@ -466,14 +586,16 @@ final class PlanningComplianceEngine
         }
     }
 
+    /** violation wins ; « not verifiable » for one week is not erased by a pass of another week */
     private function pass(\stdClass $ctx, string $check, bool $ok): void
     {
-        $ctx->checks[$check] = (! $ok || ($ctx->checks[$check] ?? 'pass') === 'violation') ? 'violation' : 'pass';
+        $was = $ctx->checks[$check] ?? 'pass';
+        $ctx->checks[$check] = (! $ok || $was === 'violation') ? 'violation' : ($was === 'not_verifiable' ? 'not_verifiable' : 'pass');
     }
 
-    private function unverifiable(\stdClass $ctx, string $key, string $message, array $detail = []): void
+    private function unverifiable(\stdClass $ctx, string $key, string $message, array $detail = [], string $cause = 'rule', bool $critical = false): void
     {
-        $ctx->unverifiable[$key] ??= ['key' => $key, 'message' => $message] + ($detail ? ['detail' => $detail] : []);
+        $ctx->unverifiable[$key] ??= ['key' => $key, 'message' => $message, 'cause' => $cause, 'critical' => $critical] + ($detail ? ['detail' => $detail] : []);
     }
 
     /** Imperative unless the dated Market version says the company configures it (C1 articulation). */
@@ -542,7 +664,7 @@ final class PlanningComplianceEngine
             Carbon::parse($at->toDateString()), $this->resolver->subdivisionFor($company, $contract)) : null;
         $day = self::DAYS[$rule?->value['start_day'] ?? ''] ?? null;
 
-        return $day === null ? null : ['day' => $day, 'time' => (string) ($rule->value['start_time'] ?? '00:00')];
+        return $day === null ? null : ['day' => $day, 'time' => (string) ($rule->value['start_time'] ?? '00:00'), 'review_status' => $rule->effectiveReviewStatus()];
     }
 
     private function weekStart(CarbonImmutable $d, array $ref): CarbonImmutable

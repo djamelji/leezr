@@ -37,6 +37,8 @@ use Tests\TestCase;
  */
 class WorkforceRepeatWeekTemplateM4Test extends TestCase
 {
+    use \Tests\Support\SeedsMarketWorkforceRules;
+
     use RefreshDatabase;
 
     private Company $company;
@@ -64,6 +66,7 @@ class WorkforceRepeatWeekTemplateM4Test extends TestCase
         $this->leaveType = \App\Core\Workforce\LeaveType::create(['company_id' => $this->company->id, 'code' => 'CP', 'name' => 'CP', 'enabled' => true]);
         Model::reguard();
         $this->tplDay = $this->tpl('09:00', '17:00', true)->id;
+        $this->seedMarketWorkforceRules(); // C2.2.1 — a configured Market (values to review) : no critical unknown at publication
     }
 
     protected function tearDown(): void

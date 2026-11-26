@@ -20,6 +20,8 @@ use Tests\TestCase;
 
 class WorkforcePlanningTest extends TestCase
 {
+    use \Tests\Support\SeedsMarketWorkforceRules;
+
     use RefreshDatabase;
 
     private Company $company;
@@ -84,6 +86,7 @@ class WorkforcePlanningTest extends TestCase
         ]);
 
         Model::reguard();
+        $this->seedMarketWorkforceRules(); // C2.2.1 — a configured Market (values to review) : no critical unknown at publication
     }
 
     private function apiGet(string $url): \Illuminate\Testing\TestResponse
