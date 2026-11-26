@@ -31459,4 +31459,16 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - Payroll: refused lines stay visible with their reasons; the obsolete « day tracking not supported » label is corrected.
   - Migration `2026_12_31_000011_wf_lot4_forfaits` is additive, clone only, **GO required**.
   - Validation: `WfLot4ForfaitsTest` 3/3; regression 192 targeted tests; browser recipe.
+- **Lot 3 (2026-11-26, local) — absences total, partial, incidents**:
+  - Declaring an absence over several full days (never on worked time).
+  - Supporting document under the fail-closed antivirus policy.
+  - One vocabulary (`AbsenceState`: leave request / leave / reported / confirmed / justified). Presumed and unjustified absences stay presence incidents; never automatic.
+  - One « Déclarer une absence » dialog from the person file and the Absences page; the day panel lists the absences, their state and the document.
+  - **Fixed**:
+    - an absence AT HOURS made the whole day a leave day with 0 minute on the timesheet;
+    - sub-minute « missing » gaps;
+    - the replacement route returned a 500 on a non-numeric id.
+  - Browser recipe of the full chain with the isolated command `workforce:presence-local-check`.
+  - No migration (`metadata` of the leave request).
+  - Validation: `WfLot3AbsencesTest` 3/3; regression C3 / presence / leaves / payroll green.
 

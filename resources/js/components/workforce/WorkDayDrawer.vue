@@ -23,6 +23,19 @@ const { toast } = useAppToast()
 const day = ref(null)
 const loading = ref(false)
 const errText = e => Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error')
+async function attachJustification(a, f) {
+  const file = Array.isArray(f) ? f[0] : f
+  if (!file) return
+  const fd = new FormData()
+  fd.append('file', file)
+  try {
+    await $api(`/workforce/absences/${a.leave_request_id}/justification`, { method: 'POST', body: fd })
+    toast(t('absenceDialog.declaredJustified'), 'success')
+    await load()
+    emit('changed')
+  }
+  catch (e) { toast(errText(e), 'error') }
+}
 
 async function load() {
   if (!props.date || (!props.self && !props.employeeId)) return
@@ -39,7 +52,12 @@ const hm = m => (m === null || m === undefined ? '—' : `${Math.floor(Math.abs(
 const title = computed(() => (props.date ? new Date(`${props.date}T12:00:00`).toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }) : ''))
 const TONE = { worked: 'success', break: 'secondary', absence: 'info', missing: 'warning', unplanned: 'primary', upcoming: 'secondary', conflict: 'error' }
 const segLabel = s => {
-  if (s.kind === 'absence') return `${t('workday.kind.absence')} · ${s.type_name || s.type}${s.partial ? ` (${t('workday.partial')})` : ''}`
+  if (s.kind === 'absence') {
+    // Lot 3 — the absence's state (signalée, constatée, justifiée, demande de congé) from the server's one vocabulary
+    const a = (day.value?.absences || []).find(x => x.leave_request_id === s.leave_request_id)
+
+    return `${t('workday.kind.absence')} · ${s.type_name || s.type}${s.partial ? ` (${t('workday.partial')})` : ''}${a?.state ? ` · ${t(`absenceDialog.state.${a.state}`)}` : ''}`
+  }
   if (s.kind === 'missing') return `${t(`workday.cause.${s.cause}`)} · ${s.qualified ? t(`presence.qualification.${s.qualification}`) : t('workday.toQualify')}`
 
   return t(`workday.kind.${s.kind}`)
@@ -220,6 +238,46 @@ const openIncidents = computed(() => (day.value?.incidents || []).filter(i => i.
         class="text-body-2 text-medium-emphasis"
       >
         {{ t('workday.empty') }}
+      </div>
+      <!-- Lot 3 — the absences of the day, their state, and the supporting document (fail-closed antivirus) -->
+      <div
+        v-if="day.absences?.length"
+        class="mt-3"
+        data-test="workday-absences"
+      >
+        <div
+          v-for="a in day.absences"
+          :key="a.leave_request_id"
+          class="d-flex align-center flex-wrap gap-2 py-1"
+          :data-test="`workday-absence-${a.leave_request_id}`"
+        >
+          <span class="text-body-2">{{ a.from }}–{{ a.to }} · {{ a.type_name || a.type }}</span>
+          <AppStatusChip
+            :tone="a.state === 'justified' ? 'success' : a.state === 'reported' || a.state === 'leave_request' ? 'warning' : 'info'"
+            :label="t(`absenceDialog.state.${a.state}`)"
+          />
+          <VBtn
+            v-if="a.justified"
+            size="x-small"
+            variant="text"
+            prepend-icon="tabler-paperclip"
+            :href="`/api/workforce/absences/${a.leave_request_id}/justification`"
+            target="_blank"
+          >
+            {{ t('workday.justificationOpen') }}
+          </VBtn>
+          <VFileInput
+            v-else
+            :label="t('workday.justificationAttach')"
+            accept="application/pdf,image/jpeg,image/png"
+            prepend-icon="tabler-paperclip"
+            density="compact"
+            hide-details
+            style="max-inline-size: 260px;"
+            :data-test="`workday-justify-${a.leave_request_id}`"
+            @update:model-value="f => attachJustification(a, f)"
+          />
+        </div>
       </div>
 
       <div

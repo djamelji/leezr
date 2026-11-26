@@ -15116,7 +15116,9 @@
       "missing": "To qualify",
       "conflicts": "Conflicts",
       "regularized": "Regularised"
-    }
+    },
+    "justificationOpen": "Document",
+    "justificationAttach": "Attach a supporting document"
   },
   "presenceHealth": {
     "not_installed": "Automatic presence detection is not installed on this environment.",
@@ -15634,5 +15636,33 @@
     "exercised": "Function exercised",
     "exercisedHint": "Main position or a complementary function in force that day.",
     "mainSuffix": "(main position)"
+  },
+  "absenceDialog": {
+    "title": "Declare an absence",
+    "subtitle": "A full day, several days or precise hours. It is reflected in the day, the planning, the coverage, the timesheet and the payroll preparation; no deduction is computed.",
+    "employee": "Employee",
+    "day": "Day",
+    "range": "Several days",
+    "hours": "Hours",
+    "date": "Date",
+    "from": "From",
+    "to": "To",
+    "fromTime": "From",
+    "toTime": "To",
+    "type": "Absence type",
+    "noType": "No absence type without balance is configured.",
+    "reason": "Reason",
+    "file": "Supporting document (optional)",
+    "fileHint": "PDF, JPEG or PNG, 10 MB at most. Scanned by the antivirus before being kept.",
+    "save": "Declare",
+    "declared": "Absence declared",
+    "declaredJustified": "Absence declared and justified",
+    "state": {
+      "leave_request": "leave request",
+      "leave": "leave",
+      "reported": "reported",
+      "confirmed": "confirmed",
+      "justified": "justified"
+    }
   }
 }

@@ -1,4 +1,5 @@
 <script setup>
+import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import AppResponsiveDataView from '@/core/components/AppResponsiveDataView.vue'
 import AppSectionNavigation from '@/core/components/AppSectionNavigation.vue'
@@ -609,6 +610,7 @@ const rowActions = item => [
 // ADR-878 — another validator's decision or a new request appears without reloading.
 useLiveRefresh(['leave'], () => fetchData())
 
+const declareAbsenceOpen = ref(false) // Lot 3
 </script>
 
 <template>
@@ -630,6 +632,17 @@ useLiveRefresh(['leave'], () => fetchData())
       >
         {{ $t('leaves.newRequest') }}
       </VBtn>
+      <!-- Lot 3 — declare an absence for a colleague (total, several days, hours ; supporting document) -->
+      <VBtn
+        v-if="activeTab === 'requests'"
+        v-can="'workforce.leave_approve'"
+        variant="tonal"
+        prepend-icon="tabler-calendar-x"
+        data-test="leave-declare-absence"
+        @click="declareAbsenceOpen = true"
+      >
+        {{ $t('absenceDialog.title') }}
+      </VBtn>
       <VBtn
         v-if="activeTab === 'config'"
         v-can="'workforce.leave_request'"
@@ -641,6 +654,10 @@ useLiveRefresh(['leave'], () => fetchData())
       </VBtn>
       </template>
     </TimeSpaceHeader>
+    <DeclareAbsenceDialog
+      v-model="declareAbsenceOpen"
+      @declared="() => store.fetchLeaveRequests?.()"
+    />
 
     <!-- ADR-861 (L7.8) : the same section navigation as « Temps & pointages » (was a second pill bar under the views) -->
     <AppSectionNavigation

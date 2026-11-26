@@ -29,8 +29,24 @@ final class WorkDayService
 {
     public function __construct(private readonly WorkDayBuilder $days) {}
 
-    public function declareAbsence(User $actor, Employee $employee, string $date, int $leaveTypeId, ?string $from, ?string $to, string $reason): LeaveRequest
+    public function declareAbsence(User $actor, Employee $employee, string $date, int $leaveTypeId, ?string $from, ?string $to, string $reason, ?string $dateTo = null): LeaveRequest
     {
+        // Lot 3 — several FULL days at once (a range never mixes with hours) ; refused if any of these days holds worked time
+        if ($dateTo !== null && $dateTo !== $date) {
+            if ($from || $to || $dateTo < $date || CarbonImmutable::parse($date)->diffInDays(CarbonImmutable::parse($dateTo)) > 62) {
+                throw ValidationException::withMessages(['date_to' => __('workday.errors.bad_range')]);
+            }
+            for ($d = CarbonImmutable::parse($date); $d->toDateString() <= $dateTo; $d = $d->addDay()) {
+                if ($this->days->build((int) $employee->company_id, (int) $employee->id, $d->toDateString())['totals']['worked'] > 0) {
+                    throw ValidationException::withMessages(['date_to' => __('workday.errors.range_with_work', ['date' => $d->toDateString()])]);
+                }
+            }
+            $leave = $this->absence($actor, $employee, $date, $leaveTypeId, null, 'UTC', $reason, $dateTo);
+            app(AuditLogger::class)->logCompany((int) $employee->company_id, 'workforce.absence_declared', 'leave_request', (string) $leave->id,
+                ['diffAfter' => ['employee_id' => $employee->id, 'date' => $date, 'date_to' => $dateTo, 'leave_type_id' => $leaveTypeId, 'reason' => $reason]]);
+
+            return $leave;
+        }
         $day = $this->days->build((int) $employee->company_id, (int) $employee->id, $date);
         $window = $from && $to ? $this->window($date, $from, $to, $day['timezone']) : null;
         if ($window && Intervals::intersect([$window], $this->worked($day)) !== []) {
@@ -93,7 +109,7 @@ final class WorkDayService
         return collect($day['segments'])->whereIn('kind', ['worked', 'unplanned'])->map(fn ($s) => [CarbonImmutable::parse($s['from_at']), CarbonImmutable::parse($s['to_at'])])->values()->all();
     }
 
-    private function absence(User $actor, Employee $employee, string $date, int $leaveTypeId, ?array $window, string $zone, string $reason): LeaveRequest
+    private function absence(User $actor, Employee $employee, string $date, int $leaveTypeId, ?array $window, string $zone, string $reason, ?string $dateTo = null): LeaveRequest
     {
         $type = LeaveType::withoutCompanyScope()->where('company_id', $employee->company_id)->find($leaveTypeId)
             ?? throw ValidationException::withMessages(['leave_type_id' => __('presence.errors.leave_type_required')]);
@@ -101,7 +117,7 @@ final class WorkDayService
             throw ValidationException::withMessages(['leave_type_id' => __('presence.errors.leave_type_consumes')]);
         }
 
-        return DB::transaction(function () use ($actor, $employee, $date, $type, $window, $zone, $reason) {
+        return DB::transaction(function () use ($actor, $employee, $date, $type, $window, $zone, $reason, $dateTo) {
             if ($window) {
                 $from = $window[0]->setTimezone($zone);
                 $to = $window[1]->setTimezone($zone);
@@ -109,8 +125,12 @@ final class WorkDayService
                 $leave = app(RequestLeaveUseCase::class)->execute(employee: $employee, leaveTypeId: $type->id, dateFrom: $from->toDateString(), dateTo: $to->toDateString(),
                     daysCountHundredths: 0, reason: $reason, startTime: $from->format('H:i'), endTime: $to->format('H:i'), hoursCountHundredths: (int) round($minutes * 100 / 60));
             } else {
-                $leave = app(RequestLeaveUseCase::class)->execute(employee: $employee, leaveTypeId: $type->id, dateFrom: $date, dateTo: $date, daysCountHundredths: 100, reason: $reason);
+                $last = $dateTo ?? $date;
+                $leave = app(RequestLeaveUseCase::class)->execute(employee: $employee, leaveTypeId: $type->id, dateFrom: $date, dateTo: $last,
+                    daysCountHundredths: (CarbonImmutable::parse($date)->diffInDays(CarbonImmutable::parse($last)) + 1) * 100, reason: $reason);
             }
+
+            $leave->forceFill(['metadata' => array_merge($leave->metadata ?? [], ['absence_state' => 'confirmed', 'declared_by' => $actor->id])])->save(); // Lot 3
 
             return app(ApproveLeaveRequestUseCase::class)->execute(request: $leave->fresh(), reviewerId: $actor->id, reviewNote: $reason);
         });

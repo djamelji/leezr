@@ -1,0 +1,97 @@
+[
+ {
+  "k": "1a. détection",
+  "v": "Mode : APPLY (marked_clone) +---------+----------------+---------+---------+--------+----------+ | company | days evaluated | created | updated | closed | notified | +---------+----------------+---------+---------+--------+----------+ | 1 | 2026-11-26 | 6 | 0 | 0 | 8 | +---------+----------------+--"
+ },
+ {
+  "k": "1b. Bob — incidents",
+  "v": [
+   "not_arrived/detected"
+  ]
+ },
+ {
+  "k": "1c. Lucie (jours) et Sal (heures) — incidents",
+  "v": [
+   0,
+   0
+  ]
+ },
+ {
+  "k": "1d. notifications (RH / propriétaire)",
+  "v": [
+   "Alice Martin : Absence présumée",
+   "Bob Dupont : Arrivée non constatée",
+   "Vous étiez attendu(e) à 08:45"
+  ]
+ },
+ {
+  "k": "2a. Bob pointe (mobile)",
+  "v": 201
+ },
+ {
+  "k": "2b. détection rejouée",
+  "v": "Mode : APPLY (marked_clone) +---------+----------------+---------+---------+--------+----------+ | company | days evaluated | created | updated | closed | notified | +---------+----------------+---------+---------+--------+----------+ | 1 | 2026-11-26 | 0 | 3 | 0 | 0 | +---------+----------------+--"
+ },
+ {
+  "k": "2c. incident ouvert",
+  "v": "late_arrival/detected"
+ },
+ {
+  "k": "3a. qualification « absence partielle »",
+  "v": [
+   200,
+   "partial_absence"
+  ]
+ },
+ {
+  "k": "3b. panneau Journée — absences",
+  "v": "08:00–09:21 · Congé maladie justifiée Justificatif"
+ },
+ {
+  "k": "3c. Bob — journée",
+  "v": {
+   "incidents": [
+    "late_arrival/partial_absence/false"
+   ],
+   "missing": 1,
+   "worked": 0,
+   "absences": 81
+  }
+ },
+ {
+  "k": "4a. absence de 2 jours",
+  "v": [
+   201,
+   "ok"
+  ]
+ },
+ {
+  "k": "4b. remplacement",
+  "v": [
+   201,
+   null
+  ]
+ },
+ {
+  "k": "5a. feuille de Bob",
+  "v": {
+   "status": 201,
+   "leave_minutes": 81,
+   "worked": 0,
+   "anomalies": [
+    "missing_clock_out",
+    "missing_time_entry"
+   ]
+  }
+ },
+ {
+  "k": "5b. journée de Collab",
+  "v": [
+   "Congé maladie confirmed"
+  ]
+ },
+ {
+  "k": "errors",
+  "v": []
+ }
+]

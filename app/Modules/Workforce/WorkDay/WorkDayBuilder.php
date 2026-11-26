@@ -124,6 +124,9 @@ final class WorkDayBuilder
                     continue;
                 }
                 $x = [$x[0], min($x[1], $now)];
+                if ($x[1]->getTimestamp() - $x[0]->getTimestamp() < 60) {
+                    continue; // Lot 3 — seconds between a minute-precise absence and a punch are not time to qualify
+                }
                 if ($declarative) { // C2.3 — no punch is expected : never « missing »
                     $kind = $tracking === 'days' && $decl && $decl->days() > 0 ? 'declared_day' : ($decl ? 'declared_off' : 'to_declare');
                     $segments[] = $this->seg($kind, $x, $zone, ['shift_id' => $p['shift']->id]);
@@ -168,7 +171,10 @@ final class WorkDayBuilder
             'conflicts' => $conflicts,
             'punches' => $entries->map(fn ($e) => ['id' => $e->id, 'clock_in' => $e->clock_in?->toIso8601String(), 'clock_out' => $e->clock_out?->toIso8601String(), 'status' => $e->status, 'running' => $e->clock_out === null])->values()->all(),
             'absences' => collect($absences)->map(fn ($a) => ['leave_request_id' => $a['leave']->id, 'type' => $a['leave']->leaveType?->code, 'type_name' => $a['leave']->leaveType?->name,
-                'from' => $a['iv'][0][0]->setTimezone($zone)->format('H:i'), 'to' => $a['iv'][0][1]->setTimezone($zone)->format('H:i'), 'partial' => $a['leave']->start_time !== null, 'status' => $a['leave']->status])->values()->all(),
+                'from' => $a['iv'][0][0]->setTimezone($zone)->format('H:i'), 'to' => $a['iv'][0][1]->setTimezone($zone)->format('H:i'), 'partial' => $a['leave']->start_time !== null, 'status' => $a['leave']->status,
+                // Lot 3 — ONE vocabulary : leave request (asked), reported (signalée), confirmed (constatée), justified
+                'state' => \App\Modules\Workforce\Absences\AbsenceState::of($a['leave']), 'justified' => ! empty($a['leave']->metadata['justification'] ?? null),
+                'date_from' => $a['leave']->date_from?->toDateString(), 'date_to' => $a['leave']->date_to?->toDateString()])->values()->all(),
             'incidents' => $incidents->map(fn ($i) => ['id' => $i->id, 'type' => $i->type, 'status' => $i->status, 'qualification' => $i->qualification, 'minutes' => $i->minutes,
                 'shift_id' => $i->shift_id, 'open' => $i->isOpen(), 'fact_active' => (bool) $i->fact_active, 'lock_version' => $i->lock_version])->values()->all(),
             // C2.3 — how the day is tracked and what was declared

@@ -43,9 +43,9 @@ class WorkDayController extends Controller
         $employee = $this->employee($request, $employeeId);
         abort_unless(WorkforceAccess::canViewEmployeeData($request, $employee->id, 'leave'), 403);
         $data = $request->validate(['date' => 'required|date_format:Y-m-d', 'leave_type_id' => 'required|integer', 'from' => 'nullable|date_format:H:i|required_with:to',
-            'to' => 'nullable|date_format:H:i|required_with:from', 'reason' => 'required|string|min:3|max:500']);
+            'to' => 'nullable|date_format:H:i|required_with:from', 'reason' => 'required|string|min:3|max:500', 'date_to' => 'nullable|date_format:Y-m-d']); // Lot 3 : a range of days
         try {
-            $leave = $this->service->declareAbsence($request->user(), $employee, $data['date'], (int) $data['leave_type_id'], $data['from'] ?? null, $data['to'] ?? null, trim($data['reason']));
+            $leave = $this->service->declareAbsence($request->user(), $employee, $data['date'], (int) $data['leave_type_id'], $data['from'] ?? null, $data['to'] ?? null, trim($data['reason']), $data['date_to'] ?? null);
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

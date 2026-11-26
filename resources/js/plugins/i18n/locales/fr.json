@@ -15134,7 +15134,9 @@
       "missing": "À qualifier",
       "conflicts": "Conflits",
       "regularized": "Régularisé"
-    }
+    },
+    "justificationOpen": "Justificatif",
+    "justificationAttach": "Joindre un justificatif"
   },
   "presenceHealth": {
     "not_installed": "La détection automatique de présence n'est pas installée sur cet environnement.",
@@ -15652,5 +15654,33 @@
     "exercised": "Fonction exercée",
     "exercisedHint": "Poste principal ou fonction complémentaire en vigueur ce jour-là.",
     "mainSuffix": "(poste principal)"
+  },
+  "absenceDialog": {
+    "title": "Déclarer une absence",
+    "subtitle": "Absence totale, sur plusieurs jours ou à des heures précises. Elle est reprise dans la journée, le planning, la couverture, la feuille de temps et la pré-paie ; aucune retenue n'est calculée.",
+    "employee": "Collaborateur",
+    "day": "Journée",
+    "range": "Plusieurs jours",
+    "hours": "Heures",
+    "date": "Date",
+    "from": "Du",
+    "to": "Au",
+    "fromTime": "De",
+    "toTime": "À",
+    "type": "Type d'absence",
+    "noType": "Aucun type d'absence sans solde n'est configuré.",
+    "reason": "Motif",
+    "file": "Justificatif (facultatif)",
+    "fileHint": "PDF, JPEG ou PNG, 10 Mo au plus. Analysé par l'antivirus avant d'être conservé.",
+    "save": "Déclarer",
+    "declared": "Absence déclarée",
+    "declaredJustified": "Absence déclarée et justifiée",
+    "state": {
+      "leave_request": "demande de congé",
+      "leave": "congé",
+      "reported": "signalée",
+      "confirmed": "constatée",
+      "justified": "justifiée"
+    }
   }
 }

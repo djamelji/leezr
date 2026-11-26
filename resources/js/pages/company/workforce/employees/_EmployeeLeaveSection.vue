@@ -3,13 +3,19 @@
 import { $api } from '@/utils/api'
 import { formatDate } from '@/utils/datetime'
 import StatusChip from '@/core/components/StatusChip.vue'
+import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
+import { useCan } from '@/composables/useCan'
 const props = defineProps({ employeeId: { type: [String, Number], required: true } })
 const { t } = useI18n()
 const router = useRouter()
 const loading = ref(true)
 const requests = ref([])
 const balances = ref([])
-onMounted(async () => {
+// Lot 3 — declare an absence for this person from the file (leave approval right, perimeter checked by the server)
+const declareOpen = ref(false)
+const { can } = useCan()
+const canDeclare = computed(() => can('workforce.leave_approve'))
+const reload = async () => {
   try {
     const [r, b] = await Promise.all([
       $api(`/workforce/leaves?employee_id=${props.employeeId}&per_page=10`),
@@ -18,10 +24,28 @@ onMounted(async () => {
     requests.value = r.data ?? r ?? []
     balances.value = b?.balances ?? b ?? []
   } catch { /* scope / module handled */ } finally { loading.value = false }
-})
+}
+onMounted(reload)
 </script>
 <template>
   <div>
+    <div class="d-flex justify-end mb-2">
+      <VBtn
+        v-if="canDeclare"
+        size="small"
+        variant="tonal"
+        prepend-icon="tabler-calendar-x"
+        data-test="person-declare-absence"
+        @click="declareOpen = true"
+      >
+        {{ t('absenceDialog.title') }}
+      </VBtn>
+    </div>
+    <DeclareAbsenceDialog
+      v-model="declareOpen"
+      :employee-id="employeeId"
+      @declared="reload"
+    />
     <VSkeletonLoader v-if="loading" type="table-row@3" />
     <template v-else>
       <!-- ADR-823 : soldes réels (cache du registre), lisibles d'un coup d'œil -->

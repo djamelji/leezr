@@ -297,7 +297,9 @@ class GenerateTimesheetUseCase
                 $dayLeaves = $leaveRequests->filter(
                     fn ($lr) => $lr->date_from->lte($dateCarbon) && $lr->date_to->gte($dateCarbon)
                 );
-                $isLeaveDay = $dayLeaves->isNotEmpty();
+                // Lot 3 — an absence AT HOURS (C3 partial absence) is not a leave day : its real minutes count, the rest of
+                // the day stays a working day (was : the whole day flagged as leave with 0 minute)
+                $isLeaveDay = $dayLeaves->contains(fn ($lr) => $lr->start_time === null);
                 $leaveTypeCode = $dayLeaves->first()?->leaveType?->code;
                 $leaveMinutes = 0;
                 $leaveSnapshots = [];
@@ -305,7 +307,9 @@ class GenerateTimesheetUseCase
                 foreach ($dayLeaves as $lr) {
                     $leaveDays = $lr->date_from->diffInDays($lr->date_to) + 1;
                     $dailyHundredths = $leaveDays > 0 ? (int) round($lr->days_count_hundredths / $leaveDays) : 0;
-                    $leaveMinutes += (int) round($standardDayMinutes * ($dailyHundredths / 100));
+                    $leaveMinutes += $lr->start_time !== null
+                        ? (int) round(((int) $lr->hours_count_hundredths) * 60 / 100)
+                        : (int) round($standardDayMinutes * ($dailyHundredths / 100));
 
                     $leaveSnapshots[] = [
                         'id' => $lr->id,

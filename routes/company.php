@@ -802,6 +802,9 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::get('employees/{employeeId}/functions', [$fn, 'index'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
     Route::post('employees/{employeeId}/functions', [$fn, 'store'])->whereNumber('employeeId')->middleware($perm('workforce.manage'));
     Route::post('functions/{id}/{action}', [$fn, 'transition'])->whereNumber('id')->middleware($perm('workforce.manage'));
+    // Lot 3 (ADR-907) — the supporting document of an absence (fail-closed antivirus) ; the person or a leave reader in perimeter
+    Route::post('absences/{leaveId}/justification', [\App\Modules\Workforce\Absences\AbsenceJustificationController::class, 'store'])->whereNumber('leaveId')->middleware('throttle:20,1');
+    Route::get('absences/{leaveId}/justification', [\App\Modules\Workforce\Absences\AbsenceJustificationController::class, 'show'])->whereNumber('leaveId');
     Route::get('time-entries/{entryId}/position', [$tp, 'position'])->whereNumber('entryId')->middleware($perm('workforce.time_geo_view'));
     Route::post('locations/{locationId}/site-qr', [$tp, 'siteQr'])->whereNumber('locationId')->middleware($perm('workforce.manage'));
     Route::get('config/week-start', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'weekStart'])->middleware($perm('workforce.view'));
@@ -1058,7 +1061,7 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::post('presence-incidents/{id}/decide', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'decide'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team|workforce.presence_qualify'); // C3.1 : + presence_qualify (perimeter checked by the controller)
     // ADR-717 — remplacement guidé (candidats en lecture ; création+publication du remplacement).
     Route::get('shifts/{id}/replacement-candidates', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replacementCandidates'])->middleware($perm('workforce.planning_view'));
-    Route::post('shifts/{id}/replace', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replace'])->middleware($perm('workforce.planning_publish'));
+    Route::post('shifts/{id}/replace', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replace'])->whereNumber('id')->middleware($perm('workforce.planning_publish')); // Lot 3 : non-numeric id = 404, never a 500
     // ADR-869 — validation des échanges de créneaux (périmètre planning des DEUX collaborateurs contrôlé au contrôleur)
     Route::get('shift-swaps', [\App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class, 'pending'])->middleware($perm('workforce.planning_view'));
     Route::post('shift-swaps/{id}/decide', [\App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class, 'decide'])->whereNumber('id')->middleware($perm('workforce.planning_publish'));
