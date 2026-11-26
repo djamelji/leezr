@@ -263,10 +263,10 @@ export const useTimesheetsStore = defineStore('workforceTimesheets', {
       return data
     },
 
-    async createManualEntry({ employeeId, date, clockIn, clockOut }) {
+    async createManualEntry({ employeeId, date, clockIn, clockOut, reason }) {
       const data = await $api('/workforce/time-entries', {
         method: 'POST',
-        body: { employee_id: employeeId, date, clock_in: clockIn, clock_out: clockOut },
+        body: { employee_id: employeeId, date, clock_in: clockIn, clock_out: clockOut, reason },
       })
 
       this._timeEntries.push(data)

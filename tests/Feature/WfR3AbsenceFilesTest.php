@@ -1,0 +1,94 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Core\Notifications\NotificationEvent;
+use App\Core\Notifications\NotificationTopic;
+use App\Core\Workforce\LeaveType;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BuildsPresenceCompany;
+use Tests\TestCase;
+
+/**
+ * ADR-910 R3 — absences operable end to end :
+ *  GA-06 a topic of the code registry not synced yet still reaches the bell (never silently e-mail only) ; every
+ *        registry topic exists after the normal synchronisation (SystemSeeder → NotificationTopicSeeder) ;
+ *  GA-09 HR has a queue of files (to review, late, expected, refused, undecided) within its perimeter ;
+ *  GA-25 a decision never names a health nature ; GA-24 an absence recorded for the employee is not « your request » ;
+ *  GA-31 the type's « declarable by » is applied by the server.
+ */
+class WfR3AbsenceFilesTest extends TestCase
+{
+    use BuildsPresenceCompany, RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function setUpAbsences(): void
+    {
+        $this->presenceCompany();
+        \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning', 'workforce_leave']]);
+        \App\Core\Modules\CompanyModule::query()->updateOrCreate(['company_id' => $this->co->id, 'module_key' => 'workforce_leave'], ['is_enabled_for_company' => true]);
+        \App\Core\Modules\CompanyModuleActivationReason::firstOrCreate(['company_id' => $this->co->id, 'module_key' => 'workforce_leave'], ['reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT]);
+        \App\Core\Modules\ModuleRegistry::clearCache();
+        Carbon::setTestNow('2026-11-20 10:00:00');
+    }
+
+    private function api()
+    {
+        return $this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->co->id]);
+    }
+
+    public function test_every_registry_topic_is_synced_and_an_unsynced_one_still_reaches_the_bell(): void
+    {
+        $this->setUpAbsences();
+        $missing = array_diff(array_keys(\App\Core\Notifications\NotificationTopicRegistry::all()), NotificationTopic::query()->pluck('key')->all());
+        $this->assertSame([], array_values($missing), 'the normal synchronisation creates every topic of the code');
+
+        NotificationTopic::query()->whereIn('key', ['workforce.absence_recorded', 'workforce.absence_justification_expected'])->delete(); // a deployment without system:sync
+        $user = \App\Core\Models\User::factory()->create();
+        $e = $this->presenceEmployee('Sal', null, true, $user);
+        $this->co->memberships()->create(['user_id' => $user->id, 'role' => 'member']);
+        $this->presenceShift($e, '2026-12-08', '08:00', '16:00');
+        $sick = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'MAL', 'name' => 'Arrêt maladie', 'accrual_mode' => 'none', 'enabled' => true,
+            'category' => 'sickness', 'justification_policy' => 'required', 'justification_delay_hours' => 48]);
+        $this->api()->postJson("/api/workforce/employees/{$e->id}/workday/absence", ['date' => '2026-12-08', 'leave_type_id' => $sick->id, 'reason' => 'Prévenu par téléphone'])->assertCreated();
+
+        $mine = NotificationEvent::query()->where('recipient_id', $user->id)->get(['topic_key', 'title', 'body']);
+        $this->assertEqualsCanonicalizing(['workforce.absence_recorded', 'workforce.absence_justification_expected'], $mine->pluck('topic_key')->all(), 'in the bell although not synced');
+        $this->assertStringNotContainsStringIgnoringCase('maladie', $mine->pluck('body')->implode(' ').$mine->pluck('title')->implode(' '), 'never the health nature');
+        $this->assertNotContains('workforce.request_decided', $mine->pluck('topic_key')->all(), 'a recorded absence is not « your request »');
+    }
+
+    public function test_hr_has_a_queue_of_absence_files_and_the_declarable_by_is_applied(): void
+    {
+        $this->setUpAbsences();
+        $e = $this->presenceEmployee('Ana');
+        $this->presenceShift($e, '2026-12-08', '08:00', '16:00');
+        $this->presenceShift($e, '2026-12-09', '08:00', '16:00');
+        $sick = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'MAL', 'name' => 'Arrêt maladie', 'accrual_mode' => 'none', 'enabled' => true,
+            'category' => 'sickness', 'justification_policy' => 'required', 'justification_delay_hours' => 48]);
+        $id = $this->api()->postJson("/api/workforce/employees/{$e->id}/workday/absence", ['date' => '2026-12-08', 'leave_type_id' => $sick->id, 'reason' => 'Prévenu'])->assertCreated()->json('leave_request_id');
+        $q = $this->api()->getJson('/api/workforce/absences')->assertOk()->json();
+        $this->assertSame(1, $q['counts']['expected']);
+        $this->assertSame($id, $q['rows'][0]['id']);
+        $this->assertFalse($q['automation']['running'], 'the deadlines task never ran here : the screen says it');
+
+        $own = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'PERSO', 'name' => 'Absence perso (salarié seulement)', 'accrual_mode' => 'none', 'enabled' => true,
+            'category' => 'personal', 'declarable_by' => ['employee']]);
+        $manager = \App\Core\Models\User::factory()->create();
+        $role = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->co->id, 'key' => 'mgr', 'name' => 'Mgr', 'is_system' => false, 'is_administrative' => true]);
+        $role->permissions()->sync(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view', 'workforce.leave_approve', 'workforce.leave_request'])->pluck('id'));
+        $this->co->memberships()->create(['user_id' => $manager->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        $boss = $this->presenceEmployee('Boss', null, true, $manager);
+        $e->update(['manager_id' => $boss->id]);
+        $this->actingAs($manager)->withHeaders(['X-Company-Id' => $this->co->id])
+            ->postJson("/api/workforce/employees/{$e->id}/workday/absence", ['date' => '2026-12-09', 'leave_type_id' => $own->id, 'reason' => 'Pour lui'])->assertStatus(422);
+        $types = collect($this->actingAs($manager)->withHeaders(['X-Company-Id' => $this->co->id])->getJson("/api/workforce/employees/{$e->id}/workday?date=2026-12-09")->json('absence_types'));
+        $this->assertNull($types->firstWhere('id', $own->id), 'never offered to who may not declare it');
+    }
+}

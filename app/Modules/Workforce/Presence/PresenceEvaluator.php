@@ -61,7 +61,7 @@ final class PresenceEvaluator
             ->orderBy('clock_in')->get(['id', 'employee_id', 'date', 'clock_in', 'clock_out', 'status', 'source'])->groupBy('employee_id');
         $leaves = $in(LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)
             ->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED])
-            ->whereDate('date_from', '<=', $date)->whereDate('date_to', '>=', $date))->with('leaveType:id,code,name')->get()->groupBy('employee_id');
+            ->whereDate('date_from', '<=', $next)->whereDate('date_to', '>=', $date))->with('leaveType:id,code,name')->get()->groupBy('employee_id'); // ADR-910 R3 : a night absence may start after midnight
 
         $ids = $shifts->keys()->merge($entries->filter(fn ($g) => $g->contains(fn ($e) => $e->date?->toDateString() === $date))->keys())->unique()->values();
         $employees = Employee::withoutGlobalScopes()->where('company_id', $companyId)->whereIn('id', $ids)
@@ -96,7 +96,7 @@ final class PresenceEvaluator
         // Outside contract : the employee HAS contracts but none covers the day (ended, not started) → nothing is expected.
         $outside = $contracts !== null && $contracts->isNotEmpty() && ! $contracts->contains(fn ($c) => $c->start_date?->toDateString() <= $date
             && ($c->end_date === null || $c->end_date->toDateString() >= $date));
-        $fullLeave = $leaves->first(fn ($l) => $l->start_time === null);
+        $fullLeave = $leaves->first(fn ($l) => $l->start_time === null && $l->date_from->toDateString() <= $date && $l->date_to->toDateString() >= $date);
         $facts = [];
         $attached = [];
         $rows = [];
@@ -219,9 +219,10 @@ final class PresenceEvaluator
         if ($l->start_time === null || $l->end_time === null) {
             return [null, null];
         }
-        $day = $s->start_at->toDateString();
+        // ADR-910 R3 (GA-07) — the real interval (an absence 23:00 → 02:00 crosses midnight with the night shift)
+        $iv = $l->absentInterval(ShiftTime::zone($s->timezone));
 
-        return [ShiftTime::instant($day.' '.substr((string) $l->start_time, 0, 5).':00', $s->timezone), ShiftTime::instant($day.' '.substr((string) $l->end_time, 0, 5).':00', $s->timezone)];
+        return $iv ? [$iv[0], $iv[1]] : [null, null];
     }
 
     /** @return array<string, mixed> */

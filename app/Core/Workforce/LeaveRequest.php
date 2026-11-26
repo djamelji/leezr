@@ -130,6 +130,29 @@ class LeaveRequest extends Model
      *
      * @return array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon}|null
      */
+    /**
+     * ADR-910 R3 (GA-07, GA-08) — the absence as ONE real interval of instants (UTC) in the place's zone : from the
+     * first day (at its start time, or 00:00) to the last day (at its end time, or 24:00). An absence 23:00 → 02:00 is
+     * one event across midnight, never two pieces glued to civil days ; every consumer (day, detection, availability,
+     * coverage, board, replacement) compares instants with this.
+     *
+     * @return array{0: \Carbon\CarbonImmutable, 1: \Carbon\CarbonImmutable}|null
+     */
+    public function absentInterval(string $zone): ?array
+    {
+        $from = $this->date_from->toDateString();
+        $to = $this->date_to->toDateString();
+        $start = \Carbon\CarbonImmutable::parse($from.' '.($this->start_time ? substr((string) $this->start_time, 0, 5).':00' : '00:00:00'), $zone);
+        $end = $this->end_time
+            ? \Carbon\CarbonImmutable::parse($to.' '.substr((string) $this->end_time, 0, 5).':00', $zone)
+            : \Carbon\CarbonImmutable::parse($to.' 00:00:00', $zone)->addDay();
+        if ($end->lte($start)) {
+            return null;
+        }
+
+        return [$start->utc(), $end->utc()];
+    }
+
     public function absentWindowOn(\Carbon\Carbon $date): ?array
     {
         $day = $date->toDateString();

@@ -808,6 +808,8 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::get('absences/{leaveId}/justification', [\App\Modules\Workforce\Absences\AbsenceJustificationController::class, 'show'])->whereNumber('leaveId');
     // Finalisation 2 (ADR-908) — the absence file : dimensions, documents (versions, review), requests, extension, stoppage / AT-MP
     $af = \App\Modules\Workforce\Absences\AbsenceFileController::class;
+    // ADR-910 R3 (GA-09) — the queue of absence files (documents to review, late, expected, refused, undecided)
+    Route::get('absences', [\App\Modules\Workforce\Absences\AbsenceQueueController::class, 'index'])->middleware('company.access:use-any-permission,workforce.leave_approve|workforce.leave_manage');
     Route::get('absences/{leaveId}', [$af, 'show'])->whereNumber('leaveId');
     Route::post('absences/{leaveId}/documents', [$af, 'upload'])->whereNumber('leaveId')->middleware('throttle:20,1');
     Route::get('absences/{leaveId}/documents/{docId}', [$af, 'document'])->whereNumber(['leaveId', 'docId']);

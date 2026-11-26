@@ -7213,7 +7213,8 @@
       "deliverWebhooks": "Reprise des webhooks sortants",
       "assistantOrders": "Ordres permanents de l'assistant IA",
       "escalateRequests": "Relances et escalades des demandes",
-      "detectPresenceIncidents": "Détection des incidents de présence (retards, absences présumées, sorties oubliées)"
+      "detectPresenceIncidents": "Détection des incidents de présence (retards, absences présumées, sorties oubliées)",
+      "absenceJustifications": "Justificatifs d'absence : rappels et passages « en retard »"
     },
     "categories": {
       "documents": "Documents",
@@ -8954,7 +8955,9 @@
       "employee": "Employé",
       "date": "Date",
       "clockIn": "Heure d'arrivée",
-      "clockOut": "Heure de départ"
+      "clockOut": "Heure de départ",
+      "manualReason": "Motif de la saisie",
+      "manualReasonHint": "Obligatoire (5 caractères au moins) : conservé avec votre nom dans l'historique."
     },
     "anomalies": {
       "missing_clock_out": "Pointage sans départ",
@@ -9885,7 +9888,7 @@
       "requests": "Demandes",
       "calendar": "Calendrier",
       "balances": "Soldes",
-      "config": "Types de congés"
+      "config": "Types d'absence"
     },
     "stats": {
       "pending": "En attente",
@@ -9921,11 +9924,11 @@
     },
     "confirm": {
       "approveTitle": "Approuver la demande",
-      "approveText": "Voulez-vous approuver cette demande de congé de {name} ?",
+      "approveText": "Voulez-vous approuver cette absence de {name} ?",
       "rejectTitle": "Refuser la demande",
-      "rejectText": "Voulez-vous refuser cette demande de congé de {name} ?",
+      "rejectText": "Voulez-vous refuser cette absence de {name} ?",
       "cancelTitle": "Annuler la demande",
-      "cancelText": "Voulez-vous annuler cette demande de congé ?"
+      "cancelText": "Voulez-vous annuler cette absence ?"
     },
     "impacted": {
       "title": "{n} shift(s) publié(s) impacté(s) par cette absence",
@@ -9934,7 +9937,7 @@
     "calendar": {
       "from": "Du",
       "to": "Au",
-      "empty": "Aucun congé sur la période",
+      "empty": "Aucune absence sur la période",
       "emptyDescription": "Sélectionnez une autre période ou créez une nouvelle demande pour visualiser les absences.",
       "period": "Période",
       "days": "Jours",
@@ -9945,7 +9948,7 @@
     "balances": {
       "selectEmployee": "Sélectionner un employé",
       "year": "Année",
-      "leaveType": "Type de congé",
+      "leaveType": "Type d'absence",
       "accrued": "Acquis",
       "consumed": "Consommé",
       "pending": "En attente",
@@ -9961,15 +9964,15 @@
       "adjusted": "Ajusté"
     },
     "config": {
-      "newType": "Nouveau type de congé",
-      "editType": "Modifier le type de congé",
-      "created": "Type de congé créé",
-      "updated": "Type de congé mis à jour",
-      "deleted": "Type de congé supprimé",
-      "deleteTitle": "Supprimer le type de congé",
-      "deleteText": "Êtes-vous sûr de vouloir supprimer ce type de congé ?",
-      "empty": "Aucun type de congé configuré",
-      "emptyDescription": "Ajoutez un premier type de congé pour permettre aux employés de soumettre des demandes.",
+      "newType": "Nouveau type d'absence",
+      "editType": "Modifier le type d'absence",
+      "created": "Type d'absence créé",
+      "updated": "Type d'absence mis à jour",
+      "deleted": "Type d'absence supprimé",
+      "deleteTitle": "Supprimer le type d'absence",
+      "deleteText": "Êtes-vous sûr de vouloir supprimer ce type d'absence ?",
+      "empty": "Aucun type d'absence configuré",
+      "emptyDescription": "Ajoutez un premier type (congé, maladie, absence autorisée…) pour que les absences puissent être demandées ou déclarées.",
       "columns": {
         "code": "Code",
         "name": "Libellé",
@@ -9991,7 +9994,7 @@
         "maxBalance": "Solde maximum",
         "maxBalanceHint": "Plafond de cumul en jours (0 = pas de limite).",
         "requiresApproval": "Validation requise",
-        "isPaid": "Congé payé",
+        "isPaid": "Rémunérée",
         "sortOrder": "Ordre d'affichage"
       },
       "accrualModes": {
@@ -10003,10 +10006,10 @@
       "system": "Système",
       "systemHint": "Type prévu par la réglementation : non modifiable ni supprimable. Créez un type personnalisé si besoin."
     },
-    "created": "Demande de congé créée",
-    "approved": "Congé approuvé",
-    "rejected": "Congé refusé",
-    "cancelled": "Congé annulé",
+    "created": "Absence demandée",
+    "approved": "Absence approuvée",
+    "rejected": "Absence refusée",
+    "cancelled": "Absence annulée",
     "reasonHidden": "Motif non visible avec vos droits.",
     "adjust": {
       "action": "Ajuster",
@@ -15997,5 +16000,43 @@
     "prepIncomplete": "Période incomplète",
     "prepIncompleteHint": "{missing} manquant(s), {blocked} bloqué(s) : complétez ou excluez nominativement avant de valider.",
     "validateSummary": "{calculated} salarié(s) calculé(s), {excluded} exclu(s) avec motif."
+  },
+  "absenceQueue": {
+    "tab": "Justificatifs & dossiers",
+    "all": "Tout",
+    "open": "Dossier",
+    "empty": "Aucun dossier à traiter.",
+    "due": "avant le {at}",
+    "automationNever": "Les rappels et les retards de justificatifs ne s'exécutent pas ici (aucune exécution de la tâche planifiée) : les échéances restent visibles mais personne n'est relancé automatiquement.",
+    "automationLate": "Dernière vérification des échéances le {at} : la tâche planifiée ne tourne plus, les rappels et retards ne sont plus à jour.",
+    "states": {
+      "to_review": "À examiner",
+      "late": "En retard",
+      "expected": "Attendus",
+      "refused": "Refusés",
+      "undecided": "Sans décision"
+    },
+    "columns": {
+      "employee": "Collaborateur",
+      "absence": "Absence",
+      "document": "Justificatif",
+      "authorization": "Autorisation"
+    },
+    "justification": {
+      "not_required": "Non requis",
+      "optional": "Facultatif",
+      "expected": "Attendu",
+      "submitted": "Reçu, à examiner",
+      "accepted": "Accepté",
+      "refused": "Refusé",
+      "late": "En retard"
+    },
+    "authorization": {
+      "requested": "À décider",
+      "authorized": "Autorisée",
+      "unauthorized": "Non autorisée",
+      "to_review": "À examiner",
+      "none": "—"
+    }
   }
 }

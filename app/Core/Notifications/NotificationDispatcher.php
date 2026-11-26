@@ -30,6 +30,21 @@ class NotificationDispatcher
     ): int {
         // 1. Load topic -> abort if explicitly deactivated
         $topic = NotificationTopic::find($topicKey);
+        // ADR-910 R3 (GA-06) — a topic defined in the code registry but not synced yet (system:sync not run after a
+        // deployment) keeps its CODE definition (category, default channels, in-app) instead of a silent e-mail-only
+        // fallback ; the gap is logged once so the health check sees it. Administered values come with the sync.
+        if (! $topic) {
+            if (! isset(NotificationTopicRegistry::all()[$topicKey])) {
+                NotificationTopicRegistry::boot(); // the code registry is loaded on demand (idempotent)
+            }
+            $def = NotificationTopicRegistry::all()[$topicKey] ?? null;
+        }
+        if (! $topic && $def) {
+            // the code's channels PLUS the historical e-mail fallback (nothing an unsynced topic used to send is lost)
+            $topic = new NotificationTopic(['key' => $topicKey, 'label' => $def['label'], 'category' => $def['category'], 'scope' => $def['scope'],
+                'icon' => $def['icon'], 'severity' => $def['severity'] ?? 'info', 'default_channels' => array_values(array_unique(array_merge($def['default_channels'], ['email']))), 'is_active' => $def['is_active'] ?? true]);
+            \Illuminate\Support\Facades\Log::warning('[notifications] topic not synced, code definition used', ['topic' => $topicKey]);
+        }
 
         // If topic exists and is explicitly inactive, abort.
         // If topic not found (e.g. not yet seeded), default to active with email-only fallback.

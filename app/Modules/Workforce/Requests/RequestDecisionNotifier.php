@@ -47,6 +47,37 @@ final class RequestDecisionNotifier
         });
     }
 
+    /**
+     * ADR-910 R3 (GA-24, GA-25) — the decision on an absence : a health nature (sickness, work / commute accident) is
+     * never named (« Absence ») ; an absence RECORDED for the employee by someone else is not « your request » : the
+     * employee is told an absence was recorded (neutral topic), never that he asked for it.
+     */
+    public static function leave(\App\Core\Workforce\LeaveRequest $request, bool $approved, ?string $reason): void
+    {
+        $type = $request->leaveType;
+        $health = $type && \App\Core\System\SchemaGate::ready('absences')
+            && in_array(app(\App\Modules\Workforce\Absences\AbsenceFileService::class)->policy($type)['category'], \App\Modules\Workforce\Absences\AbsenceFileService::STOPPAGE, true);
+        $label = $health || ! $type ? __('requests_decided.absence') : $type->name;
+        $declaredBy = $request->metadata['declared_by'] ?? null;
+        $own = $declaredBy === null || (int) Employee::withoutGlobalScopes()->where('company_id', $request->company_id)->where('id', $request->employee_id)->value('user_id') === (int) $declaredBy;
+        if (! $own && $approved) {
+            DB::afterCommit(function () use ($request) {
+                $employee = Employee::withoutGlobalScopes()->where('company_id', $request->company_id)->where('id', $request->employee_id)->first();
+                $user = $employee?->user_id ? User::find($employee->user_id) : null;
+                $company = Company::find($request->company_id);
+                if ($user && $company) {
+                    $loc = $user->locale ?: 'fr';
+                    NotificationDispatcher::send('workforce.absence_recorded', collect([$user]), ['from' => $request->date_from?->locale($loc)->isoFormat('D MMM YYYY'),
+                        'to' => $request->date_to?->locale($loc)->isoFormat('D MMM YYYY'), 'link' => '/company/workforce/me?section=absences'], $company, null, 'leave_request:'.$request->id.':recorded');
+                }
+            });
+
+            return;
+        }
+        self::afterCommit((int) $request->company_id, (int) $request->employee_id, 'leave', $approved, $reason,
+            ['type' => $label, 'from' => self::day($request->date_from), 'to' => self::day($request->date_to)], 'leave_request:'.$request->id);
+    }
+
     /** Calendar day as 'Y-m-d' (formatted later in the recipient's language). */
     public static function day(?CarbonInterface $d): string
     {

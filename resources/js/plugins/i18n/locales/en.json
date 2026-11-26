@@ -7212,7 +7212,8 @@
       "deliverWebhooks": "Retry outgoing webhooks",
       "assistantOrders": "AI assistant standing orders",
       "escalateRequests": "Request reminders and escalations",
-      "detectPresenceIncidents": "Presence incident detection (lateness, presumed absences, forgotten clock-outs)"
+      "detectPresenceIncidents": "Presence incident detection (lateness, presumed absences, forgotten clock-outs)",
+      "absenceJustifications": "Absence supporting documents: reminders and late deadlines"
     },
     "categories": {
       "documents": "Documents",
@@ -8953,7 +8954,9 @@
       "employee": "Employee",
       "date": "Date",
       "clockIn": "Clock In Time",
-      "clockOut": "Clock Out Time"
+      "clockOut": "Clock Out Time",
+      "manualReason": "Reason for the entry",
+      "manualReasonHint": "Required (5 characters at least): kept with your name in the history."
     },
     "anomalies": {
       "missing_clock_out": "Missing clock out",
@@ -15979,5 +15982,43 @@
     "prepIncomplete": "Incomplete period",
     "prepIncompleteHint": "{missing} missing, {blocked} blocked: complete or exclude by name before validating.",
     "validateSummary": "{calculated} employee(s) computed, {excluded} excluded with a reason."
+  },
+  "absenceQueue": {
+    "tab": "Documents & files",
+    "all": "All",
+    "open": "File",
+    "empty": "No file to handle.",
+    "due": "before {at}",
+    "automationNever": "Document reminders and late deadlines do not run here (the scheduled task never ran): deadlines stay visible but nobody is reminded automatically.",
+    "automationLate": "Deadlines last checked on {at}: the scheduled task no longer runs, reminders and late states are not up to date.",
+    "states": {
+      "to_review": "To review",
+      "late": "Late",
+      "expected": "Expected",
+      "refused": "Refused",
+      "undecided": "Undecided"
+    },
+    "columns": {
+      "employee": "Employee",
+      "absence": "Absence",
+      "document": "Document",
+      "authorization": "Authorization"
+    },
+    "justification": {
+      "not_required": "Not required",
+      "optional": "Optional",
+      "expected": "Expected",
+      "submitted": "Received, to review",
+      "accepted": "Accepted",
+      "refused": "Refused",
+      "late": "Late"
+    },
+    "authorization": {
+      "requested": "To decide",
+      "authorized": "Authorized",
+      "unauthorized": "Not authorized",
+      "to_review": "To review",
+      "none": "—"
+    }
   }
 }

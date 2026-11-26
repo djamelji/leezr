@@ -82,15 +82,23 @@ final class WorkDayBuilder
             $declaredBreak = (int) ($decl->break_minutes ?? 0);
         }
 
-        // ── approved absences (full day or hours) as instants of the day zone
+        // ── approved absences as REAL instants (ADR-910 R3, GA-07) : an absence across midnight stays one event and meets
+        // the night shift that contains it ; the part of a previous day's night shift spilling after midnight belongs to
+        // that day (never reported twice)
         $leaves = LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
             ->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED])
-            ->whereDate('date_from', '<=', $date)->whereDate('date_to', '>=', $date)->with('leaveType:id,code,name')->get();
+            ->whereDate('date_from', '<=', CarbonImmutable::parse($date)->addDay()->toDateString())->whereDate('date_to', '>=', CarbonImmutable::parse($date)->subDay()->toDateString())
+            ->with('leaveType:id,code,name')->get();
+        $spill = Shift::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->whereDate('date', CarbonImmutable::parse($date)->subDay()->toDateString())->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED])->get()
+            ->map(fn ($s) => [ShiftTime::startInstant($s), ShiftTime::endInstant($s)])->all();
+        $relevant = Intervals::subtract(Intervals::normalise(array_merge($plannedIv, [[$dayStart, $dayEnd]])), $spill);
         $absences = [];
         foreach ($leaves as $l) {
-            $w = $l->absentWindowOn(\Illuminate\Support\Carbon::parse($date));
-            if ($w) {
-                $absences[] = ['leave' => $l, 'iv' => [[ShiftTime::instant($w[0]->format('Y-m-d H:i:s'), $zone), ShiftTime::instant($w[1]->format('Y-m-d H:i:s'), $zone)]]];
+            $iv = $l->absentInterval($zone);
+            $mine = $iv ? Intervals::intersect([$iv], $relevant) : [];
+            if ($mine !== []) {
+                $absences[] = ['leave' => $l, 'iv' => $mine];
             }
         }
         $absenceIv = array_merge(...array_map(fn ($a) => $a['iv'], $absences ?: [['iv' => []]]));

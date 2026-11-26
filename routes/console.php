@@ -253,11 +253,19 @@ Schedule::command('registration:detect-abandoned')->dailyAt('08:00')->withoutOve
 // ── Workforce leave lifecycle (W-HR-UX-5 P3) ───────────
 // Monthly accrual — 1st of the month at 02:00. Idempotent per (employee,type,month).
 Schedule::command('leave:accrue')->monthlyOn(1, '02:00')->withoutOverlapping()
-    ->appendOutputTo(storage_path('logs/scheduler/leave-accrue.log'));
+    ->appendOutputTo(storage_path('logs/scheduler/leave-accrue.log'))
+    ->when(SI::enabled('leave:accrue'))->before(SI::before('leave:accrue'))->onSuccess(SI::onSuccess('leave:accrue'))->onFailure(SI::onFailure('leave:accrue')); // ADR-910 R3 : monitored
 
 // Consume approved leaves whose start date has arrived — daily at 01:00. Idempotent per request.
 Schedule::command('leave:consume-due')->dailyAt('01:00')->withoutOverlapping()
-    ->appendOutputTo(storage_path('logs/scheduler/leave-consume-due.log'));
+    ->appendOutputTo(storage_path('logs/scheduler/leave-consume-due.log'))
+    ->when(SI::enabled('leave:consume-due'))->before(SI::before('leave:consume-due'))->onSuccess(SI::onSuccess('leave:consume-due'))->onFailure(SI::onFailure('leave:consume-due')); // ADR-910 R3 : monitored
+
+// ADR-910 R3 (GA-12) — supporting documents of absences : reminders and LATE deadlines, hourly, monitored, idempotent
+Schedule::command('workforce:sweep-absence-justifications')->hourlyAt(25)->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/workforce-sweep-absence-justifications.log'))
+    ->when(SI::enabled('workforce:sweep-absence-justifications'))->before(SI::before('workforce:sweep-absence-justifications'))
+    ->onSuccess(SI::onSuccess('workforce:sweep-absence-justifications'))->onFailure(SI::onFailure('workforce:sweep-absence-justifications'));
 
 // ADR-819 — Workforce Parrainage : rétention (anonymisation des parrainages clos après la durée de l'entreprise)
 Schedule::command('referrals:purge')->dailyAt('03:40')->withoutOverlapping()

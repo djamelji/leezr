@@ -220,4 +220,9 @@ return [
         'title' => 'Justification received: :name',
         'body' => ':what of :date — a decision is expected.',
     ],
+    // ADR-910 R3
+    'workforce_absence_recorded' => [
+        'title' => 'Absence recorded',
+        'body' => 'An absence was recorded for you from :from to :to. Details in My work › My absences.',
+    ],
 ];

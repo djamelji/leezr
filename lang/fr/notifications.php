@@ -220,4 +220,9 @@ return [
         'title' => 'Justification reçue : :name',
         'body' => ':what du :date — une décision est attendue.',
     ],
+    // ADR-910 R3 — an absence recorded for the employee (neutral : never the nature)
+    'workforce_absence_recorded' => [
+        'title' => 'Absence enregistrée',
+        'body' => 'Une absence a été enregistrée pour vous du :from au :to. Le détail est dans Mon activité › Mes absences.',
+    ],
 ];

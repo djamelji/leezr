@@ -111,8 +111,8 @@ class ShiftQueryController extends Controller
 
         return response()->json(PlanningBoardReadModel::availability(
             companyId: $request->attributes->get('company_id'),
-            start: Carbon::parse($request->query('start')),
-            end: Carbon::parse($request->query('end')),
+            start: self::instant($request->query('start'), (int) $request->attributes->get('company_id')),
+            end: self::instant($request->query('end'), (int) $request->attributes->get('company_id')),
             excludeShiftId: $request->filled('exclude_shift_id') ? (int) $request->query('exclude_shift_id') : null,
             jobRoleId: $request->filled('job_role_id') ? (int) $request->query('job_role_id') : null,
             visibleIds: $this->planningScope($request),
@@ -151,5 +151,11 @@ class ShiftQueryController extends Controller
             from: $request->query('from') ? Carbon::parse($request->query('from')) : null,
             to: $request->query('to') ? Carbon::parse($request->query('to')) : null,
         ));
+    }
+
+    /** ADR-910 R3 (GA-08) — an explicit offset / Z is an instant ; a naive local time is read in the company's zone. */
+    private static function instant(string $v, int $companyId): Carbon
+    {
+        return preg_match('/(Z|[+-]\d{2}:?\d{2})$/', $v) ? Carbon::parse($v)->utc() : Carbon::parse($v, \App\Core\Workforce\ShiftTime::companyZone($companyId))->utc();
     }
 }

@@ -143,29 +143,32 @@ class PlanningBoardReadModel
             ->limit(200)
             ->get();
 
-        // Congés confirmés couvrant la date. ADR-717 : indisponible seulement si la FENÊTRE d'absence
-        // chevauche réellement le créneau de remplacement (une absence 09:00-13:00 ne bloque pas 14:00-17:00).
+        // ADR-910 R3 (GA-08) — INSTANTS everywhere : the absence's real interval in the person's zone (an absence across
+        // midnight included), the shifts' instants in their own zone, against the asked window (an instant). Before, a
+        // wall-clock comparison shifted everything by the UTC offset when the calendar sent UTC times.
+        $startI = \Carbon\CarbonImmutable::instance($start)->utc();
+        $endI = \Carbon\CarbonImmutable::instance($end)->utc();
+        [$d0, $d1] = [$startI->subDay()->toDateString(), $endI->addDay()->toDateString()];
         $leaves = LeaveRequest::withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED])
-            ->whereDate('date_from', '<=', $date)->whereDate('date_to', '>=', $date)
+            ->whereDate('date_from', '<=', $d1)->whereDate('date_to', '>=', $d0)
             ->get();
         $onLeave = collect();
         foreach ($leaves as $l) {
-            if ($w = $l->absentWindowOn($start->copy()->startOfDay())) {
-                [$aStart, $aEnd] = $w;
-                if ($aStart->lt($end) && $aEnd->gt($start)) {
-                    $onLeave->put($l->employee_id, true);
-                }
+            $iv = $l->absentInterval(\App\Core\Workforce\ShiftTime::employeeZone($companyId, (int) $l->employee_id));
+            if ($iv && $iv[0]->lt($endI) && $iv[1]->gt($startI)) {
+                $onLeave->put($l->employee_id, true);
             }
         }
 
-        // Shifts chevauchant la plage (hors shift en cours d'édition) — une requête.
+        // Shifts overlapping the window (instants, each in its zone), the edited shift excluded.
         $busy = Shift::withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->notCancelled()
             ->when($excludeShiftId, fn ($q) => $q->where('id', '!=', $excludeShiftId))
-            ->where('start_at', '<', $end)->where('end_at', '>', $start)
+            ->whereBetween('date', [$d0, $d1])->get()
+            ->filter(fn ($sh) => \App\Core\Workforce\ShiftTime::startInstant($sh)->lt($endI) && \App\Core\Workforce\ShiftTime::endInstant($sh)->gt($startI))
             ->pluck('employee_id')->flip();
 
         return $employees->map(function (Employee $e) use ($onLeave, $busy, $jobRoleId) {

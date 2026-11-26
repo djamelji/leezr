@@ -305,12 +305,23 @@ class GenerateTimesheetUseCase
                 $leaveMinutes = 0;
                 $leaveSnapshots = [];
 
+                // ADR-910 R3 (GA-07, GA-28) — an absence AT HOURS counts the minutes of its REAL interval that fall in this
+                // day's PUBLISHED shifts (a night absence 23:00 → 02:00 belongs once to the night shift, never twice ; an
+                // absence outside any shift removes no planned time) ; a whole day of absence is worth the time planned
+                // that day (the canonical day), the contractual day only when nothing was planned
+                $dayPlannedIv = $dayShifts->map(fn ($s) => [\App\Core\Workforce\ShiftTime::startInstant($s), \App\Core\Workforce\ShiftTime::endInstant($s)])
+                    ->filter(fn ($iv) => $iv[0] && $iv[1])->values()->all();
+                $dayZone = \App\Core\Workforce\ShiftTime::zone($dayShifts->first()?->timezone ?: \App\Core\Workforce\ShiftTime::employeeZone($companyId, $employeeId));
+                foreach ($leaveRequests->filter(fn ($lr) => $lr->start_time !== null) as $lr) { // partial : wherever its real interval meets this day's shifts
+                    $iv = $lr->absentInterval($dayZone);
+                    $leaveMinutes += $iv ? \App\Core\Workforce\WorkDay\Intervals::minutes(\App\Core\Workforce\WorkDay\Intervals::intersect([$iv], $dayPlannedIv)) : 0;
+                }
                 foreach ($dayLeaves as $lr) {
                     $leaveDays = $lr->date_from->diffInDays($lr->date_to) + 1;
                     $dailyHundredths = $leaveDays > 0 ? (int) round($lr->days_count_hundredths / $leaveDays) : 0;
-                    $leaveMinutes += $lr->start_time !== null
-                        ? (int) round(((int) $lr->hours_count_hundredths) * 60 / 100)
-                        : (int) round($standardDayMinutes * ($dailyHundredths / 100));
+                    if ($lr->start_time === null) {
+                        $leaveMinutes += $plannedMinutes > 0 ? (int) round($plannedMinutes * min(1, $dailyHundredths / 100)) : (int) round($standardDayMinutes * ($dailyHundredths / 100));
+                    }
 
                     $leaveSnapshots[] = [
                         'id' => $lr->id,

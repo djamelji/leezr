@@ -58,7 +58,7 @@ class ApproveLeaveRequestUseCase
             $request->reviewed_at = now();
             $request->ledger_correlation_id = $correlationId;
             $request->save();
-            \App\Modules\Workforce\Requests\RequestDecisionNotifier::afterCommit((int) $request->company_id, (int) $request->employee_id, 'leave', true, null, ['type' => $request->leaveType?->name ?? '', 'from' => \App\Modules\Workforce\Requests\RequestDecisionNotifier::day($request->date_from), 'to' => \App\Modules\Workforce\Requests\RequestDecisionNotifier::day($request->date_to)], 'leave_request:'.$request->id); // ADR-895
+            \App\Modules\Workforce\Requests\RequestDecisionNotifier::leave($request, true, null); // ADR-910 R3 : neutral for health, « recorded » when declared for the employee
 
             // Create reservation debit in ledger
             LeaveLedger::debit(

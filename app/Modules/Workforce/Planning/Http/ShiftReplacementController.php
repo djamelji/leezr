@@ -36,13 +36,16 @@ class ShiftReplacementController extends Controller
         $leaves = \App\Core\Workforce\LeaveRequest::withoutGlobalScopes()
             ->where('company_id', $companyId)->where('employee_id', $shift->employee_id)
             ->whereIn('status', [\App\Core\Workforce\LeaveRequest::STATUS_APPROVED, \App\Core\Workforce\LeaveRequest::STATUS_CONSUMED])
-            ->whereDate('date_from', '<=', $shift->date->toDateString())
+            ->whereDate('date_from', '<=', $shift->end_at->toDateString())
             ->whereDate('date_to', '>=', $shift->date->toDateString())
             ->get();
 
         $gaps = [];
+        $zone = \App\Core\Workforce\ShiftTime::zone($shift->timezone);
         foreach ($leaves as $l) {
-            if ($w = $l->absentWindowOn($shift->start_at->copy()->startOfDay())) {
+            // ADR-910 R3 (GA-07) — the absence's REAL interval (a night absence crosses midnight with the shift), in the shift's wall clock
+            $iv = $l->absentInterval($zone);
+            if ($w = $iv ? [\Illuminate\Support\Carbon::parse($iv[0]->setTimezone($zone)->format('Y-m-d H:i:s')), \Illuminate\Support\Carbon::parse($iv[1]->setTimezone($zone)->format('Y-m-d H:i:s'))] : null) {
                 $gapStart = $w[0]->greaterThan($shift->start_at) ? $w[0] : $shift->start_at;
                 $gapEnd = $w[1]->lessThan($shift->end_at) ? $w[1] : $shift->end_at;
                 if ($gapStart->lt($gapEnd)) {

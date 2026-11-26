@@ -255,10 +255,11 @@ const manualData = ref({
   date: '',
   clockIn: '',
   clockOut: '',
+  reason: '', // ADR-910 R3 (GA-13) : who / why, audited
 })
 
 const resetManual = () => {
-  manualData.value = { employeeId: null, date: '', clockIn: '', clockOut: '' }
+  manualData.value = { employeeId: null, date: '', clockIn: '', clockOut: '', reason: '' }
 }
 
 const submitManual = async () => {
@@ -1228,6 +1229,16 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
                 :label="$t('timeTracking.fields.clockOut')"
                 mode="datetime"
                 :rules="[v => !!v || $t('validation.required')]"
+              />
+            </VCol>
+            <VCol cols="12">
+              <AppTextField
+                v-model="manualData.reason"
+                :label="$t('timeTracking.fields.manualReason')"
+                :hint="$t('timeTracking.fields.manualReasonHint')"
+                persistent-hint
+                data-test="manual-entry-reason"
+                :rules="[v => (v || '').trim().length >= 5 || $t('timeTracking.fields.manualReasonHint')]"
               />
             </VCol>
             <VCol cols="12">

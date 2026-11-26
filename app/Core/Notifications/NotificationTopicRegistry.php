@@ -286,6 +286,11 @@ class NotificationTopicRegistry
                 'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 10,
                 'description' => 'An employee justified a presence incident: a decision is expected.',
             ],
+            // ADR-910 R3 (GA-24/25) — an absence recorded by a manager / HR for the employee : neutral, never the nature
+            'workforce.absence_recorded' => [
+                'label' => 'Absence recorded', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-calendar-x',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 10, 'description' => 'An absence was recorded for you by your manager or HR.',
+            ],
             // Finalisation 2 (ADR-908) — absence supporting documents (never naming a health reason)
             'workforce.absence_justification_expected' => [
                 'label' => 'Supporting document expected', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-file-upload',

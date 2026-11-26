@@ -11,4 +11,5 @@ return [
         'timesheet' => 'Timesheet from :from to :to',
         'presence' => ':what of :date — decision: :decision',
     ],
+    'absence' => 'Absence', // ADR-910 R3 (GA-25) — a health nature is never named
 ];

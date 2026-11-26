@@ -1,4 +1,6 @@
 <script setup>
+import AbsenceFilesQueue from './_AbsenceFilesQueue.vue' // ADR-910 R3 (GA-09)
+import AbsenceFileDrawer from '@/components/workforce/AbsenceFileDrawer.vue'
 import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAlert.vue'
 import AbsencePolicyFields from './_AbsencePolicyFields.vue'
 import LeaveClosingPreview from './_LeaveClosingPreview.vue'
@@ -562,7 +564,7 @@ onMounted(async () => {
   if (route.params.tab || route.query.tab) {
     const asked = String(route.params.tab || route.query.tab)
     const alias = { types: 'config', 'leave-types': 'config' }[asked] || asked
-    activeTab.value = ['requests', 'calendar', 'balances', 'config'].includes(alias) ? alias : 'requests'
+    activeTab.value = ['requests', 'files', 'calendar', 'balances', 'config'].includes(alias) ? alias : 'requests'
   }
   if (route.query.employee) calEmployee.value = Number(route.query.employee)
 
@@ -607,6 +609,8 @@ watch(activeTab, tab => {
 // ADR-861 (L7.8) — leave sections (same four, same order)
 const leaveSections = computed(() => [
   { value: 'requests', label: t('leaves.tabs.requests'), icon: 'tabler-list' },
+  // ADR-910 R3 (GA-09) — the absence files to handle (documents, deadlines, decisions), for who decides
+  ...(can('workforce.leave_approve') || can('workforce.leave_manage') ? [{ value: 'files', label: t('absenceQueue.tab'), icon: 'tabler-file-certificate' }] : []),
   { value: 'calendar', label: t('leaves.tabs.calendar'), icon: 'tabler-calendar' },
   { value: 'balances', label: t('leaves.tabs.balances'), icon: 'tabler-chart-bar' },
   { value: 'config', label: t('leaves.tabs.config'), icon: 'tabler-settings' },
@@ -622,6 +626,8 @@ const rowActions = item => [
 useLiveRefresh(['leave'], () => fetchData())
 
 const declareAbsenceOpen = ref(false) // Lot 3
+const absenceFileOpen = ref(false) // ADR-910 R3
+const absenceFileId = ref(null)
 </script>
 
 <template>
@@ -665,6 +671,11 @@ const declareAbsenceOpen = ref(false) // Lot 3
       </VBtn>
       </template>
     </TimeSpaceHeader>
+    <AbsenceFileDrawer
+      v-model="absenceFileOpen"
+      :leave-id="absenceFileId"
+      @changed="() => store.fetchLeaveRequests?.()"
+    />
     <DeclareAbsenceDialog
       v-model="declareAbsenceOpen"
       @declared="() => store.fetchLeaveRequests?.()"
@@ -860,6 +871,22 @@ const declareAbsenceOpen = ref(false) // Lot 3
             <!-- Actions -->
             <template #item.actions="{ item }">
               <div class="d-flex gap-1">
+                <!-- ADR-910 R3 (GA-09) — the absence file straight from the list (documents, decisions, history) -->
+                <VBtn
+                  icon
+                  variant="text"
+                  size="x-small"
+                  color="secondary"
+                  :title="$t('absenceQueue.open')"
+                  :aria-label="$t('absenceQueue.open')"
+                  :data-test="`leave-file-${item.id}`"
+                  @click.stop="absenceFileId = item.id; absenceFileOpen = true"
+                >
+                  <VIcon
+                    icon="tabler-folder-open"
+                    size="18"
+                  />
+                </VBtn>
                 <VBtn
                   v-if="item.status === 'pending'"
                   v-can="'workforce.leave_approve'"
@@ -945,6 +972,10 @@ const declareAbsenceOpen = ref(false) // Lot 3
       <!-- ═══════════════════════════════════════════════════════ -->
       <!-- TAB: CALENDRIER                                        -->
       <!-- ═══════════════════════════════════════════════════════ -->
+      <VWindowItem value="files">
+        <AbsenceFilesQueue v-if="activeTab === 'files'" />
+      </VWindowItem>
+
       <VWindowItem value="calendar">
         <VCard>
           <!-- Filtres (serveur) + l\u00e9gende -->

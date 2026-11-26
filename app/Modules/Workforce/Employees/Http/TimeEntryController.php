@@ -203,13 +203,14 @@ class TimeEntryController extends Controller
             'date' => 'required|date',
             'clock_in' => 'required|date',
             'clock_out' => 'required|date|after:clock_in',
+            'reason' => 'required|string|min:5|max:1000', // ADR-910 R3 (GA-13) : traceability of paid time
         ]);
 
         $employee = $this->employee($companyId, (int) $validated['employee_id']);
 
         // ADR-896 : an overlapping manual period is refused (422, translated), never a 500
         return $this->domain(fn () => app(\App\Modules\Workforce\UseCases\RecordManualTimeEntryUseCase::class)
-            ->execute($companyId, $employee, $validated['date'], $validated['clock_in'], $validated['clock_out']), 201); // ADR-848
+            ->execute($companyId, $employee, $validated['date'], $validated['clock_in'], $validated['clock_out'], $request->user(), $validated['reason']), 201); // ADR-848
     }
 
     public function update(Request $request, int $id): JsonResponse

@@ -210,6 +210,15 @@ class ScheduledTaskRegistry
             'cron' => '0 1 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-910 R3 (GA-12) — justificatifs d'absence : rappel aux 3/4 du délai, « en retard » à l'échéance
+        'workforce:sweep-absence-justifications' => [
+            'command' => 'workforce:sweep-absence-justifications',
+            'description' => 'automations.tasks.absenceJustifications',
+            'category' => 'workforce',
+            'frequency' => 'hourly',
+            'cron' => '25 * * * *',
+            'expected_interval_minutes' => 60,
+        ],
         // ADR-868 — balayeur de l'outbox des événements métier (socle vivant)
         'live:dispatch-pending' => [
             'command' => 'live:dispatch-pending',

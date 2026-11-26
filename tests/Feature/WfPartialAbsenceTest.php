@@ -62,7 +62,7 @@ class WfPartialAbsenceTest extends TestCase
         $this->assertSame([465, 15, 0], [$day['totals']['worked'], $day['totals']['absences'], collect($day['segments'])->where('kind', 'missing')->count()], 'worked time kept, 15 min absence, nothing to qualify');
         $this->assertTrue($day['absences'][0]['partial']);
         // availability (replacement) : absent only on the window
-        $avail = fn ($from, $to) => collect(\App\Modules\Workforce\ReadModels\PlanningBoardReadModel::availability($this->co->id, Carbon::parse("2026-11-24 $from"), Carbon::parse("2026-11-24 $to"))) // wall times, as the planning stores them
+        $avail = fn ($from, $to) => collect(\App\Modules\Workforce\ReadModels\PlanningBoardReadModel::availability($this->co->id, Carbon::parse("2026-11-24 $from", 'Europe/Paris'), Carbon::parse("2026-11-24 $to", 'Europe/Paris'))) // ADR-910 R3 (GA-08) : instants (the place's zone), never wall times
             ->firstWhere('employee_id', $e->id)['availability'];
         $this->assertSame(['unavailable', 'busy'], [$avail('10:00', '10:15'), $avail('13:00', '15:00')], 'on leave only during the window ; the afternoon is her own shift, never « absent »');
         // timesheet : 15 min of absence, a working day
