@@ -3,6 +3,8 @@
 namespace App\Modules\Workforce\Payroll\Http;
 
 use App\Core\Workforce\PayrollRun;
+use App\Modules\Workforce\Payroll\PayrollExclusionPolicy;
+use App\Modules\Workforce\Payroll\PayrollPartialExport;
 use App\Modules\Workforce\Payroll\PayrollPopulation;
 use App\Modules\Workforce\Payroll\PayrollPreparationService;
 use App\Modules\Workforce\Security\WorkforceAccess;
@@ -16,15 +18,38 @@ class PayrollPopulationController
 
     public function show(Request $request, int $id): JsonResponse
     {
-        return response()->json(PayrollPopulation::summary($this->run($request, $id)) + ['reasons' => PayrollPopulation::EXCLUSION_REASONS]);
+        $run = $this->run($request, $id);
+
+        return response()->json(PayrollPopulation::summary($run) + ['reasons' => PayrollExclusionPolicy::reasons(), 'verified_reasons' => PayrollExclusionPolicy::VERIFIED,
+            'hours_decisions' => PayrollPreparationService::HOURS_DECISIONS, 'history' => array_slice((array) (($run->metadata ?? [])['exclusion_history'] ?? []), -50),
+            'partial_exports' => collect(($run->metadata ?? [])['partial_exports'] ?? [])->map(fn ($x) => array_diff_key($x, ['lines' => 1]) + ['employee_ids' => array_column($x['lines'] ?? [], 'employee_id')])->values()]);
     }
 
     public function exclude(Request $request, int $id): JsonResponse
     {
-        $d = $request->validate(['employee_id' => 'required|integer', 'reason' => 'required|string|in:'.implode(',', PayrollPopulation::EXCLUSION_REASONS),
-            'note' => 'required|string|min:5|max:500']);
+        $d = $request->validate(['employee_id' => 'required|integer', 'reason' => 'required|string|in:'.implode(',', PayrollExclusionPolicy::reasons()),
+            'note' => 'required|string|min:5|max:500', 'reference' => 'nullable|string|max:190']);
 
-        return $this->run2(fn () => $this->prep->exclude($this->run($request, $id), $request->user(), (int) $d['employee_id'], $d['reason'], $d['note']), $request, $id);
+        return $this->run2(fn () => $this->prep->exclude($this->run($request, $id), $request->user(), (int) $d['employee_id'], $d['reason'], $d['note'], $d['reference'] ?? null), $request, $id);
+    }
+
+    public function approve(Request $request, int $id, int $employeeId): JsonResponse
+    {
+        return $this->run2(fn () => $this->prep->approveExclusion($this->run($request, $id), $request->user(), $employeeId), $request, $id);
+    }
+
+    public function decideHours(Request $request, int $id): JsonResponse
+    {
+        $d = $request->validate(['employee_id' => 'required|integer', 'decision' => 'required|string|in:'.implode(',', PayrollPreparationService::HOURS_DECISIONS), 'note' => 'required|string|min:5|max:500']);
+
+        return $this->run2(fn () => $this->prep->decideHours($this->run($request, $id), $request->user(), (int) $d['employee_id'], $d['decision'], $d['note']), $request, $id);
+    }
+
+    public function partialExport(Request $request, int $id): JsonResponse
+    {
+        $d = $request->validate(['employee_ids' => 'required|array|min:1', 'employee_ids.*' => 'integer']);
+
+        return $this->run2(fn () => ['partial_export' => app(PayrollPartialExport::class)->execute($this->run($request, $id), $request->user(), $d['employee_ids'])], $request, $id);
     }
 
     public function unexclude(Request $request, int $id, int $employeeId): JsonResponse

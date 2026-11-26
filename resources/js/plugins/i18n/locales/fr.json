@@ -15974,42 +15974,65 @@
   },
   "payrollPopulation": {
     "title": "Effectifs de la période",
-    "subtitle": "Chaque salarié attendu doit être calculé, ou exclu nominativement avec un motif. Une note ne remplace jamais cette décision.",
+    "subtitle": "Chaque salarié attendu doit être calculé, ou exclu sur une situation démontrable. Une note ne remplace jamais cette décision.",
     "expected": "{n} attendu(s)",
     "states": {
       "calculated": "{n} calculé(s)",
       "excluded": "{n} exclu(s)",
       "missing": "{n} manquant(s)",
-      "blocked": "{n} bloqué(s)"
+      "blocked": "{n} bloqué(s)",
+      "pending_exclusion": "{n} en attente d'approbation"
     },
     "stateLabels": {
       "calculated": "Calculé",
-      "excluded": "Exclu",
+      "excluded": "Exclu sur preuve",
       "missing": "Manquant",
-      "blocked": "Bloqué"
+      "blocked": "Bloqué",
+      "pending_exclusion": "Exclusion à approuver"
     },
     "complete": "Période complète : elle peut être validée.",
-    "incomplete": "Période incomplète : complétez les personnes manquantes ou bloquées (ou excluez-les avec un motif), puis recalculez.",
+    "incomplete": "Période incomplète : complétez les personnes manquantes ou bloquées (données, temps, heures à décider), ou excluez sur une situation démontrable, puis recalculez.",
     "generate": "Générer les feuilles manquantes",
     "lock": "Verrouiller les feuilles approuvées",
     "exclude": "Exclure",
     "unexclude": "Retirer l'exclusion",
     "excludeTitle": "Exclure {name} de cette période",
-    "excludeHint": "L'exclusion est nominative, motivée et tracée. Elle n'est possible que pour une personne sans ligne préparée.",
+    "excludeHint": "Une exclusion doit être démontrable : une suspension sans rémunération est vérifiée sur les absences non payées approuvées ; un autre circuit de paie exige une référence et l'approbation d'une autre personne.",
     "reason": "Motif",
     "note": "Précision (5 caractères au moins)",
     "uncovered": "Temps non verrouillé : {ranges}. Faites approuver puis verrouiller les feuilles de ces jours.",
     "reasons": {
-      "left_before_period": "Sorti avant la période",
-      "unpaid_suspension": "Contrat suspendu sans rémunération",
-      "paid_elsewhere": "Rémunéré par une autre entité",
-      "no_activity": "Aucune activité rémunérée",
-      "other": "Autre motif",
-      "not_salaried": "Indépendant (hors paie)"
+      "left_before_period": "Sorti avant la période (ancien motif)",
+      "unpaid_suspension": "Suspension sans rémunération",
+      "paid_elsewhere": "Autre entité (ancien motif)",
+      "no_activity": "Aucune activité (ancien motif, non recevable)",
+      "other": "Autre (ancien motif, non recevable)",
+      "not_salaried": "Indépendant (hors paie)",
+      "other_payroll_circuit": "Autre circuit de paie documenté"
     },
     "prepIncomplete": "Période incomplète",
     "prepIncompleteHint": "{missing} manquant(s), {blocked} bloqué(s) : complétez ou excluez nominativement avant de valider.",
-    "validateSummary": "{calculated} salarié(s) calculé(s), {excluded} exclu(s) avec motif."
+    "validateSummary": "{calculated} salarié(s) calculé(s), {excluded} exclu(s) avec motif.",
+    "notExclusions": "Ne sont jamais des exclusions : une date d'entrée ou de sortie à corriger (corrigez la fiche), des temps ou absences à qualifier, une feuille de temps manquante (générez-la).",
+    "reference": "Référence",
+    "referenceHint": "Convention, avenant de détachement, paie d'une autre entité…",
+    "evidenceLeaves": "preuve : {n} absence(s) non payée(s) approuvée(s)",
+    "approve": "Approuver l'exclusion",
+    "hoursNotValued": "{hours} non valorisées (aucune règle validée) : montant incomplet",
+    "decideHours": "Décider des heures",
+    "hoursTitle": "{name} — {hours} non valorisées",
+    "hoursHint": "Ces heures ne sont pas des heures non payées. Leezr ne leur applique aucun taux tant qu'aucune règle n'est validée. Choisissez comment elles sont traitées ; le montant de la ligne restera indiqué comme incomplet.",
+    "hoursDecisions": {
+      "transmit_for_valuation": "Transmettre au gestionnaire de paie comme quantité à valoriser",
+      "carry_over": "Reporter à la période suivante (toujours dues, à qualifier)"
+    },
+    "consequences": "Un export couvrirait {lines} personne(s) sur {expected} attendue(s) ; {excluded} exclue(s) sur preuve.",
+    "consequencesHours": "{hours} ne sont pas valorisées : les montants concernés sont marqués incomplets.",
+    "partial": "Export partiel ({n} / {expected})",
+    "partialHint": "Exporte seulement les lignes calculées, marquées « partiel » ; la période reste ouverte et les autres personnes restent à préparer.",
+    "partialDone": "Export partiel {ref} : {n} personne(s) sur {expected}. La période reste ouverte.",
+    "exportConfirmTitle": "Conséquences de l'export",
+    "exportConfirm": "Confirmer l'export"
   },
   "absenceQueue": {
     "tab": "Justificatifs & dossiers",

@@ -151,12 +151,12 @@ export const usePayrollStore = defineStore('workforcePayroll', {
       }
     },
 
-    async exportRun(id, exportFormat = 'json') {
+    async exportRun(id, exportFormat = 'json', acknowledgedExclusions = null) {
       this._loading = true
       try {
         const data = await $api(`/workforce/payroll/${id}/export`, {
           method: 'POST',
-          body: { export_format: exportFormat },
+          body: { export_format: exportFormat, acknowledged_exclusions: acknowledgedExclusions },
         })
 
         const idx = this._runs.findIndex(r => r.id === id)

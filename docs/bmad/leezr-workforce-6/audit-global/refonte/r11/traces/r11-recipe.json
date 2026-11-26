@@ -1,0 +1,212 @@
+{
+ "R": {
+  "A1 population de départ : effectifs et causes réelles des manquants": {
+   "counts": {
+    "expected": 54,
+    "calculated": 8,
+    "blocked": 8,
+    "excluded": 0,
+    "pending_exclusion": 0,
+    "missing": 38,
+    "prepared": 16,
+    "amount_incomplete": 8
+   },
+   "causes_des_manquants": {
+    "missing_timesheet": 2,
+    "missing_compensation": 36
+   },
+   "consequences": {
+    "lines": 8,
+    "expected": 54,
+    "excluded": 0,
+    "hours_not_valued_minutes": 10484
+   }
+  },
+  "A2 contournements API refusés (motifs de la recette R0, sans preuve)": [
+   "no_activity Nadia Benali → 422 La valeur sélectionnée est invalide.",
+   "left_before_period Nadia Benali → 422 La valeur sélectionnée est invalide.",
+   "other Nadia Benali → 422 La valeur sélectionnée est invalide.",
+   "unpaid_suspension Nadia Benali → 422 Exclusion non démontrée : 31 jour(s) d'emploi de la période ne sont couverts par aucune absence non payée appr",
+   "other_payroll_circuit Nadia Benali → 422 Une référence vérifiable est exigée (convention, détachement, paie d'une autre entité).",
+   "other_payroll_circuit Karim Haddad → 422 Seule une personne sans ligne préparée peut être exclue ; une ligne bloquée se corrige là où vit la décision."
+  ],
+  "A3 interface : la boîte d’exclusion ne propose que des motifs vérifiables ; suspension sans preuve refusée": {
+   "options": [
+    "Suspension sans rémunération",
+    "Autre circuit de paie documenté"
+   ],
+   "response": 422,
+   "hint": "Ne sont jamais des exclusions : une date d'entrée ou de sortie à corriger (corrigez la fiche), des temps ou absences à qualifier, une feuille de temps manquante (générez-la)."
+  },
+  "A4 autre circuit de paie (Camille, sans feuille) : référence, attente, pas d’auto-approbation, approbation par la paie": {
+   "propose": 422,
+   "proposeMessage": "Temps non verrouillé sur toute la période : 2026-10-26 → 2026-10-31. Faites approuver puis verrouiller les feuilles de ces jours (ou générez-les depuis la pré-paie).",
+   "stateAfterPropose": "missing",
+   "selfApproval": "422 Aucune exclusion déclarée à approuver pour cette personne.",
+   "approveByPay": null,
+   "final": "missing"
+  },
+  "A5 heures non valorisées de Karim : quantité, variables manquantes, décision dans l’interface (paie)": {
+   "before": {
+    "state": "blocked",
+    "minutes": 1500,
+    "missing_variables": [
+     "qualification",
+     "validated_rate"
+    ],
+    "amount": "incomplete"
+   },
+   "after": {
+    "state": "calculated",
+    "amount": "incomplete",
+    "decision": "transmit_for_valuation"
+   }
+  },
+  "A6 validation toujours refusée : la période reste incomplète": "422 Validation impossible : la période n'est pas complète (54 attendus — 9 calculés, 0 exclus sur preuve, 38 manquants ou en attente, 7 bloqués). Manquants : Djamel, Recette B3, Nadia Benali, Thomas Bernard001407, Thomas Bernard116860. Bloqués : Sophie Bernard, Lé",
+  "A7 export partiel depuis l’écran : lignes calculées seulement, période ouverte": {
+   "button": "Export partiel (9 / 54)",
+   "file": "pre-paie-14-partiel-P1.json",
+   "status": "computed",
+   "recorded": "9 / 54"
+  },
+  "B1 Atelier R11 : calcul d’octobre (feuilles hebdomadaires, une semaine à cheval)": {
+   "compute": 200,
+   "counts": {
+    "expected": 3,
+    "calculated": 1,
+    "blocked": 1,
+    "excluded": 0,
+    "pending_exclusion": 0,
+    "missing": 1,
+    "prepared": 2,
+    "amount_incomplete": 1
+   },
+   "people": [
+    "Alpha R11 calculated",
+    "Beta R11 blocked (1320 min non valorisées)",
+    "Gamma R11 missing"
+   ]
+  },
+  "B2 Gamma exclue dans l’interface : suspension sans rémunération vérifiée sur son absence approuvée": {
+   "state": "excluded",
+   "evidence": {
+    "leave_request_ids": [
+     88
+    ]
+   }
+  },
+  "B3 heures de Beta reportées dans l’interface": {
+   "complete": true,
+   "counts": {
+    "expected": 3,
+    "calculated": 2,
+    "blocked": 0,
+    "excluded": 1,
+    "pending_exclusion": 0,
+    "missing": 0,
+    "prepared": 2,
+    "amount_incomplete": 1
+   },
+   "consequences": {
+    "lines": 2,
+    "expected": 3,
+    "excluded": 1,
+    "hours_not_valued_minutes": 1320
+   }
+  },
+  "B4 brut→net puis validation dans l’interface (sans note)": "validated",
+  "B5 export sans confirmer les conséquences : refusé par le serveur": "422 Export : ce fichier couvre 2 personne(s) sur 3 attendue(s) ; 1 sont exclues. Confirmez ces conséquences avant d'exporter.",
+  "B6 export dans l’interface : conséquences affichées, confirmées, puis exporté": {
+   "dialog": "Conséquences de l'export Un export couvrirait 2 personne(s) sur 3 attendue(s) ; 1 exclue(s) sur preuve. Gamma R11 — Suspension sans rémunération 22 h ne sont pas valorisées : les montants concernés sont marqués incomplets. Annuler Confirmer l'export",
+   "status": "exported",
+   "snapshot": "lignes=2 exclus=[{\"reason\": \"unpaid_suspension\", \"evidence\": {\"leave_request_ids\": [88]}, \"employee_id\": 1828}] beta=[{\"employee_id\": 1826, \"amount_status\": \"complete\", \"gross_basis_cents\": 250000, \"hours_not_valued_minutes\": 0}, {\"employee_id\": 1827, \"amount_status\": \"incomplete\", \"gross_basis_cents\": 250000, \"hours_not_valued_minutes\": 1320}]"
+  },
+  "B7 novembre : les heures reportées de Beta reviennent, toujours dues, à qualifier": {
+   "state": "missing",
+   "reasons": [
+    "missing_timesheet: Temps non verrouillé sur toute la période : 2026-11-02 → 2026-11-30. Faites approuver puis verrouiller les feuilles de ces jours (ou générez-",
+    "overtime_carried: 22 h reportées de la période 10/2026 : toujours dues, toujours à qualifier."
+   ]
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions/1338/approve"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/validate"
+  },
+  {
+   "who": "r11-owner@leezr.invalid",
+   "page": "/company/workforce/payroll/15",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/15/export"
+  }
+ ]
+}

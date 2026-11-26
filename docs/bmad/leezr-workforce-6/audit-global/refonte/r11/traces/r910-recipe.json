@@ -1,0 +1,530 @@
+{
+ "R": {
+  "R0-1 effectifs affichés (UI)": {
+   "counts": "54 attendu(s) 0 calculé(s) 0 exclu(s) 51 manquant(s) 3 bloqué(s)",
+   "verdict": "Période incomplète : complétez les personnes manquantes ou bloquées (ou excluez-les avec un motif), puis recalculez.",
+   "validateVisible": false,
+   "validateDisabled": null
+  },
+  "R0-2 motifs des manquants (UI, extrait)": [
+   "Djamel",
+   "Manquant",
+   "Temps non verrouillé : 1 oct. → 31 oct.. Faites approuver puis verrouiller les feuilles de ces jours.",
+   "Exclure",
+   "Sal Arie",
+   "Manquant",
+   "Temps non verrouillé : 1 oct. → 31 oct.. Faites approuver puis verrouiller les feuilles de ces jours.",
+   "Exclure",
+   "Recette B3",
+   "Manquant",
+   "Temps non verrouillé : 1 oct. → 31 oct.. Faites approuver puis verrouiller les feuilles de ces jours.",
+   "Exclure",
+   "Nadia Benali",
+   "Manquant"
+  ],
+  "R0-3 contournement API : calcul brut→net puis validation avec la note « ok »": "422 Validation impossible : la période n'est pas complète (54 attendus — 0 calculés, 0 exclus sur preuve, 51 manquants ou en attente, 3 bloqués). Manquants : Djamel, Sal Arie, Recette B3, Nadia Benali, Thomas Bernard001407. Bloqués : Sophie Bernard, Karim Haddad, Hugo Petit. Une note ne remplace pas ces décisions : complétez les données, qualifiez les heures, ou excluez sur un motif vérifiable.",
+  "R0-4 contournement API : export direct": "422 Cannot export PayrollRun: status is 'computed', expected 'validated'.",
+  "R0-5 lignes : Karim (heures non qualifiées) et Julie (dernière semaine non verrouillée)": {
+   "karim_overtime_cents_and_hours": "0\t25",
+   "julie": "missing — [{\"type\":\"missing_timesheet\",\"message\":\"Time not locked over the whole period: 2026-10-19 → 2026-10-31. Have the timesheets of these days approved then locked (or generate them from the pre-payroll).\""
+  },
+  "R2-0 rôle « Manager equipe » passé au périmètre équipe (éditeur de rôles, propriétaire)": "200 Role updated.",
+  "R2-1 le manager ne voit plus les absences de Bob (hors équipe)": "403",
+  "R2-2 le manager ne peut ni déclarer ni approuver pour Bob": "403",
+  "R2-3 incidents de son équipe : retard de Yanis, départ anticipé de Fatou": "1339:late_arrival:detected,1340:early_departure:detected",
+  "R2-4 le manager qualifie le retard de Yanis (justifié) et le départ de Fatou (absence partielle)": [
+   "200 confirmed",
+   "200 confirmed"
+  ],
+  "R2-5 le manager approuve les feuilles de Yanis et Fatou (semaine du 12/10)": [
+   "1339:200 approved",
+   "1340:422 Validation impossible : des pointages ou absences ont été régularisés après la génération de cette feuille (15 oct.). Re"
+  ],
+  "R2-6 le manager tente d’approuver la feuille de Karim (hors équipe)": "403",
+  "R3-1 la RH voit la file (compteurs, ligne de Hugo, alertes)": {
+   "chips": [
+    "À examiner · 0",
+    "En retard · 0",
+    "Attendus · 1",
+    "Refusés · 0",
+    "Sans décision · 0"
+   ],
+   "rows": [
+    "Hugo Petit Arrêt maladie (recette) 16 oct. Attendu avant le 28 nov., 21:00 Autorisée Dossier"
+   ],
+   "alerts": [
+    "Les rappels et les retards de justificatifs ne s'exécutent pas ici (aucune exécution de la tâche planifiée) : les échéances restent visibles mais personne n'est"
+   ]
+  },
+  "R3-2 la RH ouvre le dossier depuis la file (sans passer par la Journée)": "Dossier d'absence Arrêt maladie (recette) 16 oct. 2026 Nature : Maladie Autorisation : autorisée Justificatif : attendu Justificatif attendu avant le 28 nov., 21:00 DOCUMENTS Aucun document. Choisir un document PDF, JPEG ou PNG, 10 Mo au plus. Analysé par l'antivirus avant d'être conservé. initial E",
+  "R3-3 la RH dépose le certificat reçu par courrier puis l’accepte": "upload 201 ; review 200 accepted",
+  "R3-4 nuit de Marc le 21/10 : 3 h sur le poste, rien le 22/10": {
+   "d21": "prévu 480 / absences 180",
+   "d22_absences": 0,
+   "feuille": "2026-10-21=180,2026-10-22=0"
+  },
+  "R3-5 disponibilité de Hugo le 16/10 (format du planning : heure murale « +00:00 »)": "unavailable",
+  "R3-6 journée de Léa le 20/10 : 15 min": {
+   "planned": 480,
+   "worked": 465,
+   "to_declare": 0,
+   "declared_days": null,
+   "worked_in_planning": 465,
+   "unplanned": 0,
+   "breaks": 0,
+   "absences": 15,
+   "missing_to_qualify": 0,
+   "missing_qualified": 0,
+   "conflicts": 0,
+   "regularized": 0
+  },
+  "R0-5b propriétaire : « Générer les feuilles manquantes » (UI)": "200 47 feuille(s) générée(s) pour les jours non couverts ; faites-les approuver puis verrouiller.",
+  "R0-5c feuilles en attente traitées par le circuit normal (manager pour son équipe, propriétaire sinon)": [
+   "3 submit 200",
+   "3 approve 422 Validation impossible : 1 journée(s) à qualifier (20 oct. (Sortie non pointée)). Traitez-l",
+   "1346 submit 200",
+   "1346 approve 200",
+   "1339 approve 422 Validation impossible : 5 journée(s) à qualifier (26 oct. (Arrivée en retard), 27 oct. (Ar",
+   "1343 approve 422 Validation impossible : 5 journée(s) à qualifier (26 oct. (Arrivée en retard), 27 oct. (Ar",
+   "1340 approve 422 Validation impossible : des pointages ou absences ont été régularisés après la génération ",
+   "1342 reopen 200",
+   "1342 submit 422",
+   "1342 approve 422 Cannot approve timesheet: status is 'draft', expected 'submitted'."
+  ],
+  "R0-6 propriétaire : « Verrouiller les feuilles approuvées » (UI)": "200 3 feuille(s) approuvée(s) verrouillée(s) pour la paie.",
+  "R0-7 propriétaire : recalcul de la période": "200",
+  "R0-8 exclusion nominative dans l’interface (une personne sans activité)": "ERREUR locator.click: Timeout 5000ms exceeded.",
+  "R0-9 les autres comptes de test sont exclus nominativement (même API que l’écran)": "0 exclusions",
+  "R0-10 population après exclusions": {
+   "expected": 54,
+   "calculated": 0,
+   "blocked": 4,
+   "excluded": 0,
+   "pending_exclusion": 0,
+   "missing": 50,
+   "prepared": 4,
+   "amount_incomplete": 4
+  },
+  "R0-11 la période complète se valide (note facultative), puis s’exporte": [
+   "validate 422 Validation impossible : la période n'est pas complète (54 attendus — 0 calculés, 0 exclus sur preuve, 50 manquants ou en attente, 4 bloqués). Manquants : Djamel, Sal Arie, Recette B3, Nadia Benali, Th",
+   "export 422 Cannot export PayrollRun: status is 'computed', expected 'validated'."
+  ],
+  "R0-12 contenu exporté : effectifs, exclusions nominatives, heures non valorisées": "NULL"
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/validate"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/export"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/leaves"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/employees/3/workday"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/requests",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/timesheets/202/approve"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/requests",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/timesheets/142/approve"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/timesheets/244/approve"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/requests",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/timesheets/136/approve"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/timesheets/140/approve"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/requests",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/timesheets/202/approve"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/timesheets/139/submit"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/requests",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/timesheets/139/approve"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/validate"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/export"
+  }
+ ]
+}

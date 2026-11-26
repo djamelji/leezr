@@ -1,7 +1,8 @@
 <script setup>
-// ADR-910 R0 — WHO the period must cover and where each person stands (computed, excluded with a reason, missing,
-// blocked), with what to do. A note never replaces these decisions : a person is excluded BY NAME (reason + note), the
-// missing timesheets are generated and the approved ones locked in one action each. The server decides (population).
+// ADR-910 R0 / R1.1 — WHO the period must cover and where each person stands (computed, excluded on evidence, awaiting
+// approval, missing, blocked), with what to do. An exclusion is a situation the server demonstrates (or a documented
+// circuit approved by another person) ; hours no validated rule values wait for a decision on their quantity and the
+// amount stays « incomplete ». The consequences of an export are shown here, a partial export never closes the period.
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import { $api } from '@/utils/api'
@@ -13,11 +14,15 @@ const { toast } = useAppToast()
 const { can } = useCan()
 const data = ref(null)
 const busy = ref(false)
-const excl = ref({ open: false, person: null, reason: null, note: '' })
+const excl = ref({ open: false, person: null, reason: null, note: '', reference: '' })
+const hours = ref({ open: false, person: null, decision: null, note: '' })
 const open = computed(() => ['draft', 'computed'].includes(props.run.status))
-const STATES = ['calculated', 'excluded', 'missing', 'blocked']
-const COLORS = { calculated: 'success', excluded: 'secondary', missing: 'error', blocked: 'warning' }
-const toFix = computed(() => (data.value?.people || []).filter(p => p.state !== 'calculated'))
+const STATES = ['calculated', 'excluded', 'pending_exclusion', 'missing', 'blocked']
+const COLORS = { calculated: 'success', excluded: 'secondary', pending_exclusion: 'info', missing: 'error', blocked: 'warning' }
+const toFix = computed(() => (data.value?.people || []).filter(p => p.state !== 'calculated' || p.amount_status === 'incomplete'))
+const ready = computed(() => (data.value?.people || []).filter(p => p.state === 'calculated'))
+const hasHoursToDecide = p => p.hours_not_valued && (!p.hours_not_valued.decision || p.state === 'blocked')
+const h = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`
 
 const load = async () => {
   data.value = await $api(`/workforce/payroll/${props.run.id}/population`).catch(() => null)
@@ -41,10 +46,36 @@ const act = async (url, body, method = 'POST') => {
   finally { busy.value = false }
 }
 
-const openExclude = p => { excl.value = { open: true, person: p, reason: null, note: '' } }
+const openExclude = p => { excl.value = { open: true, person: p, reason: null, note: '', reference: '' } }
 
 const confirmExclude = async () => {
-  if (await act('exclusions', { employee_id: excl.value.person.employee_id, reason: excl.value.reason, note: excl.value.note })) excl.value.open = false
+  const x = excl.value
+  if (await act('exclusions', { employee_id: x.person.employee_id, reason: x.reason, note: x.note, reference: x.reference || null })) excl.value.open = false
+}
+
+const openHours = p => { hours.value = { open: true, person: p, decision: null, note: '' } }
+
+const confirmHours = async () => {
+  const x = hours.value
+  if (await act('hours-decisions', { employee_id: x.person.employee_id, decision: x.decision, note: x.note })) hours.value.open = false
+}
+
+// a partial export : the calculated people only, labelled « partial n / expected », downloaded as a file
+const partialExport = async () => {
+  busy.value = true
+  try {
+    const r = await $api(`/workforce/payroll/${props.run.id}/partial-export`, { method: 'POST', body: { employee_ids: ready.value.map(p => p.employee_id) } })
+    const x = r.partial_export
+    const blob = new Blob([JSON.stringify(x, null, 2)], { type: 'application/json' })
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `pre-paie-${props.run.id}-partiel-${x.ref}.json` })
+    a.click()
+    URL.revokeObjectURL(a.href)
+    toast(t('payrollPopulation.partialDone', { ref: x.ref, n: x.covers, expected: x.expected }), 'success')
+    data.value = r
+    emit('loaded', r)
+  }
+  catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
+  finally { busy.value = false }
 }
 
 const d = v => new Date(`${v}T12:00:00`).toLocaleDateString(locale.value, { day: 'numeric', month: 'short' })
@@ -109,6 +140,21 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           />{{ t('payrollPopulation.generate') }}
         </VBtn>
         <VBtn
+          v-if="run.status === 'computed' && ready.length && !data.complete && can('workforce.payroll_export')"
+          size="small"
+          variant="tonal"
+          color="secondary"
+          :loading="busy"
+          :title="t('payrollPopulation.partialHint')"
+          data-test="pop-partial"
+          @click="partialExport"
+        >
+          <VIcon
+            start
+            icon="tabler-file-export"
+          />{{ t('payrollPopulation.partial', { n: ready.length, expected: data.counts.expected }) }}
+        </VBtn>
+        <VBtn
           v-if="can('workforce.time_approve')"
           size="small"
           variant="tonal"
@@ -122,6 +168,19 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           />{{ t('payrollPopulation.lock') }}
         </VBtn>
       </div>
+      <VAlert
+        v-if="data.counts.excluded || data.consequences?.hours_not_valued_minutes"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="mb-3"
+        data-test="pop-consequences"
+      >
+        {{ t('payrollPopulation.consequences', { lines: data.consequences.lines, expected: data.consequences.expected, excluded: data.consequences.excluded }) }}
+        <span v-if="data.consequences.hours_not_valued_minutes">
+          {{ t('payrollPopulation.consequencesHours', { hours: h(data.consequences.hours_not_valued_minutes) }) }}
+        </span>
+      </VAlert>
       <VList
         v-if="toFix.length"
         density="compact"
@@ -144,8 +203,13 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
             </VChip>
           </VListItemTitle>
           <div class="text-body-2 text-medium-emphasis text-wrap">
-            <template v-if="p.state === 'excluded'">
+            <template v-if="['excluded', 'pending_exclusion'].includes(p.state)">
               {{ t(`payrollPopulation.reasons.${p.exclusion.reason}`) }} — {{ p.exclusion.note }}
+              <span v-if="p.exclusion.reference"> · {{ t('payrollPopulation.reference') }} : {{ p.exclusion.reference }}</span>
+              <span v-if="p.exclusion.evidence?.leave_request_ids?.length"> · {{ t('payrollPopulation.evidenceLeaves', { n: p.exclusion.evidence.leave_request_ids.length }) }}</span>
+              <div v-if="p.exclusion.problem">
+                {{ p.exclusion.problem }}
+              </div>
             </template>
             <template v-else>
               <div
@@ -155,6 +219,15 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
                 {{ reasonText(r) }}
               </div>
             </template>
+            <div
+              v-if="p.hours_not_valued"
+              :data-test="`pop-hours-${p.employee_id}`"
+            >
+              {{ t('payrollPopulation.hoursNotValued', { hours: h(p.hours_not_valued.minutes) }) }}
+              <template v-if="p.hours_not_valued.decision">
+                — {{ t(`payrollPopulation.hoursDecisions.${p.hours_not_valued.decision.decision}`) }}
+              </template>
+            </div>
           </div>
           <template #append>
             <VBtn
@@ -167,7 +240,26 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
               {{ t('payrollPopulation.exclude') }}
             </VBtn>
             <VBtn
-              v-if="open && p.state === 'excluded' && p.exclusion.by && can('workforce.payroll_validate')"
+              v-if="open && hasHoursToDecide(p) && can('workforce.payroll_validate')"
+              size="small"
+              variant="text"
+              :data-test="`pop-hours-decide-${p.employee_id}`"
+              @click="openHours(p)"
+            >
+              {{ t('payrollPopulation.decideHours') }}
+            </VBtn>
+            <VBtn
+              v-if="open && p.state === 'pending_exclusion' && can('workforce.payroll_validate')"
+              size="small"
+              variant="text"
+              color="primary"
+              :data-test="`pop-approve-${p.employee_id}`"
+              @click="act(`exclusions/${p.employee_id}/approve`)"
+            >
+              {{ t('payrollPopulation.approve') }}
+            </VBtn>
+            <VBtn
+              v-if="open && ['excluded', 'pending_exclusion'].includes(p.state) && p.exclusion.by && can('workforce.payroll_validate')"
               size="small"
               variant="text"
               @click="act(`exclusions/${p.employee_id}`, undefined, 'DELETE')"
@@ -196,10 +288,22 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
             data-test="pop-exclude-reason"
           />
           <AppTextField
+            v-if="excl.reason === 'other_payroll_circuit'"
+            v-model="excl.reference"
+            :label="t('payrollPopulation.reference')"
+            :hint="t('payrollPopulation.referenceHint')"
+            persistent-hint
+            class="mb-3"
+            data-test="pop-exclude-reference"
+          />
+          <AppTextField
             v-model="excl.note"
             :label="t('payrollPopulation.note')"
             data-test="pop-exclude-note"
           />
+          <p class="text-caption text-medium-emphasis mt-3 mb-0">
+            {{ t('payrollPopulation.notExclusions') }}
+          </p>
         </VCardText>
         <VCardActions>
           <VSpacer />
@@ -212,11 +316,60 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           <VBtn
             color="primary"
             :loading="busy"
-            :disabled="!excl.reason || excl.note.trim().length < 5"
+            :disabled="!excl.reason || excl.note.trim().length < 5 || (excl.reason === 'other_payroll_circuit' && !excl.reference.trim())"
             data-test="pop-exclude-confirm"
             @click="confirmExclude"
           >
             {{ t('payrollPopulation.exclude') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+    <VDialog
+      v-model="hours.open"
+      max-width="520"
+    >
+      <VCard>
+        <VCardTitle class="text-wrap">
+          {{ t('payrollPopulation.hoursTitle', { name: hours.person?.name, hours: h(hours.person?.hours_not_valued?.minutes || 0) }) }}
+        </VCardTitle>
+        <VCardText>
+          <p class="text-body-2 mb-3">
+            {{ t('payrollPopulation.hoursHint') }}
+          </p>
+          <VRadioGroup
+            v-model="hours.decision"
+            data-test="pop-hours-decision"
+          >
+            <VRadio
+              v-for="dd in data.hours_decisions"
+              :key="dd"
+              :value="dd"
+              :label="t(`payrollPopulation.hoursDecisions.${dd}`)"
+            />
+          </VRadioGroup>
+          <AppTextField
+            v-model="hours.note"
+            :label="t('payrollPopulation.note')"
+            data-test="pop-hours-note"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="hours.open = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            :loading="busy"
+            :disabled="!hours.decision || hours.note.trim().length < 5"
+            data-test="pop-hours-confirm"
+            @click="confirmHours"
+          >
+            {{ t('common.confirm') }}
           </VBtn>
         </VCardActions>
       </VCard>

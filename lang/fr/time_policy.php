@@ -40,7 +40,9 @@ return [
     'payroll_zero_days' => 'Aucune journée travaillée sur la période (contrat décompté en jours).',
     'payroll_mixed_counting' => 'Le décompte a changé pendant la période (heures puis jours, ou l\'inverse) : à vérifier, rien n\'est converti.',
     'payroll_counting_unknown' => 'Forfait jours déclaré au contrat, mais son éligibilité n\'est pas établie par le Market (référentiel « régimes décomptés en jours » absent) : ni jours ni heures ne sont calculés, la ligne n\'est pas préparée.',
-    'payroll_overtime_unqualified' => ':hours h au-delà d\'un seuil quotidien hérité : à qualifier, NON valorisées (aucun montant tant qu\'aucune règle validée ne les qualifie ; lot C4).',
+    'payroll_overtime_unqualified' => ':hours h au-delà d\'un seuil quotidien hérité : NON valorisées faute de qualification et de taux validé. Ce ne sont pas des heures non payées : décidez de les transmettre au gestionnaire de paie comme quantité à valoriser, ou de les reporter en régularisation.',
     'dsn_overtime_unqualified' => 'DSN refusée : des heures au-delà d\'un seuil hérité ne sont pas qualifiées en heures supplémentaires (lot C4). Elles ne peuvent pas être déclarées comme telles.',
     'mode_d_no_clock' => 'Vous déclarez vos prestations (Mon activité › Mes prestations) : pas de pointage.',
+    'payroll_overtime_unrated' => ':hours h de tranches du décompte sans taux validé : NON valorisées (aucun taux inventé). Décidez de les transmettre comme quantité à valoriser, ou de les reporter en régularisation.',
+    'payroll_overtime_carried' => ':hours h reportées de la période :period : toujours dues, toujours à qualifier.',
 ];

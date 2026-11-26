@@ -1122,6 +1122,9 @@ Route::prefix('workforce/payroll')->middleware('company.access:use-module,workfo
     $pop = \App\Modules\Workforce\Payroll\Http\PayrollPopulationController::class;
     Route::get('{id}/population', [$pop, 'show'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::post('{id}/exclusions', [$pop, 'exclude'])->whereNumber('id')->middleware($perm('workforce.payroll_validate'));
+    Route::post('{id}/exclusions/{employeeId}/approve', [$pop, 'approve'])->whereNumber('id')->whereNumber('employeeId')->middleware($perm('workforce.payroll_validate')); // R1.1 four eyes
+    Route::post('{id}/hours-decisions', [$pop, 'decideHours'])->whereNumber('id')->middleware($perm('workforce.payroll_validate')); // R1.1 hours not valued
+    Route::post('{id}/partial-export', [$pop, 'partialExport'])->whereNumber('id')->middleware([$perm('workforce.payroll_export'), 'throttle:10,1']); // R1.1
     Route::delete('{id}/exclusions/{employeeId}', [$pop, 'unexclude'])->whereNumber('id')->whereNumber('employeeId')->middleware($perm('workforce.payroll_validate'));
     Route::post('{id}/prepare-timesheets', [$pop, 'generate'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::post('{id}/lock-timesheets', [$pop, 'lock'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));

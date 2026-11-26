@@ -1,0 +1,43 @@
+{
+ "R": {
+  "A4 autre circuit de paie : refusé si Leezr enregistre du temps (Camille), sinon référence, attente, pas d’auto-approbation, approbation par la paie (Nadia)": {
+   "camille": "422 Exclusion contradictoire : Leezr enregistre du temps de travail pour cette personne sur la période. Préparez sa ligne, ou corrigez les donné",
+   "nadiaPropose": 200,
+   "stateAfterPropose": "pending_exclusion",
+   "problem": "En attente de l'approbation d'une autre personne habilitée à valider la paie.",
+   "validateWhilePending": 422,
+   "selfApproval": "422 Une exclusion déclarée est approuvée par une autre personne que son auteur.",
+   "approveByPay": 200,
+   "final": "excluded",
+   "evidence": {
+    "reference": "Avenant de détachement NB-2026-09",
+    "approved_by": 53,
+    "approved_at": "2026-11-26T20:08:57+00:00"
+   }
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "owner@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/validate"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/exclusions/1348/approve"
+  }
+ ]
+}

@@ -124,7 +124,7 @@ class WfR0PrePayrollTest extends TestCase
         $gone = $this->employee('Gone', ['status' => 'terminated', 'termination_date' => '2026-05-20']);
         $run = $this->computeJune();
         $s = PayrollPopulation::summary($run);
-        $this->assertSame(['expected' => 2, 'calculated' => 1, 'blocked' => 0, 'excluded' => 0, 'missing' => 1, 'prepared' => 1], $s['counts'], 'a leaver of the month is expected, one gone before is not');
+        $this->assertSame(['expected' => 2, 'calculated' => 1, 'blocked' => 0, 'excluded' => 0, 'pending_exclusion' => 0, 'missing' => 1, 'prepared' => 1, 'amount_incomplete' => 0], $s['counts'], 'a leaver of the month is expected, one gone before is not');
         $this->assertSame('missing', collect($s['people'])->firstWhere('employee_id', $leaver->id)['state']);
         $this->assertNull(collect($s['people'])->firstWhere('employee_id', $gone->id));
 

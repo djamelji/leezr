@@ -15956,42 +15956,65 @@
   },
   "payrollPopulation": {
     "title": "People of the period",
-    "subtitle": "Every expected employee must be computed, or excluded by name with a reason. A note never replaces this decision.",
+    "subtitle": "Every expected employee must be calculated, or excluded on a demonstrable situation. A note never replaces that decision.",
     "expected": "{n} expected",
     "states": {
       "calculated": "{n} computed",
       "excluded": "{n} excluded",
       "missing": "{n} missing",
-      "blocked": "{n} blocked"
+      "blocked": "{n} blocked",
+      "pending_exclusion": "{n} awaiting approval"
     },
     "stateLabels": {
       "calculated": "Computed",
-      "excluded": "Excluded",
+      "excluded": "Excluded on evidence",
       "missing": "Missing",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "pending_exclusion": "Exclusion to approve"
     },
     "complete": "Complete period: it can be validated.",
-    "incomplete": "Incomplete period: complete the missing or blocked people (or exclude them with a reason), then recompute.",
+    "incomplete": "Incomplete period: complete the missing or blocked people (data, time, hours to decide), or exclude on a demonstrable situation, then recompute.",
     "generate": "Generate missing timesheets",
     "lock": "Lock approved timesheets",
     "exclude": "Exclude",
     "unexclude": "Remove exclusion",
     "excludeTitle": "Exclude {name} from this period",
-    "excludeHint": "The exclusion is named, motivated and traced. Only possible for a person without a prepared line.",
+    "excludeHint": "An exclusion must be demonstrable: an unpaid suspension is checked against approved unpaid absences; another payroll circuit needs a reference and another person's approval.",
     "reason": "Reason",
     "note": "Detail (5 characters at least)",
     "uncovered": "Time not locked: {ranges}. Have the timesheets of these days approved then locked.",
     "reasons": {
-      "left_before_period": "Left before the period",
-      "unpaid_suspension": "Contract suspended without pay",
-      "paid_elsewhere": "Paid by another entity",
-      "no_activity": "No paid activity",
-      "other": "Other reason",
-      "not_salaried": "Independent (out of payroll)"
+      "left_before_period": "Left before the period (former reason)",
+      "unpaid_suspension": "Unpaid suspension",
+      "paid_elsewhere": "Another entity (former reason)",
+      "no_activity": "No activity (former reason, not accepted)",
+      "other": "Other (former reason, not accepted)",
+      "not_salaried": "Independent (out of payroll)",
+      "other_payroll_circuit": "Other documented payroll circuit"
     },
     "prepIncomplete": "Incomplete period",
     "prepIncompleteHint": "{missing} missing, {blocked} blocked: complete or exclude by name before validating.",
-    "validateSummary": "{calculated} employee(s) computed, {excluded} excluded with a reason."
+    "validateSummary": "{calculated} employee(s) computed, {excluded} excluded with a reason.",
+    "notExclusions": "Never exclusions: a hire or leaving date to correct (fix the file), time or absences to qualify, a missing timesheet (generate it).",
+    "reference": "Reference",
+    "referenceHint": "Agreement, secondment amendment, another entity's payroll…",
+    "evidenceLeaves": "evidence: {n} approved unpaid absence(s)",
+    "approve": "Approve the exclusion",
+    "hoursNotValued": "{hours} not valued (no validated rule): incomplete amount",
+    "decideHours": "Decide on the hours",
+    "hoursTitle": "{name} — {hours} not valued",
+    "hoursHint": "These are not unpaid hours. Leezr applies no rate while no rule is validated. Choose how they are handled; the line amount stays marked incomplete.",
+    "hoursDecisions": {
+      "transmit_for_valuation": "Transmit to the payroll manager as a quantity to value",
+      "carry_over": "Carry to the next period (still owed, to qualify)"
+    },
+    "consequences": "An export would cover {lines} person(s) out of {expected} expected; {excluded} excluded on evidence.",
+    "consequencesHours": "{hours} are not valued: the amounts concerned are marked incomplete.",
+    "partial": "Partial export ({n} / {expected})",
+    "partialHint": "Exports only the calculated lines, marked « partial »; the period stays open and the others remain to prepare.",
+    "partialDone": "Partial export {ref}: {n} person(s) out of {expected}. The period stays open.",
+    "exportConfirmTitle": "Consequences of the export",
+    "exportConfirm": "Confirm the export"
   },
   "absenceQueue": {
     "tab": "Documents & files",

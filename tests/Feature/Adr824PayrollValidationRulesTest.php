@@ -115,20 +115,21 @@ class Adr824PayrollValidationRulesTest extends TestCase
         }
         $this->assertSame('computed', $run->fresh()->status, 'refusal leaves the run untouched');
         $prep = app(\App\Modules\Workforce\Payroll\PayrollPreparationService::class);
-        foreach ([['bogus', 'Parti le 2 mars'], ['left_before_period', '   ']] as [$reason, $note]) {
+        // ADR-910 R1.1 — « left before the period » is not an exclusion any more, with any note : it is a FACT of the file
+        foreach ([['bogus', 'Parti le 2 mars'], ['left_before_period', 'Salarié parti le 2 mars, réglé par solde de tout compte.']] as [$reason, $note]) {
             try {
                 $prep->exclude($run->fresh(), $this->user, $bo->id, $reason, $note);
-                $this->fail('exclusion accepted without a valid reason / note');
+                $this->fail('exclusion accepted without a verifiable reason');
             } catch (\DomainException) {
             }
         }
-        $prep->exclude($run->fresh(), $this->user, $bo->id, 'left_before_period', '  Salarié parti le 2 mars, réglé par solde de tout compte.  ');
+        $this->assertArrayNotHasKey('exclusions', $run->fresh()->metadata ?? []);
+        // the leaving date recorded on the file : Bo leaves the expected population by himself, nothing to exclude
+        $bo->forceFill(['status' => 'terminated', 'termination_date' => '2026-02-28'])->saveQuietly();
         $s = \App\Modules\Workforce\Payroll\PayrollPopulation::summary($run->fresh());
-        $this->assertSame(['expected' => 2, 'calculated' => 1, 'blocked' => 0, 'excluded' => 1, 'missing' => 0, 'prepared' => 1], $s['counts']);
+        $this->assertSame([1, 1, 0, 0], [$s['counts']['expected'], $s['counts']['calculated'], $s['counts']['excluded'], $s['counts']['missing']]);
         $done = $this->validate($run->fresh(), '  Vu.  ');
         $this->assertSame(['validated', 'Vu.'], [$done->fresh()->status, $done->fresh()->validation_note], 'note stored trimmed');
-        $this->assertSame('Salarié parti le 2 mars, réglé par solde de tout compte.', $done->fresh()->metadata['exclusions'][$bo->id]['note']);
-        $this->assertDatabaseHas('company_audit_logs', ['action' => 'payroll_run.employee_excluded', 'target_id' => (string) $run->id]);
     }
 
     public function test_calculation_anomaly_blocks_even_with_a_justification(): void

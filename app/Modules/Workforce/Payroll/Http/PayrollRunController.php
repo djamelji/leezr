@@ -150,7 +150,7 @@ class PayrollRunController extends Controller
         $run = PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
 
         try {
-            $run = app(ExportPayrollUseCase::class)->execute($run, $actorId, $exportFormat);
+            $run = app(ExportPayrollUseCase::class)->execute($run, $actorId, $exportFormat, $request->filled('acknowledged_exclusions') ? $request->integer('acknowledged_exclusions') : null);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

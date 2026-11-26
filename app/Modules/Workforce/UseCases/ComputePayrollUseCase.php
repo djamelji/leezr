@@ -206,13 +206,21 @@ class ComputePayrollUseCase
                 if ($c4 && $c4['status'] !== 'computed' && $c4['status'] !== 'not_applicable') {
                     $lineAnomalies[] = ['type' => 'counting_unverifiable', 'severity' => 'warning', 'reasons' => $c4['reasons'], 'message' => __('counting.payroll_unverifiable', ['reasons' => implode(', ', $c4['reasons'])])];
                 }
-                // C2.3.1 — hours beyond the INHERITED daily threshold : kept and valued as before (no amount changes
-                // silently), but a finding to qualify, never a reliable regulatory variable before C4 (the DSN refuses them)
+                // C2.3.1 / ADR-910 R1.1 — hours no validated rule values (beyond the INHERITED daily threshold, or a C4 tranche
+                // without validated rate) : kept as a QUANTITY, never valued, never turned into unpaid hours — the line is
+                // blocked until an explicit decision on that quantity (PayrollPreparationService::decideHours)
                 $unqualifiedOvertime = $daysCounting ? 0 : ($c4 ? $c4Unrated : (int) $timesheet->total_overtime_minutes);
-                if (! $c4 && $unqualifiedOvertime > 0) {
-                    $basis = $timesheetLines->pluck('metadata')->map(fn ($m) => $m['overtime_basis']['daily_source'] ?? null)->filter()->unique()->values()->all();
-                    $lineAnomalies[] = ['type' => 'overtime_unqualified', 'severity' => 'warning', 'minutes' => $unqualifiedOvertime,
-                        'basis' => $basis ?: ['not_recorded'], 'message' => __('time_policy.payroll_overtime_unqualified', ['hours' => round($unqualifiedOvertime / 60, 2)])];
+                if ($unqualifiedOvertime > 0) {
+                    $basis = $c4 ? ['c4_rate_not_validated'] : ($timesheetLines->pluck('metadata')->map(fn ($m) => $m['overtime_basis']['daily_source'] ?? null)->filter()->unique()->values()->all() ?: ['not_recorded']);
+                    $lineAnomalies[] = ['type' => 'overtime_unqualified', 'severity' => 'warning', 'minutes' => $unqualifiedOvertime, 'basis' => $basis,
+                        'missing_variables' => $c4 ? ['validated_rate'] : ['qualification', 'validated_rate'],
+                        'message' => __($c4 ? 'time_policy.payroll_overtime_unrated' : 'time_policy.payroll_overtime_unqualified', ['hours' => round($unqualifiedOvertime / 60, 2)])];
+                }
+                // R1.1 — hours an earlier closed period carried forward : still owed, still to qualify
+                if ($carried = \App\Modules\Workforce\Payroll\PayrollCarriedHours::for((int) $run->company_id, (int) $employee->id, $periodFrom)) {
+                    $lineAnomalies[] = ['type' => 'overtime_carried', 'severity' => 'warning', 'minutes' => $carried['minutes'], 'from_run_id' => $carried['run_id'],
+                        'missing_variables' => ['qualification', 'validated_rate'],
+                        'message' => __('time_policy.payroll_overtime_carried', ['hours' => round($carried['minutes'] / 60, 2), 'period' => $carried['period']])];
                 }
 
                 if (! $daysCounting && $timesheet->total_worked_minutes === 0) {
@@ -416,7 +424,7 @@ class ComputePayrollUseCase
                     'complementary_minutes' => $c4['totals']['complementary_minutes'] ?? 0,
                     'overtime_unqualified_minutes' => $unqualifiedOvertime,
                     'overtime_unqualified_valued' => false, // ADR-910 R0 (GA-04)
-                    'overtime_hours_to_qualify' => $c4 ? 0.0 : round(($daysCounting ? 0 : $timesheet->total_overtime_minutes) / 60, 2), // observed, never valued
+                    'overtime_hours_to_qualify' => round($unqualifiedOvertime / 60, 2), // observed, never valued (R1.1 : a decision is required)
                     // Lot 1 — approved acts of the period (variable of remuneration), per act type
                     'acts_cents' => $actsCents,
                     'acts' => $actsDetail,

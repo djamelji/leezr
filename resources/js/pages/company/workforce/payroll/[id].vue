@@ -182,7 +182,18 @@ async function withToast(fn, successKey) {
 }
 const handleCompute = () => withToast(() => store.computeRun(run.value.id), 'payroll.computed')
 const handleComputeCalculations = () => withToast(() => store.computeCalculations(run.value.id), 'payroll.calculationsComputed')
-const handleExport = () => withToast(() => store.exportRun(run.value.id), 'payroll.exported')
+// ADR-910 R1.1 — the consequences (who is not covered, hours not valued) are confirmed before exporting
+const showExportDialog = ref(false)
+const exportConsequences = computed(() => population.value?.consequences || null)
+const handleExport = () => {
+  const c = exportConsequences.value
+  if (c && (c.excluded > 0 || c.hours_not_valued_minutes > 0)) { showExportDialog.value = true; return }
+  withToast(() => store.exportRun(run.value.id), 'payroll.exported')
+}
+const confirmExport = async () => {
+  showExportDialog.value = false
+  await withToast(() => store.exportRun(run.value.id, 'json', population.value?.counts?.excluded ?? null), 'payroll.exported')
+}
 const handleRecompute = () => withToast(() => store.recomputeRun(run.value.id), 'payroll.recomputed')
 
 async function handleValidate() {
@@ -592,6 +603,26 @@ onBeforeUnmount(() => store.clearCurrentRun())
           <VSpacer />
           <VBtn variant="text" @click="showValidateDialog = false">{{ $t('payroll.dialogs.cancel') }}</VBtn>
           <VBtn data-test="pr-validate-confirm" color="success" :loading="store.loading" :disabled="!canConfirmValidation" @click="handleValidate">{{ $t('payroll.actions.validate') }}</VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <VDialog v-model="showExportDialog" max-width="520">
+      <VCard data-test="pr-export-consequences">
+        <VCardTitle>{{ $t('payrollPopulation.exportConfirmTitle') }}</VCardTitle>
+        <VCardText v-if="exportConsequences">
+          <p>{{ $t('payrollPopulation.consequences', { lines: exportConsequences.lines, expected: exportConsequences.expected, excluded: exportConsequences.excluded }) }}</p>
+          <ul v-if="population?.people" class="ms-4 mb-2">
+            <li v-for="p in population.people.filter(x => x.state === 'excluded')" :key="p.employee_id">
+              {{ p.name }} — {{ $t(`payrollPopulation.reasons.${p.exclusion.reason}`) }}<span v-if="p.exclusion.reference"> ({{ p.exclusion.reference }})</span>
+            </li>
+          </ul>
+          <p v-if="exportConsequences.hours_not_valued_minutes">{{ $t('payrollPopulation.consequencesHours', { hours: `${Math.round(exportConsequences.hours_not_valued_minutes / 6) / 10} h` }) }}</p>
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn variant="text" @click="showExportDialog = false">{{ $t('common.cancel') }}</VBtn>
+          <VBtn color="primary" data-test="pr-export-confirm" @click="confirmExport">{{ $t('payrollPopulation.exportConfirm') }}</VBtn>
         </VCardActions>
       </VCard>
     </VDialog>

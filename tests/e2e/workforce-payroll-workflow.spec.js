@@ -35,7 +35,7 @@ async function runStatus(page, id) {
   return res.json?.status ?? res.json?.run?.status
 }
 
-test('create run → compute → validate → export (persisted, no payment)', async ({ page }) => {
+test('create run → compute → refusals of an incomplete period → partial export (persisted, no payment)', async ({ page }) => {
   await loginCompany(page, 'owner@leezr.test')
   await page.goto('/company/workforce/payroll', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1500)
@@ -81,32 +81,37 @@ test('create run → compute → validate → export (persisted, no payment)', a
   await expect(page.locator('[data-test="pr-validate-open"]')).toBeDisabled()
   const refused = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/validate`, body: { validation_note: 'ok' } })
   expect(refused.status, 'a note never validates an incomplete period').toBe(422)
-  // Completing the period by NAMED exclusions (reason + note, audited) — the same API as the « Exclure » dialog.
+  // ─── ADR-910 R1.1 — the period cannot be emptied by exclusions ─────────────────────────────────
+  // « no paid activity » is no longer a reason ; a declared circuit needs a reference AND another person's approval
   const pop = await apiRequest(page, { method: 'GET', path: `/api/workforce/payroll/${id}/population` })
-  for (const p of (pop.json?.people || []).filter(x => x.state === 'missing')) {
-    const r = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/exclusions`, body: { employee_id: p.employee_id, reason: 'no_activity', note: 'E2E : aucune activité sur la période' } })
-    expect(r.status).toBe(200)
+  const missing = (pop.json?.people || []).filter(x => x.state === 'missing')
+  expect(missing.length, 'people remain to prepare').toBeGreaterThan(0)
+  const noActivity = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/exclusions`, body: { employee_id: missing[0].employee_id, reason: 'no_activity', note: 'E2E : aucune activité sur la période' } })
+  expect(noActivity.status, '« no activity » is refused').toBe(422)
+  const noRef = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/exclusions`, body: { employee_id: missing[0].employee_id, reason: 'other_payroll_circuit', note: 'E2E : payé par une autre entité' } })
+  expect(noRef.status, 'a declared circuit without reference is refused').toBe(422)
+  const declared = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/exclusions`, body: { employee_id: missing[0].employee_id, reason: 'other_payroll_circuit', note: 'E2E : payé par une autre entité', reference: 'E2E-CONV-1' } })
+  if (declared.status === 200) {
+    // pending until ANOTHER person approves ; its author cannot
+    expect(declared.json.people.find(x => x.employee_id === missing[0].employee_id).state).toBe('pending_exclusion')
+    const self = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/exclusions/${missing[0].employee_id}/approve` })
+    expect(self.status, 'no self-approval').toBe(422)
   }
+  else {
+    expect(declared.json?.message, 'refused only because Leezr records this person\'s time').toMatch(/temps|time/i)
+  }
+  const stillRefused = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/validate`, body: { validation_note: 'ok' } })
+  expect(stillRefused.status, 'still incomplete').toBe(422)
+
+  // ─── Partial export from the screen : the calculated lines only, the period stays open ─────────
   await page.goto(`/company/workforce/payroll/${id}`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
-  await expect(page.locator('[data-test="pop-verdict"]')).toContainText(/complète|Complete/)
-
-  // ─── Validate (computed → validated) — the note is an optional comment ───────
-  await page.locator('[data-test="pr-validate-open"]').click()
-  await page.waitForTimeout(400)
-  await page.locator('[data-test="pr-validate-note"] input, [data-test="pr-validate-note"] textarea').first().fill('E2E: période complète, exclusions motivées')
-  await clickAndExpectApi(page, { urlIncludes: `/payroll/${id}/validate`, method: 'POST' },
-    () => page.locator('[data-test="pr-validate-confirm"]').click())
-  await page.waitForTimeout(1500)
-  expect(await runStatus(page, id), 'run validated').toBe('validated')
-
-  // ─── Export (validated → exported), JSON only — no payment ───────────────────
-  await page.goto(`/company/workforce/payroll/${id}`, { waitUntil: 'networkidle' })
-  await page.waitForTimeout(1200)
-  await clickAndExpectApi(page, { urlIncludes: `/payroll/${id}/export`, method: 'POST' },
-    () => page.locator('[data-test="pr-export"]').click())
-  await page.waitForTimeout(1500)
-
-  // ─── Persistence: the run is exported after reload ───────────────────────────
-  expect(await runStatus(page, id), 'run exported (persisted)').toBe('exported')
+  await expect(page.locator('[data-test="pop-verdict"]')).not.toContainText(/est complète|is complete/)
+  const download = page.waitForEvent('download', { timeout: 15000 })
+  await clickAndExpectApi(page, { urlIncludes: `/payroll/${id}/partial-export`, method: 'POST' },
+    () => page.locator('[data-test="pop-partial"]').click())
+  expect((await download).suggestedFilename()).toMatch(/partiel-P\d+\.json$/)
+  await page.waitForTimeout(800)
+  expect(await runStatus(page, id), 'a partial export never closes the period').toBe('computed')
+  await expect(page.locator('[data-test="pr-validate-open"]')).toBeDisabled()
 })

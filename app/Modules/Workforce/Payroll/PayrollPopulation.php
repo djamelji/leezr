@@ -15,17 +15,19 @@ use Illuminate\Support\Collection;
  *                 leaving during the period) ;
  *  - calculated : a line without blocking anomaly ;
  *  - blocked    : a line with a blocking anomaly (decide where it lives : presence, absence file, contract…) ;
- *  - excluded   : a recorded exclusion decision (reason, author, date) or the independent status ;
+ *  - excluded   : an exclusion the server can demonstrate NOW (PayrollExclusionPolicy) or the independent status ;
+ *  - pending_exclusion : a declared exclusion awaiting the approval of another person (blocks) ;
  *  - missing    : nothing prepared (no locked time over the period, no pay plan, counting unknown…), with the reason
  *                 and what to do.
  * Re-checked by the server at each transition (validation, export) : the population is recomputed from the data.
  */
 final class PayrollPopulation
 {
-    public const EXCLUSION_REASONS = ['left_before_period', 'unpaid_suspension', 'paid_elsewhere', 'no_activity', 'other'];
-
     /** Line anomalies that block a validation (beyond `error` severity) — decided where they live, never by a note. */
     public const BLOCKING_LINE_TYPES = ['presence_to_qualify', 'absence_authorization_undecided', 'time_missing_to_qualify'];
+
+    /** R1.1 — hours that no validated rule values : blocking until an explicit decision on the line (never 0 € silently). */
+    public const HOURS_TO_DECIDE = ['overtime_unqualified', 'overtime_carried'];
 
     /** @return Collection<int, Employee> */
     public static function expected(PayrollRun $run): Collection
@@ -47,9 +49,27 @@ final class PayrollPopulation
         return (array) (($run->metadata ?? [])['exclusions'] ?? []);
     }
 
-    public static function lineBlocking(array $anomalies): array
+    /** @return array<int, array{decision: string, minutes: int, note: string, by: int, at: string}> */
+    public static function hoursDecisions(PayrollRun $run): array
     {
-        return array_values(array_filter($anomalies, fn ($a) => ($a['severity'] ?? null) === 'error' || in_array($a['type'] ?? null, self::BLOCKING_LINE_TYPES, true)));
+        return (array) (($run->metadata ?? [])['hours_decisions'] ?? []);
+    }
+
+    /** Blocking anomalies of a line ; hours to decide stop blocking once a decision covers exactly their quantity. */
+    public static function lineBlocking(array $anomalies, ?array $hoursDecision = null): array
+    {
+        return array_values(array_filter($anomalies, function ($a) use ($anomalies, $hoursDecision) {
+            if (in_array($a['type'] ?? null, self::HOURS_TO_DECIDE, true)) {
+                return ! $hoursDecision || (int) $hoursDecision['minutes'] !== self::hoursToDecide($anomalies);
+            }
+
+            return ($a['severity'] ?? null) === 'error' || in_array($a['type'] ?? null, self::BLOCKING_LINE_TYPES, true);
+        }));
+    }
+
+    public static function hoursToDecide(array $anomalies): int
+    {
+        return (int) collect($anomalies)->whereIn('type', self::HOURS_TO_DECIDE)->sum('minutes');
     }
 
     /**
@@ -60,19 +80,31 @@ final class PayrollPopulation
         $lines = $run->lines()->get(['id', 'employee_id', 'anomalies'])->keyBy('employee_id');
         $runAnomalies = collect($run->anomalies ?? [])->groupBy('employee_id');
         $excl = self::exclusions($run);
+        $hours = self::hoursDecisions($run);
+        $start = $run->period_start->toDateString();
         $people = [];
         foreach (self::expected($run) as $e) {
             $row = ['employee_id' => $e->id, 'name' => trim($e->first_name.' '.$e->last_name), 'reasons' => []];
             $line = $lines->get($e->id);
             $own = $runAnomalies->get($e->id, collect());
             if ($line) {
-                $blocking = self::lineBlocking((array) $line->anomalies);
+                $blocking = self::lineBlocking((array) $line->anomalies, $hours[$e->id] ?? null);
                 $row['state'] = $blocking ? 'blocked' : 'calculated';
                 $row['line_id'] = $line->id;
-                $row['reasons'] = array_map(fn ($a) => ['type' => $a['type'] ?? null, 'message' => $a['message'] ?? null], $blocking);
+                $row['reasons'] = array_map(fn ($a) => array_intersect_key($a, array_flip(['type', 'message', 'minutes', 'missing_variables'])), $blocking);
+                $toDecide = self::hoursToDecide((array) $line->anomalies);
+                if ($toDecide > 0) {
+                    // never a definitive amount while hours are not valued : the quantity, why, and the decision taken
+                    $row['hours_not_valued'] = ['minutes' => $toDecide, 'decision' => $hours[$e->id] ?? null];
+                    $row['amount_status'] = 'incomplete';
+                }
             } elseif (isset($excl[$e->id])) {
-                $row['state'] = 'excluded';
-                $row['exclusion'] = $excl[$e->id];
+                $ev = PayrollExclusionPolicy::evaluate($run, $e, $excl[$e->id]);
+                $row['exclusion'] = $excl[$e->id] + ['status' => $ev['status'], 'evidence' => $ev['evidence'], 'problem' => $ev['problem']];
+                $row['state'] = match ($ev['status']) { 'valid' => 'excluded', 'pending_approval' => 'pending_exclusion', default => 'missing' };
+                if ($row['state'] === 'missing') {
+                    $row['reasons'] = [['type' => 'exclusion_invalid', 'message' => $ev['problem']]];
+                }
             } elseif ($own->contains(fn ($a) => ($a['type'] ?? null) === 'not_salaried')) {
                 $row['state'] = 'excluded';
                 $row['exclusion'] = ['reason' => 'not_salaried', 'note' => __('payroll_population.not_salaried'), 'by' => null, 'at' => null];
@@ -80,16 +112,26 @@ final class PayrollPopulation
                 $row['state'] = 'missing';
                 $row['reasons'] = $own->map(fn ($a) => array_intersect_key($a, array_flip(['type', 'message', 'uncovered', 'pending', 'work_model'])))->values()->all()
                     ?: [['type' => 'not_prepared', 'message' => __('payroll_population.not_prepared')]];
+                // hours an earlier period carried forward stay visible even while the person has no line yet
+                if ($carried = PayrollCarriedHours::for((int) $run->company_id, (int) $e->id, $start)) {
+                    $row['reasons'][] = ['type' => 'overtime_carried', 'minutes' => $carried['minutes'],
+                        'message' => __('time_policy.payroll_overtime_carried', ['hours' => round($carried['minutes'] / 60, 2), 'period' => $carried['period']])];
+                }
             }
             $people[] = $row;
         }
         $counts = ['expected' => count($people)];
-        foreach (['calculated', 'blocked', 'excluded', 'missing'] as $s) {
+        foreach (['calculated', 'blocked', 'excluded', 'pending_exclusion', 'missing'] as $s) {
             $counts[$s] = count(array_filter($people, fn ($p) => $p['state'] === $s));
         }
         $counts['prepared'] = $counts['calculated'] + $counts['blocked'];
+        $counts['amount_incomplete'] = count(array_filter($people, fn ($p) => ($p['amount_status'] ?? null) === 'incomplete'));
 
-        return ['counts' => $counts, 'people' => $people, 'complete' => $counts['expected'] > 0 && $counts['blocked'] === 0 && $counts['missing'] === 0];
+        return ['counts' => $counts, 'people' => $people,
+            'complete' => $counts['expected'] > 0 && $counts['blocked'] === 0 && $counts['missing'] === 0 && $counts['pending_exclusion'] === 0,
+            // what an export would contain — shown BEFORE exporting (who is out, why, on what evidence ; what is not valued)
+            'consequences' => ['lines' => $counts['calculated'], 'expected' => $counts['expected'], 'excluded' => $counts['excluded'],
+                'hours_not_valued_minutes' => (int) array_sum(array_map(fn ($p) => $p['hours_not_valued']['minutes'] ?? 0, $people))]];
     }
 
     /** Throws with the exact counts and what to do when the period is not complete (validation, export). */
@@ -107,8 +149,10 @@ final class PayrollPopulation
         throw new \DomainException(__('payroll_population.incomplete', [
             'transition' => __('payroll_population.transitions.'.$transition),
             'expected' => $c['expected'], 'calculated' => $c['calculated'], 'excluded' => $c['excluded'],
-            'missing' => $c['missing'], 'blocked' => $c['blocked'],
-            'detail' => trim(($c['missing'] ? __('payroll_population.missing_list', ['names' => $names('missing')]).' ' : '').($c['blocked'] ? __('payroll_population.blocked_list', ['names' => $names('blocked')]) : '')),
+            'missing' => $c['missing'] + $c['pending_exclusion'], 'blocked' => $c['blocked'],
+            'detail' => trim(($c['missing'] ? __('payroll_population.missing_list', ['names' => $names('missing')]).' ' : '')
+                .($c['pending_exclusion'] ? __('payroll_population.pending_exclusion_list', ['names' => $names('pending_exclusion')]).' ' : '')
+                .($c['blocked'] ? __('payroll_population.blocked_list', ['names' => $names('blocked')]) : '')),
         ]));
     }
 }

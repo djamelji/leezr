@@ -20,10 +20,17 @@ use App\Modules\Workforce\UseCases\LockTimesheetUseCase;
  */
 final class PayrollPreparationService
 {
-    public function exclude(PayrollRun $run, User $actor, int $employeeId, string $reason, string $note): PayrollRun
+    public const HOURS_DECISIONS = ['transmit_for_valuation', 'carry_over'];
+
+    /**
+     * R1.1 — propose an exclusion : only a reason the server can check (PayrollExclusionPolicy), only for a person not
+     * prepared ; a verified reason must hold NOW, a declared one needs a reference and waits for another person's
+     * approval. Every decision goes to the run's history and the audit log.
+     */
+    public function exclude(PayrollRun $run, User $actor, int $employeeId, string $reason, string $note, ?string $reference = null): PayrollRun
     {
         $this->assertOpen($run);
-        if (! in_array($reason, PayrollPopulation::EXCLUSION_REASONS, true) || mb_strlen(trim($note)) < 5) {
+        if (! in_array($reason, PayrollExclusionPolicy::reasons(), true) || mb_strlen(trim($note)) < 5) {
             throw new \DomainException(__('payroll_population.exclusion_unknown'));
         }
         $person = collect(PayrollPopulation::summary($run)['people'])->firstWhere('employee_id', $employeeId);
@@ -33,11 +40,38 @@ final class PayrollPreparationService
         if (in_array($person['state'], ['calculated', 'blocked'], true)) {
             throw new \DomainException(__('payroll_population.exclusion_only_missing'));
         }
+        $x = ['reason' => $reason, 'note' => trim($note), 'reference' => $reference !== null ? trim($reference) : null, 'by' => $actor->id, 'at' => now()->toIso8601String()];
+        $ev = PayrollExclusionPolicy::evaluate($run, Employee::withoutGlobalScopes()->where('company_id', $run->company_id)->findOrFail($employeeId), $x);
+        if ($ev['status'] === 'invalid') {
+            throw new \DomainException($ev['problem']);
+        }
         $meta = $run->metadata ?? [];
-        $meta['exclusions'][$employeeId] = ['reason' => $reason, 'note' => trim($note), 'by' => $actor->id, 'at' => now()->toIso8601String()];
+        $meta['exclusions'][$employeeId] = $x;
+        $meta['exclusion_history'][] = ['employee_id' => $employeeId, 'event' => 'proposed', 'reason' => $reason, 'reference' => $x['reference'], 'evidence' => $ev['evidence'], 'by' => $actor->id, 'at' => $x['at']];
         $run->metadata = $meta;
         $run->save();
-        $this->audit($run, $actor, 'payroll_run.employee_excluded', ['employee_id' => $employeeId, 'reason' => $reason, 'note' => trim($note)]);
+        $this->audit($run, $actor, 'payroll_run.employee_excluded', ['employee_id' => $employeeId, 'reason' => $reason, 'note' => trim($note), 'reference' => $x['reference'], 'status' => $ev['status'], 'evidence' => $ev['evidence']]);
+
+        return $run;
+    }
+
+    /** Four eyes : a declared exclusion is approved by ANOTHER person entitled to validate payroll — never its author. */
+    public function approveExclusion(PayrollRun $run, User $actor, int $employeeId): PayrollRun
+    {
+        $this->assertOpen($run);
+        $meta = $run->metadata ?? [];
+        $x = $meta['exclusions'][$employeeId] ?? null;
+        if (! $x || ! in_array($x['reason'] ?? null, PayrollExclusionPolicy::DECLARED, true) || ! empty($x['approved_by'])) {
+            throw new \DomainException(__('payroll_population.exclusion.nothing_to_approve'));
+        }
+        if ((int) $x['by'] === (int) $actor->id) {
+            throw new \DomainException(__('payroll_population.exclusion.self_approval'));
+        }
+        $meta['exclusions'][$employeeId] += ['approved_by' => $actor->id, 'approved_at' => now()->toIso8601String()];
+        $meta['exclusion_history'][] = ['employee_id' => $employeeId, 'event' => 'approved', 'by' => $actor->id, 'at' => now()->toIso8601String()];
+        $run->metadata = $meta;
+        $run->save();
+        $this->audit($run, $actor, 'payroll_run.employee_exclusion_approved', ['employee_id' => $employeeId, 'proposed_by' => $x['by']]);
 
         return $run;
     }
@@ -47,9 +81,36 @@ final class PayrollPreparationService
         $this->assertOpen($run);
         $meta = $run->metadata ?? [];
         unset($meta['exclusions'][$employeeId]);
+        $meta['exclusion_history'][] = ['employee_id' => $employeeId, 'event' => 'removed', 'by' => $actor->id, 'at' => now()->toIso8601String()];
         $run->metadata = $meta;
         $run->save();
         $this->audit($run, $actor, 'payroll_run.employee_exclusion_removed', ['employee_id' => $employeeId]);
+
+        return $run;
+    }
+
+    /**
+     * R1.1 — hours no validated rule values (beyond the inherited threshold, or a counting tranche without validated
+     * rate) are NEVER turned into unpaid hours : the line stays blocked until an explicit decision on their exact
+     * quantity — transmitted to the payroll manager as a quantity to value, or carried to the next period as an
+     * adjustment still to qualify. The amount of the line is then shown and exported as INCOMPLETE.
+     */
+    public function decideHours(PayrollRun $run, User $actor, int $employeeId, string $decision, string $note): PayrollRun
+    {
+        $this->assertOpen($run);
+        if (! in_array($decision, self::HOURS_DECISIONS, true) || mb_strlen(trim($note)) < 5) {
+            throw new \DomainException(__('payroll_population.hours.invalid'));
+        }
+        $line = $run->lines()->where('employee_id', $employeeId)->first(['id', 'anomalies']);
+        $minutes = $line ? PayrollPopulation::hoursToDecide((array) $line->anomalies) : 0;
+        if ($minutes <= 0) {
+            throw new \DomainException(__('payroll_population.hours.nothing'));
+        }
+        $meta = $run->metadata ?? [];
+        $meta['hours_decisions'][$employeeId] = ['decision' => $decision, 'minutes' => $minutes, 'note' => trim($note), 'by' => $actor->id, 'at' => now()->toIso8601String()];
+        $run->metadata = $meta;
+        $run->save();
+        $this->audit($run, $actor, 'payroll_run.hours_decided', ['employee_id' => $employeeId, 'decision' => $decision, 'minutes' => $minutes, 'note' => trim($note)]);
 
         return $run;
     }
