@@ -100,6 +100,22 @@ class WfLeaveEngineC5Test extends TestCase
         $this->assertSame(['RTT'], $sim['skipped_types']);
         $this->assertSame([['employee_id' => $c->id, 'type' => 'CP', 'reason' => 'pending_requests', 'reserved' => 100]], $sim['blocked']);
 
+        // B : without VALIDATED rules (reference period, carry-over / expiry) the closing is a preview only — applying is refused
+        $this->assertSame(['reference_period_unknown', 'carry_over_rule_unknown'], $sim['gate']['reasons']);
+        try {
+            $svc->close($this->co->id, 2026, true);
+            $this->fail('closed without validated rules');
+        } catch (\DomainException) {
+        }
+        $this->assertSame(0, LeaveLedgerEntry::where('idempotency_key', 'LIKE', 'close:%')->count(), 'refused : nothing removed');
+        $rule = fn ($k, $v) => \App\Core\Markets\MarketRuleSet::query()->create(['market_key' => 'FR', 'domain' => 'workforce', 'rule_key' => $k, 'value' => $v,
+            'effective_from' => '2020-01-01', 'source' => 'test', 'reference' => 'fixture', 'review_status' => 'validated', 'reviewed_value' => $v]);
+        $rule('leave_reference_period', ['start_month' => 6, 'start_day' => 1]); // TEST FIXTURE values
+        $this->assertSame(['reference_period_not_calendar_year', 'carry_over_rule_unknown'], $svc->close($this->co->id, 2026, false)['gate']['reasons'], 'a non calendar period is never closed by calendar keys');
+        \App\Core\Markets\MarketRuleSet::where('rule_key', 'leave_reference_period')->delete();
+        $rule('leave_reference_period', ['start_month' => 1, 'start_day' => 1]);
+        $rule('leave_carry_over', ['allowed' => true, 'expiry_requires_information' => false]);
+        $this->assertSame('applicable', $svc->close($this->co->id, 2026, false)['gate']['status']);
         $svc->close($this->co->id, 2026, true);
         $svc->close($this->co->id, 2026, true); // replay
         $this->assertSame([0, 500], [$this->bal($a, $t, 2026)['available'], $this->bal($a, $t, 2027)['available']], '5 carried, 7 expired');

@@ -1,0 +1,168 @@
+{
+ "C1 types créés dans le tiroir (statut, id)": {
+  "rdv": [
+   201,
+   128
+  ],
+  "form": [
+   201,
+   129
+  ],
+  "mal": [
+   201,
+   130
+  ]
+ },
+ "C1 politique enregistrée (relue)": [
+  "GFORM:training/full+multi/days/none/-/prolongeable=false",
+  "GMAL:sickness/full+partial+multi/days/required/30/prolongeable=true",
+  "GRDV:medical_appointment/partial/minutes/optional/-/prolongeable=false"
+ ],
+ "C planning de Sal le 9/12 (08:00–16:00)": "201/200",
+ "C2 bouton « Déclarer une absence » visible pour le manager": 1,
+ "C2 incompatibilité expliquée": "« Formation (jours) » se décompte en jours ou n'accepte pas d'absence à l'heure : une absence de quelques minutes ne peut pas devenir une journée. Choisissez un type qui accepte les heures : Rendez-vous (minutes) Congé maladie Congé maternité Congé paternité C",
+ "C2 enregistrement bloqué": true,
+ "C2 type proposé choisi, politique affichée": "Justificatif facultatif : il peut être joint maintenant ou plus tard.",
+ "C2 déclaration 15 min (dialogue)": 201,
+ "C2 politique « obligatoire » affichée": "Justificatif obligatoire : il sera attendu (délai 30 h). L'absence est enregistrée tout de suite.",
+ "C2 déclaration maladie (dialogue)": "201 ",
+ "C3 journée (prévu / absences min / à qualifier ; absences)": [
+  480,
+  15,
+  0,
+  [
+   "partielle 10:00-10:15 authorized/optional"
+  ]
+ ],
+ "C3 planning (absences de Sal ce jour)": [
+  "10:00-10:15"
+ ],
+ "C3 disponibilité de Sal (10:00–10:15 / 13:00–15:00)": [
+  "unavailable",
+  "busy"
+ ],
+ "C3 compteurs (écritures non nulles pour ses absences)": 200,
+ "C4 Mes absences (attendus ; maladie / 15 min)": [
+  1,
+  "expected due=true",
+  "10:00-10:15 optional"
+ ],
+ "C4 envoi du document (vrai champ fichier)": "201 submitted",
+ "C4 prolongation (vrai formulaire mobile)": "201 {\"id\":86,\"type\":\"Arrêt maladie (recette)\",\"category\":\"sickness\",\"date_from\":\"2026-12-12\",\"date_to\":\"2026-12-14\",\"start_t",
+ "D1 RH : lit le dossier, droits": [
+  200,
+  true,
+  [
+   true
+  ]
+ ],
+ "D1 RH accepte": "accepted",
+ "D1 manager : contenu du document": 403,
+ "D1 RH sans paie : pré-paie": 403,
+ "D2 créneau du jour de Collab Interne (07:00–15:00)": "422/-",
+ "D2 détection isolée": "Mode : APPLY (marked_clone) +---------+----------------+---------+---------+--------+----------+ | company | days evaluated | created | updated | closed | notified | +---------+----------------+---------+---------+------",
+ "D2 cloche du manager (extraits)": "Notifications 2 Nouveau Testor Import1793248280587 : Arrivée non constatée Arrivée non constatée — créneau du 26 nov. 2026 à 09:00. À traiter dans Demandes & validations. À l'instant Collab Interne : Arrivée non constatée Arrivée non constatée — créneau du 26 nov. 2026 à 08:00. À traiter dans Demand",
+ "D2 notifications du manager (sujets)": [
+  "workforce.presence_incident",
+  "workforce.presence_incident"
+ ],
+ "D3 fonctions de Collab Interne": [
+  "Formateur interne"
+ ],
+ "D3 créneaux livraison + formation le 9/12": [
+  "422/-",
+  "422/-"
+ ],
+ "D3 absence journée (type)": [
+  "Formation (jours)",
+  201
+ ],
+ "D3 journée : prévu / absences (les deux fonctions)": [
+  0,
+  0,
+  0
+ ],
+ "D3 couverture (statut HTTP, entrées)": [
+  "ok",
+  42408
+ ],
+ "D4 resto : types / 15 min / clôture congés": [
+  4,
+  201,
+  null,
+  "blocked",
+  [
+   "reference_period_unknown",
+   "carry_over_rule_unknown"
+  ]
+ ],
+ "D4 coiffure : types / 15 min / clôture congés": [
+  4,
+  201,
+  null,
+  "blocked",
+  [
+   "reference_period_unknown",
+   "carry_over_rule_unknown"
+  ]
+ ],
+ "D4 gb : types / 15 min / clôture congés": [
+  0,
+  "aucun type",
+  null,
+  null,
+  null
+ ],
+ "D4 gb : Market sans règles (formalités, décompte C4)": [
+  "pas de type maladie",
+  404,
+  "Module 'workforce' is not active for this company."
+ ],
+ "D5 absence de Bob en mars (statut, id)": [
+  201,
+  90
+ ],
+ "D5 autorisation « à examiner »": "to_review",
+ "D5 pré-paie mars créée": [
+  201,
+  14,
+  null
+ ],
+ "D5 calcul": [
+  200,
+  200
+ ],
+ "D5 validation refusée": [
+  422,
+  "Validation impossible : absences sans décision d'autorisation (1). Ces décisions se prennent là où elles vivent."
+ ],
+ "D5 décision dans le dossier d'absence": "authorized",
+ "D5 recalcul": [
+  200,
+  200
+ ],
+ "D5 validation": [
+  200,
+  "validated"
+ ],
+ "D5 export (clôture)": 200,
+ "D5 réouverture après export": [
+  422,
+  "Période déjà exportée : elle ne se rouvre pas. Corrigez par une régularisation sur une période suivante."
+ ],
+ "D5 historique": [
+  "payroll_run.created",
+  "payroll_run.computed",
+  "payroll_calculations.computed",
+  "payroll_run.recompute_initiated",
+  "payroll_run.computed",
+  "payroll_calculations.computed",
+  "payroll_run.validated",
+  "payroll_run.exported"
+ ],
+ "B aperçu de clôture (bloqué, perte affichée)": [
+  "Aperçu seulement : aucune clôture, aucun report et aucune expiration ne peuvent être appliqués tant que ces règles ne sont pas validées : période de référence non validée règle de report / expiration ",
+  "3 personne(s) perdraient 60 jour(s) si cette clôture était appliquée."
+ ],
+ "ERRORS": []
+}

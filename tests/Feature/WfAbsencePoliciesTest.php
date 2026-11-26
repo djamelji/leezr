@@ -99,6 +99,15 @@ class WfAbsencePoliciesTest extends TestCase
         $this->assertContains('Accident de trajet', array_column($tpl, 'name'));
     }
 
+    /** Recipe G — the drawer sends an EMPTY annual entitlement for a type without accrual : it was a 500 (NOT NULL column). */
+    public function test_a_type_without_accrual_and_empty_amounts_is_created(): void
+    {
+        $this->company();
+        $this->api()->postJson('/api/workforce/leaves/types', ['code' => 'GRDV', 'name' => 'Rendez-vous', 'accrual_mode' => 'none', 'annual_entitlement_hundredths' => null,
+            'carry_over_hundredths' => null, 'category' => 'medical_appointment', 'durations' => ['partial'], 'counting_unit' => 'minutes', 'justification_policy' => 'optional'])
+            ->assertCreated()->assertJsonPath('annual_entitlement_hundredths', 0);
+    }
+
     public function test_a_market_floor_is_never_weakened_by_the_company(): void
     {
         $this->company();

@@ -40,6 +40,10 @@ watch(open, async v => {
 watch(() => [form.value.employee_id, form.value.date], loadTypes)
 
 const selectedType = computed(() => types.value.find(x => x.id === form.value.leave_type_id) || null)
+// C (ADR-909) — hours on a type that does not accept them : explained, never converted ; the types that do are proposed
+const acceptsHours = x => !x?.durations || (x.durations.includes('partial') && !['days', 'half_days'].includes(x.counting_unit))
+const hoursConflict = computed(() => form.value.mode === 'hours' && selectedType.value && !acceptsHours(selectedType.value))
+const hoursTypes = computed(() => types.value.filter(acceptsHours))
 const submit = async () => {
   busy.value = true
   try {
@@ -140,6 +144,34 @@ const submit = async () => {
       class="my-3"
       data-test="absence-dialog-type"
     />
+    <VAlert
+      v-if="hoursConflict"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mb-3"
+      data-test="absence-dialog-hours-conflict"
+    >
+      {{ t('absenceDialog.hoursConflict', { type: selectedType.name }) }}
+      <div
+        v-if="hoursTypes.length"
+        class="d-flex flex-wrap gap-2 mt-2"
+      >
+        <VBtn
+          v-for="x in hoursTypes"
+          :key="x.id"
+          size="x-small"
+          variant="tonal"
+          :data-test="`absence-dialog-suggest-${x.id}`"
+          @click="form.leave_type_id = x.id"
+        >
+          {{ x.name }}
+        </VBtn>
+      </div>
+      <div v-else>
+        {{ t('absenceDialog.noHoursType') }}
+      </div>
+    </VAlert>
     <!-- Finalisation 2 — the type's policy, applied at once (the file is opened whatever the document's state) -->
     <div
       v-if="selectedType?.justification"
@@ -175,7 +207,7 @@ const submit = async () => {
       <VBtn
         color="primary"
         :loading="busy"
-        :disabled="!form.employee_id || !form.leave_type_id || (form.reason || '').trim().length < 3"
+        :disabled="!form.employee_id || !form.leave_type_id || hoursConflict || (form.reason || '').trim().length < 3"
         data-test="absence-dialog-save"
         @click="submit"
       >

@@ -19,8 +19,41 @@ use Illuminate\Support\Str;
 class LeavePeriodClosingService
 {
     /** @return array{rows: array<int, array>, blocked: array<int, array>, skipped_types: array<int, string>} */
+    /**
+     * C5 (ADR-909, B) — the closing is a LEGAL operation (it can remove rights) : it runs only when the applicable rules are
+     * VALIDATED (convention, then Market) — the reference period (`leave_reference_period`, and it must match the ledger's
+     * calendar-year keys) and the carry-over / expiry rule (`leave_carry_over`). Otherwise the result is a PREVIEW of the
+     * consequences, marked « rules unknown », and applying it is refused. Nothing is ever removed on a guess.
+     *
+     * @return array{status: string, reasons: array<int, string>}
+     */
+    public function legalGate(int $companyId, int $year): array
+    {
+        $company = \App\Core\Models\Company::find($companyId);
+        $date = "{$year}-12-31";
+        $period = $company ? \App\Modules\Workforce\Counting\CountingRules::read($company, null, $date, 'leave_reference_period') : ['usable' => false];
+        $carry = $company ? \App\Modules\Workforce\Counting\CountingRules::read($company, null, $date, 'leave_carry_over') : ['usable' => false];
+        $reasons = [];
+        if (! ($period['usable'] ?? false)) {
+            $reasons[] = 'reference_period_unknown';
+        } elseif ((int) ($period['value']['start_month'] ?? 0) !== 1 || (int) ($period['value']['start_day'] ?? 1) !== 1) {
+            $reasons[] = 'reference_period_not_calendar_year'; // the ledger groups by calendar year : never close a different period with it
+        }
+        if (! ($carry['usable'] ?? false)) {
+            $reasons[] = 'carry_over_rule_unknown';
+        } elseif (($carry['value']['expiry_requires_information'] ?? true) !== false) {
+            $reasons[] = 'expiry_requires_employer_information'; // the information duty is not tracked in Leezr : no expiry can be proven lawful
+        }
+
+        return ['status' => $reasons ? 'blocked' : 'applicable', 'reasons' => $reasons];
+    }
+
     public function close(int $companyId, int $year, bool $apply): array
     {
+        $gate = $this->legalGate($companyId, $year);
+        if ($apply && $gate['status'] !== 'applicable') {
+            throw new \DomainException(__('leave.closing_blocked', ['reasons' => implode(', ', array_map(fn ($r) => __("leave.closing_reason.{$r}"), $gate['reasons']))]));
+        }
         $rows = $blocked = $skipped = [];
         $types = LeaveType::withoutCompanyScope()->where('company_id', $companyId)->whereIn('accrual_mode', [LeaveType::ACCRUAL_MONTHLY, 'annual', 'custom'])->get();
         foreach ($types as $t) {
@@ -48,7 +81,7 @@ class LeavePeriodClosingService
             }
         }
 
-        return ['rows' => $rows, 'blocked' => $blocked, 'skipped_types' => $skipped, 'expired_carry' => $this->expireCarried($companyId, $year, $apply)];
+        return ['gate' => $gate, 'rows' => $rows, 'blocked' => $blocked, 'skipped_types' => $skipped, 'expired_carry' => $this->expireCarried($companyId, $year, $apply)];
     }
 
     private function post(int $companyId, int $eid, LeaveType $t, int $year, int $carry, int $expire): void
@@ -77,6 +110,9 @@ class LeavePeriodClosingService
     /** Carried amounts received in $year, still unused after the type's deadline month (only once that month is over). */
     public function expireCarried(int $companyId, int $year, bool $apply): array
     {
+        if ($apply && $this->legalGate($companyId, $year)['status'] !== 'applicable') {
+            throw new \DomainException(__('leave.closing_blocked', ['reasons' => implode(', ', $this->legalGate($companyId, $year)['reasons'])]));
+        }
         $out = [];
         $types = LeaveType::withoutCompanyScope()->where('company_id', $companyId)->whereNotNull('carry_over_deadline_month')->get();
         foreach ($types as $t) {

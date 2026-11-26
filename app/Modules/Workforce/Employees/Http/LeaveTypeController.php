@@ -61,7 +61,7 @@ class LeaveTypeController extends Controller
             'enabled' => true,
         ]));
 
-        return response()->json($type, 201);
+        return response()->json($type->fresh(), 201);
     }
 
     public function update(Request $request, int $id): JsonResponse
@@ -135,6 +135,13 @@ class LeaveTypeController extends Controller
 
     private function policyOnly(array $d): array
     {
+        // an empty optional amount (e.g. no annual entitlement for a type « without accrual ») is never written as NULL
+        // into a NOT NULL column (it was a 500) : the column default applies
+        foreach (['annual_entitlement_hundredths', 'carry_over_hundredths', 'sort_order'] as $k) {
+            if (array_key_exists($k, $d) && $d[$k] === null) {
+                unset($d[$k]);
+            }
+        }
         if (! \App\Core\System\SchemaGate::ready('absences')) {
             return array_diff_key($d, array_flip(['category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'extendable', 'declarable_by', 'validated_by', 'payroll_effect', 'template_key']));
         }

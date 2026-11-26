@@ -31,7 +31,7 @@ class WorkDayController extends Controller
                 ->where('accrual_mode', \App\Core\Workforce\LeaveType::ACCRUAL_NONE)->orderBy('sort_order')->get()
                 ->filter(fn ($t) => ! \App\Core\System\SchemaGate::ready('absences') || ($t->archived_at === null && in_array('manager', $t->declarable_by ?: ['manager'], true) || in_array('hr', $t->declarable_by ?: ['hr'], true)))
                 ->map(fn ($t) => ['id' => $t->id, 'code' => $t->code, 'name' => $t->name] + (\App\Core\System\SchemaGate::ready('absences') // Finalisation 2 : the policy shown when choosing
-                    ? array_intersect_key(app(\App\Modules\Workforce\Absences\AbsenceFileService::class)->policy($t), array_flip(['category', 'durations', 'justification', 'delay_hours'])) : []))->values()]);
+                    ? array_intersect_key(app(\App\Modules\Workforce\Absences\AbsenceFileService::class)->policy($t), array_flip(['category', 'durations', 'counting_unit', 'justification', 'delay_hours'])) : []))->values()]);
     }
 
     public function mine(Request $request): JsonResponse

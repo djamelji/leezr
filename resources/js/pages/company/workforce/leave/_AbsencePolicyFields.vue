@@ -45,6 +45,7 @@ const items = (keys, ns) => keys.map(k => ({ value: k, title: t(`${ns}.${k}`) })
         :model-value="modelValue.counting_unit"
         :items="items(['minutes', 'hours', 'days', 'half_days'], 'absencePolicy.units')"
         :label="t('absencePolicy.unit')"
+        data-test="absence-policy-unit"
         @update:model-value="v => set('counting_unit', v)"
       />
     </VCol>

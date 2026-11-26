@@ -37,7 +37,9 @@ final class RuleDefinitionRegistry
             // deadlines of the stoppage / AT-MP formalities ({formality: hours}) — definitions only, no value coded
             'absence_category_floor' => ['keys' => [], 'numeric' => []],
             'stoppage_formality_delays' => ['keys' => [], 'numeric' => []],
-            'leave_accrual_suspension' => ['keys' => ['categories'], 'numeric' => []], // C5 : the absence categories that suspend leave acquisition
+            'leave_accrual_suspension' => ['keys' => ['categories'], 'numeric' => []],
+            'leave_reference_period' => ['keys' => ['start_month', 'start_day'], 'numeric' => ['start_month', 'start_day']], // C5 : acquisition reference period
+            'leave_carry_over' => ['keys' => ['allowed', 'expiry_requires_information'], 'numeric' => []], // C5 : carry-over / expiry conditions // C5 : the absence categories that suspend leave acquisition
         ],
         'workforce_time' => [
             'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],

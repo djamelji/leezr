@@ -15669,7 +15669,9 @@
       "required": "Supporting document required: it will be expected (deadline {hours} h). The absence is recorded at once.",
       "optional": "Optional document: it can be attached now or later.",
       "none": "No supporting document required."
-    }
+    },
+    "hoursConflict": "“{type}” is counted in days or does not accept an absence at hours: a few minutes never become a day. Choose a type that accepts hours:",
+    "noHoursType": "No type accepts hours: HR can configure one in Absences › Leave types."
   },
   "counting": {
     "title": "Time counting",
@@ -15887,5 +15889,18 @@
       "reopened": "Reopened",
       "exported": "Exported"
     }
+  },
+  "leaveClosing": {
+    "title": "Period closing — preview of consequences",
+    "applicable": "The applicable rules are validated. The closing remains a separate operation run by HR.",
+    "blocked": "Preview only: no closing, carry-over or expiry can be applied until these rules are validated:",
+    "loss": "{n} person(s) would lose {days} day(s) if this closing were applied.",
+    "person": "Person",
+    "type": "Type",
+    "available": "Available",
+    "carried": "Carried",
+    "expired": "Would expire",
+    "pending": "Pending requests: decide them before any closing",
+    "skipped": "Types without a configured carry-over cap (never closed): {types}"
   }
 }

@@ -1,5 +1,6 @@
 <script setup>
 import AbsencePolicyFields from './_AbsencePolicyFields.vue'
+import LeaveClosingPreview from './_LeaveClosingPreview.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import AppResponsiveDataView from '@/core/components/AppResponsiveDataView.vue'
@@ -1217,6 +1218,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
             </div>
           </template>
         </VCard>
+        <LeaveClosingPreview v-if="can('workforce.leave_manage')" />
       </VWindowItem>
 
       <!-- ═══════════════════════════════════════════════════════ -->
@@ -1543,6 +1545,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
               </VAlert>
               <AppTextField
                 v-model="typeFormData.code"
+                data-test="leave-type-code"
                 :label="$t('leaves.config.fields.code')"
                 :rules="[v => !!v || $t('validation.required')]"
                 :disabled="isEditMode"
@@ -1551,6 +1554,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
             <VCol cols="12">
               <AppTextField
                 v-model="typeFormData.name"
+                data-test="leave-type-name"
                 :disabled="!!editingType?.is_system"
                 :label="$t('leaves.config.fields.name')"
                 :rules="[v => !!v || $t('validation.required')]"
@@ -1567,6 +1571,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
             <VCol cols="12">
               <AppSelect
                 v-model="typeFormData.accrual_mode"
+                data-test="leave-type-accrual"
                 :disabled="!!editingType?.is_system"
                 :items="accrualModeOptions"
                 :label="$t('leaves.config.fields.accrualMode')"

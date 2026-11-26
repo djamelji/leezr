@@ -15687,7 +15687,9 @@
       "required": "Justificatif obligatoire : il sera attendu (délai {hours} h). L'absence est enregistrée tout de suite.",
       "optional": "Justificatif facultatif : il peut être joint maintenant ou plus tard.",
       "none": "Aucun justificatif requis."
-    }
+    },
+    "hoursConflict": "« {type} » se décompte en jours ou n'accepte pas d'absence à l'heure : une absence de quelques minutes ne peut pas devenir une journée. Choisissez un type qui accepte les heures :",
+    "noHoursType": "Aucun type n'accepte les heures : la RH peut en configurer un dans Absences › Types de congés."
   },
   "counting": {
     "title": "Décompte du temps",
@@ -15905,5 +15907,18 @@
       "reopened": "Rouverte",
       "exported": "Exportée"
     }
+  },
+  "leaveClosing": {
+    "title": "Clôture de période — aperçu des conséquences",
+    "applicable": "Les règles applicables sont validées. La clôture reste une opération distincte, lancée par la RH.",
+    "blocked": "Aperçu seulement : aucune clôture, aucun report et aucune expiration ne peuvent être appliqués tant que ces règles ne sont pas validées :",
+    "loss": "{n} personne(s) perdraient {days} jour(s) si cette clôture était appliquée.",
+    "person": "Personne",
+    "type": "Type",
+    "available": "Disponible",
+    "carried": "Reporté",
+    "expired": "Expirerait",
+    "pending": "Demandes en attente : à décider avant toute clôture",
+    "skipped": "Types sans plafond de report configuré (jamais clôturés) : {types}"
   }
 }

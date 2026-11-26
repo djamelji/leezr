@@ -86,6 +86,11 @@ class RequestLeaveUseCase
         // Finalisation 2 (ADR-908) — a counter is debited in the TYPE's unit, never a wrong amount : a type counted in days /
         // half days refuses an absence at hours (it was recorded with 0 day : the counter was never debited) ; a type
         // counted in hours / minutes debits exactly the hours of the window.
+        // C (ADR-909) — a type EXPLICITLY counted in days / half days never receives an absence at hours, counter or not (15
+        // minutes are never turned into a day) ; the interface explains it and proposes a type that accepts hours
+        if ($startTime !== null && ! $leaveType->consumesBalance() && in_array($leaveType->counting_unit, ['days', 'half_days'], true) && \App\Core\System\SchemaGate::ready('absences')) {
+            throw new \DomainException(__('absences.partial_needs_hours_unit'));
+        }
         if ($leaveType->consumesBalance() && \App\Core\System\SchemaGate::ready('absences')) {
             $unit = $leaveType->counting_unit ?: 'days';
             if ($startTime !== null && in_array($unit, ['days', 'half_days'], true)) {

@@ -1,0 +1,121 @@
+<script setup>
+// C5 (ADR-909, B) — what a period closing WOULD do (carry-over, expiry, debts, blocked people) BEFORE anything happens.
+// Read only : the closing itself is refused while the applicable rules (reference period, carry-over / expiry) are not
+// validated ; nothing is ever removed on a guess.
+import { $api } from '@/utils/api'
+
+const { t } = useI18n()
+const year = ref(new Date().getFullYear())
+const data = ref(null)
+const load = async () => { data.value = await $api('/workforce/leaves/closing-preview', { query: { year: year.value } }).catch(() => null) }
+watch(year, load, { immediate: true })
+const d = v => (v / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })
+const lost = computed(() => (data.value?.rows || []).filter(r => r.expired > 0))
+</script>
+
+<template>
+  <VCard
+    class="mt-4"
+    data-test="leave-closing-preview"
+  >
+    <VCardItem>
+      <VCardTitle>{{ t('leaveClosing.title') }}</VCardTitle>
+      <template #append>
+        <AppSelect
+          v-model="year"
+          :items="[year - 1, year, year + 1].map(y => ({ value: y, title: String(y) }))"
+          density="compact"
+          style="inline-size: 110px;"
+        />
+      </template>
+    </VCardItem>
+    <VCardText v-if="data">
+      <VAlert
+        :type="data.gate.status === 'applicable' ? 'info' : 'warning'"
+        variant="tonal"
+        density="compact"
+        class="mb-3"
+        data-test="leave-closing-gate"
+      >
+        <template v-if="data.gate.status === 'applicable'">
+          {{ t('leaveClosing.applicable') }}
+        </template>
+        <template v-else>
+          {{ t('leaveClosing.blocked') }}
+          <ul class="ms-4">
+            <li
+              v-for="l in data.gate.labels"
+              :key="l"
+            >
+              {{ l }}
+            </li>
+          </ul>
+        </template>
+      </VAlert>
+      <div
+        v-if="lost.length"
+        class="text-body-2 text-error mb-2"
+        data-test="leave-closing-loss"
+      >
+        {{ t('leaveClosing.loss', { n: lost.length, days: d(lost.reduce((a, r) => a + r.expired, 0)) }) }}
+      </div>
+      <VTable density="compact">
+        <thead>
+          <tr>
+            <th>{{ t('leaveClosing.person') }}</th>
+            <th>{{ t('leaveClosing.type') }}</th>
+            <th class="text-end">
+              {{ t('leaveClosing.available') }}
+            </th>
+            <th class="text-end">
+              {{ t('leaveClosing.carried') }}
+            </th>
+            <th class="text-end">
+              {{ t('leaveClosing.expired') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="r in data.rows"
+            :key="`${r.employee_id}-${r.type}`"
+          >
+            <td>{{ r.name }}</td>
+            <td>{{ r.type }}</td>
+            <td class="text-end">
+              {{ d(r.available) }}
+            </td>
+            <td class="text-end">
+              {{ d(r.carried) }}
+            </td>
+            <td
+              class="text-end"
+              :class="r.expired > 0 ? 'text-error' : ''"
+            >
+              {{ d(r.expired) }}
+            </td>
+          </tr>
+          <tr
+            v-for="r in data.blocked"
+            :key="`b-${r.employee_id}-${r.type}`"
+          >
+            <td>{{ r.name }}</td>
+            <td>{{ r.type }}</td>
+            <td
+              colspan="3"
+              class="text-warning"
+            >
+              {{ t('leaveClosing.pending') }}
+            </td>
+          </tr>
+        </tbody>
+      </VTable>
+      <div
+        v-if="data.skipped_types.length"
+        class="text-caption text-medium-emphasis mt-2"
+      >
+        {{ t('leaveClosing.skipped', { types: data.skipped_types.join(', ') }) }}
+      </div>
+    </VCardText>
+  </VCard>
+</template>

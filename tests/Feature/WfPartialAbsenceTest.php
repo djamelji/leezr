@@ -106,4 +106,19 @@ class WfPartialAbsenceTest extends TestCase
         $day = $this->api()->postJson("/api/workforce/employees/{$e->id}/workday/absence", ['date' => '2026-11-23', 'from' => '23:00', 'to' => '23:30', 'leave_type_id' => $t->id, 'reason' => 'Appel urgent'])->assertCreated()->json('day');
         $this->assertSame([450, 30, 0], [$day['totals']['worked'], $day['totals']['absences'], collect($day['segments'])->where('kind', 'missing')->count()]);
     }
+
+    public function test_a_type_counted_in_days_refuses_15_minutes_and_says_why(): void
+    {
+        $this->company();
+        Carbon::setTestNow('2026-11-25 10:00:00');
+        $t = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'FORM', 'name' => 'Formation', 'accrual_mode' => 'none', 'enabled' => true, 'counting_unit' => 'days']);
+        $e = $this->presenceEmployee('Jour');
+        $this->presenceShift($e, '2026-11-24', '08:00', '16:00');
+        $r = $this->api()->postJson("/api/workforce/employees/{$e->id}/workday/absence", ['date' => '2026-11-24', 'from' => '10:00', 'to' => '10:15', 'leave_type_id' => $t->id, 'reason' => 'Quinze minutes']);
+        $r->assertStatus(422);
+        $this->assertStringContainsString('jours', json_encode($r->json(), JSON_UNESCAPED_UNICODE));
+        $this->assertSame(0, \App\Core\Workforce\LeaveRequest::where('employee_id', $e->id)->count(), 'never converted into a day');
+        $types = collect($this->api()->getJson("/api/workforce/employees/{$e->id}/workday?date=2026-11-24")->json('absence_types'));
+        $this->assertSame('days', $types->firstWhere('id', $t->id)['counting_unit'], 'the dialog knows why');
+    }
 }
