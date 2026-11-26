@@ -10,4 +10,10 @@ return [
     'already_completed' => 'Ce pointage est déjà terminé.',
     'already_clocked_in' => 'Un pointage est déjà en cours : pointez votre sortie d\'abord.',
     'period_overlaps' => 'Cette période chevauche une autre période déjà pointée (:from – :to, le :date). Plusieurs périodes par jour sont possibles, jamais en même temps.',
+    // ADR-910 R1 (GA-14) — a timesheet is decided once its period is over (or when nothing more is planned in it)
+    'period_not_finished' => 'La période n\'est pas terminée : du travail est encore planifié le :dates. Approuvez ou verrouillez après la fin de la période.',
+    // ADR-910 R3 (GA-13) — a manual period of work : who, why, never for oneself, never in a locked sheet
+    'manual_reason_required' => 'Indiquez le motif de la saisie manuelle (5 caractères au moins).',
+    'manual_not_self' => 'Vous ne pouvez pas saisir du temps de travail pour vous-même : demandez à un responsable.',
+    'manual_locked' => 'Ce jour appartient à une feuille de temps approuvée ou verrouillée : corrigez par une régularisation.',
 ];

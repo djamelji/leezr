@@ -3051,7 +3051,7 @@
       },
       "workforce.manager": {
         "label": "Responsable d'équipe (planning et validations)",
-        "hint": "Voir son équipe, construire et publier le planning, valider feuilles de temps et congés — sans rémunération."
+        "hint": "Son équipe seulement (rapports directs) : construire et publier le planning, qualifier le temps manquant, décider des absences et valider les feuilles — sans rémunération, jamais pour soi."
       },
       "workforce.operations": {
         "label": "Superviseur des opérations",
@@ -3202,6 +3202,38 @@
       "workforce_referral.manage": {
         "label": "Configurer le parrainage",
         "hint": "Choisir les postes ouverts, les modes et la conservation."
+      },
+      "workforce.time_approve": {
+        "label": "Verrouiller les feuilles pour la paie",
+        "hint": "Verrouille les feuilles de temps approuvées : seules les feuilles verrouillées alimentent la pré-paie."
+      },
+      "workforce.timesheet_approve": {
+        "label": "Approuver les feuilles de temps (toute l'entreprise)",
+        "hint": "Approuver ou refuser les feuilles de temps de tous les collaborateurs."
+      },
+      "workforce.timesheet_approve_team": {
+        "label": "Approuver les feuilles de temps (mon équipe)",
+        "hint": "Approuver ou refuser les feuilles de ses rapports directs uniquement, jamais les siennes."
+      },
+      "workforce.planning_publish": {
+        "label": "Publier le planning (toute l'entreprise)",
+        "hint": "Publier, remplacer et décider les échanges pour tous les collaborateurs."
+      },
+      "workforce.planning_publish_team": {
+        "label": "Publier le planning (mon équipe)",
+        "hint": "Publier, remplacer et décider les échanges pour ses rapports directs uniquement."
+      },
+      "workforce.leave_approve": {
+        "label": "Décider des absences",
+        "hint": "Approuver, refuser ou déclarer les absences des personnes de son périmètre (son équipe, ou toute l'entreprise avec « voir toutes les absences »), jamais les siennes."
+      },
+      "workforce.leave_view_all": {
+        "label": "Voir toutes les absences",
+        "hint": "Ouvre le périmètre des absences à toute l'entreprise."
+      },
+      "workforce.presence_qualify": {
+        "label": "Qualifier le temps manquant (mon périmètre)",
+        "hint": "Qualifier retards, départs anticipés et absences présumées des personnes de son périmètre."
       }
     }
   },
@@ -15691,7 +15723,8 @@
       "none": "Aucun justificatif requis."
     },
     "hoursConflict": "« {type} » se décompte en jours ou n'accepte pas d'absence à l'heure : une absence de quelques minutes ne peut pas devenir une journée. Choisissez un type qui accepte les heures :",
-    "noHoursType": "Aucun type n'accepte les heures : la RH peut en configurer un dans Absences › Types de congés."
+    "noHoursType": "Aucun type n'accepte les heures : la RH peut en configurer un dans Absences › Types de congés.",
+    "pendingValidation": "Absence enregistrée : elle attend la validation prévue pour ce type."
   },
   "counting": {
     "title": "Décompte du temps",
@@ -15925,5 +15958,44 @@
     "hypothetical": "Simulation hypothétique : ces chiffres appliquent le plafond de report configuré par l'entreprise à l'année civile, sans règle légale validée. Ils ne décrivent aucun droit réel, et aucun solde n'est modifié.",
     "lossHypothetical": "Hypothèse seulement : {n} personne(s) perdraient {days} jour(s) si ces règles non validées étaient appliquées.",
     "expiredHypothetical": "Expirerait (hypothèse)"
+  },
+  "payrollPopulation": {
+    "title": "Effectifs de la période",
+    "subtitle": "Chaque salarié attendu doit être calculé, ou exclu nominativement avec un motif. Une note ne remplace jamais cette décision.",
+    "expected": "{n} attendu(s)",
+    "states": {
+      "calculated": "{n} calculé(s)",
+      "excluded": "{n} exclu(s)",
+      "missing": "{n} manquant(s)",
+      "blocked": "{n} bloqué(s)"
+    },
+    "stateLabels": {
+      "calculated": "Calculé",
+      "excluded": "Exclu",
+      "missing": "Manquant",
+      "blocked": "Bloqué"
+    },
+    "complete": "Période complète : elle peut être validée.",
+    "incomplete": "Période incomplète : complétez les personnes manquantes ou bloquées (ou excluez-les avec un motif), puis recalculez.",
+    "generate": "Générer les feuilles manquantes",
+    "lock": "Verrouiller les feuilles approuvées",
+    "exclude": "Exclure",
+    "unexclude": "Retirer l'exclusion",
+    "excludeTitle": "Exclure {name} de cette période",
+    "excludeHint": "L'exclusion est nominative, motivée et tracée. Elle n'est possible que pour une personne sans ligne préparée.",
+    "reason": "Motif",
+    "note": "Précision (5 caractères au moins)",
+    "uncovered": "Temps non verrouillé : {ranges}. Faites approuver puis verrouiller les feuilles de ces jours.",
+    "reasons": {
+      "left_before_period": "Sorti avant la période",
+      "unpaid_suspension": "Contrat suspendu sans rémunération",
+      "paid_elsewhere": "Rémunéré par une autre entité",
+      "no_activity": "Aucune activité rémunérée",
+      "other": "Autre motif",
+      "not_salaried": "Indépendant (hors paie)"
+    },
+    "prepIncomplete": "Période incomplète",
+    "prepIncompleteHint": "{missing} manquant(s), {blocked} bloqué(s) : complétez ou excluez nominativement avant de valider.",
+    "validateSummary": "{calculated} salarié(s) calculé(s), {excluded} exclu(s) avec motif."
   }
 }

@@ -153,7 +153,7 @@ const { armedTemplateId, armedTemplateItems, beginTemplateDrag, bulkLoading, bul
     </VBtn>
     <VBtn
       v-if="selectedDraftShiftIds.length"
-      v-can="'workforce.planning_publish'"
+      v-can="['workforce.planning_publish', 'workforce.planning_publish_team']"
       color="success"
       variant="tonal"
       size="small"

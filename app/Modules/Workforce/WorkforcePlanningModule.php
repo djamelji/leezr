@@ -41,7 +41,9 @@ class WorkforcePlanningModule implements ModuleDefinition
             permissions: [
                 ['key' => 'workforce.planning_view', 'label' => 'View Planning', 'hint' => 'View schedules and assigned shifts.'],
                 ['key' => 'workforce.planning_manage', 'label' => 'Manage Planning', 'is_admin' => true, 'hint' => 'Create, edit, and cancel shifts and templates.'],
-                ['key' => 'workforce.planning_publish', 'label' => 'Publish Planning', 'is_admin' => true, 'hint' => 'Publish schedules to make shifts visible to employees.'],
+                ['key' => 'workforce.planning_publish', 'label' => 'Publish Planning (Company)', 'is_admin' => true, 'hint' => 'Publish schedules of everyone in the company to make shifts visible to employees.'],
+                // ADR-910 R2 (GA-05) — the TEAM variant : publish, replace and decide swaps for one's direct reports only
+                ['key' => 'workforce.planning_publish_team', 'label' => 'Publish Planning (Team)', 'is_admin' => true, 'hint' => 'Publish, replace and decide swaps for your direct reports only.'],
                 ['key' => 'workforce.coverage_manage', 'label' => 'Manage Coverage', 'is_admin' => true, 'hint' => 'Create and edit staffing coverage requirements.'],
             ],
             bundles: [
@@ -51,6 +53,15 @@ class WorkforcePlanningModule implements ModuleDefinition
                     'hint' => 'View own schedule and assigned shifts.',
                     'scope' => 'team', // ADR-804 : soi + rapports directs (WorkforceAccess::visibleEmployeeIds)
                     'permissions' => ['workforce.planning_view'],
+                ],
+                [
+                    // ADR-910 R2 — the team planner : builds, publishes, replaces for his direct reports only
+                    'key' => 'workforce.planning_team',
+                    'label' => 'Team Planning',
+                    'hint' => 'Build and publish the planning of your direct reports only.',
+                    'scope' => 'team',
+                    'permissions' => ['workforce.planning_view', 'workforce.planning_manage', 'workforce.planning_publish_team'],
+                    'is_admin' => true,
                 ],
                 [
                     'key' => 'workforce.planning_management',

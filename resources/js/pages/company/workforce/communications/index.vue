@@ -22,7 +22,12 @@ const reportError = ref('')
 // ADR-898 — period of the reporting (3 to 24 months, server-bounded) ; the CSV follows the same period
 const months = ref(12)
 const monthOptions = [3, 6, 12, 24].map(n => ({ value: n, title: t('reporting.months', { n }) }))
+// ADR-910 R2 (GA-32) — the collective indicators are for people who see the whole company (server rule
+// WorkforceAccess::hasViewAll('employee') = view AND (manage OR view_all)) : no tab, no call, no error toast otherwise
+const { can: canDo, isOwner } = useCan()
+const canReport = computed(() => isOwner.value || (canDo('workforce.view') && (canDo('workforce.manage') || canDo('workforce.view_all'))))
 async function loadReport() {
+  if (!canReport.value) return
   try { report.value = await $api('/workforce/reporting', { query: { months: months.value } }); reportError.value = '' }
   catch (e) { report.value = null; reportError.value = e?.data?.message || t('common.error') }
 }
@@ -38,6 +43,7 @@ async function loadTargets() {
 }
 async function load() {
   list.value = (await $api('/workforce/announcements').catch(() => ({ announcements: [] }))).announcements || []
+  if (!canReport.value) return
   try { report.value = await $api('/workforce/reporting', { query: { months: months.value } }); reportError.value = '' }
   catch (e) { report.value = null; reportError.value = e?.data?.message || t('common.error') }
 }
@@ -72,7 +78,10 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
       <VTab value="announcements">
         {{ t('communications.tabs.announcements') }}
       </VTab>
-      <VTab value="reporting">
+      <VTab
+        v-if="canReport"
+        value="reporting"
+      >
         {{ t('communications.tabs.reporting') }}
       </VTab>
     </VTabs>

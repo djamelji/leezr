@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import PayrollDisclaimer from './_PayrollDisclaimer.vue'
 import EmployeePreparationPanel from './_EmployeePreparationPanel.vue'
 import PayrollDecisions from './_PayrollDecisions.vue'
+import PayrollPopulation from './_PayrollPopulation.vue'
 
 definePage({ path: '/company/workforce/payroll/:id(\\d+)', meta: { module: 'workforce_payroll', permission: 'workforce.payroll_prepare' } }) // ADR-820
 
@@ -54,8 +55,12 @@ const workflowSteps = computed(() => {
 const errorAnomalies = computed(() => (run.value?.anomalies ?? []).filter(a => a.severity === 'error'))
 const blockingCount = computed(() => calculationTotals.value?.blocking_anomalies_count ?? 0)
 const excludedCount = computed(() => new Set(errorAnomalies.value.map(a => a.employee_id).filter(Boolean)).size)
-const noteRequired = computed(() => errorAnomalies.value.length > 0)
-const canConfirmValidation = computed(() => !noteRequired.value || validationNote.value.trim().length > 0)
+// ADR-910 R0 (GA-01) — a note never waives an excluded person : the validation needs a COMPLETE period (server rule,
+// PayrollPopulation) ; the note is an optional comment
+const population = ref(null)
+const populationComplete = computed(() => population.value?.complete === true)
+const noteRequired = computed(() => false)
+const canConfirmValidation = computed(() => populationComplete.value)
 const preparation = computed(() => {
   const status = run.value?.status
   if (status === 'draft')
@@ -64,14 +69,14 @@ const preparation = computed(() => {
     return { step: t('payroll.prep.computed'), hint: t('payroll.prep.computedHint'), color: 'info', icon: 'tabler-math-function' }
   // ADR-824 — trois cas, alignés sur la règle serveur (ValidatePayrollUseCase) :
   //  1. anomalies de CALCUL bloquantes → validation refusée (corriger puis recalculer) ;
-  //  2. anomalies de PÉRIODE de niveau erreur → salariés EXCLUS de la période ; validation possible avec une
-  //     justification écrite obligatoire (décision tracée), jamais présentée comme « bloquée » ;
+  //  2. ADR-910 R0 : période incomplète (personnes manquantes ou bloquées) → validation refusée ; exclusion nominative
+  //     avec motif depuis l'encart « Effectifs de la période », jamais une simple note ;
   //  3. sinon → prête à valider.
   if (status === 'computed' && blockingCount.value > 0)
     return { step: t('payroll.prep.blocked'), hint: t('payroll.prep.blockedCalcHint', { n: blockingCount.value }), color: 'error', icon: 'tabler-alert-circle' }
   if (status === 'computed')
-    return errorAnomalies.value.length
-      ? { step: t('payroll.prep.needsNote'), hint: t('payroll.prep.needsNoteHint', { n: excludedCount.value }), color: 'warning', icon: 'tabler-alert-triangle' }
+    return population.value && !population.value.complete // ADR-910 R0 : never « validate with a note »
+      ? { step: t('payrollPopulation.prepIncomplete'), hint: t('payrollPopulation.prepIncompleteHint', { missing: population.value.counts.missing, blocked: population.value.counts.blocked }), color: 'error', icon: 'tabler-alert-triangle' }
       : { step: t('payroll.prep.readyToValidate'), hint: t('payroll.prep.readyToValidateHint'), color: 'warning', icon: 'tabler-checks' }
   if (status === 'validated')
     return { step: t('payroll.prep.validated'), hint: t('payroll.prep.validatedHint'), color: 'success', icon: 'tabler-file-certificate' }
@@ -319,7 +324,7 @@ onBeforeUnmount(() => store.clearCurrentRun())
         <VBtn v-if="run.status === 'computed' && !hasCalculations" v-can="'workforce.payroll_prepare'" color="info" variant="outlined" :loading="store.loading" data-test="pr-compute-calc" @click="handleComputeCalculations">
           <VIcon start icon="tabler-math-function" />{{ $t('payroll.actions.computeCalculations') }}
         </VBtn>
-        <VBtn v-if="run.status === 'computed' && hasCalculations" v-can="'workforce.payroll_validate'" color="success" :loading="store.loading" :disabled="blockingCount > 0" data-test="pr-validate-open" @click="showValidateDialog = true">
+        <VBtn v-if="run.status === 'computed' && hasCalculations" v-can="'workforce.payroll_validate'" color="success" :loading="store.loading" :disabled="blockingCount > 0 || !populationComplete" data-test="pr-validate-open" @click="showValidateDialog = true">
           <VIcon start icon="tabler-check" />{{ $t('payroll.actions.validate') }}
         </VBtn>
         <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_prepare'" variant="outlined" :loading="store.loading" @click="handleGenerateDrafts">
@@ -342,6 +347,11 @@ onBeforeUnmount(() => store.clearCurrentRun())
 
     <!-- Honest capability disclaimer -->
     <PayrollDisclaimer />
+    <PayrollPopulation
+      :run="run"
+      @loaded="population = $event"
+      @changed="store.fetchRun(route.params.id)"
+    />
     <PayrollDecisions
       v-if="run"
       :run="run"
@@ -573,8 +583,8 @@ onBeforeUnmount(() => store.clearCurrentRun())
         <VCardTitle>{{ $t('payroll.dialogs.validate.title') }}</VCardTitle>
         <VCardText>
           <p class="mb-4">{{ $t('payroll.dialogs.validate.message') }}</p>
-          <VAlert v-if="noteRequired" type="warning" variant="tonal" density="compact" class="mb-4" data-test="pr-validate-excluded">
-            {{ $t('payroll.dialogs.validate.excluded', { n: excludedCount }) }}
+          <VAlert v-if="population" type="info" variant="tonal" density="compact" class="mb-4" data-test="pr-validate-excluded">
+            {{ $t('payrollPopulation.validateSummary', { calculated: population.counts.calculated, excluded: population.counts.excluded }) }}
           </VAlert>
           <AppTextField v-model="validationNote" data-test="pr-validate-note" type="textarea" :label="noteRequired ? $t('payroll.dialogs.validate.noteRequiredLabel') : $t('payroll.dialogs.validate.noteLabel')" :placeholder="$t('payroll.dialogs.validate.notePlaceholder')" rows="3" />
         </VCardText>

@@ -26,7 +26,7 @@ class GenerateTimesheetUseCase
         $start = Carbon::parse($periodStart);
         $end = Carbon::parse($periodEnd);
 
-        if ($end->lte($start)) {
+        if ($end->lt($start)) { // ADR-910 R0 — a one-day sheet is legitimate (a range left uncovered, a leaver's last day)
             throw new \DomainException('Period end must be after period start.');
         }
 
@@ -178,7 +178,8 @@ class GenerateTimesheetUseCase
                 ->where('company_id', $companyId)
                 ->where('employee_id', $employeeId)
                 ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-                ->notCancelled()
+                // ADR-910 R1 (GA-14) — only what the employee was told : a draft is not planned (same as the canonical day)
+                ->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED])
                 ->get();
 
             $leaveRequests = LeaveRequest::withoutGlobalScopes()

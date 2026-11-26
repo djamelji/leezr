@@ -34,11 +34,8 @@ class ComputePayrollUseCase
             // Delete existing lines (for recompute scenario via draft)
             $run->lines()->delete();
 
-            // Load all active employees for this company
-            $employees = Employee::withoutGlobalScopes()
-                ->where('company_id', $run->company_id)
-                ->where('status', Employee::STATUS_ACTIVE)
-                ->get();
+            // ADR-910 R0 (GA-01) — the EXPECTED population : employment overlapping the period (leavers of the month included)
+            $employees = \App\Modules\Workforce\Payroll\PayrollPopulation::expected($run);
 
             $runAnomalies = [];
             $payFrequencies = [];
@@ -54,24 +51,26 @@ class ComputePayrollUseCase
                         'worker_status' => $employee->worker_status, 'message' => __('acts.payroll_not_salaried')];
                     continue;
                 }
-                // Find locked TimesheetPeriod covering this payroll period
-                $timesheet = TimesheetPeriod::withoutGlobalScopes()
-                    ->where('company_id', $run->company_id)
-                    ->where('employee_id', $employee->id)
-                    ->where('status', TimesheetPeriod::STATUS_LOCKED)
-                    ->where('period_start', '<=', $run->period_start)
-                    ->where('period_end', '>=', $run->period_end)
-                    ->first();
+                // ADR-910 R0 (GA-02) — EVERY locked timesheet covering the period (weekly, monthly, across two months),
+                // day by day ; an uncovered or not yet locked day is reported with its exact ranges, never guessed
+                $source = \App\Modules\Workforce\Payroll\PayrollTimeSource::for($employee, $run->period_start->toDateString(), $run->period_end->toDateString());
+                if ($source['status'] === 'not_employed') {
+                    continue;
+                }
+                $timesheet = $source['aggregate'];
 
                 if (! $timesheet) {
                     // ADR-826 : the reason depends on the work model (a days-based package is not « no work »)
                     $missing = $guard->missingTimesheetAnomaly($employee->currentContract);
-                    $runAnomalies[] = array_merge([
+                    $ranges = collect($source['uncovered'])->map(fn ($r) => $r['from'] === $r['to'] ? $r['from'] : $r['from'].' → '.$r['to'])->implode(', ');
+                    $runAnomalies[] = array_merge($missing, [
                         'severity' => 'error',
                         'employee_id' => $employee->id,
                         'employee_name' => $employee->full_name,
-                        'message' => "No locked timesheet found for {$employee->full_name}",
-                    ], $missing);
+                        'message' => __('payroll_population.timesheet_missing', ['ranges' => $ranges]).' '.__('payroll_population.timesheet_missing_action'),
+                        'uncovered' => $source['uncovered'],
+                        'pending' => $source['pending'],
+                    ]);
                     continue;
                 }
 
@@ -93,13 +92,13 @@ class ComputePayrollUseCase
                         'severity' => 'error',
                         'employee_id' => $employee->id,
                         'employee_name' => $employee->full_name,
-                        'message' => "No active compensation plan found for {$employee->full_name}",
+                        'message' => __('payroll_population.no_compensation'),
                     ];
                     continue;
                 }
 
                 // Separate paid/unpaid leave from timesheet lines
-                $timesheetLines = $timesheet->lines()->get();
+                $timesheetLines = $timesheet->lines;
 
                 // ADR-826 : never prepare a line the engine would compute wrongly for this work model
                 $reference = $coreCompany ? ($ruleResolver->resolveWorkTimeRules($coreCompany, \Illuminate\Support\Carbon::parse($run->period_end), $contract)['weekly_hours_reference']['value'] ?? null) : null;
@@ -160,6 +159,9 @@ class ComputePayrollUseCase
 
                 // Line anomalies
                 $lineAnomalies = [];
+                if ($source['across']) {
+                    $lineAnomalies[] = ['type' => 'week_across_periods', 'severity' => 'info', 'message' => __('payroll_population.week_across_periods'), 'timesheets' => $timesheet->ids];
+                }
 
                 // C2 : a regime change inside the period is signalled (the split computation belongs to C4 / D06)
                 $regimeChanges = \App\Modules\Workforce\Contract\Amendments\DatedContract::regimeChanges($employee, \Carbon\Carbon::parse($run->period_start)->toDateString(), \Carbon\Carbon::parse($run->period_end)->toDateString());
@@ -286,7 +288,9 @@ class ComputePayrollUseCase
 
                 // Compute base pay per compensation type
                 $monthlyHours = $daysCounting ? 0.0 : $weeklyHours * 52 / 12; // C2.3 : no implicit hours behind a days counting
-                $overtimeHours = $daysCounting || $c4 ? 0.0 : $timesheet->total_overtime_minutes / 60;
+                // ADR-910 R0 (GA-04) — legacy overtime comes from an inherited threshold : NOT qualified, so NEVER valued (kept
+                // in minutes as a variable « to qualify ») ; only C4 tranches with a validated rate are valued below
+                $overtimeHours = 0.0;
                 $overtimeMultiplier = 1 + ($overtimeRateBps / 10000);
 
                 if ($compensationType === 'hourly') {
@@ -352,6 +356,9 @@ class ComputePayrollUseCase
                 $overtime50Cents = (int) round($weeklyHs50Hours * $hourlyRateCents * $overtimeMultiplier);
                 $overtimeDailyCents = (int) round($dailyOvertimeHours * $hourlyRateCents * $overtimeMultiplier);
 
+                if (! $c4) { // ADR-910 R0 (GA-04) — no amount for unqualified (legacy) overtime, hours kept for information
+                    [$overtime25Cents, $overtime50Cents, $overtimeDailyCents] = [0, 0, 0];
+                }
                 // Rounding reconciliation
                 $ventilatedSum = $overtime25Cents + $overtime50Cents + $overtimeDailyCents;
                 if ($ventilatedSum !== $overtimeCents && $overtimeCents > 0) {
@@ -408,6 +415,8 @@ class ComputePayrollUseCase
                     'overtime_tranches' => $c4 ? array_values(array_filter($c4Tranches, fn ($t) => $t['minutes'] > 0)) : null,
                     'complementary_minutes' => $c4['totals']['complementary_minutes'] ?? 0,
                     'overtime_unqualified_minutes' => $unqualifiedOvertime,
+                    'overtime_unqualified_valued' => false, // ADR-910 R0 (GA-04)
+                    'overtime_hours_to_qualify' => $c4 ? 0.0 : round(($daysCounting ? 0 : $timesheet->total_overtime_minutes) / 60, 2), // observed, never valued
                     // Lot 1 — approved acts of the period (variable of remuneration), per act type
                     'acts_cents' => $actsCents,
                     'acts' => $actsDetail,
@@ -437,6 +446,7 @@ class ComputePayrollUseCase
                 // Build timesheet_snapshot
                 $timesheetSnapshot = [
                     'timesheet_period_id' => $timesheet->id,
+                    'timesheet_period_ids' => $timesheet->ids, // ADR-910 R0 — every locked sheet read (day by day)
                     'period_start' => $timesheet->period_start->format('Y-m-d'),
                     'period_end' => $timesheet->period_end->format('Y-m-d'),
                     'status' => $timesheet->status,

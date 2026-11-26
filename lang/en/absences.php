@@ -19,4 +19,9 @@ return [
     'payroll_authorization' => ':count absence(s) without an authorization decision (to review or not authorized): decide in the absence file.',
     'payroll_documents' => ':count absence(s) with a document expected, late or refused (information, no automatic deduction).',
     'system_identity' => 'Type defined by the Market: only its policy can be changed.',
+    // ADR-910 R2 (GA-31)
+    'validator_required' => 'This absence type is validated by: :who. Your decision is not accepted.',
+    'declarer_refused' => 'This absence type cannot be declared by you (reserved to: :who).',
+    'pending_validation' => 'Absence recorded: it awaits the validation of :who.',
+    'actors' => ['employee' => 'the employee', 'manager' => 'the manager', 'hr' => 'HR'],
 ];

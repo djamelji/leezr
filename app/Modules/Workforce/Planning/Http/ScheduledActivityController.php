@@ -50,7 +50,7 @@ class ScheduledActivityController extends Controller
     private function readScope(Request $request): ?array
     {
         $viewAll = WorkforceAccess::hasViewAll($request, 'employee')
-            || ($request->user()?->hasCompanyPermission($request->attributes->get('company'), 'workforce.planning_publish') ?? false);
+            || ($request->user()?->hasCompanyPermission($request->attributes->get('company'), 'workforce.planning_publish') ?? false); // company publisher only (ADR-910 R2 : the team variant keeps its team)
 
         return $viewAll ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');
     }

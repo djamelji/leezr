@@ -3049,8 +3049,8 @@
         "hint": "Full HR access: employees, contracts, pay and sensitive data."
       },
       "workforce.manager": {
-        "label": "Team manager (planning & approvals)",
-        "hint": "See your team, build and publish the planning, approve timesheets and leave — no pay."
+        "label": "Team Manager (planning & approvals)",
+        "hint": "Direct reports only: build and publish planning, qualify missing time, decide absences and approve timesheets — no compensation, never for oneself."
       },
       "workforce.operations": {
         "label": "Operations supervisor",
@@ -3201,6 +3201,38 @@
       "workforce_referral.manage": {
         "label": "Configure referrals",
         "hint": "Choose open positions, modes and retention."
+      },
+      "workforce.time_approve": {
+        "label": "Lock timesheets for payroll",
+        "hint": "Lock approved timesheets: only locked timesheets feed the pre-payroll."
+      },
+      "workforce.timesheet_approve": {
+        "label": "Approve timesheets (company)",
+        "hint": "Approve or reject the timesheets of everyone."
+      },
+      "workforce.timesheet_approve_team": {
+        "label": "Approve timesheets (my team)",
+        "hint": "Approve or reject the timesheets of direct reports only, never one's own."
+      },
+      "workforce.planning_publish": {
+        "label": "Publish planning (company)",
+        "hint": "Publish, replace and decide swaps for everyone."
+      },
+      "workforce.planning_publish_team": {
+        "label": "Publish planning (my team)",
+        "hint": "Publish, replace and decide swaps for direct reports only."
+      },
+      "workforce.leave_approve": {
+        "label": "Decide absences",
+        "hint": "Approve, reject or declare the absences of people in one's perimeter (team, or the company with « see all absences »), never one's own."
+      },
+      "workforce.leave_view_all": {
+        "label": "See all absences",
+        "hint": "Opens the absence perimeter to the whole company."
+      },
+      "workforce.presence_qualify": {
+        "label": "Qualify missing time (my perimeter)",
+        "hint": "Qualify late arrivals, early departures and presumed absences in one's perimeter."
       }
     }
   },
@@ -15673,7 +15705,8 @@
       "none": "No supporting document required."
     },
     "hoursConflict": "“{type}” is counted in days or does not accept an absence at hours: a few minutes never become a day. Choose a type that accepts hours:",
-    "noHoursType": "No type accepts hours: HR can configure one in Absences › Leave types."
+    "noHoursType": "No type accepts hours: HR can configure one in Absences › Leave types.",
+    "pendingValidation": "Absence recorded: it awaits the validation set for this type."
   },
   "counting": {
     "title": "Time counting",
@@ -15907,5 +15940,44 @@
     "hypothetical": "Hypothetical simulation: these figures apply the company's carry-over cap to the calendar year, without any validated legal rule. They describe no real right, and no balance is changed.",
     "lossHypothetical": "Hypothesis only: {n} person(s) would lose {days} day(s) if these unvalidated rules were applied.",
     "expiredHypothetical": "Would expire (hypothesis)"
+  },
+  "payrollPopulation": {
+    "title": "People of the period",
+    "subtitle": "Every expected employee must be computed, or excluded by name with a reason. A note never replaces this decision.",
+    "expected": "{n} expected",
+    "states": {
+      "calculated": "{n} computed",
+      "excluded": "{n} excluded",
+      "missing": "{n} missing",
+      "blocked": "{n} blocked"
+    },
+    "stateLabels": {
+      "calculated": "Computed",
+      "excluded": "Excluded",
+      "missing": "Missing",
+      "blocked": "Blocked"
+    },
+    "complete": "Complete period: it can be validated.",
+    "incomplete": "Incomplete period: complete the missing or blocked people (or exclude them with a reason), then recompute.",
+    "generate": "Generate missing timesheets",
+    "lock": "Lock approved timesheets",
+    "exclude": "Exclude",
+    "unexclude": "Remove exclusion",
+    "excludeTitle": "Exclude {name} from this period",
+    "excludeHint": "The exclusion is named, motivated and traced. Only possible for a person without a prepared line.",
+    "reason": "Reason",
+    "note": "Detail (5 characters at least)",
+    "uncovered": "Time not locked: {ranges}. Have the timesheets of these days approved then locked.",
+    "reasons": {
+      "left_before_period": "Left before the period",
+      "unpaid_suspension": "Contract suspended without pay",
+      "paid_elsewhere": "Paid by another entity",
+      "no_activity": "No paid activity",
+      "other": "Other reason",
+      "not_salaried": "Independent (out of payroll)"
+    },
+    "prepIncomplete": "Incomplete period",
+    "prepIncompleteHint": "{missing} missing, {blocked} blocked: complete or exclude by name before validating.",
+    "validateSummary": "{calculated} employee(s) computed, {excluded} excluded with a reason."
   }
 }

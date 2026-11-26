@@ -23,14 +23,10 @@ class ValidatePayrollUseCase
             throw new \DomainException('Cannot validate PayrollRun with zero employees.');
         }
 
-        // Guard: error anomalies require validation_note — ADR-824 : une vraie justification (une note faite
-        // d'espaces passait le contrôle). Ces anomalies de PÉRIODE excluent des salariés (sans feuille verrouillée,
-        // sans rémunération…) : elles ne bloquent pas, elles exigent une décision écrite. Les anomalies de CALCUL
-        // (ci-dessous) bloquent toujours.
-        $validationNote = $validationNote !== null ? trim($validationNote) : null;
-        if ($run->hasErrorAnomalies() && ($validationNote === null || $validationNote === '')) {
-            throw new \DomainException('PayrollRun has error-level anomalies. A validation_note is required to proceed.');
-        }
+        // ADR-910 R0 (GA-01) — a note NEVER waives an excluded or blocked person : the period must be complete (every
+        // expected person prepared without blocking anomaly, or excluded by a named decision with a reason). The note
+        // stays an optional comment of the validation.
+        $validationNote = $validationNote !== null && trim($validationNote) !== '' ? trim($validationNote) : null;
 
         // C6 (ADR-909) — line decisions that BLOCK : a day still to qualify, an absence whose authorization is not decided.
         // They are decided where they live (presence / absence file), never waved through by a note.
@@ -45,6 +41,8 @@ class ValidatePayrollUseCase
         if ($blocking) {
             throw new \DomainException(__('payroll_period.blocking_line_anomalies', ['list' => collect($blocking)->map(fn ($n, $k) => __("payroll_period.blocking.{$k}").' ('.$n.')')->implode(', ')]));
         }
+
+        \App\Modules\Workforce\Payroll\PayrollPopulation::assertComplete($run, 'validate');
 
         // Guard: all lines must have calculations (Phase 3 — ADR-496)
         $linesWithoutCalc = $run->lines()

@@ -530,7 +530,7 @@ const shiftHasConfirmedAbsence = (employeeId, dayIdx) =>
 // even when no absence was approved (the person simply did not come).
 const presenceIncidentShifts = ref(new Set())
 const fetchPresenceIncidents = async () => {
-  if (!can('workforce.planning_publish')) return
+  if (!can('workforce.planning_publish') && !can('workforce.planning_publish_team')) return
   try {
     const from = weekDateIso.value
     const d = new Date(currentWeekStart.value); d.setDate(d.getDate() + 6)

@@ -90,7 +90,7 @@ class RequestsInboxController extends Controller
                 });
         }
 
-        if ($active('workforce_planning') && $can('workforce.planning_publish')) {
+        if ($active('workforce_planning') && ($can('workforce.planning_publish') || $can('workforce.planning_publish_team'))) { // ADR-910 R2
             $all = WorkforceAccess::hasViewAll($request, 'planning');
             $visible = $all ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');
             ShiftSwap::withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'accepted')

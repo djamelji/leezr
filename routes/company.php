@@ -1064,7 +1064,7 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::get('shifts', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'index'])->middleware($perm('workforce.planning_view'));
     Route::post('shifts', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'store'])->middleware($perm('workforce.planning_manage'));
     Route::get('employees/{employeeId}/functions-held', [\App\Modules\Workforce\Functions\EmployeeFunctionController::class, 'heldAt'])->whereNumber('employeeId')->middleware($perm('workforce.planning_view')); // Lot 2
-    Route::post('shifts/publish', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'publish'])->middleware($perm('workforce.planning_publish'));
+    Route::post('shifts/publish', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'publish'])->middleware('company.access:use-any-permission,workforce.planning_publish|workforce.planning_publish_team');
     // C2.2 (ADR-907) — prospective compliance : alerts of the planned weeks + preview of a publication (read only)
     Route::post('shifts/publish/preview', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'publishPreview'])->middleware($perm('workforce.planning_view'));
     Route::get('compliance', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'board'])->middleware($perm('workforce.planning_view'));
@@ -1081,10 +1081,10 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::post('presence-incidents/{id}/decide', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'decide'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team|workforce.presence_qualify'); // C3.1 : + presence_qualify (perimeter checked by the controller)
     // ADR-717 — remplacement guidé (candidats en lecture ; création+publication du remplacement).
     Route::get('shifts/{id}/replacement-candidates', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replacementCandidates'])->middleware($perm('workforce.planning_view'));
-    Route::post('shifts/{id}/replace', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replace'])->whereNumber('id')->middleware($perm('workforce.planning_publish')); // Lot 3 : non-numeric id = 404, never a 500
+    Route::post('shifts/{id}/replace', [\App\Modules\Workforce\Planning\Http\ShiftReplacementController::class, 'replace'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.planning_publish|workforce.planning_publish_team'); // Lot 3 : non-numeric id = 404, never a 500
     // ADR-869 — validation des échanges de créneaux (périmètre planning des DEUX collaborateurs contrôlé au contrôleur)
     Route::get('shift-swaps', [\App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class, 'pending'])->middleware($perm('workforce.planning_view'));
-    Route::post('shift-swaps/{id}/decide', [\App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class, 'decide'])->whereNumber('id')->middleware($perm('workforce.planning_publish'));
+    Route::post('shift-swaps/{id}/decide', [\App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class, 'decide'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.planning_publish|workforce.planning_publish_team');
     Route::put('shifts/{id}', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'update'])->whereNumber('id')->middleware($perm('workforce.planning_manage')); // ADR-822 : id non numérique = 404, plus 500
     Route::delete('shifts/{id}', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'destroy'])->whereNumber('id')->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/{id}/cancel', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'cancel'])->middleware($perm('workforce.planning_manage'));
@@ -1116,6 +1116,13 @@ Route::prefix('workforce/payroll')->middleware('company.access:use-module,workfo
     // C6 (ADR-909) — controlled reopening (validated, not exported, reason) and the decision history
     Route::post('{id}/reopen', [\App\Modules\Workforce\Payroll\Http\PayrollDecisionController::class, 'reopen'])->whereNumber('id')->middleware($perm('workforce.payroll_validate'));
     Route::get('{id}/history', [\App\Modules\Workforce\Payroll\Http\PayrollDecisionController::class, 'history'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    // ADR-910 R0 — expected population, named exclusions, bulk completion of a period (never a note)
+    $pop = \App\Modules\Workforce\Payroll\Http\PayrollPopulationController::class;
+    Route::get('{id}/population', [$pop, 'show'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    Route::post('{id}/exclusions', [$pop, 'exclude'])->whereNumber('id')->middleware($perm('workforce.payroll_validate'));
+    Route::delete('{id}/exclusions/{employeeId}', [$pop, 'unexclude'])->whereNumber('id')->whereNumber('employeeId')->middleware($perm('workforce.payroll_validate'));
+    Route::post('{id}/prepare-timesheets', [$pop, 'generate'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    Route::post('{id}/lock-timesheets', [$pop, 'lock'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::post('{id}/export', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'export'])->whereNumber('id')->middleware($perm('workforce.payroll_export'));
     Route::post('{id}/recompute', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'recompute'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
 

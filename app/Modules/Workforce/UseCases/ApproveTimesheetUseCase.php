@@ -31,6 +31,8 @@ class ApproveTimesheetUseCase
                 throw new \DomainException("Cannot approve timesheet: status is '{$locked->status}', expected 'submitted'.");
             }
 
+            \App\Modules\Workforce\Time\TimesheetPeriodClock::assertDecidable($locked); // ADR-910 R1 (GA-14)
+
             // ADR-905 — a day that needs a business qualification (planned, nothing recorded, no absence, no decision ;
             // punch left open ; presence during an approved absence) blocks the approval : refused, with the days.
             $blocking = $presenceGuard->openBlocking($locked);

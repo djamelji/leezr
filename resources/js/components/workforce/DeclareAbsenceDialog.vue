@@ -51,7 +51,7 @@ const submit = async () => {
     const body = { date: f.date, leave_type_id: f.leave_type_id, reason: f.reason,
       ...(f.mode === 'hours' ? { from: f.from, to: f.to } : {}), ...(f.mode === 'range' ? { date_to: f.date_to } : {}) }
     const r = await $api(`/workforce/employees/${f.employee_id}/workday/absence`, { method: 'POST', body })
-    let note = t('absenceDialog.declared')
+    let note = r.pending_validation ? t('absenceDialog.pendingValidation') : t('absenceDialog.declared') // ADR-910 R2 : the type's validator decides
     if (file.value) {
       const fd = new FormData()
       fd.append('file', Array.isArray(file.value) ? file.value[0] : file.value)

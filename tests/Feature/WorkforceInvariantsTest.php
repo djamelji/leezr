@@ -685,8 +685,11 @@ class WorkforceInvariantsTest extends TestCase
         $useCase->execute($run, $this->user->id);
     }
 
-    public function test_validate_requires_note_for_error_anomalies(): void
+    /** ADR-910 R0 (GA-01) — an expected employee left out blocks the validation, even with a written note. */
+    public function test_validate_refuses_an_incomplete_period_even_with_a_note(): void
     {
+        $e = \App\Core\Workforce\Employee::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'employee_number' => 'INV-1',
+            'first_name' => 'Ina', 'last_name' => 'Missing', 'hire_date' => '2024-01-01', 'status' => 'active']);
         $run = PayrollRun::withoutGlobalScopes()->create([
             'company_id' => $this->company->id,
             'period_start' => '2026-03-01',
@@ -695,16 +698,15 @@ class WorkforceInvariantsTest extends TestCase
             'currency' => 'EUR',
             'employee_count' => 3,
             'anomalies' => [
-                ['type' => PayrollRun::ANOMALY_MISSING_TIMESHEET, 'employee_id' => 1],
+                ['type' => PayrollRun::ANOMALY_MISSING_TIMESHEET, 'severity' => 'error', 'employee_id' => $e->id],
             ],
             'anomaly_count' => 1,
         ]);
 
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('validation_note is required');
+        $this->expectExceptionMessage('Ina Missing');
 
-        $useCase = new ValidatePayrollUseCase();
-        $useCase->execute($run, $this->user->id);
+        (new ValidatePayrollUseCase())->execute($run, $this->user->id, 'ok');
     }
 
     // ────────────────────────────────────────────────────────────────

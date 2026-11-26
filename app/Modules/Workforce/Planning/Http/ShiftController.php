@@ -15,19 +15,13 @@ use Illuminate\Http\Request;
 
 class ShiftController extends Controller
 {
-    use \App\Modules\Workforce\Http\Concerns\PlanningScope;
-    use \App\Modules\Workforce\Http\Concerns\RespondsToDomainRefusals;
+    use \App\Modules\Workforce\Http\Concerns\PlanningScope, \App\Modules\Workforce\Http\Concerns\RespondsToDomainRefusals;
 
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'employee_id' => 'required|integer',
-            'date' => 'required|date',
-            'start_at' => 'required|date',
-            'end_at' => 'required|date|after:start_at',
-            'timezone' => 'required|string|max:50',
-            'schedule_template_id' => 'nullable|integer',
-            'work_location_id' => 'nullable|integer',
+            'employee_id' => 'required|integer', 'date' => 'required|date', 'start_at' => 'required|date', 'end_at' => 'required|date|after:start_at',
+            'timezone' => 'required|string|max:50', 'schedule_template_id' => 'nullable|integer', 'work_location_id' => 'nullable|integer',
             'notes' => 'nullable|string|max:500', 'job_role_id' => 'nullable|integer', // Lot 2 — the function exercised (held that day)
             'overstaffing_ack' => 'nullable|string',               // ADR-719 : confirmation serveur
             'overstaffing_reason' => 'nullable|string|max:500',
@@ -205,6 +199,9 @@ class ShiftController extends Controller
     {
         $validated = $request->validate(['shift_ids' => 'required|array|min:1', 'shift_ids.*' => 'integer', 'compliance_reason' => 'nullable|string|max:500', 'acknowledge_unverifiable' => 'nullable|boolean', 'expected_shift_ids' => 'nullable|array', 'expected_shift_ids.*' => 'integer']);
 
+        if ($deny = $this->guardShiftIdsScope($request, $validated['shift_ids'])) { // ADR-910 R2 (GA-05)
+            return $deny;
+        }
         return $this->domain(function () use ($request, $validated) { // C2.2 : the compliance engine decides (422 + report)
             $shifts = app(PublishShiftsUseCase::class)->execute(companyId: $request->attributes->get('company_id'), shiftIds: $validated['shift_ids'], complianceReason: $validated['compliance_reason'] ?? null, actorId: $request->user()?->id,
                 acknowledgeUnverifiable: (bool) ($validated['acknowledge_unverifiable'] ?? false), expectedEligible: $request->has('expected_shift_ids') ? ($validated['expected_shift_ids'] ?? []) : null); // C2.2.1

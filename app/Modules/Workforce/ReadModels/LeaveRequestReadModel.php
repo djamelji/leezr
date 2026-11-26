@@ -31,10 +31,12 @@ class LeaveRequestReadModel
     public static function pendingForApproval(
         int $companyId,
         int $perPage = 15,
+        ?array $employeeIds = null, // ADR-910 R2 — null = company ; otherwise the approver's perimeter
     ): LengthAwarePaginator {
         return LeaveRequest::withoutCompanyScope()
             ->where('company_id', $companyId)
             ->where('status', LeaveRequest::STATUS_PENDING)
+            ->when($employeeIds !== null, fn ($q) => $q->whereIn('employee_id', $employeeIds))
             ->with([
                 'employee:id,first_name,last_name,employee_number',
                 'leaveType:id,code,name',

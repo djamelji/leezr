@@ -74,4 +74,5 @@ return [
         'work_days_week_max' => 'days per week', 'consecutive_work_days_max' => 'consecutive days', 'weekly_hours_avg_max' => 'rolling average',
         'weekly_hours_avg_weeks' => 'rolling period',
     ],
+    'out_of_perimeter' => 'Some shifts concern people outside your perimeter: you can only publish for your team.',
 ];

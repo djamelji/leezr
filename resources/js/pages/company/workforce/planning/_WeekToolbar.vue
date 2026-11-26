@@ -357,7 +357,7 @@ const onFigure = key => { rowsMode.value = (rowsMode.value === key && key !== 'a
           </VBtn>
           <VBtn
             v-if="selectedDraftIds.length > 0"
-            v-can="'workforce.planning_publish'"
+            v-can="['workforce.planning_publish', 'workforce.planning_publish_team']"
             color="success"
             variant="tonal"
             size="small"
@@ -368,7 +368,7 @@ const onFigure = key => { rowsMode.value = (rowsMode.value === key && key !== 'a
             {{ t('planning.publishSelection', { n: selectedDraftIds.length }) }}
           </VBtn>
           <VBtn
-            v-can="'workforce.planning_publish'"
+            v-can="['workforce.planning_publish', 'workforce.planning_publish_team']"
             variant="flat"
             color="success"
             size="small"

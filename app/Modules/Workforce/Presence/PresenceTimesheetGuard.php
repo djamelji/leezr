@@ -20,6 +20,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class PresenceTimesheetGuard
 {
+    /**
+     * ADR-910 R0 (GA-03) — PARTIAL missing time (late arrival, early departure) is missing time too : while it is not
+     * qualified it blocks the approval and the payroll line, like a whole missing day. Qualifying never deducts pay by
+     * itself (a forgotten punch is corrected, an absence typed, a lateness justified or not).
+     */
+    public const PARTIAL_MISSING = ['late_arrival', 'early_departure'];
+
     public function __construct(private readonly PresenceIncidentDetector $detector) {}
 
     /** Evaluate the days of the period (OUTSIDE any approval transaction : the incidents must survive a refusal). */
@@ -34,7 +41,8 @@ final class PresenceTimesheetGuard
     {
         return PresenceIncident::withoutGlobalScopes()->where('company_id', $period->company_id)->where('employee_id', $period->employee_id)
             ->whereDate('local_date', '>=', CarbonImmutable::parse($period->period_start)->toDateString())->whereDate('local_date', '<=', CarbonImmutable::parse($period->period_end)->toDateString())
-            ->whereIn('status', PresenceIncident::OPEN)->where('fact_active', true)->where('blocks_timesheet', true)->orderBy('local_date')->get();
+            ->whereIn('status', PresenceIncident::OPEN)->where('fact_active', true)
+            ->where(fn ($q) => $q->where('blocks_timesheet', true)->orWhereIn('type', self::PARTIAL_MISSING))->orderBy('local_date')->get();
     }
 
     /** @return Collection<int, PresenceIncident> */
@@ -57,7 +65,7 @@ final class PresenceTimesheetGuard
             'early_departures' => $rows->where('type', 'early_departure')->count(),
             'unjustified_absence_days' => $rows->where('qualification', 'unjustified_absence')->pluck('local_date')->map(fn ($d) => $d->toDateString())->unique()->count(),
             'justified_absence_days' => $rows->where('qualification', 'justified_absence')->pluck('local_date')->map(fn ($d) => $d->toDateString())->unique()->count(),
-            'to_qualify' => $rows->filter(fn ($r) => in_array($r->status, PresenceIncident::OPEN, true) && $r->fact_active && $r->blocks_timesheet)->count(),
+            'to_qualify' => $rows->filter(fn ($r) => in_array($r->status, PresenceIncident::OPEN, true) && $r->fact_active && ($r->blocks_timesheet || in_array($r->type, self::PARTIAL_MISSING, true)))->count(),
         ];
     }
 

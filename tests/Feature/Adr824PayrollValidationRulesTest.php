@@ -96,20 +96,39 @@ class Adr824PayrollValidationRulesTest extends TestCase
         $this->assertSame('validated', $this->validate($run)->fresh()->status);
     }
 
-    public function test_excluded_employee_needs_a_real_written_justification(): void
+    /**
+     * ADR-910 R0 (GA-01) — an expected person left out is never waved through by a note (blank or written) : the
+     * period validates only once that person is EXCLUDED BY NAME, with a reason from the list and a written note.
+     */
+    public function test_excluded_employee_needs_a_named_exclusion_never_a_note(): void
     {
-        $run = $this->makeRun([['type' => PayrollRun::ANOMALY_MISSING_TIMESHEET, 'severity' => 'error', 'employee_id' => 999]]);
-        foreach ([null, '', '    '] as $blank) {
+        $bo = Employee::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'employee_number' => 'P-2', 'first_name' => 'Bo', 'last_name' => 'Left',
+            'hire_date' => '2024-01-01', 'status' => 'active']);
+        $run = $this->makeRun([['type' => PayrollRun::ANOMALY_MISSING_TIMESHEET, 'severity' => 'error', 'employee_id' => $bo->id]]);
+        foreach ([null, '', '    ', 'Salarié parti le 2 mars, réglé par solde de tout compte.'] as $note) {
             try {
-                $this->validate($run->fresh(), $blank);
-                $this->fail('validated without a justification: '.var_export($blank, true));
+                $this->validate($run->fresh(), $note);
+                $this->fail('validated an incomplete period with the note '.var_export($note, true));
             } catch (\DomainException $e) {
-                $this->assertStringContainsString('validation_note is required', $e->getMessage());
+                $this->assertStringContainsString('Bo Left', $e->getMessage());
             }
         }
         $this->assertSame('computed', $run->fresh()->status, 'refusal leaves the run untouched');
-        $done = $this->validate($run->fresh(), '  Salarié parti le 2 mars, réglé par solde de tout compte.  ');
-        $this->assertSame('Salarié parti le 2 mars, réglé par solde de tout compte.', $done->fresh()->validation_note, 'note stored trimmed');
+        $prep = app(\App\Modules\Workforce\Payroll\PayrollPreparationService::class);
+        foreach ([['bogus', 'Parti le 2 mars'], ['left_before_period', '   ']] as [$reason, $note]) {
+            try {
+                $prep->exclude($run->fresh(), $this->user, $bo->id, $reason, $note);
+                $this->fail('exclusion accepted without a valid reason / note');
+            } catch (\DomainException) {
+            }
+        }
+        $prep->exclude($run->fresh(), $this->user, $bo->id, 'left_before_period', '  Salarié parti le 2 mars, réglé par solde de tout compte.  ');
+        $s = \App\Modules\Workforce\Payroll\PayrollPopulation::summary($run->fresh());
+        $this->assertSame(['expected' => 2, 'calculated' => 1, 'blocked' => 0, 'excluded' => 1, 'missing' => 0, 'prepared' => 1], $s['counts']);
+        $done = $this->validate($run->fresh(), '  Vu.  ');
+        $this->assertSame(['validated', 'Vu.'], [$done->fresh()->status, $done->fresh()->validation_note], 'note stored trimmed');
+        $this->assertSame('Salarié parti le 2 mars, réglé par solde de tout compte.', $done->fresh()->metadata['exclusions'][$bo->id]['note']);
+        $this->assertDatabaseHas('company_audit_logs', ['action' => 'payroll_run.employee_excluded', 'target_id' => (string) $run->id]);
     }
 
     public function test_calculation_anomaly_blocks_even_with_a_justification(): void

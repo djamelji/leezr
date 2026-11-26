@@ -196,7 +196,7 @@ class Adr807PermissionRationalizationTest extends TestCase
         $fp = $this->as($owner, $c)->postJson('/api/company/role-capabilities/workforce/preview', ['changes' => $grant($chef, true)])->assertOk()->json('fingerprint');
         $this->as($owner, $c)->putJson('/api/company/role-capabilities/workforce', ['changes' => $grant($chef, true), 'fingerprint' => $fp])->assertOk();
         $keys = $chef->fresh()->permissions()->pluck('key')->all();
-        $this->assertContains('workforce.timesheet_approve', $keys);
+        $this->assertContains('workforce.timesheet_approve_team', $keys); // ADR-910 R2 : the team manager is a TEAM perimeter
         $this->assertEmpty(array_filter($keys, fn ($k) => str_starts_with($k, 'workforce.leave') || str_starts_with($k, 'workforce.planning')), 'no dormant right');
 
         // Activating Leave later grants nothing to the chef.

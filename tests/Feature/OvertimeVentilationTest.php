@@ -31,6 +31,10 @@ use Tests\TestCase;
  *
  * Constraint: ZERO modification of financial calculators.
  * The total overtime_cents must remain identical to the ventilated sum.
+ *
+ * ADR-910 R0 (GA-04) — these hours come from the inherited (legacy) threshold : they are NOT qualified, so the
+ * ventilation keeps the HOURS (to qualify) but values NOTHING (every *_cents is 0) ; only C4 tranches with a
+ * validated rate are ever valued (WfLot5CountingTest).
  */
 class OvertimeVentilationTest extends TestCase
 {
@@ -230,9 +234,8 @@ class OvertimeVentilationTest extends TestCase
         $this->assertEquals(5.0, $gb['overtime_25_hours']);
         $this->assertEquals(0.0, $gb['overtime_50_hours']);
         $this->assertEquals(0.0, $gb['overtime_daily_hours']);
-        $this->assertGreaterThan(0, $gb['overtime_25_cents']);
-        $this->assertSame(0, $gb['overtime_50_cents']);
-        $this->assertSame(0, $gb['overtime_daily_cents']);
+        $this->assertSame([0, 0, 0, 0], [$gb['overtime_cents'], $gb['overtime_25_cents'], $gb['overtime_50_cents'], $gb['overtime_daily_cents']], 'unqualified hours are never valued');
+        $this->assertFalse($gb['overtime_unqualified_valued']);
 
         // Ventilated sum == total
         $ventilatedSum = $gb['overtime_25_cents'] + $gb['overtime_50_cents'] + $gb['overtime_daily_cents'];
@@ -271,7 +274,7 @@ class OvertimeVentilationTest extends TestCase
         $this->assertEquals(8.0, $gb['overtime_25_hours']);
         $this->assertEquals(4.0, $gb['overtime_50_hours']);
         $this->assertEquals(0.0, $gb['overtime_daily_hours']);
-        $this->assertGreaterThan(0, $gb['overtime_50_cents']);
+        $this->assertSame(0, $gb['overtime_50_cents'], 'unqualified hours are never valued');
 
         $ventilatedSum = $gb['overtime_25_cents'] + $gb['overtime_50_cents'] + $gb['overtime_daily_cents'];
         $this->assertSame($gb['overtime_cents'], $ventilatedSum);
@@ -296,7 +299,7 @@ class OvertimeVentilationTest extends TestCase
         $this->assertEquals(2.0, $gb['overtime_daily_hours']);
         $this->assertEquals(5.0, $gb['overtime_25_hours']); // 5h weekly < 8h threshold
         $this->assertEquals(0.0, $gb['overtime_50_hours']);
-        $this->assertGreaterThan(0, $gb['overtime_daily_cents']);
+        $this->assertSame(0, $gb['overtime_daily_cents'], 'unqualified hours are never valued');
 
         $ventilatedSum = $gb['overtime_25_cents'] + $gb['overtime_50_cents'] + $gb['overtime_daily_cents'];
         $this->assertSame($gb['overtime_cents'], $ventilatedSum);
@@ -368,7 +371,8 @@ class OvertimeVentilationTest extends TestCase
         $gb = $line->gross_breakdown;
 
         $ventilatedHours = $gb['overtime_25_hours'] + $gb['overtime_50_hours'] + $gb['overtime_daily_hours'];
-        $this->assertEquals($gb['overtime_hours'], round($ventilatedHours, 2));
+        $this->assertEquals($gb['overtime_hours_to_qualify'], round($ventilatedHours, 2), 'observed hours, to qualify');
+        $this->assertEquals(0.0, $gb['overtime_hours'], 'no valued overtime hour (ADR-910 GA-04)');
     }
 
     // ═══════════════════════════════════════════════════════

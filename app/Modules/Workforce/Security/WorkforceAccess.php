@@ -164,7 +164,8 @@ class WorkforceAccess
     public static function viewAllWith(callable $has, string $domain): bool
     {
         return match ($domain) {
-            'leave' => $has('workforce.leave_view_all') || $has('workforce.leave_approve'),
+            // ADR-910 R2 (GA-05) — approving is an ACTION, never a perimeter : only « see all absences » opens the company
+            'leave' => $has('workforce.leave_view_all'),
             'time' => $has('workforce.timesheet_approve') || $has('workforce.time_manage'),
             // 'employee' = capacité RH de voir tous les collaborateurs (et leurs documents individuels).
             // ADR-817 (D4) : CONSULTER tout le monde = `workforce.view` + (`workforce.manage` OU `workforce.view_all`).
@@ -175,6 +176,12 @@ class WorkforceAccess
             'planning' => ($has('workforce.view') && $has('workforce.manage')) || $has('workforce.planning_publish'),
             default => false,
         };
+    }
+
+    /** ADR-910 R2 — publishing / replacing / deciding swaps : company-wide or team variant (the perimeter bounds it). */
+    public static function canPublishPlanning(Request $request): bool
+    {
+        return static::has($request, 'workforce.planning_publish') || static::has($request, 'workforce.planning_publish_team');
     }
 
     /** Les ids des collaborateurs visibles par l'utilisateur dans un domaine (soi + rapports directs). */

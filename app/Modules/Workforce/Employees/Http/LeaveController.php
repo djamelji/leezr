@@ -38,9 +38,10 @@ class LeaveController extends Controller
                 perPage: $perPage,
             );
         } else {
-            // File d'approbation = vue de gestion : réservée aux capacités « voir tout » congés.
-            abort_unless(WorkforceAccess::hasViewAll($request, 'leave'), 403, 'Not authorized to view the approval queue.');
-            $leaves = LeaveRequestReadModel::pendingForApproval($companyId, $perPage);
+            // Approval queue : the company for « see all », otherwise the approver's own reports (ADR-910 R2), never oneself
+            $all = WorkforceAccess::hasViewAll($request, 'leave');
+            abort_unless($all || WorkforceAccess::can($request, 'workforce.leave_approve'), 403, 'Not authorized to view the approval queue.');
+            $leaves = LeaveRequestReadModel::pendingForApproval($companyId, $perPage, $all ? null : array_values(array_diff(WorkforceAccess::visibleEmployeeIds($request, 'employee'), [WorkforceAccess::requesterEmployee($request)?->id])));
         }
 
         return response()->json($leaves);
@@ -81,11 +82,7 @@ class LeaveController extends Controller
         return optional(WorkforceAccess::requesterEmployee($request))->id === $employeeId;
     }
 
-    /**
-     * Lot 3 §7 (ADR-716) — shifts PUBLIÉS impactés par une demande de congé, présentés au décideur
-     * AVANT approbation. Lecture seule : ne modifie ni les shifts ni le solde ; aucun bannissement
-     * automatique. Réutilise le modèle Shift (pas de projection parallèle). Aucun motif médical ici.
-     */
+    /** Lot 3 §7 (ADR-716) — PUBLISHED shifts impacted by a request, shown before approval (read only, no medical reason). */
     public function impactedShifts(Request $request, int $id): JsonResponse
     {
         $leave = $this->leave($request, $id);
@@ -165,6 +162,7 @@ class LeaveController extends Controller
 
         // W-G3 : périmètre manager — on ne peut approuver que les demandes de collaborateurs visibles.
         $this->guardLeave($request, $leaveRequest->employee_id, 'Not authorized to approve this leave request.');
+        abort_if($why = \App\Modules\Workforce\Absences\AbsenceDecisionPolicy::decisionRefusal($request->user(), $request->attributes->get('company'), $leaveRequest), 403, $why ?? ''); // ADR-910 R2
 
         return $this->domain(fn () => app(ApproveLeaveRequestUseCase::class)->execute(
                 request: $leaveRequest,
@@ -180,6 +178,7 @@ class LeaveController extends Controller
 
         // W-G3 : périmètre manager — on ne peut refuser que les demandes de collaborateurs visibles.
         $this->guardLeave($request, $leaveRequest->employee_id, 'Not authorized to reject this leave request.');
+        abort_if($why = \App\Modules\Workforce\Absences\AbsenceDecisionPolicy::decisionRefusal($request->user(), $request->attributes->get('company'), $leaveRequest), 403, $why ?? ''); // ADR-910 R2
 
         return $this->domain(fn () => app(RejectLeaveRequestUseCase::class)->execute(
                 request: $leaveRequest,
@@ -192,6 +191,7 @@ class LeaveController extends Controller
     {
         $validated = $request->validate(['cancellation_reason' => 'nullable|string|max:1000']);
         $leaveRequest = $this->leave($request, $id);
+        $this->guardLeave($request, $leaveRequest->employee_id, 'Not authorized to cancel this leave request.'); // ADR-910 R2 : the perimeter, also here
 
         return $this->domain(fn () => app(CancelLeaveRequestUseCase::class)->execute(
                 request: $leaveRequest,

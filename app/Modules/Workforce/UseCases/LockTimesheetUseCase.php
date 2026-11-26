@@ -28,6 +28,8 @@ class LockTimesheetUseCase
                 throw new \DomainException("Cannot lock timesheet: status is '{$locked->status}', expected 'approved'.");
             }
 
+            \App\Modules\Workforce\Time\TimesheetPeriodClock::assertDecidable($locked); // ADR-910 R1 (GA-14)
+
             // CORR #3: Module workforce_payroll must be enabled
             $payrollActive = CompanyModuleActivationReason::where('company_id', $locked->company_id)
                 ->where('module_key', 'workforce_payroll')

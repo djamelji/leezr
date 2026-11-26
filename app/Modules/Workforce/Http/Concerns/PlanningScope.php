@@ -29,4 +29,16 @@ trait PlanningScope
 
         return null;
     }
+
+    /** ADR-910 R2 (GA-05) — 403 when one of these shifts belongs to someone outside the planning perimeter. */
+    protected function guardShiftIdsScope(Request $request, array $shiftIds): ?JsonResponse
+    {
+        $visible = $this->planningScope($request);
+        if ($visible !== null && \App\Core\Workforce\Shift::withoutGlobalScopes()->where('company_id', $request->attributes->get('company_id'))
+            ->whereIn('id', $shiftIds)->whereNotIn('employee_id', $visible)->exists()) {
+            return response()->json(['message' => __('planning_compliance.out_of_perimeter')], 403);
+        }
+
+        return null;
+    }
 }

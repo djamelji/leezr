@@ -19,4 +19,9 @@ return [
     'payroll_authorization' => ':count absence(s) sans décision d\'autorisation (à examiner ou non autorisée) : à décider dans le dossier d\'absence.',
     'payroll_documents' => ':count absence(s) avec un justificatif attendu, en retard ou refusé (information, aucune retenue automatique).',
     'system_identity' => 'Type défini par le Market : seule sa politique est modifiable.',
+    // ADR-910 R2 (GA-31) — the type's « who validates / who declares », applied by the server
+    'validator_required' => 'Ce type d\'absence est validé par : :who. Votre décision n\'est pas prise en compte.',
+    'declarer_refused' => 'Ce type d\'absence ne peut pas être déclaré par vous (réservé à : :who).',
+    'pending_validation' => 'Absence enregistrée : elle attend la validation de :who.',
+    'actors' => ['employee' => 'le salarié', 'manager' => 'le manager', 'hr' => 'les RH'],
 ];

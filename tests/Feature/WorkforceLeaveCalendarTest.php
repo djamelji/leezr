@@ -188,7 +188,7 @@ class WorkforceLeaveCalendarTest extends TestCase
             'status' => \App\Core\Workforce\Shift::STATUS_DRAFT, 'template_snapshot' => [],
         ]);
 
-        $approver = $this->userWith(['workforce.leave_request', 'workforce.leave_approve']);
+        $approver = $this->userWith(['workforce.leave_request', 'workforce.leave_approve', 'workforce.leave_view_all']); // ADR-910 R2 : company-wide approver = explicit « see all »
         $res = $this->actingAs($approver)
             ->getJson("/api/workforce/leaves/{$lr->id}/impacted-shifts", ['X-Company-Id' => $this->company->id])
             ->assertOk();
@@ -202,7 +202,7 @@ class WorkforceLeaveCalendarTest extends TestCase
     public function test_approve_inline_then_double_approve_fails(): void
     {
         $lr = $this->leave($this->report, 'pending');
-        $approver = $this->userWith(['workforce.leave_request', 'workforce.leave_approve']);
+        $approver = $this->userWith(['workforce.leave_request', 'workforce.leave_approve', 'workforce.leave_view_all']); // ADR-910 R2 : company-wide approver = explicit « see all »
 
         $this->actingAs($approver)->postJson("/api/workforce/leaves/{$lr->id}/approve", [], ['X-Company-Id' => $this->company->id])
             ->assertOk()->assertJsonFragment(['status' => 'approved']);
@@ -216,7 +216,7 @@ class WorkforceLeaveCalendarTest extends TestCase
     public function test_reject_inline(): void
     {
         $lr = $this->leave($this->report, 'pending');
-        $approver = $this->userWith(['workforce.leave_request', 'workforce.leave_approve']);
+        $approver = $this->userWith(['workforce.leave_request', 'workforce.leave_approve', 'workforce.leave_view_all']); // ADR-910 R2 : company-wide approver = explicit « see all »
 
         $this->actingAs($approver)->postJson("/api/workforce/leaves/{$lr->id}/reject", ['review_note' => 'Période chargée'], ['X-Company-Id' => $this->company->id])
             ->assertOk()->assertJsonFragment(['status' => 'rejected']);

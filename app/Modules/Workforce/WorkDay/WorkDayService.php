@@ -116,8 +116,18 @@ final class WorkDayService
         if ($type->consumesBalance()) {
             throw ValidationException::withMessages(['leave_type_id' => __('presence.errors.leave_type_consumes')]);
         }
+        // ADR-910 R2 (GA-31) — never for oneself (except the owner) ; the type's « declarable by » ; approved at once only
+        // when the declarer also VALIDATES this type, otherwise it waits for its validator (never auto-approved)
+        $company = \App\Core\Models\Company::withoutGlobalScopes()->findOrFail($employee->company_id);
+        if ((int) $employee->user_id === (int) $actor->id && ! $actor->isOwnerOf($company)) {
+            throw ValidationException::withMessages(['leave_type_id' => __('absences.not_self')]);
+        }
+        if (\App\Core\System\SchemaGate::ready('absences') && ! \App\Modules\Workforce\Absences\AbsenceDecisionPolicy::canDeclare($actor, $company, $type)) {
+            throw ValidationException::withMessages(['leave_type_id' => __('absences.declarer_refused', ['who' => collect($type->declarable_by)->map(fn ($r) => __('absences.actors.'.$r))->implode(' / ')])]);
+        }
+        $validates = ! \App\Core\System\SchemaGate::ready('absences') || \App\Modules\Workforce\Absences\AbsenceDecisionPolicy::canValidateType($actor, $company, $type);
 
-        return DB::transaction(function () use ($actor, $employee, $date, $type, $window, $zone, $reason, $dateTo) {
+        return DB::transaction(function () use ($actor, $employee, $date, $type, $window, $zone, $reason, $dateTo, $validates) {
             if ($window) {
                 $from = $window[0]->setTimezone($zone);
                 $to = $window[1]->setTimezone($zone);
@@ -130,9 +140,9 @@ final class WorkDayService
                     daysCountHundredths: (CarbonImmutable::parse($date)->diffInDays(CarbonImmutable::parse($last)) + 1) * 100, reason: $reason);
             }
 
-            $leave->forceFill(['metadata' => array_merge($leave->metadata ?? [], ['absence_state' => 'confirmed', 'declared_by' => $actor->id])])->save(); // Lot 3
+            $leave->forceFill(['metadata' => array_merge($leave->metadata ?? [], ['absence_state' => 'confirmed', 'declared_by' => $actor->id] + ($validates ? [] : ['pending_validation' => true]))])->save(); // Lot 3
 
-            return app(ApproveLeaveRequestUseCase::class)->execute(request: $leave->fresh(), reviewerId: $actor->id, reviewNote: $reason);
+            return $validates ? app(ApproveLeaveRequestUseCase::class)->execute(request: $leave->fresh(), reviewerId: $actor->id, reviewNote: $reason) : $leave->fresh();
         });
     }
 }

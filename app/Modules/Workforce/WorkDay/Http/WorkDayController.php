@@ -29,7 +29,8 @@ class WorkDayController extends Controller
             // the types a manager may record without the employee's own request (no balance consumed)
             'absence_types' => \App\Core\Workforce\LeaveType::withoutCompanyScope()->where('company_id', $employee->company_id)->where('enabled', true)
                 ->where('accrual_mode', \App\Core\Workforce\LeaveType::ACCRUAL_NONE)->orderBy('sort_order')->get()
-                ->filter(fn ($t) => ! \App\Core\System\SchemaGate::ready('absences') || ($t->archived_at === null && in_array('manager', $t->declarable_by ?: ['manager'], true) || in_array('hr', $t->declarable_by ?: ['hr'], true)))
+                // ADR-910 R2 / GA-36 — never an archived type ; only the types THIS reader may declare (server rule)
+                ->filter(fn ($t) => ! \App\Core\System\SchemaGate::ready('absences') || ($t->archived_at === null && \App\Modules\Workforce\Absences\AbsenceDecisionPolicy::canDeclare($request->user(), $request->attributes->get('company'), $t)))
                 ->map(fn ($t) => ['id' => $t->id, 'code' => $t->code, 'name' => $t->name] + (\App\Core\System\SchemaGate::ready('absences') // Finalisation 2 : the policy shown when choosing
                     ? array_intersect_key(app(\App\Modules\Workforce\Absences\AbsenceFileService::class)->policy($t), array_flip(['category', 'durations', 'counting_unit', 'justification', 'delay_hours'])) : []))->values()]);
     }
@@ -53,7 +54,8 @@ class WorkDayController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['leave_request_id' => $leave->id, 'day' => $this->days->build((int) $employee->company_id, (int) $employee->id, $data['date'])], 201);
+        return response()->json(['leave_request_id' => $leave->id, 'status' => $leave->status, 'pending_validation' => (bool) ($leave->metadata['pending_validation'] ?? false),
+            'day' => $this->days->build((int) $employee->company_id, (int) $employee->id, $data['date'])], 201);
     }
 
     public function regularize(Request $request, int $employeeId): JsonResponse
@@ -84,7 +86,7 @@ class WorkDayController extends Controller
             'declare_absence' => WorkforceAccess::can($request, 'workforce.leave_approve') && WorkforceAccess::canViewEmployeeData($request, $employee->id, 'leave'),
             'qualify' => WorkforceAccess::canQualifyPresence($request, $employee->id), // C3.1 : the same server rule as the decision
             'regularize' => WorkforceAccess::can($request, 'workforce.time_manage'),
-            'replace' => WorkforceAccess::can($request, 'workforce.planning_publish'),
+            'replace' => WorkforceAccess::canPublishPlanning($request), // ADR-910 R2 : company or team publisher (perimeter checked on the action)
         ];
     }
 }

@@ -99,7 +99,7 @@ class C23PayrollDaysTest extends TestCase
         $this->assertNotNull(PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $driver->id)->first(), 'the hourly people are prepared');
     }
 
-    public function test_c231_hours_beyond_an_inherited_threshold_are_kept_but_never_declared_as_overtime(): void
+    public function test_c231_hours_beyond_an_inherited_threshold_are_kept_to_qualify_never_valued(): void
     {
         $e = $this->employee('Livreur', 'horaire', 35, 'monthly', [[480, null], [480, null]], 'hours');
         TimesheetPeriod::withoutGlobalScopes()->where('employee_id', $e->id)->update(['total_overtime_minutes' => 120]);
@@ -110,7 +110,9 @@ class C23PayrollDaysTest extends TestCase
         $run = app(ComputePayrollUseCase::class)->execute($run, $this->user->id)->fresh();
         $l = PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $e->id)->first();
         $this->assertSame([false, 120], [$l->gross_breakdown['overtime_qualified'], (int) $l->gross_breakdown['overtime_unqualified_minutes']]);
-        $this->assertGreaterThan(0, (int) $l->gross_breakdown['overtime_cents'], 'the amount is kept as before (nothing changes silently)');
+        // ADR-910 R0 (GA-04) — never valued while not qualified (the hours stay visible as a variable to qualify)
+        $this->assertSame(0, (int) $l->gross_breakdown['overtime_cents'], 'an unqualified hour never becomes an amount');
+        $this->assertEquals(2.0, $l->gross_breakdown['overtime_hours_to_qualify']);
         $a = collect($l->anomalies)->firstWhere('type', 'overtime_unqualified');
         $this->assertSame([120, ['derived_weekly_over_5']], [$a['minutes'], $a['basis']]);
     }

@@ -49,7 +49,7 @@ class PresenceIncidentController extends Controller
             'day' => $day['employees'][$i->employee_id] ?? null,
             'qualifications' => PresenceIncident::QUALIFICATIONS[$i->type] ?? [],
             'can' => ['decide' => \App\Modules\Workforce\Security\WorkforceAccess::canQualifyPresence($request, (int) $i->employee_id), 'record_absence' => $request->user()->hasCompanyPermission($company, 'workforce.leave_approve'),
-                'replace' => $request->user()->hasCompanyPermission($company, 'workforce.planning_publish') && $i->shift_id && in_array($i->type, ['not_arrived', 'presumed_absence'], true) && $i->isOpen()],
+                'replace' => \App\Modules\Workforce\Security\WorkforceAccess::canPublishPlanning($request) && $i->shift_id && in_array($i->type, ['not_arrived', 'presumed_absence'], true) && $i->isOpen()],
             'has_account' => (bool) $i->employee?->user_id,
             'absence_types' => \App\Core\Workforce\LeaveType::withoutCompanyScope()->where('company_id', $i->company_id)->where('enabled', true)->where('accrual_mode', 'none')->orderBy('sort_order')->get(['id', 'code', 'name']),
         ]]);

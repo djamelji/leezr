@@ -20,7 +20,7 @@ final class PlanningSetupReadiness implements ModuleReadiness
             ['key' => 'access_decided', 'ok' => in_array('access', $setup->completed_steps ?? [], true)],
             ['key' => 'workforce_framework', 'required' => false, 'ok' => $company->convention_confirmed_at !== null],
             ['key' => 'publisher_assigned', 'required' => false, 'ok' => CompanyRole::query()->where('company_id', $company->id)->where('key', '!=', 'owner')
-                ->whereHas('permissions', fn ($q) => $q->where('key', 'workforce.planning_publish'))->exists()],
+                ->whereHas('permissions', fn ($q) => $q->whereIn('key', ['workforce.planning_publish', 'workforce.planning_publish_team']))->exists()],
         ];
     }
 

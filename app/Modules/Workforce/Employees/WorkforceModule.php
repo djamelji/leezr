@@ -79,7 +79,7 @@ class WorkforceModule implements ModuleDefinition
                 // reste `workforce.manage`, bornée au périmètre). Jamais ajoutée implicitement à un rôle existant.
                 ['key' => 'workforce.view_all', 'label' => 'View All Employee Files', 'is_admin' => true, 'hint' => 'Read every employee file of the company (no modification).'],
                 ['key' => 'workforce.time_manage', 'label' => 'Manage Time Entries', 'hint' => 'Correct and manage time tracking entries.'],
-                ['key' => 'workforce.time_approve', 'label' => 'Approve Timesheets', 'is_admin' => true, 'hint' => 'Validate and approve employee timesheets.'],
+                ['key' => 'workforce.time_approve', 'label' => 'Lock Timesheets for Payroll', 'is_admin' => true, 'hint' => 'Validate and approve employee timesheets.'],
                 ['key' => 'workforce.admin', 'inert' => true /* ADR-807 : guards nothing (ADR-800/806) — kept, see ADR-807 §2 */, 'label' => 'Workforce Administration', 'is_admin' => true, 'hint' => 'Full workforce administration access.'],
                 ['key' => 'workforce.timesheet_view', 'label' => 'View Timesheets', 'hint' => 'View own timesheets.'],
                 ['key' => 'workforce.timesheet_submit', 'label' => 'Submit Timesheets', 'hint' => 'Submit timesheets for approval.'],
@@ -149,10 +149,12 @@ class WorkforceModule implements ModuleDefinition
                 [
                     'key' => 'workforce.manager',
                     'label' => 'Team Manager (planning & approvals)',
-                    'hint' => 'See your team, build & publish planning, approve timesheets and leave — no compensation.',
+                    'hint' => 'Direct reports only: build & publish planning, qualify missing time, decide absences and approve timesheets — no compensation, never for oneself.',
                     // Manager opérationnel : équipe + planning + validations congés/feuilles. SANS rémunération,
                     // SANS contrats, SANS paie. VOIT Collaborateurs, Temps, Congés, Organisation.
-                    'permissions' => ['workforce.view', 'workforce.timesheet_view', 'workforce.timesheet_approve', 'workforce.planning_view', 'workforce.planning_manage', 'workforce.planning_publish', 'workforce.leave_request', 'workforce.leave_view_all', 'workforce.leave_approve'],
+                    // ADR-910 R2 (GA-05) — a TEAM manager acts on his direct reports only : team variants, no « see all »
+                    // (granting this group to a role adds these ; roles already configured are never changed)
+                    'permissions' => ['workforce.view', 'workforce.timesheet_view', 'workforce.timesheet_approve_team', 'workforce.planning_view', 'workforce.planning_manage', 'workforce.planning_publish_team', 'workforce.leave_request', 'workforce.leave_approve', 'workforce.presence_qualify'],
                     'is_admin' => true,
                 ],
                 [

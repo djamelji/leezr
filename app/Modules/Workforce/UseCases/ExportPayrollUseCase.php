@@ -14,6 +14,20 @@ class ExportPayrollUseCase
             throw new \DomainException("Cannot export PayrollRun: status is '{$run->status}', expected 'validated'.");
         }
 
+        // ADR-910 R0 (GA-01) — re-checked at export from the CURRENT data : complete population, every timesheet read
+        // still locked (a reopened sheet means the computed hours may be stale)
+        \App\Modules\Workforce\Payroll\PayrollPopulation::assertComplete($run, 'export');
+        $stale = [];
+        foreach ($run->lines()->get(['id', 'timesheet_period_id', 'timesheet_snapshot']) as $l) {
+            $ids = (array) (($l->timesheet_snapshot ?? [])['timesheet_period_ids'] ?? [$l->timesheet_period_id]);
+            if (\App\Core\Workforce\TimesheetPeriod::withoutGlobalScopes()->whereIn('id', array_filter($ids))->where('status', '!=', \App\Core\Workforce\TimesheetPeriod::STATUS_LOCKED)->exists()) {
+                $stale['timesheet'] = __('payroll_population.stale_timesheet');
+            }
+        }
+        if ($stale) {
+            throw new \DomainException(__('payroll_population.export_stale', ['list' => implode(', ', $stale)]));
+        }
+
         // Build export_payload for each line
         $lines = $run->lines()->with('employee')->get();
         foreach ($lines as $line) {

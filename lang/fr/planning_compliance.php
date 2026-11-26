@@ -83,4 +83,5 @@ return [
         'work_days_week_max' => 'jours par semaine', 'consecutive_work_days_max' => 'jours consécutifs', 'weekly_hours_avg_max' => 'moyenne glissante',
         'weekly_hours_avg_weeks' => 'période glissante',
     ],
+    'out_of_perimeter' => 'Certains créneaux concernent des collaborateurs hors de votre périmètre : vous ne pouvez publier que pour votre équipe.',
 ];
