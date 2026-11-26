@@ -18,4 +18,5 @@ return [
     'hours_unit_needs_hours' => 'This type is counted in hours: give the hours of the absence.',
     'payroll_authorization' => ':count absence(s) without an authorization decision (to review or not authorized): decide in the absence file.',
     'payroll_documents' => ':count absence(s) with a document expected, late or refused (information, no automatic deduction).',
+    'system_identity' => 'Type defined by the Market: only its policy can be changed.',
 ];

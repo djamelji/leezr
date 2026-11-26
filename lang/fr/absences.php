@@ -18,4 +18,5 @@ return [
     'hours_unit_needs_hours' => 'Ce type se décompte en heures : indiquez les heures de l\'absence.',
     'payroll_authorization' => ':count absence(s) sans décision d\'autorisation (à examiner ou non autorisée) : à décider dans le dossier d\'absence.',
     'payroll_documents' => ':count absence(s) avec un justificatif attendu, en retard ou refusé (information, aucune retenue automatique).',
+    'system_identity' => 'Type défini par le Market : seule sa politique est modifiable.',
 ];

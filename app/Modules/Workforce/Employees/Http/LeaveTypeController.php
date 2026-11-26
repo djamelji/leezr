@@ -76,6 +76,12 @@ class LeaveTypeController extends Controller
             ->toArray();
         $data = $this->policyOnly($request->validate($rules));
         if ($type->is_system) { // Finalisation 2 : a Market type keeps its code / accrual ; its POLICY is the Company's
+            $identity = array_diff_key($data, array_flip(array_merge(self::POLICY_FIELDS, ['enabled'])));
+            foreach ($identity as $k => $v) { // the same value resent by the form is fine ; a CHANGE is refused, never ignored silently
+                if ($v !== null && (string) $v !== (string) ($k === 'annual_entitlement_days' ? $type->annual_entitlement_hundredths / 100 : $type->getAttribute($k))) {
+                    return response()->json(['message' => 'Cannot update a system leave type (only its policy).', 'errors' => [$k => [__('absences.system_identity')]]], 422);
+                }
+            }
             $data = array_intersect_key($data, array_flip(array_merge(self::POLICY_FIELDS, ['enabled'])));
         }
         $this->assertFloor((int) $type->company_id, $data + ['category' => $type->category]);

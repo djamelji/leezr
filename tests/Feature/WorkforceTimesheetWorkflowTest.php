@@ -284,8 +284,10 @@ class WorkforceTimesheetWorkflowTest extends TestCase
             'status' => LeaveRequest::STATUS_PENDING,
         ]);
 
+        // ADR-909 : a type already used is ARCHIVED (its history kept), never deleted
         $response = $this->api('deleteJson', "/api/workforce/leaves/types/{$this->leaveType->id}");
-        $response->assertStatus(422);
+        $response->assertOk()->assertJson(['archived' => true]);
+        $this->assertNotNull(LeaveType::withoutGlobalScopes()->find($this->leaveType->id)?->archived_at);
     }
 
     public function test_cannot_delete_system_leave_type(): void

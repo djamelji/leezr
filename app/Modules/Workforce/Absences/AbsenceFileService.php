@@ -103,6 +103,7 @@ final class AbsenceFileService
         $just = ['required' => 'expected', 'optional' => 'optional', 'none' => 'not_required'][$p['justification']];
         $due = $just === 'expected' && $p['delay_hours'] ? CarbonImmutable::parse($l->created_at ?? now())->addHours($p['delay_hours']) : null;
         LeaveRequest::withoutEvents(fn () => $l->forceFill(['authorization_status' => $auth, 'justification_status' => $just, 'justification_due_at' => $due])->saveQuietly());
+        $l->syncChanges(); // still a CREATION for the next listeners (live events / webhooks « leave.requested »), not an update
         $this->event($l, 'declared', $actor, $own ? 'employee' : ($actor ? 'manager' : 'system'), ['authorization' => $auth, 'justification' => $just, 'due' => $due?->toIso8601String()]);
         if ($just === 'expected') {
             $this->tellEmployee($l, 'workforce.absence_justification_expected');
