@@ -861,6 +861,13 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
                 >
                   {{ t('workforceMe.leaveSplit', { year: balance.period_year, yearDays: t('workforceMe.daysUnit', { count: toDays(balance.available) }), carried: t('workforceMe.daysUnit', { count: toDays(balance.carried_over) }) }) }}
                 </div>
+                <div
+                  v-if="balance.being_acquired"
+                  class="text-caption text-medium-emphasis"
+                  :data-test="`me-leave-being-acquired-${balance.leave_type_id}`"
+                >
+                  {{ t('workforceMe.beingAcquired', { days: t('workforceMe.daysUnit', { count: toDays(balance.being_acquired) }) }) }}
+                </div>
               </div>
               <div
                 class="me-row__value"

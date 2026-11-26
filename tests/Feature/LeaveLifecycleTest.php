@@ -122,7 +122,11 @@ class LeaveLifecycleTest extends TestCase
 
         $type = LeaveType::withoutGlobalScopes()->where('company_id', $this->company->id)->where('code', 'annual_leave')->first();
         $bal = LeaveLedger::computeBalance($this->company->id, $emp->id, $type->id);
-        $this->assertGreaterThan(0, (int) $bal['accrued'], 'le salarié dispose d\'un solde dès l\'activation du contrat');
+        // ADR-910 R5 (GA-18) — the running month is a PROJECTION, never credited before it is over : shown apart
+        $this->assertSame(0, (int) $bal['accrued'], 'nothing acquired before the month is over');
+        $row = collect(\App\Modules\Workforce\ReadModels\LeaveBalanceReadModel::forEmployee($this->company->id, $emp->id))->firstWhere('leave_type_id', $type->id);
+        $this->assertGreaterThan(0, (int) $row['being_acquired'], 'the employee sees the month being acquired from the activation');
+        $this->assertSame(0, (int) $row['usable'], 'a projection is never usable');
     }
 
     /** ADR-818 (chantier G) — Leave enabled AFTER the contracts : active employees get their balance opened, once. */
@@ -133,7 +137,9 @@ class LeaveLifecycleTest extends TestCase
         $listener->handle(new \App\Core\Events\ModuleEnabled($this->company, 'workforce_leave', true));
         $type = LeaveType::withoutGlobalScopes()->where('company_id', $this->company->id)->where('code', 'annual_leave')->firstOrFail();
         $first = (int) LeaveLedger::computeBalance($this->company->id, $emp->id, $type->id)['accrued'];
-        $this->assertGreaterThan(0, $first, 'the active contract is recognised : a balance is open');
+        // ADR-910 R5 (GA-18) — recognised as a month BEING acquired (projection), credited once over
+        $this->assertSame(0, $first, 'nothing credited for a running month');
+        $this->assertGreaterThan(0, (int) collect(\App\Modules\Workforce\ReadModels\LeaveBalanceReadModel::forEmployee($this->company->id, $emp->id))->firstWhere('leave_type_id', $type->id)['being_acquired']);
 
         $listener->handle(new \App\Core\Events\ModuleEnabled($this->company, 'workforce_leave'));
         $this->assertSame($first, (int) LeaveLedger::computeBalance($this->company->id, $emp->id, $type->id)['accrued'], 'idempotent : re-enabling never credits twice');
@@ -169,8 +175,8 @@ class LeaveLifecycleTest extends TestCase
     {
         $type = $this->annualLeaveType();
         $emp = $this->activeEmployee();
-        // Donne un solde suffisant.
-        app(AccrueLeaveUseCase::class)->execute($this->company->id, now()->format('Y-m'));
+        // Donne un solde suffisant (ADR-910 R5 : le dernier mois ÉCOULÉ, jamais le mois en cours).
+        app(AccrueLeaveUseCase::class)->execute($this->company->id, now()->subMonthNoOverflow()->format('Y-m'));
 
         $req = app(RequestLeaveUseCase::class)->execute(
             employee: $emp, leaveTypeId: $type->id,
@@ -195,7 +201,7 @@ class LeaveLifecycleTest extends TestCase
     {
         $type = $this->annualLeaveType();
         $emp = $this->activeEmployee();
-        app(AccrueLeaveUseCase::class)->execute($this->company->id, now()->format('Y-m'));
+        app(AccrueLeaveUseCase::class)->execute($this->company->id, now()->subMonthNoOverflow()->format('Y-m'));
 
         $req = app(RequestLeaveUseCase::class)->execute(
             employee: $emp, leaveTypeId: $type->id,

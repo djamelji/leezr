@@ -72,20 +72,8 @@ class ActivateContractUseCase
             return $contract->fresh();
         });
 
-        // W-HR-UX-5 (P3) — accrual à l'embauche : le salarié a désormais un contrat actif, condition
-        // exacte du moteur d'acquisition. On lui crédite la part du MOIS COURANT pour chaque type dont
-        // une règle d'accrual mensuel est configurée (no-op si aucune → module congés inactif/non seedé).
-        // Hors transaction + non bloquant : un échec d'accrual ne doit JAMAIS annuler l'activation.
-        // Idempotent (clé accrual:{emp}:{type}:{YYYY-MM}) → aucun double avec le batch mensuel.
-        try {
-            app(AccrueLeaveUseCase::class)->executeForEmployee(
-                $activated->company_id,
-                $activated->employee_id,
-                now()->format('Y-m'),
-            );
-        } catch (\Throwable $e) {
-            report($e);
-        }
+        // ADR-910 R5 (GA-18) — no credit at hiring any more : the running month is a PROJECTION (shown « being acquired »
+        // by the balances), credited once over by the monthly run (prorata of the hiring day, same idempotent key)
 
         return $activated;
     }

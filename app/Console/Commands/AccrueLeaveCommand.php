@@ -16,13 +16,14 @@ use Illuminate\Console\Command;
  */
 class AccrueLeaveCommand extends Command
 {
-    protected $signature = 'leave:accrue {--period= : YYYY-MM (défaut = mois courant)} {--company= : limiter à une company}';
+    protected $signature = 'leave:accrue {--period= : YYYY-MM (défaut = dernier mois écoulé ; jamais le mois courant ni un mois futur)} {--company= : limiter à une company}';
 
     protected $description = 'Acquisition mensuelle des congés pour les companies avec module workforce_leave (idempotent)';
 
     public function handle(AccrueLeaveUseCase $useCase): int
     {
-        $period = $this->option('period') ?: now()->format('Y-m');
+        // ADR-910 R5 (GA-18) — the month just OVER (run on the 1st) : a running or future month is never credited
+        $period = $this->option('period') ?: now()->subMonthNoOverflow()->format('Y-m');
 
         $query = CompanyModule::query()
             ->where('module_key', 'workforce_leave')
@@ -35,19 +36,21 @@ class AccrueLeaveCommand extends Command
         $companyIds = $query->pluck('company_id')->unique()->values();
 
         $total = 0;
+        $failed = 0;
         foreach ($companyIds as $cid) {
             try {
                 $processed = $useCase->execute((int) $cid, $period);
                 $total += $processed;
                 $this->line("company #{$cid}: {$processed} salarié(s) crédité(s) pour {$period}");
             } catch (\Throwable $e) {
-                report($e);
+                $failed++;
+                $e instanceof \DomainException ? null : report($e);
                 $this->error("company #{$cid}: {$e->getMessage()}");
             }
         }
 
         $this->info("Accrual {$period} terminé : {$companyIds->count()} company(ies), {$total} salarié(s) traité(s).");
 
-        return self::SUCCESS;
+        return $failed > 0 ? self::FAILURE : self::SUCCESS;
     }
 }

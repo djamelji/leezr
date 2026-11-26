@@ -37,6 +37,7 @@ class AccrueLeaveUseCase
         if ($month < 1 || $month > 12) {
             throw new \DomainException("Invalid month in period_key: {$month}");
         }
+        self::assertAccruable($companyId, $periodKey);
 
         // Get all enabled leave types with monthly accrual for this company
         $leaveTypes = LeaveType::withoutCompanyScope()
@@ -113,6 +114,7 @@ class AccrueLeaveUseCase
         if ($month < 1 || $month > 12) {
             throw new \DomainException("Invalid month in period_key: {$month}");
         }
+        self::assertAccruable($companyId, $periodKey, checkOrder: false);
 
         $leaveTypes = LeaveType::withoutCompanyScope()
             ->where('company_id', $companyId)
@@ -130,6 +132,27 @@ class AccrueLeaveUseCase
         $factor = $f['factor'];
 
         return $this->accrueEmployee($companyId, $employeeId, $leaveTypes, $periodKey, $month, $factor, $f);
+    }
+
+    /**
+     * ADR-910 R5 (GA-18) — a month is ACQUIRED once it is over : a current or future month is a projection, never a credit
+     * (the screens show it apart as « being acquired ») ; months are credited in order — the next month after the last
+     * one credited for the company, or any earlier month (idempotent re-run, a gap filled) — never with a gap.
+     */
+    public static function assertAccruable(int $companyId, string $periodKey, bool $checkOrder = true): void
+    {
+        $current = now()->format('Y-m');
+        if ($periodKey >= $current) {
+            throw new \DomainException(__('leave.accrual_not_over', ['period' => $periodKey, 'last' => now()->subMonthNoOverflow()->format('Y-m')]));
+        }
+        if (! $checkOrder) {
+            return;
+        }
+        $last = LeaveLedgerEntry::withoutCompanyScope()->where('company_id', $companyId)->where('entry_type', LeaveLedgerEntry::TYPE_ACCRUAL)->max('period_key');
+        $next = $last ? \Carbon\Carbon::parse($last.'-01')->addMonthNoOverflow()->format('Y-m') : null;
+        if ($next !== null && $periodKey > $next) {
+            throw new \DomainException(__('leave.accrual_gap', ['period' => $periodKey, 'next' => $next]));
+        }
     }
 
     /**

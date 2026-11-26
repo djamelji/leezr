@@ -11,4 +11,6 @@ return [
     'not_pending' => 'Cette demande a déjà été traitée.',
     'closing_blocked' => 'Clôture refusée : règles applicables inconnues ou non validées (:reasons). Rien n\'a été modifié ; seul l\'aperçu des conséquences est disponible.',
     'closing_reason' => ['reference_period_unknown' => 'période de référence non validée', 'reference_period_not_calendar_year' => 'période de référence différente de l\'année civile', 'carry_over_rule_unknown' => 'règle de report / expiration non validée', 'expiry_requires_employer_information' => 'l\'expiration suppose une information préalable de l\'employeur non tracée'],
+    'accrual_not_over' => 'Acquisition refusée pour :period : un mois en cours ou futur n\'est pas encore acquis (dernier mois acquérable : :last). Il apparaît comme « en cours d\'acquisition ».',
+    'accrual_gap' => 'Acquisition refusée pour :period : les mois s\'acquièrent dans l\'ordre, le prochain est :next.',
 ];

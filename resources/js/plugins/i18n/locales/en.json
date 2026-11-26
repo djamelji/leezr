@@ -4816,7 +4816,8 @@
       "title": "Nothing urgent right now",
       "hint": "Your shifts, clock-ins and requests will appear here as soon as they are available."
     },
-    "carried": "incl. {days} d carried over"
+    "carried": "incl. {days} d carried over",
+    "beingAcquired": "+ {days} d being acquired (projection)"
   },
   "people": {
     "loadError": "Unable to load the file.",
@@ -8367,7 +8368,8 @@
     },
     "leaveSplit": "{year} rights: {yearDays} · carried over from previous years: {carried}",
     "usable": "usable",
-    "usableHint": "What you can take: this year’s rights + carry-over, minus leave already booked."
+    "usableHint": "What you can take: this year’s rights + carry-over, minus leave already booked.",
+    "beingAcquired": "+ {days} being acquired this month (projection, not acquired yet)"
   },
   "employees": {
     "title": "Employees",
@@ -9915,7 +9917,7 @@
       "dateFrom": "Start Date",
       "dateTo": "End Date",
       "duration": "Duration to deduct",
-      "durationHint": "Estimated from the dates (calendar days); adjustable by half-day.",
+      "durationHint": "Estimated in the person's working days (planning, else the contract week; public holidays not worked removed); editable by half-day. Legal counting mode to be validated.",
       "partial": "A few hours only (single day)",
       "startTime": "Start time",
       "endTime": "End time",
@@ -10654,14 +10656,14 @@
     "filters": "Filters",
     "days": "{n} day | {n} days",
     "leave": {
-      "computed": "Estimate: {days} ({hours}). Every calendar day is counted; public holidays and non-working days are not removed. Correct if needed.",
+      "computed": "Estimate: {days} ({hours}), the person's working days only (planning, else the contract week; public holidays not worked removed). Legal counting mode to be validated; correct if needed.",
       "available": "Available balance: {days}",
       "insufficient": "Insufficient balance: {days} available",
       "weekendNote": "The period includes a Saturday or Sunday: it is counted in the estimate. Remove it from the duration if it is not worked.",
       "daysSuffix": "day(s)",
       "send": "Send request",
       "comment": "Comment (optional)",
-      "pickDates": "Pick the dates: an estimate in calendar days is proposed, to be checked."
+      "pickDates": "Pick the dates: an estimate in the person's working days is proposed (published planning, else the contract week; public holidays not worked excluded). The legal counting mode remains to be validated."
     },
     "openEntry": "Your clock-in of {date} was never closed. Your manager must correct it before you can start a new day.",
     "preferences": "Preferences",

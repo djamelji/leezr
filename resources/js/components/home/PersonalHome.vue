@@ -429,6 +429,10 @@ onMounted(async () => {
               v-if="b.carried_over"
               class="text-caption text-medium-emphasis"
             >{{ t('employeeHome.carried', { days: (b.carried_over / 100).toLocaleString(displayLocale(), { maximumFractionDigits: 2 }) }) }}</span>
+            <span
+              v-if="b.being_acquired"
+              class="text-caption text-medium-emphasis d-block"
+            >{{ t('employeeHome.beingAcquired', { days: (b.being_acquired / 100).toLocaleString(displayLocale(), { maximumFractionDigits: 2 }) }) }}</span>
           </div>
         </div>
       </VCardText>

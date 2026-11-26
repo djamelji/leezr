@@ -10,4 +10,6 @@ return [
     'not_pending' => 'This request has already been handled.',
     'closing_blocked' => 'Closing refused: applicable rules unknown or not validated (:reasons). Nothing changed; only the preview of consequences is available.',
     'closing_reason' => ['reference_period_unknown' => 'reference period not validated', 'reference_period_not_calendar_year' => 'reference period differs from the calendar year', 'carry_over_rule_unknown' => 'carry-over / expiry rule not validated', 'expiry_requires_employer_information' => 'expiry requires a prior employer information that is not tracked'],
+    'accrual_not_over' => 'Accrual refused for :period: a running or future month is not acquired yet (last month that can be acquired: :last). It is shown as « being acquired ».',
+    'accrual_gap' => 'Accrual refused for :period: months are acquired in order, the next one is :next.',
 ];

@@ -49,7 +49,7 @@ class WfLeaveEngineC5Test extends TestCase
     public function test_acquisition_entry_exit_and_suspension_only_with_a_validated_rule(): void
     {
         $this->presenceCompany();
-        Carbon::setTestNow('2026-05-20 12:00:00'); // people created in May (their activation credits May)
+        Carbon::setTestNow('2026-05-20 12:00:00'); // people created in May
         $t = $this->cp();
         $full = $this->presenceEmployee('Plein');
         $new = $this->presenceEmployee('Entree');
@@ -57,7 +57,7 @@ class WfLeaveEngineC5Test extends TestCase
         $sick = $this->presenceEmployee('Arret');
         $mal = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'MAL', 'name' => 'Maladie', 'accrual_mode' => 'none', 'enabled' => true, 'category' => 'sickness']);
         LeaveRequest::create(['company_id' => $this->co->id, 'employee_id' => $sick->id, 'leave_type_id' => $mal->id, 'date_from' => '2026-06-01', 'date_to' => '2026-06-10', 'status' => 'approved', 'days_count_hundredths' => 0]);
-        Carbon::setTestNow('2026-06-30 12:00:00');
+        Carbon::setTestNow('2026-07-01 02:00:00'); // ADR-910 R5 : June is credited once over (the monthly run of the 1st)
 
         app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-06');
         $this->assertSame([200, 100, 200], [$this->acc($full, $t, '2026-06'), $this->acc($new, $t, '2026-06'), $this->acc($sick, $t, '2026-06')], 'no validated suspension rule : nothing deducted');
@@ -71,6 +71,7 @@ class WfLeaveEngineC5Test extends TestCase
         LeaveRequest::create(['company_id' => $this->co->id, 'employee_id' => $sick->id, 'leave_type_id' => $mal->id, 'date_from' => '2026-07-21', 'date_to' => '2026-07-30', 'status' => 'approved', 'days_count_hundredths' => 0]);
         // exit inside the month : contract ended on the 15th
         EmploymentContract::withoutGlobalScopes()->where('employee_id', $full->id)->update(['status' => 'terminated', 'end_date' => '2026-07-15']);
+        Carbon::setTestNow('2026-08-01 02:00:00');
         app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-07');
         $this->assertSame((int) round(200 * 15 / 31), $this->acc($full, $t, '2026-07'), 'exit : covered days only');
         $this->assertSame((int) round(200 * 21 / 31), $this->acc($sick, $t, '2026-07'), '10 suspended days ; a 15-minute absence suspends nothing');

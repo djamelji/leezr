@@ -55,12 +55,28 @@ class LeaveDeductionCalculator
         }
 
         // Jour entier / plusieurs jours entiers (bornes partielles éventuelles sur 1er/dernier jour).
+        // ADR-910 R5 (GA-17) — only the person's WORKING days are counted (was : every calendar day, a Saturday → Monday
+        // absence read 3 days) : the published planning of the week when there is one, else the contractual week
+        // (Monday → Friday, the same basis as the daily hours) ; a public holiday of the Market's calendar on a day
+        // without planning is not counted and said. The legal counting mode (working / business days) is NOT decided
+        // here (D-2) : the result stays a suggestion the decider may override, with its basis.
         $days = 0.0;
+        $skipped = [];
+        $methods = [];
+        $working = $this->workingDays($contract, $from, $to);
         for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
-            $sTime = ($d->toDateString() === $from->toDateString()) ? $startTime : null;
-            $eTime = ($d->toDateString() === $to->toDateString()) ? $endTime : null;
+            $date = $d->toDateString();
+            [$isWorking, $why, $method] = $working[$date];
+            $methods[$method] = true;
+            if (! $isWorking) {
+                $skipped[] = ['date' => $date, 'reason' => $why];
+
+                continue;
+            }
+            $sTime = ($date === $from->toDateString()) ? $startTime : null;
+            $eTime = ($date === $to->toDateString()) ? $endTime : null;
             if ($sTime || $eTime) {
-                $hours = $this->windowHours($d->toDateString(), $sTime, $eTime);
+                $hours = $this->windowHours($date, $sTime, $eTime);
                 $days += $dailyHours > 0 ? $hours / $dailyHours : 0;
             } else {
                 $days += 1.0;
@@ -71,7 +87,47 @@ class LeaveDeductionCalculator
             'days_count_hundredths' => (int) round($days * 100),
             'hours_count_hundredths' => (int) round($days * $dailyHours * 100),
             'daily_hours' => $dailyHours,
+            'basis' => ['methods' => array_keys($methods), 'skipped' => $skipped, 'counting_mode' => 'to_validate'],
         ];
+    }
+
+    /**
+     * date => [working ?, reason when not, method] — the planning of a week (published shifts) when it exists, else
+     * the contractual week ; a public holiday without planning is not a working day.
+     *
+     * @return array<string, array{0: bool, 1: ?string, 2: string}>
+     */
+    private function workingDays(EmploymentContract $contract, Carbon $from, Carbon $to): array
+    {
+        if (! $contract->exists) { // a contract not persisted (pure computation) : the contractual week only
+            $out = [];
+            for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
+                $out[$d->toDateString()] = $d->isWeekend() ? [false, 'rest_day', 'contract_week'] : [true, null, 'contract_week'];
+            }
+
+            return $out;
+        }
+        $shifts = \App\Core\Workforce\Shift::withoutGlobalScopes()->where('company_id', $contract->company_id)->where('employee_id', $contract->employee_id)
+            ->whereIn('status', [\App\Core\Workforce\Shift::STATUS_PUBLISHED, \App\Core\Workforce\Shift::STATUS_COMPLETED])
+            ->whereDate('date', '>=', $from->copy()->startOfWeek()->toDateString())->whereDate('date', '<=', $to->copy()->endOfWeek()->toDateString())
+            ->get(['date'])->map(fn ($s) => $s->date->toDateString())->unique()->flip();
+        $plannedWeeks = $shifts->keys()->map(fn ($d) => Carbon::parse($d)->startOfWeek()->toDateString())->unique()->flip();
+        $company = \App\Core\Models\Company::withoutGlobalScopes()->find($contract->company_id);
+        $subdivision = $company ? app(\App\Core\Workforce\Services\WorkforceRuleResolver::class)->subdivisionFor($company, $contract) : null;
+        $out = [];
+        for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
+            $date = $d->toDateString();
+            if ($plannedWeeks->has($d->copy()->startOfWeek()->toDateString())) {
+                $out[$date] = $shifts->has($date) ? [true, null, 'planning'] : [false, 'rest_day', 'planning'];
+
+                continue;
+            }
+            $holidays = $company ? \App\Core\Markets\PublicHolidays::calendarFor($company->market_key, (int) $d->year, $subdivision) : null;
+            $out[$date] = $d->isWeekend() ? [false, 'rest_day', 'contract_week']
+                : (isset($holidays[$date]) ? [false, 'public_holiday', 'contract_week'] : [true, null, 'contract_week']);
+        }
+
+        return $out;
     }
 
     /** Heures contractuelles journalières (weekly_hours / jours travaillés). */

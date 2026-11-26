@@ -4817,7 +4817,8 @@
       "title": "Rien d'urgent pour l'instant",
       "hint": "Vos créneaux, pointages et demandes apparaîtront ici dès qu'ils seront disponibles."
     },
-    "carried": "dont {days} j de report"
+    "carried": "dont {days} j de report",
+    "beingAcquired": "+ {days} j en cours d'acquisition (projection)"
   },
   "people": {
     "loadError": "Impossible de charger la fiche.",
@@ -8368,7 +8369,8 @@
     },
     "leaveSplit": "Droits {year} : {yearDays} · report des années précédentes : {carried}",
     "usable": "utilisable",
-    "usableHint": "Ce que vous pouvez poser : droits de l’année + report, moins les congés déjà posés."
+    "usableHint": "Ce que vous pouvez poser : droits de l’année + report, moins les congés déjà posés.",
+    "beingAcquired": "+ {days} en cours d'acquisition ce mois (projection, pas encore acquis)"
   },
   "employees": {
     "title": "Collaborateurs",
@@ -9916,7 +9918,7 @@
       "dateFrom": "Date de début",
       "dateTo": "Date de fin",
       "duration": "Durée à décompter",
-      "durationHint": "Estimée à partir des dates (jours du calendrier) ; modifiable par demi-journée.",
+      "durationHint": "Estimée en jours de travail de la personne (planning, sinon semaine du contrat ; jours fériés non travaillés retirés) ; modifiable par demi-journée. Mode légal de décompte à valider.",
       "partial": "Quelques heures seulement (sur une journée)",
       "startTime": "Heure de début",
       "endTime": "Heure de fin",
@@ -10655,14 +10657,14 @@
     "filters": "Filtres",
     "days": "{n} jour | {n} jours",
     "leave": {
-      "computed": "Estimation : {days} ({hours}). Chaque jour du calendrier est compté ; jours fériés et jours non travaillés ne sont pas retirés. Corrigez si besoin.",
+      "computed": "Estimation : {days} ({hours}), jours de travail de la personne uniquement (planning, sinon semaine du contrat ; jours fériés non travaillés retirés). Mode légal de décompte à valider ; corrigez si besoin.",
       "available": "Solde disponible : {days}",
       "insufficient": "Solde insuffisant : {days} disponible(s)",
       "weekendNote": "La période contient un samedi ou un dimanche : il est compté dans l'estimation. Retirez-le de la durée s'il n'est pas travaillé.",
       "daysSuffix": "jour(s)",
       "send": "Envoyer la demande",
       "comment": "Commentaire (facultatif)",
-      "pickDates": "Choisissez les dates : une estimation en jours du calendrier est proposée, à vérifier."
+      "pickDates": "Choisissez les dates : une estimation en jours de travail de la personne est proposée (planning publié, sinon semaine du contrat ; jours fériés non travaillés exclus). Le mode légal de décompte reste à valider."
     },
     "openEntry": "Votre pointage du {date} est resté ouvert. Votre responsable doit le corriger avant que vous puissiez commencer une nouvelle journée.",
     "preferences": "Préférences",

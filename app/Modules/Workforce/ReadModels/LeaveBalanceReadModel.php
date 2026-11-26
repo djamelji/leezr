@@ -61,6 +61,31 @@ class LeaveBalanceReadModel
                 'accrued' => 0, 'reserved' => 0, 'consumed' => 0, 'adjusted' => 0, 'available' => 0, 'usable' => $usable, 'carried_over' => $usable, 'last_computed_at' => null]);
         }
 
+        // ADR-910 R5 (GA-18) — the RUNNING month is being acquired : a PROJECTION (monthly share × the month's coverage of
+        // the contract, entry / exit / validated suspensions), shown apart, never added to the acquired nor the usable
+        if ($year === (int) now()->format('Y')) {
+            $employee = \App\Core\Workforce\Employee::withoutGlobalScopes()->where('company_id', $companyId)->find($employeeId);
+            $types = \App\Core\Workforce\LeaveType::withoutCompanyScope()->where('company_id', $companyId)->enabled()->where('accrual_mode', \App\Core\Workforce\LeaveType::ACCRUAL_MONTHLY)->get();
+            $month = now()->format('Y-m');
+            $f = $employee && $types->isNotEmpty() ? \App\Modules\Workforce\Leave\LeaveAcquisitionFactor::forMonth($employee, $month)['factor'] : 0;
+            foreach ($types as $t) {
+                $base = (int) floor($t->annual_entitlement_hundredths / 12);
+                $base = (int) now()->format('n') === 12 ? $t->annual_entitlement_hundredths - 11 * $base : $base;
+                $projection = (int) round($base * $f);
+                if ($projection <= 0) {
+                    continue;
+                }
+                $i = $rows->search(fn ($r) => (int) $r['leave_type_id'] === (int) $t->id);
+                if ($i === false) {
+                    $rows->push(['leave_type_id' => (int) $t->id, 'leave_type_code' => $t->code, 'leave_type_name' => $t->name, 'period_year' => $year,
+                        'accrued' => 0, 'reserved' => 0, 'consumed' => 0, 'adjusted' => 0, 'available' => 0, 'usable' => 0, 'carried_over' => 0, 'last_computed_at' => null,
+                        'being_acquired' => $projection, 'being_acquired_month' => $month]);
+                } else {
+                    $rows->put($i, $rows->get($i) + ['being_acquired' => $projection, 'being_acquired_month' => $month]);
+                }
+            }
+        }
+
         return $rows->values()->toArray();
     }
 
