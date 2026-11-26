@@ -80,7 +80,8 @@ final class PresenceNotifier
 
     public static function canDecide(Company $company, User $user): bool
     {
-        return $user->hasCompanyPermission($company, 'workforce.time_manage') || $user->hasCompanyPermission($company, 'workforce.timesheet_approve_team');
+        return $user->hasCompanyPermission($company, 'workforce.time_manage') || $user->hasCompanyPermission($company, 'workforce.timesheet_approve_team')
+            || $user->hasCompanyPermission($company, 'workforce.presence_qualify'); // aligned with WorkforceAccess::canQualifyPresence
     }
 
     /** Direct manager's account if any (still a member, and allowed to decide), else the people who see everyone's time. */
@@ -90,8 +91,14 @@ final class PresenceNotifier
             $mgr = Employee::withoutGlobalScopes()->where('company_id', $company->id)->find($employee->manager_id);
             $user = $mgr?->user_id ? User::find($mgr->user_id) : null;
             // only a manager who CAN act on it (decide for his team, or everyone's time) ; else the HR people are told
-            if ($user && $company->memberships()->where('user_id', $user->id)->exists() && self::canDecide($company, $user)) {
+            $member = $user && $company->memberships()->where('user_id', $user->id)->exists();
+            if ($member && self::canDecide($company, $user)) {
                 return collect([$user]);
+            }
+            // Finalisation (ADR-908) — a direct manager who cannot decide is still INFORMED (he sees his team) ; the people
+            // who can decide receive it too, so the incident is always actionable. Was : the direct manager never knew.
+            if ($member && $user->hasCompanyPermission($company, 'workforce.view')) {
+                return $this->hr($company)->push($user)->unique('id')->values();
             }
         }
 

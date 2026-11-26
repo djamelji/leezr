@@ -15682,6 +15682,11 @@
       "reported": "signalée",
       "confirmed": "constatée",
       "justified": "justifiée"
+    },
+    "policy": {
+      "required": "Justificatif obligatoire : il sera attendu (délai {hours} h). L'absence est enregistrée tout de suite.",
+      "optional": "Justificatif facultatif : il peut être joint maintenant ou plus tard.",
+      "none": "Aucun justificatif requis."
     }
   },
   "counting": {
@@ -15728,5 +15733,160 @@
       "complementary_hours_scale_missing": "barème des heures complémentaires absent",
       "complementary_hours_scale_to_review": "barème des heures complémentaires « à revoir »"
     }
+  },
+  "absencePolicy": {
+    "title": "Politique du type d'absence",
+    "hint": "Règles par défaut de l'entreprise pour ce type. Un plancher imposé par le Market s'applique toujours ; chaque absence garde ensuite son propre dossier.",
+    "category": "Catégorie",
+    "categories": {
+      "paid_leave": "Congés payés",
+      "sickness": "Maladie",
+      "work_accident": "Accident du travail",
+      "commute_accident": "Accident de trajet",
+      "authorized": "Absence autorisée",
+      "personal": "Absence personnelle",
+      "unauthorized": "Absence non autorisée / à examiner",
+      "medical_appointment": "Rendez-vous médical",
+      "family_event": "Événement familial",
+      "training": "Formation",
+      "other": "Autre"
+    },
+    "durationsLabel": "Durées possibles",
+    "durations": {
+      "full": "Journée entière",
+      "partial": "Partielle (heures)",
+      "multi": "Plusieurs jours"
+    },
+    "unit": "Décompte",
+    "units": {
+      "minutes": "Minutes",
+      "hours": "Heures",
+      "days": "Jours",
+      "half_days": "Demi-journées"
+    },
+    "payrollLabel": "Effet en pré-paie",
+    "payroll": {
+      "paid": "Rémunérée",
+      "unpaid": "Non rémunérée",
+      "variable": "Variable à transmettre"
+    },
+    "justificationLabel": "Justificatif",
+    "justification": {
+      "required": "Obligatoire",
+      "optional": "Facultatif",
+      "none": "Non requis"
+    },
+    "delay": "Délai de transmission (heures)",
+    "delayHint": "Choix de l'entreprise. Un délai publié par le Market, s'il est plus court, s'applique.",
+    "declarableBy": "Qui peut déclarer",
+    "validatedBy": "Qui valide ou qualifie",
+    "actors": {
+      "employee": "Salarié",
+      "manager": "Manager",
+      "hr": "RH"
+    },
+    "extendable": "Prolongation possible"
+  },
+  "absenceFile": {
+    "title": "Dossier d'absence",
+    "saved": "Enregistré",
+    "sent": "Document envoyé (analysé par l'antivirus)",
+    "requested": "Justificatif demandé",
+    "extended": "Prolongation enregistrée",
+    "nature": "Nature",
+    "authorization": "Autorisation",
+    "justification": "Justificatif",
+    "auth": {
+      "requested": "demandée",
+      "authorized": "autorisée",
+      "unauthorized": "non autorisée",
+      "to_review": "à examiner",
+      "none": "—"
+    },
+    "just": {
+      "not_required": "non requis",
+      "optional": "facultatif",
+      "expected": "attendu",
+      "submitted": "transmis",
+      "in_review": "en vérification",
+      "accepted": "accepté",
+      "refused": "refusé",
+      "late": "en retard",
+      "none": "—"
+    },
+    "due": "Justificatif attendu avant le {date}",
+    "lateNote": "Transmis après l'échéance. Rien n'est décidé automatiquement : l'absence reste à examiner par la RH.",
+    "documents": "Documents",
+    "noDocument": "Aucun document.",
+    "restricted": "document (contenu réservé à la personne et à la RH)",
+    "kind": {
+      "initial": "initial",
+      "replacement": "remplacement",
+      "complement": "complément"
+    },
+    "review": {
+      "submitted": "à examiner",
+      "accepted": "accepté",
+      "refused": "refusé"
+    },
+    "open": "Ouvrir",
+    "accept": "Accepter",
+    "refuse": "Refuser",
+    "refuseReason": "Motif du refus (3 caractères au moins)",
+    "choose": "Choisir un document",
+    "comment": "Commentaire (facultatif)",
+    "send": "Envoyer",
+    "decisions": "Décisions",
+    "askReason": "Motif de la demande de justificatif",
+    "ask": "Demander un justificatif",
+    "reason": "Motif",
+    "extendTitle": "Prolongation",
+    "until": "Jusqu'au",
+    "extend": "Prolonger",
+    "stoppageTitle": "Arrêt de travail / AT-MP",
+    "stoppageHint": "Suivi administratif. Aucun diagnostic n'est demandé. Aucune transmission n'est faite par Leezr (CPAM, DSN) : chaque démarche se fait hors Leezr et se note ici.",
+    "accidentDate": "Date de l'accident",
+    "accidentPlace": "Lieu",
+    "circumstances": "Circonstances",
+    "noDiagnosis": "Faits uniquement, jamais de diagnostic médical.",
+    "returnDate": "Date de reprise",
+    "formalities": {
+      "accident_declaration": "Déclaration de l'accident",
+      "salary_certificate": "Attestation de salaire",
+      "dsn_event": "Signalement DSN"
+    },
+    "formalityDue": "avant le {date}",
+    "formalityNoDue": "échéance non déterminable (référentiel Market non publié)",
+    "formality": {
+      "todo": "à faire",
+      "done": "faite",
+      "not_applicable": "sans objet"
+    },
+    "markDone": "Marquer comme faite",
+    "history": "Historique",
+    "events": {
+      "declared": "Absence enregistrée",
+      "document_initial": "Document transmis",
+      "document_replacement": "Document de remplacement transmis",
+      "document_complement": "Complément transmis",
+      "document_accepted": "Document accepté",
+      "document_refused": "Document refusé",
+      "document_requested": "Justificatif demandé",
+      "justification_reminded": "Rappel envoyé",
+      "justification_late": "Justificatif en retard",
+      "authorization_authorized": "Absence autorisée",
+      "authorization_unauthorized": "Absence non autorisée",
+      "authorization_to_review": "Absence à examiner",
+      "extended": "Prolongation",
+      "stoppage_updated": "Dossier d'arrêt mis à jour",
+      "document_viewed": "Document consulté",
+      "document_refused_by_scan": "Fichier refusé par l'antivirus"
+    }
+  },
+  "myAbsences": {
+    "title": "Mes absences",
+    "expected": "{n} justificatif(s) attendu(s)",
+    "before": "avant le {date}",
+    "open": "Dossier"
   }
 }

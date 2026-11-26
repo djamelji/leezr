@@ -665,6 +665,7 @@ Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')
     Route::post('/day-declarations/week', [\App\Modules\Workforce\Time\Tracking\TrackingModeController::class, 'myWeek'])->middleware('throttle:30,1');
     // Lot 1 (ADR-907) — my acts / services (declare, contest, cancel)
     Route::get('/acts', [\App\Modules\Workforce\Acts\ActController::class, 'mine']);
+    Route::get('/absences', [\App\Modules\Workforce\Absences\AbsenceFileController::class, 'mine']); // Finalisation 2 : my absences and their files
     Route::post('/acts', [\App\Modules\Workforce\Acts\ActController::class, 'declareMine'])->middleware('throttle:60,1');
     Route::post('/acts/{id}/contest', [\App\Modules\Workforce\Acts\ActController::class, 'contest'])->whereNumber('id')->middleware('throttle:30,1');
     Route::post('/acts/{id}/cancel', [\App\Modules\Workforce\Acts\ActController::class, 'cancel'])->whereNumber('id')->middleware('throttle:30,1');
@@ -805,6 +806,16 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // Lot 3 (ADR-907) — the supporting document of an absence (fail-closed antivirus) ; the person or a leave reader in perimeter
     Route::post('absences/{leaveId}/justification', [\App\Modules\Workforce\Absences\AbsenceJustificationController::class, 'store'])->whereNumber('leaveId')->middleware('throttle:20,1');
     Route::get('absences/{leaveId}/justification', [\App\Modules\Workforce\Absences\AbsenceJustificationController::class, 'show'])->whereNumber('leaveId');
+    // Finalisation 2 (ADR-908) — the absence file : dimensions, documents (versions, review), requests, extension, stoppage / AT-MP
+    $af = \App\Modules\Workforce\Absences\AbsenceFileController::class;
+    Route::get('absences/{leaveId}', [$af, 'show'])->whereNumber('leaveId');
+    Route::post('absences/{leaveId}/documents', [$af, 'upload'])->whereNumber('leaveId')->middleware('throttle:20,1');
+    Route::get('absences/{leaveId}/documents/{docId}', [$af, 'document'])->whereNumber(['leaveId', 'docId']);
+    Route::post('absences/{leaveId}/documents/{docId}/review', [$af, 'review'])->whereNumber(['leaveId', 'docId']);
+    Route::post('absences/{leaveId}/request-document', [$af, 'requestDocument'])->whereNumber('leaveId');
+    Route::post('absences/{leaveId}/authorization', [$af, 'authorization'])->whereNumber('leaveId');
+    Route::post('absences/{leaveId}/extend', [$af, 'extend'])->whereNumber('leaveId')->middleware('throttle:20,1');
+    Route::put('absences/{leaveId}/stoppage', [$af, 'stoppage'])->whereNumber('leaveId');
     // Lot 5 (C4, ADR-908) — counting explained, comparative simulation, dated switch per Company
     $ct = \App\Modules\Workforce\Counting\CountingController::class;
     Route::get('employees/{employeeId}/counting', [$ct, 'forEmployee'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
@@ -945,6 +956,8 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // Leave — leave_request to view/create, leave_approve to approve/reject/cancel, leave_manage for types
     Route::get('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'index'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'store'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::post('leaves/types/{id}/archive', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'archive'])->whereNumber('id')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::get('leaves/type-templates', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'templates'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::put('leaves/types/{id}', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'update'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::delete('leaves/types/{id}', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'destroy'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::get('leaves/calendar', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'calendar'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804

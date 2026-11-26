@@ -174,6 +174,7 @@ final class WorkDayBuilder
                 'from' => $a['iv'][0][0]->setTimezone($zone)->format('H:i'), 'to' => $a['iv'][0][1]->setTimezone($zone)->format('H:i'), 'partial' => $a['leave']->start_time !== null, 'status' => $a['leave']->status,
                 // Lot 3 — ONE vocabulary : leave request (asked), reported (signalée), confirmed (constatée), justified
                 'state' => \App\Modules\Workforce\Absences\AbsenceState::of($a['leave']), 'justified' => ! empty($a['leave']->metadata['justification'] ?? null),
+                'authorization' => $a['leave']->authorization_status ?? null, 'justification' => $a['leave']->justification_status ?? null, // Finalisation 2 : independent dimensions
                 'date_from' => $a['leave']->date_from?->toDateString(), 'date_to' => $a['leave']->date_to?->toDateString()])->values()->all(),
             'incidents' => $incidents->map(fn ($i) => ['id' => $i->id, 'type' => $i->type, 'status' => $i->status, 'qualification' => $i->qualification, 'minutes' => $i->minutes,
                 'shift_id' => $i->shift_id, 'open' => $i->isOpen(), 'fact_active' => (bool) $i->fact_active, 'lock_version' => $i->lock_version])->values()->all(),

@@ -41,6 +41,9 @@ class LeaveType extends Model
         'sort_order',
         'enabled',
         'metadata',
+        // Finalisation 2 (ADR-908) — the Company's policy of the type
+        'category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'extendable',
+        'declarable_by', 'validated_by', 'payroll_effect', 'template_key', 'archived_at',
     ];
 
     protected $casts = [
@@ -54,6 +57,8 @@ class LeaveType extends Model
         'sort_order' => 'integer',
         'enabled' => 'boolean',
         'metadata' => 'array',
+        'durations' => 'array', 'declarable_by' => 'array', 'validated_by' => 'array', 'extendable' => 'boolean',
+        'justification_delay_hours' => 'integer', 'archived_at' => 'datetime',
     ];
 
     // ── Relationships ──

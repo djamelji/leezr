@@ -1,0 +1,176 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Company\RBAC\CompanyPermission;
+use App\Company\RBAC\CompanyRole;
+use App\Core\Models\User;
+use App\Core\Workforce\Employee;
+use App\Core\Workforce\LeaveRequest;
+use App\Core\Workforce\LeaveType;
+use App\Modules\Workforce\Absences\AbsenceFileService;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\BuildsPresenceCompany;
+use Tests\TestCase;
+
+/**
+ * Finalisation 2 (ADR-908) — Company absence types and their policy ; the three independent dimensions of an absence
+ * (nature, authorization, justification) ; documents (versions, review, content for the person and HR only) ; extra
+ * request by a manager ; deadlines → reminder, LATE (never unjustified) ; extension ; stoppage / AT-MP file ; a Market
+ * floor never weakened. Delays used here are COMPANY choices of the test, never legal values.
+ */
+class WfAbsencePoliciesTest extends TestCase
+{
+    use BuildsPresenceCompany, RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function api(?User $u = null)
+    {
+        return $this->actingAs($u ?? $this->owner)->withHeaders(['X-Company-Id' => $this->co->id, 'X-Locale' => 'fr']);
+    }
+
+    private function company(): void
+    {
+        $this->presenceCompany();
+        \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning', 'workforce_leave']]);
+        \App\Core\Modules\CompanyModule::query()->updateOrCreate(['company_id' => $this->co->id, 'module_key' => 'workforce_leave'], ['is_enabled_for_company' => true]);
+        \App\Core\Modules\CompanyModuleActivationReason::firstOrCreate(['company_id' => $this->co->id, 'module_key' => 'workforce_leave'], ['reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT]);
+        \App\Core\Modules\ModuleRegistry::clearCache();
+        Storage::fake('local');
+        Storage::fake('quarantine');
+        config(['documents.scanner.driver' => 'simulated']);
+        app()->setLocale('fr');
+    }
+
+    private function type(array $d): LeaveType
+    {
+        $id = $this->api()->postJson('/api/workforce/leaves/types', $d + ['code' => strtoupper(substr($d['category'], 0, 6)).rand(10, 99), 'accrual_mode' => 'none'])->assertCreated()->json('id');
+
+        return LeaveType::query()->find($id);
+    }
+
+    private function person(string $name, ?int $managerId = null): array
+    {
+        $u = User::factory()->create();
+        $none = CompanyRole::create(['company_id' => $this->co->id, 'key' => 'e'.uniqid(), 'name' => 'Salarié']);
+        $none->syncPermissionsSafe(CompanyPermission::whereIn('key', ['workforce.leave_request'])->pluck('id')->all());
+        $this->co->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => $none->id]);
+
+        return [$this->presenceEmployee($name, $managerId, true, $u), $u];
+    }
+
+    private function manager(): array
+    {
+        $u = User::factory()->create();
+        $r = CompanyRole::create(['company_id' => $this->co->id, 'key' => 'm'.uniqid(), 'name' => 'Manager', 'is_administrative' => true]);
+        $r->syncPermissionsSafe(CompanyPermission::whereIn('key', ['workforce.view', 'workforce.leave_approve', 'workforce.leave_request'])->pluck('id')->all());
+        $this->co->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => $r->id]);
+
+        return [$this->presenceEmployee('Chef', null, true, $u), $u];
+    }
+
+    private function declare(int $empId, array $d, ?User $by = null)
+    {
+        return $this->api($by)->postJson("/api/workforce/employees/{$empId}/workday/absence", $d + ['reason' => 'Déclaration de recette']);
+    }
+
+    public function test_the_company_catalogue_its_policy_archive_and_durations(): void
+    {
+        $this->company();
+        $t = $this->type(['name' => 'Rendez-vous médical', 'category' => 'medical_appointment', 'durations' => ['partial'], 'justification_policy' => 'optional', 'counting_unit' => 'minutes']);
+        $this->assertSame(['medical_appointment', ['partial'], 'optional', 'minutes'], [$t->category, $t->durations, $t->justification_policy, $t->counting_unit]);
+        [$e] = $this->person('Ana');
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        $this->declare($e->id, ['date' => '2026-11-23', 'leave_type_id' => $t->id])->assertStatus(422); // a full day is not allowed by this type
+        $this->declare($e->id, ['date' => '2026-11-23', 'from' => '10:00', 'to' => '10:15', 'leave_type_id' => $t->id])->assertCreated(); // 15 minutes
+        $this->api()->deleteJson("/api/workforce/leaves/types/{$t->id}")->assertOk()->assertJsonPath('archived', true);
+        $this->assertNotNull($t->fresh()->archived_at, 'a used type is archived, never deleted');
+        $this->declare($e->id, ['date' => '2026-11-24', 'from' => '10:00', 'to' => '10:15', 'leave_type_id' => $t->id])->assertStatus(422);
+        $tpl = $this->api()->getJson('/api/workforce/leaves/type-templates')->assertOk()->json('templates');
+        $this->assertContains('Accident de trajet', array_column($tpl, 'name'));
+    }
+
+    public function test_a_market_floor_is_never_weakened_by_the_company(): void
+    {
+        $this->company();
+        $v = ['sickness' => ['justification' => 'required']]; // TEST FIXTURE value (not a legal one)
+        \App\Core\Markets\MarketRuleSet::query()->create(['market_key' => 'FR', 'domain' => 'workforce', 'rule_key' => 'absence_category_floor', 'value' => $v,
+            'effective_from' => '2020-01-01', 'source' => 'test', 'reference' => 'fixture', 'review_status' => 'validated', 'reviewed_value' => $v]);
+        $this->api()->postJson('/api/workforce/leaves/types', ['code' => 'MAL', 'name' => 'Maladie', 'accrual_mode' => 'none', 'category' => 'sickness', 'justification_policy' => 'optional'])
+            ->assertStatus(422)->assertJsonValidationErrors('justification_policy');
+        $t = $this->type(['name' => 'Maladie', 'category' => 'sickness', 'justification_policy' => 'required']);
+        $this->assertSame('required', app(AbsenceFileService::class)->policy($t)['justification']);
+    }
+
+    public function test_three_dimensions_documents_review_late_and_replacement(): void
+    {
+        $this->company();
+        [$boss, $mgr] = $this->manager();
+        [$e, $u] = $this->person('Sami', $boss->id);
+        $sick = $this->type(['name' => 'Maladie', 'category' => 'sickness', 'justification_policy' => 'required', 'justification_delay_hours' => 24, 'extendable' => true]);
+        $auth = $this->type(['name' => 'Absence autorisée', 'category' => 'authorized', 'justification_policy' => 'none']);
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        // authorized without document ; then the manager asks one exceptionally (reason, traced)
+        $a = LeaveRequest::query()->find($this->declare($e->id, ['date' => '2026-11-23', 'leave_type_id' => $auth->id], $mgr)->assertCreated()->json('leave_request_id'));
+        $this->assertSame(['authorized', 'not_required'], [$a->authorization_status, $a->justification_status]);
+        $this->api($mgr)->postJson("/api/workforce/absences/{$a->id}/request-document", ['reason' => 'Absence répétée, merci de fournir une convocation', 'delay_hours' => 48])->assertOk()
+            ->assertJsonPath('file.justification', 'expected');
+        // sickness : document expected (company delay 24 h), recorded at once
+        $s = LeaveRequest::query()->find($this->declare($e->id, ['date' => '2026-11-24', 'leave_type_id' => $sick->id], $mgr)->json('leave_request_id'));
+        $this->assertSame(['authorized', 'expected', '2026-11-21 10:00:00'], [$s->authorization_status, $s->justification_status, $s->justification_due_at->format('Y-m-d H:i:s')]);
+        // reminder at 3/4 of the delay, LATE at the deadline — never an unjustified absence ; idempotent
+        $svc = app(AbsenceFileService::class);
+        $this->assertSame(['reminded' => 1, 'late' => 0], array_intersect_key($svc->sweep($this->co, CarbonImmutable::parse('2026-11-21 04:30:00')), ['reminded' => 1, 'late' => 1]) + ['late' => 0]);
+        $svc->sweep($this->co, CarbonImmutable::parse('2026-11-21 11:00:00'));
+        $this->assertSame(['late', 'authorized'], [$s->fresh()->justification_status, $s->fresh()->authorization_status]);
+        $this->assertSame(['reminded' => 0, 'late' => 0], $svc->sweep($this->co, CarbonImmutable::parse('2026-11-21 12:00:00')));
+        // sent after the deadline, refused, replaced, accepted ; the manager never reads the content
+        Carbon::setTestNow('2026-11-22 09:00:00');
+        $d1 = $this->api($u)->post("/api/workforce/absences/{$s->id}/documents", ['file' => UploadedFile::fake()->create('arret.pdf', 30, 'application/pdf')], ['Accept' => 'application/json'])->assertCreated()->json('document.id');
+        $this->assertSame(['submitted', true], [$s->fresh()->justification_status, $s->fresh()->justification_late_at !== null]);
+        $this->api($mgr)->get("/api/workforce/absences/{$s->id}/documents/{$d1}")->assertStatus(403);
+        $this->api($u)->get("/api/workforce/absences/{$s->id}/documents/{$d1}")->assertOk();
+        $this->api()->postJson("/api/workforce/absences/{$s->id}/documents/{$d1}/review", ['accept' => false, 'reason' => 'Document illisible'])->assertOk()->assertJsonPath('file.justification', 'refused');
+        $d2 = $this->api($u)->post("/api/workforce/absences/{$s->id}/documents", ['file' => UploadedFile::fake()->create('arret-lisible.pdf', 30, 'application/pdf'), 'kind' => 'replacement'], ['Accept' => 'application/json'])->json('document.id');
+        $this->api()->postJson("/api/workforce/absences/{$s->id}/documents/{$d2}/review", ['accept' => true])->assertOk()->assertJsonPath('file.justification', 'accepted');
+        $file = $this->api($u)->getJson("/api/workforce/absences/{$s->id}")->assertOk()->json();
+        $this->assertSame(['initial', 'replacement'], array_column($file['documents'], 'kind'));
+        $this->assertContains('document_refused', array_column($file['events'], 'event'));
+        $this->assertNull($this->api($mgr)->getJson("/api/workforce/absences/{$s->id}")->json('documents.0.name'), 'a manager sees the status, never the file');
+        // extension, by the person
+        $x = $this->api($u)->postJson("/api/workforce/absences/{$s->id}/extend", ['date_to' => '2026-11-27', 'reason' => 'Prolongation'])->assertCreated()->json('extension');
+        $this->assertSame(['2026-11-25', '2026-11-27', $s->id, 'expected'], [$x['date_from'], $x['date_to'], $x['extends'], $x['justification']]);
+        $this->assertFalse(\App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('qualification', 'unjustified_absence')->exists());
+    }
+
+    public function test_unauthorized_then_regularized_and_the_work_accident_file(): void
+    {
+        $this->company();
+        [$boss, $mgr] = $this->manager();
+        [$e, $u] = $this->person('Rami', $boss->id);
+        $un = $this->type(['name' => 'Absence non autorisée / à examiner', 'category' => 'unauthorized']);
+        $at = $this->type(['name' => 'Accident du travail', 'category' => 'work_accident', 'justification_policy' => 'required']);
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        $l = LeaveRequest::query()->find($this->declare($e->id, ['date' => '2026-11-23', 'leave_type_id' => $un->id], $mgr)->json('leave_request_id'));
+        $this->assertSame('to_review', $l->authorization_status, 'to review, never already « unjustified »');
+        $this->api($mgr)->postJson("/api/workforce/absences/{$l->id}/authorization", ['status' => 'authorized', 'reason' => 'Explication reçue, régularisée'])->assertOk()->assertJsonPath('file.authorization', 'authorized');
+        $this->api($u)->postJson("/api/workforce/absences/{$l->id}/authorization", ['status' => 'authorized', 'reason' => 'moi-même'])->assertStatus(403);
+        $w = LeaveRequest::query()->find($this->declare($e->id, ['date' => '2026-11-24', 'leave_type_id' => $at->id], $mgr)->json('leave_request_id'));
+        $this->api()->putJson("/api/workforce/absences/{$w->id}/stoppage", ['accident_date' => '2026-11-24', 'accident_place' => 'Quai de chargement', 'circumstances' => 'Chute d\'un colis',
+            'formalities' => ['accident_declaration' => ['status' => 'done', 'done_on' => '2026-11-25', 'reference' => 'Déclaration faite hors Leezr']]])->assertOk();
+        $file = $this->api()->getJson("/api/workforce/absences/{$w->id}")->json();
+        $this->assertSame(['accident_declaration', 'salary_certificate', 'dsn_event'], $file['stoppage']['formalities']);
+        $this->assertNull($file['stoppage']['deadlines']['accident_declaration']['due'], 'no validated Market delay : not determinable, never invented');
+        $this->assertSame('done', $file['stoppage']['data']['formalities']['accident_declaration']['status']);
+        $this->assertNull($this->api($mgr)->getJson("/api/workforce/absences/{$w->id}")->json('stoppage'), 'the stoppage file is HR only');
+    }
+}

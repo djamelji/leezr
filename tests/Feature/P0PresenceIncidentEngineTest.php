@@ -79,9 +79,10 @@ class P0PresenceIncidentEngineTest extends TestCase
         $events = $i->events()->pluck('event')->all();
         $this->assertSame(['detected', 'employee_reminded', 'manager_alerted', 'nature_changed', 'absence_alerted', 'escalated'], array_values(array_filter($events, fn ($e) => $e !== 'shift_changed')));
         $this->assertSame(1, $this->incidents()->count(), 'never a duplicate');
-        // a direct manager WITHOUT any right to decide is never the one alerted (found by the browser recipe)
+        // a direct manager WITHOUT any right to decide is never the ONLY one alerted (found by the browser recipe) ; since the
+        // finalisation (ADR-908) he is still INFORMED, next to the people who can decide
         $teamRole->syncPermissionsSafe(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view'])->pluck('id')->all());
-        $this->assertSame([$this->owner->id], app(\App\Modules\Workforce\Presence\PresenceNotifier::class)->managers($this->co, $sal->fresh())->pluck('id')->all());
+        $this->assertEqualsCanonicalizing([$this->owner->id, $mgrUser->id], app(\App\Modules\Workforce\Presence\PresenceNotifier::class)->managers($this->co, $sal->fresh())->pluck('id')->all());
         $this->assertSame(2, $sent($mgrUser, 'workforce.presence_incident'), 'then told it became a presumed absence');
         $this->assertSame(1, $sent($this->owner, 'workforce.presence_escalated'), 'escalated to who sees everyone\'s time');
         $this->assertSame(1, $sent($salUser, 'workforce.presence_reminder'));

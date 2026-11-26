@@ -148,6 +148,7 @@ class AppServiceProvider extends ServiceProvider
         \App\Core\Live\LiveDispatcher::register(\App\Modules\Integrations\Webhooks\WebhookConsumer::class);
         \App\Modules\Workforce\Ai\WorkforceAiTools::register(); // ADR-872 — tools declared by the module // ADR-871 — outgoing webhooks on the same bus
         \App\Modules\Workforce\Live\WorkforceLive::boot();
+        \App\Modules\Workforce\Absences\AbsenceFileService::boot(); // Finalisation 2 (ADR-908) : every absence opens its file
 
         // ADR-124: Boot payment module registry
         PaymentRegistry::boot();

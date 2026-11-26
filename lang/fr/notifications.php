@@ -184,6 +184,26 @@ return [
         'title' => 'Candidature reçue par parrainage',
         'body' => 'Une candidature a été déposée pour le poste « :position ». Elle attend votre examen.',
     ],
+    'workforce_absence_justification_expected' => [
+        'title' => 'Justificatif attendu',
+        'body' => 'Un justificatif est attendu pour votre absence du :date (avant le :due). Déposez-le depuis Mon activité › Mes absences.',
+    ],
+    'workforce_absence_justification_reminder' => [
+        'title' => 'Rappel : justificatif attendu',
+        'body' => 'Le justificatif de votre absence du :date est attendu avant le :due.',
+    ],
+    'workforce_absence_justification_late' => [
+        'title' => 'Justificatif en retard : :name',
+        'body' => 'Le justificatif de l\'absence du :date n\'a pas été reçu avant le :due. Rien n\'est décidé automatiquement.',
+    ],
+    'workforce_absence_justification_received' => [
+        'title' => 'Justificatif reçu : :name',
+        'body' => 'Un justificatif a été déposé pour l\'absence du :date : examen attendu.',
+    ],
+    'workforce_absence_justification_decided' => [
+        'title' => 'Justificatif examiné',
+        'body' => 'Votre justificatif pour l\'absence du :date a été examiné. Consultez Mes absences.',
+    ],
     'workforce_presence_reminder' => [
         'title' => 'Vous étiez attendu(e) à :start',
         'body' => 'Aucun pointage pour votre créneau du :date (:start). Pointez maintenant ou signalez un oubli / une absence.',

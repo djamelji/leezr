@@ -33,6 +33,10 @@ final class RuleDefinitionRegistry
             'night_work_premium' => ['keys' => ['rate_bps'], 'numeric' => ['rate_bps']],
             'sunday_work_premium' => ['keys' => ['rate_bps'], 'numeric' => ['rate_bps']],
             'holiday_work_premium' => ['keys' => ['rate_bps'], 'numeric' => ['rate_bps']],
+            // Finalisation 2 — absences : Market FLOORS per category ({category: {justification, delay_hours}}) and the
+            // deadlines of the stoppage / AT-MP formalities ({formality: hours}) — definitions only, no value coded
+            'absence_category_floor' => ['keys' => [], 'numeric' => []],
+            'stoppage_formality_delays' => ['keys' => [], 'numeric' => []],
         ],
         'workforce_time' => [
             'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],

@@ -15664,6 +15664,11 @@
       "reported": "reported",
       "confirmed": "confirmed",
       "justified": "justified"
+    },
+    "policy": {
+      "required": "Supporting document required: it will be expected (deadline {hours} h). The absence is recorded at once.",
+      "optional": "Optional document: it can be attached now or later.",
+      "none": "No supporting document required."
     }
   },
   "counting": {
@@ -15710,5 +15715,160 @@
       "complementary_hours_scale_missing": "complementary hours scale missing",
       "complementary_hours_scale_to_review": "complementary hours scale “to review”"
     }
+  },
+  "absencePolicy": {
+    "title": "Absence type policy",
+    "hint": "The company's default rules for this type. A floor imposed by the Market always applies; each absence then keeps its own file.",
+    "category": "Category",
+    "categories": {
+      "paid_leave": "Paid leave",
+      "sickness": "Sickness",
+      "work_accident": "Work accident",
+      "commute_accident": "Commute accident",
+      "authorized": "Authorised absence",
+      "personal": "Personal absence",
+      "unauthorized": "Unauthorised absence / to review",
+      "medical_appointment": "Medical appointment",
+      "family_event": "Family event",
+      "training": "Training",
+      "other": "Other"
+    },
+    "durationsLabel": "Allowed durations",
+    "durations": {
+      "full": "Full day",
+      "partial": "Partial (hours)",
+      "multi": "Several days"
+    },
+    "unit": "Counting",
+    "units": {
+      "minutes": "Minutes",
+      "hours": "Hours",
+      "days": "Days",
+      "half_days": "Half days"
+    },
+    "payrollLabel": "Payroll effect",
+    "payroll": {
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "variable": "Variable to transmit"
+    },
+    "justificationLabel": "Supporting document",
+    "justification": {
+      "required": "Required",
+      "optional": "Optional",
+      "none": "Not required"
+    },
+    "delay": "Deadline to send it (hours)",
+    "delayHint": "A company choice. A shorter deadline published by the Market applies.",
+    "declarableBy": "Who can declare",
+    "validatedBy": "Who validates or qualifies",
+    "actors": {
+      "employee": "Employee",
+      "manager": "Manager",
+      "hr": "HR"
+    },
+    "extendable": "Extension possible"
+  },
+  "absenceFile": {
+    "title": "Absence file",
+    "saved": "Saved",
+    "sent": "Document sent (scanned by the antivirus)",
+    "requested": "Document requested",
+    "extended": "Extension recorded",
+    "nature": "Nature",
+    "authorization": "Authorization",
+    "justification": "Document",
+    "auth": {
+      "requested": "requested",
+      "authorized": "authorized",
+      "unauthorized": "not authorized",
+      "to_review": "to review",
+      "none": "—"
+    },
+    "just": {
+      "not_required": "not required",
+      "optional": "optional",
+      "expected": "expected",
+      "submitted": "sent",
+      "in_review": "in review",
+      "accepted": "accepted",
+      "refused": "refused",
+      "late": "late",
+      "none": "—"
+    },
+    "due": "Document expected before {date}",
+    "lateNote": "Sent after the deadline. Nothing is decided automatically: HR still reviews the absence.",
+    "documents": "Documents",
+    "noDocument": "No document.",
+    "restricted": "document (content reserved to the person and HR)",
+    "kind": {
+      "initial": "initial",
+      "replacement": "replacement",
+      "complement": "complement"
+    },
+    "review": {
+      "submitted": "to review",
+      "accepted": "accepted",
+      "refused": "refused"
+    },
+    "open": "Open",
+    "accept": "Accept",
+    "refuse": "Refuse",
+    "refuseReason": "Reason for refusal (at least 3 characters)",
+    "choose": "Choose a document",
+    "comment": "Comment (optional)",
+    "send": "Send",
+    "decisions": "Decisions",
+    "askReason": "Reason for requesting a document",
+    "ask": "Request a document",
+    "reason": "Reason",
+    "extendTitle": "Extension",
+    "until": "Until",
+    "extend": "Extend",
+    "stoppageTitle": "Sick leave / work accident",
+    "stoppageHint": "Administrative follow-up. No diagnosis is asked. Nothing is transmitted by Leezr (health insurance, DSN): each formality is done outside Leezr and noted here.",
+    "accidentDate": "Accident date",
+    "accidentPlace": "Place",
+    "circumstances": "Circumstances",
+    "noDiagnosis": "Facts only, never a medical diagnosis.",
+    "returnDate": "Return date",
+    "formalities": {
+      "accident_declaration": "Accident declaration",
+      "salary_certificate": "Salary certificate",
+      "dsn_event": "DSN event"
+    },
+    "formalityDue": "before {date}",
+    "formalityNoDue": "deadline not determinable (Market referential not published)",
+    "formality": {
+      "todo": "to do",
+      "done": "done",
+      "not_applicable": "not applicable"
+    },
+    "markDone": "Mark as done",
+    "history": "History",
+    "events": {
+      "declared": "Absence recorded",
+      "document_initial": "Document sent",
+      "document_replacement": "Replacement sent",
+      "document_complement": "Complement sent",
+      "document_accepted": "Document accepted",
+      "document_refused": "Document refused",
+      "document_requested": "Document requested",
+      "justification_reminded": "Reminder sent",
+      "justification_late": "Document late",
+      "authorization_authorized": "Absence authorized",
+      "authorization_unauthorized": "Absence not authorized",
+      "authorization_to_review": "Absence to review",
+      "extended": "Extension",
+      "stoppage_updated": "Stoppage file updated",
+      "document_viewed": "Document viewed",
+      "document_refused_by_scan": "File refused by the antivirus"
+    }
+  },
+  "myAbsences": {
+    "title": "My absences",
+    "expected": "{n} document(s) expected",
+    "before": "before {date}",
+    "open": "File"
   }
 }

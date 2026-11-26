@@ -32,6 +32,8 @@ final class SchemaGate
         'functions' => ['workforce_employee_functions' => [], 'workforce_shifts' => ['job_role_id']],
         // Lot 4 — contractual reference period / volume of a package
         'forfaits' => ['workforce_employment_contracts' => ['forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period']],
+        // Finalisation 2 — absence type policies, the three dimensions of an absence, documents and history
+        'absences' => ['workforce_leave_types' => ['justification_policy', 'archived_at'], 'workforce_leave_requests' => ['justification_status', 'stoppage'], 'workforce_absence_documents' => [], 'workforce_absence_events' => []],
         'acts' => ['workforce_employees' => ['worker_status'], 'workforce_time_policies' => ['acts_tracking'], 'workforce_act_types' => [], 'workforce_act_rates' => [], 'workforce_act_records' => []],
     ];
 

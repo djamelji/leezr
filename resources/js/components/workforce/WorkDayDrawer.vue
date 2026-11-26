@@ -9,6 +9,7 @@ import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import PresenceIncidentDrawer from '@/components/workforce/PresenceIncidentDrawer.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
+import AbsenceFileDrawer from '@/components/workforce/AbsenceFileDrawer.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -23,6 +24,8 @@ const { toast } = useAppToast()
 const day = ref(null)
 const loading = ref(false)
 const errText = e => Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error')
+const fileOpen = ref(false) // Finalisation 2 — the absence file
+const fileId = ref(null)
 async function attachJustification(a, f) {
   const file = Array.isArray(f) ? f[0] : f
   if (!file) return
@@ -257,6 +260,15 @@ const openIncidents = computed(() => (day.value?.incidents || []).filter(i => i.
             :label="t(`absenceDialog.state.${a.state}`)"
           />
           <VBtn
+            size="x-small"
+            variant="tonal"
+            prepend-icon="tabler-folder"
+            :data-test="`workday-absence-file-${a.leave_request_id}`"
+            @click="fileId = a.leave_request_id; fileOpen = true"
+          >
+            {{ t('absenceFile.title') }}
+          </VBtn>
+          <VBtn
             v-if="a.justified"
             size="x-small"
             variant="text"
@@ -420,11 +432,17 @@ const openIncidents = computed(() => (day.value?.incidents || []).filter(i => i.
       </VCard>
     </div>
 
-  </AppDrawer>
+    </AppDrawer>
   <!-- the existing incident panel, beside (not inside) this one -->
   <PresenceIncidentDrawer
     v-model="incidentOpen"
     :incident-id="incidentId"
+    @changed="load(); emit('changed')"
+  />
+  <!-- Finalisation 2 — the absence file, beside this panel -->
+  <AbsenceFileDrawer
+    v-model="fileOpen"
+    :leave-id="fileId"
     @changed="load(); emit('changed')"
   />
 </template>

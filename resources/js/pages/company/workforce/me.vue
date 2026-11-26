@@ -6,6 +6,7 @@ import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
 import MyShiftSwaps from './_MyShiftSwaps.vue'
 import MyTimeMode from './_MyTimeMode.vue'
 import MyActs from './_MyActs.vue'
+import MyAbsences from './_MyAbsences.vue'
 import AssistantPanel from '@/components/app/AssistantPanel.vue'
 import MyExpensesAndNews from './_MyExpensesAndNews.vue'
 import MyToday from './_MyToday.vue'
@@ -451,6 +452,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
     <!-- ADR-870 : « Mon temps » selon la politique effective (B : confirmer ma journée · C : pas de pointage) -->
     <MyTimeMode v-if="employee" />
     <MyActs v-if="employee" />
+    <MyAbsences v-if="employee" />
     <!-- ADR-872 : assistant RH, seulement s'il est configuré et activé -->
     <AssistantPanel />
 

@@ -17,7 +17,7 @@ final class AbsenceState
 {
     public static function of(LeaveRequest $l): string
     {
-        if (! empty($l->metadata['justification'] ?? null)) {
+        if (in_array($l->justification_status ?? null, ['submitted', 'accepted'], true) || (($l->justification_status ?? null) === null && ! empty($l->metadata['justification'] ?? null))) {
             return 'justified';
         }
         $approved = in_array($l->status, [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED], true);

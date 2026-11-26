@@ -1,4 +1,5 @@
 <script setup>
+import AbsencePolicyFields from './_AbsencePolicyFields.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import AppResponsiveDataView from '@/core/components/AppResponsiveDataView.vue'
@@ -438,6 +439,8 @@ const typeFormData = ref({
   requires_approval: true,
   is_paid: true,
   sort_order: 0,
+  // Finalisation 2 — the policy of the type
+  policy: { category: null, durations: ['full', 'partial', 'multi'], counting_unit: null, justification_policy: 'none', justification_delay_hours: null, extendable: false, declarable_by: ['employee', 'manager', 'hr'], validated_by: ['manager', 'hr'], payroll_effect: null },
 })
 
 const isEditMode = computed(() => !!editingType.value)
@@ -455,6 +458,8 @@ const resetTypeForm = () => {
     requires_approval: true,
     is_paid: true,
     sort_order: 0,
+  // Finalisation 2 — the policy of the type
+    policy: { category: null, durations: ['full', 'partial', 'multi'], counting_unit: null, justification_policy: 'none', justification_delay_hours: null, extendable: false, declarable_by: ['employee', 'manager', 'hr'], validated_by: ['manager', 'hr'], payroll_effect: null },
   }
 }
 
@@ -478,6 +483,9 @@ const openEditType = leaveType => {
     requires_approval: leaveType.requires_approval ?? true,
     is_paid: leaveType.is_paid ?? true,
     sort_order: leaveType.sort_order ?? 0,
+    policy: { category: leaveType.category ?? null, durations: leaveType.durations ?? ['full', 'partial', 'multi'], counting_unit: leaveType.counting_unit ?? null,
+      justification_policy: leaveType.justification_policy ?? 'none', justification_delay_hours: leaveType.justification_delay_hours ?? null, extendable: !!leaveType.extendable,
+      declarable_by: leaveType.declarable_by ?? ['employee', 'manager', 'hr'], validated_by: leaveType.validated_by ?? ['manager', 'hr'], payroll_effect: leaveType.payroll_effect ?? null },
   }
   isTypeDrawerOpen.value = true
 }
@@ -498,6 +506,7 @@ const submitLeaveType = async () => {
       requires_approval: typeFormData.value.requires_approval,
       is_paid: typeFormData.value.is_paid,
       sort_order: typeFormData.value.sort_order,
+      ...typeFormData.value.policy, // Finalisation 2 : the Company's policy of the type
     }
 
     if (isEditMode.value) {
@@ -1577,6 +1586,9 @@ const declareAbsenceOpen = ref(false) // Lot 3
                 :label="$t('leaves.config.fields.isPaid')"
                 color="primary"
               />
+            </VCol>
+            <VCol cols="12">
+              <AbsencePolicyFields v-model="typeFormData.policy" />
             </VCol>
             <!-- ADR-782 (UX6.1) : options rares repliées (rien n'est retiré) -->
             <VCol cols="12" class="py-0">

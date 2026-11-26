@@ -56,6 +56,9 @@ class LeaveRequest extends Model
         'consumed_at',
         'ledger_correlation_id',
         'metadata',
+        // Finalisation 2 (ADR-908) — authorization, justification (independent of the nature = the type), extension, stoppage file
+        'authorization_status', 'justification_status', 'justification_due_at', 'justification_reminded_at', 'justification_late_at',
+        'extends_leave_request_id', 'stoppage',
     ];
 
     protected $casts = [
@@ -66,6 +69,7 @@ class LeaveRequest extends Model
         'reviewed_at' => 'datetime',
         'consumed_at' => 'datetime',
         'metadata' => 'array',
+        'justification_due_at' => 'datetime', 'justification_reminded_at' => 'datetime', 'justification_late_at' => 'datetime', 'stoppage' => 'array',
     ];
 
     // ── State Machine ──

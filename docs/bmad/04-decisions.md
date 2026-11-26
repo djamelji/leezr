@@ -31496,3 +31496,28 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
     - all lot recipes replayed on a fresh clone.
   - Upgrade procedure: `docs/bmad/leezr-workforce-6/conception-metier/finalisation/mise-a-niveau-leezr-test.md` (**GO required**).
 
+## ADR-909 — Workforce finalisation 2 (2026-11-26, local) — local integration, absences, justification, C5, C6
+- **Step 1 (GO)**: migrations 000009–000011 applied on the local `leezr` base, after:
+  - a fresh backup restored on a clone (CHECKSUM 240/240);
+  - a rehearsal up / down / up;
+  - fingerprints of the business tables.
+  Original columns are intact; leezr.test read-only: 200 everywhere, no write.
+- **Presence alerts**: the notifier recognises `presence_qualify`. A direct manager who cannot decide is INFORMED; the people who can decide still receive the alert.
+- **Absences**: migration `2026_12_31_000012_wf_absence_policies` (additive, clone only, **GO required for leezr**).
+  - **Company absence types** with a policy: category, durations, counting unit, document required / optional / none, a delay chosen by the Company, extension, who declares, who validates, payroll effect, archive. A Market floor (`absence_category_floor`) is never weakened.
+  - **Three independent dimensions** per absence:
+    - nature (the type);
+    - authorization (requested / authorized / unauthorized / to_review);
+    - justification (not_required / optional / expected / submitted / accepted / refused / late).
+  - **Documents**: versioned (initial / replacement / complement), fail-closed antivirus, reviewed by HR. Content is readable by the person and HR only, never by a manager.
+  - **Extra document request** by a manager (reason, traced). It never removes an obligation.
+  - **Deadlines**: reminder at 3/4, LATE at the deadline, never « unjustified ».
+  - **Isolated command** `workforce:absence-justifications` (guarded, catches up after an outage).
+  - **Extension**: a linked absence.
+  - **Stoppage / AT-MP file**: administrative only, no diagnosis, formalities as a checklist. Deadlines come from validated Market data (`stoppage_formality_delays`); otherwise they are « not determinable ». Nothing is transmitted to any body.
+  - **Notifications**: never name a health reason.
+- **Partial absences**:
+  - a counter type in days refuses an absence at hours (it was recorded with 0 day, never debited);
+  - an hours / minutes type debits the exact window;
+  - a 15-minute absence is proven end to end: worked time kept, availability only on the window, timesheet 15 min, not a leave day, night shift.
+

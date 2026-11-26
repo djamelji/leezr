@@ -39,6 +39,7 @@ watch(open, async v => {
 })
 watch(() => [form.value.employee_id, form.value.date], loadTypes)
 
+const selectedType = computed(() => types.value.find(x => x.id === form.value.leave_type_id) || null)
 const submit = async () => {
   busy.value = true
   try {
@@ -139,6 +140,15 @@ const submit = async () => {
       class="my-3"
       data-test="absence-dialog-type"
     />
+    <!-- Finalisation 2 — the type's policy, applied at once (the file is opened whatever the document's state) -->
+    <div
+      v-if="selectedType?.justification"
+      class="text-caption mb-3"
+      :class="selectedType.justification === 'required' ? 'text-warning' : 'text-medium-emphasis'"
+      data-test="absence-dialog-policy"
+    >
+      {{ t(`absenceDialog.policy.${selectedType.justification}`, { hours: selectedType.delay_hours ?? '—' }) }}
+    </div>
     <AppTextField
       v-model="form.reason"
       :label="t('absenceDialog.reason')"

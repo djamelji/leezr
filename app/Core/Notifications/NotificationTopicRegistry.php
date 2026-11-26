@@ -286,6 +286,27 @@ class NotificationTopicRegistry
                 'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 10,
                 'description' => 'An employee justified a presence incident: a decision is expected.',
             ],
+            // Finalisation 2 (ADR-908) — absence supporting documents (never naming a health reason)
+            'workforce.absence_justification_expected' => [
+                'label' => 'Supporting document expected', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-file-upload',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 11, 'description' => 'A supporting document is expected for one of your absences.',
+            ],
+            'workforce.absence_justification_reminder' => [
+                'label' => 'Supporting document reminder', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-clock-exclamation',
+                'severity' => 'warning', 'default_channels' => ['in_app'], 'sort_order' => 12, 'description' => 'The deadline to send a supporting document is close.',
+            ],
+            'workforce.absence_justification_late' => [
+                'label' => 'Supporting document late', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-alert-triangle',
+                'severity' => 'warning', 'default_channels' => ['in_app'], 'sort_order' => 13, 'description' => 'A supporting document was not received before its deadline.',
+            ],
+            'workforce.absence_justification_received' => [
+                'label' => 'Supporting document received', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-file-check',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 14, 'description' => 'An employee sent a supporting document: a review is expected.',
+            ],
+            'workforce.absence_justification_decided' => [
+                'label' => 'Supporting document reviewed', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-checks',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 15, 'description' => 'Your supporting document was reviewed.',
+            ],
             // ─── Billing topics ──────────────────────────────────────
             'billing.payment_failed' => [
                 'label' => 'Payment Failed',

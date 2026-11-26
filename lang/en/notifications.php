@@ -184,6 +184,26 @@ return [
         'title' => 'Referral application received',
         'body' => 'An application was submitted for the position “:position”. It is waiting for your review.',
     ],
+    'workforce_absence_justification_expected' => [
+        'title' => 'Supporting document expected',
+        'body' => 'A supporting document is expected for your absence of :date (before :due). Upload it from My activity › My absences.',
+    ],
+    'workforce_absence_justification_reminder' => [
+        'title' => 'Reminder: supporting document expected',
+        'body' => 'The supporting document of your absence of :date is expected before :due.',
+    ],
+    'workforce_absence_justification_late' => [
+        'title' => 'Supporting document late: :name',
+        'body' => 'The supporting document of the absence of :date was not received before :due. Nothing is decided automatically.',
+    ],
+    'workforce_absence_justification_received' => [
+        'title' => 'Supporting document received: :name',
+        'body' => 'A supporting document was sent for the absence of :date: a review is expected.',
+    ],
+    'workforce_absence_justification_decided' => [
+        'title' => 'Supporting document reviewed',
+        'body' => 'Your supporting document for the absence of :date was reviewed. See My absences.',
+    ],
     'workforce_presence_reminder' => [
         'title' => 'You were expected at :start',
         'body' => 'No punch for your shift of :date (:start). Clock in now or report a forgotten punch / an absence.',

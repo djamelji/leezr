@@ -56,6 +56,17 @@ class RequestLeaveUseCase
         if (! $leaveType || ! $leaveType->enabled) {
             throw new \DomainException(__('leave.type_unavailable'));
         }
+        // Finalisation 2 (ADR-908) — the type's policy : never an archived type ; only the durations it allows
+        if (\App\Core\System\SchemaGate::ready('absences')) {
+            if ($leaveType->archived_at !== null) {
+                throw new \DomainException(__('absences.archived'));
+            }
+            $kind = $startTime !== null ? 'partial' : ($dateFrom !== $dateTo ? 'multi' : 'full');
+            $allowed = $leaveType->durations ?: ['full', 'partial', 'multi'];
+            if (! in_array($kind, $allowed, true)) {
+                throw new \DomainException(__('absences.duration_not_allowed', ['kind' => __('absences.durations.'.$kind)]));
+            }
+        }
 
         // Guard: no date overlap with approved/consumed requests
         $overlap = LeaveRequest::withoutCompanyScope()
@@ -70,6 +81,22 @@ class RequestLeaveUseCase
 
         if ($overlap) {
             throw new \DomainException(__('leave.overlap'));
+        }
+
+        // Finalisation 2 (ADR-908) — a counter is debited in the TYPE's unit, never a wrong amount : a type counted in days /
+        // half days refuses an absence at hours (it was recorded with 0 day : the counter was never debited) ; a type
+        // counted in hours / minutes debits exactly the hours of the window.
+        if ($leaveType->consumesBalance() && \App\Core\System\SchemaGate::ready('absences')) {
+            $unit = $leaveType->counting_unit ?: 'days';
+            if ($startTime !== null && in_array($unit, ['days', 'half_days'], true)) {
+                throw new \DomainException(__('absences.partial_needs_hours_unit'));
+            }
+            if (in_array($unit, ['hours', 'minutes'], true)) {
+                if ($startTime === null) {
+                    throw new \DomainException(__('absences.hours_unit_needs_hours'));
+                }
+                $daysCountHundredths = (int) $hoursCountHundredths; // the amount, in the type's unit (hours)
+            }
         }
 
         // Guard: sufficient balance (unless allow_negative). P0 présence — ONLY for a type that consumes a counter (accrual
