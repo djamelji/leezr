@@ -17,7 +17,8 @@ class LeaveClosingController
             ->whereIn('id', collect($r['rows'])->pluck('employee_id')->merge(collect($r['blocked'])->pluck('employee_id')))->get()->mapWithKeys(fn ($e) => [$e->id => trim($e->first_name.' '.$e->last_name)]);
         $name = fn ($row) => $row + ['name' => $names[$row['employee_id']] ?? null];
 
-        return response()->json(['year' => $year, 'gate' => $r['gate'] + ['labels' => array_map(fn ($x) => __("leave.closing_reason.{$x}"), $r['gate']['reasons'])],
+        // G.1 — while the rules are not validated, every figure is a HYPOTHESIS (company cap + calendar-year keys) : said
+        return response()->json(['year' => $year, 'hypothetical' => $r['gate']['status'] !== 'applicable', 'balances_modified' => false, 'gate' => $r['gate'] + ['labels' => array_map(fn ($x) => __("leave.closing_reason.{$x}"), $r['gate']['reasons'])],
             'rows' => array_map($name, $r['rows']), 'blocked' => array_map($name, $r['blocked']), 'skipped_types' => $r['skipped_types']]);
     }
 }

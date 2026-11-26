@@ -281,7 +281,7 @@ class ModuleDisplayStateResolverTest extends TestCase
         foreach ($catalog as $module) {
             $this->assertArrayHasKey('display_state', $module, "Module {$module['key']} missing display_state");
             $this->assertContains($module['display_state'], [
-                'included', 'active', 'available', 'locked_plan', 'locked_addon', 'contact_sales',
+                'included', 'active', 'available', 'locked_plan', 'locked_addon', 'contact_sales', 'market_not_ready', // G.1 : regulatory
             ], "Module {$module['key']} has unexpected display_state: {$module['display_state']}");
         }
     }

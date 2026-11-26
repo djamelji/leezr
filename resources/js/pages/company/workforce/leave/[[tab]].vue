@@ -1,4 +1,5 @@
 <script setup>
+import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAlert.vue'
 import AbsencePolicyFields from './_AbsencePolicyFields.vue'
 import LeaveClosingPreview from './_LeaveClosingPreview.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
@@ -670,6 +671,7 @@ const declareAbsenceOpen = ref(false) // Lot 3
     />
 
     <!-- ADR-861 (L7.8) : the same section navigation as « Temps & pointages » (was a second pill bar under the views) -->
+    <PresenceDetectionAlert /> <!-- G.1 : automatic absences depend on the detection really running -->
     <AppSectionNavigation
       v-model="activeTab"
       :sections="leaveSections"

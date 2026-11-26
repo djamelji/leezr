@@ -25,6 +25,26 @@ async function gridCells(page) {
   })))
 }
 
+// G.1 (ADR-909) — DETERMINISTIC week-copy fixture : the person is chosen WITHOUT absence on the target Monday, the target
+// is emptied, the source is created last week, and the PRODUCT's preview (limited to that person) must classify the copy
+// as applicable — otherwise the next candidate is tried, and the test FAILS with the product's reasons (never a silent skip).
+async function weekCopyCandidate(page, startHm, endHm) {
+  const days = await page.evaluate(() => { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day); const cur = d.toISOString().slice(0, 10); d.setDate(d.getDate() - 7); return { cur, prev: d.toISOString().slice(0, 10) } })
+  const cells = await gridCells(page)
+  const free = [...new Set(cells.filter(c => c.date === days.cur && !c.hasAbsence).map(c => c.emp))]
+  const tried = []
+  for (const emp of free.slice(0, 8)) {
+    await cleanEmployeeRange(page, emp, days.cur, days.cur)
+    const mk = await apiRequest(page, { method: 'POST', path: '/api/workforce/planning/shifts', body: { employee_id: emp, date: days.prev, start_at: `${days.prev} ${startHm}:00`, end_at: `${days.prev} ${endHm}:00`, timezone: 'Europe/Paris' } })
+    if (mk.status !== 201) { tried.push(`${emp} source ${mk.status} ${mk.json?.message ?? ''}`); continue }
+    const pv = await apiRequest(page, { method: 'POST', path: '/api/workforce/planning/shifts/copy-week/preview', body: { from_week_start: days.prev, to_week_start: days.cur, employee_ids: [emp] } })
+    if ((pv.json?.applicable_count ?? 0) >= 1) return { emp, ...days, sourceId: mk.json.id, tried }
+    tried.push(`${emp} preview ${JSON.stringify((pv.json?.operations || []).map(o => [o.status, o.reason ?? o.reason_code ?? o.message ?? null]))}`)
+    await apiRequest(page, { method: 'DELETE', path: `/api/workforce/planning/shifts/${mk.json.id}` })
+  }
+  return { emp: null, tried, free: free.length }
+}
+
 // N salariés distincts avec capacité prouvée (sonde 30 min create+delete) sur la MÊME date.
 async function capableCells(page, n) {
   const map = await gridCells(page)
@@ -97,30 +117,12 @@ test('copier la semaine : prévisualisation → confirmation → persistance', a
   await loginCompany(page)
   await gotoGrid(page)
 
-  const cap = await capableCells(page, 1)
-  test.skip(!cap, 'Pas de salarié avec capacité (base E2E).')
-  const emp = cap.emps[0]
-
-  // Fixture : un shift en semaine PRÉCÉDENTE pour ce salarié (source de la copie de semaine).
-  const prevMonday = await page.evaluate(() => {
-    const d = new Date(); const day = (d.getDay() + 6) % 7
-    d.setDate(d.getDate() - day - 7)
-
-    return d.toISOString().slice(0, 10)
-  })
-  const mk = await apiRequest(page, { method: 'POST', path: '/api/workforce/planning/shifts', body: { employee_id: emp, date: prevMonday, start_at: `${prevMonday} 05:05:00`, end_at: `${prevMonday} 05:35:00`, timezone: 'Europe/Paris' } })
-  test.skip(mk.status !== 201, 'Impossible de créer la source en semaine précédente (capacité).')
-
-  // M6.E — précondition DÉTERMINISTE : vide la semaine COURANTE (cible de la copie) pour CET employé,
-  // afin que le shift source (lun. préc. 05:05) soit RÉELLEMENT recréé (created_count ≥ 1, plus de « tout skippé »).
-  const curMonday = await page.evaluate(() => {
-    const d = new Date(); const day = (d.getDay() + 6) % 7
-    d.setDate(d.getDate() - day)
-
-    return d.toISOString().slice(0, 10)
-  })
-  const curSunday = await page.evaluate(m => { const d = new Date(m + 'T00:00:00'); d.setDate(d.getDate() + 6); return d.toISOString().slice(0, 10) }, curMonday)
-  await cleanEmployeeRange(page, emp, curMonday, curSunday)
+  const cand = await weekCopyCandidate(page, '05:05', '05:35')
+  expect(cand.emp, `a person whose week copy is applicable (candidates ${cand.free ?? '?'}) : ${JSON.stringify(cand.tried)}`).toBeTruthy()
+  const emp = cand.emp
+  // M6.E — the whole target week of THIS person is empty (the source, last Monday 05:05, is really re-created)
+  const curSunday = await page.evaluate(m => { const d = new Date(m + 'T00:00:00'); d.setDate(d.getDate() + 6); return d.toISOString().slice(0, 10) }, cand.cur)
+  await cleanEmployeeRange(page, emp, cand.cur, curSunday)
 
   await gotoGrid(page)
   await page.locator('[data-test="grid-more"]').click() // ADR-823 : action déplacée dans le menu « Plus »
@@ -132,7 +134,7 @@ test('copier la semaine : prévisualisation → confirmation → persistance', a
   expect(prev.status()).toBe(200)
 
   const confirm = page.locator('[data-test="copy-week-confirm"]')
-  test.skip(!(await confirm.isVisible().catch(() => false)), 'Aucune opération applicable à copier (base E2E).')
+  await expect(confirm, 'the copy of this person is applicable (proven by the preview above)').toBeVisible({ timeout: 10000 })
   const [resp] = await Promise.all([
     page.waitForResponse(r => /\/planning\/shifts\/copy-week\/apply$/.test(r.url()) && r.request().method() === 'POST', { timeout: 20000 }),
     confirm.click(),

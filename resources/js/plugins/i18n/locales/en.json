@@ -4384,7 +4384,9 @@
     },
     "dependentsWarning": "{list} depend(s) on {module}. Switching {module} off alone would leave them without what they need.",
     "dependentsCascade": "Also switch off {list} (data is kept)",
-    "includedLockedShort": "Part of your business"
+    "includedLockedShort": "Part of your business",
+    "stateMarketNotReady": "Unavailable: country referentials not validated",
+    "marketNotReadyHint": "This module depends on legal rules Leezr has not validated yet for your country. It cannot be activated or bought until the Platform publishes them."
   },
   "contactSales": {
     "title": "Premium module",
@@ -15901,6 +15903,9 @@
     "carried": "Carried",
     "expired": "Would expire",
     "pending": "Pending requests: decide them before any closing",
-    "skipped": "Types without a configured carry-over cap (never closed): {types}"
+    "skipped": "Types without a configured carry-over cap (never closed): {types}",
+    "hypothetical": "Hypothetical simulation: these figures apply the company's carry-over cap to the calendar year, without any validated legal rule. They describe no real right, and no balance is changed.",
+    "lossHypothetical": "Hypothesis only: {n} person(s) would lose {days} day(s) if these unvalidated rules were applied.",
+    "expiredHypothetical": "Would expire (hypothesis)"
   }
 }

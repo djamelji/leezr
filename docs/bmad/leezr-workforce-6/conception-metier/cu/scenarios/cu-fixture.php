@@ -45,13 +45,8 @@ foreach ([
     if (! in_array('workforce', $active, true)) {
         $r = \App\Core\Modules\ModuleActivationEngine::enable($company, 'workforce');
         $refused = $r['success'] ? $refused : (($refused ? $refused.' · ' : '').'activation : '.($r['data']['reason'] ?? 'refused'));
-        if (! $r['success']) {
-            // RECIPE FIXTURE (clone only, outside the product path) : the product refuses Workforce for a Market without
-            // validated referentials (kept, doc 40) ; the rows are written here ONLY to exercise the universal core.
-            foreach (['workforce', 'workforce_planning'] as $m) {
-                \App\Core\Modules\CompanyModule::query()->updateOrCreate(['company_id' => $company->id, 'module_key' => $m], ['is_enabled_for_company' => true]);
-            }
-        }
+        // G.1 (ADR-909) — the product's refusal is KEPT and recorded : no row is ever forced outside the product path (a forced
+        // cache row without activation reason made an inconsistent « enabled » state that the API refused)
     }
     \App\Core\Models\User::query()->where('email', $email)->update(['password' => \Illuminate\Support\Facades\Hash::make($secret), 'password_set_at' => now()]);
     $emps = [];

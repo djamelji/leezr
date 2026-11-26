@@ -44,7 +44,12 @@ test('a time range can be drawn on a day that already holds a shift', async ({ p
   const agenda = page.locator('[data-test="day-style"] button', { hasText: /Agenda/ })
   await agenda.click()
   await page.locator('.fc-timegrid-slot-lane[data-time="09:00:00"]').first().waitFor()
-  await page.locator('.fc-timegrid-slot-lane[data-time="11:30:00"]').first().scrollIntoViewIfNeeded()
+  // G.1 (ADR-909) — real cause of the former flakiness : `scrollIntoViewIfNeeded` on 11:30 did not guarantee that the WHOLE
+  // gesture 09:00 → 11:30 was inside the viewport ; with more content above (e.g. an overlap alert left by another spec of
+  // the shard) the release point fell below the window (measured y = 951 for a 900 px viewport) : FullCalendar resolves no
+  // range there. The range is now CENTRED, and both ends of the gesture are proven to be on the calendar before dragging.
+  await page.locator('.fc-timegrid-slot-lane[data-time="10:00:00"]').first().evaluate(el => el.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(300)
   await expect(page.locator('.fc-timegrid-col:not(.fc-timegrid-axis) .fc-timegrid-event').first(), 'the day shows the shift created above').toBeVisible({ timeout: 15000 })
   const col = await page.locator('.fc-timegrid-col:not(.fc-timegrid-axis)').first().boundingBox()
   const events = await page.locator('.fc-timegrid-col:not(.fc-timegrid-axis) .fc-timegrid-col-events').first().boundingBox()
@@ -53,6 +58,9 @@ test('a time range can be drawn on a day that already holds a shift', async ({ p
   const a = await page.locator('.fc-timegrid-slot-lane[data-time="09:00:00"]').first().boundingBox()
   const b = await page.locator('.fc-timegrid-slot-lane[data-time="11:30:00"]').first().boundingBox()
   const x = col.x + col.width - 12
+  const onCalendar = ([px, py]) => !!document.elementFromPoint(px, py)?.closest('.fc-timegrid-body')
+  expect(await page.evaluate(onCalendar, [x, a.y + 4]), 'the gesture starts on the calendar').toBe(true)
+  expect(await page.evaluate(onCalendar, [x, b.y + b.height - 3]), 'the gesture ends on the calendar (inside the viewport, under no floating button)').toBe(true)
   await page.mouse.move(x, a.y + 4)
   await page.mouse.down()
   await page.mouse.move(x, a.y + 40, { steps: 5 })

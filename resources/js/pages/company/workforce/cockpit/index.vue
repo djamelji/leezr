@@ -1,4 +1,5 @@
 <script setup>
+import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAlert.vue'
 // ADR-874 → ADR-892 (Lot 2) — « Vue RH » : the operational HR workspace, from real records only, in the reader's
 // perimeter. Header (date, freshness, team / site filters, primary actions) → one AppStatStrip that filters the day →
 // « Planning du jour » (one line per person) beside the « Centre de travail » (the requests inbox, decided in place) →
@@ -28,13 +29,8 @@ const { data, inbox, inboxError, assistant, loading, failed, filters, focus, now
 // ADR-892 — opened from the home band on one figure (?focus=late…) : the day is filtered on it
 const route = useRoute()
 if (['expected', 'present', 'late', 'presumed_absence', 'absent', 'anomalies'].includes(route.query.focus)) focus.value = route.query.focus
-onMounted(() => { load(); loadAssistant(); loadDetection() })
-// C3.1 (ADR-907) — say it when the automatic detection is not really running (no green light without proof)
-const detection = ref(null)
-async function loadDetection() {
-  try { detection.value = await $api('/workforce/planning/presence-detection/health') }
-  catch { detection.value = null }
-}
+onMounted(() => { load(); loadAssistant() })
+// C3.1 (ADR-907) — the detection health warning : <PresenceDetectionAlert /> (shared with Temps & pointages and Absences)
 
 const todayLabel = computed(() => new Date(now.value).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' }))
 const atLabel = computed(() => (data.value?.at ? instantHm(data.value.at, data.value.timezone) : '')) // P0 présence : workplace zone
@@ -108,16 +104,7 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
         </VBtn>
       </template>
     </AppPageHeader>
-    <VAlert
-      v-if="detection && detection.status !== 'active'"
-      type="warning"
-      variant="tonal"
-      density="compact"
-      class="mb-4"
-      data-test="presence-detection-health"
-    >
-      {{ t(`presenceHealth.${detection.status}`, { minutes: detection.company?.last_run_minutes ?? '—' }) }}
-    </VAlert>
+    <PresenceDetectionAlert />
 
     <VAlert
       v-if="failed"

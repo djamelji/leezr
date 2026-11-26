@@ -68,7 +68,9 @@ class ModuleActivationEngine
         // (GB today). New activations only : a module already active for the company is never withdrawn.
         if (\App\Core\Workforce\WorkforceMarketReadiness::isWorkforceModule($key)
             && ! \App\Core\Workforce\WorkforceMarketReadiness::ready($company->market_key)
-            && ! CompanyModule::query()->where('company_id', $company->id)->where('module_key', $key)->where('is_enabled_for_company', true)->exists()) {
+            // G.1 (ADR-909) — « already active » means an EFFECTIVE activation (an activation reason exists), never the cache
+            // row alone : a stale or forged `is_enabled_for_company` row no longer opens Workforce on a Market not ready
+            && ! CompanyModuleActivationReason::where('company_id', $company->id)->where('module_key', $key)->exists()) {
             return [
                 'success' => false,
                 'status' => 422,

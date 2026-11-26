@@ -31,7 +31,7 @@ class LeaveClosePeriodCommand extends Command
 
                 return self::FAILURE;
             }
-            $this->line("company {$cid}: rules ".$r['gate']['status'].($r['gate']['reasons'] ? ' ('.implode(', ', $r['gate']['reasons']).') — PREVIEW ONLY, nothing can be applied' : ''));
+            $this->line("company {$cid}: rules ".$r['gate']['status'].($r['gate']['reasons'] ? ' ('.implode(', ', $r['gate']['reasons']).') — HYPOTHETICAL PREVIEW (company cap on calendar-year keys, no validated legal rule) : no balance is changed, nothing can be applied' : ''));
             $this->line("company {$cid}: ".count($r['rows']).' balances, '.count($r['blocked']).' blocked (pending requests), types without cap (not closed): '.(implode(', ', $r['skipped_types']) ?: '—'));
             foreach ($r['rows'] as $row) {
                 $this->line(sprintf('  emp %d %s available %s → would carry %s, would expire %s', $row['employee_id'], $row['type'], $row['available'] / 100, $row['carried'] / 100, $row['expired'] / 100));

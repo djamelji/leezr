@@ -1,4 +1,5 @@
 <script setup>
+import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAlert.vue'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useTimesheetsStore } from '@/modules/company/workforce/timesheets.store'
 import { useEmployeesStore } from '@/modules/company/workforce/employees.store'
@@ -535,6 +536,7 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
     />
 
     <!-- 3 activités : Aujourd'hui · Présences · Feuilles de temps (navigation supérieure) -->
+    <PresenceDetectionAlert /> <!-- G.1 : automatic absences depend on the detection really running -->
     <AppSectionNavigation
       v-model="activeTab"
       :sections="timeSections"

@@ -103,6 +103,11 @@ class ModuleCatalogReadModel
                 if ($displayState === ModuleDisplayState::SYSTEM) {
                     return null;
                 }
+                // G.1 (ADR-909) — a Workforce module on a Market without validated referentials is UNAVAILABLE for a regulatory
+                // reason (not commercial, not « requested ») unless it is effectively active already
+                if (! $isActive && \App\Core\Workforce\WorkforceMarketReadiness::isWorkforceModule($pm->key) && ! \App\Core\Workforce\WorkforceMarketReadiness::ready($company->market_key ?? null)) {
+                    $displayState = ModuleDisplayState::MARKET_NOT_READY;
+                }
 
                 // ADR-732 (P0-A) — autorité commerciale unique : un module non commercialisable n'expose
                 // AUCUN prix commandable (addon_pricing/purchase_mode neutralisés) et porte son statut
@@ -122,6 +127,10 @@ class ModuleCatalogReadModel
                     'is_enabled_globally' => $pm->is_enabled_globally,
                     'is_enabled_for_company' => $cm?->is_enabled_for_company ?? false,
                     'is_active' => $isActive,
+                    // G.1 (ADR-909) — three distinct states : REQUESTED (configuration row), ACTIVE (effective activation), and
+                    // REGULATORY unavailability (a Workforce module on a Market without validated referentials) — never merged
+                    'activation_state' => $isActive ? 'active' : ($displayState === ModuleDisplayState::MARKET_NOT_READY ? 'market_not_ready'
+                        : (($cm?->is_enabled_for_company ?? false) ? 'requested_not_effective' : 'inactive')),
                     'capabilities' => $capabilities?->toArray() ?? [],
                     'type' => $type,
                     'category' => self::deriveCategory($type, $pm->addon_pricing !== null, $minPlan, $manifest->compatibleJobdomains),

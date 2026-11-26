@@ -53,11 +53,19 @@ const lost = computed(() => (data.value?.rows || []).filter(r => r.expired > 0))
         </template>
       </VAlert>
       <div
+        v-if="data.hypothetical"
+        class="text-body-2 font-weight-medium mb-1"
+        data-test="leave-closing-hypothetical"
+      >
+        {{ t('leaveClosing.hypothetical') }}
+      </div>
+      <div
         v-if="lost.length"
-        class="text-body-2 text-error mb-2"
+        class="text-body-2 mb-2"
+        :class="data.hypothetical ? 'text-medium-emphasis' : 'text-error'"
         data-test="leave-closing-loss"
       >
-        {{ t('leaveClosing.loss', { n: lost.length, days: d(lost.reduce((a, r) => a + r.expired, 0)) }) }}
+        {{ t(data.hypothetical ? 'leaveClosing.lossHypothetical' : 'leaveClosing.loss', { n: lost.length, days: d(lost.reduce((a, r) => a + r.expired, 0)) }) }}
       </div>
       <VTable density="compact">
         <thead>
@@ -71,7 +79,7 @@ const lost = computed(() => (data.value?.rows || []).filter(r => r.expired > 0))
               {{ t('leaveClosing.carried') }}
             </th>
             <th class="text-end">
-              {{ t('leaveClosing.expired') }}
+              {{ t(data.hypothetical ? 'leaveClosing.expiredHypothetical' : 'leaveClosing.expired') }}
             </th>
           </tr>
         </thead>

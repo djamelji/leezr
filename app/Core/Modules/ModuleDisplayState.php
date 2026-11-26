@@ -17,4 +17,5 @@ enum ModuleDisplayState: string
     case LOCKED_PLAN = 'locked_plan';     // Requires plan upgrade
     case LOCKED_ADDON = 'locked_addon';   // Requires addon purchase
     case CONTACT_SALES = 'contact_sales'; // Requires contacting sales
+    case MARKET_NOT_READY = 'market_not_ready'; // G.1 (ADR-909) : regulatory unavailability (Market referentials not validated) — never sold
 }

@@ -25,12 +25,12 @@ const currentTab = ref(0)
 // ADR-821 — un seul catalogue filtré par état
 const CATALOG_FILTERS = ['all', 'active', 'included', 'options', 'unavailable']
 const catalogFilter = ref('all')
-const FILTER_STATES = { active: ['active'], included: ['included'], options: ['available', 'locked_addon'], unavailable: ['locked_plan', 'contact_sales'] }
+const FILTER_STATES = { active: ['active'], included: ['included'], options: ['available', 'locked_addon'], unavailable: ['locked_plan', 'contact_sales', 'market_not_ready'] }
 const matchesFilter = (m, f) => f === 'all' || (FILTER_STATES[f] || []).includes(m.display_state)
 const filterCount = f => (moduleStore.modules || []).filter(m => matchesFilter(m, f)).length
 const catalogModules = computed(() => {
   const q = (searchQuery.value || '').toLowerCase()
-  const rank = { active: 0, included: 1, available: 2, locked_addon: 3, locked_plan: 4, contact_sales: 5 }
+  const rank = { active: 0, included: 1, available: 2, locked_addon: 3, locked_plan: 4, contact_sales: 5, market_not_ready: 6 }
 
   return (moduleStore.modules || []).filter(m => matchesFilter(m, catalogFilter.value) && (!q || modName(m).toLowerCase().includes(q) || modDesc(m).toLowerCase().includes(q)))
     .sort((a, b) => (Number(isPreview(a)) - Number(isPreview(b))) || ((rank[a.display_state] ?? 9) - (rank[b.display_state] ?? 9)) || modName(a).localeCompare(modName(b)))
@@ -133,6 +133,7 @@ const previewStatusChip = computed(() => {
   if (state === 'active') return { text: t('modulePreview.alreadyActive'), color: 'success', icon: 'tabler-check' }
   if (['locked_plan', 'locked_addon'].includes(state)) return { text: t('modulePreview.upgradeRequired'), color: 'warning', icon: 'tabler-lock' }
   if (state === 'contact_sales') return { text: t('modulePreview.contactSales'), color: 'secondary', icon: 'tabler-mail' }
+  if (state === 'market_not_ready') return { text: t('companyModules.stateMarketNotReady'), color: 'secondary', icon: 'tabler-scale' } // G.1 : regulatory, never sold
   if (selectedModule.value.pricing_mode === 'addon') return { text: t('modulePreview.addon'), color: 'info', icon: 'tabler-puzzle' }
 
   return { text: t('companyModules.stateAvailable'), color: 'info', icon: 'tabler-circle-check' }
@@ -251,6 +252,7 @@ const stateChip = module => {
     locked_plan: { text: t('companyModules.stateLocked'), color: 'warning' },
     locked_addon: { text: t('companyModules.stateLockedAddon'), color: 'warning' },
     contact_sales: { text: t('companyModules.stateContactSales'), color: 'secondary' },
+    market_not_ready: { text: t('companyModules.stateMarketNotReady'), color: 'secondary' },
   }
 
   return map[module.display_state] || { text: module.display_state, color: 'secondary' }
@@ -844,6 +846,11 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
               >
                 {{ t('companyModules.contactSales') }}
               </VBtn>
+              <span
+                v-else-if="mod.display_state === 'market_not_ready'"
+                class="text-caption text-medium-emphasis"
+                :data-test="`module-market-not-ready-${mod.key}`"
+              >{{ t('companyModules.marketNotReadyHint') }}</span>
             </template>
           </VCardActions>
         </VCard>

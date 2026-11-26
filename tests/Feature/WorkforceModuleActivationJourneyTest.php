@@ -24,7 +24,10 @@ class WorkforceModuleActivationJourneyTest extends TestCase
 
     private function company(string $slug): Company
     {
-        $c = Company::create(['name' => $slug, 'slug' => $slug, 'jobdomain_key' => 'logistique', 'plan_key' => 'pro']);
+        \App\Core\Markets\Market::firstOrCreate(['key' => 'FR'], ['name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
+        // G.1 : a prod-like company has its Market (FR, validated Workforce referentials) — without one, Workforce is
+        // unavailable for a REGULATORY reason, which is not what this commercial journey tests
+        $c = Company::create(['name' => $slug, 'slug' => $slug, 'jobdomain_key' => 'logistique', 'plan_key' => 'pro', 'market_key' => 'FR']);
         $jd = Jobdomain::updateOrCreate(['key' => 'logistique'], [
             'label' => 'Logistique', 'is_active' => true,
             'default_modules' => ['logistics_shipments', 'logistics_tracking', 'logistics_fleet', 'logistics_analytics'],

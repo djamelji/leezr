@@ -1,0 +1,44 @@
+{
+ "1 GB desktop : carte Workforce": "Ce module dépend de règles légales que Leezr n'a pas encore validées pour votre pays. Il ne peut pas être activé ni acheté tant que la Plateforme ne les a pas p",
+ "1 GB états (display / activation)": [
+  "workforce:market_not_ready/market_not_ready",
+  "workforce_planning:market_not_ready/market_not_ready",
+  "workforce_leave:market_not_ready/market_not_ready",
+  "workforce_payroll:market_not_ready/market_not_ready",
+  "workforce_documents:market_not_ready/market_not_ready",
+  "workforce_contract:market_not_ready/market_not_ready",
+  "workforce_signature:market_not_ready/market_not_ready",
+  "workforce_referral:market_not_ready/market_not_ready"
+ ],
+ "1 GB activation demandée": [
+  422,
+  "market_not_ready",
+  "Workforce n'est pas encore disponible pour le marché GB : ses référentiels (règles de temps de travail, types de congés) ne sont pas validés."
+ ],
+ "1 GB accès au module": 403,
+ "1 GB mobile-sombre : carte Workforce": "Ce module dépend de règles légales que Leezr n'a pas encore validées pour votre pays. Il ne peut pas être activé ni acheté tant que la Plateforme ne les a pas p",
+ "2 plage tracée (gestes réels) → panneau prérempli": [
+  "09:00",
+  "12:00"
+ ],
+ "5 aperçu desktop": [
+  "Simulation hypothétique : ces chiffres appliquent le plafond de report configuré par l'entreprise à l'année civile, sans règle légale validée. Ils ne décrivent aucun droit réel, et aucun solde n'est m",
+  "Hypothèse seulement : 3 personne(s) perdraient 60 jour(s) si ces règles non validées étaient appliquées."
+ ],
+ "5 aperçu mobile-sombre": [
+  "Simulation hypothétique : ces chiffres appliquent le plafond de report configuré par l'entreprise à l'année civile, sans règle légale validée. Ils ne décrivent aucun droit réel, et aucun solde n'est m",
+  "Hypothèse seulement : 3 personne(s) perdraient 60 jour(s) si ces règles non validées étaient appliquées."
+ ],
+ "5 API (hypothétique, soldes modifiés, identique avant/après)": [
+  true,
+  false,
+  true
+ ],
+ "6 cockpit (propriétaire)": "La détection automatique ne s'exécute pas (tâches planifiées inactives) : retards et absences ne sont pas relevés automatiquement. Le temps manquant reste visible dans la journée de chaque personne.",
+ "6 temps (propriétaire)": "La détection automatique ne s'exécute pas (tâches planifiées inactives) : retards et absences ne sont pas relevés automatiquement. Le temps manquant reste visible dans la journée de chaque personne.",
+ "6 absences (propriétaire)": "La détection automatique ne s'exécute pas (tâches planifiées inactives) : retards et absences ne sont pas relevés automatiquement. Le temps manquant reste visible dans la journée de chaque personne.",
+ "6 temps (manager, mobile)": "La détection automatique ne s'exécute pas (tâches planifiées inactives) : retards et absences ne sont pas relevés automa",
+ "6 santé (API)": "not_running",
+ "6 salarié : pas d'avertissement de gestion": 0,
+ "ERRORS": []
+}

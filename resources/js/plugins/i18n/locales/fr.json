@@ -4385,7 +4385,9 @@
     },
     "dependentsWarning": "{list} dépend(ent) de {module}. Désactiver {module} seul laisserait ces modules sans ce dont ils ont besoin.",
     "dependentsCascade": "Désactiver aussi {list} (les données sont conservées)",
-    "includedLockedShort": "Fait partie de votre activité"
+    "includedLockedShort": "Fait partie de votre activité",
+    "stateMarketNotReady": "Indisponible : référentiels du pays non validés",
+    "marketNotReadyHint": "Ce module dépend de règles légales que Leezr n'a pas encore validées pour votre pays. Il ne peut pas être activé ni acheté tant que la Plateforme ne les a pas publiées."
   },
   "contactSales": {
     "title": "Module premium",
@@ -15919,6 +15921,9 @@
     "carried": "Reporté",
     "expired": "Expirerait",
     "pending": "Demandes en attente : à décider avant toute clôture",
-    "skipped": "Types sans plafond de report configuré (jamais clôturés) : {types}"
+    "skipped": "Types sans plafond de report configuré (jamais clôturés) : {types}",
+    "hypothetical": "Simulation hypothétique : ces chiffres appliquent le plafond de report configuré par l'entreprise à l'année civile, sans règle légale validée. Ils ne décrivent aucun droit réel, et aucun solde n'est modifié.",
+    "lossHypothetical": "Hypothèse seulement : {n} personne(s) perdraient {days} jour(s) si ces règles non validées étaient appliquées.",
+    "expiredHypothetical": "Expirerait (hypothèse)"
   }
 }
