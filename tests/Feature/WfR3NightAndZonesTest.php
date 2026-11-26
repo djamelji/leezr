@@ -108,4 +108,22 @@ class WfR3NightAndZonesTest extends TestCase
         $d = $this->day($e, '2026-10-24');
         $this->assertSame([540, 240], [$d['totals']['planned'], $d['totals']['absences']], 'the DST night lasts 9 h ; 23:00 → 02:00 is 4 real hours');
     }
+
+    /** GA-38 — publishing a real week (40 shifts) : the audit target fits its column (MySQL varchar(100) ; SQLite does not enforce it). */
+    public function test_a_large_publication_keeps_an_audit_target_that_fits_its_column(): void
+    {
+        $this->presenceCompany();
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        $ids = [];
+        foreach (range(1, 8) as $n) {
+            $e = $this->presenceEmployee('Lot'.$n);
+            foreach (['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'] as $d) {
+                $ids[] = app(\App\Modules\Workforce\UseCases\CreateShiftUseCase::class)->execute(companyId: $this->co->id, employeeId: $e->id, date: $d, startAt: "$d 08:00:00", endAt: "$d 15:00:00", timezone: 'Europe/Paris', skipOverstaffing: true)->id;
+            }
+        }
+        app(\App\Modules\Workforce\UseCases\PublishShiftsUseCase::class)->execute($this->co->id, $ids, 'semaine', $this->owner->id, true);
+        $audit = \App\Core\Audit\CompanyAuditLog::query()->where('action', 'shifts.published')->latest('id')->first();
+        $this->assertLessThanOrEqual(100, strlen($audit->target_id), $audit->target_id);
+        $this->assertCount(40, $audit->metadata['shift_ids'], 'every id kept in the metadata');
+    }
 }

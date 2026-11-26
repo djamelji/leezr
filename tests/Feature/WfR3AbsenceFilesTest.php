@@ -91,4 +91,24 @@ class WfR3AbsenceFilesTest extends TestCase
         $types = collect($this->actingAs($manager)->withHeaders(['X-Company-Id' => $this->co->id])->getJson("/api/workforce/employees/{$e->id}/workday?date=2026-12-09")->json('absence_types'));
         $this->assertNull($types->firstWhere('id', $own->id), 'never offered to who may not declare it');
     }
+
+    /** GA-10 — a historical type shows its policy state and a proposal ; only the Company's save confirms it (traced). GA-16 — no « balance » for a type without one. */
+    public function test_historical_types_are_proposed_never_changed_silently_and_no_balance_without_counter(): void
+    {
+        $this->setUpAbsences();
+        $sick = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'sick_leave', 'name' => 'Congé maladie', 'accrual_mode' => 'none', 'enabled' => true, 'is_system' => true]);
+        $row = collect($this->api()->getJson('/api/workforce/leaves/types?all=1')->assertOk()->json())->firstWhere('id', $sick->id);
+        $this->assertSame(['proposed', 'sickness', null], [$row['policy_review']['state'], $row['policy_review']['proposal']['category'], $row['policy_review']['proposal']['justification_policy']], 'proposed, the document never invented');
+        $this->assertNull($sick->fresh()->category, 'nothing written until the Company decides');
+        $this->api()->putJson("/api/workforce/leaves/types/{$sick->id}", ['category' => 'sickness', 'justification_policy' => 'required', 'justification_delay_hours' => 48])->assertOk();
+        $row = collect($this->api()->getJson('/api/workforce/leaves/types?all=1')->json())->firstWhere('id', $sick->id);
+        $this->assertSame(['confirmed', $this->owner->id], [$row['policy_review']['state'], $row['policy_review']['confirmed_by']]);
+        $this->assertDatabaseHas('company_audit_logs', ['action' => 'leave_type.policy_confirmed', 'target_id' => (string) $sick->id]);
+
+        $e = $this->presenceEmployee('Bal');
+        $this->presenceShift($e, '2026-12-08', '08:00', '16:00');
+        $this->api()->postJson("/api/workforce/employees/{$e->id}/workday/absence", ['date' => '2026-12-08', 'leave_type_id' => $sick->id, 'reason' => 'Malade'])->assertCreated();
+        $b = collect($this->api()->getJson('/api/workforce/leaves/balances?year=2026')->assertOk()->json('data'));
+        $this->assertNull($b->firstWhere('leave_type_id', $sick->id), 'a type without counter never reads « −1 available »');
+    }
 }

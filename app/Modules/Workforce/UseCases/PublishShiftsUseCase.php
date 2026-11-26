@@ -168,7 +168,9 @@ class PublishShiftsUseCase
                 companyId: $companyId,
                 action: 'shifts.published',
                 targetType: 'shift',
-                targetId: implode(',', $shiftIds),
+                // ADR-910 (GA-38) — the ids list overflowed target_id (100 chars : > ~20 shifts = SQL error, the whole
+                // publication rolled back) ; the batch is identified by its first shift and size, every id stays in metadata
+                targetId: count($shiftIds) === 1 ? (string) $shiftIds[0] : 'batch:'.min($shiftIds).'+'.(count($shiftIds) - 1),
                 options: [
                     'metadata' => [
                         'category' => 'workforce.planning',

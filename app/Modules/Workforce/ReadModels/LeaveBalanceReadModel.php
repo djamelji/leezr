@@ -19,6 +19,9 @@ class LeaveBalanceReadModel
             ->where('company_id', $companyId)
             ->where('employee_id', $employeeId)
             ->where('period_year', $year)
+            // ADR-910 R3 (GA-16) — an absence type WITHOUT balance (sickness, accident, authorized…) is never a counter :
+            // its taken days are not a « balance » (they read −2, −3 « available »)
+            ->whereHas('leaveType', fn ($q) => $q->where('accrual_mode', '!=', \App\Core\Workforce\LeaveType::ACCRUAL_NONE))
             ->with('leaveType:id,code,name')
             ->get();
 
@@ -82,6 +85,7 @@ class LeaveBalanceReadModel
         $query = LeaveBalanceCache::withoutCompanyScope()
             ->where('company_id', $companyId)
             ->where('period_year', $year)
+            ->whereHas('leaveType', fn ($q) => $q->where('accrual_mode', '!=', \App\Core\Workforce\LeaveType::ACCRUAL_NONE)) // ADR-910 R3 (GA-16)
             ->with(['employee:id,first_name,last_name,employee_number', 'leaveType:id,code,name']);
 
         if ($leaveTypeId) {

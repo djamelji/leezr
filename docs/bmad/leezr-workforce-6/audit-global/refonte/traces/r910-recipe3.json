@@ -1,0 +1,49 @@
+{
+ "R": {
+  "T1 sortie oubliée de Bob qualifiée (1 h après son arrivée)": "200 confirmed",
+  "T2 feuille de Bob : rejet → réouverture → régénération → soumission → approbation": [
+   "reject 200",
+   "reopen 200",
+   "regenerate 201",
+   "submit 200",
+   "approve 200 ",
+   "lock 200",
+   "recompute 200"
+  ],
+  "T3 population": {
+   "expected": 54,
+   "calculated": 9,
+   "blocked": 0,
+   "excluded": 45,
+   "missing": 0,
+   "prepared": 9
+  },
+  "T4 brut→net, validation sans note, export": [
+   "calc 200 ",
+   "validate 200 validated",
+   "export 200 exported"
+  ],
+  "T5 période exportée : lignes, exclusions, heures de Karim, réouverture": {
+   "run": "exported lignes=9 exclusions=45",
+   "karim": "overtime_cents=0 a_qualifier_h=25",
+   "reopen": 422
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/counting/state"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/reopen"
+  }
+ ]
+}

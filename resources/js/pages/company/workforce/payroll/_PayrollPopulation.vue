@@ -8,7 +8,7 @@ import { $api } from '@/utils/api'
 
 const props = defineProps({ run: { type: Object, required: true } })
 const emit = defineEmits(['changed', 'loaded'])
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { toast } = useAppToast()
 const { can } = useCan()
 const data = ref(null)
@@ -18,11 +18,14 @@ const open = computed(() => ['draft', 'computed'].includes(props.run.status))
 const STATES = ['calculated', 'excluded', 'missing', 'blocked']
 const COLORS = { calculated: 'success', excluded: 'secondary', missing: 'error', blocked: 'warning' }
 const toFix = computed(() => (data.value?.people || []).filter(p => p.state !== 'calculated'))
+
 const load = async () => {
   data.value = await $api(`/workforce/payroll/${props.run.id}/population`).catch(() => null)
   emit('loaded', data.value)
 }
+
 watch(() => [props.run.id, props.run.status, props.run.updated_at], load, { immediate: true })
+
 const act = async (url, body, method = 'POST') => {
   busy.value = true
   try {
@@ -37,11 +40,15 @@ const act = async (url, body, method = 'POST') => {
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
   finally { busy.value = false }
 }
+
 const openExclude = p => { excl.value = { open: true, person: p, reason: null, note: '' } }
+
 const confirmExclude = async () => {
   if (await act('exclusions', { employee_id: excl.value.person.employee_id, reason: excl.value.reason, note: excl.value.note })) excl.value.open = false
 }
-const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', { ranges: r.uncovered.map(u => (u.from === u.to ? u.from : `${u.from} → ${u.to}`)).join(', ') }) : r.message)
+
+const d = v => new Date(`${v}T12:00:00`).toLocaleDateString(locale.value, { day: 'numeric', month: 'short' })
+const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', { ranges: r.uncovered.map(u => (u.from === u.to ? d(u.from) : `${d(u.from)} → ${d(u.to)}`)).join(', ') }) : r.message)
 </script>
 
 <template>

@@ -113,14 +113,14 @@ class WorkforceE2EJourneyB4Test extends TestCase
         $this->assertSame('published', Shift::withoutGlobalScopes()->find($shift['id'])->status);
 
         // 2) POINTAGE : arrivée → pause → reprise → sortie (horloge avancée = temps réaliste).
-        Carbon::setTestNow("{$day} {$in}:00");
+        Carbon::setTestNow(Carbon::parse("{$day} {$in}:00", 'Europe/Paris')); // ADR-910 : the shift is Paris wall clock (the punch was 1 h late in UTC)
         $entry = $this->api($owner, $c, 'post', '/api/workforce/time-entries/clock-in', ['employee_id' => $report->id])->assertStatus(201)->json();
         $eid = $entry['id'];
-        Carbon::setTestNow("{$day} 12:00:00");
+        Carbon::setTestNow(Carbon::parse("{$day} 12:00:00", 'Europe/Paris')); // ADR-910 : the shift is Paris wall clock (the punch was 1 h late in UTC)
         $this->api($owner, $c, 'post', "/api/workforce/time-entries/{$eid}/break/start", ['type' => 'lunch'])->assertSuccessful();
-        Carbon::setTestNow("{$day} 12:30:00");
+        Carbon::setTestNow(Carbon::parse("{$day} 12:30:00", 'Europe/Paris')); // ADR-910 : the shift is Paris wall clock (the punch was 1 h late in UTC)
         $this->api($owner, $c, 'post', "/api/workforce/time-entries/{$eid}/break/end")->assertSuccessful();
-        Carbon::setTestNow("{$outDate} {$out}:00");
+        Carbon::setTestNow(Carbon::parse("{$outDate} {$out}:00", 'Europe/Paris')); // ADR-910 : the shift is Paris wall clock (the punch was 1 h late in UTC)
         $this->api($owner, $c, 'post', "/api/workforce/time-entries/{$eid}/clock-out")->assertSuccessful();
         $this->assertSame('completed', TimeEntry::withoutGlobalScopes()->find($eid)->status);
 

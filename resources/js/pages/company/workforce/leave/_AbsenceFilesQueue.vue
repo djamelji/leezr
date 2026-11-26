@@ -13,16 +13,20 @@ const data = ref(null)
 const loading = ref(false)
 const fileOpen = ref(false)
 const fileId = ref(null)
+
 const load = async () => {
   loading.value = true
   data.value = await $api('/workforce/absences', { query: state.value ? { state: state.value } : {} }).catch(() => null)
   loading.value = false
 }
+
 watch(state, load, { immediate: true })
+
 const open = id => { fileId.value = id; fileOpen.value = true }
 const dt = v => (v ? new Date(v).toLocaleDateString(locale.value, { day: 'numeric', month: 'short' }) : '')
 const dtt = v => (v ? new Date(v).toLocaleString(locale.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
 const period = r => (r.date_from === r.date_to ? dt(r.date_from) : `${dt(r.date_from)} → ${dt(r.date_to)}`) + (r.start_time ? ` · ${r.start_time}–${r.end_time}` : '')
+
 const headers = computed(() => [
   { title: t('absenceQueue.columns.employee'), key: 'employee' },
   { title: t('absenceQueue.columns.absence'), key: 'type', sortable: false },
@@ -30,11 +34,22 @@ const headers = computed(() => [
   { title: t('absenceQueue.columns.authorization'), key: 'authorization', sortable: false },
   { title: '', key: 'actions', sortable: false, align: 'end' },
 ])
+
 defineExpose({ load })
 </script>
 
 <template>
   <div data-test="absence-queue">
+    <VAlert
+      v-if="data && data.scanner_ready === false"
+      type="error"
+      variant="tonal"
+      density="compact"
+      class="mb-4"
+      data-test="absence-queue-scanner"
+    >
+      {{ t('absenceQueue.scannerOff') }}
+    </VAlert>
     <VAlert
       v-if="data && !data.automation.running"
       type="warning"
@@ -47,6 +62,7 @@ defineExpose({ load })
     </VAlert>
     <div class="d-flex flex-wrap gap-2 mb-4">
       <VChip
+        color="primary"
         :variant="state === null ? 'flat' : 'tonal'"
         label
         data-test="absence-queue-all"

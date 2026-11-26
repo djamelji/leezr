@@ -1985,7 +1985,11 @@
     "noTime30": "Aucun pointage sur les 30 derniers jours.",
     "inProgress": "en cours",
     "showAll": "Tout afficher ({n})",
-    "showLess": "Afficher moins"
+    "showLess": "Afficher moins",
+    "absence": {
+      "full": "Absent",
+      "partial": "Absence partielle"
+    }
   },
   "companyBilling": {
     "title": "Facturation",
@@ -3112,6 +3116,10 @@
       "workforce.presence_qualifier": {
         "label": "Qualification du temps manquant",
         "hint": "Qualifier retards, départs anticipés et absences des personnes de son périmètre (jamais soi-même)."
+      },
+      "workforce.planning_team": {
+        "label": "Planning de mon équipe",
+        "hint": "Construire et publier le planning de ses rapports directs uniquement."
       }
     },
     "permissions": {
@@ -15727,7 +15735,9 @@
     },
     "hoursConflict": "« {type} » se décompte en jours ou n'accepte pas d'absence à l'heure : une absence de quelques minutes ne peut pas devenir une journée. Choisissez un type qui accepte les heures :",
     "noHoursType": "Aucun type n'accepte les heures : la RH peut en configurer un dans Absences › Types de congés.",
-    "pendingValidation": "Absence enregistrée : elle attend la validation prévue pour ce type."
+    "pendingValidation": "Absence enregistrée : elle attend la validation prévue pour ce type.",
+    "fileExpected": "Justificatif (attendu — vous pouvez le joindre maintenant ou plus tard)",
+    "outsidePlanning": "Attention : cette absence ne recouvre aucun créneau planifié ; elle ne retire aucun temps prévu. Vérifiez la date et les heures."
   },
   "counting": {
     "title": "Décompte du temps",
@@ -16037,6 +16047,18 @@
       "unauthorized": "Non autorisée",
       "to_review": "À examiner",
       "none": "—"
-    }
+    },
+    "scannerOff": "Réception des justificatifs impossible ici : aucun antivirus n'est configuré, tout dépôt est refusé par sécurité. Prérequis de mise en service (ClamAV)."
+  },
+  "policyReview": {
+    "column": "Politique",
+    "banner": "{n} type(s) d'absence n'ont pas de politique confirmée (catégorie, justificatif, délai, validation). Ouvrez chacun : une proposition est pré-remplie ; le justificatif reste à décider par vous.",
+    "states": {
+      "absent": "À définir",
+      "proposed": "Proposition à confirmer",
+      "confirmed": "Confirmée",
+      "imposed": "Imposée par le Market"
+    },
+    "chooseFirst": "Choisissez la catégorie et la règle de justificatif (obligatoire, facultatif ou non requis) avant d'enregistrer."
   }
 }

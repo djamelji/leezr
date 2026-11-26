@@ -821,7 +821,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // Lot 5 (C4, ADR-908) — counting explained, comparative simulation, dated switch per Company
     $ct = \App\Modules\Workforce\Counting\CountingController::class;
     Route::get('employees/{employeeId}/counting', [$ct, 'forEmployee'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
-    Route::get('counting/state', [$ct, 'state'])->middleware($perm('workforce.view'));
+    Route::get('counting/state', [$ct, 'state'])->middleware('company.access:use-any-permission,workforce.view|workforce.payroll_prepare'); // ADR-910 R1 : the pre-payroll's counting panel (pay role)
     Route::post('counting/simulate', [$ct, 'simulate'])->middleware([$perm('workforce.payroll_prepare'), 'throttle:10,1']);
     Route::post('counting/switch', [$ct, 'switch'])->middleware($perm('workforce.manage'));
     Route::get('time-entries/{entryId}/position', [$tp, 'position'])->whereNumber('entryId')->middleware($perm('workforce.time_geo_view'));

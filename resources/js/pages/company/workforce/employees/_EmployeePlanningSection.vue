@@ -17,6 +17,13 @@ const { toast } = useAppToast()
 const loading = ref(true)
 const hm = w => (w ? wallHm(w) : '') // P0 présence : shift times are wall clock, shown as served
 const shifts = ref([])
+const leaves = ref([])
+const absenceOn = s => {
+  const d = String(s.date).slice(0, 10)
+  const l = leaves.value.find(x => String(x.date_from).slice(0, 10) <= d && String(x.date_to).slice(0, 10) >= d)
+
+  return l ? (l.start_time ? 'partial' : 'full') : null
+}
 
 const load = async () => {
   loading.value = true
@@ -24,6 +31,9 @@ const load = async () => {
     // ADR-823 : les créneaux À VENIR d'abord (la liste montrait les plus anciens, février compris)
     const d = await $api(`/workforce/planning/shifts?employee_id=${props.employeeId}&per_page=10&from=${new Date().toISOString().slice(0, 10)}`)
     shifts.value = d.data ?? d ?? []
+    // ADR-910 R3 (GA-26) — a shift covered by an approved absence says so (it stayed « Publié » with no mark)
+    const lv = await $api('/workforce/leaves', { query: { employee_id: props.employeeId, from: new Date().toISOString().slice(0, 10), per_page: 50 } }).catch(() => null)
+    leaves.value = (lv?.data ?? lv ?? []).filter(l => ['approved', 'consumed'].includes(l.status))
   } catch { /* */ } finally { loading.value = false }
 }
 onMounted(load)
@@ -86,6 +96,16 @@ const submit = async () => {
           <VListItemTitle class="text-capitalize">{{ formatDate(s.date) }}</VListItemTitle>
           <VListItemSubtitle>{{ s.start_at ? `${hm(s.start_at)} – ${hm(s.end_at)}` : '—' }}<span v-if="s.work_location?.name"> · {{ s.work_location.name }}</span></VListItemSubtitle>
           <template #append>
+            <VChip
+              v-if="absenceOn(s)"
+              size="x-small"
+              color="warning"
+              label
+              class="me-2"
+              :data-test="`person-shift-absence-${s.id}`"
+            >
+              {{ t(`employeeFile.absence.${absenceOn(s)}`) }}
+            </VChip>
             <StatusChip domain="shift" :status="s.status" size="x-small" />
           </template>
         </VListItem>

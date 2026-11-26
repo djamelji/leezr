@@ -173,8 +173,8 @@ class Adr896MultiPeriodDayTest extends TestCase
         $this->assertSame(240, $b->fresh()->total_worked_minutes);
 
         // manual periods : overlapping refused (422, not 500), a free evening slot accepted
-        $this->as($this->owner)->postJson('/api/workforce/time-entries', ['employee_id' => $this->karim->id, 'date' => '2026-09-28', 'clock_in' => Carbon::parse('2026-09-28 16:00', 'Europe/Paris')->toIso8601String(), 'clock_out' => Carbon::parse('2026-09-28 19:00', 'Europe/Paris')->toIso8601String()])->assertStatus(422);
-        $this->as($this->owner)->postJson('/api/workforce/time-entries', ['employee_id' => $this->karim->id, 'date' => '2026-09-28', 'clock_in' => Carbon::parse('2026-09-28 19:00', 'Europe/Paris')->toIso8601String(), 'clock_out' => Carbon::parse('2026-09-28 21:00', 'Europe/Paris')->toIso8601String()])->assertCreated();
+        $this->as($this->owner)->postJson('/api/workforce/time-entries', ['employee_id' => $this->karim->id, 'date' => '2026-09-28', 'clock_in' => Carbon::parse('2026-09-28 16:00', 'Europe/Paris')->toIso8601String(), 'clock_out' => Carbon::parse('2026-09-28 19:00', 'Europe/Paris')->toIso8601String(), 'reason' => 'Saisie du chef (ADR-910 : motif obligatoire)'])->assertStatus(422);
+        $this->as($this->owner)->postJson('/api/workforce/time-entries', ['employee_id' => $this->karim->id, 'date' => '2026-09-28', 'clock_in' => Carbon::parse('2026-09-28 19:00', 'Europe/Paris')->toIso8601String(), 'clock_out' => Carbon::parse('2026-09-28 21:00', 'Europe/Paris')->toIso8601String(), 'reason' => 'Saisie du chef (ADR-910 : motif obligatoire)'])->assertCreated();
         // clocking in "now" inside a period corrected into the future is refused too
         $this->at('2026-09-28 20:00');
         $this->as($this->karimU)->postJson('/api/workforce/me/clock-in', ['channel' => 'web'])->assertStatus(422);

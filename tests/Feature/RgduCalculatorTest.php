@@ -631,7 +631,9 @@ class RgduCalculatorTest extends TestCase
 
         // Verify RGDU detail includes overtime
         $rgduDetail = $reliefLines['lines'][0]['rgdu_detail'];
-        $this->assertGreaterThan(0, $rgduDetail['overtime_hours']);
+        // ADR-910 R0 (GA-04) — these hours come from the inherited threshold : NOT qualified, never valued, so never in
+        // the relief base either (only C4 tranches at a validated rate are) ; the relief itself is still computed above
+        $this->assertEquals(0, $rgduDetail['overtime_hours']);
     }
 
     public function test_integration_headcount_50_uses_higher_t(): void

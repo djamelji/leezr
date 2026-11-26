@@ -415,9 +415,13 @@ const configHeaders = computed(() => [
   { title: t('leaves.config.columns.annualDays'), key: 'annual_entitlement_hundredths', sortable: false, width: 130 },
   { title: t('leaves.config.columns.requiresApproval'), key: 'requires_approval', sortable: false, width: 130 },
   { title: t('leaves.config.columns.isPaid'), key: 'is_paid', sortable: false, width: 100 },
+  // ADR-910 R3 (GA-10, GA-34) — the policy of the type and its state (absent / proposed / confirmed / imposed)
+  { title: t('policyReview.column'), key: 'policy_review', sortable: false, width: 220 },
   { title: t('leaves.config.columns.active'), key: 'is_active', sortable: false, width: 100 },
   { title: '', key: 'actions', sortable: false, width: 100 },
 ])
+
+const typesToReview = computed(() => (store.allLeaveTypes || []).filter(x => ['absent', 'proposed'].includes(x.policy_review?.state)).length) // ADR-910 R3
 
 const fetchAllLeaveTypes = async () => {
   configLoading.value = true
@@ -487,14 +491,22 @@ const openEditType = leaveType => {
     requires_approval: leaveType.requires_approval ?? true,
     is_paid: leaveType.is_paid ?? true,
     sort_order: leaveType.sort_order ?? 0,
-    policy: { category: leaveType.category ?? null, durations: leaveType.durations ?? ['full', 'partial', 'multi'], counting_unit: leaveType.counting_unit ?? null,
-      justification_policy: leaveType.justification_policy ?? 'none', justification_delay_hours: leaveType.justification_delay_hours ?? null, extendable: !!leaveType.extendable,
+    // ADR-910 R3 (GA-10) — a type without confirmed policy opens on its PROPOSAL ; the document stays to decide (never invented)
+    policy: { category: leaveType.category ?? leaveType.policy_review?.proposal?.category ?? null, durations: leaveType.durations ?? leaveType.policy_review?.proposal?.durations ?? ['full', 'partial', 'multi'],
+      counting_unit: leaveType.counting_unit ?? leaveType.policy_review?.proposal?.counting_unit ?? null,
+      justification_policy: leaveType.justification_policy ?? (['absent', 'proposed'].includes(leaveType.policy_review?.state) ? null : 'none'), justification_delay_hours: leaveType.justification_delay_hours ?? null, extendable: !!leaveType.extendable,
       declarable_by: leaveType.declarable_by ?? ['employee', 'manager', 'hr'], validated_by: leaveType.validated_by ?? ['manager', 'hr'], payroll_effect: leaveType.payroll_effect ?? null },
   }
   isTypeDrawerOpen.value = true
 }
 
 const submitLeaveType = async () => {
+  // ADR-910 R3 (GA-10) — a policy is a DECISION : the category and the document rule are chosen, never left to a default
+  if (!typeFormData.value.policy?.category || !typeFormData.value.policy?.justification_policy) {
+    toast(t('policyReview.chooseFirst'), 'warning')
+
+    return
+  }
   typeFormLoading.value = true
   try {
     const payload = {
@@ -1258,6 +1270,15 @@ const absenceFileId = ref(null)
       <!-- TAB: CONFIGURATION                                     -->
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="config">
+        <VAlert
+          v-if="typesToReview > 0"
+          type="warning"
+          variant="tonal"
+          class="mb-4"
+          data-test="policy-review-banner"
+        >
+          {{ $t('policyReview.banner', { n: typesToReview }) }}
+        </VAlert>
         <VCard>
           <VDataTableServer
             v-model:options="configOptions"
@@ -1329,6 +1350,24 @@ const absenceFileId = ref(null)
             </template>
 
             <!-- Is Paid -->
+            <template #item.policy_review="{ item }">
+              <div v-if="item.policy_review">
+                <VChip
+                  size="x-small"
+                  label
+                  :color="{ absent: 'error', proposed: 'warning', confirmed: 'success', imposed: 'info' }[item.policy_review.state]"
+                  :data-test="`policy-state-${item.code}`"
+                >
+                  {{ $t(`policyReview.states.${item.policy_review.state}`) }}
+                </VChip>
+                <div
+                  v-if="item.category"
+                  class="text-caption text-medium-emphasis text-wrap"
+                >
+                  {{ $t(`absencePolicy.categories.${item.category}`) }} · {{ $t(`absencePolicy.justification.${item.justification_policy || 'none'}`) }}
+                </div>
+              </div>
+            </template>
             <template #item.is_paid="{ item }">
               <VIcon
                 :icon="item.is_paid ? 'tabler-check' : 'tabler-x'"

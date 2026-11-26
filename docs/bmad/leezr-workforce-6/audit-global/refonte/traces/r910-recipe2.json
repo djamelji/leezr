@@ -1,0 +1,130 @@
+{
+ "R": {
+  "S1 personnes manquantes au départ": [
+   "Bob Dupont",
+   "Léa Garnier",
+   "Yanis Moreau",
+   "Fatou Ndiaye",
+   "Marc Olivier"
+  ],
+  "S2 incidents ouverts qualifiés (manager pour son équipe, propriétaire sinon)": [
+   "3 unplanned_work 2026-10-17 → 200",
+   "3 unplanned_work 2026-10-18 → 200",
+   "3 unplanned_work 2026-10-19 → 200",
+   "3 missing_clock_out 2026-10-20 → 422 L'heure d'arrivée doit précéder l'heure de sortie.",
+   "3 unplanned_work 2026-10-20 → 200",
+   "1342 late_arrival 2026-10-26 → 200",
+   "1342 late_arrival 2026-10-27 → 200",
+   "1342 late_arrival 2026-10-28 → 200",
+   "1342 late_arrival 2026-10-29 → 200",
+   "1342 late_arrival 2026-10-30 → 200",
+   "1339 late_arrival 2026-10-26 → 200",
+   "1339 late_arrival 2026-10-27 → 200",
+   "1339 late_arrival 2026-10-28 → 200",
+   "1339 late_arrival 2026-10-29 → 200",
+   "1339 late_arrival 2026-10-30 → 200",
+   "1343 unplanned_work 2026-10-22 → 200",
+   "1343 late_arrival 2026-10-26 → 200",
+   "1343 late_arrival 2026-10-27 → 200",
+   "1343 late_arrival 2026-10-28 → 200",
+   "1343 late_arrival 2026-10-29 → 200",
+   "1343 late_arrival 2026-10-30 → 200"
+  ],
+  "S3 feuilles non verrouillées : rejet → réouverture → régénération → soumission → approbation": [
+   "3 reject 200",
+   "3 reopen 200",
+   "3 regenerate 201",
+   "3 submit 200",
+   "3 approve 422 Validation impossible : 1 journée(s) à qualifier (20 oct. (Sortie non pointée)). Traitez-les dans De",
+   "1342 regenerate 201",
+   "1342 submit 200",
+   "1342 approve 200",
+   "1339 reject 200",
+   "1339 reopen 200",
+   "1339 regenerate 201",
+   "1339 submit 200",
+   "1339 approve 200",
+   "1340 reject 200",
+   "1340 reopen 200",
+   "1340 regenerate 201",
+   "1340 submit 200",
+   "1340 approve 200",
+   "1343 reject 200",
+   "1343 reopen 200",
+   "1343 regenerate 201",
+   "1343 submit 200",
+   "1343 approve 200"
+  ],
+  "S4 « Verrouiller les feuilles approuvées » (UI) puis recalcul": "200 4 feuille(s) approuvée(s) verrouillée(s) pour la paie. ; recompute 200",
+  "S5 population": {
+   "expected": 54,
+   "calculated": 8,
+   "blocked": 0,
+   "excluded": 45,
+   "missing": 1,
+   "prepared": 8
+  },
+  "S6 brut→net, validation (sans note), export": [
+   "calc 200",
+   "validate 422 Validation impossible : la période n'est pas complète (54 attendus — 8 calculés, 45 exclus avec motif, 1 manquants, 0 bloqués). Manquants : Bob Dupont. Une note ne remplace pas ces décisions : complétez les données ou ex",
+   "export 422 Cannot export PayrollRun: status is 'computed', expected 'validated'."
+  ],
+  "S7 export : lignes, exclusions nominatives, heures de Karim non valorisées": {
+   "run": "computed lignes=8 exclusions=45",
+   "karim": "overtime_cents=0 a_qualifier_h=25",
+   "reopen": 422
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "owner@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/presence-incidents/7/decide"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/timesheets/192/approve"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/counting/state"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/validate"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/export"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/counting/state"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/reopen"
+  }
+ ]
+}

@@ -191,6 +191,16 @@ const formality = (k, status) => { stop.value = { ...stop.value, formalities: { 
         class="mt-2"
         data-test="absence-file-upload"
       >
+        <VAlert
+          v-if="data?.scanner_ready === false"
+          type="error"
+          variant="tonal"
+          density="compact"
+          class="mb-2"
+          data-test="absence-file-scanner"
+        >
+          {{ t('absenceQueue.scannerOff') }}
+        </VAlert>
         <VFileInput
           v-model="up.file"
           :label="t('absenceFile.choose')"

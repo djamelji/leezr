@@ -171,6 +171,7 @@ class AbsenceFileController
         $isApprover = ! $own && WorkforceAccess::can($request, 'workforce.leave_approve');
 
         return ['file' => $this->summary($l), 'policy' => $p, 'documents' => $docs, 'events' => $events,
+            'scanner_ready' => ! (\App\Core\Documents\Scanning\FileScannerManager::driver() instanceof \App\Core\Documents\Scanning\UnavailableScanner), // ADR-910 R3 (GA-11)
             'stoppage' => in_array($category, AbsenceFileService::STOPPAGE, true) && ($own || WorkforceAccess::can($request, 'workforce.leave_manage'))
                 ? ['data' => $l->stoppage ?? [], 'formalities' => AbsenceFileService::formalities($category), 'deadlines' => $this->files->formalityDeadlines($l, $category)] : null,
             'rights' => ['upload' => $own || WorkforceAccess::can($request, 'workforce.leave_manage'), 'review' => WorkforceAccess::can($request, 'workforce.leave_manage'),

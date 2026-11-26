@@ -54,8 +54,12 @@ class WorkDayController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
+        $day = $this->days->build((int) $employee->company_id, (int) $employee->id, $data['date']);
+
         return response()->json(['leave_request_id' => $leave->id, 'status' => $leave->status, 'pending_validation' => (bool) ($leave->metadata['pending_validation'] ?? false),
-            'day' => $this->days->build((int) $employee->company_id, (int) $employee->id, $data['date'])], 201);
+            // ADR-910 R3 (GA-27) — said when the absence removes no planned time (outside any shift, or a day without one)
+            'outside_planning' => $leave->status === 'approved' && ! collect($day['segments'])->contains(fn ($x) => $x['kind'] === 'absence' && (int) ($x['leave_request_id'] ?? 0) === (int) $leave->id),
+            'day' => $day], 201);
     }
 
     public function regularize(Request $request, int $employeeId): JsonResponse

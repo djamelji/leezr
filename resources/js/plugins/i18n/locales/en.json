@@ -1985,7 +1985,11 @@
     "noTime30": "No clock-in over the last 30 days.",
     "inProgress": "in progress",
     "showAll": "Show all ({n})",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "absence": {
+      "full": "Absent",
+      "partial": "Partial absence"
+    }
   },
   "companyBilling": {
     "title": "Billing",
@@ -3111,6 +3115,10 @@
       "workforce.presence_qualifier": {
         "label": "Missing time qualifier",
         "hint": "Qualify late arrivals, early departures and absences of people in your perimeter (never your own)."
+      },
+      "workforce.planning_team": {
+        "label": "Team Planning",
+        "hint": "Build and publish the planning of your direct reports only."
       }
     },
     "permissions": {
@@ -15709,7 +15717,9 @@
     },
     "hoursConflict": "“{type}” is counted in days or does not accept an absence at hours: a few minutes never become a day. Choose a type that accepts hours:",
     "noHoursType": "No type accepts hours: HR can configure one in Absences › Leave types.",
-    "pendingValidation": "Absence recorded: it awaits the validation set for this type."
+    "pendingValidation": "Absence recorded: it awaits the validation set for this type.",
+    "fileExpected": "Supporting document (expected — attach it now or later)",
+    "outsidePlanning": "Note: this absence covers no planned shift; it removes no planned time. Check the date and the hours."
   },
   "counting": {
     "title": "Time counting",
@@ -16019,6 +16029,18 @@
       "unauthorized": "Not authorized",
       "to_review": "To review",
       "none": "—"
-    }
+    },
+    "scannerOff": "Supporting documents cannot be received here: no antivirus is configured, every upload is refused for safety. Go-live prerequisite (ClamAV)."
+  },
+  "policyReview": {
+    "column": "Policy",
+    "banner": "{n} absence type(s) have no confirmed policy (category, document, delay, validation). Open each one: a proposal is prefilled; the document stays yours to decide.",
+    "states": {
+      "absent": "To define",
+      "proposed": "Proposal to confirm",
+      "confirmed": "Confirmed",
+      "imposed": "Imposed by the Market"
+    },
+    "chooseFirst": "Choose the category and the document rule (required, optional or not required) before saving."
   }
 }

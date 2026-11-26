@@ -43,7 +43,9 @@ const selectedType = computed(() => types.value.find(x => x.id === form.value.le
 // C (ADR-909) — hours on a type that does not accept them : explained, never converted ; the types that do are proposed
 const acceptsHours = x => !x?.durations || (x.durations.includes('partial') && !['days', 'half_days'].includes(x.counting_unit))
 const hoursConflict = computed(() => form.value.mode === 'hours' && selectedType.value && !acceptsHours(selectedType.value))
-const hoursTypes = computed(() => types.value.filter(acceptsHours))
+// ADR-910 R3 (GA-23) — only types REALLY counted in hours / minutes are suggested (never maternity for one hour)
+const hoursTypes = computed(() => types.value.filter(x => acceptsHours(x) && ['minutes', 'hours'].includes(x.counting_unit)))
+const fileLabel = computed(() => t(selectedType.value?.justification === 'required' ? 'absenceDialog.fileExpected' : 'absenceDialog.file'))
 const submit = async () => {
   busy.value = true
   try {
@@ -59,6 +61,7 @@ const submit = async () => {
       catch (e) { toast(errText(e), 'warning') }
     }
     toast(note, 'success')
+    if (r.outside_planning) toast(t('absenceDialog.outsidePlanning'), 'warning') // ADR-910 R3 (GA-27)
     emit('declared', { leaveRequestId: r.leave_request_id, employeeId: f.employee_id })
     open.value = false
   }
@@ -81,20 +84,32 @@ const submit = async () => {
       class="mb-3"
       data-test="absence-dialog-employee"
     />
+    <!-- ADR-910 R3 (GA-23) — full width, each choice its share : the labels never overlap -->
     <VBtnToggle
       v-model="form.mode"
       mandatory
-      density="compact"
-      class="mb-3"
+      divided
+      variant="outlined"
+      color="primary"
+      class="mb-3 w-100"
       data-test="absence-dialog-mode"
     >
-      <VBtn value="day">
+      <VBtn
+        value="day"
+        class="flex-1-1"
+      >
         {{ t('absenceDialog.day') }}
       </VBtn>
-      <VBtn value="range">
+      <VBtn
+        value="range"
+        class="flex-1-1"
+      >
         {{ t('absenceDialog.range') }}
       </VBtn>
-      <VBtn value="hours">
+      <VBtn
+        value="hours"
+        class="flex-1-1"
+      >
         {{ t('absenceDialog.hours') }}
       </VBtn>
     </VBtnToggle>
@@ -189,7 +204,7 @@ const submit = async () => {
     />
     <VFileInput
       v-model="file"
-      :label="t('absenceDialog.file')"
+      :label="fileLabel"
       accept="application/pdf,image/jpeg,image/png"
       prepend-icon="tabler-paperclip"
       density="compact"

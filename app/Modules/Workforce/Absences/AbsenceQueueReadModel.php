@@ -60,6 +60,8 @@ final class AbsenceQueueReadModel
                     'due' => $l->justification_due_at?->toIso8601String(), 'overdue' => $l->justification_due_at !== null && $l->justification_due_at->lt($now) && $l->justification_status === 'expected'];
             })->values(),
             // the deadlines task : the screen says when it does not run (leezr.test : no scheduler)
+            // ADR-910 R3 (GA-11) — no antivirus = no document can be received (fail-closed) : said before anyone tries
+            'scanner_ready' => ! (\App\Core\Documents\Scanning\FileScannerManager::driver() instanceof \App\Core\Documents\Scanning\UnavailableScanner),
             'automation' => ['task' => 'workforce:sweep-absence-justifications', 'last_run_at' => $last?->finished_at?->toIso8601String(),
                 'running' => $last !== null && $last->finished_at->gt($now->subHours(2))],
         ];

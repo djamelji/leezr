@@ -42,11 +42,12 @@ class LeaveTypeController extends Controller
     {
         $companyId = $request->attributes->get('company_id');
 
-        return response()->json(
-            $request->boolean('all')
-                ? LeaveTypeReadModel::allForCompany($companyId)
-                : LeaveTypeReadModel::forCompany($companyId)
-        );
+        $types = $request->boolean('all') ? LeaveTypeReadModel::allForCompany($companyId) : LeaveTypeReadModel::forCompany($companyId);
+        if (\App\Core\System\SchemaGate::ready('absences')) { // ADR-910 R3 (GA-10) — the policy state of each type, with its proposal
+            $types->each(fn ($t) => $t->setAttribute('policy_review', \App\Modules\Workforce\Absences\AbsencePolicyReview::state(\App\Core\Workforce\LeaveType::withoutGlobalScopes()->where('company_id', $companyId)->where('id', $t->id)->first())));
+        }
+
+        return response()->json($types);
     }
 
     public function store(Request $request): JsonResponse
@@ -86,6 +87,9 @@ class LeaveTypeController extends Controller
         }
         $this->assertFloor((int) $type->company_id, $data + ['category' => $type->category]);
         $type->update($data);
+        if (\App\Core\System\SchemaGate::ready('absences') && array_intersect_key($data, array_flip(['category', 'justification_policy'])) !== []) {
+            \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($type, (int) $request->user()->id); // ADR-910 R3 (GA-10) : a decision, traced
+        }
 
         return response()->json($type->fresh());
     }
