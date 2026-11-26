@@ -9016,7 +9016,8 @@
     "filters": {
       "periodStart": "Début de période",
       "periodEnd": "Fin de période",
-      "status": "Statut"
+      "status": "Statut",
+      "search": "Rechercher une personne"
     },
     "fields": {
       "employee": "Employé",

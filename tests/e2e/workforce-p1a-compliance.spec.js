@@ -32,6 +32,9 @@ test('contrôles réglementaires : détection sur le constaté, sans blocage', a
   await page.waitForTimeout(800)
   await page.locator('[data-test="ts-kpi-draft"]').click()
   await page.waitForTimeout(600)
+  // ADR-910 R7 — the list may hold dozens of drafts (a real month in progress) : find the person by name
+  await page.locator('[data-test="ts-search"] input').fill(lastName)
+  await page.waitForTimeout(900)
 
   // L'appel de conformité est une CONSULTATION (lecture seule) servie à l'ouverture du détail.
   const [resp] = await Promise.all([

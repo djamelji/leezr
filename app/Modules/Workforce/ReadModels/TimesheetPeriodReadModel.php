@@ -38,6 +38,7 @@ class TimesheetPeriodReadModel
         ?string $status = null,
         int $perPage = 15,
         ?array $visibleIds = null,
+        ?string $search = null,
     ): LengthAwarePaginator {
         $query = TimesheetPeriod::withoutGlobalScopes()
             ->where('company_id', $companyId)
@@ -55,6 +56,14 @@ class TimesheetPeriodReadModel
 
         if ($status) {
             $query->where('status', $status);
+        }
+
+        // ADR-910 R7 — find one person's sheet among dozens (name or employee number)
+        if ($search !== null && trim($search) !== '') {
+            foreach (preg_split('/\s+/', trim($search)) as $word) { // every word matches a first name, a last name or a number
+                $term = '%'.addcslashes($word, '%_').'%';
+                $query->whereHas('employee', fn ($q) => $q->where(fn ($w) => $w->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term)->orWhere('employee_number', 'like', $term)));
+            }
         }
 
         return $query->orderByDesc('period_start')->paginate($perPage);

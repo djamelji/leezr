@@ -33,6 +33,9 @@ test('feuille : cycle de vie complet persisté jusqu\'au verrouillage', async ({
   await page.waitForTimeout(800)
   await page.locator('[data-test="ts-kpi-draft"]').click()
   await page.waitForTimeout(600)
+  // ADR-910 R7 — the list may hold dozens of drafts (a real month in progress) : find the person by name
+  await page.locator('[data-test="ts-search"] input').fill(lastName)
+  await page.waitForTimeout(900)
   await page.locator('table tbody tr', { hasText: lastName }).first().locator('td').first().click()
   await page.waitForURL(new RegExp(`/company/workforce/time/${fixture.periodId}`), { timeout: 15000 })
   await page.waitForLoadState('networkidle')

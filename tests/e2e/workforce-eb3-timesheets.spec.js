@@ -64,8 +64,10 @@ test('feuilles : contrôle, détail et transitions persistées', async ({ page }
     const body = await appResp.json()
     expect(body.code, 'only an unqualified presence may refuse here').toBe('presence_to_qualify')
     for (const i of body.incidents || []) {
-      const d = await apiRequest(page, { method: 'POST', path: `/api/workforce/planning/presence-incidents/${i.id}/decide`, body: { qualification: 'justified', reason: 'Recette B3 : retard prévenu' } })
-      expect(d.status).toBe(200)
+      // the qualification the product allows for THIS kind of incident (a presumed absence is not a « justified » delay)
+      const qualification = ['presumed_absence', 'not_arrived'].includes(i.type) ? 'justified_absence' : (i.type === 'missing_clock_out' ? 'no_follow_up' : 'justified')
+      const d = await apiRequest(page, { method: 'POST', path: `/api/workforce/planning/presence-incidents/${i.id}/decide`, body: { qualification, reason: 'Recette B3 : retard prévenu' } })
+      expect(d.status, `incident ${i.id} (${i.type}) : ${JSON.stringify(d.json)}`).toBe(200)
     }
     await page.reload({ waitUntil: 'networkidle' })
     ;[appResp] = await approveOnce()

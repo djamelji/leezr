@@ -31597,3 +31597,34 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - Critical recipe on `leezr_audit_r910`: refusals proven, then the period was completed through the normal circuit, validated and exported.
   - Status per anomaly: `docs/bmad/leezr-workforce-6/audit-global/refonte/STATUTS.md`.
   - R4–R7 not started (await GO).
+- **Phase 2 — R1.1, R4, R5, R6, R7 (2026-11-26, local, on GO)**:
+  - Commits: 190d45f1, 23a5437b, af7589cd, 02318776, af5d3aa2, plus a final commit.
+  - No migration (metadata JSON columns, new translation files).
+  - Decisions:
+    - **Exclusions are situations the server demonstrates, never written justifications.**
+      - `unpaid_suspension`: approved unpaid absences must cover every employed day of the period.
+      - `other_payroll_circuit`: requires a reference AND the approval of another validator (four eyes, for any number of exclusions); it is refused when Leezr records the person's time.
+      - Free-text reasons are refused, and those already stored are no longer valid.
+      - Being out of the employment period means fixing the dates on the file. Missing data, time to qualify and missing sheets are never exclusions.
+      - Everything is re-evaluated at every reading, validation and export.
+      - The consequences are acknowledged before exporting (the server checks the acknowledged count).
+      - A partial export (calculated lines only, labelled n / expected) never validates, closes or locks anything.
+    - **Hours that no validated rule values block their line** until an explicit decision on their exact quantity: transmitted as a quantity to value, or carried over. The amount is exported as « incomplete », carried hours come back in the next period, and no rate is ever invented.
+    - **One rule for the reference day of a punch** (`PunchDay`: the published shift that contains it, else its local date) in presence, the journée and the timesheet. The civil-day split of worked minutes (ADR-893) is unchanged; the reference day for weekly counting is decision **D-10**.
+    - **Compliance.** Public holidays from the Market's territorial calendar are said, never given an effect. A missing calendar is said, never read as « no holiday ». A check passed against a legal value not validated by the legal review is « not verifiable », never « compliant ».
+    - **Leave.**
+      - Only the person's working days are counted: the planning first, else the contractual week, public holidays not worked excluded. The legal counting mode stays **D-2**.
+      - Only months that are over are credited, in order. The running month is a projection shown apart, and hiring no longer books it.
+    - **Worker status is read with the contract** (`Employee::workerStatus`). An incoherent pair is « to confirm » until confirmed, with a reason, for that contract: no salary line, no paid leave, no export. The status is visible in the identity.
+    - **UI/UX.**
+      - Workforce refusals use translation keys (invariant test).
+      - Labels replace codes.
+      - Long menu labels wrap.
+      - Dates use the interface language.
+      - Skip link, and accessible names through a project plugin (`@core` / `@layouts` untouched).
+      - A submitted sheet is regenerated in place in one action.
+  - **Limited sync on leezr (step G): NOT executed.**
+    - The dry run plans the 7 authorised creations (permission `planning_publish_team`, 6 absence topics) plus the update of 2 existing permission labels (`planning_publish`, `time_approve`), which the GO excludes.
+    - Proven on a restored clone: no role, role assignment, password, membership or administered setting changed.
+    - Awaits a decision.
+  - Report: `docs/bmad/leezr-workforce-6/audit-global/refonte/PHASE2.md`.

@@ -30,7 +30,7 @@ export const useTimesheetsStore = defineStore('workforceTimesheets', {
 
   actions: {
     // ── Timesheets ───────────────────────────────────────────
-    async fetchTimesheets({ periodStart, periodEnd, status, perPage, page } = {}) {
+    async fetchTimesheets({ periodStart, periodEnd, status, perPage, page, search } = {}) {
       this._loading = true
       try {
         const params = new URLSearchParams()
@@ -38,6 +38,7 @@ export const useTimesheetsStore = defineStore('workforceTimesheets', {
         if (periodStart) params.set('period_start', periodStart)
         if (periodEnd) params.set('period_end', periodEnd)
         if (status) params.set('status', status)
+        if (search) params.set('search', search) // ADR-910 R7
         if (perPage) params.set('per_page', perPage)
         if (page) params.set('page', page)
 

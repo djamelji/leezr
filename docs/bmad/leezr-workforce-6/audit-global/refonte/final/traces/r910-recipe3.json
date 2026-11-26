@@ -1,0 +1,58 @@
+{
+ "R": {
+  "T1 sortie oubliée de Bob qualifiée (1 h après son arrivée)": "200 confirmed",
+  "T2 feuille de Bob : rejet → réouverture → régénération → soumission → approbation": [
+   "reject 200",
+   "reopen 200",
+   "regenerate 201",
+   "submit 200",
+   "approve 200 ",
+   "lock 200",
+   "recompute 200"
+  ],
+  "T3 population": {
+   "expected": 54,
+   "calculated": 7,
+   "blocked": 8,
+   "excluded": 0,
+   "pending_exclusion": 0,
+   "missing": 39,
+   "prepared": 15,
+   "amount_incomplete": 8
+  },
+  "T4 brut→net, validation sans note, export": [
+   "calc 200 ",
+   "validate 422 Validation impossible : la période n'est pas complète (54 attendus — 7 calculés, 0 exclus sur preuve, 39 manquants ou en attente, 8 bloqués). Manquants : Djamel, Recette B3, Nadia Benali, Thomas Bernard001407, Thomas Ber",
+   "export 422 Export impossible : la période de paie est « computed », elle doit être validée."
+  ],
+  "T5 période exportée : lignes, exclusions, heures de Karim, réouverture": {
+   "run": "NULL",
+   "karim": "overtime_cents=0 a_qualifier_h=25",
+   "reopen": 422
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "pay@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/validate"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/export"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/14",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/14/reopen"
+  }
+ ]
+}

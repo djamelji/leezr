@@ -1,0 +1,71 @@
+{
+ "R": {
+  "R4-1 GA-39 journée du 21/10 (poste de nuit) et du 22/10": {
+   "d21": {
+    "punches": [
+     "2026-10-21T20:00:00+00:00→2026-10-21T21:00:00+00:00",
+     "2026-10-22T00:00:00+00:00→2026-10-22T04:00:00+00:00"
+    ],
+    "absences": 180,
+    "planned": 480
+   },
+   "d22": {
+    "punches": 0,
+    "planned": 0
+   }
+  },
+  "R4-2 GA-39 présence du 22/10 : aucun « travail non planifié » pour la reprise de 02:00": {
+   "marc_incidents_22": [],
+   "evaluator": "{\"facts_22\":[],\"facts_21\":[]}"
+  },
+  "R4-3 GA-15 créneau le 11 novembre : signalé « jour férié », jamais « conforme »": {
+   "create": 201,
+   "status": "unverified",
+   "holiday": "Créneau un jour férié : mercredi 11 nov. (Armistice 1918).",
+   "calendar_missing": []
+  },
+  "R5-1 GA-17 estimation samedi 19/12 → lundi 21/12 (jours de travail de la personne)": {
+   "days": 1,
+   "skipped": [
+    {
+     "date": "2026-12-19",
+     "reason": "rest_day"
+    },
+    {
+     "date": "2026-12-20",
+     "reason": "rest_day"
+    }
+   ],
+   "methods": [
+    "contract_week"
+   ],
+   "mode": "to_validate"
+  },
+  "R5-2 GA-18 acquisition d’un mois futur, puis du mois en cours : refusées": [
+   "2027-03 → refusé (code 1) company #1: Accrual refused for 2027-03: a running or future month is not acquired yet (last month that can be acquired: 2026-10). It is shown as « being acquired ».",
+   "2026-11 → refusé (code 1) company #1: Accrual refused for 2026-11: a running or future month is not acquired yet (last month that can be acquired: 2026-10). It is shown as « being acquired »."
+  ],
+  "R6-1 GA-19 Ilyes : statut dans l’identité, population de paie, congé payé": {
+   "chip": "Statut à confirmer",
+   "payroll": "missing — worker_status_to_confirm",
+   "paid_leave": "422 Ce type d'absence (congés acquis chaque mois) est réservé aux salariés ; statut : à confirmer."
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/people/employee-1343/time",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/workforce/presence-incidents"
+  },
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/people/employee-1818",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/leaves"
+  }
+ ]
+}

@@ -44,4 +44,16 @@ class WfR7RegenerateSubmittedTest extends TestCase
         $this->expectException(\DomainException::class);
         $gen();
     }
+
+    public function test_the_timesheet_list_finds_one_person_by_name(): void
+    {
+        $this->presenceCompany();
+        Carbon::setTestNow('2026-12-15 12:00:00');
+        foreach (['Alice', 'Bruno', 'Chloé'] as $n) {
+            app(GenerateTimesheetUseCase::class)->execute($this->co->id, $this->presenceEmployee($n)->id, '2026-12-07', '2026-12-13');
+        }
+        $found = \App\Modules\Workforce\ReadModels\TimesheetPeriodReadModel::forCompany($this->co->id, search: 'bruno p0');
+        $this->assertSame(['Bruno'], collect($found->items())->map(fn ($p) => $p->employee->first_name)->all());
+        $this->assertSame(3, \App\Modules\Workforce\ReadModels\TimesheetPeriodReadModel::forCompany($this->co->id, search: '  ')->total());
+    }
 }

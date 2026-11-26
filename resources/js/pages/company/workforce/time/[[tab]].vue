@@ -281,6 +281,7 @@ const submitManual = async () => {
 // TAB 2 — FEUILLES DE TEMPS (Timesheets) — unchanged logic
 // ══════════════════════════════════════════════════════════════
 const tsStatusFilter = ref(null)
+const tsSearch = ref('') // ADR-910 R7 — one person's sheet among dozens
 const tsPeriodStart = ref(null)
 const tsPeriodEnd = ref(null)
 const tsOptions = ref({ page: 1, itemsPerPage: 15 })
@@ -312,6 +313,7 @@ const fetchTimesheets = async () => {
       periodStart: tsPeriodStart.value || undefined,
       periodEnd: tsPeriodEnd.value || undefined,
       status: tsStatusFilter.value || undefined,
+      search: tsSearch.value?.trim() || undefined,
       perPage: tsOptions.value.itemsPerPage,
       page: tsOptions.value.page,
     })
@@ -331,7 +333,7 @@ const fetchStats = async () => {
   }
 }
 
-watchDebounced([tsStatusFilter, tsPeriodStart, tsPeriodEnd], () => {
+watchDebounced([tsStatusFilter, tsPeriodStart, tsPeriodEnd, tsSearch], () => {
   tsOptions.value.page = 1
   fetchTimesheets()
   fetchStats()
@@ -924,6 +926,20 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
                   mode="month"
                   clearable
                   density="compact"
+                />
+              </VCol>
+              <VCol
+                cols="12"
+                md="3"
+              >
+                <AppTextField
+                  v-model="tsSearch"
+                  :placeholder="$t('timesheets.filters.search')"
+                  :aria-label="$t('timesheets.filters.search')"
+                  prepend-inner-icon="tabler-search"
+                  clearable
+                  density="compact"
+                  data-test="ts-search"
                 />
               </VCol>
               <VCol

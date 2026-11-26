@@ -60,7 +60,7 @@ class TimesheetController extends Controller
             periodEnd: $request->input('period_end'),
             status: $request->input('status'),
             perPage: (int) $request->input('per_page', 15),
-            visibleIds: $this->timeScope($request),
+            visibleIds: $this->timeScope($request), search: $request->input('search'),
         );
 
         return response()->json($timesheets);
