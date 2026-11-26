@@ -28,7 +28,7 @@ class ShiftController extends Controller
             'timezone' => 'required|string|max:50',
             'schedule_template_id' => 'nullable|integer',
             'work_location_id' => 'nullable|integer',
-            'notes' => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:500', 'job_role_id' => 'nullable|integer', // Lot 2 — the function exercised (held that day)
             'overstaffing_ack' => 'nullable|string',               // ADR-719 : confirmation serveur
             'overstaffing_reason' => 'nullable|string|max:500',
             'derogation_reason' => 'nullable|string|max:500', // ADR-799 : dérogation à une politique société « approbation »
@@ -36,6 +36,7 @@ class ShiftController extends Controller
 
         try {
             $companyId = $request->attributes->get('company_id');
+            app(\App\Modules\Workforce\Functions\EmployeeFunctionService::class)->assertHeldById($companyId, (int) $validated['employee_id'], $validated['job_role_id'] ?? null, $validated['date']); // Lot 2
             $shift = app(CreateShiftUseCase::class)->execute(
                 companyId: $companyId,
                 employeeId: $validated['employee_id'],
@@ -54,6 +55,7 @@ class ShiftController extends Controller
                 // Création manuelle (sans modèle) ⇒ pas de composition à matérialiser.
                 materializeComposition: ($validated['schedule_template_id'] ?? null) !== null,
             );
+            app(\App\Modules\Workforce\Functions\EmployeeFunctionService::class)->setShiftFunction($shift, $validated['job_role_id'] ?? null);
             // ADR-722 — opération réversible.
             $op = app(\App\Modules\Workforce\Services\PlanningOperationRecorder::class)->recordCreated(
                 $companyId, $request->user()?->id, 'create_shift', [$shift->id],
@@ -128,14 +130,13 @@ class ShiftController extends Controller
             'expected_updated_at' => 'nullable|date',            // W-G4B : verrou optimiste (concurrence)
             'expected_version' => 'nullable|integer|min:0',      // ADR-868 : version de ressource (socle vivant)
             'overstaffing_ack' => 'nullable|string',             // ADR-719
-            'overstaffing_reason' => 'nullable|string|max:500',
+            'overstaffing_reason' => 'nullable|string|max:500', 'job_role_id' => 'nullable|integer', // Lot 2 — function exercised
         ]);
         $ovAck = $validated['overstaffing_ack'] ?? null;
         $ovReason = $validated['overstaffing_reason'] ?? null;
         unset($validated['overstaffing_ack'], $validated['overstaffing_reason']);
 
-        // W-G4B — VERROU OPTIMISTE : si le client fournit l'horodatage lu et qu'il ne correspond plus,
-        // une autre modification concurrente est intervenue → 409 (pas d'écrasement silencieux).
+        // W-G4B — VERROU OPTIMISTE : horodatage lu différent → modification concurrente → 409 (pas d'écrasement silencieux).
         if (! empty($validated['expected_updated_at'])
             && Carbon::parse($validated['expected_updated_at'])->ne($shift->updated_at)) {
             return response()->json([
@@ -162,7 +163,9 @@ class ShiftController extends Controller
         try {
             // ADR-722 — snapshot AVANT (pour l'annulation d'un déplacement).
             $before = \App\Modules\Workforce\Services\PlanningOperationRecorder::snapshot($shift);
+            $fn = app(\App\Modules\Workforce\Functions\EmployeeFunctionService::class)->functionForUpdate($shift, $validated); // Lot 2 (unsets job_role_id)
             $updated = app(UpdateShiftUseCase::class)->execute($shift, $validated, $ovAck, $ovReason, $request->user()?->id, $expectedVersion);
+            $fn['given'] && app(\App\Modules\Workforce\Functions\EmployeeFunctionService::class)->setShiftFunction($updated, $fn['id']); // Lot 2
 
             $payload = $updated->toArray() + ['compliance' => \App\Modules\Workforce\Planning\Compliance\PlanningComplianceEngine::alertsForShift($updated)]; // C2.2
             // Opération réversible seulement si jour/salarié/horaires ont réellement changé (vrai déplacement).

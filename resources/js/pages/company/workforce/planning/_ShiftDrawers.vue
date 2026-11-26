@@ -2,8 +2,18 @@
 // ADR-893.1 (Lot 3.1) — Planning, shift create / edit drawer and the bulk-create drawer.
 // State and actions come from the planning page through the shared planning context (one engine, one store).
 import { usePlanningCtx } from './planningContext'
+import { $api } from '@/utils/api'
 
 const { bulkFormData, bulkFormLoading, drawerWidth, duplicateFromEdit, employeeItems, isBulkDrawerOpen, isShiftDrawerOpen, isShiftEditMode, locationItems, shiftDurationLabel, shiftFormData, shiftFormLoading, shiftMoreOpen, submitBulk, submitShift, templateItems } = usePlanningCtx()
+
+// Lot 2 — the function exercised during the shift : the main position or a complementary function held THAT day
+// (shown only when the person holds more than one ; the server re-checks)
+const { t } = useI18n()
+const held = ref([])
+watch(() => [shiftFormData.value.employee_id, shiftFormData.value.date], async ([emp, date]) => {
+  held.value = emp && date ? (await $api(`/workforce/planning/employees/${emp}/functions-held`, { query: { date } }).catch(() => null))?.functions || [] : []
+}, { immediate: true })
+const functionItems = computed(() => held.value.map(f => ({ value: f.job_role_id, title: f.main ? `${f.title} ${t('functions.mainSuffix')}` : f.title })))
 </script>
 
 <template>
@@ -73,6 +83,20 @@ const { bulkFormData, bulkFormLoading, drawerWidth, duplicateFromEdit, employeeI
             data-test="shift-location"
             :items="locationItems"
             :label="$t('planning.fields.location')"
+            clearable
+          />
+        </VCol>
+        <VCol
+          v-if="functionItems.length > 1"
+          cols="12"
+        >
+          <AppSelect
+            v-model="shiftFormData.job_role_id"
+            data-test="shift-function"
+            :items="functionItems"
+            :label="$t('functions.exercised')"
+            :hint="$t('functions.exercisedHint')"
+            persistent-hint
             clearable
           />
         </VCol>

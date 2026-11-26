@@ -31,6 +31,7 @@ class Shift extends Model
         'replaces_shift_id',
         'schedule_template_id',
         'work_location_id',
+        'job_role_id', // Lot 2 — the function exercised during the shift (main position or a complementary function)
         'template_snapshot',
         'date',
         'start_at',

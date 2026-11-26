@@ -31444,4 +31444,11 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - 344 targeted tests;
   - invariants green;
   - browser recipe on `leezr_audit_wfl1` (desktop, mobile, dark).
+- **Lot 2 (2026-11-26, local) — complementary functions**:
+  - One person, one file: the main position stays on the contract. Complementary functions are dated assignments (`workforce_employee_functions`): permanent or temporary, suspendable, removable at a future date. They may carry an allowance and amendment / document references, but an amendment is never imposed.
+  - A shift says the function exercised (`workforce_shifts.job_role_id`). The server checks that the function is held that day; hours are counted once.
+  - Several functions: requirements are listed per function; the main position decides the tracking profile; a different profile is reported.
+  - UI: « Fonctions » card on the person file; « Fonction exercée » in the shift panel; function title on the grid.
+  - Migration `2026_12_31_000010_wf_lot2_functions` is additive, clone only, **GO required**.
+  - Validation: `WfLot2FunctionsTest` 3/3; browser recipe (morning delivery / afternoon training, future removal refused after the date).
 

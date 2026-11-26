@@ -797,6 +797,11 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('acts/{id}/decide', [$ac, 'decide'])->whereNumber('id')->middleware($perm('workforce.view')); // + approval perimeter checked in the controller
     Route::post('acts/{id}/cancel', [$ac, 'cancel'])->whereNumber('id')->middleware($perm('workforce.view'));
     Route::post('acts/{id}/rectify', [$ac, 'rectify'])->whereNumber('id')->middleware($perm('workforce.time_manage'));
+    // Lot 2 (ADR-907) — complementary functions of a person (main position kept), dated, suspendable ; functions held on a day
+    $fn = \App\Modules\Workforce\Functions\EmployeeFunctionController::class;
+    Route::get('employees/{employeeId}/functions', [$fn, 'index'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
+    Route::post('employees/{employeeId}/functions', [$fn, 'store'])->whereNumber('employeeId')->middleware($perm('workforce.manage'));
+    Route::post('functions/{id}/{action}', [$fn, 'transition'])->whereNumber('id')->middleware($perm('workforce.manage'));
     Route::get('time-entries/{entryId}/position', [$tp, 'position'])->whereNumber('entryId')->middleware($perm('workforce.time_geo_view'));
     Route::post('locations/{locationId}/site-qr', [$tp, 'siteQr'])->whereNumber('locationId')->middleware($perm('workforce.manage'));
     Route::get('config/week-start', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'weekStart'])->middleware($perm('workforce.view'));
@@ -1035,6 +1040,7 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::post('shifts/copy-week/apply', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeekApply'])->middleware($perm('workforce.planning_manage'));
     Route::get('shifts', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'index'])->middleware($perm('workforce.planning_view'));
     Route::post('shifts', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'store'])->middleware($perm('workforce.planning_manage'));
+    Route::get('employees/{employeeId}/functions-held', [\App\Modules\Workforce\Functions\EmployeeFunctionController::class, 'heldAt'])->whereNumber('employeeId')->middleware($perm('workforce.planning_view')); // Lot 2
     Route::post('shifts/publish', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'publish'])->middleware($perm('workforce.planning_publish'));
     // C2.2 (ADR-907) — prospective compliance : alerts of the planned weeks + preview of a publication (read only)
     Route::post('shifts/publish/preview', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'publishPreview'])->middleware($perm('workforce.planning_view'));

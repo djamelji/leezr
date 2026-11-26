@@ -51,6 +51,7 @@ class ShiftReadModel
     public static function forWeek(int $companyId, Carbon $weekStart, ?array $visibleIds = null): Collection
     {
         $weekEnd = $weekStart->copy()->addDays(6);
+        $titles = null;
 
         return Shift::withoutGlobalScopes()
             ->where('company_id', $companyId)
@@ -67,9 +68,14 @@ class ShiftReadModel
             ->orderBy('start_at')
             ->get()
             // ADR-893.1 — the server's durations travel with the shift : real elapsed time and work time (break deducted)
-            ->each(function (Shift $s) {
+            ->each(function (Shift $s) use (&$titles, $companyId) {
                 $s->setAttribute('elapsed_minutes', \App\Core\Workforce\ShiftTime::durationMinutes($s));
                 $s->setAttribute('work_minutes', $s->plannedWorkMinutes());
+                // Lot 2 — the function exercised during the shift (title), when one is set
+                if ($s->job_role_id) {
+                    $titles ??= \App\Core\Workforce\JobRole::withoutGlobalScopes()->where('company_id', $companyId)->pluck('title', 'id');
+                    $s->setAttribute('function_title', $titles[$s->job_role_id] ?? null);
+                }
             });
     }
 

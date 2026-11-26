@@ -15560,5 +15560,48 @@
     "contestHint": "Explain why the decision does not match what you did.",
     "contested": "Contest sent",
     "myTodayActs": "You declare your services (no punching)."
+  },
+  "functions": {
+    "title": "Functions",
+    "add": "Add a function",
+    "addHint": "The main position stays the contract's. A complementary function is dated; an amendment is only needed when the contract changes.",
+    "main": "Main position (contract)",
+    "noMain": "not set",
+    "none": "No complementary function.",
+    "permanent": "permanent",
+    "allowance": "allowance",
+    "amendmentRef": "amendment no. {id}",
+    "state": {
+      "active": "in force",
+      "ending": "removal scheduled",
+      "scheduled": "upcoming",
+      "suspended": "suspended",
+      "ended": "ended"
+    },
+    "suspend": "Suspend",
+    "resume": "Resume",
+    "end": "Remove",
+    "endDate": "End date (may be future)",
+    "reason": "Reason",
+    "function": "Function",
+    "from": "From",
+    "to": "Until",
+    "permanentLabel": "Permanent function",
+    "allowanceLabel": "Related allowance (optional, monthly amount)",
+    "amendment": "Amendment that formalises it (optional)",
+    "noAmendment": "None (operational assignment)",
+    "added": "Function added",
+    "done": {
+      "suspend": "Function suspended",
+      "resume": "Function resumed",
+      "end": "Removal recorded"
+    },
+    "profileConflict": "“{title}” has another tracking policy: the main position decides this person's tracking.",
+    "plannedTitle": "Hours planned this month per function (counted once)",
+    "noFunction": "No function specified",
+    "requirements": "Requirements per function",
+    "exercised": "Function exercised",
+    "exercisedHint": "Main position or a complementary function in force that day.",
+    "mainSuffix": "(main position)"
   }
 }

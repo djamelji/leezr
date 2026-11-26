@@ -28,6 +28,7 @@ import EmployeePlanningSection from '@/pages/company/workforce/employees/_Employ
 import EmployeeTimeSection from '@/pages/company/workforce/employees/_EmployeeTimeSection.vue'
 import EmployeeTrackingPanel from '@/pages/company/workforce/employees/_EmployeeTrackingPanel.vue'
 import EmployeeActsPanel from '@/pages/company/workforce/employees/_EmployeeActsPanel.vue'
+import EmployeeFunctionsPanel from '@/pages/company/workforce/employees/_EmployeeFunctionsPanel.vue'
 import EmployeeLeaveSection from '@/pages/company/workforce/employees/_EmployeeLeaveSection.vue'
 import EmployeeDocumentsSection from '@/pages/company/workforce/employees/_EmployeeDocumentsSection.vue'
 import EmployeeSignaturesSection from '@/pages/company/workforce/employees/_EmployeeSignaturesSection.vue'
@@ -691,6 +692,11 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                       @update:model-value="v => togglePersonActivity(a, v)"
                     />
                   </div>
+                  <!-- Lot 2 : poste principal + fonctions complémentaires datées (une seule fiche) -->
+                  <EmployeeFunctionsPanel
+                    v-if="store.employeeId"
+                    :employee-id="store.employeeId"
+                  />
                   <!-- ADR-795 : informations complémentaires, avec ou sans compte -->
                   <EmployeeFields
                     v-if="store.employeeId"

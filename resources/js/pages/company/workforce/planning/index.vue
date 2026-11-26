@@ -322,7 +322,8 @@ const shiftActivityCount = shift => shift?.scheduled_activities_count ?? shift?.
 
 // Nom du POSTE/mission d'un shift (bloc métier) : catégorie de couverture > modèle > type d'activité.
 const categoryNameById = id => store.coverageCategories.find(c => c.id === id)?.name
-const shiftPoste = shift => categoryNameById(shift?.template_snapshot?.coverage_category_id)
+const shiftPoste = shift => shift?.function_title // Lot 2 — the function exercised wins
+  || categoryNameById(shift?.template_snapshot?.coverage_category_id)
   || shift?.template_snapshot?.template_name
   || shift?.template_snapshot?.activity_type
   // ADR-876 — without a post or template, the duration says more than a generic « Créneau »
@@ -2007,6 +2008,7 @@ const shiftFormData = ref({
   timezone: world.timezone, // ADR-893 company market zone, not the browser's
   schedule_template_id: null,
   work_location_id: null,
+  job_role_id: null, // Lot 2 — the function exercised
   notes: '',
 })
 
@@ -2108,6 +2110,7 @@ const openEditShift = shift => {
     timezone: shift.timezone || shiftZone(shift.work_location_id),
     schedule_template_id: shift.schedule_template_id || null,
     work_location_id: shift.work_location_id || null,
+    job_role_id: shift.job_role_id || null,
     notes: shift.notes || '',
   }
   isShiftDrawerOpen.value = true
@@ -2138,6 +2141,7 @@ const submitShift = async () => {
       timezone: editingShift.value ? shiftFormData.value.timezone : shiftZone(shiftFormData.value.work_location_id),
       schedule_template_id: shiftFormData.value.schedule_template_id || null,
       work_location_id: shiftFormData.value.work_location_id || null,
+      ...(shiftFormData.value.job_role_id ? { job_role_id: shiftFormData.value.job_role_id } : (editingShift.value?.job_role_id ? { job_role_id: null } : {})), // Lot 2
       notes: shiftFormData.value.notes || null,
     }
     // ADR-893 — optimistic lock on edits too (it was only sent on moves : two managers editing the same shift in the

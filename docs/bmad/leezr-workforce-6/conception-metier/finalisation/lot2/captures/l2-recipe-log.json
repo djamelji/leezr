@@ -1,0 +1,50 @@
+[
+ {
+  "k": "1a. poste principal",
+  "v": "Livreur"
+ },
+ {
+  "k": "1b. fonctions",
+  "v": "Fonctions Ajouter une fonction Poste principal (contrat) : Livreur Formateur interne en cours 26 nov. 2026 → permanente · prime 80 EUR Suspendre Retirer HEURES PLANIFIÉES CE MOIS PAR FONCTION (COMPTÉES UNE FOIS) Livreur : 40 h Exigences par fonction : Livreur (0)Formateur interne (0)"
+ },
+ {
+  "k": "2a. matin livraison",
+  "v": [
+   201,
+   3
+  ]
+ },
+ {
+  "k": "2b. après-midi formation",
+  "v": [
+   201,
+   11
+  ]
+ },
+ {
+  "k": "2c. grille (titres de fonction)",
+  "v": [
+   "07:00–12:00 5 h Livreur",
+   "13:00–16:00 3 h Formateur interne"
+  ]
+ },
+ {
+  "k": "2d. heures par fonction",
+  "v": "HEURES PLANIFIÉES CE MOIS PAR FONCTION (COMPTÉES UNE FOIS) Livreur : 45 hFormateur interne : 3 h"
+ },
+ {
+  "k": "3a. retrait programmé",
+  "v": "Fonctions Ajouter une fonction Poste principal (contrat) : Livreur Formateur interne retrait programmé 26 nov. 2026 → 6 déc. 2026 · prime 80 EUR Suspendre Retirer HEURES PLANIFIÉES CE MOIS PAR FONCTION (COMPTÉES UNE FOIS) Livreur : 45 hFormateur interne : 3 h Exigences par fonction : Livreur (0)Formateur interne (0)"
+ },
+ {
+  "k": "3b. formation après le retrait",
+  "v": [
+   422,
+   "This person does not hold this function on 2026-12-08 (main position or a complementary function in force)."
+  ]
+ },
+ {
+  "k": "errors",
+  "v": []
+ }
+]

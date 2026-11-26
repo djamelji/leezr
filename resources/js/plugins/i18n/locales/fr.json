@@ -15578,5 +15578,48 @@
     "contestHint": "Expliquez pourquoi la décision ne correspond pas à ce que vous avez réalisé.",
     "contested": "Contestation envoyée",
     "myTodayActs": "Vous déclarez vos prestations (pas de pointage)."
+  },
+  "functions": {
+    "title": "Fonctions",
+    "add": "Ajouter une fonction",
+    "addHint": "Le poste principal reste celui du contrat. Une fonction complémentaire est datée ; un avenant n'est requis que si le contrat change.",
+    "main": "Poste principal (contrat)",
+    "noMain": "non défini",
+    "none": "Aucune fonction complémentaire.",
+    "permanent": "permanente",
+    "allowance": "prime",
+    "amendmentRef": "avenant n° {id}",
+    "state": {
+      "active": "en cours",
+      "ending": "retrait programmé",
+      "scheduled": "à venir",
+      "suspended": "suspendue",
+      "ended": "terminée"
+    },
+    "suspend": "Suspendre",
+    "resume": "Reprendre",
+    "end": "Retirer",
+    "endDate": "Date de fin (peut être future)",
+    "reason": "Motif",
+    "function": "Fonction",
+    "from": "À partir du",
+    "to": "Jusqu'au",
+    "permanentLabel": "Fonction permanente",
+    "allowanceLabel": "Prime liée (facultatif, montant mensuel)",
+    "amendment": "Avenant qui la formalise (facultatif)",
+    "noAmendment": "Aucun (affectation opérationnelle)",
+    "added": "Fonction ajoutée",
+    "done": {
+      "suspend": "Fonction suspendue",
+      "resume": "Fonction reprise",
+      "end": "Retrait enregistré"
+    },
+    "profileConflict": "« {title} » a une autre politique de suivi : le poste principal décide du suivi de cette personne.",
+    "plannedTitle": "Heures planifiées ce mois par fonction (comptées une fois)",
+    "noFunction": "Sans fonction précisée",
+    "requirements": "Exigences par fonction",
+    "exercised": "Fonction exercée",
+    "exercisedHint": "Poste principal ou fonction complémentaire en vigueur ce jour-là.",
+    "mainSuffix": "(poste principal)"
   }
 }

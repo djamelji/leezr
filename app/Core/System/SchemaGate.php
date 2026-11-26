@@ -28,6 +28,8 @@ final class SchemaGate
         'tracking_modes' => ['workforce_time_policy_assignments' => ['scope_key'], 'workforce_day_declarations' => ['worked_minutes', 'declared_by'],
             'workforce_timesheet_lines' => ['day_fraction'], 'workforce_timesheet_periods' => ['total_worked_days'], 'workforce_workload_reviews' => []],
         // Workforce finalisation Lot 1 — worker status, acts tracking, acts catalogue / rates / records
+        // Lot 2 — complementary functions, function exercised on a shift
+        'functions' => ['workforce_employee_functions' => [], 'workforce_shifts' => ['job_role_id']],
         'acts' => ['workforce_employees' => ['worker_status'], 'workforce_time_policies' => ['acts_tracking'], 'workforce_act_types' => [], 'workforce_act_rates' => [], 'workforce_act_records' => []],
     ];
 
