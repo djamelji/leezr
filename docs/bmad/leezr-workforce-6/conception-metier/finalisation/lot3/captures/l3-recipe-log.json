@@ -1,7 +1,7 @@
 [
  {
   "k": "1a. détection",
-  "v": "Mode : APPLY (marked_clone) +---------+----------------+---------+---------+--------+----------+ | company | days evaluated | created | updated | closed | notified | +---------+----------------+---------+---------+--------+----------+ | 1 | 2026-11-26 | 6 | 0 | 0 | 8 | +---------+----------------+--"
+  "v": "Mode : APPLY (marked_clone) +---------+----------------+---------+---------+--------+----------+ | company | days evaluated | created | updated | closed | notified | +---------+----------------+---------+---------+--------+----------+ | 1 | 2026-11-26 | 7 | 0 | 0 | 16 | +---------+----------------+-"
  },
  {
   "k": "1b. Bob — incidents",
@@ -45,7 +45,7 @@
  },
  {
   "k": "3b. panneau Journée — absences",
-  "v": "08:00–09:21 · Congé maladie justifiée Justificatif"
+  "v": "08:00–09:58 · Congé maladie justifiée Justificatif"
  },
  {
   "k": "3c. Bob — journée",
@@ -53,9 +53,9 @@
    "incidents": [
     "late_arrival/partial_absence/false"
    ],
-   "missing": 1,
+   "missing": 0,
    "worked": 0,
-   "absences": 81
+   "absences": 118
   }
  },
  {
@@ -76,7 +76,7 @@
   "k": "5a. feuille de Bob",
   "v": {
    "status": 201,
-   "leave_minutes": 81,
+   "leave_minutes": 118,
    "worked": 0,
    "anomalies": [
     "missing_clock_out",

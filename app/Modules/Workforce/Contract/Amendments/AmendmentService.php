@@ -50,7 +50,8 @@ final class AmendmentService
             $situation = ContractSituation::at($employee, $day->toDateString(), includeSigned: true);
             $normalized = [];
             foreach ($changes as $field => $after) {
-                if (! array_key_exists($field, Amendment::FIELDS)) {
+                if (! array_key_exists($field, Amendment::FIELDS)
+                    || (str_starts_with($field, 'forfait_') && $field !== 'forfait_days' && ! \App\Core\System\SchemaGate::ready('forfaits'))) { // Lot 4 : migration pending
                     throw new AmendmentException(__('amendments.field_not_amendable', ['field' => $field]), 'changes');
                 }
                 $after = $this->checkTerm($field, $after, (int) $contract->company_id);

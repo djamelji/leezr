@@ -15,6 +15,9 @@ class EmployeeFunctionController
     public function index(Request $request, int $employeeId): JsonResponse
     {
         $e = $this->visible($request, $employeeId);
+        if (! \App\Core\System\SchemaGate::ready('functions')) { // migration pending : the card says so, never a 500
+            return response()->json(['schema_pending' => true, 'main' => null, 'functions' => [], 'held_today' => [], 'profile_conflicts' => [], 'planned_by_function' => [], 'requirements' => [], 'rights' => ['manage' => false], 'amendments' => []]);
+        }
 
         return response()->json($this->functions->present($e) + ['rights' => ['manage' => WorkforceAccess::can($request, 'workforce.manage')],
             'amendments' => \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $e->company_id)
@@ -61,6 +64,9 @@ class EmployeeFunctionController
         $e = $this->visible($request, $employeeId, 'planning');
         $date = $request->query('date') ?: now()->toDateString();
         $roles = \App\Core\Workforce\JobRole::withoutGlobalScopes()->where('company_id', $e->company_id)->pluck('title', 'id');
+        if (! \App\Core\System\SchemaGate::ready('functions')) {
+            return response()->json(['functions' => []]);
+        }
 
         return response()->json(['functions' => collect($this->functions->heldAt($e, $date))->map(fn ($h) => $h + ['title' => $roles[$h['job_role_id']] ?? null])->values()]);
     }

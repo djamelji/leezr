@@ -1,0 +1,59 @@
+[
+ {
+  "k": "droits owner",
+  "v": {
+   "GET acts Bob": 200,
+   "GET acts autre équipe (Lucie 1220? non — Sal 1237)": 200,
+   "POST fonction (manage)": 404,
+   "POST bascule décompte (manage)": 200,
+   "POST simulation (payroll_prepare)": 200,
+   "POST tarif (manage)": 404,
+   "GET mes prestations": 200,
+   "GET justificatif inconnu": 404
+  }
+ },
+ {
+  "k": "droits manager (équipe : Bob, Collab)",
+  "v": {
+   "GET acts Bob": 200,
+   "GET acts autre équipe (Lucie 1220? non — Sal 1237)": 200,
+   "POST fonction (manage)": 403,
+   "POST bascule décompte (manage)": 403,
+   "POST simulation (payroll_prepare)": 403,
+   "POST tarif (manage)": 403,
+   "GET mes prestations": 200,
+   "GET justificatif inconnu": 404
+  }
+ },
+ {
+  "k": "manager — boutons visibles fiche Bob",
+  "v": {
+   "declarer_absence": 1,
+   "changer_statut": 0
+  }
+ },
+ {
+  "k": "droits salarié (Sal)",
+  "v": {
+   "GET acts Bob": 403,
+   "GET acts autre équipe (Lucie 1220? non — Sal 1237)": 403,
+   "POST fonction (manage)": 403,
+   "POST bascule décompte (manage)": 403,
+   "POST simulation (payroll_prepare)": 403,
+   "POST tarif (manage)": 403,
+   "GET mes prestations": 200,
+   "GET justificatif inconnu": 404
+  }
+ },
+ {
+  "k": "isolation — autre société",
+  "v": {
+   "GET acts Bob (société 1)": 404,
+   "GET fonctions Bob": 404
+  }
+ },
+ {
+  "k": "errors",
+  "v": []
+ }
+]

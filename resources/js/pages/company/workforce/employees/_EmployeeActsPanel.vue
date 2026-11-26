@@ -79,7 +79,7 @@ const confirmAct = async () => {
 
 <template>
   <VCard
-    v-if="data"
+    v-if="data && !data.schema_pending"
     class="mb-4"
     data-test="acts-panel"
   >

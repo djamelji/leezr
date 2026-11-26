@@ -51,7 +51,7 @@ const sendTr = async () => {
 
 <template>
   <VCard
-    v-if="data"
+    v-if="data && !data.schema_pending"
     variant="outlined"
     class="mt-6"
     data-test="functions-panel"

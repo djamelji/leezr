@@ -107,7 +107,7 @@ class Adr897PlatformGovernanceTest extends TestCase
         $ref = $this->operator(['view_workforce_referentials'], 'ref');
         $r = $this->actingAs($ref, 'platform')->getJson('/api/platform/workforce/referentials')->assertOk()->json();
         $this->assertContains('forfait_jours', $r['work_models']);
-        $this->assertSame(['A', 'B', 'C'], $r['time_modes']);
+        $this->assertSame(['A', 'B', 'C', 'D'], $r['time_modes'], 'Lot 1 (ADR-908) : D = services only, for independents');
         $this->assertNotEmpty(collect($r['rules'])->where('rule_key', 'time.mode_c_substitutes'));
         $this->assertFalse($r['carry_over_applied']);
         $this->actingAs($ref, 'platform')->getJson('/api/platform/markets/FR/rules')->assertForbidden(); // referentials ≠ Market rules

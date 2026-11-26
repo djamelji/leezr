@@ -31483,4 +31483,16 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - **Legal blocker**: FR values « to review », so the counting is unverifiable in France until validated.
   - No migration (company policy + audit).
   - Validation: `WfLot5CountingTest` 3/3 (test market « ZZ », fictitious fixtures); regression payroll / DSN green; recipe Platform + 3 JobDomains + simulation / switch.
+- **Lot 6 (2026-11-26, local) — coherence and campaign**:
+  - Graceful degradation while migrations 000009–000011 are pending (`SchemaGate` `acts` / `functions` / `forfaits`; amendments of the new terms refused cleanly). Proven read-only on leezr.test: 14 APIs and 28 screens at 200, 0 write, 0 error.
+  - Rights matrix proven in the browser (owner / manager / employee / another company).
+  - Date fields of the acts export fixed; the Platform referential test now expects mode D.
+  - Out of scope, documented and not presented as delivered: C5 leave rules (D20 / D21), C6 pay-item catalogue and period close (D37 / D44), C7 transport conventions, DSN mapping of C4 tranches.
+  - **Final validation**:
+    - PHPUnit 5174 / 0 failure / 13 skipped;
+    - JS 75/75;
+    - build OK;
+    - E2E 197 passed / 1 skipped / 0 failed on 4 fresh clones with the 3 migrations;
+    - all lot recipes replayed on a fresh clone.
+  - Upgrade procedure: `docs/bmad/leezr-workforce-6/conception-metier/finalisation/mise-a-niveau-leezr-test.md` (**GO required**).
 

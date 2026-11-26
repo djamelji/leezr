@@ -18,6 +18,9 @@ class ActController
 
     public function catalogue(Request $request): JsonResponse
     {
+        if (! \App\Core\System\SchemaGate::ready('acts')) {
+            return response()->json(['schema_pending' => true, 'types' => [], 'rates' => [], 'presets' => [], 'currency' => null]);
+        }
         $cid = (int) $request->attributes->get('company_id');
         $company = $request->attributes->get('company');
 
@@ -168,6 +171,9 @@ class ActController
     // ── helpers ──
     private function payload(Employee $e, string $from, string $to): array
     {
+        if (! \App\Core\System\SchemaGate::ready('acts')) { // migration pending : the panel says so, never a 500
+            return ['schema_pending' => true, 'worker_status' => 'employee', 'status_warnings' => [], 'acts_tracked' => false, 'tracking' => 'clock', 'compensation_type' => null, 'from' => $from, 'to' => $to, 'types' => [], 'records' => [], 'summary' => ['by_type' => [], 'total_by_currency' => [], 'pending' => 0, 'contested' => 0, 'unpriced' => 0]];
+        }
         $p = TimePolicyResolver::at($e);
         $plan = $e->currentContract ? \App\Core\Workforce\CompensationPlan::withoutGlobalScopes()->where('contract_id', $e->currentContract->id)->orderByDesc('effective_from')->first() : null;
 

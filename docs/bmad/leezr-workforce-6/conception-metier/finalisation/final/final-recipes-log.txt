@@ -1,0 +1,90 @@
+server=200 db=leezr_audit_wfl1
+=== L1
+[1a. préréglages proposés] Suggérés pour votre activité : Livraison Enlèvement
+[1b. tarif delivery] 
+[1b. tarif coupe] Tarif enregistré
+[1b. catalogue] PRESTATION UNITÉ TARIF ENTREPRISE EN VIGUEUR Coupe coupe 5,00 € Nouveau tarif Livraison livraison 3,00 € Nouveau tarif
+[1c. politique « Pointage + prestations »] Politique enregistrée
+[1c. politique « Prestations (indépendants) »] Politique enregistrée
+[2a. statut Ilyes] Indépendant
+[2b. salarié en prestations seules] Prestations seules réservées aux indépendants : un salarié garde un suivi du temps, le pointage s'applique.
+[3a. mobile Ilyes — pas de pointage] true
+[3b. doublon refusé] Une prestation portant la référence « TOURNEE-2611 » est déjà enregistrée (doublon).
+[4a. Nina — coupes] Mes prestations En plus de votre temps, vous déclarez les prestations réalisées ; elles sont validées puis intégrées à votre rémunération. Prestation Coupe · 5,00 € Date Quantité Référence (facultatif) Total validé : 0,00 € Déclarer 26 nov.
+[4b. Thomas — saisi par la RH] PRESTATIONS DU 1 NOV. 2026 AU 30 NOV. 2026 Total validé : 0,00 € Déclarer une prestation 1 en attente · 0 contestée(s) · 0 sans tarif 26 nov. 2026 3 × Livraison 9,00 € à valider Valider Refuser Rectifier Annuler
+[5a. validé (1818)] 36,00 €
+[5a. validé (1819)] 30,00 €
+[5a. validé (1219)] 9,00 €
+[5b. contestation] Mes prestations Vous déclarez les prestations réalisées ; elles sont validées puis réglées. Prestation Coupe · 5,00 € Date Quantité Référence (facultatif) Total validé : 0,00 € Déclarer 26 nov. 2026 12 × Livraison 36,00 € contestée
+[5c. rectifiée] PRESTATIONS DU 1 NOV. 2026 AU 30 NOV. 2026 Total validé : 42,00 € Déclarer une prestation 26 nov. 2026 14 × Livraison 42,00 € TOURNEE-2611·r1 validée Rectifier Annuler 26 nov. 2026 12 × Livraison 36,00 € TOURNEE-2611 rectifiée
+[6. export payroll] ["Nom | Statut | Date | Code | Prestation | Quantité | \"Tarif unitaire\" | Total","\"Thomas Bernard809069\" | employee | 2026-11-26 | delivery | Livraison | 3 | 3 | 9","\"Nina Coiffure\" | employee | 2026-11-26 | coupe | Coupe | 6 | 5 | 30
+[6. export settlement] ["Nom | Statut | Date | Code | Prestation | Quantité | \"Tarif unitaire\" | Total","\"Ilyes Indépendant\" | independent | 2026-11-26 | delivery | Livraison | 14 | 3 | 42"]
+[errors] []
+=== L2
+[1a. poste principal] Livreur
+[1b. fonctions] Fonctions Ajouter une fonction Poste principal (contrat) : Livreur Formateur interne en cours 26 nov. 2026 → permanente · prime 80 EUR Suspendre Retirer HEURES PLANIFIÉES CE MOIS PAR FONCTION (COMPTÉES UNE FOIS) Livreur : 40 h Exigences par fon
+[2a. matin livraison] [201,3]
+[2b. après-midi formation] [201,11]
+[2c. grille (titres de fonction)] ["07:00–12:00 5 h Livreur","13:00–16:00 3 h Formateur interne"]
+[2d. heures par fonction] HEURES PLANIFIÉES CE MOIS PAR FONCTION (COMPTÉES UNE FOIS) Livreur : 45 hFormateur interne : 3 h
+[3a. retrait programmé] Fonctions Ajouter une fonction Poste principal (contrat) : Livreur Formateur interne retrait programmé 26 nov. 2026 → 6 déc. 2026 · prime 80 EUR Suspendre Retirer HEURES PLANIFIÉES CE MOIS PAR FONCTION (COMPTÉES UNE FOIS) Livreur : 45 h
+[3b. formation après le retrait] [422,"This person does not hold this function on 2026-12-08 (main position or a complementary function in force)."]
+[errors] []
+=== L4
+[1. Lucie déclare 2026-11-23] 201
+[1. Lucie déclare 2026-11-24] 201
+[1. Lucie déclare 2026-11-25] 201
+[1b. compteur mobile] Jours travaillés : 2,5 · Plafond indiqué au contrat : 218 · Restant : 215,5 Période de référence du contrat : du 1 juin 2026 au 31 mai 2027.
+[2a. compteur] FORFAIT JOURS — PÉRIODE DE RÉFÉRENCE DU CONTRAT Plafond indiqué au contrat : 218 Jours travaillés : 2,5 Restant : 215,5 Dont en attente : 2,5 Jours de congé : 1 Éligibilité au décompte en jours : donnée Market « à revoir ». Période de référence 
+[2b. alertes de charge] FORFAIT JOURS — PÉRIODE DE RÉFÉRENCE DU CONTRAT Plafond indiqué au contrat : 218 Jours travaillés : 2,5 Restant : 215,5 Dont en attente : 2,5 Jours de congé : 1 Éligibilité au décompte en jours : donnée Market « à revoir ». Période de r
+[3. forfait heures] FORFAIT HEURES — DU 1 NOV. 2026 AU 30 NOV. 2026 Volume du contrat : 20 h / mois Heures réalisées : 24 h 00 Dépassement de 4 h 00 sur le volume du forfait : constat à qualifier (aucune heure supplémentaire calculée ici).
+[4a. lot de novembre existant (recalcul sur le clone)] [422,"Une période de paie existe déjà pour ces dates (n° 13).",13]
+[4b. recalcul] 200
+[4c. lignes refusées et motifs] Anomalies détectées Feuille de temps manquante (53) exclu de la période — Djamel , Alice Martin, Bob Dupont, E2E Lifecycle835322, E2E Lifecycle425227 et 48 autre(s) Forfait jours : relevé de jours verrouillé manquant pour la pér
+[errors] []
+{"bob":6666,"collab":6667,"lucie":6668,"sal":6669,"manager_employee":1817,"today":"2026-11-26"}
+=== L3
+[1a. détection] Mode : APPLY (marked_clone) +---------+----------------+---------+---------+--------+----------+ | company | days evaluated | created | updated | closed | notified | +---------+----------------+---------+---------+--------+----------+ | 1 | 202
+[1b. Bob — incidents] ["not_arrived/detected"]
+[1c. Lucie (jours) et Sal (heures) — incidents] [0,0]
+[1d. notifications (RH / propriétaire)] ["Alice Martin : Absence présumée","Bob Dupont : Arrivée non constatée","Vous étiez attendu(e) à 08:45"]
+[2a. Bob pointe (mobile)] 201
+[2b. détection rejouée] Mode : APPLY (marked_clone) +---------+----------------+---------+---------+--------+----------+ | company | days evaluated | created | updated | closed | notified | +---------+----------------+---------+---------+--------+----------+ |
+[2c. incident ouvert] late_arrival/detected
+[3a. qualification « absence partielle »] [200,"partial_absence"]
+[3b. panneau Journée — absences] 08:00–09:58 · Congé maladie justifiée Justificatif
+[3c. Bob — journée] {"incidents":["late_arrival/partial_absence/false"],"missing":0,"worked":0,"absences":118}
+[4a. absence de 2 jours] [201,"ok"]
+[4b. remplacement] [201,null]
+[5a. feuille de Bob] {"status":201,"leave_minutes":118,"worked":0,"anomalies":["missing_clock_out","missing_time_entry"]}
+[5b. journée de Collab] ["Congé maladie confirmed"]
+[errors] []
+=== L5P
+[P1 Market FR › Règles : définitions C4 visibles] [["overtime_scale",true],["complementary_hours_scale",true],["night_work_premium",true],["forfait_review_frequency",true]]
+[P2 création JobDomain Restauration] 200
+[P2 création JobDomain Coiffure] 200
+[errors] []
+{"resto":{"company_id":106,"market":"FR","jobdomain":"restauration","workforce_refused":null,"currency":null,"employees":{"Plein":1820,"Partiel":1821}},"coiffure":{"company_id":107,"market":"FR","jobd
+=== L5C
+[C1 coiffure — suggestions du JobDomain] Suggérés pour votre activité : Coupe Coloration Brushing
+[C2 coiffure — catalogue] PRESTATION UNITÉ TARIF ENTREPRISE EN VIGUEUR Coloration coloration sans tarif Nouveau tarif Coupe coupe 5,00 € Nouveau tarif
+[C1 resto — suggestions du JobDomain] Suggérés pour votre activité : Prestation traiteur Livraison à domicile
+[C2 resto — catalogue] PRESTATION UNITÉ TARIF ENTREPRISE EN VIGUEUR Prestation traiteur prestation 40,00 € Nouveau tarif
+[C3 GB — Workforce sur un Market sans référentiel] 403
+[C3 GB — écran] Le module « Planning » n'est pas activé Ce module est disponible pour votre entreprise mais il n'a pas encore été activé. Il s'appuie sur : Ressources humaines Vous pouvez l'activer depuis la page Mod
+[errors] []
+=== L5D
+[D1 état] Décompte du temps Heures normales, supplémentaires et complémentaires calculées par le nouveau moteur à partir des seules règles validées (Market, textes conventionnels applicables), avec leur origine. Comparez avec l'ancien calcul avant toute bascul
+[D2 simulation] 9 personne(s) · 0 calculée(s) · 9 non vérifiable(s) · 0 écart(s)
+[D3 lignes] ["Sophie Bernard 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine coupée par la période · durée de référence « à revoir »","Bob Dupont 0 h 00 0 h 00 0 h 00 non vérifiable semaine de référence « à revoir » · semaine co
+[D4 bascule datée] 200
+[D5 état après bascule] Décompte du temps Heures normales, supplémentaires et complémentaires calculées par le nouveau moteur à partir des seules règles validées (Market, textes conventionnels applicables), avec leur origine. Comparez avec l'ancien calcul avan
+[errors] []
+=== RIGHTS
+[droits owner] {"GET acts Bob":200,"GET acts autre équipe (Lucie 1220? non — Sal 1237)":200,"POST fonction (manage)":404,"POST bascule décompte (manage)":200,"POST simulation (payroll_prepare)":200,"POST tarif (manage)":404,"GET mes prestations":200,"GET justi
+[droits manager (équipe : Bob, Collab)] {"GET acts Bob":200,"GET acts autre équipe (Lucie 1220? non — Sal 1237)":200,"POST fonction (manage)":403,"POST bascule décompte (manage)":403,"POST simulation (payroll_prepare)":403,"POST tarif (manage)":403,"GET mes pr
+[manager — boutons visibles fiche Bob] {"declarer_absence":1,"changer_statut":0}
+[droits salarié (Sal)] {"GET acts Bob":403,"GET acts autre équipe (Lucie 1220? non — Sal 1237)":403,"POST fonction (manage)":403,"POST bascule décompte (manage)":403,"POST simulation (payroll_prepare)":403,"POST tarif (manage)":403,"GET mes prestations":200,"G
+[isolation — autre société] {"GET acts Bob (société 1)":404,"GET fonctions Bob":404}
+[errors] []
+ALLDONE

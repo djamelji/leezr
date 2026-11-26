@@ -75,6 +75,7 @@ const download = async kind => {
 
 <template>
   <VCard
+    v-if="!data?.schema_pending"
     class="mt-6"
     data-test="acts-settings"
   >
@@ -199,12 +200,12 @@ const download = async kind => {
         <AppDateField
           v-model="exp.from"
           :label="t('acts.from')"
-          style="max-inline-size: 180px;"
+          style="inline-size: 170px;"
         />
         <AppDateField
           v-model="exp.to"
           :label="t('acts.to')"
-          style="max-inline-size: 180px;"
+          style="inline-size: 170px;"
         />
         <VBtn
           variant="tonal"
