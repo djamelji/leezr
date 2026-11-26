@@ -81,7 +81,8 @@ test('reassign a draft shift via availability suggestions (real write + persiste
     await candidate.click()
     await page.screenshot({ path: test.info().outputPath('wg4b-reassign.png'), fullPage: false })
     await dlg.getByRole('button', { name: /^Réaffecter$|^Reassign$/ }).click()
-    await expect(page.locator('.v-snackbar, [role="alert"]').first()).toBeVisible({ timeout: 8000 })
+    // C2.2 — the planning now carries a compliance bar (role=alert) : wait for the reassignment confirmation itself.
+    await expect(page.locator('.v-snackbar').filter({ hasText: /Collaborateur réaffecté|Employee reassigned/ }).first()).toBeVisible({ timeout: 8000 })
 
     // Persistance : après rechargement, un shift porte le nom du nouveau collaborateur.
     await page.reload({ waitUntil: 'networkidle' })

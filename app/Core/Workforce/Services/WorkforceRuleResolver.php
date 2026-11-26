@@ -102,6 +102,28 @@ class WorkforceRuleResolver
         return $this->resolveCatalog($company, $this->organizationCatalog(), $at, $contract);
     }
 
+    /**
+     * C2.2 (ADR-907) — planning limits that are LEGAL in nature but published by no Market today : maximum worked days
+     * per reference week, maximum consecutive worked days, average weekly hours over a rolling period. Read from the
+     * Market (data, review status), the validated convention of the population, or a company reinforcement ; never a
+     * value coded here. Kept apart from the work-time catalog so the existing screens do not list them as « to complete ».
+     */
+    private function planningLimitsCatalog(): array
+    {
+        return [
+            'work_days_week_max' => ['nature' => 'legal_max', 'type' => 'int', 'market' => ['rule' => 'work_days_week_max', 'path' => 'amount'], 'cc' => 'work_days_week_max', 'policy' => null],
+            'consecutive_work_days_max' => ['nature' => 'legal_max', 'type' => 'int', 'market' => ['rule' => 'consecutive_work_days_max', 'path' => 'amount'], 'cc' => 'consecutive_work_days_max', 'policy' => null],
+            'weekly_hours_avg_max' => ['nature' => 'legal_max', 'type' => 'hours', 'market' => ['rule' => 'weekly_hours_avg_max', 'path' => 'amount'], 'cc' => 'weekly_hours_avg_max', 'policy' => 'weekly_hours_avg_max'],
+            'weekly_hours_avg_weeks' => ['nature' => 'config', 'type' => 'int', 'market' => ['rule' => 'weekly_hours_avg_max', 'path' => 'weeks'], 'cc' => 'weekly_hours_avg_weeks', 'policy' => 'weekly_hours_avg_weeks', 'default' => null],
+        ];
+    }
+
+    /** @return array<string, array> keyed by rule — C2.2 planning limits (same explainable shape as the other catalogs). */
+    public function resolvePlanningLimits(Company $company, ?Carbon $at = null, ?EmploymentContract $contract = null): array
+    {
+        return $this->resolveCatalog($company, $this->planningLimitsCatalog(), $at, $contract);
+    }
+
     public function setOrganizationRule(Company $company, string $ruleKey, mixed $value, ?Carbon $at = null): CompanyPolicy
     {
         return $this->setRule($company, $this->organizationCatalog(), $ruleKey, $value, $at);

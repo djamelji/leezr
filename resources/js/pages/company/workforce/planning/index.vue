@@ -27,6 +27,7 @@ import CoverageDrawer from './_CoverageDrawer.vue'
 import DayAgenda from './_DayAgenda.vue'
 import LocationDrawer from './_LocationDrawer.vue'
 import PlanningDialogs from './_PlanningDialogs.vue'
+import { complianceSummary, usePlanningCompliance } from './usePlanningCompliance'
 import PreparePickers from './_PreparePickers.vue'
 import ShiftDrawers from './_ShiftDrawers.vue'
 import WorkDayDrawer from '@/components/workforce/WorkDayDrawer.vue'
@@ -462,6 +463,8 @@ const goToDay = iso => {
 // ── Data loading ────────────────────────────────────────────
 const gridLoading = ref(false)
 
+// C2.2 (ADR-907) — prospective compliance (board alerts + publication preview)
+const { boardReport, boardOpen, publishReport, publishReportLoading, publishReason, loadBoardCompliance, loadPublishPreview } = usePlanningCompliance()
 const fetchWeekData = async () => {
   gridLoading.value = true
   try {
@@ -470,6 +473,7 @@ const fetchWeekData = async () => {
       store.fetchStatistics({ from: weekDates.value[0], to: weekDates.value[6] }),
       loadCoverage(),
       loadAbsences(),
+      loadBoardCompliance(weekDates.value[0], weekDates.value[6]), // C2.2 : anticipated alerts of the week
     ])
   } finally {
     gridLoading.value = false
@@ -1929,22 +1933,32 @@ const publishPreview = computed(() => {
 
   return { shifts: publishTargetIds.value.length, employees: emp.size }
 })
+// C2.2 (ADR-907) — the dialog shows what the server will decide (who, what, when, which rule, what to do) ; a breach of
+// an imperative rule cannot be published, a company exception needs a reason ; the server re-checks everything.
+const publishSummary = computed(() => complianceSummary(publishReport.value))
+const boardSummary = computed(() => complianceSummary(boardReport.value))
+const publishBlocked = computed(() => publishSummary.value.blocking > 0)
+const publishNeedsReason = computed(() => !publishBlocked.value && publishSummary.value.approval > 0)
 const openPublish = ids => {
   publishTargetIds.value = [...new Set(ids)].filter(Boolean)
   if (!publishTargetIds.value.length) { toast(t('planning.publishNoDraft'), 'warning'); return }
   publishDialog.value = true
+  loadPublishPreview(publishTargetIds.value)
 }
 const confirmPublish = async () => {
+  if (publishBlocked.value || (publishNeedsReason.value && publishReason.value.trim().length < 5)) return
   publishLoading.value = true
   try {
-    await store.publishShifts(publishTargetIds.value)
+    await store.publishShifts(publishTargetIds.value, publishNeedsReason.value ? publishReason.value.trim() : null)
     toast(t('planning.published'), 'success')
     selectedDraftIds.value = []
     publishDialog.value = false
     fetchWeekData()
   } catch (error) {
+    const body = error.data || error.response?._data
+    if (body?.compliance) { publishReport.value = body.compliance; return } // the server's report replaces the preview
     // Publication atomique : un conflit annule tout → message serveur explicite.
-    toast((error.data?.message || error.response?._data?.message) || t('planning.publishConflict'), 'error')
+    toast(body?.message || t('planning.publishConflict'), 'error')
   } finally {
     publishLoading.value = false
   }
@@ -3142,6 +3156,15 @@ provide(PLANNING_CTX, {
   prevWeek,
   priorityItems,
   publishDialog,
+  publishReport,
+  publishReportLoading,
+  publishReason,
+  publishSummary,
+  publishBlocked,
+  publishNeedsReason,
+  boardReport,
+  boardOpen,
+  boardSummary,
   publishLoading,
   publishPreview,
   publishSelected,

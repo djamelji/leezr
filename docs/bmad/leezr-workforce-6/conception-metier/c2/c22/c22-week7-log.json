@@ -1,0 +1,101 @@
+[
+  {
+    "k": "1. création 7 jours (écran) — réponse : alertes anticipées",
+    "v": [
+      {
+        "d": "2027-01-04",
+        "status": 201,
+        "alert": "unverified "
+      },
+      {
+        "d": "2027-01-05",
+        "status": 201,
+        "alert": "unverified "
+      },
+      {
+        "d": "2027-01-06",
+        "status": 201,
+        "alert": "unverified "
+      },
+      {
+        "d": "2027-01-07",
+        "status": 201,
+        "alert": "unverified "
+      },
+      {
+        "d": "2027-01-08",
+        "status": 201,
+        "alert": "unverified "
+      },
+      {
+        "d": "2027-01-09",
+        "status": 201,
+        "alert": "warning company_rest_days"
+      },
+      {
+        "d": "2027-01-10",
+        "status": 201,
+        "alert": "blocking weekly_rest,company_rest_days"
+      }
+    ]
+  },
+  {
+    "k": "barre de conformité de la semaine",
+    "v": "Conformité de la semaine : 2 point(s) à traiter pour 1 salarié(s). Voir le détail"
+  },
+  {
+    "k": "détail de la semaine (brouillons)",
+    "v": "Conformité du planning Semaine affichée, brouillons compris. La publication refait tous les contrôles. Collab Interne Bloquant Repos hebdomadaire insuffisant dans la semaine du lundi 4 janv. au dimanche 10 janv. : plus long repos continu 18 h (minimum 35 h). Repos hebdomadaire · Droit du Market · Code du travail L3132-2 règle à revoir Action possible : Libérer au moins une journée pour obtenir un repos continu de 35 h dans la semaine. Règle impérative : aucune dérogation applicable n'est publiée, une confirmation ne suffit pas. Règle de l'entreprise : 0 jour(s) de repos dans la semaine du lundi 4 janv. au dimanche 10 janv. (attendu : 2). Jours de repos de l'entreprise · Règle de l'entreprise Action possible : Libérer 2 jour(s) dans la série. Contrôles non vérifiables (5) Fermer"
+  },
+  {
+    "k": "03-publication-7-jours-bloquee — dialogue",
+    "v": {
+      "status": "Publication impossible : 1 infraction(s) à une règle impérative pour 1 salarié(s). Corrigez les créneaux signalés.",
+      "canPublish": false,
+      "report": "Collab Interne Bloquant Repos hebdomadaire insuffisant dans la semaine du lundi 4 janv. au dimanche 10 janv. : plus long repos continu 18 h (minimum 35 h). Repos hebdomadaire · Droit du Market · Code du travail L3132-2 règle à revoir Action possible : Libérer au moins une journée pour obtenir un repos continu de 35 h dans la semaine. Règle impérative : aucune dérogation applicable n'est publiée, une confirmation ne suffit pas. Règle de l'entreprise : 0 jour(s) de repos dans la semaine du lundi 4 janv. au dimanche 10 janv. (attendu : 2). Jours de repos de l'entreprise · Règle de l'entreprise Action possible : Libérer 2 jour(s) dans la série. Contrôles non vérifiables (5)"
+    }
+  },
+  {
+    "k": "8. API : publication directe",
+    "v": [
+      422,
+      "planning_compliance_blocked",
+      [
+        {
+          "name": "Collab Interne",
+          "status": "blocking",
+          "findings": [
+            "blocking · Repos hebdomadaire insuffisant dans la semaine du lundi 4 janv. au dimanche 10 janv. : plus long repos continu 18 h (minimum 35 h). · Droit du Market · Code du travail L3132-2 · to_review",
+            "warning · Règle de l'entreprise : 0 jour(s) de repos dans la semaine du lundi 4 janv. au dimanche 10 janv. (attendu : 2). · Règle de l'entreprise · "
+          ],
+          "unverifiable": [
+            "Jours travaillés par semaine : aucune valeur publiée ni configurée — non vérifiable.",
+            "Jours travaillés consécutifs : aucune valeur publiée ni configurée — non vérifiable.",
+            "Disposition conventionnelle « durée quotidienne maximale » non appliquée : non validée juridiquement.",
+            "Disposition conventionnelle « repos quotidien » non appliquée : non validée juridiquement.",
+            "Valeurs du Market à revoir, non certifiées juridiquement : repos quotidien, durée quotidienne, durée hebdomadaire, repos hebdomadaire."
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "k": "8. API : publication avec « confirmation »",
+    "v": [
+      422,
+      "planning_compliance_blocked"
+    ]
+  },
+  {
+    "k": "8. aperçu = décision serveur",
+    "v": true
+  },
+  {
+    "k": "publiés après tentatives",
+    "v": 0
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

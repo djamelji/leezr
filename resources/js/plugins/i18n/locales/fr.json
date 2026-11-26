@@ -9745,6 +9745,39 @@
       "showEveryone": "Afficher toute l’équipe",
       "emptyHint": "Personne n’est planifié ni absent ce jour. Affichez toute l’équipe pour planifier quelqu’un.",
       "clickToPlan": "Cliquer pour planifier à cette heure"
+    },
+    "compliance": {
+      "bar": "Conformité de la semaine : {n} point(s) à traiter pour {people} salarié(s).",
+      "details": "Voir le détail",
+      "compliant": "Conforme aux règles validées.",
+      "unverified": "Aucune infraction détectée — conformité non vérifiable (règles manquantes ou à revoir).",
+      "blocked": "Publication impossible : {n} infraction(s) à une règle impérative pour {people} salarié(s). Corrigez les créneaux signalés.",
+      "needsReason": "Une règle de l'entreprise demande un motif pour publier ce planning.",
+      "warnings": "{n} avertissement(s) : la publication reste possible.",
+      "reasonLabel": "Motif de la dérogation (tracé)",
+      "reasonRequired": "Motif obligatoire (5 caractères minimum).",
+      "boardTitle": "Conformité du planning",
+      "boardHint": "Semaine affichée, brouillons compris. La publication refait tous les contrôles.",
+      "nothing": "Aucune alerte pour cette semaine.",
+      "population": "Population visée",
+      "action": "Action possible",
+      "unverifiable": "Contrôles non vérifiables ({n})",
+      "status": {
+        "blocking": "Bloquant",
+        "approval": "Motif requis",
+        "warning": "Avertissement",
+        "unverified": "Non vérifiable",
+        "compliant": "Conforme"
+      },
+      "review": {
+        "validated": "règle validée",
+        "to_review": "règle à revoir"
+      },
+      "dim": {
+        "categories": "catégorie",
+        "work_models": "régime",
+        "time_bases": "temps de travail"
+      }
     }
   },
   "leaves": {

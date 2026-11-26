@@ -1,0 +1,53 @@
+[
+  {
+    "k": "création 2027-02-08",
+    "v": 201
+  },
+  {
+    "k": "création 2027-02-09",
+    "v": 201
+  },
+  {
+    "k": "création 2027-02-10",
+    "v": 201
+  },
+  {
+    "k": "création 2027-02-11",
+    "v": 201
+  },
+  {
+    "k": "création 2027-02-12",
+    "v": 201
+  },
+  {
+    "k": "création 2027-02-13",
+    "v": 201
+  },
+  {
+    "k": "création 2027-02-15",
+    "v": 201
+  },
+  {
+    "k": "08-repos-hebdomadaire-insuffisant — dialogue",
+    "v": {
+      "status": "Publication impossible : 1 infraction(s) à une règle impérative pour 1 salarié(s). Corrigez les créneaux signalés.",
+      "canPublish": false,
+      "report": "Testor Import1793248280587 Bloquant Repos hebdomadaire insuffisant dans la semaine du lundi 8 févr. au dimanche 14 févr. : plus long repos continu 30 h (minimum 35 h). Repos hebdomadaire · Droit du Market · Code du travail L3132-2 règle à revoir Action possible : Libérer au moins une journée pour obtenir un repos continu de 35 h dans la semaine. Règle impérative : aucune dérogation applicable n'est publiée, une confirmation ne suffit pas. Règle de l'entreprise : 1 jour(s) de repos dans la semaine du lundi 8 févr. au dimanche 14 févr. (attendu : 2). Jours de repos de l'entreprise · Règle de l'entreprise Action possible : Libérer 1 jour(s) dans la semaine. Contrôles non vérifiables (3)"
+    }
+  },
+  {
+    "k": "6. disposition « personnel roulant » — livreur",
+    "v": [
+      "Disposition conventionnelle « durée quotidienne maximale » non appliquée : non validée juridiquement.",
+      "Disposition conventionnelle « repos quotidien » non appliquée : non validée juridiquement."
+    ]
+  },
+  {
+    "k": "6. disposition « personnel roulant » — temps partiel",
+    "v": []
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

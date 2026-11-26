@@ -184,10 +184,10 @@ export const usePlanningStore = defineStore('workforcePlanning', {
       this._weekShifts = []
     },
 
-    async publishShifts(shiftIds) {
+    async publishShifts(shiftIds, complianceReason = null) {
       const data = await $api('/workforce/planning/shifts/publish', {
         method: 'POST',
-        body: { shift_ids: shiftIds },
+        body: { shift_ids: shiftIds, ...(complianceReason ? { compliance_reason: complianceReason } : {}) },
       })
       this._weekShifts = []
       return data

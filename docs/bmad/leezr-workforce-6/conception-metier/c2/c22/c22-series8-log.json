@@ -1,0 +1,48 @@
+[
+  {
+    "k": "2. aperçu de la série",
+    "v": [
+      {
+        "name": "Thomas Bernard809069",
+        "status": "unverified",
+        "findings": [],
+        "unverifiable": [
+          "Jours travaillés par semaine : aucune valeur publiée ni configurée — non vérifiable.",
+          "Jours travaillés consécutifs : aucune valeur publiée ni configurée — non vérifiable.",
+          "Valeurs du Market à revoir, non certifiées juridiquement : repos quotidien, durée quotidienne, durée hebdomadaire, repos hebdomadaire."
+        ]
+      }
+    ]
+  },
+  {
+    "k": "2. publication de la série (API)",
+    "v": 200
+  },
+  {
+    "k": "2. évaluation de la série (8 jours)",
+    "v": {
+      "status": "unverified",
+      "checks": {
+        "daily_rest": "pass",
+        "daily_max": "pass",
+        "weekly_max": "pass",
+        "weekly_rest": "pass",
+        "work_days_week": "not_verifiable",
+        "consecutive_legal": "not_verifiable"
+      },
+      "unverifiable": [
+        "Jours travaillés par semaine : aucune valeur publiée ni configurée — non vérifiable.",
+        "Jours travaillés consécutifs : aucune valeur publiée ni configurée — non vérifiable.",
+        "Valeurs du Market à revoir, non certifiées juridiquement : repos quotidien, durée quotidienne, durée hebdomadaire, repos hebdomadaire."
+      ]
+    }
+  },
+  {
+    "k": "2. publiés",
+    "v": 8
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

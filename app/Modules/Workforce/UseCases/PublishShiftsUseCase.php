@@ -7,7 +7,6 @@ use App\Core\Workforce\Employee;
 use App\Core\Workforce\EmploymentContract;
 use App\Core\Workforce\LeaveRequest;
 use App\Core\Workforce\Shift;
-use App\Modules\Workforce\Services\ShiftRuleValidator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -20,9 +19,9 @@ class PublishShiftsUseCase
      * @param  array<int>  $shiftIds
      * @return Collection<Shift>
      */
-    public function execute(int $companyId, array $shiftIds): Collection
+    public function execute(int $companyId, array $shiftIds, ?string $complianceReason = null, ?int $actorId = null): Collection
     {
-        return DB::transaction(function () use ($companyId, $shiftIds) {
+        return DB::transaction(function () use ($companyId, $shiftIds, $complianceReason, $actorId) {
             // Lock shifts for update (CORR #6)
             $shifts = Shift::withoutGlobalScopes()
                 ->where('company_id', $companyId)
@@ -86,24 +85,8 @@ class PublishShiftsUseCase
                     throw new \DomainException("Shift #{$shift->id}: employee already has a shift during this time.");
                 }
 
-                // LOT F: re-check effective work-time rules at publish time — a rule may have been
-                // tightened since the draft was created; an illegal draft must not be published.
-                $breakMinutes = (int) ($shift->template_snapshot['break_duration_minutes'] ?? 0);
-                try {
-                    app(ShiftRuleValidator::class)->validate(
-                        companyId: $companyId,
-                        employeeId: $shift->employee_id,
-                        contract: $contract,
-                        startAt: $shift->start_at,
-                        endAt: $shift->end_at,
-                        date: $dateString,
-                        breakMinutes: $breakMinutes,
-                        excludeShiftId: $shift->id,
-                        timezone: $shift->timezone, // C3.1 : the shift's own zone
-                    );
-                } catch (\DomainException $e) {
-                    throw new \DomainException("Shift #{$shift->id}: {$e->getMessage()}");
-                }
+                // LOT F → C2.2 : the effective work-time rules are re-checked below for the whole batch by the prospective
+                // compliance engine (same resolver, plus weekly rest, worked days, series, rolling limits), not shift by shift.
             }
 
             // Check for intra-batch overlaps (same employee, overlapping times within the batch)
@@ -121,10 +104,28 @@ class PublishShiftsUseCase
                 }
             }
 
+            // C2.2 (ADR-907) — prospective compliance of what will be published, re-evaluated by the server whatever the
+            // client (screen, API, replacement, swap) : a breach of an imperative rule blocks (no confirmation lifts it) ;
+            // a company constraint asking for approval needs a written reason ; the rest is reported, never « compliant »
+            // when a rule is missing or to review.
+            $reason = trim((string) $complianceReason);
+            $report = app(\App\Modules\Workforce\Planning\Compliance\PlanningComplianceEngine::class)->evaluate(
+                $companyId, $shifts->pluck('employee_id')->unique()->values()->all(),
+                $shifts->min(fn ($s) => $s->date->toDateString()), $shifts->max(fn ($s) => $s->date->toDateString()), ['batch' => $shiftIds],
+            );
+            if ($report['blocking']) {
+                throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, false);
+            }
+            if ($report['needs_approval'] && mb_strlen($reason) < 5) {
+                throw new \App\Modules\Workforce\Exceptions\PlanningComplianceRefused($report, true);
+            }
+            $compliance = ['status' => $report['status'], 'reason' => $report['needs_approval'] ? mb_substr($reason, 0, 500) : null, 'checked_at' => $now->toIso8601String()];
+
             // All validated — publish all
             foreach ($shifts as $shift) {
                 $shift->transitionTo(Shift::STATUS_PUBLISHED);
                 $shift->published_at = $now;
+                $shift->metadata = array_merge($shift->metadata ?? [], ['compliance' => array_filter($compliance, fn ($v) => $v !== null)]);
                 $shift->save();
             }
 
@@ -139,6 +140,10 @@ class PublishShiftsUseCase
                         'shift_count' => count($shiftIds),
                         'shift_ids' => $shiftIds,
                         'affected_employee_ids' => $shifts->pluck('employee_id')->unique()->values()->all(),
+                        // C2.2 — what the engine said at publication, and the reason given for a company exception
+                        'compliance' => $compliance + ['findings' => collect($report['employees'])->flatMap(fn ($e) => collect($e['findings'])->where('in_batch', true)
+                            ->map(fn ($f) => ['employee_id' => $e['employee_id'], 'check' => $f['check'], 'severity' => $f['severity'], 'dates' => $f['dates']]))->values()->all()],
+                        'actor_id' => $actorId,
                     ],
                 ],
             );

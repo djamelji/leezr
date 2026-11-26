@@ -14,7 +14,7 @@ const {
   canRedo, canUndo, clearClipboard, coverageSummary, clearGridFilters, clipboard, copyPreviousWeek, density, departmentItems, doRedo, doUndo,
   goToToday, gridActivity, gridDepartment, gridFilterCount, gridFiltersOpen, gridFiltersVisible, gridLocation, gridStatus,
   groupBy, hasGridFilters, lastUndoLabel, locationItems, nextWeek, openCopyWeek, openCoverageManager, prevWeek, publishSelected,
-  publishWeek, rowSearch, rowsMode, selectedDraftIds, toggleSelectAll, undoBusy, weekLabel,
+  publishWeek, rowSearch, rowsMode, selectedDraftIds, toggleSelectAll, undoBusy, weekLabel, boardOpen, boardSummary,
 } = ctx
 
 const { stats } = useWeekBoard(ctx)
@@ -379,6 +379,36 @@ const onFigure = key => { rowsMode.value = (rowsMode.value === key && key !== 'a
             {{ t('planning.publishWeek') }}
           </VBtn>
         </template>
+      </div>
+    </VAlert>
+
+    <!-- C2.2 (ADR-907) — conformité prévisionnelle de la semaine : jamais « conforme » sans règle validée -->
+    <VAlert
+      v-if="boardSummary.status !== 'empty'"
+      :type="boardSummary.blocking ? 'error' : boardSummary.approval || boardSummary.warning ? 'warning' : 'info'"
+      variant="tonal"
+      density="compact"
+      class="mt-3"
+      :icon="boardSummary.blocking ? 'tabler-shield-x' : 'tabler-shield-check'"
+      data-test="plan-compliance-bar"
+    >
+      <div class="d-flex flex-wrap align-center gap-2">
+        <span class="text-body-2">
+          <template v-if="boardSummary.blocking || boardSummary.approval || boardSummary.warning">
+            {{ t('planning.compliance.bar', { n: boardSummary.blocking + boardSummary.approval + boardSummary.warning, people: boardSummary.concerned }) }}
+          </template>
+          <template v-else-if="boardSummary.status === 'compliant'">{{ t('planning.compliance.compliant') }}</template>
+          <template v-else>{{ t('planning.compliance.unverified') }}</template>
+        </span>
+        <VSpacer />
+        <VBtn
+          variant="text"
+          size="small"
+          data-test="plan-compliance-open"
+          @click="boardOpen = true"
+        >
+          {{ t('planning.compliance.details') }}
+        </VBtn>
       </div>
     </VAlert>
   </VCardText>

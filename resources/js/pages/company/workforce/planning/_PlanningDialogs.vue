@@ -1,9 +1,10 @@
 <script setup>
+import PlanningComplianceReport from './_PlanningComplianceReport.vue'
 // ADR-893.1 (Lot 3.1) — Planning, copy of a week, bulk template apply, over-staffing confirmation, guided replacement, publication, inline coverage edit.
 // State and actions come from the planning page through the shared planning context (one engine, one store).
 import { usePlanningCtx } from './planningContext'
 
-const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeekReason, copyWeekResult, bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoading, bulkNeedsReason, bulkPreview, bulkReason, confirmBulkApply, confirmCopyWeek, confirmOverstaffing, confirmPublish, confirmReplacement, copyWeekBusy, copyWeekForm, copyWeekOpen, copyWeekPreviewData, covEdit, density, employeeItems, locale, overstaffingBusy, overstaffingDialog, overstaffingInfo, overstaffingReason, prevWeek, publishDialog, publishLoading, publishPreview, replacementAvailColor, replacementData, replacementFetching, replacementLoading, replacementOpen, replacementTarget, replacementWindow, runCopyWeekPreview, saveCovEdit, timeOfDay, viewportWidth } = usePlanningCtx()
+const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeekReason, copyWeekResult, bulkApplicableCount, bulkBlockedLabel, bulkDialog, bulkEmpName, bulkLoading, bulkNeedsReason, bulkPreview, bulkReason, confirmBulkApply, confirmCopyWeek, confirmOverstaffing, confirmPublish, confirmReplacement, copyWeekBusy, copyWeekForm, copyWeekOpen, copyWeekPreviewData, covEdit, density, employeeItems, locale, overstaffingBusy, overstaffingDialog, overstaffingInfo, overstaffingReason, prevWeek, publishDialog, publishLoading, publishPreview, publishReport, publishReportLoading, publishReason, publishSummary, publishBlocked, publishNeedsReason, boardOpen, boardReport, boardSummary, replacementAvailColor, replacementData, replacementFetching, replacementLoading, replacementOpen, replacementTarget, replacementWindow, runCopyWeekPreview, saveCovEdit, timeOfDay, viewportWidth } = usePlanningCtx()
 </script>
 
 <template>
@@ -485,12 +486,13 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
     </div>
   </VNavigationDrawer>
 
-  <!-- Confirmation de publication (§3) : aperçu + publication atomique -->
+  <!-- Confirmation de publication (§3) : aperçu + publication atomique ; C2.2 : conformité prévisionnelle (le serveur décide) -->
   <VDialog
     v-model="publishDialog"
-    max-width="420"
+    :max-width="publishSummary.people.length ? 720 : 460"
+    scrollable
   >
-    <VCard>
+    <VCard data-test="publish-dialog">
       <VCardItem>
         <VCardTitle>{{ $t('planning.publishConfirmTitle') }}</VCardTitle>
       </VCardItem>
@@ -498,11 +500,52 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
         <p class="mb-3">
           {{ $t('planning.publishConfirmText', { shifts: publishPreview.shifts, employees: publishPreview.employees }) }}
         </p>
+        <VProgressLinear
+          v-if="publishReportLoading"
+          indeterminate
+          class="mb-3"
+        />
+        <template v-else-if="publishReport">
+          <VAlert
+            :type="publishBlocked ? 'error' : publishNeedsReason || publishSummary.warning ? 'warning' : publishSummary.status === 'compliant' ? 'success' : 'info'"
+            variant="tonal"
+            density="compact"
+            class="mb-3"
+            data-test="publish-compliance-status"
+          >
+            <template v-if="publishBlocked">
+              {{ $t('planning.compliance.blocked', { n: publishSummary.blocking, people: publishSummary.concerned }) }}
+            </template>
+            <template v-else-if="publishNeedsReason">
+              {{ $t('planning.compliance.needsReason') }}
+            </template>
+            <template v-else-if="publishSummary.warning">
+              {{ $t('planning.compliance.warnings', { n: publishSummary.warning }) }}
+            </template>
+            <template v-else-if="publishSummary.status === 'compliant'">
+              {{ $t('planning.compliance.compliant') }}
+            </template>
+            <template v-else>
+              {{ $t('planning.compliance.unverified') }}
+            </template>
+          </VAlert>
+          <PlanningComplianceReport :report="publishReport" />
+          <AppTextarea
+            v-if="publishNeedsReason"
+            v-model="publishReason"
+            :label="$t('planning.compliance.reasonLabel')"
+            :rules="[v => (v || '').trim().length >= 5 || $t('planning.compliance.reasonRequired')]"
+            rows="2"
+            auto-grow
+            class="mt-2"
+            data-test="publish-compliance-reason"
+          />
+        </template>
         <VAlert
           type="info"
           variant="tonal"
           density="compact"
-          class="text-caption"
+          class="text-caption mt-3"
         >
           {{ $t('planning.publishAtomicHint') }}
         </VAlert>
@@ -513,15 +556,48 @@ const { doUndo, undoBusy, copyWeekBlockedByReason, copyWeekNeedsReason, copyWeek
           :disabled="publishLoading"
           @click="publishDialog = false"
         >
-          {{ $t('common.cancel') }}
+          {{ publishBlocked ? $t('common.close') : $t('common.cancel') }}
         </VBtn>
         <VBtn
+          v-if="!publishBlocked"
           color="success"
           :loading="publishLoading"
+          :disabled="publishReportLoading || (publishNeedsReason && (publishReason || '').trim().length < 5)"
           data-test="publish-confirm"
           @click="confirmPublish"
         >
           {{ $t('planning.publish') }}
+        </VBtn>
+      </VCardText>
+    </VCard>
+  </VDialog>
+
+  <!-- C2.2 — alertes de conformité de la semaine affichée (brouillons compris) -->
+  <VDialog
+    v-model="boardOpen"
+    max-width="720"
+    scrollable
+  >
+    <VCard data-test="compliance-board-dialog">
+      <VCardItem>
+        <VCardTitle>{{ $t('planning.compliance.boardTitle') }}</VCardTitle>
+        <VCardSubtitle>{{ $t('planning.compliance.boardHint') }}</VCardSubtitle>
+      </VCardItem>
+      <VCardText>
+        <PlanningComplianceReport :report="boardReport" />
+        <p
+          v-if="!boardSummary.people.length"
+          class="text-body-2 text-medium-emphasis"
+        >
+          {{ $t('planning.compliance.nothing') }}
+        </p>
+      </VCardText>
+      <VCardText class="d-flex justify-end pt-0">
+        <VBtn
+          variant="outlined"
+          @click="boardOpen = false"
+        >
+          {{ $t('common.close') }}
         </VBtn>
       </VCardText>
     </VCard>

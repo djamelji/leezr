@@ -1010,6 +1010,9 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::get('shifts', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'index'])->middleware($perm('workforce.planning_view'));
     Route::post('shifts', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'store'])->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/publish', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'publish'])->middleware($perm('workforce.planning_publish'));
+    // C2.2 (ADR-907) — prospective compliance : alerts of the planned weeks + preview of a publication (read only)
+    Route::post('shifts/publish/preview', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'publishPreview'])->middleware($perm('workforce.planning_view'));
+    Route::get('compliance', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'board'])->middleware($perm('workforce.planning_view'));
     Route::post('shifts/bulk', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'bulkCreate'])->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/copy-week', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeek'])->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/{id}/duplicate', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'duplicate'])->middleware($perm('workforce.planning_manage'));

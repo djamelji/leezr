@@ -1,0 +1,31 @@
+[
+  {
+    "k": "3. création écran : repos insuffisant",
+    "v": [
+      422,
+      "Repos quotidien insuffisant : au moins 11 h entre deux journées travaillées.",
+      "Repos quotidien insuffisant : au moins 11 h entre deux journées travaillées."
+    ]
+  },
+  {
+    "k": "07-publication-repos-insuffisant — dialogue",
+    "v": {
+      "status": "Publication impossible : 1 infraction(s) à une règle impérative pour 1 salarié(s). Corrigez les créneaux signalés.",
+      "canPublish": false,
+      "report": "Djamel Non vérifiable Contrôles non vérifiables (5) Recette B3 Non vérifiable Contrôles non vérifiables (5) Nadia Benali Non vérifiable Contrôles non vérifiables (5) Sophie Bernard Non vérifiable Contrôles non vérifiables (5) Thomas Bernard809069 Bloquant Repos insuffisant entre mardi 26 janv. 22:00 et mercredi 27 janv. 07:00 : 9 h (minimum 11 h). Repos quotidien · Droit du Market · Code du travail L3131-1 règle à revoir Action possible : Commencer le créneau suivant au plus tôt mercredi 27 janv. 09:00, ou avancer la fin du créneau précédent. Règle impérative : aucune dérogation applicable n'est publiée, une confirmation ne suffit pas. Contrôles non vérifiables (3)"
+    }
+  },
+  {
+    "k": "7. forfait jours (non vérifiable)",
+    "v": [
+      "Régime « forfait_jours » : les durées horaires maximales ne s'appliquent pas telles quelles ; régime non qualifié.",
+      "Jours travaillés par semaine : aucune valeur publiée ni configurée — non vérifiable.",
+      "Jours travaillés consécutifs : aucune valeur publiée ni configurée — non vérifiable.",
+      "Valeurs du Market à revoir, non certifiées juridiquement : repos hebdomadaire."
+    ]
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

@@ -60,7 +60,7 @@ class ShiftController extends Controller
                 collect($validated)->only(['employee_id', 'date', 'start_at', 'end_at', 'timezone', 'schedule_template_id', 'work_location_id', 'notes'])->all(),
             );
 
-            return response()->json($shift->toArray() + ['operation_id' => $op->id], 201);
+            return response()->json($shift->toArray() + ['operation_id' => $op->id, 'compliance' => \App\Modules\Workforce\Planning\Compliance\PlanningComplianceEngine::alertsForShift($shift)], 201); // C2.2 : anticipated alerts
         } catch (\App\Modules\Workforce\Exceptions\OverstaffingConfirmationRequired $e) {
             return response()->json($e->toPayload(), 422);
         } catch (\DomainException $e) {
@@ -164,7 +164,7 @@ class ShiftController extends Controller
             $before = \App\Modules\Workforce\Services\PlanningOperationRecorder::snapshot($shift);
             $updated = app(UpdateShiftUseCase::class)->execute($shift, $validated, $ovAck, $ovReason, $request->user()?->id, $expectedVersion);
 
-            $payload = $updated->toArray();
+            $payload = $updated->toArray() + ['compliance' => \App\Modules\Workforce\Planning\Compliance\PlanningComplianceEngine::alertsForShift($updated)]; // C2.2
             // Opération réversible seulement si jour/salarié/horaires ont réellement changé (vrai déplacement).
             $moved = $before['date'] !== $updated->date->toDateString()
                 || (int) $before['employee_id'] !== (int) $updated->employee_id
@@ -200,10 +200,10 @@ class ShiftController extends Controller
 
     public function publish(Request $request): JsonResponse
     {
-        $validated = $request->validate(['shift_ids' => 'required|array|min:1', 'shift_ids.*' => 'integer']);
+        $validated = $request->validate(['shift_ids' => 'required|array|min:1', 'shift_ids.*' => 'integer', 'compliance_reason' => 'nullable|string|max:500']);
 
-        return $this->domain(function () use ($request, $validated) {
-            $shifts = app(PublishShiftsUseCase::class)->execute(companyId: $request->attributes->get('company_id'), shiftIds: $validated['shift_ids']);
+        return $this->domain(function () use ($request, $validated) { // C2.2 : the compliance engine decides (422 + report)
+            $shifts = app(PublishShiftsUseCase::class)->execute(companyId: $request->attributes->get('company_id'), shiftIds: $validated['shift_ids'], complianceReason: $validated['compliance_reason'] ?? null, actorId: $request->user()?->id);
             // ADR-717 — l'intention a été enregistrée dans la transaction (outbox) ; flush post-commit
             // immédiat (la commande planifiée rattrape tout échec ou crash post-commit). Idempotent.
             app(\App\Modules\Workforce\Services\PlanningOutbox::class)->flush();

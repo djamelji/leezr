@@ -19,6 +19,10 @@ final class RuleDefinitionRegistry
             'weekly_hours_max' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
             'rest_daily_min' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
             'rest_weekly_min' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
+            // C2.2 — planning limits a Market may publish (no value is published by default)
+            'work_days_week_max' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
+            'consecutive_work_days_max' => ['keys' => ['amount', 'unit'], 'numeric' => ['amount']],
+            'weekly_hours_avg_max' => ['keys' => ['amount', 'weeks', 'unit'], 'numeric' => ['amount', 'weeks']],
             'break_after_hours' => ['keys' => ['amount', 'unit', 'break_min', 'break_unit'], 'numeric' => ['amount', 'break_min']],
             'annual_leave_days' => ['keys' => ['amount', 'unit', 'basis'], 'numeric' => ['amount']],
             'min_wage_hourly_cents' => ['keys' => ['amount', 'currency'], 'numeric' => ['amount']],

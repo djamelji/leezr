@@ -1,0 +1,44 @@
+[
+  {
+    "k": "10-deux-fuseaux — dialogue",
+    "v": {
+      "status": "Publication impossible : 1 infraction(s) à une règle impérative pour 1 salarié(s). Corrigez les créneaux signalés.",
+      "canPublish": false,
+      "report": "Testor Import1793246499669 Bloquant Repos insuffisant entre mardi 16 févr. 22:00 et mercredi 17 févr. 05:30 : 10 h 30 (minimum 11 h). Repos quotidien · Droit du Market · Code du travail L3131-1 règle à revoir Action possible : Commencer le créneau suivant au plus tôt mercredi 17 févr. 06:00, ou avancer la fin du créneau précédent. Règle impérative : aucune dérogation applicable n'est publiée, une confirmation ne suffit pas. Contrôles non vérifiables (3) Testor Import1793248280587 Non vérifiable Contrôles non vérifiables (3)"
+    }
+  },
+  {
+    "k": "11-changement-heure — dialogue",
+    "v": {
+      "status": "Publication impossible : 1 infraction(s) à une règle impérative pour 1 salarié(s). Corrigez les créneaux signalés.",
+      "canPublish": false,
+      "report": "Collab Interne Bloquant Repos insuffisant entre samedi 27 mars 20:00 et dimanche 28 mars 07:30 : 10 h 30 (minimum 11 h). Repos quotidien · Droit du Market · Code du travail L3131-1 règle à revoir Action possible : Commencer le créneau suivant au plus tôt dimanche 28 mars 08:00, ou avancer la fin du créneau précédent. Règle impérative : aucune dérogation applicable n'est publiée, une confirmation ne suffit pas. Contrôles non vérifiables (5)"
+    }
+  },
+  {
+    "k": "9. API changement d'heure",
+    "v": [
+      422,
+      [
+        {
+          "name": "Collab Interne",
+          "status": "blocking",
+          "findings": [
+            "blocking · Repos insuffisant entre samedi 27 mars 20:00 et dimanche 28 mars 07:30 : 10 h 30 (minimum 11 h). · Droit du Market · Code du travail L3131-1 · to_review"
+          ],
+          "unverifiable": [
+            "Jours travaillés par semaine : aucune valeur publiée ni configurée — non vérifiable.",
+            "Jours travaillés consécutifs : aucune valeur publiée ni configurée — non vérifiable.",
+            "Disposition conventionnelle « durée quotidienne maximale » non appliquée : non validée juridiquement.",
+            "Disposition conventionnelle « repos quotidien » non appliquée : non validée juridiquement.",
+            "Valeurs du Market à revoir, non certifiées juridiquement : repos quotidien, durée quotidienne, durée hebdomadaire, repos hebdomadaire."
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

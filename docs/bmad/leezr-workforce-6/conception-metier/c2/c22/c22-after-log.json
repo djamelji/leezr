@@ -1,0 +1,31 @@
+[
+  {
+    "k": "publication du créneau du livreur",
+    "v": 200
+  },
+  {
+    "k": "10. modification directe d'un créneau publié",
+    "v": [
+      422,
+      "Only draft shifts can be modified."
+    ]
+  },
+  {
+    "k": "10. remplacement par la RH (9 h de repos)",
+    "v": [
+      422,
+      null,
+      "Repos quotidien insuffisant : au moins 11 h entre deux journées travaillées."
+    ]
+  },
+  {
+    "k": "10. créneau d'origine",
+    "v": [
+      "published 1218"
+    ]
+  },
+  {
+    "k": "erreurs (5xx / JS)",
+    "v": []
+  }
+]

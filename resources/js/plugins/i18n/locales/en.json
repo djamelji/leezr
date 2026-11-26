@@ -9744,6 +9744,39 @@
       "showEveryone": "Show the whole team",
       "emptyHint": "Nobody is scheduled or absent that day. Show the whole team to schedule someone.",
       "clickToPlan": "Click to schedule at this time"
+    },
+    "compliance": {
+      "bar": "Week compliance: {n} item(s) to handle for {people} employee(s).",
+      "details": "See details",
+      "compliant": "Compliant with the validated rules.",
+      "unverified": "No breach detected — compliance not verifiable (rules missing or to review).",
+      "blocked": "Cannot publish: {n} breach(es) of a mandatory rule for {people} employee(s). Fix the flagged shifts.",
+      "needsReason": "A company rule requires a reason to publish this planning.",
+      "warnings": "{n} warning(s): publishing remains possible.",
+      "reasonLabel": "Reason for the exception (recorded)",
+      "reasonRequired": "Reason required (at least 5 characters).",
+      "boardTitle": "Planning compliance",
+      "boardHint": "Week shown, drafts included. Publishing re-runs every check.",
+      "nothing": "No alert for this week.",
+      "population": "Population",
+      "action": "Possible action",
+      "unverifiable": "Checks not verifiable ({n})",
+      "status": {
+        "blocking": "Blocking",
+        "approval": "Reason required",
+        "warning": "Warning",
+        "unverified": "Not verifiable",
+        "compliant": "Compliant"
+      },
+      "review": {
+        "validated": "validated rule",
+        "to_review": "rule to review"
+      },
+      "dim": {
+        "categories": "category",
+        "work_models": "work model",
+        "time_bases": "working time"
+      }
     }
   },
   "leaves": {

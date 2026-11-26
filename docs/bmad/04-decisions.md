@@ -31297,3 +31297,27 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   publication ; company rest policies never enforced) with a proposed lot. One additive migration
   `2026_12_31_000007` (with C2's 000006) pending on leezr.test, awaiting GO. C4 not started.
   Docs `docs/bmad/leezr-workforce-6/conception-metier/c2/c21/`.
+- **leezr.test upgraded C2 + C2.1 (2026-11-25, on GO)**: exactly the two pending migrations (000006, 000007) applied
+  to the local MySQL `leezr` after a fresh verified backup (restore check identical except the live `sessions` row) and
+  a rehearsal on a fresh clone (no value deduced, sync dry-run : nothing to create, 5 known conflicts kept) ; no sync
+  executed (none needed) ; existing contracts, amendments, roles, settings unchanged ; Contracts / « Cadre de travail »
+  (was 500) / Planning / Payroll preparation 200 in the browser, read only.
+- **C2.2 delivered (2026-11-25, local) — prospective planning compliance**: one engine (`PlanningComplianceEngine`)
+  for the board alerts, the publication preview and the publication itself (server authority whatever the client :
+  screen, API, replacement, swap). Rules from `WorkforceRuleResolver` for the contract as it stands each reference
+  week (C2), convention + population (C2.1), review status (C1) ; nothing coded. Checks : daily rest, daily / weekly
+  maxima (Market reference week), weekly rest (continuous rest ≥ Market minimum whose part beyond the daily rest falls
+  in the week — interpretation to confirm by the legal reviewer), worked days per week and consecutive days (legal
+  limits only when a Market publishes `work_days_week_max` / `consecutive_work_days_max`, none published), rolling
+  average (`weekly_hours_avg_max` {amount, weeks}) only when configured, company rest policies as ADDITIONAL conditions
+  with the company behaviour. A breach of an imperative rule blocks publication (no confirmation lifts it ; no legal
+  derogation is published, none offered) ; company « approve » needs a written reason (audited, on the shifts).
+  Missing / unpublished / to-review rules or a conventional provision not applicable as such ⇒ « not verifiable »,
+  never « compliant ». Historic per-shift refusals at creation kept ; publication now returns a structured report
+  (422 `planning_compliance_blocked` | `planning_compliance_reason_required`). UX : one compliance bar on the planning
+  + detail, the existing publish dialog shows who / what / when (each time in its zone) / rule + origin + review status
+  + population / corrective action ; no new settings screen. No migration. Recipe on clone (transport company,
+  fictitious data) for the 10 required scenarios + leezr.test read only. C4, complementary functions, tracking modes
+  not started. Docs `docs/bmad/leezr-workforce-6/conception-metier/c2/c22/`.
+  Validation : PHPUnit 5140 / 0 failure / 13 skipped ; JS 75/75 ; build OK ; E2E 196 passed / 1 skipped (one selector
+  tightened : `wg4b` now waits for the reassignment snackbar itself, the compliance bar being `role=alert` too).

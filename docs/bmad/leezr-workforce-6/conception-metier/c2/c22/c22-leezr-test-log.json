@@ -1,0 +1,9 @@
+{
+ "bar": "Conformité de la semaine : 1 point(s) à traiter pour 1 salarié(s). Voir le détail",
+ "detail": "Conformité du planning Semaine affichée, brouillons compris. La publication refait tous les contrôles. Bob Dupont Non vérifiable Contrôles non vérifiables (3) Djamel Avertissement Règle de l'entreprise : les 2 jours de repos de la semaine du lundi 23 nov. au dimanche 29 nov. doivent être consécutifs. Jours de repos de l'entreprise · Règle de l'entreprise Action possible : Libérer 1 jour(s) dans la semaine. Contrôles non vérifiables (3) Fermer",
+ "status": {
+  "compliance": 200
+ },
+ "errs": [],
+ "writes": []
+}
