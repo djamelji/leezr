@@ -1,0 +1,95 @@
+{
+ "R": {
+  "K1 création nuit + matin (repos 2 h) — refus à la création ?": [
+   "201",
+   "422  Repos quotidien insuffisant : au moins 11 h entre deux journées travaillées."
+  ],
+  "K2 aperçu de publication": {
+   "s": 200,
+   "status": "unverified",
+   "blocking": [],
+   "unverif": 0,
+   "ack": false
+  },
+  "K3 publication sans rien (API)": {
+   "r": "200",
+   "blocking": [],
+   "statut": "6672=published"
+  },
+  "K4 publication avec accusé + motif": {
+   "r": "422  Shift #6672 is not in draft status (current: published).",
+   "blocking": [],
+   "statut": "6672=published"
+  },
+  "K5 créneau de 13 h (création)": "422  La durée de travail du jour dépasse le maximum de 10 h.",
+  "K7 huit jours consécutifs (création)": "7/8 créés",
+  "K8 publication des 8 jours": {
+   "r": "200",
+   "blocking": [],
+   "statut": "6673=published,6674=published,6675=published,6676=published,6677=published,6678=published,6679=published"
+  },
+  "K9 publication de deux journées conformes": {
+   "r": "200",
+   "blocking": [],
+   "statut": "6680=published,6681=published"
+  },
+  "K10 contournement : modification du créneau publié du 22 en 18:00–06:00 (repos 2 h avant le 23)": {
+   "r": "422  Only draft shifts can be modified.",
+   "apres": "published 2026-12-22 08:00:00→2026-12-22 16:00:00"
+  },
+  "K11 contournement : dupliquer un créneau publié vers le 24 en chevauchement de repos": "201",
+  "K12 contournement : copie de semaine (14→21 de Bob vers 21→28)": "422  Le champ from week start est obligatoire. (et 1 autre erreur) {\"message\":\"Le champ from week start est obligatoire. (et 1 autre erreur)\",\"errors\":{\"from_week_start\":[\"Le champ from week start est obligatoire.\"],\"to_week_start\":[\"Le champ to week start est obligatoire.\"]}}",
+  "K13 le manager publie-t-il pour un salarié hors équipe (Nina, Bob) ? (déjà fait ci-dessus)": "1819:draft,1819:published,3:published",
+  "K14 barre de conformité affichée (texte)": [
+   "1 créneau(x) en brouillon, non visibles des salariés Tout sélectionner Publier la semaine",
+   "Conformité de la semaine : 2 point(s) à traiter pour 1 salarié(s). Voir le détail",
+   "Sélectionnez un modèle, une période et les employés concernés pour générer plusieurs créneaux en une fois.",
+   "Catégorie de couverture à laquelle ce modèle contribue"
+  ]
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts/publish"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "PUT",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts/6680"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts/copy-week/preview"
+  }
+ ]
+}

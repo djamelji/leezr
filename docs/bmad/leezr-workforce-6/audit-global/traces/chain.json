@@ -1,0 +1,123 @@
+{
+ "R": {
+  "P1 pointage manuel 10:00–14:00 (heure de Paris) pour Collab, saisi par le propriétaire": "201 1354",
+  "P1b trace de la saisie manuelle (auteur, motif, journal)": {
+   "row": "1354 src=manual in=2026-11-26 09:00:00 out=2026-11-26 13:00:00",
+   "audit": "0"
+  },
+  "P1c le manager peut-il saisir des heures pour lui-même ? (pas de time_manage attendu)": "403 Permission required: workforce.time_manage",
+  "P1d le propriétaire saisit des heures pour LUI-MÊME (employé 1)": "201 ",
+  "P2 santé de la détection avant": "Global status : not_running / 1. Installed : yes (tables yes, command yes, scheduled yes) / 2. Executed  : NO (scheduler unknown, detector last run never) / 3. Active    : not_activated (since —, last day done —, open incidents 0)",
+  "P3 détection isolée --apply --notify (clone marqué)": "| company | days evaluated | created | updated | closed | notified | / +---------+----------------+---------+---------+--------+----------+ / | 1       | 2026-11-26     | 8       | 0       | 0      | 11       | / +---------+----------------+---------+---------+--------+----------+ / Health : active / Written.",
+  "P4 incidents du jour": "4:1 early_departure detected min=630 resp=∅ | 1:2 presumed_absence detected min=30 resp=∅ | 8:16 presumed_absence detected min=240 resp=∅ | 3:1218 early_departure detected min=120 resp=∅ | 2:1218 late_arrival detected min=120 resp=∅ | 7:1219 not_arrived detected min=475 resp=∅ | 5:1229 presumed_absence detected min=16 resp=∅ | 6:1230 presumed_absence detected min=16 resp=∅",
+  "P5 notifications de présence (destinataires, titres)": "owner@leezr.test: Alice Martin : Absence présumée — Absence présumée — créneau du 26 nov. 2026 à 06:15. À traiter dans Dem | ops@leezr.test: Alice Martin : Absence présumée — Absence présumée — créneau du 26 nov. 2026 à 06:15. À traiter dans Dem | owner@leezr.test: Thomas Bernard811203 : Absence présumée — Absence présumée — créneau du 26 nov. 2026 à 08:45. À traiter dans Dem | ops@leezr.test: Thomas Bernard811203 : Absence présumée — Absence présumée — créneau du 26 nov. 2026 à 08:45. À traiter dans Dem | owner@leezr.test: Thomas Bernard001407 : Absence présumée — Absence présumée — créneau du 26 nov. 2026 à 08:45. À traiter dans Dem | ops@leezr.test: Thomas Bernard001407 : Absence présumée — Absence présumée — créneau du 26 nov. 2026 à 08:45. À traiter dans Dem | owner@leezr.test: Thomas Bernard809069 : Arrivée non constatée — Arrivée non constatée — créneau du 26 nov. 2026 à 09:00. À traiter dan | ops@leezr.test: Thomas Bernard809",
+  "P6 forfait jours (Lucie) : incident créé alors qu’elle est en forfait ?": "0 incidents",
+  "Q0 ce que voit le manager dans « Demandes & validations »": "ÉQUIPE Demandes & validations Tout ce qui attend votre décision, au même endroit. Actualisé il y a 2 s Tout · 3 Congés · 1 Feuilles de temps · 2 Bob Dupont Congés Congé du 25 juin au 27 juin · depuis le 17 oct. Valider Refuser Yanis Moreau Feuilles de temps Feuille de temps du 26 oct. au 1 nov. · depuis le 4 nov. Valider Refuser Marc Olivier Feuilles de temps Feuille de temps du 26 oct. au 1 nov. · depuis le 4 nov. Valider Refuser",
+  "Q1 retard de Collab qualifié en absence partielle (type heures)": "403 One of these permissions is required: workforce.time_manage|workforce.timesheet_approve_team|workforce.presence_qualify",
+  "Q2 départ anticipé de Collab qualifié en absence partielle": "403 One of these permissions is required: workforce.time_manage|workforce.timesheet_approve_team|workforce.presence_qualify",
+  "Q3 absence présumée de Sal qualifiée « injustifiée » par le manager": "pas d’incident",
+  "Q4 journée Collab du jour après qualification": {
+   "t": {
+    "planned": 480,
+    "worked": 240,
+    "to_declare": 0,
+    "declared_days": null,
+    "worked_in_planning": 240,
+    "unplanned": 0,
+    "breaks": 0,
+    "absences": 0,
+    "missing_to_qualify": 240,
+    "missing_qualified": 0,
+    "conflicts": 0,
+    "regularized": 0
+   },
+   "abs": []
+  },
+  "Q5 journée Sal du jour (injustifiée : absence ? manquant ?)": {
+   "t": {
+    "planned": 510,
+    "worked": 0,
+    "to_declare": 505,
+    "declared_days": null,
+    "worked_in_planning": 0,
+    "unplanned": 0,
+    "breaks": 0,
+    "absences": 0,
+    "missing_to_qualify": 0,
+    "missing_qualified": 0,
+    "conflicts": 0,
+    "regularized": 0
+   },
+   "abs": [],
+   "segs": "to_declare"
+  },
+  "R1 candidats au remplacement du créneau maladie du 8/12": {
+   "s": 200,
+   "n": 55,
+   "first": [
+    "1  ",
+    "1233  ",
+    "1348  ",
+    "1344  "
+   ]
+  },
+  "R2 remplacement par Bob": "422 Le champ heure de début est obligatoire. (et 1 autre erreur)",
+  "R3 couverture du 8/12": "200 {\"requirements\":[{\"requirement_id\":8,\"label\":null,\"date\":\"2026-12-08\",\"day_of_week\":2,\"start_time\":null,\"end_time\":null,\"department_id\":null,\"work_location_id\":null,\"coverage_category_id\":null,\"category_code\":null,\"category_name\":null,\"category_color\":null,\"priority\":\"high\",\"headcount\":6,\"assigned\":",
+  "S1 le manager lit les absences de Bob (hors équipe)": "200 13 demandes de Bob visibles",
+  "S2 le manager peut-il approuver la demande en attente de Bob (hors équipe) ? (lecture du droit uniquement)": "200 rights={\"upload\":false,\"review\":false,\"request_document\":true,\"authorize\":true,\"extend\":false,\"stoppage\":false,\"read_documents\":false}",
+  "S3 le manager lit le dossier d’absence d’Alice (hors équipe)": "pas d’absence",
+  "S4 le manager lit les feuilles de temps de toute la société ?": "200 9 salariés distincts",
+  "S5 le manager peut-il déclarer une absence pour Bob (hors équipe) ?": "200 can={\"declare_absence\":true,\"qualify\":false,\"regularize\":false,\"replace\":true}",
+  "T1 feuille de temps Sal 23→29/11 (propriétaire)": "201 144",
+  "T2 lignes de la feuille": {
+   "totals": "{}",
+   "lines": [
+    "2026-11-23T00:00:00.000000Z: p=510 w=0 abs=0 [object Object]",
+    "2026-11-24T00:00:00.000000Z: p=510 w=0 abs=420 ",
+    "2026-11-25T00:00:00.000000Z: p=510 w=0 abs=420 ",
+    "2026-11-26T00:00:00.000000Z: p=510 w=0 abs=0 [object Object]",
+    "2026-11-27T00:00:00.000000Z: p=510 w=0 abs=0 ",
+    "2026-11-28T00:00:00.000000Z: p=0 w=0 abs=0 ",
+    "2026-11-29T00:00:00.000000Z: p=0 w=0 abs=0 "
+   ]
+  },
+  "T3 soumission / approbation de la feuille (anomalies bloquantes ?)": "submit 200  | approve 200 ",
+  "T4 pré-paie novembre : recalcul, ligne de Sal, anomalies": {
+   "recompute": 200,
+   "nLines": 0,
+   "sal": "Sal absent de la pré-paie"
+  },
+  "T5 pourquoi Sal est-il (ou non) dans la pré-paie ? (run 13 : exclusions / anomalies)": "{}"
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/time-entries"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/requests",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/planning/presence-incidents/2/decide"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/requests",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/planning/presence-incidents/3/decide"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/requests",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts/6667/replace"
+  }
+ ]
+}

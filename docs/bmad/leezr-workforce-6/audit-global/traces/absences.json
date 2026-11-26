@@ -1,0 +1,353 @@
+{
+ "R": {
+  "A0 libellés écran types": {
+   "tabs": [
+    "Planning",
+    "Temps & pointages",
+    "Absences",
+    "Mon activité",
+    "Demandes",
+    "Calendrier",
+    "Soldes",
+    "Types de congés"
+   ],
+   "boutons": [
+    "Nouveau type de congé",
+    "Types de congés"
+   ],
+   "titres": [
+    "Nouvelle demande",
+    "Nouveau type de congé"
+   ]
+  },
+  "A1 création GAAUT": "201 128",
+  "A1 création GAEXA": "201 129",
+  "A1 création GAATR": "201 130",
+  "A1 création GATRJ": "201 131",
+  "A1 création GAPER": "201 132",
+  "A1 création GACUS": "ERREUR locator.fill: Timeout 30000ms exceeded.",
+  "A2 types relus (code catégorie unité justificatif délai prolongeable)": [
+   "GAATR:work_accident/days/required/48/P",
+   "GAAUT:authorized/minutes/none/-/-",
+   "GAEXA:unauthorized/hours/optional/-/-",
+   "GAPER:personal/hours/none/-/-",
+   "GATRJ:commute_accident/days/required/48/P",
+   "annual_leave:∅/∅/∅/-/-",
+   "rtt:∅/∅/∅/-/-",
+   "sick_leave:∅/∅/∅/-/-",
+   "maternity:∅/∅/∅/-/-",
+   "paternity:∅/∅/∅/-/-",
+   "unpaid:∅/∅/∅/-/-"
+  ],
+  "A3 politique effective « Congé maladie » système (avant)": "∅/∅/0",
+  "A4 le propriétaire passe « Congé maladie » en Maladie / obligatoire 48 h / prolongeable (API de l’écran)": "200 sickness",
+  "B0 fonctions de Collab Interne (job_role_id)": "11",
+  "B1 créneaux créés": [
+   "2026-12-07:201",
+   "2026-12-08:201",
+   "2026-12-09:201",
+   "2026-12-10:201",
+   "2026-12-11:201",
+   "nuit:201 ",
+   "multi1:422 Cette affectation dépasse le besoin de couverture.",
+   "multi2:422 This person does not hold this function on 2026-12-09 (main position or a complementary f"
+  ],
+  "B2 aperçu de publication": {
+   "s": 200,
+   "keys": [
+    "from",
+    "to",
+    "status",
+    "blocking",
+    "needs_approval",
+    "critical_unverifiable",
+    "needs_acknowledgement",
+    "referential_incomplete",
+    "referential_missing",
+    "market_key",
+    "counts",
+    "employees",
+    "plan"
+   ],
+   "state": "unverified",
+   "eligible": 0,
+   "blocking": []
+  },
+  "B3 publication sans accusé (API)": "200 ",
+  "B4 publication avec accusé + motif": "422 Shift #6666 is not in draft status (current: published).",
+  "B5 statut des créneaux après publication": "1237@2026-12-07 08:30:00=published | 1237@2026-12-08 08:30:00=published | 1237@2026-12-09 08:30:00=published | 1237@2026-12-10 08:30:00=published | 1237@2026-12-11 08:30:00=published | 1220@2026-12-08 22:00:00=published",
+  "C1 15 min (10:00–10:15) « Absence autorisée » minutes": {
+   "s": 201,
+   "id": 84,
+   "policy": "Aucun justificatif requis.",
+   "conflict": "",
+   "toast": "Absence déclarée"
+  },
+  "C2 2 h (14:00–16:00) « Absence personnelle » heures": {
+   "s": 201,
+   "id": 85,
+   "policy": "Aucun justificatif requis.",
+   "conflict": "",
+   "toast": "Absence déclarée"
+  },
+  "C3 journée « Congé maladie » (système, repolitisé)": {
+   "s": 201,
+   "id": 86,
+   "policy": "Justificatif obligatoire : il sera attendu (délai 48 h). L'absence est enregistrée tout de suite.",
+   "conflict": "",
+   "toast": "Absence déclarée"
+  },
+  "C4 plusieurs jours 9→11 « Accident du travail »": {
+   "s": 201,
+   "id": 87,
+   "policy": "Justificatif obligatoire : il sera attendu (délai 48 h). L'absence est enregistrée tout de suite.",
+   "conflict": "",
+   "toast": "Absence déclarée"
+  },
+  "C5 nuit 23:00–02:00 sur poste 22–06 (Lucie)": {
+   "s": 201,
+   "id": 88,
+   "policy": "Aucun justificatif requis.",
+   "conflict": "",
+   "toast": "Absence déclarée"
+  },
+  "C6 deux créneaux même jour : 10–11 puis 13–14 (Collab, 2 fonctions)": [
+   {
+    "s": 201,
+    "id": 89,
+    "policy": "Aucun justificatif requis.",
+    "conflict": "",
+    "toast": "Absence déclarée"
+   },
+   {
+    "s": 201,
+    "id": 90,
+    "policy": "Aucun justificatif requis.",
+    "conflict": "",
+    "toast": "Absence déclarée"
+   }
+  ],
+  "C7 heures sur un type compté en jours (Accident du travail)": {
+   "bloqué": true,
+   "policy": "Justificatif obligatoire : il sera attendu (délai 48 h). L'absence est enregistrée tout de suite.",
+   "conflict": "« Accident du travail (audit) » se décompte en jours ou n'accepte pas d'absence à l'heure : une absence de quelques minutes ne peut pas devenir une journée. Choisissez un type qui accepte les heures : Absence autorisée (audit) Absence à examiner (audit) Absence personnelle (audit) Congé maladie Congé maternité Congé paternité Congé sans solde"
+  },
+  "C8 chevauchement : 10:05–10:10 dans l’absence 10:00–10:15": {
+   "s": 422,
+   "err": "Ces dates chevauchent une autre absence déjà demandée ou approuvée.",
+   "policy": "Aucun justificatif requis.",
+   "conflict": "",
+   "toast": "Ces dates chevauchent une autre absence déjà demandée ou approuvée."
+  },
+  "C9 absence hors créneau planifié (18:00–19:00)": {
+   "s": 201,
+   "id": 91,
+   "policy": "Aucun justificatif requis.",
+   "conflict": "",
+   "toast": "Absence déclarée"
+  },
+  "D1 journée Sal 7/12 (15 min + 2 h)": {
+   "s": 200,
+   "planned": 510,
+   "worked": 0,
+   "absences": 135,
+   "missing": 0,
+   "segs": "upcoming:07:30-09:00 absence:09:00-09:15 upcoming:09:15-13:00 absence:13:00-15:00 upcoming:15:00-16:00",
+   "abs": [
+    "partielle 10:00-10:15 GAAUT authorized/not_required",
+    "partielle 14:00-16:00 GAPER authorized/not_required",
+    "partielle 18:00-19:00 GAAUT authorized/not_required"
+   ]
+  },
+  "D2 journée Sal 8/12 (maladie)": {
+   "s": 200,
+   "planned": 510,
+   "worked": 0,
+   "absences": 510,
+   "missing": 0,
+   "segs": "absence:07:30-16:00",
+   "abs": [
+    "journée 00:00-00:00 sick_leave authorized/expected"
+   ]
+  },
+  "D3 journée Sal 10/12 (AT)": {
+   "s": 200,
+   "planned": 510,
+   "worked": 0,
+   "absences": 510,
+   "missing": 0,
+   "segs": "absence:07:30-16:00",
+   "abs": [
+    "journée 00:00-00:00 GAATR authorized/expected"
+   ]
+  },
+  "D4 journée Lucie nuit 8/12": {
+   "s": 200,
+   "planned": 480,
+   "worked": 0,
+   "absences": 60,
+   "missing": 0,
+   "segs": "upcoming:21:00-22:00 absence:22:00-23:00 upcoming:23:00-05:00",
+   "abs": [
+    "partielle 23:00-00:00 GAPER authorized/not_required"
+   ]
+  },
+  "D4b journée Lucie 9/12 (fin de nuit)": {
+   "s": 200,
+   "planned": 0,
+   "worked": 0,
+   "absences": 0,
+   "missing": 0,
+   "segs": "",
+   "abs": [
+    "partielle 00:00-02:00 GAPER authorized/not_required"
+   ]
+  },
+  "D5 journée Collab 9/12 (2 créneaux, 2 absences)": {
+   "s": 200,
+   "planned": 0,
+   "worked": 0,
+   "absences": 0,
+   "missing": 0,
+   "segs": "",
+   "abs": [
+    "partielle 10:00-11:00 GAPER authorized/not_required",
+    "partielle 13:00-14:00 GAPER authorized/not_required"
+   ]
+  },
+  "D6 disponibilité 7/12 (Sal)": {
+   "s": 422,
+   "row": null
+  },
+  "D7 disponibilité 7/12 11:00–12:00 (Sal doit être occupé par son créneau, pas absent)": {
+   "s": 422,
+   "row": null
+  },
+  "D8 compteurs (soldes) de Sal après absences sans solde": {
+   "s": 200,
+   "b": "[{\"employee_id\":1,\"employee_name\":\"Djamel \",\"employee_number\":\"EMP-001\",\"leave_type_id\":3,\"leave_type_code\":\"sick_leave\",\"leave_type_name\":\"Congé maladie\",\"accrued\":0,\"reserved\":0,\"consumed\":0,\"adjusted\":0,\"available\":0},{\"employee_id\":3,\"employee_name\":\"Bob Dupont\",\"employee_number\":\"EMP-003\",\"leave_type_id\":1,\"leave_type_code\":\"annual_leave\",\"leave_type_name\":\"Congés payés\",\"accrued\":2500,\"reser"
+  },
+  "D9 demandes enregistrées (statut, jours, heures, autorisation, justificatif)": "84:128 2026-12-07→2026-12-07 10:00:00-10:15:00 j=0 h=25 approved/authorized/not_required | 85:132 2026-12-07→2026-12-07 14:00:00-16:00:00 j=0 h=200 approved/authorized/not_required | 86:3 2026-12-08→2026-12-08 - j=100 h=∅ approved/authorized/expected | 87:130 2026-12-09→2026-12-11 - j=300 h=∅ approved/authorized/expected | 88:132 2026-12-08→2026-12-09 23:00:00-02:00:00 j=0 h=300 approved/authorized/not_required | 89:132 2026-12-09→2026-12-09 10:00:00-11:00:00 j=0 h=100 approved/authorized/not_required | 90:132 2026-12-09→2026-12-09 13:00:00-14:00:00 j=0 h=100 approved/authorized/not_required | 91:128 2026-12-07→2026-12-07 18:00:00-19:00:00 j=0 h=100 approved/authorized/not_required",
+  "D10 vue planning semaine (board) — l’absence 15 min apparaît-elle sur le créneau ?": [
+   "Sal Arie"
+  ],
+  "E1 annulation de l’absence 2 h": "200 cancelled",
+  "E2 rectification 14:30–16:00": {
+   "s": 201,
+   "id": 92,
+   "policy": "Aucun justificatif requis.",
+   "conflict": "",
+   "toast": "Absence déclarée"
+  },
+  "E3 journée après rectification": {
+   "s": 200,
+   "planned": 510,
+   "worked": 0,
+   "absences": 105,
+   "missing": 0,
+   "segs": "upcoming:07:30-09:00 absence:09:00-09:15 upcoming:09:15-13:30 absence:13:30-15:00 upcoming:15:00-16:00",
+   "abs": [
+    "partielle 10:00-10:15 GAAUT authorized/not_required",
+    "partielle 18:00-19:00 GAAUT authorized/not_required",
+    "partielle 14:30-16:00 GAPER authorized/not_required"
+   ]
+  },
+  "E4 le salarié peut-il annuler une absence déclarée par son manager ?": "403 Permission required: workforce.leave_approve ; me/leaves 200",
+  "F1 2 h le 24/11 (14–16) « Absence personnelle »": {
+   "s": 422,
+   "err": "Ces dates chevauchent une autre absence déjà demandée ou approuvée.",
+   "policy": "Aucun justificatif requis.",
+   "conflict": "",
+   "toast": "Ces dates chevauchent une autre absence déjà demandée ou approuvée."
+  },
+  "F2 journée le 25/11 « Congé maladie »": {
+   "s": 201,
+   "id": 93,
+   "policy": "Justificatif obligatoire : il sera attendu (délai 48 h). L'absence est enregistrée tout de suite.",
+   "conflict": "",
+   "toast": "Absence déclarée"
+  },
+  "F3 journée Sal 24/11": {
+   "s": 200,
+   "planned": 510,
+   "worked": 0,
+   "absences": 510,
+   "missing": 0,
+   "segs": "absence:07:30-16:00",
+   "abs": [
+    "journée 00:00-00:00 annual_leave authorized/not_required"
+   ]
+  },
+  "F4 feuille de temps Sal 23→29/11 créée par la RH": "403 Permission required: workforce.time_manage",
+  "F5 lignes de feuille (jour : prévu / travaillé / absence / anomalies)": "pas de feuille",
+  "F6 pré-paie novembre (run 13) : recalcul puis ligne de Sal": {
+   "recompute": "200 computed"
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts/publish"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/leave",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/employees/1237/workday/absence"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/leave",
+   "m": "GET",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts/availability"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/leave",
+   "m": "GET",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts/availability"
+  },
+  {
+   "who": "salarie@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/leaves/84/cancel"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/workforce/leave",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/employees/1237/workday/absence"
+  },
+  {
+   "who": "rh-nopay@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/timesheets"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "R": {
+  "W1 création 7 jours consécutifs (dont 1er janvier)": [
+   "2026-12-28:422 Cette affectation dépasse le besoin de couverture.",
+   6683,
+   6684,
+   6685,
+   6686,
+   6687,
+   6688
+  ],
+  "W2 aperçu": {
+   "status": "warning",
+   "blocking": 0,
+   "unverif": 0,
+   "ack": false,
+   "emp": "[{\"employee_id\":1819,\"name\":\"Nina Coiffure\",\"zone\":\"Europe/Paris\",\"tracking\":\"clock\",\"work_model\":\"horaire\",\"status\":\"warning\",\"findings\":[{\"check\":\"company_rest_days\",\"severity\":\"warning\",\"kind\":\"company\",\"message\":\"Règle de l'entreprise : 1 jour(s) de repos dans la semaine du lundi 28 déc. au dimanche 3 janv. (attendu : 2).\",\"action\":\"Libérer 1 jour(s) dans la semaine.\",\"dates\":[\"2026-12-28\",\"2026-12-29\",\"2026-12-30\",\"2026-12-31\",\"2027-01-01\",\"2027-01-02\",\"2027-01-03\"],\"observed\":1,\"limit\":2,\"shift_ids\":[6683,6684,6685,6686,6687,6688],\"rule\":{\"label\":\"Jours de repos de l'entreprise\",\"value\":"
+  },
+  "W3 publication API sans accusé": "200   → published"
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts"
+  }
+ ]
+}

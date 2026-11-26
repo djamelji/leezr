@@ -1,0 +1,294 @@
+{
+ "R": {
+  "govmgr /platform/markets/FR": {
+   "url": "/platform/markets/FR",
+   "h": [
+    "France"
+   ],
+   "tabs": [
+    "Général",
+    "Statuts juridiques",
+    "Langues",
+    "Règles",
+    "Entreprises"
+   ],
+   "alerts": [],
+   "raw": [],
+   "tab:Règles": [
+    "validée »",
+    "à revoir »",
+    "essentiel du temps de travail présent",
+    "à revoir rest_daily_min · à revoir rest_weekly_min · à revoir daily_hours_max · à revoir weekly_hours_max · à revoir Semaine de ",
+    "à revoir » reste utilisable avec avertissement ; seule une règle absente bloque",
+    "À revoir unit: days · basis: working_days · amount: 25 · Mode : hérité du code (à revoir) · dès le 2000-01-01 · law · Code du tr"
+   ]
+  },
+  "govmgr /platform/markets/GB": {
+   "url": "/platform/markets/GB",
+   "h": [
+    "United Kingdom"
+   ],
+   "tabs": [
+    "Général",
+    "Statuts juridiques",
+    "Langues",
+    "Règles",
+    "Entreprises"
+   ],
+   "alerts": [],
+   "raw": [],
+   "tab:Règles": [
+    "validée »",
+    "à revoir »",
+    "essentiel du temps de travail incomplet : 5 règle(s) manquante(s)",
+    "à revoir » reste utilisable avec avertissement ; seule une règle absente bloque",
+    "non vérifiables »",
+    "revue juridique ; aucune valeur n’est préremplie"
+   ]
+  },
+  "govmgr /platform/jobdomains": {
+   "url": "/platform/jobdomains",
+   "h": [
+    "404",
+    "Page introuvable"
+   ],
+   "tabs": [],
+   "alerts": [],
+   "raw": []
+  },
+  "govmgr /platform/modules/workforce_planning": {
+   "url": "/platform/modules/workforce_planning",
+   "h": [
+    "Planning & Pointage",
+    "Identité du module"
+   ],
+   "tabs": [
+    "Général",
+    "Fonctionnalités",
+    "Dépendances",
+    "Permissions",
+    "Commercialisation",
+    "Sociétés",
+    "Avancé"
+   ],
+   "alerts": [
+    "Manifeste : Workforce Planning",
+    "Manifeste : Shift scheduling, work locations, and planning calendar",
+    "Manifeste : Aucun"
+   ],
+   "raw": [
+    "workforce_planning",
+    "default_modules"
+   ]
+  },
+  "govmgr /platform/modules/workforce_leave": {
+   "url": "/platform/modules/workforce_leave",
+   "h": [
+    "Congés & Absences",
+    "Identité du module"
+   ],
+   "tabs": [
+    "Général",
+    "Fonctionnalités",
+    "Dépendances",
+    "Permissions",
+    "Commercialisation",
+    "Sociétés",
+    "Avancé"
+   ],
+   "alerts": [
+    "Manifeste : Workforce Leave",
+    "Manifeste : Leave requests, ledger, balances, and accrual",
+    "Manifeste : Aucun"
+   ],
+   "raw": [
+    "workforce_leave",
+    "default_modules"
+   ]
+  },
+  "govmgr /platform/workforce/referentials": {
+   "url": "/platform/workforce/referentials",
+   "h": [
+    "Référentiels Workforce",
+    "Types de contrat",
+    "Modèles de travail"
+   ],
+   "tabs": [
+    "Contrats & modèles",
+    "Pointage",
+    "Congés",
+    "Conventions",
+    "Compatibilités"
+   ],
+   "alerts": [
+    "Lecture seule. Les listes ci-dessous sont définies par le produit (elles évoluent avec une version) ; une borne datée d’un Market se change dans Market › Règles"
+   ],
+   "raw": [],
+   "tab:Conventions": [
+    "validée par un second opérateur",
+    "revue juridique par un relecteur désigné",
+    "validée »",
+    "à revoir »",
+    "À revoir Non appliquée 3248 · Métallurgie · FR · 0 entreprise(s) rattachée(s) Catégories normalisées : aucune Publier une catégo",
+    "À revoir Non appliquée contribution_cc_prevoyance · code: cc_prevoyance · label: Prévoyance CC Métallurgie · category: complemen"
+   ],
+   "tab:Compatibilités": [
+    "validée par un second opérateur",
+    "validées GB · United Kingdom 0 règle(s) de temps de travail datée(s) Actif Règles Workforce non validées JobDomains — modules Wo"
+   ]
+  },
+  "govmgr règles FR (API) : statuts de revue": {
+   "s": 200,
+   "validated": 0,
+   "to_review": 37,
+   "draft": 0,
+   "legal": false
+  },
+  "superadmin /platform/markets/FR": {
+   "url": "/platform/markets/FR",
+   "h": [
+    "France"
+   ],
+   "tabs": [
+    "Général",
+    "Statuts juridiques",
+    "Langues",
+    "Règles",
+    "Entreprises"
+   ],
+   "alerts": [],
+   "raw": [],
+   "tab:Règles": [
+    "validée »",
+    "à revoir »",
+    "essentiel du temps de travail présent",
+    "à revoir rest_daily_min · à revoir rest_weekly_min · à revoir daily_hours_max · à revoir weekly_hours_max · à revoir Semaine de ",
+    "à revoir » reste utilisable avec avertissement ; seule une règle absente bloque",
+    "À revoir unit: days · basis: working_days · amount: 25 · Mode : hérité du code (à revoir) · dès le 2000-01-01 · law · Code du tr"
+   ]
+  },
+  "superadmin /platform/markets/GB": {
+   "url": "/platform/markets/GB",
+   "h": [
+    "United Kingdom"
+   ],
+   "tabs": [
+    "Général",
+    "Statuts juridiques",
+    "Langues",
+    "Règles",
+    "Entreprises"
+   ],
+   "alerts": [],
+   "raw": [],
+   "tab:Règles": [
+    "validée »",
+    "à revoir »",
+    "essentiel du temps de travail incomplet : 5 règle(s) manquante(s)",
+    "à revoir » reste utilisable avec avertissement ; seule une règle absente bloque",
+    "non vérifiables »",
+    "revue juridique ; aucune valeur n’est préremplie"
+   ]
+  },
+  "superadmin /platform/jobdomains": {
+   "url": "/platform/jobdomains",
+   "h": [
+    "404",
+    "Page introuvable"
+   ],
+   "tabs": [],
+   "alerts": [],
+   "raw": []
+  },
+  "superadmin /platform/modules/workforce_planning": {
+   "url": "/platform/modules/workforce_planning",
+   "h": [
+    "Planning & Pointage",
+    "Identité du module"
+   ],
+   "tabs": [
+    "Général",
+    "Fonctionnalités",
+    "Dépendances",
+    "Permissions",
+    "Commercialisation",
+    "Sociétés",
+    "Avancé"
+   ],
+   "alerts": [
+    "Manifeste : Workforce Planning",
+    "Manifeste : Shift scheduling, work locations, and planning calendar",
+    "Manifeste : Aucun"
+   ],
+   "raw": [
+    "workforce_planning",
+    "default_modules"
+   ]
+  },
+  "superadmin /platform/modules/workforce_leave": {
+   "url": "/platform/modules/workforce_leave",
+   "h": [
+    "Congés & Absences",
+    "Identité du module"
+   ],
+   "tabs": [
+    "Général",
+    "Fonctionnalités",
+    "Dépendances",
+    "Permissions",
+    "Commercialisation",
+    "Sociétés",
+    "Avancé"
+   ],
+   "alerts": [
+    "Manifeste : Workforce Leave",
+    "Manifeste : Leave requests, ledger, balances, and accrual",
+    "Manifeste : Aucun"
+   ],
+   "raw": [
+    "workforce_leave",
+    "default_modules"
+   ]
+  },
+  "superadmin /platform/workforce/referentials": {
+   "url": "/platform/workforce/referentials",
+   "h": [
+    "Référentiels Workforce",
+    "Types de contrat",
+    "Modèles de travail"
+   ],
+   "tabs": [
+    "Contrats & modèles",
+    "Pointage",
+    "Congés",
+    "Conventions",
+    "Compatibilités"
+   ],
+   "alerts": [
+    "Lecture seule. Les listes ci-dessous sont définies par le produit (elles évoluent avec une version) ; une borne datée d’un Market se change dans Market › Règles"
+   ],
+   "raw": [],
+   "tab:Conventions": [
+    "validée par un second opérateur",
+    "revue juridique par un relecteur désigné",
+    "validée »",
+    "à revoir »",
+    "À revoir Non appliquée 3248 · Métallurgie · FR · 0 entreprise(s) rattachée(s) Catégories normalisées : aucune Publier une catégo",
+    "À revoir Non appliquée contribution_cc_prevoyance · code: cc_prevoyance · label: Prévoyance CC Métallurgie · category: complemen"
+   ],
+   "tab:Compatibilités": [
+    "validée par un second opérateur",
+    "validées GB · United Kingdom 0 règle(s) de temps de travail datée(s) Actif Règles Workforce non validées JobDomains — modules Wo"
+   ]
+  },
+  "superadmin règles FR (API) : statuts de revue": {
+   "s": 200,
+   "validated": 0,
+   "to_review": 37,
+   "draft": 0,
+   "legal": false
+  }
+ },
+ "errors": [],
+ "net": []
+}

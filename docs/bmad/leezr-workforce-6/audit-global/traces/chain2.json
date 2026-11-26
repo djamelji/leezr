@@ -1,0 +1,37 @@
+{
+ "R": {
+  "U1 verrouillage de la feuille 23→29/11 (avant la fin de la période)": "200 locked",
+  "U2 pré-paie novembre recalculée : ligne de Sal": {
+   "recompute": "200 ",
+   "n": 0,
+   "sal": "absent"
+  },
+  "U3 détail de la ligne de Sal (variables)": "pas de ligne",
+  "U4 écran pré-paie novembre (texte)": "RETOUR À LA LISTE › PAIE 01 nov. 2026 — 30 nov. 2026 Calculé 0 salarié Calculer brut→net Recalculer Espace de préparation de la paie — Les montants sont des estimations indicatives (barèmes non exhaustifs), à faire valider par un expert-comptable. Leezr ne transmet aucune déclaration aux organismes sociaux. Décisions et historique 24 nov., 16:31 · Créée 24 nov., 16:31 · Calculée 24 nov., 16:31 · payroll_run.recompute_initiated 24 nov., 16:31 · Calculée 26 nov., 16:53 · payroll_run.recompute_initiated 26 nov., 16:53 · Calculée 26 nov., 16:55 · payroll_run.recompute_initiated 26 nov., 16:55 · Calculée 26 nov., 16:57 · payroll_run.recompute_initiated 26 nov., 16:57 · Calculée Brouillon Calculé Validé Exporté Prochaine action: Calculer le brut → net Le temps est agrégé. Calculez les cotisations et le net estimé avant validation. 0,00 € Brut total 0,00 € Net à payer 0,00 € Coût employeur 55 A",
+  "U5 remplacement du 8/12 par Bob (charge utile de l’écran)": "422 Cannot assign shift: employee has approved leave on 2026-12-08.",
+  "U6 Bob a-t-il déjà un créneau ou une absence le 8/12 ?": "shifts=0 leaves=1",
+  "U7 disponibilité 7/12 10:00–10:15 et 11:00–12:00 (Sal)": {
+   "10:00-10:15": "200 {\"employee_id\":1237,\"employee_name\":\"Sal Arie\",\"job_role\":null,\"availability\":\"busy\",\"job_role_match\":null}",
+   "11:00-12:00": "200 {\"employee_id\":1237,\"employee_name\":\"Sal Arie\",\"job_role\":null,\"availability\":\"unavailable\",\"job_role_match\":null}"
+  },
+  "U8 notifications de présence reçues par manager@ (manager direct de Collab et Testor)": "1",
+  "U9 qui a été notifié pour l’incident de Collab": "NULL"
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/13",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/counting/state"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts/6667/replace"
+  }
+ ]
+}

@@ -1,0 +1,429 @@
+{
+ "R": {
+  "F horaire fiche": {
+   "url": "/company/people/employee-1237",
+   "tabs": [
+    "Vue d'ensemble",
+    "Informations & emploi",
+    "Documents & contrats",
+    "Temps & absences",
+    "Accès & autorisations"
+   ],
+   "sections": {
+    "Vue d'ensemble": [
+     "Suivi du temps",
+     "Dernier pointage",
+     "Aucun pointage"
+    ],
+    "Informations & emploi": [
+     "Catégorie de permis *",
+     "Fonctions",
+     "Ajouter une fonction",
+     "Aucune fonction complémentaire.",
+     "HEURES PLANIFIÉES CE MOIS PAR FONCTION (COMPTÉES UNE FOIS)",
+     "Sans fonction précisée : 42 h 30"
+    ],
+    "Documents & contrats": [
+     "Cadre de travail",
+     "Régime de travail",
+     "Catégorie et coefficient",
+     "Catégorie normalisée :",
+     "aucune catégorie publiée",
+     "Le libellé libre est conservé ; la catégorie normalisée, confirmée par la RH, sert à appliquer les dispositions par population.",
+     "Convention collective",
+     "Aucune convention",
+     "l'entreprise a indiqué qu'aucune convention ne s'applique · jamais déduite du métier de l'entreprise",
+     "Logistique · n'impose aucune convention",
+     "DOCUMENTS\tOBLIGATOIRE\tSTATUT"
+    ],
+    "Temps & absences": [
+     "SUIVI DU TEMPS",
+     "Déclaration des heures — personnalisé",
+     "Modifier le réglage de pointage",
+     "Pointage",
+     "Statut, rémunération et prestations",
+     "Salarié",
+     "Changer le statut",
+     "Le statut, le régime du contrat, le suivi du temps et la rémunération sont indépendants : changer l'un ne modifie jamais les autres.",
+     "Suivi du temps",
+     "Déclaration des heures",
+     "Politique « Déclaration » — exception individuelle · contrat horaire",
+     "Déclarer pour cette personne",
+     "Pointage horaire · Décompte en heures · sans contrat",
+     "· Pointage (politique de l'entreprise)"
+    ],
+    "Accès & autorisations": []
+   },
+   "metrics": {
+    "h": [
+     "Sal Arie",
+     "Créer un type de document"
+    ],
+    "overflowX": false,
+    "unnamed": 1,
+    "trunc": [],
+    "alerts": [
+     "Créez un type de document personnalisé. Les membres ou l'entreprise devront fournir ce document selon la portée choisie.",
+     "Chaque membre de l'équipe devra fournir ce document individuellement.",
+     "Les membres devront renseigner une date d'expiration lors de l'upload"
+    ],
+    "actions": [
+     "Langue",
+     "Thème d'affichage",
+     "Raccourcis",
+     "Aide",
+     "Notifications",
+     "Menu du compte",
+     "Modifier",
+     "Actions",
+     "Vue d'ensemble",
+     "Informations & emploi",
+     "Documents & contrats",
+     "Temps & absences",
+     "Accès & autorisations",
+     "Suspendre l'accès",
+     "Retirer l'accès",
+     "Enregistrer",
+     "Envoyer l'e-mail de réinitialisation",
+     "Définir le mot de passe",
+     "Fermer",
+     "Paramètres avancés",
+     "Créer",
+     "Annuler"
+    ],
+    "tabs": [
+     "Vue d'ensemble",
+     "Informations & emploi",
+     "Documents & contrats",
+     "Temps & absences",
+     "Accès & autorisations"
+    ],
+    "empty": false,
+    "raw": []
+   }
+  },
+  "F forfait fiche": {
+   "url": "/company/people/employee-1220",
+   "tabs": [
+    "Vue d'ensemble",
+    "Informations & emploi",
+    "Documents & contrats",
+    "Temps & absences",
+    "Accès & autorisations"
+   ],
+   "sections": {
+    "Vue d'ensemble": [
+     "Suivi du temps",
+     "Suivi journalier — hérité du régime du contrat",
+     "Dernier pointage",
+     "Aucun pointage"
+    ],
+    "Informations & emploi": [
+     "Catégorie de permis *",
+     "Fonctions",
+     "Ajouter une fonction",
+     "Aucune fonction complémentaire.",
+     "HEURES PLANIFIÉES CE MOIS PAR FONCTION (COMPTÉES UNE FOIS)",
+     "Sans fonction précisée : 42 h 30"
+    ],
+    "Documents & contrats": [
+     "Cadre de travail",
+     "Régime de travail",
+     "Forfait jours · 218 jours / an",
+     "Catégorie et coefficient",
+     "Catégorie normalisée :",
+     "aucune catégorie publiée",
+     "Le libellé libre est conservé ; la catégorie normalisée, confirmée par la RH, sert à appliquer les dispositions par population.",
+     "Convention collective",
+     "Aucune convention",
+     "l'entreprise a indiqué qu'aucune convention ne s'applique · jamais déduite du métier de l'entreprise",
+     "Logistique · n'impose aucune convention",
+     "Forfait jours — h/sem.",
+     "DOCUMENTS\tOBLIGATOIRE\tSTATUT"
+    ],
+    "Temps & absences": [
+     "SUIVI DU TEMPS",
+     "Suivi en jours — hérité du régime du contrat",
+     "Modifier le réglage de pointage",
+     "Pointage",
+     "Statut, rémunération et prestations",
+     "Salarié",
+     "Changer le statut",
+     "Le statut, le régime du contrat, le suivi du temps et la rémunération sont indépendants : changer l'un ne modifie jamais les autres.",
+     "Suivi du temps",
+     "Politique « Déclaration » — politique du régime de contrat · contrat au forfait jours",
+     "Déclarer pour cette personne",
+     "Pointage horaire · Décompte en heures · sans contrat",
+     "· Pointage (politique de l'entreprise)",
+     "Pointage horaire · Décompte en jours · contrat au forfait jours"
+    ],
+    "Accès & autorisations": [
+     "Gérer le statut"
+    ]
+   },
+   "metrics": {
+    "h": [
+     "Lucie Durand290594",
+     "Créer un type de document"
+    ],
+    "overflowX": false,
+    "unnamed": 1,
+    "trunc": [],
+    "alerts": [
+     "Créez un type de document personnalisé. Les membres ou l'entreprise devront fournir ce document selon la portée choisie.",
+     "Chaque membre de l'équipe devra fournir ce document individuellement.",
+     "Les membres devront renseigner une date d'expiration lors de l'upload"
+    ],
+    "actions": [
+     "Langue",
+     "Thème d'affichage",
+     "Raccourcis",
+     "Aide",
+     "Notifications",
+     "Menu du compte",
+     "Modifier",
+     "Actions",
+     "Vue d'ensemble",
+     "Informations & emploi",
+     "Documents & contrats",
+     "Temps & absences",
+     "Accès & autorisations",
+     "Suspendre l'accès",
+     "Retirer l'accès",
+     "Enregistrer",
+     "Envoyer l'e-mail de réinitialisation",
+     "Définir le mot de passe",
+     "Fermer",
+     "Paramètres avancés",
+     "Créer",
+     "Annuler"
+    ],
+    "tabs": [
+     "Vue d'ensemble",
+     "Informations & emploi",
+     "Documents & contrats",
+     "Temps & absences",
+     "Accès & autorisations"
+    ],
+    "empty": false,
+    "raw": []
+   }
+  },
+  "F multi fiche": {
+   "url": "/company/people/employee-1218",
+   "tabs": [
+    "Vue d'ensemble",
+    "Informations & emploi",
+    "Documents & contrats",
+    "Temps & absences",
+    "Accès & autorisations"
+   ],
+   "sections": {
+    "Vue d'ensemble": [
+     "Suivi du temps",
+     "Pointage horaire — hérité de l'entreprise",
+     "Dernier pointage"
+    ],
+    "Informations & emploi": [
+     "Fonctions",
+     "Ajouter une fonction",
+     "HEURES PLANIFIÉES CE MOIS PAR FONCTION (COMPTÉES UNE FOIS)",
+     "Exigences par fonction : Livreur (0)Formateur interne (0)"
+    ],
+    "Documents & contrats": [
+     "Cadre de travail",
+     "Régime de travail",
+     "Catégorie et coefficient",
+     "Catégorie normalisée :",
+     "aucune catégorie publiée",
+     "Le libellé libre est conservé ; la catégorie normalisée, confirmée par la RH, sert à appliquer les dispositions par population.",
+     "Convention collective",
+     "Aucune convention",
+     "l'entreprise a indiqué qu'aucune convention ne s'applique · jamais déduite du métier de l'entreprise",
+     "Logistique · n'impose aucune convention",
+     "DOCUMENTS\tOBLIGATOIRE\tSTATUT"
+    ],
+    "Temps & absences": [
+     "SUIVI DU TEMPS",
+     "Pointage horaire — hérité de l'entreprise",
+     "Modifier le réglage de pointage",
+     "Pointage",
+     "Statut, rémunération et prestations",
+     "Salarié",
+     "Changer le statut",
+     "Le statut, le régime du contrat, le suivi du temps et la rémunération sont indépendants : changer l'un ne modifie jamais les autres.",
+     "Suivi du temps",
+     "Pointage horaire",
+     "Politique « Pointage » — politique de l'entreprise · contrat horaire",
+     "Déclarer pour cette personne",
+     "Pointage horaire · Décompte en heures · sans contrat",
+     "· Pointage (politique de l'entreprise)"
+    ],
+    "Accès & autorisations": [
+     "Gérer le statut"
+    ]
+   },
+   "metrics": {
+    "h": [
+     "Collab Interne",
+     "Créer un type de document"
+    ],
+    "overflowX": false,
+    "unnamed": 1,
+    "trunc": [],
+    "alerts": [
+     "Créez un type de document personnalisé. Les membres ou l'entreprise devront fournir ce document selon la portée choisie.",
+     "Chaque membre de l'équipe devra fournir ce document individuellement.",
+     "Les membres devront renseigner une date d'expiration lors de l'upload"
+    ],
+    "actions": [
+     "Langue",
+     "Thème d'affichage",
+     "Raccourcis",
+     "Aide",
+     "Notifications",
+     "Menu du compte",
+     "Modifier",
+     "Actions",
+     "Vue d'ensemble",
+     "Informations & emploi",
+     "Documents & contrats",
+     "Temps & absences",
+     "Accès & autorisations",
+     "Suspendre l'accès",
+     "Retirer l'accès",
+     "Enregistrer",
+     "Envoyer l'e-mail de réinitialisation",
+     "Définir le mot de passe",
+     "Fermer",
+     "Paramètres avancés",
+     "Créer",
+     "Annuler"
+    ],
+    "tabs": [
+     "Vue d'ensemble",
+     "Informations & emploi",
+     "Documents & contrats",
+     "Temps & absences",
+     "Accès & autorisations"
+    ],
+    "empty": false,
+    "raw": []
+   }
+  },
+  "F indep fiche": {
+   "url": "/company/people/employee-1818",
+   "tabs": [
+    "Vue d'ensemble",
+    "Informations & emploi",
+    "Documents & contrats",
+    "Temps & absences",
+    "Accès & autorisations"
+   ],
+   "sections": {
+    "Vue d'ensemble": [
+     "Ilyes Indépendant",
+     "Suivi du temps",
+     "Pointage horaire — hérité de l'entreprise",
+     "Dernier pointage",
+     "Aucun pointage"
+    ],
+    "Informations & emploi": [
+     "Ilyes Indépendant",
+     "Catégorie de permis *",
+     "Fonctions",
+     "Ajouter une fonction",
+     "Aucune fonction complémentaire."
+    ],
+    "Documents & contrats": [
+     "Ilyes Indépendant",
+     "Cadre de travail",
+     "Régime de travail",
+     "Catégorie et coefficient",
+     "Catégorie normalisée :",
+     "aucune catégorie publiée",
+     "Le libellé libre est conservé ; la catégorie normalisée, confirmée par la RH, sert à appliquer les dispositions par population.",
+     "Convention collective",
+     "Aucune convention",
+     "l'entreprise a indiqué qu'aucune convention ne s'applique · jamais déduite du métier de l'entreprise",
+     "Logistique · n'impose aucune convention",
+     "DOCUMENTS\tOBLIGATOIRE\tSTATUT"
+    ],
+    "Temps & absences": [
+     "Ilyes Indépendant",
+     "SUIVI DU TEMPS",
+     "Pointage horaire — hérité de l'entreprise",
+     "Modifier le réglage de pointage",
+     "Pointage",
+     "Statut, rémunération et prestations",
+     "Salarié",
+     "Changer le statut",
+     "Le statut, le régime du contrat, le suivi du temps et la rémunération sont indépendants : changer l'un ne modifie jamais les autres.",
+     "Statut salarié avec un contrat « freelance » : à vérifier.",
+     "Suivi du temps",
+     "Pointage horaire",
+     "Politique « Pointage » — politique de l'entreprise · contrat horaire",
+     "Déclarer pour cette personne"
+    ],
+    "Accès & autorisations": [
+     "Ilyes Indépendant"
+    ]
+   },
+   "metrics": {
+    "h": [
+     "Ilyes Indépendant",
+     "Créer un type de document"
+    ],
+    "overflowX": false,
+    "unnamed": 1,
+    "trunc": [],
+    "alerts": [
+     "Créez un type de document personnalisé. Les membres ou l'entreprise devront fournir ce document selon la portée choisie.",
+     "Chaque membre de l'équipe devra fournir ce document individuellement.",
+     "Les membres devront renseigner une date d'expiration lors de l'upload"
+    ],
+    "actions": [
+     "Langue",
+     "Thème d'affichage",
+     "Raccourcis",
+     "Aide",
+     "Notifications",
+     "Menu du compte",
+     "Modifier",
+     "Actions",
+     "Vue d'ensemble",
+     "Informations & emploi",
+     "Documents & contrats",
+     "Temps & absences",
+     "Accès & autorisations",
+     "Suspendre l'accès",
+     "Retirer l'accès",
+     "Enregistrer",
+     "Envoyer l'e-mail de réinitialisation",
+     "Définir le mot de passe",
+     "Fermer",
+     "Paramètres avancés",
+     "Créer",
+     "Annuler"
+    ],
+    "tabs": [
+     "Vue d'ensemble",
+     "Informations & emploi",
+     "Documents & contrats",
+     "Temps & absences",
+     "Accès & autorisations"
+    ],
+    "empty": false,
+    "raw": []
+   }
+  },
+  "G time-policy des personas (mode effectif et origine, API de la fiche)": {
+   "1218": "200 {\"policy\":{\"policy_id\":1,\"name\":\"Pointage\",\"origin\":\"company\",\"schema_pending\":false,\"assignment\":null,\"mode\":\"A\",\"configured_mode\":\"A\",\"substitution\":null,\"counting\":\"hours\",\"tracking\":\"clock\",\"acts\":false,\"worker_status\":\"employee\",\"eligible_days\":false,\"day",
+   "1220": "200 {\"policy\":{\"policy_id\":2,\"name\":\"Déclaration\",\"origin\":\"work_model\",\"schema_pending\":false,\"assignment\":{\"id\":1,\"from\":\"2026-11-16\",\"to\":null,\"reason\":\"Forfait jours : suivi en jours\"},\"mode\":\"B\",\"configured_mode\":\"B\",\"substitution\":null,\"counting\":\"days\",\"tra",
+   "1237": "200 {\"policy\":{\"policy_id\":2,\"name\":\"Déclaration\",\"origin\":\"employee\",\"schema_pending\":false,\"assignment\":{\"id\":2,\"from\":\"2026-11-16\",\"to\":null,\"reason\":\"Télétravail : déclaration hebdomadaire des heures\"},\"mode\":\"B\",\"configured_mode\":\"B\",\"substitution\":null,\"coun",
+   "1818": "200 {\"policy\":{\"policy_id\":1,\"name\":\"Pointage\",\"origin\":\"company\",\"schema_pending\":false,\"assignment\":null,\"mode\":\"A\",\"configured_mode\":\"A\",\"substitution\":null,\"counting\":\"hours\",\"tracking\":\"clock\",\"acts\":false,\"worker_status\":\"employee\",\"eligible_days\":false,\"day"
+  }
+ },
+ "errors": [],
+ "net": []
+}

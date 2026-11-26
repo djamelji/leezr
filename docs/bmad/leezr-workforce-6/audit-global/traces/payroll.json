@@ -1,0 +1,39 @@
+{
+ "R": {
+  "M1 feuille mensuelle novembre de Collab (propriétaire)": "201 145",
+  "M2 anomalies de la feuille": "2026-11-23:[\"insufficient_break\"] | 2026-11-24:[\"insufficient_break\"] | 2026-11-26:[\"late_arrival\", \"early_departure\"] | 2026-11-27:[\"missing_time_entry\"] | 2026-11-28:[\"missing_time_entry\"]",
+  "M3 soumission + approbation + verrouillage (journée du 26 non qualifiée)": [
+   "submit 200 submitted",
+   "approve 200 approved",
+   "lock 200 locked"
+  ],
+  "M4 recalcul pré-paie novembre : ligne de Collab": "{\"id\":11,\"employee\":{\"id\":1218,\"first_name\":\"Collab\",\"last_name\":\"Interne\",\"employee_number\":\"EMP-000032\"},\"payroll_run\":{\"id\":13,\"period_start\":\"2026-11-01\",\"period_end\":\"2026-11-30\",\"status\":\"computed\",\"currency\":\"EUR\"},\"worked_minutes\":1350,\"break_minutes\":0,\"total_overtime_minutes\":270,\"daily_overtime_minutes\":270,\"weekly_overtime_minutes\":0,\"planned_minutes\":2880,\"leave_days_hundredths\":100,\"paid_leave_days_hundredths\":0,\"unpaid_leave_days_hundredths\":100,\"base_salary_cents\":300000,\"gross_basis_cents\":297280,\"gross_breakdown\":{\"acts\":[],\"counting\":\"hours\",\"acts_cents\":0,\"base_hours\":151.67,\"total_hours\":156.17,\"worked_days\":null,\"overtime_cents\":11126,\"overtime_hours\":4.5,\"counting_engine\":\"legacy\",\"counting_status\":null,\"formula_version\":\"payroll-prep-v1\",\"daily_rate_cents\":13846,\"base_salary_cents\":300000,\"compensation_type\":\"monthly\",\"gross_basis_cents\":297280,\"hourly_rate_cents\":1978,\"overtime_25_cents\":0,\"overtime_25_hours\":0,\"overtime_50_cents\":0,\"overtime_50_hours\":0,\"overtime_tranches\":null,\"unpaid_leave_days\":1,\"overtime_qualified\":false,\"overtime_multiplier\":1.25,\"overtime_daily_cents\":11126,\"overtime_daily_hours\":4.5,\"complementary_minutes\":0,\"overtime_unqualified_minutes\":270,\"unpaid_leave_deduction_cents\":13846},\"compensation_snapshot\":{\"currency\":\"EUR\",\"convention\":{\"id\":null,\"origin\":\"company_none\",\"reason\":null,\"activity\":null,\"establishment_id\":null},\"contract_id\":551,\"weekly_hours\":\"35.00\",\"contract_type\":\"cdi\",\"pay_frequency\":\"monthly\",\"effective_from\":\"2026-01-01\",\"work_model_key\":\"horaire\",\"daily_rate_cents\":null,\"base_salary_cents\":300000,\"compensation_type\":\"monthly\",\"hourly_rate_cents\":null,\"overtime_rate_bps\":2500,\"population_profile\":{\"category\":null,\"time_basis\":null,\"work_model\":\"horaire\"},\"compensation_plan_id\":6,\"effective_hourly_rate_cents\":1978},\"anomalies\":[{\"type\":\"timesheet_has_errors\",\"message\":\"Timesheet has 6 anomalies\",\"severity\":\"warning\"},{\"type\":\"overtime_unqualified\",\"basis\":[\"derived_weekly_over_5\"],\"message\":\"4.5 h au-delà d'un seuil quotidien hérité : constat à qualifier, pas une variable réglementaire fiable (qualification des heures supplémentaires : lot C4).\",\"minutes\":270,\"severity\":\"warning\"}],\"calculation\"",
+  "M5 validation par la paie": "422 PayrollRun has error-level anomalies. A validation_note is required to proceed. \"\"",
+  "M6 export": "422 Cannot export PayrollRun: status is 'computed', expected 'validated'.",
+  "M7 écran de la période (texte utile)": "RETOUR À LA LISTE › PAIE 01 nov. 2026 — 30 nov. 2026 Calculé 1 salarié Calculer brut→net Recalculer Espace de préparation de la paie — Les montants sont des estimations indicatives (barèmes non exhaustifs), à faire valider par un expert-comptable. Leezr ne transmet aucune déclaration aux organismes sociaux. Décisions et historique 24 nov., 16:31 · Créée 24 nov., 16:31 · Calculée 24 nov., 16:31 · payroll_run.recompute_initiated 24 nov., 16:31 · Calculée 26 nov., 16:53 · payroll_run.recompute_initiated 26 nov., 16:53 · Calculée 26 nov., 16:55 · payroll_run.recompute_initiated 26 nov., 16:55 · Calculée 26 nov., 16:57 · payroll_run.recompute_initiated 26 nov., 16:57 · Calculée 26 nov., 17:08 · payroll_run.recompute_initiated 26 nov., 17:08 · Calculée Brouillon Calculé Validé Exporté Prochaine action: Calculer le brut → net Le temps est agrégé. Calculez les cotisations et le net estimé avant validation. 2 972,80 € Brut total 0,00 € Net à payer 0,00 € Coût employeur 54 Anomalies Décompte du temps Heures normales, supplémentaires et complémentaires calculées par le nouveau moteur à partir des seules règles validées (Market, textes conventionnels applicables), avec leur origine. Comparez a"
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "pay@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/13/validate"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/13/export"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/company/workforce/payroll/13",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/counting/state"
+  }
+ ]
+}

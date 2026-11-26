@@ -1,0 +1,41 @@
+{
+ "R": {
+  "L1 soldes de Bob (écran Soldes, API)": [
+   "annual_leave: acq=2500 rés=500 pris=0 ajust=0 dispo=2000"
+  ],
+  "L2 grand livre de Bob (somme des mouvements par type)": "ERREUR Command failed: mysql --defaults-extra-file=/private/tmp/claude-501/-Users-djamel-sites-leezr/d77db7dd-3250-4392-ac07-9878722802d9/scratchpad/mysql-local.cnf -N -B leezr_audit_ga1 -e SELECT GROUP_CONCAT(CONCAT(t.code,': ",
+  "L2b colonnes du grand livre": "actor_id,actor_type,balance_after,company_id,correlation_id,created_at,credit,debit,description,employee_id,entry_type,id,idempotency_key,leave_type_id,metadata,period_key,recorded_at,reference_id,reference_type",
+  "L3 table des soldes (cache) de Bob": "ERREUR Command failed: mysql --defaults-extra-file=/private/tmp/claude-501/-Users-djamel-sites-leezr/d77db7dd-3250-4392-ac07-9878722802d9/scratchpad/mysql-local.cnf -N -B leezr_audit_ga1 -e SELECT GROUP_CONCAT(CONCAT(leave_type",
+  "L4 soldes vus par le salarié Sal (Mon activité)": "[\"current_page\",\"data\",\"first_page_url\",\"from\",\"last_page\",\"last_page_url\",\"links\",\"next_page_url\",\"path\",\"per_page\",\"prev_page_url\",\"to\",\"total\"]",
+  "L5 soldes de Sal vus par le propriétaire": [
+   "annual_leave: acq=208 rés=0 pris=0 ajust=0 dispo=208",
+   "rtt: acq=100 rés=0 pris=0 ajust=0 dispo=100",
+   "sick_leave: acq=0 rés=200 pris=0 ajust=0 dispo=-200",
+   "GAAUT: acq=0 rés=0 pris=0 ajust=0 dispo=0",
+   "GAATR: acq=0 rés=300 pris=0 ajust=0 dispo=-300",
+   "GAPER: acq=0 rés=0 pris=0 ajust=0 dispo=0"
+  ],
+  "L6 aperçu de clôture société 1 (hypothétique ?)": "{\"message\":\"Le champ year est obligatoire.\",\"errors\":{\"year\":[\"Le champ year est obligatoire.\"]}}",
+  "L7 écran Soldes : aperçu de clôture visible ? texte": [
+   "Clôture de période — aperçu des conséquences 2026 Aperçu seulement : aucune clôture, aucun report et aucune expiration ne peuvent être appliqués tant que ces règles ne sont pas validées : période de référenc",
+   "expiration non validée Simulation hypothétique : ces chiffres appliquent le plafond de report configuré par l'entreprise à l'année civile, sans règle légale validée",
+   "Hypothèse seulement : 3 personne(s) perdraient 60 jour(s) si ces règles non validées étaient appliquées",
+   "EXPIRERAIT (HYPOTHÈSE) Thomas Bernard841646 annual_leave 25 5 20 Thomas Bernard116860 annual_leave 25 5 20 Thomas Bernard426592 annual_leave 25 5 20 Lea Dupont257156 annual_leave 1,32 1,32 0 Sal Arie annua",
+   "clôture Thomas Bernard601265 annual_leave Demandes en attente : à décider avant toute clôture Thomas Bernard811203 annual_leave Demandes en attente : à décider avant toute clôture Thomas Bernard001407 annual"
+  ],
+  "L8 acquisition mensuelle décembre 2026 — 1er passage (clone)": "company #1: 44 salarié(s) crédité(s) pour 2026-12 / Accrual 2026-12 terminé : 1 company(ies), 44 salarié(s) traité(s).",
+  "L9 acquisition décembre — 2e passage (idempotence)": "company #1: 44 salarié(s) crédité(s) pour 2026-12 / Accrual 2026-12 terminé : 1 company(ies), 44 salarié(s) traité(s). ; écritures avant=134 après=134",
+  "L10 acquisition anticipée d’un mois futur (mars 2027) acceptée ?": "company #1: 44 salarié(s) crédité(s) pour 2027-03 / Accrual 2027-03 terminé : 1 company(ies), 44 salarié(s) traité(s).",
+  "L11 demande de CP par Sal 2 jours ouvrés (14–15 déc.) : estimation proposée": "200 {\"days_count_hundredths\":300,\"hours_count_hundredths\":2100,\"daily_hours\":7}"
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "owner@leezr.test",
+   "page": "/home",
+   "m": "GET",
+   "s": 422,
+   "api": "/api/workforce/leaves/closing-preview"
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "R": {
+  "N1 anomalies du run (niveaux)": "error=54 warning=0 info=0",
+  "N1b calcul brut→net": "200 computed",
+  "N2 validation avec une simple note": "200 validated",
+  "N3 export CSV": "200 exported",
+  "N4 réouverture contrôlée (motif)": "422 Période déjà exportée : elle ne se rouvre pas. Corrigez par une régularisation sur une période suivante.",
+  "N5 historique des décisions": "{\"history\":[{\"action\":\"payroll_run.created\",\"actor_id\":1,\"at\":\"2026-11-24T15:31:08+00:00\",\"reason\":null,\"note\":null},{\"action\":\"payroll_run.computed\",\"actor_id\":1,\"at\":\"2026-11-24T15:31:17+00:00\",\"reason\":null,\"note\":null},{\"action\":\"payroll_run.recompute_initiated\",\"actor_id\":1,\"at\":\"2026-11-24T15:31:42+00:00\",\"reason\":null,\"note\":null},{\"action\":\"payroll_run.computed\",\"actor_id\":1,\"at\":\"2026-11-24T15:31:42+00:00\",\"reason\":null,\"note\":null},{\"action\":\"payroll_run.recompute_initiated\",\"actor_id\":53,\"at\":\"2026-11-26T15:53:02+00:00\",\"reason\":null,\"note\":null},{\"action\":\"payroll_run.computed\",\"actor_id\":53,\"at\":\"2026-11-26T15:53:03+00:00\",\"reason\":null,\"note\":null},{\"action\":\"payroll_run.recomp",
+  "N6 export DSN possible ?": "200 {\"current_page\":1,\"data\":[],\"first_page_url\":\"http://127.0.0.1:8885/api/workforce/dsn?page=1\",\"from\":null,\"last_page\":1,\"last_page_url\":\"http://127.0.0.1:8885/api/workforce/dsn?page=1\",\"links\":[{\"url\""
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "pay@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/payroll/13/reopen"
+  }
+ ]
+}

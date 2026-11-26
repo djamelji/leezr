@@ -1,0 +1,15 @@
+{
+ "R": {
+  "V disponibilité de Sal le 7/12": {
+   "naïf 10:00–10:15 (vue Postes)": "unavailable",
+   "naïf 11:00–12:00": "busy",
+   "offset 10:00–10:15 (calendrier)": "busy",
+   "offset 11:00–12:00": "unavailable",
+   "naïf 18:00–19:00 (absence hors créneau)": "unavailable",
+   "ISO Z 18:00–19:00 Paris (calendrier toISOString)": "available",
+   "ISO Z 19:00–20:00 Paris (après l’absence)": "unavailable"
+  }
+ },
+ "errors": [],
+ "net": []
+}

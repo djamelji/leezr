@@ -1,0 +1,307 @@
+{
+ "R": {
+  "A11Y": {
+   "desktop /company/workforce/planning": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-conditional-attr×3",
+     "serious:aria-input-field-name×3",
+     "serious:aria-progressbar-name×48",
+     "serious:aria-tooltip-name×2",
+     "serious:color-contrast×58",
+     "critical:label×4"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie"
+    ]
+   },
+   "desktop /company/workforce/leave": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-input-field-name×2",
+     "serious:aria-tooltip-name×2",
+     "critical:label×2"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie"
+    ]
+   },
+   "desktop /company/workforce/leave/config": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-input-field-name×2",
+     "serious:aria-tooltip-name×30",
+     "serious:color-contrast×2",
+     "critical:label×2"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie"
+    ]
+   },
+   "desktop /company/workforce/time": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-input-field-name×6",
+     "serious:aria-tooltip-name×2",
+     "critical:label×6"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie"
+    ]
+   },
+   "desktop /company/workforce/payroll": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-input-field-name×4",
+     "serious:aria-tooltip-name×2"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Documents",
+     "Préparation de la paie",
+     "Expéditions",
+     "Modules",
+     "Réglages"
+    ]
+   },
+   "desktop /company/workforce/requests": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-tooltip-name×2",
+     "serious:color-contrast×3"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Vue RH",
+     "Personnes",
+     "Demandes & validations",
+     "Embauches",
+     "Communication & reportin"
+    ]
+   },
+   "desktop /company/people/employee-1237": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-tooltip-name×2"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Documents",
+     "Préparation de la paie",
+     "Expéditions",
+     "Modules",
+     "Réglages"
+    ]
+   },
+   "desktop /company/workforce/me": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-tooltip-name×1",
+     "serious:color-contrast×18",
+     "critical:label×7"
+    ],
+    "focusInvisible": 1,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Temps & pointages",
+     "Mon espace",
+     "Mon activité",
+     "Langue",
+     "Raccourcis"
+    ]
+   },
+   "mobile /company/workforce/planning": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-input-field-name×3",
+     "serious:color-contrast×16",
+     "critical:label×4"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie"
+    ]
+   },
+   "mobile /company/workforce/leave": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-input-field-name×2",
+     "serious:color-contrast×3",
+     "critical:label×2"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie"
+    ]
+   },
+   "mobile /company/workforce/leave/config": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-input-field-name×2",
+     "serious:aria-tooltip-name×28",
+     "serious:color-contrast×11",
+     "critical:label×2"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie"
+    ]
+   },
+   "mobile /company/workforce/time": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-input-field-name×6",
+     "critical:aria-required-children×1",
+     "serious:color-contrast×11",
+     "critical:label×6"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie"
+    ]
+   },
+   "mobile /company/workforce/payroll": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:aria-input-field-name×4"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Documents",
+     "Préparation de la paie",
+     "Expéditions",
+     "Modules",
+     "Réglages"
+    ]
+   },
+   "mobile /company/workforce/requests": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:color-contrast×16"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Vue RH",
+     "Personnes",
+     "Demandes & validations",
+     "Embauches",
+     "Communication & reportin"
+    ]
+   },
+   "mobile /company/people/employee-1237": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:color-contrast×4"
+    ],
+    "focusInvisible": 0,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Documents",
+     "Préparation de la paie",
+     "Expéditions",
+     "Modules",
+     "Réglages"
+    ]
+   },
+   "mobile /company/workforce/me": {
+    "axe": [
+     "serious:aria-command-name×1",
+     "serious:color-contrast×20",
+     "critical:label×7"
+    ],
+    "focusInvisible": 1,
+    "firstTabs": [
+     "leezr\n.",
+     "I",
+     "Accueil",
+     "Temps & pointages",
+     "Mon espace",
+     "Mon activité",
+     "Ouvrir la navigation",
+     "Plus d'outils"
+    ]
+   }
+  }
+ },
+ "errors": [],
+ "net": []
+}

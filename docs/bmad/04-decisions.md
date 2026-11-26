@@ -31541,3 +31541,32 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   - hypothetical leave-closing preview;
   - shared presence-detection warning (rights-gated).
 
+
+## ADR-910 — Workforce global business / functional / UI-UX audit (2026-11-26, AUDIT ONLY — no implementation)
+- **Context**: after G.1 (PHPUnit 5188/0, E2E 197/0/1), a contradictory audit of the real product was requested: real
+  browser journeys with 16 personas on the marked clone `leezr_audit_ga1`, `leezr` read with SQL only, no session on
+  leezr.test, no code change.
+- **Findings** (`docs/bmad/leezr-workforce-6/audit-global/`, register GA-01…GA-36):
+  - P0 — a pre-payroll period is validated with a mere note and exported while 54 of 55 employees are excluded
+    (GA-01); monthly pre-payroll needs ONE locked timesheet covering the whole period and ignores weekly ones (GA-02);
+  - P1:
+    - partial missing time (late / early) never blocks a timesheet nor the payroll (GA-03);
+    - unqualified overtime is valued in the exported gross (GA-04);
+    - `leave_approve` / `timesheet_approve` / `planning_publish` mean a COMPANY-wide perimeter, with no team variant
+      for leave and planning (GA-05);
+    - the `workforce.absence_*` notification topics are missing from `notification_topics`, so there is no in-app
+      notification (GA-06);
+    - a night absence across midnight is cut at midnight (GA-07);
+    - calendar availability is shifted by the UTC offset (GA-08);
+    - there is no HR queue for supporting documents (GA-09);
+    - the 42 existing absence types have no policy (GA-10);
+    - documents are inoperative without an antivirus (GA-11);
+    - `absence-justifications` is neither scheduled nor monitored (GA-12);
+    - manual punches are written without author, reason or audit (GA-13);
+    - timesheets are approved before the period ends and count drafts (GA-14);
+    - FR compliance is never enforceable at publication (0 of 37 FR rules validated) (GA-15);
+  - P2 / P3: counters, statuses, vocabulary, i18n, accessibility.
+- **Decision**: none applied. Proposed rebuild plan by root cause (R1 pre-payroll, R2 perimeters, R3 absences,
+  R4 time / zones, R5 leave, R6 statuses, R7 quality) and decisions D-1…D-8 awaiting the product owner's GO.
+- **Consequences**: no go-live of Workforce pre-payroll / absences while any P0 or P1 stays open; the audit scenarios
+  (`scenarios/ga-*.mjs`) are the acceptance replay of the rebuild.

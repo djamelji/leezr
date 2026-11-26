@@ -1,0 +1,20 @@
+// Global audit — follow-up of ga-chain : lock → pre-payroll line, replacement with the screen's payload, availability,
+// who was notified about presence. Clone only.
+import { login, api, note, save, browser, BASE, sql, shot } from './lib.mjs'
+
+const SAL = 1237, BOB = 3, TS = process.env.TS
+const step = async (k, f) => { try { const v = await f(); if (v !== undefined) note(k, v) } catch (e) { note(k, `ERREUR ${e.message.split('\n')[0].slice(0, 200)}`) } }
+const o = await login('owner@leezr.test'), m = await login('manager@leezr.test'), pay = await login('pay@leezr.test')
+await step('U1 verrouillage de la feuille 23→29/11 (avant la fin de la période)', async () => { const r = await api(o, 'POST', `/api/workforce/timesheets/${TS}/lock`, {}); return `${r.s} ${r.j?.message ?? r.j?.status ?? r.j?.data?.status ?? ''}` })
+await step('U2 pré-paie novembre recalculée : ligne de Sal', async () => { const rc = await api(pay, 'POST', '/api/workforce/payroll/13/recompute', {}); const l = await api(pay, 'GET', '/api/workforce/payroll/13/lines?per_page=200'); const rows = l.j?.data || l.j?.lines || l.j || []; const me = (Array.isArray(rows) ? rows : []).find(x => (x.employee_id ?? x.employee?.id) === SAL); return { recompute: `${rc.s} ${rc.j?.message ?? ''}`.slice(0, 160), n: Array.isArray(rows) ? rows.length : '?', sal: me ? JSON.stringify(me).slice(0, 1500) : 'absent' } })
+await step('U3 détail de la ligne de Sal (variables)', async () => { const id = sql(`SELECT id FROM workforce_payroll_lines WHERE payroll_run_id=13 AND employee_id=${SAL} LIMIT 1`); if (!id) return 'pas de ligne'; const r = await api(pay, 'GET', `/api/workforce/payroll/13/lines/${id}`); return JSON.stringify(r.j).slice(0, 2500) })
+await pay.goto(BASE + '/company/workforce/payroll/13', { waitUntil: 'networkidle' }); await pay.waitForTimeout(2500); await shot(pay, 'chain2-u4-prepaie-novembre')
+await step('U4 écran pré-paie novembre (texte)', async () => (await pay.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 900))
+const shift8 = sql(`SELECT id FROM workforce_shifts WHERE employee_id=${SAL} AND date='2026-12-08' AND status='published' LIMIT 1`)
+await step('U5 remplacement du 8/12 par Bob (charge utile de l’écran)', async () => { const r = await api(m, 'POST', `/api/workforce/planning/shifts/${shift8}/replace`, { employee_id: BOB, start_at: '2026-12-08 08:30:00', end_at: '2026-12-08 17:00:00' }); return `${r.s} ${r.j?.message ?? r.j?.code ?? r.j?.id ?? ''}`.slice(0, 300) })
+await step('U6 Bob a-t-il déjà un créneau ou une absence le 8/12 ?', async () => sql(`SELECT CONCAT('shifts=',(SELECT COUNT(*) FROM workforce_shifts WHERE employee_id=${BOB} AND date='2026-12-08' AND status<>'cancelled'),' leaves=',(SELECT COUNT(*) FROM workforce_leave_requests WHERE employee_id=${BOB} AND '2026-12-08' BETWEEN date_from AND date_to AND status IN ('approved','pending')))`))
+await step('U7 disponibilité 7/12 10:00–10:15 et 11:00–12:00 (Sal)', async () => { const out = {}; for (const [a, b] of [['10:00', '10:15'], ['11:00', '12:00']]) { const r = await api(m, 'GET', `/api/workforce/planning/shifts/availability?start=2026-12-07T${a}:00%2B01:00&end=2026-12-07T${b}:00%2B01:00`); const x = r.j?.data || r.j?.employees || r.j || []; const row = (Array.isArray(x) ? x : Object.values(x)).find(e => (e.employee_id ?? e.id) === SAL); out[`${a}-${b}`] = `${r.s} ${row ? JSON.stringify(row).slice(0, 220) : 'Sal non listé'}` } return out })
+await step('U8 notifications de présence reçues par manager@ (manager direct de Collab et Testor)', async () => sql(`SELECT COUNT(*) FROM notification_events n JOIN users u ON u.id=n.recipient_id WHERE u.email='manager@leezr.test' AND n.topic_key LIKE 'workforce.presence%' AND n.created_at > NOW() - INTERVAL 40 MINUTE`))
+await step('U9 qui a été notifié pour l’incident de Collab', async () => sql(`SELECT GROUP_CONCAT(DISTINCT u.email) FROM notification_events n JOIN users u ON u.id=n.recipient_id WHERE n.topic_key LIKE 'workforce.presence%' AND n.body LIKE '%Collab%' AND n.created_at > NOW() - INTERVAL 40 MINUTE`))
+save('chain2')
+await browser.close()

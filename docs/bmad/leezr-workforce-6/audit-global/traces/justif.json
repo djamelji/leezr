@@ -1,0 +1,203 @@
+{
+ "R": {
+  "J1 « Mes absences » (attendus, lignes)": {
+   "s": 200,
+   "expected": 3,
+   "rows": [
+    "87 Accident du travail (audit) 2026-12-09  expected",
+    "86 Congé maladie 2026-12-08  expected",
+    "92 Absence personnelle (audit) 2026-12-07 14:30 not_required",
+    "91 Absence autorisée (audit) 2026-12-07 18:00 not_required",
+    "84 Absence autorisée (audit) 2026-12-07 10:00 not_required",
+    "93 Congé maladie 2026-11-25  expected",
+    "82 Congés payés 2026-11-24  not_required"
+   ]
+  },
+  "J2 EICAR envoyé par le salarié (doit être refusé et rien conservé)": {
+   "s": 422,
+   "msg": "Le fichier a été refusé par l'analyse antivirus.",
+   "toast": "Le fichier a été refusé par l'analyse antivirus."
+  },
+  "J2b quarantaine vidée / aucun document conservé": "0",
+  "J3 document valide envoyé": {
+   "s": 201,
+   "just": "submitted",
+   "toast": "Document envoyé (analysé par l'antivirus)"
+  },
+  "J4 lecture du contenu par rôle (statut HTTP)": {
+   "manager": "403 application/json",
+   "rh": "200 application/pdf",
+   "owner": "200 application/pdf",
+   "ops": "404 application/json",
+   "pay": "404 application/json",
+   "autre_société": "404 application/json",
+   "collègue_bob": "404 application/json",
+   "salarié": "200 application/pdf"
+  },
+  "J5 dossier vu par le manager (noms de fichiers, droits)": {
+   "s": 200,
+   "just": "submitted",
+   "auth": "authorized",
+   "docs": [
+    "1:initial/submitted/nom masqué"
+   ],
+   "events": [
+    "declared",
+    "authorization_authorized",
+    "document_refused_by_scan",
+    "document_initial",
+    "document_viewed",
+    "document_viewed",
+    "document_viewed"
+   ],
+   "rights": {
+    "upload": false,
+    "review": false,
+    "request_document": true,
+    "authorize": true,
+    "extend": true,
+    "stoppage": false,
+    "read_documents": false
+   }
+  },
+  "J5b dossier vu par la paie et l’exploitation": {
+   "pay": 404,
+   "ops": 404
+  },
+  "J6 la RH trouve-t-elle les justificatifs à examiner depuis l’écran Absences ?": {
+   "mentionJustificatif": false,
+   "mentionAExaminer": false,
+   "filtres": [
+    "",
+    "Congés payés",
+    "En attente",
+    "10",
+    "",
+    "Mensuelle",
+    "",
+    "Journée entière\nPartielle (heures)\nPlusieurs jours",
+    "Journée entière",
+    "Partielle (heures)",
+    "Plusieurs jours",
+    ""
+   ]
+  },
+  "J7 refus du document par la RH (motif)": "200 refused",
+  "J8 le salarié voit le refus et son motif": {
+   "just": "refused",
+   "docs": [
+    "refused:Document illisible"
+   ]
+  },
+  "J9 nouvelle transmission": {
+   "s": 201,
+   "just": "submitted",
+   "toast": "Document envoyé (analysé par l'antivirus)"
+  },
+  "J10 acceptation par la RH": "200 accepted",
+  "J10b le manager peut-il accepter un justificatif ?": "403",
+  "J11 échéance de l’AT avant": "expected due=2026-11-28 15:51:22",
+  "J12 commande isolée en simulation": "| 106     | simulation | 0    | —        | / | 107     | simulation | 0    | —        | / | 109     | simulation | 0    | —        | / +---------+------------+------+----------+",
+  "J13 commande isolée --apply (clone marqué)": "| 106     | apply | 0    | 0        | / | 107     | apply | 0    | 0        | / | 109     | apply | 0    | 0        | / +---------+-------+------+----------+",
+  "J14 état de l’AT après échéance": "late late_at=2026-11-26 15:53:54 auth=authorized",
+  "J15 notifications (sujet) reçues pour l’AT — aucune mention de santé attendue": "ERREUR Command failed: mysql --defaults-extra-file=/private/tmp/claude-501/-Users-djamel-sites-leezr/d77db7dd-3250-4392-ac07-9878722802d9/scratchpad/mysql-local.cnf -N",
+  "J16 demande de complément par le manager sur la maladie": "200 expected",
+  "J17 prolongation par le salarié jusqu’au 10/12 (alors que 9–11 est déjà un AT)": "422 Ces dates chevauchent une autre absence déjà demandée ou approuvée.",
+  "J18 historique du dossier vu par la RH": [
+   "declared",
+   "authorization_authorized",
+   "document_refused_by_scan",
+   "document_initial",
+   "document_viewed",
+   "document_viewed",
+   "document_viewed",
+   "document_refused",
+   "document_initial",
+   "document_accepted",
+   "document_requested"
+  ],
+  "J19 historique vu par le salarié": [
+   "declared",
+   "authorization_authorized",
+   "document_initial",
+   "document_refused",
+   "document_initial",
+   "document_accepted",
+   "document_requested"
+  ],
+  "J20 audit société (journal) des actions de justificatif": "auth.login,contract.activated,contract.created,leave_ledger.accrual,leave_ledger.release,leave_ledger.reservation,leave_request.approved,leave_request.cancelled,leave_request.created,payroll_run.computed,payroll_run.recompute_initiated,shift.created,shifts.published,workforce.absence_authorization_authorized,workforce.absence_declared,workforce.absence_document_accepted,workforce.absence_document_initial,workforce.absence_document_refused,workforce.absence_document_refused_by_scan,workforce.absence_document_requested,workforce.absence_document_viewed,workforce.absence_justification_late,workfo"
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "salarie@leezr.test",
+   "page": "/company/workforce/me",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/absences/86/documents"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/absences/86/documents/1"
+  },
+  {
+   "who": "ops@leezr.test",
+   "page": "/home",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/workforce/absences/86/documents/1"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/home",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/workforce/absences/86/documents/1"
+  },
+  {
+   "who": "cu-resto@leezr.invalid",
+   "page": "/home",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/workforce/absences/86/documents/1"
+  },
+  {
+   "who": "bob@leezr.test",
+   "page": "/home",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/workforce/absences/86/documents/1"
+  },
+  {
+   "who": "pay@leezr.test",
+   "page": "/home",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/workforce/absences/86"
+  },
+  {
+   "who": "ops@leezr.test",
+   "page": "/home",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/workforce/absences/86"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/home",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/absences/86/documents/2/review"
+  },
+  {
+   "who": "salarie@leezr.test",
+   "page": "/company/workforce/me",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/absences/86/extend"
+  }
+ ]
+}

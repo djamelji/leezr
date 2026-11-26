@@ -1,0 +1,435 @@
+{
+ "R": {
+  "salarie menu": {
+   "navStatus": 200,
+   "count": 3,
+   "links": [
+    "/company/workforce/time",
+    "/company/my-space/overview",
+    "/company/workforce/me"
+   ]
+  },
+  "salarie summary": {
+   "pages": 3,
+   "tabs": 10,
+   "with4xx": [],
+   "js": []
+  },
+  "pages": {
+   "salarie": [
+    {
+     "path": "/company/workforce/time",
+     "redirected": false,
+     "ms": 1595,
+     "h": [
+      "Temps & pointages",
+      "Ajouter un pointage",
+      "Générer une feuille de temps"
+     ],
+     "overflowX": false,
+     "unnamed": 1,
+     "trunc": [],
+     "alerts": [],
+     "actions": [
+      "Langue",
+      "Raccourcis",
+      "Aide",
+      "Notifications",
+      "Menu du compte",
+      "Temps & pointages",
+      "Mon activité",
+      "Présences",
+      "Feuilles de temps",
+      "Ouvrir",
+      "Première page",
+      "Page précédente",
+      "Page suivante",
+      "Dernière page",
+      "Fermer",
+      "Ouvrir",
+      "Annuler",
+      "Créer",
+      "Fermer",
+      "Ouvrir",
+      "Annuler",
+      "Générer"
+     ],
+     "tabs": [
+      "Temps & pointages",
+      "Mon activité",
+      "Présences",
+      "Feuilles de temps"
+     ],
+     "empty": true,
+     "raw": [],
+     "api4xx": [],
+     "js": [],
+     "tabsVisited": [
+      {
+       "tab": "Temps & pointages",
+       "path": "/company/workforce/time",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [],
+       "raw": [],
+       "empty": true,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Temps & pointages",
+        "Mon activité",
+        "Présences",
+        "Feuilles de temps",
+        "Ouvrir",
+        "Première page",
+        "Page précédente"
+       ],
+       "api4xx": [],
+       "js": []
+      },
+      {
+       "tab": "Mon activité",
+       "path": "/company/workforce/me",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [
+        "",
+        "Choisissez les dates : une estimation en jours du calendrier est proposée, à vérifier.",
+        ""
+       ],
+       "raw": [],
+       "empty": true,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Actualiser",
+        "Temps & pointages",
+        "Mon activité",
+        "Ma journée",
+        "Planning",
+        "Congés",
+        "Frais"
+       ],
+       "api4xx": [],
+       "js": []
+      },
+      {
+       "tab": "Présences",
+       "path": "/company/workforce/me",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [
+        "",
+        "Choisissez les dates : une estimation en jours du calendrier est proposée, à vérifier.",
+        ""
+       ],
+       "raw": [],
+       "empty": true,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Actualiser",
+        "Temps & pointages",
+        "Mon activité",
+        "Ma journée",
+        "Planning",
+        "Congés",
+        "Frais"
+       ],
+       "api4xx": [],
+       "js": []
+      },
+      {
+       "tab": "Feuilles de temps",
+       "path": "/company/workforce/me",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [
+        "",
+        "Choisissez les dates : une estimation en jours du calendrier est proposée, à vérifier.",
+        ""
+       ],
+       "raw": [],
+       "empty": true,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Actualiser",
+        "Temps & pointages",
+        "Mon activité",
+        "Ma journée",
+        "Planning",
+        "Congés",
+        "Frais"
+       ],
+       "api4xx": [],
+       "js": []
+      }
+     ]
+    },
+    {
+     "path": "/company/my-space/overview",
+     "redirected": false,
+     "ms": 1558,
+     "h": [
+      "Mon espace"
+     ],
+     "overflowX": false,
+     "unnamed": 1,
+     "trunc": [],
+     "alerts": [],
+     "actions": [
+      "Langue",
+      "Raccourcis",
+      "Aide",
+      "Notifications",
+      "Menu du compte",
+      "Aperçu",
+      "Mes documents",
+      "Mes bulletins",
+      "Mes signatures"
+     ],
+     "tabs": [
+      "Aperçu",
+      "Mes documents",
+      "Mes bulletins",
+      "Mes signatures"
+     ],
+     "empty": false,
+     "raw": [],
+     "api4xx": [],
+     "js": [],
+     "tabsVisited": [
+      {
+       "tab": "Aperçu",
+       "path": "/company/my-space/overview",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [],
+       "raw": [],
+       "empty": false,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Aperçu",
+        "Mes documents",
+        "Mes bulletins",
+        "Mes signatures"
+       ],
+       "api4xx": [],
+       "js": []
+      },
+      {
+       "tab": "Mes documents",
+       "path": "/company/my-space/documents",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [],
+       "raw": [],
+       "empty": false,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Aperçu",
+        "Mes documents",
+        "Mes bulletins",
+        "Mes signatures",
+        "Téléverser",
+        "Téléverser",
+        "Téléverser"
+       ],
+       "api4xx": [],
+       "js": []
+      },
+      {
+       "tab": "Mes bulletins",
+       "path": "/company/my-space/payslips",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [],
+       "raw": [],
+       "empty": true,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Aperçu",
+        "Mes documents",
+        "Mes bulletins",
+        "Mes signatures"
+       ],
+       "api4xx": [],
+       "js": []
+      },
+      {
+       "tab": "Mes signatures",
+       "path": "/company/my-space/signatures",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [],
+       "raw": [],
+       "empty": true,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Aperçu",
+        "Mes documents",
+        "Mes bulletins",
+        "Mes signatures"
+       ],
+       "api4xx": [],
+       "js": []
+      }
+     ]
+    },
+    {
+     "path": "/company/workforce/me",
+     "redirected": false,
+     "ms": 1727,
+     "h": [
+      "Mon activité",
+      "Déclarer ma semaine",
+      "Mes absences",
+      "Demander un congé",
+      "jeudi 26 novembre",
+      "Incident de présence"
+     ],
+     "overflowX": false,
+     "unnamed": 1,
+     "trunc": [],
+     "alerts": [
+      "Choisissez les dates : une estimation en jours du calendrier est proposée, à vérifier.",
+      "",
+      ""
+     ],
+     "actions": [
+      "Langue",
+      "Raccourcis",
+      "Aide",
+      "Notifications",
+      "Menu du compte",
+      "Actualiser",
+      "Temps & pointages",
+      "Mon activité",
+      "Ma journée",
+      "Planning",
+      "Congés",
+      "Frais",
+      "Documents",
+      "Contrat",
+      "Envoyer la semaine",
+      "Dossier",
+      "Céder ou échanger ce créneau",
+      "Déclarer une dépense",
+      "Tout voir",
+      "Demander un congé",
+      "Fermer",
+      "Annuler",
+      "Envoyer la demande",
+      "Fermer",
+      "Fermer"
+     ],
+     "tabs": [
+      "Temps & pointages",
+      "Mon activité"
+     ],
+     "empty": true,
+     "raw": [],
+     "api4xx": [],
+     "js": [],
+     "tabsVisited": [
+      {
+       "tab": "Temps & pointages",
+       "path": "/company/workforce/time",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [],
+       "raw": [],
+       "empty": true,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Temps & pointages",
+        "Mon activité",
+        "Présences",
+        "Feuilles de temps",
+        "Ouvrir",
+        "Première page",
+        "Page précédente"
+       ],
+       "api4xx": [],
+       "js": []
+      },
+      {
+       "tab": "Mon activité",
+       "path": "/company/workforce/me",
+       "overflowX": false,
+       "unnamed": 1,
+       "trunc": [],
+       "alerts": [
+        "",
+        "Choisissez les dates : une estimation en jours du calendrier est proposée, à vérifier.",
+        ""
+       ],
+       "raw": [],
+       "empty": true,
+       "actions": [
+        "Langue",
+        "Raccourcis",
+        "Aide",
+        "Notifications",
+        "Menu du compte",
+        "Actualiser",
+        "Temps & pointages",
+        "Mon activité",
+        "Ma journée",
+        "Planning",
+        "Congés",
+        "Frais"
+       ],
+       "api4xx": [],
+       "js": []
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "errors": [],
+ "net": []
+}
