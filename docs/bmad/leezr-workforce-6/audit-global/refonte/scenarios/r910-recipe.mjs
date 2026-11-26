@@ -79,7 +79,7 @@ await step('R3-4 nuit de Marc le 21/10 : 3 h sur le poste, rien le 22/10', async
   const ts = sql(`SELECT GROUP_CONCAT(CONCAT(DATE(date),'=',leave_minutes)) FROM workforce_timesheet_lines WHERE employee_id=${P.marc} AND date IN ('2026-10-21','2026-10-22')`)
   return { d21: a && `prévu ${a.planned} / absences ${a.absences}`, d22_absences: b?.absences?.length, feuille: ts }
 })
-await step('R3-5 disponibilité de Hugo le 16/10 (format du calendrier, UTC)', async () => { const r = await api(owner, 'GET', '/api/workforce/planning/shifts/availability?start=2026-10-16T06:00:00Z&end=2026-10-16T14:00:00Z'); return (r.j || []).find(x => x.employee_id === P.hugo)?.availability })
+await step('R3-5 disponibilité de Hugo le 16/10 (format du planning : heure murale « +00:00 »)', async () => { const r = await api(owner, 'GET', '/api/workforce/planning/shifts/availability?start=2026-10-16T08:00:00%2B00:00&end=2026-10-16T16:00:00%2B00:00'); return (r.j || []).find(x => x.employee_id === P.hugo)?.availability })
 await step('R3-6 journée de Léa le 20/10 : 15 min', async () => (await api(owner, 'GET', `/api/workforce/employees/${P.lea}/workday?date=2026-10-20`)).j?.totals)
 
 // ── R0 : completing the period (lock, exclusions by name), then validation and export ──

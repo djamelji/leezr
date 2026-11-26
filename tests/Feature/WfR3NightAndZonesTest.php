@@ -88,13 +88,14 @@ class WfR3NightAndZonesTest extends TestCase
         $avail = fn (Carbon $a, Carbon $b) => collect(PlanningBoardReadModel::availability($this->co->id, $a, $b))->firstWhere('employee_id', $e->id)['availability'];
         $local = fn (string $t) => Carbon::parse("2026-12-07 $t", $zone);
         $this->assertSame('unavailable', $avail($local('18:00'), $local('19:00')), "$zone : absent on her absence");
-        $this->assertSame('unavailable', $avail($local('18:00')->utc(), $local('19:00')->utc()), "$zone : same answer from UTC times (calendar)");
+        $this->assertSame('unavailable', $avail($local('18:00')->utc(), $local('19:00')->utc()), "$zone : the same instant expressed in UTC");
         $this->assertSame('available', $avail($local('19:00'), $local('20:00')), "$zone : free after it");
         $this->assertSame('busy', $avail($local('11:00')->utc(), $local('12:00')->utc()), "$zone : on her own shift");
-        // the HTTP entry : a naive local time (posts view) and a UTC time (calendar) are the same instant
+        // the HTTP entry : what the screens really send is the WALL clock — naive (posts view) or with the board's nominal
+        // « +00:00 » (calendar) — both read in the place's zone, the same answer
         $http = fn (string $a, string $b) => collect($this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->co->id])
             ->getJson('/api/workforce/planning/shifts/availability?start='.urlencode($a).'&end='.urlencode($b))->json())->firstWhere('employee_id', $e->id)['availability'] ?? null;
-        $this->assertSame(['unavailable', 'unavailable'], [$http('2026-12-07T18:00:00', '2026-12-07T19:00:00'), $http($local('18:00')->utc()->toIso8601ZuluString(), $local('19:00')->utc()->toIso8601ZuluString())]);
+        $this->assertSame(['unavailable', 'unavailable', 'busy'], [$http('2026-12-07T18:00:00', '2026-12-07T19:00:00'), $http('2026-12-07T18:00:00+00:00', '2026-12-07T19:00:00+00:00'), $http('2026-12-07T11:00:00+00:00', '2026-12-07T12:00:00+00:00')]);
     }
 
     public function test_a_night_absence_across_the_dst_change_counts_real_minutes(): void

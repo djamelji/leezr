@@ -153,9 +153,15 @@ class ShiftQueryController extends Controller
         ));
     }
 
-    /** ADR-910 R3 (GA-08) — an explicit offset / Z is an instant ; a naive local time is read in the company's zone. */
+    /**
+     * ADR-910 R3 — every planning screen sends the WALL CLOCK of the place (the board serialises the stored wall time
+     * with a nominal « +00:00 », FullCalendar coerces it, the posts view sends it naive) : the date-time is read as wall
+     * clock in the company's zone whatever its suffix, then compared as an INSTANT (night, DST, zones).
+     */
     private static function instant(string $v, int $companyId): Carbon
     {
-        return preg_match('/(Z|[+-]\d{2}:?\d{2})$/', $v) ? Carbon::parse($v)->utc() : Carbon::parse($v, \App\Core\Workforce\ShiftTime::companyZone($companyId))->utc();
+        $wall = preg_replace('/(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/', '', trim($v));
+
+        return Carbon::parse($wall, \App\Core\Workforce\ShiftTime::companyZone($companyId))->utc();
     }
 }

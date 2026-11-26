@@ -73,3 +73,52 @@ Aucune. Ce qui a été stocké l'est sans nouvelle colonne :
 - l'état de politique dans `leave_types.metadata`.
 
 La nouvelle permission et les nouveaux sujets de notification sont créés par la **synchronisation normale** (`system:sync`), qui préserve les valeurs administrées. Sur leezr.test, cette synchronisation reste à faire, sur GO.
+
+## Résultats
+
+**PHPUnit** : 5 208 réussis, 0 échec, 13 ignorés.
+
+**Build** : OK.
+
+**E2E** : 197 réussis, 0 échec, 1 ignoré (exploration de l'audit, par conception), sur 4 clones neufs construits à partir du dump de 17:32.
+- Trois specs ont été adaptées à la nouvelle règle, sans affaiblir leur intention :
+  - **paie** : le spec prouve désormais le refus d'une période incomplète, puis la complète par des exclusions nominatives ;
+  - **EB3** : le spec qualifie les retards renvoyés par le refus, puis approuve ;
+  - **WG4B** : il n'a pas été modifié, c'est le code qui a été corrigé.
+
+**Recette navigateur** sur `leezr_audit_r910`, société de 54 personnes, octobre 2026, feuilles hebdomadaires et pré-paie mensuelle :
+- **Refus avant complétude**, à l'écran (bouton désactivé, effectifs, motifs) comme par l'API : validation avec « ok » en 422 nominatif, export en 422.
+- **Manager d'équipe** :
+  - 403 sur Bob et sur Karim, hors équipe ;
+  - il qualifie le retard de Yanis et le départ anticipé de Fatou ;
+  - il approuve les feuilles de son équipe.
+- **RH** : elle ouvre le dossier de Hugo depuis la file « Justificatifs & dossiers », dépose le certificat et l'accepte.
+- **Absences** :
+  - nuit de Marc : 180 min sur le poste et 0 le lendemain, dans la journée comme dans la feuille ;
+  - Léa : 15 min ;
+  - Hugo : indisponible pendant son arrêt ;
+  - Sophie : remplaçante de Hugo.
+- **Complétude** :
+  - « Générer les feuilles manquantes » ;
+  - circuit normal pour les feuilles en attente : qualification, rejet, réouverture, régénération, soumission, approbation ;
+  - « Verrouiller les feuilles approuvées » ;
+  - exclusions nominatives.
+- **Validation sans note, puis export** : 9 lignes, 45 exclusions motivées. Les heures de Karim restent à 0 € (25 h « à qualifier »). La réouverture après export est refusée.
+- **Autres métiers et populations** :
+  - Restauration et Coiffure : revue des politiques, 15 min déclarées (signalées hors planning) ;
+  - société GB (Market sans référentiel) : 403 ;
+  - indépendant : toujours traité en salarié (GA-19, R6 hors phase).
+
+**Synchronisation normale sur le clone** : `system:sync` a créé 7 éléments (6 sujets d'absence et la permission d'équipe). Les 5 conflits connus sont préservés et les droits administrés restent intacts.
+
+## Restant et décisions
+Voir `STATUTS.md`.
+- **Hors phase** : R4 (GA-15, GA-39), R5 (GA-17, GA-18), R6 (GA-19), R7 (GA-29 restant, GA-30, GA-33, GA-35).
+- **Décisions** :
+  - D-1 relecture juridique ;
+  - D-2 décompte des congés ;
+  - D-7 statut freelance ;
+  - D-8 ClamAV et planificateur en exploitation.
+- **leezr.test** :
+  - la synchronisation `system:sync` (permission d'équipe et sujets de notification) attend un **GO distinct** ;
+  - les rôles existants (dont « Manager equipe » de la société 1) restent à ajuster par la société dans l'éditeur.

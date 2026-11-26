@@ -31570,3 +31570,30 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
   R4 time / zones, R5 leave, R6 statuses, R7 quality) and decisions D-1…D-8 awaiting the product owner's GO.
 - **Consequences**: no go-live of Workforce pre-payroll / absences while any P0 or P1 stays open; the audit scenarios
   (`scenarios/ga-*.mjs`) are the acceptance replay of the rebuild.
+- **Refonte R0 + R2 + R3 + R1 (2026-11-26, local, on GO)** — commits 8725358f, 311f774b, 2d309c6c; no migration
+  (metadata JSON columns; new permission and notification topics through the normal `system:sync`, done on the clone
+  only):
+  - **pre-payroll:**
+    - `PayrollPopulation`: expected people, named exclusions; no note ever waives a missing person;
+    - `PayrollTimeSource`: weekly sheets aggregated day by day;
+    - export re-checks the current data;
+    - unqualified overtime never valued;
+    - partial missing time and an unfinished period block timesheets;
+  - **perimeters:**
+    - `leave_approve` is an action, `leave_view_all` the perimeter;
+    - `planning_publish_team`;
+    - never one's own absence;
+    - the type's validated_by / declarable_by enforced;
+  - **absences:**
+    - HR files queue;
+    - absence policy review of historical types;
+    - neutral notifications, never naming health;
+    - scheduled and monitored document deadlines;
+  - **time:**
+    - one instant interval per absence (night across midnight, DST);
+    - availability in instants;
+    - traceable manual time.
+  - Two new defects found and fixed: GA-37 (manual time stored as UTC) and GA-38 (a publication of more than ~20 shifts failed on the audit column); GA-39 open.
+  - Critical recipe on `leezr_audit_r910`: refusals proven, then the period was completed through the normal circuit, validated and exported.
+  - Status per anomaly: `docs/bmad/leezr-workforce-6/audit-global/refonte/STATUTS.md`.
+  - R4–R7 not started (await GO).

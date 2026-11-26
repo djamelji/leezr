@@ -20,7 +20,7 @@
 | GA-05 | P1 | ✅ | le manager lisait, approuvait, déclarait, publiait et annulait pour toute la société → 403 hors équipe (`WfR2` ; recette R2-1, R2-2, R2-6) | approbation = action ; variante d'équipe pour la publication ; annulation contrôlée ; regroupement d'équipe réel |
 | GA-06 | P1 | ✅ | aucune notification d'absence dans la cloche → présente même avant la synchronisation, sujets créés par `system:sync` (`WfR3AbsenceFiles` ; recette) | repli sur la définition du code + test d'invariant ; synchronisation normale |
 | GA-07 | P1 | ✅ | absence 23:00 → 02:00 : 60 min sur le poste, 2 h orphelines → 180 min une seule fois ; changement d'heure 240 min réelles (`WfR3NightAndZones` ; recette R3-4) | `LeaveRequest::absentInterval` utilisé par la journée, la détection, le remplacement et la feuille |
-| GA-08 | P1 | ✅ | personne absente proposée disponible au format UTC → même réponse quel que soit le format, à Paris, Casablanca et La Réunion (`WfR3NightAndZones` ; recette R3-5) | comparaison d'instants ; une heure sans fuseau est lue dans le fuseau de la société |
+| GA-08 | P1 | ❎ / ✅ | **Constat d'audit en partie faux** : mon test envoyait de vrais instants UTC, alors que les écrans envoient l'**heure murale** (le planning sérialise l'heure stockée avec un « +00:00 » nominal, le calendrier la reprend telle quelle). Dans l'écran réel, la disponibilité était donc juste pour un seul fuseau. Ce qui a été corrigé : l'entrée est lue explicitement comme heure murale du lieu, puis comparée en **instants**, ce qui règle les absences de nuit, le changement d'heure et les fuseaux (`WfR3NightAndZones` ; E2E WG4B). Ma première correction lisait « +00:00 » comme un vrai instant et décalait d'une heure : l'E2E l'a détecté, c'est corrigé | `ShiftQueryController::instant` + `PlanningBoardReadModel::availability` |
 | GA-09 | P1 | ✅ | aucune file, dossier seulement via la Journée → onglet « Justificatifs & dossiers », dossier ouvrable depuis la file et chaque demande (`WfR3AbsenceFiles` ; recette R3-1 à R3-3) | `AbsenceQueueReadModel` + écran |
 | GA-10 | P1 | ✅ | 42 types sans politique, « Congé maladie » = autre / non requis → état et proposition par type, confirmation tracée, jamais d'obligation inventée (`WfR3AbsenceFiles`) | `AbsencePolicyReview` ; bandeau et colonne « Politique » |
 | GA-11 | P1 | 🟡 | justificatifs impossibles sans antivirus, sans le dire → l'écran RH et le dossier le disent | l'installation de ClamAV reste un **prérequis d'exploitation** (D-8) |
@@ -51,3 +51,20 @@
 | GA-36 | P3 | ✅ | type archivé proposable (priorité d'opérateurs) → règle réécrite, type jamais proposé à qui ne peut pas le déclarer | `WorkDayController` |
 | **GA-37** | P1 | ✅ | **nouveau** : une saisie manuelle « 10:00 » était enregistrée à 10:00 UTC (11:00 à Paris) → heure du lieu (`WfR3TimeTraceability`) | `RecordManualTimeEntryUseCase` |
 | **GA-38** | P1 | ✅ | **nouveau, trouvé par la recette** : publier plus d'une vingtaine de créneaux d'un coup faisait une erreur SQL (identifiant d'audit > 100 caractères), toute la publication annulée → identifiant de lot (`WfR3NightAndZones`) | `PublishShiftsUseCase` |
+| **GA-39** | P2 | ⏸ | **nouveau, trouvé par la recette** : après une absence de nuit, la reprise pointée à 02:00 (journée du lendemain) est relevée comme « travail non planifié » le lendemain, au lieu d'être rattachée au poste de nuit de la veille. Elle doit être qualifiée « justifiée » ; ce n'est pas bloquant pour la paie | lot nuit et fuseaux (R4) : rattacher un pointage au poste qui le contient, par instants |
+
+## Écarts de la recette à connaître
+- **Exclusions de masse.** Dans la recette, l'opérateur a exclu 45 personnes « sans activité rémunérée » : comptes de test de leezr, et salariés sans rémunération ni temps sur la période. Le produit enregistre et trace ces décisions nominatives, mais **ne peut pas juger leur légitimité**. Une exclusion abusive reste possible ; elle est visible et auditée.
+- **Données de leezr reprises telles quelles.** La semaine du 26/10 existait déjà dans leezr : feuilles soumises, rejetées ou vides, retards et sorties non pointées. Le produit a refusé chaque finalisation jusqu'à la décision correspondante : qualification, puis rejet, réouverture, régénération, soumission, approbation et verrouillage.
+- **Feuille rendue obsolète par une qualification.** Après une absence partielle créée en qualifiant un incident, il faut rejeter, rouvrir puis régénérer la feuille avant de l'approuver, soit 3 actions. Une régénération depuis l'état « soumis » simplifierait ce parcours (R7).
+
+## Incident pendant la recette : écritures concurrentes sur leezr (pas de mon fait)
+- **Les écritures** : entre 17:33:37 et 17:50:22 UTC, des actions ont été écrites dans la base `leezr` depuis un **Chrome 157 réel**, sous le compte propriétaire (acteur 1) :
+  - recalcul de la paie 13 ;
+  - génération de 52 feuilles en brouillon pour novembre ;
+  - verrouillage de 2 feuilles ;
+  - **bascule du décompte C4** de la société 1 ;
+  - un créneau créé et publié ;
+  - une saisie de temps modifiée.
+- **Leur origine** : mes navigateurs de recette sont des Chrome **sans interface 158** et visaient uniquement les clones. Ces écritures ne viennent donc pas de mes processus. Elles correspondent à une utilisation manuelle de leezr.test pendant la campagne. Je n'ai rien annulé ni modifié sur leezr.
+- **L'effet sur les tests** : les clones E2E copiés à 17:38 ont hérité de ces changements et 3 specs ont échoué pour cette raison. Le rejeu a utilisé des clones construits depuis le dump de **17:32** (empreinte SHA-256 vérifiée), antérieur à ces écritures.

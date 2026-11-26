@@ -1,0 +1,68 @@
+{
+ "R": {
+  "Restauration — types : état de politique": [
+   "annual_leave:proposed",
+   "rtt:proposed",
+   "sick_leave:proposed",
+   "maternity:proposed",
+   "paternity:proposed",
+   "unpaid:proposed"
+  ],
+  "Restauration — bandeau de revue des politiques": "6 type(s) d'absence n'ont pas de politique confirmée (catégorie, justificatif, délai, validation). Ouvrez chacun : une p",
+  "Restauration — 15 min déclarées (type minutes)": "201  outside_planning=true",
+  "Restauration — file des justificatifs": "200 {\"to_review\":0,\"late\":0,\"expected\":0,\"refused\":0,\"undecided\":0}",
+  "Restauration — pré-paie d'octobre : population": "403 Module 'workforce_payroll' is not active for this company.",
+  "Coiffure — types : état de politique": [
+   "annual_leave:proposed",
+   "rtt:proposed",
+   "sick_leave:proposed",
+   "maternity:proposed",
+   "paternity:proposed",
+   "unpaid:proposed"
+  ],
+  "Coiffure — bandeau de revue des politiques": "6 type(s) d'absence n'ont pas de politique confirmée (catégorie, justificatif, délai, validation). Ouvrez chacun : une p",
+  "Coiffure — 15 min déclarées (type minutes)": "201  outside_planning=true",
+  "Coiffure — file des justificatifs": "200 {\"to_review\":0,\"late\":0,\"expected\":0,\"refused\":0,\"undecided\":0}",
+  "Coiffure — pré-paie d'octobre : population": "403 Module 'workforce_payroll' is not active for this company.",
+  "Multi-fonctions (Collab) et indépendant (Ilyes) dans la population d’octobre": [
+   "Ilyes Indépendant: excluded \"no_activity\"",
+   "Collab Interne: excluded \"no_activity\""
+  ],
+  "Ilyes (contrat freelance, statut vide) : traité comme salarié (GA-19, R6 hors phase)": "employee",
+  "GB (Market sans référentiel) : Workforce indisponible, file et pré-paie refusées": {
+   "absences": 403,
+   "payroll": 403
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "cu-resto@leezr.invalid",
+   "page": "/company/workforce/leave/config",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  },
+  {
+   "who": "cu-coiffure@leezr.invalid",
+   "page": "/company/workforce/leave/config",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  },
+  {
+   "who": "cu-gb@leezr.invalid",
+   "page": "/home",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/absences"
+  },
+  {
+   "who": "cu-gb@leezr.invalid",
+   "page": "/home",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  }
+ ]
+}

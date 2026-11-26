@@ -75,12 +75,26 @@ test('create run → compute → validate → export (persisted, no payment)', a
     await page.waitForTimeout(1200)
   }
 
-  // ─── Validate (computed → validated) ─────────────────────────────────────────
-  // With error-level anomalies the backend (correctly) requires a validation note, so the
-  // manager must justify the override — fill it before confirming.
+  // ─── ADR-910 R0 (GA-01) — an incomplete period is NEVER validated, not even with a note ──────────
+  // Only Bob is prepared ; the other expected people are missing : the button stays disabled, the API refuses.
+  await expect(page.locator('[data-test="payroll-population"]')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-test="pr-validate-open"]')).toBeDisabled()
+  const refused = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/validate`, body: { validation_note: 'ok' } })
+  expect(refused.status, 'a note never validates an incomplete period').toBe(422)
+  // Completing the period by NAMED exclusions (reason + note, audited) — the same API as the « Exclure » dialog.
+  const pop = await apiRequest(page, { method: 'GET', path: `/api/workforce/payroll/${id}/population` })
+  for (const p of (pop.json?.people || []).filter(x => x.state === 'missing')) {
+    const r = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/exclusions`, body: { employee_id: p.employee_id, reason: 'no_activity', note: 'E2E : aucune activité sur la période' } })
+    expect(r.status).toBe(200)
+  }
+  await page.goto(`/company/workforce/payroll/${id}`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(1200)
+  await expect(page.locator('[data-test="pop-verdict"]')).toContainText(/complète|Complete/)
+
+  // ─── Validate (computed → validated) — the note is an optional comment ───────
   await page.locator('[data-test="pr-validate-open"]').click()
   await page.waitForTimeout(400)
-  await page.locator('[data-test="pr-validate-note"] input, [data-test="pr-validate-note"] textarea').first().fill('E2E: reviewed, anomalies acknowledged')
+  await page.locator('[data-test="pr-validate-note"] input, [data-test="pr-validate-note"] textarea').first().fill('E2E: période complète, exclusions motivées')
   await clickAndExpectApi(page, { urlIncludes: `/payroll/${id}/validate`, method: 'POST' },
     () => page.locator('[data-test="pr-validate-confirm"]').click())
   await page.waitForTimeout(1500)

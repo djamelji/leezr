@@ -5,7 +5,7 @@
 //   php artisan db:seed --class=Database\\Seeders\\WorkforceTimesheetDemoSeeder
 //   npx playwright test tests/e2e/workforce-eb3-timesheets.spec.js
 import { test, expect } from '@playwright/test'
-import { loginCompany } from './helpers.js'
+import { apiRequest, loginCompany } from './helpers.js'
 
 test.use({ ignoreHTTPSErrors: true })
 
@@ -49,7 +49,7 @@ test('feuilles : contrôle, détail et transitions persistées', async ({ page }
   await expect(page.locator('[data-test="ts-approve"]')).toBeVisible({ timeout: 10000 })
 
   // ── Transition APPROBATION réellement persistée (soumise → approuvée) ──
-  const [appResp] = await Promise.all([
+  const approveOnce = () => Promise.all([
     page.waitForResponse(r => /\/timesheets\/\d+\/approve$/.test(r.url()) && r.request().method() === 'POST', { timeout: 20000 }),
     (async () => {
       await page.locator('[data-test="ts-approve"]').click()
@@ -57,6 +57,19 @@ test('feuilles : contrôle, détail et transitions persistées', async ({ page }
       await page.locator('[data-test="ts-approve-confirm"]').click()
     })(),
   ])
+  let [appResp] = await approveOnce()
+  // ADR-910 R0 (GA-03) — the sheet comes from the base : a day with unqualified missing time (late arrival, early
+  // departure…) refuses the approval with the incidents ; they are qualified (a real decision), then approved.
+  if (appResp.status() === 422) {
+    const body = await appResp.json()
+    expect(body.code, 'only an unqualified presence may refuse here').toBe('presence_to_qualify')
+    for (const i of body.incidents || []) {
+      const d = await apiRequest(page, { method: 'POST', path: `/api/workforce/planning/presence-incidents/${i.id}/decide`, body: { qualification: 'justified', reason: 'Recette B3 : retard prévenu' } })
+      expect(d.status).toBe(200)
+    }
+    await page.reload({ waitUntil: 'networkidle' })
+    ;[appResp] = await approveOnce()
+  }
   expect(appResp.status()).toBe(200)
   await expect(page.locator('[data-test="ts-lock"]')).toBeVisible({ timeout: 10000 })
 })
