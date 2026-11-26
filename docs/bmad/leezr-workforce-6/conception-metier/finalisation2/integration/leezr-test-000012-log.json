@@ -1,0 +1,26 @@
+{
+  "blocked": [
+    "owner@leezr.test POST /api/dashboard/widgets/data",
+    "owner@leezr.test POST /api/dashboard/widgets/data"
+  ],
+  "errors": [],
+  "pages": {
+    "absences": 200,
+    "types": 200,
+    "prepaie": 200,
+    "prepaie-detail": 200,
+    "types-politique-visible": true,
+    "mes-absences": 200,
+    "mes-absences-bloc": 0
+  },
+  "apis": {
+    "/api/workforce/leaves/types": 200,
+    "/api/workforce/leaves": 200,
+    "/api/workforce/leaves/type-templates": 200,
+    "/api/workforce/payroll": 200,
+    "/api/workforce/me/absences": 200,
+    "/api/workforce/absences/2": 200,
+    "/api/workforce/payroll/13/history": 200,
+    "salarie /api/workforce/me/absences": 200
+  }
+}
