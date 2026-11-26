@@ -47,7 +47,10 @@ class Adr839PermissionsAndUnavailableFeaturesTest extends TestCase
         FieldDefinitionCatalog::sync();
 
         $this->owner = User::factory()->create();
-        $this->company = Company::create(['name' => 'Fictive Transport', 'slug' => 'fictive-transport', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique']);
+        \App\Core\Markets\Market::firstOrCreate(['key' => 'FR'], ['name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
+        // G.1 (ADR-909) : a real company has its Market (FR) — without one, Workforce is unavailable for a REGULATORY reason,
+        // which takes precedence over the commercial lock this test is about
+        $this->company = Company::create(['name' => 'Fictive Transport', 'slug' => 'fictive-transport', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
         $this->activateCompanyModules($this->company);
         $this->setUpCompanyRbac($this->company);
         $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
