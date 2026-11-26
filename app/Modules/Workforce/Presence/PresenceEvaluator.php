@@ -55,9 +55,12 @@ final class PresenceEvaluator
             ->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED]))
             ->orderBy('start_at')->get(['id', 'employee_id', 'date', 'start_at', 'end_at', 'timezone', 'status', 'work_location_id', 'replaces_shift_id'])
             ->groupBy('employee_id');
+        // ADR-910 R4 (GA-39) — the previous day's shifts : a punch inside last night's shift belongs to that day (PunchDay)
+        $prevShifts = $in(Shift::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('date', $prev)
+            ->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED]))->get(['id', 'employee_id', 'date', 'start_at', 'end_at', 'timezone', 'status'])->groupBy('employee_id');
         // A REPLACED shift stays expected from its holder : the replacement covers the post, it does not erase that the
         // holder did not come (his absence still needs a qualification). Flagged `replaced` for the screens.
-        $entries = $in(TimeEntry::withoutGlobalScopes()->where('company_id', $companyId)->whereBetween('date', [$prev, $next]))
+        $entries = $in(TimeEntry::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('date', '>=', $prev)->whereDate('date', '<=', $next))
             ->orderBy('clock_in')->get(['id', 'employee_id', 'date', 'clock_in', 'clock_out', 'status', 'source'])->groupBy('employee_id');
         $leaves = $in(LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)
             ->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED])
@@ -77,7 +80,7 @@ final class PresenceEvaluator
                 continue;
             }
             $out[$empId] = self::employee($emp, $date, $zone, $now, $shifts->get($empId, collect()), $entries->get($empId, collect()),
-                $leaves->get($empId, collect()), $contracts->get($empId));
+                $leaves->get($empId, collect()), $contracts->get($empId), $prevShifts->get($empId, collect()));
             // C3.1 (ADR-907) — the zone of THIS person's day (her shifts', else place → establishment → Market) ; the
             // response `timezone` stays the company's default for headers only
             $out[$empId]['timezone'] = ShiftTime::zone($shifts->get($empId)?->first()?->timezone ?: ShiftTime::employeeZone($companyId, (int) $empId));
@@ -87,7 +90,7 @@ final class PresenceEvaluator
     }
 
     /** @return array<string, mixed> */
-    private static function employee(Employee $emp, string $date, string $zone, CarbonImmutable $now, Collection $shifts, Collection $entries, Collection $leaves, ?Collection $contracts): array
+    private static function employee(Employee $emp, string $date, string $zone, CarbonImmutable $now, Collection $shifts, Collection $entries, Collection $leaves, ?Collection $contracts, ?Collection $prevShifts = null): array
     {
         $rules = PresenceRules::for($emp, $date);
         $name = trim($emp->first_name.' '.$emp->last_name);
@@ -190,7 +193,10 @@ final class PresenceEvaluator
 
         // Punches of the day attached to no shift : forgotten clock-out, and (if the policy asks) work outside planning.
         if (! $outside && $rules['mode'] === 'A') {
-            foreach ($entries->filter(fn ($e) => $e->date?->toDateString() === $date && ! isset($attached[$e->id])) as $e) {
+            // ADR-910 R4 (GA-39) — a punch inside the previous day's (night) shift is that day's, never « unplanned » here
+            $prevShifts ??= collect();
+            foreach ($entries->filter(fn ($e) => $e->date?->toDateString() === $date && ! isset($attached[$e->id])
+                && ! ($e->clock_in && \App\Core\Workforce\PunchDay::containing(CarbonImmutable::instance($e->clock_in)->utc(), $prevShifts))) as $e) {
                 if ($fullLeave) {
                     $facts[] = self::fact('leave_presence_conflict', "leave_conflict:{$fullLeave->id}:{$date}", null, $e->id, $fullLeave->id, null, null, $e->clock_in);
 

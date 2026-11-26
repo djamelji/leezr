@@ -45,4 +45,5 @@ return [
     'mode_d_no_clock' => 'Vous déclarez vos prestations (Mon activité › Mes prestations) : pas de pointage.',
     'payroll_overtime_unrated' => ':hours h de tranches du décompte sans taux validé : NON valorisées (aucun taux inventé). Décidez de les transmettre comme quantité à valoriser, ou de les reporter en régularisation.',
     'payroll_overtime_carried' => ':hours h reportées de la période :period : toujours dues, toujours à qualifier.',
+    'compliance_rule_to_review' => 'Dans la limite d\'une valeur légale non validée juridiquement : non vérifiable tant que la règle n\'est pas relue.',
 ];

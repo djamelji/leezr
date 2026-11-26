@@ -132,6 +132,7 @@ final class PlanningComplianceEngine
         $ctx->unverifiable = [];
         $ctx->toReview = [];
         $ctx->checks = [];
+        $ctx->calendar = []; // ADR-910 R4 — years without public-holiday calendar
         $ctx->restUsed = []; // gap start => [the reference week that counted it as its weekly rest, that week is in the range]
 
         if ($zoneMissing) { // instants stay exact (each shift carries its zone) ; the weeks are cut in the fallback zone
@@ -193,6 +194,27 @@ final class PlanningComplianceEngine
                     __('planning_compliance.daily_max_action', ['excess' => $this->hm($sum - $min)])));
             }
             $this->pass($ctx, 'daily_max', $sum <= $min);
+        }
+
+        // ── ADR-910 R4 (GA-15) — public holidays : the Market's territorial calendar (national + subdivision of the place),
+        // DATA only. A shift on a holiday is SAID ; Leezr derives no rule (closure, premium, solidarity day) from it — the
+        // Company decides under its convention. A year without calendar is said too, never read as « no holiday ».
+        $subdivision = $first['contract'] ? $this->resolver->subdivisionFor($company, $first['contract']) : null;
+        foreach (collect($items)->filter(fn ($i) => $inRange($i['date']))->groupBy('date') as $date => $day) {
+            $cal = \App\Core\Markets\PublicHolidays::calendarFor($company->market_key, (int) substr($date, 0, 4), $subdivision);
+            if ($cal === null) { // said apart : it changes no compliance status (no holiday rule is applied either way)
+                $ctx->calendar[(int) substr($date, 0, 4)] = __('planning_compliance.holidays_missing', ['year' => substr($date, 0, 4)]);
+
+                continue;
+            }
+            if (isset($cal[$date])) {
+                $add(['check' => 'public_holiday', 'severity' => self::INFO, 'kind' => 'calendar', 'dates' => [$date], 'observed' => 0, 'limit' => 0,
+                    'shift_ids' => $day->pluck('id')->all(),
+                    'rule' => ['label' => __('planning_compliance.checks.public_holiday'), 'value' => null, 'source' => 'calendar', 'reference' => null, 'review_status' => null,
+                        'population' => null, 'origin' => __('planning_compliance.origin.calendar'), 'derogation' => null],
+                    'message' => __('planning_compliance.public_holiday', ['day' => $this->day($date, $zone), 'name' => $cal[$date]]),
+                    'action' => __('planning_compliance.public_holiday_action')]);
+            }
         }
 
         // ── reference weeks : weekly maximum, weekly rest, worked days, rolling average ──
@@ -273,6 +295,7 @@ final class PlanningComplianceEngine
             // C2.2.1 — what was really checked and passed (against values whose validation status is said), never a certificate
             'verified' => array_keys(array_filter($ctx->checks, fn ($c) => $c === 'pass')),
             'validated_only' => $ctx->toReview === [] && ! collect($ctx->unverifiable)->contains(fn ($u) => $u['cause'] === 'validation'),
+            'calendar_missing' => array_values($ctx->calendar),
         ];
     }
 

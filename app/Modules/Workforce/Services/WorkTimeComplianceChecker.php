@@ -65,7 +65,17 @@ class WorkTimeComplianceChecker
     /** Résultat normalisé. */
     private function result(string $ruleKey, string $checkType, string $market, ?array $rule, int|float|null $thresholdMinutes, int|float|null $observedMinutes, ?string $periodLabel, string $status, string $message, array $trigger): array
     {
+        // ADR-910 R4 (GA-15) — a value of the Market's law NOT validated by a legal review never makes a check « compliant » :
+        // checked against it and met, it stays NOT VERIFIABLE (a breach is still reported, with the value's status said)
+        $law = collect($rule['chain'] ?? [])->firstWhere('layer', 'market_law');
+        $toReview = in_array($rule['source'] ?? null, ['law', 'market_law'], true) && ($law['review_status'] ?? null) !== 'validated';
+        if ($toReview && $status === self::STATUS_PASS) {
+            $status = self::STATUS_NOT_VERIFIABLE;
+            $message = __('time_policy.compliance_rule_to_review');
+        }
+
         return [
+            'rule_review_status' => $rule ? ($toReview ? 'to_review' : 'validated') : null,
             'rule_key' => $ruleKey,
             'check_type' => $checkType,
             'market' => $market,

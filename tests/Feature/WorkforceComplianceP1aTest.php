@@ -87,8 +87,15 @@ class WorkforceComplianceP1aTest extends TestCase
             $this->entry($d, '09:00', '17:00', 480);
         }
         $period = $this->generate('2026-11-02', '2026-11-08');
+        // ADR-910 R4 (GA-15) — met against legal values still TO REVIEW : never « compliant », not verifiable
         $r = app(WorkTimeComplianceChecker::class)->check($period);
+        $this->assertNotContains('pass', $this->statusFor($r, 'daily_hours_max'));
+        $this->assertContains('not_verifiable', $this->statusFor($r, 'daily_hours_max'));
+        $this->assertSame('to_review', collect($r)->firstWhere('rule_key', 'daily_hours_max')['rule_review_status']);
 
+        // the same week once the legal values are validated by the reviewer : compliant
+        \App\Core\Markets\MarketRuleSet::query()->where('domain', 'workforce')->get()->each(fn ($x) => $x->forceFill(['review_status' => 'validated', 'reviewed_value' => $x->value])->save());
+        $r = app(WorkTimeComplianceChecker::class)->check($period->fresh());
         $this->assertContains('pass', $this->statusFor($r, 'daily_hours_max'));
         $this->assertNotContains('violation', collect($r)->pluck('status')->all());
         $this->assertContains('pass', $this->statusFor($r, 'weekly_hours_max'));

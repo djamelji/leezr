@@ -45,4 +45,5 @@ return [
     'mode_d_no_clock' => 'You declare your services (My activity › My services): no punching.',
     'payroll_overtime_unrated' => ':hours h of counting tranches without a validated rate: NOT valued (no rate invented). Decide to transmit them as a quantity to value, or to carry them as an adjustment.',
     'payroll_overtime_carried' => ':hours h carried from period :period: still owed, still to qualify.',
+    'compliance_rule_to_review' => 'Within a legal value not validated by a legal review: not verifiable until the rule is reviewed.',
 ];

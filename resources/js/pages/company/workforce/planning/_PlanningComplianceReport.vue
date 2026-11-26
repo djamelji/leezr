@@ -131,6 +131,17 @@ const populationText = p => {
           ({{ t('planning.compliance.verifiedToReview') }})
         </template>
       </div>
+      <div
+        v-for="(c, i) in (person.calendar_missing ?? [])"
+        :key="`cal-${i}`"
+        class="text-caption text-medium-emphasis mt-1"
+      >
+        <VIcon
+          icon="tabler-calendar-off"
+          size="14"
+          class="me-1"
+        />{{ c }}
+      </div>
       <VExpansionPanels
         v-if="person.unverifiable.length"
         variant="accordion"

@@ -182,6 +182,11 @@ class GenerateTimesheetUseCase
                 ->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED])
                 ->get();
 
+            // ADR-910 R4 (GA-39) — the shifts around the period (the night shift of the day before its first day included)
+            $shiftsAround = Shift::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+                ->whereDate('date', '>=', $start->copy()->subDay()->toDateString())->whereDate('date', '<=', $end->toDateString())
+                ->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED])->get();
+
             $leaveRequests = LeaveRequest::withoutGlobalScopes()
                 ->where('company_id', $companyId)
                 ->where('employee_id', $employeeId)
@@ -386,13 +391,16 @@ class GenerateTimesheetUseCase
                     ];
                 }
 
-                // Unplanned work: time entry without shift
-                if (! empty($dayAllocations) && $dayShifts->isEmpty()) {
+                // Unplanned work: time entry without shift — ADR-910 R4 (GA-39) : minutes after midnight of a punch inside
+                // the previous day's night shift are planned work (PunchDay), never « unplanned »
+                $unplannedAlloc = array_filter($dayAllocations, fn ($a) => ! ($a['entry']->clock_in
+                    && \App\Core\Workforce\PunchDay::containing(\Carbon\CarbonImmutable::instance($a['entry']->clock_in)->utc(), $shiftsAround)));
+                if ($unplannedAlloc !== [] && $dayShifts->isEmpty()) {
                     $anomalies[] = [
                         'type' => TimesheetLine::ANOMALY_UNPLANNED_WORK,
                         'severity' => TimesheetLine::SEVERITY_INFO,
                         'details' => [
-                            'time_entry_ids' => collect($dayAllocations)->map(fn ($a) => $a['entry']->id)->toArray(),
+                            'time_entry_ids' => collect($unplannedAlloc)->map(fn ($a) => $a['entry']->id)->values()->toArray(),
                             'worked_minutes' => $workedMinutes,
                         ],
                     ];
@@ -404,7 +412,7 @@ class GenerateTimesheetUseCase
                         'type' => TimesheetLine::ANOMALY_LEAVE_CONFLICT,
                         'severity' => TimesheetLine::SEVERITY_ERROR,
                         'details' => [
-                            'time_entry_ids' => collect($dayAllocations)->map(fn ($a) => $a['entry']->id)->toArray(),
+                            'time_entry_ids' => collect($unplannedAlloc)->map(fn ($a) => $a['entry']->id)->values()->toArray(),
                             'leave_request_ids' => $dayLeaves->pluck('id')->toArray(),
                             'worked_minutes' => $workedMinutes,
                         ],
@@ -488,7 +496,10 @@ class GenerateTimesheetUseCase
                 $sundayMinutes = $dateCarbon->isSunday() ? $workedMinutes : 0;
                 // P1-8 — hours worked on a public holiday, from the Market's calendar (DATA, no majoration computed) ;
                 // no calendar for that year → `holiday_calendar` = missing, the screens say so, nothing is guessed.
-                $holidays = \App\Core\Markets\PublicHolidays::calendarFor($marketKey, (int) $dateCarbon->year);
+                // ADR-910 R4 — the SAME territorial calendar as the planning (national + subdivision of the place)
+                $holidaySubdivision ??= app(\App\Core\Workforce\Services\WorkforceRuleResolver::class)->subdivisionFor(
+                    \App\Core\Models\Company::withoutGlobalScopes()->find($companyId), $contract) ?? '';
+                $holidays = \App\Core\Markets\PublicHolidays::calendarFor($marketKey, (int) $dateCarbon->year, $holidaySubdivision ?: null);
                 $holidayName = $holidays[$dateString] ?? null;
                 $holidayMinutes = $holidayName !== null ? $workedMinutes : 0;
 

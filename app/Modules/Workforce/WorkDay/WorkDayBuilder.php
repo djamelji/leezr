@@ -55,7 +55,14 @@ final class WorkDayBuilder
         $plannedIv = array_map(fn ($p) => [$p['from'], $p['to']], $planned);
 
         // ── worked (punches minus breaks) ; an open punch counts until now (shown as running)
-        $entries = TimeEntry::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->whereDate('date', $date)->orderBy('clock_in')->get();
+        // ADR-910 R4 (GA-39) — the punches whose REFERENCE day is this one (PunchDay) : a resumption after midnight inside
+        // the night shift of this day is shown here, and not as work without shift on the next day
+        $around = Shift::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->whereDate('date', '>=', CarbonImmutable::parse($date)->subDay()->toDateString())->whereDate('date', '<=', CarbonImmutable::parse($date)->addDay()->toDateString())
+            ->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED])->get();
+        $entries = TimeEntry::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+            ->whereDate('date', '>=', CarbonImmutable::parse($date)->subDay()->toDateString())->whereDate('date', '<=', CarbonImmutable::parse($date)->addDay()->toDateString())
+            ->orderBy('clock_in')->get()->filter(fn ($e) => \App\Core\Workforce\PunchDay::of($e, $around) === $date)->values();
         $breaks = TimeEntryBreak::withoutGlobalScopes()->whereIn('time_entry_id', $entries->pluck('id'))->get();
         $entryIv = [];
         foreach ($entries as $e) {

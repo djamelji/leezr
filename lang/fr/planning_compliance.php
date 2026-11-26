@@ -52,6 +52,7 @@ return [
         'population_unverifiable' => 'population du salarié non vérifiable',
     ],
     'origin' => [
+        'calendar' => 'calendrier des jours fériés du Market',
         'market_law' => 'Droit du Market',
         'convention' => 'Convention collective',
         'company' => 'Règle de l\'entreprise',
@@ -59,6 +60,7 @@ return [
         'to_complete' => 'Non configurée',
     ],
     'checks' => [
+        'public_holiday' => 'Jour férié',
         'daily_rest' => 'Repos quotidien',
         'daily_max' => 'Durée quotidienne maximale',
         'weekly_max' => 'Durée hebdomadaire maximale',
@@ -84,4 +86,7 @@ return [
         'weekly_hours_avg_weeks' => 'période glissante',
     ],
     'out_of_perimeter' => 'Certains créneaux concernent des collaborateurs hors de votre périmètre : vous ne pouvez publier que pour votre équipe.',
+    'public_holiday' => 'Créneau un jour férié : :day (:name).',
+    'public_holiday_action' => 'Leezr n\'applique aucune règle de jour férié (chômage, majoration, journée de solidarité) faute de règle validée : décidez selon votre convention.',
+    'holidays_missing' => 'Calendrier des jours fériés non renseigné pour :year : les jours fériés ne peuvent pas être signalés.',
 ];
