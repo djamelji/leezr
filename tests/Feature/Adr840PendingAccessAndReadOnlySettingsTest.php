@@ -116,6 +116,8 @@ class Adr840PendingAccessAndReadOnlySettingsTest extends TestCase
         }
     }
 
+    // ADR-914 A (DP-4 = b) — supersedes ADR-840 §read-only : `workforce.view` alone no longer reads the Workforce settings ;
+    // a configuring right (here settings.manage) reads them, and still cannot write what its right does not cover.
     public function test_manager_with_view_only_reads_settings_but_cannot_write(): void
     {
         $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'mgr', 'name' => 'Manager', 'is_administrative' => true]);
@@ -124,6 +126,9 @@ class Adr840PendingAccessAndReadOnlySettingsTest extends TestCase
         $this->company->memberships()->create(['user_id' => $manager->id, 'role' => 'user', 'company_role_id' => $role->id]);
 
         $h = ['X-Company-Id' => $this->company->id];
+        $this->actingAs($manager)->withHeaders($h)->getJson('/api/workforce/working-time-setup')->assertForbidden();
+        $role->permissions()->sync(CompanyPermission::whereIn('key', ['workforce.view', 'settings.manage'])->pluck('id')->all());
+        $this->app['auth']->forgetGuards();
         $this->actingAs($manager)->withHeaders($h)->getJson('/api/workforce/working-time-setup')->assertOk();
         $this->actingAs($manager)->withHeaders($h)->putJson('/api/workforce/working-time-setup', ['values' => []])->assertForbidden();
         $this->actingAs($manager)->withHeaders($h)->putJson('/api/workforce/config/week-start', ['week_start_day' => 1])->assertForbidden();

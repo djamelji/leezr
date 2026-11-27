@@ -107,8 +107,18 @@ test('parcours complet : invitation e-mail, dossier mobile, quarantaine, validat
     const row = page.locator('[data-test="hiring-table"] tr', { hasText: stamp })
     await expect(row).toBeVisible({ timeout: 15000 })
     await row.locator('[data-test^="hiring-open-"]').click()
-    await expect(page.locator('[data-test="onb-blocking"]')).toBeVisible({ timeout: 15000 })
-    await expect(page.locator('[data-test="onb-validate"]')).toBeDisabled()
+    // ADR-914 A (FA-34) — the recipe asserts the behaviour of the antivirus mode ACTUALLY served (identity probe) :
+    // without antivirus the piece stays in quarantine and the validation is blocked (production without ClamAV) ;
+    // with the simulated driver (DEV/test, refused in production) the piece is analysed at once, never blocking.
+    const scanner = (await (await request.get('/api/_recipe/identity')).json()).scanner
+    if (scanner === 'simulated') {
+      await expect(page.getByText(/analyse SIMULÉE/).first()).toBeVisible({ timeout: 15000 })
+      await expect(page.locator('[data-test="onb-blocking"]')).toHaveCount(0)
+    }
+    else {
+      await expect(page.locator('[data-test="onb-blocking"]')).toBeVisible({ timeout: 15000 })
+      await expect(page.locator('[data-test="onb-validate"]')).toBeDisabled()
+    }
     await settle(page, 600)
     await page.screenshot({ path: `${OUT}/hr-review-blocked.jpg`, type: 'jpeg', quality: 70 })
 
@@ -125,7 +135,7 @@ test('parcours complet : invitation e-mail, dossier mobile, quarantaine, validat
 
     // Analyse SIMULÉE du seul dépôt de cette fixture (adaptateur DEV, refusé en production).
     const uploadId = tinker(`echo App\\Modules\\Workforce\\Onboarding\\Models\\OnboardingUpload::whereIn('onboarding_invitation_id', App\\Modules\\Workforce\\Onboarding\\Models\\OnboardingInvitation::where('employee_id', ${employeeId})->pluck('id'))->value('id');`)
-    expect(artisan('onboarding:scan-uploads', '--simulate', `--upload=${uploadId}`)).toContain('"ingested":1')
+    if (scanner !== 'simulated') expect(artisan('onboarding:scan-uploads', '--simulate', `--upload=${uploadId}`)).toContain('"ingested":1')
 
     await page.reload()
     await page.locator('[data-test="hiring-table"] tr', { hasText: stamp }).locator('[data-test^="hiring-open-"]').click()

@@ -255,7 +255,8 @@ class Ux41LeaveBalanceScopeTest extends TestCase
         $this->assertSame(['active' => 3], $all->json('counts'));
         $this->assertArrayNotHasKey('compensation_plans', $all->json('data.0'), 'no compensation in the register');
 
-        $mgr = $this->userWith(['workforce.view'], $this->manager);
+        // ADR-914 A (FA-06) : the register needs the contract right ; the perimeter rule is unchanged
+        $mgr = $this->userWith(['workforce.view', 'workforce.contracts'], $this->manager);
         $ids = array_column($get($mgr)->assertOk()->json('data'), 'employee_id');
         sort($ids);
         $this->assertSame([$this->manager->id, $this->report->id], $ids, 'self + direct reports only');

@@ -22,11 +22,12 @@ class WorkforceLeaveModule implements ModuleDefinition
                     // /workforce/leaves exige leave_request (garde de route) ET une capacité de vue globale
                     // (leave_view_all OU leave_approve) pour lister sans filtre. Les salariés demandent leurs
                     // congés depuis « Mon espace » (/workforce/me), pas ici → pas de menu management pour eux.
-                    ['key' => 'workforce-leave', 'title' => 'Leave', 'to' => ['name' => 'company-workforce-leave'], 'icon' => 'tabler-beach', 'permission' => 'workforce.leave_request', 'anyPermission' => ['workforce.leave_view_all', 'workforce.leave_approve'], 'surface' => 'hr', 'group' => 'time', 'sort' => 30],
+                    ['key' => 'workforce-leave', 'title' => 'Leave', 'to' => ['name' => 'company-workforce-leave'], 'icon' => 'tabler-beach', 'anyPermission' => ['workforce.leave_view_all', 'workforce.leave_approve', 'workforce.leave_manage'], 'surface' => 'hr', 'group' => 'time', 'sort' => 30],
                     // ADR-781 — Settings hub entry : types of absence (same guards as the page + leave_manage).
-                    ['key' => 'settings-leave-types', 'title' => 'Absence types', 'to' => ['name' => 'company-workforce-leave', 'params' => ['tab' => 'config']], 'icon' => 'tabler-beach', 'permission' => 'workforce.leave_request', 'allPermissions' => ['workforce.leave_manage'], 'anyPermission' => ['workforce.leave_view_all', 'workforce.leave_approve'], 'surface' => 'hr', 'group' => 'settings', 'sort' => 55, 'settings' => ['section' => 'work', 'level' => 'regular']],
+                    ['key' => 'settings-leave-types', 'title' => 'Absence types', 'to' => ['name' => 'company-workforce-leave', 'params' => ['tab' => 'config']], 'icon' => 'tabler-beach', 'permission' => 'workforce.leave_manage', 'surface' => 'hr', 'group' => 'settings', 'sort' => 55, 'settings' => ['section' => 'organization', 'level' => 'regular']],
                 ],
                 routeNames: [],
+                decisionProviders: [\App\Modules\Workforce\Absences\AbsencePolicyDecisions::class], // ADR-914 A (FA-32 foundation)
                 middlewareKey: 'workforce_leave',
             ),
             permissions: [

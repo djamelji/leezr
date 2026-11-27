@@ -1,0 +1,126 @@
+
+## owner
+  menu avant : Accueil · À décider 11 · Équipe · Vue RH · Personnes · Embauches · Communication & reporting · Contrats · Planning & temps · Planning · Temps & pointages · Absences · Documents · Préparation de la paie · Expéditions · Modules · Réglages
+  menu après : Accueil · Équipe · Personnes · Embauches · Communication & reporting · Contrats · Planning & temps · Aujourd'hui · Planning · Temps & pointages · Absences · Documents · Préparation de la paie · Expéditions · Réglages
+
+## admin-all
+  menu avant : Accueil · À décider 11 · Équipe · Vue RH · Personnes · Embauches · Communication & reporting · Contrats · Planning & temps · Planning · Temps & pointages · Absences · Documents · Préparation de la paie · Expéditions · Modules · Réglages
+  menu après : Accueil · Équipe · Personnes · Embauches · Communication & reporting · Contrats · Planning & temps · Aujourd'hui · Planning · Temps & pointages · Absences · Documents · Préparation de la paie · Expéditions · Réglages
+
+## admin-flag-only
+  menu avant : Accueil · Mon espace
+  menu après : Accueil · Mon espace
+  accueil : {"decisionsWidget":true,"customize":true} → {"decisionsWidget":true,"customize":false}
+
+## planning
+  menu avant : Accueil · Équipe · Vue RH · Personnes · Communication & reporting · Contrats · Planning · Réglages
+  menu après : Accueil · Personnes · Planning & temps · Aujourd'hui · Planning
+  page /wf/contracts : ok → 403
+  page /wf/communications : ok → 403
+  page /wf/settings/general : ok [403 /api/workforce/signature/options] → 403
+  page /wf/organization/departments : ok → 403
+  api /workforce/time-policies : 200 → 403
+  api /workforce/settings : 200 → 403
+  api /workforce/contracts : 200 → 403
+  api /workforce/announcements : 200 → 403
+  accueil : {"decisionsWidget":true,"customize":true} → {"decisionsWidget":true,"customize":false}
+
+## planning-op
+  menu avant : Accueil · Équipe · Vue RH · Personnes · Communication & reporting · Contrats · Planning · Réglages
+  menu après : Accueil · Personnes · Planning & temps · Aujourd'hui · Planning
+  page /wf/contracts : ok → 403
+  page /wf/communications : ok → 403
+  page /wf/organization/departments : ok → 403
+  page /wf/time : →/wf/planning [403 /api/workforce/time-entries/cockpit/board,403 /api/workforce/time-entries/cockpit/summary] → →/wf/planning [403 /api/workforce/time-entries/cockpit/summary,403 /api/workforce/time-entries/cockpit/board]
+  api /workforce/time-policies : 200 → 403
+  api /workforce/settings : 200 → 403
+  api /workforce/contracts : 200 → 403
+  api /workforce/announcements : 200 → 403
+
+## rh-nopay
+  menu avant : Accueil · À décider 1 · Équipe · Vue RH · Personnes · Embauches · Communication & reporting · Contrats · Documents · Réglages
+  menu après : Accueil · Équipe · Personnes · Embauches · Communication & reporting · Contrats · Planning & temps · Aujourd'hui · Absences · Documents · Réglages
+  page /wf/settings/general : ok [403 /api/workforce/signature/options] → ok
+  page /wf/leave : 403 → ok
+  page /wf/leave/files : 403 → ok
+  api /workforce/leaves : 403 → 200
+
+## rh-op
+  menu avant : Accueil · À décider 1 · Équipe · Vue RH · Personnes · Embauches · Communication & reporting · Contrats · Réglages
+  menu après : Accueil · Équipe · Personnes · Embauches · Communication & reporting · Contrats · Planning & temps · Aujourd'hui · Absences · Réglages
+  page /wf/leave : 403 → ok
+  page /wf/leave/files : 403 → ok
+  api /workforce/leaves : 403 → 200
+  accueil : {"decisionsWidget":true,"customize":false} → {"decisionsWidget":true,"customize":true}
+
+## pay-read
+  menu avant : Accueil · Équipe · Vue RH · Personnes · Communication & reporting · Contrats · Temps & pointages · Préparation de la paie · Réglages
+  menu après : Accueil · Personnes · Planning & temps · Aujourd'hui · Temps & pointages · Préparation de la paie
+  page /wf/contracts : ok → 403
+  page /wf/communications : ok → 403
+  page /wf/settings/general : ok [403 /api/workforce/signature/options] → 403
+  page /wf/organization/departments : ok → 403
+  api /workforce/time-policies : 200 → 403
+  api /workforce/settings : 200 → 403
+  api /workforce/contracts : 200 → 403
+  api /workforce/announcements : 200 → 403
+  accueil : {"decisionsWidget":true,"customize":true} → {"decisionsWidget":true,"customize":false}
+
+## abs-noconf
+  menu avant : Accueil · À décider 1 · Équipe · Vue RH · Personnes · Communication & reporting · Contrats · Documents · Réglages
+  menu après : Accueil · Personnes · Planning & temps · Aujourd'hui · Absences · Documents · Réglages
+  page /wf/contracts : ok → 403
+  page /wf/communications : ok → 403
+  page /wf/settings/general : ok [403 /api/workforce/signature/options] → 403
+  page /wf/organization/departments : ok → 403
+  page /wf/leave : 403 → ok
+  page /wf/leave/files : 403 → ok
+  api /workforce/time-policies : 200 → 403
+  api /workforce/settings : 200 → 403
+  api /workforce/contracts : 200 → 403
+  api /workforce/announcements : 200 → 403
+  api /workforce/leaves : 403 → 200
+
+## emp-mgr
+  menu avant : Accueil · À décider · Équipe · Vue RH · Personnes · Communication & reporting · Contrats · Planning & temps · Temps & pointages · Absences · Réglages
+  menu après : Accueil · Personnes · Planning & temps · Aujourd'hui · Temps & pointages · Absences
+  page /wf/contracts : ok → 403
+  page /wf/communications : ok → 403
+  page /wf/settings/general : ok [403 /api/workforce/signature/options] → 403
+  page /wf/organization/departments : ok → 403
+  api /workforce/time-policies : 200 → 403
+  api /workforce/settings : 200 → 403
+  api /workforce/contracts : 200 → 403
+  api /workforce/announcements : 200 → 403
+
+## manager
+  menu avant : Accueil · À décider 5 · Équipe · Vue RH · Personnes · Communication & reporting · Contrats · Planning & temps · Planning · Temps & pointages · Absences · Réglages
+  menu après : Accueil · Personnes · Planning & temps · Aujourd'hui · Planning · Temps & pointages · Absences
+  page /wf/contracts : ok → 403
+  page /wf/communications : ok → 403
+  page /wf/settings/general : ok [403 /api/workforce/signature/options] → 403
+  page /wf/organization/departments : ok → 403
+  api /workforce/time-policies : 200 → 403
+  api /workforce/settings : 200 → 403
+  api /workforce/contracts : 200 → 403
+  api /workforce/announcements : 200 → 403
+
+## employee
+  menu avant : Accueil · Temps & pointages · Mon espace · Mon activité
+  menu après : Accueil · Temps & pointages · Mon espace · Mon activité
+
+## driver
+  menu avant : Accueil · Mes livraisons · Mon espace · Mon activité
+  menu après : Accueil · Mes livraisons · Mon espace · Mon activité
+
+## super-admin
+  menu avant : dashboard · platform-messaging · platform-companies · communications · platform-billing · catalog · platform-access · contract-templates · workforceReferentials · settings · operations
+  menu après : dashboard · platform-messaging · platform-companies · communications · platform-billing · catalog · platform-access · contract-templates · workforceReferentials · settings · operations
+
+## p-companies
+  menu avant : platform-companies
+  menu après : platform-companies
+
+## p-modules
+  menu avant : catalog
+  menu après : catalog

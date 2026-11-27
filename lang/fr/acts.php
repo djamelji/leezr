@@ -20,7 +20,7 @@ return [
     'payroll_not_salaried' => 'Indépendant / prestataire : pas de préparation de paie ; ses prestations validées sont exportées comme prestations à régler.',
     'payroll_currency_mismatch' => 'Des prestations sont dans une autre devise que la rémunération : non intégrées.',
     'payroll_pending' => ':count prestation(s) en attente de décision ou contestée(s) : non intégrées.',
-    'payroll_piece_minimum' => 'Rémunération à l\'acte : la rémunération minimale applicable n\'est pas publiée par le Market ; elle n\'est pas vérifiée.',
+    'payroll_piece_minimum' => 'Rémunération à l\'acte : la rémunération minimale applicable n\'est pas prévue par la réglementation du pays ; elle n\'est pas vérifiée.',
     'export_cols' => ['employee_number' => 'Matricule', 'name' => 'Nom', 'status' => 'Statut', 'date' => 'Date', 'act' => 'Code', 'act_name' => 'Prestation',
         'quantity' => 'Quantité', 'unit_amount' => 'Tarif unitaire', 'total' => 'Total', 'currency' => 'Devise', 'reference' => 'Référence', 'record_id' => 'N° Leezr'],
     'status_to_confirm' => 'Statut à confirmer : le contrat (freelance ou contrat de travail) ne correspond pas au statut déclaré. Ni ligne de paie, ni congés, ni export tant qu\'il n\'est pas confirmé dans la fiche.',

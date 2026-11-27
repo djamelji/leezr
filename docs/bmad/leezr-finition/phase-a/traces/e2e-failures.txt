@@ -1,0 +1,63 @@
+# E2E full campaign — failures (572 tests each, same fixtures chain, fresh marked clones)
+## before (isolated worktree @ 8c20edce, clone leezr_audit_pa0) : 507 passed / 50 failed / 14 skipped / 1 did not run
+## after (phase A working tree, clone leezr_audit_pa2) : 515 passed / 41 failed / 14 skipped / 2 did not run
+
+### failing before AND after (pre-existing, 37)
+tests/e2e/adr787-recette.spec.js › manager sans fiche salarié : pas de compteur trompeur
+tests/e2e/adr794-module-proposals.spec.js › propriétaire : découvrir les propositions des modules, aperçu serveur, aucune écriture
+tests/e2e/audit842-closure862-recipe.spec.js › Planning : trois actions d’en-tête, la phrase tient ; Exporter et Préférences dans « ⋯ »
+tests/e2e/audit842-m10-recipe.spec.js › Company : ajouter une personne avec invitation, e-mail reçu
+tests/e2e/audit842-m31-recipe.spec.js › Chauffeur historique (société 1) — annuaire, réglages, livraisons, isolation
+tests/e2e/audit842-m31-recipe.spec.js › Chauffeur historique (société 101) — coffre documentaire retiré, ses documents conservés
+tests/e2e/audit842-m31-recipe.spec.js › Manager Workforce en lecture seule — réglages lisibles, aucune commande interdite
+tests/e2e/audit842-m7-recipe.spec.js › Équipe entière : aperçu, avertissements, 5 fichiers téléchargés et vérifiés
+tests/e2e/audit842-m8-recipe.spec.js › Company : comprendre, exporter (archive vérifiée), expiration, révocation Platform, résiliation et annulation
+tests/e2e/audit842-m9-recipe.spec.js › Company : planification (lectures, opérations annulables), signature, documents, collaborateurs, facture PDF
+tests/e2e/audit842-m9-recipe.spec.js › Platform : connexion et RBAC, boîte e-mail, facture PDF identique, supervision fin de contrat
+tests/e2e/audit842-people858-recipe.spec.js › 9 Permissions : chaque profil ne voit que ce qui lui est permis
+tests/e2e/audit842-workspace857-recipe.spec.js › Autre métier, utilisateur limité, paie : rien d’inventé, rien d’interdit
+tests/e2e/dashboard-limited-perf.spec.js › dispatcher (alice) — dashboard management filtré
+tests/e2e/dashboard-limited-perf.spec.js › parcours driver (bob) — pas de 403 parasite
+tests/e2e/e3r-r3.spec.js › AppResponsiveDataView : table desktop / liste mobile + état préservé au changement de largeur
+tests/e2e/e3r-r3.spec.js › SmartActionBar : filtrage par permission (laboratoire)
+tests/e2e/hrux-after.spec.js › after: employee fiche shows onboarding checklist
+tests/e2e/hrux4-first-day.spec.js › W-HR-UX-4 — premier jour du salarié, A→Z (RH + salarié + manager)
+tests/e2e/hrux5-dev-rh.spec.js › W-HR-UX-5 — parcours RH sur DEV réel (création → poste/manager → contrat → planning fiche)
+tests/e2e/platform-reconciliation-page-verify.spec.js › navigation from /platform/billing/overview to the reconciliation tab works
+tests/e2e/platform-usage-consolidation.spec.js › view_ai only: AI section only, NO resource overview, no forbidden usage call
+tests/e2e/platform-usage-consolidation.spec.js › view_usage_monitoring only: resource sections, NO AI section, no forbidden AI call
+tests/e2e/presentation-resize.spec.js › ADR-748b — resize dynamique : le graphe ne disparaît jamais
+tests/e2e/profile-crud.spec.js › company profile update persists (NAV→API→DB→UI)
+tests/e2e/security-suspend-recette.spec.js › SECURITY-1 — suspend UI + live enforcement loop (local fixture)
+tests/e2e/ui-lab-a11y.spec.js › dashboard réel — contraste primary AA light & dark
+tests/e2e/ui-lab-a11y.spec.js › ui-lab — a11y light & dark
+tests/e2e/ui-lab-capture.spec.js › ui-lab reference page — all viewports & themes
+tests/e2e/ux2-team.spec.js › UX2 parcours exécutés (propriétaire, registre d'exécution)
+tests/e2e/ux2-team.spec.js › UX2 profil — dispatcher (Members sans droits Workforce)
+tests/e2e/ux5-settings.spec.js › UX5 parcours propriétaire (lecture) : hub, rôle, absence, factures, intégration, retour
+tests/e2e/workforce-grid-refonte.spec.js › desktop : blocs métier + résumé heures + bascule vue par postes
+tests/e2e/workforce-lot4a-dnd.spec.js › A — modèle glissé vers une cellule : création serveur + persistance après reload
+tests/e2e/workforce-lot4b3-copy.spec.js › copier la semaine : prévisualisation → confirmation → persistance
+tests/e2e/workforce-lot4b3b-undo.spec.js › C — copie de semaine → Annuler global (tous les brouillons retirés, sources intactes)
+tests/e2e/wsig12-internal-journey.spec.js › internal signer: no session refused, wrong account refused, correct account signs; two valid pdfsig
+
+### failing before only (repaired by phase A)
+tests/e2e/adr771-generated-documents.spec.js › fiche Collaborateur : les documents générés (contrat compris) sont dans le dossier
+tests/e2e/adr796-onboarding.spec.js › parcours complet : invitation e-mail, dossier mobile, quarantaine, validation RH
+tests/e2e/adr799-jobdomain-tabs-working-time.spec.js › A — JobDomain en six onglets, preset publié depuis son onglet
+tests/e2e/adr799-jobdomain-tabs-working-time.spec.js › B — assistant Company : temps de travail
+tests/e2e/audit842-files859-recipe.spec.js › Dossiers sans et avec compte, complet / incomplet / à collecter, exigences selon le poste
+tests/e2e/audit842-files859-recipe.spec.js › Embauche complète jusqu’à l’intégration finalisée
+tests/e2e/billing-persona-matrix.spec.js › LOT 8 — billing persona matrix › company owner: billing overview responsive + dark (persona = owner)
+tests/e2e/m7-lot3-self-service.spec.js › signatures : demande créée par le moteur réel → « Mes signatures » → cérémonie existante
+tests/e2e/ux0-intent-navigation.spec.js › UX0 — manager (manager à permissions limitées)
+tests/e2e/ux0-intent-navigation.spec.js › UX0 — owner (propriétaire, aussi salarié)
+tests/e2e/ux0-intent-navigation.spec.js › UX0 — rh (RH sans paie)
+tests/e2e/ux5-settings.spec.js › UX5 profils : entrées du hub = pages réellement accessibles
+tests/e2e/workforce-lot3-complement.spec.js › A — absence partielle : décompte proportionnel + champs heures rendus
+
+### failing after only (requalified, see README)
+tests/e2e/dashboard-p1-a11y.spec.js › dashboard a11y — 0 serious/critical (light + dark)
+tests/e2e/m7-lot4-recette.spec.js › responsive : aucun débordement, aucun chargement bloqué, clair et sombre
+tests/e2e/ux6-modules-nav.spec.js › Modules : entrée principale pour le propriétaire, hors Réglages (desktop, mobile)
+tests/e2e/workforce-nav-e2-recette.spec.js › nav reflète les capacités de ops@leezr.test

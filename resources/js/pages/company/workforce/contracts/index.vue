@@ -8,8 +8,7 @@ import { $api } from '@/utils/api'
 import { formatDate } from '@/utils/datetime'
 import { useDisplay } from 'vuetify'
 
-definePage({ meta: { module: 'workforce', permission: 'workforce.view' } })
-
+definePage({ meta: { module: 'workforce', permission: 'workforce.contracts' } }) // ADR-914 A (FA-06) : the register needs the contract right
 const { t, te } = useI18n()
 const { smAndDown } = useDisplay() // ADR-888 — rows stacked on phones instead of a clipped table
 

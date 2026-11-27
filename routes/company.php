@@ -82,8 +82,9 @@ Route::get('/realtime/stream', RealtimeStreamController::class);
 Route::get('/dashboard/widgets/catalog', [CompanyDashboardWidgetController::class, 'catalog']);
 Route::post('/dashboard/widgets/data', [CompanyDashboardWidgetController::class, 'batchResolve']);
 Route::get('/dashboard/layout', [CompanyDashboardLayoutController::class, 'show']);
-Route::put('/dashboard/layout', [CompanyDashboardLayoutController::class, 'update'])
-    ->middleware('company.access:manage-structure');
+// ADR-914 A (FA-23) — a PERSONAL layout (company_id + user_id), filtered by the user's permissioned widget catalogue : no
+// « administrative » gate (it opened nothing more and closed the feature to non-administrative roles).
+Route::put('/dashboard/layout', [CompanyDashboardLayoutController::class, 'update']);
 Route::get('/dashboard/suggestions', [CompanyDashboardLayoutController::class, 'suggestions']);
 // ADR-776 (UX1) — « À traiter » : contributions des modules actifs, filtrées par les droits réels.
 Route::get('/dashboard/priorities', \App\Modules\Core\Dashboard\Http\HomePrioritiesController::class);
@@ -731,7 +732,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::delete('departments/{id}', [\App\Modules\Workforce\Employees\Http\DepartmentController::class, 'destroy'])->middleware($perm('workforce.manage'));
 
     // Paramètres RH — hub agrégateur (ADR-639 / W-B)
-    Route::get('settings', [\App\Modules\Workforce\Settings\Http\WorkforceSettingsController::class, 'index'])->middleware($perm('workforce.view'));
+    Route::get('settings', [\App\Modules\Workforce\Settings\Http\WorkforceSettingsController::class, 'index'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware()); // ADR-914 A (DP-4)
 
     // Onboarding RH (ADR-637 / W-F) : état+contexte (view) ; démarrage/étapes/finalisation (manage)
     Route::get('onboarding', [\App\Modules\Workforce\Onboarding\Http\WorkforceOnboardingController::class, 'show'])->middleware($perm('workforce.view'));
@@ -758,9 +759,9 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // Employees — view to read, manage to mutate
     // Workforce configuration cockpit (§8) — read = view, write = manage (mandatory rules
     // additionally protected in the resolver). Isolated per Company via CompanyScope.
-    Route::get('config/breaks', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'breaks'])->middleware($perm('workforce.view'));
+    Route::get('config/breaks', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'breaks'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware()); // ADR-914 A (DP-4)
     Route::put('config/breaks/{rule}', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'setBreak'])->middleware($perm('workforce.manage'));
-    Route::get('config/work-time', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'workTime'])->middleware($perm('workforce.view'));
+    Route::get('config/work-time', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'workTime'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware()); // ADR-914 A (DP-4)
     Route::put('config/work-time/{rule}', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'setWorkTime'])->middleware($perm('workforce.manage'));
     // W-G4B : premier jour de semaine (préférence Company explicite).
     // ADR-874 — Vue RH (cockpit opérationnel, périmètre du lecteur)
@@ -769,13 +770,13 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     $ext = \App\Modules\Workforce\Extensions\ExtensionsController::class;
     Route::post('expenses/{id}/decide', [$ext, 'decideExpense'])->whereNumber('id')->middleware($perm('workforce.expenses_approve'));
     Route::get('expenses/{id}/receipt', [\App\Modules\Workforce\Expenses\ExpenseReceiptController::class, 'show'])->whereNumber('id')->middleware($perm('workforce.expenses_approve')); // ADR-898
-    Route::get('announcements', [$ext, 'announcements'])->middleware($perm('workforce.view'));
+    Route::get('announcements', [$ext, 'announcements'])->middleware($perm('workforce.view'))->middleware('company.access:use-any-permission,workforce.announcements_manage|workforce.view_all'); // ADR-914 A (FA-06)
     Route::post('announcements', [$ext, 'publish'])->middleware([$perm('workforce.announcements_manage'), 'throttle:20,1']);
     Route::get('reporting', [$ext, 'report'])->middleware($perm('workforce.view'));
     // ADR-870 — politiques de suivi du temps (lecture workforce.view, écriture workforce.manage), déclarations
     // journalières (mode B), positions de pointage (droit dédié, consultation journalisée), QR de site.
     $tp = \App\Modules\Workforce\Time\Policies\TimePolicyController::class;
-    Route::get('time-policies', [$tp, 'index'])->middleware($perm('workforce.view'));
+    Route::get('time-policies', [$tp, 'index'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware()); // ADR-914 A (DP-4)
     Route::post('time-policies', [$tp, 'store'])->middleware($perm('workforce.manage'));
     Route::put('time-policies/{id}', [$tp, 'update'])->whereNumber('id')->middleware($perm('workforce.manage'));
     Route::post('time-policies/{id}/default', [$tp, 'makeDefault'])->whereNumber('id')->middleware($perm('workforce.manage'));
@@ -789,7 +790,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('day-declarations/{id}/decide', [$tp, 'decideDay'])->whereNumber('id')->middleware($perm('workforce.view')); // + timesheet_approve(_team) checked in the controller
     // Lot 1 (ADR-907) — acts / services : catalogue + dated rates, acts of a person, decisions, exports, worker status
     $ac = \App\Modules\Workforce\Acts\ActController::class;
-    Route::get('acts/catalogue', [$ac, 'catalogue'])->middleware($perm('workforce.view'));
+    Route::get('acts/catalogue', [$ac, 'catalogue'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware()); // ADR-914 A (DP-4)
     Route::post('acts/types', [$ac, 'storeType'])->middleware($perm('workforce.manage'));
     Route::put('acts/types/{id}', [$ac, 'storeType'])->whereNumber('id')->middleware($perm('workforce.manage'));
     Route::post('acts/rates', [$ac, 'storeRate'])->middleware($perm('workforce.manage'));
@@ -830,7 +831,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('locations/{locationId}/site-qr', [$tp, 'siteQr'])->whereNumber('locationId')->middleware($perm('workforce.manage'));
     Route::get('config/week-start', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'weekStart'])->middleware($perm('workforce.view'));
     // ADR-799 — assistant « Temps de travail » : cadre confirmé par la société, rythme, repos, horaires, comportement
-    Route::get('working-time-setup', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'show'])->middleware($perm('workforce.view'));
+    Route::get('working-time-setup', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'show'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware()); // ADR-914 A (DP-4)
     Route::put('working-time-setup', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'save'])->middleware($perm('workforce.manage'));
     Route::post('working-time-setup/convention', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'confirmConvention'])->middleware($perm('workforce.manage'));
     Route::put('config/week-start', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'setWeekStart'])->middleware($perm('workforce.manage'));
@@ -905,7 +906,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('employees/{id}/access/revoke', [\App\Modules\Workforce\Employees\Http\EmployeeAccessController::class, 'revokeAccess'])->whereNumber('id')->middleware($perm('members.manage'));
 
     // Contracts — view to read, contracts to create/activate
-    Route::get('contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'register'])->middleware($perm('workforce.view')); // ADR-822 : registre
+    Route::get('contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'register'])->middleware($perm('workforce.view'))->middleware($perm('workforce.contracts')); // ADR-914 A (FA-06) : the register needs the contract right // ADR-822 : registre
     Route::get('employees/{employeeId}/contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'index'])->middleware([$perm('workforce.view'), $employeeScope]);
     // ADR-867 — avenants : situation à une date (lecture) et cycle de vie (écriture, verrou + version)
     $am = \App\Modules\Workforce\Contract\Amendments\AmendmentController::class;
@@ -960,20 +961,20 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('time-entries/{id}/break/end', [\App\Modules\Workforce\Employees\Http\TimeEntryController::class, 'endBreak'])->middleware($perm('workforce.time_manage'));
 
     // Leave — leave_request to view/create, leave_approve to approve/reject/cancel, leave_manage for types
-    Route::get('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'index'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::get('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'index'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'store'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/types/{id}/archive', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'archive'])->whereNumber('id')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::get('leaves/closing-preview', [\App\Modules\Workforce\Leave\LeaveClosingController::class, 'preview'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // C5 (ADR-909) : consequences only, never applied
     Route::get('leaves/type-templates', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'templates'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::put('leaves/types/{id}', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'update'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::delete('leaves/types/{id}', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'destroy'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
-    Route::get('leaves/calendar', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'calendar'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
-    Route::get('leaves/statistics', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'statistics'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
-    Route::get('leaves', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'index'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::get('leaves/calendar', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'calendar'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::get('leaves/statistics', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'statistics'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::get('leaves', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'index'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'store'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/deduction-preview', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'deductionPreview'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('employees/{employeeId}/leave-adjustments', [\App\Modules\Workforce\Employees\Http\LeaveAdjustmentController::class, 'store'])->whereNumber('employeeId')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-895 : ajustement de solde audité
-    Route::get('leaves/balances', \App\Modules\Workforce\Employees\Http\LeaveTeamBalanceController::class)->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804 // ADR-823 : soldes de l'équipe (périmètre)
+    Route::get('leaves/balances', \App\Modules\Workforce\Employees\Http\LeaveTeamBalanceController::class)->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804 // ADR-823 : soldes de l'équipe (périmètre)
     Route::get('leaves/{id}', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'show'])->whereNumber('id')->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::get('leaves/{id}/impacted-shifts', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'impactedShifts'])->whereNumber('id')->middleware($perm('workforce.leave_approve'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/{id}/approve', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'approve'])->whereNumber('id')->middleware($perm('workforce.leave_approve'))->middleware('company.access:use-module,workforce_leave'); // ADR-804

@@ -288,8 +288,13 @@ class Adr870TimePoliciesTest extends TestCase
         $this->assertFalse($channels['whatsapp']);
         $this->assertFalse($channels['telegram']);
         $this->assertTrue($channels['qr']);
-        // read-only without workforce.manage
-        $reader = $this->member($this->c, 'user', ['workforce.view']);
+        // ADR-914 A (DP-4 = b) — the general consultation right alone reads no setting ; a configuring right reads them
+        $this->as($this->member($this->c, 'user', ['workforce.view']))->getJson('/api/workforce/time-policies')->assertForbidden();
+        // a configuring right is delegable to an administrative role only (delegation policy) ; it reads, never writes policies
+        $readerRole = CompanyRole::create(['company_id' => $this->c->id, 'key' => 'r'.uniqid(), 'name' => 'Settings', 'is_administrative' => true]);
+        $readerRole->syncPermissionsSafe(CompanyPermission::whereIn('key', ['workforce.view', 'settings.manage'])->pluck('id')->all());
+        $reader = User::factory()->create();
+        $this->c->memberships()->create(['user_id' => $reader->id, 'role' => 'user', 'company_role_id' => $readerRole->id]);
         $this->as($reader)->getJson('/api/workforce/time-policies')->assertOk();
         $this->as($reader)->postJson('/api/workforce/time-policies', ['name' => 'X', 'mode' => 'A'])->assertForbidden();
     }

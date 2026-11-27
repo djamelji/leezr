@@ -1,6 +1,6 @@
 // @ts-check
-// ADR-782 (UX6) — « Modules » : entrée principale du menu (desktop et mobile), absente des Réglages,
-// visible seulement avec `modules.manage` ; la page catalogue s'ouvre sans erreur ni débordement.
+// ADR-782 (UX6), revised by ADR-914 A (DP-2) — « Fonctionnalités » (the module catalogue) is a section of the single
+// Réglages space, no longer a main menu entry ; visible only with `modules.manage` ; the page opens without error or overflow.
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
@@ -8,21 +8,20 @@ import { apiRequest, loginCompany } from './helpers.js'
 const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/ux6-782` : 'docs/bmad/ux6-782' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const watch = page => { const bad = []; page.on('pageerror', e => bad.push(String(e.message).slice(0, 160))); page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 500) bad.push(`${r.status()} ${r.url()}`) }); return bad }
 
-test('Modules : entrée principale pour le propriétaire, hors Réglages (desktop, mobile)', async ({ page }) => {
+test('Fonctionnalités : section des Réglages pour le propriétaire, pas une entrée principale (desktop, mobile)', async ({ page }) => {
   const bad = watch(page)
   await loginCompany(page, 'owner@leezr.test')
   const nav = (await apiRequest(page, { path: '/api/nav' })).json
   const keys = (nav.groups || []).filter(g => g.placement === 'nav').map(g => g.key)
-  expect(keys.indexOf('modules'), 'espace Modules avant Réglages').toBeGreaterThan(-1)
-  expect(keys.indexOf('modules')).toBeLessThan(keys.indexOf('settings'))
-  const hub = (nav.groups.find(g => g.key === 'settings')?.items?.[0]?.children || []).map(c => c.key)
-  expect(hub, 'Modules absent du hub Réglages').not.toContain('modules')
+  expect(keys, 'no main « Modules » space').not.toContain('modules')
+  const hub = (nav.groups.find(g => g.key === 'settings')?.items?.[0]?.children || [])
+  expect(hub.find(c => c.key === 'modules')?.settings?.section, 'Fonctionnalités in the Réglages hub').toBe('features')
 
   await page.goto('/dashboard', { waitUntil: 'networkidle' })
-  const link = page.locator('.layout-vertical-nav a[href="/company/modules"]').first()
-  await expect(link).toBeVisible()
-  await link.click()
-  await page.waitForURL(/\/company\/modules$/)
+  await expect(page.locator('.layout-vertical-nav a[href="/company/modules"]'), 'not a main entry').toHaveCount(0)
+  await page.goto('/company/settings', { waitUntil: 'networkidle' })
+  await page.locator('[data-test="settings-entry-modules"]').first().click()
+  await page.waitForURL(/\/company\/modules(\?from=settings)?$/)
   await expect(page.locator('[data-test="modules-summary"]')).toBeVisible()
   await page.screenshot({ path: `${OUT}/after-modules-desktop-light.jpg`, type: 'jpeg', quality: 60 })
 
@@ -31,10 +30,9 @@ test('Modules : entrée principale pour le propriétaire, hors Réglages (deskto
   await page.waitForTimeout(1200)
   expect(await page.evaluate(() => document.documentElement.scrollWidth), 'mobile sans débordement').toBeLessThanOrEqual(390)
   await page.screenshot({ path: `${OUT}/after-modules-mobile-light.jpg`, type: 'jpeg', quality: 60, fullPage: true })
-  // Menu mobile : l'entrée est dans le tiroir de navigation.
-  await page.locator('.layout-navbar .nav-item-toggle, .layout-navbar [class*="menu"] button, .layout-navbar button').first().click().catch(() => {})
-  await page.waitForTimeout(600)
-  await expect(page.locator('.layout-vertical-nav a[href="/company/modules"]').first()).toBeVisible()
+  // Mobile : reached from Réglages as on desktop.
+  await page.goto('/company/settings', { waitUntil: 'networkidle' })
+  await expect(page.locator('[data-test="settings-entry-modules"]').first()).toBeVisible()
   await page.screenshot({ path: `${OUT}/after-modules-mobile-menu.jpg`, type: 'jpeg', quality: 60 })
   expect(bad).toEqual([])
 })
@@ -45,7 +43,8 @@ test('Modules : invisible et refusé sans modules.manage', async ({ page }) => {
     await page.context().clearCookies()
     await loginCompany(page, `${who}@leezr.test`)
     const nav = (await apiRequest(page, { path: '/api/nav' })).json
-    const has = (nav.groups || []).some(g => g.key === 'modules')
+    const keys = JSON.stringify(nav.groups || []) // the entry may only live in the Réglages hub (ADR-914 A) : search every level
+    const has = /"key":"modules"/.test(keys)
     await page.goto('/company/modules', { waitUntil: 'networkidle' })
     await page.waitForTimeout(600)
     result[who] = { navEntry: has, landed: new URL(page.url()).pathname }

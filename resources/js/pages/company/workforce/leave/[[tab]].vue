@@ -22,8 +22,7 @@ import LeaveCalendar from './_LeaveCalendar.vue'
 import LeaveRequestDetailDialog from './_LeaveRequestDetailDialog.vue'
 
 // ADR-820 — onglet dans le chemin (/leave/{calendar|config}), nom historique conservé, ancien `?tab=` réécrit.
-definePage({ name: 'company-workforce-leave', meta: { module: 'workforce_leave', permission: 'workforce.leave_request', anyPermission: ['workforce.leave_view_all', 'workforce.leave_approve'] } })
-
+definePage({ name: 'company-workforce-leave', meta: { module: 'workforce_leave', anyPermission: ['workforce.leave_view_all', 'workforce.leave_approve', 'workforce.leave_manage'] } }) // ADR-914 A : the collective handling of absences, whatever the job title
 const { t, locale } = useI18n()
 const { width: viewportWidth } = useDisplay()
 const { toast } = useAppToast()

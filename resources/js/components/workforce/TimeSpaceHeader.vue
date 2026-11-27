@@ -7,7 +7,6 @@
 // de supervision, et aucune permission n'est élargie.
 import { useDisplay } from 'vuetify'
 import { useCompanyPermissionContext } from '@/composables/useCompanyPermissionContext'
-import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
 import { useSettingsEntry } from '@/composables/useSettingsEntry'
 import TimeExportDialog from '@/components/workforce/TimeExportDialog.vue'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
@@ -21,18 +20,17 @@ const props = defineProps({
 const { t } = useI18n()
 const slots = useSlots()
 const { smAndDown } = useDisplay()
+
 // ADR-862 (L7 closure) — a view that brings its own secondary actions (#more) gets ONE « ⋯ » menu holding them,
 // the export and the preferences : Planning went from five header controls (description squeezed at 1440 px) to three.
 // ADR-905.2 — read at EVERY render, never cached : `slots` is not reactive, so a computed() kept its first value — a page
 // opened on a view without #more (Planning › Modèles) never got its « ⋯ » back on the week view (secondary actions lost
 // until a reload).
 const folded = () => !!slots.more
-const { can, moduleActive } = useCompanyPermissionContext()
-const space = usePersonalSpaceStore()
+const { can } = useCompanyPermissionContext()
+
 // ADR-781 (UX5) — les préférences de l'espace, à un clic, seulement si l'utilisateur peut les ouvrir.
 const { to: preferencesTo } = useSettingsEntry('workforce-settings')
-
-onMounted(() => { space.load() })
 
 // ADR-844 (M7, FUN-06) — export of the space's data, from the space itself (no new menu entry), with the
 // same right as the employees export ; the dialog starts on the data of the current view.
@@ -40,37 +38,13 @@ const exportOpen = ref(false)
 const canExport = computed(() => props.active !== 'me' && can('workforce.export'))
 const exportPreset = computed(() => ({ planning: ['planning'], time: ['daily', 'entries'], leave: ['leaves'] }[props.active] || ['daily']))
 
-const views = computed(() => [
-  {
-    key: 'planning',
-    icon: 'tabler-calendar-week',
-    to: { name: 'company-workforce-planning' },
-    show: moduleActive('workforce_planning') && can('workforce.planning_view'),
-  },
-  {
-    key: 'time',
-    icon: 'tabler-clock',
-    to: { name: 'company-workforce-time' },
-    show: moduleActive('workforce') && can('workforce.timesheet_view'),
-  },
-  {
-    key: 'leave',
-    icon: 'tabler-beach',
-    to: { name: 'company-workforce-leave' },
-    show: moduleActive('workforce_leave') && can('workforce.leave_request')
-      && (can('workforce.leave_view_all') || can('workforce.leave_approve')),
-  },
-  {
-    key: 'me',
-    icon: 'tabler-calendar-time',
-    to: { name: 'company-workforce-me' },
-    show: space.can('time_clock'),
-  },
-].filter(v => v.show || v.key === props.active))
+// ADR-914 A (FA-13) — no view bar any more : it repeated the menu (Planning · Temps · Absences · Mon activité). Each view
+// is reached from the menu, under its own permission ; the header keeps the title, the export and the preferences.
 
 // ADR-861 (L7.8) — the four views no longer share one bare title : « Planning & temps » becomes the family line,
 // each view gets its own title, sentence and browser-tab title (same pattern as Billing / Settings / Documents).
 const pageTitle = computed(() => (props.active === 'me' ? t('timeSpace.meTitle') : t(`timeSpace.views.${props.active}`)))
+
 watchEffect(() => { if (!props.bare) document.title = `${pageTitle.value} · ${t('timeSpace.title')} · Leezr` })
 </script>
 
@@ -152,36 +126,6 @@ watchEffect(() => { if (!props.bare) document.title = `${pageTitle.value} · ${t
     >
       <slot name="actions" />
     </div>
-    <VTabs
-      v-if="!bare && views.length > 1"
-      :model-value="active"
-      color="primary"
-      :grow="smAndDown"
-      density="comfortable"
-      data-test="time-space-views"
-    >
-      <VTab
-        v-for="v in views"
-        :key="v.key"
-        :value="v.key"
-        :to="v.to"
-        :data-test="`time-space-${v.key}`"
-        :aria-label="t(`timeSpace.views.${v.key}`)"
-      >
-        <template v-if="!smAndDown">
-          <VIcon
-            :icon="v.icon"
-            start
-          />
-          {{ t(`timeSpace.views.${v.key}`) }}
-        </template>
-        <!-- Smartphone : libellé court seul, réparti sur la largeur (aucune troncature). -->
-        <span
-          v-else
-          class="text-body-2"
-        >{{ t(`timeSpace.short.${v.key}`) }}</span>
-      </VTab>
-    </VTabs>
     <TimeExportDialog
       v-if="canExport"
       v-model="exportOpen"
@@ -192,7 +136,4 @@ watchEffect(() => { if (!props.bare) document.title = `${pageTitle.value} · ${t
 
 <style scoped>
 .time-space-header__head { margin-block-end: 16px; }
-.time-space-header :deep(.v-tab) { min-inline-size: 0; padding-inline: 8px; }
-.time-space-header :deep(.v-slide-group__prev),
-.time-space-header :deep(.v-slide-group__next) { display: none; }
 </style>

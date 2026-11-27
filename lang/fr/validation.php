@@ -75,5 +75,5 @@ return [
     'mimetypes' => 'Format refusé : formats acceptés :values.',
     'image' => 'Le fichier doit être une image.',
     // CU (ADR-907)
-    'market_currency_missing' => 'La devise du pays de l\'entreprise n\'est pas configurée (Market) : aucune devise n\'est supposée.',
+    'market_currency_missing' => 'La devise du pays de l\'entreprise n\'est pas configurée : aucune devise n\'est supposée.',
 ];

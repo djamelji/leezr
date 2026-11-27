@@ -21,11 +21,13 @@ const nav = useNavStore()
 const settingsStore = useCompanySettingsStore()
 const { can } = useCompanyPermissionContext()
 
-const SECTIONS = ['company', 'organization', 'access', 'work', 'documents', 'billing', 'automation']
+// ADR-914 A (DP-2 = a) — five sections, by business responsibility : the company, how it organises its work, who
+// accesses what, which features it uses, its subscription. Automations / integrations are not offered (DP-16 = a).
+const SECTIONS = ['company', 'organization', 'access', 'features', 'billing']
 const SECTION_ICONS = {
-  company: 'tabler-building', organization: 'tabler-map-pin', access: 'tabler-shield-lock', work: 'tabler-briefcase',
-  documents: 'tabler-files', billing: 'tabler-receipt', automation: 'tabler-plug-connected',
+  company: 'tabler-building', organization: 'tabler-hierarchy-2', access: 'tabler-shield-lock', features: 'tabler-puzzle', billing: 'tabler-receipt',
 }
+const LEGACY_SECTION = { work: 'organization', documents: 'organization', automation: 'organization' }
 
 const entries = computed(() => {
   const group = nav.companyGroups.find(g => g.key === 'settings')
@@ -33,7 +35,7 @@ const entries = computed(() => {
 
   return (hub?.children || []).map(e => ({
     ...e,
-    section: e.settings?.section || 'automation',
+    section: LEGACY_SECTION[e.settings?.section] || e.settings?.section || 'organization',
     level: e.settings?.level || 'regular',
     label: t(`nav.company.${e.key}`),
     hint: te(`settingsHub.hints.${e.key}`) ? t(`settingsHub.hints.${e.key}`) : '',

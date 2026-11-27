@@ -99,7 +99,7 @@ async function run(item, action) {
           :label="t(`requests.types.${i.type}`)"
         />
       </VListItemTitle>
-      <VListItemSubtitle :class="{ 'request-sub--wrap': xs }">{{ describe(i) }}<template v-if="i.type !== 'time_correction'"> · {{ t('requests.since', { date: fmt(i.since) }) }}</template></VListItemSubtitle>
+      <VListItemSubtitle :class="{ 'request-sub--wrap': xs }">{{ describe(i) }}<template v-if="i.type !== 'time_correction' && i.since"> · {{ t('requests.since', { date: fmt(i.since) }) }}</template></VListItemSubtitle>
       <!-- ADR-898 — an attachment (expense receipt, antivirus-clean) opens from the request itself -->
       <VBtn
         v-if="i.attachment"

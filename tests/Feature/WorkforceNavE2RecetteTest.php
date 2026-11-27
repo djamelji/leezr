@@ -50,7 +50,7 @@ class WorkforceNavE2RecetteTest extends TestCase
         // ADR-766 (M7) : « Documents » RH n'est plus une entrée de nav workforce (consolidée dans l'espace
         // Documents unifié, onglet RH) — retirée de la recette nav workforce ; couverte par les tests Documents.
         'payroll' => ['workforce-payroll', '/workforce/payroll', 'workforce.payroll_prepare'],
-        'organization' => ['workforce-organization', '/workforce/departments', 'workforce.view'],
+        'organization' => ['workforce-organization', null, 'workforce.view + configuring right'], // ADR-914 A (DP-4) : departments stay a shared referential
         'settings' => ['workforce-settings', '/workforce/settings', 'workforce.view'],
     ];
 
@@ -125,6 +125,9 @@ class WorkforceNavE2RecetteTest extends TestCase
             // 2. SERVEUR : la garde de permission passe (autorisé) ou refuse en 403 (interdit).
             // « Accessible » = la garde laisse passer (statut ≠ 401/403 et pas d'erreur serveur) ;
             // un 422 (paramètres requis) prouve que la permission a été franchie, c'est suffisant.
+            if ($path === null) {
+                continue;
+            }
             $res = $this->actingAs($user)->getJson('/api'.$path, ['X-Company-Id' => $this->company->id]);
             if ($allowed) {
                 $this->assertNotSame(403, $res->status(), "[serveur] {$path} ne doit PAS être refusé ({$readPerm})");
@@ -151,10 +154,10 @@ class WorkforceNavE2RecetteTest extends TestCase
 
     public function test_manager_limite_equipe(): void
     {
-        // workforce.view seul : voit la liste (scopée équipe côté serveur), organisation, paramètres.
+        // workforce.view seul : voit la liste (scopée équipe côté serveur). ADR-914 A (DP-4 = b) : ni organisation ni paramètres.
         $perms = ['workforce.view'];
         $u = $this->userWith($perms, admin: false);
-        $this->assertMatrix($u, $perms, ['employees', 'organization', 'settings']);
+        $this->assertMatrix($u, $perms, ['employees']);
     }
 
     public function test_responsable_exploitation(): void

@@ -9,7 +9,7 @@ return [
     'bad_extension' => 'The extension starts the day after the end of the absence and cannot end before.',
     'not_stoppage' => 'This absence type is not a sick leave nor a work or commute accident.',
     'not_self' => 'You cannot decide on your own absence.',
-    'below_floor' => 'The document policy cannot be weaker than the one the Market imposes for this category (:floor).',
+    'below_floor' => 'The document policy cannot be weaker than the one the country\'s regulation imposes for this category (:floor).',
     'archived' => 'This absence type is archived: it cannot be used for a new absence.',
     'categories' => ['paid_leave' => 'Paid leave', 'sickness' => 'Sickness', 'work_accident' => 'Work accident', 'commute_accident' => 'Commute accident', 'authorized' => 'Authorised absence', 'personal' => 'Personal absence', 'unauthorized' => 'Unauthorised absence / to review', 'medical_appointment' => 'Medical appointment', 'family_event' => 'Family event', 'training' => 'Training', 'other' => 'Other'],
     'duration_not_allowed' => 'This absence type cannot be declared as “:kind”.',
@@ -18,7 +18,7 @@ return [
     'hours_unit_needs_hours' => 'This type is counted in hours: give the hours of the absence.',
     'payroll_authorization' => ':count absence(s) without an authorization decision (to review or not authorized): decide in the absence file.',
     'payroll_documents' => ':count absence(s) with a document expected, late or refused (information, no automatic deduction).',
-    'system_identity' => 'Type defined by the Market: only its policy can be changed.',
+    'system_identity' => 'Type defined by the country\'s regulation: only its policy can be changed.',
     // ADR-910 R2 (GA-31)
     'validator_required' => 'This absence type is validated by: :who. Your decision is not accepted.',
     'declarer_refused' => 'This absence type cannot be declared by you (reserved to: :who).',

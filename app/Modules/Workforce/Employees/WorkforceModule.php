@@ -42,26 +42,24 @@ class WorkforceModule implements ModuleDefinition
                     // ADR-818 — « Embauches » : dossiers d'embauche (sur place ou à distance), progression, finalisation.
                     ['key' => 'workforce-hiring', 'title' => 'Hiring', 'to' => ['name' => 'company-workforce-hiring'], 'icon' => 'tabler-user-check', 'permission' => 'workforce.manage', 'surface' => 'hr', 'group' => 'team', 'sort' => 15],
                     // ADR-822 — registre des contrats (lecture ; actions sur la fiche collaborateur).
-                    // ADR-874 — « Vue RH » : le cockpit opérationnel en direct, première entrée de l'espace Équipe.
-                    ['key' => 'workforce-cockpit', 'title' => 'HR view', 'to' => ['name' => 'company-workforce-cockpit'], 'icon' => 'tabler-layout-dashboard', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 2],
-                    // ADR-869 — « Demandes & validations » : gated by workforce.view (a decision right of an inactive or pending
-                    // module must never open a menu — ADR-808.1) ; the content is filtered server-side per decision right.
-                    // ADR-912 (U1) — « À décider » : its own entry, only for someone holding at least one DECISION right (a pure
-                    // viewer has nothing to decide) ; the badge is the total of the single read-model (tag `decisions`).
-                    ['key' => 'workforce-requests', 'title' => 'To decide', 'to' => ['name' => 'company-workforce-requests'], 'icon' => 'tabler-inbox', 'permission' => 'workforce.view',
-                        'anyPermission' => ['workforce.leave_approve', 'workforce.timesheet_approve', 'workforce.timesheet_approve_team', 'workforce.time_manage', 'workforce.expenses_approve',
-                            'workforce.planning_publish', 'workforce.planning_publish_team', 'workforce.contracts', 'documents.manage', 'roles.manage'],
-                        'tags' => ['decisions'], 'surface' => 'hr', 'group' => 'decide', 'sort' => 1],
-                    // ADR-873 — communication & reporting RH
-                    ['key' => 'workforce-communications', 'title' => 'Communication & reporting', 'to' => ['name' => 'company-workforce-communications'], 'icon' => 'tabler-speakerphone', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 15],
-                    ['key' => 'workforce-contracts', 'title' => 'Employment contracts', 'to' => ['name' => 'company-workforce-contracts'], 'icon' => 'tabler-file-text', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 16],
+                    // ADR-874 — the live operational day. ADR-914 A : it leaves « Équipe » and opens the Planning group as
+                    // « Aujourd'hui » : slots, absences, presence and replacements are handled in one place (B1 makes it a view).
+                    ['key' => 'workforce-cockpit', 'title' => 'Today', 'to' => ['name' => 'company-workforce-cockpit'], 'icon' => 'tabler-layout-dashboard', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'time', 'sort' => 1],
+                    // ADR-914 A (DP-1, DP-10 = b) — « À décider » is no longer a menu entry nor a badge : decisions are taken from
+                    // the Home widget, which links to the detailed list (company-workforce-requests, route and guard unchanged).
+                    // ADR-873 — communication & reporting RH. ADR-914 A (FA-06) : opened by its own rights (announcements or the
+                    // company-wide view), never by the general consultation right alone.
+                    ['key' => 'workforce-communications', 'title' => 'Communication & reporting', 'to' => ['name' => 'company-workforce-communications'], 'icon' => 'tabler-speakerphone', 'permission' => 'workforce.view',
+                        'anyPermission' => ['workforce.announcements_manage', 'workforce.view_all'], 'surface' => 'hr', 'group' => 'team', 'sort' => 15],
+                    // ADR-914 A (FA-06) — the contract register needs the contract right.
+                    ['key' => 'workforce-contracts', 'title' => 'Employment contracts', 'to' => ['name' => 'company-workforce-contracts'], 'icon' => 'tabler-file-text', 'permission' => 'workforce.contracts', 'allPermissions' => ['workforce.view'], 'surface' => 'hr', 'group' => 'team', 'sort' => 16],
                     ['key' => 'workforce-time', 'title' => 'Time Tracking', 'to' => ['name' => 'company-workforce-time'], 'icon' => 'tabler-clock', 'permission' => 'workforce.timesheet_view', 'surface' => 'hr', 'group' => 'time', 'sort' => 20],
-                    ['key' => 'workforce-organization', 'title' => 'Organization', 'to' => ['name' => 'company-workforce-organization-tab', 'params' => ['tab' => 'departments']], 'icon' => 'tabler-hierarchy-2', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'settings', 'sort' => 20, 'settings' => ['section' => 'organization', 'level' => 'essential']],
+                    ['key' => 'workforce-organization', 'title' => 'Organization', 'to' => ['name' => 'company-workforce-organization-tab', 'params' => ['tab' => 'departments']], 'icon' => 'tabler-hierarchy-2', 'permission' => \App\Modules\Workforce\Settings\WorkforceSettingsAccess::BASE, 'anyPermission' => \App\Modules\Workforce\Settings\WorkforceSettingsAccess::CONFIGURE, 'surface' => 'hr', 'group' => 'settings', 'sort' => 20, 'settings' => ['section' => 'organization', 'level' => 'essential']], // ADR-914 A (DP-4)
                     // ADR-639 (W-B) : « Paramètres RH » (hub agrégateur) remplace l'ancien lien « Configuration »
                     // dans la navigation ; la route configuration reste valide (redirige vers le hub — deep-links).
                     // ADR-792 (L2) : informations & documents demandés par poste — mode parallèle.
-                    ['key' => 'workforce-requirements', 'title' => 'Requested information & documents', 'to' => ['name' => 'company-workforce-requirements'], 'icon' => 'tabler-checklist', 'anyPermission' => ['settings.manage', 'documents.configure'], 'surface' => 'structure', 'group' => 'settings', 'sort' => 25, 'settings' => ['section' => 'work', 'level' => 'essential']],
-                    ['key' => 'workforce-settings', 'title' => 'HR Settings', 'to' => ['name' => 'company-workforce-settings-tab', 'params' => ['tab' => 'general']], 'icon' => 'tabler-adjustments-cog', 'permission' => 'workforce.view', 'surface' => 'structure', 'group' => 'settings', 'sort' => 30, 'settings' => ['section' => 'work', 'level' => 'regular']],
+                    ['key' => 'workforce-requirements', 'title' => 'Requested information & documents', 'to' => ['name' => 'company-workforce-requirements'], 'icon' => 'tabler-checklist', 'anyPermission' => ['settings.manage', 'documents.configure'], 'surface' => 'structure', 'group' => 'settings', 'sort' => 25, 'settings' => ['section' => 'organization', 'level' => 'essential']],
+                    ['key' => 'workforce-settings', 'title' => 'HR Settings', 'to' => ['name' => 'company-workforce-settings-tab', 'params' => ['tab' => 'general']], 'icon' => 'tabler-adjustments-cog', 'permission' => \App\Modules\Workforce\Settings\WorkforceSettingsAccess::BASE, 'anyPermission' => \App\Modules\Workforce\Settings\WorkforceSettingsAccess::CONFIGURE, 'surface' => 'structure', 'group' => 'settings', 'sort' => 30, 'settings' => ['section' => 'organization', 'level' => 'regular']], // ADR-914 A (DP-4)
                 ],
                 routeNames: [],
                 priorityProviders: [\App\Modules\Workforce\Home\WorkforceHomePriorities::class], // ADR-776

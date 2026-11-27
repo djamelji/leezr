@@ -72,7 +72,9 @@ const clock = useWorkforceClockStore()
 const isEmployee = computed(() => !!clock.employee)
 const showMySpace = computed(() => isEmployee.value) // ADR-769 : `clock.employee` n'existe que si le serveur annonce la capacité
 
-const canEdit = computed(() => auth.isAdministrative)
+// ADR-914 A (FA-23) — customising is personal (the layout is stored per user) and bounded by the permissioned widget
+// catalogue ; it never depends on the « administrative » flag of the role.
+const canEdit = computed(() => dashboardStore.catalog.length > 0)
 const companyName = computed(() => auth.currentCompany?.name || '')
 const userName = computed(() => auth.user?.first_name || auth.user?.name?.split(' ')?.[0] || auth.user?.display_name || companyName.value)
 

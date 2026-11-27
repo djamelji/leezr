@@ -99,7 +99,9 @@ class Adr912DecisionInboxTest extends TestCase
         $this->assertSame(3, $decisions['counts']['leave']);
         // the grouped documents row counts the documents it stands for
         $this->assertSame(2, $decisions['counts']['document']);
-        $this->assertSame(5, $decisions['total']);
+        // ADR-914 A (FA-32 foundation) — the « CP » type of the fixture has no confirmed policy : one more decision for the owner
+        $this->assertSame(1, $decisions['counts']['absence_policy']);
+        $this->assertSame(6, $decisions['total']);
         $this->assertSame([], $decisions['unavailable']);
     }
 

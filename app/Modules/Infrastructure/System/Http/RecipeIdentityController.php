@@ -25,6 +25,7 @@ class RecipeIdentityController
             return response()->json(['clone' => false], 404);
         }
 
-        return response()->json(['clone' => true, 'database' => $identity['actual']]);
+        // ADR-914 A (FA-34) — the antivirus driver of this recipe server, so a recipe asserts the behaviour of ITS mode
+        return response()->json(['clone' => true, 'database' => $identity['actual'], 'scanner' => (string) config('documents.scanner.driver')]);
     }
 }

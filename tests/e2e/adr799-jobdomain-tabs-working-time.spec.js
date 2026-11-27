@@ -21,8 +21,8 @@ test('A — JobDomain en six onglets, preset publié depuis son onglet', async (
     const res = await apiRequest(page, { method: 'POST', path: '/api/platform/jobdomains', body: { key, label: `E2E 799 ${key.slice(-4)}`, description: 'Domaine fictif de recette' } })
     jdId = res.json.jobdomain.id
     await page.goto(`/platform/jobdomains/${jdId}`)
-    // ADR-821 (49dd8019) : three sections — Général · Modules · Configuration initiale ; families in « avancé »
-    await expect(page.locator('[data-test="jd-tabs"] [role="tab"]')).toHaveCount(3, { timeout: 30000 })
+    // ADR-821 (49dd8019) : Général · Modules · Configuration initiale ; ADR-835 added « Champs » (creation fields) : four
+    await expect(page.locator('[data-test="jd-tabs"] [role="tab"]')).toHaveCount(4, { timeout: 30000 })
     await expect(page.locator('[data-test="jd-identity"]')).toContainText('Cadre conventionnel recommandé')
     await expect(page.locator('[data-test="jd-identity"]')).toContainText('ne fixe pas l’organisation du temps de travail')
     await settle(page)
@@ -88,7 +88,8 @@ test('B — assistant Company : temps de travail', async ({ page }) => {
   await expect(page.locator('[data-test="wt-field-daily_rest_min_hours"]')).toContainText('L3131-1')
   await page.locator('[data-test="wt-field-daily_rest_min_hours"] input').fill('9')
   await page.locator('[data-test="wt-save"]').click()
-  await expect(page.locator('[data-test="wt-field-daily_rest_min_hours"]')).toContainText(/Moins favorable|Less favourable/, { timeout: 60000 })
+  await expect(page.locator('[data-test="wt-field-daily_rest_min_hours"]')).toContainText(/moins favorable|less favou?rable/i, { timeout: 60000 }) // ADR-910 R7 sentence ; ADR-914 A (FA-31) : never the rule key
+  await expect(page.locator('[data-test="wt-field-daily_rest_min_hours"]')).not.toContainText('daily_rest_min_hours')
   await settle(page, 400)
   await page.screenshot({ path: `${OUT}/company-rest-refused.jpg`, type: 'jpeg', quality: 65 })
   expect(tinker("echo DB::table('company_policies')->where('company_id',1)->count().'/'.DB::table('companies')->where('id',1)->value('updated_at');")).toBe(before)

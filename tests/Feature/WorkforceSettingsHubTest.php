@@ -65,7 +65,7 @@ class WorkforceSettingsHubTest extends TestCase
         // PRODUCT-UX-3 (P2-B) : les onglets lanceurs (organization/leave/planning/documents)
         // et le doublon « rules » sont retirés. Seuls restent les réglages réellement éditables.
         $full = $this->company(['workforce', 'workforce_leave', 'workforce_planning', 'workforce_documents']);
-        $u = $this->user($full, ['workforce.view']);
+        $u = $this->user($full, ['workforce.view', 'workforce.admin']) /* ADR-914 A (DP-4) : a configuring right reads the settings */;
         $res = $this->actingAs($u)->getJson('/api/workforce/settings', ['X-Company-Id' => $full->id])->assertOk()->json();
         $keys = $this->keys($res);
         foreach (['general', 'worktime'] as $k) {
@@ -80,7 +80,7 @@ class WorkforceSettingsHubTest extends TestCase
     public function test_worktime_is_single_source_of_truth(): void
     {
         $min = $this->company(['workforce']);
-        $u = $this->user($min, ['workforce.view']);
+        $u = $this->user($min, ['workforce.view', 'workforce.admin']) /* ADR-914 A (DP-4) : a configuring right reads the settings */;
         $res = $this->actingAs($u)->getJson('/api/workforce/settings', ['X-Company-Id' => $min->id])->assertOk()->json();
         $keys = $this->keys($res);
         $this->assertContains('worktime', $keys);
@@ -95,14 +95,14 @@ class WorkforceSettingsHubTest extends TestCase
     {
         // Sans le module Contract : pas de section + pas d'identité employeur vide polluante.
         $without = $this->company(['workforce']);
-        $u1 = $this->user($without, ['workforce.view']);
+        $u1 = $this->user($without, ['workforce.view', 'workforce.admin']) /* ADR-914 A (DP-4) : a configuring right reads the settings */;
         $res1 = $this->actingAs($u1)->getJson('/api/workforce/settings', ['X-Company-Id' => $without->id])->assertOk()->json();
         $this->assertNotContains('contract', $this->keys($res1));
 
         // E2.1 (ADR-691) : module actif mais SANS workforce_contract.view → section absente (config admin).
         $with = $this->company(['workforce', 'workforce_contract']);
         $with->update(['siret' => '12345678900011', 'address_city' => 'Paris', 'address_postal_code' => '75001']);
-        $viewOnly = $this->user($with, ['workforce.view']);
+        $viewOnly = $this->user($with, ['workforce.view', 'workforce.admin']) /* ADR-914 A (DP-4) : a configuring right reads the settings */;
         $resViewOnly = $this->actingAs($viewOnly)->getJson('/api/workforce/settings', ['X-Company-Id' => $with->id])->assertOk()->json();
         $this->assertNotContains('contract', $this->keys($resViewOnly), 'onglet contrat exige workforce_contract.view');
 
@@ -118,13 +118,13 @@ class WorkforceSettingsHubTest extends TestCase
     public function test_signature_section_visible_only_when_module_active(): void
     {
         $without = $this->company(['workforce']);
-        $u1 = $this->user($without, ['workforce.view']);
+        $u1 = $this->user($without, ['workforce.view', 'workforce.admin']) /* ADR-914 A (DP-4) : a configuring right reads the settings */;
         $res1 = $this->actingAs($u1)->getJson('/api/workforce/settings', ['X-Company-Id' => $without->id])->assertOk()->json();
         $this->assertNotContains('signature', $this->keys($res1));
 
         // E2.1 (ADR-691) : module actif mais SANS workforce_signature.admin → section absente.
         $with = $this->company(['workforce', 'workforce_signature']);
-        $viewOnly = $this->user($with, ['workforce.view']);
+        $viewOnly = $this->user($with, ['workforce.view', 'workforce.admin']) /* ADR-914 A (DP-4) : a configuring right reads the settings */;
         $resViewOnly = $this->actingAs($viewOnly)->getJson('/api/workforce/settings', ['X-Company-Id' => $with->id])->assertOk()->json();
         $this->assertNotContains('signature', $this->keys($resViewOnly), 'onglet signature exige workforce_signature.admin');
 

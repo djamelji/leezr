@@ -151,6 +151,7 @@ return [
     'template_is_for_subject_not' => 'Le modèle « :p1 » concerne les sujets « :p2 », pas « :p3 ».',
     'this_timesheet_has_error_level_anomalies_an' => 'Cette feuille a des anomalies de niveau erreur : une note d\'approbation est requise pour en prendre acte.',
     'two_exclusive_activities_overlap_in_the_composition' => 'Deux activités exclusives se chevauchent dans la composition.',
+    'this_rule' => 'cette règle',
     'unknown_rule' => 'Règle inconnue : « :p1 ».',
     'week_template_not_found_or_does_not' => 'Modèle de semaine introuvable ou appartenant à une autre entreprise.',
     'work_location_does_not_belong_to_this' => 'Ce lieu de travail n\'appartient pas à cette entreprise.',

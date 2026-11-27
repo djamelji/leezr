@@ -13,5 +13,5 @@ return [
     'confirm_closed' => "Ce contrat est clos ou annulé : rien à confirmer.",
     'already_set_use_amendment' => "Cette valeur est déjà portée par le contrat : pour la changer, établissez un avenant.",
     'nothing_to_confirm' => "Rien à confirmer.",
-    'unknown_category' => "Cette catégorie normalisée n'est pas publiée pour votre Market.",
+    'unknown_category' => "Cette catégorie normalisée n'est pas publiée pour votre pays.",
 ];

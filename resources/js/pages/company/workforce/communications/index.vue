@@ -2,8 +2,7 @@
 // ADR-873 — Communication & reporting RH. Annonces : publication à une audience (tous, service, poste), suivi des
 // accusés TECHNIQUES de lecture (jamais « certifié » ; le recommandé électronique qualifié est indisponible tant que la
 // vérification juridique par marché et un prestataire qualifié n'existent pas). Reporting : chiffres réels, CSV.
-definePage({ meta: { surface: 'hr', module: 'workforce', permission: 'workforce.view' } })
-
+definePage({ meta: { surface: 'hr', module: 'workforce', permission: 'workforce.view', anyPermission: ['workforce.announcements_manage', 'workforce.view_all'] } }) // ADR-914 A (FA-06)
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppDrawer from '@/components/app/AppDrawer.vue'
 import { useAppToast } from '@/composables/useAppToast'

@@ -2,7 +2,7 @@
 // ADR-639 (W-B) — centre de paramètres RH : point d'entrée unique, sections conditionnées par les
 // modules actifs + permissions. Agrégateur (réutilise les endpoints existants), ne duplique aucune donnée.
 definePage({
-  meta: { surface: 'structure', module: 'workforce', navActiveLink: 'company-workforce-settings-tab', permission: 'workforce.view' },
+  meta: { surface: 'structure', module: 'workforce', navActiveLink: 'company-workforce-settings-tab', permission: 'workforce.view', anyPermission: ['workforce.admin', 'workforce.manage', 'settings.manage', 'workforce_contract.view', 'workforce_signature.admin'] }, // ADR-914 A (DP-4) = WorkforceSettingsAccess
 })
 
 import WorkforceRulesSection from './_WorkforceRulesSection.vue'
@@ -107,7 +107,8 @@ const go = p => router.push(p)
 // ADR-886 — état réel de chaque réglage (lectures existantes, aucune donnée dupliquée)
 const overviewData = ref({ policies: null, signature: null })
 async function loadOverview() {
-  const [tp, sig] = await Promise.allSettled([$api('/workforce/time-policies'), $api('/workforce/signature/options')])
+  // ADR-914 A — read only what the viewer may read : the signature state needs its own right (was a 403 for 6 profiles)
+  const [tp, sig] = await Promise.allSettled([$api('/workforce/time-policies'), can('workforce_signature.view') ? $api('/workforce/signature/options') : Promise.reject(new Error('no right'))])
   overviewData.value = { policies: tp.status === 'fulfilled' ? tp.value : null, signature: sig.status === 'fulfilled' ? sig.value : null }
 }
 const contextChips = computed(() => [

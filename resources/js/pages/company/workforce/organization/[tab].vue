@@ -11,8 +11,7 @@ import AppConfirmDialog from '@/components/AppConfirmDialog.vue'
 // E2 : l'espace « Organisation » se lit via /workforce/departments & /workforce/organization/*
 // (gardés par workforce.view) ; les actions de structure restent gardées par workforce.manage
 // dans la page. Aligner le guard sur la permission de LECTURE évite un menu mort.
-definePage({ meta: { module: 'workforce', permission: 'workforce.view' } })
-
+definePage({ meta: { module: 'workforce', permission: 'workforce.view', anyPermission: ['workforce.admin', 'workforce.manage', 'settings.manage', 'workforce_contract.view', 'workforce_signature.admin'] } }) // ADR-914 A (DP-4) = WorkforceSettingsAccess
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
 const { can, canModule } = useCan()

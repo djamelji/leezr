@@ -5,6 +5,7 @@
 // No flag bypasses this check (E2E_ALLOW_DEV was withdrawn) : the DEV, a production-like target or a server
 // started on another database stop the campaign before the first request that could write.
 import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
 import { request } from '@playwright/test'
 import { localBuildIdentity, servedManifestSha } from '../../scripts/recipe/build-identity.mjs'
 
@@ -61,4 +62,14 @@ export default async function globalSetup(config) {
   if (servedBuild !== local.identity.manifestSha256)
     throw new Error(`E2E refused (ADR-914.2) : ${baseURL} serves another front build than public/build (${servedBuild.slice(0, 12)} ≠ ${local.identity.manifestSha256.slice(0, 12)})`)
   console.log(`[e2e] build identity : ${JSON.stringify(local.identity)}`)
+
+  // ADR-914 A (FA-34) — every output folder a recipe writes under E2E_OUT exists before the first spec : a capture never
+  // fails a test for a missing directory (false ENOENT failures of the reference campaign).
+  if (process.env.E2E_OUT) {
+    const dirs = new Set()
+    for (const f of fs.readdirSync(`${REPO}tests/e2e`).filter(n => /\.(?:spec\.)?m?js$/.test(n))) {
+      for (const m of fs.readFileSync(`${REPO}tests/e2e/${f}`, 'utf8').matchAll(/E2E_OUT\}\/([\w-]+)(?=[/`])/g)) dirs.add(m[1])
+    }
+    for (const d of dirs) fs.mkdirSync(`${process.env.E2E_OUT}/${d}`, { recursive: true })
+  }
 }

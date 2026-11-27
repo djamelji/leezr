@@ -122,7 +122,7 @@ class WorkforceNavHrGroupTest extends TestCase
         // L'ordre reflète le parcours d'activité : Temps → Planning → Congés → Paie → Organisation → Paramètres.
         // ADR-712 : item « Planning » dédié (sort 25) intercalé après « Temps de travail ».
         // ADR-766 : « Documents » RH n'est plus une entrée de nav (onglet de l'espace Documents unifié).
-$this->assertSame(['workforce-planning', 'workforce-time', 'workforce-leave'], $this->itemKeys($groups, 'time'));
+$this->assertSame(['workforce-cockpit', 'workforce-planning', 'workforce-time', 'workforce-leave'], $this->itemKeys($groups, 'time')); // ADR-914 A : « Aujourd'hui » opens Planning
         $this->assertSame(['workforce-payroll'], $this->itemKeys($groups, 'payroll'));
         $this->assertSame(['workforce-organization', 'workforce-settings'], array_values(array_intersect($this->itemKeys($groups, 'settings'), ['workforce-organization', 'workforce-settings'])));
     }
@@ -195,8 +195,9 @@ $this->assertSame(['workforce-planning', 'workforce-time', 'workforce-leave'], $
         // « Collaborateurs » via le Core, hors scope de ce test) ; PAS Temps/Congés/Paie.
         $g = NavBuilder::forCompany($company, ['workforce.view'], 'management');
         $this->assertNull($this->groupOf($g, 'workforce-employees'), 'ADR-754 : entrée Employés retirée (→ Collaborateurs)');
-        $this->assertSame('settings', $this->groupOf($g, 'workforce-organization'));
-        $this->assertSame('settings', $this->groupOf($g, 'workforce-settings'));
+        // ADR-914 A (DP-4 = b) : the consultation right alone opens neither Organisation nor Paramètres RH
+        $this->assertNull($this->groupOf($g, 'workforce-organization'));
+        $this->assertNull($this->groupOf($g, 'workforce-settings'));
         $this->assertNull($this->groupOf($g, 'workforce-time'));
         $this->assertNull($this->groupOf($g, 'workforce-leave'));
         $this->assertNull($this->groupOf($g, 'workforce-payroll'));

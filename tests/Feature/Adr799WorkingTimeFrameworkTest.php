@@ -180,6 +180,14 @@ class Adr799WorkingTimeFrameworkTest extends TestCase
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('daily_rest_min_hours', $e->errors());
         }
+        // ADR-914 phase A (FA-31) — the rule-by-rule path (Paramètres RH) : the refusal names the rule, never its key
+        try {
+            app(WorkforceRuleResolver::class)->setWorkTimeRule($c, 'daily_rest_min_hours', 9);
+            $this->fail('moins favorable que le minimum légal vérifié (règle par règle)');
+        } catch (\DomainException $e) {
+            $this->assertStringNotContainsString('daily_rest_min_hours', $e->getMessage());
+            $this->assertStringContainsString(__('planning_compliance.rules.daily_rest_min_hours'), $e->getMessage());
+        }
         $this->assertSame(12.0, (float) app(WorkforceRuleResolver::class)->resolveWorkTimeRules($c)['daily_rest_min_hours']['value'], 'refus : rien d’enregistré');
 
         $s->saveValues(['night_work_start' => '21:00', 'night_work_end' => '06:00', 'max_consecutive_work_days' => 4, 'consecutive_days_behavior' => 'warn'], null);
@@ -280,9 +288,13 @@ class Adr799WorkingTimeFrameworkTest extends TestCase
         $viewer = $this->user($c, ['workforce.view']);
         $manager = $this->user($c, ['workforce.view', 'workforce.manage']);
         $this->app['auth']->forgetGuards();
-        $res = $this->actingAs($viewer, 'web')->withHeaders(['X-Company-Id' => $c->id])->getJson('/api/workforce/working-time-setup');
+        // ADR-914 A (DP-4 = b) — the general consultation right alone no longer reads the Workforce settings
+        $this->actingAs($viewer, 'web')->withHeaders(['X-Company-Id' => $c->id])->getJson('/api/workforce/working-time-setup')->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $res = $this->actingAs($manager, 'web')->withHeaders(['X-Company-Id' => $c->id])->getJson('/api/workforce/working-time-setup');
         $this->assertSame(200, $res->status(), $res->getContent());
         $res->assertJsonStructure(['framework', 'sections', 'contracts', 'not_supported']);
+        $this->app['auth']->forgetGuards();
         $this->actingAs($viewer, 'web')->withHeaders(['X-Company-Id' => $c->id])->putJson('/api/workforce/working-time-setup', ['values' => ['work_days_per_week' => 5]])->assertForbidden();
         $this->app['auth']->forgetGuards();
         $res = $this->actingAs($manager, 'web')->withHeaders(['X-Company-Id' => $c->id])->putJson('/api/workforce/working-time-setup', ['values' => ['work_days_per_week' => 5]]);

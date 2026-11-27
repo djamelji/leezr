@@ -49,7 +49,7 @@ async function search(page, text) {
 
 test.beforeAll(() => {
   fs.mkdirSync(OUT, { recursive: true })
-  prepare('profiles', 'fields858', 'files859')
+  prepare('profiles', 'fields858', 'files859', 'livreur-requirement') // ADR-914 A (FA-34) : the position requirement is prepared, never inherited
 })
 
 test('Dossiers sans et avec compte, complet / incomplet / à collecter, exigences selon le poste', async ({ page }) => {

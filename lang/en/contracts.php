@@ -13,5 +13,5 @@ return [
     'confirm_closed' => "This contract is closed or cancelled: nothing to confirm.",
     'already_set_use_amendment' => "The contract already carries this value: to change it, draw up an amendment.",
     'nothing_to_confirm' => "Nothing to confirm.",
-    'unknown_category' => "This normalized category is not published for your Market.",
+    'unknown_category' => "This normalized category is not published for your country.",
 ];

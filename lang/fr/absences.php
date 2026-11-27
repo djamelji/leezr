@@ -9,7 +9,7 @@ return [
     'bad_extension' => 'La prolongation commence le lendemain de la fin de l\'absence et ne peut pas finir avant.',
     'not_stoppage' => 'Ce type d\'absence n\'est pas un arrêt de travail ni un accident du travail ou de trajet.',
     'not_self' => 'Vous ne pouvez pas décider de votre propre absence.',
-    'below_floor' => 'La politique de justificatif ne peut pas être plus faible que celle imposée par le Market pour cette catégorie (:floor).',
+    'below_floor' => 'La politique de justificatif ne peut pas être plus faible que celle imposée par la réglementation du pays pour cette catégorie (:floor).',
     'archived' => 'Ce type d\'absence est archivé : il ne peut plus être utilisé pour une nouvelle absence.',
     'categories' => ['paid_leave' => 'Congés payés', 'sickness' => 'Maladie', 'work_accident' => 'Accident du travail', 'commute_accident' => 'Accident de trajet', 'authorized' => 'Absence autorisée', 'personal' => 'Absence personnelle', 'unauthorized' => 'Absence non autorisée / à examiner', 'medical_appointment' => 'Rendez-vous médical', 'family_event' => 'Événement familial', 'training' => 'Formation', 'other' => 'Autre'],
     'duration_not_allowed' => 'Ce type d\'absence ne se déclare pas en « :kind ».',
@@ -18,7 +18,7 @@ return [
     'hours_unit_needs_hours' => 'Ce type se décompte en heures : indiquez les heures de l\'absence.',
     'payroll_authorization' => ':count absence(s) sans décision d\'autorisation (à examiner ou non autorisée) : à décider dans le dossier d\'absence.',
     'payroll_documents' => ':count absence(s) avec un justificatif attendu, en retard ou refusé (information, aucune retenue automatique).',
-    'system_identity' => 'Type défini par le Market : seule sa politique est modifiable.',
+    'system_identity' => 'Type défini par la réglementation du pays : seule sa politique est modifiable.',
     // ADR-910 R2 (GA-31) — the type's « who validates / who declares », applied by the server
     'validator_required' => 'Ce type d\'absence est validé par : :who. Votre décision n\'est pas prise en compte.',
     'declarer_refused' => 'Ce type d\'absence ne peut pas être déclaré par vous (réservé à : :who).',

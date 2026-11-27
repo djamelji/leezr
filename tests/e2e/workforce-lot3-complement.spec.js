@@ -38,7 +38,9 @@ test('A — absence partielle : décompte proportionnel + champs heures rendus',
   // Rendu du formulaire : le toggle « absence partielle » révèle les champs heures.
   await page.goto('/company/workforce/leave', { waitUntil: 'networkidle' })
   await page.waitForTimeout(800)
-  await page.getByRole('button', { name: /Nouvelle demande|New request|Demander|Nouvelle/i }).first().click()
+  // ADR-912 (U4) — one « Absence » button ; with several choices it opens a menu first
+  if (await page.locator('[data-test="leave-absence-menu"]').count()) await page.locator('[data-test="leave-absence-menu"]').click()
+  await page.locator('[data-test="leave-new"]').click()
   await page.waitForTimeout(500)
   // ADR-831 (D-21 bis) — the partial-absence switch reads « Quelques heures seulement (sur une journée) » (leaves.fields.partial).
   await page.getByLabel(/Quelques heures seulement|Absence partielle|Partial absence/i).first().check()

@@ -17,11 +17,10 @@ class WorkflowsModule implements ModuleDefinition
             surface: 'structure',
             sortOrder: 18,
             capabilities: new Capabilities(
-                navItems: [
-                    // ADR-871 — API & intégrations (comptes de service, webhooks signés, journal)
-                    ['key' => 'integrations', 'title' => 'API & integrations', 'to' => ['name' => 'company-integrations'], 'icon' => 'tabler-plug-connected', 'permission' => 'integrations.manage', 'surface' => 'structure', 'group' => 'settings', 'sort' => 45, 'settings' => ['section' => 'automation', 'level' => 'regular']], // ADR-882 : visible in Réglages › Automatisations (was folded in « advanced »)
-                    ['key' => 'workflows', 'title' => 'Workflows', 'to' => ['name' => 'company-workflows'], 'icon' => 'tabler-automation', 'permission' => 'automations.view', 'surface' => 'structure', 'group' => 'settings', 'sort' => 40, 'settings' => ['section' => 'automation', 'level' => 'regular']],
-                ],
+                // ADR-914 A (DP-16 = a) — automations and integrations are not offered to a Company until a real use is
+                // proven end to end : no menu or Settings entry (routes, guards and data unchanged ; Platform keeps its own
+                // technical controls). ADR-871 / ADR-882 entries withdrawn from the navigation.
+                navItems: [],
                 routeNames: ['company-workflows', 'company-workflows-id', 'company-integrations'],
                 middlewareKey: 'core.workflows',
             ),

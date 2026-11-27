@@ -19,6 +19,9 @@ export const m4Expected = () => JSON.parse(execFileSync('php', ['scripts/audit84
 export function prepare(...names) {
   const out = {}
 
+  // ADR-914 A (FA-34) — the base accounts always come with the family's fictitious company (« Audit 842 Services »,
+  // id 106 on a fresh clone) : no 4.2 recipe depends any more on data left by another recipe or an older clone.
+  if (names.includes('profiles') && !names.includes('company')) names.splice(names.indexOf('profiles') + 1, 0, 'company')
   for (const name of names) out[name] = runFixture(name, process.env.AUDIT_PASSWORD_FILE)
 
   return out

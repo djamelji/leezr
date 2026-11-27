@@ -182,7 +182,7 @@
       "company-roles": "Roles",
       "plan": "Plan",
       "billing": "Subscription & invoices",
-      "modules": "Modules",
+      "modules": "Features",
       "audit": "Audit Log",
       "shipments": "Shipments",
       "my-deliveries": "My Deliveries",
@@ -225,7 +225,7 @@
       "workforce-requests": "To decide",
       "integrations": "API & integrations",
       "workforce-communications": "Communication & reporting",
-      "workforce-cockpit": "HR view"
+      "workforce-cockpit": "Today"
     }
   },
   "roles": {
@@ -2224,7 +2224,7 @@
       "billingEmail": "Billing Email",
       "vatNumber": "VAT Number",
       "siret": "SIRET",
-      "market": "Market",
+      "market": "Country",
       "legalStatus": "Legal Status",
       "payInvoice": "Pay invoice",
       "paySuccess": "Payment initiated successfully.",
@@ -4481,7 +4481,7 @@
     }
   },
   "companyModules": {
-    "title": "Modules",
+    "title": "Features",
     "subtitle": "Discover Leezr products, turn on those included in your plan and add new ones.",
     "coreModules": "Core Modules",
     "coreModulesInfo": "Always active. Cannot be disabled.",
@@ -4653,7 +4653,7 @@
     "dependentsCascade": "Also switch off {list} (data is kept)",
     "includedLockedShort": "Part of your business",
     "stateMarketNotReady": "Unavailable: country referentials not validated",
-    "marketNotReadyHint": "This module depends on legal rules Leezr has not validated yet for your country. It cannot be activated or bought until the Platform publishes them."
+    "marketNotReadyHint": "This module depends on legal rules Leezr has not validated yet for your country. It cannot be activated or bought until Leezr publishes them."
   },
   "contactSales": {
     "title": "Premium module",
@@ -6413,7 +6413,7 @@
         "failed": "Full data export failed",
         "downloaded": "Full data export downloaded",
         "revoked": "Full data export revoked",
-        "exceptional_requested": "Exceptional export requested by Platform",
+        "exceptional_requested": "Exceptional export requested by Leezr",
         "exceptional_approved": "Exceptional export approved",
         "exceptional_rejected": "Exceptional export rejected",
         "exceptional_blocked": "Exceptional export blocked (execution disabled)"
@@ -6619,7 +6619,7 @@
     "catalog": "Document Catalog",
     "vault": "Company Documents",
     "workflow": "Workflow",
-    "preset": "Preset",
+    "preset": "Template",
     "inactive": "Inactive",
     "active": "Active",
     "systemMandatory": "Mandatory",
@@ -8975,7 +8975,7 @@
         "acts_pending": "Services pending or contested (not included)",
         "acts_currency_mismatch": "Services in another currency (not included)",
         "piece_minimum_unverifiable": "Pay per act: applicable minimum not checked",
-        "counting_unknown": "Days package without Market eligibility: line refused",
+        "counting_unknown": "Days package without eligibility set by the country's regulation: line refused",
         "overtime_unqualified": "Hours beyond an inherited threshold: to qualify",
         "zero_worked_days": "No worked day (counted in days)",
         "counting_changed": "Counting changed during the period",
@@ -9398,7 +9398,7 @@
       "derived_weekly_over_5": "weekly hours ÷ 5",
       "rule": "working-time rule"
     },
-    "countingUnknown": "Days package declared in the contract, but its eligibility is not established by the Market: declared days are shown, no calculation (hours, overtime, payroll) is made.",
+    "countingUnknown": "Days package declared in the contract, but its eligibility is not established by the country's regulation: declared days are shown, no calculation (hours, overtime, payroll) is made.",
     "batch": {
       "open": "Approve ready timesheets",
       "title": "Approve ready timesheets",
@@ -10156,9 +10156,9 @@
         "regime": "contract regime"
       },
       "needsAck": "Some essential checks could not be verified: publishing needs an explicit confirmation and a reason (recorded « not verified »).",
-      "referential": "Publication impossible: the essential working-time referential of the Market « {market} » is incomplete. A confirmation is not enough.",
-      "referentialTitle": "Market « {market} » referential incomplete",
-      "referentialHint": "Only the Platform can complete it (Markets › Rules › essential referential). Tell your Leezr contact."
+      "referential": "Publication impossible: the essential working-time referential of the country « {market} » is incomplete. A confirmation is not enough.",
+      "referentialTitle": "Referential of « {market} » incomplete",
+      "referentialHint": "Only Leezr can complete it. Tell your Leezr contact."
     }
   },
   "leaves": {
@@ -10507,7 +10507,7 @@
     "weekStart": {
       "title": "First day of week",
       "hint": "Applied to planning and leave calendars.",
-      "auto": "Automatic (Market/locale)",
+      "auto": "Automatic (country / language)",
       "monday": "Monday",
       "sunday": "Sunday",
       "saved": "Preference saved"
@@ -10962,7 +10962,8 @@
       "work": "Work & HR",
       "documents": "Documents",
       "billing": "Subscription",
-      "automation": "Automations"
+      "automation": "Automations",
+      "features": "Features"
     },
     "levels": {
       "essential": "Essential"
@@ -11001,12 +11002,13 @@
     "showAdvanced": "Show advanced settings ({n})",
     "sectionHints": {
       "company": "Identity, contact details and legal information.",
-      "organization": "Your sites, departments and positions.",
+      "organization": "Sites, departments and positions, working time, absences, HR settings, requested documents and templates.",
       "access": "Who can see and do what.",
       "work": "Working time, absences and HR settings.",
       "documents": "Requested documents, obligations and templates.",
       "billing": "Your plan, payments and invoices.",
-      "automation": "Automatic tasks and connected services."
+      "automation": "Automatic tasks and connected services.",
+      "features": "What your company uses: activate, configure, see what depends on it."
     },
     "moreOptions": "More options"
   },
@@ -11918,7 +11920,7 @@
     "save": "Save",
     "saved": "Working time organisation saved.",
     "error": "Could not save.",
-    "legalToReview": "{n} Market rule(s) apply with the « to review » status: their legal review has not been done yet."
+    "legalToReview": "{n} country regulation rule(s) apply with the « to review » status: their legal review has not been done yet."
   },
   "moduleSetup": {
     "title": "Module configuration",
@@ -13844,7 +13846,7 @@
         "platform": "Leezr",
         "platformHint": "Global catalogue: formats, constraints, fields required everywhere or by a module.",
         "jobdomain": "Your business",
-        "jobdomainHint": "Fields recommended by your activity (JobDomain).",
+        "jobdomainHint": "Fields recommended by your activity .",
         "company": "Your company",
         "companyHint": "Here: fields offered, and those required on entry for everyone.",
         "position": "The position",
@@ -14299,7 +14301,8 @@
       "time_correction": "Punches to correct",
       "document": "Documents to review",
       "presence_incident": "Presence",
-      "access": "Access to confirm"
+      "access": "Access to confirm",
+      "absence_policy": "Absence policies to confirm"
     },
     "actions": {
       "approve": "Approve",
@@ -14332,7 +14335,8 @@
     "homeTitle": "To decide",
     "seeAll": "See all ({n})",
     "partial": "Some decisions are temporarily unavailable ({modules}): the number may be incomplete.",
-    "emptyHome": "No decision is waiting for you."
+    "emptyHome": "No decision is waiting for you.",
+    "absencePolicy": "« {type} »: policy not confirmed — no supporting document required and no extension possible until it is"
   },
   "swaps": {
     "title": "Give away or swap this shift",
@@ -14872,8 +14876,8 @@
     "myDayDate": "Day to view"
   },
   "hrCockpit": {
-    "title": "HR view",
-    "eyebrow": "Team",
+    "title": "Today",
+    "eyebrow": "Planning & time",
     "scope": {
       "company": "Whole company · as of {at}",
       "team": "Your team · as of {at}"
@@ -15377,16 +15381,16 @@
   },
   "establishments": {
     "tab": "Establishments",
-    "intro": "The establishment is the legal entity people are attached to. It carries the time zone and the Market subdivision (regional rules and holidays) of the places attached to it.",
+    "intro": "The establishment is the legal entity people are attached to. It carries the time zone and the Region (regional rules and holidays) of the places attached to it.",
     "add": "Add an establishment",
     "edit": "Edit the establishment",
     "name": "Name",
     "legalId": "Legal identifier",
-    "legalIdHint": "Depends on the Market (free text)",
-    "subdivision": "Market subdivision",
+    "legalIdHint": "Depends on the country (free text)",
+    "subdivision": "Region",
     "noSubdivision": "None (national rules)",
     "timezone": "Time zone",
-    "timezoneHint": "Empty = the Market's zone ({zone})",
+    "timezoneHint": "Empty = the country's zone ({zone})",
     "address": "Address",
     "primary": "Primary establishment",
     "locations": "Places",
@@ -15395,7 +15399,7 @@
     "restore": "Restore",
     "created": "Establishment created",
     "updated": "Establishment updated",
-    "empty": "No establishment: the Market's zone and national rules apply.",
+    "empty": "No establishment: the country's zone and national rules apply.",
     "none": "None",
     "establishment": "Establishment",
     "warning": "Warning"
@@ -15606,7 +15610,7 @@
     "conventionCompanyNone": "The company's: no agreement (confirmed by the company)"
   },
   "c21": {
-    "marketLevel": "Market category",
+    "marketLevel": "Country legal category",
     "choose": "Choose…",
     "reference": "Normalized category",
     "referenceField": "Normalized category (what agreement provisions target)",
@@ -15728,10 +15732,10 @@
     },
     "warnings": {
       "clock_on_days_contract": "Punching on a contract counted in days: punched days count as days, never as hours nor overtime.",
-      "days_counting_not_published": "The Market publishes no work model counted in days.",
-      "mode_c_without_substitute": "No-punch mode not accepted by the Market: punching applies.",
+      "days_counting_not_published": "The country's regulation sets no work model counted in days.",
+      "mode_c_without_substitute": "No-punch mode not accepted by the country's regulation: punching applies.",
       "geo_required_without_justification": "Mandatory geolocation without justification: conditional geolocation applied.",
-      "days_eligibility_unverifiable": "Days package declared in the contract, but its eligibility is not established by the Market: the work model is kept, nothing is counted in hours, and payroll and planning publication are refused until the Platform publishes this referential.",
+      "days_eligibility_unverifiable": "Days package declared in the contract, but its eligibility is not established by the country's regulation: the work model is kept, nothing is counted in hours, and payroll and planning publication are refused until Leezr publishes this referential.",
       "acts_only_for_salaried": "Services only is for independents: a salaried person keeps a time tracking, punching applies."
     },
     "schemaPending": "Upgrade pending: declared hours, regime policies and workload reviews will be available after the C2.3 migration.",
@@ -15772,7 +15776,7 @@
     "leave": "Leave days",
     "overCap": "Days package cap exceeded.",
     "conflicts": "Day declared worked on a leave (not counted): {dates}",
-    "referenceNote": "Calendar-year display (presentation). The package's reference period is recorded neither in the contract nor in the Market: no balance and no cap overrun is computed.",
+    "referenceNote": "Calendar-year display (presentation). The package's reference period is recorded neither in the contract nor in the country: no balance and no cap overrun is computed.",
     "reviews": "Workload follow-up",
     "addReview": "New review",
     "reviewHint": "Recorded periodic review. No frequency is imposed by the application.",
@@ -15818,15 +15822,15 @@
     "daysValue": "{n} d",
     "notApplicable": "n/a (days)",
     "noContract": "no contract",
-    "eligibilityUnverifiable": "Eligibility to counting in days not verifiable (no Market referential).",
-    "eligibilityToReview": "Eligibility to counting in days: Market data “to review”.",
+    "eligibilityUnverifiable": "Eligibility to counting in days not verifiable (country regulation unavailable).",
+    "eligibilityToReview": "Eligibility to counting in days: country regulation data “to review”.",
     "legacyNoHours": "Day confirmed (former mode, no hours): hours to complete",
     "referenceContract": "Contract reference period: from {from} to {to}.",
     "lastReview": "Last workload review: {date}",
     "noReviewYet": "No workload review recorded",
     "nextReview": "next expected on {date}",
     "nextReviewAfterFirst": "frequency published, from the first review",
-    "reviewFrequencyUnknown": "frequency not published by the Market: due date not determinable",
+    "reviewFrequencyUnknown": "frequency not set by the country's regulation: due date not determinable",
     "reviewAlerts": {
       "workload_heavy": "Last review: heavy workload.",
       "workload_excessive": "Last review: excessive workload — action expected.",
@@ -16028,7 +16032,7 @@
   },
   "counting": {
     "title": "Time counting",
-    "subtitle": "Normal, overtime and complementary hours computed by the new engine from validated rules only (Market, applicable collective texts), with their origin. Compare with the old computation before any switch.",
+    "subtitle": "Normal, overtime and complementary hours computed by the new engine from validated rules only (country regulation, applicable collective texts), with their origin. Compare with the old computation before any switch.",
     "mode": {
       "legacy": "Inherited computation (daily threshold)",
       "c4": "New counting (validated rules)"
@@ -16057,7 +16061,7 @@
       "not_applicable": "not applicable"
     },
     "reasons": {
-      "reference_week_missing": "reference week missing from the Market",
+      "reference_week_missing": "reference week missing from the country's regulation",
       "reference_week_to_review": "reference week “to review”",
       "week_cut_by_period": "week cut by the period",
       "regime_changed_in_week": "regime changed within the week",
@@ -16073,7 +16077,7 @@
   },
   "absencePolicy": {
     "title": "Absence type policy",
-    "hint": "The company's default rules for this type. A floor imposed by the Market always applies; each absence then keeps its own file.",
+    "hint": "The company's default rules for this type. A floor imposed by the country's regulation always applies; each absence then keeps its own file.",
     "category": "Category",
     "categories": {
       "paid_leave": "Paid leave",
@@ -16114,7 +16118,7 @@
       "none": "Not required"
     },
     "delay": "Deadline to send it (hours)",
-    "delayHint": "A company choice. A shorter deadline published by the Market applies.",
+    "delayHint": "A company choice. A shorter deadline set by the country's regulation applies.",
     "declarableBy": "Who can declare",
     "validatedBy": "Who validates or qualifies",
     "actors": {
@@ -16123,7 +16127,7 @@
       "hr": "HR"
     },
     "extendable": "Extension possible",
-    "systemNote": "Type defined by the Market: its code, accrual and name stay fixed. Its policy (document, delay, durations, declarers, validators, payroll effect) is your company's, never below the Market floor."
+    "systemNote": "Type defined by the country's regulation: its code, accrual and name stay fixed. Its policy (document, delay, durations, declarers, validators, payroll effect) is your company's, never below the country floor."
   },
   "absenceFile": {
     "title": "Absence file",
@@ -16194,7 +16198,7 @@
       "dsn_event": "DSN event"
     },
     "formalityDue": "before {date}",
-    "formalityNoDue": "deadline not determinable (Market referential not published)",
+    "formalityNoDue": "deadline not determinable (country regulation unavailable)",
     "formality": {
       "todo": "to do",
       "done": "done",
@@ -16384,7 +16388,7 @@
       "absent": "To define",
       "proposed": "Proposal to confirm",
       "confirmed": "Confirmed",
-      "imposed": "Imposed by the Market"
+      "imposed": "Imposed by the country's regulation"
     },
     "chooseFirst": "Choose the category and the document rule (required, optional or not required) before saving."
   },

@@ -36,7 +36,7 @@ class Adr831RecipeIdentityProbeTest extends TestCase
     {
         $this->bindIdentity(['configured' => 'leezr_recipe_t', 'actual' => 'leezr_recipe_t', 'markers' => ['leezr_recipe_t']]);
 
-        $this->getJson('/api/_recipe/identity')->assertOk()->assertExactJson(['clone' => true, 'database' => 'leezr_recipe_t']);
+        $this->getJson('/api/_recipe/identity')->assertOk()->assertExactJson(['clone' => true, 'database' => 'leezr_recipe_t', 'scanner' => (string) config('documents.scanner.driver')]); // ADR-914 A : the served antivirus mode
     }
 
     /** @return array<string, array{0: array<string, mixed>}> */

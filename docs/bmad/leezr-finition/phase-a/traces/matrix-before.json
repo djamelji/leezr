@@ -1,0 +1,6958 @@
+{
+ "base": "http://127.0.0.1:8886",
+ "at": "2026-11-27T14:16:53.961Z",
+ "company": {
+  "owner": {
+   "email": "owner@leezr.test",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "decide",
+     "key": "workforce-requests",
+     "title": "To decide",
+     "to": {
+      "name": "company-workforce-requests"
+     },
+     "children": 0,
+     "badge": [
+      "decisions"
+     ]
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 5,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-hiring",
+     "title": "Hiring",
+     "to": {
+      "name": "company-workforce-hiring"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time",
+     "key": "space-time",
+     "title": "time",
+     "to": [],
+     "children": 3,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-planning",
+     "title": "Planning",
+     "to": {
+      "name": "company-workforce-planning"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "to": {
+      "name": "company-workforce-time"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-leave",
+     "title": "Leave",
+     "to": {
+      "name": "company-workforce-leave"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "documents",
+     "key": "documents",
+     "title": "Documents",
+     "to": {
+      "name": "company-documents-tab",
+      "params": {
+       "tab": "todo"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "payroll",
+     "key": "workforce-payroll",
+     "title": "Payroll",
+     "to": {
+      "name": "company-workforce-payroll"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "activity",
+     "key": "shipments",
+     "title": "Shipments",
+     "to": {
+      "name": "company-shipments"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "modules",
+     "key": "modules",
+     "title": "Modules",
+     "to": {
+      "name": "company-modules"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 14,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "company-profile",
+     "title": "Company Profile",
+     "to": {
+      "name": "company-profile-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "company-catalogs",
+     "title": "Catalogues",
+     "to": {
+      "name": "company-catalogs-tab",
+      "params": {
+       "tab": "fields"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-requirements",
+     "title": "Requested information & documents",
+     "to": {
+      "name": "company-workforce-requirements"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "general"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-roles",
+     "title": "Roles & permissions",
+     "to": {
+      "name": "company-people-roles"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workflows",
+     "title": "Workflows",
+     "to": {
+      "name": "company-workflows"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "integrations",
+     "title": "API & integrations",
+     "to": {
+      "name": "company-integrations"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-leave-types",
+     "title": "Absence types",
+     "to": {
+      "name": "company-workforce-leave",
+      "params": {
+       "tab": "config"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-documents",
+     "title": "Document types & rules",
+     "to": {
+      "name": "company-documents-tab",
+      "params": {
+       "tab": "settings"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "billing",
+     "title": "Billing",
+     "to": {
+      "name": "company-billing-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-templates",
+     "title": "Document templates",
+     "to": {
+      "name": "company-documents-tab",
+      "params": {
+       "tab": "templates"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "audit",
+     "title": "Audit Log",
+     "to": {
+      "name": "company-audit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-signature",
+     "title": "Electronic signature",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "signature"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "workforce-me",
+     "title": "My Work",
+     "to": {
+      "name": "company-workforce-me"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "À décider 11",
+     "href": "/company/workforce/requests"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Embauches",
+     "href": "/company/workforce/hiring"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Planning & temps",
+     "href": null
+    },
+    {
+     "text": "Planning",
+     "href": "/company/workforce/planning"
+    },
+    {
+     "text": "Temps & pointages",
+     "href": "/company/workforce/time"
+    },
+    {
+     "text": "Absences",
+     "href": "/company/workforce/leave"
+    },
+    {
+     "text": "Documents",
+     "href": "/company/documents/todo"
+    },
+    {
+     "text": "Préparation de la paie",
+     "href": "/company/workforce/payroll"
+    },
+    {
+     "text": "Expéditions",
+     "href": "/company/shipments"
+    },
+    {
+     "text": "Modules",
+     "href": "/company/modules"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": true
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-requests",
+     "title": "To decide",
+     "group": "decide",
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-hiring",
+     "title": "Hiring",
+     "group": "team/space-team",
+     "path": "/company/workforce/hiring",
+     "final": "/company/workforce/hiring",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-planning",
+     "title": "Planning",
+     "group": "time/space-time",
+     "path": "/company/workforce/planning",
+     "final": "/company/workforce/planning",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "group": "time/space-time",
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-leave",
+     "title": "Leave",
+     "group": "time/space-time",
+     "path": "/company/workforce/leave",
+     "final": "/company/workforce/leave",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "documents",
+     "title": "Documents",
+     "group": "documents",
+     "path": "/company/documents/todo",
+     "final": "/company/documents/todo",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-payroll",
+     "title": "Payroll",
+     "group": "payroll",
+     "path": "/company/workforce/payroll/todo",
+     "final": "/company/workforce/payroll/todo",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "shipments",
+     "title": "Shipments",
+     "group": "activity",
+     "path": "/company/shipments",
+     "final": "/company/shipments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "modules",
+     "title": "Modules",
+     "group": "modules",
+     "path": "/company/modules",
+     "final": "/company/modules",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "company-profile",
+     "title": "Company Profile",
+     "group": "settings/space-settings",
+     "path": "/company/profile/overview",
+     "final": "/company/profile/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "company-catalogs",
+     "title": "Catalogues",
+     "group": "settings/space-settings",
+     "path": "/company/catalogs/fields",
+     "final": "/company/catalogs/fields",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-requirements",
+     "title": "Requested information & documents",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/requirements",
+     "final": "/company/workforce/requirements",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-roles",
+     "title": "Roles & permissions",
+     "group": "settings/space-settings",
+     "path": "/company/people/roles",
+     "final": "/company/people/roles",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workflows",
+     "title": "Workflows",
+     "group": "settings/space-settings",
+     "path": "/company/workflows",
+     "final": "/company/workflows",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "integrations",
+     "title": "API & integrations",
+     "group": "settings/space-settings",
+     "path": "/company/integrations",
+     "final": "/company/integrations",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-leave-types",
+     "title": "Absence types",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/leave/config",
+     "final": "/company/workforce/leave/config",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-documents",
+     "title": "Document types & rules",
+     "group": "settings/space-settings",
+     "path": "/company/documents/settings",
+     "final": "/company/documents/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "billing",
+     "title": "Billing",
+     "group": "settings/space-settings",
+     "path": "/company/billing/overview",
+     "final": "/company/billing/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-templates",
+     "title": "Document templates",
+     "group": "settings/space-settings",
+     "path": "/company/documents/templates",
+     "final": "/company/documents/templates",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "audit",
+     "title": "Audit Log",
+     "group": "settings/space-settings",
+     "path": "/company/audit",
+     "final": "/company/audit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-signature",
+     "title": "Electronic signature",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/signature",
+     "final": "/company/workforce/settings/signature",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-me",
+     "title": "My Work",
+     "group": "personal_menu",
+     "path": "/company/workforce/me",
+     "final": "/company/workforce/me",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/workflows",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/integrations",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/modules",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/workforce/leave",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/workforce/leave/files",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/workforce/payroll",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/audit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/billing/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 200,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 200,
+    "/integrations/connections": 405,
+    "/audit": 200,
+    "/billing/overview": 200,
+    "/workforce/leaves": 200,
+    "/workforce/absences": 200
+   }
+  },
+  "admin-all": {
+   "email": "u-admin-all@leezr-test.invalid",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "decide",
+     "key": "workforce-requests",
+     "title": "To decide",
+     "to": {
+      "name": "company-workforce-requests"
+     },
+     "children": 0,
+     "badge": [
+      "decisions"
+     ]
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 5,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-hiring",
+     "title": "Hiring",
+     "to": {
+      "name": "company-workforce-hiring"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time",
+     "key": "space-time",
+     "title": "time",
+     "to": [],
+     "children": 3,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-planning",
+     "title": "Planning",
+     "to": {
+      "name": "company-workforce-planning"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "to": {
+      "name": "company-workforce-time"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-leave",
+     "title": "Leave",
+     "to": {
+      "name": "company-workforce-leave"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "documents",
+     "key": "documents",
+     "title": "Documents",
+     "to": {
+      "name": "company-documents-tab",
+      "params": {
+       "tab": "todo"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "payroll",
+     "key": "workforce-payroll",
+     "title": "Payroll",
+     "to": {
+      "name": "company-workforce-payroll"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "activity",
+     "key": "shipments",
+     "title": "Shipments",
+     "to": {
+      "name": "company-shipments"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "modules",
+     "key": "modules",
+     "title": "Modules",
+     "to": {
+      "name": "company-modules"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 14,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "company-profile",
+     "title": "Company Profile",
+     "to": {
+      "name": "company-profile-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "company-catalogs",
+     "title": "Catalogues",
+     "to": {
+      "name": "company-catalogs-tab",
+      "params": {
+       "tab": "fields"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-requirements",
+     "title": "Requested information & documents",
+     "to": {
+      "name": "company-workforce-requirements"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "general"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-roles",
+     "title": "Roles & permissions",
+     "to": {
+      "name": "company-people-roles"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workflows",
+     "title": "Workflows",
+     "to": {
+      "name": "company-workflows"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "integrations",
+     "title": "API & integrations",
+     "to": {
+      "name": "company-integrations"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-leave-types",
+     "title": "Absence types",
+     "to": {
+      "name": "company-workforce-leave",
+      "params": {
+       "tab": "config"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-documents",
+     "title": "Document types & rules",
+     "to": {
+      "name": "company-documents-tab",
+      "params": {
+       "tab": "settings"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "billing",
+     "title": "Billing",
+     "to": {
+      "name": "company-billing-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-templates",
+     "title": "Document templates",
+     "to": {
+      "name": "company-documents-tab",
+      "params": {
+       "tab": "templates"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "audit",
+     "title": "Audit Log",
+     "to": {
+      "name": "company-audit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "settings-signature",
+     "title": "Electronic signature",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "signature"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "À décider 11",
+     "href": "/company/workforce/requests"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Embauches",
+     "href": "/company/workforce/hiring"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Planning & temps",
+     "href": null
+    },
+    {
+     "text": "Planning",
+     "href": "/company/workforce/planning"
+    },
+    {
+     "text": "Temps & pointages",
+     "href": "/company/workforce/time"
+    },
+    {
+     "text": "Absences",
+     "href": "/company/workforce/leave"
+    },
+    {
+     "text": "Documents",
+     "href": "/company/documents/todo"
+    },
+    {
+     "text": "Préparation de la paie",
+     "href": "/company/workforce/payroll"
+    },
+    {
+     "text": "Expéditions",
+     "href": "/company/shipments"
+    },
+    {
+     "text": "Modules",
+     "href": "/company/modules"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": true
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-requests",
+     "title": "To decide",
+     "group": "decide",
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-hiring",
+     "title": "Hiring",
+     "group": "team/space-team",
+     "path": "/company/workforce/hiring",
+     "final": "/company/workforce/hiring",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-planning",
+     "title": "Planning",
+     "group": "time/space-time",
+     "path": "/company/workforce/planning",
+     "final": "/company/workforce/planning",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "group": "time/space-time",
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-leave",
+     "title": "Leave",
+     "group": "time/space-time",
+     "path": "/company/workforce/leave",
+     "final": "/company/workforce/leave",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "documents",
+     "title": "Documents",
+     "group": "documents",
+     "path": "/company/documents/todo",
+     "final": "/company/documents/todo",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-payroll",
+     "title": "Payroll",
+     "group": "payroll",
+     "path": "/company/workforce/payroll/todo",
+     "final": "/company/workforce/payroll/todo",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "shipments",
+     "title": "Shipments",
+     "group": "activity",
+     "path": "/company/shipments",
+     "final": "/company/shipments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "modules",
+     "title": "Modules",
+     "group": "modules",
+     "path": "/company/modules",
+     "final": "/company/modules",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "company-profile",
+     "title": "Company Profile",
+     "group": "settings/space-settings",
+     "path": "/company/profile/overview",
+     "final": "/company/profile/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "company-catalogs",
+     "title": "Catalogues",
+     "group": "settings/space-settings",
+     "path": "/company/catalogs/fields",
+     "final": "/company/catalogs/fields",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-requirements",
+     "title": "Requested information & documents",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/requirements",
+     "final": "/company/workforce/requirements",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-roles",
+     "title": "Roles & permissions",
+     "group": "settings/space-settings",
+     "path": "/company/people/roles",
+     "final": "/company/people/roles",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workflows",
+     "title": "Workflows",
+     "group": "settings/space-settings",
+     "path": "/company/workflows",
+     "final": "/company/workflows",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "integrations",
+     "title": "API & integrations",
+     "group": "settings/space-settings",
+     "path": "/company/integrations",
+     "final": "/company/integrations",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-leave-types",
+     "title": "Absence types",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/leave/config",
+     "final": "/company/workforce/leave/config",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-documents",
+     "title": "Document types & rules",
+     "group": "settings/space-settings",
+     "path": "/company/documents/settings",
+     "final": "/company/documents/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "billing",
+     "title": "Billing",
+     "group": "settings/space-settings",
+     "path": "/company/billing/overview",
+     "final": "/company/billing/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-templates",
+     "title": "Document templates",
+     "group": "settings/space-settings",
+     "path": "/company/documents/templates",
+     "final": "/company/documents/templates",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "audit",
+     "title": "Audit Log",
+     "group": "settings/space-settings",
+     "path": "/company/audit",
+     "final": "/company/audit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings-signature",
+     "title": "Electronic signature",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/signature",
+     "final": "/company/workforce/settings/signature",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/workflows",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/integrations",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/modules",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/workforce/leave",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/workforce/leave/files",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/workforce/payroll",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/audit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/billing/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 200,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 200,
+    "/integrations/connections": 405,
+    "/audit": 200,
+    "/billing/overview": 200,
+    "/workforce/leaves": 200,
+    "/workforce/absences": 200
+   }
+  },
+  "admin-flag-only": {
+   "email": "u-admin-flag@leezr-test.invalid",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "Mon espace",
+     "href": "/company/my-space/overview"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": true
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 403,
+    "/workforce/settings": 403,
+    "/workforce/config/week-start": 403,
+    "/workforce/contracts": 403,
+    "/workforce/announcements": 403,
+    "/workforce/reporting": 403,
+    "/workforce/departments": 403,
+    "/workforce/job-roles": 403,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 403,
+    "/workforce/absences": 403
+   }
+  },
+  "planning": {
+   "email": "u-planning@leezr-test.invalid",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 4,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time",
+     "key": "workforce-planning",
+     "title": "Planning",
+     "to": {
+      "name": "company-workforce-planning"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 2,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "general"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Planning",
+     "href": "/company/workforce/planning"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": true
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-planning",
+     "title": "Planning",
+     "group": "time",
+     "path": "/company/workforce/planning",
+     "final": "/company/workforce/planning",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/planning",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/time-entries/cockpit/summary",
+      "403 /api/workforce/time-entries/cockpit/board"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 403,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 403,
+    "/workforce/absences": 403
+   }
+  },
+  "planning-op": {
+   "email": "u-planning-op@leezr-test.invalid",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 4,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time",
+     "key": "workforce-planning",
+     "title": "Planning",
+     "to": {
+      "name": "company-workforce-planning"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 1,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Planning",
+     "href": "/company/workforce/planning"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": false
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-planning",
+     "title": "Planning",
+     "group": "time",
+     "path": "/company/workforce/planning",
+     "final": "/company/workforce/planning",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/planning",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/time-entries/cockpit/board",
+      "403 /api/workforce/time-entries/cockpit/summary"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 403,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 403,
+    "/workforce/absences": 403
+   }
+  },
+  "rh-nopay": {
+   "email": "u-rh-nopay@leezr-test.invalid",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "decide",
+     "key": "workforce-requests",
+     "title": "To decide",
+     "to": {
+      "name": "company-workforce-requests"
+     },
+     "children": 0,
+     "badge": [
+      "decisions"
+     ]
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 5,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-hiring",
+     "title": "Hiring",
+     "to": {
+      "name": "company-workforce-hiring"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "documents",
+     "key": "documents",
+     "title": "Documents",
+     "to": {
+      "name": "company-documents-tab",
+      "params": {
+       "tab": "todo"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 3,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "company-catalogs",
+     "title": "Catalogues",
+     "to": {
+      "name": "company-catalogs-tab",
+      "params": {
+       "tab": "fields"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "general"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "À décider 1",
+     "href": "/company/workforce/requests"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Embauches",
+     "href": "/company/workforce/hiring"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Documents",
+     "href": "/company/documents/todo"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": true
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-requests",
+     "title": "To decide",
+     "group": "decide",
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-hiring",
+     "title": "Hiring",
+     "group": "team/space-team",
+     "path": "/company/workforce/hiring",
+     "final": "/company/workforce/hiring",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "documents",
+     "title": "Documents",
+     "group": "documents",
+     "path": "/company/documents/todo",
+     "final": "/company/documents/todo",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "company-catalogs",
+     "title": "Catalogues",
+     "group": "settings/space-settings",
+     "path": "/company/catalogs/fields",
+     "final": "/company/catalogs/fields",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 200,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 403,
+    "/workforce/absences": 200
+   }
+  },
+  "rh-op": {
+   "email": "u-rh-op@leezr-test.invalid",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "decide",
+     "key": "workforce-requests",
+     "title": "To decide",
+     "to": {
+      "name": "company-workforce-requests"
+     },
+     "children": 0,
+     "badge": [
+      "decisions"
+     ]
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 5,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-hiring",
+     "title": "Hiring",
+     "to": {
+      "name": "company-workforce-hiring"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 1,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "À décider 1",
+     "href": "/company/workforce/requests"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Embauches",
+     "href": "/company/workforce/hiring"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": false
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-requests",
+     "title": "To decide",
+     "group": "decide",
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-hiring",
+     "title": "Hiring",
+     "group": "team/space-team",
+     "path": "/company/workforce/hiring",
+     "final": "/company/workforce/hiring",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 200,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 403,
+    "/workforce/absences": 200
+   }
+  },
+  "pay-read": {
+   "email": "u-pay-read@leezr-test.invalid",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 4,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time",
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "to": {
+      "name": "company-workforce-time"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "payroll",
+     "key": "workforce-payroll",
+     "title": "Payroll",
+     "to": {
+      "name": "company-workforce-payroll"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 2,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "general"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Temps & pointages",
+     "href": "/company/workforce/time"
+    },
+    {
+     "text": "Préparation de la paie",
+     "href": "/company/workforce/payroll"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": true
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "group": "time",
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-payroll",
+     "title": "Payroll",
+     "group": "payroll",
+     "path": "/company/workforce/payroll",
+     "final": "/company/workforce/payroll",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/workforce/payroll",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 403,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 403,
+    "/workforce/absences": 403
+   }
+  },
+  "abs-noconf": {
+   "email": "u-abs-noconf@leezr-test.invalid",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "decide",
+     "key": "workforce-requests",
+     "title": "To decide",
+     "to": {
+      "name": "company-workforce-requests"
+     },
+     "children": 0,
+     "badge": [
+      "decisions"
+     ]
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 4,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "documents",
+     "key": "documents",
+     "title": "Documents",
+     "to": {
+      "name": "company-documents-tab",
+      "params": {
+       "tab": "todo"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 2,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "general"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "À décider 1",
+     "href": "/company/workforce/requests"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Documents",
+     "href": "/company/documents/todo"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": true
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-requests",
+     "title": "To decide",
+     "group": "decide",
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "documents",
+     "title": "Documents",
+     "group": "documents",
+     "path": "/company/documents/todo",
+     "final": "/company/documents/todo",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 403,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 403,
+    "/workforce/absences": 200
+   }
+  },
+  "emp-mgr": {
+   "email": "u-emp-mgr@leezr-test.invalid",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "decide",
+     "key": "workforce-requests",
+     "title": "To decide",
+     "to": {
+      "name": "company-workforce-requests"
+     },
+     "children": 0,
+     "badge": [
+      "decisions"
+     ]
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 4,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time",
+     "key": "space-time",
+     "title": "time",
+     "to": [],
+     "children": 2,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "to": {
+      "name": "company-workforce-time"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-leave",
+     "title": "Leave",
+     "to": {
+      "name": "company-workforce-leave"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 2,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "general"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "workforce-me",
+     "title": "My Work",
+     "to": {
+      "name": "company-workforce-me"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "À décider",
+     "href": "/company/workforce/requests"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Planning & temps",
+     "href": null
+    },
+    {
+     "text": "Temps & pointages",
+     "href": "/company/workforce/time"
+    },
+    {
+     "text": "Absences",
+     "href": "/company/workforce/leave"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": true
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-requests",
+     "title": "To decide",
+     "group": "decide",
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "group": "time/space-time",
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-leave",
+     "title": "Leave",
+     "group": "time/space-time",
+     "path": "/company/workforce/leave",
+     "final": "/company/workforce/leave",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-me",
+     "title": "My Work",
+     "group": "personal_menu",
+     "path": "/company/workforce/me",
+     "final": "/company/workforce/me",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/workforce/leave",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/workforce/leave/files",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 403,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 200,
+    "/workforce/absences": 200
+   }
+  },
+  "manager": {
+   "email": "manager@leezr.test",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "decide",
+     "key": "workforce-requests",
+     "title": "To decide",
+     "to": {
+      "name": "company-workforce-requests"
+     },
+     "children": 0,
+     "badge": [
+      "decisions"
+     ]
+    },
+    {
+     "group": "team",
+     "key": "space-team",
+     "title": "team",
+     "to": [],
+     "children": 4,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "to": {
+      "name": "company-workforce-cockpit"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "people",
+     "title": "Collaborators",
+     "to": {
+      "name": "company-people"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "to": {
+      "name": "company-workforce-communications"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "team/space-team",
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "to": {
+      "name": "company-workforce-contracts"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time",
+     "key": "space-time",
+     "title": "time",
+     "to": [],
+     "children": 3,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-planning",
+     "title": "Planning",
+     "to": {
+      "name": "company-workforce-planning"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "to": {
+      "name": "company-workforce-time"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time/space-time",
+     "key": "workforce-leave",
+     "title": "Leave",
+     "to": {
+      "name": "company-workforce-leave"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings",
+     "key": "space-settings",
+     "title": "settings",
+     "to": {
+      "name": "company-settings"
+     },
+     "children": 2,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-organization",
+     "title": "Organization",
+     "to": {
+      "name": "company-workforce-organization-tab",
+      "params": {
+       "tab": "departments"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "settings/space-settings",
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "to": {
+      "name": "company-workforce-settings-tab",
+      "params": {
+       "tab": "general"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "workforce-me",
+     "title": "My Work",
+     "to": {
+      "name": "company-workforce-me"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "À décider 5",
+     "href": "/company/workforce/requests"
+    },
+    {
+     "text": "Équipe",
+     "href": null
+    },
+    {
+     "text": "Vue RH",
+     "href": "/company/workforce/cockpit"
+    },
+    {
+     "text": "Personnes",
+     "href": "/company/people"
+    },
+    {
+     "text": "Communication & reporting",
+     "href": "/company/workforce/communications"
+    },
+    {
+     "text": "Contrats",
+     "href": "/company/workforce/contracts"
+    },
+    {
+     "text": "Planning & temps",
+     "href": null
+    },
+    {
+     "text": "Planning",
+     "href": "/company/workforce/planning"
+    },
+    {
+     "text": "Temps & pointages",
+     "href": "/company/workforce/time"
+    },
+    {
+     "text": "Absences",
+     "href": "/company/workforce/leave"
+    },
+    {
+     "text": "Réglages",
+     "href": "/company/settings"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": true
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-requests",
+     "title": "To decide",
+     "group": "decide",
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-cockpit",
+     "title": "HR view",
+     "group": "team/space-team",
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "people",
+     "title": "Collaborators",
+     "group": "team/space-team",
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-communications",
+     "title": "Communication & reporting",
+     "group": "team/space-team",
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-contracts",
+     "title": "Employment contracts",
+     "group": "team/space-team",
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-planning",
+     "title": "Planning",
+     "group": "time/space-time",
+     "path": "/company/workforce/planning",
+     "final": "/company/workforce/planning",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "group": "time/space-time",
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-leave",
+     "title": "Leave",
+     "group": "time/space-time",
+     "path": "/company/workforce/leave",
+     "final": "/company/workforce/leave",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-organization",
+     "title": "Organization",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-settings",
+     "title": "HR Settings",
+     "group": "settings/space-settings",
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal_menu",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-me",
+     "title": "My Work",
+     "group": "personal_menu",
+     "path": "/company/workforce/me",
+     "final": "/company/workforce/me",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/workforce/requests",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/workforce/cockpit",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/workforce/contracts",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/workforce/communications",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/workforce/settings/general",
+     "heading": "",
+     "api4xx": [
+      "403 /api/workforce/signature/options"
+     ],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/workforce/organization/departments",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/workforce/leave",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/workforce/leave/files",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 200,
+    "/workforce/settings": 200,
+    "/workforce/config/week-start": 200,
+    "/workforce/contracts": 200,
+    "/workforce/announcements": 200,
+    "/workforce/reporting": 403,
+    "/workforce/departments": 200,
+    "/workforce/job-roles": 200,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 200,
+    "/workforce/absences": 200
+   }
+  },
+  "employee": {
+   "email": "salarie@leezr.test",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "time",
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "to": {
+      "name": "company-workforce-time"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal",
+     "key": "workforce-me",
+     "title": "My Work",
+     "to": {
+      "name": "company-workforce-me"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "Temps & pointages",
+     "href": "/company/workforce/time"
+    },
+    {
+     "text": "Mon espace",
+     "href": "/company/my-space/overview"
+    },
+    {
+     "text": "Mon activité",
+     "href": "/company/workforce/me"
+    }
+   ],
+   "home": {
+    "decisionsWidget": true,
+    "customize": false
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-time",
+     "title": "Time Tracking",
+     "group": "time",
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-me",
+     "title": "My Work",
+     "group": "personal",
+     "path": "/company/workforce/me",
+     "final": "/company/workforce/me",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/workforce/time",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 403,
+    "/workforce/settings": 403,
+    "/workforce/config/week-start": 403,
+    "/workforce/contracts": 403,
+    "/workforce/announcements": 403,
+    "/workforce/reporting": 403,
+    "/workforce/departments": 403,
+    "/workforce/job-roles": 403,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 403,
+    "/workforce/absences": 403
+   }
+  },
+  "driver": {
+   "email": "bob@leezr.test",
+   "landing": "/home",
+   "navItems": [
+    {
+     "group": "home",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "home"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "activity",
+     "key": "my-deliveries",
+     "title": "My Deliveries",
+     "to": {
+      "name": "company-my-deliveries"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal",
+     "key": "my-space",
+     "title": "My Space",
+     "to": {
+      "name": "company-my-space-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal",
+     "key": "workforce-me",
+     "title": "My Work",
+     "to": {
+      "name": "company-workforce-me"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "personal_menu",
+     "key": "account-settings",
+     "title": "Account Settings",
+     "to": {
+      "name": "account-settings-tab",
+      "params": {
+       "tab": "account"
+      }
+     },
+     "children": 0,
+     "badge": [
+      "avatar"
+     ]
+    }
+   ],
+   "rendered": [
+    {
+     "text": "Accueil",
+     "href": "/home"
+    },
+    {
+     "text": "Mes livraisons",
+     "href": "/company/my-deliveries"
+    },
+    {
+     "text": "Mon espace",
+     "href": "/company/my-space/overview"
+    },
+    {
+     "text": "Mon activité",
+     "href": "/company/workforce/me"
+    }
+   ],
+   "home": {
+    "decisionsWidget": false,
+    "customize": false
+   },
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "home",
+     "path": "/home",
+     "final": "/home",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-deliveries",
+     "title": "My Deliveries",
+     "group": "activity",
+     "path": "/company/my-deliveries",
+     "final": "/company/my-deliveries",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "my-space",
+     "title": "My Space",
+     "group": "personal",
+     "path": "/company/my-space/overview",
+     "final": "/company/my-space/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforce-me",
+     "title": "My Work",
+     "group": "personal",
+     "path": "/company/workforce/me",
+     "final": "/company/workforce/me",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "account-settings",
+     "title": "Account Settings",
+     "group": "personal_menu",
+     "path": "/account-settings/account",
+     "final": "/account-settings/account",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "pages": [
+    {
+     "path": "/company/workforce/requests",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/cockpit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/contracts",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/communications",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/settings/general",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/organization/departments",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workflows",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/integrations",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/modules",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/settings",
+     "final": "/company/settings",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/time",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/leave/files",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/workforce/payroll",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/audit",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/billing/overview",
+     "final": "/company/403",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "path": "/company/people",
+     "final": "/company/people",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ],
+   "apis": {
+    "/decisions": 200,
+    "/workforce/time-policies": 403,
+    "/workforce/settings": 403,
+    "/workforce/config/week-start": 403,
+    "/workforce/contracts": 403,
+    "/workforce/announcements": 403,
+    "/workforce/reporting": 403,
+    "/workforce/departments": 403,
+    "/workforce/job-roles": 403,
+    "/modules": 200,
+    "/workflows": 403,
+    "/integrations/connections": 405,
+    "/audit": 403,
+    "/billing/overview": 403,
+    "/workforce/leaves": 403,
+    "/workforce/absences": 403
+   }
+  }
+ },
+ "platform": {
+  "super-admin": {
+   "email": "admin@leezr.com",
+   "landing": "/platform/dashboard/overview",
+   "navItems": [
+    {
+     "group": "cockpit",
+     "key": "dashboard",
+     "title": "Dashboard",
+     "to": {
+      "name": "platform-dashboard-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "cockpit",
+     "key": "platform-messaging",
+     "title": "Messaging",
+     "to": {
+      "name": "platform-messaging-tab",
+      "params": {
+       "tab": "inbox"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "clients",
+     "key": "platform-companies",
+     "title": "Companies",
+     "to": {
+      "name": "platform-companies"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "clients",
+     "key": "communications",
+     "title": "Communications",
+     "to": {
+      "name": "platform-communications-tab",
+      "params": {
+       "tab": "support"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "finance",
+     "key": "platform-billing",
+     "title": "Billing",
+     "to": {
+      "name": "platform-billing-tab",
+      "params": {
+       "tab": "overview"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "governance",
+     "key": "catalog",
+     "title": "Catalog",
+     "to": {
+      "name": "platform-catalog-tab",
+      "params": {
+       "tab": "modules"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "governance",
+     "key": "platform-access",
+     "title": "Access Management",
+     "to": {
+      "name": "platform-access-tab",
+      "params": {
+       "tab": "users"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "governance",
+     "key": "contract-templates",
+     "title": "Contract Templates",
+     "to": {
+      "name": "platform-contract-templates"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "configuration",
+     "key": "workforceReferentials",
+     "title": "Workforce referentials",
+     "to": {
+      "name": "platform-workforce-referentials"
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "configuration",
+     "key": "settings",
+     "title": "Settings",
+     "to": {
+      "name": "platform-settings-tab",
+      "params": {
+       "tab": "general"
+      }
+     },
+     "children": 0,
+     "badge": []
+    },
+    {
+     "group": "system",
+     "key": "operations",
+     "title": "Operations",
+     "to": {
+      "name": "platform-operations-tab",
+      "params": {
+       "tab": "health"
+      }
+     },
+     "children": 0,
+     "badge": []
+    }
+   ],
+   "entries": [
+    {
+     "key": "dashboard",
+     "title": "Dashboard",
+     "group": "cockpit",
+     "path": "/platform/dashboard/overview",
+     "final": "/platform/dashboard/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "platform-messaging",
+     "title": "Messaging",
+     "group": "cockpit",
+     "path": "/platform/messaging/inbox",
+     "final": "/platform/messaging/inbox",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "platform-companies",
+     "title": "Companies",
+     "group": "clients",
+     "path": "/platform/companies",
+     "final": "/platform/companies",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "communications",
+     "title": "Communications",
+     "group": "clients",
+     "path": "/platform/communications/support",
+     "final": "/platform/communications/support",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "platform-billing",
+     "title": "Billing",
+     "group": "finance",
+     "path": "/platform/billing/overview",
+     "final": "/platform/billing/overview",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "catalog",
+     "title": "Catalog",
+     "group": "governance",
+     "path": "/platform/catalog/modules",
+     "final": "/platform/catalog/modules",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "platform-access",
+     "title": "Access Management",
+     "group": "governance",
+     "path": "/platform/access/users",
+     "final": "/platform/access/users",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "contract-templates",
+     "title": "Contract Templates",
+     "group": "governance",
+     "path": "/platform/contract-templates",
+     "final": "/platform/contract-templates",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "workforceReferentials",
+     "title": "Workforce referentials",
+     "group": "configuration",
+     "path": "/platform/workforce/referentials",
+     "final": "/platform/workforce/referentials",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "settings",
+     "title": "Settings",
+     "group": "configuration",
+     "path": "/platform/settings/general",
+     "final": "/platform/settings/general",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    },
+    {
+     "key": "operations",
+     "title": "Operations",
+     "group": "system",
+     "path": "/platform/operations/health",
+     "final": "/platform/operations/health",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ]
+  },
+  "p-companies": {
+   "email": "p-companies@leezr-test.invalid",
+   "landing": "/platform/companies",
+   "navItems": [
+    {
+     "group": "clients",
+     "key": "platform-companies",
+     "title": "Companies",
+     "to": {
+      "name": "platform-companies"
+     },
+     "children": 0,
+     "badge": []
+    }
+   ],
+   "entries": [
+    {
+     "key": "platform-companies",
+     "title": "Companies",
+     "group": "clients",
+     "path": "/platform/companies",
+     "final": "/platform/companies",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ]
+  },
+  "p-modules": {
+   "email": "p-modules@leezr-test.invalid",
+   "landing": "/platform/catalog/modules",
+   "navItems": [
+    {
+     "group": "governance",
+     "key": "catalog",
+     "title": "Catalog",
+     "to": {
+      "name": "platform-catalog-tab",
+      "params": {
+       "tab": "modules"
+      }
+     },
+     "children": 0,
+     "badge": []
+    }
+   ],
+   "entries": [
+    {
+     "key": "catalog",
+     "title": "Catalog",
+     "group": "governance",
+     "path": "/platform/catalog/modules",
+     "final": "/platform/catalog/modules",
+     "heading": "",
+     "api4xx": [],
+     "js": [],
+     "status": 200
+    }
+   ]
+  }
+ }
+}

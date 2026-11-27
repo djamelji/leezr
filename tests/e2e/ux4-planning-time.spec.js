@@ -107,7 +107,7 @@ test('UX4 responsable : créneau, absence, présences (propriétaire, registre d
 
     // ── 1. Créer un créneau en choisissant une plage horaire dans la vue Jour ─────────────────
     await push(page, '/company/workforce/planning')
-    await page.locator('[data-test="time-space-planning"]').waitFor()
+    await page.locator('[data-test="time-space-header"]').waitFor() // ADR-914 A : no view bar any more (the menu is the way)
     await page.locator('[data-test="plan-view-calendar"]').click()
     await page.locator('.fc-timegrid-slot-lane[data-time="09:00:00"]').first().waitFor()
     let read = await meter(page)
@@ -174,7 +174,7 @@ test('UX4 responsable : créneau, absence, présences (propriétaire, registre d
     // ── 4. Consulter les présences (prévu / réalisé) ───────────────────────────────────────
     read = await meter(page)
     net.mark('présences')
-    await page.locator('[data-test="time-space-time"]').click()
+    await push(page, '/company/workforce/time') // ADR-914 A : from the menu (the view bar repeated it)
     await page.waitForURL(/\/company\/workforce\/time/)
     await page.waitForLoadState('networkidle').catch(() => {})
     await expect(page.locator('[data-test="asn-tab-cockpit"], [data-test^="cockpit-row-"]').first()).toBeVisible()
@@ -187,7 +187,7 @@ test('UX4 responsable : créneau, absence, présences (propriétaire, registre d
     const tue = new Date(mon); tue.setDate(tue.getDate() + 1)
     read = await meter(page)
     net.mark('demander absence')
-    await page.locator('[data-test="time-space-leave"]').click()
+    await push(page, '/company/workforce/leave') // ADR-914 A : from the menu (the view bar repeated it)
     await page.waitForURL(/\/company\/workforce\/leave/)
     // ADR-912 (U4) — one « Absence » button ; with several choices it opens a menu first
     if (await page.locator('[data-test="leave-absence-menu"]').count()) await page.locator('[data-test="leave-absence-menu"]').click()
@@ -235,7 +235,7 @@ test('UX4 responsable : créneau, absence, présences (propriétaire, registre d
     // ── 8. Identifier une anomalie (cockpit : écarts prévu/réel) ────────────────────────────
     read = await meter(page)
     net.mark('anomalie')
-    await page.locator('[data-test="time-space-time"]').click()
+    await push(page, '/company/workforce/time') // ADR-914 A : from the menu (the view bar repeated it)
     await page.waitForURL(/\/company\/workforce\/time/)
     await page.waitForLoadState('networkidle').catch(() => {})
     m.identifier_anomalie = await read(0)

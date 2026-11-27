@@ -151,6 +151,7 @@ return [
     'template_is_for_subject_not' => 'Template \':p1\' is for subject \':p2\', not \':p3\'.',
     'this_timesheet_has_error_level_anomalies_an' => 'This timesheet has error-level anomalies. An approval note is required to acknowledge them.',
     'two_exclusive_activities_overlap_in_the_composition' => 'Two exclusive activities overlap in the composition.',
+    'this_rule' => 'this rule',
     'unknown_rule' => 'Unknown rule \':p1\'.',
     'week_template_not_found_or_does_not' => 'Week template not found or does not belong to this company.',
     'work_location_does_not_belong_to_this' => 'Work location does not belong to this company.',

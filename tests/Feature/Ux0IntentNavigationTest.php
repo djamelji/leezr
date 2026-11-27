@@ -79,10 +79,12 @@ class Ux0IntentNavigationTest extends TestCase
             }
         }
         // ADR-818 : Équipe devient un espace (Collaborateurs + Embauches) pour qui gère les fiches.
-        $this->assertSame(['dashboard', 'workforce-requests', 'space-team', 'space-time', 'documents', 'workforce-payroll', 'shipments', 'modules', 'space-settings'], $this->entries($groups)); // ADR-782 ; ADR-912 (U1) : « À décider » right after the home
+        // ADR-914 A : no « À décider » entry (DP-1 / DP-10 : the Home widget) ; « Fonctionnalités » is a Réglages section (DP-2)
+        $this->assertSame(['dashboard', 'space-team', 'space-time', 'documents', 'workforce-payroll', 'shipments', 'space-settings'], $this->entries($groups)); // ADR-782 ; ADR-912 (U1) : « À décider » right after the home
         // ADR-869 / ADR-873 : « Demandes & validations » and « Communication & reporting » join the Team space.
-        $this->assertSame(['workforce-cockpit', 'people', 'workforce-hiring', 'workforce-communications', 'workforce-contracts', 'workforce-referrals'], array_column(collect($groups)->firstWhere('key', 'team')['items'][0]['children'], 'key'));
-        $this->assertSame(['workforce-planning', 'workforce-time', 'workforce-leave'], array_column(collect($groups)->firstWhere('key', 'time')['items'][0]['children'], 'key'));
+        $this->assertSame(['people', 'workforce-hiring', 'workforce-communications', 'workforce-contracts', 'workforce-referrals'], array_column(collect($groups)->firstWhere('key', 'team')['items'][0]['children'], 'key'));
+        // ADR-914 A : the live day (« Aujourd'hui ») opens the Planning group
+        $this->assertSame(['workforce-cockpit', 'workforce-planning', 'workforce-time', 'workforce-leave'], array_column(collect($groups)->firstWhere('key', 'time')['items'][0]['children'], 'key'));
         $this->assertSame('nav.groups.settings', collect($groups)->firstWhere('key', 'settings')['items'][0]['labelKey']);
         // A manager's personal entries live in the avatar menu — all of them, none lost.
         $this->assertSame(['my-space', 'workforce-me', 'my-referrals', 'account-settings'], $this->menuKeys($groups));
@@ -112,7 +114,7 @@ class Ux0IntentNavigationTest extends TestCase
     {
         // Company WITHOUT Workforce / business modules : no Planning & temps, no Paie, no Activité.
         $bare = NavBuilder::forCompany($this->company(false), null, 'management');
-        $this->assertSame(['home', 'team', 'documents', 'modules', 'settings'], array_column($this->nav($bare), 'key')); // ADR-782 : Modules hors Réglages
+        $this->assertSame(['home', 'team', 'documents', 'settings'], array_column($this->nav($bare), 'key')); // ADR-914 A (DP-2) : Fonctionnalités in Réglages
 
         // One settings capability only : ONE entry labelled « Réglages ». Since ADR-781 (UX5) Settings is
         // a HUB : the entry opens the hub page, which lists the (filtered) entries — never a sub-menu.
@@ -206,8 +208,11 @@ class Ux0IntentNavigationTest extends TestCase
         // entry follows the page — no entry leading to a refusal.
         $readOnly = NavBuilder::leafKeys(NavBuilder::forCompany($company, ['workforce.view'], 'operational', ['employment' => false]));
         $this->assertNotContains('workforce-settings', $readOnly);
-        $this->assertContains('workforce-organization', $readOnly);
-        $this->assertContains('workforce-settings', NavBuilder::leafKeys(NavBuilder::forCompany($company, ['workforce.view'], 'management')));
+        // ADR-914 A (DP-4 = b) : the general consultation right opens neither Organisation nor Paramètres RH ; a configuring right does
+        $this->assertNotContains('workforce-organization', $readOnly);
+        $this->assertNotContains('workforce-settings', NavBuilder::leafKeys(NavBuilder::forCompany($company, ['workforce.view'], 'management')));
+        $this->assertContains('workforce-settings', NavBuilder::leafKeys(NavBuilder::forCompany($company, ['workforce.view', 'workforce.manage'], 'management')));
+        $this->assertContains('workforce-organization', NavBuilder::leafKeys(NavBuilder::forCompany($company, ['workforce.view', 'workforce.manage'], 'management')));
     }
 
     public function test_nav_endpoint_serves_spaces_placement_and_allowed_actions(): void

@@ -1,0 +1,50 @@
+[
+ {
+  "journey": "décider (liste) depuis l’Accueil",
+  "profile": "owner",
+  "reached": true,
+  "clicks": 1,
+  "final": "/company/workforce/requests",
+  "refused": false
+ },
+ {
+  "journey": "ouvrir les fonctionnalités",
+  "profile": "owner",
+  "reached": true,
+  "clicks": 1,
+  "final": "/company/modules",
+  "refused": false
+ },
+ {
+  "journey": "ouvrir les absences (RH sans « demander pour soi »)",
+  "profile": "u-abs-noconf",
+  "reached": false,
+  "clicks": 0,
+  "final": "/home",
+  "refused": false
+ },
+ {
+  "journey": "ouvrir le registre des contrats (planning seul)",
+  "profile": "u-planning",
+  "reached": true,
+  "clicks": 2,
+  "final": "/company/workforce/contracts",
+  "refused": false
+ },
+ {
+  "journey": "ouvrir les paramètres RH (manager)",
+  "profile": "manager",
+  "reached": true,
+  "clicks": 2,
+  "final": "/company/workforce/settings/general",
+  "refused": false
+ },
+ {
+  "journey": "ouvrir la journée de l’équipe",
+  "profile": "owner",
+  "reached": true,
+  "clicks": 2,
+  "final": "/company/workforce/cockpit",
+  "refused": false
+ }
+]

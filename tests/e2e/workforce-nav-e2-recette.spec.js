@@ -43,7 +43,8 @@ async function assertNav(page, present, absent) {
 
 const PERSONAS = [
   { email: 'rh-nopay@leezr.test', present: ['employees', 'time', 'leave', 'documents', 'organization', 'settings'], absent: ['payroll'] },
-  { email: 'ops@leezr.test', present: ['employees', 'time', 'organization', 'settings'], absent: ['leave', 'documents', 'payroll'] },
+  // ADR-914 A (DP-4) : the general consultation right no longer opens Organisation / HR settings — ops holds no configuring right
+  { email: 'ops@leezr.test', present: ['employees', 'time'], absent: ['leave', 'documents', 'payroll', 'organization', 'settings'] },
   { email: 'pay@leezr.test', present: ['payroll'], absent: ['employees', 'time', 'leave', 'documents', 'organization', 'settings'] },
   { email: 'salarie@leezr.test', present: [], absent: ['employees', 'leave', 'documents', 'payroll', 'organization', 'settings'] },
 ]

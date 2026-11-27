@@ -231,17 +231,19 @@ class DashboardGridV2Test extends TestCase
 
     // ── Company: manage-structure guard ──
 
+    // ADR-914 A (FA-23) — the layout is PERSONAL : any member may arrange his own home, but a widget outside his
+    // permissioned catalogue is never stored (the « administrative » flag no longer gates it).
     public function test_company_layout_put_requires_manage_structure(): void
     {
         $layout = [
             ['key' => 'billing.revenue_trend', 'x' => 0, 'y' => 0, 'w' => 8, 'h' => 4, 'scope' => 'company', 'config' => []],
         ];
 
-        // Member without manage-structure → 403
         $response = $this->actAsCompany($this->member)
             ->putJson('/api/dashboard/layout', ['layout' => $layout]);
 
-        $response->assertStatus(403);
+        $response->assertOk();
+        $this->assertNotContains('billing.revenue_trend', array_column($response->json('layout'), 'key'), 'a widget outside the catalogue is never stored');
     }
 
     // ── Company: suggestions endpoint ──

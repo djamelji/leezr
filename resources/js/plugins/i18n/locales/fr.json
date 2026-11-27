@@ -182,7 +182,7 @@
       "company-roles": "Rôles",
       "plan": "Abonnement",
       "billing": "Abonnement & factures",
-      "modules": "Modules",
+      "modules": "Fonctionnalités",
       "audit": "Journal d'audit",
       "shipments": "Expéditions",
       "my-deliveries": "Mes livraisons",
@@ -225,7 +225,7 @@
       "workforce-requests": "À décider",
       "integrations": "API & intégrations",
       "workforce-communications": "Communication & reporting",
-      "workforce-cockpit": "Vue RH"
+      "workforce-cockpit": "Aujourd'hui"
     }
   },
   "roles": {
@@ -2224,7 +2224,7 @@
       "billingEmail": "Email de facturation",
       "vatNumber": "N° TVA",
       "siret": "SIRET",
-      "market": "Marché",
+      "market": "Pays",
       "legalStatus": "Statut juridique",
       "payInvoice": "Payer la facture",
       "paySuccess": "Paiement initié avec succès.",
@@ -4481,7 +4481,7 @@
     }
   },
   "companyModules": {
-    "title": "Modules",
+    "title": "Fonctionnalités",
     "subtitle": "Découvrez les produits Leezr, activez ceux inclus dans votre formule et ajoutez-en de nouveaux.",
     "coreModules": "Modules essentiels",
     "coreModulesInfo": "Toujours actifs. Ne peuvent pas être désactivés.",
@@ -4653,7 +4653,7 @@
     "dependentsCascade": "Désactiver aussi {list} (les données sont conservées)",
     "includedLockedShort": "Fait partie de votre activité",
     "stateMarketNotReady": "Indisponible : référentiels du pays non validés",
-    "marketNotReadyHint": "Ce module dépend de règles légales que Leezr n'a pas encore validées pour votre pays. Il ne peut pas être activé ni acheté tant que la Plateforme ne les a pas publiées."
+    "marketNotReadyHint": "Ce module dépend de règles légales que Leezr n'a pas encore validées pour votre pays. Il ne peut pas être activé ni acheté tant que Leezr ne les a pas publiées."
   },
   "contactSales": {
     "title": "Module premium",
@@ -6413,7 +6413,7 @@
         "failed": "Échec de l'export complet des données",
         "downloaded": "Export complet des données téléchargé",
         "revoked": "Export complet des données révoqué",
-        "exceptional_requested": "Export exceptionnel demandé par Platform",
+        "exceptional_requested": "Export exceptionnel demandé par Leezr",
         "exceptional_approved": "Export exceptionnel approuvé",
         "exceptional_rejected": "Export exceptionnel refusé",
         "exceptional_blocked": "Export exceptionnel bloqué (exécution désactivée)"
@@ -6619,7 +6619,7 @@
     "catalog": "Catalogue de documents",
     "vault": "Documents entreprise",
     "workflow": "Workflow",
-    "preset": "Preset",
+    "preset": "Modèle",
     "inactive": "Inactif",
     "active": "Actif",
     "systemMandatory": "Obligatoire",
@@ -8975,7 +8975,7 @@
         "acts_pending": "Prestations en attente ou contestées (non intégrées)",
         "acts_currency_mismatch": "Prestations dans une autre devise (non intégrées)",
         "piece_minimum_unverifiable": "Rémunération à l'acte : minimum applicable non vérifié",
-        "counting_unknown": "Forfait jours sans éligibilité publiée par le Market : ligne refusée",
+        "counting_unknown": "Forfait jours sans éligibilité prévue par la réglementation du pays : ligne refusée",
         "overtime_unqualified": "Heures au-delà d'un seuil hérité : à qualifier",
         "zero_worked_days": "Aucune journée travaillée (décompte en jours)",
         "counting_changed": "Décompte changé pendant la période",
@@ -9398,7 +9398,7 @@
       "derived_weekly_over_5": "durée hebdomadaire ÷ 5",
       "rule": "règle de temps de travail"
     },
-    "countingUnknown": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : les jours déclarés sont affichés, aucun calcul (heures, heures supplémentaires, paie) n'est fait.",
+    "countingUnknown": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par la réglementation du pays : les jours déclarés sont affichés, aucun calcul (heures, heures supplémentaires, paie) n'est fait.",
     "batch": {
       "open": "Valider les feuilles prêtes",
       "title": "Valider les feuilles prêtes",
@@ -10156,9 +10156,9 @@
         "regime": "régime du contrat"
       },
       "needsAck": "Des contrôles essentiels n'ont pas pu être vérifiés : publication possible seulement avec une confirmation explicite et un motif (enregistrée « non vérifiée »).",
-      "referential": "Publication impossible : le référentiel essentiel du temps de travail du Market « {market} » est incomplet. Une confirmation ne suffit pas.",
-      "referentialTitle": "Référentiel du Market « {market} » incomplet",
-      "referentialHint": "Seule la Platform peut le compléter (Marchés › Règles › référentiel essentiel). Prévenez votre interlocuteur Leezr."
+      "referential": "Publication impossible : le référentiel essentiel du temps de travail du pays « {market} » est incomplet. Une confirmation ne suffit pas.",
+      "referentialTitle": "Référentiel du pays « {market} » incomplet",
+      "referentialHint": "Seul Leezr peut le compléter. Prévenez votre interlocuteur Leezr."
     }
   },
   "leaves": {
@@ -10507,7 +10507,7 @@
     "weekStart": {
       "title": "Premier jour de semaine",
       "hint": "Appliqué aux calendriers planning et congés.",
-      "auto": "Automatique (Market/locale)",
+      "auto": "Automatique (pays / langue)",
       "monday": "Lundi",
       "sunday": "Dimanche",
       "saved": "Préférence enregistrée"
@@ -10962,7 +10962,8 @@
       "work": "Travail & RH",
       "documents": "Documents",
       "billing": "Abonnement",
-      "automation": "Automatisations"
+      "automation": "Automatisations",
+      "features": "Fonctionnalités"
     },
     "levels": {
       "essential": "Essentiel"
@@ -11001,12 +11002,13 @@
     "showAdvanced": "Afficher les réglages avancés ({n})",
     "sectionHints": {
       "company": "Identité, coordonnées et informations légales.",
-      "organization": "Sites, services et postes de votre entreprise.",
+      "organization": "Sites, services et postes, temps de travail, absences, paramètres RH, documents demandés et modèles.",
       "access": "Qui peut voir et faire quoi.",
       "work": "Temps de travail, absences et paramètres RH.",
       "documents": "Pièces demandées, obligations et modèles.",
       "billing": "Votre formule, vos paiements et vos factures.",
-      "automation": "Tâches automatiques et services connectés."
+      "automation": "Tâches automatiques et services connectés.",
+      "features": "Ce que votre entreprise utilise : activer, régler, voir ce qui en dépend."
     },
     "moreOptions": "Plus d'options"
   },
@@ -11848,7 +11850,7 @@
       "behavior": "Comportement"
     },
     "frameworkIntro": "Indiquez la convention collective applicable à votre entreprise. Leezr peut en suggérer une selon votre activité, mais c’est à vous de la confirmer.",
-    "legalAvailable": "Règles légales du marché {market} utilisées pour les contrôles ({n} règles référencées).",
+    "legalAvailable": "Règles légales du pays {market} utilisées pour les contrôles ({n} règles référencées).",
     "legalUnavailable": "Contrôle juridique indisponible : aucune règle légale vérifiée pour ce marché. Aucune garantie de conformité n’est donnée.",
     "convention": "Convention collective applicable",
     "suggested": "suggérée pour votre activité",
@@ -11918,7 +11920,7 @@
     "save": "Enregistrer",
     "saved": "Organisation du temps de travail enregistrée.",
     "error": "Enregistrement impossible.",
-    "legalToReview": "{n} règle(s) du Market s’appliquent avec le statut « à revoir » : leur revue juridique n’a pas encore été faite."
+    "legalToReview": "{n} règle(s) de la réglementation du pays s’appliquent avec le statut « à revoir » : leur revue juridique n’a pas encore été faite."
   },
   "moduleSetup": {
     "title": "Configuration du module",
@@ -13861,7 +13863,7 @@
         "platform": "Leezr",
         "platformHint": "Catalogue global : formats, contraintes, champs exigés partout ou par un module.",
         "jobdomain": "Votre métier",
-        "jobdomainHint": "Champs recommandés par votre activité (JobDomain).",
+        "jobdomainHint": "Champs recommandés par votre activité.",
         "company": "Votre société",
         "companyHint": "Ici : champs proposés, et ceux obligatoires à la saisie pour tout le monde.",
         "position": "Le poste",
@@ -14316,7 +14318,8 @@
       "time_correction": "Pointages à corriger",
       "document": "Documents à examiner",
       "presence_incident": "Présence",
-      "access": "Accès à confirmer"
+      "access": "Accès à confirmer",
+      "absence_policy": "Politiques d'absence à confirmer"
     },
     "actions": {
       "approve": "Valider",
@@ -14349,7 +14352,8 @@
     "homeTitle": "À décider",
     "seeAll": "Tout voir ({n})",
     "partial": "Une partie des décisions est momentanément indisponible ({modules}) : le nombre peut être incomplet.",
-    "emptyHome": "Aucune décision ne vous attend."
+    "emptyHome": "Aucune décision ne vous attend.",
+    "absencePolicy": "« {type} » : politique non confirmée — aucun justificatif exigé ni prolongation possible tant qu'elle ne l'est pas"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
@@ -14889,8 +14893,8 @@
     "myDayDate": "Jour à consulter"
   },
   "hrCockpit": {
-    "title": "Vue RH",
-    "eyebrow": "Équipe",
+    "title": "Aujourd'hui",
+    "eyebrow": "Planning & temps",
     "scope": {
       "company": "Toute l'entreprise · situation à {at}",
       "team": "Votre équipe · situation à {at}"
@@ -15394,16 +15398,16 @@
   },
   "establishments": {
     "tab": "Établissements",
-    "intro": "L’établissement est l’entité légale à laquelle les personnes sont rattachées. Il porte le fuseau horaire et la subdivision du Market (règles et jours fériés régionaux) des lieux qui lui sont rattachés.",
+    "intro": "L’établissement est l’entité légale à laquelle les personnes sont rattachées. Il porte le fuseau horaire et la région du pays (règles et jours fériés régionaux) des lieux qui lui sont rattachés.",
     "add": "Ajouter un établissement",
     "edit": "Modifier l’établissement",
     "name": "Nom",
     "legalId": "Identifiant légal",
-    "legalIdHint": "Selon le Market (texte libre)",
-    "subdivision": "Subdivision du Market",
+    "legalIdHint": "Selon le pays (texte libre)",
+    "subdivision": "Région",
     "noSubdivision": "Aucune (règles nationales)",
     "timezone": "Fuseau horaire",
-    "timezoneHint": "Vide = fuseau du Market ({zone})",
+    "timezoneHint": "Vide = fuseau du pays ({zone})",
     "address": "Adresse",
     "primary": "Établissement principal",
     "locations": "Lieux",
@@ -15412,7 +15416,7 @@
     "restore": "Restaurer",
     "created": "Établissement créé",
     "updated": "Établissement mis à jour",
-    "empty": "Aucun établissement : le fuseau et les règles nationales du Market s’appliquent.",
+    "empty": "Aucun établissement : le fuseau et les règles nationales du pays s’appliquent.",
     "none": "Aucun",
     "establishment": "Établissement",
     "warning": "Attention"
@@ -15623,7 +15627,7 @@
     "conventionCompanyNone": "Celle de l'entreprise : aucune convention (confirmé par l'entreprise)"
   },
   "c21": {
-    "marketLevel": "catégorie du Market",
+    "marketLevel": "catégorie légale du pays",
     "choose": "Choisir…",
     "reference": "Catégorie normalisée",
     "referenceField": "Catégorie normalisée (ce que visent les dispositions conventionnelles)",
@@ -15745,10 +15749,10 @@
     },
     "warnings": {
       "clock_on_days_contract": "Pointage sur un contrat décompté en jours : les journées pointées sont comptées en jours, jamais en heures ni en heures supplémentaires.",
-      "days_counting_not_published": "Le Market ne publie aucun régime décompté en jours.",
-      "mode_c_without_substitute": "Mode sans pointage non admis par le Market : le pointage s'applique.",
+      "days_counting_not_published": "La réglementation du pays ne prévoit aucun régime décompté en jours.",
+      "mode_c_without_substitute": "Mode sans pointage non admis par la réglementation du pays : le pointage s'applique.",
       "geo_required_without_justification": "Géolocalisation obligatoire sans justification : géolocalisation conditionnelle appliquée.",
-      "days_eligibility_unverifiable": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : le régime est conservé, rien n'est décompté en heures, et la paie comme la publication du planning sont refusées tant que la Platform n'a pas publié ce référentiel.",
+      "days_eligibility_unverifiable": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par la réglementation du pays : le régime est conservé, rien n'est décompté en heures, et la paie comme la publication du planning sont refusées tant que Leezr n'a pas publié ce référentiel.",
       "acts_only_for_salaried": "Prestations seules réservées aux indépendants : un salarié garde un suivi du temps, le pointage s'applique."
     },
     "schemaPending": "Mise à niveau en attente : déclaration des heures, politique par régime et suivi de charge seront disponibles après la migration C2.3.",
@@ -15789,7 +15793,7 @@
     "leave": "Jours de congé",
     "overCap": "Plafond du forfait dépassé.",
     "conflicts": "Journée déclarée travaillée sur un congé (non comptée) : {dates}",
-    "referenceNote": "Affichage par année civile (présentation). La période de référence du forfait n'est enregistrée ni au contrat ni au Market : aucun solde ni dépassement du plafond n'est calculé.",
+    "referenceNote": "Affichage par année civile (présentation). La période de référence du forfait n'est enregistrée ni au contrat ni dans la réglementation du pays : aucun solde ni dépassement du plafond n'est calculé.",
     "reviews": "Suivi de la charge de travail",
     "addReview": "Nouveau suivi",
     "reviewHint": "Revue périodique tracée. Aucune fréquence n'est imposée par l'application.",
@@ -15835,15 +15839,15 @@
     "daysValue": "{n} j",
     "notApplicable": "sans objet (jours)",
     "noContract": "sans contrat",
-    "eligibilityUnverifiable": "Éligibilité au décompte en jours non vérifiable (référentiel Market absent).",
-    "eligibilityToReview": "Éligibilité au décompte en jours : donnée Market « à revoir ».",
+    "eligibilityUnverifiable": "Éligibilité au décompte en jours non vérifiable (réglementation du pays non disponible).",
+    "eligibilityToReview": "Éligibilité au décompte en jours : règle du pays « à revoir ».",
     "legacyNoHours": "Journée confirmée (ancien mode, sans heures) : heures à compléter",
     "referenceContract": "Période de référence du contrat : du {from} au {to}.",
     "lastReview": "Dernier entretien de charge : {date}",
     "noReviewYet": "Aucun entretien de charge enregistré",
     "nextReview": "prochain attendu le {date}",
     "nextReviewAfterFirst": "fréquence publiée, à partir du premier entretien",
-    "reviewFrequencyUnknown": "fréquence non publiée par le Market : échéance non déterminable",
+    "reviewFrequencyUnknown": "fréquence non prévue par la réglementation du pays : échéance non déterminable",
     "reviewAlerts": {
       "workload_heavy": "Dernier entretien : charge lourde.",
       "workload_excessive": "Dernier entretien : charge excessive — action attendue.",
@@ -16045,7 +16049,7 @@
   },
   "counting": {
     "title": "Décompte du temps",
-    "subtitle": "Heures normales, supplémentaires et complémentaires calculées par le nouveau moteur à partir des seules règles validées (Market, textes conventionnels applicables), avec leur origine. Comparez avec l'ancien calcul avant toute bascule.",
+    "subtitle": "Heures normales, supplémentaires et complémentaires calculées par le nouveau moteur à partir des seules règles validées (réglementation du pays, textes conventionnels applicables), avec leur origine. Comparez avec l'ancien calcul avant toute bascule.",
     "mode": {
       "legacy": "Calcul hérité (seuil quotidien)",
       "c4": "Nouveau décompte (règles validées)"
@@ -16074,7 +16078,7 @@
       "not_applicable": "sans objet"
     },
     "reasons": {
-      "reference_week_missing": "semaine de référence absente du Market",
+      "reference_week_missing": "semaine de référence absente de la réglementation du pays",
       "reference_week_to_review": "semaine de référence « à revoir »",
       "week_cut_by_period": "semaine coupée par la période",
       "regime_changed_in_week": "changement de régime dans la semaine",
@@ -16090,7 +16094,7 @@
   },
   "absencePolicy": {
     "title": "Politique du type d'absence",
-    "hint": "Règles par défaut de l'entreprise pour ce type. Un plancher imposé par le Market s'applique toujours ; chaque absence garde ensuite son propre dossier.",
+    "hint": "Règles par défaut de l'entreprise pour ce type. Un plancher imposé par la réglementation du pays s'applique toujours ; chaque absence garde ensuite son propre dossier.",
     "category": "Catégorie",
     "categories": {
       "paid_leave": "Congés payés",
@@ -16131,7 +16135,7 @@
       "none": "Non requis"
     },
     "delay": "Délai de transmission (heures)",
-    "delayHint": "Choix de l'entreprise. Un délai publié par le Market, s'il est plus court, s'applique.",
+    "delayHint": "Choix de l'entreprise. Un délai prévu par la réglementation du pays, s'il est plus court, s'applique.",
     "declarableBy": "Qui peut déclarer",
     "validatedBy": "Qui valide ou qualifie",
     "actors": {
@@ -16140,7 +16144,7 @@
       "hr": "RH"
     },
     "extendable": "Prolongation possible",
-    "systemNote": "Type défini par le Market : son code, son acquisition et son nom restent fixés. Sa politique (justificatif, délai, durées, déclarants, valideurs, effet de paie) est celle de votre entreprise, sans jamais descendre sous le plancher du Market."
+    "systemNote": "Type défini par la réglementation du pays : son code, son acquisition et son nom restent fixés. Sa politique (justificatif, délai, durées, déclarants, valideurs, effet de paie) est celle de votre entreprise, sans jamais descendre sous le plancher de la réglementation du pays."
   },
   "absenceFile": {
     "title": "Dossier d'absence",
@@ -16211,7 +16215,7 @@
       "dsn_event": "Signalement DSN"
     },
     "formalityDue": "avant le {date}",
-    "formalityNoDue": "échéance non déterminable (référentiel Market non publié)",
+    "formalityNoDue": "échéance non déterminable (réglementation du pays non disponible)",
     "formality": {
       "todo": "à faire",
       "done": "faite",
@@ -16401,7 +16405,7 @@
       "absent": "À définir",
       "proposed": "Proposition à confirmer",
       "confirmed": "Confirmée",
-      "imposed": "Imposée par le Market"
+      "imposed": "Imposée par la réglementation du pays"
     },
     "chooseFirst": "Choisissez la catégorie et la règle de justificatif (obligatoire, facultatif ou non requis) avant d'enregistrer."
   },

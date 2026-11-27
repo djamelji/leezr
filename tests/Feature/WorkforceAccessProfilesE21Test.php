@@ -51,8 +51,10 @@ class WorkforceAccessProfilesE21Test extends TestCase
         'leave' => ['workforce-leave', '/workforce/leaves', 'workforce.leave_view_all'],
         'documents' => [null, '/workforce/documents', 'workforce_documents.view'],
         'payroll' => ['workforce-payroll', '/workforce/payroll', 'workforce.payroll_prepare'],
-        'organization' => ['workforce-organization', '/workforce/departments', 'workforce.view'],
-        'settings' => ['workforce-settings', '/workforce/settings', 'workforce.view'],
+        // ADR-914 A (DP-4 = b) : Organisation and Paramètres RH need a configuring right on top of workforce.view. The
+        // departments themselves stay a SHARED referential (planning, people, hiring) : no server path for that space.
+        'organization' => ['workforce-organization', null, 'workforce.view + configuring right'],
+        'settings' => ['workforce-settings', '/workforce/settings', 'workforce.view + configuring right'],
     ];
 
     /** Capacité de GESTION ⇒ capacité de LECTURE minimale requise (cohérence des bundles). */
@@ -148,6 +150,9 @@ class WorkforceAccessProfilesE21Test extends TestCase
                 }
             }
 
+            if ($path === null) {
+                continue;
+            }
             $res = $this->actingAs($user)->getJson('/api'.$path, ['X-Company-Id' => $this->company->id]);
             if ($allowed) {
                 $this->assertNotSame(403, $res->status(), "[serveur] {$path} ne doit PAS être refusé ({$readPerm})");
@@ -184,8 +189,8 @@ class WorkforceAccessProfilesE21Test extends TestCase
     {
         $perms = ['workforce.view'];
         $u = $this->userWith($perms);
-        // Lecture seule : collaborateurs + organisation + paramètres (general/worktime). Rien d'autre.
-        $this->assertMatrix($u, $perms, ['employees', 'organization', 'settings']);
+        // Lecture seule : collaborateurs. ADR-914 A (DP-4 = b) : plus l'organisation ni les paramètres RH.
+        $this->assertMatrix($u, $perms, ['employees']);
     }
 
     public function test_manager_bundle(): void
@@ -193,7 +198,8 @@ class WorkforceAccessProfilesE21Test extends TestCase
         $perms = $this->bundle(WorkforceModule::class, 'workforce.manager');
         $u = $this->userWith($perms, admin: true);
         // Manager : équipe, temps, planning, congés (approuve), organisation, paramètres. PAS documents ni paie.
-        $this->assertMatrix($u, $perms, ['employees', 'time', 'planning', 'leave', 'organization', 'settings']);
+        // ADR-914 A (DP-4 = b) : un manager n'a pas à voir la configuration RH.
+        $this->assertMatrix($u, $perms, ['employees', 'time', 'planning', 'leave']);
         // Peut approuver : voit la file des congés de l'équipe.
         $this->actingAs($u)->getJson('/api/workforce/leaves', ['X-Company-Id' => $this->company->id])->assertOk();
     }
@@ -203,7 +209,7 @@ class WorkforceAccessProfilesE21Test extends TestCase
         $perms = $this->bundle(WorkforceModule::class, 'workforce.operations');
         $u = $this->userWith($perms, admin: true);
         // Responsable d'exploitation : temps + planning + équipe + organisation. PAS congés, documents, paie.
-        $this->assertMatrix($u, $perms, ['employees', 'time', 'planning', 'organization', 'settings']);
+        $this->assertMatrix($u, $perms, ['employees', 'time', 'planning']); // ADR-914 A (DP-4 = b) : no HR configuration
     }
 
     public function test_rh_bundle(): void
@@ -277,7 +283,8 @@ class WorkforceAccessProfilesE21Test extends TestCase
         $cases = [
             ['perm' => 'workforce.planning_manage', 'navKey' => 'workforce-time', 'path' => '/workforce/planning/locations'],
             ['perm' => 'workforce.time_manage', 'navKey' => 'workforce-time', 'path' => '/workforce/time-entries'],
-            ['perm' => 'workforce.leave_approve', 'navKey' => 'workforce-leave', 'path' => '/workforce/leaves'],
+            // ADR-914 A : leave_approve is a handling right — the approver reads the absences of HIS perimeter
+            // (controller scope), see Adr914PhaseANavigationTest ; it is no longer a « manage without read » case.
             ['perm' => 'workforce.payroll_export', 'navKey' => 'workforce-payroll', 'path' => '/workforce/payroll'],
         ];
         foreach ($cases as $c) {
