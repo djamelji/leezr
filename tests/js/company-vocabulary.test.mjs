@@ -9,7 +9,7 @@ const ROOT = new URL('../../', import.meta.url).pathname
 const BAD = /\b(?:Market|Markets|Marchés?|JobDomain|Jobdomain|jobdomain|Preset|Platform)\b/
 
 // namespaces rendered only in the Platform console (or the Platform login)
-const PLATFORM_NS = new Set(['Platform Users',
+const PLATFORM_NS = new Set(['Platform Users', 'jobdomainConventions', 'conventionSupervision', /* ADR-918 : Platform screens */
   'documentation',
   'activity',
   'alerts',

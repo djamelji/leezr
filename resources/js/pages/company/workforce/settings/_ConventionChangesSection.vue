@@ -15,8 +15,32 @@ const busy = ref(null)
 const TONE = { company_confirmation: 'warning', legal_review: 'info', automatic: 'success', preserved: 'secondary' }
 const ICON = { company_confirmation: 'tabler-hand-click', legal_review: 'tabler-scale', automatic: 'tabler-calendar-check', preserved: 'tabler-lock' }
 
+// ADR-918 — the company's convention situation : sub-sector, other establishments' conventions, alignment proposals
+const setup = ref(null)
+const scope = ref(null)
+const savingScope = ref(false)
 const load = async () => {
-  items.value = await $api('/workforce/convention-changes').then(r => r.items || []).catch(() => [])
+  ;[items.value, setup.value] = await Promise.all([
+    $api('/workforce/convention-changes').then(r => r.items || []).catch(() => []),
+    $api('/workforce/convention-setup').catch(() => null),
+  ])
+  scope.value = setup.value?.scope ?? null
+}
+const saveScope = async () => {
+  savingScope.value = true
+  try {
+    const r = await $api('/workforce/convention-setup', { method: 'PUT', body: { convention_scope: scope.value } })
+    toast(t(r?.suggested ? 'conventionChanges.setup.suggested' : 'conventionChanges.setup.saved', { n: r?.suggested || 0 }), 'success')
+    await load()
+  } catch (e) { toast(e?.data?.message || t('common.error'), 'error') } finally { savingScope.value = false }
+}
+const align = async () => {
+  savingScope.value = true
+  try {
+    const r = await $api('/workforce/convention-setup/align', { method: 'POST' })
+    toast(t(r?.suggested ? 'conventionChanges.setup.suggested' : 'conventionChanges.setup.nothing', { n: r?.suggested || 0 }), 'success')
+    await load()
+  } catch (e) { toast(e?.data?.message || t('common.error'), 'error') } finally { savingScope.value = false }
 }
 onMounted(load)
 
@@ -43,6 +67,76 @@ const decide = async (item, decision) => {
     <p class="text-body-1 mb-4">
       {{ t('conventionChanges.intro') }}
     </p>
+
+    <VCard
+      v-if="setup?.convention"
+      variant="outlined"
+      class="mb-6"
+      data-test="convention-setup"
+    >
+      <VCardText>
+        <div class="d-flex flex-wrap align-center gap-3 mb-2">
+          <VIcon
+            icon="tabler-scale"
+            color="primary"
+          />
+          <span class="text-h6">{{ setup.convention.name }}</span>
+          <VChip
+            v-if="setup.to_verify"
+            size="small"
+            color="warning"
+            variant="tonal"
+          >
+            {{ t('conventionChanges.setup.toVerify', { n: setup.to_verify }) }}
+          </VChip>
+          <VSpacer />
+          <VBtn
+            v-if="props.canManage"
+            size="small"
+            variant="tonal"
+            :loading="savingScope"
+            data-test="convention-align"
+            @click="align"
+          >
+            {{ t('conventionChanges.setup.align') }}
+          </VBtn>
+        </div>
+        <div
+          v-if="setup.scope_options.length"
+          class="d-flex flex-wrap gap-3 align-center mt-3"
+        >
+          <AppSelect
+            v-model="scope"
+            :items="[{ value: null, title: t('conventionChanges.setup.scopeUnknown') }, ...setup.scope_options.map(o => ({ value: o.slug, title: o.label }))]"
+            :label="t('conventionChanges.setup.scope')"
+            :disabled="!props.canManage"
+            style="min-inline-size: 280px;"
+            data-test="convention-scope"
+          />
+          <VBtn
+            v-if="props.canManage && scope !== setup.scope"
+            :loading="savingScope"
+            data-test="convention-scope-save"
+            @click="saveScope"
+          >
+            {{ t('common.save') }}
+          </VBtn>
+        </div>
+        <VAlert
+          v-for="e in setup.establishment_conventions.filter(x => !x.assigned)"
+          :key="e.id"
+          type="info"
+          variant="tonal"
+          density="compact"
+          class="mt-3"
+        >
+          {{ t('conventionChanges.setup.establishment', { name: e.name }) }}
+          <RouterLink to="/company/workforce/organization/establishments">
+            {{ t('conventionChanges.setup.establishmentLink') }}
+          </RouterLink>
+        </VAlert>
+      </VCardText>
+    </VCard>
 
     <VProgressLinear
       v-if="items === null"
@@ -94,6 +188,9 @@ const decide = async (item, decision) => {
           <VListItemSubtitle v-if="i.kind === 'functions'">
             {{ t('conventionChanges.functions', { list: (i.functions || []).map(f => f.title).join(', ') }) }}
           </VListItemSubtitle>
+          <VListItemSubtitle v-else-if="i.kind === 'leave_types'">
+            {{ t('conventionChanges.leaveTypes', { list: (i.leave_types || []).map(l => l.label).join(', ') }) }}
+          </VListItemSubtitle>
           <VListItemSubtitle v-else-if="i.customised">
             {{ t('conventionChanges.customised', { value: show(i.proposed) }) }}
           </VListItemSubtitle>
@@ -109,7 +206,7 @@ const decide = async (item, decision) => {
                 :data-test="`convention-change-accept-${i.id}`"
                 @click="decide(i, 'accept')"
               >
-                {{ t(i.kind === 'functions' ? 'conventionChanges.createFunctions' : 'conventionChanges.adopt') }}
+                {{ t(i.kind === 'functions' ? 'conventionChanges.createFunctions' : (i.kind === 'leave_types' ? 'conventionChanges.createLeaveTypes' : 'conventionChanges.adopt')) }}
               </VBtn>
               <VBtn
                 size="small"
@@ -119,7 +216,7 @@ const decide = async (item, decision) => {
                 :data-test="`convention-change-decline-${i.id}`"
                 @click="decide(i, 'decline')"
               >
-                {{ t(i.kind === 'functions' ? 'conventionChanges.notNow' : 'conventionChanges.keepMine') }}
+                {{ t(['functions', 'leave_types'].includes(i.kind) ? 'conventionChanges.notNow' : 'conventionChanges.keepMine') }}
               </VBtn>
             </div>
           </template>

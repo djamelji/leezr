@@ -29,6 +29,10 @@ import RegisterStepAddons from './_RegisterStepAddons.vue'
 import RegisterStepCompany from './_RegisterStepCompany.vue'
 import RegisterStepAccount from './_RegisterStepAccount.vue'
 import RegisterStepSummary from './_RegisterStepSummary.vue'
+import RegisterStepConvention from './_RegisterStepConvention.vue'
+import RegisterStepScope from './_RegisterStepScope.vue'
+import RegisterStepPrepared from './_RegisterStepPrepared.vue'
+import { $api } from '@/utils/api'
 import { applyFieldDefaults, companyFieldIssues } from '@/core/fields/companyCreationFieldRules'
 
 definePage({
@@ -52,14 +56,39 @@ const persistence = useTunnelPersistence()
 // ─── Wizard state ──────────────────────────────────────────
 const currentStep = ref(0)
 
-const stepItems = computed(() => [
-  { title: t('register.industryStep'), subtitle: t('register.industryStepSubtitle'), icon: 'tabler-briefcase' },
-  { title: t('register.planStep'), subtitle: t('register.planStepSubtitle'), icon: 'tabler-credit-card' },
-  { title: t('register.addonsStep'), subtitle: t('register.addonsStepSubtitle'), icon: 'tabler-puzzle' },
-  { title: t('register.companyStep'), subtitle: t('register.companyStepSubtitle'), icon: 'tabler-building' },
-  { title: t('register.accountStep'), subtitle: t('register.accountStepSubtitle'), icon: 'tabler-user' },
-  { title: t('register.summaryStep'), subtitle: t('register.summaryStepSubtitle'), icon: 'tabler-check' },
-])
+// ADR-918 — DYNAMIC steps : the convention step only when a choice is needed, the sub-sector step only when validated
+// provisions depend on it ; offer and options are part of « what Leezr prepared ».
+const lookup = ref(null)          // official lookup result (identity, candidates, suggested, needs_choice, establishments)
+const lookupLoading = ref(false)
+const siret = ref('')
+const conventionChoice = ref(null) // convention step : candidate id (string) or 'none'
+const conventionConfirmed = ref(false) // « it is my convention », when Leezr proposes ONE
+const scopeChoice = ref(null)      // sub-sector slug or 'other'
+const scopeProbe = ref(null)       // preview without sub-sector : does the convention need one ?
+const preview = ref(null)
+const previewLoading = ref(false)
+
+const effectiveConventionId = computed(() => lookup.value?.needs_choice
+  ? (conventionChoice.value && conventionChoice.value !== 'none' ? Number(conventionChoice.value) : null)
+  : (lookup.value?.suggested ?? null))
+const effectiveConfirmed = computed(() => lookup.value?.needs_choice ? !!effectiveConventionId.value : (!!effectiveConventionId.value && conventionConfirmed.value))
+const effectiveScope = computed(() => scopeChoice.value && scopeChoice.value !== 'other' ? scopeChoice.value : null)
+const scopeNeeded = computed(() => !!effectiveConventionId.value && !!scopeProbe.value?.scope?.required && (scopeProbe.value?.scope?.options || []).length > 0)
+const proposedConvention = computed(() => !lookup.value?.needs_choice && lookup.value?.suggested ? (lookup.value.candidates || []).find(c => c.id === lookup.value.suggested) : null)
+
+const STEP_META = {
+  industry: { title: 'register.industryStep', subtitle: 'register.industryStepSubtitle', icon: 'tabler-briefcase' },
+  company: { title: 'register.companyStep', subtitle: 'register.companyStepSubtitle', icon: 'tabler-building' },
+  convention: { title: 'register.intelligent.conventionStep', subtitle: 'register.intelligent.conventionStepSubtitle', icon: 'tabler-scale' },
+  scope: { title: 'register.intelligent.scopeStep', subtitle: 'register.intelligent.scopeStepSubtitle', icon: 'tabler-category' },
+  prepared: { title: 'register.intelligent.preparedStep', subtitle: 'register.intelligent.preparedStepSubtitle', icon: 'tabler-sparkles' },
+  account: { title: 'register.accountStep', subtitle: 'register.accountStepSubtitle', icon: 'tabler-user' },
+  summary: { title: 'register.summaryStep', subtitle: 'register.summaryStepSubtitle', icon: 'tabler-check' },
+}
+const stepKeys = computed(() => ['industry', 'company', ...(lookup.value?.needs_choice ? ['convention'] : []), ...(scopeNeeded.value ? ['scope'] : []), 'prepared', 'account', 'summary'])
+const currentKey = computed(() => stepKeys.value[Math.min(currentStep.value, stepKeys.value.length - 1)])
+const stepItems = computed(() => stepKeys.value.map(k => ({ title: t(STEP_META[k].title), subtitle: t(STEP_META[k].subtitle), icon: STEP_META[k].icon })))
+const goToKey = key => { const i = stepKeys.value.indexOf(key); if (i >= 0) currentStep.value = i }
 
 // ─── Public data ──────────────────────────────────────────
 const { plans, jobdomains, billingPolicy, loading: plansLoading, previewModules, fetchPlans, fetchPreview } = usePublicPlans()
@@ -107,7 +136,9 @@ onMounted(() => {
 
   const saved = persistence.load()
   if (saved) {
-    if (saved.currentStep != null) currentStep.value = saved.currentStep
+    // ADR-918 : the official lookup is not persisted — resume at most on the Company step, where it is re-run
+    if (saved.currentStep != null) currentStep.value = Math.min(saved.currentStep, 1)
+    if (saved.siret) siret.value = saved.siret
     if (saved.selectedJobdomain) selectedJobdomain.value = saved.selectedJobdomain
     if (saved.selectedPlan) selectedPlan.value = saved.selectedPlan
     if (saved.annualToggle != null) annualToggle.value = saved.annualToggle
@@ -157,16 +188,16 @@ const pendingCheckout = ref(null)
 const needsPayment = computed(() => hasCost.value)
 
 // ─── Persistence auto-save & step tracking ──────────────
-const stepNames = ['industry', 'plan', 'addons', 'company', 'account', 'summary']
 let stepEnteredAt = Date.now()
+const stepName = i => stepKeys.value[i] ?? String(i)
 
 watch(currentStep, (newStep, oldStep) => {
   const durationMs = Date.now() - stepEnteredAt
 
   if (oldStep != null)
-    track('registration_step_completed', { step: oldStep, step_name: stepNames[oldStep], duration_ms: durationMs })
+    track('registration_step_completed', { step: oldStep, step_name: stepName(oldStep), duration_ms: durationMs })
   funnel.moved(oldStep, newStep) // forward moves only
-  track('registration_step_viewed', { step: newStep, step_name: stepNames[newStep] })
+  track('registration_step_viewed', { step: newStep, step_name: stepName(newStep) })
   stepEnteredAt = Date.now()
 })
 
@@ -184,6 +215,7 @@ const tunnelState = computed(() => ({
   last_name: form.value.last_name,
   email: form.value.email,
   company_name: form.value.company_name,
+  siret: siret.value,
 }))
 
 persistence.autoSave(tunnelState)
@@ -191,7 +223,7 @@ persistence.autoSave(tunnelState)
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', () => {
     if (!paymentSuccess.value)
-      track('registration_abandoned', { step: currentStep.value, step_name: stepNames[currentStep.value] })
+      track('registration_abandoned', { step: currentStep.value, step_name: stepName(currentStep.value) })
   })
 }
 
@@ -356,15 +388,56 @@ const serverFieldErrors = computed(() => Object.entries(errors.value || {})
   .flatMap(([, list]) => [].concat(list)))
 
 const canAdvance = computed(() => {
-  switch (currentStep.value) {
-    case 0: return !!selectedJobdomain.value
-    case 1: return !!selectedPlan.value
-    case 2: return true
-    case 3: return !!form.value.company_name && !!selectedMarket.value && !fieldsLoading.value && companyFieldMessages.value.length === 0
-    case 4: return !!(form.value.first_name && form.value.last_name && form.value.email && form.value.password)
+  switch (currentKey.value) {
+    case 'industry': return !!selectedJobdomain.value
+    case 'company': return !!form.value.company_name && !!selectedMarket.value && !fieldsLoading.value && companyFieldMessages.value.length === 0 && !lookupLoading.value
+    case 'convention': return !!conventionChoice.value
+    case 'scope': return !!scopeChoice.value
+    case 'prepared': return !!selectedPlan.value && !previewLoading.value
+    case 'account': return !!(form.value.first_name && form.value.last_name && form.value.email && form.value.password)
     default: return true
   }
 })
+
+// ── ADR-918 : official lookup, sub-sector probe and preview ──
+const companyFieldCodes = computed(() => new Set(companyFields.value.map(f => f.code)))
+async function runLookup() {
+  if (!selectedJobdomain.value || !selectedMarket.value) return
+  lookupLoading.value = true
+  try {
+    const digits = (siret.value || dynamicFieldValues.value.siret || '').replace(/\D/g, '')
+    lookup.value = await $api('/register/lookup', { method: 'POST', body: { jobdomain_key: selectedJobdomain.value, market_key: selectedMarket.value, siret: digits || undefined } })
+    const id = lookup.value?.identity
+    if (id) {
+      if (!form.value.company_name) form.value.company_name = id.name || ''
+      const fill = { siret: id.siret, legal_name: id.name, company_address: id.address, company_postal_code: id.postal_code, company_city: id.city }
+      for (const [code, v] of Object.entries(fill))
+        if (v && companyFieldCodes.value.has(code) && !dynamicFieldValues.value[code]) dynamicFieldValues.value = { ...dynamicFieldValues.value, [code]: v }
+    }
+    if (lookup.value?.suggested && !lookup.value.needs_choice) conventionChoice.value = null
+  }
+  catch { lookup.value = { registry: 'unavailable', candidates: [], suggested: null, needs_choice: false, establishments: [] } }
+  finally { lookupLoading.value = false }
+}
+const previewBody = scope => ({ jobdomain_key: selectedJobdomain.value, market_key: selectedMarket.value, plan_key: selectedPlan.value || 'starter',
+  convention_collective_id: effectiveConventionId.value || undefined, convention_scope: scope || undefined })
+async function probeScope() {
+  scopeProbe.value = effectiveConventionId.value ? await $api('/register/preview', { method: 'POST', body: previewBody(null) }).catch(() => null) : null
+}
+async function loadPreview() {
+  previewLoading.value = true
+  try { preview.value = await $api('/register/preview', { method: 'POST', body: previewBody(effectiveScope.value) }) }
+  catch { preview.value = null }
+  finally { previewLoading.value = false }
+}
+async function goNext() {
+  const key = currentKey.value
+  if (key === 'company') { await runLookup(); await probeScope() }
+  if (key === 'convention') await probeScope()
+  currentStep.value++
+  if (currentKey.value === 'prepared') await loadPreview()
+}
+watch([selectedPlan, effectiveScope], () => { if (currentKey.value === 'prepared') loadPreview() })
 
 // ─── Submit ──────────────────────────────────────────────
 const handleRegister = async () => {
@@ -381,6 +454,10 @@ const handleRegister = async () => {
       company_name: form.value.company_name,
       jobdomain_key: selectedJobdomain.value || undefined,
       plan_key: selectedPlan.value || undefined,
+      // ADR-918 : only a CONFIRMED convention is recorded ; its sub-sector with it
+      convention_collective_id: effectiveConventionId.value || undefined,
+      convention_confirmed: effectiveConfirmed.value,
+      convention_scope: effectiveConfirmed.value ? (effectiveScope.value || undefined) : undefined,
       billing_interval: annualToggle.value ? 'yearly' : 'monthly',
       market_key: selectedMarket.value || undefined,
       legal_status_key: legalStatusKey.value || undefined,
@@ -424,11 +501,11 @@ const handleRegister = async () => {
 
       // Navigate to the account step if field errors exist there
       if (errors.value.email || errors.value.password || errors.value.first_name || errors.value.last_name)
-        currentStep.value = 4
+        goToKey('account')
 
       // ADR-835 : a refused company field brings back to the Company step, where it is explained
       if (Object.keys(errors.value).some(key => key.startsWith('dynamic_fields.') || key === 'company_name'))
-        currentStep.value = 3
+        goToKey('company')
 
       // Show a friendly summary instead of Laravel's generic "(and N more errors)" — ADR-851 : a promo code refused by
       // the server keeps the person on the summary with the server's reason
@@ -698,11 +775,11 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
         />
 
         <VWindow
-          v-model="currentStep"
+          :model-value="currentKey"
           class="disable-tab-transition"
         >
-          <!-- Step 0: Industry -->
-          <VWindowItem>
+          <!-- Activity -->
+          <VWindowItem value="industry">
             <RegisterStepIndustry
               v-model:selected-jobdomain="selectedJobdomain"
               :jobdomains="jobdomains"
@@ -710,28 +787,63 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
             />
           </VWindowItem>
 
-          <!-- Step 1: Plan -->
-          <VWindowItem>
-            <RegisterStepPlan
-              v-model:selected-plan="selectedPlan"
-              v-model:annual-toggle="annualToggle"
-              :plans="plans"
-              :preview-modules="previewModules"
-            />
-          </VWindowItem>
-
-          <!-- Step 2: Addons -->
-          <VWindowItem>
-            <RegisterStepAddons
-              v-model:selected-addons="selectedAddons"
-              :addons="addons"
-              :loading="addonsLoading"
-              @addon-toggled="onAddonToggled"
-            />
-          </VWindowItem>
-
-          <!-- Step 3: Company -->
-          <VWindowItem>
+          <!-- Company (+ ADR-918 official lookup by SIRET) -->
+          <VWindowItem value="company">
+            <VCard
+              variant="tonal"
+              color="primary"
+              class="mb-6"
+              data-test="register-lookup"
+            >
+              <VCardText>
+                <div class="text-h6 mb-1">
+                  {{ t('register.intelligent.lookupTitle') }}
+                </div>
+                <p class="text-body-2 mb-3">
+                  {{ t('register.intelligent.lookupIntro') }}
+                </p>
+                <div class="d-flex flex-wrap gap-3 align-start">
+                  <AppTextField
+                    v-model="siret"
+                    :label="t('register.intelligent.siret')"
+                    placeholder="123 456 789 00012"
+                    class="flex-grow-1"
+                    style="min-inline-size: 220px;"
+                    data-test="register-siret"
+                    @keyup.enter="runLookup"
+                  />
+                  <VBtn
+                    :loading="lookupLoading"
+                    :disabled="!selectedJobdomain || (siret || '').replace(/\D/g, '').length < 9"
+                    class="mt-sm-6"
+                    data-test="register-lookup-btn"
+                    @click="runLookup"
+                  >
+                    {{ t('register.intelligent.lookupBtn') }}
+                  </VBtn>
+                </div>
+                <VAlert
+                  v-if="lookup && lookup.registry === 'found' && lookup.identity"
+                  type="success"
+                  variant="tonal"
+                  density="compact"
+                  class="mt-3"
+                  data-test="register-lookup-found"
+                >
+                  {{ t('register.intelligent.lookupFound', { name: lookup.identity.name, city: lookup.identity.city || '' }) }}
+                  <span v-if="lookup.candidates.length"> {{ t('register.intelligent.lookupConventions', { n: lookup.candidates.length }) }}</span>
+                </VAlert>
+                <VAlert
+                  v-else-if="lookup && ['not_found', 'unavailable'].includes(lookup.registry)"
+                  type="info"
+                  variant="tonal"
+                  density="compact"
+                  class="mt-3"
+                >
+                  {{ t('register.intelligent.lookup_' + lookup.registry) }}
+                </VAlert>
+              </VCardText>
+            </VCard>
             <RegisterStepCompany
               v-model:company-name="form.company_name"
               v-model:selected-market="selectedMarket"
@@ -763,8 +875,58 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
             </VAlert>
           </VWindowItem>
 
-          <!-- Step 4: Account -->
-          <VWindowItem>
+          <!-- ADR-918 : convention, only when a choice is needed -->
+          <VWindowItem
+            v-if="stepKeys.includes('convention')"
+            value="convention"
+          >
+            <RegisterStepConvention
+              v-model:choice="conventionChoice"
+              :candidates="lookup?.candidates || []"
+              :establishments="lookup?.establishments || []"
+            />
+          </VWindowItem>
+
+          <!-- ADR-918 : sub-sector, only when validated provisions depend on it -->
+          <VWindowItem
+            v-if="stepKeys.includes('scope')"
+            value="scope"
+          >
+            <RegisterStepScope
+              v-model:scope="scopeChoice"
+              :options="scopeProbe?.scope?.options || []"
+              :convention-name="scopeProbe?.convention?.name || ''"
+            />
+          </VWindowItem>
+
+          <!-- ADR-918 : what Leezr prepared, with the offer and its options (never pre-ticked) -->
+          <VWindowItem value="prepared">
+            <RegisterStepPrepared
+              v-model:confirmed="conventionConfirmed"
+              :preview="preview"
+              :loading="previewLoading"
+              :proposed="proposedConvention"
+            />
+            <VDivider class="my-6" />
+            <RegisterStepPlan
+              v-model:selected-plan="selectedPlan"
+              v-model:annual-toggle="annualToggle"
+              :plans="plans"
+              :preview-modules="previewModules"
+            />
+            <template v-if="addons.length">
+              <VDivider class="my-6" />
+              <RegisterStepAddons
+                v-model:selected-addons="selectedAddons"
+                :addons="addons"
+                :loading="addonsLoading"
+                @addon-toggled="onAddonToggled"
+              />
+            </template>
+          </VWindowItem>
+
+          <!-- Account -->
+          <VWindowItem value="account">
             <RegisterStepAccount
               v-model:first-name="form.first_name"
               v-model:last-name="form.last_name"
@@ -777,8 +939,8 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
             />
           </VWindowItem>
 
-          <!-- Step 5: Summary -->
-          <VWindowItem>
+          <!-- Summary -->
+          <VWindowItem value="summary">
             <RegisterStepSummary
               ref="summaryRef"
               :selected-jobdomain-label="selectedJobdomainLabel"
@@ -810,7 +972,7 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               :selected-payment-method="selectedPaymentMethod"
               :sepa-name="sepaName"
               :sepa-email="sepaEmail"
-              @go-to-step="currentStep = $event"
+              @go-to-step="goToKey(['industry', 'prepared', 'prepared', 'company', 'account'][$event] || 'industry')"
               @submit="handleRegister"
               @confirm-payment="confirmPayment"
               @clear-error="errorMessage = ''"
@@ -840,9 +1002,11 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
           </VBtn>
 
           <VBtn
-            v-if="currentStep < 5"
+            v-if="currentStep < stepKeys.length - 1"
             :disabled="!canAdvance"
-            @click="currentStep++"
+            :loading="lookupLoading"
+            data-test="register-next"
+            @click="goNext"
           >
             {{ t('register.next') }}
             <VIcon

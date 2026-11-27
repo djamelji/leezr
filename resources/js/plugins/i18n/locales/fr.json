@@ -5625,6 +5625,59 @@
       "benefit1": "Gagnez du temps sur vos opérations",
       "benefit2": "Centralisez vos données",
       "benefit3": "Automatisez votre gestion"
+    },
+    "intelligent": {
+      "conventionStep": "Convention",
+      "conventionStepSubtitle": "Votre convention collective",
+      "scopeStep": "Activité",
+      "scopeStepSubtitle": "Dans votre convention",
+      "preparedStep": "Votre configuration",
+      "preparedStepSubtitle": "Ce que Leezr a préparé",
+      "lookupTitle": "Retrouvez votre entreprise",
+      "lookupIntro": "Indiquez votre SIRET : Leezr reprend vos informations publiques et les conventions que vous déclarez déjà. Vous pouvez aussi tout saisir vous-même.",
+      "siret": "SIRET",
+      "lookupBtn": "Rechercher",
+      "lookupFound": "{name} ({city}) retrouvée.",
+      "lookupConventions": "{n} convention(s) identifiée(s).",
+      "lookup_not_found": "Entreprise introuvable dans l'annuaire officiel : complétez les informations ci-dessous.",
+      "lookup_unavailable": "L'annuaire officiel n'est pas consultable pour l'instant : complétez les informations ci-dessous.",
+      "conventionTitle": "Quelle est votre convention collective ?",
+      "conventionIntro": "Voici les conventions qui peuvent s'appliquer à votre entreprise. Choisissez la vôtre : Leezr préparera ensuite vos réglages.",
+      "conventionUnknown": "Je ne sais pas encore",
+      "conventionUnknownHint": "Les règles du pays s'appliquent ; vous pourrez la confirmer plus tard depuis l'accueil.",
+      "establishmentsLater": "Vos autres établissements déclarent aussi : {list}. Vous les confirmerez établissement par établissement après l'inscription.",
+      "legal": {
+        "validated": "Règles vérifiées",
+        "partially_validated": "En partie vérifiée",
+        "not_validated": "Règles en vérification",
+        "no_rules": "Règles non encore disponibles"
+      },
+      "scopeTitle": "Quelle est votre activité principale ?",
+      "scopeIntro": "Dans la convention « {name} », les grilles et les emplois dépendent de votre activité.",
+      "scopeOther": "Une autre activité",
+      "scopeOtherHint": "Ces grilles et emplois ne vous seront pas appliqués ; vous pourrez préciser plus tard.",
+      "preparedTitle": "Ce que Leezr a préparé pour vous",
+      "preparedIntro": "Votre espace sera prêt dès votre arrivée. Rien n'est acheté sans votre accord : les options payantes restent à cocher ci-dessous.",
+      "confirmMine": "C'est bien ma convention",
+      "noConvention": "Aucune convention retenue pour l'instant : les règles du pays s'appliquent. Vous pourrez la confirmer depuis l'accueil.",
+      "modules": "Inclus dans votre espace",
+      "optionalModules": "En option, si vous le souhaitez : {list}.",
+      "functions": "{n} fonctions de votre convention",
+      "leaveTypes": "{n} congés pour événements familiaux",
+      "documentsAndContracts": "Documents et règles",
+      "documents": "{n} documents demandés à vos collaborateurs",
+      "fields": "{n} informations collaborateur",
+      "contracts": "Modèles de contrat : {list}",
+      "work": {
+        "daily_rest_min_hours": "Repos quotidien : {v} {u}",
+        "weekly_hours_max": "Durée hebdomadaire maximale : {v} {u}",
+        "min_duration_minutes": "Pause minimale : {v} {u}"
+      },
+      "from": {
+        "convention": "selon votre convention",
+        "country": "règle du pays"
+      },
+      "toVerify": "{n} point(s) de votre convention sont en cours de vérification juridique : ils ne sont pas appliqués pour l'instant, sans aucun calcul supposé."
     }
   },
   "onboarding": {
@@ -12645,7 +12698,8 @@
       "general": "Métier",
       "modules": "Modules",
       "fields": "Champs",
-      "setup": "Configuration initiale"
+      "setup": "Configuration initiale",
+      "conventions": "Conventions"
     },
     "experienceTitle": "Expérience métier (facultatif)",
     "modulesHint": "Compatible : le module peut être proposé aux sociétés de ce métier. Au démarrage : il est activé à la création si l'offre de la société l'inclut. Les modules nécessaires sont ajoutés automatiquement.",
@@ -15728,7 +15782,9 @@
       "keyHint": "Identifiant stable visé par les populations (ex. cadre, personnel_roulant).",
       "source": "Source (texte, article, annexe)",
       "reference": "Référence"
-    }
+    },
+    "estScope": "Activité dans cette convention",
+    "estScopeUnknown": "Non précisée"
   },
   "tracking": {
     "title": "Suivi du temps",
@@ -16480,6 +16536,84 @@
       "preserved": "Vos contrats en cours et votre historique restent inchangés",
       "company_confirmation": "À décider"
     },
-    "since": "en vigueur depuis le {date}"
+    "since": "en vigueur depuis le {date}",
+    "leaveTypes": "Types d'absence proposés : {list}",
+    "createLeaveTypes": "Créer ces types d'absence",
+    "setup": {
+      "toVerify": "{n} point(s) en vérification juridique",
+      "align": "Proposer ce que ma convention prévoit",
+      "scope": "Votre activité dans la convention",
+      "scopeUnknown": "Non précisée",
+      "saved": "Activité enregistrée",
+      "suggested": "{n} proposition(s) à décider ci-dessous",
+      "nothing": "Rien à ajouter : votre espace contient déjà ce que prévoit votre convention.",
+      "establishment": "Un de vos établissements déclare « {name} » : attribuez-la à l'établissement concerné.",
+      "establishmentLink": "Ouvrir les établissements"
+    }
+  },
+  "jobdomainConventions": {
+    "codesTitle": "Codes d'activité du métier",
+    "codesHint": "Codes NAF couverts par ce métier : ils servent à identifier les conventions déclarées par les entreprises de ces activités.",
+    "market": "Pays",
+    "codes": "Codes d'activité",
+    "saved": "Codes enregistrés",
+    "discoveredTitle": "Conventions associées",
+    "discoveredHint": "Lues dans le référentiel juridique partagé (Référentiels › Conventions) : rien n'est recopié dans le métier.",
+    "refresh": "Actualiser depuis l'annuaire officiel",
+    "refreshed": "Actualisation : {status}",
+    "convention": "Convention",
+    "evidence": "Pourquoi",
+    "legal": "Couverture juridique",
+    "inactive": "non proposée",
+    "curated": "Retenue par la Platform",
+    "observed": "{share} % des entreprises {code} la déclarent (échantillon {sample})",
+    "legalStatus": {
+      "validated": "{v}/{n} règles validées",
+      "partially_validated": "{v}/{n} règles validées",
+      "not_validated": "0/{n} règle validée",
+      "no_rules": "Aucune règle"
+    },
+    "none": "Aucune convention associée : ajoutez des codes d'activité ou retenez une convention dans Général.",
+    "linksTitle": "Presets selon la convention",
+    "linksHint": "Recommandations conditionnelles : appliquées aux entreprises de ce métier qui ont confirmé cette convention (et, le cas échéant, pour ces catégories).",
+    "kind": "Famille",
+    "family": "Clé de la famille",
+    "categories": "Catégories",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "linkAdded": "Recommandation ajoutée"
+  },
+  "conventionSupervision": {
+    "tab": "Suivi des conventions",
+    "title": "Référentiel juridique partagé",
+    "hint": "Origine des correspondances, couverture juridique validée, textes officiels, entreprises concernées et décisions en attente. La validation reste celle de l'onglet Conventions.",
+    "convention": "Convention",
+    "evidence": "Correspondance",
+    "coverage": "Règles validées",
+    "texts": "Textes officiels",
+    "companies": "Entreprises",
+    "inactive": "non proposée",
+    "basis": {
+      "observed_declarations": "{codes} code(s) d'activité, déclarations observées ({date})",
+      "published_scope": "Champ d'application publié",
+      "published_scope_and_observed": "Champ publié + déclarations ({date})"
+    },
+    "articles": "{r}/{n} articles lus",
+    "waiting": "{n} décision(s) en attente",
+    "import": "Importer les textes",
+    "imported": "{a} articles lus, {p} disposition(s) soumise(s) à validation",
+    "runs": "Dernières exécutions",
+    "confidence": "confiance {c} %",
+    "family": {
+      "leave": "Congés",
+      "notice_period": "Préavis",
+      "salary_minimum": "Minima",
+      "classification": "Classif.",
+      "working_time": "Temps",
+      "overtime": "Majorations",
+      "contribution": "Cotisations",
+      "benefit": "Avantages",
+      "seniority_bonus": "Ancienneté"
+    }
   }
 }

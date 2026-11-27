@@ -6,6 +6,7 @@ import { displayLocale } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import { $platformApi } from '@/utils/platformApi'
+import { useAppToast } from '@/composables/useAppToast'
 
 definePage({
   meta: {
@@ -17,6 +18,7 @@ definePage({
 })
 
 const { t, te } = useI18n()
+const { toast } = useAppToast()
 const data = ref(null)
 const failed = ref(false)
 const tab = ref('contracts')
@@ -38,8 +40,23 @@ const tabs = computed(() => [
   { value: 'time', icon: 'tabler-clock', title: t('workforceRef.tabs.time') },
   { value: 'leave', icon: 'tabler-beach', title: t('workforceRef.tabs.leave') },
   { value: 'conventions', icon: 'tabler-gavel', title: t('workforceRefC1.tab') },
+  { value: 'automation', icon: 'tabler-radar', title: t('conventionSupervision.tab') }, // ADR-918 (O7)
   { value: 'compat', icon: 'tabler-world', title: t('workforceRef.tabs.compat') },
 ])
+
+// ADR-918 (O7) — supervision of the shared legal referential : evidence, legal coverage, texts, runs, waiting decisions
+const supervision = ref(null)
+const importing = ref(null)
+watch(() => tab.value, async v => { if (v === 'automation' && !supervision.value) supervision.value = await $platformApi('/rule-governance/automation').catch(() => ({ conventions: [], runs: [] })) })
+const coverageLine = c => Object.entries(c.coverage || {}).map(([k, v]) => `${t('conventionSupervision.family.' + k)} ${v.validated}/${v.total}`).join(' · ')
+const importTexts = async c => {
+  importing.value = c.id
+  try {
+    const r = await $platformApi(`/rule-governance/conventions/${c.id}/import-texts`, { method: 'POST' })
+    toast(t('conventionSupervision.imported', { a: r.import?.articles ?? 0, p: r.extraction?.submitted ?? 0 }), 'success')
+    supervision.value = await $platformApi('/rule-governance/automation')
+  } catch (e) { toast(e?.data?.message || t('common.error'), 'error') } finally { importing.value = null }
+}
 
 // C1 (ADR-907) — convention rules : applied only once validated by a designated legal reviewer
 const conventions = ref(null)
@@ -307,6 +324,85 @@ async function submitReview() {
         </VList>
       </VCard>
 
+      <!-- ADR-918 (O7) — supervision of the shared legal referential -->
+      <VCard
+        v-if="tab === 'automation'"
+        :title="t('conventionSupervision.title')"
+        :subtitle="t('conventionSupervision.hint')"
+        data-test="ref-automation"
+      >
+        <VSkeletonLoader
+          v-if="!supervision"
+          type="table"
+        />
+        <template v-else>
+          <VTable density="comfortable">
+            <thead>
+              <tr>
+                <th>{{ t('conventionSupervision.convention') }}</th>
+                <th>{{ t('conventionSupervision.evidence') }}</th>
+                <th>{{ t('conventionSupervision.coverage') }}</th>
+                <th>{{ t('conventionSupervision.texts') }}</th>
+                <th>{{ t('conventionSupervision.companies') }}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="c in supervision.conventions"
+                :key="c.id"
+                :data-test="`ref-auto-${c.idcc}`"
+              >
+                <td>
+                  <div class="font-weight-medium">
+                    {{ c.name }}
+                  </div>
+                  <div class="text-caption text-disabled">
+                    IDCC {{ c.idcc }} · {{ c.market_key }}<span v-if="!c.active"> · {{ t('conventionSupervision.inactive') }}</span>
+                  </div>
+                </td>
+                <td class="text-body-2">
+                  {{ c.evidence ? t('conventionSupervision.basis.' + c.evidence.basis, { codes: (c.evidence.codes || []).length, date: c.evidence.as_of || '' }) : '—' }}
+                </td>
+                <td class="text-body-2">
+                  {{ coverageLine(c) || '—' }}
+                </td>
+                <td class="text-body-2">
+                  {{ c.articles ? t('conventionSupervision.articles', { r: c.articles_read, n: c.articles }) : '—' }}
+                </td>
+                <td class="text-body-2">
+                  {{ c.companies }}<span v-if="c.waiting_company_decisions"> · {{ t('conventionSupervision.waiting', { n: c.waiting_company_decisions }) }}</span>
+                </td>
+                <td>
+                  <VBtn
+                    v-platform-can="'manage_markets'"
+                    size="small"
+                    variant="tonal"
+                    :disabled="!supervision.texts_available || !c.source_url"
+                    :loading="importing === c.id"
+                    @click="importTexts(c)"
+                  >
+                    {{ t('conventionSupervision.import') }}
+                  </VBtn>
+                </td>
+              </tr>
+            </tbody>
+          </VTable>
+          <VCardText>
+            <div class="text-h6 mb-2">
+              {{ t('conventionSupervision.runs') }}
+            </div>
+            <div
+              v-for="r in supervision.runs"
+              :key="r.id"
+              class="text-body-2"
+            >
+              #{{ r.id }} · {{ r.source }} · {{ r.status }} · {{ (r.started_at || '').slice(0, 16).replace('T', ' ') }}<span v-if="r.error"> · {{ r.error }}</span>
+            </div>
+          </VCardText>
+        </template>
+      </VCard>
+
       <!-- C1 — convention rules and their legal review status -->
       <VCard
         v-if="tab === 'conventions'"
@@ -385,6 +481,15 @@ async function submitReview() {
                 </template><template v-if="r.legal_reviewed_by_name">
                   · {{ t('marketRules.reviewedBy', { who: r.legal_reviewed_by_name, date: (r.legal_reviewed_at || '').slice(0, 10) }) }}
                 </template>
+                <div
+                  v-if="r.extraction"
+                  class="text-caption mt-1"
+                  :data-test="`ref-cc-excerpt-${r.id}`"
+                >
+                  <!-- ADR-916/918 : the reviewer reads the exact official excerpt -->
+                  « {{ (r.extraction.excerpt || '').slice(0, 400) }}{{ (r.extraction.excerpt || '').length > 400 ? '…' : '' }} »
+                  · {{ t('conventionSupervision.confidence', { c: Math.round((r.extraction.confidence || 0) * 100) }) }}<template v-if="r.extraction.note"> · {{ r.extraction.note }}</template>
+                </div>
               </VListItemSubtitle>
               <template #append>
                 <div class="d-flex align-center gap-1">

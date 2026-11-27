@@ -5625,6 +5625,59 @@
       "benefit1": "Save time on daily operations",
       "benefit2": "Centralize your business data",
       "benefit3": "Automate your management"
+    },
+    "intelligent": {
+      "conventionStep": "Agreement",
+      "conventionStepSubtitle": "Your collective agreement",
+      "scopeStep": "Activity",
+      "scopeStepSubtitle": "Within your agreement",
+      "preparedStep": "Your setup",
+      "preparedStepSubtitle": "What Leezr prepared",
+      "lookupTitle": "Find your company",
+      "lookupIntro": "Enter your SIRET: Leezr takes your public information and the agreements you already declare. You can also fill everything yourself.",
+      "siret": "SIRET",
+      "lookupBtn": "Search",
+      "lookupFound": "{name} ({city}) found.",
+      "lookupConventions": "{n} agreement(s) identified.",
+      "lookup_not_found": "Company not found in the official directory: complete the information below.",
+      "lookup_unavailable": "The official directory cannot be reached for now: complete the information below.",
+      "conventionTitle": "Which is your collective agreement?",
+      "conventionIntro": "These agreements may apply to your company. Choose yours: Leezr will then prepare your settings.",
+      "conventionUnknown": "I don't know yet",
+      "conventionUnknownHint": "Country rules apply; you can confirm it later from your home page.",
+      "establishmentsLater": "Your other establishments also declare: {list}. You will confirm them establishment by establishment after signing up.",
+      "legal": {
+        "validated": "Rules verified",
+        "partially_validated": "Partly verified",
+        "not_validated": "Rules under review",
+        "no_rules": "Rules not available yet"
+      },
+      "scopeTitle": "What is your main activity?",
+      "scopeIntro": "In the agreement “{name}”, wage grids and jobs depend on your activity.",
+      "scopeOther": "Another activity",
+      "scopeOtherHint": "Those grids and jobs will not be applied to you; you can specify later.",
+      "preparedTitle": "What Leezr prepared for you",
+      "preparedIntro": "Your workspace will be ready when you arrive. Nothing is bought without your agreement: paid options stay to be ticked below.",
+      "confirmMine": "This is my agreement",
+      "noConvention": "No agreement retained for now: country rules apply. You can confirm it from your home page.",
+      "modules": "Included in your workspace",
+      "optionalModules": "Optional, if you wish: {list}.",
+      "functions": "{n} functions of your agreement",
+      "leaveTypes": "{n} family event leaves",
+      "documentsAndContracts": "Documents and rules",
+      "documents": "{n} documents asked to your staff",
+      "fields": "{n} staff details",
+      "contracts": "Contract templates: {list}",
+      "work": {
+        "daily_rest_min_hours": "Daily rest: {v} {u}",
+        "weekly_hours_max": "Maximum weekly hours: {v} {u}",
+        "min_duration_minutes": "Minimum break: {v} {u}"
+      },
+      "from": {
+        "convention": "from your agreement",
+        "country": "country rule"
+      },
+      "toVerify": "{n} item(s) of your agreement are under legal review: they are not applied for now, with no assumed calculation."
     }
   },
   "onboarding": {
@@ -12645,7 +12698,8 @@
       "general": "Business",
       "modules": "Modules",
       "fields": "Fields",
-      "setup": "Initial configuration"
+      "setup": "Initial configuration",
+      "conventions": "Agreements"
     },
     "experienceTitle": "Business experience (optional)",
     "modulesHint": "Compatible: the module can be offered to companies of this business. At start: activated at creation if the company's plan includes it. Required modules are added automatically.",
@@ -15711,7 +15765,9 @@
       "keyHint": "Stable identifier targeted by populations (e.g. cadre, personnel_roulant).",
       "source": "Source (text, article, annex)",
       "reference": "Reference"
-    }
+    },
+    "estScope": "Activity within this agreement",
+    "estScopeUnknown": "Not specified"
   },
   "tracking": {
     "title": "Time tracking",
@@ -16463,6 +16519,84 @@
       "preserved": "Your current contracts and history stay unchanged",
       "company_confirmation": "To decide"
     },
-    "since": "in force since {date}"
+    "since": "in force since {date}",
+    "leaveTypes": "Proposed absence types: {list}",
+    "createLeaveTypes": "Create these absence types",
+    "setup": {
+      "toVerify": "{n} item(s) under legal review",
+      "align": "Propose what my agreement provides",
+      "scope": "Your activity within the agreement",
+      "scopeUnknown": "Not specified",
+      "saved": "Activity saved",
+      "suggested": "{n} proposal(s) to decide below",
+      "nothing": "Nothing to add: your workspace already holds what your agreement provides.",
+      "establishment": "One of your establishments declares “{name}”: assign it to the establishment concerned.",
+      "establishmentLink": "Open establishments"
+    }
+  },
+  "jobdomainConventions": {
+    "codesTitle": "Activity codes of the trade",
+    "codesHint": "NAF codes covered by this trade: used to identify the agreements declared by companies of these activities.",
+    "market": "Country",
+    "codes": "Activity codes",
+    "saved": "Codes saved",
+    "discoveredTitle": "Associated agreements",
+    "discoveredHint": "Read from the shared legal referential (Referentials › Agreements): nothing is copied into the trade.",
+    "refresh": "Refresh from the official directory",
+    "refreshed": "Refresh: {status}",
+    "convention": "Agreement",
+    "evidence": "Why",
+    "legal": "Legal coverage",
+    "inactive": "not offered",
+    "curated": "Retained by the Platform",
+    "observed": "{share} % of {code} companies declare it (sample {sample})",
+    "legalStatus": {
+      "validated": "{v}/{n} rules validated",
+      "partially_validated": "{v}/{n} rules validated",
+      "not_validated": "0/{n} rule validated",
+      "no_rules": "No rule"
+    },
+    "none": "No associated agreement: add activity codes or retain an agreement in General.",
+    "linksTitle": "Presets by agreement",
+    "linksHint": "Conditional recommendations: applied to companies of this trade that confirmed this agreement (and, where set, for these categories).",
+    "kind": "Family",
+    "family": "Family key",
+    "categories": "Categories",
+    "add": "Add",
+    "remove": "Remove",
+    "linkAdded": "Recommendation added"
+  },
+  "conventionSupervision": {
+    "tab": "Agreement tracking",
+    "title": "Shared legal referential",
+    "hint": "Origin of the correspondences, validated legal coverage, official texts, companies concerned and waiting decisions. Validation stays in the Agreements tab.",
+    "convention": "Agreement",
+    "evidence": "Correspondence",
+    "coverage": "Validated rules",
+    "texts": "Official texts",
+    "companies": "Companies",
+    "inactive": "not offered",
+    "basis": {
+      "observed_declarations": "{codes} activity code(s), observed declarations ({date})",
+      "published_scope": "Published scope",
+      "published_scope_and_observed": "Published scope + declarations ({date})"
+    },
+    "articles": "{r}/{n} articles read",
+    "waiting": "{n} waiting decision(s)",
+    "import": "Import texts",
+    "imported": "{a} articles read, {p} provision(s) submitted for review",
+    "runs": "Latest runs",
+    "confidence": "confidence {c} %",
+    "family": {
+      "leave": "Leave",
+      "notice_period": "Notice",
+      "salary_minimum": "Minima",
+      "classification": "Classif.",
+      "working_time": "Time",
+      "overtime": "Premiums",
+      "contribution": "Contributions",
+      "benefit": "Benefits",
+      "seniority_bonus": "Seniority"
+    }
   }
 }

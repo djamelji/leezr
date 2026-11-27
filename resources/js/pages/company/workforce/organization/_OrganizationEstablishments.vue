@@ -34,9 +34,15 @@ const zones = computed(() => [...new Set([...(data.value.market?.admitted_timezo
 const drawer = ref(false)
 const editingId = ref(null)
 const form = ref({})
+// ADR-918 — the sub-sector within the establishment's own convention (only when its validated provisions depend on one)
+const scopeOptions = ref([])
+watch(() => form.value.convention_collective_id, async id => {
+  scopeOptions.value = id ? await $api('/workforce/convention-setup', { query: { convention_id: id } }).then(r => r.scope_options || []).catch(() => []) : []
+  if (!scopeOptions.value.some(o => o.slug === form.value.convention_scope)) form.value.convention_scope = null
+})
 const saving = ref(false)
-const openCreate = () => { editingId.value = null; form.value = { name: '', legal_identifier: '', subdivision_key: null, timezone: null, address: '', is_primary: !data.value.establishments.length, convention_collective_id: null, activity_label: '', convention_justification: '' }; drawer.value = true }
-const openEdit = e => { editingId.value = e.id; form.value = { name: e.name, legal_identifier: e.legal_identifier || '', subdivision_key: e.subdivision_key, timezone: e.timezone, address: e.address || '', is_primary: e.is_primary, convention_collective_id: e.convention_collective_id ?? null, activity_label: e.activity_label || '', convention_justification: e.convention_justification || '' }; drawer.value = true }
+const openCreate = () => { editingId.value = null; form.value = { name: '', legal_identifier: '', subdivision_key: null, timezone: null, address: '', is_primary: !data.value.establishments.length, convention_collective_id: null, activity_label: '', convention_justification: '', convention_scope: null }; drawer.value = true }
+const openEdit = e => { editingId.value = e.id; form.value = { name: e.name, legal_identifier: e.legal_identifier || '', subdivision_key: e.subdivision_key, timezone: e.timezone, address: e.address || '', is_primary: e.is_primary, convention_collective_id: e.convention_collective_id ?? null, activity_label: e.activity_label || '', convention_justification: e.convention_justification || '', convention_scope: e.convention_scope ?? null }; drawer.value = true }
 const errText = e => Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error')
 async function submit() {
   saving.value = true
@@ -188,6 +194,14 @@ async function toggleArchive(e) {
           persistent-hint
           class="mb-3"
           data-test="org-est-convention"
+        />
+        <AppSelect
+          v-if="form.convention_collective_id && scopeOptions.length"
+          v-model="form.convention_scope"
+          :items="[{ value: null, title: t('c21.estScopeUnknown') }, ...scopeOptions.map(o => ({ value: o.slug, title: o.label }))]"
+          :label="t('c21.estScope')"
+          class="mb-4"
+          data-test="org-est-scope"
         />
         <template v-if="form.convention_collective_id">
           <AppTextField

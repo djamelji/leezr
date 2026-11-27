@@ -11,6 +11,7 @@ import { useCatalogText } from '@/composables/useCatalogText'
 import JobdomainPresetTab from '../_JobdomainPresetTab.vue'
 import JobdomainAdvanced from '../_JobdomainAdvanced.vue'
 import JobdomainCompanyFields from '../_JobdomainCompanyFields.vue'
+import JobdomainConventions from '../_JobdomainConventions.vue'
 
 definePage({
   meta: {
@@ -32,6 +33,7 @@ const SECTIONS = [
   { key: 'general', icon: 'tabler-briefcase' },
   { key: 'modules', icon: 'tabler-puzzle' },
   { key: 'fields', icon: 'tabler-forms' }, // ADR-835 : champs demandés à la création d'une société
+  { key: 'conventions', icon: 'tabler-scale' }, // ADR-918 (O7) : codes d'activité, conventions découvertes, presets conditionnels
   { key: 'setup', icon: 'tabler-rocket' },
 ]
 // Anciennes sections (ADR-820) → nouvelles
@@ -566,6 +568,11 @@ const advanced = ref(null)
     <!-- ── Champs de création société (ADR-835) ── -->
     <template v-else-if="section === 'fields'">
       <JobdomainCompanyFields :jobdomain-id="id" />
+    </template>
+
+    <!-- ── Conventions (ADR-918, O7) ── -->
+    <template v-else-if="section === 'conventions'">
+      <JobdomainConventions :jobdomain-id="id" />
     </template>
 
     <!-- ── Configuration initiale ── -->

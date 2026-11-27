@@ -21,6 +21,11 @@ class ConventionSetupController extends Controller
     public function show(Request $request, CompanyConfigurationResolver $resolver): JsonResponse
     {
         $company = $request->attributes->get('company');
+        if ($request->filled('convention_id')) { // an establishment's own convention : its sub-sectors only
+            $other = $resolver->resolve(['company' => $company, 'convention_id' => (int) $request->query('convention_id'), 'scope' => null]);
+
+            return response()->json(['scope_options' => collect($other['scopes'])->where('validated', true)->map(fn ($s) => ['slug' => $s['slug'], 'label' => $s['label']])->values()->all()]);
+        }
         $c = $company->default_convention_collective_id ? $resolver->resolve(['company' => $company]) : null;
         $evidence = CompanyConventionEvidence::query()->where('company_id', $company->id)->first();
         $declared = collect((array) ($evidence?->declared_idcc ?? []))->map(fn ($i) => ConventionCatalogue::find((string) $i, (string) $company->market_key))->filter();
