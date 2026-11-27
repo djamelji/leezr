@@ -187,4 +187,20 @@ class Adr912TimesheetBatchTest extends TestCase
         $this->actingAs($pay)->getJson("/api/workforce/payroll/{$run->id}", ['X-Company-Id' => $this->company->id])->assertOk()->assertJsonPath('staleness.stale', true);
         $this->assertNotNull($sheet);
     }
+
+    /** ADR-913 (step 0) — a preview never runs the presence detection : no incident is created by reading. */
+    public function test_the_preview_never_runs_the_presence_detection(): void
+    {
+        $hr = $this->user(['workforce.view', 'workforce.timesheet_view', 'workforce.timesheet_approve']);
+        $this->sheet($this->report);
+        $before = \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->count();
+        $this->batch($hr, ['dry_run' => true])->assertOk();
+        $this->batch($hr, ['dry_run' => true])->assertOk();
+        $this->assertSame($before, \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->count());
+        // an evaluation would have opened the company's detection state : the preview wrote nothing
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('workforce_presence_detection_states')->where('company_id', $this->company->id)->count());
+        // the explicit act (the batch approval) still evaluates the days first
+        $this->batch($hr, [])->assertOk();
+        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('workforce_presence_detection_states')->where('company_id', $this->company->id)->count());
+    }
 }

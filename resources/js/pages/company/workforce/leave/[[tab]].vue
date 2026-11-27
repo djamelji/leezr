@@ -1,4 +1,5 @@
 <script setup>
+import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAlert.vue'
 import AbsenceFilesQueue from './_AbsenceFilesQueue.vue' // ADR-910 R3 (GA-09)
 import AbsenceFileDrawer from '@/components/workforce/AbsenceFileDrawer.vue'
 import AbsencePolicyFields from './_AbsencePolicyFields.vue'
@@ -713,7 +714,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
     />
 
     <!-- ADR-861 (L7.8) : the same section navigation as « Temps & pointages » (was a second pill bar under the views) -->
-    <!-- ADR-912 (U1, UX-23) : the detection warning is said once, on the home and in Temps & pointages -->
+    <PresenceDetectionAlert /> <!-- G.1 : automatic absences depend on the detection really running -->
     <AppSectionNavigation
       v-model="activeTab"
       :sections="leaveSections"

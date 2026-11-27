@@ -5344,7 +5344,7 @@
     "subtitleAll": "Your company — what needs your attention.",
     "process": "Handle",
     "sections": {
-      "todo": "To watch",
+      "todo": "To handle",
       "situation": "Situation",
       "quickAccess": "Quick access",
       "actions": "Actions",
@@ -13673,7 +13673,7 @@
       "late": "{n} late to watch. | {n} late to watch.",
       "unassigned": "{n} shipment to assign. | {n} shipments to assign.",
       "working": "{n} person at work right now. | {n} people at work right now.",
-      "todo": "{n} item to watch. | {n} items to watch.",
+      "todo": "{n} other item in « To handle ». | {n} other items in « To handle ».",
       "nothingTodo": "Nothing is waiting for you right now.",
       "noActivity": "No activity recorded today yet.",
       "decide": "{n} decision is waiting for you. | {n} decisions are waiting for you."
@@ -14279,7 +14279,7 @@
   "requests": {
     "title": "To decide",
     "eyebrow": "Team",
-    "subtitle": "What waits for your decision, within your perimeter. Each decision goes through its module's rule and audit trail.",
+    "subtitle": "Everything waiting for your decision, in one place.",
     "empty": "Nothing to approve right now.",
     "since": "since {date}",
     "alreadyHandled": "This request was already handled by someone else: the list was refreshed.",
@@ -15094,7 +15094,7 @@
       "all": "See all",
       "error": "Requests could not be loaded. The rest of the cockpit is up to date.",
       "empty": "Nothing to handle: all up to date",
-      "more": "{n} more in Requests & approvals"
+      "more": "{n} more in To decide"
     },
     "watch": {
       "title": "To watch",

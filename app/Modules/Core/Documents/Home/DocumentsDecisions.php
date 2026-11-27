@@ -19,7 +19,7 @@ class DocumentsDecisions implements DecisionProvider
         if (! $ctx->request->user()->hasCompanyPermission($ctx->company, 'documents.manage')) {
             return [];
         }
-        $docs = DocumentRequest::withoutGlobalScopes()->where('company_id', $ctx->company->id)->where('status', DocumentRequest::STATUS_SUBMITTED);
+        $docs = DocumentRequest::withoutGlobalScopes()->where('company_id', $ctx->company->id)->whereIn('status', [DocumentRequest::STATUS_SUBMITTED, DocumentRequest::STATUS_IN_REVIEW]); // same as the Documents « À vérifier » tab
         $n = (clone $docs)->count();
         if ($n === 0) {
             return [];

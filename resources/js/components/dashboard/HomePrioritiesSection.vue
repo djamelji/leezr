@@ -4,6 +4,9 @@
 // GET /dashboard/priorities). Each row opens the treatment itself. Local states only : a failure
 // here never blocks the rest of the home.
 import { $api } from '@/utils/api'
+import { useDecisionsStore } from '@/core/stores/decisions'
+import { useAuthStore } from '@/core/stores/auth'
+import { REQUEST_ICON, REQUEST_TONE } from '@/modules/company/workforce/requestItems'
 
 const emit = defineEmits(['loaded']) // ADR-857 : the workspace hero reads the SAME answer (no second call)
 const { t, te } = useI18n()
@@ -14,6 +17,7 @@ const unavailable = ref([])
 
 const load = async () => {
   state.value = 'loading'
+  useDecisionsStore().load() // « Actualiser » refreshes the decisions too
   try {
     const data = await $api('/dashboard/priorities')
 
@@ -30,6 +34,16 @@ const load = async () => {
 onMounted(load)
 defineExpose({ load })
 
+// ADR-913 (visual restore) — the decisions are shown in THIS card, in its original row style (one row per kind, its
+// count, a chevron to « À décider » filtered on it). Same single read-model as the menu badge and the inbox page.
+const decisions = useDecisionsStore()
+onMounted(() => { decisions.ensure(useAuthStore().currentCompanyId); decisions.load() }) // fresh on every home visit (SPA)
+const decisionRows = computed(() => Object.entries(decisions.counts || {}).filter(([, n]) => n > 0).map(([type, n]) => ({
+  key: `decide-${type}`, type, count: n, icon: REQUEST_ICON[type] || 'tabler-inbox', tone: REQUEST_TONE[type] || 'primary',
+  to: { name: 'company-workforce-requests', query: { type } },
+})))
+const topics = computed(() => decisionRows.value.length + priorities.value.length)
+
 const label = key => (te(`home.priorities.${key}`) ? t(`home.priorities.${key}`) : key)
 const color = severity => ({ error: 'error', warning: 'warning', info: 'info' }[severity] ?? 'primary')
 </script>
@@ -44,10 +58,10 @@ const color = severity => ({ error: 'error', warning: 'warning', info: 'info' }[
         {{ t('home.sections.todo') }}
       </VCardTitle>
       <template
-        v-if="state === 'ready' && priorities.length"
+        v-if="state === 'ready' && topics"
         #append
       >
-        <span class="text-body-2 text-medium-emphasis">{{ t('home.todoCount', priorities.length) }}</span>
+        <span class="text-body-2 text-medium-emphasis">{{ t('home.todoCount', topics) }}</span>
       </template>
     </VCardItem>
 
@@ -85,13 +99,45 @@ const color = severity => ({ error: 'error', warning: 'warning', info: 'info' }[
     <template v-else>
       <!-- ADR-830 : a list of LINKS — Vuetify's role="list" forbids link children (axe aria-required-children) -->
       <VList
-        v-if="priorities.length"
+        v-if="topics"
         lines="one"
         density="comfortable"
         class="py-0"
         role="navigation"
         :aria-label="t('home.sections.todo')"
       >
+        <VListItem
+          v-for="d in decisionRows"
+          :key="d.key"
+          :to="d.to"
+          :data-test="`home-decision-${d.type}`"
+        >
+          <template #prepend>
+            <VAvatar
+              :color="d.tone"
+              variant="tonal"
+              rounded
+              size="34"
+              class="me-1"
+            >
+              <VIcon
+                :icon="d.icon"
+                size="20"
+              />
+            </VAvatar>
+          </template>
+          <VListItemTitle class="text-body-1">
+            {{ t(`requests.types.${d.type}`) }}
+          </VListItemTitle>
+          <template #append>
+            <span class="text-h6 font-weight-medium me-2">{{ d.count }}</span>
+            <VIcon
+              icon="tabler-chevron-right"
+              size="18"
+              class="text-medium-emphasis"
+            />
+          </template>
+        </VListItem>
         <VListItem
           v-for="p in priorities"
           :key="p.key"

@@ -5344,7 +5344,7 @@
     "subtitleAll": "Votre entreprise — ce qui demande votre attention.",
     "process": "Traiter",
     "sections": {
-      "todo": "À surveiller",
+      "todo": "À traiter",
       "situation": "Situation",
       "quickAccess": "Accès rapides",
       "actions": "Actions",
@@ -13690,7 +13690,7 @@
       "late": "{n} en retard à surveiller. | {n} en retard à surveiller.",
       "unassigned": "{n} expédition à affecter. | {n} expéditions à affecter.",
       "working": "{n} personne au travail en ce moment. | {n} personnes au travail en ce moment.",
-      "todo": "{n} point à surveiller. | {n} points à surveiller.",
+      "todo": "{n} autre élément dans « À traiter ». | {n} autres éléments dans « À traiter ».",
       "nothingTodo": "Aucune action ne vous attend pour le moment.",
       "noActivity": "Aucune activité enregistrée aujourd'hui pour l'instant.",
       "decide": "{n} décision vous attend. | {n} décisions vous attendent."
@@ -14296,7 +14296,7 @@
   "requests": {
     "title": "À décider",
     "eyebrow": "Équipe",
-    "subtitle": "Ce qui attend votre décision, dans votre périmètre. Chaque décision passe par la règle et la traçabilité de son module.",
+    "subtitle": "Tout ce qui attend votre décision, au même endroit.",
     "empty": "Rien à valider pour le moment.",
     "since": "depuis le {date}",
     "alreadyHandled": "Cette demande a déjà été traitée par quelqu'un d'autre : la liste est actualisée.",
@@ -15111,7 +15111,7 @@
       "all": "Tout voir",
       "error": "Les demandes n'ont pas pu être chargées. Le reste du cockpit est à jour.",
       "empty": "Rien à traiter : tout est à jour",
-      "more": "{n} autre(s) dans Demandes & validations"
+      "more": "{n} autre(s) dans À décider"
     },
     "watch": {
       "title": "À surveiller",

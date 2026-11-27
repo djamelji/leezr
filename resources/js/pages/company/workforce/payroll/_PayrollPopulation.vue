@@ -22,14 +22,14 @@ const CONTRACT = ['invalid_weekly_hours', 'work_model_unknown', 'work_model_trac
 const ABSENCE = ['absence_document_missing', 'absence_authorization_undecided', 'presence_unjustified_absence']
 const fixOf = p => {
   const types = (p.reasons || []).map(r => r.type)
-  if (types.some(x => TIME.includes(x))) return { key: 'time', step: 1 }
+  if (types.some(x => TIME.includes(x))) return { key: 'time', to: { name: 'company-workforce-time', params: { tab: 'timesheets' } } }
   if (types.some(x => PAY.includes(x)) && can('workforce.view')) return { key: 'pay', to: { name: 'company-people-person-ref', params: { personRef: `employee-${p.employee_id}`, tab: 'profile' } } }
   if (types.some(x => CONTRACT.includes(x)) && can('workforce.view')) return { key: 'contract', to: { name: 'company-people-person-ref', params: { personRef: `employee-${p.employee_id}`, tab: 'documents' } } }
   if (types.some(x => ABSENCE.includes(x)) && (can('workforce.leave_manage') || can('workforce.leave_approve'))) return { key: 'absence', to: { name: 'company-workforce-leave', params: { tab: 'files' } } }
 
   return null
 }
-const runFix = f => (f.step !== undefined ? emit('goto', f.step) : router.push(f.to))
+const runFix = f => router.push(f.to)
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
 const { can } = useCan()
@@ -259,7 +259,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
             <VBtn
               v-if="open && ['missing', 'blocked'].includes(p.state) && fixOf(p)"
               size="small"
-              variant="tonal"
+              variant="text"
               color="primary"
               :data-test="`pop-fix-${p.employee_id}`"
               @click="runFix(fixOf(p))"

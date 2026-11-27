@@ -92,12 +92,14 @@ class ApproveTimesheetUseCase
 
     /**
      * ADR-912 (U4) — would this sheet be approved WITHOUT a note (the batch never acknowledges anomalies) ?
-     * null = yes ; otherwise the refusal (code + message + payload). Read-only on the sheet (no transition).
+     * null = yes ; otherwise the refusal (code + message + payload).
+     * ADR-913 (step 0) — STRICTLY READ-ONLY : it reads the incidents already recorded and never runs the presence
+     * detection (a preview must not create incidents). The detection belongs to its executor (scheduled command) and
+     * to the explicit write actions (submit, approve) ; an approval still evaluates the days first and refuses then.
      */
     public function refusal(TimesheetPeriod $period): ?array
     {
         $presenceGuard = app(\App\Modules\Workforce\Presence\PresenceTimesheetGuard::class);
-        $presenceGuard->evaluatePeriod($period);
         try {
             $this->assertApprovable($period->fresh(), null, $presenceGuard);
 

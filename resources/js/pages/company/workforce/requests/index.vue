@@ -18,7 +18,8 @@ const { t } = useI18n()
 const auth = useAuthStore()
 const decisions = useDecisionsStore()
 const { moduleName } = useCatalogText()
-const filter = ref('all')
+const route = useRoute()
+const filter = ref(typeof route.query.type === 'string' ? route.query.type : 'all') // ADR-913 : home row → its kind
 
 onMounted(() => { decisions.ensure(auth.currentCompanyId); decisions.load() })
 
