@@ -11,6 +11,7 @@ import ContractSettingsSection from './_ContractSettingsSection.vue'
 import SignatureSettingsSection from './_SignatureSettingsSection.vue'
 import TimeTrackingSection from './_TimeTrackingSection.vue'
 import ActsSection from './_ActsSection.vue'
+import ConventionChangesSection from './_ConventionChangesSection.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
@@ -53,7 +54,7 @@ const saveWeekStart = async () => {
 }
 
 const SECTION_ICON = {
-  general: 'tabler-info-circle', worktime: 'tabler-clock', timetracking: 'tabler-fingerprint',
+  general: 'tabler-info-circle', worktime: 'tabler-clock', convention: 'tabler-scale', timetracking: 'tabler-fingerprint',
   contract: 'tabler-file-text', signature: 'tabler-signature',
 }
 
@@ -323,6 +324,11 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
                 </VExpansionPanelText>
               </VExpansionPanel>
             </VExpansionPanels>
+          </VWindowItem>
+
+          <!-- ADR-916 — changements de la convention : automatiques, en vérification juridique, à décider -->
+          <VWindowItem value="convention">
+            <ConventionChangesSection :can-manage="canManage" />
           </VWindowItem>
 
           <!-- ADR-870 — Suivi du temps (politiques Company / poste / collaborateur) -->

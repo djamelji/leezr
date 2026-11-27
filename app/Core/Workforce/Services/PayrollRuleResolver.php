@@ -250,9 +250,12 @@ class PayrollRuleResolver
         $all = ConventionCollectiveRule::where('convention_collective_id', $conventionId)->domain('workforce_payroll')
             ->whereIn('rule_type', ['contribution', 'benefit'])->activeAt($at)->orderBy('rule_key')->get();
         foreach ($all->groupBy('rule_key') as $key => $versions) {
-            $sel = \App\Core\Workforce\Conventions\ConventionPopulation::select($versions, $profile);
+            $sel = \App\Core\Workforce\Conventions\ConventionPopulation::selectApplicable($versions, $profile); // ADR-916
             if ($sel['rule'] && $sel['rule']->isApplicable()) {
                 $applied->push($sel['rule']);
+                if ($sel['pending']) {
+                    $discarded[] = ['rule_key' => $key, 'reason' => 'superseded_pending_review', 'pending' => $sel['pending']]; // applied, flagged
+                }
             } elseif ($sel['rule']) {
                 $discarded[] = ['rule_key' => $key, 'reason' => 'not_validated', 'review_status' => $sel['rule']->effectiveReviewStatus(), 'population' => $sel['rule']->population];
             } elseif ($sel['verdict'] !== 'none') {

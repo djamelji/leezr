@@ -251,10 +251,11 @@ class Adr915ConventionConfigurationEngineTest extends TestCase
         $this->assertSame('legal_review', ConventionChangeImpact::where('company_id', $co->id)->where('item', 'convention_text')->where('convention_change_id', ConventionChange::where('kind', 'amendment')->value('id'))->value('treatment'));
         $this->assertSame(30, $this->config(['company' => $co, 'date' => '2026-12-31'])['breaks']['min_duration_minutes']['value'], 'before its date : the validated value');
         $after = $this->config(['company' => $co, 'date' => '2027-02-01']);
-        // existing C1 rule (ADR-907) : the superseded validated value is not silently prolonged, the unvalidated new one is
-        // not applied → country rule, flagged ; the impact carries the date by which the legal review is due
-        $this->assertSame(20, $after['breaks']['min_duration_minutes']['value']);
-        $this->assertContains('not_validated', $after['breaks']['min_duration_minutes']['blocked']);
+        // ADR-916 : the unvalidated new version never drops the validated right back to the country rule — the former
+        // validated value keeps applying, flagged « pending review » ; the impact carries the date the review is due
+        $this->assertSame(30, $after['breaks']['min_duration_minutes']['value']);
+        $this->assertContains('superseded_pending_review', $after['breaks']['min_duration_minutes']['blocked']);
+        $this->assertSame(35, $after['breaks']['min_duration_minutes']['pending']['value']['amount']);
         $this->assertSame('2027-01-01', ConventionChangeImpact::where('convention_change_id', $added->id)->where('company_id', $co->id)->where('item', 'provision:break_min_minutes')->first()->effective_from->toDateString());
 
         // the legal reviewer validates : prepared for its date, never before, nothing rewritten

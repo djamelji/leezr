@@ -249,6 +249,10 @@ class WorkforceRuleResolver
             $cc = null;
         } elseif ($cc !== null) {
             $chain[] = ['layer' => 'convention', 'value' => $cc['value'], 'reference' => $cc['reference'], 'override_mode' => $cc['override_mode'], 'review_status' => 'validated', 'population' => $cc['population'] ?? null];
+            if (! empty($cc['population']['pending'])) {
+                // ADR-916 : the validated value keeps applying, the newer text awaits the legal review — said, never assumed
+                $discarded[] = ['layer' => 'convention', 'reason' => 'superseded_pending_review', 'pending' => $cc['population']['pending']];
+            }
         }
 
         // (ADR-799 : plus de couche JobDomain — le métier ne fixe pas l'organisation du temps de travail.)
@@ -486,8 +490,9 @@ class WorkforceRuleResolver
         if ($rules->isEmpty()) {
             return null;
         }
-        $sel = \App\Core\Workforce\Conventions\ConventionPopulation::select($rules, \App\Core\Workforce\Conventions\ConventionPopulation::profile($contract));
-        $population = ['verdict' => $sel['verdict'], 'candidates' => $sel['candidates'], 'convention' => $applicable];
+        // ADR-916 : a pending (unvalidated) new version keeps the former validated one applying, flagged — never a silent loss
+        $sel = \App\Core\Workforce\Conventions\ConventionPopulation::selectApplicable($rules, \App\Core\Workforce\Conventions\ConventionPopulation::profile($contract));
+        $population = ['verdict' => $sel['verdict'], 'candidates' => $sel['candidates'], 'convention' => $applicable, 'pending' => $sel['pending']];
         $rule = $sel['rule'];
         if (! $rule) {
             return $sel['verdict'] === 'none' ? null

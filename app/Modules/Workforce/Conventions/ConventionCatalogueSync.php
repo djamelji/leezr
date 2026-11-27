@@ -37,7 +37,7 @@ final class ConventionCatalogueSync
             $known = ConventionCollective::query()->forMarket($marketKey)->pluck('idcc')->all();
             try {
                 foreach ($source->fetch($marketKey, $known) as $record) {
-                    DB::transaction(fn () => $this->record($record, $marketKey, $source->name(), $run, $stats));
+                    DB::transaction(function () use ($record, $marketKey, $source, $run, &$stats) { $this->record($record, $marketKey, $source->name(), $run, $stats); }); // by reference : counts survive
                     $stats['conventions']++;
                 }
             } catch (\Throwable $e) {
@@ -101,38 +101,12 @@ final class ConventionCatalogueSync
 
     private function provision(ConventionCollective $cc, array $p, string $source, ConventionSyncRun $run, array &$stats): void
     {
-        if (empty($p['rule_key']) || empty($p['domain']) || empty($p['rule_type']) || empty($p['effective_from']) || empty($p['reference']) || ! isset($p['value'])) {
-            return; // a provision without its reference or date is not imported
-        }
-        $popKey = ConventionCollectiveRule::populationKey($p['population'] ?? null);
-        $row = ConventionCollectiveRule::where('convention_collective_id', $cc->id)->where('domain', $p['domain'])->where('rule_type', $p['rule_type'])
-            ->where('rule_key', $p['rule_key'])->where('population_key', $popKey)->whereDate('effective_from', $p['effective_from'])->lockForUpdate()->first();
-
-        if (! $row) {
-            $row = ConventionCollectiveRule::create(['convention_collective_id' => $cc->id, 'domain' => $p['domain'], 'rule_type' => $p['rule_type'], 'rule_key' => $p['rule_key'],
-                'value' => (array) $p['value'], 'population' => $p['population'] ?? null, 'annex' => $p['annex'] ?? null, 'effective_from' => $p['effective_from'],
-                'effective_until' => $p['effective_until'] ?? null, 'override_mode' => $p['override_mode'] ?? 'replace', 'source' => 'import:'.$source,
-                'reference' => (string) $p['reference'], 'review_status' => \App\Core\Rules\RuleReviewStatus::DRAFT]);
-            $this->change($cc, $run, 'rule_added', rule: $row, from: $p['effective_from'], after: ['value' => $row->value, 'reference' => $row->reference]);
-            $stats['provisions_added']++;
-
-            return;
-        }
-        if (self::canon((array) $row->value) === self::canon((array) $p['value'])) {
-            return;
-        }
-        $before = ['value' => $row->value, 'review_status' => $row->effectiveReviewStatus(), 'reference' => $row->reference];
-        $after = ['value' => (array) $p['value'], 'reference' => (string) $p['reference']];
-        if ($row->effectiveReviewStatus() === \App\Core\Rules\RuleReviewStatus::VALIDATED) {
-            // never touch a validated provision : the new value waits for the legal reviewer
-            $this->change($cc, $run, 'rule_changed', rule: $row, from: $p['effective_from'], before: $before, after: $after + ['held' => 'validated_value_kept']);
-            $stats['held_for_review']++;
-
-            return;
-        }
-        $row->update(['value' => (array) $p['value'], 'reference' => (string) $p['reference'], 'source' => 'import:'.$source]);
-        $this->change($cc, $run, 'rule_changed', rule: $row, from: $p['effective_from'], before: $before, after: $after);
-        $stats['provisions_changed']++;
+        $res = ProvisionSubmission::submit($cc, $p, 'import:'.$source, $run->id); // ADR-916 : one entry for sync and extraction
+        match ($res['outcome']) {
+            'submitted' => $res['change']?->kind === 'rule_added' ? $stats['provisions_added']++ : $stats['provisions_changed']++,
+            'held_for_review' => $stats['held_for_review']++,
+            default => null,
+        };
     }
 
     private function change(ConventionCollective $cc, ConventionSyncRun $run, string $kind, ?ConventionVersion $version = null, ?ConventionCollectiveRule $rule = null,

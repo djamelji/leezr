@@ -10,6 +10,10 @@ return [
         'default_source' => env('CONVENTIONS_SYNC_SOURCE', 'snapshot'),
         'lock_seconds' => 900,
     ],
+    // ADR-916
+    'extraction' => ['ai' => (bool) env('CONVENTIONS_EXTRACTION_AI', false)],
+    'correspondence' => ['pages' => 4, 'min_share' => 0.10, 'min_sample' => 20],
+    'kali_archive' => env('CONVENTIONS_KALI_ARCHIVE'), // extracted DILA open-data archive (…/kali/global)
     'sources' => [
         'snapshot' => ['path' => env('CONVENTIONS_SNAPSHOT_PATH')],
         'legifrance' => [

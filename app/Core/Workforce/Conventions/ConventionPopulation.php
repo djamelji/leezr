@@ -76,4 +76,32 @@ final class ConventionPopulation
 
         return ['rule' => $verdict === 'selected' ? $latest->firstWhere('id', $winner['rule_id']) : null, 'verdict' => $verdict, 'candidates' => $candidates];
     }
+
+    /**
+     * ADR-916 — the variant that may APPLY. Same selection as `select()`, plus : when the selected (latest) version of
+     * the population is NOT validated, the latest VALIDATED earlier version of that same population keeps applying —
+     * a pending new text never silently drops a validated right back to the national rule — and the result says so
+     * (verdict `superseded_pending_review`, `pending` = the version waiting for the legal review). Compliance with the
+     * new text is therefore never assumed : callers surface the flag.
+     *
+     * @return array{rule: ?ConventionCollectiveRule, verdict: string, candidates: list<array<string, mixed>>, pending: ?array<string, mixed>}
+     */
+    public static function selectApplicable(Collection $rules, array $profile): array
+    {
+        $sel = self::select($rules, $profile) + ['pending' => null];
+        $rule = $sel['rule'];
+        if ($rule === null || $rule->isApplicable()) {
+            return $sel;
+        }
+        $previous = $rules->filter(fn ($r) => (string) $r->population_key === (string) $rule->population_key && $r->id !== $rule->id
+            && $r->effective_from !== null && $rule->effective_from !== null && $r->effective_from->lt($rule->effective_from) && $r->isApplicable())
+            ->sortByDesc(fn ($r) => [$r->effective_from->toDateString(), $r->id])->first();
+        if ($previous === null) {
+            return $sel; // nothing validated before : the caller keeps the national rule, flagged « not validated »
+        }
+
+        return ['rule' => $previous, 'verdict' => 'superseded_pending_review', 'candidates' => $sel['candidates'],
+            'pending' => ['rule_id' => $rule->id, 'effective_from' => $rule->effective_from?->toDateString(), 'value' => $rule->value,
+                'review_status' => $rule->effectiveReviewStatus(), 'reference' => $rule->reference]];
+    }
 }

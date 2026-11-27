@@ -81,6 +81,10 @@ final class CompanyConfigurationResolver
             'organization' => $this->compact($this->rules->resolveOrganizationRules($probe, $at, $contract)),
             'provisions' => $convId ? $this->provisions($convId, $at, ConventionPopulation::profile($contract)) : [],
         ];
+        // ADR-916 : functions (job titles by coefficient) proposed by the VALIDATED classifications of the population
+        $out['convention_functions'] = collect($out['provisions']['classification'] ?? [])->filter(fn ($p) => str_starts_with($p['status'], 'applicable'))
+            ->flatMap(fn ($p) => collect($p['value']['levels'] ?? [])->flatMap(fn ($l) => collect($l['jobs'] ?? [])->map(fn ($j) => ['title' => $j, 'coefficient' => $l['coefficient'], 'classification' => $p['rule_key']])))
+            ->unique('title')->values()->all();
         $out['blocked'] = $this->blocked($out);
 
         return $out;
@@ -139,9 +143,10 @@ final class CompanyConfigurationResolver
         $rows = ConventionCollectiveRule::where('convention_collective_id', $convId)->activeAt($at)->get();
         foreach ($rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_type.'|'.$r->rule_key) as $versions) {
             $first = $versions->first();
-            $sel = ConventionPopulation::select($versions, $profile);
+            $sel = ConventionPopulation::selectApplicable($versions, $profile); // ADR-916
             $rule = $sel['rule'];
             $status = match (true) {
+                $sel['pending'] !== null => 'applicable_pending_review',
                 $rule !== null && $rule->isApplicable() => 'applicable',
                 $rule !== null => 'blocked_not_validated',
                 $sel['verdict'] === 'none' => 'not_concerned',
@@ -152,7 +157,8 @@ final class CompanyConfigurationResolver
             }
             $section = self::PROVISION_SECTIONS[$first->rule_type] ?? 'other';
             $out[$section][] = ['rule_key' => $first->rule_key, 'domain' => $first->domain, 'status' => $status,
-                'value' => $status === 'applicable' ? $rule->value : null, 'proposed_value' => $status === 'blocked_not_validated' ? $rule->value : null,
+                'value' => str_starts_with($status, 'applicable') ? $rule->value : null, 'proposed_value' => $status === 'blocked_not_validated' ? $rule->value : ($sel['pending']['value'] ?? null),
+                'pending' => $sel['pending'],
                 'population' => $rule?->population, 'reference' => $rule?->reference, 'effective_from' => $rule?->effective_from?->toDateString(),
                 'review_status' => $rule?->effectiveReviewStatus()];
         }
@@ -166,7 +172,8 @@ final class CompanyConfigurationResolver
     {
         return collect($resolved)->map(fn ($r) => ['value' => $r['value'], 'source' => $r['source'], 'status' => $r['status'], 'review_status' => $r['review_status'] ?? null,
             'reference' => $r['reference'], 'effective_from' => $r['effective_from'],
-            'blocked' => collect($r['conflicts'] ?? [])->pluck('reason')->filter(fn ($x) => is_string($x) && ($x === 'not_validated' || str_starts_with($x, 'population_')))->values()->all()])->all();
+            'blocked' => collect($r['conflicts'] ?? [])->pluck('reason')->filter(fn ($x) => is_string($x) && in_array($x, ['not_validated', 'superseded_pending_review'], true) || (is_string($x) && str_starts_with($x, 'population_')))->values()->all(),
+            'pending' => collect($r['conflicts'] ?? [])->firstWhere('reason', 'superseded_pending_review')['pending'] ?? null])->all();
     }
 
     private function blocked(array $out): array
@@ -183,6 +190,8 @@ final class CompanyConfigurationResolver
             foreach ($items as $p) {
                 if (str_starts_with($p['status'], 'blocked_')) {
                     $list[] = ['section' => $s, 'item' => $p['rule_key'], 'reason' => substr($p['status'], 8)];
+                } elseif ($p['status'] === 'applicable_pending_review') {
+                    $list[] = ['section' => $s, 'item' => $p['rule_key'], 'reason' => 'superseded_pending_review'];
                 }
             }
         }

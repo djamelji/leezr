@@ -1634,7 +1634,8 @@
       "contract": "Contrats de travail",
       "signature": "Signature électronique",
       "rules": "Règles & conventions",
-      "timetracking": "Suivi du temps"
+      "timetracking": "Suivi du temps",
+      "convention": "Convention"
     },
     "rules": {
       "min_duration_minutes": "Durée minimale de pause (min)",
@@ -14319,7 +14320,8 @@
       "document": "Documents à examiner",
       "presence_incident": "Présence",
       "access": "Accès à confirmer",
-      "absence_policy": "Politiques d'absence à confirmer"
+      "absence_policy": "Politiques d'absence à confirmer",
+      "convention_change": "Changements de convention à décider"
     },
     "actions": {
       "approve": "Valider",
@@ -14353,7 +14355,8 @@
     "seeAll": "Tout voir ({n})",
     "partial": "Une partie des décisions est momentanément indisponible ({modules}) : le nombre peut être incomplet.",
     "emptyHome": "Aucune décision ne vous attend.",
-    "absencePolicy": "« {type} » : politique non confirmée — aucun justificatif exigé ni prolongation possible tant qu'elle ne l'est pas"
+    "absencePolicy": "« {type} » : politique non confirmée — aucun justificatif exigé ni prolongation possible tant qu'elle ne l'est pas",
+    "conventionChange": "Votre convention collective change à partir du {date} : votre décision est nécessaire"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
@@ -16442,5 +16445,32 @@
     "export": {
       "label": "Export"
     }
+  },
+  "conventionChanges": {
+    "intro": "Leezr suit votre convention collective. Ce qui est vérifié s'applique de lui-même à sa date ; ce qui touche vos réglages ou vos fonctions attend votre accord ; vos contrats signés et votre historique ne sont jamais réécrits.",
+    "empty": "Aucun changement de votre convention pour l'instant.",
+    "toDecide": "À décider ({n})",
+    "history": "Suivi",
+    "from": "à partir du {date}",
+    "functions": "Fonctions proposées : {list}",
+    "customised": "Vous avez votre propre réglage ; la convention prévoit désormais {value}.",
+    "adopt": "Appliquer la convention",
+    "keepMine": "Garder mon réglage",
+    "createFunctions": "Créer ces fonctions",
+    "notNow": "Pas maintenant",
+    "accepted": "Changement appliqué",
+    "declined": "Votre réglage est conservé",
+    "status": {
+      "accepted": "Appliqué à votre demande",
+      "declined": "Conservé à votre demande"
+    },
+    "treatment": {
+      "automatic": "S'applique automatiquement à sa date",
+      "legal_review": "En cours de vérification juridique ; rien ne change pour l'instant",
+      "legal_review_kept": "Nouvelle version en vérification juridique : la valeur actuelle reste appliquée, sans perte de droits",
+      "preserved": "Vos contrats en cours et votre historique restent inchangés",
+      "company_confirmation": "À décider"
+    },
+    "since": "en vigueur depuis le {date}"
   }
 }

@@ -63,7 +63,7 @@ class WorkforceModule implements ModuleDefinition
                 ],
                 routeNames: [],
                 priorityProviders: [\App\Modules\Workforce\Home\WorkforceHomePriorities::class], // ADR-776
-                decisionProviders: [\App\Modules\Workforce\Requests\WorkforceDecisions::class], // ADR-912 (U1)
+                decisionProviders: [\App\Modules\Workforce\Requests\WorkforceDecisions::class, \App\Modules\Workforce\Conventions\ConventionChangeDecisions::class], // ADR-912 (U1), ADR-916
                 actions: [ // ADR-775 — même intention « Ajouter une personne » pour qui gère les fiches sans inviter
                     ['key' => 'team.add-employee', 'space' => 'team', 'icon' => 'tabler-user-plus', 'to' => ['name' => 'company-people', 'query' => ['action' => 'create']], 'permission' => 'workforce.manage', 'excludePermission' => 'members.invite', 'home' => true, 'primary' => true, 'sort' => 10],
                 ],

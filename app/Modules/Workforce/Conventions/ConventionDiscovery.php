@@ -50,21 +50,36 @@ final class ConventionDiscovery
             ->filter(fn ($cc) => in_array($code, self::codes($cc->activity_criteria['codes'] ?? []), true))
             ->mapWithKeys(fn ($cc) => [$cc->id => $this->present($cc) + ['origins' => ['company_activity_code'], 'matched_codes' => [$code]]]);
 
-        $candidates = $byJobdomain->union($byCode)->map(function (array $c) use ($code) {
+        // ADR-916 : what the company itself DECLARES in its social declarations (official registry) is the strongest evidence
+        $declaredIdcc = \Illuminate\Support\Facades\Schema::hasTable('company_convention_evidence') && $company->id
+            ? (array) (CompanyConventionEvidence::query()->where('company_id', $company->id)->value('declared_idcc') ?? []) : [];
+        $byDeclared = collect($declaredIdcc)->map(fn ($i) => ConventionCatalogue::find((string) $i, $market))->filter()
+            ->mapWithKeys(fn ($cc) => [$cc->id => $this->present($cc) + ['origins' => ['declared_by_company'], 'matched_codes' => []]]);
+
+        $candidates = $byDeclared->union($byJobdomain)->union($byCode)->map(function (array $c) use ($code, $byDeclared) {
             $criteria = $c['criteria_codes'];
+            $observed = $code !== null ? ($c['observed'][$code] ?? null) : null;
             $c['match'] = match (true) {
-                $code !== null && in_array($code, $criteria, true) => 'activity_code_matches',
+                $byDeclared->has($c['id']) => 'declared_by_company',
+                $code !== null && in_array($code, $criteria, true) => $observed ? 'activity_code_observed' : 'activity_code_matches',
                 $code !== null && $criteria !== [] => 'activity_code_differs',
                 default => 'no_criteria',
             };
-            $c['explanation'] = __('conventions.explain.'.$c['match'], ['code' => (string) $code, 'name' => $c['name']]);
+            $c['explanation'] = __('conventions.explain.'.($c['match'] === 'declared_by_company' && $byDeclared->count() > 1 ? 'declared_by_company_several' : $c['match']), ['code' => (string) $code, 'name' => $c['name'],
+                'share' => $observed ? (int) round($observed['share'] * 100) : '', 'sample' => $observed['sample'] ?? '']);
 
             return $c;
-        })->sortBy(fn ($c) => [['activity_code_matches' => 0, 'no_criteria' => 1, 'activity_code_differs' => 2][$c['match']], $c['name']])->values();
+        })->sortBy(fn ($c) => [['declared_by_company' => 0, 'activity_code_matches' => 1, 'activity_code_observed' => 1, 'no_criteria' => 2, 'activity_code_differs' => 3][$c['match']],
+            -1 * (int) round(($c['observed'][$code ?? ''] ['share'] ?? 0) * 1000), $c['name']])->values();
 
-        $matches = $candidates->where('match', 'activity_code_matches');
+        // pre-selection (never a confirmation) : the single declared convention, else the single code match, else the clear majority observed
+        $declared = $candidates->where('match', 'declared_by_company');
+        $matches = $candidates->whereIn('match', ['activity_code_matches', 'activity_code_observed']);
+        $major = $matches->filter(fn ($c) => ($c['observed'][$code ?? ''] ['share'] ?? 0) >= 0.6);
+        $single = $declared->count() === 1 ? $declared->first()['id'] : ($declared->isEmpty() && $matches->count() === 1 ? $matches->first()['id']
+            : ($declared->isEmpty() && $major->count() === 1 ? $major->first()['id'] : null));
 
-        return ['candidates' => $candidates->all(), 'single_match' => $matches->count() === 1 ? $matches->first()['id'] : null, 'activity_code' => $code];
+        return ['candidates' => $candidates->all(), 'single_match' => $single, 'activity_code' => $code];
     }
 
     private function present(ConventionCollective $cc): array
@@ -74,6 +89,7 @@ final class ConventionDiscovery
 
         return ['id' => $cc->id, 'idcc' => $cc->idcc, 'name' => $cc->short_name, 'full_name' => $cc->full_name, 'active' => (bool) $cc->is_active,
             'criteria_codes' => self::codes($cc->activity_criteria['codes'] ?? []), 'criteria_reference' => $cc->activity_criteria['reference'] ?? null,
+            'observed' => collect($cc->activity_criteria['observed'] ?? [])->mapWithKeys(fn ($o, $k) => [self::codes([$k])[0] ?? $k => $o])->all(),
             'source_url' => $cc->legal_source_url, 'rules_validated' => $validated, 'rules_to_review' => $rules->count() - $validated,
             'legal_status' => $rules->isEmpty() ? 'no_rules' : ($validated === $rules->count() ? 'validated' : ($validated > 0 ? 'partially_validated' : 'not_validated'))];
     }

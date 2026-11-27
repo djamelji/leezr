@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Modules\Workforce\Conventions\Sources;
+
+use Illuminate\Support\Facades\Http;
+
+/**
+ * ADR-916 — the official company directory (API Recherche d'entreprises, DINUM) : the conventions each company DECLARES
+ * in its social declarations (DSN, published by the Ministère du Travail) and its activity code. Two uses :
+ *  - one company : what it declares (the strongest evidence of its applicable convention) ;
+ *  - one activity code : which conventions the companies of that activity actually declare (observed shares).
+ * Public, read-only, rate-limited by the provider (a pause between calls).
+ */
+final class CompanyRegistry
+{
+    public function __construct(private readonly string $baseUrl = 'https://recherche-entreprises.api.gouv.fr', private readonly int $pauseMs = 200) {}
+
+    public function name(): string
+    {
+        return 'registry_dsn';
+    }
+
+    /** @return array{siren: string, declared: list<string>, activity_code: ?string}|null */
+    public function declared(string $sirenOrSiret): ?array
+    {
+        $siren = substr(preg_replace('/\D/', '', $sirenOrSiret), 0, 9);
+        if (strlen($siren) !== 9) {
+            return null;
+        }
+        $res = Http::acceptJson()->timeout(20)->get(rtrim($this->baseUrl, '/').'/search', ['q' => $siren, 'per_page' => 1]);
+        $r = collect((array) $res->json('results', []))->firstWhere('siren', $siren);
+        if (! $res->successful() || ! $r) {
+            return null;
+        }
+        $idcc = array_merge((array) ($r['complements']['liste_idcc'] ?? []), (array) ($r['siege']['liste_idcc'] ?? []));
+
+        return ['siren' => $siren, 'declared' => self::conventions($idcc), 'activity_code' => $r['activite_principale'] ?? null];
+    }
+
+    /** @return array{sample: int, counts: array<string, int>, without: int} conventions declared by companies of one activity */
+    public function observedForActivity(string $activityCode, int $pages = 4, int $perPage = 25): array
+    {
+        $counts = [];
+        $sample = 0;
+        $without = 0;
+        for ($page = 1; $page <= $pages; $page++) {
+            if ($page > 1 && $this->pauseMs > 0) {
+                usleep($this->pauseMs * 1000);
+            }
+            $res = Http::acceptJson()->timeout(20)->get(rtrim($this->baseUrl, '/').'/search', [
+                'activite_principale' => $activityCode, 'convention_collective_renseignee' => 'true', 'per_page' => $perPage, 'page' => $page]);
+            if (! $res->successful()) {
+                break;
+            }
+            $results = (array) $res->json('results', []);
+            foreach ($results as $r) {
+                $sample++;
+                $declared = self::conventions((array) ($r['complements']['liste_idcc'] ?? []));
+                $declared === [] ? $without++ : null;
+                foreach ($declared as $i) {
+                    $counts[$i] = ($counts[$i] ?? 0) + 1;
+                }
+            }
+            if (count($results) < $perPage) {
+                break;
+            }
+        }
+        arsort($counts);
+
+        return ['sample' => $sample, 'counts' => $counts, 'without' => $without];
+    }
+
+    /** @return list<string> */
+    private static function conventions(array $idcc): array
+    {
+        return array_values(array_unique(array_filter(array_map(fn ($i) => ConventionIdcc::isConvention((string) $i) ? ConventionIdcc::normalize((string) $i) : null, $idcc))));
+    }
+}

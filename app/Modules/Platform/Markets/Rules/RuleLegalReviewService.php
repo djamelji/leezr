@@ -50,7 +50,7 @@ final class RuleLegalReviewService
 
     public function reviewConventionRule(PlatformUser $user, int $conventionId, int $ruleId, array $data): string
     {
-        return DB::transaction(function () use ($user, $conventionId, $ruleId, $data) {
+        $status = DB::transaction(function () use ($user, $conventionId, $ruleId, $data) {
             $row = ConventionCollectiveRule::query()->where('convention_collective_id', $conventionId)->whereKey($ruleId)->lockForUpdate()->firstOrFail();
             $this->assertReviewer($user, []);
             $before = $row->effectiveReviewStatus();
@@ -60,12 +60,23 @@ final class RuleLegalReviewService
 
             return $row->effectiveReviewStatus();
         });
+        if ($status === RuleReviewStatus::VALIDATED) {
+            // ADR-916 : impacts prepared and presets refreshed automatically after the human validation
+            app(\App\Modules\Workforce\Conventions\ConventionValidationPipeline::class)->onValidated(ConventionCollectiveRule::findOrFail($ruleId));
+        }
+
+        return $status;
     }
 
     public function conventions(?PlatformUser $viewer): array
     {
         $cc = ConventionCollective::query()->orderBy('market_key')->orderBy('short_name')->get();
         $rules = ConventionCollectiveRule::query()->whereIn('convention_collective_id', $cc->pluck('id'))->orderBy('domain')->orderBy('rule_key')->get()->groupBy('convention_collective_id');
+        // ADR-916 : an extracted provision is reviewed with the exact excerpt it was read from
+        $extractions = \Illuminate\Support\Facades\Schema::hasTable('convention_extractions') ? \App\Modules\Workforce\Conventions\ConventionExtraction::query()
+            ->whereIn('convention_collective_rule_id', $rules->flatten()->pluck('id'))->latest('id')->get()->unique('convention_collective_rule_id')
+            ->mapWithKeys(fn ($e) => [$e->convention_collective_rule_id => ['excerpt' => $e->excerpt, 'extractor' => $e->extractor, 'confidence' => $e->confidence,
+                'note' => $e->proposal['note'] ?? null]]) : collect();
         $names = PlatformUser::query()->whereIn('id', $rules->flatten()->pluck('legal_reviewed_by')->filter()->unique())->get(['id', 'first_name', 'last_name'])
             ->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
 
@@ -76,7 +87,8 @@ final class RuleLegalReviewService
                 'population' => $r->population, 'population_key' => (string) $r->population_key, 'annex' => $r->annex, // C2.1
                 'reference' => $r->reference, 'effective_from' => $r->effective_from?->toDateString(), 'review_status' => $r->effectiveReviewStatus(),
                 'applied' => $r->isApplicable(), 'legal_reviewed_by_name' => $r->legal_reviewed_by ? ($names[$r->legal_reviewed_by] ?? null) : null,
-                'legal_reviewed_at' => $r->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $r->legal_review_note])->values()])->values(),
+                'legal_reviewed_at' => $r->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $r->legal_review_note,
+                'extraction' => $extractions[$r->id] ?? null])->values()])->values(),
             'market_categories' => \App\Core\Workforce\ConventionCategory::query()->whereNull('convention_collective_id')->orderBy('market_key')->orderBy('label')->get(['id', 'market_key', 'key', 'label', 'source', 'archived_at']),
             'legal_reviewers' => self::designatedCount(), 'can_legal_review' => self::canReview($viewer)];
     }

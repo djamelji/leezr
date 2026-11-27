@@ -172,14 +172,15 @@ final class RegulatoryContext
         $rules = ConventionCollectiveRule::query()->where('convention_collective_id', $conventionId)->activeAt($day)->orderBy('rule_key')->get();
         $out = [];
         foreach ($rules->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key) as $versions) {
-            $sel = \App\Core\Workforce\Conventions\ConventionPopulation::select($versions, $profile);
+            $sel = \App\Core\Workforce\Conventions\ConventionPopulation::selectApplicable($versions, $profile); // ADR-916
             $first = $versions->first();
             $outcome = match (true) {
+                $sel['pending'] !== null => 'applied_pending_review',
                 $sel['rule'] !== null && $sel['rule']->isApplicable() => 'applied',
                 $sel['rule'] !== null => 'not_validated',
                 default => $sel['verdict'] === 'none' ? 'not_concerned' : $sel['verdict'],
             };
-            $out[] = ['domain' => $first->domain, 'rule_key' => $first->rule_key, 'outcome' => $outcome, 'candidates' => $sel['candidates']];
+            $out[] = ['domain' => $first->domain, 'rule_key' => $first->rule_key, 'outcome' => $outcome, 'candidates' => $sel['candidates'], 'pending' => $sel['pending']];
         }
 
         return $out;

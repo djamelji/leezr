@@ -24,10 +24,10 @@ final class CountingRules
         if ($applicable['id'] ?? null) {
             $rules = ConventionCollectiveRule::where('convention_collective_id', $applicable['id'])->domain('workforce')->forRule($key)->activeAt($date)->get();
             if ($rules->isNotEmpty()) {
-                $sel = ConventionPopulation::select($rules, ConventionPopulation::profile($contract));
+                $sel = ConventionPopulation::selectApplicable($rules, ConventionPopulation::profile($contract)); // ADR-916
                 if ($sel['rule'] && $sel['rule']->isApplicable()) {
-                    return ['usable' => true, 'value' => $sel['rule']->value, 'status' => 'validated', 'layer' => 'convention', 'reference' => $sel['rule']->reference,
-                        'effective_from' => $sel['rule']->effective_from?->toDateString()];
+                    return ['usable' => true, 'value' => $sel['rule']->value, 'status' => $sel['pending'] ? 'validated_pending_new_version' : 'validated', 'layer' => 'convention',
+                        'reference' => $sel['rule']->reference, 'effective_from' => $sel['rule']->effective_from?->toDateString(), 'pending' => $sel['pending']];
                 }
             }
         }

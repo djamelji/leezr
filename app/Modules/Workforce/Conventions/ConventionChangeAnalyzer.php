@@ -104,11 +104,27 @@ final class ConventionChangeAnalyzer
             return $out;
         }
 
-        // a provision added or changed
+        // a provision added, changed or validated
         $item = 'provision:'.$rule->rule_key.($rule->population_key ? '|'.$rule->population_key : '');
         $held = ($change->after['held'] ?? null) === 'validated_value_kept';
         if ($held || ! $rule->isApplicable()) {
-            $out[] = $base + ['item' => $item, 'treatment' => 'legal_review', 'detail' => ['proposed' => $change->after['value'] ?? null, 'current' => $held ? $rule->value : null]];
+            // ADR-916 : a validated earlier version of the same population keeps applying until the review — said here
+            $previous = ConventionCollectiveRule::where('convention_collective_id', $rule->convention_collective_id)->where('domain', $rule->domain)->where('rule_key', $rule->rule_key)
+                ->where('population_key', $rule->population_key)->where('id', '!=', $rule->id)->whereDate('effective_from', '<', $rule->effective_from)->get()
+                ->filter(fn ($r) => $r->isApplicable())->sortByDesc(fn ($r) => $r->effective_from->toDateString())->first();
+            $out[] = $base + ['item' => $item, 'treatment' => 'legal_review', 'detail' => ['proposed' => $change->after['value'] ?? null, 'current' => $held ? $rule->value : $previous?->value,
+                'previous_value_kept' => $held || $previous !== null, 'review_due_by' => $from]];
+
+            return $out;
+        }
+        if ($rule->rule_type === 'classification') {
+            // functions of the classification : created in the company only on its confirmation
+            $have = \App\Core\Workforce\JobRole::withoutGlobalScopes()->where('company_id', $company->id)->pluck('title')->map(fn ($t) => mb_strtolower(trim($t)))->all();
+            $jobs = collect($rule->value['levels'] ?? [])->flatMap(fn ($l) => collect($l['jobs'] ?? [])->map(fn ($j) => ['title' => $j, 'coefficient' => $l['coefficient']]))
+                ->reject(fn ($j) => in_array(mb_strtolower($j['title']), $have, true))->unique('title')->values()->all();
+            if ($jobs !== []) {
+                $out[] = $base + ['item' => 'functions:'.$rule->id, 'treatment' => 'company_confirmation', 'detail' => ['functions' => $jobs, 'classification' => $rule->rule_key, 'annex' => $rule->annex]];
+            }
 
             return $out;
         }

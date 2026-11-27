@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Modules\Workforce\Conventions\Sources;
+
+/**
+ * ADR-916 — reads the official KALI open-data archive (DILA, licence ouverte), extracted on disk :
+ *   conteneur (IDCC) → texts (base + attached : annexes, amendments, wage agreements) → sections → articles.
+ * Yields the articles IN FORCE at a date or LATER (future amendments), with their official identifier, dates, state,
+ * official topic tags (CALIPSO), section path and plain text. XML is parsed without network access nor entity expansion.
+ */
+final class KaliArchiveReader
+{
+    private const IN_FORCE = ['VIGUEUR', 'VIGUEUR_ETEN', 'VIGUEUR_NON_ETEN'];
+
+    public function __construct(private readonly string $root) {}
+
+    public function available(): bool
+    {
+        return is_dir($this->root.'/conteneur') && is_dir($this->root.'/article');
+    }
+
+    /** @return array{id: string, idcc: ?string, title: ?string, texts: list<array{id: string, title: string, group: string}>}|null */
+    public function container(string $kaliCont): ?array
+    {
+        $x = $this->load('conteneur', $kaliCont);
+        if (! $x) {
+            return null;
+        }
+        $texts = [];
+        foreach ($x->xpath('//STRUCTURE_TXT/TM') ?: [] as $tm) {
+            foreach ($tm->LIEN_TXT as $l) {
+                $texts[] = ['id' => (string) $l['idtxt'], 'title' => trim((string) $l['titretxt']), 'group' => trim((string) $tm->TITRE_TM)];
+            }
+        }
+
+        return ['id' => $kaliCont, 'idcc' => trim((string) ($x->xpath('//META_CONTENEUR/NUM')[0] ?? '')) ?: null,
+            'title' => trim((string) ($x->xpath('//META_CONTENEUR/TITRE')[0] ?? '')) ?: null, 'texts' => $texts];
+    }
+
+    /** @return \Generator<array<string, mixed>> articles in force on $date or later */
+    public function articles(string $kaliCont, string $date): \Generator
+    {
+        $container = $this->container($kaliCont);
+        $yielded = [];
+        foreach ($container['texts'] ?? [] as $text) {
+            $struct = $this->load('texte/struct', $text['id']);
+            if (! $struct) {
+                continue;
+            }
+            $seen = [];
+            foreach ($this->articleIds($struct, [], $seen) as [$id, $path]) {
+                if (isset($yielded[$id])) {
+                    continue; // one article reachable from two sections is read once
+                }
+                $yielded[$id] = true;
+                $a = $this->article($id, $date);
+                if ($a !== null) {
+                    yield $a + ['text_ref' => $text['id'], 'text_title' => $text['title'], 'text_group' => $text['group'], 'section_path' => $path];
+                }
+            }
+        }
+    }
+
+    /** @return \Generator<array{0: string, 1: list<string>}> */
+    private function articleIds(\SimpleXMLElement $node, array $path, array &$seen): \Generator
+    {
+        foreach ($node->xpath('.//LIEN_ART') ?: [] as $l) {
+            yield [(string) $l['id'], $path];
+        }
+        foreach ($node->xpath('.//LIEN_SECTION_TA') ?: [] as $s) {
+            $id = (string) $s['id'];
+            if (isset($seen[$id])) {
+                continue;
+            }
+            $seen[$id] = true;
+            $section = $this->load('section_ta', $id);
+            if ($section) {
+                yield from $this->articleIds($section, [...$path, trim((string) $section->TITRE_TA)], $seen);
+            }
+        }
+    }
+
+    private function article(string $id, string $date): ?array
+    {
+        $x = $this->load('article', $id);
+        if (! $x) {
+            return null;
+        }
+        $m = $x->META->META_SPEC->META_ARTICLE;
+        $state = trim((string) $m->ETAT);
+        $from = trim((string) $m->DATE_DEBUT) ?: null;
+        $until = trim((string) $m->DATE_FIN) ?: null;
+        $until = $until === '2999-01-01' ? null : $until;
+        if (! in_array($state, self::IN_FORCE, true) || ($until !== null && $until < $date)) {
+            return null;
+        }
+        $html = $x->BLOC_TEXTUEL->CONTENU->asXML() ?: '';
+        $text = trim(preg_replace("/[ \t]+/u", ' ', preg_replace("/\n{3,}/", "\n\n", html_entity_decode(strip_tags(preg_replace('#<br\s*/?>|</p>#i', "\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
+        $tags = [];
+        foreach ($m->CALIPSOS->CALIPSO ?? [] as $c) {
+            $tags[] = trim((string) $c);
+        }
+
+        return ['id' => $id, 'num' => trim((string) $m->NUM) ?: null, 'state' => $state, 'effective_from' => $from, 'effective_until' => $until,
+            'topics' => array_values(array_filter($tags)), 'content' => $text];
+    }
+
+    private function load(string $kind, string $id): ?\SimpleXMLElement
+    {
+        $file = $this->path($kind, $id);
+        if (! is_file($file)) {
+            return null;
+        }
+        $prev = libxml_use_internal_errors(true);
+        $x = simplexml_load_file($file, \SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
+        libxml_use_internal_errors($prev);
+
+        return $x ?: null;
+    }
+
+    /** official layout : <kind>/KALI/<TYPE>/<5 pairs of the 10 first digits>/<ID>.xml */
+    private function path(string $kind, string $id): string
+    {
+        if (! preg_match('/^KALI(CONT|TEXT|SCTA|ARTI)(\d{12})$/', $id, $m)) {
+            return '';
+        }
+        $type = $m[1] === 'TEXT' ? 'TEXT' : $m[1];
+        $pairs = implode('/', str_split(substr($m[2], 0, 10), 2));
+
+        return rtrim($this->root, '/')."/{$kind}/KALI/{$type}/{$pairs}/{$id}.xml";
+    }
+}
