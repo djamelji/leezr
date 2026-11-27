@@ -16111,7 +16111,7 @@ Le Hub Email avait aussi sa page inbox en tant que page séparée (`inbox/index.
 **Contexte** : Après chaque déploiement, la config SMTP/IMAP dans `PlatformSetting.email` était perdue car non seedée. Résultat : inbox vide (IMAP "not configured"), 422 sur test SMTP, emails non envoyés.
 
 **Décisions** :
-1. **Seeder email dans PlatformSeeder** — credentials `admin@leezr.com` / `@REDACTED_COMPROMISED_PASSWORD_ROTATE_ADR663` seedés de façon idempotente (seulement si `smtp_host` est vide)
+1. **Seeder email dans PlatformSeeder** — credentials `admin@leezr.com` / `@[SECRET RETIRÉ — ADR-914.2]` seedés de façon idempotente (seulement si `smtp_host` est vide)
 2. **Config manuelle appliquée** — prod et staging seedés via tinker immédiatement
 3. **IMAP fetch vérifié** — 1 email récupéré sur chaque serveur après config
 
@@ -31715,3 +31715,14 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 **Evidence.** The 8 failures were rerun on the marked clone with a rebuilt front: 0 product regression, 1 real defect (FA-31: internal rule key in a Company message, `WorkforceRuleResolver.php:549`), 3 non-autonomous recipes (data only in `leezr_audit842`), 3 outdated specs, 1 spec not setting its antivirus mode; the "recruit portal without fields" is correct behaviour (no field required by the position). Scenarios 11 and 18 proven locally, 13 partially. New findings: FA-32 (P1: sick-leave policy unconfirmed in every company, so no supporting document and no extension), FA-33 (contractor acts need three separate settings), FA-34/35 (recipe autonomy, first audit pass served a front build older than `3c6f217a`).
 
 **Consequences.** Dossier `docs/bmad/leezr-finition/v2/`, traces `traces/verif-914b/`. No product code, no migration, no push. Phase 0 (ADR-900/901) is an independent mandatory prerequisite to any deployment and to sale. Nothing starts without the owner's GO, phase by phase.
+
+## ADR-914.2 — Phase 0 local security work, build identity gate, phase A opening file (2026-11-27)
+**Context.** Owner GO for local, non-destructive ADR-900/901 checks and corrections tested on clones; requirement that every recipe proves the identity of the front build it serves; decision file for DP-2, DP-4, DP-10, DP-16; FA-32 to be specified as a functional prerequisite.
+
+**Findings (values never printed).** The exposed SSH password is still in the PUBLIC `HEAD` of `dev` and `main` (6 documentation files), contrary to ADR-901, and is also the Platform mailbox SMTP/IMAP password. The single CI key belongs to an account with passwordless `sudo` on the server hosting DEV and PROD; no branch protection; GitHub environments exist without protection rules and are unused. A temporary root workflow (`fix-apache.yml`) was never removed. A Stripe TEST webhook signing secret was published together with the test key (history only).
+
+**Local changes.** Secret redacted from the 6 files (not published: publishing = push = deployment, distinct GO). `fix-apache.yml` removed; `deploy.yml` and `ssl-ops.yml` bound to GitHub environments (repository secrets still apply until environment secrets exist: no outage). `.claude/settings.local.json` added to the repository `.gitignore`. `scripts/recipe/build-identity.mjs`, called by `scripts/audit842-serve.sh` and `tests/e2e/global-setup.js`: a recipe refuses a front build older than the last front change (committed or not) and a served manifest different from the local one.
+
+**Proof.** `DevSecurityGateSeedCredentialsTest` 4/4; read-only preflight on a fresh clone of the DEV data copy refuses 6 public-password accounts; `lock-demo-accounts.php` dry run then apply on that clone locks 6, idempotent, preflight then reports 0 exposed account (clone dropped afterwards); deploy script runs the preflight before any `sudo` or shared `.env` write; build gate: fresh accepted, aged refused (script and server), foreign manifest refused, real campaign green with identity logged.
+
+**Consequences.** Documents `docs/bmad/leezr-finition/v2/09-fa32-politiques-absence.md`, `10-phase0-securite.md` (inventory S1–S9, rotation R0–R9 with new R2b mailbox, dependencies, immediate measures, tests, rollback, GO 0.1–0.8), `11-ouverture-phase-a.md`. No rotation, remote access, account deletion, push or deployment. DP-2, DP-4, DP-10, DP-16 await the owner's confirmation.

@@ -6,6 +6,7 @@
 // started on another database stop the campaign before the first request that could write.
 import { execFileSync } from 'node:child_process'
 import { request } from '@playwright/test'
+import { localBuildIdentity, servedManifestSha } from '../../scripts/recipe/build-identity.mjs'
 
 const REPO = new URL('../..', import.meta.url).pathname
 
@@ -45,4 +46,19 @@ export default async function globalSetup(config) {
       throw e
     refuse(`recipe commands are not on a marked clone (${(e.stdout || e.message || '').toString().split('\n').slice(0, 4).join(' ')})`)
   }
+
+  // ADR-914.2 — 3. the interface under test is the CURRENT build, and it is the one actually served
+  const local = localBuildIdentity()
+  if (!local.ok)
+    throw new Error(`E2E refused (ADR-914.2) : ${local.reason}`)
+  let servedBuild
+  try {
+    servedBuild = await servedManifestSha(baseURL)
+  }
+  catch (e) {
+    throw new Error(`E2E refused (ADR-914.2) : ${baseURL} — ${e.message}`)
+  }
+  if (servedBuild !== local.identity.manifestSha256)
+    throw new Error(`E2E refused (ADR-914.2) : ${baseURL} serves another front build than public/build (${servedBuild.slice(0, 12)} ≠ ${local.identity.manifestSha256.slice(0, 12)})`)
+  console.log(`[e2e] build identity : ${JSON.stringify(local.identity)}`)
 }

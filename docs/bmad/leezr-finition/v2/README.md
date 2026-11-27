@@ -16,6 +16,9 @@
 | 6 | Programme de développement ordonné (0, A–H, 10 rubriques par phase) | `06-programme.md` |
 | 7 | Premier périmètre commercialisable | `07-perimetre-commercialisable.md` |
 | 8 | Matrice GO / NO-GO par fonctionnalité et par phase | `08-matrice-go-nogo.md` |
+| 9 | FA-32 : politiques d'absence (prérequis fonctionnel) | `09-fa32-politiques-absence.md` |
+| 10 | Phase 0 : plan d'exécution de la sécurité | `10-phase0-securite.md` |
+| 11 | Ouverture de la phase A : décisions, navigation finale, prérequis, risques | `11-ouverture-phase-a.md` |
 
 ## Ce qui change par rapport à la v1
 | Sujet | v1 | v2 |

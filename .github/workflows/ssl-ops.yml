@@ -12,6 +12,8 @@ on:
 
 jobs:
   ssl:
+    # ADR-914.2 — root actions on the server: DEV-scoped environment (staging) secrets only.
+    environment: staging
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

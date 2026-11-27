@@ -144,6 +144,10 @@ jobs:
   deploy:
     name: Deploy to ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     needs: build
+    # ADR-914.2 (R6 prepared) — environment-scoped secrets: an environment secret overrides the repository secret of
+    # the same name, otherwise the repository secret still applies (backward compatible until the owner adds
+    # distinct DEV / PROD keys and required reviewers on « production »).
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     runs-on: ubuntu-latest
     steps:
       - name: Set deploy target

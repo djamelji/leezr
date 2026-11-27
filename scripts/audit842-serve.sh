@@ -17,4 +17,6 @@ php -r 'require "vendor/autoload.php"; $a=require "bootstrap/app.php"; $a->make(
   $db=Illuminate\Support\Facades\DB::connection()->getDatabaseName();
   exit(Illuminate\Support\Facades\DB::table("_recipe_clone_identity")->value("database_name")===$db ? 0 : 2);' \
   || { echo "refused: $DB is not a MARKED recipe clone" >&2; exit 2; }
+# ADR-914.2 — never serve a front build older than the front sources (the ADR-914 audit did) ; the identity is logged
+node scripts/recipe/build-identity.mjs || { echo "refused: stale front build (run pnpm build)" >&2; exit 2; }
 cd public && exec php -S 127.0.0.1:${E2E_PORT:-8842} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
