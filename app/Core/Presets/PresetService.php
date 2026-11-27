@@ -201,7 +201,7 @@ final class PresetService
      */
     public static function recommendationsFor(string $jobdomainKey, ?string $marketKey = null): array
     {
-        return JobdomainPresetLink::where('jobdomain_key', $jobdomainKey)
+        return JobdomainPresetLink::where('jobdomain_key', $jobdomainKey)->unconditional() // ADR-915 : conditional links are read by the configuration resolver
             ->where(fn ($q) => $q->whereNull('market_key')->orWhere('market_key', $marketKey))
             ->orderBy('sort_order')->get()
             ->map(function ($l) {
@@ -244,7 +244,7 @@ final class PresetService
                     throw ValidationException::withMessages(['links' => "{$l['family_key']} has no usable published version."]);
                 }
             }
-            JobdomainPresetLink::where('jobdomain_key', $jobdomainKey)->delete(); // liens de recommandation uniquement (aucune donnée métier)
+            JobdomainPresetLink::where('jobdomain_key', $jobdomainKey)->unconditional()->delete(); // liens de recommandation uniquement (aucune donnée métier) ; ADR-915 : les liens conditionnels sont conservés
             foreach (array_values($links) as $i => $l) {
                 JobdomainPresetLink::create(['jobdomain_key' => $jobdomainKey, 'market_key' => $l['market_key'] ?? null, 'kind' => $l['kind'],
                     'family_key' => $l['family_key'], 'pinned_version' => $l['pinned_version'] ?? null, 'sort_order' => $i]);

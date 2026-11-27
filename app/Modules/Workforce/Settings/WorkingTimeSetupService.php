@@ -3,7 +3,6 @@
 namespace App\Modules\Workforce\Settings;
 
 use App\Core\Audit\AuditLogger;
-use App\Core\Jobdomains\Jobdomain;
 use App\Core\Models\Company;
 use App\Core\Workforce\ConventionCollective;
 use App\Core\Workforce\EmploymentContract;
@@ -77,9 +76,11 @@ final class WorkingTimeSetupService
     /** A : market + conventions relevant to the trade (suggested) vs the one the company CONFIRMED. */
     public function framework(): array
     {
-        $jd = Jobdomain::where('key', $this->company->jobdomain_key)->first();
         $market = $this->company->market_key;
-        $suggestedIds = collect($jd?->convention_refs ?? [])->where('market_key', $market)->pluck('convention_collective_id')->filter()->all();
+        // ADR-915 : candidates from the JobDomain (curated + published activity criteria) and the company's activity code,
+        // each with a plain explanation ; never chosen for the company (`single_match` may only pre-select)
+        $discovery = app(\App\Modules\Workforce\Conventions\ConventionDiscovery::class)->forCompany($this->company);
+        $suggestedIds = array_column($discovery['candidates'], 'id');
         $available = ConventionCollective::active()->forMarket((string) $market)->orderBy('short_name')->get();
         $present = fn ($cc) => $cc ? ['id' => $cc->id, 'idcc' => $cc->idcc, 'name' => $cc->short_name, 'full_name' => $cc->full_name, 'verified' => $cc->verified_at !== null,
             'version' => $cc->version_label, 'effective_from' => $cc->effective_from?->toDateString(), 'source' => $cc->legal_source_url,
@@ -92,6 +93,8 @@ final class WorkingTimeSetupService
             'legal_check' => $legalRules->whereNotNull('reference')->isNotEmpty() ? 'available' : 'unavailable',
             'legal_rules' => $legalRules->map(fn ($l) => ['key' => $l->rule_key, 'reference' => $l->reference, 'review_status' => $l->effectiveReviewStatus()])->values()->all(),
             'suggested' => $available->whereIn('id', $suggestedIds)->map($present)->values()->all(),
+            'candidates' => array_map(fn ($c) => array_intersect_key($c, array_flip(['id', 'idcc', 'name', 'match', 'explanation', 'legal_status', 'rules_validated', 'rules_to_review'])), $discovery['candidates']),
+            'single_match' => $discovery['single_match'],
             'available' => $available->map($present)->values()->all(),
             'current' => $present($this->company->defaultConventionCollective ?? null),
             'confirmed' => $this->company->convention_confirmed_at !== null,

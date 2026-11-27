@@ -124,6 +124,26 @@ class WorkforceRuleResolver
         return $this->resolveCatalog($company, $this->planningLimitsCatalog(), $at, $contract);
     }
 
+    /**
+     * ADR-915 — for every catalogued rule that a convention may set : the convention rule key and the company policy key
+     * that customises it (null when the company cannot). Used to tell what a convention change may update by itself.
+     *
+     * @return array<string, array{rule: string, policy: ?string}> keyed by convention rule key
+     */
+    public function conventionRuleMap(): array
+    {
+        $out = [];
+        foreach ([$this->breakCatalog(), $this->workTimeCatalog(), $this->organizationCatalog(), $this->planningLimitsCatalog()] as $catalog) {
+            foreach ($catalog as $key => $spec) {
+                if (! empty($spec['cc'])) {
+                    $out[$spec['cc']] ??= ['rule' => $key, 'policy' => $spec['policy'] ?? null];
+                }
+            }
+        }
+
+        return $out;
+    }
+
     public function setOrganizationRule(Company $company, string $ruleKey, mixed $value, ?Carbon $at = null): CompanyPolicy
     {
         return $this->setRule($company, $this->organizationCatalog(), $ruleKey, $value, $at);

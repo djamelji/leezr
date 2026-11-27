@@ -22,6 +22,7 @@ class Jobdomain extends Model
         'sector',       // ADR-797 — identité métier
         'terminology',  // ADR-797 — vocabulaire métier (ex. « collaborateur » → « livreur »)
         'convention_refs', // ADR-799 — conventions pertinentes par marché (référence, jamais un lien juridique)
+        'activity_codes', // ADR-915 — {market_key: [activity codes]} : discovery of the candidate conventions
         'is_active',
         'signup_available', // Logistics Only : proposé aux nouvelles inscriptions (≠ is_active)
         'default_modules',
@@ -41,6 +42,7 @@ class Jobdomain extends Model
             'signup_available' => 'boolean',
             'terminology' => 'array',
             'convention_refs' => 'array',
+            'activity_codes' => 'array',
             'default_modules' => 'array',
             'recommended_modules' => 'array',
             'experience' => 'array',

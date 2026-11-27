@@ -1,5 +1,9 @@
 # v2 / 12 — Priority workstream: Company onboarding driven by the activity and the applicable referentials
 
+> **Superseded by ADR-915 (2026-11-27)** : the central requirement is now the convention-driven configuration engine
+> (discovery → synchronisation → validation / versions → company choice → preset resolution → change tracking). The
+> signup items O-6…O-10 below remain the target of the later signup assistant ; O-2 / O-4 are delivered by ADR-915.
+
 > Requested 2026-11-27 (ADR-914.4). Plan only, no development. Principle:
 > **activity + country / territory + company facts → business configuration proposed automatically.**
 > Product rule: **one JobDomain per Company**; its people may hold several functions (job roles), never several JobDomains.

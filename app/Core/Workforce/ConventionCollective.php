@@ -20,11 +20,13 @@ class ConventionCollective extends Model
         'is_active',
         'metadata',
         'scope_description', 'legal_source_url', 'version_label', 'effective_from', 'effective_until', 'verified_at', // ADR-799
+        'activity_criteria', 'source_ref', // ADR-915
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'metadata' => 'array',
+        'activity_criteria' => 'array',
         'effective_from' => 'date', 'effective_until' => 'date', 'verified_at' => 'datetime',
     ];
 
@@ -38,6 +40,12 @@ class ConventionCollective extends Model
     public function rules(): HasMany
     {
         return $this->hasMany(ConventionCollectiveRule::class, 'convention_collective_id');
+    }
+
+    /** ADR-915 — the traceable versions and amendments of the text, as found at the official source. */
+    public function versions(): HasMany
+    {
+        return $this->hasMany(\App\Modules\Workforce\Conventions\ConventionVersion::class, 'convention_collective_id');
     }
 
     // ── Scopes ──

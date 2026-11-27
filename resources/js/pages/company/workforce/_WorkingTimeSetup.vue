@@ -28,7 +28,8 @@ const load = async () => {
   const f = {}
   for (const list of Object.values(data.value.sections)) for (const field of list) f[field.key] = field.source === 'company' || field.key === 'week_start_day' ? field.value : null
   form.value = f
-  convention.value = data.value.framework.current?.id ?? (data.value.framework.suggested[0]?.id ?? null)
+  // ADR-915 : never the first suggestion by default — only the single candidate matching the activity code, still to confirm
+  convention.value = data.value.framework.current?.id ?? (data.value.framework.single_match ?? null)
 }
 onMounted(load)
 
@@ -120,6 +121,13 @@ const SECTIONS = ['framework', 'rhythm', 'rest', 'hours', 'behavior']
         :no-data-text="t('workingTime.noConvention')"
         data-test="wt-convention"
       />
+      <p
+        v-if="convention && (data.framework.candidates || []).find(c => c.id === convention)"
+        class="text-body-2 text-medium-emphasis mt-2"
+        data-test="wt-convention-explanation"
+      >
+        {{ data.framework.candidates.find(c => c.id === convention).explanation }}
+      </p>
       <p
         v-if="convention && data.framework.available.find(c => c.id === convention) && !data.framework.available.find(c => c.id === convention).verified"
         class="text-body-2 text-warning mt-2"
