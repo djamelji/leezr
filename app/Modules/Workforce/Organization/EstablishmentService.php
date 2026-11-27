@@ -102,6 +102,7 @@ final class EstablishmentService
         }
         if (array_key_exists('convention_collective_id', $data) && empty($data['convention_collective_id'])) {
             $data['convention_justification'] = null;
+            $data['convention_scope'] = null; // ADR-918 : no sub-sector without a convention of its own
         }
 
         return $data;

@@ -88,6 +88,9 @@ class RegisterCompanyUseCase
             CompanyProvisioner::initializeActivity($company, $data->jobdomainKey, $user->id);
             CompanyProvisioner::applyIdentity($company, $data->legalStatusKey, $checkedFields['values'], $data->billingSameAsCompany);
 
+            // ADR-918 : the confirmed convention and its presets (same step as the Platform creation) — no module activated here
+            \App\Modules\Workforce\Conventions\CompanyConventionSetup::atCreation($company, $data->conventionId, $data->conventionConfirmed, $data->conventionScope, $user->id);
+
             // ADR-300: Activate selected addon modules at registration
             foreach ($data->addonKeys as $addonKey) {
                 ModuleActivationEngine::enable($company, $addonKey);
@@ -156,6 +159,13 @@ class RegisterCompanyUseCase
 
             return new RegisterCompanyResult($user, $company);
         });
+
+        // ADR-918 : the conventions the company declares (official directory, cached by the signup lookup) — outside the
+        // transaction, best effort : an unreachable directory never blocks a registration
+        try {
+            \App\Modules\Workforce\Conventions\CompanyConventionEvidence::refreshFor($result->company, app(\App\Modules\Workforce\Conventions\Sources\CompanyRegistry::class));
+        } catch (\Throwable) {
+        }
 
         // After transaction: paid plan → collect payment method
         // ADR-303: trial_requires_payment_method governs whether we ask for PM during trial

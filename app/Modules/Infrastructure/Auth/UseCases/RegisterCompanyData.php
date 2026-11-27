@@ -20,6 +20,9 @@ final class RegisterCompanyData
         public readonly bool $billingSameAsCompany = true,
         public readonly ?string $couponCode = null,
         public readonly ?string $funnelId = null, // ADR-849 : public registration journey id (random, no personal data)
+        public readonly ?int $conventionId = null,   // ADR-918 : the convention the company CONFIRMED at signup
+        public readonly bool $conventionConfirmed = false,
+        public readonly ?string $conventionScope = null,
     ) {}
 
     public static function fromValidated(array $data): self
@@ -40,6 +43,9 @@ final class RegisterCompanyData
             billingSameAsCompany: $data['billing_same_as_company'] ?? true,
             couponCode: $data['coupon_code'] ?? null,
             funnelId: $data['funnel_id'] ?? null,
+            conventionId: isset($data['convention_collective_id']) ? (int) $data['convention_collective_id'] : null,
+            conventionConfirmed: (bool) ($data['convention_confirmed'] ?? false),
+            conventionScope: $data['convention_scope'] ?? null,
         );
     }
 }

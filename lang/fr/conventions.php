@@ -3,6 +3,8 @@
 // ADR-915 — explications des conventions proposées à une entreprise (aucun terme technique interne).
 return [
     'explain' => [
+        'declared_by_establishment' => 'Un ou plusieurs de vos établissements déclarent cette convention : vous l\'attribuerez aux établissements concernés.',
+        'declared_by_head_office' => 'Votre siège déclare cette convention dans ses déclarations sociales (DSN) : c\'est la convention de votre entreprise par défaut. Vos autres établissements en déclarent d\'autres ; vous les confirmerez établissement par établissement.',
         'declared_by_company_several' => 'Votre entreprise déclare plusieurs conventions dans ses déclarations sociales (DSN), dont celle-ci : choisissez celle de l\'entreprise, puis celle de chaque établissement concerné.',
         'declared_by_company' => 'Votre entreprise déclare déjà cette convention dans ses déclarations sociales (DSN). Confirmez-la.',
         'activity_code_observed' => ':share % des entreprises de votre activité (code :code, échantillon de :sample) déclarent « :name ». Vérifiez qu\'elle s\'applique à vous, puis confirmez.',
@@ -25,11 +27,14 @@ return [
         'other' => 'Disposition de votre convention',
     ],
     'kinds' => [
+        'leave_types' => 'Types d\'absence prévus par votre convention',
         'functions' => 'Nouvelles fonctions proposées par votre convention',
         'contracts' => 'Vos contrats en cours',
         'convention_text' => 'Nouvelle version du texte de votre convention',
         'convention_choice' => 'Votre convention à vérifier',
         'candidates' => 'Conventions proposées',
     ],
+    'platform' => ['texts_unavailable' => 'Les textes officiels ne sont pas disponibles sur cet environnement (archive KALI non configurée).', 'registry_disabled' => 'La consultation de l\'annuaire officiel n\'est pas activée sur cet environnement.', 'link_needs_condition' => 'Une recommandation conditionnelle doit préciser au moins une condition (convention, territoire, catégorie ou date).', 'family_unpublished' => 'Cette famille de presets n\'a aucune version publiée.'],
+    'setup' => ['confirm_first' => 'Confirmez d\'abord votre convention collective.'],
     'changes' => ['not_decidable' => 'Ce changement ne demande pas votre décision ou a déjà été traité.'],
 ];

@@ -31,6 +31,11 @@ class WorkingTimeSetupController extends Controller
     {
         $data = $request->validate(['convention_collective_id' => 'present|nullable|integer']);
 
-        return response()->json($this->service($request)->confirmConvention($data['convention_collective_id'], $request->user()?->id));
+        $out = $this->service($request)->confirmConvention($data['convention_collective_id'], $request->user()?->id);
+        // ADR-918 (O8) : an existing company is PROPOSED what its convention brings and it lacks — never written here
+        $company = $request->attributes->get('company')->fresh();
+        $out['suggested'] = $company->default_convention_collective_id ? app(\App\Modules\Workforce\Conventions\ConventionPresetApplier::class)->apply($company, 'suggest', $request->user()?->id) : null;
+
+        return response()->json($out);
     }
 }

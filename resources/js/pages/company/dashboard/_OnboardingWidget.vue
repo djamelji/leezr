@@ -28,6 +28,10 @@ const stepMeta = {
   invite_member: { icon: 'tabler-users-plus', label: 'onboarding.steps.inviteMember.label', to: '/company/people?action=invite' },
   activate_module: { icon: 'tabler-puzzle', label: 'onboarding.steps.activateModule.label', to: '/company/modules' },
   first_document: { icon: 'tabler-file-upload', label: 'onboarding.steps.firstDocument.label', to: { name: 'company-documents-tab', params: { tab: 'overview' } } },
+  // ADR-918 (O6) — what the collective agreement still needs, only when it applies
+  confirm_convention: { icon: 'tabler-scale', label: 'onboarding.steps.confirmConvention.label', to: '/company/workforce/settings/worktime' },
+  convention_scope: { icon: 'tabler-category', label: 'onboarding.steps.conventionScope.label', to: '/company/workforce/settings/convention' },
+  establishment_conventions: { icon: 'tabler-building-factory-2', label: 'onboarding.steps.establishmentConventions.label', to: '/company/workforce/organization/establishments' },
 }
 
 // Show full widget when not dismissed and not all completed

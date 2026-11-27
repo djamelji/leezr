@@ -38,7 +38,11 @@ final class ConventionDiscovery
      *
      * @return array{candidates: list<array<string, mixed>>, single_match: ?int, activity_code: ?string}
      */
-    public function forCompany(Company $company, ?string $activityCode = null): array
+    /**
+     * @param  ?array{declared?: list<string>, head_office?: list<string>}  $evidence  for a company not created yet (signup) ;
+     *                                                                              otherwise read from its stored evidence
+     */
+    public function forCompany(Company $company, ?string $activityCode = null, ?array $evidence = null): array
     {
         $market = (string) $company->market_key;
         $code = self::codes([$activityCode ?? $company->naf_code])[0] ?? null;
@@ -51,35 +55,46 @@ final class ConventionDiscovery
             ->mapWithKeys(fn ($cc) => [$cc->id => $this->present($cc) + ['origins' => ['company_activity_code'], 'matched_codes' => [$code]]]);
 
         // ADR-916 : what the company itself DECLARES in its social declarations (official registry) is the strongest evidence
-        $declaredIdcc = \Illuminate\Support\Facades\Schema::hasTable('company_convention_evidence') && $company->id
-            ? (array) (CompanyConventionEvidence::query()->where('company_id', $company->id)->value('declared_idcc') ?? []) : [];
+        if ($evidence === null && $company->id && \Illuminate\Support\Facades\Schema::hasTable('company_convention_evidence')) {
+            $row = CompanyConventionEvidence::query()->where('company_id', $company->id)->first();
+            $evidence = ['declared' => (array) ($row?->declared_idcc ?? []), 'head_office' => (array) ($row?->head_office_idcc ?? [])];
+        }
+        $declaredIdcc = (array) ($evidence['declared'] ?? []);
+        // ADR-918 : the head office's own declaration identifies the company's default convention when the
+        // establishments declare several ; the others belong to establishments (never one global choice for all)
+        $headOffice = collect((array) ($evidence['head_office'] ?? []))->map(fn ($i) => ConventionCatalogue::find((string) $i, $market))->filter()->pluck('id')->all();
         $byDeclared = collect($declaredIdcc)->map(fn ($i) => ConventionCatalogue::find((string) $i, $market))->filter()
             ->mapWithKeys(fn ($cc) => [$cc->id => $this->present($cc) + ['origins' => ['declared_by_company'], 'matched_codes' => []]]);
 
-        $candidates = $byDeclared->union($byJobdomain)->union($byCode)->map(function (array $c) use ($code, $byDeclared) {
+        $candidates = $byDeclared->union($byJobdomain)->union($byCode)->map(function (array $c) use ($code, $byDeclared, $headOffice) {
             $criteria = $c['criteria_codes'];
             $observed = $code !== null ? ($c['observed'][$code] ?? null) : null;
             $c['match'] = match (true) {
+                $byDeclared->has($c['id']) && $byDeclared->count() > 1 && count($headOffice) === 1 && in_array($c['id'], $headOffice, true) => 'declared_by_head_office',
                 $byDeclared->has($c['id']) => 'declared_by_company',
                 $code !== null && in_array($code, $criteria, true) => $observed ? 'activity_code_observed' : 'activity_code_matches',
                 $code !== null && $criteria !== [] => 'activity_code_differs',
                 default => 'no_criteria',
             };
-            $c['explanation'] = __('conventions.explain.'.($c['match'] === 'declared_by_company' && $byDeclared->count() > 1 ? 'declared_by_company_several' : $c['match']), ['code' => (string) $code, 'name' => $c['name'],
+            $c['explanation'] = __('conventions.explain.'.($c['match'] === 'declared_by_company' && $byDeclared->count() > 1 ? (count($headOffice) === 1 ? 'declared_by_establishment' : 'declared_by_company_several') : $c['match']), ['code' => (string) $code, 'name' => $c['name'],
                 'share' => $observed ? (int) round($observed['share'] * 100) : '', 'sample' => $observed['sample'] ?? '']);
 
             return $c;
-        })->sortBy(fn ($c) => [['declared_by_company' => 0, 'activity_code_matches' => 1, 'activity_code_observed' => 1, 'no_criteria' => 2, 'activity_code_differs' => 3][$c['match']],
+        })->sortBy(fn ($c) => [['declared_by_head_office' => -1, 'declared_by_company' => 0, 'activity_code_matches' => 1, 'activity_code_observed' => 1, 'no_criteria' => 2, 'activity_code_differs' => 3][$c['match']],
             -1 * (int) round(($c['observed'][$code ?? ''] ['share'] ?? 0) * 1000), $c['name']])->values();
 
         // pre-selection (never a confirmation) : the single declared convention, else the single code match, else the clear majority observed
-        $declared = $candidates->where('match', 'declared_by_company');
+        $declared = $candidates->whereIn('match', ['declared_by_company', 'declared_by_head_office']);
+        $head = $candidates->where('match', 'declared_by_head_office');
         $matches = $candidates->whereIn('match', ['activity_code_matches', 'activity_code_observed']);
         $major = $matches->filter(fn ($c) => ($c['observed'][$code ?? ''] ['share'] ?? 0) >= 0.6);
-        $single = $declared->count() === 1 ? $declared->first()['id'] : ($declared->isEmpty() && $matches->count() === 1 ? $matches->first()['id']
-            : ($declared->isEmpty() && $major->count() === 1 ? $major->first()['id'] : null));
+        $single = $declared->count() === 1 ? $declared->first()['id'] : ($head->count() === 1 ? $head->first()['id']
+            : ($declared->isEmpty() && $matches->count() === 1 ? $matches->first()['id'] : ($declared->isEmpty() && $major->count() === 1 ? $major->first()['id'] : null)));
 
-        return ['candidates' => $candidates->all(), 'single_match' => $single, 'activity_code' => $code];
+        // conventions declared by OTHER establishments : confirmed per establishment after the signup
+        $forEstablishments = $declared->pluck('id')->reject(fn ($id) => $id === $single)->values()->all();
+
+        return ['candidates' => $candidates->all(), 'single_match' => $single, 'activity_code' => $code, 'establishment_conventions' => $single !== null ? $forEstablishments : $declared->pluck('id')->values()->all()];
     }
 
     private function present(ConventionCollective $cc): array

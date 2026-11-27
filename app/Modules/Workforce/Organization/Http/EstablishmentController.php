@@ -46,6 +46,7 @@ class EstablishmentController extends Controller
             'convention_collective_id' => 'nullable|integer|exists:convention_collectives,id',
             'activity_label' => 'nullable|required_with:convention_collective_id|string|min:3|max:190',
             'convention_justification' => 'nullable|required_with:convention_collective_id|string|min:5|max:500',
+            'convention_scope' => 'nullable|string|max:60|regex:/^[a-z0-9_]+$/', // ADR-918 : sub-sector within the establishment's convention
         ]);
     }
 }

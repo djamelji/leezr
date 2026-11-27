@@ -25,21 +25,28 @@ final class ConventionPresetCompiler
             ->map(fn ($r) => max($today, $r->effective_from?->toDateString() ?? $today))->push($today)->unique()->sort()->values();
         $changed = 0;
         $n = 0;
+        // ADR-918 : and every sub-sector a validated provision is limited to ('' = no sub-sector chosen)
+        $scopes = ConventionCollectiveRule::where('convention_collective_id', $cc->id)->whereNotNull('annex')->get()->filter(fn ($r) => $r->isApplicable())
+            ->map(fn ($r) => Extraction\ArticleContext::slugOf((string) $r->annex))->unique()->prepend('')->values();
         foreach ($categories as $cat) {
+            foreach ($scopes as $scope) {
             foreach ($dates as $date) {
-                $c = $this->resolver->resolve(['jobdomain_key' => '', 'market_key' => (string) $cc->market_key, 'convention_id' => $cc->id, 'category' => $cat ?: null, 'date' => $date]);
+                $c = $this->resolver->resolve(['jobdomain_key' => '', 'market_key' => (string) $cc->market_key, 'convention_id' => $cc->id, 'category' => $cat ?: null,
+                    'scope' => $scope ?: null, 'date' => $date]);
                 $content = ['provisions' => $c['provisions'], 'classifications' => $c['classifications'], 'functions' => $c['convention_functions'],
                     'work' => collect(['work_time', 'breaks', 'planning', 'organization'])->mapWithKeys(fn ($s) => [$s => collect($c[$s])->filter(fn ($r) => $r['source'] === 'convention' || $r['blocked'] !== [])->all()])->all(),
                     'flags' => $c['blocked']];
                 $hash = hash('sha256', json_encode($content));
-                $snap = ConventionPresetSnapshot::query()->where('convention_collective_id', $cc->id)->where('category_key', (string) $cat)->whereDate('effective_from', $date)->first()
-                    ?? new ConventionPresetSnapshot(['convention_collective_id' => $cc->id, 'category_key' => (string) $cat, 'effective_from' => $date]);
+                $key = $scope ? $cat.'@'.$scope : (string) $cat; // category@sub-sector
+                $snap = ConventionPresetSnapshot::query()->where('convention_collective_id', $cc->id)->where('category_key', $key)->whereDate('effective_from', $date)->first()
+                    ?? new ConventionPresetSnapshot(['convention_collective_id' => $cc->id, 'category_key' => $key, 'effective_from' => $date]);
                 $n++;
                 if ($snap->exists && $snap->content_hash === $hash) {
                     continue;
                 }
                 $snap->fill(['content' => $content, 'content_hash' => $hash, 'compiled_at' => now()])->save();
                 $changed++;
+            }
             }
         }
 

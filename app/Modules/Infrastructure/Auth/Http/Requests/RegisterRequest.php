@@ -48,6 +48,10 @@ class RegisterRequest extends FormRequest
             'billing_same_as_company' => ['sometimes', 'boolean'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
             'funnel_id' => ['nullable', 'uuid'], // ADR-849 : journey id of the public registration funnel
+            // ADR-918 : the convention the company confirmed (checked against the market at creation) and its sub-sector
+            'convention_collective_id' => ['nullable', 'integer', 'exists:convention_collectives,id'],
+            'convention_confirmed' => ['sometimes', 'boolean'],
+            'convention_scope' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]+$/'],
         ];
     }
 

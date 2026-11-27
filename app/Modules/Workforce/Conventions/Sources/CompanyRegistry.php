@@ -20,7 +20,12 @@ final class CompanyRegistry
         return 'registry_dsn';
     }
 
-    /** @return array{siren: string, declared: list<string>, activity_code: ?string}|null */
+    /**
+     * The company's public identity and the conventions it declares : company-wide (all its establishments) and for its
+     * head office alone. Only public identity fields are returned (never the officers' names).
+     *
+     * @return array{siren: string, declared: list<string>, head_office_declared: list<string>, activity_code: ?string, identity: array<string, mixed>}|null
+     */
     public function declared(string $sirenOrSiret): ?array
     {
         $siren = substr(preg_replace('/\D/', '', $sirenOrSiret), 0, 9);
@@ -32,9 +37,15 @@ final class CompanyRegistry
         if (! $res->successful() || ! $r) {
             return null;
         }
-        $idcc = array_merge((array) ($r['complements']['liste_idcc'] ?? []), (array) ($r['siege']['liste_idcc'] ?? []));
+        $siege = (array) ($r['siege'] ?? []);
+        $headOffice = self::conventions((array) ($siege['liste_idcc'] ?? []));
 
-        return ['siren' => $siren, 'declared' => self::conventions($idcc), 'activity_code' => $r['activite_principale'] ?? null];
+        return ['siren' => $siren, 'declared' => self::conventions(array_merge((array) ($r['complements']['liste_idcc'] ?? []), $headOffice)),
+            'head_office_declared' => $headOffice, 'activity_code' => $r['activite_principale'] ?? null,
+            'identity' => ['name' => $r['nom_raison_sociale'] ?? $r['nom_complet'] ?? null, 'siret' => $siege['siret'] ?? null, 'legal_form_code' => $r['nature_juridique'] ?? null,
+                'address' => trim(implode(' ', array_filter([$siege['numero_voie'] ?? null, $siege['type_voie'] ?? null, $siege['libelle_voie'] ?? null]))) ?: null,
+                'postal_code' => $siege['code_postal'] ?? null, 'city' => $siege['libelle_commune'] ?? null,
+                'open_establishments' => isset($r['nombre_etablissements_ouverts']) ? (int) $r['nombre_etablissements_ouverts'] : null, 'active' => ($r['etat_administratif'] ?? 'A') === 'A']];
     }
 
     /** @return array{sample: int, counts: array<string, int>, without: int} conventions declared by companies of one activity */

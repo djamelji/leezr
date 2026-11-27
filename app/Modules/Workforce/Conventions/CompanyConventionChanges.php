@@ -37,7 +37,7 @@ final class CompanyConventionChanges
                 return ['id' => $i->id, 'kind' => $kind, 'title' => $this->title($kind, $key), 'treatment' => $i->treatment, 'status' => $i->status,
                     'effective_from' => $i->effective_from?->toDateString(), 'decidable' => $i->treatment === 'company_confirmation' && $i->status === 'proposed',
                     'current' => $i->detail['current'] ?? null, 'proposed' => $i->detail['value_from_date'] ?? ($i->detail['proposed'] ?? null),
-                    'functions' => $i->detail['functions'] ?? null, 'customised' => (bool) ($i->detail['customised_by_company'] ?? false),
+                    'functions' => $i->detail['functions'] ?? null, 'leave_types' => $i->detail['leave_types'] ?? null, 'customised' => (bool) ($i->detail['customised_by_company'] ?? false),
                     'previous_value_kept' => (bool) ($i->detail['previous_value_kept'] ?? false), 'contracts' => $i->detail['current_contracts'] ?? null];
             })->all();
     }
@@ -71,6 +71,15 @@ final class CompanyConventionChanges
             }
 
             return ['functions_created' => $created];
+        }
+        if ($kind === 'leave_types') {
+            $created = [];
+            foreach ((array) ($i->detail['leave_types'] ?? []) as $l) {
+                $type = ConventionPresetApplier::leaveType($company, $l);
+                $type->wasRecentlyCreated ? $created[] = $type->name : null;
+            }
+
+            return ['leave_types_created' => $created];
         }
         if ($kind === 'provision') {
             $map = app(WorkforceRuleResolver::class)->conventionRuleMap()[explode('|', (string) $ref)[0]] ?? null;

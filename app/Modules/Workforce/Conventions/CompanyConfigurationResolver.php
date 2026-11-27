@@ -54,6 +54,8 @@ final class CompanyConfigurationResolver
         $est = $company && ! empty($ctx['establishment_id']) ? Establishment::withoutGlobalScopes()->where('company_id', $company->id)->find($ctx['establishment_id']) : null;
         $subdivision = $ctx['subdivision_key'] ?? $est?->subdivision_key;
         $category = ! empty($ctx['category']) ? mb_strtolower((string) $ctx['category']) : null;
+        // ADR-918 : the sub-sector within the convention (establishment, else company) ; unknown = sub-sector items not applied
+        $scope = array_key_exists('scope', $ctx) ? ($ctx['scope'] ?: null) : (($est?->convention_scope ?? null) ?: ($company?->convention_scope ?: null));
         $categoryRow = $category ? ConventionCategory::usable($market, $convId)->firstWhere('key', $category) : null;
 
         $probe = $company ?? new Company(['jobdomain_key' => $jd, 'market_key' => $market, 'plan_key' => $ctx['plan_key'] ?? 'starter']);
@@ -65,7 +67,7 @@ final class CompanyConfigurationResolver
             'context' => ['jobdomain_key' => $jd, 'market_key' => $market, 'subdivision_key' => $subdivision, 'convention_id' => $convId,
                 'category' => $category, 'category_known' => $category === null || $categoryRow !== null, 'establishment_id' => $est?->id, 'date' => $at->toDateString()],
             'convention' => $this->convention($convId),
-            'modules' => array_map(fn ($m) => ['key' => $m['key'], 'offer' => in_array($m['class'], ['core', 'included'], true) ? 'included' : $m['class'], 'requires' => $m['requires']],
+            'modules' => array_map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'offer' => in_array($m['class'], ['core', 'included'], true) ? 'included' : $m['class'], 'requires' => $m['requires']],
                 VersionedCompanyInitializer::classifyModules($presets->modules, $jd, $ctx['plan_key'] ?? $company?->plan_key)),
             'fields' => $presets->fields,
             'documents' => $presets->documents,
@@ -79,7 +81,9 @@ final class CompanyConfigurationResolver
             'breaks' => $this->compact($this->rules->resolveBreakRules($probe, $at, $contract)),
             'planning' => $this->compact($this->rules->resolvePlanningLimits($probe, $at, $contract)),
             'organization' => $this->compact($this->rules->resolveOrganizationRules($probe, $at, $contract)),
-            'provisions' => $convId ? $this->provisions($convId, $at, ConventionPopulation::profile($contract)) : [],
+            'provisions' => $convId ? $this->provisions($convId, $at, ConventionPopulation::profile($contract), $scope) : [],
+            'scope' => $scope,
+            'scopes' => $convId ? $this->scopes($convId, $at) : [],
         ];
         // ADR-916 : functions (job titles by coefficient) proposed by the VALIDATED classifications of the population
         $out['convention_functions'] = collect($out['provisions']['classification'] ?? [])->filter(fn ($p) => str_starts_with($p['status'], 'applicable'))
@@ -137,12 +141,32 @@ final class CompanyConfigurationResolver
             ->values()->all();
     }
 
-    private function provisions(int $convId, Carbon $at, array $profile): array
+    /** @return list<array{slug: string, label: string, validated: bool}> sub-sectors some provisions are limited to */
+    private function scopes(int $convId, Carbon $at): array
+    {
+        return ConventionCollectiveRule::where('convention_collective_id', $convId)->whereNotNull('annex')->activeAt($at)->get()
+            ->groupBy(fn ($r) => \App\Modules\Workforce\Conventions\Extraction\ArticleContext::slugOf((string) $r->annex))
+            ->map(fn ($g, $slug) => ['slug' => $slug, 'label' => (string) $g->first()->annex, 'validated' => $g->contains(fn ($r) => $r->isApplicable())])
+            ->sortBy('label')->values()->all();
+    }
+
+    private function provisions(int $convId, Carbon $at, array $profile, ?string $scope = null): array
     {
         $out = [];
         $rows = ConventionCollectiveRule::where('convention_collective_id', $convId)->activeAt($at)->get();
         foreach ($rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_type.'|'.$r->rule_key) as $versions) {
             $first = $versions->first();
+            $annex = $first->annex ? \App\Modules\Workforce\Conventions\Extraction\ArticleContext::slugOf((string) $first->annex) : null;
+            if ($annex !== null && $scope !== null && $annex !== $scope) {
+                continue; // another sub-sector of the convention
+            }
+            if ($annex !== null && $scope === null) {
+                $section = self::PROVISION_SECTIONS[$first->rule_type] ?? 'other';
+                $out[$section][] = ['rule_key' => $first->rule_key, 'domain' => $first->domain, 'status' => 'blocked_scope_unknown', 'value' => null, 'proposed_value' => null,
+                    'pending' => null, 'population' => null, 'reference' => null, 'effective_from' => null, 'review_status' => null, 'annex' => $first->annex];
+
+                continue; // sub-sector not known : never applied to the wrong activity
+            }
             $sel = ConventionPopulation::selectApplicable($versions, $profile); // ADR-916
             $rule = $sel['rule'];
             $status = match (true) {

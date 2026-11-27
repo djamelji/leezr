@@ -5654,6 +5654,15 @@
       },
       "paymentMethod": {
         "label": "Ajouter un moyen de paiement"
+      },
+      "confirmConvention": {
+        "label": "Confirmer votre convention collective"
+      },
+      "conventionScope": {
+        "label": "Préciser votre activité dans votre convention"
+      },
+      "establishmentConventions": {
+        "label": "Attribuer la convention de vos autres établissements"
       }
     },
     "welcome": "Bienvenue sur Leezr",

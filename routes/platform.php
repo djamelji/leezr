@@ -497,6 +497,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         // C1 (ADR-907) — geography (admitted zones, subdivisions) and convention rules with their review status
         Route::get('/markets/{marketKey}/geography', [\App\Modules\Platform\Markets\Rules\MarketGeographyController::class, 'show']);
         Route::get('/rule-governance/conventions', [\App\Modules\Platform\Markets\Rules\MarketRuleLegalReviewController::class, 'conventions']);
+        Route::get('/rule-governance/automation', [\App\Modules\Platform\Markets\Rules\ConventionSupervisionController::class, 'index']); // ADR-918 (O7)
     });
     // C1 (ADR-907, D39) — legal review : a designated reviewer (explicit role grant, checked again in the controller)
     Route::middleware(['module.active:platform.markets', 'platform.permission:review_market_rules_legal'])->group(function () {
@@ -507,6 +508,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         ->get('/workforce/referentials', \App\Modules\Platform\Workforce\WorkforceReferentialsController::class);
     // C2.1 (ADR-907) — normalized professional categories (data with source), published by the Platform
     Route::middleware(['module.active:platform.markets', 'platform.permission:manage_markets|publish_market_rules'])->group(function () {
+        Route::post('/rule-governance/conventions/{id}/import-texts', [\App\Modules\Platform\Markets\Rules\ConventionSupervisionController::class, 'importTexts'])->whereNumber('id'); // ADR-918 (O7)
         Route::post('/rule-governance/categories', [\App\Modules\Platform\Markets\Rules\MarketRuleLegalReviewController::class, 'createCategory']);
         Route::post('/rule-governance/categories/{id}/archive', [\App\Modules\Platform\Markets\Rules\MarketRuleLegalReviewController::class, 'archiveCategory'])->whereNumber('id');
     });
@@ -666,6 +668,13 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::post('/jobdomains/{id}/presets/{kind}/{presetId}/publish', [$jm, 'presetPublish'])->whereNumber('id')->whereNumber('presetId');
         Route::get('/companies/{companyId}/jobdomain-compatibility', [$jm, 'companyCompatibility'])->whereNumber('companyId');
         Route::get('/jobdomains/{jobdomain}/preset-recommendations', [$pp, 'recommendations']);
+        // ADR-918 (O7) — the conventions side of a JobDomain : activity codes, discovered conventions (shared referential), conditional presets
+        $jc = \App\Modules\Platform\Jobdomains\Http\JobdomainConventionsController::class;
+        Route::get('/jobdomains/{id}/conventions', [$jc, 'show'])->whereNumber('id');
+        Route::put('/jobdomains/{id}/conventions/activity-codes', [$jc, 'updateCodes'])->whereNumber('id')->middleware('platform.permission:manage_jobdomains');
+        Route::post('/jobdomains/{id}/conventions/refresh', [$jc, 'refresh'])->whereNumber('id')->middleware('platform.permission:manage_jobdomains');
+        Route::post('/jobdomains/{id}/conventions/links', [$jc, 'addLink'])->whereNumber('id')->middleware('platform.permission:manage_jobdomains');
+        Route::delete('/jobdomains/{id}/conventions/links/{linkId}', [$jc, 'removeLink'])->whereNumber('id')->whereNumber('linkId')->middleware('platform.permission:manage_jobdomains');
         Route::put('/jobdomains/{jobdomain}/preset-recommendations', [$pp, 'setRecommendations']);
         Route::get('/organization-presets/meta', [\App\Modules\Platform\Organization\Http\PlatformOrganizationPresetController::class, 'meta']); // W-E2 référentiels
         Route::get('/organization-presets', [\App\Modules\Platform\Organization\Http\PlatformOrganizationPresetController::class, 'index']);

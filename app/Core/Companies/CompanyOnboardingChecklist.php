@@ -39,10 +39,39 @@ final class CompanyOnboardingChecklist
         if (Subscription::where('company_id', $company->id)->where('is_current', true)->value('provider') === 'stripe') {
             $steps[] = ['key' => 'payment_method', 'completed' => CompanyPaymentProfile::where('company_id', $company->id)->exists()];
         }
+        array_push($steps, ...self::conventionSteps($company)); // ADR-918 (O6)
         $steps[] = ['key' => 'invite_member', 'completed' => $company->memberships()->count() > 1];
         $steps[] = ['key' => 'activate_module', 'completed' => CompanyModule::where('company_id', $company->id)->where('is_enabled_for_company', true)->exists()];
         $steps[] = ['key' => 'first_document', 'completed' => CompanyDocument::where('company_id', $company->id)->exists()
             || MemberDocument::where('company_id', $company->id)->exists()];
+
+        return $steps;
+    }
+
+    /**
+     * ADR-918 (O6) — what the convention still needs, shown only when it applies : confirm the convention (HR module
+     * active), choose the sub-sector (only if validated provisions depend on it), assign the conventions the other
+     * establishments declare. Cheap reads only.
+     *
+     * @return list<array{key: string, completed: bool}>
+     */
+    private static function conventionSteps(Company $company): array
+    {
+        if (! \App\Core\Modules\ModuleGate::isActive($company, 'workforce') || ! \Illuminate\Support\Facades\Schema::hasColumn('companies', 'convention_scope')) {
+            return [];
+        }
+        $steps = [['key' => 'confirm_convention', 'completed' => $company->convention_confirmed_at !== null]];
+        $cc = $company->default_convention_collective_id;
+        if ($cc && \App\Core\Workforce\ConventionCollectiveRule::query()->where('convention_collective_id', $cc)->whereNotNull('annex')->get()->contains(fn ($r) => $r->isApplicable())) {
+            $steps[] = ['key' => 'convention_scope', 'completed' => (bool) $company->convention_scope];
+        }
+        $declared = (array) (\App\Modules\Workforce\Conventions\CompanyConventionEvidence::query()->where('company_id', $company->id)->value('declared_idcc') ?? []);
+        $others = collect($declared)->map(fn ($i) => \App\Modules\Workforce\Conventions\ConventionCatalogue::find((string) $i, (string) $company->market_key)?->id)
+            ->filter()->reject(fn ($id) => $id === (int) $cc)->values();
+        if ($others->isNotEmpty()) {
+            $assigned = \App\Core\Workforce\Establishment::withoutGlobalScopes()->where('company_id', $company->id)->whereNull('archived_at')->pluck('convention_collective_id')->map(fn ($i) => (int) $i)->all();
+            $steps[] = ['key' => 'establishment_conventions', 'completed' => $others->every(fn ($id) => in_array($id, $assigned, true))];
+        }
 
         return $steps;
     }

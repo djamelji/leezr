@@ -3,6 +3,8 @@
 // ADR-915 — explanations of the collective agreements proposed to a company (no internal technical term).
 return [
     'explain' => [
+        'declared_by_establishment' => 'One or more of your establishments declare this agreement: you will assign it to the establishments concerned.',
+        'declared_by_head_office' => 'Your head office declares this agreement in its social declarations (DSN): it is your company\'s default agreement. Your other establishments declare others; you will confirm them establishment by establishment.',
         'declared_by_company_several' => 'Your company declares several agreements in its social declarations (DSN), including this one: choose the company\'s, then the one of each establishment concerned.',
         'declared_by_company' => 'Your company already declares this agreement in its social declarations (DSN). Please confirm it.',
         'activity_code_observed' => ':share % of companies in your activity (code :code, sample of :sample) declare “:name”. Check that it applies to you, then confirm.',
@@ -25,11 +27,14 @@ return [
         'other' => 'Provision of your agreement',
     ],
     'kinds' => [
+        'leave_types' => 'Absence types provided by your agreement',
         'functions' => 'New functions proposed by your agreement',
         'contracts' => 'Your current contracts',
         'convention_text' => 'New version of your agreement text',
         'convention_choice' => 'Your agreement to check',
         'candidates' => 'Proposed agreements',
     ],
+    'platform' => ['texts_unavailable' => 'Official texts are not available on this environment (KALI archive not configured).', 'registry_disabled' => 'The official directory lookup is not enabled on this environment.', 'link_needs_condition' => 'A conditional recommendation needs at least one condition (agreement, territory, category or date).', 'family_unpublished' => 'This preset family has no published version.'],
+    'setup' => ['confirm_first' => 'Confirm your collective agreement first.'],
     'changes' => ['not_decidable' => 'This change does not need your decision or was already handled.'],
 ];

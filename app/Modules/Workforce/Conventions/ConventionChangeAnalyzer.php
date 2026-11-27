@@ -117,6 +117,11 @@ final class ConventionChangeAnalyzer
 
             return $out;
         }
+        $annex = $rule->annex ? Extraction\ArticleContext::slugOf((string) $rule->annex) : null;
+        if ($annex !== null && $annex !== ($company->convention_scope ?: null)) {
+            // ADR-918 : a sub-sector provision concerns the company only once its sub-sector is known and equal
+            return $out;
+        }
         if ($rule->rule_type === 'classification') {
             // functions of the classification : created in the company only on its confirmation
             $have = \App\Core\Workforce\JobRole::withoutGlobalScopes()->where('company_id', $company->id)->pluck('title')->map(fn ($t) => mb_strtolower(trim($t)))->all();

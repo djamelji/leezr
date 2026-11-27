@@ -18,7 +18,7 @@ class Establishment extends Model
     protected $table = 'workforce_establishments';
 
     protected $fillable = ['company_id', 'name', 'legal_identifier', 'subdivision_key', 'timezone', 'address', 'is_primary', 'archived_at',
-        'convention_collective_id', 'activity_label', 'convention_justification']; // C2.1
+        'convention_collective_id', 'activity_label', 'convention_justification', 'convention_scope']; // C2.1, ADR-918
 
     protected $casts = ['is_primary' => 'boolean', 'archived_at' => 'datetime'];
 

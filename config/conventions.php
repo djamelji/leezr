@@ -10,6 +10,8 @@ return [
         'default_source' => env('CONVENTIONS_SYNC_SOURCE', 'snapshot'),
         'lock_seconds' => 900,
     ],
+    // ADR-918 : outbound lookups of the official company directory (signup, company evidence) — OFF unless enabled (GO per environment)
+    'registry' => ['enabled' => (bool) env('CONVENTIONS_REGISTRY_ENABLED', false)],
     // ADR-916
     'extraction' => ['ai' => (bool) env('CONVENTIONS_EXTRACTION_AI', false)],
     'correspondence' => ['pages' => 4, 'min_share' => 0.10, 'min_sample' => 20],

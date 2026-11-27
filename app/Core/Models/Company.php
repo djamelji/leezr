@@ -42,6 +42,7 @@ class Company extends Model
         'market_key',
         'default_convention_collective_id',
         'convention_confirmed_at', 'convention_confirmed_by', // ADR-799 : cadre confirmé par la société
+        'convention_scope', // ADR-918 : sub-sector within the convention (wage tables, classifications)
         'jobdomain_key',
         'org_profile_key', // ADR-636 (W-E): profil organisationnel (presets)
         'week_start_day',  // ADR-645 (W-G4B): premier jour de semaine (0=dim..6=sam), null = repli Market/locale

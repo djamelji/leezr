@@ -50,6 +50,7 @@ class Adr916ConventionAutomationTest extends TestCase
         $this->presenceCompany();
         Carbon::setTestNow('2026-11-27 10:00:00');
         Jobdomain::where('key', 'logistique')->update(['activity_codes' => json_encode(['FR' => ['49.41A', '52.10B', '53.20Z']])]);
+        config(['conventions.registry.enabled' => true]); // ADR-918 : outbound lookups are off unless enabled
         Http::preventStrayRequests();
         Http::fake([
             'https://registry.test/search?q=*' => Http::response(['results' => [['siren' => '552000001', 'activite_principale' => '52.10B',
@@ -207,7 +208,8 @@ class Adr916ConventionAutomationTest extends TestCase
     {
         $this->feedCorrespondences();
         $cc = $this->cc16();
-        $this->co->forceFill(['default_convention_collective_id' => $cc->id, 'convention_confirmed_at' => now()])->save();
+        // ADR-918 : the sub-sector is known (wage tables and classification are limited to « prestations logistiques »)
+        $this->co->forceFill(['default_convention_collective_id' => $cc->id, 'convention_confirmed_at' => now(), 'convention_scope' => 'prestations_logistiques'])->save();
         $this->presenceEmployee('Signé');
         app(ConventionTextSync::class)->run($cc, new KaliArchiveReader($this->kali), '2026-11-27');
         app(ProvisionExtractionService::class)->extract($cc);

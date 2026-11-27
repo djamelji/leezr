@@ -28,6 +28,12 @@ final class ArticleContext
         }
         $label = trim($m[1]);
 
-        return ['label' => $label, 'slug' => mb_substr(ProvisionExtractors::slug(preg_replace("/^(entreprises?|activités?) (exerçant des activités de |de |d')?/iu", '', $label)), 0, 48)];
+        return ['label' => $label, 'slug' => self::slugOf($label)];
+    }
+
+    /** ADR-918 — the stable key of a sub-sector label (the same on the provision's annex and on the company) */
+    public static function slugOf(string $label): string
+    {
+        return mb_substr(ProvisionExtractors::slug(preg_replace("/^(entreprises?|activités?) (exerçant des activités de |de |d')?/iu", '', trim($label))), 0, 48);
     }
 }
