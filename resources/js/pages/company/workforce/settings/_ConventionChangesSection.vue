@@ -107,7 +107,7 @@ const decide = async (item, decision) => {
         >
           <AppSelect
             v-model="scope"
-            :items="[{ value: null, title: t('conventionChanges.setup.scopeUnknown') }, ...setup.scope_options.map(o => ({ value: o.slug, title: o.label }))]"
+            :items="[{ value: null, title: t('conventionChanges.setup.scopeUnknown') }, ...setup.scope_options.map(o => ({ value: o.slug, title: o.label.charAt(0).toUpperCase() + o.label.slice(1) }))]"
             :label="t('conventionChanges.setup.scope')"
             :disabled="!props.canManage"
             style="min-inline-size: 280px;"

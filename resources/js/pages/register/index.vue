@@ -410,7 +410,7 @@ async function runLookup() {
     const id = lookup.value?.identity
     if (id) {
       if (!form.value.company_name) form.value.company_name = id.name || ''
-      const fill = { siret: id.siret, legal_name: id.name, company_address: id.address, company_postal_code: id.postal_code, company_city: id.city }
+      const fill = { siret: id.siret, legal_name: id.name, company_address: id.address, company_postal_code: id.postal_code, company_city: id.city, naf_code: lookup.value.activity_code }
       for (const [code, v] of Object.entries(fill))
         if (v && companyFieldCodes.value.has(code) && !dynamicFieldValues.value[code]) dynamicFieldValues.value = { ...dynamicFieldValues.value, [code]: v }
     }
@@ -906,6 +906,7 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               :preview="preview"
               :loading="previewLoading"
               :proposed="proposedConvention"
+              :selected-addons="selectedAddons"
             />
             <VDivider class="my-6" />
             <RegisterStepPlan

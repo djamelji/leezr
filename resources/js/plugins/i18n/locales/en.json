@@ -5677,7 +5677,8 @@
         "convention": "from your agreement",
         "country": "country rule"
       },
-      "toVerify": "{n} item(s) of your agreement are under legal review: they are not applied for now, with no assumed calculation."
+      "toVerify": "{n} item(s) of your agreement are under legal review: they are not applied for now, with no assumed calculation.",
+      "needsOptions": "Your functions, leaves and working-time rules are used with: {list}. These options are not ticked: choose them below if you wish, or later."
     }
   },
   "onboarding": {

@@ -22,7 +22,9 @@ test('A — JobDomain en six onglets, preset publié depuis son onglet', async (
     jdId = res.json.jobdomain.id
     await page.goto(`/platform/jobdomains/${jdId}`)
     // ADR-821 (49dd8019) : Général · Modules · Configuration initiale ; ADR-835 added « Champs » (creation fields) : four
-    await expect(page.locator('[data-test="jd-tabs"] [role="tab"]')).toHaveCount(4, { timeout: 30000 })
+    // ADR-918 added « Conventions » (activity codes, conventions of the shared referential, conditional presets) : five
+    await expect(page.locator('[data-test="jd-tabs"] [role="tab"]')).toHaveCount(5, { timeout: 30000 })
+    await expect(page.locator('[data-test="jd-tabbtn-conventions"]')).toBeVisible()
     await expect(page.locator('[data-test="jd-identity"]')).toContainText('Cadre conventionnel recommandé')
     await expect(page.locator('[data-test="jd-identity"]')).toContainText('ne fixe pas l’organisation du temps de travail')
     await settle(page)

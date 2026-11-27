@@ -5677,7 +5677,8 @@
         "convention": "selon votre convention",
         "country": "règle du pays"
       },
-      "toVerify": "{n} point(s) de votre convention sont en cours de vérification juridique : ils ne sont pas appliqués pour l'instant, sans aucun calcul supposé."
+      "toVerify": "{n} point(s) de votre convention sont en cours de vérification juridique : ils ne sont pas appliqués pour l'instant, sans aucun calcul supposé.",
+      "needsOptions": "Vos fonctions, congés et règles de temps de travail seront utilisés avec : {list}. Ces options ne sont pas cochées : choisissez-les ci-dessous si vous le souhaitez, ou plus tard."
     }
   },
   "onboarding": {

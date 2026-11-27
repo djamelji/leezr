@@ -32,13 +32,17 @@ async function fillUpToSummary(page, email) {
   await page.goto('/register', { waitUntil: 'networkidle' })
   await page.getByText('Logistique', { exact: false }).first().click()
   await page.getByRole('button', { name: 'Suivant' }).click()
-  await page.getByText(/^Pro$/).first().click()
-  await page.getByRole('button', { name: 'Suivant' }).click()
-  await page.getByRole('button', { name: 'Suivant' }).click() // options
+  // ADR-918 : company first (official lookup), then « what Leezr prepared » with the offer and its options
   await page.getByLabel('Nom de l\'entreprise').fill(`Promo ${email}`)
 
-  const siret = page.getByLabel(/SIRET/i)
-  if (await siret.count()) await siret.first().fill('73282932000074')
+  // the company fields load with the market : wait for them (the last SIRET box is the company field, the first the lookup)
+  const siret = page.getByRole('textbox', { name: /SIRET/ })
+  await expect(siret).toHaveCount(2, { timeout: 15000 }).catch(() => {})
+  await siret.last().fill('73282932000074')
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  for (let i = 0; i < 3 && !(await page.getByText(/^Pro$/).first().isVisible().catch(() => false)); i++) // convention / activity steps, only if asked
+    await page.locator('.v-window-item--active .custom-input').last().click().then(() => page.getByRole('button', { name: 'Suivant' }).click())
+  await page.getByText(/^Pro$/).first().click()
   await page.getByRole('button', { name: 'Suivant' }).click()
   await page.getByLabel('Prénom').fill('Promo')
   await page.getByLabel('Nom', { exact: true }).fill('Recette')

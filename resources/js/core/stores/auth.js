@@ -83,12 +83,13 @@ export const useAuthStore = defineStore('auth', {
       return !this.hasPermission(key) && this.pendingPermissions.includes(key)
     },
 
-    async register({ first_name, last_name, email, password, password_confirmation, company_name, jobdomain_key, plan_key, billing_interval, market_key, legal_status_key, dynamic_fields, addon_keys, billing_same_as_company, 'coupon_code': couponCode }, funnelId = null) {
+    async register({ first_name, last_name, email, password, password_confirmation, company_name, jobdomain_key, plan_key, billing_interval, market_key, legal_status_key, dynamic_fields, addon_keys, billing_same_as_company, 'coupon_code': couponCode, convention_collective_id, convention_confirmed, convention_scope }, funnelId = null) {
       await refreshCsrf()
 
       const data = await $api('/register', {
         method: 'POST',
-        body: { first_name, last_name, email, password, password_confirmation, company_name, jobdomain_key, plan_key, billing_interval, market_key, legal_status_key, dynamic_fields, addon_keys, billing_same_as_company, 'coupon_code': couponCode, 'funnel_id': funnelId ?? undefined }, // ADR-849 : journey id ; ADR-851 : coupon_code was never sent
+        body: { first_name, last_name, email, password, password_confirmation, company_name, jobdomain_key, plan_key, billing_interval, market_key, legal_status_key, dynamic_fields, addon_keys, billing_same_as_company, 'coupon_code': couponCode, 'funnel_id': funnelId ?? undefined,
+          convention_collective_id, convention_confirmed, convention_scope }, // ADR-849 : journey id ; ADR-851 : coupon_code was never sent ; ADR-918 : the confirmed convention
       })
 
       this._persistUser(data.user)

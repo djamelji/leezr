@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Workforce\Conventions\Http;
+namespace App\Modules\Infrastructure\Auth\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Workforce\Conventions\Registration\RegistrationPreview;

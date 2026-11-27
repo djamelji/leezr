@@ -71,6 +71,11 @@ final class RegistrationPreview
             'contracts' => array_map(fn ($t) => $t['name'], $c['contract_templates']),
             'work' => $work,
             'to_verify' => $p['to_verify'] ?: count($c['blocked']),
+            // what the convention brings that only an OPTIONAL module of this offer can use : said, never ticked
+            'needs_options' => collect(\App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::classifyModules(['workforce', 'workforce_leave'], $jobdomain, $plan))
+                ->reject(fn ($m) => in_array($m['class'], ['core', 'included'], true) || ! $m['exists'])
+                ->map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'for' => $m['key'] === 'workforce_leave' ? ['leave_types'] : ['functions', 'work']])
+                ->filter(fn ($m) => $conventionId !== null)->values()->all(),
         ];
     }
 }

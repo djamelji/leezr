@@ -2,13 +2,19 @@
 // ADR-918 (O4) — what Leezr prepared, before anything is created : the convention (to confirm in one click when Leezr
 // proposes it), the functions, absence types, documents, contracts and working-time highlights it brings, and what stays
 // « to verify ». Optional paid modules are listed apart and never ticked : the offer below stays the client's choice.
+import { useCatalogText } from '@/composables/useCatalogText'
+
 const { t } = useI18n()
+const { moduleName } = useCatalogText()
 
 const props = defineProps({
   preview: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   proposed: { type: Object, default: null }, // the convention Leezr proposes (one), to confirm here
+  selectedAddons: { type: Array, default: () => [] },
 })
+// convention items that need an optional module the client has not ticked (yet) — said, never ticked for him
+const missingOptions = computed(() => (props.preview?.needs_options || []).filter(o => !props.selectedAddons.includes(o.key)))
 
 const confirmed = defineModel('confirmed', { type: Boolean, default: false })
 
@@ -79,7 +85,11 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
         <VCard
           variant="outlined"
         >
-          <VCardItem :title="t('register.intelligent.modules')" />
+          <VCardItem>
+            <VCardTitle class="text-wrap">
+              {{ t('register.intelligent.modules') }}
+            </VCardTitle>
+          </VCardItem>
           <VCardText>
             <div class="d-flex flex-wrap gap-2">
               <VChip
@@ -90,14 +100,14 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
                 variant="tonal"
                 prepend-icon="tabler-check"
               >
-                {{ m.name }}
+                {{ moduleName(m.key, m.name) }}
               </VChip>
             </div>
             <p
               v-if="optional.length"
               class="text-body-2 mt-3 mb-0"
             >
-              {{ t('register.intelligent.optionalModules', { list: optional.map(m => m.name).join(', ') }) }}
+              {{ t('register.intelligent.optionalModules', { list: optional.map(m => moduleName(m.key, m.name)).join(', ') }) }}
             </p>
           </VCardText>
         </VCard>
@@ -111,7 +121,11 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
           variant="outlined"
           data-test="register-prepared-functions"
         >
-          <VCardItem :title="t('register.intelligent.functions', { n: preview.functions.length })" />
+          <VCardItem>
+            <VCardTitle class="text-wrap">
+              {{ t('register.intelligent.functions', { n: preview.functions.length }) }}
+            </VCardTitle>
+          </VCardItem>
           <VCardText class="d-flex flex-wrap gap-2">
             <VChip
               v-for="f in preview.functions"
@@ -132,7 +146,11 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
         <VCard
           variant="outlined"
         >
-          <VCardItem :title="t('register.intelligent.leaveTypes', { n: preview.leave_types.length })" />
+          <VCardItem>
+            <VCardTitle class="text-wrap">
+              {{ t('register.intelligent.leaveTypes', { n: preview.leave_types.length }) }}
+            </VCardTitle>
+          </VCardItem>
           <VCardText class="text-body-2">
             {{ preview.leave_types.map(l => l.label).join(' · ') }}
           </VCardText>
@@ -145,7 +163,11 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
         <VCard
           variant="outlined"
         >
-          <VCardItem :title="t('register.intelligent.documentsAndContracts')" />
+          <VCardItem>
+            <VCardTitle class="text-wrap">
+              {{ t('register.intelligent.documentsAndContracts') }}
+            </VCardTitle>
+          </VCardItem>
           <VCardText class="text-body-2">
             <div>{{ t('register.intelligent.documents', { n: preview.documents.length }) }}</div>
             <div>{{ t('register.intelligent.fields', { n: preview.fields.length }) }}</div>
@@ -162,6 +184,16 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
         </VCard>
       </VCol>
     </VRow>
+
+    <VAlert
+      v-if="missingOptions.length"
+      type="info"
+      variant="tonal"
+      class="mt-4"
+      data-test="register-needs-options"
+    >
+      {{ t('register.intelligent.needsOptions', { list: missingOptions.map(o => moduleName(o.key, o.name)).join(', ') }) }}
+    </VAlert>
 
     <VAlert
       v-if="preview.to_verify"

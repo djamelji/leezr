@@ -198,7 +198,7 @@ async function toggleArchive(e) {
         <AppSelect
           v-if="form.convention_collective_id && scopeOptions.length"
           v-model="form.convention_scope"
-          :items="[{ value: null, title: t('c21.estScopeUnknown') }, ...scopeOptions.map(o => ({ value: o.slug, title: o.label }))]"
+          :items="[{ value: null, title: t('c21.estScopeUnknown') }, ...scopeOptions.map(o => ({ value: o.slug, title: o.label.charAt(0).toUpperCase() + o.label.slice(1) }))]"
           :label="t('c21.estScope')"
           class="mb-4"
           data-test="org-est-scope"

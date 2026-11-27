@@ -27,6 +27,11 @@ class CreatePlatformCompanyRequest extends FormRequest
             'company.billing_same_as_company' => ['sometimes', 'boolean'],
             // ONE activity per company : a scalar key, never a list
             'jobdomain_key' => ['required', 'string', 'max:100'],
+            // ADR-918 : the convention the client confirmed, and its sub-sector (same step as the public signup)
+            'convention' => ['sometimes', 'array'],
+            'convention.id' => ['nullable', 'integer', 'exists:convention_collectives,id'],
+            'convention.confirmed' => ['sometimes', 'boolean'],
+            'convention.scope' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]+$/'],
             'module_keys' => ['sometimes', 'array'],
             'module_keys.*' => ['string', 'max:100', 'distinct'],
             'subscription' => ['required', 'array'],

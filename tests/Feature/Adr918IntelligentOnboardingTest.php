@@ -167,6 +167,21 @@ class Adr918IntelligentOnboardingTest extends TestCase
         $this->assertFalse(collect(CompanyOnboardingChecklist::ownerSteps($co))->firstWhere('key', 'confirm_convention')['completed']);
     }
 
+    public function test_the_platform_creation_runs_the_same_convention_step_as_the_signup(): void
+    {
+        $op = $this->operator(['create_companies', 'view_companies'], 'creator');
+        $this->actingAs($op, 'platform')->postJson('/api/platform/companies', [
+            'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+            'company' => ['name' => 'Parité Platform', 'market_key' => 'FR'], 'jobdomain_key' => 'logistique', 'subscription' => ['plan_key' => 'starter'],
+            'administrator' => ['first_name' => 'Ada', 'last_name' => 'Admin', 'email' => 'ada.parite@client.test'],
+            'convention' => ['id' => $this->transport->id, 'confirmed' => true, 'scope' => 'prestations_logistiques'],
+        ])->assertSuccessful();
+        $co = Company::query()->where('name', 'Parité Platform')->firstOrFail();
+        $this->assertSame('prestations_logistiques', $co->convention_scope);
+        $this->assertEqualsCanonicalizing(['Opérateur/emballeur', 'Préparateur de commandes'], JobRole::withoutGlobalScopes()->where('company_id', $co->id)->where('preset_item_key', 'like', 'convention:%')->pluck('title')->all());
+        $this->assertSame(1, LeaveType::withoutGlobalScopes()->where('company_id', $co->id)->where('code', 'conv_mariage_de_linteresse')->count());
+    }
+
     // ── O8 : existing companies are only proposed what they lack ─────────────────────────────────────────────
 
     public function test_an_existing_company_confirming_its_convention_is_only_proposed_the_missing_presets(): void

@@ -109,7 +109,7 @@ const go = p => router.push(p)
 const overviewData = ref({ policies: null, signature: null })
 async function loadOverview() {
   // ADR-914 A — read only what the viewer may read : the signature state needs its own right (was a 403 for 6 profiles)
-  const [tp, sig] = await Promise.allSettled([$api('/workforce/time-policies'), can('workforce_signature.view') ? $api('/workforce/signature/options') : Promise.reject(new Error('no right'))])
+  const [tp, sig] = await Promise.allSettled([$api('/workforce/time-policies'), can('workforce_signature.view') && sections.value.some(x => x.key === 'signature') ? $api('/workforce/signature/options') : Promise.reject(new Error('no right'))])
   overviewData.value = { policies: tp.status === 'fulfilled' ? tp.value : null, signature: sig.status === 'fulfilled' ? sig.value : null }
 }
 const contextChips = computed(() => [

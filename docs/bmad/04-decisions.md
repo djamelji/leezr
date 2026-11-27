@@ -31793,3 +31793,20 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 **Decision.** Plan in `docs/bmad/leezr-finition/v2/13-onboarding-intelligent.md`: O1 SIRET lookup (official directory), O2 convention step (`ConventionDiscovery`), O3 sub-sector (`convention_scope`, migration on clone first), O4 preview + offer (`CompanyConfigurationResolver`, paid modules unticked), O5 `ConventionPresetApplier` at creation (functions, leave types, contract templates, conditional preset families; nothing unvalidated), O6 Home « Démarrage », O7 Platform « Conventions » supervision page, O8 suggestion mode for existing companies. Reuses ADR-915/916 entirely.
 
 **Consequences.** No development, no migration, no push. Minimum wages stay reference amounts (no payroll use). Production prerequisites listed in § 5 of the plan.
+
+## ADR-918 — Intelligent Company onboarding O1–O8 (2026-11-27, LOCAL — clones only)
+
+**Context.** ADR-917 validated with four adjustments (dynamic steps, conventions per company AND establishment, sub-sector before presets, Platform = shared legal referential + per-JobDomain associations). GO to develop O1–O8 locally.
+
+**Decision.**
+- *Signup* (dynamic): activity → company (official lookup by SIRET, gated by `CONVENTIONS_REGISTRY_ENABLED`, public identity only, cached) → convention only when Leezr cannot propose one → sub-sector only when validated provisions depend on it → « what Leezr prepared » (offer and options inside, never ticked; what needs an optional module said) → account → summary.
+- *Company vs establishments*: the head office's own declaration gives the company default; other declared conventions are assigned per establishment (existing C2.1 path), shown on the Home and in Paramètres RH › Convention; never one global choice.
+- *Sub-sector* (`convention_scope` on company and establishment): provisions limited to a sub-sector are blocked (`scope_unknown`) until it is known and equal; presets compiled per sub-sector.
+- *Creation* (`CompanyConventionSetup` shared by signup and Platform creation, `ConventionPresetApplier`): only a CONFIRMED convention is recorded; functions of the validated classification, family-event absence types of validated provisions, conditional preset families; working time / rest / overtime / notice read at their date; nothing unvalidated; no module activated.
+- *Home*: start steps « confirm convention », « sub-sector », « other establishments' conventions », only when they apply.
+- *Platform*: JobDomain › Conventions (activity codes, conventions read from the shared referential with evidence and coverage, conditional presets); Référentiels › Suivi des conventions (coverage, texts, runs, waiting decisions, text import on demand); the reviewer sees the official excerpt.
+- *Existing companies*: confirmation, sub-sector or « align » only propose missing functions / absence types (ADR-916 decisions).
+
+**Migration** `2026_12_31_000015_adr918_onboarding_convention_scope` (additive) — clone only; leezr/DEV/PROD need a distinct GO, as do outbound calls to the official directory.
+
+**Consequences / limits.** Convention items used by optional modules (HR, leave) stay inactive until the client ticks them. Minimum wages are reference amounts only. The Platform creation API accepts the confirmed convention (same engine as the signup, parity tested) ; its wizard screen does not show the convention step yet. Evidence: `docs/bmad/leezr-finition/adr918/`.
