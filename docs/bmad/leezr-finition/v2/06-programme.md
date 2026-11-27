@@ -67,6 +67,8 @@ L'ordre suit vos priorités (1 à 8).
 | Dépendances bloquantes | **DP-2, DP-4, DP-10, DP-16** à trancher avant A1, A2 et A4 ; votre validation de la navigation v2 |
 | Impacts visuels | **menu latéral** (groupes et entrées) ; plus de barre d'espace sous l'en-tête des pages Planning et Temps ; libellés. **Aucune page redessinée.** L'Accueil est inchangé, sauf le lien du widget. |
 
+> **Phase A complement — onboarding foundations (ADR-914.4, `12-onboarding-jobdomain.md`)** : O-1 inventory of Platform pages duplicating the JobDomain ; O-2 read-only configuration proposal resolver (parity signup = Platform) ; O-3 territory overlay level (**migration, separate GO**) ; O-4 convention candidates with criteria and validation status (model) ; O-5 vocabulary invariant extended to signup and onboarding. Exit : parity test green, resolver writes nothing on existing companies, 0 technical term on signup.
+
 ## Phase B — Parcours Company complets
 | Rubrique | Contenu |
 |---|---|
@@ -81,6 +83,8 @@ L'ordre suit vos priorités (1 à 8).
 | Critères de sortie | les 19 parcours Company **vérifiés** (✔, hors prérequis de E et G, notés « local ») ; C5 vert, sous réserve de E ; chaque gain annoncé est mesuré |
 | Dépendances bloquantes | A terminée ; DP-6, DP-11, DP-15 |
 | Impacts visuels | **Planning** : nouvelle vue Aujourd'hui et calques, avec revue visuelle dédiée ; **Absences** : ordre des onglets ; **fiche** : en-tête de situation ; **Embauche** : assistant sur place. Les autres pages sont inchangées. |
+
+> **Phase B — onboarding by activity (ADR-914.4)** : O-6 signup in 4 steps with « Ce que Leezr a préparé » and merged offer ; O-7 « Démarrage » checklist and « convention à confirmer » decision ; O-8 difference report for existing companies (explicit, per item, audited ; clones until GO) ; O-10 Platform JobDomain page restructured. Depends on O-2, O-4, DP-ONB-1..4. Acceptance criteria : `12-onboarding-jobdomain.md` § 8. O-9 (company register lookup) goes to phase E.
 
 ## Phase C — Espace personnel Employee
 | Rubrique | Contenu |

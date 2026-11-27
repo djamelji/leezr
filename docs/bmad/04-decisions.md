@@ -31743,3 +31743,11 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 10. Recipe debt (FA-34): autonomous fixtures (`audit842-company-fixture.php` creates the 4.2 family company through the Platform creation engine, id 106 on a fresh clone ; `audit842-livreur-requirement-fixture.php`) ; recipes assert the antivirus mode actually served (identity probe exposes it, `E2E_SCANNER`) ; global setup creates every E2E output folder ; three outdated specs updated.
 
 **Consequences.** No migration, no new permission, no data change outside marked clones. Tests that encoded the previous rules were updated with the decision they now prove (23). Evidence in `docs/bmad/leezr-finition/phase-a/`.
+
+## ADR-914.4 — Priority workstream: Company onboarding by activity and applicable referentials (2026-11-27, plan only)
+
+**Context.** The owner asked that Leezr configure a company from its activity, country / territory and company facts, without exposing Market, JobDomain or Preset, without arbitrary convention choice, and without overwriting existing companies. One JobDomain per company; several functions per person.
+
+**Decision.** Plan recorded in `docs/bmad/leezr-finition/v2/12-onboarding-jobdomain.md` and inserted in the programme (`v2/06-programme.md`): phase A complement O-1..O-5 (inventory of duplicated Platform pages, single read-only `CompanyConfigurationProposal` composing presets / overlays / dependencies, territory overlay level under a separate migration GO, convention candidates with criteria and validation status, vocabulary invariant extended), phase B O-6..O-8 and O-10 (4-step signup with « Ce que Leezr a préparé », Home « Démarrage », difference report for existing companies, restructured JobDomain page), phase E O-9 (company register lookup). Conventions: pre-selected at most, always confirmed by the user; several candidates → one plain question or an open decision; unvalidated rules flagged (ADR-799 unchanged).
+
+**Consequences.** No development, no migration, no push. Open decisions DP-ONB-1..4 (territory level, merged offer step, register lookup provider, existing companies' suggestions). Acceptance criteria in § 8 of the plan.
