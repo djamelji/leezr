@@ -1,5 +1,7 @@
 # 13 — Critères de commercialisation (vérifiables)
 
+> **Révision v2 (2026-11-27)** : ce document est complété ou remplacé par `v2/` (arbitrage ADR-914). En cas de différence, la v2 fait foi.
+
 Leezr est « prêt » quand **tous** les critères sont verts, ou quand chaque écart est accepté par écrit, avec la limite
 annoncée au client.
 

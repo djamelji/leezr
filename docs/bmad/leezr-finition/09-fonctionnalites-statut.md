@@ -1,5 +1,7 @@
 # 9 — Fonctionnalités : statut réel et prérequis
 
+> **Révision v2 (2026-11-27)** : ce document est complété ou remplacé par `v2/` (arbitrage ADR-914). En cas de différence, la v2 fait foi.
+
 ## Légende
 - **Complète** : le parcours a été vérifié de bout en bout dans le navigateur (recette ou E2E), avec un résultat
   métier contrôlé.

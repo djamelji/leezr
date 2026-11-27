@@ -1,5 +1,7 @@
 # 8 — Registre des anomalies et incohérences
 
+> **Révision v2 (2026-11-27)** : ce document est complété ou remplacé par `v2/` (arbitrage ADR-914). En cas de différence, la v2 fait foi.
+
 **Gravité**
 - **P0** : empêche la commercialisation, ou expose des données.
 - **P1** : erreur métier, ou blocage d'un usage quotidien.

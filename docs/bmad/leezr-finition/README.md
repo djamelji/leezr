@@ -1,5 +1,7 @@
 # LEEZR — AUDIT GLOBAL ET PLAN DIRECTEUR DE FINITION PRODUIT (2026-11-27)
 
+> **Révision v2 (2026-11-27)** : ce document est complété ou remplacé par `v2/` (arbitrage ADR-914). En cas de différence, la v2 fait foi.
+
 **Audit et conception uniquement.**
 - Aucun code produit modifié, aucune migration, aucun push.
 - Écritures de recette faites sur le seul clone marqué `leezr_audit_fa1`.

@@ -1,5 +1,7 @@
 # 10 — Plan directeur de finition, de A à Z
 
+> **Révision v2 (2026-11-27)** : ce document est complété ou remplacé par `v2/` (arbitrage ADR-914). En cas de différence, la v2 fait foi.
+
 **Principe** : un seul plan, des phases qui ne se contredisent pas.
 - Chaque phase **commence par sa recette visuelle et fonctionnelle** : captures avant et après, sur la référence
   `3c6f217a`.

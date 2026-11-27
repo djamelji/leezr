@@ -1,5 +1,7 @@
 # 12 — Registre des décisions (seulement ce qui exige votre arbitrage)
 
+> **Révision v2 (2026-11-27)** : ce document est complété ou remplacé par `v2/` (arbitrage ADR-914). En cas de différence, la v2 fait foi.
+
 Les décisions déjà tranchées par vos missions ne sont pas reprises :
 - D-UX-3 : navigation basse ;
 - D-UX-4 : activités déduites des fonctions ;

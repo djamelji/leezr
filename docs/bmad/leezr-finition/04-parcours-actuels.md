@@ -1,5 +1,7 @@
 # 4 — Parcours actuels : scénarios exécutés et mesures
 
+> **Révision v2 (2026-11-27)** : ce document est complété ou remplacé par `v2/` (arbitrage ADR-914). En cas de différence, la v2 fait foi.
+
 ## Méthode et couverture
 - **Clone** : clone neuf et marqué `leezr_audit_fa1`, reconstruit depuis leezr, avec les fixtures de recette et des
   personas à permissions explicites. Code de référence `3c6f217a`, servi sur 127.0.0.1:8885.

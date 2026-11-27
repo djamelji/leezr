@@ -1,5 +1,7 @@
 # 6 — Architecture UI/UX cible (Company, Employee, Platform)
 
+> **Révision v2 (2026-11-27)** : ce document est complété ou remplacé par `v2/` (arbitrage ADR-914). En cas de différence, la v2 fait foi.
+
 **Point de départ** : les besoins (§ 3) et les parcours (§ 4, § 5), pas les menus existants. Les propositions
 antérieures (ADR-911 C, vague ADR-913) sont réévaluées ici et parfois abandonnées.
 

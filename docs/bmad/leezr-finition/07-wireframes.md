@@ -1,5 +1,7 @@
 # 7 — Wireframes fonctionnels des écrans clés
 
+> **Révision v2 (2026-11-27)** : ce document est complété ou remplacé par `v2/` (arbitrage ADR-914). En cas de différence, la v2 fait foi.
+
 ## Règles communes
 - **Composants**
   - Uniquement des composants existants du projet (`AppPageHeader`, `AppStatStrip`, `VDataTableServer`,
