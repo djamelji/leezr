@@ -1,0 +1,785 @@
+{
+    "modules": {
+        "payments.stripe": {
+            "scope": "admin",
+            "type": "addon",
+            "name": "Stripe Payment Gateway",
+            "requires": [],
+            "nav": [],
+            "perms": 0,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.settings": {
+            "scope": "company",
+            "type": "core",
+            "name": "Company Settings",
+            "requires": [],
+            "nav": [
+                "company-profile|settings|settings.view",
+                "company-catalogs|settings|",
+                "my-space|personal|",
+                "account-settings|personal|"
+            ],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.documentation": {
+            "scope": "company",
+            "type": "core",
+            "name": "Documentation",
+            "requires": [],
+            "nav": [],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.roles": {
+            "scope": "company",
+            "type": "core",
+            "name": "Roles",
+            "requires": [],
+            "nav": [
+                "settings-roles|settings|roles.view"
+            ],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 1,
+            "commercial": "available"
+        },
+        "core.jobdomain": {
+            "scope": "company",
+            "type": "core",
+            "name": "Industry Profile",
+            "requires": [],
+            "nav": [],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.dashboard": {
+            "scope": "company",
+            "type": "core",
+            "name": "Dashboard",
+            "requires": [],
+            "nav": [
+                "dashboard|home|"
+            ],
+            "perms": 0,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.audit": {
+            "scope": "company",
+            "type": "core",
+            "name": "Audit Log",
+            "requires": [],
+            "nav": [
+                "audit|settings|audit.view"
+            ],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.support": {
+            "scope": "company",
+            "type": "core",
+            "name": "Support",
+            "requires": [],
+            "nav": [],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.theme": {
+            "scope": "company",
+            "type": "core",
+            "name": "Theme",
+            "requires": [],
+            "nav": [],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.members": {
+            "scope": "company",
+            "type": "core",
+            "name": "Members",
+            "requires": [],
+            "nav": [
+                "people|team|"
+            ],
+            "perms": 5,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.workflows": {
+            "scope": "company",
+            "type": "core",
+            "name": "Workflows",
+            "requires": [],
+            "nav": [
+                "integrations|settings|integrations.manage",
+                "workflows|settings|automations.view"
+            ],
+            "perms": 3,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.documents": {
+            "scope": "company",
+            "type": "core",
+            "name": "Documents",
+            "requires": [],
+            "nav": [
+                "settings-documents|settings|documents.configure",
+                "documents|documents|"
+            ],
+            "perms": 8,
+            "priority": 1,
+            "decisions": 1,
+            "commercial": "available"
+        },
+        "core.modules": {
+            "scope": "company",
+            "type": "core",
+            "name": "Module Catalog",
+            "requires": [],
+            "nav": [
+                "modules|modules|modules.manage"
+            ],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.notifications": {
+            "scope": "company",
+            "type": "core",
+            "name": "Notifications",
+            "requires": [],
+            "nav": [],
+            "perms": 0,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "core.billing": {
+            "scope": "company",
+            "type": "core",
+            "name": "Plan & Billing",
+            "requires": [],
+            "nav": [
+                "billing|settings|billing.manage"
+            ],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.settings": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Settings",
+            "requires": [],
+            "nav": [
+                "settings|configuration|"
+            ],
+            "perms": 3,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.documentation": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Documentation",
+            "requires": [],
+            "nav": [],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.plans": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Plans",
+            "requires": [],
+            "nav": [],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.security": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Security",
+            "requires": [],
+            "nav": [],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.activity": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Activity Feed",
+            "requires": [
+                "platform.audit"
+            ],
+            "nav": [],
+            "perms": 0,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.roles": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Roles",
+            "requires": [],
+            "nav": [],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.alerts": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Alert Center",
+            "requires": [],
+            "nav": [
+                "operations|system|"
+            ],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.dashboard": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Dashboard",
+            "requires": [],
+            "nav": [
+                "dashboard|cockpit|view_dashboard"
+            ],
+            "perms": 3,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.realtime": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Realtime Backbone",
+            "requires": [],
+            "nav": [],
+            "perms": 3,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.audit": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Audit Logs",
+            "requires": [],
+            "nav": [],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.support": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Support",
+            "requires": [],
+            "nav": [
+                "communications|clients|"
+            ],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.markets": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Markets",
+            "requires": [],
+            "nav": [
+                "workforceReferentials|configuration|"
+            ],
+            "perms": 5,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.ai": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "AI",
+            "requires": [],
+            "nav": [],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.users": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Platform Users",
+            "requires": [],
+            "nav": [
+                "platform-access|governance|"
+            ],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.jobdomains": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Job Domains",
+            "requires": [],
+            "nav": [
+                "contract-templates|governance|"
+            ],
+            "perms": 6,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.fields": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Custom Fields",
+            "requires": [],
+            "nav": [],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.automations": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Automations",
+            "requires": [],
+            "nav": [],
+            "perms": 3,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.documents": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Document Types",
+            "requires": [],
+            "nav": [],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.audience": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Audience",
+            "requires": [],
+            "nav": [],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.modules": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Modules",
+            "requires": [],
+            "nav": [
+                "catalog|governance|"
+            ],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.translations": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Translations",
+            "requires": [],
+            "nav": [],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.notifications": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Notifications",
+            "requires": [],
+            "nav": [],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.companies": {
+            "scope": "admin",
+            "type": "internal",
+            "name": "Companies",
+            "requires": [],
+            "nav": [
+                "platform-companies|clients|"
+            ],
+            "perms": 6,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.email": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Email Hub",
+            "requires": [],
+            "nav": [
+                "platform-messaging|cockpit|manage_email"
+            ],
+            "perms": 1,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "platform.billing": {
+            "scope": "admin",
+            "type": "platform",
+            "name": "Payments",
+            "requires": [],
+            "nav": [
+                "platform-billing|finance|view_billing"
+            ],
+            "perms": 2,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "workforce_contract": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Contrats de travail",
+            "requires": [
+                "workforce",
+                "workforce_documents"
+            ],
+            "nav": [
+                "settings-templates|settings|workforce_contract.view"
+            ],
+            "perms": 3,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "workforce_referral": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Workforce Referral",
+            "requires": [
+                "workforce"
+            ],
+            "nav": [
+                "workforce-referrals|team|workforce_referral.review",
+                "my-referrals|personal|workforce_referral.refer",
+                "settings-referrals|settings|workforce_referral.manage"
+            ],
+            "perms": 3,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "workforce_signature": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Signatures électroniques",
+            "requires": [
+                "workforce",
+                "workforce_documents"
+            ],
+            "nav": [
+                "settings-signature|settings|workforce_signature.admin"
+            ],
+            "perms": 5,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "workforce_leave": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Workforce Leave",
+            "requires": [
+                "workforce"
+            ],
+            "nav": [
+                "workforce-leave|time|workforce.leave_request",
+                "settings-leave-types|settings|workforce.leave_request"
+            ],
+            "perms": 5,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "workforce_documents": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Workforce Documents",
+            "requires": [
+                "workforce"
+            ],
+            "nav": [],
+            "perms": 4,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "workforce_payroll": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Workforce Payroll",
+            "requires": [
+                "workforce",
+                "workforce_leave"
+            ],
+            "nav": [
+                "workforce-payroll|payroll|workforce.payroll_prepare"
+            ],
+            "perms": 3,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "workforce_planning": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Workforce Planning",
+            "requires": [
+                "workforce"
+            ],
+            "nav": [
+                "workforce-planning|time|workforce.planning_view"
+            ],
+            "perms": 5,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "workforce": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Workforce",
+            "requires": [],
+            "nav": [
+                "workforce-me|personal|",
+                "workforce-people|team|workforce.view",
+                "workforce-hiring|team|workforce.manage",
+                "workforce-cockpit|team|workforce.view",
+                "workforce-requests|decide|workforce.view",
+                "workforce-communications|team|workforce.view",
+                "workforce-contracts|team|workforce.view",
+                "workforce-time|time|workforce.timesheet_view",
+                "workforce-organization|settings|workforce.view",
+                "workforce-requirements|settings|",
+                "workforce-settings|settings|workforce.view"
+            ],
+            "perms": 20,
+            "priority": 1,
+            "decisions": 1,
+            "commercial": "available"
+        },
+        "logistics_shipments": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Shipments",
+            "requires": [],
+            "nav": [
+                "shipments||shipments.view",
+                "my-deliveries||shipments.view_own"
+            ],
+            "perms": 7,
+            "priority": 1,
+            "decisions": 0,
+            "commercial": "available"
+        },
+        "logistics_tracking": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Real-Time Tracking",
+            "requires": [
+                "logistics_shipments"
+            ],
+            "nav": [],
+            "perms": 0,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "preview"
+        },
+        "logistics_fleet": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Fleet Management",
+            "requires": [
+                "logistics_shipments"
+            ],
+            "nav": [],
+            "perms": 0,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "preview"
+        },
+        "logistics_analytics": {
+            "scope": "company",
+            "type": "addon",
+            "name": "Logistics Analytics",
+            "requires": [
+                "logistics_shipments"
+            ],
+            "nav": [],
+            "perms": 0,
+            "priority": 0,
+            "decisions": 0,
+            "commercial": "preview"
+        }
+    },
+    "routes": {
+        "company": 719,
+        "platform": 423,
+        "other": 7
+    },
+    "byPrefix": {
+        "company": {
+            "register": 3,
+            "login": 1,
+            "2fa": 6,
+            "forgot-password": 1,
+            "reset-password": 1,
+            "public": 28,
+            "_recipe": 1,
+            "help-center": 5,
+            "audience": 4,
+            "webhooks": 3,
+            "runtime-error": 1,
+            "logout": 1,
+            "me": 1,
+            "my-companies": 1,
+            "my-invitations": 3,
+            "heartbeat": 1,
+            "nav": 1,
+            "feature-flags": 1,
+            "theme-preference": 1,
+            "theme": 2,
+            "realtime": 1,
+            "dashboard": 9,
+            "decisions": 1,
+            "notifications": 7,
+            "company": 109,
+            "billing": 29,
+            "profile": 14,
+            "modules": 17,
+            "audit": 1,
+            "shipments": 7,
+            "my-deliveries": 3,
+            "support": 5,
+            "live": 2,
+            "workflows": 7,
+            "workforce": 407,
+            "integrations": 15,
+            "assistant": 8,
+            "v1": 10,
+            "broadcasting": 1
+        },
+        "platform": {
+            "billing": 72,
+            "login": 1,
+            "2fa": 6,
+            "forgot-password": 1,
+            "reset-password": 1,
+            "me": 10,
+            "nav": 1,
+            "logout": 1,
+            "realtime": 8,
+            "theme-preference": 1,
+            "companies": 33,
+            "company-creation": 4,
+            "plans": 8,
+            "pricing": 4,
+            "company-users": 1,
+            "platform-users": 7,
+            "roles": 4,
+            "permissions": 1,
+            "modules": 5,
+            "field-definitions": 4,
+            "field-activations": 2,
+            "general-settings": 2,
+            "theme": 2,
+            "typography": 2,
+            "font-families": 4,
+            "session-settings": 2,
+            "world-settings": 2,
+            "maintenance-settings": 2,
+            "maintenance": 1,
+            "feature-flags": 6,
+            "documents": 7,
+            "dashboard": 7,
+            "search": 1,
+            "system": 1,
+            "onboarding": 1,
+            "usage": 2,
+            "ai": 12,
+            "markets": 23,
+            "rule-governance": 4,
+            "workforce": 1,
+            "legal-statuses": 2,
+            "languages": 7,
+            "fx-rates": 2,
+            "translations": 13,
+            "audit": 3,
+            "activity": 2,
+            "security": 5,
+            "notifications": 3,
+            "heartbeat": 1,
+            "jobdomains": 20,
+            "presets": 11,
+            "organization-presets": 9,
+            "contract-templates": 10,
+            "support": 12,
+            "documentation": 17,
+            "automations": 4,
+            "integrations": 1,
+            "alerts": 6,
+            "email": 38
+        }
+    }
+}

@@ -31676,3 +31676,31 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 - **U5** — the pre-payroll period becomes a 5-step `AppStepper` (stock): People, Time, Hours to decide, Control, Export. `?step=` deep links; the default step comes from the real state. Each missing cause leads to its correction; "Exclude" is the last entry behind ⋯ (R1.1 / GA-01..04 unchanged). `PayrollStaleness` ("to recompute") is read at display time (timesheets, contracts, absences changed after `computed_at`) in the page and the list; no stored flag.
 
 **Consequences.** No migration, no `system:sync`. Recipe on the marked clone `leezr_audit_ux2` with personas built from explicit permissions (12 profiles): the same number appears in badge, home, page and API for all Company personas; server refusals were measured. Batch: 57 submitted sheets, 20 approved in 2 clicks, 37 left with reasons. Remaining items are listed in `docs/bmad/leezr-ux-simplification/wave1/README.md` (employee menu, HR view entry and Platform work go to U2 / U8 / U9). U2, U3, U6, U7, U8 and U9 have not started; each needs its own GO.
+
+## ADR-914 — Product-wide audit and master plan to finish Leezr (2026-11-27, AUDIT ONLY — PROPOSED)
+
+**Context.** After ADR-911 / 912, the partial wave 2 (parked on `wip/adr913-wave2`) and the visual restore (`3c6f217a`, the visual reference), the owner asked for ONE plan to finish the whole product (Platform, Company, Employee), starting from user needs rather than existing menus.
+
+**Findings (verified on the marked clone `leezr_audit_fa1`).**
+- 89 scenario tests were played in the browser: 81 passed; the 8 failures are qualified (obsolete specs, missing recipe fixtures, one hypothesis). There is no proven product regression. PHPUnit: 5,234 green.
+- The core business chain works: sign-up, rights, contracts, planning, absences, replacement, punches, timesheets (batch), protected pre-payroll, departure, documents, tenant isolation.
+- Three causes block a finished product:
+  1. The interface mirrors the module architecture: 17 owner entries on 2 levels, two competing homes, repeated information.
+  2. Navigation permissions are too coarse: `workforce.view` opens the whole team space, including the contract register; an employee is served a management page.
+  3. External prerequisites are missing: no scheduler in production, no antivirus, no Stripe keys, development-only signature provider, 0 of 37 French rules legally reviewed, no DSN or payroll-software export, SSH secret not rotated, nothing pushed since 4.2.
+
+**Proposed architecture.**
+- Home becomes the manager's day: the HR view is merged into it; a « To decide » tab carries the badge (DP-1).
+- Planning carries the absence and coverage layers.
+- People gets hiring and contract views as filters.
+- Absences is refocused on HR files.
+- « Time & payroll » groups punches, timesheets and payroll periods, and is closed to employees.
+- Documents, the business activity and one Settings hub (features, subscription, access, automations, integrations) complete the company space.
+- Employees get a separate personal space (bottom navigation).
+- Platform is organised by permission-driven domains, with `manage_companies` split.
+
+**Plan.** Phase 0 (security, base), A (foundations: navigation, nomenclature, permissions), B (Company journeys), C (Employee), D (Platform), E (operations: scheduler, ClamAV, providers), F (reliability and security), G (compliance and commercial scope), H (final acceptance). The exit criteria are measurable; commercialisation criteria are C1 to C16.
+
+**Decisions requested.** DP-1 to DP-9.
+
+**Consequences.** Dossier `docs/bmad/leezr-finition/`. No product code changed, no migration, no push. Nothing starts without the owner's GO.
