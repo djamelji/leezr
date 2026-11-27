@@ -48,6 +48,7 @@ class Adr834PlatformCompanyCreationTest extends TestCase
         ModuleRegistry::sync();
         PlanRegistry::sync();
         JobdomainRegistry::sync();
+        \App\Core\Jobdomains\JobdomainPresetResolver::clearCache(); // per-process static cache : never inherited from an earlier test
         FieldDefinitionCatalog::sync();
         PlatformPermissionCatalog::sync();
         // commercial reality of the HR add-ons (paid options, sellable) — as configured in Platform

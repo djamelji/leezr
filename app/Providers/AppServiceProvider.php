@@ -217,6 +217,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Core\Events\ModuleEnabled::class,
             \App\Modules\Workforce\Listeners\SeedLeaveTypesOnModuleEnabled::class,
         );
+        // ADR-918.1 — a module activated later : the convention presets it makes usable are proposed (never written)
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Core\Events\ModuleEnabled::class,
+            \App\Modules\Workforce\Conventions\ConventionPresetsOnModuleEnabled::class,
+        );
         // ADR-803 — nouvelle activation d'un module configurable → état « à configurer » (aucun droit attribué).
         \Illuminate\Support\Facades\Event::listen(
             \App\Core\Events\ModuleEnabled::class,

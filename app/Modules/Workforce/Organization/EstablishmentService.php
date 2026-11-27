@@ -28,7 +28,9 @@ final class EstablishmentService
         return [
             'establishments' => $rows->map(fn ($e) => $e->toArray() + ['locations' => (int) ($places[$e->id] ?? 0)])->values(),
             'market' => $market ? ['key' => $market->key, 'timezone' => $market->timezone, 'admitted_timezones' => $this->zones($market->key)] : null,
-            'conventions' => $market ? \App\Core\Workforce\ConventionCollective::query()->where('market_key', $market->key)->where('is_active', true)->orderBy('idcc')->get(['id', 'idcc', 'short_name']) : [],
+            // ADR-918.1 : the DSN « no convention » markers (9999 / 9998) are never offered as a convention
+            'conventions' => $market ? \App\Core\Workforce\ConventionCollective::query()->where('market_key', $market->key)->where('is_active', true)->orderBy('idcc')->get(['id', 'idcc', 'short_name'])
+                ->filter(fn ($c) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $c->idcc))->values() : [],
             'subdivisions' => $market ? DB::table('market_subdivisions')->where('market_key', $market->key)->orderBy('sort_order')->orderBy('name')->get(['key', 'name', 'timezone']) : [],
         ];
     }
@@ -97,12 +99,21 @@ final class EstablishmentService
         }
         $data['is_primary'] = (bool) ($data['is_primary'] ?? false);
         // C2.1 — the establishment's convention must belong to the company's Market ; never deduced from the JobDomain
-        if (! empty($data['convention_collective_id']) && ! \App\Core\Workforce\ConventionCollective::query()->whereKey($data['convention_collective_id'])->where('market_key', (string) $marketKey)->exists()) {
+        if (! empty($data['convention_collective_id']) && ! \App\Core\Workforce\ConventionCollective::query()->whereKey($data['convention_collective_id'])->where('market_key', (string) $marketKey)->get(['idcc'])
+            ->contains(fn ($c) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $c->idcc))) { // ADR-918.1 : never a « no convention » marker
             throw ValidationException::withMessages(['convention_collective_id' => __('establishments.convention_other_market')]);
         }
         if (array_key_exists('convention_collective_id', $data) && empty($data['convention_collective_id'])) {
             $data['convention_justification'] = null;
             $data['convention_scope'] = null; // ADR-918 : no sub-sector without a convention of its own
+        }
+        // ADR-918.1 : a sub-sector must exist in the establishment's OWN convention (never another convention's grid)
+        if (! empty($data['convention_scope'])) {
+            $slugs = \App\Core\Workforce\ConventionCollectiveRule::query()->where('convention_collective_id', (int) ($data['convention_collective_id'] ?? 0))->whereNotNull('annex')->pluck('annex')
+                ->map(fn ($a) => \App\Modules\Workforce\Conventions\Extraction\ArticleContext::slugOf((string) $a))->unique()->all();
+            if (! in_array($data['convention_scope'], $slugs, true)) {
+                throw ValidationException::withMessages(['convention_scope' => __('establishments.scope_not_in_convention')]);
+            }
         }
 
         return $data;

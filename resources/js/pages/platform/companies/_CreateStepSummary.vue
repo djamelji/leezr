@@ -56,6 +56,8 @@ const toComplete = computed(() => {
 const sections = computed(() => [
   { step: 0, title: t('platformCompanyCreation.summary.activity'), lines: [props.jobdomain?.label] },
   { step: 1, title: t('platformCompanyCreation.summary.company'), lines: [props.form.company.name, [props.market?.name, legalStatus.value?.name].filter(Boolean).join(' · ')] },
+  // ADR-918.1 — the convention is recorded only when the client confirmed it
+  { step: 1, title: t('platformCompanyCreation.convention.summary'), lines: [props.form.convention?.id && props.form.convention?.confirmed ? `${props.form.convention.name || ''}${props.form.convention.scope ? ' · ' + props.form.convention.scope.replace(/_/g, ' ') : ''} ✓` : t('platformCompanyCreation.convention.summaryNone')] },
   { step: 2, title: t('platformCompanyCreation.summary.modules'), lines: [t('platformCompanyCreation.summary.baseModules', { count: baseCount.value }, baseCount.value), selectedModules.value.length ? selectedModules.value.map(m => m.name).join(', ') : t('platformCompanyCreation.summary.noSelectedModules')] },
   { step: 3, title: t('platformCompanyCreation.summary.subscription'), lines: [[props.plan?.name, props.form.subscription.annual ? t('common.annually') : t('common.monthly')].filter(Boolean).join(' · '), props.outcome ? t(`platformCompanyCreation.statuses.${props.outcome.status}`) : '', props.form.subscription.overrideEnabled ? t('platformCompanyCreation.summary.override', { reason: props.form.subscription.override.reason }) : ''] },
   { step: 4, title: t('platformCompanyCreation.summary.administrator'), lines: [[props.form.administrator.first_name, props.form.administrator.last_name].join(' '), props.form.administrator.email] },

@@ -1,0 +1,85 @@
+[
+ {
+  "profile": "owner",
+  "device": "desktop",
+  "url": "/company/workforce/settings/convention",
+  "setup_card": 1,
+  "decide_buttons": 0,
+  "align_button": 1,
+  "api_list": 200,
+  "errors": []
+ },
+ {
+  "profile": "owner",
+  "screen": "establishment drawer",
+  "scope_select": 0
+ },
+ {
+  "profile": "owner",
+  "device": "phone",
+  "url": "/company/workforce/settings/convention",
+  "setup_card": 1,
+  "decide_buttons": 0,
+  "align_button": 1,
+  "api_list": 200,
+  "errors": []
+ },
+ {
+  "profile": "rh",
+  "device": "desktop",
+  "url": "/company/workforce/settings/convention",
+  "setup_card": 1,
+  "decide_buttons": 0,
+  "align_button": 1,
+  "api_list": 200,
+  "errors": []
+ },
+ {
+  "profile": "rh",
+  "device": "phone",
+  "url": "/company/workforce/settings/convention",
+  "setup_card": 1,
+  "decide_buttons": 0,
+  "align_button": 1,
+  "api_list": 200,
+  "errors": []
+ },
+ {
+  "profile": "planning",
+  "device": "desktop",
+  "url": "/company/403",
+  "setup_card": 0,
+  "decide_buttons": 0,
+  "align_button": 0,
+  "api_list": 403,
+  "errors": [
+   "403 /api/workforce/convention-changes"
+  ]
+ },
+ {
+  "profile": "manager",
+  "device": "desktop",
+  "url": "/company/403",
+  "setup_card": 0,
+  "decide_buttons": 0,
+  "align_button": 0,
+  "api_list": 403,
+  "errors": [
+   "403 /api/workforce/convention-changes"
+  ]
+ },
+ {
+  "profile": "jd-viewer",
+  "screen": "jobdomain conventions",
+  "refresh_button": 1,
+  "save_visible": 0,
+  "errors": []
+ },
+ {
+  "profile": "jd-manager",
+  "screen": "jobdomain conventions",
+  "refresh_button": 1,
+  "save_visible": 1,
+  "errors": []
+ }
+]

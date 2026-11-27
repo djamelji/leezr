@@ -180,7 +180,7 @@ final class PresetService
         });
     }
 
-    private static function missingModules(Company $company, Model $preset): array
+    public static function missingModules(Company $company, Model $preset): array // ADR-918.1 : read by the convention applier
     {
         return array_values(array_filter($preset->requires_modules ?? [], fn ($m) => ! ModuleGate::isActive($company, $m)));
     }

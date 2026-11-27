@@ -36,7 +36,8 @@ final class CompanyConventionSetup
 
     private static function confirm(Company $company, ?int $conventionId, ?string $scope, ?int $actorId): void
     {
-        if ($conventionId !== null && ! ConventionCollective::query()->active()->forMarket((string) $company->market_key)->whereKey($conventionId)->exists()) {
+        $cc = $conventionId !== null ? ConventionCollective::query()->active()->forMarket((string) $company->market_key)->find($conventionId) : null;
+        if ($conventionId !== null && ($cc === null || ! Sources\ConventionIdcc::isConvention((string) $cc->idcc))) {
             throw ValidationException::withMessages(['convention_collective_id' => __('validation.exists', ['attribute' => 'convention'])]);
         }
         if ((int) $company->default_convention_collective_id !== (int) $conventionId || $company->convention_confirmed_at === null) {

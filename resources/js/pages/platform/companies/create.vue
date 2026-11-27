@@ -17,6 +17,7 @@ import CreateStepSubscription from './_CreateStepSubscription.vue'
 import CreateStepAdministrator from './_CreateStepAdministrator.vue'
 import CreateStepInitialization from './_CreateStepInitialization.vue'
 import CreateStepSummary from './_CreateStepSummary.vue'
+import CreateConventionBlock from './_CreateConventionBlock.vue'
 
 definePage({
   meta: {
@@ -81,6 +82,7 @@ const form = reactive({
   subscription: { plan_key: null, annual: false, overrideEnabled: false, override: { type: 'trial', trial_days: 30, complimentary_months: 3, reason: '' } },
   administrator: { first_name: '', last_name: '', email: '' },
   initialization: { planning: false, organization: false },
+  convention: { id: null, confirmed: false, scope: null }, // ADR-918.1 : the convention the client confirmed
 })
 
 onMounted(async () => {
@@ -282,6 +284,15 @@ const next = async () => {
 }
 
 // ── Submit (idempotent) ─────────────────────────────────────────────────
+// ADR-918.1 — the official lookup fills what is still empty (never overwrites what the operator typed)
+const fillIdentity = id => {
+  if (!form.company.name && id.name) form.company.name = id.name
+  const codes = new Set(companyFields.value.map(f => f.code))
+  const fill = { legal_name: id.name, company_address: id.address, company_postal_code: id.postal_code, company_city: id.city, naf_code: id.activity_code }
+  for (const [code, v] of Object.entries(fill))
+    if (v && codes.has(code) && !form.company.dynamic_fields[code]) form.company.dynamic_fields = { ...form.company.dynamic_fields, [code]: v }
+}
+
 const submit = async () => {
   if (submitting.value || !allValid.value)
     return
@@ -308,6 +319,7 @@ const submit = async () => {
       },
       administrator: { ...form.administrator, email: form.administrator.email.trim() },
       initialization: form.initialization,
+      convention: form.convention.id && form.convention.confirmed ? { id: form.convention.id, confirmed: true, scope: form.convention.scope || null } : undefined,
     })
 
     toast(res.replayed ? t('platformCompanyCreation.result.replayed') : t('platformCompanyCreation.result.created', { name: res.company.name }), 'success')
@@ -417,6 +429,15 @@ const submit = async () => {
                   :market-dial-code="selectedMarket?.dial_code || '+33'"
                   :errors="{ company_name: serverErrors['company.name'] || [] }"
                   i18n-prefix="platformCompanyCreation.form"
+                />
+                <CreateConventionBlock
+                  v-if="form.jobdomain_key"
+                  v-model="form.convention"
+                  :jobdomain-key="form.jobdomain_key"
+                  :market-key="form.company.market_key"
+                  :plan-key="form.subscription.plan_key"
+                  :siret="form.company.dynamic_fields.siret || ''"
+                  @identity="fillIdentity"
                 />
                 <VAlert
                   v-if="form.jobdomain_key && companyFieldMessages.length"

@@ -127,7 +127,7 @@ class Adr918IntelligentOnboardingTest extends TestCase
     private function register(array $extra): Company
     {
         $this->postJson('/api/register', ['first_name' => 'Ana', 'last_name' => 'Test', 'email' => uniqid().'@example.test', 'password' => 'P@ssw0rd!Strong', 'password_confirmation' => 'P@ssw0rd!Strong',
-            'company_name' => 'Logistique Test', 'jobdomain_key' => 'logistique', 'plan_key' => 'starter', 'market_key' => 'FR'] + $extra)->assertCreated();
+            'company_name' => 'Logistique Test', 'jobdomain_key' => 'logistique', 'market_key' => 'FR'] + $extra + ['plan_key' => 'starter'])->assertCreated();
 
         return Company::query()->where('name', 'Logistique Test')->latest('id')->firstOrFail();
     }
@@ -180,6 +180,78 @@ class Adr918IntelligentOnboardingTest extends TestCase
         $this->assertSame('prestations_logistiques', $co->convention_scope);
         $this->assertEqualsCanonicalizing(['Opérateur/emballeur', 'Préparateur de commandes'], JobRole::withoutGlobalScopes()->where('company_id', $co->id)->where('preset_item_key', 'like', 'convention:%')->pluck('title')->all());
         $this->assertSame(1, LeaveType::withoutGlobalScopes()->where('company_id', $co->id)->where('code', 'conv_mariage_de_linteresse')->count());
+    }
+
+    // ── ADR-918.1 ─────────────────────────────────────────────────────────────────────────────────────────────
+
+    public function test_convention_presets_are_prepared_whatever_the_options_and_module_presets_are_proposed_once_the_module_is_active(): void
+    {
+        \App\Core\Presets\Preset::create(['key' => 'planning_drivers_v1', 'family_key' => 'planning_drivers', 'kind' => 'planning', 'label' => 'Drivers', 'version' => 1, 'status' => 'published',
+            'revision' => 1, 'content' => [], 'requires_modules' => ['workforce_signature'], 'published_at' => now()]);
+        \App\Core\Presets\JobdomainPresetLink::create(['jobdomain_key' => 'logistique', 'kind' => 'planning', 'family_key' => 'planning_drivers', 'convention_collective_id' => $this->transport->id]);
+
+        $co = $this->register(['convention_collective_id' => $this->transport->id, 'convention_confirmed' => true, 'convention_scope' => 'prestations_logistiques', 'plan_key' => 'business']);
+        $this->assertFalse(\App\Core\Modules\ModuleGate::isActive($co, 'workforce_signature'), 'an option is never activated for the client');
+        $this->assertSame(2, JobRole::withoutGlobalScopes()->where('company_id', $co->id)->where('preset_item_key', 'like', 'convention:%')->count(), 'prepared whatever the options');
+        $summary = PresetApplication::where('company_id', $co->id)->where('kind', 'convention')->value('summary');
+        $this->assertSame(['planning_drivers'], $summary['deferred_preset_families'], 'kept for when the module is active');
+
+        // the client activates the option later : the preset is PROPOSED, once, and applied only on acceptance
+        // fixture : the module is a priced option of the catalogue, that the client now takes
+        \App\Core\Modules\PlatformModule::whereIn('key', ['workforce_documents', 'workforce_signature'])->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_params' => ['price_monthly' => 0]], 'is_enabled_globally' => true]);
+        \App\Core\Modules\ModuleRegistry::clearCache();
+        \App\Core\Modules\ModuleActivationEngine::enable($co->fresh(), 'workforce_documents'); // its dependency first
+        $r = \App\Core\Modules\ModuleActivationEngine::enable($co->fresh(), 'workforce_signature'); // the real engine : fires ModuleEnabled
+        $this->assertTrue($r['success'] ?? false, json_encode($r));
+        $this->assertTrue(\App\Core\Modules\ModuleGate::isActive($co, 'workforce_signature'));
+        event(new \App\Core\Events\ModuleEnabled($co, 'workforce_signature', false)); // a second activation event
+        $impacts = ConventionChangeImpact::where('company_id', $co->id)->where('item', 'preset_families:align')->get();
+        $this->assertCount(1, $impacts, 'never the same proposal twice');
+        $this->assertSame(0, PresetApplication::where('company_id', $co->id)->where('family_key', 'planning_drivers')->count(), 'nothing written before the decision');
+        $owner = \App\Core\Models\User::find($co->memberships()->where('role', 'owner')->value('user_id'));
+        $this->actingAs($owner)->withHeaders(['X-Company-Id' => $co->id])->postJson("/api/workforce/convention-changes/{$impacts[0]->id}/decision", ['decision' => 'accept'])->assertOk();
+        $this->assertSame(1, PresetApplication::where('company_id', $co->id)->where('family_key', 'planning_drivers')->count());
+    }
+
+    public function test_establishment_conventions_are_never_assigned_implicitly(): void
+    {
+        // two conventions declared by the head office : no default proposed, the client chooses
+        Http::fake(['https://registry.test/search?q=552000002*' => Http::response(['results' => [['siren' => '552000002', 'activite_principale' => '52.10B', 'etat_administratif' => 'A',
+            'siege' => ['siret' => '55200000200019', 'liste_idcc' => ['0016', '2216']], 'complements' => ['liste_idcc' => ['0016', '2216']]]]])]);
+        $r = $this->postJson('/api/register/lookup', ['jobdomain_key' => 'logistique', 'market_key' => 'FR', 'siret' => '55200000200019'])->assertOk()->json();
+        $this->assertSame([null, true], [$r['suggested'], $r['needs_choice']]);
+
+        // after a signup, no establishment receives a convention by itself
+        $co = $this->register(['convention_collective_id' => $this->transport->id, 'convention_confirmed' => true]);
+        CompanyConventionEvidence::refreshFor($co->forceFill(['siret' => '43369186201255']), app(CompanyRegistry::class));
+        $this->assertSame(0, Establishment::withoutGlobalScopes()->where('company_id', $co->id)->whereNotNull('convention_collective_id')->count());
+
+        // assigning one is explicit, justified, and its sub-sector must belong to ITS convention
+        $owner = \App\Core\Models\User::find($co->memberships()->where('role', 'owner')->value('user_id'));
+        \App\Core\Modules\CompanyModule::updateOrCreate(['company_id' => $co->id, 'module_key' => 'workforce'], ['is_enabled_for_company' => true]);
+        $api = fn () => $this->actingAs($owner)->withHeaders(['X-Company-Id' => $co->id]);
+        $api()->postJson('/api/workforce/establishments', ['name' => 'Entrepôt alimentaire', 'convention_collective_id' => $this->food->id])->assertStatus(422); // no justification
+        $api()->postJson('/api/workforce/establishments', ['name' => 'Entrepôt alimentaire', 'convention_collective_id' => $this->food->id, 'activity_label' => 'Entreposage alimentaire',
+            'convention_justification' => 'Activité réelle de cet établissement', 'convention_scope' => 'prestations_logistiques'])->assertStatus(422)->assertJsonValidationErrors('convention_scope');
+    }
+
+    public function test_unvalidated_rules_are_never_presented_as_compliant(): void
+    {
+        $p = $this->postJson('/api/register/preview', ['jobdomain_key' => 'logistique', 'market_key' => 'FR', 'plan_key' => 'starter', 'convention_collective_id' => $this->transport->id,
+            'convention_scope' => 'prestations_logistiques'])->assertOk()->json();
+        foreach ($p['work'] as $key => $w) {
+            $rule = \App\Core\Markets\MarketRuleSet::query()->where('market_key', 'FR')->where('domain', 'workforce')->get()->first(fn ($r) => str_contains($key, 'rest') ? str_starts_with($r->rule_key, 'rest_daily') : true);
+            if ($w['from'] === 'country' && $rule && $rule->effectiveReviewStatus() !== 'validated') {
+                $this->assertFalse($w['verified'], "{$key} comes from a rule to review");
+            }
+        }
+        $this->assertGreaterThan(0, $p['to_verify']);
+        $this->assertNotContains('notice_period', array_column($p['functions'], 'title'));
+        // the unvalidated notice is never in what the company receives
+        $co = $this->register(['convention_collective_id' => $this->transport->id, 'convention_confirmed' => true, 'convention_scope' => 'prestations_logistiques']);
+        $conf = app(\App\Modules\Workforce\Conventions\CompanyConfigurationResolver::class)->resolve(['company' => $co, 'category' => 'ouvrier']);
+        $this->assertSame('blocked_not_validated', $conf['provisions']['contract'][0]['status']);
+        $this->assertNull($conf['provisions']['contract'][0]['value']);
     }
 
     // ── O8 : existing companies are only proposed what they lack ─────────────────────────────────────────────

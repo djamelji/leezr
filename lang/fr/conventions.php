@@ -27,6 +27,7 @@ return [
         'other' => 'Disposition de votre convention',
     ],
     'kinds' => [
+        'preset_families' => 'Presets proposés par votre convention',
         'leave_types' => 'Types d\'absence prévus par votre convention',
         'functions' => 'Nouvelles fonctions proposées par votre convention',
         'contracts' => 'Vos contrats en cours',

@@ -57,7 +57,9 @@ final class RegistrationPreview
         $docLabels = DocumentType::query()->whereNull('company_id')->whereIn('code', array_column($c['documents'], 'code'))->pluck('label', 'code');
         $work = collect(['daily_rest_min_hours' => $c['work_time'], 'weekly_hours_max' => $c['work_time'], 'min_duration_minutes' => $c['breaks']])
             ->map(fn ($section, $key) => isset($section[$key]) ? ['value' => $section[$key]['value'], 'from' => $section[$key]['source'] === 'convention' ? 'convention' : 'country',
-                'flagged' => $section[$key]['blocked'] !== []] : null)->filter()->all();
+                'flagged' => $section[$key]['blocked'] !== [],
+                // ADR-918.1 : never shown as compliant unless the rule it comes from is legally VALIDATED
+                'verified' => ($section[$key]['review_status'] ?? null) === 'validated' && $section[$key]['blocked'] === []] : null)->filter()->all();
 
         return [
             'convention' => $cc ? ['id' => $cc->id, 'name' => $cc->short_name, 'idcc' => $cc->idcc] : null,

@@ -81,7 +81,8 @@ final class WorkingTimeSetupService
         // each with a plain explanation ; never chosen for the company (`single_match` may only pre-select)
         $discovery = app(\App\Modules\Workforce\Conventions\ConventionDiscovery::class)->forCompany($this->company);
         $suggestedIds = array_column($discovery['candidates'], 'id');
-        $available = ConventionCollective::active()->forMarket((string) $market)->orderBy('short_name')->get();
+        $available = ConventionCollective::active()->forMarket((string) $market)->orderBy('short_name')->get()
+            ->filter(fn ($c) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $c->idcc))->values(); // ADR-918.1 : 9999/9998 are not conventions
         $present = fn ($cc) => $cc ? ['id' => $cc->id, 'idcc' => $cc->idcc, 'name' => $cc->short_name, 'full_name' => $cc->full_name, 'verified' => $cc->verified_at !== null,
             'version' => $cc->version_label, 'effective_from' => $cc->effective_from?->toDateString(), 'source' => $cc->legal_source_url,
             // C1 : a convention rule counts as verified (and applies) only once validated by the legal reviewer

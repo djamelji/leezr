@@ -20,7 +20,8 @@ final class ConventionDiscovery
     {
         $curated = collect($jd->convention_refs ?? [])->where('market_key', $marketKey)->pluck('convention_collective_id')->filter()->map(fn ($id) => (int) $id)->all();
         $codes = self::codes($jd->activity_codes[$marketKey] ?? []);
-        $all = ConventionCollective::query()->forMarket($marketKey)->when($activeOnly, fn ($q) => $q->active())->orderBy('short_name')->get();
+        $all = ConventionCollective::query()->forMarket($marketKey)->when($activeOnly, fn ($q) => $q->active())->orderBy('short_name')->get()
+            ->filter(fn ($cc) => Sources\ConventionIdcc::isConvention((string) $cc->idcc)); // ADR-918.1 : never a « no convention » marker
 
         return $all->map(function (ConventionCollective $cc) use ($curated, $codes) {
             $criteria = self::codes($cc->activity_criteria['codes'] ?? []);

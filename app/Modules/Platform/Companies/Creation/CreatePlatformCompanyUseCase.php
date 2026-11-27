@@ -74,9 +74,6 @@ final class CreatePlatformCompanyUseCase
                     'organization' => (bool) ($data['initialization']['organization'] ?? false),
                 ]);
                 CompanyProvisioner::applyIdentity($company, $data['company']['legal_status_key'] ?? null, $this->dynamicFields($data), (bool) ($data['company']['billing_same_as_company'] ?? true));
-                // ADR-918 : the same convention step as the public signup (only a confirmed convention ; its validated presets)
-                \App\Modules\Workforce\Conventions\CompanyConventionSetup::atCreation($company, isset($data['convention']['id']) ? (int) $data['convention']['id'] : null,
-                    (bool) ($data['convention']['confirmed'] ?? false), $data['convention']['scope'] ?? null, $user->id);
 
                 // subscription BEFORE modules : an add-on activated during a trial is never invoiced at creation
                 $subscription = Subscription::create([
@@ -98,6 +95,9 @@ final class CreatePlatformCompanyUseCase
                     }
                 }
 
+                // ADR-918 : AFTER the chosen modules (their convention presets apply now) — the same convention step as the public signup (only a confirmed convention ; its validated presets)
+                \App\Modules\Workforce\Conventions\CompanyConventionSetup::atCreation($company, isset($data['convention']['id']) ? (int) $data['convention']['id'] : null,
+                    (bool) ($data['convention']['confirmed'] ?? false), $data['convention']['scope'] ?? null, $user->id);
                 $presets = array_map(fn ($p) => is_array($p) ? array_intersect_key($p, ['skipped' => 1, 'applied' => 1]) : [], (array) ($init['summary']['presets'] ?? []));
                 $creation->update([
                     'company_id' => $company->id,

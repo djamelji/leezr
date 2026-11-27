@@ -188,6 +188,9 @@ const decide = async (item, decision) => {
           <VListItemSubtitle v-if="i.kind === 'functions'">
             {{ t('conventionChanges.functions', { list: (i.functions || []).map(f => f.title).join(', ') }) }}
           </VListItemSubtitle>
+          <VListItemSubtitle v-else-if="i.kind === 'preset_families'">
+            {{ t('conventionChanges.presetFamilies', { n: (i.preset_families || []).length }) }}
+          </VListItemSubtitle>
           <VListItemSubtitle v-else-if="i.kind === 'leave_types'">
             {{ t('conventionChanges.leaveTypes', { list: (i.leave_types || []).map(l => l.label).join(', ') }) }}
           </VListItemSubtitle>
@@ -206,7 +209,7 @@ const decide = async (item, decision) => {
                 :data-test="`convention-change-accept-${i.id}`"
                 @click="decide(i, 'accept')"
               >
-                {{ t(i.kind === 'functions' ? 'conventionChanges.createFunctions' : (i.kind === 'leave_types' ? 'conventionChanges.createLeaveTypes' : 'conventionChanges.adopt')) }}
+                {{ t(i.kind === 'functions' ? 'conventionChanges.createFunctions' : (i.kind === 'leave_types' ? 'conventionChanges.createLeaveTypes' : (i.kind === 'preset_families' ? 'conventionChanges.applyPresets' : 'conventionChanges.adopt'))) }}
               </VBtn>
               <VBtn
                 size="small"
@@ -216,7 +219,7 @@ const decide = async (item, decision) => {
                 :data-test="`convention-change-decline-${i.id}`"
                 @click="decide(i, 'decline')"
               >
-                {{ t(['functions', 'leave_types'].includes(i.kind) ? 'conventionChanges.notNow' : 'conventionChanges.keepMine') }}
+                {{ t(['functions', 'leave_types', 'preset_families'].includes(i.kind) ? 'conventionChanges.notNow' : 'conventionChanges.keepMine') }}
               </VBtn>
             </div>
           </template>

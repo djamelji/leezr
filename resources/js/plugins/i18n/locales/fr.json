@@ -5678,7 +5678,8 @@
         "country": "règle du pays"
       },
       "toVerify": "{n} point(s) de votre convention sont en cours de vérification juridique : ils ne sont pas appliqués pour l'instant, sans aucun calcul supposé.",
-      "needsOptions": "Vos fonctions, congés et règles de temps de travail seront utilisés avec : {list}. Ces options ne sont pas cochées : choisissez-les ci-dessous si vous le souhaitez, ou plus tard."
+      "needsOptions": "Vos fonctions, congés et règles de temps de travail seront utilisés avec : {list}. Ces options ne sont pas cochées : choisissez-les ci-dessous si vous le souhaitez, ou plus tard.",
+      "unverified": "non encore vérifiée juridiquement"
     }
   },
   "onboarding": {
@@ -13137,6 +13138,20 @@
       "adminLastName": "Indiquez le nom de l'administrateur.",
       "adminEmail": "Indiquez une adresse e-mail valide pour l'administrateur.",
       "adminChecking": "Vérification de l'adresse en cours, réessayez dans un instant."
+    },
+    "convention": {
+      "title": "Convention collective",
+      "hint": "Proposée à partir de l'activité et des déclarations officielles de l'entreprise. N'est enregistrée que si le client l'a confirmée.",
+      "lookup": "Rechercher",
+      "choice": "Convention du client",
+      "none": "Aucune pour l'instant",
+      "scope": "Activité dans la convention",
+      "scopeUnknown": "Non précisée",
+      "confirmed": "Le client a confirmé cette convention",
+      "notConfirmed": "Non confirmée par le client : rien ne sera enregistré, son accueil lui demandera de la confirmer.",
+      "establishments": "Ses autres établissements déclarent : {list}. Elles seront attribuées établissement par établissement, jamais automatiquement.",
+      "summary": "Convention",
+      "summaryNone": "Non renseignée (à confirmer par le client)"
     }
   },
   "catalogTexts": {
@@ -16550,7 +16565,9 @@
       "nothing": "Rien à ajouter : votre espace contient déjà ce que prévoit votre convention.",
       "establishment": "Un de vos établissements déclare « {name} » : attribuez-la à l'établissement concerné.",
       "establishmentLink": "Ouvrir les établissements"
-    }
+    },
+    "presetFamilies": "{n} réglage(s) prêt(s) pour vos modules",
+    "applyPresets": "Appliquer"
   },
   "jobdomainConventions": {
     "codesTitle": "Codes d'activité du métier",

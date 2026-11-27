@@ -37,7 +37,7 @@ final class CompanyConventionChanges
                 return ['id' => $i->id, 'kind' => $kind, 'title' => $this->title($kind, $key), 'treatment' => $i->treatment, 'status' => $i->status,
                     'effective_from' => $i->effective_from?->toDateString(), 'decidable' => $i->treatment === 'company_confirmation' && $i->status === 'proposed',
                     'current' => $i->detail['current'] ?? null, 'proposed' => $i->detail['value_from_date'] ?? ($i->detail['proposed'] ?? null),
-                    'functions' => $i->detail['functions'] ?? null, 'leave_types' => $i->detail['leave_types'] ?? null, 'customised' => (bool) ($i->detail['customised_by_company'] ?? false),
+                    'functions' => $i->detail['functions'] ?? null, 'leave_types' => $i->detail['leave_types'] ?? null, 'preset_families' => $i->detail['preset_families'] ?? null, 'customised' => (bool) ($i->detail['customised_by_company'] ?? false),
                     'previous_value_kept' => (bool) ($i->detail['previous_value_kept'] ?? false), 'contracts' => $i->detail['current_contracts'] ?? null];
             })->all();
     }
@@ -71,6 +71,18 @@ final class CompanyConventionChanges
             }
 
             return ['functions_created' => $created];
+        }
+        if ($kind === 'preset_families') {
+            $applied = [];
+            foreach ((array) ($i->detail['preset_families'] ?? []) as $pf) {
+                $preset = \App\Core\Presets\PresetService::familyVersions($pf['kind'], $pf['family_key'])->firstWhere('version', $pf['version']);
+                if ($preset && ! \App\Core\Presets\PresetApplication::where('company_id', $company->id)->where('family_key', $pf['family_key'])->exists()) {
+                    \App\Core\Presets\PresetService::apply($company, $preset, null, 'user', null);
+                    $applied[] = $pf['family_key'];
+                }
+            }
+
+            return ['preset_families_applied' => $applied];
         }
         if ($kind === 'leave_types') {
             $created = [];

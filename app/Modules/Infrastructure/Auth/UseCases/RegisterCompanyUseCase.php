@@ -88,13 +88,14 @@ class RegisterCompanyUseCase
             CompanyProvisioner::initializeActivity($company, $data->jobdomainKey, $user->id);
             CompanyProvisioner::applyIdentity($company, $data->legalStatusKey, $checkedFields['values'], $data->billingSameAsCompany);
 
-            // ADR-918 : the confirmed convention and its presets (same step as the Platform creation) — no module activated here
-            \App\Modules\Workforce\Conventions\CompanyConventionSetup::atCreation($company, $data->conventionId, $data->conventionConfirmed, $data->conventionScope, $user->id);
-
             // ADR-300: Activate selected addon modules at registration
             foreach ($data->addonKeys as $addonKey) {
                 ModuleActivationEngine::enable($company, $addonKey);
             }
+
+            // ADR-918 : the confirmed convention and its presets, AFTER the modules the client chose (same step as the
+            // Platform creation) — no module activated here
+            \App\Modules\Workforce\Conventions\CompanyConventionSetup::atCreation($company, $data->conventionId, $data->conventionConfirmed, $data->conventionScope, $user->id);
 
             // ADR-231: Create subscription at registration
             if ($isFree) {

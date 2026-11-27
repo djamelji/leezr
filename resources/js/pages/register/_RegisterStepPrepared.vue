@@ -178,7 +178,11 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
               v-for="(w, k) in preview.work"
               :key="k"
             >
-              {{ t('register.intelligent.work.' + k, { v: w.value ?? '—', u: WORK[k] }) }} — {{ t('register.intelligent.from.' + w.from) }}
+              {{ t('register.intelligent.work.' + k, { v: w.value ?? '—', u: WORK[k] }) }} — {{ t('register.intelligent.from.' + w.from) }}<span
+                v-if="!w.verified"
+                class="text-warning"
+                data-test="register-work-unverified"
+              > · {{ t('register.intelligent.unverified') }}</span>
             </div>
           </VCardText>
         </VCard>

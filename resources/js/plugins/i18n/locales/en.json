@@ -5678,7 +5678,8 @@
         "country": "country rule"
       },
       "toVerify": "{n} item(s) of your agreement are under legal review: they are not applied for now, with no assumed calculation.",
-      "needsOptions": "Your functions, leaves and working-time rules are used with: {list}. These options are not ticked: choose them below if you wish, or later."
+      "needsOptions": "Your functions, leaves and working-time rules are used with: {list}. These options are not ticked: choose them below if you wish, or later.",
+      "unverified": "not legally verified yet"
     }
   },
   "onboarding": {
@@ -13137,6 +13138,20 @@
       "adminLastName": "Enter the administrator's last name.",
       "adminEmail": "Enter a valid e-mail address for the administrator.",
       "adminChecking": "The address is being checked, try again in a moment."
+    },
+    "convention": {
+      "title": "Collective agreement",
+      "hint": "Proposed from the activity and the company's official declarations. Recorded only if the client confirmed it.",
+      "lookup": "Search",
+      "choice": "Client's agreement",
+      "none": "None for now",
+      "scope": "Activity within the agreement",
+      "scopeUnknown": "Not specified",
+      "confirmed": "The client confirmed this agreement",
+      "notConfirmed": "Not confirmed by the client: nothing will be recorded, their home page will ask them to confirm it.",
+      "establishments": "Its other establishments declare: {list}. They will be assigned establishment by establishment, never automatically.",
+      "summary": "Agreement",
+      "summaryNone": "Not provided (to be confirmed by the client)"
     }
   },
   "accessState": {
@@ -16533,7 +16548,9 @@
       "nothing": "Nothing to add: your workspace already holds what your agreement provides.",
       "establishment": "One of your establishments declares “{name}”: assign it to the establishment concerned.",
       "establishmentLink": "Open establishments"
-    }
+    },
+    "presetFamilies": "{n} setting(s) ready for your modules",
+    "applyPresets": "Apply"
   },
   "jobdomainConventions": {
     "codesTitle": "Activity codes of the trade",

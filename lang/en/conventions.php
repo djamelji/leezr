@@ -27,6 +27,7 @@ return [
         'other' => 'Provision of your agreement',
     ],
     'kinds' => [
+        'preset_families' => 'Presets proposed by your agreement',
         'leave_types' => 'Absence types provided by your agreement',
         'functions' => 'New functions proposed by your agreement',
         'contracts' => 'Your current contracts',

@@ -78,7 +78,7 @@ final class ConventionPresetApplier
         }
 
         return DB::transaction(function () use ($company, $plan, $actorId) {
-            $created = ['functions' => [], 'leave_types' => [], 'preset_families' => []];
+            $created = ['functions' => [], 'leave_types' => [], 'preset_families' => [], 'deferred_preset_families' => []];
             foreach ($plan['functions'] as $f) {
                 $role = JobRole::withoutGlobalScopes()->firstOrCreate(['company_id' => $company->id, 'title' => mb_substr($f['title'], 0, 255)],
                     ['source' => 'preset', 'preset_item_key' => mb_substr('convention:'.$company->default_convention_collective_id.':'.\Illuminate\Support\Str::slug($f['title']), 0, 191),
@@ -96,7 +96,8 @@ final class ConventionPresetApplier
                         PresetService::apply($company, $preset, null, 'system', null);
                         $created['preset_families'][] = $pf['family_key'];
                     } catch (\Illuminate\Validation\ValidationException) {
-                        // a preset needing an inactive module is not applied (never activates the module)
+                        // needs a module the company has not (yet) : kept for later — proposed when the module is activated
+                        $created['deferred_preset_families'][] = $pf['family_key'];
                     }
                 }
             }
@@ -126,16 +127,26 @@ final class ConventionPresetApplier
         $haveLeave = LeaveType::withoutGlobalScopes()->where('company_id', $company->id)->pluck('code')->all();
         $functions = array_values(array_filter($plan['functions'], fn ($f) => ! in_array(mb_strtolower($f['title']), $haveRoles, true)));
         $leave = array_values(array_filter($plan['leave_types'], fn ($l) => ! in_array(mb_substr('conv_'.$l['event'], 0, 50), $haveLeave, true)));
-        if ($functions === [] && $leave === []) {
+        // preset families of the convention not applied yet, whose modules are NOW active
+        $families = array_values(array_filter($plan['preset_families'], function ($pf) use ($company) {
+            $preset = PresetService::familyVersions($pf['kind'], $pf['family_key'])->firstWhere('version', $pf['version']);
+
+            return $preset && ! PresetApplication::where('company_id', $company->id)->where('family_key', $pf['family_key'])->exists() && PresetService::missingModules($company, $preset) === [];
+        }));
+        $pending = ConventionChangeImpact::query()->where('company_id', $company->id)->where('status', 'proposed')->pluck('item')->all();
+        $functions = in_array('functions:align', $pending, true) ? [] : $functions; // never the same proposal twice
+        $leave = in_array('leave_types:align', $pending, true) ? [] : $leave;
+        $families = in_array('preset_families:align', $pending, true) ? [] : $families;
+        if ($functions === [] && $leave === [] && $families === []) {
             return ['suggested' => 0];
         }
         $change = ConventionChange::create(['convention_collective_id' => $company->default_convention_collective_id, 'kind' => 'alignment',
             'effective_from' => now()->toDateString(), 'after' => ['company_id' => $company->id, 'scope' => $company->convention_scope], 'status' => 'analysed']);
         $n = 0;
-        foreach (['functions' => $functions, 'leave_types' => $leave] as $kind => $items) {
+        foreach (['functions' => $functions, 'leave_types' => $leave, 'preset_families' => $families] as $kind => $items) {
             if ($items !== []) {
                 ConventionChangeImpact::create(['convention_change_id' => $change->id, 'company_id' => $company->id, 'item' => $kind.':align', 'treatment' => 'company_confirmation',
-                    'effective_from' => now()->toDateString(), 'detail' => [$kind === 'functions' ? 'functions' : 'leave_types' => $items, 'origin' => 'alignment'], 'status' => 'proposed']);
+                    'effective_from' => now()->toDateString(), 'detail' => [$kind => $items, 'origin' => 'alignment'], 'status' => 'proposed']);
                 $n++;
             }
         }

@@ -31810,3 +31810,16 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 **Migration** `2026_12_31_000015_adr918_onboarding_convention_scope` (additive) — clone only; leezr/DEV/PROD need a distinct GO, as do outbound calls to the official directory.
 
 **Consequences / limits.** Convention items used by optional modules (HR, leave) stay inactive until the client ticks them. Minimum wages are reference amounts only. The Platform creation API accepts the confirmed convention (same engine as the signup, parity tested) ; its wizard screen does not show the convention step yet. Evidence: `docs/bmad/leezr-finition/adr918/`.
+
+## ADR-918.1 — Onboarding closure: presets whatever the options, Platform creation screen, establishment conventions, no assumed compliance (2026-11-27, LOCAL — clones only)
+
+**Context.** Before closing the onboarding the owner asked to check five points: convention presets prepared whatever the commercial options, Platform creation UI with the convention confirmation, no incorrect implicit legal attribution for establishments, unvalidated rules never shown as compliant, desktop / mobile recipe with effective permissions.
+
+**Decision.**
+1. Convention presets (functions, absence types) are created at creation whatever the options. The convention step now runs AFTER the modules chosen at creation, so presets of included / chosen modules apply at once; families needing a module the company does not have are recorded as deferred and, when the module is activated later (`ModuleEnabled`), PROPOSED once to the company (accept applies them, nothing written before). No module is ever activated by the convention.
+2. Platform creation wizard: « Convention collective » card in the company step (same lookup and candidates as the signup, sub-sector, « the client confirmed this convention », other establishments, items to verify), identity pre-filled from the official directory, convention in the summary; recorded only if confirmed.
+3. Establishments: never assigned a convention by Leezr; their own convention needs activity and justification (C2.1), their sub-sector must exist in THAT convention (server check); DSN « no convention » markers (9999 / 9998) are never offered as a convention (establishments, working-time assistant, discovery, creation).
+4. The signup preview marks every working-time value that does not come from a legally validated rule « not legally verified yet »; unvalidated provisions stay blocked.
+5. Recipe on clone: Platform creation (creator operator) desktop, Company Convention tab owner / HR manager desktop + phone, view-only profiles refused (403 page and API), establishment drawer desktop + phone, Platform JobDomain conventions for a view-only and a managing operator. Evidence `docs/bmad/leezr-finition/adr918/` (`platform-create-*`, `perm-*`, `permissions-recipe.json`).
+
+**Consequences.** No migration added. A fictitious E2E fixture convention uses IDCC 9999 (« CC Beta »): engines still read it when assigned, it is only no longer offered for selection.
