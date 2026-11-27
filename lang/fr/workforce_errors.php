@@ -166,4 +166,8 @@ return [
     'payroll_hourly_zero' => 'Taux horaire nul pour :p1.',
     'payroll_daily_zero' => 'Taux journalier nul pour :p1.',
     'payroll_weekly_invalid' => 'Durée hebdomadaire invalide (:p1) pour :p2.',
+    // ADR-912 (U4) — batch approval refusals
+    'batch_not_submitted' => 'Cette feuille n\'est plus en attente de validation.',
+    'batch_own_timesheet' => 'Vous ne validez pas votre propre feuille de temps.',
+    'batch_out_of_scope' => 'Feuille hors de votre périmètre de validation.',
 ];

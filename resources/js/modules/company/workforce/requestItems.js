@@ -2,8 +2,8 @@
 // validations », the HR cockpit work centre and the home entry band: same wording, icon and tone everywhere.
 import { displayLocale } from '@/utils/datetime'
 
-export const REQUEST_ICON = { presence_incident: 'tabler-user-exclamation', time_correction: 'tabler-clock-edit', document: 'tabler-file-search', expense: 'tabler-receipt', day_declaration: 'tabler-calendar-check', leave: 'tabler-beach', timesheet: 'tabler-clock-check', shift_swap: 'tabler-arrows-exchange', amendment: 'tabler-file-plus' }
-export const REQUEST_TONE = { presence_incident: 'error', time_correction: 'error', document: 'info', expense: 'warning', day_declaration: 'success', leave: 'secondary', timesheet: 'info', shift_swap: 'primary', amendment: 'warning' }
+export const REQUEST_ICON = { presence_incident: 'tabler-user-exclamation', time_correction: 'tabler-clock-edit', document: 'tabler-file-search', expense: 'tabler-receipt', day_declaration: 'tabler-calendar-check', leave: 'tabler-beach', timesheet: 'tabler-clock-check', shift_swap: 'tabler-arrows-exchange', amendment: 'tabler-file-plus', access: 'tabler-shield-check' }
+export const REQUEST_TONE = { presence_incident: 'error', time_correction: 'error', document: 'info', expense: 'warning', day_declaration: 'success', leave: 'secondary', timesheet: 'info', shift_swap: 'primary', amendment: 'warning', access: 'warning' }
 
 export function describeRequest(i, t, locale) {
   const loc = displayLocale(typeof locale === 'string' ? locale : locale?.value)
@@ -19,6 +19,7 @@ export function describeRequest(i, t, locale) {
   if (i.type === 'document') return t('requests.document', { count: s.count || 0 })
   if (i.type === 'expense') return `${t('requests.expense', { amount: new Intl.NumberFormat(loc, { style: 'currency', currency: s.currency || 'EUR' }).format(s.amount), category: t(`expenses.categories.${s.category}`), date: fmt(s.date) })} · ${t(s.receipt ? 'expenses.withReceipt' : 'expenses.withoutReceipt')}` // ADR-898
   if (i.type === 'day_declaration') return t('requestsDay.day', { kind: t(`myTime.kinds.${s.kind}`), date: fmt(s.date) })
+  if (i.type === 'access') return t('requests.access', { role: s.role || '' }) // ADR-912 (U1)
   if (i.type === 'amendment') return t('requests.amendment', { kind: t(`amendments.types.${s.kind}`), date: fmt(s.effective_date) })
 
   return ''

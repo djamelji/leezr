@@ -28,6 +28,7 @@ class DocumentsModule implements ModuleDefinition
                 routeNames: ['company-documents-tab'],
                 documentSearchSources: [\App\Modules\Core\Documents\Search\CompanyDocumentsSearchSource::class, \App\Modules\Core\Documents\Search\PersonDocumentsSearchSource::class], // ADR-778
                 priorityProviders: [\App\Modules\Core\Documents\Home\DocumentsHomePriorities::class], // ADR-776
+                decisionProviders: [\App\Modules\Core\Documents\Home\DocumentsDecisions::class], // ADR-912 (U1)
                 actions: [ // ADR-775
                     ['key' => 'documents.request', 'space' => 'documents', 'icon' => 'tabler-file-import', 'to' => ['name' => 'company-documents-tab', 'params' => ['tab' => 'people'], 'query' => ['new' => 'request']], 'permission' => 'documents.manage', 'home' => true, 'primary' => true, 'sort' => 10], // ADR-778 : ouvre la demande
                     ['key' => 'documents.deposit', 'space' => 'documents', 'icon' => 'tabler-file-upload', 'to' => ['name' => 'company-documents-tab', 'params' => ['tab' => 'company'], 'query' => ['new' => 'deposit']], 'permission' => 'documents.manage', 'home' => true, 'sort' => 20], // ADR-778 : ouvre le dépôt

@@ -18,15 +18,19 @@ class WorkforceHomePriorities implements HomePriorityProvider
         'signatures_pending' => 'documents', 'payroll_to_control' => 'payroll',
     ];
 
+    private const DECISIONS = ['leave_to_approve', 'timesheets_to_approve', 'time_anomalies'];
+
     public function priorities(HomeContext $home): array
     {
         if (! $home->can('workforce.view')) {
             return [];
         }
 
-        return array_map(
+        // ADR-912 (U1) — what is a DECISION (leave, timesheets, punches and incidents) is listed once, in « À décider »
+        // (WorkforceDecisions) : the home keeps the dated watch items only, so no figure is counted twice.
+        return array_values(array_map(
             fn (array $p) => $p + ['space' => self::SPACE[$p['key']] ?? 'team'],
-            HomePrioritiesReadModel::forRequest($home->request)['priorities'] ?? [],
-        );
+            array_filter(HomePrioritiesReadModel::forRequest($home->request)['priorities'] ?? [], fn (array $p) => ! in_array($p['key'], self::DECISIONS, true)),
+        ));
     }
 }

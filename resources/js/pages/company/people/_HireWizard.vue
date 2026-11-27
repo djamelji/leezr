@@ -7,12 +7,14 @@
 // Aucun compte, aucun droit, aucun contrat n'est créé ici : la finalisation et l'accès sont des étapes explicites.
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
+import { useCatalogText } from '@/composables/useCatalogText'
 
 const props = defineProps({ isDialogVisible: { type: Boolean, default: false } })
 const emit = defineEmits(['update:isDialogVisible', 'created'])
 const { t, te } = useI18n()
 const itemLabel = i => (i.kind === 'document' && te(`documents.type.${i.code}`) ? t(`documents.type.${i.code}`) : i.label)
 const { toast } = useAppToast()
+const { moduleName } = useCatalogText()
 
 const step = ref(1)
 const jobs = ref([])
@@ -60,7 +62,8 @@ const toggle = item => {
   next[key] ? delete next[key] : (next[key] = { required: item.suggested_required && item.required_allowed })
   selected.value = next
 }
-const sourceText = s => t(`onboardingFile.source.${s.kind}`, { module: s.module || '' }) + (s.required ? ` · ${t('onboardingFile.required')}` : '')
+// ADR-912 U0 (UX-13) — the feature's business name (catalog), never the internal module name
+const sourceText = s => t(`onboardingFile.source.${s.kind}`, { module: s.module_key ? moduleName(s.module_key, s.module || '') : (s.module || '') }) + (s.required ? ` · ${t('onboardingFile.required')}` : '')
 // ADR-818 : plus de bouton bloqué sans explication — chaque champ manquant est nommé.
 const missing = computed(() => step.value !== 1 ? [] : [
   !form.value.first_name && t('onboardingFile.firstName'),

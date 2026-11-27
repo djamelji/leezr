@@ -4,10 +4,12 @@
 // Tout statut est calculé par le serveur ; l'interface ne garde que les choix en attente.
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
+import { useCatalogText } from '@/composables/useCatalogText'
 
 const emit = defineEmits(['changed'])
 const { t, te } = useI18n()
 const { toast } = useAppToast()
+const { moduleName } = useCatalogText()
 const docLabel = (code, fallback) => (code && te(`documents.type.${code}`) ? t(`documents.type.${code}`) : fallback)
 
 const modules = ref([])
@@ -77,7 +79,7 @@ const refLabel = (m, ref) => {
   <AppSettingsGroup
     v-for="m in modules"
     :key="m.module_key"
-    :title="t('requirementsCfg.modules.title', { name: m.name })"
+    :title="t('requirementsCfg.modules.title', { name: moduleName(m.module_key, m.name) })"
     :description="t(`requirementsCfg.modules.state.${m.state}`)"
     :data-test="`module-proposals-${m.module_key}`"
   >
@@ -85,7 +87,7 @@ const refLabel = (m, ref) => {
       v-if="summary(m)"
       class="req-empty"
     >
-      {{ t('requirementsCfg.modules.brings', { name: m.name }) }} {{ summary(m) }}
+      {{ t('requirementsCfg.modules.brings', { name: moduleName(m.module_key, m.name) }) }} {{ summary(m) }}
     </p>
     <div
       v-for="p in m.proposals"

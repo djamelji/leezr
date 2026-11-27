@@ -70,6 +70,7 @@ export const usePayrollStore = defineStore('workforcePayroll', {
           lines_summary: data.lines_summary ?? null,
           calculation_totals: data.calculation_totals ?? null,
           anomaly_work_models: data.anomaly_work_models ?? {},
+          staleness: data.staleness ?? null, // ADR-912 (U5)
         }
 
         return data

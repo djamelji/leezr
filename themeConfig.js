@@ -17,20 +17,24 @@ export const { themeConfig, layoutConfig } = defineThemeConfig({
       enable: true,
       defaultLocale: 'fr',
       langConfig: [
+        // ADR-912 U0 (UX-20) — each language is named in its own language. Arabic is translated at ~4 %: it is no
+        // longer offered as a NEW choice (`selectable: false`) but stays configured so an account that already
+        // chose it keeps its preference and its right-to-left layout.
+        {
+          label: 'Français',
+          i18nLang: 'fr',
+          isRTL: false,
+        },
         {
           label: 'English',
           i18nLang: 'en',
           isRTL: false,
         },
         {
-          label: 'French',
-          i18nLang: 'fr',
-          isRTL: false,
-        },
-        {
-          label: 'Arabic',
+          label: 'العربية',
           i18nLang: 'ar',
           isRTL: true,
+          selectable: false,
         },
       ],
     },

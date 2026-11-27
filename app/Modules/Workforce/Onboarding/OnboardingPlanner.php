@@ -36,7 +36,7 @@ final class OnboardingPlanner
         $activations = \App\Core\Fields\FieldActivation::where('company_id', $this->company->id)->where('enabled', true)->pluck('required_override', 'field_definition_id');
         $proposals = collect((new CompanyModuleContributions($this->company))->overview())
             ->flatMap(fn ($m) => collect($m['proposals'])->filter(fn ($p) => in_array($p['status'], ['optional', 'proposed_required'], true))
-                ->map(fn ($p) => ['key' => $p['kind'].':'.$p['code'], 'module' => $m['name'], 'required' => $p['status'] === 'proposed_required']))
+                ->map(fn ($p) => ['key' => $p['kind'].':'.$p['code'], 'module' => $m['name'], 'module_key' => $m['module_key'] ?? null, 'required' => $p['status'] === 'proposed_required']))
             ->groupBy('key');
 
         $items = [];
@@ -94,7 +94,7 @@ final class OnboardingPlanner
             $sources[] = ['kind' => 'configured', 'required' => (bool) $configured['required'], 'origin' => $configured['retained']['source'] ?? null];
         }
         foreach ($proposals as $p) {
-            $sources[] = ['kind' => 'module_proposal', 'required' => $p['required'], 'module' => $p['module']];
+            $sources[] = ['kind' => 'module_proposal', 'required' => $p['required'], 'module' => $p['module'], 'module_key' => $p['module_key'] ?? null];
         }
         $divergence = $historical && $configured && ($configured['waived'] || ! $configured['required'])
             ? 'historical_required_configured_not'

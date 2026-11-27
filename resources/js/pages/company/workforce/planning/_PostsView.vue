@@ -194,10 +194,10 @@ const toggleRow = async r => {
           class="mb-3 text-disabled"
         />
         <h6 class="text-h6 mb-1">
-          {{ t('planning.posts.empty.title', 'Aucune exigence de couverture configurée') }}
+          {{ t('planning.posts.noCoverage.title', 'Aucune exigence de couverture configurée') }}
         </h6>
         <p class="text-body-2 text-medium-emphasis mb-4">
-          {{ t('planning.posts.empty.subtitle', 'Définissez vos besoins par créneau et par poste pour suivre les affectations et les déficits.') }}
+          {{ t('planning.posts.noCoverage.subtitle', 'Définissez vos besoins par créneau et par poste pour suivre les affectations et les déficits.') }}
         </p>
         <VBtn
           v-if="canManage"
@@ -206,7 +206,7 @@ const toggleRow = async r => {
           data-test="posts-configure"
           @click="emit('open-coverage')"
         >
-          {{ t('planning.posts.empty.configure', 'Configurer la couverture') }}
+          {{ t('planning.posts.noCoverage.configure', 'Configurer la couverture') }}
         </VBtn>
       </VCardText>
     </VCard>

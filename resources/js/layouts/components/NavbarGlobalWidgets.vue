@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import { useNavStore } from '@/core/stores/nav'
@@ -36,7 +37,11 @@ const activeWidgets = computed(() => {
     .sort((a, b) => a.sortOrder - b.sortOrder)
 })
 
-const i18nEnabled = computed(() => themeConfig.app.i18n.enable && themeConfig.app.i18n.langConfig?.length)
+// ADR-912 U0 (UX-20) — only the languages offered as a choice, plus the one currently in use (a preference made
+// before a language was withdrawn is kept and stays visible, so the user can leave it).
+const { locale } = useI18n()
+const languages = computed(() => (themeConfig.app.i18n.langConfig || []).filter(l => l.selectable !== false || l.i18nLang === locale.value))
+const i18nEnabled = computed(() => themeConfig.app.i18n.enable && languages.value.length > 1)
 </script>
 
 <template>
@@ -46,9 +51,9 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && themeConfig.ap
   <!-- Desktop/tablette large : tous les outils inline -->
   <template v-if="mdAndUp">
     <NavBarI18n
-      aria-label="Langue"
+      :aria-label="$t('navbar.language')"
       v-if="i18nEnabled"
-      :languages="themeConfig.app.i18n.langConfig"
+      :languages="languages"
     />
     <component
       v-for="widget in activeWidgets"
@@ -62,7 +67,7 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && themeConfig.ap
   <!-- Mobile : outils secondaires regroupés dans un menu « plus » (reste accessible, cibles ≥44px) -->
   <IconBtn
     v-else
-    aria-label="Plus d'outils"
+    :aria-label="$t('navbar.moreTools')"
     data-test="navbar-more"
   >
     <VIcon icon="tabler-dots-vertical" />
@@ -80,11 +85,11 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && themeConfig.ap
         <VListItem v-if="i18nEnabled">
           <template #prepend>
             <NavBarI18n
-              aria-label="Langue"
-              :languages="themeConfig.app.i18n.langConfig"
+              :aria-label="$t('navbar.language')"
+              :languages="languages"
             />
           </template>
-          <VListItemTitle>{{ $t('navbar.language', 'Langue') }}</VListItemTitle>
+          <VListItemTitle>{{ $t('navbar.language') }}</VListItemTitle>
         </VListItem>
         <VListItem
           v-for="widget in activeWidgets"

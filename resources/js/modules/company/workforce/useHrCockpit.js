@@ -7,13 +7,18 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { $api } from '@/utils/api'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useCookie } from '@core/composable/useCookie'
+import { useDecisionsStore } from '@/core/stores/decisions'
+import { useAuthStore } from '@/core/stores/auth'
 
 const STATE_ORDER = { late: 0, presumed_absence: 1, anomaly: 2, awaiting: 3, present: 4, break: 5, upcoming: 6, unplanned: 7, done: 8, no_obligation: 9, absent: 10, outside_contract: 11 }
 
 export function useHrCockpit() {
   const data = ref(null)
-  const inbox = ref([])
-  const inboxError = ref(false)
+  // ADR-912 (U1) — the work centre reads THE « À décider » store (same rows, same total as the menu and the home)
+  const decisions = useDecisionsStore()
+  decisions.ensure(useAuthStore().currentCompanyId)
+  const inbox = computed(() => decisions.items)
+  const inboxError = computed(() => decisions.state === 'error')
   const assistant = ref(null)
   const loading = ref(true)
   const refreshing = ref(false)
@@ -29,12 +34,8 @@ export function useHrCockpit() {
     inflight = (async () => {
       try {
         const query = Object.fromEntries(Object.entries(filters.value || {}).filter(([, v]) => v))
-        const [c, r] = await Promise.all([
-          $api('/workforce/cockpit', { query }),
-          $api('/workforce/requests').then(x => { inboxError.value = false; return x }).catch(() => { inboxError.value = true; return null }),
-        ])
+        const [c] = await Promise.all([$api('/workforce/cockpit', { query }), decisions.load()])
         data.value = c
-        if (r) inbox.value = r.items || []
         failed.value = null
         now.value = Date.now()
       }
@@ -129,7 +130,7 @@ export function useHrCockpit() {
       presumed_absence: (d.presumed_absence || []).length,
       absent: (d.absent || []).length,
       anomalies: (d.anomalies || []).length,
-      inbox: inbox.value.length,
+      inbox: decisions.total,
       incidents: d.open_incidents ?? 0,
       headcount: d.headcount ?? 0,
     }

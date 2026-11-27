@@ -9,6 +9,7 @@ import AppSectionNavigation from '@/core/components/AppSectionNavigation.vue'
 import AppResponsiveDataView from '@/core/components/AppResponsiveDataView.vue'
 import AppAdaptiveDialog from '@/core/components/AppAdaptiveDialog.vue'
 import TimeCockpit from './_TimeCockpit.vue'
+import TimesheetBatchApprove from './_TimesheetBatchApprove.vue' // ADR-912 (U4)
 import TimeSpaceHeader from '@/components/workforce/TimeSpaceHeader.vue'
 import { formatMinutes } from '@/utils/workUnits'
 // PRODUCT-UX-2 (LOT B1) → ADR-729 (M6.A) — espace « Temps & présences » (pointage/RÉEL) : Aujourd'hui
@@ -118,9 +119,23 @@ const fetchEntries = async () => {
       perPage: entriesOptions.value.itemsPerPage,
       page: entriesOptions.value.page,
     })
+    openPendingEntry()
   } finally {
     entriesLoading.value = false
   }
+}
+
+// ADR-912 U0 (UX-08) — deep link « ?date=&employee=&entry= » (À décider, notifications): the list opens filtered on
+// the person's day and the correction of THAT punch opens directly (the server still checks perimeter and reason).
+const qd = typeof route.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(route.query.date) ? route.query.date : null
+if (qd) { entriesDateFrom.value = qd; entriesDateTo.value = qd }
+if (route.query.employee && Number(route.query.employee)) entriesEmployeeFilter.value = Number(route.query.employee)
+let pendingEntryId = route.query.entry ? Number(route.query.entry) : null
+function openPendingEntry() {
+  if (!pendingEntryId) return
+  const entry = (store.companyEntries || []).find(e => e.id === pendingEntryId)
+  pendingEntryId = null
+  if (entry && canCorrectEntry(entry)) openCorrection(entry)
 }
 
 watchDebounced([entriesDateFrom, entriesDateTo, entriesEmployeeFilter, entriesStatusFilter], () => {
@@ -502,6 +517,8 @@ const applyTsStatus = status => { tsStatusFilter.value = tsStatusFilter.value ==
 
 // ── Init ─────────────────────────────────────────────────────
 onMounted(() => {
+  // ADR-912 — a reader without the timesheet right (redirected to the planning) never calls the timesheet APIs (403)
+  if (!canTimesheet.value) return
   fetchEntries()
   fetchTimesheets()
   fetchStats()
@@ -509,7 +526,7 @@ onMounted(() => {
 })
 
 // ADR-878 — punches and timesheet decisions made elsewhere appear without reloading.
-useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
+useLiveRefresh(['time.', 'timesheet'], () => { if (canTimesheet.value) { fetchEntries(); fetchStats() } })
 
 </script>
 
@@ -847,8 +864,13 @@ useLiveRefresh(['time.', 'timesheet'], () => { fetchEntries(); fetchStats() })
       <!-- TAB: FEUILLES DE TEMPS                                 -->
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="timesheets">
-        <!-- Action bar -->
-        <div class="d-flex justify-end mb-4">
+        <!-- Action bar — ADR-912 (U4) : approve the ready sheets in one gesture, beside « Générer » -->
+        <div class="d-flex justify-end flex-wrap gap-2 mb-4">
+          <TimesheetBatchApprove
+            :period-start="tsPeriodStart"
+            :period-end="tsPeriodEnd"
+            @done="() => { fetchTimesheets(); fetchStats() }"
+          />
           <VBtn
             v-can="'workforce.time_manage'"
             color="primary"

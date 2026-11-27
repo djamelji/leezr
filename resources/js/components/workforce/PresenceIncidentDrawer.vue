@@ -15,7 +15,7 @@ const props = defineProps({
   incidentId: { type: Number, default: null },
 })
 const emit = defineEmits(['update:modelValue', 'changed'])
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const router = useRouter()
 const { toast } = useAppToast()
 
@@ -25,6 +25,15 @@ const busy = ref(null)
 const errors = ref({})
 const askMessage = ref('')
 const form = ref({ qualification: null, reason: '', leave_type_id: null, clock_in: '', clock_out: '' })
+// ADR-912 (U4, UX-27) — a standard qualification proposes its standard reason (editable, still required and kept in
+// the history) ; a reason the reader typed is never overwritten.
+const proposedReason = ref('')
+watch(() => form.value.qualification, q => {
+  if (!q) return
+  const next = te(`presence.defaultReason.${q}`) ? t(`presence.defaultReason.${q}`) : ''
+  if (!form.value.reason.trim() || form.value.reason === proposedReason.value) form.value.reason = next
+  proposedReason.value = next
+})
 
 const TONE = { high: 'error', medium: 'warning', low: 'info' }
 const STATUS_TONE = { detected: 'warning', awaiting_justification: 'info', awaiting_decision: 'primary', regularised: 'success', confirmed: 'success', dismissed: 'secondary' }
@@ -142,12 +151,19 @@ const eventLabel = e => t(`presence.events.${e.event}`, { qualification: e.paylo
           </div>
           <div data-test="presence-incident-recorded">
             <strong>{{ t('presence.recorded') }}</strong>
-            <template v-if="entries.length">
-              <span
-                v-for="(e, k) in entries"
+            <!-- ADR-912 (U4, UX-27) — one line per punch (they were concatenated on one line) -->
+            <ul
+              v-if="entries.length"
+              class="ps-5 mb-0"
+            >
+              <li
+                v-for="e in entries"
                 :key="e.id"
-              >{{ k ? ' · ' : ' ' }}{{ hm(e.clock_in) }}–{{ e.clock_out ? hm(e.clock_out) : t('presence.open') }}</span>
-            </template>
+                :data-test="`presence-incident-punch-${e.id}`"
+              >
+                {{ hm(e.clock_in) }}–{{ e.clock_out ? hm(e.clock_out) : t('presence.open') }}
+              </li>
+            </ul>
             <span v-else> {{ t('presence.noPunch') }}</span>
           </div>
           <div v-if="data.minutes">

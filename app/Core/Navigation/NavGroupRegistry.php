@@ -35,10 +35,11 @@ class NavGroupRegistry
         'company' => [
             // ADR-775 (Company Experience 2.0 / UX0) : navigation par INTENTION. Les modules
             // contribuent à ces espaces (`group`) ; l'ordre et la présentation vivent ici.
-            'home' => 1, 'team' => 2, 'time' => 3, 'documents' => 4, 'payroll' => 5,
-            'activity' => 6, 'modules' => 7, 'settings' => 8, 'personal' => 9,
+            // ADR-912 (U1) — « À décider » right after the home : the one box of what waits for the viewer's decision.
+            'home' => 1, 'decide' => 2, 'team' => 3, 'time' => 4, 'documents' => 5, 'payroll' => 6,
+            'activity' => 7, 'modules' => 8, 'settings' => 9, 'personal' => 10,
             // Groupes historiques : restent enregistrés (compat), vides donc élagués.
-            'identity' => 10,
+            'identity' => 11,
             'contact' => 20,
             'dispatch' => 30,
             'driving' => 40,
@@ -66,6 +67,8 @@ class NavGroupRegistry
      */
     private const COMPANY_SPACES = [
         'home' => ['icon' => 'tabler-smart-home'],
+        // ADR-912 (U1) — what waits for THIS viewer's decision (one entry, one badge ; present only with a decision right)
+        'decide' => ['icon' => 'tabler-inbox', 'management' => true],
         'team' => ['icon' => 'tabler-users', 'management' => true],
         // `time` is not a management marker : a plain employee may hold his own timesheet entry.
         'time' => ['icon' => 'tabler-calendar-time'],

@@ -1,0 +1,956 @@
+{
+ "R": {
+  "M owner": {
+   "total": 11,
+   "badge": [
+    "11"
+   ],
+   "home": "11",
+   "page": "/company/workforce/requests",
+   "chip": "Tout · 11",
+   "coherent": true,
+   "api": {
+    "batch_preview": 200,
+    "payroll_list": 200,
+    "requests_inbox": 200
+   }
+  },
+  "M admin-all": {
+   "total": 21,
+   "badge": [
+    "21"
+   ],
+   "home": "21",
+   "page": "/company/workforce/requests",
+   "chip": "Tout · 21",
+   "coherent": true,
+   "api": {
+    "batch_preview": 200,
+    "payroll_list": 200,
+    "requests_inbox": 200
+   }
+  },
+  "M planning-only": {
+   "total": 0,
+   "badge": [],
+   "home": null,
+   "page": "403 (/company/403)",
+   "chip": null,
+   "coherent": true,
+   "api": {
+    "batch_preview": 403,
+    "payroll_list": 403,
+    "requests_inbox": 200
+   }
+  },
+  "M rh-nopay": {
+   "total": 1,
+   "badge": [
+    "1"
+   ],
+   "home": "1",
+   "page": "/company/workforce/requests",
+   "chip": "Tout · 1",
+   "coherent": true,
+   "api": {
+    "batch_preview": 403,
+    "payroll_list": 403,
+    "requests_inbox": 200
+   }
+  },
+  "M pay-read": {
+   "total": 0,
+   "badge": [],
+   "home": null,
+   "page": "403 (/company/403)",
+   "chip": null,
+   "coherent": true,
+   "api": {
+    "batch_preview": 403,
+    "payroll_list": 200,
+    "requests_inbox": 200,
+    "payroll_validate": 403
+   }
+  },
+  "M manager": {
+   "total": 5,
+   "badge": [
+    "5"
+   ],
+   "home": "5",
+   "page": "/company/workforce/requests",
+   "chip": "Tout · 5",
+   "coherent": true,
+   "api": {
+    "batch_preview": 200,
+    "payroll_list": 403,
+    "requests_inbox": 200
+   }
+  },
+  "M abs-noconf": {
+   "total": 1,
+   "badge": [
+    "1"
+   ],
+   "home": "1",
+   "page": "/company/workforce/requests",
+   "chip": "Tout · 1",
+   "coherent": true,
+   "api": {
+    "batch_preview": 403,
+    "payroll_list": 403,
+    "requests_inbox": 200
+   }
+  },
+  "M employee": {
+   "total": 0,
+   "badge": [],
+   "home": null,
+   "page": "403 (/company/403)",
+   "chip": null,
+   "coherent": true,
+   "api": {
+    "batch_preview": 403,
+    "payroll_list": 403,
+    "requests_inbox": 200
+   }
+  },
+  "M employee-manager": {
+   "total": 0,
+   "badge": [],
+   "home": null,
+   "page": "/company/workforce/requests",
+   "chip": "Tout · 0",
+   "coherent": true,
+   "api": {
+    "batch_preview": 200,
+    "payroll_list": 403,
+    "requests_inbox": 200
+   }
+  },
+  "M independent": {
+   "total": 0,
+   "badge": [],
+   "home": null,
+   "page": "403 (/company/403)",
+   "chip": null,
+   "coherent": true,
+   "api": {
+    "batch_preview": 403,
+    "payroll_list": 403,
+    "requests_inbox": 200
+   }
+  },
+  "P p-companies": {
+   "landing": "/platform/companies",
+   "menu": 2,
+   "api": {
+    "/api/platform/companies": 200,
+    "/api/platform/modules": 403,
+    "/api/platform/billing/invoices": 403,
+    "/api/platform/markets": 403,
+    "/api/platform/users": 404
+   }
+  },
+  "P p-modules": {
+   "landing": "/platform/catalog/modules",
+   "menu": 2,
+   "api": {
+    "/api/platform/companies": 403,
+    "/api/platform/modules": 200,
+    "/api/platform/billing/invoices": 403,
+    "/api/platform/markets": 403,
+    "/api/platform/users": 404
+   }
+  },
+  "P p-super": {
+   "landing": "/platform/dashboard/overview",
+   "menu": 17,
+   "api": {
+    "/api/platform/companies": 200,
+    "/api/platform/modules": 200,
+    "/api/platform/billing/invoices": 200,
+    "/api/platform/markets": 200,
+    "/api/platform/users": 404
+   }
+  },
+  "matrix": {
+   "owner": {
+    "email": "owner@leezr.test",
+    "menu": [
+     "Accueil",
+     "À décider",
+     "Équipe",
+     "Vue RH",
+     "Personnes",
+     "Embauches",
+     "Communication & reporting",
+     "Contrats",
+     "Planning & temps",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie",
+     "Expéditions",
+     "Modules",
+     "Réglages"
+    ],
+    "badge": [
+     "11"
+    ],
+    "decisions": {
+     "status": 200,
+     "total": 11,
+     "counts": {
+      "leave": 1,
+      "time_correction": 4,
+      "timesheet": 4,
+      "presence_incident": 2
+     },
+     "unavailable": []
+    },
+    "home_block": 1,
+    "home_total": "11",
+    "home_watch": [
+     "onboarding_incomplete:12",
+     "shipments_unassigned:1",
+     "signatures_pending:8",
+     "payroll_to_control:2"
+    ],
+    "requests_page": "/company/workforce/requests",
+    "requests_all_chip": "Tout · 11",
+    "urls": {
+     "/company/workforce/requests": "/company/workforce/requests",
+     "/company/workforce/payroll": "/company/workforce/payroll",
+     "/company/workforce/planning": "/company/workforce/planning",
+     "/company/workforce/time/timesheets": "/company/workforce/time/timesheets",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 200,
+     "payroll_list": 200,
+     "requests_inbox": 200
+    },
+    "coherent": true
+   },
+   "admin-all": {
+    "email": "u-admin-all@leezr-test.invalid",
+    "menu": [
+     "Accueil",
+     "À décider",
+     "Équipe",
+     "Vue RH",
+     "Personnes",
+     "Embauches",
+     "Communication & reporting",
+     "Contrats",
+     "Planning & temps",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Documents",
+     "Préparation de la paie",
+     "Expéditions",
+     "Modules",
+     "Réglages"
+    ],
+    "badge": [
+     "21"
+    ],
+    "decisions": {
+     "status": 200,
+     "total": 21,
+     "counts": {
+      "leave": 1,
+      "time_correction": 4,
+      "timesheet": 4,
+      "presence_incident": 12
+     },
+     "unavailable": []
+    },
+    "home_block": 1,
+    "home_total": "21",
+    "home_watch": [
+     "onboarding_incomplete:12",
+     "shipments_unassigned:1",
+     "signatures_pending:8",
+     "payroll_to_control:2"
+    ],
+    "requests_page": "/company/workforce/requests",
+    "requests_all_chip": "Tout · 21",
+    "urls": {
+     "/company/workforce/requests": "/company/workforce/requests",
+     "/company/workforce/payroll": "/company/workforce/payroll",
+     "/company/workforce/planning": "/company/workforce/planning",
+     "/company/workforce/time/timesheets": "/company/workforce/time/timesheets",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 200,
+     "payroll_list": 200,
+     "requests_inbox": 200
+    },
+    "coherent": true
+   },
+   "planning-only": {
+    "email": "u-planning@leezr-test.invalid",
+    "menu": [
+     "Accueil",
+     "Équipe",
+     "Vue RH",
+     "Personnes",
+     "Communication & reporting",
+     "Contrats",
+     "Planning",
+     "Réglages"
+    ],
+    "badge": [],
+    "decisions": {
+     "status": 200,
+     "total": 0,
+     "counts": [],
+     "unavailable": []
+    },
+    "home_block": 0,
+    "home_total": null,
+    "home_watch": [],
+    "requests_page": "403 (/company/403)",
+    "requests_all_chip": null,
+    "urls": {
+     "/company/workforce/requests": "403 (/company/403)",
+     "/company/workforce/payroll": "403 (/company/403)",
+     "/company/workforce/planning": "/company/workforce/planning",
+     "/company/workforce/time/timesheets": "/company/workforce/planning",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 403,
+     "payroll_list": 403,
+     "requests_inbox": 200
+    },
+    "coherent": true
+   },
+   "rh-nopay": {
+    "email": "u-rh-nopay@leezr-test.invalid",
+    "menu": [
+     "Accueil",
+     "À décider",
+     "Équipe",
+     "Vue RH",
+     "Personnes",
+     "Embauches",
+     "Communication & reporting",
+     "Contrats",
+     "Documents",
+     "Réglages"
+    ],
+    "badge": [
+     "1"
+    ],
+    "decisions": {
+     "status": 200,
+     "total": 1,
+     "counts": {
+      "leave": 1
+     },
+     "unavailable": []
+    },
+    "home_block": 1,
+    "home_total": "1",
+    "home_watch": [
+     "onboarding_incomplete:12"
+    ],
+    "requests_page": "/company/workforce/requests",
+    "requests_all_chip": "Tout · 1",
+    "urls": {
+     "/company/workforce/requests": "/company/workforce/requests",
+     "/company/workforce/payroll": "403 (/company/403)",
+     "/company/workforce/planning": "403 (/company/403)",
+     "/company/workforce/time/timesheets": "403 (/company/403)",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 403,
+     "payroll_list": 403,
+     "requests_inbox": 200
+    },
+    "coherent": true
+   },
+   "pay-read": {
+    "email": "u-pay-read@leezr-test.invalid",
+    "menu": [
+     "Accueil",
+     "Équipe",
+     "Vue RH",
+     "Personnes",
+     "Communication & reporting",
+     "Contrats",
+     "Temps & pointages",
+     "Préparation de la paie",
+     "Réglages"
+    ],
+    "badge": [],
+    "decisions": {
+     "status": 200,
+     "total": 0,
+     "counts": [],
+     "unavailable": []
+    },
+    "home_block": 0,
+    "home_total": null,
+    "home_watch": [
+     "payroll_to_control:2"
+    ],
+    "requests_page": "403 (/company/403)",
+    "requests_all_chip": null,
+    "urls": {
+     "/company/workforce/requests": "403 (/company/403)",
+     "/company/workforce/payroll": "/company/workforce/payroll",
+     "/company/workforce/planning": "403 (/company/403)",
+     "/company/workforce/time/timesheets": "/company/workforce/time/timesheets",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 403,
+     "payroll_list": 200,
+     "requests_inbox": 200,
+     "payroll_validate": 403
+    },
+    "coherent": true
+   },
+   "manager": {
+    "email": "manager@leezr.test",
+    "menu": [
+     "Accueil",
+     "À décider",
+     "Équipe",
+     "Vue RH",
+     "Personnes",
+     "Communication & reporting",
+     "Contrats",
+     "Planning & temps",
+     "Planning",
+     "Temps & pointages",
+     "Absences",
+     "Réglages"
+    ],
+    "badge": [
+     "5"
+    ],
+    "decisions": {
+     "status": 200,
+     "total": 5,
+     "counts": {
+      "leave": 1,
+      "timesheet": 4
+     },
+     "unavailable": []
+    },
+    "home_block": 1,
+    "home_total": "5",
+    "home_watch": [
+     "onboarding_incomplete:2"
+    ],
+    "requests_page": "/company/workforce/requests",
+    "requests_all_chip": "Tout · 5",
+    "urls": {
+     "/company/workforce/requests": "/company/workforce/requests",
+     "/company/workforce/payroll": "403 (/company/403)",
+     "/company/workforce/planning": "/company/workforce/planning",
+     "/company/workforce/time/timesheets": "/company/workforce/time/timesheets",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 200,
+     "payroll_list": 403,
+     "requests_inbox": 200
+    },
+    "coherent": true
+   },
+   "abs-noconf": {
+    "email": "u-abs-noconf@leezr-test.invalid",
+    "menu": [
+     "Accueil",
+     "À décider",
+     "Équipe",
+     "Vue RH",
+     "Personnes",
+     "Communication & reporting",
+     "Contrats",
+     "Documents",
+     "Réglages"
+    ],
+    "badge": [
+     "1"
+    ],
+    "decisions": {
+     "status": 200,
+     "total": 1,
+     "counts": {
+      "leave": 1
+     },
+     "unavailable": []
+    },
+    "home_block": 1,
+    "home_total": "1",
+    "home_watch": [],
+    "requests_page": "/company/workforce/requests",
+    "requests_all_chip": "Tout · 1",
+    "urls": {
+     "/company/workforce/requests": "/company/workforce/requests",
+     "/company/workforce/payroll": "403 (/company/403)",
+     "/company/workforce/planning": "403 (/company/403)",
+     "/company/workforce/time/timesheets": "403 (/company/403)",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 403,
+     "payroll_list": 403,
+     "requests_inbox": 200
+    },
+    "coherent": true
+   },
+   "employee": {
+    "email": "salarie@leezr.test",
+    "menu": [
+     "Accueil",
+     "Temps & pointages",
+     "Mon espace",
+     "Mon activité"
+    ],
+    "badge": [],
+    "decisions": {
+     "status": 200,
+     "total": 0,
+     "counts": [],
+     "unavailable": []
+    },
+    "home_block": 0,
+    "home_total": null,
+    "home_watch": [],
+    "requests_page": "403 (/company/403)",
+    "requests_all_chip": null,
+    "urls": {
+     "/company/workforce/requests": "403 (/company/403)",
+     "/company/workforce/payroll": "403 (/company/403)",
+     "/company/workforce/planning": "403 (/company/403)",
+     "/company/workforce/time/timesheets": "/company/workforce/time/timesheets",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 403,
+     "payroll_list": 403,
+     "requests_inbox": 200
+    },
+    "coherent": true
+   },
+   "employee-manager": {
+    "email": "u-emp-mgr@leezr-test.invalid",
+    "menu": [
+     "Accueil",
+     "À décider",
+     "Équipe",
+     "Vue RH",
+     "Personnes",
+     "Communication & reporting",
+     "Contrats",
+     "Planning & temps",
+     "Temps & pointages",
+     "Absences",
+     "Réglages"
+    ],
+    "badge": [],
+    "decisions": {
+     "status": 200,
+     "total": 0,
+     "counts": [],
+     "unavailable": []
+    },
+    "home_block": 1,
+    "home_total": null,
+    "home_watch": [
+     "onboarding_incomplete:3"
+    ],
+    "requests_page": "/company/workforce/requests",
+    "requests_all_chip": "Tout · 0",
+    "urls": {
+     "/company/workforce/requests": "/company/workforce/requests",
+     "/company/workforce/payroll": "403 (/company/403)",
+     "/company/workforce/planning": "403 (/company/403)",
+     "/company/workforce/time/timesheets": "/company/workforce/time/timesheets",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 200,
+     "payroll_list": 403,
+     "requests_inbox": 200
+    },
+    "coherent": true
+   },
+   "independent": {
+    "email": "ilyes.l1@leezr-test.invalid",
+    "menu": [
+     "Accueil",
+     "Temps & pointages",
+     "Mon espace",
+     "Mon activité"
+    ],
+    "badge": [],
+    "decisions": {
+     "status": 200,
+     "total": 0,
+     "counts": [],
+     "unavailable": []
+    },
+    "home_block": 0,
+    "home_total": null,
+    "home_watch": [],
+    "requests_page": "403 (/company/403)",
+    "requests_all_chip": null,
+    "urls": {
+     "/company/workforce/requests": "403 (/company/403)",
+     "/company/workforce/payroll": "403 (/company/403)",
+     "/company/workforce/planning": "403 (/company/403)",
+     "/company/workforce/time/timesheets": "/company/workforce/time/timesheets",
+     "/company/settings": "/company/settings"
+    },
+    "api": {
+     "batch_preview": 403,
+     "payroll_list": 403,
+     "requests_inbox": 200
+    },
+    "coherent": true
+   },
+   "p-companies": {
+    "email": "p-companies@leezr-test.invalid",
+    "landing": "/platform/companies",
+    "menu": [
+     "CLIENTS",
+     "Entreprises"
+    ],
+    "api": {
+     "/api/platform/companies": 200,
+     "/api/platform/modules": 403,
+     "/api/platform/billing/invoices": 403,
+     "/api/platform/markets": 403,
+     "/api/platform/users": 404
+    }
+   },
+   "p-modules": {
+    "email": "p-modules@leezr-test.invalid",
+    "landing": "/platform/catalog/modules",
+    "menu": [
+     "GOUVERNANCE",
+     "Catalogue"
+    ],
+    "api": {
+     "/api/platform/companies": 403,
+     "/api/platform/modules": 200,
+     "/api/platform/billing/invoices": 403,
+     "/api/platform/markets": 403,
+     "/api/platform/users": 404
+    }
+   },
+   "p-super": {
+    "email": "admin@leezr.com",
+    "landing": "/platform/dashboard/overview",
+    "menu": [
+     "COCKPIT",
+     "Tableau de bord",
+     "Messagerie",
+     "CLIENTS",
+     "Entreprises",
+     "Communications",
+     "FINANCE",
+     "Facturation",
+     "GOUVERNANCE",
+     "Catalogue",
+     "Gestion des accès",
+     "Modèles de contrat",
+     "CONFIGURATION",
+     "Référentiels Workforce",
+     "Paramètres",
+     "SYSTÈME",
+     "Opérations"
+    ],
+    "api": {
+     "/api/platform/companies": 200,
+     "/api/platform/modules": 200,
+     "/api/platform/billing/invoices": 200,
+     "/api/platform/markets": 200,
+     "/api/platform/users": 404
+    }
+   }
+  },
+  "journeys": {
+   "batch": {
+    "clicks": 2,
+    "summary": "Aucune feuille n'est prête : chacune a un point à traiter avant validation.",
+    "left_one_by_one": 4,
+    "approved": null,
+    "seconds": 0
+   },
+   "home_decide": {
+    "clicks": 2,
+    "screens": 1,
+    "before": "21",
+    "after": "20",
+    "decided": true
+   },
+   "correct_punch": {
+    "clicks": 2,
+    "landed": "/company/workforce/time/entries?date=2026-10-20&employee=3&entry=27",
+    "correction_dialog_open": true
+   },
+   "replacement": {
+    "shift": 6779,
+    "status": 200,
+    "candidates": 55,
+    "holder_listed": false
+   },
+   "payroll": {
+    "run": 13,
+    "default_step": null,
+    "fix_buttons": 56,
+    "exclude_visible_in_row": 0,
+    "stale_banner": 1,
+    "fix_landed": "/company/workforce/payroll/13?step=time"
+   },
+   "absence_button": {
+    "menu": 1,
+    "separate_new": 0,
+    "separate_declare": 0
+   },
+   "incident": {
+    "raw_key": false,
+    "punch_lines": 3
+   },
+   "languages": [
+    "Français",
+    "English"
+   ],
+   "permissions_fr": {
+    "shown": true,
+    "english_hits": 0
+   }
+  },
+  "overflow-mobile-light-home": 0,
+  "overflow-mobile-light-requests": 0,
+  "overflow-mobile-light-timesheets": 0,
+  "overflow-mobile-light-payroll": 0,
+  "overflow-mobile-dark-home": 0,
+  "overflow-mobile-dark-requests": 0,
+  "overflow-mobile-dark-timesheets": 0,
+  "overflow-mobile-dark-payroll": 0,
+  "overflow-desktop-dark-home": 0,
+  "overflow-desktop-dark-requests": 0,
+  "overflow-desktop-dark-timesheets": 0,
+  "overflow-desktop-dark-payroll": 0,
+  "errors": [
+   {
+    "who": "u-planning@leezr-test.invalid",
+    "url": "http://127.0.0.1:8885/company/workforce/time/timesheets",
+    "js": "[GET] \"/api/workforce/timesheets?per_page=15&page=1\": 403 Forbidden"
+   }
+  ]
+ },
+ "errors": [
+  {
+   "who": "u-planning@leezr-test.invalid",
+   "url": "http://127.0.0.1:8885/company/workforce/time/timesheets",
+   "js": "[GET] \"/api/workforce/timesheets?per_page=15&page=1\": 403 Forbidden"
+  }
+ ],
+ "net": [
+  {
+   "who": "u-planning@leezr-test.invalid",
+   "page": "/company/workforce/time/timesheets",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/time-entries/cockpit/summary"
+  },
+  {
+   "who": "u-planning@leezr-test.invalid",
+   "page": "/company/workforce/time/timesheets",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/timesheets/statistics"
+  },
+  {
+   "who": "u-planning@leezr-test.invalid",
+   "page": "/company/workforce/time/timesheets",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/timesheets"
+  },
+  {
+   "who": "u-planning@leezr-test.invalid",
+   "page": "/company/workforce/time/timesheets",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/time-entries/cockpit/board"
+  },
+  {
+   "who": "u-planning@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/timesheets/approve-batch"
+  },
+  {
+   "who": "u-planning@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  },
+  {
+   "who": "u-rh-nopay@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/timesheets/approve-batch"
+  },
+  {
+   "who": "u-rh-nopay@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  },
+  {
+   "who": "u-pay-read@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/timesheets/approve-batch"
+  },
+  {
+   "who": "u-pay-read@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/payroll/13/validate"
+  },
+  {
+   "who": "manager@leezr.test",
+   "page": "/company/settings",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  },
+  {
+   "who": "u-abs-noconf@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/timesheets/approve-batch"
+  },
+  {
+   "who": "u-abs-noconf@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  },
+  {
+   "who": "salarie@leezr.test",
+   "page": "/company/settings",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/timesheets/approve-batch"
+  },
+  {
+   "who": "salarie@leezr.test",
+   "page": "/company/settings",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  },
+  {
+   "who": "u-emp-mgr@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  },
+  {
+   "who": "ilyes.l1@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "POST",
+   "s": 403,
+   "api": "/api/workforce/timesheets/approve-batch"
+  },
+  {
+   "who": "ilyes.l1@leezr-test.invalid",
+   "page": "/company/settings",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/workforce/payroll"
+  },
+  {
+   "who": "p-companies@leezr-test.invalid",
+   "page": "/platform/companies",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/platform/modules"
+  },
+  {
+   "who": "p-companies@leezr-test.invalid",
+   "page": "/platform/companies",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/platform/billing/invoices"
+  },
+  {
+   "who": "p-companies@leezr-test.invalid",
+   "page": "/platform/companies",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/platform/markets"
+  },
+  {
+   "who": "p-companies@leezr-test.invalid",
+   "page": "/platform/companies",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/platform/users"
+  },
+  {
+   "who": "p-modules@leezr-test.invalid",
+   "page": "/platform/catalog/modules",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/platform/companies"
+  },
+  {
+   "who": "p-modules@leezr-test.invalid",
+   "page": "/platform/catalog/modules",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/platform/billing/invoices"
+  },
+  {
+   "who": "p-modules@leezr-test.invalid",
+   "page": "/platform/catalog/modules",
+   "m": "GET",
+   "s": 403,
+   "api": "/api/platform/markets"
+  },
+  {
+   "who": "p-modules@leezr-test.invalid",
+   "page": "/platform/catalog/modules",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/platform/users"
+  },
+  {
+   "who": "admin@leezr.com",
+   "page": "/platform/dashboard/overview",
+   "m": "GET",
+   "s": 404,
+   "api": "/api/platform/users"
+  }
+ ]
+}

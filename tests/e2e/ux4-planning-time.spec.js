@@ -189,6 +189,8 @@ test('UX4 responsable : créneau, absence, présences (propriétaire, registre d
     net.mark('demander absence')
     await page.locator('[data-test="time-space-leave"]').click()
     await page.waitForURL(/\/company\/workforce\/leave/)
+    // ADR-912 (U4) — one « Absence » button ; with several choices it opens a menu first
+    if (await page.locator('[data-test="leave-absence-menu"]').count()) await page.locator('[data-test="leave-absence-menu"]').click()
     await page.locator('[data-test="leave-new"]').click()
     await pickOption(page, 'leave-employee', last)
     await pickOption(page, 'leave-type', 'Congés payés')

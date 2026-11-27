@@ -56,7 +56,8 @@ test('create run → compute → refusals of an incomplete period → partial ex
   expect(await runStatus(page, id), 'run starts draft').toBe('draft')
 
   // ─── Compute (draft → computed) ──────────────────────────────────────────────
-  await page.goto(`/company/workforce/payroll/${id}`, { waitUntil: 'networkidle' })
+  // ADR-912 (U5) — the guided preparation : compute lives at step ④ « Contrôle », validation at ⑤ « Export »
+  await page.goto(`/company/workforce/payroll/${id}?step=control`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
   await clickAndExpectApi(page, { urlIncludes: `/payroll/${id}/compute`, method: 'POST' },
     () => page.locator('[data-test="pr-compute"]').click())
@@ -64,20 +65,24 @@ test('create run → compute → refusals of an incomplete period → partial ex
   expect(await runStatus(page, id), 'run computed').toBe('computed')
 
   // compute-calculations is conditional (only when no calculations yet); run it if present.
-  await page.goto(`/company/workforce/payroll/${id}`, { waitUntil: 'networkidle' })
+  await page.goto(`/company/workforce/payroll/${id}?step=control`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
   const computeCalc = page.locator('[data-test="pr-compute-calc"]')
   if (await computeCalc.count()) {
     await clickAndExpectApi(page, { urlIncludes: `/payroll/${id}/compute-calculations`, method: 'POST' },
       () => computeCalc.click())
     await page.waitForTimeout(1500)
-    await page.goto(`/company/workforce/payroll/${id}`, { waitUntil: 'networkidle' })
-    await page.waitForTimeout(1200)
   }
+  await page.goto(`/company/workforce/payroll/${id}?step=people`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(1200)
 
   // ─── ADR-910 R0 (GA-01) — an incomplete period is NEVER validated, not even with a note ──────────
   // Only Bob is prepared ; the other expected people are missing : the button stays disabled, the API refuses.
-  await expect(page.locator('[data-test="payroll-population"]')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-test="payroll-population"]').first()).toBeVisible({ timeout: 10000 })
+  // ADR-912 (U5, UX-05) — excluding is never the row's primary action : it sits behind ⋯
+  await expect(page.locator('[data-test^="pop-person-"] [data-test^="pop-exclude-"]')).toHaveCount(0)
+  await page.goto(`/company/workforce/payroll/${id}?step=export`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(1200)
   await expect(page.locator('[data-test="pr-validate-open"]')).toBeDisabled()
   const refused = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/validate`, body: { validation_note: 'ok' } })
   expect(refused.status, 'a note never validates an incomplete period').toBe(422)
@@ -104,9 +109,11 @@ test('create run → compute → refusals of an incomplete period → partial ex
   expect(stillRefused.status, 'still incomplete').toBe(422)
 
   // ─── Partial export from the screen : the calculated lines only, the period stays open ─────────
-  await page.goto(`/company/workforce/payroll/${id}`, { waitUntil: 'networkidle' })
+  await page.goto(`/company/workforce/payroll/${id}?step=people`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
   await expect(page.locator('[data-test="pop-verdict"]')).not.toContainText(/est complète|is complete/)
+  await page.goto(`/company/workforce/payroll/${id}?step=export`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(1200)
   const download = page.waitForEvent('download', { timeout: 15000 })
   await clickAndExpectApi(page, { urlIncludes: `/payroll/${id}/partial-export`, method: 'POST' },
     () => page.locator('[data-test="pop-partial"]').click())

@@ -1,5 +1,6 @@
 import { useAuthStore } from '@/core/stores/auth'
 import { useNavStore } from '@/core/stores/nav'
+import { useDecisionsStore } from '@/core/stores/decisions'
 
 /**
  * Company navigation items — manifest-driven, permission-filtered.
@@ -12,8 +13,18 @@ export function useCompanyNav() {
   const navStore = useNavStore()
   const router = useRouter()
 
+  const decisions = useDecisionsStore()
+
+  // ADR-912 (U1) — an entry tagged `decisions` (« À décider ») carries the single read-model's total as its badge.
+  // The count is loaded only when such an entry is really served to this user (never a request without the right).
+  const hasDecisionEntry = computed(() => (navStore.companyGroups || []).some(g => (g.items || []).some(i => (i.tags || []).includes('decisions'))))
+  watch([hasDecisionEntry, () => auth.currentCompanyId], ([has, companyId]) => {
+    if (has && companyId) decisions.ensure(companyId)
+    else decisions.stop()
+  }, { immediate: true })
+
   const navItems = computed(() => {
-    return companyGroupsToNavItems(navStore.companyGroups, auth, router)
+    return companyGroupsToNavItems(navStore.companyGroups, auth, router, decisions.badgeContent)
   })
 
   /**
@@ -36,7 +47,7 @@ export function useCompanyNav() {
  * Titles are i18n KEYS — @layouts components translate via getDynamicI18nProps.
  * Frontend only applies last-barrier permission check.
  */
-function companyGroupsToNavItems(groups, auth, router) {
+function companyGroupsToNavItems(groups, auth, router, decisionsBadge = undefined) {
   const items = []
   const target = to => isolateTabParam(to, router)
 
@@ -55,6 +66,10 @@ function companyGroupsToNavItems(groups, auth, router) {
         to: target(item.to),
         icon: { icon: item.icon },
         permission: item.permission || null,
+      }
+      if ((item.tags || []).includes('decisions') && decisionsBadge) {
+        navItem.badgeContent = decisionsBadge
+        navItem.badgeClass = 'bg-primary'
       }
 
       // Only set children when non-empty — Vuexy uses 'children' in item

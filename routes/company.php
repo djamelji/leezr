@@ -87,6 +87,8 @@ Route::put('/dashboard/layout', [CompanyDashboardLayoutController::class, 'updat
 Route::get('/dashboard/suggestions', [CompanyDashboardLayoutController::class, 'suggestions']);
 // ADR-776 (UX1) — « À traiter » : contributions des modules actifs, filtrées par les droits réels.
 Route::get('/dashboard/priorities', \App\Modules\Core\Dashboard\Http\HomePrioritiesController::class);
+// ADR-912 (U1) — « À décider » : one read-model for the menu badge, the home and the inbox (DecisionInboxBuilder).
+Route::get('/decisions', \App\Modules\Core\Dashboard\Http\DecisionInboxController::class);
 Route::get('/dashboard/onboarding', [OnboardingStatusController::class, '__invoke']);
 Route::post('/dashboard/onboarding/dismiss', [OnboardingStatusController::class, 'dismiss']);
 Route::post('/dashboard/onboarding/reopen', [OnboardingStatusController::class, 'reopen']);
@@ -934,6 +936,8 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('timesheets/{id}/submit', [\App\Modules\Workforce\Employees\Http\TimesheetController::class, 'submit'])->middleware($perm('workforce.timesheet_submit'));
     // B3-checkpoint (ADR-699) — approuver/refuser : droit d'action = timesheet_approve (Company) OU
     // timesheet_approve_team (équipe) ; le PÉRIMÈTRE de données est contrôlé dans le contrôleur.
+    // ADR-912 (U4) — approve the ready sheets in one gesture (same use case per sheet, perimeter per sheet, refusals per sheet)
+    Route::post('timesheets/approve-batch', \App\Modules\Workforce\Employees\Http\TimesheetBatchController::class)->middleware('company.access:use-any-permission,workforce.timesheet_approve|workforce.timesheet_approve_team');
     Route::post('timesheets/{id}/approve', [\App\Modules\Workforce\Employees\Http\TimesheetController::class, 'approve'])->middleware('company.access:use-any-permission,workforce.timesheet_approve|workforce.timesheet_approve_team');
     Route::post('timesheets/{id}/reject', [\App\Modules\Workforce\Employees\Http\TimesheetController::class, 'reject'])->middleware('company.access:use-any-permission,workforce.timesheet_approve|workforce.timesheet_approve_team');
     Route::post('timesheets/{id}/reopen', [\App\Modules\Workforce\Employees\Http\TimesheetController::class, 'reopen'])->middleware($perm('workforce.time_manage'));

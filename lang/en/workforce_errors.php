@@ -166,4 +166,8 @@ return [
     'payroll_hourly_zero' => 'Hourly rate is zero for :p1',
     'payroll_daily_zero' => 'Daily rate is zero for :p1',
     'payroll_weekly_invalid' => 'Weekly hours invalid (:p1) for :p2',
+    // ADR-912 (U4) — batch approval refusals
+    'batch_not_submitted' => 'This timesheet is no longer waiting for approval.',
+    'batch_own_timesheet' => 'You do not approve your own timesheet.',
+    'batch_out_of_scope' => 'Timesheet outside your approval perimeter.',
 ];

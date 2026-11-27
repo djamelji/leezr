@@ -19,6 +19,8 @@ for (const [label, w, h] of [['desktop', 1440, 900], ['mobile', 390, 844]]) {
     for (const [key, url, opener] of shots) {
       await page.goto(url, { waitUntil: 'networkidle' })
       await page.waitForTimeout(1000)
+      // ADR-912 (U4) — the single « Absence » button opens its menu first when it offers several choices
+      if (key === 'leave' && await page.locator('[data-test="leave-absence-menu"]').count()) await page.locator('[data-test="leave-absence-menu"]').click()
       const btn = page.locator(opener).filter({ visible: true }).first()
       if (!(await btn.count())) continue
       await btn.click()

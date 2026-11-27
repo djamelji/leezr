@@ -1,7 +1,6 @@
 <script setup>
 import AbsenceFilesQueue from './_AbsenceFilesQueue.vue' // ADR-910 R3 (GA-09)
 import AbsenceFileDrawer from '@/components/workforce/AbsenceFileDrawer.vue'
-import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAlert.vue'
 import AbsencePolicyFields from './_AbsencePolicyFields.vue'
 import LeaveClosingPreview from './_LeaveClosingPreview.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
@@ -639,7 +638,15 @@ useLiveRefresh(['leave'], () => fetchData())
 
 const declareAbsenceOpen = ref(false) // Lot 3
 const absenceFileOpen = ref(false) // ADR-910 R3
+// ADR-912 (U4, UX-22) — the choices of the single « Absence » button, by effective permission (never by role name)
+const absenceChoices = computed(() => [
+  can('workforce.leave_approve') ? { key: 'declare', icon: 'tabler-calendar-x', label: t('absenceDialog.title'), test: 'leave-declare-absence', open: () => { declareAbsenceOpen.value = true } } : null,
+  can('workforce.leave_request') ? { key: 'request', icon: 'tabler-calendar-plus', label: t('leaves.newRequest'), test: 'leave-new', open: () => { isDrawerOpen.value = true } } : null,
+].filter(Boolean))
 const absenceFileId = ref(null)
+// ADR-912 U0 (UX-08) — « ?file=<id> » (notification, À décider) opens THAT absence file, not just the queue.
+// The drawer's own read (AbsenceFileController::show) still decides what this account may see.
+if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); absenceFileOpen.value = true }
 </script>
 
 <template>
@@ -651,26 +658,38 @@ const absenceFileId = ref(null)
       :subtitle="$t('leaves.subtitle')"
     >
       <template #actions>
+      <!-- ADR-912 (U4, UX-22) — ONE « Absence » button : it offers what THIS user may do (declare a colleague's
+           absence : leave_approve ; ask for one's own leave : leave_request) — a single choice opens it directly. -->
+      <template v-if="activeTab === 'requests' && absenceChoices.length === 1">
+        <VBtn
+          color="primary"
+          :prepend-icon="absenceChoices[0].icon"
+          :data-test="absenceChoices[0].test"
+          @click="absenceChoices[0].open()"
+        >
+          {{ absenceChoices[0].label }}
+        </VBtn>
+      </template>
       <VBtn
-        v-if="activeTab === 'requests'"
-        v-can="'workforce.leave_request'"
+        v-else-if="activeTab === 'requests' && absenceChoices.length > 1"
         color="primary"
         prepend-icon="tabler-calendar-plus"
-        data-test="leave-new"
-        @click="isDrawerOpen = true"
+        append-icon="tabler-chevron-down"
+        data-test="leave-absence-menu"
       >
-        {{ $t('leaves.newRequest') }}
-      </VBtn>
-      <!-- Lot 3 — declare an absence for a colleague (total, several days, hours ; supporting document) -->
-      <VBtn
-        v-if="activeTab === 'requests'"
-        v-can="'workforce.leave_approve'"
-        variant="tonal"
-        prepend-icon="tabler-calendar-x"
-        data-test="leave-declare-absence"
-        @click="declareAbsenceOpen = true"
-      >
-        {{ $t('absenceDialog.title') }}
+        {{ $t('leaves.absenceButton') }}
+        <VMenu activator="parent">
+          <VList density="compact">
+            <VListItem
+              v-for="c in absenceChoices"
+              :key="c.key"
+              :prepend-icon="c.icon"
+              :title="c.label"
+              :data-test="c.test"
+              @click="c.open()"
+            />
+          </VList>
+        </VMenu>
       </VBtn>
       <VBtn
         v-if="activeTab === 'config'"
@@ -694,7 +713,7 @@ const absenceFileId = ref(null)
     />
 
     <!-- ADR-861 (L7.8) : the same section navigation as « Temps & pointages » (was a second pill bar under the views) -->
-    <PresenceDetectionAlert /> <!-- G.1 : automatic absences depend on the detection really running -->
+    <!-- ADR-912 (U1, UX-23) : the detection warning is said once, on the home and in Temps & pointages -->
     <AppSectionNavigation
       v-model="activeTab"
       :sections="leaveSections"

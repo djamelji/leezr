@@ -60,3 +60,12 @@ test('top priority : most severe, then the largest count, only actionable ones',
 
   assert.deepEqual(topPriorities(p, 2).map(x => x.key), ['b', 'a'])
 })
+
+// ADR-912 (U1) — the decisions total (« À décider ») is said first and never summed with the watch items
+test('decisions are said apart from the watch items', () => {
+  const r = buildSituation({ decisions: 3, prioritiesState: 'ready', priorities: [{ key: 'payroll_to_control', count: 2 }] })
+  assert.deepEqual(r.parts.find(p => p.key === 'l3.sit.decide')?.params, { n: 3 })
+  assert.deepEqual(r.parts.find(p => p.key === 'l3.sit.todo')?.params, { n: 2, topics: 1 })
+  assert.ok(!keys(buildSituation({ decisions: 2, prioritiesState: 'ready', priorities: [] })).includes('l3.sit.nothingTodo'))
+  assert.ok(keys(buildSituation({ decisions: 0, prioritiesState: 'ready', priorities: [] })).includes('l3.sit.nothingTodo'))
+})

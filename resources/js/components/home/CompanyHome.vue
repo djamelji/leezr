@@ -7,6 +7,10 @@ import DashboardHostContainer from '@/components/dashboard/DashboardHostContaine
 import OnboardingWidget from '@/pages/company/dashboard/_OnboardingWidget.vue'
 import QuickActionsBar from '@/pages/company/dashboard/_QuickActionsBar.vue'
 import HomePrioritiesSection from '@/components/dashboard/HomePrioritiesSection.vue'
+import HomeDecisions from '@/components/home/HomeDecisions.vue'
+import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAlert.vue'
+import { useDecisionsStore } from '@/core/stores/decisions'
+import { useNavStore } from '@/core/stores/nav'
 import { useCan } from '@/composables/useCan'
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
 import WorkspaceHero from '@/components/home/WorkspaceHero.vue'
@@ -171,8 +175,16 @@ const focus = computed(() => workspaceFocus(dashboardStore.catalog.map(w => w.ke
 const setup = computed(() => (onboarding.value && onboarding.value.total > 0 && onboarding.value.done < onboarding.value.total ? onboarding.value : null))
 const quiet = computed(() => dashboardStore.summaryReady && isQuiet(dashboardStore.summary))
 
+// ADR-912 (U1) — « À décider » : shown to whoever is served the decision entry (a decision right) or has decisions ;
+// the hero sentence counts THE decisions total (no more sum of heterogeneous figures).
+const decisions = useDecisionsStore()
+const navStore = useNavStore()
+const hasDecisionEntry = computed(() => (navStore.companyGroups || []).some(g => (g.items || []).some(i => (i.tags || []).includes('decisions'))))
+const showDecisions = computed(() => hasDecisionEntry.value || decisions.total > 0)
+
 const situation = computed(() => buildSituation({
   data: dashboardStore.summary,
+  decisions: decisions.state === 'ready' ? decisions.total : null,
   priorities: prio.value.priorities,
   prioritiesState: prio.value.state,
   prioritiesPartial: prio.value.partial,
@@ -209,11 +221,13 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
 
 <template>
   <div class="lz-ws">
-    <!-- ═══ V22 (ADR-857) : hero + « À traiter » ═══ -->
+    <!-- ADR-912 (U1, UX-23) — the presence detection warning, once (the component shows only to who acts on presence) -->
+    <PresenceDetectionAlert v-if="canModule('workforce')" />
+    <!-- ═══ V22 (ADR-857) : hero + « À surveiller » ; ADR-912 (U1) : « À décider » first when the viewer decides ═══ -->
     <VRow class="mb-1 lz-ws-top">
       <VCol
         cols="12"
-        lg="8"
+        :lg="showDecisions ? 12 : 8"
       >
         <WorkspaceHero
           :name="userName"
@@ -226,8 +240,15 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
         />
       </VCol>
       <VCol
+        v-if="showDecisions"
         cols="12"
-        lg="4"
+        lg="7"
+      >
+        <HomeDecisions />
+      </VCol>
+      <VCol
+        cols="12"
+        :lg="showDecisions ? 5 : 4"
       >
         <HomePrioritiesSection
           ref="prioritiesRef"

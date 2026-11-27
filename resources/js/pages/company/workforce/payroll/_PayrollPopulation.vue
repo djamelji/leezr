@@ -7,8 +7,29 @@ import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import { $api } from '@/utils/api'
 
-const props = defineProps({ run: { type: Object, required: true } })
-const emit = defineEmits(['changed', 'loaded'])
+// ADR-912 (U5) — `section` : the part of the guided preparation shown at this step (people = ① Effectif,
+// time = ② Temps actions, export = ⑤ partial export) ; 'all' keeps the historical single block.
+const props = defineProps({ run: { type: Object, required: true }, section: { type: String, default: 'all' } })
+const emit = defineEmits(['changed', 'loaded', 'goto'])
+const show = part => props.section === 'all' || props.section === part
+const router = useRouter()
+
+// ADR-912 (U5, UX-05) — each cause of a missing / blocked person leads to ITS correction (the target screen keeps its
+// own rights and rules) ; excluding is never the way out : it is the last entry of the row menu, with evidence.
+const TIME = ['missing_timesheet', 'not_prepared', 'timesheet_has_errors', 'zero_worked_minutes', 'zero_worked_days', 'presence_to_qualify', 'overtime_unqualified', 'counting_unverifiable', 'counting_unknown', 'counting_changed', 'week_across_periods', 'part_time_hours_beyond_contract', 'work_model_overtime_not_qualified']
+const PAY = ['missing_compensation', 'compensation_gap', 'zero_base_salary', 'worker_status_to_confirm', 'not_salaried', 'acts_pending', 'acts_currency_mismatch']
+const CONTRACT = ['invalid_weekly_hours', 'work_model_unknown', 'work_model_tracking_unsupported', 'work_model_compensation_mismatch', 'regime_changed_in_period', 'no_contract']
+const ABSENCE = ['absence_document_missing', 'absence_authorization_undecided', 'presence_unjustified_absence']
+const fixOf = p => {
+  const types = (p.reasons || []).map(r => r.type)
+  if (types.some(x => TIME.includes(x))) return { key: 'time', step: 1 }
+  if (types.some(x => PAY.includes(x)) && can('workforce.view')) return { key: 'pay', to: { name: 'company-people-person-ref', params: { personRef: `employee-${p.employee_id}`, tab: 'profile' } } }
+  if (types.some(x => CONTRACT.includes(x)) && can('workforce.view')) return { key: 'contract', to: { name: 'company-people-person-ref', params: { personRef: `employee-${p.employee_id}`, tab: 'documents' } } }
+  if (types.some(x => ABSENCE.includes(x)) && (can('workforce.leave_manage') || can('workforce.leave_approve'))) return { key: 'absence', to: { name: 'company-workforce-leave', params: { tab: 'files' } } }
+
+  return null
+}
+const runFix = f => (f.step !== undefined ? emit('goto', f.step) : router.push(f.to))
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
 const { can } = useCan()
@@ -95,7 +116,10 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
       </VCardSubtitle>
     </VCardItem>
     <VCardText>
-      <div class="d-flex flex-wrap gap-2 mb-3">
+      <div
+        v-if="show('people')"
+        class="d-flex flex-wrap gap-2 mb-3"
+      >
         <VChip
           label
           data-test="pop-expected"
@@ -114,6 +138,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
         </VChip>
       </div>
       <VAlert
+        v-if="show('people')"
         :type="data.complete ? 'success' : 'warning'"
         variant="tonal"
         density="compact"
@@ -127,7 +152,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
         class="d-flex flex-wrap gap-2 mb-3"
       >
         <VBtn
-          v-if="can('workforce.payroll_prepare')"
+          v-if="show('time') && can('workforce.payroll_prepare')"
           size="small"
           variant="tonal"
           :loading="busy"
@@ -140,7 +165,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           />{{ t('payrollPopulation.generate') }}
         </VBtn>
         <VBtn
-          v-if="run.status === 'computed' && ready.length && !data.complete && can('workforce.payroll_export')"
+          v-if="show('export') && run.status === 'computed' && ready.length && !data.complete && can('workforce.payroll_export')"
           size="small"
           variant="tonal"
           color="secondary"
@@ -155,7 +180,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           />{{ t('payrollPopulation.partial', { n: ready.length, expected: data.counts.expected }) }}
         </VBtn>
         <VBtn
-          v-if="can('workforce.time_approve')"
+          v-if="show('time') && can('workforce.time_approve')"
           size="small"
           variant="tonal"
           :loading="busy"
@@ -169,7 +194,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
         </VBtn>
       </div>
       <VAlert
-        v-if="data.counts.excluded || data.consequences?.hours_not_valued_minutes"
+        v-if="show('people') && (data.counts.excluded || data.consequences?.hours_not_valued_minutes)"
         type="info"
         variant="tonal"
         density="compact"
@@ -182,7 +207,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
         </span>
       </VAlert>
       <VList
-        v-if="toFix.length"
+        v-if="show('people') && toFix.length"
         density="compact"
         class="border rounded"
         data-test="pop-people"
@@ -230,14 +255,16 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
             </div>
           </div>
           <template #append>
+            <!-- ADR-912 (U5) — the correction of THIS cause first -->
             <VBtn
-              v-if="open && p.state === 'missing' && can('workforce.payroll_validate')"
+              v-if="open && ['missing', 'blocked'].includes(p.state) && fixOf(p)"
               size="small"
-              variant="text"
-              :data-test="`pop-exclude-${p.employee_id}`"
-              @click="openExclude(p)"
+              variant="tonal"
+              color="primary"
+              :data-test="`pop-fix-${p.employee_id}`"
+              @click="runFix(fixOf(p))"
             >
-              {{ t('payrollPopulation.exclude') }}
+              {{ t(`payrollPopulation.fix.${fixOf(p).key}`) }}
             </VBtn>
             <VBtn
               v-if="open && hasHoursToDecide(p) && can('workforce.payroll_validate')"
@@ -266,6 +293,25 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
             >
               {{ t('payrollPopulation.unexclude') }}
             </VBtn>
+            <!-- ADR-912 (U5, UX-05) — excluding is the LAST entry, behind ⋯, and always with evidence (R1.1 unchanged) -->
+            <IconBtn
+              v-if="open && p.state === 'missing' && can('workforce.payroll_validate')"
+              size="small"
+              :aria-label="t('payrollPopulation.moreActions', { name: p.name })"
+              :data-test="`pop-more-${p.employee_id}`"
+            >
+              <VIcon icon="tabler-dots-vertical" />
+              <VMenu activator="parent">
+                <VList density="compact">
+                  <VListItem
+                    prepend-icon="tabler-user-minus"
+                    :title="t('payrollPopulation.excludeWithEvidence')"
+                    :data-test="`pop-exclude-${p.employee_id}`"
+                    @click="openExclude(p)"
+                  />
+                </VList>
+              </VMenu>
+            </IconBtn>
           </template>
         </VListItem>
       </VList>

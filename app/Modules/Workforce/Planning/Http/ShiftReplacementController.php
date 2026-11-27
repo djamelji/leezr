@@ -68,6 +68,9 @@ class ShiftReplacementController extends Controller
             excludeShiftId: $shift->id,
             visibleIds: $this->planningScope($request),
         );
+        // ADR-912 U0 (UX-01) — the holder is never a candidate to replace themself (the write side already refuses it)
+        $holderId = (int) $shift->employee_id;
+        $candidates = collect($candidates)->reject(fn ($c) => (int) ($c['employee_id'] ?? 0) === $holderId)->values();
 
         return response()->json([
             'shift_id' => $shift->id,

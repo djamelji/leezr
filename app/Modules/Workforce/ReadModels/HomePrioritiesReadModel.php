@@ -94,6 +94,8 @@ class HomePrioritiesReadModel
         }
 
         // 6. Onboarding incomplete: active employees without an active contract.
+        // ADR-912 (U1) — counted inside the reader's perimeter (a manager used to see the whole company's figure).
+        $employeeScope = WorkforceAccess::scopeIdsOrNull($request, 'employee');
         if ($can('workforce.view')) {
             $withContract = EmploymentContract::withoutGlobalScopes()
                 ->where('company_id', $companyId)->where('status', 'active')
@@ -101,6 +103,7 @@ class HomePrioritiesReadModel
             $count = Employee::withoutGlobalScopes()
                 ->where('company_id', $companyId)->where('status', Employee::STATUS_ACTIVE)
                 ->whereNotIn('id', $withContract->all() ?: [-1])
+                ->when($employeeScope !== null, fn ($q) => $q->whereIn('id', $employeeScope ?: [-1]))
                 ->count();
             $priorities[] = self::item('onboarding_incomplete', $count, 'warning', 'tabler-user-plus', [
                 'name' => 'company-people', // ADR-777 : la liste Équipe unique (plus l'ancienne liste des salariés)
@@ -115,7 +118,8 @@ class HomePrioritiesReadModel
         if ($can('workforce.view')) {
             $situation = [
                 'active_employees' => Employee::withoutGlobalScopes()
-                    ->where('company_id', $companyId)->where('status', Employee::STATUS_ACTIVE)->count(),
+                    ->where('company_id', $companyId)->where('status', Employee::STATUS_ACTIVE)
+                    ->when($employeeScope !== null, fn ($q) => $q->whereIn('id', $employeeScope ?: [-1]))->count(), // ADR-912 (U1)
                 'present_today' => $cockpit
                     ? (int) ($cockpit['working'] ?? 0) + (int) ($cockpit['on_break'] ?? 0) + (int) ($cockpit['completed'] ?? 0)
                     : null,

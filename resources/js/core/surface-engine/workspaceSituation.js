@@ -42,7 +42,7 @@ export function isQuiet(data) {
 /**
  * @returns {{ parts: {key: string, params?: object}[], progress: {value: number, key: string}|null, live: number|null }}
  */
-export function buildSituation({ data = {}, priorities = [], prioritiesState = 'loading', prioritiesPartial = false, setup = null } = {}) {
+export function buildSituation({ data = {}, priorities = [], prioritiesState = 'loading', prioritiesPartial = false, setup = null, decisions = null } = {}) {
   const parts = []
   let progress = null
   let live = null
@@ -73,10 +73,13 @@ export function buildSituation({ data = {}, priorities = [], prioritiesState = '
       progress = { value: Math.min(100, Math.round((live / num(head.active)) * 100)), key: 'l3.progress.presence' }
   }
 
+  // ADR-912 (U1) — the decisions waiting (THE « À décider » total) come first ; the watch items are said apart,
+  // never summed with them (a decision and a deadline are not the same thing to count).
+  if (decisions !== null && decisions > 0) parts.push({ key: 'l3.sit.decide', params: { n: decisions } })
   if (prioritiesState === 'ready') {
     const n = priorities.reduce((s, p) => s + num(p.count), 0)
     if (n > 0) parts.push({ key: 'l3.sit.todo', params: { n, topics: priorities.length } })
-    else if (!prioritiesPartial) parts.push({ key: 'l3.sit.nothingTodo' })
+    else if (!prioritiesPartial && !(decisions > 0)) parts.push({ key: 'l3.sit.nothingTodo' })
   }
 
   if (!parts.length) parts.push({ key: setup ? 'l3.sit.setupStart' : 'l3.sit.noActivity' })

@@ -328,7 +328,7 @@ final class AbsenceFileService
         }
         $hr = $company->memberships()->with('user')->get()->pluck('user')->filter()->filter(fn (User $u) => $u->hasCompanyPermission($company, 'workforce.leave_manage'))->values();
         foreach ($hr as $u) {
-            DB::afterCommit(fn () => NotificationDispatcher::send($topic, collect([$u]), $this->params($l, $e, $u) + ['link' => '/company/workforce/leave/files'] /* ADR-910 R3 : the queue */, $company, null, "absence:{$l->id}:{$topic}:{$u->id}"));
+            DB::afterCommit(fn () => NotificationDispatcher::send($topic, collect([$u]), $this->params($l, $e, $u) + ['link' => '/company/workforce/leave/files?file='.$l->id] /* ADR-912 U0 (UX-08) : the file itself, in the queue */, $company, null, "absence:{$l->id}:{$topic}:{$u->id}"));
         }
     }
 

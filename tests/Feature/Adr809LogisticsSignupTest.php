@@ -85,9 +85,9 @@ class Adr809LogisticsSignupTest extends TestCase
         // Before : the operational role has NO effective right ; the owner's home says so.
         $this->as($driver, $c)->getJson('/api/my-deliveries')->assertForbidden();
         $this->assertSame([], $driverRole->fresh()->effectivePermissionKeys());
-        $prio = collect($this->as($owner, $c)->getJson('/api/dashboard/priorities')->assertOk()->json('priorities'))->firstWhere('key', 'access_to_confirm');
-        $this->assertSame(1, $prio['count']);
-        $this->assertSame(null, collect($this->as($driver, $c)->getJson('/api/dashboard/priorities')->json('priorities'))->firstWhere('key', 'access_to_confirm'));
+        // ADR-912 (U1) — « Accès à confirmer » is a decision of « À décider » (one row per role), for roles.manage only
+        $this->assertSame(1, $this->as($owner, $c)->getJson('/api/decisions')->assertOk()->json('counts.access'));
+        $this->assertNull($this->as($driver, $c)->getJson('/api/decisions')->assertOk()->json('counts.access'));
 
         // Grouped review : roles, business capabilities, sensitive apart, fingerprint.
         $review = $this->as($owner, $c)->getJson('/api/company/pending-access')->assertOk()->json();
@@ -105,7 +105,7 @@ class Adr809LogisticsSignupTest extends TestCase
         $this->as($owner, $c)->postJson('/api/company/pending-access/confirm', ['fingerprint' => $review['fingerprint']])->assertOk()->assertJsonCount(0, 'roles');
         $this->assertSame($stored, $driverRole->fresh()->permissions()->pluck('key')->sort()->values()->all(), 'no right added, none removed');
         $this->assertDatabaseHas('company_audit_logs', ['company_id' => $c->id, 'action' => 'role.pending_confirmed']);
-        $this->assertNull(collect($this->as($owner, $c)->getJson('/api/dashboard/priorities')->json('priorities'))->firstWhere('key', 'access_to_confirm'));
+        $this->assertNull($this->as($owner, $c)->getJson('/api/decisions')->json('counts.access'));
 
         // Start working : first shipment, assignment, delivery ; forbidden accesses stay forbidden.
         $id = $this->as($owner, $c)->postJson('/api/shipments', ['destination_address' => 'Quai 1'])->assertStatus(201)->json('shipment.id');

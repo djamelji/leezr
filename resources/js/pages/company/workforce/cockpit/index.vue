@@ -1,5 +1,4 @@
 <script setup>
-import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAlert.vue'
 // ADR-874 → ADR-892 (Lot 2) — « Vue RH » : the operational HR workspace, from real records only, in the reader's
 // perimeter. Header (date, freshness, team / site filters, primary actions) → one AppStatStrip that filters the day →
 // « Planning du jour » (one line per person) beside the « Centre de travail » (the requests inbox, decided in place) →
@@ -13,7 +12,7 @@ import LiveIndicator from '@/components/app/LiveIndicator.vue'
 import DayBoard from './_DayBoard.vue'
 import WorkDayDrawer from '@/components/workforce/WorkDayDrawer.vue'
 import PresenceIncidentDrawer from '@/components/workforce/PresenceIncidentDrawer.vue'
-import WorkCenter from './_WorkCenter.vue'
+import HomeDecisions from '@/components/home/HomeDecisions.vue' // ADR-912 (U1) — the same « À décider » block as the home
 import Watch from './_Watch.vue'
 import { useCan } from '@/composables/useCan'
 import { useHrCockpit } from '@/modules/company/workforce/useHrCockpit'
@@ -24,13 +23,13 @@ import { $api } from '@/utils/api'
 const { t, locale } = useI18n()
 const { can } = useCan()
 const { lgAndUp } = useDisplay()
-const { data, inbox, inboxError, assistant, loading, failed, filters, focus, now, visibleRows, counts, load, loadAssistant } = useHrCockpit()
+const { data, assistant, loading, failed, filters, focus, now, visibleRows, counts, load, loadAssistant } = useHrCockpit()
 
 // ADR-892 — opened from the home band on one figure (?focus=late…) : the day is filtered on it
 const route = useRoute()
 if (['expected', 'present', 'late', 'presumed_absence', 'absent', 'anomalies'].includes(route.query.focus)) focus.value = route.query.focus
 onMounted(() => { load(); loadAssistant() })
-// C3.1 (ADR-907) — the detection health warning : <PresenceDetectionAlert /> (shared with Temps & pointages and Absences)
+// ADR-912 (U1, UX-23) — the detection health warning is said ONCE : on the home and in Temps & pointages (its panel)
 
 const todayLabel = computed(() => new Date(now.value).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' }))
 const atLabel = computed(() => (data.value?.at ? instantHm(data.value.at, data.value.timezone) : '')) // P0 présence : workplace zone
@@ -104,7 +103,6 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
         </VBtn>
       </template>
     </AppPageHeader>
-    <PresenceDetectionAlert />
 
     <VAlert
       v-if="failed"
@@ -210,11 +208,9 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
           cols="12"
           lg="5"
         >
-          <WorkCenter
-            :items="inbox"
-            :error="inboxError"
-            :loading="loading"
-            @changed="load"
+          <HomeDecisions
+            id="cockpit-inbox"
+            :limit="6"
           />
         </VCol>
       </VRow>

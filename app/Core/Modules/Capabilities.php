@@ -20,6 +20,8 @@ final class Capabilities
         public readonly array $priorityProviders = [],
         /** ADR-778 — classes implementing App\Core\Documents\Search\DocumentSearchSource. */
         public readonly array $documentSearchSources = [],
+        /** ADR-912 (U1) — classes implementing App\Core\Decisions\DecisionProvider (« À décider »). */
+        public readonly array $decisionProviders = [],
     ) {}
 
     public function toArray(): array
@@ -34,6 +36,7 @@ final class Capabilities
             'actions' => $this->actions,
             'priority_providers' => $this->priorityProviders,
             'document_search_sources' => $this->documentSearchSources,
+            'decision_providers' => $this->decisionProviders,
         ];
     }
 }

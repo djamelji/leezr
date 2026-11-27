@@ -11,6 +11,7 @@ import PayrollDisclaimer from './_PayrollDisclaimer.vue'
 import EmployeePreparationPanel from './_EmployeePreparationPanel.vue'
 import PayrollDecisions from './_PayrollDecisions.vue'
 import PayrollPopulation from './_PayrollPopulation.vue'
+import TimesheetBatchApprove from '../time/_TimesheetBatchApprove.vue' // ADR-912 (U4) — reused at step ②
 
 definePage({ path: '/company/workforce/payroll/:id(\\d+)', meta: { module: 'workforce_payroll', permission: 'workforce.payroll_prepare' } }) // ADR-820
 
@@ -40,15 +41,40 @@ const calcByLine = computed(() => Object.fromEntries((store.currentRunCalculatio
 const lineDetail = computed(() => store.currentLineDetail)
 const runDocuments = computed(() => store.currentRunDocuments)
 
-const workflowSteps = computed(() => {
-  const statusOrder = ['draft', 'computed', 'validated', 'exported']
-  const idx = statusOrder.indexOf(run.value?.status)
+// ADR-912 (U5) — the guided preparation : ① Effectif ② Temps ③ Heures à décider ④ Contrôle ⑤ Export.
+// `?step=<key>` opens a step (deep links, recipes) ; otherwise the step of the REAL state (what needs doing first).
+const STEP_KEYS = ['people', 'time', 'hours', 'control', 'export']
+const population = ref(null) // ADR-910 R0 — loaded by PayrollPopulation (step ①)
+const canPrepare = computed(() => can('workforce.payroll_prepare'))
+const staleness = computed(() => store.currentRunSummary?.staleness || null)
+const staleText = computed(() => Object.entries(staleness.value?.reasons || {}).map(([k, n]) => t(`payrollSteps.staleReasons.${k}`, { n }, n)).join(', '))
+const hoursToDecide = computed(() => (population.value?.people || []).filter(p => p.hours_not_valued && !p.hours_not_valued.decision).length)
+const stepItems = computed(() => {
+  const c = population.value?.counts || {}
+
   return [
-    { key: 'draft', label: t('payroll.workflow.draft'), icon: 'tabler-edit', color: 'secondary' },
-    { key: 'computed', label: t('payroll.workflow.computed'), icon: 'tabler-calculator', color: 'info' },
-    { key: 'validated', label: t('payroll.workflow.validated'), icon: 'tabler-check', color: 'success' },
-    { key: 'exported', label: t('payroll.workflow.exported'), icon: 'tabler-download', color: 'primary' },
-  ].map((s, i) => ({ ...s, reached: i <= idx, active: i === idx }))
+    { title: t('payrollSteps.people.label'), subtitle: population.value ? t('payrollSteps.people.sub', { missing: (c.missing || 0) + (c.blocked || 0), expected: c.expected || 0 }) : '', icon: 'tabler-users' },
+    { title: t('payrollSteps.time.label'), subtitle: t('payrollSteps.time.sub'), icon: 'tabler-clock-check' },
+    { title: t('payrollSteps.hours.label'), subtitle: t('payrollSteps.hours.sub', { n: hoursToDecide.value }, hoursToDecide.value), icon: 'tabler-hourglass' },
+    { title: t('payrollSteps.control.label'), subtitle: t('payrollSteps.control.sub', { n: run.value?.anomaly_count ?? 0 }, run.value?.anomaly_count ?? 0), icon: 'tabler-list-check' },
+    { title: t('payrollSteps.export.label'), subtitle: t(`payroll.workflow.${run.value?.status || 'draft'}`), icon: 'tabler-file-export' },
+  ]
+})
+const askedStep = STEP_KEYS.indexOf(String(route.query.step || ''))
+const step = ref(askedStep >= 0 ? askedStep : 0)
+let stepChosen = askedStep >= 0
+const goStep = n => { stepChosen = true; step.value = n }
+watch(step, n => { stepChosen = true; router.replace({ query: { ...route.query, step: STEP_KEYS[n] } }) })
+// the first time the run and its population are known, open the step of the real state (once, never against the user)
+watch([run, population], ([r, pop]) => {
+  if (stepChosen || !r || !pop) return
+  stepChosen = true
+  const c = pop.counts || {}
+  step.value = ['validated', 'exported'].includes(r.status) ? 4
+    : r.status === 'draft' ? 1
+      : (c.missing || c.blocked) ? 0
+        : hoursToDecide.value ? 2
+          : 3
 })
 
 // ── Preparation guidance (honest, derived from status + calculations) ────────
@@ -57,7 +83,6 @@ const blockingCount = computed(() => calculationTotals.value?.blocking_anomalies
 const excludedCount = computed(() => new Set(errorAnomalies.value.map(a => a.employee_id).filter(Boolean)).size)
 // ADR-910 R0 (GA-01) — a note never waives an excluded person : the validation needs a COMPLETE period (server rule,
 // PayrollPopulation) ; the note is an optional comment
-const population = ref(null)
 const populationComplete = computed(() => population.value?.complete === true)
 const noteRequired = computed(() => false)
 const canConfirmValidation = computed(() => populationComplete.value)
@@ -329,80 +354,68 @@ onBeforeUnmount(() => store.clearCurrentRun())
         <span class="text-body-2 text-medium-emphasis">{{ $t('payroll.employeeCount', { n: run.employee_count }, run.employee_count) }}</span>
       </template>
       <template #actions>
-        <VBtn v-if="run.status === 'draft'" v-can="'workforce.payroll_prepare'" color="info" :loading="store.loading" data-test="pr-compute" @click="handleCompute">
-          <VIcon start icon="tabler-calculator" />{{ $t('payroll.actions.compute') }}
-        </VBtn>
-        <VBtn v-if="run.status === 'computed' && !hasCalculations" v-can="'workforce.payroll_prepare'" color="info" variant="outlined" :loading="store.loading" data-test="pr-compute-calc" @click="handleComputeCalculations">
-          <VIcon start icon="tabler-math-function" />{{ $t('payroll.actions.computeCalculations') }}
-        </VBtn>
-        <VBtn v-if="run.status === 'computed' && hasCalculations" v-can="'workforce.payroll_validate'" color="success" :loading="store.loading" :disabled="blockingCount > 0 || !populationComplete" data-test="pr-validate-open" @click="showValidateDialog = true">
-          <VIcon start icon="tabler-check" />{{ $t('payroll.actions.validate') }}
-        </VBtn>
-        <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_prepare'" variant="outlined" :loading="store.loading" @click="handleGenerateDrafts">
-          <VIcon start icon="tabler-file-text" />{{ $t('payroll.actions.generateDrafts') }}
-        </VBtn>
-        <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_prepare'" color="success" :loading="store.loading" :title="$t('payroll.actions.generateOfficialHint')" @click="handleGenerateOfficial">
-          <VIcon start icon="tabler-file-certificate" />{{ $t('payroll.actions.generateOfficial') }}
-        </VBtn>
-        <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_export'" color="primary" :loading="store.loading" data-test="pr-export" :title="$t('payroll.actions.exportHint')" @click="handleExport">
-          <VIcon start icon="tabler-download" />{{ $t('payroll.actions.export') }}
-        </VBtn>
-        <VBtn v-if="run.status === 'computed'" v-can="'workforce.payroll_prepare'" color="warning" variant="outlined" :loading="store.loading" @click="handleRecompute">
-          <VIcon start icon="tabler-refresh" />{{ $t('payroll.actions.recompute') }}
-        </VBtn>
-        <VBtn v-if="run.status === 'draft'" v-can="'workforce.payroll_prepare'" color="error" variant="outlined" :loading="store.loading" @click="showDeleteDialog = true">
-          <VIcon start icon="tabler-trash" />{{ $t('payroll.actions.delete') }}
-        </VBtn>
+        <!-- ADR-912 (U5) — the workflow actions live in their step ; the header keeps the rare ones behind ⋯ -->
+        <IconBtn
+          v-if="canPrepare && (run.status === 'draft' || run.status === 'computed')"
+          :aria-label="$t('payrollSteps.more')"
+          data-test="pr-more"
+        >
+          <VIcon icon="tabler-dots-vertical" />
+          <VMenu activator="parent">
+            <VList density="compact">
+              <VListItem
+                v-if="run.status === 'computed'"
+                prepend-icon="tabler-refresh"
+                :title="$t('payroll.actions.recompute')"
+                @click="handleRecompute"
+              />
+              <VListItem
+                v-if="run.status === 'draft'"
+                prepend-icon="tabler-trash"
+                :title="$t('payroll.actions.delete')"
+                base-color="error"
+                @click="showDeleteDialog = true"
+              />
+            </VList>
+          </VMenu>
+        </IconBtn>
       </template>
     </AppPageHeader>
 
     <!-- Honest capability disclaimer -->
     <PayrollDisclaimer />
-    <PayrollPopulation
-      :run="run"
-      @loaded="population = $event"
-      @changed="store.fetchRun(route.params.id)"
-    />
-    <PayrollDecisions
-      v-if="run"
-      :run="run"
-      @changed="store.fetchRun(route.params.id)"
-    />
 
-    <VCard
-      v-if="adjustments.length"
-      class="mb-6"
-      data-test="pr-regularization-adjustments"
-      :title="$t('payrollReg.adjustmentsTitle', { n: adjustments.length })"
-      :subtitle="$t('payrollReg.adjustmentsHint')"
+    <!-- ADR-912 (U5) — the guided preparation : five steps, each with ONLY its information and its actions (same
+         rights, same server rules R1.1 / GA-01..04 : the screen orders them, it decides nothing). -->
+    <AppStepper
+      v-model:current-step="step"
+      :items="stepItems"
+      class="mb-4"
+      data-test="pr-stepper"
+    />
+    <VAlert
+      v-if="staleness?.stale"
+      type="warning"
+      variant="tonal"
+      class="mb-4"
+      data-test="pr-stale"
     >
-      <VList density="compact">
-        <VListItem
-          v-for="a in adjustments"
-          :key="a.id"
-          :title="`${a.employee} · ${new Date(a.date + 'T12:00:00').toLocaleDateString(locale)} · ${a.minutes > 0 ? '+' : '−'}${Math.floor(Math.abs(a.minutes) / 60)} h ${String(Math.abs(a.minutes) % 60).padStart(2, '0')}`"
-          :subtitle="`« ${a.reason} »`"
-        />
-      </VList>
-    </VCard>
-
-    <!-- C. Workflow stepper -->
-    <VCard class="mb-6">
-      <VCardText>
-        <div class="d-flex align-center justify-space-between">
-          <template v-for="(step, i) in workflowSteps" :key="step.key">
-            <div class="d-flex align-center gap-2">
-              <VAvatar :color="step.reached ? step.color : 'grey-lighten-2'" :variant="step.active ? 'elevated' : 'tonal'" size="36">
-                <VIcon :icon="step.icon" size="20" />
-              </VAvatar>
-              <span :class="step.reached ? 'font-weight-bold' : 'text-medium-emphasis'" class="text-body-2">{{ step.label }}</span>
-            </div>
-            <VDivider v-if="i < workflowSteps.length - 1" class="mx-2" />
-          </template>
-        </div>
-      </VCardText>
-    </VCard>
-
+      <div class="d-flex flex-wrap align-center gap-2">
+        <span>{{ $t('payrollSteps.stale', { what: staleText }) }}</span>
+        <VSpacer />
+        <VBtn
+          v-if="canPrepare"
+          size="small"
+          variant="tonal"
+          color="warning"
+          :loading="store.loading"
+          data-test="pr-stale-recompute"
+          @click="handleRecompute"
+        >
+          {{ $t('payroll.actions.recompute') }}
+        </VBtn>
+      </div>
+    </VAlert>
     <!-- C-bis. Preparation guidance (explicit next action) -->
     <VAlert :color="preparation.color" variant="tonal" class="mb-6" border="start">
       <div class="d-flex align-center gap-3">
@@ -414,163 +427,269 @@ onBeforeUnmount(() => store.clearCurrentRun())
       </div>
     </VAlert>
 
-    <!-- D. Totaux — ADR-823 : bande compacte (montants réservés à workforce.compensation_read, inchangé) -->
-    <VCard
-      class="mb-6"
-      data-test="payroll-run-totals"
+    <VWindow
+      v-model="step"
+      :touch="false"
     >
-      <div class="d-flex flex-wrap">
-        <div
-          v-for="(k, i) in runTotals"
-          :key="k.key"
-          class="d-flex align-center gap-3 pa-4 flex-grow-1"
-          :class="{ 'border-e': i < runTotals.length - 1 }"
-          style="min-inline-size: 180px;"
+      <!-- ① Effectif : who the period covers, why someone is missing, the correction of each cause -->
+      <VWindowItem
+        :value="0"
+        eager
+      >
+      <PayrollPopulation
+        :run="run"
+        section="people"
+        @goto="goStep"
+        @loaded="population = $event"
+        @changed="store.fetchRun(route.params.id)"
+      />
+      </VWindowItem>
+
+      <!-- ② Temps : generate the missing timesheets, approve the ready ones (ADR-912 U4), lock ; the counting rules -->
+      <VWindowItem :value="1">
+        <VCard
+          class="mb-4"
+          :title="$t('payrollSteps.time.title')"
+          :subtitle="$t('payrollSteps.time.subtitle')"
         >
-          <VAvatar
-            :color="k.color"
-            variant="tonal"
-            rounded
-            size="38"
-          >
-            <VIcon
-              :icon="k.icon"
-              size="22"
+          <VCardText class="d-flex flex-wrap gap-2">
+            <TimesheetBatchApprove
+              :period-start="String(run.period_start).slice(0, 10)"
+              :period-end="String(run.period_end).slice(0, 10)"
+              @done="store.fetchRun(route.params.id)"
             />
-          </VAvatar>
-          <div>
-            <div
-              class="text-h6 font-weight-medium"
-              :class="k.textClass"
+            <VBtn
+              variant="text"
+              prepend-icon="tabler-file-time"
+              :to="{ name: 'company-workforce-time', params: { tab: 'timesheets' } }"
             >
-              {{ k.value }}
-            </div>
-            <div class="text-caption text-medium-emphasis">
-              {{ $t(k.label) }}
-            </div>
-          </div>
-        </div>
-      </div>
-    </VCard>
+              {{ $t('payrollSteps.time.open') }}
+            </VBtn>
+          </VCardText>
+        </VCard>
+      <PayrollPopulation
+        :run="run"
+        section="time"
+        @loaded="population = $event"
+        @changed="store.fetchRun(route.params.id)"
+      />
+      <!-- E. Anomaly banner — ADR-822 : regroupées par type (une ligne par personne noyait la page) -->
+      <!-- Lot 5 (C4) — which counting applies, comparative simulation of the run's period, dated switch -->
+      <CountingPanel
+        v-if="run?.period_start"
+        :from="String(run.period_start).slice(0, 10)"
+        :to="String(run.period_end).slice(0, 10)"
+      />
+      </VWindowItem>
 
-    <!-- E. Anomaly banner — ADR-822 : regroupées par type (une ligne par personne noyait la page) -->
-    <!-- Lot 5 (C4) — which counting applies, comparative simulation of the run's period, dated switch -->
-    <CountingPanel
-      v-if="run?.period_start"
-      :from="String(run.period_start).slice(0, 10)"
-      :to="String(run.period_end).slice(0, 10)"
-    />
-    <VAlert
-      v-if="run.anomaly_count > 0 && run.anomalies?.length"
-      type="warning"
-      variant="tonal"
-      class="mb-6"
-      data-test="payroll-anomalies"
-    >
-      <VAlertTitle class="mb-2">
-        {{ $t('payroll.anomalies.title') }}
-      </VAlertTitle>
-      <div
-        v-for="g in anomalyGroups"
-        :key="g.type"
-        class="mb-1"
+      <!-- ③ Heures à décider : the quantity, why it is not valued, the decision (R1.1 unchanged) -->
+      <VWindowItem :value="2">
+      <PayrollDecisions
+        v-if="run"
+        :run="run"
+        @changed="store.fetchRun(route.params.id)"
+      />
+      <VCard
+        v-if="adjustments.length"
+        class="mb-6"
+        data-test="pr-regularization-adjustments"
+        :title="$t('payrollReg.adjustmentsTitle', { n: adjustments.length })"
+        :subtitle="$t('payrollReg.adjustmentsHint')"
       >
-        <VIcon
-          :icon="g.severity === 'error' ? 'tabler-alert-circle' : 'tabler-alert-triangle'"
-          :color="g.severity === 'error' ? 'error' : 'warning'"
-          size="16"
-          class="me-1"
-        />
-        <strong>{{ $t(`payroll.anomalies.types.${g.type}`, g.type) }} ({{ g.names.length }})</strong>
-        <VChip size="x-small" label class="ms-1" :color="g.severity === 'error' ? 'warning' : 'info'" variant="tonal">{{ g.severity === 'error' ? $t('payroll.anomalies.excluded') : $t('payroll.anomalies.warning') }}</VChip>
-        <span class="text-medium-emphasis"> — {{ g.names.slice(0, 5).join(', ') }}<span v-if="g.names.length > 5">{{ $t('payroll.anomalies.andMore', { n: g.names.length - 5 }) }}</span></span>
-      </div>
-    </VAlert>
+        <VList density="compact">
+          <VListItem
+            v-for="a in adjustments"
+            :key="a.id"
+            :title="`${a.employee} · ${new Date(a.date + 'T12:00:00').toLocaleDateString(locale)} · ${a.minutes > 0 ? '+' : '−'}${Math.floor(Math.abs(a.minutes) / 60)} h ${String(Math.abs(a.minutes) % 60).padStart(2, '0')}`"
+            :subtitle="`« ${a.reason} »`"
+          />
+        </VList>
+      </VCard>
+      </VWindowItem>
 
-    <!-- F. Employee lines table -->
-    <VCard class="mb-6">
-      <VCardTitle class="d-flex align-center justify-space-between">
-        <span>{{ $t('payroll.lines.title') }}</span>
-        <VChip size="small" color="primary" variant="tonal">{{ $t('payroll.employeeCount', { n: store.currentRunTotalLines }, store.currentRunTotalLines) }}</VChip>
-      </VCardTitle>
-      <VDataTableServer
-        :headers="lineHeaders" :items="store.currentRunLines" :items-length="store.currentRunTotalLines"
-        :loading="store.loading" :items-per-page="15"
-        @update:options="onLineOptionsUpdate" @click:row="(_event, { item }) => openLineDetail(item)"
+      <!-- ④ Contrôle : compute, totals, anomalies, the lines -->
+      <VWindowItem :value="3">
+      <div class="d-flex flex-wrap gap-2 mb-4" data-test="pr-control-actions">
+            <VBtn v-if="run.status === 'draft'" v-can="'workforce.payroll_prepare'" color="info" :loading="store.loading" data-test="pr-compute" @click="handleCompute">
+            <VIcon start icon="tabler-calculator" />{{ $t('payroll.actions.compute') }}
+          </VBtn>
+            <VBtn v-if="run.status === 'computed' && !hasCalculations" v-can="'workforce.payroll_prepare'" color="info" variant="outlined" :loading="store.loading" data-test="pr-compute-calc" @click="handleComputeCalculations">
+            <VIcon start icon="tabler-math-function" />{{ $t('payroll.actions.computeCalculations') }}
+          </VBtn>
+      </div>
+      <!-- D. Totaux — ADR-823 : bande compacte (montants réservés à workforce.compensation_read, inchangé) -->
+      <VCard
+        class="mb-6"
+        data-test="payroll-run-totals"
       >
-        <template #item.employee="{ item }">
-          <div>
-            <div class="font-weight-medium">{{ item.employee ? `${item.employee.first_name} ${item.employee.last_name}` : (item.employee_name || '—') }}</div>
-            <div v-if="item.employee?.employee_number || item.employee_number" class="text-body-2 text-medium-emphasis">{{ item.employee?.employee_number || item.employee_number }}</div>
-          </div>
-        </template>
-        <template #item.worked_minutes="{ item }">{{ item.gross_breakdown?.counting === 'days' ? $t('tracking.daysValue', { n: Number(item.gross_breakdown?.worked_days ?? 0).toLocaleString($i18n.locale) }) : formatHours(item.worked_minutes) }}</template>
-        <template #item.total_overtime_minutes="{ item }">
-          <span :class="item.total_overtime_minutes > 0 ? 'text-warning font-weight-medium' : ''">{{ formatHours(item.total_overtime_minutes) }}</span>
-        </template>
-        <template #item.gross_basis_cents="{ item }">{{ formatCents(item.gross_basis_cents) }}</template>
-        <template #item.net_payable="{ item }">{{ formatCents(item.net_payable_cents ?? calcByLine[item.id]?.net_payable_cents) }}</template>
-        <template #item.employer_cost="{ item }">{{ formatCents(item.employer_cost_cents ?? calcByLine[item.id]?.total_cost_employer_cents) }}</template>
-        <template #item.preparation="{ item }">
-          <VChip size="small" :color="lineReadiness(item).color" variant="tonal">
-            <VIcon :icon="lineReadiness(item).icon" size="14" class="me-1" />
-            {{ lineReadiness(item).label }}
-          </VChip>
-        </template>
-        <!-- C2 : the line's anomalies themselves (the former `has_anomalies` flag was never sent by the API) -->
-        <template #item.anomalies="{ item }">
+        <div class="d-flex flex-wrap">
           <div
-            v-if="item.anomalies?.length"
-            class="d-flex flex-column gap-1 py-1"
-            :data-test="`pr-line-anomalies-${item.employee_id}`"
+            v-for="(k, i) in runTotals"
+            :key="k.key"
+            class="d-flex align-center gap-3 pa-4 flex-grow-1"
+            :class="{ 'border-e': i < runTotals.length - 1 }"
+            style="min-inline-size: 180px;"
           >
-            <span
-              v-for="(a, i) in item.anomalies"
-              :key="i"
-              class="d-inline-flex align-center gap-1 text-caption"
+            <VAvatar
+              :color="k.color"
+              variant="tonal"
+              rounded
+              size="38"
             >
               <VIcon
-                :icon="a.severity === 'error' ? 'tabler-alert-circle' : a.severity === 'info' ? 'tabler-info-circle' : 'tabler-alert-triangle'"
-                :color="a.severity === 'error' ? 'error' : a.severity === 'info' ? 'info' : 'warning'"
-                size="16"
+                :icon="k.icon"
+                size="22"
               />
-              {{ $t(`payroll.anomalies.types.${a.type}`, a.type) }}
-            </span>
+            </VAvatar>
+            <div>
+              <div
+                class="text-h6 font-weight-medium"
+                :class="k.textClass"
+              >
+                {{ k.value }}
+              </div>
+              <div class="text-caption text-medium-emphasis">
+                {{ $t(k.label) }}
+              </div>
+            </div>
           </div>
-          <span v-else class="text-medium-emphasis">&mdash;</span>
-        </template>
-      </VDataTableServer>
-    </VCard>
-
-    <!-- G. Documents section -->
-    <VCard class="mb-6">
-      <VCardTitle class="d-flex align-center gap-2">
-        <VIcon icon="tabler-file-certificate" size="22" />
-        {{ $t('payroll.documents.title') }}
-      </VCardTitle>
-      <VCardText v-if="runDocuments.length === 0">
-        <div class="text-center text-medium-emphasis py-6">
-          <VIcon icon="tabler-file-off" size="48" class="mb-2" />
-          <div class="text-body-1">{{ $t('payroll.documents.empty') }}</div>
         </div>
-      </VCardText>
-      <VList v-else lines="two">
-        <VListItem v-for="doc in runDocuments" :key="doc.id">
-          <template #prepend>
-            <VAvatar color="primary" variant="tonal" size="40"><VIcon icon="tabler-file-text" size="20" /></VAvatar>
+      </VCard>
+      <VAlert
+        v-if="run.anomaly_count > 0 && run.anomalies?.length"
+        type="warning"
+        variant="tonal"
+        class="mb-6"
+        data-test="payroll-anomalies"
+      >
+        <VAlertTitle class="mb-2">
+          {{ $t('payroll.anomalies.title') }}
+        </VAlertTitle>
+        <div
+          v-for="g in anomalyGroups"
+          :key="g.type"
+          class="mb-1"
+        >
+          <VIcon
+            :icon="g.severity === 'error' ? 'tabler-alert-circle' : 'tabler-alert-triangle'"
+            :color="g.severity === 'error' ? 'error' : 'warning'"
+            size="16"
+            class="me-1"
+          />
+          <strong>{{ $t(`payroll.anomalies.types.${g.type}`, g.type) }} ({{ g.names.length }})</strong>
+          <VChip size="x-small" label class="ms-1" :color="g.severity === 'error' ? 'warning' : 'info'" variant="tonal">{{ g.severity === 'error' ? $t('payroll.anomalies.excluded') : $t('payroll.anomalies.warning') }}</VChip>
+          <span class="text-medium-emphasis"> — {{ g.names.slice(0, 5).join(', ') }}<span v-if="g.names.length > 5">{{ $t('payroll.anomalies.andMore', { n: g.names.length - 5 }) }}</span></span>
+        </div>
+      </VAlert>
+      <!-- F. Employee lines table -->
+      <VCard class="mb-6">
+        <VCardTitle class="d-flex align-center justify-space-between">
+          <span>{{ $t('payroll.lines.title') }}</span>
+          <VChip size="small" color="primary" variant="tonal">{{ $t('payroll.employeeCount', { n: store.currentRunTotalLines }, store.currentRunTotalLines) }}</VChip>
+        </VCardTitle>
+        <VDataTableServer
+          :headers="lineHeaders" :items="store.currentRunLines" :items-length="store.currentRunTotalLines"
+          :loading="store.loading" :items-per-page="15"
+          @update:options="onLineOptionsUpdate" @click:row="(_event, { item }) => openLineDetail(item)"
+        >
+          <template #item.employee="{ item }">
+            <div>
+              <div class="font-weight-medium">{{ item.employee ? `${item.employee.first_name} ${item.employee.last_name}` : (item.employee_name || '—') }}</div>
+              <div v-if="item.employee?.employee_number || item.employee_number" class="text-body-2 text-medium-emphasis">{{ item.employee?.employee_number || item.employee_number }}</div>
+            </div>
           </template>
-          <VListItemTitle>{{ doc.name }}</VListItemTitle>
-          <VListItemSubtitle>
-            <span class="text-medium-emphasis">{{ formatDate(doc.generated_at) }}</span>
-          </VListItemSubtitle>
-          <template #append>
-            <VChip v-if="doc.signature_status" size="small" :color="doc.signature_status === 'signed' ? 'success' : 'warning'" variant="tonal">
-              {{ $t(`payroll.documents.signature.${doc.signature_status}`) }}
+          <template #item.worked_minutes="{ item }">{{ item.gross_breakdown?.counting === 'days' ? $t('tracking.daysValue', { n: Number(item.gross_breakdown?.worked_days ?? 0).toLocaleString($i18n.locale) }) : formatHours(item.worked_minutes) }}</template>
+          <template #item.total_overtime_minutes="{ item }">
+            <span :class="item.total_overtime_minutes > 0 ? 'text-warning font-weight-medium' : ''">{{ formatHours(item.total_overtime_minutes) }}</span>
+          </template>
+          <template #item.gross_basis_cents="{ item }">{{ formatCents(item.gross_basis_cents) }}</template>
+          <template #item.net_payable="{ item }">{{ formatCents(item.net_payable_cents ?? calcByLine[item.id]?.net_payable_cents) }}</template>
+          <template #item.employer_cost="{ item }">{{ formatCents(item.employer_cost_cents ?? calcByLine[item.id]?.total_cost_employer_cents) }}</template>
+          <template #item.preparation="{ item }">
+            <VChip size="small" :color="lineReadiness(item).color" variant="tonal">
+              <VIcon :icon="lineReadiness(item).icon" size="14" class="me-1" />
+              {{ lineReadiness(item).label }}
             </VChip>
           </template>
-        </VListItem>
-      </VList>
-    </VCard>
+          <!-- C2 : the line's anomalies themselves (the former `has_anomalies` flag was never sent by the API) -->
+          <template #item.anomalies="{ item }">
+            <div
+              v-if="item.anomalies?.length"
+              class="d-flex flex-column gap-1 py-1"
+              :data-test="`pr-line-anomalies-${item.employee_id}`"
+            >
+              <span
+                v-for="(a, i) in item.anomalies"
+                :key="i"
+                class="d-inline-flex align-center gap-1 text-caption"
+              >
+                <VIcon
+                  :icon="a.severity === 'error' ? 'tabler-alert-circle' : a.severity === 'info' ? 'tabler-info-circle' : 'tabler-alert-triangle'"
+                  :color="a.severity === 'error' ? 'error' : a.severity === 'info' ? 'info' : 'warning'"
+                  size="16"
+                />
+                {{ $t(`payroll.anomalies.types.${a.type}`, a.type) }}
+              </span>
+            </div>
+            <span v-else class="text-medium-emphasis">&mdash;</span>
+          </template>
+        </VDataTableServer>
+      </VCard>
+      </VWindowItem>
+
+      <!-- ⑤ Export : validate (four eyes, complete period), documents, export with its consequences, partial export -->
+      <VWindowItem :value="4">
+      <div class="d-flex flex-wrap gap-2 mb-4" data-test="pr-export-actions">
+            <VBtn v-if="run.status === 'computed' && hasCalculations" v-can="'workforce.payroll_validate'" color="success" :loading="store.loading" :disabled="blockingCount > 0 || !populationComplete" data-test="pr-validate-open" @click="showValidateDialog = true">
+            <VIcon start icon="tabler-check" />{{ $t('payroll.actions.validate') }}
+          </VBtn>
+            <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_prepare'" variant="outlined" :loading="store.loading" @click="handleGenerateDrafts">
+            <VIcon start icon="tabler-file-text" />{{ $t('payroll.actions.generateDrafts') }}
+          </VBtn>
+            <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_prepare'" color="success" :loading="store.loading" :title="$t('payroll.actions.generateOfficialHint')" @click="handleGenerateOfficial">
+            <VIcon start icon="tabler-file-certificate" />{{ $t('payroll.actions.generateOfficial') }}
+          </VBtn>
+            <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_export'" color="primary" :loading="store.loading" data-test="pr-export" :title="$t('payroll.actions.exportHint')" @click="handleExport">
+            <VIcon start icon="tabler-download" />{{ $t('payroll.actions.export') }}
+          </VBtn>
+      </div>
+      <PayrollPopulation
+        :run="run"
+        section="export"
+        @loaded="population = $event"
+        @changed="store.fetchRun(route.params.id)"
+      />
+      <!-- G. Documents section -->
+      <VCard class="mb-6">
+        <VCardTitle class="d-flex align-center gap-2">
+          <VIcon icon="tabler-file-certificate" size="22" />
+          {{ $t('payroll.documents.title') }}
+        </VCardTitle>
+        <VCardText v-if="runDocuments.length === 0">
+          <div class="text-center text-medium-emphasis py-6">
+            <VIcon icon="tabler-file-off" size="48" class="mb-2" />
+            <div class="text-body-1">{{ $t('payroll.documents.empty') }}</div>
+          </div>
+        </VCardText>
+        <VList v-else lines="two">
+          <VListItem v-for="doc in runDocuments" :key="doc.id">
+            <template #prepend>
+              <VAvatar color="primary" variant="tonal" size="40"><VIcon icon="tabler-file-text" size="20" /></VAvatar>
+            </template>
+            <VListItemTitle>{{ doc.name }}</VListItemTitle>
+            <VListItemSubtitle>
+              <span class="text-medium-emphasis">{{ formatDate(doc.generated_at) }}</span>
+            </VListItemSubtitle>
+            <template #append>
+              <VChip v-if="doc.signature_status" size="small" :color="doc.signature_status === 'signed' ? 'success' : 'warning'" variant="tonal">
+                {{ $t(`payroll.documents.signature.${doc.signature_status}`) }}
+              </VChip>
+            </template>
+          </VListItem>
+        </VList>
+      </VCard>
+      </VWindowItem>
+    </VWindow>
 
     <!-- H. Employee preparation panel (C2) -->
     <EmployeePreparationPanel

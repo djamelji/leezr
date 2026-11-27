@@ -24,7 +24,7 @@ class Ux0IntentNavigationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ORDER = ['home', 'team', 'time', 'documents', 'payroll', 'activity', 'modules', 'settings', 'personal']; // ADR-782 : Modules
+    private const ORDER = ['home', 'decide', 'team', 'time', 'documents', 'payroll', 'activity', 'modules', 'settings', 'personal']; // ADR-782 : Modules
 
     protected function setUp(): void
     {
@@ -79,9 +79,9 @@ class Ux0IntentNavigationTest extends TestCase
             }
         }
         // ADR-818 : Équipe devient un espace (Collaborateurs + Embauches) pour qui gère les fiches.
-        $this->assertSame(['dashboard', 'space-team', 'space-time', 'documents', 'workforce-payroll', 'shipments', 'modules', 'space-settings'], $this->entries($groups)); // ADR-782
+        $this->assertSame(['dashboard', 'workforce-requests', 'space-team', 'space-time', 'documents', 'workforce-payroll', 'shipments', 'modules', 'space-settings'], $this->entries($groups)); // ADR-782 ; ADR-912 (U1) : « À décider » right after the home
         // ADR-869 / ADR-873 : « Demandes & validations » and « Communication & reporting » join the Team space.
-        $this->assertSame(['workforce-cockpit', 'people', 'workforce-requests', 'workforce-hiring', 'workforce-communications', 'workforce-contracts', 'workforce-referrals'], array_column(collect($groups)->firstWhere('key', 'team')['items'][0]['children'], 'key'));
+        $this->assertSame(['workforce-cockpit', 'people', 'workforce-hiring', 'workforce-communications', 'workforce-contracts', 'workforce-referrals'], array_column(collect($groups)->firstWhere('key', 'team')['items'][0]['children'], 'key'));
         $this->assertSame(['workforce-planning', 'workforce-time', 'workforce-leave'], array_column(collect($groups)->firstWhere('key', 'time')['items'][0]['children'], 'key'));
         $this->assertSame('nav.groups.settings', collect($groups)->firstWhere('key', 'settings')['items'][0]['labelKey']);
         // A manager's personal entries live in the avatar menu — all of them, none lost.

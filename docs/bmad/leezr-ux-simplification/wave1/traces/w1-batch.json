@@ -1,0 +1,24 @@
+{
+ "clicks": 2,
+ "summary": "20 feuilles sont prêtes à être validées.",
+ "left_one_by_one": 37,
+ "reasons": {
+  "Une journée de présence est à qualifier (retard, absence ou pointage ouvert).": 30,
+  "Vous ne validez pas votre propre feuille.": 1,
+  "La période n'est pas terminée : du travail est encore planifié le 27 nov.. Approuvez ou verrouillez après la fin de la période.": 6
+ },
+ "approved": "20 feuilles validées.",
+ "preview_seconds": 2,
+ "total_seconds": 8,
+ "before": "submitted\t57\napproved\t1\nrejected\t1\nlocked\t35",
+ "after": "submitted\t37\napproved\t21\nrejected\t1\nlocked\t35",
+ "audit_rows": "20",
+ "manager_preview": {
+  "status": 200,
+  "ready": 0,
+  "refused": {
+   "presence_to_qualify": 30,
+   "refused": 7
+  }
+ }
+}

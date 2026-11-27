@@ -40,7 +40,7 @@ const open = computed({ get: () => props.modelValue, set: v => emit('update:mode
             icon="tabler-x"
             variant="text"
             size="small"
-            aria-label="Fermer"
+            :aria-label="$t('common.close')"
             data-test="aad-close"
             @click="open = false"
           />

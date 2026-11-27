@@ -114,7 +114,8 @@
       "activity": "Activité",
       "settings": "Réglages",
       "personal": "Mon espace",
-      "modules": "Modules"
+      "modules": "Modules",
+      "decide": "À décider"
     },
     "platform": {
       "dashboard": "Tableau de bord",
@@ -221,7 +222,7 @@
       "workforce-contracts": "Contrats",
       "suspendedClosure": "Données et fin de contrat",
       "suspendedSupport": "Support",
-      "workforce-requests": "Demandes & validations",
+      "workforce-requests": "À décider",
       "integrations": "API & intégrations",
       "workforce-communications": "Communication & reporting",
       "workforce-cockpit": "Vue RH"
@@ -335,7 +336,12 @@
     "summaryOnce": "une seule fois",
     "summaryMonths": "pendant {n} mois",
     "summaryAllPlans": "sur tous les plans",
-    "summarySpecificPlans": "sur les plans : {plans}"
+    "summarySpecificPlans": "sur les plans : {plans}",
+    "confirmDeactivateTitle": "Désactiver le code promo",
+    "confirmDeactivate": "Ce code promo a déjà été utilisé : il sera désactivé au lieu d'être supprimé, pour conserver l'historique.",
+    "deactivateImpact": "Utilisé {count} fois. Les remises déjà accordées restent valables ; il ne pourra plus être utilisé.",
+    "deactivateAction": "Désactiver",
+    "deactivated": "Code promo désactivé."
   },
   "common": {
     "company": "Entreprise",
@@ -3242,6 +3248,226 @@
       "workforce.presence_qualify": {
         "label": "Qualifier le temps manquant (mon périmètre)",
         "hint": "Qualifier retards, départs anticipés et absences présumées des personnes de son périmètre."
+      },
+      "documentation.view": {
+        "label": "Consulter l'aide",
+        "hint": "Lire le centre d'aide."
+      },
+      "audit.view": {
+        "label": "Voir le journal d'activité",
+        "hint": "Consulter l'historique des actions d'administration de l'entreprise."
+      },
+      "support.view": {
+        "label": "Voir les demandes d'assistance",
+        "hint": "Consulter les demandes envoyées au support."
+      },
+      "support.create": {
+        "label": "Contacter le support",
+        "hint": "Envoyer une demande d'assistance."
+      },
+      "theme.view": {
+        "label": "Voir le choix du thème",
+        "hint": "Afficher le sélecteur clair / sombre."
+      },
+      "theme.manage": {
+        "label": "Changer son thème",
+        "hint": "Choisir son affichage clair, sombre ou automatique."
+      },
+      "members.sensitive_read": {
+        "label": "Voir les données sensibles des membres",
+        "hint": "Consulter IBAN et numéro de sécurité sociale des membres."
+      },
+      "automations.view": {
+        "label": "Voir les automatisations",
+        "hint": "Consulter les règles automatiques."
+      },
+      "automations.manage": {
+        "label": "Gérer les automatisations",
+        "hint": "Créer, modifier et supprimer des règles automatiques."
+      },
+      "integrations.manage": {
+        "label": "Gérer les accès API et connexions",
+        "hint": "Créer des comptes de service, des webhooks signés et des connexions."
+      },
+      "documents.view": {
+        "label": "Voir les documents",
+        "hint": "Consulter les documents, la conformité et l'historique, et les télécharger."
+      },
+      "documents.view_confidential": {
+        "label": "Voir les documents confidentiels",
+        "hint": "Accéder aux documents très confidentiels des autres (bulletins, pièce d'identité, RIB)."
+      },
+      "documents.manage": {
+        "label": "Gérer les documents",
+        "hint": "Déposer, vérifier, demander et supprimer des documents, y compris pour un membre."
+      },
+      "documents.configure": {
+        "label": "Configurer les documents",
+        "hint": "Créer, modifier et archiver les types de documents."
+      },
+      "payslips.import": {
+        "label": "Importer les bulletins",
+        "hint": "Importer des lots de bulletins et lancer leur reconnaissance."
+      },
+      "payslips.review": {
+        "label": "Vérifier les bulletins",
+        "hint": "Contrôler et corriger l'attribution des bulletins aux salariés."
+      },
+      "payslips.publish": {
+        "label": "Publier les bulletins",
+        "hint": "Valider un lot et le déposer dans les espaces des salariés ; retirer un bulletin publié."
+      },
+      "payslips.download": {
+        "label": "Télécharger les bulletins des autres",
+        "hint": "Télécharger un bulletin individuel d'un autre salarié."
+      },
+      "workforce_contract.view": {
+        "label": "Voir les contrats",
+        "hint": "Consulter les modèles et les contrats générés."
+      },
+      "workforce_contract.manage_templates": {
+        "label": "Gérer les modèles de contrat",
+        "hint": "Dupliquer, modifier, publier et archiver les modèles de contrat."
+      },
+      "workforce_contract.generate": {
+        "label": "Générer un contrat",
+        "hint": "Produire le document de contrat d'un salarié."
+      },
+      "workforce_signature.view": {
+        "label": "Voir les signatures",
+        "hint": "Consulter les demandes de signature et télécharger les documents signés."
+      },
+      "workforce_signature.request": {
+        "label": "Demander une signature",
+        "hint": "Envoyer un document RH à signer."
+      },
+      "workforce_signature.manage": {
+        "label": "Suivre les signatures",
+        "hint": "Annuler et relancer les demandes de signature."
+      },
+      "workforce_signature.view_evidence": {
+        "label": "Voir les preuves de signature",
+        "hint": "Consulter le dossier de preuve d'une signature."
+      },
+      "workforce_signature.admin": {
+        "label": "Régler la signature électronique",
+        "hint": "Choisir le prestataire, le niveau, la validité et les relances."
+      },
+      "workforce.leave_request": {
+        "label": "Demander une absence",
+        "hint": "Envoyer ses demandes de congé ou d'absence."
+      },
+      "workforce.leave_manage": {
+        "label": "Gérer les absences et justificatifs",
+        "hint": "Gérer les types d'absence et traiter les dossiers d'absence."
+      },
+      "workforce.leave_adjust": {
+        "label": "Ajuster les soldes",
+        "hint": "Corriger manuellement un solde de congés."
+      },
+      "workforce_documents.view": {
+        "label": "Voir les documents RH",
+        "hint": "Consulter les documents RH générés."
+      },
+      "workforce_documents.generate": {
+        "label": "Générer des documents RH",
+        "hint": "Produire des documents à partir des modèles."
+      },
+      "workforce_documents.manage_templates": {
+        "label": "Gérer les modèles de documents",
+        "hint": "Créer et modifier les modèles de documents RH."
+      },
+      "workforce_documents.sign": {
+        "label": "Suivre la signature des documents",
+        "hint": "Mettre à jour l'état de signature des documents RH."
+      },
+      "workforce.payroll_prepare": {
+        "label": "Préparer la paie",
+        "hint": "Préparer les éléments de paie du mois."
+      },
+      "workforce.payroll_validate": {
+        "label": "Valider la paie",
+        "hint": "Valider et verrouiller une période de paie."
+      },
+      "workforce.payroll_export": {
+        "label": "Exporter la paie",
+        "hint": "Envoyer les éléments de paie vers un logiciel externe."
+      },
+      "workforce.planning_view": {
+        "label": "Voir le planning",
+        "hint": "Consulter les plannings et les créneaux."
+      },
+      "workforce.planning_manage": {
+        "label": "Préparer le planning",
+        "hint": "Créer, modifier et annuler des créneaux et des modèles."
+      },
+      "workforce.coverage_manage": {
+        "label": "Gérer les besoins de couverture",
+        "hint": "Définir combien de personnes sont nécessaires par créneau."
+      },
+      "workforce.view": {
+        "label": "Voir les collaborateurs",
+        "hint": "Consulter la liste et les informations de base."
+      },
+      "workforce.manage": {
+        "label": "Gérer les collaborateurs",
+        "hint": "Créer et modifier les fiches des collaborateurs."
+      },
+      "workforce.export": {
+        "label": "Exporter les collaborateurs",
+        "hint": "Exporter la liste visible, sans donnée sensible."
+      },
+      "workforce.import": {
+        "label": "Importer des collaborateurs",
+        "hint": "Ajouter des collaborateurs depuis un fichier CSV."
+      },
+      "workforce.contracts": {
+        "label": "Gérer les contrats de travail",
+        "hint": "Créer et suivre les contrats et avenants."
+      },
+      "workforce.compensation_read": {
+        "label": "Voir la rémunération",
+        "hint": "Consulter salaires et éléments de rémunération."
+      },
+      "workforce.compensation_manage": {
+        "label": "Modifier la rémunération",
+        "hint": "Modifier salaires et éléments de rémunération."
+      },
+      "workforce.sensitive_read": {
+        "label": "Voir les données sensibles",
+        "hint": "Consulter numéro de sécurité sociale, IBAN et autres champs sensibles."
+      },
+      "workforce.view_all": {
+        "label": "Consulter toutes les fiches",
+        "hint": "Lire la fiche de chaque collaborateur, sans modification."
+      },
+      "workforce.time_manage": {
+        "label": "Corriger les pointages",
+        "hint": "Corriger et gérer les heures pointées."
+      },
+      "workforce.admin": {
+        "label": "Administrer l'équipe et le temps",
+        "hint": "Réglages avancés de la gestion des collaborateurs."
+      },
+      "workforce.timesheet_view": {
+        "label": "Voir ses feuilles de temps",
+        "hint": "Consulter ses propres feuilles de temps."
+      },
+      "workforce.timesheet_submit": {
+        "label": "Envoyer ses feuilles de temps",
+        "hint": "Soumettre ses feuilles de temps pour validation."
+      },
+      "workforce.expenses_approve": {
+        "label": "Valider les notes de frais",
+        "hint": "Approuver ou refuser les notes de frais de son périmètre."
+      },
+      "workforce.announcements_manage": {
+        "label": "Publier des annonces",
+        "hint": "Publier des annonces internes et suivre leur lecture."
+      },
+      "workforce.time_geo_view": {
+        "label": "Voir la position des pointages",
+        "hint": "Voir les coordonnées relevées au pointage (sinon seule la zone est visible)."
       }
     }
   },
@@ -5118,7 +5344,7 @@
     "subtitleAll": "Votre entreprise — ce qui demande votre attention.",
     "process": "Traiter",
     "sections": {
-      "todo": "À traiter",
+      "todo": "À surveiller",
       "situation": "Situation",
       "quickAccess": "Accès rapides",
       "actions": "Actions",
@@ -8402,7 +8628,8 @@
       "department": "Département",
       "jobRole": "Poste",
       "manager": "Responsable",
-      "employeeNumberAuto": "Généré automatiquement si vide (EMP-000001)"
+      "employeeNumberAuto": "Généré automatiquement si vide (EMP-000001)",
+      "employee": "Collaborateur"
     },
     "tabs": {
       "profile": "Profil",
@@ -8858,7 +9085,8 @@
       "compute": "Calculer",
       "validate": "Vérifier & valider",
       "export": "Exporter / bulletins",
-      "closed": "Clôturée"
+      "closed": "Clôturée",
+      "recompute": "À recalculer"
     },
     "disclaimer": {
       "title": "Espace de préparation de la paie",
@@ -9170,7 +9398,25 @@
       "derived_weekly_over_5": "durée hebdomadaire ÷ 5",
       "rule": "règle de temps de travail"
     },
-    "countingUnknown": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : les jours déclarés sont affichés, aucun calcul (heures, heures supplémentaires, paie) n'est fait."
+    "countingUnknown": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par le Market : les jours déclarés sont affichés, aucun calcul (heures, heures supplémentaires, paie) n'est fait.",
+    "batch": {
+      "open": "Valider les feuilles prêtes",
+      "title": "Valider les feuilles prêtes",
+      "ready": "{n} feuille est prête à être validée. | {n} feuilles sont prêtes à être validées.",
+      "noneReady": "Aucune feuille n'est prête : chacune a un point à traiter avant validation.",
+      "left": "{n} feuille reste à traiter une par une : | {n} feuilles restent à traiter une par une :",
+      "confirm": "Valider {n} feuille | Valider {n} feuilles",
+      "done": "{n} feuille validée. | {n} feuilles validées.",
+      "hidden": "Feuille hors périmètre",
+      "reasons": {
+        "anomalies": "Anomalie à examiner : la validation demande une note, sur la feuille.",
+        "presence_to_qualify": "Une journée de présence est à qualifier (retard, absence ou pointage ouvert).",
+        "outdated": "Les heures ont changé depuis la génération : régénérez la feuille.",
+        "own": "Vous ne validez pas votre propre feuille.",
+        "out_of_scope": "Hors de votre périmètre de validation.",
+        "not_submitted": "Cette feuille n'est plus en attente de validation."
+      }
+    }
   },
   "planning": {
     "title": "Planning",
@@ -9200,7 +9446,26 @@
       "stripOk": "Couvert",
       "stripLabel": "Besoins de la semaine, par jour",
       "assignPerson": "Affecter {name} à ce besoin",
-      "clickToAssign": "cliquez sur une personne pour l’affecter"
+      "clickToAssign": "cliquez sur une personne pour l’affecter",
+      "allDay": "Journée entière",
+      "assign": "Affecter",
+      "compatibleTitle": "Salariés disponibles pour ce créneau",
+      "covered": "Ce créneau est couvert.",
+      "noCoverage": {
+        "configure": "Configurer la couverture",
+        "subtitle": "Définissez vos besoins par créneau et par poste pour suivre les affectations et les déficits.",
+        "title": "Aucune exigence de couverture configurée"
+      },
+      "manage": "Gérer la couverture",
+      "noCompatible": "Aucun salarié disponible sur ce créneau.",
+      "noRequirement": "Aucun besoin ce jour.",
+      "roleMatch": "Rôle correspondant",
+      "totals": {
+        "assigned": "Affecté",
+        "gap": "À pourvoir",
+        "needed": "Besoin"
+      },
+      "viewDay": "Voir la journée"
     },
     "month": {
       "published": "Publiés",
@@ -9373,7 +9638,8 @@
       "needDate": "Sélectionnez une date.",
       "summaryUnder": "{n} à couvrir",
       "summaryOver": "{n} sureffectif(s)",
-      "summaryOk": "Couverture OK"
+      "summaryOk": "Couverture OK",
+      "toggle": "Replier/déplier la couverture"
     },
     "stats": {
       "totalShifts": "Créneaux au total",
@@ -9542,7 +9808,9 @@
         "absent": "Absence confirmée",
         "overlap": "Chevauchement",
         "regulatory": "Contrainte légale"
-      }
+      },
+      "addLine": "Ajouter une ligne",
+      "eom": "Jusqu'à la fin du mois"
     },
     "locations": {
       "newLocation": "Nouveau lieu",
@@ -10038,7 +10306,8 @@
       "reason": "Motif (obligatoire, conservé dans l’historique)",
       "confirm": "Enregistrer l’ajustement",
       "done": "Solde ajusté"
-    }
+    },
+    "absenceButton": "Absence"
   },
   "dsn": {
     "title": "DSN — Déclarations sociales",
@@ -10457,7 +10726,8 @@
     "language": "Langue",
     "theme": "Thème",
     "shortcuts": "Raccourcis",
-    "help": "Aide"
+    "help": "Aide",
+    "moreTools": "Plus d'outils"
   },
   "platform": {
     "widgets": {
@@ -10929,7 +11199,7 @@
     },
     "unsaved": "non enregistré",
     "modules": {
-      "title": "Proposé par le module {name}",
+      "title": "Proposé par votre configuration « {name} »",
       "brings": "Le module {name} apporte :",
       "unknownDefinition": "Définition indisponible",
       "noMatchingPosition": "aucun poste correspondant",
@@ -11078,7 +11348,7 @@
     "source": {
       "historical": "Règle actuelle",
       "configured": "Exigence configurée",
-      "module_proposal": "Proposé par le module {module}"
+      "module_proposal": "Proposé par votre configuration « {module} »"
     },
     "divergence": {
       "historical_required_configured_not": "règle actuelle et configuration divergent",
@@ -13420,9 +13690,10 @@
       "late": "{n} en retard à surveiller. | {n} en retard à surveiller.",
       "unassigned": "{n} expédition à affecter. | {n} expéditions à affecter.",
       "working": "{n} personne au travail en ce moment. | {n} personnes au travail en ce moment.",
-      "todo": "{n} élément vous attend dans « À traiter ». | {n} éléments vous attendent dans « À traiter ».",
+      "todo": "{n} point à surveiller. | {n} points à surveiller.",
       "nothingTodo": "Aucune action ne vous attend pour le moment.",
-      "noActivity": "Aucune activité enregistrée aujourd'hui pour l'instant."
+      "noActivity": "Aucune activité enregistrée aujourd'hui pour l'instant.",
+      "decide": "{n} décision vous attend. | {n} décisions vous attendent."
     },
     "progress": {
       "setup": "mise en service",
@@ -14023,9 +14294,9 @@
     }
   },
   "requests": {
-    "title": "Demandes & validations",
+    "title": "À décider",
     "eyebrow": "Équipe",
-    "subtitle": "Tout ce qui attend votre décision, au même endroit.",
+    "subtitle": "Ce qui attend votre décision, dans votre périmètre. Chaque décision passe par la règle et la traçabilité de son module.",
     "empty": "Rien à valider pour le moment.",
     "since": "depuis le {date}",
     "alreadyHandled": "Cette demande a déjà été traitée par quelqu'un d'autre : la liste est actualisée.",
@@ -14044,7 +14315,8 @@
       "expense": "Notes de frais",
       "time_correction": "Pointages à corriger",
       "document": "Documents à examiner",
-      "presence_incident": "Présence"
+      "presence_incident": "Présence",
+      "access": "Accès à confirmer"
     },
     "actions": {
       "approve": "Valider",
@@ -14072,7 +14344,12 @@
     },
     "all": "Tout",
     "presenceIncident": "{kind} · {date} · prévu {start}–{end}",
-    "presenceJustified": "justifié par le salarié"
+    "presenceJustified": "justifié par le salarié",
+    "access": "Droits du rôle « {role} » à confirmer",
+    "homeTitle": "À décider",
+    "seeAll": "Tout voir ({n})",
+    "partial": "Une partie des décisions est momentanément indisponible ({modules}) : le nombre peut être incomplet.",
+    "emptyHome": "Aucune décision ne vous attend."
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
@@ -14763,7 +15040,7 @@
     },
     "actions": {
       "plan": "Planifier",
-      "requests": "Demandes"
+      "requests": "À décider"
     },
     "filters": {
       "team": "Équipe",
@@ -14779,7 +15056,7 @@
       "late": "En retard",
       "absent": "Absents",
       "anomalies": "Pointages à corriger",
-      "inbox": "À traiter",
+      "inbox": "À décider",
       "presumed_absence": "Absence présumée"
     },
     "state": {
@@ -15053,6 +15330,19 @@
       "yourJustification": "Votre justification",
       "decision": "Décision du responsable",
       "pending": "En attente de la décision de votre responsable"
+    },
+    "history": "Historique",
+    "defaultReason": {
+      "justified_absence": "Absence justifiée par le salarié.",
+      "unjustified_absence": "Absence non justifiée à la date de la décision.",
+      "forgotten_punch": "Oubli de pointage régularisé aux horaires indiqués.",
+      "regularised_by_punch": "Pointage enregistré, la présence est établie.",
+      "justified": "Retard justifié par le salarié.",
+      "unjustified": "Retard non justifié.",
+      "presence_confirmed": "Présence confirmée par le responsable.",
+      "leave_confirmed": "L'absence prévue est maintenue.",
+      "no_follow_up": "Aucune suite à donner.",
+      "partial_absence": "Absence partielle sur la période indiquée."
     }
   },
   "ruleReview": {
@@ -16055,7 +16345,15 @@
     "partialHint": "Exporte seulement les lignes calculées, marquées « partiel » ; la période reste ouverte et les autres personnes restent à préparer.",
     "partialDone": "Export partiel {ref} : {n} personne(s) sur {expected}. La période reste ouverte.",
     "exportConfirmTitle": "Conséquences de l'export",
-    "exportConfirm": "Confirmer l'export"
+    "exportConfirm": "Confirmer l'export",
+    "fix": {
+      "time": "Corriger le temps",
+      "pay": "Compléter la rémunération",
+      "contract": "Corriger le contrat",
+      "absence": "Traiter l'absence"
+    },
+    "excludeWithEvidence": "Exclure de la période (avec justificatif)",
+    "moreActions": "Autres actions pour {name}"
   },
   "absenceQueue": {
     "tab": "Justificatifs & dossiers",
@@ -16109,5 +16407,36 @@
   },
   "a11y": {
     "skipToContent": "Aller au contenu"
+  },
+  "payrollSteps": {
+    "more": "Autres actions",
+    "stale": "Les chiffres datent d'avant une modification ({what}) : recalculez la période avant de la valider.",
+    "staleReasons": {
+      "timesheets": "{n} feuille de temps | {n} feuilles de temps",
+      "contracts": "{n} contrat | {n} contrats",
+      "absences": "{n} absence | {n} absences"
+    },
+    "people": {
+      "label": "Effectif",
+      "sub": "{missing} à régler sur {expected}"
+    },
+    "time": {
+      "label": "Temps",
+      "sub": "Feuilles à générer, valider, verrouiller",
+      "title": "Temps de la période",
+      "subtitle": "Générez les feuilles manquantes, validez celles qui sont prêtes, puis verrouillez-les. Une feuille avec un point à traiter reste à décider une par une.",
+      "open": "Ouvrir les feuilles de temps"
+    },
+    "hours": {
+      "label": "Heures à décider",
+      "sub": "{n} décision en attente | {n} décisions en attente"
+    },
+    "control": {
+      "label": "Contrôle",
+      "sub": "{n} anomalie | {n} anomalies"
+    },
+    "export": {
+      "label": "Export"
+    }
   }
 }

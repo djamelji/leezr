@@ -39,6 +39,11 @@ const canReadComp = computed(() => can('workforce.compensation_read'))
 
 // Period-centric guidance: next operational step derived from the run status.
 // Honest at list level (status only) — the run detail refines it.
+// ADR-912 (U5, UX-21) — a computed period whose sources changed after the computation : « À recalculer », never
+// « Vérifier & valider » on stale figures (PayrollStaleness, read at display time)
+const nextActionOf = item => (item.status === 'computed' && item.staleness?.stale
+  ? { label: t('payroll.nextAction.recompute'), icon: 'tabler-refresh', color: 'warning' }
+  : nextActionOf(item))
 const nextAction = status => ({
   draft: { label: t('payroll.nextAction.compute'), icon: 'tabler-calculator', color: 'info' },
   computed: { label: t('payroll.nextAction.validate'), icon: 'tabler-checks', color: 'warning' },
@@ -409,16 +414,16 @@ const goToRun = id => {
         <template #item.next_action="{ item }">
           <VChip
             size="small"
-            :color="nextAction(item.status).color"
-            :variant="nextAction(item.status).done ? 'tonal' : 'elevated'"
+            :color="nextActionOf(item).color"
+            :variant="nextActionOf(item).done ? 'tonal' : 'elevated'"
             @click.stop="goToRun(item.id)"
           >
             <VIcon
-              :icon="nextAction(item.status).icon"
+              :icon="nextActionOf(item).icon"
               size="14"
               class="me-1"
             />
-            {{ nextAction(item.status).label }}
+            {{ nextActionOf(item).label }}
           </VChip>
         </template>
 

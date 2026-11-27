@@ -26,7 +26,11 @@ class PayrollRunReadModel
             $query->where('period_end', '<=', $filters['period_end']);
         }
 
-        return $query->orderByDesc('period_start')->paginate($perPage);
+        $page = $query->orderByDesc('period_start')->paginate($perPage);
+        // ADR-912 (U5, UX-21) — the list says « à recalculer » instead of proposing to validate stale figures
+        $page->getCollection()->each(fn (PayrollRun $r) => $r->setAttribute('staleness', \App\Modules\Workforce\Payroll\PayrollStaleness::of($r)));
+
+        return $page;
     }
 
     public static function forPeriod(int $companyId, string $periodStart, string $periodEnd): ?PayrollRun

@@ -25,9 +25,7 @@ class DocumentsHomePriorities implements HomePriorityProvider
         $tab = fn (string $tab, array $query = []) => ['name' => 'company-documents-tab', 'params' => ['tab' => $tab]] + ($query ? ['query' => $query] : []);
         $items = [];
 
-        if ($home->can('documents.manage')) {
-            $items[] = HomePriority::make('documents_to_review', (int) ($summary['pending_validation'] ?? 0), 'warning', 'tabler-file-check', $tab('todo'), 'documents');
-        }
+        // ADR-912 (U1) — documents to review are a decision of « À décider » (DocumentsDecisions), counted once.
         $items[] = HomePriority::make('documents_expired', (int) ($summary['expired'] ?? 0), 'error', 'tabler-file-alert', $tab('compliance', ['status' => 'expired']), 'documents');
         $items[] = HomePriority::make('documents_expiring', (int) ($summary['expiring_soon'] ?? 0), 'warning', 'tabler-file-time', $tab('compliance', ['status' => 'expiring']), 'documents');
 

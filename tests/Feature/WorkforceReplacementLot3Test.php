@@ -121,10 +121,24 @@ class WorkforceReplacementLot3Test extends TestCase
         $this->assertStringContainsString('09:00', $res->json('window.start'));
         $this->assertStringContainsString('13:00', $res->json('window.end'));
         $cands = collect($res->json('candidates'));
-        // Le titulaire absent n'est pas « disponible » ; le backup l'est.
+        // Le backup est disponible ; ADR-912 U0 (UX-01) — le titulaire n'est jamais candidat.
         $this->assertSame('available', $cands->firstWhere('employee_id', $b->id)['availability']);
-        $absent = $cands->firstWhere('employee_id', $a->id);
-        $this->assertSame('unavailable', $absent['availability']);
+        $this->assertNull($cands->firstWhere('employee_id', $a->id));
+    }
+
+    /** ADR-912 U0 (UX-01) — without a confirmed absence (manual call), the holder used to come back « available ». */
+    public function test_holder_is_never_a_candidate_even_without_confirmed_absence(): void
+    {
+        $a = $this->employee('Holder');
+        $b = $this->employee('Backup');
+        $shift = $this->publishedShift($a);
+
+        $cands = collect($this->actingAs($this->planner())
+            ->getJson("/api/workforce/planning/shifts/{$shift->id}/replacement-candidates", $this->hdr())
+            ->assertOk()->json('candidates'));
+
+        $this->assertNull($cands->firstWhere('employee_id', $a->id));
+        $this->assertNotNull($cands->firstWhere('employee_id', $b->id));
     }
 
     public function test_replace_creates_published_replacement_preserves_original_no_double_count(): void

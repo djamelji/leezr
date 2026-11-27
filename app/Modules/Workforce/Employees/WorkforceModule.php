@@ -46,7 +46,12 @@ class WorkforceModule implements ModuleDefinition
                     ['key' => 'workforce-cockpit', 'title' => 'HR view', 'to' => ['name' => 'company-workforce-cockpit'], 'icon' => 'tabler-layout-dashboard', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 2],
                     // ADR-869 — « Demandes & validations » : gated by workforce.view (a decision right of an inactive or pending
                     // module must never open a menu — ADR-808.1) ; the content is filtered server-side per decision right.
-                    ['key' => 'workforce-requests', 'title' => 'Requests & approvals', 'to' => ['name' => 'company-workforce-requests'], 'icon' => 'tabler-inbox', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 14],
+                    // ADR-912 (U1) — « À décider » : its own entry, only for someone holding at least one DECISION right (a pure
+                    // viewer has nothing to decide) ; the badge is the total of the single read-model (tag `decisions`).
+                    ['key' => 'workforce-requests', 'title' => 'To decide', 'to' => ['name' => 'company-workforce-requests'], 'icon' => 'tabler-inbox', 'permission' => 'workforce.view',
+                        'anyPermission' => ['workforce.leave_approve', 'workforce.timesheet_approve', 'workforce.timesheet_approve_team', 'workforce.time_manage', 'workforce.expenses_approve',
+                            'workforce.planning_publish', 'workforce.planning_publish_team', 'workforce.contracts', 'documents.manage', 'roles.manage'],
+                        'tags' => ['decisions'], 'surface' => 'hr', 'group' => 'decide', 'sort' => 1],
                     // ADR-873 — communication & reporting RH
                     ['key' => 'workforce-communications', 'title' => 'Communication & reporting', 'to' => ['name' => 'company-workforce-communications'], 'icon' => 'tabler-speakerphone', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 15],
                     ['key' => 'workforce-contracts', 'title' => 'Employment contracts', 'to' => ['name' => 'company-workforce-contracts'], 'icon' => 'tabler-file-text', 'permission' => 'workforce.view', 'surface' => 'hr', 'group' => 'team', 'sort' => 16],
@@ -60,6 +65,7 @@ class WorkforceModule implements ModuleDefinition
                 ],
                 routeNames: [],
                 priorityProviders: [\App\Modules\Workforce\Home\WorkforceHomePriorities::class], // ADR-776
+                decisionProviders: [\App\Modules\Workforce\Requests\WorkforceDecisions::class], // ADR-912 (U1)
                 actions: [ // ADR-775 — même intention « Ajouter une personne » pour qui gère les fiches sans inviter
                     ['key' => 'team.add-employee', 'space' => 'team', 'icon' => 'tabler-user-plus', 'to' => ['name' => 'company-people', 'query' => ['action' => 'create']], 'permission' => 'workforce.manage', 'excludePermission' => 'members.invite', 'home' => true, 'primary' => true, 'sort' => 10],
                 ],

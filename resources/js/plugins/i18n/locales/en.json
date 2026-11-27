@@ -114,7 +114,8 @@
       "activity": "Activity",
       "settings": "Settings",
       "personal": "My space",
-      "modules": "Modules"
+      "modules": "Modules",
+      "decide": "To decide"
     },
     "platform": {
       "dashboard": "Dashboard",
@@ -221,7 +222,7 @@
       "workforce-contracts": "Contracts",
       "suspendedClosure": "Data & end of contract",
       "suspendedSupport": "Support",
-      "workforce-requests": "Requests & approvals",
+      "workforce-requests": "To decide",
       "integrations": "API & integrations",
       "workforce-communications": "Communication & reporting",
       "workforce-cockpit": "HR view"
@@ -335,7 +336,12 @@
     "summaryOnce": "one-time",
     "summaryMonths": "for {n} months",
     "summaryAllPlans": "on all plans",
-    "summarySpecificPlans": "on plans: {plans}"
+    "summarySpecificPlans": "on plans: {plans}",
+    "confirmDeactivateTitle": "Deactivate coupon",
+    "confirmDeactivate": "This coupon has already been used: it will be deactivated instead of deleted, to keep its history.",
+    "deactivateImpact": "Used {count} times. Discounts already granted stay valid; it can no longer be used.",
+    "deactivateAction": "Deactivate",
+    "deactivated": "Coupon deactivated."
   },
   "common": {
     "company": "Company",
@@ -2068,7 +2074,8 @@
       "scheduledChangeDesc": "Switching to the {plan} plan ({interval}) on {date}.",
       "cancelScheduledChange": "Cancel",
       "scheduledChangeCancelled": "Scheduled change cancelled.",
-      "scheduledChangeCancelFailed": "Failed to cancel the change."
+      "scheduledChangeCancelFailed": "Failed to cancel the change.",
+      "contactSupportToPay": "Online payment is not available for your account — contact support to pay this invoice."
     },
     "nextInvoice": {
       "title": "Estimated Next Invoice",
@@ -3241,6 +3248,226 @@
       "workforce.presence_qualify": {
         "label": "Qualify missing time (my perimeter)",
         "hint": "Qualify late arrivals, early departures and presumed absences in one's perimeter."
+      },
+      "documentation.view": {
+        "label": "View documentation",
+        "hint": "View documentation"
+      },
+      "audit.view": {
+        "label": "View Audit Log",
+        "hint": "Browse the company audit trail of all administrative actions."
+      },
+      "support.view": {
+        "label": "View support tickets",
+        "hint": "View support tickets"
+      },
+      "support.create": {
+        "label": "Create support tickets",
+        "hint": "Create support tickets"
+      },
+      "theme.view": {
+        "label": "View Theme",
+        "hint": "See the theme toggle in the header."
+      },
+      "theme.manage": {
+        "label": "Manage Theme",
+        "hint": "Change personal theme preference (light / dark / system)."
+      },
+      "members.sensitive_read": {
+        "label": "Read Sensitive Data",
+        "hint": "Access sensitive member fields (IBAN, social security number)."
+      },
+      "automations.view": {
+        "label": "View workflow rules",
+        "hint": "View workflow rules"
+      },
+      "automations.manage": {
+        "label": "Create, edit, and delete workflow rules",
+        "hint": "Create, edit, and delete workflow rules"
+      },
+      "integrations.manage": {
+        "label": "Manage API access and integrations",
+        "hint": "Create service accounts, signed webhooks and connections; see the API journal."
+      },
+      "documents.view": {
+        "label": "View Documents",
+        "hint": "View documents, compliance dashboard, activity timeline, and download files."
+      },
+      "documents.view_confidential": {
+        "label": "View Confidential Documents",
+        "hint": "Access other people's highly-confidential documents (payslips, ID, bank details, judicial records). documents.view alone never grants this."
+      },
+      "documents.manage": {
+        "label": "Manage Documents",
+        "hint": "Upload, review, request, delete and upload documents on behalf of members. Preview documents before approval."
+      },
+      "documents.configure": {
+        "label": "Configure Documents",
+        "hint": "Create, edit and archive document types. Configure activation, ordering, automation settings and expiration rules."
+      },
+      "payslips.import": {
+        "label": "Import Payslips",
+        "hint": "Import external payslip batches and run recognition/matching."
+      },
+      "payslips.review": {
+        "label": "Review Payslip Matches",
+        "hint": "Preview, correct matches, assign to an employee, exclude a document."
+      },
+      "payslips.publish": {
+        "label": "Publish Payslips",
+        "hint": "Validate a batch and publish payslips to employee folders. Revoke a publication."
+      },
+      "payslips.download": {
+        "label": "Download Payslips",
+        "hint": "Download individual payslips (others). Never granted by documents.view alone."
+      },
+      "workforce_contract.view": {
+        "label": "View Contracts",
+        "hint": "View contract templates and generated contract documents."
+      },
+      "workforce_contract.manage_templates": {
+        "label": "Manage Contract Templates",
+        "hint": "Duplicate, edit, publish and archive the Company contract templates."
+      },
+      "workforce_contract.generate": {
+        "label": "Generate Contract Document",
+        "hint": "Generate a contract PDF for an employee."
+      },
+      "workforce_signature.view": {
+        "label": "View Signatures",
+        "hint": "View signature requests and download signed documents within scope."
+      },
+      "workforce_signature.request": {
+        "label": "Request Signatures",
+        "hint": "Create a signature request on an emitted HR document."
+      },
+      "workforce_signature.manage": {
+        "label": "Manage Signatures",
+        "hint": "Cancel, remind and manage signature requests."
+      },
+      "workforce_signature.view_evidence": {
+        "label": "View Signature Evidence",
+        "hint": "View the audit trail and proofs of a signature request."
+      },
+      "workforce_signature.admin": {
+        "label": "Administer Signature Settings",
+        "hint": "Configure provider, default level, validity, reminders and signed-copy delivery."
+      },
+      "workforce.leave_request": {
+        "label": "Request Leave",
+        "hint": "Submit leave requests."
+      },
+      "workforce.leave_manage": {
+        "label": "Manage Leave Types",
+        "hint": "Create, edit, and disable leave types."
+      },
+      "workforce.leave_adjust": {
+        "label": "Adjust Balances",
+        "hint": "Manually adjust leave balances via ledger."
+      },
+      "workforce_documents.view": {
+        "label": "View HR Documents",
+        "hint": "View generated HR documents."
+      },
+      "workforce_documents.generate": {
+        "label": "Generate Documents",
+        "hint": "Generate PDF documents from templates."
+      },
+      "workforce_documents.manage_templates": {
+        "label": "Manage Templates",
+        "hint": "Create and edit document templates."
+      },
+      "workforce_documents.sign": {
+        "label": "Manage Signatures",
+        "hint": "Manage document signature status."
+      },
+      "workforce.payroll_prepare": {
+        "label": "Prepare Payroll",
+        "hint": "Prepare monthly payroll data."
+      },
+      "workforce.payroll_validate": {
+        "label": "Validate Payroll",
+        "hint": "Validate and lock payroll period."
+      },
+      "workforce.payroll_export": {
+        "label": "Export Payroll",
+        "hint": "Export payroll data to external systems."
+      },
+      "workforce.planning_view": {
+        "label": "View Planning",
+        "hint": "View schedules and assigned shifts."
+      },
+      "workforce.planning_manage": {
+        "label": "Manage Planning",
+        "hint": "Create, edit, and cancel shifts and templates."
+      },
+      "workforce.coverage_manage": {
+        "label": "Manage Coverage",
+        "hint": "Create and edit staffing coverage requirements."
+      },
+      "workforce.view": {
+        "label": "View Employees",
+        "hint": "View employee list and basic details."
+      },
+      "workforce.manage": {
+        "label": "Manage Employees",
+        "hint": "Create, edit, and manage employees."
+      },
+      "workforce.export": {
+        "label": "Export Employees",
+        "hint": "Export the employee list (within your visibility, no sensitive data)."
+      },
+      "workforce.import": {
+        "label": "Import Employees",
+        "hint": "Bulk-import new employees from a CSV file."
+      },
+      "workforce.contracts": {
+        "label": "Manage Contracts",
+        "hint": "Create and manage employment contracts."
+      },
+      "workforce.compensation_read": {
+        "label": "View Compensation",
+        "hint": "View salary and compensation details."
+      },
+      "workforce.compensation_manage": {
+        "label": "Manage Compensation",
+        "hint": "Modify salary and compensation plans."
+      },
+      "workforce.sensitive_read": {
+        "label": "View Sensitive Data",
+        "hint": "Access SSN, IBAN, and other sensitive fields."
+      },
+      "workforce.view_all": {
+        "label": "View All Employee Files",
+        "hint": "Read every employee file of the company (no modification)."
+      },
+      "workforce.time_manage": {
+        "label": "Manage Time Entries",
+        "hint": "Correct and manage time tracking entries."
+      },
+      "workforce.admin": {
+        "label": "Workforce Administration",
+        "hint": "Full workforce administration access."
+      },
+      "workforce.timesheet_view": {
+        "label": "View Timesheets",
+        "hint": "View own timesheets."
+      },
+      "workforce.timesheet_submit": {
+        "label": "Submit Timesheets",
+        "hint": "Submit timesheets for approval."
+      },
+      "workforce.expenses_approve": {
+        "label": "Approve expense reports",
+        "hint": "Approve or reject expense reports of employees in one's perimeter (never one's own)."
+      },
+      "workforce.announcements_manage": {
+        "label": "Publish announcements",
+        "hint": "Publish internal announcements and follow technical read acknowledgements."
+      },
+      "workforce.time_geo_view": {
+        "label": "View clock-time positions",
+        "hint": "See the coordinates captured at clock time (others only see the zone verdict). Each consultation is logged."
       }
     }
   },
@@ -5117,7 +5344,7 @@
     "subtitleAll": "Your company — what needs your attention.",
     "process": "Handle",
     "sections": {
-      "todo": "To handle",
+      "todo": "To watch",
       "situation": "Situation",
       "quickAccess": "Quick access",
       "actions": "Actions",
@@ -8401,7 +8628,8 @@
       "department": "Department",
       "jobRole": "Job Role",
       "manager": "Manager",
-      "employeeNumberAuto": "Generated automatically if empty (EMP-000001)"
+      "employeeNumberAuto": "Generated automatically if empty (EMP-000001)",
+      "employee": "Employee"
     },
     "tabs": {
       "profile": "Profile",
@@ -8857,7 +9085,8 @@
       "compute": "Compute",
       "validate": "Review & validate",
       "export": "Export / payslips",
-      "closed": "Closed"
+      "closed": "Closed",
+      "recompute": "To recompute"
     },
     "disclaimer": {
       "title": "Payroll preparation workspace",
@@ -9169,7 +9398,25 @@
       "derived_weekly_over_5": "weekly hours ÷ 5",
       "rule": "working-time rule"
     },
-    "countingUnknown": "Days package declared in the contract, but its eligibility is not established by the Market: declared days are shown, no calculation (hours, overtime, payroll) is made."
+    "countingUnknown": "Days package declared in the contract, but its eligibility is not established by the Market: declared days are shown, no calculation (hours, overtime, payroll) is made.",
+    "batch": {
+      "open": "Approve ready timesheets",
+      "title": "Approve ready timesheets",
+      "ready": "{n} timesheet is ready to approve. | {n} timesheets are ready to approve.",
+      "noneReady": "No timesheet is ready: each one has something to handle first.",
+      "left": "{n} timesheet is left to handle one by one: | {n} timesheets are left to handle one by one:",
+      "confirm": "Approve {n} timesheet | Approve {n} timesheets",
+      "done": "{n} timesheet approved. | {n} timesheets approved.",
+      "hidden": "Timesheet outside your perimeter",
+      "reasons": {
+        "anomalies": "Anomaly to review: approving needs a note, on the timesheet.",
+        "presence_to_qualify": "A presence day needs qualifying (late, absence or open punch).",
+        "outdated": "The hours changed since generation: regenerate the timesheet.",
+        "own": "You do not approve your own timesheet.",
+        "out_of_scope": "Outside your approval perimeter.",
+        "not_submitted": "This timesheet is no longer waiting for approval."
+      }
+    }
   },
   "planning": {
     "title": "Planning",
@@ -9199,7 +9446,26 @@
       "stripOk": "Covered",
       "stripLabel": "Week requirements, by day",
       "assignPerson": "Assign {name} to this need",
-      "clickToAssign": "click a person to assign them"
+      "clickToAssign": "click a person to assign them",
+      "allDay": "All day",
+      "assign": "Assign",
+      "compatibleTitle": "Employees available for this slot",
+      "covered": "This slot is covered.",
+      "noCoverage": {
+        "configure": "Set up coverage",
+        "subtitle": "Define your needs per slot and position to follow assignments and gaps.",
+        "title": "No coverage requirement set up"
+      },
+      "manage": "Manage coverage",
+      "noCompatible": "No employee available for this slot.",
+      "noRequirement": "No need on this day.",
+      "roleMatch": "Matching role",
+      "totals": {
+        "assigned": "Assigned",
+        "gap": "To fill",
+        "needed": "Needed"
+      },
+      "viewDay": "View the day"
     },
     "month": {
       "published": "Published",
@@ -9372,7 +9638,8 @@
       "needDate": "Select a date.",
       "summaryUnder": "{n} to cover",
       "summaryOver": "{n} overstaffed",
-      "summaryOk": "Coverage OK"
+      "summaryOk": "Coverage OK",
+      "toggle": "Collapse/expand coverage"
     },
     "stats": {
       "totalShifts": "Total shifts",
@@ -9541,7 +9808,9 @@
         "absent": "Confirmed absence",
         "overlap": "Overlap",
         "regulatory": "Legal constraint"
-      }
+      },
+      "addLine": "Add a line",
+      "eom": "Until the end of the month"
     },
     "locations": {
       "newLocation": "New location",
@@ -10037,7 +10306,8 @@
       "reason": "Reason (required, kept in the history)",
       "confirm": "Save the adjustment",
       "done": "Balance adjusted"
-    }
+    },
+    "absenceButton": "Absence"
   },
   "dsn": {
     "title": "DSN - Social Declarations",
@@ -10456,7 +10726,8 @@
     "language": "Language",
     "theme": "Theme",
     "shortcuts": "Shortcuts",
-    "help": "Help"
+    "help": "Help",
+    "moreTools": "More tools"
   },
   "platform": {
     "widgets": {
@@ -10928,7 +11199,7 @@
     },
     "unsaved": "not saved",
     "modules": {
-      "title": "Proposed by the {name} module",
+      "title": "Suggested by your « {name} » setup",
       "brings": "The {name} module brings:",
       "unknownDefinition": "Definition unavailable",
       "noMatchingPosition": "no matching position",
@@ -11077,7 +11348,7 @@
     "source": {
       "historical": "Current rule",
       "configured": "Configured requirement",
-      "module_proposal": "Proposed by the {module} module"
+      "module_proposal": "Suggested by your « {module} » setup"
     },
     "divergence": {
       "historical_required_configured_not": "current rule and configuration differ",
@@ -13402,9 +13673,10 @@
       "late": "{n} late to watch. | {n} late to watch.",
       "unassigned": "{n} shipment to assign. | {n} shipments to assign.",
       "working": "{n} person at work right now. | {n} people at work right now.",
-      "todo": "{n} item is waiting in « To do ». | {n} items are waiting in « To do ».",
+      "todo": "{n} item to watch. | {n} items to watch.",
       "nothingTodo": "Nothing is waiting for you right now.",
-      "noActivity": "No activity recorded today yet."
+      "noActivity": "No activity recorded today yet.",
+      "decide": "{n} decision is waiting for you. | {n} decisions are waiting for you."
     },
     "progress": {
       "setup": "setup",
@@ -14005,9 +14277,9 @@
     }
   },
   "requests": {
-    "title": "Requests & approvals",
+    "title": "To decide",
     "eyebrow": "Team",
-    "subtitle": "Everything waiting for your decision, in one place.",
+    "subtitle": "What waits for your decision, within your perimeter. Each decision goes through its module's rule and audit trail.",
     "empty": "Nothing to approve right now.",
     "since": "since {date}",
     "alreadyHandled": "This request was already handled by someone else: the list was refreshed.",
@@ -14026,7 +14298,8 @@
       "expense": "Expenses",
       "time_correction": "Punches to correct",
       "document": "Documents to review",
-      "presence_incident": "Presence"
+      "presence_incident": "Presence",
+      "access": "Access to confirm"
     },
     "actions": {
       "approve": "Approve",
@@ -14054,7 +14327,12 @@
     },
     "all": "All",
     "presenceIncident": "{kind} · {date} · planned {start}–{end}",
-    "presenceJustified": "justified by the employee"
+    "presenceJustified": "justified by the employee",
+    "access": "Rights of the « {role} » role to confirm",
+    "homeTitle": "To decide",
+    "seeAll": "See all ({n})",
+    "partial": "Some decisions are temporarily unavailable ({modules}): the number may be incomplete.",
+    "emptyHome": "No decision is waiting for you."
   },
   "swaps": {
     "title": "Give away or swap this shift",
@@ -14745,7 +15023,7 @@
     },
     "actions": {
       "plan": "Plan",
-      "requests": "Requests"
+      "requests": "To decide"
     },
     "filters": {
       "team": "Team",
@@ -14761,7 +15039,7 @@
       "late": "Late",
       "absent": "Absent",
       "anomalies": "Punches to correct",
-      "inbox": "To handle",
+      "inbox": "To decide",
       "presumed_absence": "Presumed absence"
     },
     "state": {
@@ -15035,6 +15313,19 @@
       "yourJustification": "Your justification",
       "decision": "Manager's decision",
       "pending": "Waiting for your manager's decision"
+    },
+    "history": "History",
+    "defaultReason": {
+      "justified_absence": "Absence justified by the employee.",
+      "unjustified_absence": "Absence not justified at the decision date.",
+      "forgotten_punch": "Forgotten punch regularised at the given times.",
+      "regularised_by_punch": "Punch recorded, presence established.",
+      "justified": "Lateness justified by the employee.",
+      "unjustified": "Lateness not justified.",
+      "presence_confirmed": "Presence confirmed by the manager.",
+      "leave_confirmed": "The planned absence is kept.",
+      "no_follow_up": "No follow-up needed.",
+      "partial_absence": "Partial absence over the given period."
     }
   },
   "ruleReview": {
@@ -16037,7 +16328,15 @@
     "partialHint": "Exports only the calculated lines, marked « partial »; the period stays open and the others remain to prepare.",
     "partialDone": "Partial export {ref}: {n} person(s) out of {expected}. The period stays open.",
     "exportConfirmTitle": "Consequences of the export",
-    "exportConfirm": "Confirm the export"
+    "exportConfirm": "Confirm the export",
+    "fix": {
+      "time": "Fix the time",
+      "pay": "Complete the pay",
+      "contract": "Fix the contract",
+      "absence": "Handle the absence"
+    },
+    "excludeWithEvidence": "Exclude from the period (with evidence)",
+    "moreActions": "More actions for {name}"
   },
   "absenceQueue": {
     "tab": "Documents & files",
@@ -16091,5 +16390,36 @@
   },
   "a11y": {
     "skipToContent": "Skip to content"
+  },
+  "payrollSteps": {
+    "more": "More actions",
+    "stale": "The figures predate a change ({what}): recompute the period before validating it.",
+    "staleReasons": {
+      "timesheets": "{n} timesheet | {n} timesheets",
+      "contracts": "{n} contract | {n} contracts",
+      "absences": "{n} absence | {n} absences"
+    },
+    "people": {
+      "label": "Headcount",
+      "sub": "{missing} to settle out of {expected}"
+    },
+    "time": {
+      "label": "Time",
+      "sub": "Timesheets to generate, approve, lock",
+      "title": "Time of the period",
+      "subtitle": "Generate the missing timesheets, approve the ready ones, then lock them. A timesheet with something to handle stays to be decided one by one.",
+      "open": "Open the timesheets"
+    },
+    "hours": {
+      "label": "Hours to decide",
+      "sub": "{n} decision pending | {n} decisions pending"
+    },
+    "control": {
+      "label": "Control",
+      "sub": "{n} anomaly | {n} anomalies"
+    },
+    "export": {
+      "label": "Export"
+    }
   }
 }
