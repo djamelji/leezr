@@ -31785,3 +31785,11 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 **Migration** `2026_12_31_000014_adr916_convention_automation` (additive: articles, extractions, company evidence, preset snapshots) — up/down/up on `leezr_audit_pa2` only; leezr/DEV/PROD need a distinct GO.
 
 **Consequences / limits.** Only IDCC 16 texts were extracted (the engine is generic, other conventions run the same command). Wage tables carry their sub-sector as annex label but the company's sub-sector is not matched automatically. Notice/trial sentences with several populations or groups are proposed with low confidence for the reviewer to split. Salary minima are not yet consumed by the payroll engine. Registry correspondence is observation, not the legal scope. Légifrance PISTE credentials and live CDTN/registry calls in production need a GO. Evidence: `docs/bmad/leezr-finition/adr916/`.
+
+## ADR-917 — Intelligent Company onboarding: implementation plan (2026-11-27, plan only)
+
+**Context.** ADR-916 validated; the owner asked to finish the Company experience: activity + company identity → official lookup → candidate conventions → only the indispensable confirmations → presets of the confirmed convention → a usable Home; unvalidated rules, uncertain sub-sectors and minimum wages handled without misleading calculation; Platform keeps supervision; existing data preserved; no paid module without consent.
+
+**Decision.** Plan in `docs/bmad/leezr-finition/v2/13-onboarding-intelligent.md`: O1 SIRET lookup (official directory), O2 convention step (`ConventionDiscovery`), O3 sub-sector (`convention_scope`, migration on clone first), O4 preview + offer (`CompanyConfigurationResolver`, paid modules unticked), O5 `ConventionPresetApplier` at creation (functions, leave types, contract templates, conditional preset families; nothing unvalidated), O6 Home « Démarrage », O7 Platform « Conventions » supervision page, O8 suggestion mode for existing companies. Reuses ADR-915/916 entirely.
+
+**Consequences.** No development, no migration, no push. Minimum wages stay reference amounts (no payroll use). Production prerequisites listed in § 5 of the plan.
