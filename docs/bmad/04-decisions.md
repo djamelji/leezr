@@ -31628,3 +31628,39 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
     - Proven on a restored clone: no role, role assignment, password, membership or administered setting changed.
     - Awaits a decision.
   - Report: `docs/bmad/leezr-workforce-6/audit-global/refonte/PHASE2.md`.
+
+## ADR-911 — UI/UX simplification audit: navigation, journeys, key screens (2026-11-27, AUDIT ONLY — PROPOSED)
+
+- **Context**: users describe Leezr as a "gas factory". This is an audit and design only. No product code, no
+  migration, no write on leezr.test. Everything was measured on the marked clone `leezr_audit_ux1` with 9 real
+  profiles (Company owner, HR, payroll, manager, employee, independent; Platform governance, support, super-admin).
+- **Findings** (dossier `docs/bmad/leezr-ux-simplification/`):
+  - **Scale**: 127 routable pages; the owner menu has 15 entries and 31 tabs on 3 levels; the space bar
+    (Planning · Time · Absences · My activity) repeats the side menu.
+  - **"To do" duplicates**: 5 different lists with 5 different counts (31, 11, 11, 61, 4).
+  - **No batch approval**: timesheets need 4 clicks each, with no bulk route.
+  - **Pre-payroll**: the only inline action on a missing person is "Exclude".
+  - **Employee view**: the employee sees a manager time page.
+  - **Repeated data**: the person file repeats employment and time tracking in 3 tabs, under 2 different labels.
+  - **Scattered settings**: settings are spread across 7 places.
+  - **Platform**: markets sit 3 levels deep, and rules and conventions are split between Market › Rules and
+    Workforce referentials; raw keys are shown.
+  - **Real defects found** (not fixed):
+    - the replacement candidate list offers the absent holder first (the server refuses);
+    - raw key `presence.history`;
+    - effective permissions are shown in English;
+    - Arabic is offered while only 4 % of the strings are translated.
+- **Proposed decision**:
+  - one "To decide" inbox backed by one count read-model, reusing the RBAC scope of each source screen;
+  - business-grouped menus driven by the existing `NavGroupRegistry` and module manifests, one choice level per
+    screen, every old route kept as an alias;
+  - batch and in-context actions: `timesheets/approve-batch` with per-sheet scope checks; corrections and
+    replacements in side panels; deep links;
+  - a 5-step pre-payroll screen (R1.1 rules unchanged);
+  - a single hiring assistant;
+  - an employee space driven by the effective tracking mode;
+  - settings split into Current and Advanced;
+  - Platform reorganised into OFFER / REGULATION / ACCESS, with Markets at the first level.
+- **Plan**: lots U0 → U9 (F-plan.md), each with acceptance criteria. No migration is foreseen. Open decisions are
+  D-UX-1 to D-UX-6.
+- **Status**: PROPOSED. No implementation without the user's GO.

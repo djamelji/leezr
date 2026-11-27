@@ -1,0 +1,105 @@
+{
+ "R": {
+  "J 05 remplacer": {
+   "clicks": 5,
+   "fields": 0,
+   "screens": 2,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 04 absence 15 min": {
+   "clicks": 5,
+   "fields": 1,
+   "screens": 1,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 12 activer un module": {
+   "clicks": 1,
+   "fields": 1,
+   "screens": 1,
+   "backs": 0,
+   "blocked": null
+  },
+  "journeys": {
+   "12": {
+    "name": "12 activer un module",
+    "clicks": 1,
+    "fields": 1,
+    "backs": 0,
+    "screens": [
+     "/company/modules"
+    ],
+    "steps": [
+     "menu Modules → /company/modules",
+     "saisie recherche",
+     "✗ Activer (introuvable)"
+    ],
+    "blocked": null,
+    "list": "tions Détails",
+    "card": "Gestion de flotte En préparation Véhicules, conducteurs et entretien. Nécessite : Expéditions Détails",
+    "cardButtons": [
+     "Détails"
+    ],
+    "dialog": ""
+   },
+   "05": {
+    "name": "05 remplacer",
+    "clicks": 5,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/planning",
+     "/company/workforce/planning ⟂ Trouver un remplaçant"
+    ],
+    "steps": [
+     "menu Planning → /company/workforce/planning",
+     "menu du créneau de la personne absente",
+     "Trouver un remplaçant → /company/workforce/planning ⟂ Trouver un remplaçant",
+     "choix du candidat → /company/workforce/planning ⟂ Trouver un remplaçant",
+     "Créer le remplacement → /company/workforce/planning ⟂ Trouver un remplaçant"
+    ],
+    "blocked": null,
+    "misses": 3,
+    "menuSearch": "trouvé",
+    "cands": "",
+    "after": "Le remplaçant doit être une autre personne que le titulaire."
+   },
+   "04": {
+    "name": "04 absence 15 min",
+    "clicks": 5,
+    "fields": 1,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/leave"
+    ],
+    "steps": [
+     "menu Absences → /company/workforce/leave",
+     "Déclarer une absence → /company/workforce/leave",
+     "mode Heures → /company/workforce/leave"
+    ],
+    "blocked": null,
+    "hoursForm": "Déclarer une absence Absence totale, sur plusieurs jours ou à des heures précises. Elle est reprise dans la journée, le planning, la couverture, la feuille de temps et la pré-paie ; aucune retenue n'est calculée. Collaborateur Sal Arie Journée Plusieurs jours Heures Date De À Type d'absence Absence autorisée (recette) Aucun justificatif requis. Motif Justificatif (facultatif) PDF, JPEG ou PNG, 10 Mo au plus. Analysé par l'antivirus avant d'être conservé. Annuler Déclarer",
+    "labels": [
+     "Collaborateur",
+     "Date",
+     "De",
+     "À",
+     "Type d'absence",
+     "Motif",
+     "Justificatif (facultatif)"
+    ]
+   }
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/workforce/planning",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/planning/shifts/6625/replace"
+  }
+ ]
+}

@@ -1,0 +1,191 @@
+{
+ "R": {
+  "J 08": {
+   "clicks": 2,
+   "fields": 0,
+   "screens": 2,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 09": {
+   "clicks": 3,
+   "fields": 0,
+   "screens": 2,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 10": {
+   "clicks": 2,
+   "fields": 0,
+   "screens": 2,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 11": {
+   "clicks": 2,
+   "fields": 0,
+   "screens": 2,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 12": {
+   "clicks": 2,
+   "fields": 0,
+   "screens": 2,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 13": {
+   "clicks": 6,
+   "fields": 0,
+   "screens": 4,
+   "backs": 0,
+   "blocked": null
+  },
+  "journeys": {
+   "10": {
+    "name": "10",
+    "clicks": 2,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/payroll",
+     "/company/workforce/payroll/13"
+    ],
+    "steps": [
+     "menu Préparation de la paie → /company/workforce/payroll",
+     "Vérifier & valider → /company/workforce/payroll/13"
+    ],
+    "blocked": null,
+    "run": "RETOUR À LA LISTE › PAIE 01 nov. 2026 — 30 nov. 2026 Calculé 0 salarié Calculer brut→net Recalculer Espace de préparation de la paie — Les montants sont des estimations indicatives (barèmes non exhaustifs), à faire valider par un expert-comptable. Leezr ne transmet aucune déclaration aux organismes sociaux. Effectifs de la période Chaque salarié attendu doit être calculé, ou exclu sur une situation démontrable. Une note ne remplace jamais cette décision. 55 attendu(s) 0 calculé(s) 0 exclu(s) 0 en attente d'approbation 55 manquant(s) 0 bloqué(s) Période incomplète : complétez les personnes manquantes ou bloquées (données, temps, heures à décider), ou excluez sur une situation démontrable, puis recalculez. Générer les feuilles manquantes Verrouiller les feuilles approuvées Djamel Manquant Temps non verrouillé : 1 nov. → 30 nov.. Faites approuver puis verrouiller les feuilles de ces jours. ",
+    "tabs": [],
+    "buttons": [
+     "Calculer brut→net",
+     "Recalculer",
+     "Générer les feuilles manquantes",
+     "Verrouiller les feuilles approuvées",
+     "Exclure",
+     "Simuler sur la période",
+     "Basculer"
+    ]
+   },
+   "11": {
+    "name": "11",
+    "clicks": 2,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/settings",
+     "/company/workforce/settings/general"
+    ],
+    "steps": [
+     "menu Réglages → /company/settings",
+     "Paramètres RH → /company/workforce/settings/general"
+    ],
+    "blocked": null,
+    "page": "Réglages Paramètres RH Configurez les règles de votre entreprise en un seul endroit, adaptées à votre pays, votre secteur et vos modules. Général Temps de travail & pauses Suivi du temps Contrats de travail Signature électronique Leezr Logistics France Logistique Livraison dernier kilomètre Temps de travail & pauses Convention, rythme, repos, horaires et pauses Les contrôles du planning et du pointage s'appuient sur ces règles. Suivi du temps Pointage 0 / 5 poste(s) avec leur propre règle · 1 exception(s) Contrats de travail Identité employeur complète Nécessaire pour générer contrats et avenants. Signature électronique Prestataire de test Non certifiée : à ne pas présenter comme une signature qualifiée Premier jour de semaine Appliqué aux calendriers planning et congés. Dimanche Enregistrer Assistant de configuration",
+    "path": "/company/workforce/settings/general",
+    "tabs": [
+     "Général",
+     "Temps de travail & pauses",
+     "Suivi du temps",
+     "Contrats de travail",
+     "Signature électronique"
+    ]
+   },
+   "12": {
+    "name": "12",
+    "clicks": 2,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/modules",
+     "/company/modules ⟂ Expéditions"
+    ],
+    "steps": [
+     "menu Modules → /company/modules",
+     "Détails Gestion de flotte → /company/modules ⟂ Expéditions"
+    ],
+    "blocked": null,
+    "card": "Expéditions Inclus Suivi des expéditions et de leurs étapes. Utilisé par : Gestion de flotte Fait partie de votre activité Configuré Détails Configurer",
+    "details": "RÉGLAGES Modules Découvrez les produits Leezr, activez ceux inclus dans votre formule et ajoutez-en de nouveaux. 7 activé(s) 15 inclus Rechercher un module : Gestion de flotte Tous (24) Actifs (7) Inclus dans votre offre (15) Options (1) Hors offre (1) Absences et congés Actif Demandes, soldes, acquisitions et validations. Nécessite : Ressources humaines Utilisé par : Préparation de la paie Configuré Détails Configurer Contrats de travail Actif Modèles de contrat, génération et archivage des contrats des collaborateurs. Nécessite : Ressources humaines, Documents RH Configuré Détails Configurer Documents RH Actif Modèles RH, génération de contrats et gestion des documents. Nécessite : Ressources humaines Utilisé par : Contrats de travail, Signature électronique Configuré Détails Configurer Planning Actif Créneaux, lieux d'intervention et calendrier de l'équipe. Nécessite : Ressources huma",
+    "actions": []
+   },
+   "13": {
+    "name": "13",
+    "clicks": 6,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/platform/settings/general",
+     "/platform/settings/international",
+     "/platform/markets/FR",
+     "/platform/workforce/referentials"
+    ],
+    "steps": [
+     "menu Paramètres → /platform/settings/general",
+     "onglet International → /platform/settings/international",
+     "sous-onglet Marchés → /platform/settings/international",
+     "ligne France → /platform/markets/FR",
+     "menu Référentiels Workforce (règles, conventions) → /platform/workforce/referentials",
+     "onglet Conventions → /platform/workforce/referentials"
+    ],
+    "blocked": null,
+    "markets": "PARAMÈTRES International Marchés, langues et traductions. Identité et apparence Sécurité et disponibilité Facturation et notifications International Fonctions avancées International Marchés Langues Traductions Taux de change Marchés Exporter Importer Ajouter un marché DRAPEAU CLÉ NOM DEVISE LOCALE FUSEAU HORAIRE PAR DÉFAUT ACTIF ENTREPRISES ACTIONS FR France EUR fr-FR Europe/Paris Par défaut Actif 24 GB United Kingdom GBP en-GB Europe/London Actif 0 Éléments par page : 10 1-2 sur 2",
+    "market": "France FR — EUR — fr-FR Général Statuts juridiques Langues Règles Entreprises Nom Clé Devise Locale Indicatif Fuseau horaire Ordre de tri Actif Par défaut Drapeau Code drapeau Réinitialiser le drapeau SVG du drapeau Enregistrer",
+    "path": "/platform/markets/FR",
+    "tabs": [
+     "Général",
+     "Statuts juridiques",
+     "Langues",
+     "Règles",
+     "Entreprises"
+    ],
+    "conv": "CONFIGURATION Référentiels Workforce Ce que le produit définit pour les contrats, le temps de travail, le pointage et les congés, et les règles datées de chaque Market qui les encadrent. Contrats & modèles Pointage Congés Conventions Compatibilités Lecture seule. Les listes ci-dessous sont définies par le produit (elles évoluent avec une version) ; une borne datée d’un Market se change dans Market › Règles, par une proposition validée par un second opérateur. Règles des conventions collectives Une règle de convention ne s’applique qu’après revue juridique par un relecteur désigné. Les autres sont listées, jamais appliquées. Aucun relecteur juridique n’est désigné : aucune règle ne peut passer « validée ». Les règles publiées s’appliquent avec le statut « à revoir ». Désignez un relecteur en lui attribuant le rôle « Legal reviewer ». 9999 · CC Beta · FR · 1 entreprise(s) rattachée(s) Caté"
+   },
+   "08": {
+    "name": "08",
+    "clicks": 2,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/requests",
+     "/company/workforce/requests ⟂ Arrivée en retard"
+    ],
+    "steps": [
+     "menu Demandes & validations → /company/workforce/requests",
+     "Traiter (incident de présence) → /company/workforce/requests ⟂ Arrivée en retard"
+    ],
+    "blocked": null,
+    "dialog": "ÉQUIPE Demandes & validations Tout ce qui attend votre décision, au même endroit. Actualisé il y a 2 s Tout · 11 Congés · 1 Pointages à corriger · 4 Feuilles de temps · 4 Présence · 2 Bob Dupont Congés Congé du 25 juin au 27 juin · depuis le 17 oct. Valider Refuser Bob Dupont Pointages à corriger Pointage resté ouvert depuis le 21 oct. Ouvrir Yanis Moreau Pointages à corriger Pointage resté ouvert depuis le 3 nov. Ouvrir Yanis Moreau Pointages à corriger Pointage resté ouvert depuis le 4 nov. Ouvrir Yanis Moreau Feuilles de temps Feuille de temps du 26 oct. au 1 nov. · depuis le 4 nov. Valider Refuser Marc Olivier Feuilles de temps Feuille de temps du 26 oct. au 1 nov. · depuis le 4 nov. Valider Refuser Thomas Girard Pointages à corriger Pointage resté ouvert depuis le 4 nov. Ouvrir Yanis Moreau Feuilles de temps Feuille de temps du 12 oct. au 18 oct. · depuis le 27 nov. Valider Refuser ",
+    "actions": []
+   },
+   "09": {
+    "name": "09",
+    "clicks": 3,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/time/timesheets",
+     "/company/workforce/time/136"
+    ],
+    "steps": [
+     "menu Temps › Feuilles de temps → /company/workforce/time/timesheets",
+     "filtre Soumises → /company/workforce/time/timesheets",
+     "ouvrir une feuille → /company/workforce/time/136"
+    ],
+    "blocked": null,
+    "list": "PLANNING & TEMPS Temps & pointages Prévu, réel et écarts — le travail de l'équipe au même endroit. Préférences Exporter Planning Temps & pointages Absences Mon activité La détection automatique ne s'exécute pas (tâches planifiées inactives) : retards et absences ne sont pas relevés automatiquement. Le temps manquant reste visible dans la journée de chaque personne. Aujourd'hui Présences Feuilles de temps Générer une feuille de temps 53 Brouillon 2 Soumis 0 Approuvé 4 Verrouillé EMPLOYÉ PÉRIODE STATUT HEURES TRAVAILLÉES HEURES SUP. ANOMALIES LD Lea Dupont257156 12/11/2026 — 30/11/2026 Brouillon 0 min 0 min 1 HP Hugo Petit 02/11/2026 — 30/11/2026 Brouillon 6 h 50 0 min 1 MO Marc Olivier 02/11/2026 — 30/11/2026 Brouillon 0 min 0 min 2 FN Fatou Ndiaye 02/11/2026 — 30/11/2026 Brouillon 0 min 0 min 3 YM Yanis Moreau 02/11/2026 — 30/11/2026 Brouillon 0 min 0 min 4 CL Camille Laurent 02/11/2026 ",
+    "bulk": 0,
+    "sheet": "FEUILLES DE TEMPS › PLANNING & TEMPS Yanis Moreau Soumis 26/10/2026 — 01/11/2026 Approuver Rejeter Régénérer Planifié 35h00 Constaté 40h00 Au-delà du seuil (à qualifier) 5h00 Pauses 5h45 Nuit 0h00 Dimanche 0h00 Jours fériés 0h00 Grille journalière DATE PLANIFIÉ ARRIVÉE DÉPART PAUSE TRAVAILLÉ ÉCART AU-DELÀ DU SEUIL NUIT · DIMANCHE · FÉRIÉ ANOMALIES 26/10/2026 Lun. 7h00 10:00 18:00 1h09 8h00 +1h00 1h00 — — 27/10/2026 Mar. 7h00 10:00 18:00 1h09 8h00 +1h00 1h00 — — 28/10/2026 Mer. 7h00 10:00 18:00 1h09 8h00 +1h00 1h00 — — 29/10/2026 Jeu. 7h00 10:00 18:00 1h09 8h00 +1h00 1h00 — — 30/10/2026 Ven. 7h00 10:00 18:00 1h09 8h00 +1h00 1h00 — — 31/10/2026 Sam. 0h00 — — 0h00 0h00 — 0h00 — — 01/11/2026 Dim. 0h00 — — 0h00 0h00 — 0h00 — — Heures supplémentaires — à qualifier 5h00 Journalières (constatées) 5h00 Hebdomadaires (constatées) Heures réellement effectuées, conservées intégralement. Elles ne son",
+    "actions": [
+     "Approuver",
+     "Rejeter",
+     "Régénérer"
+    ]
+   }
+  }
+ },
+ "errors": [],
+ "net": []
+}

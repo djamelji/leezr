@@ -1,0 +1,241 @@
+{
+ "R": {
+  "J 02": {
+   "clicks": 8,
+   "fields": 2,
+   "screens": 3,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 03": {
+   "clicks": 3,
+   "fields": 0,
+   "screens": 3,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 04a": {
+   "clicks": 2,
+   "fields": 0,
+   "screens": 1,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 04b": {
+   "clicks": 2,
+   "fields": 0,
+   "screens": 2,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 05": {
+   "clicks": 2,
+   "fields": 0,
+   "screens": 1,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 06": {
+   "clicks": 3,
+   "fields": 0,
+   "screens": 3,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 07": {
+   "clicks": 3,
+   "fields": 0,
+   "screens": 3,
+   "backs": 0,
+   "blocked": null
+  },
+  "J 07b": {
+   "clicks": 2,
+   "fields": 0,
+   "screens": 2,
+   "backs": 0,
+   "blocked": null
+  },
+  "journeys": {
+   "02": {
+    "name": "02",
+    "clicks": 8,
+    "fields": 2,
+    "backs": 0,
+    "screens": [
+     "/company/people",
+     "/company/people/employee-3",
+     "/company/people/employee-3/profile"
+    ],
+    "steps": [
+     "menu Personnes → /company/people",
+     "saisie recherche",
+     "ligne Bob Dupont → /company/people",
+     "ouvrir la fiche → /company/people/employee-3",
+     "onglet Informations & emploi → /company/people/employee-3/profile",
+     "Ajouter une fonction → /company/people/employee-3/profile",
+     "enregistrer la fonction → /company/people/employee-3/profile"
+    ],
+    "blocked": null,
+    "preview": "",
+    "dialog": "Ajouter une fonction Le poste principal reste celui du contrat. Une fonction complémentaire est datée ; un avenant n'est requis que si le contrat change. Fonction À partir du Fonction permanente Prime liée (facultatif, montant mensuel) Motif Annuler Enregistrer",
+    "options": [
+     "Formateur interne",
+     "Gestionnaire administratif",
+     "Livreur",
+     "Planification",
+     "Responsable d'exploitation"
+    ],
+    "after": "Cette fonction est déjà attribuée sur cette période."
+   },
+   "03": {
+    "name": "03",
+    "clicks": 3,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/planning",
+     "/company/workforce/planning ⟂ Préparer ma semaine",
+     "/company/workforce/planning ⟂ Semaines types"
+    ],
+    "steps": [
+     "menu Planning → /company/workforce/planning",
+     "Préparer ma semaine → /company/workforce/planning ⟂ Préparer ma semaine",
+     "« Appliquer une semaine type\nRecommandé\nUne ou plusieurs semaines — nominatif, par besoins ou mixte. » → /company/workforce/planning ⟂ Semaines types"
+    ],
+    "blocked": null,
+    "dialog": "Préparer ma semaine Choisissez un point de départ. Tout aboutit au même calendrier — vous pourrez ajuster ensuite. Reprendre la semaine précédente Recopie les créneaux de la semaine passée en brouillons. Copier une autre semaine Choisir la semaine source et les collaborateurs. Appliquer une semaine type Recommandé Une ou plusieurs semaines — nominatif, par besoins ou mixte. Partir des modèles de créneau Armez un modèle puis cliquez les cellules à remplir. Partir de zéro Construire manuellement, cellule par cellule.",
+    "s0": "",
+    "publish": 0
+   },
+   "04a": {
+    "name": "04a",
+    "clicks": 2,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/leave"
+    ],
+    "steps": [
+     "menu Absences → /company/workforce/leave",
+     "Déclarer une absence → /company/workforce/leave"
+    ],
+    "blocked": null,
+    "dialog": "Déclarer une absence Absence totale, sur plusieurs jours ou à des heures précises. Elle est reprise dans la journée, le planning, la couverture, la feuille de temps et la pré-paie ; aucune retenue n'est calculée. Collaborateur Journée Plusieurs jours Heures Date Type d'absence Motif Justificatif (facultatif) PDF, JPEG ou PNG, 10 Mo au plus. Analysé par l'antivirus avant d'être conservé. Annuler Déclarer",
+    "fieldsShown": [
+     "Collaborateur",
+     "Date",
+     "Type d'absence",
+     "Motif",
+     "Justificatif (facultatif)"
+    ]
+   },
+   "04b": {
+    "name": "04b",
+    "clicks": 2,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/leave",
+     "/company/workforce/leave ⟂ Nouvelle demande"
+    ],
+    "steps": [
+     "menu Absences → /company/workforce/leave",
+     "Nouvelle demande → /company/workforce/leave ⟂ Nouvelle demande"
+    ],
+    "blocked": null,
+    "dialog": "",
+    "fieldsShown": []
+   },
+   "05": {
+    "name": "05",
+    "clicks": 2,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/planning"
+    ],
+    "steps": [
+     "menu Planning → /company/workforce/planning",
+     "menu du créneau → /company/workforce/planning",
+     "✗ Trouver un remplaçant (introuvable)",
+     "✗ choix du candidat (introuvable)",
+     "✗ Créer le remplacement (introuvable)"
+    ],
+    "blocked": null,
+    "menu": "Détail de la journée Voir la journée Modifier Dupliquer (lendemain) Copier ce créneau Annuler",
+    "cands": "Détail de la journée Voir la journée Modifier Dupliquer (lendemain) Copier ce créneau Annuler",
+    "after": "Détail de la journée Voir la journée Modifier Dupliquer (lendemain) Copier ce créneau Annuler"
+   },
+   "06": {
+    "name": "06",
+    "clicks": 3,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/leave",
+     "/company/workforce/leave/files",
+     "/company/workforce/leave/files ⟂ Dossier d'absence"
+    ],
+    "steps": [
+     "menu Absences → /company/workforce/leave",
+     "onglet Justificatifs & dossiers → /company/workforce/leave/files",
+     "Dossier → /company/workforce/leave/files ⟂ Dossier d'absence"
+    ],
+    "blocked": null,
+    "list": "PLANNING & TEMPS Absences Demandes, calendrier et soldes de l'équipe Préférences Exporter Planning Temps & pointages Absences Mon activité La détection automatique ne s'exécute pas (tâches planifiées inactives) : retards et absences ne sont pas relevés automatiquement. Le temps manquant reste visible dans la journée de chaque personne. Demandes Justificatifs & dossiers Calendrier Soldes Types d'absence Les rappels et les retards de justificatifs ne s'exécutent pas ici (aucune exécution de la tâche planifiée) : les échéances restent visibles mais personne n'est relancé automatiquement. Tout À examiner · 0 En retard · 0 Attendus · 1 Refusés · 0 Sans décision · 0 COLLABORATEUR ABSENCE JUSTIFICATIF AUTORISATION Hugo Petit Arrêt maladie (recette) 16 oct. Attendu avant le 29 nov., 00:07 Autorisée Dossier Éléments par page : 25 1-1 sur 1",
+    "file": "",
+    "actions": []
+   },
+   "07": {
+    "name": "07",
+    "clicks": 3,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/time",
+     "/company/workforce/time/entries",
+     "/company/workforce/time/entries ⟂ Corriger le pointage"
+    ],
+    "steps": [
+     "menu Temps & pointages → /company/workforce/time",
+     "onglet Présences → /company/workforce/time/entries",
+     "Corriger le pointage → /company/workforce/time/entries ⟂ Corriger le pointage"
+    ],
+    "blocked": null,
+    "dialog": "Corriger le pointage Modifiez les horaires pour corriger ce pointage. Les totaux seront recalculés automatiquement. Thomas Bernard809069 · 24/11/2026 Heure d'arrivée Heure de départ Motif (obligatoire) * Annuler Appliquer la correction",
+    "fieldsShown": [
+     "Heure d'arrivée",
+     "Heure de départ",
+     "Motif (obligatoire) *"
+    ]
+   },
+   "07b": {
+    "name": "07b",
+    "clicks": 2,
+    "fields": 0,
+    "backs": 0,
+    "screens": [
+     "/company/workforce/requests",
+     "/company/workforce/time/entries"
+    ],
+    "steps": [
+     "menu Demandes & validations → /company/workforce/requests",
+     "Ouvrir (pointage à corriger) → /company/workforce/time/entries"
+    ],
+    "blocked": null,
+    "where": "/company/workforce/time/entries "
+   }
+  }
+ },
+ "errors": [],
+ "net": [
+  {
+   "who": "owner@leezr.test",
+   "page": "/company/people/employee-3/profile",
+   "m": "POST",
+   "s": 422,
+   "api": "/api/workforce/employees/3/functions"
+  }
+ ]
+}
