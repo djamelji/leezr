@@ -38,13 +38,29 @@ class ConventionsWatchCommand extends Command
 
             return self::FAILURE;
         }
+        // ADR-933 — the freshness of the official archive, BEFORE reading it : pending DILA increments applied where enabled
+        $freshness = $name === 'kali_archive' ? $this->freshness() : null;
         $archive = config('conventions.kali_archive') ? new KaliArchiveReader((string) config('conventions.kali_archive')) : null;
         $run = $watch->run($source, (string) $this->option('market'), $archive);
         // ADR-932 — what the screen needs to say the truth about the automation : the source read and the job's rhythm
-        $run->update(['stats' => (array) $run->stats + ['source' => $name, 'edition' => $name === 'kali_archive' ? config('conventions.kali_archive_edition') : null,
+        $run->update(['stats' => (array) $run->stats + ['source' => $name, 'freshness' => $freshness,
+            'edition' => $name === 'kali_archive' ? \App\Modules\Workforce\Conventions\Sources\KaliEditions::make()->installed()['edition'] : null,
             'schedule' => $this->option('every') ? ['every_seconds' => (int) $this->option('every'), 'runner' => (string) ($this->option('runner') ?: 'external')] : null]]);
         $this->line(json_encode(['run' => $run->id, 'status' => $run->status, 'error' => $run->error, 'steps' => $run->stats]));
 
         return $run->status === 'succeeded' ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** ADR-933 — checked and updated only where the outbound DILA source is enabled ; otherwise said « not verified » */
+    private function freshness(): array
+    {
+        if (! config('conventions.kali_updates.enabled')) {
+            return ['status' => 'not_checked', 'reason' => 'updates_disabled'];
+        }
+        try {
+            return \App\Modules\Workforce\Conventions\Sources\KaliEditions::make()->update() + ['checked_at' => now()->toIso8601String()];
+        } catch (\Throwable $e) {
+            return ['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 300), 'checked_at' => now()->toIso8601String()];
+        }
     }
 }

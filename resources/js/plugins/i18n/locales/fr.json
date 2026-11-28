@@ -16884,6 +16884,12 @@
         "legifrance": "API Légifrance (PISTE)",
         "snapshot": "capture de source officielle"
       }
+    },
+    "fresh": {
+      "not_verified": "Fraîcheur des sources non vérifiée : l'édition installée date du {e} et la recherche des nouvelles éditions DILA n'est pas activée sur cet environnement.",
+      "check_failed": "Fraîcheur des sources inconnue : la vérification des éditions DILA a échoué ({c}) — {m}. Édition installée : {e}.",
+      "up_to_date": "Sources à jour : édition DILA du {e} installée (dernière publiée : {l}, vérifié {c}).",
+      "behind": "Sources en retard : édition installée du {e}, dernière publiée {l} (vérifié {c})."
     }
   },
   "ruleSources": {
@@ -17064,7 +17070,16 @@
     "seniorityTier": "+{d} j après {y} ans",
     "since": "depuis le {d}",
     "review": "Vérifier",
-    "controlledBy": "Contrôlé par : {list}"
+    "controlledBy": "Contrôlé par : {list}",
+    "receives": {
+      "validated_rule": "La société reçoit : cette règle validée, appliquée par le contrôle indiqué.",
+      "validated_reference": "La société reçoit : cette référence validée (information, aucun contrôle automatique).",
+      "company_setting": "La société reçoit : son propre réglage.",
+      "leezr_default": "La société reçoit : le réglage par défaut de Leezr — pas une règle juridique.",
+      "rule_to_verify": "La société reçoit : cette valeur, utilisée par les contrôles, mais non vérifiée juridiquement — conformité non garantie.",
+      "not_applied": "La société ne reçoit rien de cette ligne tant qu'elle n'est pas validée (aucun calcul ne l'utilise).",
+      "nothing": "La société ne reçoit rien : décision ou source manquante."
+    }
   },
   "paidLeaveBasis": {
     "title": "Base de décompte des congés payés",
@@ -17149,7 +17164,19 @@
     "official": "Cité par le champ d'application officiel (art. {a}, {text})",
     "catalogue": "Associée au métier dans le catalogue",
     "excluded": "Activité exclue par le champ d'application de : {list}",
-    "notObservedHint": "Aucune observation des déclarations d'entreprises pour ce code (annuaire officiel non consulté ici) : les candidates viennent des textes officiels."
+    "notObservedHint": "Aucune observation des déclarations d'entreprises pour ce code (annuaire officiel non consulté ici) : les candidates viennent des textes officiels.",
+    "proposedWhy": {
+      "same_group": "Proposé (même groupe NAF, IDCC {idcc})",
+      "text_names_trade": "Proposé (texte officiel de l'IDCC {idcc} citant le métier)"
+    },
+    "via": "code {old} de l'ancienne nomenclature, converti par la table INSEE",
+    "partial": "(correspondance partielle)",
+    "conditional": "sous condition (activité principale, pour le compte de tiers…)",
+    "whyExcerpt": "Justification — IDCC {idcc}, art. {a} :",
+    "outOfScope": "{n} activité(s) citée(s) hors du périmètre du métier — à examiner",
+    "outOfScopeHint": "Citées par le champ d'application de la convention du métier, mais d'un autre groupe NAF que ses activités et sans texte qui nomme le métier : jamais rattachées automatiquement.",
+    "outReason": "cité par IDCC {idcc} (art. {a}), groupe {g} hors des groupes du métier",
+    "includeAnyway": "Rattacher quand même"
   },
   "jdConfig": {
     "whom": "Pour qui ?",
@@ -17197,5 +17224,12 @@
     "hint": "Ce que Leezr applique pour votre métier et votre convention confirmée : chaque paramètre, son origine, sa date, son état juridique et le contrôle qui l'utilise. Les valeurs héritées suivent d'elles-mêmes les changements validés ; vos réglages propres conformes sont conservés.",
     "customised": "{n} réglage(s) propre(s)",
     "notCompliant": "{n} réglage(s) à corriger"
+  },
+  "legalReview": {
+    "sourceChecked": "J'ai vérifié cette valeur dans le texte officiel (article, date d'effet, population concernée).",
+    "article": "Source : art. {n} — {text} (en vigueur depuis le {from})",
+    "until": "jusqu'au {d}",
+    "trail": "{at} — {by} : {d} — « {note} »",
+    "checked": "source vérifiée"
   }
 }

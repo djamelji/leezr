@@ -42,7 +42,8 @@ final class RuleLegalReviewService
             $before = $row->effectiveReviewStatus();
             $this->apply($row, $user, $data);
             app(AuditLogger::class)->logPlatform('market_rule.legal_review', 'market_rule_set', (string) $row->id, ['diffBefore' => ['review_status' => $before],
-                'diffAfter' => ['review_status' => $row->effectiveReviewStatus(), 'note' => $data['note']], 'metadata' => ['decision' => $data['decision'], 'value' => $row->value, 'scope' => $row->scope]]);
+                'diffAfter' => ['review_status' => $row->effectiveReviewStatus(), 'note' => $data['note']], 'metadata' => ['decision' => $data['decision'], 'value' => $row->value, 'scope' => $row->scope,
+                'source_checked' => (bool) ($data['source_checked'] ?? false)]]);
 
             return $row->effectiveReviewStatus();
         });
@@ -56,7 +57,8 @@ final class RuleLegalReviewService
             $before = $row->effectiveReviewStatus();
             $this->apply($row, $user, $data);
             app(AuditLogger::class)->logPlatform('convention_rule.legal_review', 'convention_collective_rule', (string) $row->id, ['diffBefore' => ['review_status' => $before],
-                'diffAfter' => ['review_status' => $row->effectiveReviewStatus(), 'note' => $data['note']], 'metadata' => ['decision' => $data['decision'], 'value' => $row->value]]);
+                'diffAfter' => ['review_status' => $row->effectiveReviewStatus(), 'note' => $data['note']], 'metadata' => ['decision' => $data['decision'], 'value' => $row->value,
+                    'source_checked' => (bool) ($data['source_checked'] ?? false)]]);
 
             return $row->effectiveReviewStatus();
         });
@@ -76,7 +78,21 @@ final class RuleLegalReviewService
         $extractions = \Illuminate\Support\Facades\Schema::hasTable('convention_extractions') ? \App\Modules\Workforce\Conventions\ConventionExtraction::query()
             ->whereIn('convention_collective_rule_id', $rules->flatten()->pluck('id'))->latest('id')->get()->unique('convention_collective_rule_id')
             ->mapWithKeys(fn ($e) => [$e->convention_collective_rule_id => ['excerpt' => $e->excerpt, 'extractor' => $e->extractor, 'confidence' => $e->confidence,
-                'note' => $e->proposal['note'] ?? null]]) : collect();
+                'note' => $e->proposal['note'] ?? null, 'article_id' => $e->convention_article_id]]) : collect();
+        // ADR-933 — the official article each provision was read from (number, text, dates, Légifrance address) and the
+        // trail of the legal decisions taken on it (who, when, decision, note), for a reviewer who verifies at the source
+        $articles = \App\Modules\Workforce\Conventions\ConventionArticle::query()->whereIn('id', $extractions->pluck('article_id')->filter()->unique())
+            ->get(['id', 'source_ref', 'text_title', 'num', 'state', 'effective_from', 'effective_until'])->keyBy('id');
+        $trail = \App\Core\Audit\PlatformAuditLog::query()->where('action', 'convention_rule.legal_review')->where('target_type', 'convention_collective_rule')
+            ->whereIn('target_id', $rules->flatten()->pluck('id')->map(fn ($id) => (string) $id))->orderBy('id')->get(['target_id', 'actor_id', 'diff_after', 'metadata', 'created_at'])->groupBy('target_id');
+        $actors = PlatformUser::query()->whereIn('id', $trail->flatten()->pluck('actor_id')->filter()->unique())->get(['id', 'first_name', 'last_name'])
+            ->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
+        $extractions = $extractions->map(function ($e) use ($articles) {
+            $a = $e['article_id'] ? ($articles[$e['article_id']] ?? null) : null;
+
+            return $e + ['article' => $a ? ['num' => $a->num, 'text' => $a->text_title, 'state' => $a->state, 'from' => $a->effective_from?->toDateString(), 'until' => $a->effective_until?->toDateString(),
+                'url' => str_starts_with((string) $a->source_ref, 'KALIARTI') ? "https://www.legifrance.gouv.fr/conv_coll/id/{$a->source_ref}" : null, 'ref' => $a->source_ref] : null];
+        });
         $names = PlatformUser::query()->whereIn('id', $rules->flatten()->pluck('legal_reviewed_by')->filter()->unique())->get(['id', 'first_name', 'last_name'])
             ->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
 
@@ -88,7 +104,9 @@ final class RuleLegalReviewService
                 'reference' => $r->reference, 'effective_from' => $r->effective_from?->toDateString(), 'review_status' => $r->effectiveReviewStatus(),
                 'applied' => $r->isApplicable(), 'legal_reviewed_by_name' => $r->legal_reviewed_by ? ($names[$r->legal_reviewed_by] ?? null) : null,
                 'legal_reviewed_at' => $r->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $r->legal_review_note,
-                'extraction' => $extractions[$r->id] ?? null])->values()])->values(),
+                'extraction' => $extractions[$r->id] ?? null, 'effective_until' => $r->effective_until?->toDateString(),
+                'history' => ($trail[(string) $r->id] ?? collect())->map(fn ($l) => ['by' => $actors[$l->actor_id] ?? null, 'at' => $l->created_at?->toIso8601String(),
+                    'decision' => $l->metadata['decision'] ?? null, 'note' => $l->diff_after['note'] ?? null, 'source_checked' => (bool) ($l->metadata['source_checked'] ?? false)])->values()])->values()])->values(),
             'market_categories' => \App\Core\Workforce\ConventionCategory::query()->whereNull('convention_collective_id')->orderBy('market_key')->orderBy('label')->get(['id', 'market_key', 'key', 'label', 'source', 'archived_at']),
             'legal_reviewers' => self::designatedCount(), 'can_legal_review' => self::canReview($viewer)];
     }

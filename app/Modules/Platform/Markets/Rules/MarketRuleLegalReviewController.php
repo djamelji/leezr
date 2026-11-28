@@ -46,6 +46,8 @@ class MarketRuleLegalReviewController
 
     private function input(Request $request): array
     {
-        return $request->validate(['decision' => 'required|in:validated,changes_requested', 'note' => 'required|string|min:10|max:500']);
+        // ADR-933 : a validation states that the reviewer read the value in the official source (recorded in the trail)
+        return $request->validate(['decision' => 'required|in:validated,changes_requested', 'note' => 'required|string|min:10|max:500',
+            'source_checked' => 'exclude_unless:decision,validated|accepted']);
     }
 }

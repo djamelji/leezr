@@ -40,7 +40,7 @@ test('Platform : statuses, no designated reviewer, geography, Market not configu
   await expect(page.locator('[data-test^="market-rule-legal-review-"]')).toHaveCount(0)
   const rules = await apiRequest(page, { path: '/api/platform/markets/FR/rules' })
   const v = rules.json.rules.find(r => r.rule_key === 'daily_hours_max').versions[0]
-  const refused = await apiRequest(page, { method: 'POST', path: `/api/platform/markets/FR/rules/versions/${v.id}/legal-review`, body: { decision: 'validated', note: 'tentative E2E, doit être refusée' } })
+  const refused = await apiRequest(page, { method: 'POST', path: `/api/platform/markets/FR/rules/versions/${v.id}/legal-review`, body: { decision: 'validated', note: 'tentative E2E, doit être refusée', source_checked: true } })
   expect(refused.status).toBe(403)
   expect(rules.json.can_legal_review).toBe(false)
 

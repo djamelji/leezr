@@ -401,6 +401,13 @@ const advanced = ref(null)
         t('jobdomainAuto.watch.source', { s: readiness.automation.source ? t(`jobdomainAuto.watch.sources.${readiness.automation.source}`, readiness.automation.source) : '—', e: readiness.automation.edition || '—' }),
         readiness.automation.last_error ? t('jobdomainAuto.watch.error', { d: when(readiness.automation.last_error.at), m: readiness.automation.last_error.message }) : t('jobdomainAuto.watch.noError'),
       ].join(' · ') }}</span>
+      <!-- ADR-933 : the REAL freshness of the official sources, apart from the run's success -->
+      <span
+        v-if="readiness?.automation?.freshness"
+        class="text-caption w-100"
+        :class="{ up_to_date: 'text-success', behind: 'text-warning', check_failed: 'text-error' }[readiness.automation.freshness.state] || 'text-warning'"
+        data-test="jd-source-freshness"
+      >{{ t(`jobdomainAuto.fresh.${readiness.automation.freshness.state}`, { e: readiness.automation.freshness.installed || '—', l: readiness.automation.freshness.latest ? when(readiness.automation.freshness.latest) : '—', c: when(readiness.automation.freshness.checked_at), m: readiness.automation.freshness.error || '' }) }}</span>
       <VSpacer />
       <VBtn
         size="small"

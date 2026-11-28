@@ -113,7 +113,7 @@ class Adr916ConventionAutomationTest extends TestCase
     private function validate(ConventionCollectiveRule $r): void
     {
         $this->actingAs($this->reviewer(), 'platform')->postJson("/api/platform/rule-governance/conventions/{$r->convention_collective_id}/rules/{$r->id}/legal-review",
-            ['decision' => 'validated', 'note' => 'Article vérifié (test du mécanisme)'])->assertOk();
+            ['decision' => 'validated', 'note' => 'Article vérifié (test du mécanisme)', 'source_checked' => true])->assertOk();
     }
 
     private function api()

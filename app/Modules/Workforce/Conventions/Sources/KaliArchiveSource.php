@@ -36,7 +36,30 @@ final class KaliArchiveSource implements ConventionSource
                 continue;
             }
             $seen[$c['idcc']] = true;
-            $codes = array_filter($this->reader->scopeCodes($c['id'], $date), fn ($v, $code) => ActivityNomenclature::exists($marketKey, $code), ARRAY_FILTER_USE_BOTH);
+            $codes = [];
+            // the most authoritative citation wins (dedicated scope text > base text > attached text) ; on a tie, a current
+            // code wins over a converted one ; a citing mention wins over an excluding one
+            $keep = function (string $to, array $v) use (&$codes) {
+                $prev = $codes[$to] ?? null;
+                $better = $prev === null || ($v['mention'] === 'cited' && $prev['mention'] === 'excluded')
+                    || ($v['mention'] === $prev['mention'] && ($v['rank'] > $prev['rank'] || ($v['rank'] === $prev['rank'] && $v['via'] === null && $prev['via'] !== null)));
+                if ($better) {
+                    $codes[$to] = $v;
+                }
+            };
+            foreach ($this->reader->scopeCodes($c['id'], $date) as $code => $v) {
+                if (str_starts_with($code, 'previous:')) {
+                    // ADR-933 : an older code converted by the official correspondence table (partial links said)
+                    $old = substr($code, 9);
+                    foreach (ActivityNomenclature::fromPrevious($marketKey, $old) as $to) {
+                        $keep($to['code'], $v + ['via' => $old, 'partial' => $to['partial']]);
+                    }
+                } elseif (ActivityNomenclature::exists($marketKey, $code)) {
+                    $keep($code, $v + ['via' => null, 'partial' => false]);
+                }
+            }
+            $codes = array_map(fn ($v) => array_diff_key($v, ['rank' => 1]), $codes);
+            ksort($codes);
             yield ['idcc' => $c['idcc'], 'title' => mb_substr($c['title'], 0, 500), 'short_name' => self::shortName($c['title']), 'source_ref' => $c['id'],
                 'source_url' => "https://www.legifrance.gouv.fr/conv_coll/id/{$c['id']}",
                 'official_scope' => ['codes' => $codes, 'reference' => 'KALI (DILA) — champ d\'application', 'as_of' => $date],

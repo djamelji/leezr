@@ -10,7 +10,7 @@ import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 // ADR-930 : `focus` opens one convention on one provision (the reviewer comes from the configurator's row)
 const props = defineProps({ ids: { type: Array, default: null }, focus: { type: Object, default: null } })
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { toast } = useAppToast()
 const auth = usePlatformAuthStore()
 const canEditReferential = computed(() => ['manage_markets', 'publish_market_rules'].some(p => auth.hasPermission(p)))
@@ -86,9 +86,17 @@ onMounted(async () => {
   catch { conventions.value = { conventions: [], legal_reviewers: 0, can_legal_review: false } }
 })
 
+const ruleLabel = r => {
+  const k = { overtime_premium: 'overtime_scale' }[r.rule_key] || r.rule_key
+  for (const key of [`complianceConfig.param.${k}`, `hrSettings.rules.${k}`, `workingTime.f.${k}`])
+    if (te(key))
+      return t(key)
+
+  return r.rule_key
+}
 const reviewTone = s => ({ validated: 'success', to_review: 'warning' })[s] || 'secondary'
 const reviewFor = ref(null)
-const reviewForm = ref({ decision: 'validated', note: '' })
+const reviewForm = ref({ decision: 'validated', note: '', source_checked: false })
 async function submitReview() {
   try {
     await $platformApi(`/rule-governance/conventions/${reviewFor.value.cc}/rules/${reviewFor.value.rule.id}/legal-review`, { method: 'POST', body: reviewForm.value })
@@ -234,7 +242,7 @@ async function submitReview() {
           :data-test="`ref-cc-rule-${r.id}`"
         >
           <VListItemTitle class="text-wrap">
-            <code>{{ r.rule_key }}</code> · {{ fmtValue(r.value) }}
+            <span class="font-weight-medium">{{ ruleLabel(r) }}</span> <code class="text-caption">{{ r.rule_key }}</code> · {{ fmtValue(r.value) }}
             <span class="text-caption text-medium-emphasis">· {{ r.population_key ? r.population_key : t('c21.everyone') }}<template v-if="r.annex"> · {{ r.annex }}</template></span>
           </VListItemTitle>
           <VListItemSubtitle class="text-wrap">
@@ -248,11 +256,37 @@ async function submitReview() {
               class="text-caption mt-1"
               :data-test="`ref-cc-excerpt-${r.id}`"
             >
-              <!-- ADR-916/918 : the reviewer reads the exact official excerpt -->
+              <!-- ADR-916/918 : the reviewer reads the exact official excerpt ; ADR-933 : with its article, dates and link -->
+              <div
+                v-if="r.extraction.article"
+                :data-test="`ref-cc-article-${r.id}`"
+              >
+                {{ t('legalReview.article', { n: r.extraction.article.num || '—', text: r.extraction.article.text, from: r.extraction.article.from || '—' }) }}<template v-if="r.extraction.article.until">
+                  · {{ t('legalReview.until', { d: r.extraction.article.until }) }}
+                </template>
+                <a
+                  v-if="r.extraction.article.url"
+                  :href="r.extraction.article.url"
+                  target="_blank"
+                  rel="noopener"
+                >Légifrance</a>
+              </div>
               « {{ (r.extraction.excerpt || '').slice(0, 400) }}{{ (r.extraction.excerpt || '').length > 400 ? '…' : '' }} »
               · {{ t('conventionSupervision.confidence', { c: Math.round((r.extraction.confidence || 0) * 100) }) }}<template v-if="r.extraction.note">
                 · {{ r.extraction.note }}
               </template>
+            </div>
+            <div
+              v-if="r.history?.length"
+              class="text-caption mt-1"
+              :data-test="`ref-cc-history-${r.id}`"
+            >
+              <div
+                v-for="(h, i) in r.history"
+                :key="i"
+              >
+                {{ t('legalReview.trail', { at: (h.at || '').slice(0, 10), by: h.by || '—', d: t(`marketRules.decision.${h.decision}`), note: h.note || '' }) }}{{ h.source_checked ? ` · ${t('legalReview.checked')}` : '' }}
+              </div>
             </div>
           </VListItemSubtitle>
           <template #append>
@@ -270,7 +304,7 @@ async function submitReview() {
                 size="x-small"
                 variant="tonal"
                 color="success"
-                @click="reviewFor = { cc: c.id, rule: r }; reviewForm = { decision: 'validated', note: '' }"
+                @click="reviewFor = { cc: c.id, rule: r }; reviewForm = { decision: 'validated', note: '', source_checked: false }"
               >
                 {{ t('marketRules.legalReview') }}
               </VBtn>
@@ -370,6 +404,34 @@ async function submitReview() {
     >
       <VCard :title="t('marketRules.legalReviewTitle')">
         <VCardText class="d-flex flex-column gap-3">
+          <!-- ADR-933 : the reviewer decides with the extracted value and its official source side by side -->
+          <div
+            v-if="reviewFor"
+            class="text-body-2"
+            data-test="legal-review-context"
+          >
+            <div class="font-weight-medium">
+              {{ ruleLabel(reviewFor.rule) }} · {{ fmtValue(reviewFor.rule.value) }}
+            </div>
+            <div
+              v-if="reviewFor.rule.extraction?.article"
+              class="text-caption"
+            >
+              {{ t('legalReview.article', { n: reviewFor.rule.extraction.article.num || '—', text: reviewFor.rule.extraction.article.text, from: reviewFor.rule.extraction.article.from || '—' }) }}
+              <a
+                v-if="reviewFor.rule.extraction.article.url"
+                :href="reviewFor.rule.extraction.article.url"
+                target="_blank"
+                rel="noopener"
+              >Légifrance</a>
+            </div>
+            <div
+              v-if="reviewFor.rule.extraction?.excerpt"
+              class="text-caption text-medium-emphasis mt-1"
+            >
+              « {{ reviewFor.rule.extraction.excerpt }} »
+            </div>
+          </div>
           <VRadioGroup
             v-model="reviewForm.decision"
             inline
@@ -389,6 +451,14 @@ async function submitReview() {
             :label="t('marketRules.reviewNote')"
             :hint="t('marketRules.reviewNoteHint')"
             persistent-hint
+            data-test="legal-review-note"
+          />
+          <VCheckbox
+            v-if="reviewForm.decision === 'validated'"
+            v-model="reviewForm.source_checked"
+            density="compact"
+            :label="t('legalReview.sourceChecked')"
+            data-test="legal-review-source-checked"
           />
         </VCardText>
         <VCardActions>
@@ -401,7 +471,8 @@ async function submitReview() {
           </VBtn>
           <VBtn
             color="primary"
-            :disabled="reviewForm.note.trim().length < 10"
+            :disabled="reviewForm.note.trim().length < 10 || (reviewForm.decision === 'validated' && !reviewForm.source_checked)"
+            data-test="legal-review-confirm"
             @click="submitReview"
           >
             {{ t('marketRules.legalReview') }}

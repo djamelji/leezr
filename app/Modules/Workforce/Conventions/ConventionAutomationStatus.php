@@ -41,8 +41,26 @@ final class ConventionAutomationStatus
         return ['state' => $state, 'automatic' => $state === 'active', 'enabled' => $enabled, 'max_age_hours' => $maxAge,
             'next_run_at' => $next?->toIso8601String(), 'runner' => $last?->stats['schedule']['runner'] ?? null,
             'source' => $last?->stats['source'] ?? null, 'edition' => $last?->stats['edition'] ?? null,
+            // ADR-933 — the REAL freshness of the sources, apart from the run's success : installed edition, latest
+            // published one (when checked), pending updates, or « not verified »
+            'freshness' => self::freshness($last?->stats['freshness'] ?? null, $last?->stats['edition'] ?? null),
             'last_error' => $failed && (! $success || $failed->id > $success->id) ? ['at' => ($failed->finished_at ?? $failed->started_at)?->toIso8601String(), 'message' => mb_substr((string) $failed->error, 0, 300)] : null,
             'last_run' => $last ? ['status' => $last->status, 'at' => ($last->finished_at ?? $last->started_at)?->toIso8601String()] : null,
             'last_success_at' => $successAt?->toIso8601String(), 'alert_open' => $alert];
+    }
+
+    private static function freshness(?array $f, ?string $edition): array
+    {
+        if ($f === null || ($f['status'] ?? null) === 'not_checked') {
+            return ['state' => 'not_verified', 'installed' => $edition, 'reason' => $f['reason'] ?? null];
+        }
+        if (($f['status'] ?? null) === 'failed') {
+            return ['state' => 'check_failed', 'installed' => $edition, 'error' => $f['error'] ?? null, 'checked_at' => $f['checked_at'] ?? null];
+        }
+        $latest = $f['latest'] ?? null;
+        $current = $latest === null || ($f['installed'] ?? null) >= substr((string) $latest, 0, 10);
+
+        return ['state' => $current ? 'up_to_date' : 'behind', 'installed' => $f['installed'] ?? $edition, 'latest' => $latest, 'applied' => count((array) ($f['applied'] ?? [])),
+            'checked_at' => $f['checked_at'] ?? null];
     }
 }

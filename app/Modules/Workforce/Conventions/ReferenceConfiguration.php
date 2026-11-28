@@ -136,6 +136,18 @@ final class ReferenceConfiguration
         // where a reviewer acts : the provision of THIS convention, or the country rule — from the row itself
         foreach ($groups as $g => $rows) {
             foreach ($rows as $i => $row) {
+                // ADR-933 — what the company REALLY receives : the resolver (planning, time tracking) uses the country rule
+                // even before its legal review (flagged) ; the counting / payroll readers and the convention keep VALIDATED
+                // rules only ; a Leezr default is never a legal rule ; nothing is received without a source.
+                $groups[$g][$i]['receives'] = match (true) {
+                    $row['status'] === 'applied' => 'validated_rule',
+                    $row['status'] === 'provided' => 'validated_reference',
+                    $row['status'] === 'own' => 'company_setting',
+                    $row['status'] === 'software_default' => 'leezr_default',
+                    $row['status'] === 'to_review' && $g === 'working_time' && $row['value'] !== null => 'rule_to_verify',
+                    $row['status'] === 'to_review' => 'not_applied',
+                    default => 'nothing',
+                };
                 if (in_array($row['status'], ['to_review', 'to_decide'], true)) {
                     $groups[$g][$i]['review'] = ($row['source'] ?? null) === 'convention' && $convId ? ['kind' => 'convention', 'convention_id' => (int) $convId, 'rule_key' => $row['key']]
                         : ['kind' => 'market', 'market_key' => (string) $probe->market_key, 'reference' => $row['reference'] ?? null];
@@ -147,7 +159,8 @@ final class ReferenceConfiguration
         return ['dimensions' => $this->dimensions($probe, $convId ? (int) $convId : null, $date), 'context' => $r['context'] + ['convention' => $r['convention'], 'categories' => $r['classifications'], 'scopes' => collect($r['scopes'] ?? [])->where('validated', true)->values()->all()],
             'summary' => ['applied' => $all->where('status', 'applied')->count(), 'to_review' => $all->where('status', 'to_review')->count(), 'to_decide' => $all->where('status', 'to_decide')->count(),
                 'software_default' => $all->where('status', 'software_default')->count(), 'own' => $all->where('status', 'own')->count(), 'provided' => $all->where('status', 'provided')->count(),
-                'guaranteed' => $all->whereIn('status', ['to_review', 'to_decide'])->isEmpty()],
+                'guaranteed' => $all->whereIn('status', ['to_review', 'to_decide', 'not_set'])->isEmpty() && $all->where('status', 'applied')->isNotEmpty(),
+                'receives' => collect($groups)->flatten(1)->countBy('receives')->all()],
             'groups' => $groups];
     }
 

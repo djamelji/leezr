@@ -77,7 +77,7 @@ const body = () => ({ domain: form.value.domain, rule_key: form.value.rule_key, 
 
 // legal review (designated reviewer only ; never the author nor the publisher)
 const reviewFor = ref(null)
-const reviewForm = ref({ decision: 'validated', note: '' })
+const reviewForm = ref({ decision: 'validated', note: '', source_checked: false })
 const canReviewVersion = v => data.value?.can_legal_review && v.proposed_by !== myId.value && v.validated_by !== myId.value
 async function submitReview() {
   try {
@@ -328,7 +328,7 @@ async function decide(p, action, payload = {}) {
               variant="tonal"
               color="success"
               :data-test="`market-rule-legal-review-${v.id}`"
-              @click="reviewFor = v; reviewForm = { decision: 'validated', note: '' }"
+              @click="reviewFor = v; reviewForm = { decision: 'validated', note: '', source_checked: false }"
             >
               {{ t('marketRules.legalReview') }}
             </VBtn>
@@ -432,6 +432,13 @@ async function decide(p, action, payload = {}) {
             persistent-hint
             data-test="market-rule-review-note"
           />
+          <VCheckbox
+            v-if="reviewForm.decision === 'validated'"
+            v-model="reviewForm.source_checked"
+            density="compact"
+            :label="t('legalReview.sourceChecked')"
+            data-test="legal-review-source-checked"
+          />
         </VCardText>
         <VCardActions>
           <VSpacer />
@@ -443,7 +450,7 @@ async function decide(p, action, payload = {}) {
           </VBtn>
           <VBtn
             color="primary"
-            :disabled="reviewForm.note.trim().length < 10"
+            :disabled="reviewForm.note.trim().length < 10 || (reviewForm.decision === 'validated' && !reviewForm.source_checked)"
             data-test="market-rule-review-confirm"
             @click="submitReview"
           >

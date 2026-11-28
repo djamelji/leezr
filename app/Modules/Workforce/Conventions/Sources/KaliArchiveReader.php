@@ -92,18 +92,34 @@ final class KaliArchiveReader
                     continue;
                 }
                 foreach (preg_split('/(?<=[.;:])\s+(?=[A-ZÉÈÀ«-])|\n+/u', $a['content']) as $sentence) {
-                    if (! preg_match_all($pattern, $sentence, $m)) {
+                    $found = [];
+                    if (preg_match_all($pattern, $sentence, $m)) {
+                        foreach ($m[1] as $c) {
+                            $found[] = [str_replace(' ', '', $c), null];
+                        }
+                    }
+                    // ADR-933 : codes of the PREVIOUS nomenclatures (NAF 1993 / rév. 1 : « 63-1 E », « 60.2L ») kept as such,
+                    // converted by the Market's official correspondence table by the caller
+                    if (preg_match_all('/(?<![\d.])(\d{2})\s?[-.]\s?(\d)\s?([A-Z])\b(?!\.\d)/u', $sentence, $o, PREG_SET_ORDER)) {
+                        foreach ($o as $x) {
+                            $found[] = ["{$x[1]}.{$x[2]}{$x[3]}", 'previous'];
+                        }
+                    }
+                    if (! $found) {
                         continue;
                     }
+                    // ADR-933 : a citation that requires a main activity for third parties is conditional (said, never dropped)
+                    $conditional = (bool) preg_match('/à titre principal|pour le compte (de tiers|d.autrui)/iu', $sentence);
                     $excluded = (bool) preg_match('/\bexclu|\bne (sont|relèvent) pas|\bà l.exception|\bsauf\b|\bhors\b/iu', $sentence);
-                    foreach ($m[1] as $c) {
-                        $c = str_replace(' ', '', $c);
+                    foreach ($found as [$c, $nomenclature]) {
+                        $c = $nomenclature ? "previous:$c" : $c;
                         // the most authoritative citation is kept : a text dedicated to the scope, then the base text, then an attached one
                         $rank = $dedicated ? 2 : ($text['group'] === 'Texte de base' ? 1 : 0);
                         $cited = ! $excluded;
                         $prev = $codes[$c] ?? null;
                         if ($prev === null || ($cited && $prev['mention'] === 'excluded') || ($cited === ($prev['mention'] === 'cited') && $rank > $prev['rank'])) {
-                            $codes[$c] = ['mention' => $cited ? 'cited' : 'excluded', 'article' => $a['num'], 'article_ref' => $a['id'], 'text' => $text['title'], 'rank' => $rank];
+                            $codes[$c] = ['mention' => $cited ? 'cited' : 'excluded', 'article' => $a['num'], 'article_ref' => $a['id'], 'text' => $text['title'], 'rank' => $rank,
+                                'conditional' => $conditional, 'excerpt' => self::window($sentence, $c)];
                         }
                     }
                 }
@@ -111,7 +127,19 @@ final class KaliArchiveReader
         }
         ksort($codes);
 
-        return array_map(fn ($v) => array_diff_key($v, ['rank' => 1]), $codes);
+        return $codes; // rank kept : the caller compares citations across nomenclatures
+    }
+
+    /** ADR-933 — the words around a cited code (what justifies it), not the beginning of a long sentence */
+    private static function window(string $sentence, string $code): string
+    {
+        $flat = trim((string) preg_replace('/\s+/u', ' ', $sentence));
+        $raw = str_replace('previous:', '', $code);
+        $needle = preg_match('/^(\d{2})\.(\d)([A-Z])$/', $raw, $m) ? "/{$m[1]}\s?[-.]\s?{$m[2]}\s?{$m[3]}/u" : '/'.preg_quote($raw, '/').'/u';
+        $pos = preg_match($needle, $flat, $x, PREG_OFFSET_CAPTURE) ? mb_strlen(substr($flat, 0, $x[0][1])) : 0;
+        $from = max(0, $pos - 120);
+
+        return ($from > 0 ? '… ' : '').mb_substr($flat, $from, 600).(mb_strlen($flat) > $from + 600 ? ' …' : '');
     }
 
     /** @return \Generator<array<string, mixed>> articles in force on $date or later */

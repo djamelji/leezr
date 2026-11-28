@@ -156,6 +156,13 @@ const rows = g => props.data?.groups?.[g] || []
                 {{ t(`complianceConfig.why.${p.why}`, p.why) }}
               </div>
               <div
+                v-if="p.receives"
+                class="text-caption font-weight-medium"
+                :data-test="`compliance-receives-${p.key}`"
+              >
+                {{ t(`complianceConfig.receives.${p.receives}`) }}
+              </div>
+              <div
                 v-if="p.controls?.length"
                 class="text-caption text-medium-emphasis"
               >
@@ -231,6 +238,13 @@ const rows = g => props.data?.groups?.[g] || []
                     class="text-caption text-medium-emphasis"
                   >
                     {{ t(`complianceConfig.why.${p.why}`, p.why) }}
+                  </div>
+                  <div
+                    v-if="p.receives"
+                    class="text-caption font-weight-medium"
+                    :data-test="`compliance-receives-${p.key}`"
+                  >
+                    {{ t(`complianceConfig.receives.${p.receives}`) }}
                   </div>
                   <VBtn
                     v-if="canReview && p.review"

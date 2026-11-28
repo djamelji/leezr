@@ -44,6 +44,23 @@ final class ActivityNomenclature
         return null;
     }
 
+    /**
+     * ADR-933 — the current codes of an older code (NAF 1993 / rév. 1) by the official correspondence table ; a link
+     * marked partial covers only part of the activity.
+     *
+     * @return list<array{code: string, partial: bool}>
+     */
+    public static function fromPrevious(string $market, string $old): array
+    {
+        static $maps = [];
+        if (! array_key_exists($market, $maps)) {
+            $path = config("conventions.nomenclature.$market.previous");
+            $maps[$market] = $path && is_file(base_path($path)) ? (array) (json_decode((string) file_get_contents(base_path($path)), true)['map'] ?? []) : [];
+        }
+
+        return $maps[$market][$old] ?? [];
+    }
+
     public static function exists(string $market, string $code): bool
     {
         return isset(self::all($market)[$code]);

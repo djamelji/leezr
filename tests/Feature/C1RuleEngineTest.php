@@ -85,11 +85,12 @@ class C1RuleEngineTest extends TestCase
         $this->assertSame(['days' => ['mode' => 'ceiling']], $row->articulation);
 
         $review = "/api/platform/markets/FR/rules/versions/{$row->id}/legal-review";
-        $ok = ['decision' => 'validated', 'note' => 'Source vérifiée (test du mécanisme)'];
+        $ok = ['decision' => 'validated', 'note' => 'Source vérifiée (test du mécanisme)', 'source_checked' => true]; // ADR-933 : the attestation
         $this->actingAs($root, 'platform')->postJson($review, $ok)->assertForbidden(); // super-admin bypass is not a designation
         $this->actingAs($author, 'platform')->postJson($review, $ok)->assertForbidden(); // never the author
         $this->actingAs($publisher, 'platform')->postJson($review, $ok)->assertForbidden(); // never the publisher
         $this->actingAs($reviewer, 'platform')->postJson($review, ['decision' => 'validated', 'note' => 'ok'])->assertStatus(422); // a real note
+        $this->actingAs($reviewer, 'platform')->postJson($review, ['source_checked' => false] + $ok)->assertStatus(422); // ADR-933 : never without reading the source
         $this->actingAs($reviewer, 'platform')->postJson($review, $ok)->assertOk()->assertJsonPath('review_status', 'validated');
         $this->assertDatabaseHas('platform_audit_logs', ['action' => 'market_rule.legal_review', 'target_id' => (string) $row->id]);
         $index = $this->actingAs($reviewer, 'platform')->getJson('/api/platform/markets/FR/rules')->assertOk()->json();
@@ -119,7 +120,7 @@ class C1RuleEngineTest extends TestCase
         $this->assertNotContains('contribution_cc_test', array_column($payroll, 'rule_key'), 'payroll preparation keeps working without the unvalidated convention rule');
 
         $reviewer = $this->operator(['view_markets', 'review_market_rules_legal'], 'reviewer');
-        $this->actingAs($reviewer, 'platform')->postJson("/api/platform/rule-governance/conventions/{$cc->id}/rules/{$rule->id}/legal-review", ['decision' => 'validated', 'note' => 'Article vérifié (test du mécanisme)'])->assertOk();
+        $this->actingAs($reviewer, 'platform')->postJson("/api/platform/rule-governance/conventions/{$cc->id}/rules/{$rule->id}/legal-review", ['decision' => 'validated', 'note' => 'Article vérifié (test du mécanisme)', 'source_checked' => true])->assertOk();
         $r = $this->resolver()->resolveBreakRules($this->co->fresh())['min_duration_minutes'];
         $this->assertSame('convention', $r['source']);
         $this->assertSame(30, (int) $r['value']);

@@ -119,7 +119,10 @@ class Adr932JobdomainRealDataTest extends TestCase
         $c = $codes['49.41B']['candidates'][0];
         $this->assertSame(['16', null, '1er'], [$c['idcc'], $c['share'], $c['official']['article']], 'official scope, not an observed share');
         $this->assertSame('not_observed', $codes['49.41B']['status']);
-        $this->assertSame(['16'], $codes['52.29A']['proposed_by'], 'proposed by the scope of the trade\'s convention');
+        $this->assertSame(['16'], $codes['49.41A']['proposed_by'], 'proposed by the scope of the trade\'s convention (same NAF group)');
+        // ADR-933 : another NAF group with no text naming the trade is set apart (« à examiner »), never proposed
+        $this->assertFalse($codes->has('52.29A'));
+        $this->assertContains('52.29A', array_column($r['out_of_scope'], 'code'));
         $this->assertFalse($codes->has('86.90A'), 'another nomenclature section (health) is not proposed for a logistics trade');
         $this->assertFalse($codes->has('49.39A'), 'an excluded code is never proposed');
         $this->assertSame(['16'], array_column($r['main_conventions'], 'idcc'));

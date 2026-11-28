@@ -14,6 +14,7 @@ const emit = defineEmits(['select', 'convention', 'add', 'remove', 'refresh'])
 const { t, locale } = useI18n()
 const newCode = ref('')
 const showMinor = ref(false)
+const showOut = ref(false)
 const codes = computed(() => props.data?.codes || [])
 const current = computed(() => codes.value.find(c => c.code === props.selected) || null)
 const pct = s => `${Math.round((s || 0) * 100)} %`
@@ -85,7 +86,7 @@ const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.val
             variant="tonal"
             :data-test="`jd-activity-proposed-${c.code}`"
           >
-            {{ t('jdActivities.proposed', { idcc: c.proposed_by.join(', ') }) }}
+            {{ t(`jdActivities.proposedWhy.${c.proposal?.why || 'same_group'}`, { idcc: c.proposed_by.join(', ') }) }}
           </VChip>
           <VChip
             v-if="c.status === 'not_observed' && c.in_trade"
@@ -161,7 +162,13 @@ const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.val
             class="text-wrap"
             :data-test="`jd-candidate-official-${cc.idcc}`"
           >
-            {{ t('jdActivities.official', { a: cc.official.article || '—', text: cc.official.text }) }}
+            {{ t('jdActivities.official', { a: cc.official.article || '—', text: cc.official.text }) }}<template v-if="cc.official.via">
+              · {{ t('jdActivities.via', { old: cc.official.via }) }}<template v-if="cc.official.partial">
+                {{ t('jdActivities.partial') }}
+              </template>
+            </template><template v-if="cc.official.conditional">
+              · <strong>{{ t('jdActivities.conditional') }}</strong>
+            </template>
             <a
               v-if="cc.official.url"
               :href="cc.official.url"
@@ -186,6 +193,13 @@ const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.val
           </VListItemSubtitle>
         </VListItem>
       </VList>
+      <div
+        v-if="current.proposal?.excerpt"
+        class="text-caption text-medium-emphasis mb-2"
+        :data-test="`jd-activity-why-${current.code}`"
+      >
+        {{ t('jdActivities.whyExcerpt', { idcc: current.proposal.idcc, a: current.proposal.article || '—' }) }} « {{ current.proposal.excerpt }} »
+      </div>
       <div
         v-if="current.excluded_by?.length"
         class="text-caption text-medium-emphasis mb-2"
@@ -253,5 +267,47 @@ const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.val
         </VBtn>
       </div>
     </template>
+
+    <!-- ADR-933 : codes the trade's convention cites outside the trade's perimeter — listed with their reason, never proposed -->
+    <div
+      v-if="data?.out_of_scope?.length"
+      class="mt-4"
+      data-test="jd-activities-out-of-scope"
+    >
+      <VBtn
+        variant="text"
+        size="small"
+        class="px-0"
+        @click="showOut = !showOut"
+      >
+        {{ t('jdActivities.outOfScope', { n: data.out_of_scope.length }) }}
+      </VBtn>
+      <div
+        v-if="showOut"
+        class="text-caption"
+      >
+        <p class="text-medium-emphasis mb-1">
+          {{ t('jdActivities.outOfScopeHint') }}
+        </p>
+        <div
+          v-for="o in data.out_of_scope"
+          :key="o.code"
+          class="d-flex align-center gap-2 mb-1"
+          :data-test="`jd-out-${o.code}`"
+        >
+          <span class="flex-grow-1">
+            <strong>{{ o.code }}</strong> {{ o.label }} — {{ t('jdActivities.outReason', { idcc: o.cited_by.idcc, a: o.cited_by.article || '—', g: o.group }) }}
+          </span>
+          <VBtn
+            v-if="canManage"
+            size="x-small"
+            variant="text"
+            @click="emit('add', o.code)"
+          >
+            {{ t('jdActivities.includeAnyway') }}
+          </VBtn>
+        </div>
+      </div>
+    </div>
   </div>
 </template>

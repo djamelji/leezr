@@ -22,24 +22,45 @@ final class JobdomainActivities
         $companies = Company::query()->where('jobdomain_key', $jd->key)->whereNotNull('naf_code')->pluck('naf_code')->map(fn ($c) => strtoupper((string) $c))->countBy();
         $conventions = ConventionCollective::query()->forMarket($market)->get();
         $official = fn (string $code) => $conventions->filter(fn ($c) => isset(($c->activity_criteria['official']['codes'] ?? [])[$code]));
-        // ADR-932 — codes proposed by the OFFICIAL scope of the conventions that cite the trade's codes (same nomenclature
-        // section only : a transport convention that also covers ambulances does not make ambulances a logistics activity)
-        $sections = collect($codes)->map(fn ($c) => ActivityNomenclature::section($market, $c))->filter()->unique()->all();
+        // ADR-932/933 — codes cited by the OFFICIAL scope of the conventions that cite the trade's codes. Proposed only when
+        // in the trade's perimeter : same NAF group as one of its activities, or the citing text names the trade
+        // (« prestations logistiques ») ; any other code is listed apart as « à examiner », with its justification —
+        // nothing is attached automatically.
+        $groups = collect($codes)->map(fn ($c) => substr($c, 0, 4))->unique()->all();
+        $stems = collect(preg_split('/[^\p{L}]+/u', mb_strtolower((string) $jd->label)))->filter(fn ($w) => mb_strlen($w) >= 6)->map(fn ($w) => mb_substr($w, 0, 7))->values()->all();
+        $names = fn (?string $t) => $t !== null && $stems && collect($stems)->contains(fn ($st) => str_contains(mb_strtolower($t), $st));
         $proposedBy = [];
+        $outside = [];
+        // the conventions whose official scope cites the trade's activities, the most cited first : only their scope is read
+        // for proposals (a dairy convention citing milk collection by road does not define logistics)
+        // score : how many cited codes share a NAF division with the trade's activities (the transport convention cites many
+        // 49.xx codes, a dairy one cites a single road-collection code)
+        $divisions = collect($codes)->map(fn ($c) => substr($c, 0, 2))->unique()->all();
+        $score = collect($codes)->flatMap(fn ($c) => $official($c)->filter(fn ($cc) => ($cc->activity_criteria['official']['codes'][$c]['mention'] ?? null) === 'cited'))->unique('id')
+            ->mapWithKeys(fn ($cc) => [$cc->id => collect($cc->activity_criteria['official']['codes'])->keys()->filter(fn ($k) => in_array(substr($k, 0, 2), $divisions, true))->count()]);
+        $scopeOwners = $conventions->whereIn('id', $score->filter(fn ($n) => $n === $score->max())->keys()->all());
         foreach ($codes as $code) {
-            foreach ($official($code) as $cc) {
+            foreach ($official($code)->whereIn('id', $scopeOwners->pluck('id')->all()) as $cc) {
                 foreach ($cc->activity_criteria['official']['codes'] as $other => $m) {
-                    if (($m['mention'] ?? null) === 'cited' && ! in_array($other, $codes, true) && in_array(ActivityNomenclature::section($market, $other), $sections, true)) {
-                        $proposedBy[$other][$cc->idcc] = true;
+                    if (($m['mention'] ?? null) !== 'cited' || in_array($other, $codes, true)) {
+                        continue;
+                    }
+                    $why = in_array(substr($other, 0, 4), $groups, true) ? 'same_group' : (($names($m['excerpt'] ?? null) || $names($m['text'] ?? null)) ? 'text_names_trade' : null);
+                    $evidence = ['idcc' => (string) $cc->idcc, 'article' => $m['article'] ?? null, 'text' => $m['text'] ?? null, 'via' => $m['via'] ?? null, 'excerpt' => $m['excerpt'] ?? null];
+                    if ($why) {
+                        $proposedBy[$other][$cc->idcc] = $evidence + ['why' => $why];
+                    } else {
+                        $outside[$other] ??= ['code' => $other, 'label' => ActivityNomenclature::label($market, $other), 'group' => substr($other, 0, 4), 'cited_by' => $evidence];
                     }
                 }
             }
         }
+        $outside = array_diff_key($outside, $proposedBy);
         $suggested = collect(array_keys($proposedBy))->merge($companies->keys())->reject(fn ($c) => in_array($c, $codes, true))->unique()->sort()->values()->all();
         $reports = $this->latestReports($market);
         $refs = collect((array) ($jd->convention_refs ?? []))->where('market_key', $market)->pluck('convention_collective_id')->map(fn ($v) => (int) $v)->all();
 
-        $rows = collect(array_merge($codes, $suggested))->unique()->map(function ($code) use ($conventions, $reports, $codes, $companies, $official, $proposedBy, $refs, $market) {
+        $rows = collect(array_merge($codes, $suggested))->unique()->map(function ($code) use ($conventions, $reports, $codes, $companies, $official, $proposedBy, $refs, $market, $score) {
             $kept = $conventions->filter(fn ($c) => isset(($c->activity_criteria['observed'] ?? [])[$code]))
                 ->map(fn ($c) => $this->candidate($c, $c->activity_criteria['observed'][$code], $c->activity_criteria))->keyBy('id');
             $cites = $official($code);
@@ -49,6 +70,7 @@ final class JobdomainActivities
                     continue;
                 }
                 $kept[$c->id] = ($kept[$c->id] ?? $this->candidate($c, null, null)) + ['official' => ['article' => $m['article'] ?? null, 'text' => $m['text'] ?? null,
+                    'via' => $m['via'] ?? null, 'partial' => (bool) ($m['partial'] ?? false), 'conditional' => (bool) ($m['conditional'] ?? false), 'excerpt' => $m['excerpt'] ?? null,
                     'reference' => $c->activity_criteria['official']['reference'] ?? null, 'as_of' => $c->activity_criteria['official']['as_of'] ?? null, 'url' => $c->legal_source_url]];
             }
             // a convention associated to the trade in the catalogue (Platform decision) is a candidate on the trade's codes
@@ -57,7 +79,8 @@ final class JobdomainActivities
                     $kept[$c->id] = ($kept[$c->id] ?? $this->candidate($c, null, null)) + ['catalogue' => true];
                 }
             }
-            $kept = $kept->sortBy([fn ($a, $b) => ($b['share'] ?? -1) <=> ($a['share'] ?? -1), fn ($a, $b) => isset($b['official']) <=> isset($a['official'])])->values();
+            $kept = $kept->map(fn ($k) => $k + ['trade_codes' => (int) ($score[$k['id']] ?? 0)])
+                ->sortBy([fn ($a, $b) => ($b['share'] ?? -1) <=> ($a['share'] ?? -1), fn ($a, $b) => $b['trade_codes'] <=> $a['trade_codes'], fn ($a, $b) => isset($b['official']) <=> isset($a['official'])])->values();
             $report = $reports[$code] ?? null;
             $minor = collect((array) ($report['below_threshold'] ?? []))->map(function ($share, $idcc) use ($conventions) {
                 $c = $conventions->firstWhere('idcc', (string) $idcc);
@@ -69,7 +92,7 @@ final class JobdomainActivities
             $citing = $kept->filter(fn ($k) => isset($k['official']))->count();
 
             return ['code' => $code, 'label' => ActivityNomenclature::label($market, $code), 'in_trade' => in_array($code, $codes, true), 'companies' => (int) ($companies[$code] ?? 0),
-                'proposed_by' => array_map('strval', array_keys($proposedBy[$code] ?? [])),
+                'proposed_by' => array_map('strval', array_keys($proposedBy[$code] ?? [])), 'proposal' => array_values($proposedBy[$code] ?? [])[0] ?? null,
                 'status' => $observed->isNotEmpty() ? 'observed' : ($report ? ($report['status'] ?? 'observed') : 'not_observed'),
                 'sample' => $top['sample'] ?? ($report['sample'] ?? null), 'as_of' => $top['as_of'] ?? null, 'without_convention' => $report['without_convention'] ?? null,
                 'candidates' => $kept->all(), 'minor' => $minor->all(),
@@ -89,6 +112,7 @@ final class JobdomainActivities
         return ['market' => $market, 'codes' => $rows->all(), 'main_conventions' => $conventions->whereIn('id', $mainIds)->map(fn ($c) => ['id' => $c->id, 'idcc' => $c->idcc, 'name' => $c->short_name ?: $c->full_name])->values()->all(),
             'registry_enabled' => (bool) config('conventions.registry.enabled'), 'basis' => 'observed_declarations',
             // every known convention of the Market : any of them can be previewed (a choice, never a ruling on applicability)
+            'out_of_scope' => array_values(collect($outside)->sortKeys()->all()),
             'catalogue' => $conventions->sortBy(fn ($c) => (int) $c->idcc)->map(fn ($c) => ['id' => $c->id, 'idcc' => $c->idcc, 'name' => $c->short_name ?: $c->full_name])->values()->all(),
             'nomenclature' => ActivityNomenclature::reference($market), 'official_scope_known' => $conventions->contains(fn ($c) => isset($c->activity_criteria['official']))];
     }
