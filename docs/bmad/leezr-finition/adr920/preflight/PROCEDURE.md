@@ -67,3 +67,15 @@ rm -f $CNF
   `mysql --defaults-extra-file=$CNF -e "DROP DATABASE leezr; CREATE DATABASE leezr CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"`
   then `zcat < $B | mysql --defaults-extra-file=$CNF leezr` with the GO-day backup $B — exact state of the backup.
 - In both cases the code stays compatible : the JobDomain page shows « Métier indisponible » instead of a blank page.
+
+## 6. Applied on leezr (local) — 2026-11-28, owner's GO
+
+- Target checked : database `leezr` on the local MySQL (APP_ENV=local), exactly the 3 migrations pending.
+- Fresh backup : `/Users/djamel/Sites.noindex/leezr-backups/leezr-pre-migrate-adr920-20261128T084109Z.sql.gz` (gzip valid, « Dump completed », 246/246 tables, sha256 in `.sha256`).
+- `php artisan migrate` : 000013 / 000014 / 000015 DONE ; 0 pending.
+- Integrity : every pre-existing table identical (row-level fingerprint) except `sessions` (live use) ; 8 new empty tables ;
+  6 preset links unconditional ; new unique index in place.
+- leezr.test (browser, owner's session) : logistique and beta-services × 7 sections open, no API error, no console error.
+- Permissions (GET, in-memory session, nothing written) : admin and gov_mgr 200 on trade list, profile, composition,
+  conventions, start preview, legal referential, presets ; finance_reader and support_only 403 everywhere.
+- No anomaly ; rollback not needed. Not done (out of scope) : KALI import, DEV / PROD.
