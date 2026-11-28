@@ -13,6 +13,8 @@ import JobdomainPresetTab from '../_JobdomainPresetTab.vue'
 import JobdomainAdvanced from '../_JobdomainAdvanced.vue'
 import JobdomainCompanyFields from '../_JobdomainCompanyFields.vue'
 import JobdomainConventions from '../_JobdomainConventions.vue'
+import JobdomainActivities from '../_JobdomainActivities.vue'
+import { useJobdomainActivities } from '@/composables/useJobdomainActivities'
 import ConventionLegal from '../_ConventionLegal.vue'
 import JobdomainClassifications from '../_JobdomainClassifications.vue'
 import JobdomainStartPreview from '../_JobdomainStartPreview.vue'
@@ -107,6 +109,7 @@ const FAMILY_ICON = { catalog: 'tabler-books', requirements: 'tabler-checklist',
 const TERMS = ['employee', 'position', 'team', 'site']
 
 const id = computed(() => Number(route.params.id))
+const activities = useJobdomainActivities(id) // ADR-929
 const section = computed(() => (SECTIONS.some(s => s.key === route.params.tab) ? route.params.tab : SECTIONS[0].key))
 if (!SECTIONS.some(s => s.key === route.params.tab))
   router.replace({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: SECTIONS.some(s => s.key === LEGACY[route.params.tab]) ? LEGACY[route.params.tab] : SECTIONS[0].key } })
@@ -184,7 +187,7 @@ const load = async () => {
   finally { loading.value = false }
 }
 
-onMounted(load)
+onMounted(() => { load(); activities.load() })
 
 const errorText = e => e?.data?.message || Object.values(e?.data?.errors || {})[0]?.[0] || t('jobdomainProfile.error')
 
@@ -927,11 +930,24 @@ const advanced = ref(null)
           </VBtn>
         </VCardActions>
       </VCard>
-      <JobdomainConventions
+      <!-- ADR-929 : the activities (NAF) and the conventions observed for each, in place of the discovery card -->
+      <VCard
         v-if="canTrade"
-        :jobdomain-id="id"
-        part="discovery"
-      />
+        class="mb-6"
+      >
+        <VCardText>
+          <JobdomainActivities
+            :data="activities.data.value"
+            :selected="activities.selected.value"
+            :can-manage="auth.hasPermission('manage_jobdomains')"
+            :busy="activities.busy.value"
+            @select="c => activities.selected.value = c"
+            @add="activities.add"
+            @remove="activities.remove"
+            @refresh="activities.refresh"
+          />
+        </VCardText>
+      </VCard>
       <ConventionLegal
         v-if="canReadLegal"
         :ids="relevantIds"

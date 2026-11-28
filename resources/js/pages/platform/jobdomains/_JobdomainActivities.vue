@@ -1,0 +1,205 @@
+<script setup>
+// ADR-929 (lot 6) — the trade's activities (NAF codes) and, for the selected one, the conventions its companies DECLARE
+// (observed : share, sample, date, source). An observation is never the legal scope : said on screen. Ambiguous codes and
+// codes dominated by another convention are flagged ; codes declared by the trade's companies are proposed.
+// Stock components only (VList, VChip, VProgressLinear, AppTextField, VBtn).
+const props = defineProps({
+  data: { type: Object, default: null },
+  selected: { type: String, default: null },
+  convention: { type: Number, default: null },
+  canManage: { type: Boolean, default: false },
+  busy: { type: Boolean, default: false },
+})
+const emit = defineEmits(['select', 'convention', 'add', 'remove', 'refresh'])
+const { t, locale } = useI18n()
+const newCode = ref('')
+const showMinor = ref(false)
+const codes = computed(() => props.data?.codes || [])
+const current = computed(() => codes.value.find(c => c.code === props.selected) || null)
+const pct = s => `${Math.round((s || 0) * 100)} %`
+const day = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+const validCode = computed(() => /^\d{2}\.\d{2}[A-Z]$/.test(newCode.value.trim().toUpperCase()))
+const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.value = '' }
+</script>
+
+<template>
+  <div data-test="jd-activities">
+    <div class="text-overline mb-1">
+      {{ t('jdActivities.title') }}
+    </div>
+    <VList
+      density="compact"
+      class="pa-0 border rounded mb-3"
+      nav
+    >
+      <VListItem
+        v-for="c in codes"
+        :key="c.code"
+        :active="c.code === selected"
+        :data-test="`jd-activity-${c.code}`"
+        @click="emit('select', c.code)"
+      >
+        <VListItemTitle class="d-flex flex-wrap align-center gap-1">
+          <span class="font-weight-medium">{{ c.code }}</span>
+          <VChip
+            v-if="c.dominant"
+            size="x-small"
+            variant="tonal"
+            color="primary"
+          >
+            IDCC {{ c.dominant.idcc }} · {{ pct(c.dominant.share) }}
+          </VChip>
+          <VChip
+            v-if="c.ambiguous"
+            size="x-small"
+            color="warning"
+            variant="tonal"
+            :data-test="`jd-activity-ambiguous-${c.code}`"
+          >
+            {{ t('jdActivities.ambiguous') }}
+          </VChip>
+          <VChip
+            v-if="c.other_convention_dominant"
+            size="x-small"
+            color="error"
+            variant="tonal"
+          >
+            {{ t('jdActivities.otherDominant') }}
+          </VChip>
+          <VChip
+            v-if="!c.in_trade"
+            size="x-small"
+            color="info"
+            variant="tonal"
+          >
+            {{ t('jdActivities.suggested', { n: c.companies }) }}
+          </VChip>
+          <VChip
+            v-if="c.status === 'not_observed'"
+            size="x-small"
+            variant="tonal"
+          >
+            {{ t('jdActivities.notObserved') }}
+          </VChip>
+        </VListItemTitle>
+      </VListItem>
+    </VList>
+
+    <div
+      v-if="canManage"
+      class="d-flex gap-2 align-center mb-3"
+    >
+      <AppTextField
+        v-model="newCode"
+        density="compact"
+        :placeholder="t('jdActivities.addPlaceholder')"
+        :aria-label="t('jdActivities.add')"
+        data-test="jd-activity-new"
+        @keyup.enter="validCode && add()"
+      />
+      <VBtn
+        size="small"
+        :disabled="!validCode || busy"
+        data-test="jd-activity-add"
+        @click="add"
+      >
+        {{ t('jdActivities.add') }}
+      </VBtn>
+    </div>
+
+    <template v-if="current">
+      <div class="text-overline mb-1">
+        {{ t('jdActivities.candidates', { code: current.code }) }}
+      </div>
+      <p class="text-caption text-medium-emphasis mb-2">
+        {{ t('jdActivities.observedOnly') }}
+        <template v-if="current.sample">
+          · {{ t('jdActivities.sample', { n: current.sample, date: day(current.as_of) }) }}
+        </template>
+      </p>
+      <VList
+        density="compact"
+        class="pa-0 border rounded mb-2"
+      >
+        <VListItem
+          v-for="cc in current.candidates"
+          :key="cc.id"
+          :active="cc.id === convention"
+          :data-test="`jd-candidate-${cc.idcc}`"
+          @click="emit('convention', cc.id)"
+        >
+          <VListItemTitle class="text-wrap">
+            IDCC {{ cc.idcc }} — {{ cc.name }}
+          </VListItemTitle>
+          <VProgressLinear
+            :model-value="cc.share * 100"
+            height="6"
+            rounded
+            color="primary"
+            class="my-1"
+          />
+          <VListItemSubtitle class="text-wrap">
+            {{ t('jdActivities.declared', { share: pct(cc.share), n: cc.declared, sample: cc.sample }) }} · {{ t('jdActivities.legal', { v: cc.validated, n: cc.provisions }) }}
+          </VListItemSubtitle>
+        </VListItem>
+        <VListItem v-if="!current.candidates.length">
+          <VListItemSubtitle>{{ t('jdActivities.none') }}</VListItemSubtitle>
+        </VListItem>
+      </VList>
+      <VBtn
+        v-if="current.minor.length"
+        variant="text"
+        size="small"
+        class="px-0"
+        data-test="jd-activity-minor"
+        @click="showMinor = !showMinor"
+      >
+        {{ t('jdActivities.minor', { n: current.minor.length }) }}
+      </VBtn>
+      <div
+        v-if="showMinor"
+        class="text-caption"
+      >
+        <div
+          v-for="m in current.minor"
+          :key="m.idcc"
+        >
+          IDCC {{ m.idcc }}{{ m.name ? ` — ${m.name}` : '' }} · {{ pct(m.share) }}
+        </div>
+      </div>
+      <div
+        v-if="canManage"
+        class="d-flex gap-2 mt-2"
+      >
+        <VBtn
+          v-if="!current.in_trade"
+          size="small"
+          variant="tonal"
+          data-test="jd-activity-include"
+          @click="emit('add', current.code)"
+        >
+          {{ t('jdActivities.include') }}
+        </VBtn>
+        <VBtn
+          v-else
+          size="small"
+          variant="text"
+          color="error"
+          data-test="jd-activity-remove"
+          @click="emit('remove', current.code)"
+        >
+          {{ t('jdActivities.remove') }}
+        </VBtn>
+        <VBtn
+          size="small"
+          variant="text"
+          :disabled="!data?.registry_enabled || busy"
+          data-test="jd-activity-refresh"
+          @click="emit('refresh')"
+        >
+          {{ data?.registry_enabled ? t('jdActivities.refresh') : t('jdActivities.registryOff') }}
+        </VBtn>
+      </div>
+    </template>
+  </div>
+</template>

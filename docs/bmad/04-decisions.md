@@ -31964,3 +31964,9 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - Official rule `dismissal_notice_min` (L1234-1). Equivalence durations: official transport-code source not capturable (Légifrance 403) — entered and validated by the jurist through the existing proposal flow.
 
 **Consequences.** No migration, no new tab. leezr unchanged. Tests `Adr928OperationalControlsTest` (6); full suite 5334 passed / 13 skipped; build OK; clone browser recipe desktop + mobile. Dossier `docs/bmad/leezr-finition/adr928/`.
+
+## ADR-929 — Trade activities (NAF) with observed conventions (lot 6 of audit 923, 2026-11-28)
+
+**Decision.** `JobdomainActivities` (pure read of the existing correspondence store and observation runs): for every NAF code of the trade, and every code its companies declare but the trade does not list (proposed), the conventions observed (share, declared, sample, date, source), the minor ones below the threshold, the companies without convention ; « ambiguous » when the dominant share is below 80 % or several conventions are kept ; flagged when another convention dominates (e.g. 52.21Z → IDCC 1090). Always said « observation, not legal applicability ». `GET /platform/jobdomains/{id}/activities` (trade readers and the legal reviewer) ; add/remove a code and observe again through the existing writes (managers ; official directory gated). Panel `_JobdomainActivities.vue` + `useJobdomainActivities` replace the discovery card.
+
+**Consequences.** No migration. Tests `Adr929JobdomainActivitiesTest` (2).

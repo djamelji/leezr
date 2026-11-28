@@ -17067,5 +17067,27 @@
       "sub_sector": "To declare once for the company: HR settings › Agreement (sub-sector), or on the establishment.",
       "territory": "To declare on the establishment of attachment (territory)."
     }
+  },
+  "jdActivities": {
+    "title": "Activities (NAF)",
+    "ambiguous": "Ambiguous",
+    "otherDominant": "Another agreement dominates",
+    "suggested": "Declared by {n} company(ies)",
+    "notObserved": "Not observed",
+    "add": "Add",
+    "addPlaceholder": "e.g. 49.42Z",
+    "candidates": "Agreements declared for {code}",
+    "observedOnly": "Agreements declared by the companies of this activity (official directory, DSN): an observation, not a legal applicability.",
+    "sample": "{n} companies observed on {date}",
+    "declared": "{share} of companies ({n}/{sample})",
+    "legal": "{v}/{n} provisions validated",
+    "none": "No agreement above the observation threshold.",
+    "minor": "{n} minor agreement(s)",
+    "include": "Add this activity to the trade",
+    "remove": "Remove this activity",
+    "refresh": "Observe again",
+    "registryOff": "Official directory not enabled here",
+    "saved": "Trade activities saved.",
+    "refreshed": "Observation updated."
   }
 }

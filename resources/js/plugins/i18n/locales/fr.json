@@ -17084,5 +17084,27 @@
       "sub_sector": "À déclarer une fois pour l'entreprise : Paramètres RH › Convention (sous-secteur), ou sur l'établissement.",
       "territory": "À déclarer sur l'établissement de rattachement (territoire)."
     }
+  },
+  "jdActivities": {
+    "title": "Activités (NAF)",
+    "ambiguous": "Ambigu",
+    "otherDominant": "Autre convention dominante",
+    "suggested": "Déclaré par {n} société(s)",
+    "notObserved": "Non observé",
+    "add": "Ajouter",
+    "addPlaceholder": "ex. 49.42Z",
+    "candidates": "Conventions déclarées pour {code}",
+    "observedOnly": "Conventions déclarées par les entreprises de cette activité (annuaire officiel, DSN) : une observation, pas une applicabilité juridique.",
+    "sample": "{n} entreprises observées le {date}",
+    "declared": "{share} des entreprises ({n}/{sample})",
+    "legal": "{v}/{n} dispositions validées",
+    "none": "Aucune convention au-dessus du seuil d'observation.",
+    "minor": "{n} convention(s) minoritaire(s)",
+    "include": "Ajouter cette activité au métier",
+    "remove": "Retirer cette activité",
+    "refresh": "Observer à nouveau",
+    "registryOff": "Annuaire officiel non activé ici",
+    "saved": "Activités du métier enregistrées.",
+    "refreshed": "Observation mise à jour."
   }
 }

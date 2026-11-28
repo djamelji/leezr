@@ -58,4 +58,12 @@ class JobdomainAutomationController extends Controller
         return response()->json($reference->build(['jobdomain_key' => $jd->key, 'market_key' => $d['market_key'] ?? 'FR', 'convention_id' => $d['convention_id'] ?? null,
             'category' => $d['category'] ?? null, 'scope' => $d['scope'] ?? null, 'date' => $d['date'] ?? null]));
     }
+
+    /** ADR-929 — the trade's activities (NAF) and the conventions observed for each (never the legal scope) */
+    public function activities(Request $request, int $id, \App\Modules\Workforce\Conventions\JobdomainActivities $activities): JsonResponse
+    {
+        $d = $request->validate(['market_key' => ['nullable', 'string', 'exists:markets,key']]);
+
+        return response()->json($activities->for(Jobdomain::findOrFail($id), $d['market_key'] ?? 'FR'));
+    }
 }
