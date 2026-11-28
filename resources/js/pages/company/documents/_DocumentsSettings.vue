@@ -1,5 +1,4 @@
 <script setup>
-import CompanyDocumentActivationCatalog from '@/views/pages/company-settings/CompanyDocumentActivationCatalog.vue'
 import { useCompanyDocumentsStore } from '@/modules/company/documents/documents.store'
 import { useAuthStore } from '@/core/stores/auth'
 import { useAppToast } from '@/composables/useAppToast'
@@ -179,8 +178,9 @@ const targetModel = computed(() => store.documentActivations.requirements_author
     v-if="isLoading"
     type="card, card, card"
   />
+  <!-- ADR-919 (D-1) : document types have ONE place, Réglages › Catalogues (order, required for everyone, own types) -->
   <VCard
-    v-else-if="targetModel"
+    v-else
     data-test="documents-types-owner"
   >
     <VCardItem>
@@ -216,49 +216,6 @@ const targetModel = computed(() => store.documentActivations.requirements_author
         data-test="documents-owner-requirements"
       />
     </VList>
-  </VCard>
-  <VCard v-else>
-    <VCardItem>
-      <template #prepend>
-        <VAvatar
-          color="info"
-          variant="tonal"
-          rounded
-        >
-          <VIcon icon="tabler-file-settings" />
-        </VAvatar>
-      </template>
-      <VCardTitle>{{ t('companyDocuments.settings.title') }}</VCardTitle>
-      <VCardSubtitle>{{ t('companyDocuments.settings.hint') }}</VCardSubtitle>
-      <template #append>
-        <div class="d-flex gap-2">
-          <VChip
-            variant="tonal"
-            color="warning"
-          >
-            {{ t('documents.summaryActiveMember', { count: activeMemberCount }) }}
-          </VChip>
-          <VChip
-            variant="tonal"
-            color="primary"
-          >
-            {{ t('documents.summaryActiveCompany', { count: activeCompanyCount }) }}
-          </VChip>
-        </div>
-      </template>
-    </VCardItem>
-    <VCardText>
-      <CompanyDocumentActivationCatalog
-        :company-user-documents="companyUserDocuments"
-        :company-documents="companyDocuments"
-        :can-edit="canConfigure"
-        @refresh="handleRefresh"
-        @create-custom="emit('openCreateDrawer')"
-        @edit-custom="doc => emit('editCustomType', doc)"
-        @archive-custom="handleArchiveCustom"
-        @delete-custom="handleDeleteCustom"
-      />
-    </VCardText>
   </VCard>
 
   <!-- Automation Settings Card -->

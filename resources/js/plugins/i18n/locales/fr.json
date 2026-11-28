@@ -11700,7 +11700,12 @@
       "requirements_registry": "La création versionnée enregistre aussi les exigences dans le registre (parallèle, non opérationnel).",
       "modules_not_entitled": "Les modules recommandés non couverts par l’offre ne sont pas activés (aucun achat implicite, aucun drapeau ambigu)."
     },
-    "signupAvailable": "Proposé aux nouvelles inscriptions"
+    "signupAvailable": "Proposé aux nouvelles inscriptions",
+    "loadFailed": "La fiche du métier n'a pas pu être chargée.",
+    "loadFailedTitle": "Métier indisponible",
+    "loadFailedHint": "Le serveur n'a pas pu fournir la configuration de ce métier. Réessayez ; si l'erreur persiste, la base de données n'est probablement pas à jour.",
+    "retry": "Réessayer",
+    "legalContext": "Conventions de ce métier — relecture juridique"
   },
   "presetAdmin": {
     "all": "Toutes",
@@ -12362,7 +12367,21 @@
     "requiresExpiration": "Le document a une date d'expiration",
     "createHint": "L'élément est créé pour votre société seulement. Il n'est obligatoire pour personne tant que vous ne l'exigez pas pour un poste.",
     "created": "Élément créé.",
-    "empty": "Aucun élément ne correspond à votre recherche."
+    "empty": "Aucun élément ne correspond à votre recherche.",
+    "docs": {
+      "moved": "Ordre mis à jour",
+      "archived": "Type archivé",
+      "deleted": "Type supprimé",
+      "deleteConfirm": "Supprimer le type « {name} » ? Les documents déjà déposés ne sont pas supprimés.",
+      "delete": "Supprimer",
+      "archive": "Archiver",
+      "up": "Monter",
+      "down": "Descendre",
+      "scope": {
+        "company_user": "Personnes",
+        "company": "Entreprise"
+      }
+    }
   },
   "hiringFile": {
     "notFound": "Ce dossier d'embauche n'existe pas ou n'est pas accessible.",
@@ -12699,9 +12718,11 @@
     "section": {
       "general": "Métier",
       "modules": "Modules",
-      "fields": "Champs",
-      "setup": "Configuration initiale",
-      "conventions": "Conventions"
+      "fields": "Champs et documents",
+      "setup": "Démarrage",
+      "conventions": "Conventions",
+      "functions": "Fonctions et classifications",
+      "presets": "Presets"
     },
     "experienceTitle": "Expérience métier (facultatif)",
     "modulesHint": "Compatible : le module peut être proposé aux sociétés de ce métier. Au démarrage : il est activé à la création si l'offre de la société l'inclut. Les modules nécessaires sont ajoutés automatiquement.",
@@ -16590,7 +16611,7 @@
     "codes": "Codes d'activité",
     "saved": "Codes enregistrés",
     "discoveredTitle": "Conventions associées",
-    "discoveredHint": "Lues dans le référentiel juridique partagé (Conventions collectives) : rien n'est recopié dans le métier.",
+    "discoveredHint": "Lues dans le référentiel juridique partagé : rien n'est recopié dans le métier. Leurs dispositions et leur validation juridique sont présentées ci-dessous.",
     "refresh": "Actualiser depuis l'annuaire officiel",
     "refreshed": "Actualisation : {status}",
     "convention": "Convention",
@@ -16613,7 +16634,9 @@
     "categories": "Catégories",
     "add": "Ajouter",
     "remove": "Retirer",
-    "linkAdded": "Recommandation ajoutée"
+    "linkAdded": "Recommandation ajoutée",
+    "noFamily": "Aucune famille publiée pour ce type",
+    "territory": "Territoire"
   },
   "conventionSupervision": {
     "tab": "Suivi des conventions",
@@ -16661,5 +16684,31 @@
     "paid": "Rémunéré",
     "yes": "Oui",
     "no": "Non"
+  },
+  "jobdomainFunctions": {
+    "classTitle": "Classifications des conventions",
+    "classHint": "Niveaux et emplois de chaque catégorie professionnelle, lus dans le référentiel juridique partagé. Seules les classifications validées deviennent des fonctions de la société.",
+    "noRight": "Votre rôle ne permet pas de lire le référentiel juridique.",
+    "noConvention": "Aucune convention rattachée à ce métier.",
+    "category": "Catégorie",
+    "levels": "Niveaux validés",
+    "functions": "Fonctions proposées",
+    "validatedOf": "{v} / {n} validé(s)",
+    "noneApplied": "Aucune — en attente de validation juridique",
+    "noClassification": "Aucune classification extraite pour cette convention."
+  },
+  "jobdomainStart": {
+    "title": "Ce que reçoit une nouvelle société",
+    "hint": "Calculé par le même moteur que l'inscription et la création Platform, selon le pays, l'offre, la convention et le sous-secteur. Rien n'est écrit ; les dispositions non validées restent « à vérifier ».",
+    "plan": "Offre",
+    "failed": "Aperçu indisponible.",
+    "toVerify": "{n} point(s) de la convention restent à vérifier : ils ne sont pas appliqués.",
+    "modules": "Modules",
+    "presets": "Presets de la convention",
+    "noPreset": "Aucune variante liée à cette convention",
+    "functions": "Fonctions ({n})",
+    "leave": "Types d'absence de la convention ({n})",
+    "fields": "Champs ({n}) et documents ({d})",
+    "contracts": "Modèles de contrat ({n})"
   }
 }

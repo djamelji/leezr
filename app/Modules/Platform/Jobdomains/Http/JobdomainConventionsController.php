@@ -4,6 +4,8 @@ namespace App\Modules\Platform\Jobdomains\Http;
 
 use App\Core\Audit\AuditLogger;
 use App\Core\Jobdomains\Jobdomain;
+use App\Core\Models\Company;
+use App\Core\Workforce\Establishment;
 use App\Core\Presets\JobdomainPresetLink;
 use App\Core\Presets\PresetService;
 use App\Core\Workforce\ConventionCollective;
@@ -27,11 +29,20 @@ class JobdomainConventionsController extends Controller
     {
         $jd = Jobdomain::findOrFail($id);
         $markets = array_unique(array_merge(array_keys((array) ($jd->activity_codes ?? [])), collect($jd->convention_refs ?? [])->pluck('market_key')->all(), ['FR']));
+        $byMarket = collect($markets)->mapWithKeys(fn ($m) => [$m => collect($discovery->forJobdomain($jd, $m))->map(fn ($c) => array_intersect_key($c,
+            array_flip(['id', 'idcc', 'name', 'active', 'origins', 'matched_codes', 'observed', 'legal_status', 'rules_validated', 'rules_to_review', 'source_url'])))->values()]);
+        // ADR-919 — the conventions this trade works with : discovered for it, or chosen by its companies / their establishments
+        $companyIds = Company::query()->where('jobdomain_key', $jd->key)->pluck('id');
+        $used = Company::query()->whereIn('id', $companyIds)->whereNotNull('default_convention_collective_id')->pluck('default_convention_collective_id')
+            ->merge(Establishment::withoutGlobalScopes()->whereIn('company_id', $companyIds)->whereNotNull('convention_collective_id')->pluck('convention_collective_id'));
+        $relevant = $byMarket->flatten(1)->pluck('id')->merge($used)->map(fn ($v) => (int) $v)
+            ->filter(fn ($id) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention(ConventionCollective::find($id)?->idcc))->unique()->values();
 
         return response()->json([
+            'jobdomain' => ['id' => $jd->id, 'key' => $jd->key, 'label' => $jd->label],
             'activity_codes' => (object) ($jd->activity_codes ?? []),
-            'markets' => collect($markets)->mapWithKeys(fn ($m) => [$m => collect($discovery->forJobdomain($jd, $m))->map(fn ($c) => array_intersect_key($c,
-                array_flip(['id', 'idcc', 'name', 'active', 'origins', 'matched_codes', 'observed', 'legal_status', 'rules_validated', 'rules_to_review', 'source_url'])))->values()])->all(),
+            'markets' => $byMarket->all(),
+            'relevant_ids' => $relevant->all(),
             'conditional_links' => JobdomainPresetLink::query()->where('jobdomain_key', $jd->key)->where('condition_key', '!=', '')->orderBy('kind')->get()
                 ->map(fn ($l) => ['id' => $l->id, 'kind' => $l->kind, 'family_key' => $l->family_key, 'market_key' => $l->market_key, 'convention_collective_id' => $l->convention_collective_id,
                     'convention' => $l->convention_collective_id ? ConventionCollective::find($l->convention_collective_id)?->short_name : null, 'subdivision_key' => $l->subdivision_key,
@@ -89,5 +100,15 @@ class JobdomainConventionsController extends Controller
         app(AuditLogger::class)->logPlatform('jobdomain.conditional_preset_removed', 'jobdomain', $jd->key, ['metadata' => ['link' => $linkId, 'family' => $link->family_key]]);
 
         return response()->json(['removed' => $linkId]);
+    }
+
+    /** ADR-919 — JobDomain › Démarrage : what a new company of this trade receives (same engine as signup, with its presets) */
+    public function startPreview(Request $request, int $id, \App\Modules\Workforce\Conventions\Registration\RegistrationPreview $preview): JsonResponse
+    {
+        $jd = Jobdomain::findOrFail($id);
+        $d = $request->validate(['market_key' => ['required', 'string', 'exists:markets,key'], 'plan_key' => ['nullable', 'string', 'max:50'],
+            'convention_collective_id' => ['nullable', 'integer', 'exists:convention_collectives,id'], 'convention_scope' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]+$/']]);
+
+        return response()->json($preview->preview($jd->key, $d['market_key'], $d['plan_key'] ?? 'starter', $d['convention_collective_id'] ?? null, $d['convention_scope'] ?? null, true));
     }
 }

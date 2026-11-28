@@ -11700,7 +11700,12 @@
       "requirements_registry": "The versioned creation also records the requirements in the registry (parallel, non operational).",
       "modules_not_entitled": "Recommended modules not covered by the offer are not activated (no implicit purchase, no ambiguous flag)."
     },
-    "signupAvailable": "Offered to new sign-ups"
+    "signupAvailable": "Offered to new sign-ups",
+    "loadFailed": "The trade could not be loaded.",
+    "loadFailedTitle": "Trade unavailable",
+    "loadFailedHint": "The server could not provide this trade configuration. Retry; if the error persists, the database is probably not up to date.",
+    "retry": "Retry",
+    "legalContext": "This trade's agreements — legal review"
   },
   "presetAdmin": {
     "all": "All",
@@ -12362,7 +12367,21 @@
     "requiresExpiration": "The document has an expiry date",
     "createHint": "The item is created for your company only. It is mandatory for no one until you require it for a position.",
     "created": "Item created.",
-    "empty": "No item matches your search."
+    "empty": "No item matches your search.",
+    "docs": {
+      "moved": "Order updated",
+      "archived": "Type archived",
+      "deleted": "Type deleted",
+      "deleteConfirm": "Delete the type « {name} »? Documents already uploaded are not deleted.",
+      "delete": "Delete",
+      "archive": "Archive",
+      "up": "Move up",
+      "down": "Move down",
+      "scope": {
+        "company_user": "People",
+        "company": "Company"
+      }
+    }
   },
   "hiringFile": {
     "notFound": "This hiring file does not exist or is not accessible.",
@@ -12697,11 +12716,13 @@
   },
   "jobdomainSimple": {
     "section": {
-      "general": "Business",
+      "general": "Trade",
       "modules": "Modules",
-      "fields": "Fields",
-      "setup": "Initial configuration",
-      "conventions": "Agreements"
+      "fields": "Fields and documents",
+      "setup": "Getting started",
+      "conventions": "Agreements",
+      "functions": "Functions and classifications",
+      "presets": "Presets"
     },
     "experienceTitle": "Business experience (optional)",
     "modulesHint": "Compatible: the module can be offered to companies of this business. At start: activated at creation if the company's plan includes it. Required modules are added automatically.",
@@ -16573,7 +16594,7 @@
     "codes": "Activity codes",
     "saved": "Codes saved",
     "discoveredTitle": "Associated agreements",
-    "discoveredHint": "Read from the shared legal referential (Collective agreements): nothing is copied into the trade.",
+    "discoveredHint": "Read from the shared legal referential: nothing is copied into the trade. Their provisions and legal review are shown below.",
     "refresh": "Refresh from the official directory",
     "refreshed": "Refresh: {status}",
     "convention": "Agreement",
@@ -16596,7 +16617,9 @@
     "categories": "Categories",
     "add": "Add",
     "remove": "Remove",
-    "linkAdded": "Recommendation added"
+    "linkAdded": "Recommendation added",
+    "noFamily": "No published family of this kind",
+    "territory": "Territory"
   },
   "conventionSupervision": {
     "tab": "Agreement tracking",
@@ -16644,5 +16667,31 @@
     "paid": "Paid",
     "yes": "Yes",
     "no": "No"
+  },
+  "jobdomainFunctions": {
+    "classTitle": "Agreement classifications",
+    "classHint": "Levels and jobs of each professional category, read from the shared legal referential. Only validated classifications become company functions.",
+    "noRight": "Your role cannot read the legal referential.",
+    "noConvention": "No agreement linked to this trade.",
+    "category": "Category",
+    "levels": "Validated levels",
+    "functions": "Proposed functions",
+    "validatedOf": "{v} / {n} validated",
+    "noneApplied": "None — awaiting legal review",
+    "noClassification": "No classification extracted for this agreement."
+  },
+  "jobdomainStart": {
+    "title": "What a new company receives",
+    "hint": "Computed by the same engine as signup and Platform creation, for a country, an offer, an agreement and its sub-sector. Nothing is written; unvalidated provisions stay « to verify ».",
+    "plan": "Offer",
+    "failed": "Preview unavailable.",
+    "toVerify": "{n} point(s) of the agreement remain to verify: they are not applied.",
+    "modules": "Modules",
+    "presets": "Agreement presets",
+    "noPreset": "No variant linked to this agreement",
+    "functions": "Functions ({n})",
+    "leave": "Agreement absence types ({n})",
+    "fields": "Fields ({n}) and documents ({d})",
+    "contracts": "Contract templates ({n})"
   }
 }

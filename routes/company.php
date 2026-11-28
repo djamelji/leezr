@@ -507,8 +507,7 @@ Route::middleware('company.access:use-module,core.modules')->group(function () {
     // ADR-816 : réglages d'un module = lecture d'administration (comme leur écriture).
     Route::get('/modules/{key}/settings', [CompanyModuleController::class, 'getSettings'])
         ->middleware('company.access:use-permission,modules.manage');
-    Route::put('/modules/{key}/settings', [CompanyModuleController::class, 'updateSettings'])
-        ->middleware('company.access:use-permission,modules.manage');
+    // ADR-919 (D-2) : no write of module settings (config_json) — no screen, no engine read them
 
     // ADR-803 — configuration guidée d'un module (Accès → Réglages → Confirmation). modules.manage pour
     // l'assistant ; écrire les ACCÈS exige EN PLUS roles.manage (gestion des modules ≠ gestion du RBAC).

@@ -641,8 +641,13 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     Route::post('/heartbeat', fn () => response()->noContent());
 
     // Job Domains (CRUD)
-    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains,view_jobdomains'])->group(function () { // ADR-863 : GET also with view_jobdomains
+    // ADR-919 — the legal reviewer works in the trade's context : the list of trades and a trade's conventions are READ
+    // with a trade right or the designated-reviewer right (writes keep manage_jobdomains)
+    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains|view_jobdomains|review_market_rules_legal'])->group(function () {
         Route::get('/jobdomains', [JobdomainController::class, 'index']);
+        Route::get('/jobdomains/{id}/conventions', [\App\Modules\Platform\Jobdomains\Http\JobdomainConventionsController::class, 'show'])->whereNumber('id');
+    });
+    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains,view_jobdomains'])->group(function () { // ADR-863 : GET also with view_jobdomains
         Route::get('/jobdomains/{id}', [JobdomainController::class, 'show']);
         Route::post('/jobdomains', [JobdomainController::class, 'store']);
         Route::put('/jobdomains/{id}', [JobdomainController::class, 'update']);
@@ -670,8 +675,8 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::get('/jobdomains/{jobdomain}/preset-recommendations', [$pp, 'recommendations']);
         // ADR-918 (O7) — the conventions side of a JobDomain : activity codes, discovered conventions (shared referential), conditional presets
         $jc = \App\Modules\Platform\Jobdomains\Http\JobdomainConventionsController::class;
-        Route::get('/jobdomains/{id}/conventions', [$jc, 'show'])->whereNumber('id');
         Route::put('/jobdomains/{id}/conventions/activity-codes', [$jc, 'updateCodes'])->whereNumber('id')->middleware('platform.permission:manage_jobdomains');
+        Route::get('/jobdomains/{id}/start-preview', [$jc, 'startPreview'])->whereNumber('id'); // ADR-919 : read only, nothing written
         Route::post('/jobdomains/{id}/conventions/refresh', [$jc, 'refresh'])->whereNumber('id')->middleware('platform.permission:manage_jobdomains');
         Route::post('/jobdomains/{id}/conventions/links', [$jc, 'addLink'])->whereNumber('id')->middleware('platform.permission:manage_jobdomains');
         Route::delete('/jobdomains/{id}/conventions/links/{linkId}', [$jc, 'removeLink'])->whereNumber('id')->whereNumber('linkId')->middleware('platform.permission:manage_jobdomains');

@@ -106,12 +106,6 @@ export const useModuleStore = defineStore('module', {
       return await $api(`/modules/${key}/settings`)
     },
 
-    async updateModuleSettings(key, settings) {
-      return await $api(`/modules/${key}/settings`, {
-        method: 'PUT',
-        body: { settings },
-      })
-    },
 
     async fetchQuote(keys) {
       const params = keys.map(k => `keys[]=${encodeURIComponent(k)}`).join('&')

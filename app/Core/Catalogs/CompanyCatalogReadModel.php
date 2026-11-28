@@ -149,7 +149,8 @@ final class CompanyCatalogReadModel
         $docActivations = DocumentTypeActivation::where('company_id', $company->id)->get()->keyBy('document_type_id');
         $activeDocs = $docActivations->filter(fn ($a) => $a->enabled)->map(fn () => true);
         $provable = DocumentProofRegistry::provableCodes();
-        $documents = DocumentType::where('scope', DocumentType::SCOPE_COMPANY_USER)->whereNull('archived_at')
+        // ADR-919 (D-1) — Catalogues is the ONE place for document types : person documents AND company documents
+        $documents = DocumentType::whereIn('scope', [DocumentType::SCOPE_COMPANY_USER, DocumentType::SCOPE_COMPANY])->whereNull('archived_at')
             ->where(fn ($q) => $q->where('is_system', true)->orWhere('company_id', $company->id))
             ->orderBy('default_order')->get()
             ->filter(fn ($t) => $inMarket($t->validation_rules ?? []))
@@ -163,6 +164,7 @@ final class CompanyCatalogReadModel
                     'id' => $t->id,
                     'code' => $t->code,
                     'label' => $t->label,
+                    'scope' => $t->scope,
                     'description' => $rules['description'] ?? null,
                     'custom' => $custom,
                     'origins' => $origins($t->company_id ? (int) $t->company_id : null, (bool) $t->is_system, $t->code, $jd, $mods),

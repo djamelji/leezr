@@ -121,7 +121,7 @@ class Adr802OneFunctionOnePathTest extends TestCase
         $tab = $this->page('platform/jobdomains/_JobdomainPresetTab.vue');
         $this->assertStringContainsString("emit('link', shareChoice)", $tab);
         // ADR-820 : une seule section « Presets » ; chaque famille se lie au domaine par le même chemin.
-        $this->assertStringContainsString('@link="fk => linkFamily(family, fk)"', $this->page('platform/jobdomains/[id]/[tab].vue'));
+        $this->assertStringContainsString('@link="fk => linkFamily(k, fk)"', $this->page('platform/jobdomains/[id]/[tab].vue'));
         $this->assertStringNotContainsString("'key' => 'organization-presets'", file_get_contents(app_path('Modules/Platform/Jobdomains/JobdomainsModule.php')));
     }
 

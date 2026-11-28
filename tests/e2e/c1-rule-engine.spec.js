@@ -49,7 +49,8 @@ test('Platform : statuses, no designated reviewer, geography, Market not configu
   await expect(page.locator('[data-test="market-rule-not-configured"]')).toContainText('daily_hours_max')
 
   // ADR-919 : one page, the collective agreements ; the country rules have one home, Markets › Règles
-  await page.goto('/platform/workforce/referentials', { waitUntil: 'networkidle' })
+  // ADR-920 : conventions are read and reviewed in the trade's context (JobDomain › Conventions)
+  await page.goto('/platform/jobdomains/1/conventions', { waitUntil: 'networkidle' })
   await page.locator('[data-test^="ref-cc-toggle-"]').first().click() // provisions are folded per convention
   await expect(page.locator('[data-test="ref-conventions"]')).toContainText('Non appliquée')
   await expect(page.locator('[data-test^="ref-tab-"]')).toHaveCount(0)

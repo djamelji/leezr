@@ -169,49 +169,4 @@ class CompanyModuleController
 
         return $result;
     }
-
-    /**
-     * Update module settings (config_json).
-     */
-    public function updateSettings(Request $request, string $key): JsonResponse
-    {
-        $company = $request->attributes->get('company');
-
-        $manifest = ModuleRegistry::definitions()[$key] ?? null;
-        if (!$manifest || $manifest->scope !== 'company') {
-            return response()->json(['message' => 'Module not found.'], 404);
-        }
-
-        if (!ModuleGate::isActive($company, $key)) {
-            return response()->json(['message' => 'Module is not active.'], 422);
-        }
-
-        $validated = $request->validate([
-            'settings' => ['required', 'array'],
-        ]);
-
-        $companyModule = CompanyModule::where('company_id', $company->id)
-            ->where('module_key', $key)
-            ->firstOrFail();
-
-        $companyModule->update(['config_json' => $validated['settings']]);
-
-        Log::info('module.settings_updated', [
-            'module_key' => $key,
-            'company_id' => $company->id,
-            'user_id' => $request->user()->id,
-        ]);
-
-        // ADR-125: publish after mutation
-        $this->publishDomainEvent('modules.changed', $company->id, ['action' => 'module_settings_updated', 'module_key' => $key]);
-
-        // ADR-130: audit log
-        app(AuditLogger::class)->logCompany($company->id, AuditAction::MODULE_SETTINGS_UPDATED, 'module', $key);
-
-        return response()->json([
-            'message' => 'Module settings updated.',
-            'module_key' => $key,
-            'settings' => $companyModule->config_json,
-        ]);
-    }
 }

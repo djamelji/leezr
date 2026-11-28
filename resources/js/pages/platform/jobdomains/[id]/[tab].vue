@@ -1,5 +1,6 @@
 <script setup>
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
+
 // ADR-821 — fiche MÉTIER simple, trois sections routées (ADR-475) :
 //   Métier (identité, vocabulaire, expérience facultative) · Modules (compatibles, au démarrage, recommandés —
 //   dépendances ajoutées automatiquement, droits commerciaux affichés) · Configuration initiale (bibliothèque de
@@ -12,13 +13,17 @@ import JobdomainPresetTab from '../_JobdomainPresetTab.vue'
 import JobdomainAdvanced from '../_JobdomainAdvanced.vue'
 import JobdomainCompanyFields from '../_JobdomainCompanyFields.vue'
 import JobdomainConventions from '../_JobdomainConventions.vue'
+import ConventionLegal from '../_ConventionLegal.vue'
+import JobdomainClassifications from '../_JobdomainClassifications.vue'
+import JobdomainStartPreview from '../_JobdomainStartPreview.vue'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 definePage({
   meta: {
     layout: 'platform',
     platform: true,
     module: 'platform.jobdomains',
-    permission: ['manage_jobdomains', 'view_jobdomains'],
+    anyPermission: ['manage_jobdomains', 'view_jobdomains', 'review_market_rules_legal'], // ADR-919 : the legal reviewer reads the trade's conventions
     navActiveLink: 'platform-catalog-tab',
   },
 })
@@ -29,30 +34,45 @@ const router = useRouter()
 const { toast } = useAppToast()
 const { moduleName } = useCatalogText()
 
-const SECTIONS = [
+// ADR-919 — ONE trade configuration centre, seven sections : the trade and its countries · its modules and offers · its
+// conventions (discovery, synchronisation, legal review in context) · fields and documents (shared models it links) ·
+// functions and classifications · preset variants (convention, category, territory) · what a new company receives.
+const ALL_SECTIONS = [
   { key: 'general', icon: 'tabler-briefcase' },
   { key: 'modules', icon: 'tabler-puzzle' },
-  { key: 'fields', icon: 'tabler-forms' }, // ADR-835 : champs demandés à la création d'une société
-  { key: 'conventions', icon: 'tabler-scale' }, // ADR-918 (O7) : codes d'activité, conventions découvertes, presets conditionnels
+  { key: 'conventions', icon: 'tabler-scale' },
+  { key: 'fields', icon: 'tabler-forms' },
+  { key: 'functions', icon: 'tabler-hierarchy-2' },
+  { key: 'presets', icon: 'tabler-stack-2' },
   { key: 'setup', icon: 'tabler-rocket' },
 ]
+
+const auth = usePlatformAuthStore()
+const canTrade = computed(() => ['manage_jobdomains', 'view_jobdomains'].some(p => auth.hasPermission(p)))
+const canReadLegal = computed(() => ['view_markets', 'manage_markets', 'publish_market_rules', 'review_market_rules_legal'].some(p => auth.hasPermission(p)))
+
+// a legal reviewer without a trade right sees the conventions only (the other sections read trade data)
+const SECTIONS = canTrade.value ? ALL_SECTIONS : ALL_SECTIONS.filter(s => s.key === 'conventions')
+
 // Anciennes sections (ADR-820) → nouvelles
-const LEGACY = { experience: 'general', presets: 'setup', publication: 'setup' }
-const ADVANCED_FAMILIES = [
-  { kind: 'rbac', icon: 'tabler-shield-lock' },
-  { kind: 'organization', icon: 'tabler-sitemap' },
-  { kind: 'requirements', icon: 'tabler-checklist' },
-  { kind: 'planning', icon: 'tabler-calendar-time' },
-]
+const LEGACY = { experience: 'general', publication: 'setup' }
+
+// families of the starting configuration, each in the section of its subject (ADR-919)
+const FAMILIES = { fields: ['catalog', 'requirements'], functions: ['rbac', 'organization'], presets: ['planning'] }
+const FAMILY_ICON = { catalog: 'tabler-books', requirements: 'tabler-checklist', rbac: 'tabler-shield-lock', organization: 'tabler-sitemap', planning: 'tabler-calendar-time' }
+
+
 const TERMS = ['employee', 'position', 'team', 'site']
 
 const id = computed(() => Number(route.params.id))
-const section = computed(() => (SECTIONS.some(s => s.key === route.params.tab) ? route.params.tab : 'general'))
+const section = computed(() => (SECTIONS.some(s => s.key === route.params.tab) ? route.params.tab : SECTIONS[0].key))
 if (!SECTIONS.some(s => s.key === route.params.tab))
-  router.replace({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: LEGACY[route.params.tab] || 'general' } })
+  router.replace({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: SECTIONS.some(s => s.key === LEGACY[route.params.tab]) ? LEGACY[route.params.tab] : SECTIONS[0].key } })
 
 const profile = ref(null)
+
 watchEffect(() => { if (profile.value) document.title = `${profile.value.identity.label} · ${t(`jobdomainSimple.section.${section.value}`)} · ${t('l7.catalog.family')} · Leezr` }) // ADR-861 ; ADR-862 : after `profile` (read before its declaration, the watcher died in the TDZ)
+
 const meta = ref(null)
 const orgFamilies = ref([])
 const loading = ref(true)
@@ -61,24 +81,47 @@ const identity = ref({})
 const experience = ref({ group_order: [], entry_points: [] })
 const refs = ref([])
 const orgFamily = ref(null)
-const family = ref('rbac')
 
 // ── Composition des modules (ADR-821) ──
 const composition = ref({ modules: [], plans: [] })
 const compatible = ref([])
 const start = ref([])
 const recommended = ref([])
+
 const loadComposition = async () => {
   composition.value = await $platformApi(`/jobdomains/${id.value}/composition`)
+
   const rows = composition.value.modules
+
   compatible.value = rows.filter(m => m.compatible).map(m => m.key)
   start.value = rows.filter(m => m.start && !m.start_dependency_of.length).map(m => m.key)
   recommended.value = rows.filter(m => m.recommended).map(m => m.key)
 }
 
+// ADR-919 — a page never stays blank : a failed load says so, with the server's reason, and can be retried
+const loadError = ref(null)
+const conv = ref(null) // the trade's conventions (discovered + used by its companies) : read by several sections
+const relevantIds = computed(() => conv.value?.relevant_ids || [])
+
+const relevantConventions = computed(() => {
+  const named = Object.values(conv.value?.markets || {}).flat()
+
+  return relevantIds.value.map(i => ({ value: i, title: named.find(c => c.id === i)?.name || `#${i}` }))
+})
+
 const load = async () => {
   loading.value = true
+  loadError.value = null
   try {
+    conv.value = await $platformApi(`/jobdomains/${id.value}/conventions`).catch(() => null)
+    if (!canTrade.value) {
+      // legal reviewer : the trade's name comes with its conventions
+      if (!conv.value) throw new Error(t('jobdomainProfile.loadFailed'))
+      profile.value = { identity: { label: conv.value.jobdomain.label, key: conv.value.jobdomain.key, is_active: true }, compatibility: null, markets: [], conventions: [], workspace: {} }
+
+      return
+    }
+
     const [p, m, orgs] = await Promise.all([
       $platformApi(`/jobdomains/${id.value}/profile`),
       meta.value ? Promise.resolve(meta.value) : $platformApi('/presets/meta'),
@@ -94,11 +137,14 @@ const load = async () => {
     refs.value = [...(p.identity.convention_refs || [])]
     orgFamily.value = p.workspace.organization.published?.family_key || null
   }
+  catch (e) { loadError.value = e?.data?.message || e?.message || t('jobdomainProfile.loadFailed') }
   finally { loading.value = false }
 }
+
 onMounted(load)
 
 const errorText = e => e?.data?.message || Object.values(e?.data?.errors || {})[0]?.[0] || t('jobdomainProfile.error')
+
 const run = async (fn, ok) => {
   saving.value = true
   try {
@@ -110,6 +156,7 @@ const run = async (fn, ok) => {
   catch (e) { toast(errorText(e), 'error') }
   finally { saving.value = false }
 }
+
 const put = body => $platformApi(`/jobdomains/${id.value}`, { method: 'PUT', body })
 
 // ── Métier ──
@@ -118,41 +165,52 @@ const saveGeneral = () => run(() => put({
   terminology: Object.fromEntries(Object.entries(identity.value.terminology).filter(([, v]) => v)),
   convention_refs: refs.value.filter(r => r.market_key && r.convention_collective_id),
 }), t('jobdomainProfile.saved'))
+
+const saveRefs = () => run(() => put({ convention_refs: refs.value.filter(r => r.market_key && r.convention_collective_id) }), t('jobdomainProfile.saved'))
 const saveExperience = () => run(() => put({ experience: { group_order: experience.value.group_order, entry_points: experience.value.entry_points.slice(0, 6) } }), t('jobdomainProfile.saved'))
+
 const conventionsFor = market => (profile.value?.conventions || []).filter(c => c.market_key === market)
   .map(c => ({ value: c.id, title: `${c.name} (IDCC ${c.idcc})${c.verified ? '' : ` — ${t('jobdomainTabs.unverified')}`}` }))
+
 const activeMarkets = computed(() => (profile.value?.markets || []).filter(m => m.is_active))
+
 const groupTitle = g => {
   const key = (profile.value?.nav_catalog || []).find(x => x.key === g)?.title_key
   if (g === 'main') return t('jobdomainExperience.mainGroup')
 
   return key && te(key) ? t(key) : (te(`nav.groups.${g}`) ? t(`nav.groups.${g}`) : g)
 }
+
 const itemTitle = i => (te(`nav.company.${i.key}`) ? t(`nav.company.${i.key}`) : i.title)
 const groupItems = computed(() => (profile.value?.nav_catalog || []).map(g => ({ value: g.key, title: groupTitle(g.key) })))
 const entryItems = computed(() => (profile.value?.nav_catalog || []).flatMap(g => g.items.map(i => ({ value: i.key, title: itemTitle(i), subtitle: groupTitle(g.key) }))))
 
 // ── Modules : résolution locale des dépendances (déclarées par les modules, renvoyées par le serveur) ──
 const byKey = computed(() => Object.fromEntries(composition.value.modules.map(m => [m.key, m])))
+
 const closure = list => {
   const out = {}
   for (const k of list) for (const d of byKey.value[k]?.requires || []) if (!list.includes(d)) (out[d] ||= []).push(k)
 
   return out
 }
+
 const startDeps = computed(() => closure(start.value))
 const recommendedDeps = computed(() => closure(recommended.value.filter(k => !start.value.includes(k) && !startDeps.value[k])))
 const isStart = k => start.value.includes(k) || !!startDeps.value[k]
 const isRecommended = k => !isStart(k) && (recommended.value.includes(k) || !!recommendedDeps.value[k])
 const isCompatible = k => compatible.value.includes(k) || isStart(k) || isRecommended(k)
+
 const toggle = (list, k, on) => {
   const i = list.indexOf(k)
   if (on && i < 0) list.push(k)
   if (!on && i >= 0) list.splice(i, 1)
 }
+
 const names = keys => keys.map(k => moduleName(k, byKey.value[k]?.name || k)).join(', ')
 const COMMERCIAL_TONE = { included: 'success', with_dependency: 'info', option: 'warning', not_included: 'secondary' }
 const startNotIncluded = computed(() => composition.value.modules.filter(m => isStart(m.key) && Object.values(m.commercial).some(s => s !== 'included')))
+
 const MODULE_HEADERS = computed(() => [
   { title: t('jobdomainExperience.module'), key: 'name' },
   { title: t('jobdomainSimple.compatible'), key: 'compatible', width: 120, sortable: false },
@@ -160,8 +218,10 @@ const MODULE_HEADERS = computed(() => [
   { title: t('jobdomainExperience.recommendedCol'), key: 'recommended', width: 130, sortable: false },
   { title: t('jobdomainSimple.offer'), key: 'commercial', width: 240, sortable: false },
 ])
+
 const moduleSearch = ref('')
 const moduleRows = computed(() => composition.value.modules.map(m => ({ ...m, name: moduleName(m.key, m.name) })))
+
 const saveModules = () => run(() => $platformApi(`/jobdomains/${id.value}/composition`, { method: 'PUT', body: {
   compatible: composition.value.modules.filter(m => isCompatible(m.key)).map(m => m.key),
   start: start.value, recommended: recommended.value.filter(k => !isStart(k)),
@@ -174,6 +234,7 @@ const saveModules = () => run(() => $platformApi(`/jobdomains/${id.value}/compos
 
 // ── Configuration initiale ──
 const familyState = kind => profile.value?.workspace?.[kind]
+
 const familyStatus = kind => {
   const s = familyState(kind)
   if (s?.draft) return { tone: 'warning', text: t('jobdomainExperience.draft') }
@@ -181,13 +242,16 @@ const familyStatus = kind => {
 
   return { tone: 'secondary', text: t('jobdomainExperience.none') }
 }
+
 const linkFamily = (kind, familyKey) => run(() => {
   const links = profile.value.recommendations.filter(r => !(r.kind === kind && !r.market_key))
     .map(r => ({ kind: r.kind, family_key: r.family_key, market_key: r.market_key, pinned_version: r.pinned_version }))
+
   if (familyKey) links.push({ kind, family_key: familyKey })
 
   return $platformApi(`/jobdomains/${profile.value.identity.key}/preset-recommendations`, { method: 'PUT', body: { links } })
 }, t('jobdomainProfile.saved'))
+
 const saveOrganization = () => linkFamily('organization', orgFamily.value)
 const orgStructure = computed(() => profile.value?.workspace.organization.published?.content?.structure || null)
 const toggleFlag = (key, v) => run(() => put({ [key]: !!v }), t('jobdomainProfile.saved'))
@@ -203,6 +267,36 @@ const advanced = ref(null)
   </div>
 
   <div
+    v-else-if="loadError"
+    data-test="jd-load-error"
+  >
+    <AppPageHeader
+      :back="{ to: { name: 'platform-catalog-tab', params: { tab: 'jobdomains' } }, label: t('l7.catalog.family') }"
+      :eyebrow="t('l7.jobdomain.eyebrow')"
+      :title="t('jobdomainProfile.loadFailedTitle')"
+    />
+    <VAlert
+      type="error"
+      variant="tonal"
+    >
+      {{ t('jobdomainProfile.loadFailedHint') }}
+      <div class="text-caption mt-1">
+        {{ loadError }}
+      </div>
+      <template #append>
+        <VBtn
+          size="small"
+          variant="tonal"
+          data-test="jd-retry"
+          @click="load"
+        >
+          {{ t('jobdomainProfile.retry') }}
+        </VBtn>
+      </template>
+    </VAlert>
+  </div>
+
+  <div
     v-else-if="profile"
     data-test="jd-page"
   >
@@ -210,7 +304,7 @@ const advanced = ref(null)
       :back="{ to: { name: 'platform-catalog-tab', params: { tab: 'jobdomains' } }, label: t('l7.catalog.family') }"
       :eyebrow="t('l7.jobdomain.eyebrow')"
       :title="profile.identity.label"
-      :description="t('jobdomainProfile.companies', { n: profile.compatibility.companies })"
+      :description="profile.compatibility ? t('jobdomainProfile.companies', { n: profile.compatibility.companies }) : t('jobdomainProfile.legalContext')"
       data-test="jd-header"
     >
       <template #meta>
@@ -310,52 +404,6 @@ const advanced = ref(null)
               />
             </VCol>
           </VRow>
-          <div class="text-body-1 font-weight-medium mt-6 mb-1">
-            {{ t('jobdomainTabs.conventionTitle') }}
-          </div>
-          <p class="text-body-2 text-medium-emphasis">
-            {{ t('jobdomainTabs.conventionHint') }}
-          </p>
-          <div
-            v-for="m in activeMarkets"
-            :key="m.key"
-            class="mb-3"
-            :data-test="`jd-conventions-${m.key}`"
-          >
-            <div
-              v-for="(r, i) in refs.filter(x => x.market_key === m.key)"
-              :key="i"
-              class="d-flex gap-2 align-center mb-2"
-            >
-              <AppSelect
-                v-model="r.convention_collective_id"
-                :items="conventionsFor(m.key)"
-                :label="`${t('jobdomainTabs.convention')} · ${m.name}`"
-                :no-data-text="t('jobdomainTabs.noConvention')"
-                class="flex-grow-1"
-              />
-              <IconBtn
-                v-platform-can="'manage_jobdomains'"
-                :aria-label="t('presetEditor.remove')"
-                @click="refs.splice(refs.indexOf(r), 1)"
-              >
-                <VIcon icon="tabler-x" />
-              </IconBtn>
-            </div>
-            <VBtn
-              v-platform-can="'manage_jobdomains'"
-              size="small"
-              variant="text"
-              prepend-icon="tabler-plus"
-              :disabled="!conventionsFor(m.key).length"
-              @click="refs.push({ market_key: m.key, convention_collective_id: null })"
-            >
-              {{ conventionsFor(m.key).length ? `${t('jobdomainTabs.addConvention')} (${m.name})` : t('jobdomainTabs.noConventionMarket') }}
-            </VBtn>
-          </div>
-          <p class="text-body-2 text-medium-emphasis mb-0">
-            {{ t('jobdomainTabs.notWorkPolicy') }}
-          </p>
         </VCardText>
         <VCardActions class="justify-end">
           <VBtn
@@ -423,6 +471,46 @@ const advanced = ref(null)
           </VExpansionPanelText>
         </VExpansionPanel>
       </VExpansionPanels>
+    </template>
+
+    <!-- ── Métier : pays et territoires (parcours de création par pays) ── -->
+    <template v-if="section === 'general'">
+      <VCard
+        class="mt-6"
+        data-test="jd-creation-path"
+      >
+        <VCardItem>
+          <VCardTitle>{{ t('jobdomainExperience.creationTitle') }}</VCardTitle>
+          <VCardSubtitle class="text-wrap">
+            {{ t('jobdomainExperience.creationHint') }}
+          </VCardSubtitle>
+        </VCardItem>
+        <VList density="compact">
+          <VListItem
+            v-for="c in profile.creation"
+            :key="c.market_key"
+            :title="profile.markets.find(m => m.key === c.market_key)?.name || c.market_key"
+          >
+            <template #append>
+              <VChip
+                size="small"
+                label
+                :color="c.path === 'versioned' ? 'success' : 'warning'"
+                variant="tonal"
+                :data-test="`jd-creation-${c.market_key}`"
+              >
+                {{ t(`jobdomainExperience.path.${c.path}`) }}
+              </VChip>
+            </template>
+          </VListItem>
+        </VList>
+        <VCardText
+          v-if="profile.creation.some(c => c.path === 'historical')"
+          class="text-body-2 text-medium-emphasis"
+        >
+          {{ t('jobdomainExperience.historicalHint') }}
+        </VCardText>
+      </VCard>
     </template>
 
     <!-- ── Modules ── -->
@@ -565,49 +653,19 @@ const advanced = ref(null)
       </VCard>
     </template>
 
-    <!-- ── Champs de création société (ADR-835) ── -->
-    <template v-else-if="section === 'fields'">
-      <JobdomainCompanyFields :jobdomain-id="id" />
-    </template>
-
-    <!-- ── Conventions (ADR-918, O7) ── -->
-    <template v-else-if="section === 'conventions'">
-      <JobdomainConventions :jobdomain-id="id" />
-    </template>
-
-    <!-- ── Configuration initiale ── -->
+    <!-- ── Démarrage : ce qui est proposé automatiquement aux sociétés ── -->
     <template v-else-if="section === 'setup'">
-      <VRow>
+      <VRow class="card-grid card-grid-md">
         <VCol
           cols="12"
           lg="8"
         >
-          <VCard data-test="jd-family-detail-catalog">
-            <VCardItem>
-              <template #prepend>
-                <VAvatar
-                  icon="tabler-books"
-                  color="primary"
-                  variant="tonal"
-                  rounded
-                />
-              </template>
-              <VCardTitle>{{ t('jobdomainExperience.family.catalog') }}</VCardTitle>
-              <VCardSubtitle class="text-wrap">
-                {{ t('jobdomainExperience.familyDetail.catalog') }}
-              </VCardSubtitle>
-            </VCardItem>
-            <VCardText>
-              <JobdomainPresetTab
-                :jobdomain-id="id"
-                kind="catalog"
-                :state="familyState('catalog')"
-                :meta="meta"
-                @changed="load"
-                @link="fk => linkFamily('catalog', fk)"
-              />
-            </VCardText>
-          </VCard>
+          <JobdomainStartPreview
+            :jobdomain-id="id"
+            :markets="activeMarkets"
+            :plans="composition.plans || []"
+            :conventions="relevantConventions"
+          />
         </VCol>
         <VCol
           cols="12"
@@ -652,124 +710,13 @@ const advanced = ref(null)
               </VListItem>
             </VList>
           </VCard>
-          <VCard data-test="jd-creation-path">
-            <VCardItem>
-              <VCardTitle>{{ t('jobdomainExperience.creationTitle') }}</VCardTitle>
-              <VCardSubtitle class="text-wrap">
-                {{ t('jobdomainExperience.creationHint') }}
-              </VCardSubtitle>
-            </VCardItem>
-            <VList density="compact">
-              <VListItem
-                v-for="c in profile.creation"
-                :key="c.market_key"
-                :title="profile.markets.find(m => m.key === c.market_key)?.name || c.market_key"
-              >
-                <template #append>
-                  <VChip
-                    size="small"
-                    label
-                    :color="c.path === 'versioned' ? 'success' : 'warning'"
-                    variant="tonal"
-                    :data-test="`jd-creation-${c.market_key}`"
-                  >
-                    {{ t(`jobdomainExperience.path.${c.path}`) }}
-                  </VChip>
-                </template>
-              </VListItem>
-            </VList>
-            <VCardText
-              v-if="profile.creation.some(c => c.path === 'historical')"
-              class="text-body-2 text-medium-emphasis"
-            >
-              {{ t('jobdomainExperience.historicalHint') }}
-            </VCardText>
-          </VCard>
         </VCol>
       </VRow>
-
       <VExpansionPanels
         v-model="advanced"
         class="mt-6"
         data-test="jd-advanced"
       >
-        <VExpansionPanel value="families">
-          <VExpansionPanelTitle data-test="jd-advanced-families">
-            <div>
-              <div class="text-body-1 font-weight-medium">
-                {{ t('jobdomainSimple.advancedFamilies') }}
-              </div>
-              <div class="text-body-2 text-medium-emphasis">
-                {{ t('jobdomainSimple.advancedFamiliesHint') }}
-              </div>
-            </div>
-          </VExpansionPanelTitle>
-          <VExpansionPanelText>
-            <VChipGroup
-              v-model="family"
-              mandatory
-              selected-class="text-primary"
-              class="mb-4"
-            >
-              <VChip
-                v-for="f in ADVANCED_FAMILIES"
-                :key="f.kind"
-                :value="f.kind"
-                :prepend-icon="f.icon"
-                variant="tonal"
-                label
-                :data-test="`jd-family-${f.kind}`"
-              >
-                {{ t(`jobdomainExperience.family.${f.kind}`) }} · {{ familyStatus(f.kind).text }}
-              </VChip>
-            </VChipGroup>
-            <p class="text-body-2 text-medium-emphasis">
-              {{ t(`jobdomainExperience.familyDetail.${family}`) }}
-            </p>
-            <div
-              v-if="family === 'organization'"
-              class="d-flex flex-wrap gap-2 align-center"
-            >
-              <AppSelect
-                v-model="orgFamily"
-                :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
-                clearable
-                :label="t('jobdomainTabs.organizationModel')"
-                :no-data-text="t('jobdomainTabs.noOrganization')"
-                style="flex: 1 1 280px"
-              />
-              <VBtn
-                v-platform-can="'manage_jobdomains'"
-                color="primary"
-                :loading="saving"
-                @click="saveOrganization"
-              >
-                {{ t('jobdomainProfile.save') }}
-              </VBtn>
-              <VBtn
-                variant="tonal"
-                prepend-icon="tabler-edit"
-                :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
-              >
-                {{ t('jobdomainTabs.openOrganizationEditor') }}
-              </VBtn>
-              <span
-                v-if="orgStructure"
-                class="text-body-2 w-100"
-              >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
-            </div>
-            <JobdomainPresetTab
-              v-else
-              :key="family"
-              :jobdomain-id="id"
-              :kind="family"
-              :state="familyState(family)"
-              :meta="meta"
-              @changed="load"
-              @link="fk => linkFamily(family, fk)"
-            />
-          </VExpansionPanelText>
-        </VExpansionPanel>
         <VExpansionPanel value="diagnostics">
           <VExpansionPanelTitle data-test="jd-advanced-diagnostics">
             <div>
@@ -790,6 +737,326 @@ const advanced = ref(null)
           </VExpansionPanelText>
         </VExpansionPanel>
       </VExpansionPanels>
+    </template>
+
+    <!-- ── Conventions : découverte, synchronisation, référentiel juridique partagé (lecture / validation) ── -->
+    <template v-else-if="section === 'conventions'">
+      <VCard
+        v-if="canTrade"
+        class="mb-6"
+        data-test="jd-convention-refs"
+      >
+        <VCardItem
+          :title="t('jobdomainTabs.conventionTitle')"
+          :subtitle="t('jobdomainTabs.conventionHint')"
+        />
+        <VCardText>
+          <div
+            v-for="m in activeMarkets"
+            :key="m.key"
+            class="mb-3"
+            :data-test="`jd-conventions-${m.key}`"
+          >
+            <div
+              v-for="(r, i) in refs.filter(x => x.market_key === m.key)"
+              :key="i"
+              class="d-flex gap-2 align-center mb-2"
+            >
+              <AppSelect
+                v-model="r.convention_collective_id"
+                :items="conventionsFor(m.key)"
+                :label="`${t('jobdomainTabs.convention')} · ${m.name}`"
+                :no-data-text="t('jobdomainTabs.noConvention')"
+                class="flex-grow-1"
+              />
+              <IconBtn
+                v-platform-can="'manage_jobdomains'"
+                :aria-label="t('presetEditor.remove')"
+                @click="refs.splice(refs.indexOf(r), 1)"
+              >
+                <VIcon icon="tabler-x" />
+              </IconBtn>
+            </div>
+            <VBtn
+              v-platform-can="'manage_jobdomains'"
+              size="small"
+              variant="text"
+              prepend-icon="tabler-plus"
+              :disabled="!conventionsFor(m.key).length"
+              @click="refs.push({ market_key: m.key, convention_collective_id: null })"
+            >
+              {{ conventionsFor(m.key).length ? `${t('jobdomainTabs.addConvention')} (${m.name})` : t('jobdomainTabs.noConventionMarket') }}
+            </VBtn>
+          </div>
+          <p class="text-body-2 text-medium-emphasis mb-0">
+            {{ t('jobdomainTabs.notWorkPolicy') }}
+          </p>
+        </VCardText>
+        <VCardActions class="justify-end">
+          <VBtn
+            v-platform-can="'manage_jobdomains'"
+            color="primary"
+            variant="elevated"
+            :loading="saving"
+            data-test="jd-save-refs"
+            @click="saveRefs"
+          >
+            {{ t('jobdomainProfile.save') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+      <JobdomainConventions
+        v-if="canTrade"
+        :jobdomain-id="id"
+        part="discovery"
+      />
+      <ConventionLegal
+        v-if="canReadLegal"
+        :ids="relevantIds"
+      />
+    </template>
+
+    <!-- ── Champs et documents : modèles partagés associés au métier ── -->
+    <template v-else-if="section === 'fields'">
+      <JobdomainCompanyFields
+        :jobdomain-id="id"
+        class="mb-6"
+      />
+      <VCard
+        v-for="k in FAMILIES.fields"
+        :key="k"
+        class="mb-6"
+        :data-test="`jd-family-card-${k}`"
+      >
+        <VCardItem>
+          <template #prepend>
+            <VAvatar
+              :icon="FAMILY_ICON[k]"
+              color="primary"
+              variant="tonal"
+              rounded
+            />
+          </template>
+          <VCardTitle>{{ t(`jobdomainExperience.family.${k}`) }}</VCardTitle>
+          <VCardSubtitle class="text-wrap">
+            {{ t(`jobdomainExperience.familyDetail.${k}`) }}
+          </VCardSubtitle>
+          <template #append>
+            <VChip
+              size="small"
+              label
+              variant="tonal"
+              :color="familyStatus(k).tone"
+            >
+              {{ familyStatus(k).text }}
+            </VChip>
+          </template>
+        </VCardItem>
+        <VCardText>
+          <div
+            v-if="k === 'organization'"
+            class="d-flex flex-wrap gap-2 align-center"
+          >
+            <AppSelect
+              v-model="orgFamily"
+              :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
+              clearable
+              :label="t('jobdomainTabs.organizationModel')"
+              :no-data-text="t('jobdomainTabs.noOrganization')"
+              style="flex: 1 1 280px"
+            />
+            <VBtn
+              v-platform-can="'manage_jobdomains'"
+              color="primary"
+              :loading="saving"
+              @click="saveOrganization"
+            >
+              {{ t('jobdomainProfile.save') }}
+            </VBtn>
+            <VBtn
+              variant="tonal"
+              prepend-icon="tabler-edit"
+              :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
+            >
+              {{ t('jobdomainTabs.openOrganizationEditor') }}
+            </VBtn>
+            <span
+              v-if="orgStructure"
+              class="text-body-2 w-100"
+            >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
+          </div>
+          <JobdomainPresetTab
+            v-else
+            :jobdomain-id="id"
+            :kind="k"
+            :state="familyState(k)"
+            :meta="meta"
+            @changed="load"
+            @link="fk => linkFamily(k, fk)"
+          />
+        </VCardText>
+      </VCard>
+    </template>
+
+    <!-- ── Fonctions et classifications ── -->
+    <template v-else-if="section === 'functions'">
+      <VCard
+        v-for="k in FAMILIES.functions"
+        :key="k"
+        class="mb-6"
+        :data-test="`jd-family-card-${k}`"
+      >
+        <VCardItem>
+          <template #prepend>
+            <VAvatar
+              :icon="FAMILY_ICON[k]"
+              color="primary"
+              variant="tonal"
+              rounded
+            />
+          </template>
+          <VCardTitle>{{ t(`jobdomainExperience.family.${k}`) }}</VCardTitle>
+          <VCardSubtitle class="text-wrap">
+            {{ t(`jobdomainExperience.familyDetail.${k}`) }}
+          </VCardSubtitle>
+          <template #append>
+            <VChip
+              size="small"
+              label
+              variant="tonal"
+              :color="familyStatus(k).tone"
+            >
+              {{ familyStatus(k).text }}
+            </VChip>
+          </template>
+        </VCardItem>
+        <VCardText>
+          <div
+            v-if="k === 'organization'"
+            class="d-flex flex-wrap gap-2 align-center"
+          >
+            <AppSelect
+              v-model="orgFamily"
+              :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
+              clearable
+              :label="t('jobdomainTabs.organizationModel')"
+              :no-data-text="t('jobdomainTabs.noOrganization')"
+              style="flex: 1 1 280px"
+            />
+            <VBtn
+              v-platform-can="'manage_jobdomains'"
+              color="primary"
+              :loading="saving"
+              @click="saveOrganization"
+            >
+              {{ t('jobdomainProfile.save') }}
+            </VBtn>
+            <VBtn
+              variant="tonal"
+              prepend-icon="tabler-edit"
+              :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
+            >
+              {{ t('jobdomainTabs.openOrganizationEditor') }}
+            </VBtn>
+            <span
+              v-if="orgStructure"
+              class="text-body-2 w-100"
+            >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
+          </div>
+          <JobdomainPresetTab
+            v-else
+            :jobdomain-id="id"
+            :kind="k"
+            :state="familyState(k)"
+            :meta="meta"
+            @changed="load"
+            @link="fk => linkFamily(k, fk)"
+          />
+        </VCardText>
+      </VCard>
+      <JobdomainClassifications :ids="relevantIds" />
+    </template>
+
+    <!-- ── Presets : variantes par convention, catégorie et territoire ── -->
+    <template v-else-if="section === 'presets'">
+      <VCard
+        v-for="k in FAMILIES.presets"
+        :key="k"
+        class="mb-6"
+        :data-test="`jd-family-card-${k}`"
+      >
+        <VCardItem>
+          <template #prepend>
+            <VAvatar
+              :icon="FAMILY_ICON[k]"
+              color="primary"
+              variant="tonal"
+              rounded
+            />
+          </template>
+          <VCardTitle>{{ t(`jobdomainExperience.family.${k}`) }}</VCardTitle>
+          <VCardSubtitle class="text-wrap">
+            {{ t(`jobdomainExperience.familyDetail.${k}`) }}
+          </VCardSubtitle>
+          <template #append>
+            <VChip
+              size="small"
+              label
+              variant="tonal"
+              :color="familyStatus(k).tone"
+            >
+              {{ familyStatus(k).text }}
+            </VChip>
+          </template>
+        </VCardItem>
+        <VCardText>
+          <div
+            v-if="k === 'organization'"
+            class="d-flex flex-wrap gap-2 align-center"
+          >
+            <AppSelect
+              v-model="orgFamily"
+              :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
+              clearable
+              :label="t('jobdomainTabs.organizationModel')"
+              :no-data-text="t('jobdomainTabs.noOrganization')"
+              style="flex: 1 1 280px"
+            />
+            <VBtn
+              v-platform-can="'manage_jobdomains'"
+              color="primary"
+              :loading="saving"
+              @click="saveOrganization"
+            >
+              {{ t('jobdomainProfile.save') }}
+            </VBtn>
+            <VBtn
+              variant="tonal"
+              prepend-icon="tabler-edit"
+              :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
+            >
+              {{ t('jobdomainTabs.openOrganizationEditor') }}
+            </VBtn>
+            <span
+              v-if="orgStructure"
+              class="text-body-2 w-100"
+            >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
+          </div>
+          <JobdomainPresetTab
+            v-else
+            :jobdomain-id="id"
+            :kind="k"
+            :state="familyState(k)"
+            :meta="meta"
+            @changed="load"
+            @link="fk => linkFamily(k, fk)"
+          />
+        </VCardText>
+      </VCard>
+      <JobdomainConventions
+        :jobdomain-id="id"
+        part="links"
+      />
     </template>
   </div>
 </template>

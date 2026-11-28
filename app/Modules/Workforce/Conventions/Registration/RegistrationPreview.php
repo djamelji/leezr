@@ -46,7 +46,8 @@ final class RegistrationPreview
         ];
     }
 
-    public function preview(string $jobdomain, string $market, string $plan, ?int $conventionId, ?string $scope): array
+    /** @param bool $withPresets Platform only (JobDomain › Démarrage) : the preset families the convention brings — never on the public signup (no internal vocabulary) */
+    public function preview(string $jobdomain, string $market, string $plan, ?int $conventionId, ?string $scope, bool $withPresets = false): array
     {
         $prospect = (new Company(['jobdomain_key' => $jobdomain, 'market_key' => $market, 'plan_key' => $plan]))
             ->forceFill(['default_convention_collective_id' => $conventionId, 'convention_confirmed_at' => $conventionId ? now() : null, 'convention_scope' => $scope]);
@@ -61,7 +62,7 @@ final class RegistrationPreview
                 // ADR-918.1 : never shown as compliant unless the rule it comes from is legally VALIDATED
                 'verified' => ($section[$key]['review_status'] ?? null) === 'validated' && $section[$key]['blocked'] === []] : null)->filter()->all();
 
-        return [
+        $out = [
             'convention' => $cc ? ['id' => $cc->id, 'name' => $cc->short_name, 'idcc' => $cc->idcc] : null,
             'scope' => ['selected' => $scope, 'required' => $p['scope_required'],
                 'options' => collect($c['scopes'])->where('validated', true)->map(fn ($s) => ['slug' => $s['slug'], 'label' => $s['label']])->values()->all()],
@@ -79,5 +80,10 @@ final class RegistrationPreview
                 ->map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'for' => $m['key'] === 'workforce_leave' ? ['leave_types'] : ['functions', 'work']])
                 ->filter(fn ($m) => $conventionId !== null)->values()->all(),
         ];
+        if ($withPresets) { // ADR-919 — as the applier will apply them (conditional JobDomain links of the convention)
+            $out['preset_families'] = array_map(fn ($f) => ['kind' => $f['kind'], 'family_key' => $f['family_key'], 'version' => $f['version'] ?? null], $p['preset_families'] ?? []);
+        }
+
+        return $out;
     }
 }

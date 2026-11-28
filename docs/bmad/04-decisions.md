@@ -31851,3 +31851,16 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 **To arbitrate.** D-1 document types edited in Documents › Types & réglages and in Catalogues (same API ; keep the manual order or not) ; D-2 removal of the module settings API.
 
 **Consequences.** No migration, no route removed, no permission changed. Crawl of 18 profiles : 0 refused page and 0 refused call reachable from a visible link after correction.
+
+## ADR-920 — JobDomain configuration centre (2026-11-28, LOCAL)
+
+**Context.** The JobDomain page was blank on leezr.test ; the owner asked for ONE trade configuration centre, no autonomous referentials page, D-1 and D-2 closed, and a real browser recipe.
+
+**Decision.** Details and recipe in `docs/bmad/leezr-finition/adr920/README.md`.
+- Blank page : leezr lacks migrations 2026_12_31_000013/14/15 (`condition_key`), so `/profile` failed and the page had no error state. The page now always renders : « Métier indisponible », the server reason, « Réessayer ». Applying the migrations on leezr needs a GO.
+- JobDomain = seven sections : Métier (identity, countries) · Modules · Conventions (recommended conventions, activity codes, discovery, shared legal referential in context) · Champs et documents · Fonctions et classifications · Presets (variants by convention, category, territory — chosen in lists) · Démarrage (what a new company receives, same engine as signup, with the convention presets ; Platform-only endpoint `GET /jobdomains/{id}/start-preview`, the public preview keeps no internal vocabulary).
+- `/platform/workforce/referentials` leaves the menu ; its address redirects to Catalogue › Métiers. The legal referential stays one backend source, read through `_ConventionLegal.vue` for the trade's relevant conventions (discovered, or used by its companies / establishments ; DSN 9999 never). Legal reviewers reach Catalogue › Métiers › Conventions (read of the trade list and its conventions opened to `review_market_rules_legal` ; every write keeps `manage_jobdomains`).
+- D-1 : Réglages › Catalogues is the one place for document types (people and company) with required-for-everyone, manual order, edit / archive / delete of own types ; Documents › Types & réglages links to it.
+- D-2 : `PUT /api/modules/{key}/settings` removed (no consumer) ; the read stays (mandatory fields).
+
+**Consequences.** No migration on leezr, no data changed outside the clone (recipe company 126 and the reviewer recipe operator exist on leezr_audit_pa2 only). Remaining : the driver role of company 1 on the clone holds `members.view` (ADR-840, pending GO) ; CompanyDocumentActivationCatalog / DocumentTypesDrawer are no longer used (dead code).

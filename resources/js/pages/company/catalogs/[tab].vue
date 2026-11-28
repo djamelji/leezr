@@ -5,6 +5,8 @@
 // ici, l'obligation se règle par poste (Organisation › Postes). Tout vient du serveur (/company/catalogs).
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
+import { useConfirm } from '@/composables/useConfirm'
+import CreateDocumentTypeDrawer from '@/company/views/CreateDocumentTypeDrawer.vue'
 
 definePage({ meta: { anyPermission: ['settings.manage', 'documents.configure', 'workforce.manage'] } })
 
@@ -52,6 +54,8 @@ const rows = computed(() => {
 
   return list
     .map(r => ({ ...r, label: tab.value === 'documents' ? docLabel(r) : r.label }))
+    // ADR-919 (D-1) : document types in their manual order (people first, then the company), as the forms show them
+    .sort((a, b) => (tab.value === 'documents' ? ((a.scope === 'company') - (b.scope === 'company') || (a.status !== 'active') - (b.status !== 'active') || a.order - b.order) : 0))
     .filter(r => !q || [r.label, r.code, r.description].join(' ').toLowerCase().includes(q))
     .filter(r => !originFilter.value || r.origins.some(o => o.kind === originFilter.value))
     .filter(r => !statusFilter.value || r.status === statusFilter.value)
@@ -89,6 +93,37 @@ const toggle = async row => {
 }
 
 const canToggle = computed(() => (tab.value === 'fields' ? canFields.value : canDocs.value))
+
+// ── ADR-919 (D-1) — the document-type settings formerly in Documents › Types & réglages, ONE place now : required for
+// everyone, manual order, edit / archive / delete a company's own type. Same endpoints, same right (documents.configure).
+const { confirm, ConfirmDialogComponent } = useConfirm()
+const activation = (row, patch) => $api(`/company/document-activations/${row.code}`, { method: 'PUT', body: { enabled: row.status === 'active', required_override: row.required_for_everyone, order: row.order, ...patch } })
+const docAction = async (row, fn, ok) => {
+  savingRule.value = row.code
+  try { await fn(); toast(ok, 'success'); await load() }
+  catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
+  finally { savingRule.value = null }
+}
+const toggleDocRequired = row => docAction(row, () => activation(row, { enabled: true, required_override: !row.required_for_everyone }),
+  row.required_for_everyone ? t('l5.catalog.requiredAllOff') : t('l5.catalog.requiredAll'))
+const sameScopeActive = row => rows.value.filter(r => r.scope === row.scope && r.status === 'active')
+const move = (row, dir) => docAction(row, async () => {
+  const list = sameScopeActive(row)
+  const i = list.findIndex(r => r.code === row.code)
+  const j = i + dir
+  if (i < 0 || j < 0 || j >= list.length) return
+  ;[list[i], list[j]] = [list[j], list[i]]
+  // orders rewritten in steps of 10 for the active types of this scope (the forms follow this order)
+  for (const [k, r] of list.entries()) if (r.order !== k * 10) await activation(r, { order: k * 10 })
+}, t('catalogs.docs.moved'))
+const docDrawer = ref(false)
+const docEditing = ref(null)
+const openDocEdit = row => { docEditing.value = { ...row, required_override: row.required_for_everyone }; docDrawer.value = true }
+const archiveDoc = row => docAction(row, () => $api(`/company/document-types/custom/${row.code}/archive`, { method: 'PUT' }), t('catalogs.docs.archived'))
+const deleteDoc = async row => {
+  if (!(await confirm({ question: t('catalogs.docs.deleteConfirm', { name: row.label }), confirmTitle: t('common.actionConfirmed'), confirmMsg: t('catalogs.docs.deleted'), cancelTitle: t('common.actionCancelled'), cancelMsg: t('common.operationCancelled') }))) return
+  await docAction(row, () => $api(`/company/document-types/custom/${row.code}`, { method: 'DELETE' }), t('catalogs.docs.deleted'))
+}
 
 // ── Exiger pour un poste (registre des exigences, même chemin que la fiche du poste) ──
 const positions = ref([])
@@ -350,6 +385,17 @@ const saveEdit = async () => {
             >
               {{ item.description }}
             </div>
+            <VChip
+              v-if="tab === 'documents'"
+              size="x-small"
+              label
+              variant="tonal"
+              :color="item.scope === 'company' ? 'primary' : 'secondary'"
+              class="mt-1"
+              :data-test="`catalog-scope-${item.code}`"
+            >
+              {{ t(`catalogs.docs.scope.${item.scope}`) }}
+            </VChip>
             <div
               v-if="item.sources?.includes('module_proof')"
               class="text-caption text-success"
@@ -496,8 +542,52 @@ const saveEdit = async () => {
                   :data-test="`catalog-edit-${item.code}`"
                   @click="openEdit(item)"
                 />
+                <template v-if="tab === 'documents' && canDocs">
+                  <VListItem
+                    v-if="item.status === 'active'"
+                    :prepend-icon="item.required_for_everyone ? 'tabler-asterisk-simple' : 'tabler-asterisk'"
+                    :title="item.required_for_everyone ? t('l5.catalog.unrequireAll') : t('l5.catalog.requireAll')"
+                    :subtitle="t('l5.catalog.requireAllHint')"
+                    :data-test="`catalog-doc-require-all-${item.code}`"
+                    @click="toggleDocRequired(item)"
+                  />
+                  <VListItem
+                    v-if="item.status === 'active' && sameScopeActive(item)[0]?.code !== item.code"
+                    prepend-icon="tabler-arrow-up"
+                    :title="t('catalogs.docs.up')"
+                    :data-test="`catalog-doc-up-${item.code}`"
+                    @click="move(item, -1)"
+                  />
+                  <VListItem
+                    v-if="item.status === 'active' && sameScopeActive(item).at(-1)?.code !== item.code"
+                    prepend-icon="tabler-arrow-down"
+                    :title="t('catalogs.docs.down')"
+                    :data-test="`catalog-doc-down-${item.code}`"
+                    @click="move(item, 1)"
+                  />
+                  <template v-if="item.custom">
+                    <VListItem
+                      prepend-icon="tabler-pencil"
+                      :title="t('l5.catalog.edit')"
+                      :data-test="`catalog-doc-edit-${item.code}`"
+                      @click="openDocEdit(item)"
+                    />
+                    <VListItem
+                      prepend-icon="tabler-archive"
+                      :title="t('catalogs.docs.archive')"
+                      :data-test="`catalog-doc-archive-${item.code}`"
+                      @click="archiveDoc(item)"
+                    />
+                    <VListItem
+                      prepend-icon="tabler-trash"
+                      :title="t('catalogs.docs.delete')"
+                      :data-test="`catalog-doc-delete-${item.code}`"
+                      @click="deleteDoc(item)"
+                    />
+                  </template>
+                </template>
                 <VListItem
-                  v-if="canRequire"
+                  v-if="canRequire && !(tab === 'documents' && item.scope === 'company')"
                   prepend-icon="tabler-briefcase"
                   :title="t('catalogs.requireForPosition')"
                   :data-test="`catalog-require-${item.code}`"
@@ -674,6 +764,14 @@ const saveEdit = async () => {
         </VCardActions>
       </VCard>
     </VDialog>
+    <!-- ADR-919 (D-1) : edit a company's own document type (same drawer as before) -->
+    <CreateDocumentTypeDrawer
+      v-model:is-drawer-open="docDrawer"
+      :edit-document="docEditing"
+      @updated="load"
+      @created="load"
+    />
+    <ConfirmDialogComponent />
   </div>
 </template>
 

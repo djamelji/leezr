@@ -6,15 +6,16 @@ definePage({
     layout: 'platform',
     platform: true,
     module: 'platform.jobdomains',
-    permission: ['manage_jobdomains', 'view_jobdomains'],
+    anyPermission: ['manage_jobdomains', 'view_jobdomains', 'review_market_rules_legal'], // ADR-919 : the legal reviewer lands on the conventions
     navActiveLink: 'platform-catalog-tab',
   },
 })
 
 const route = useRoute()
 const router = useRouter()
-const LEGACY = { general: 'general', modules: 'modules', roles: 'setup', organization: 'setup', requirements: 'setup', planning: 'setup' } // ADR-821
+const LEGACY = { general: 'general', modules: 'modules', roles: 'functions', organization: 'functions', requirements: 'fields', planning: 'presets' } // ADR-821 ; ADR-919 : each family in its section
 
+// the [tab] page sends a reader without trade right to the conventions (the only section he may read)
 router.replace({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: LEGACY[route.query.tab] || 'general' } })
 </script>
 
