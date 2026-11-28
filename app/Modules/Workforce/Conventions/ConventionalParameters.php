@@ -33,7 +33,7 @@ final class ConventionalParameters
         if ($rules->isEmpty()) {
             return ['status' => $q->exists() ? 'other_sub_sector' : 'none', 'rule' => null, 'reference' => null];
         }
-        $sel = ConventionPopulation::selectApplicable($rules, ConventionPopulation::profile($contract));
+        $sel = ConventionPopulation::selectApplicable($rules, ConventionPopulation::profile($contract, $company));
         if (! $sel['rule']) {
             return ['status' => 'population_'.$sel['verdict'], 'rule' => null, 'reference' => null];
         }
@@ -95,7 +95,7 @@ final class ConventionalParameters
             ->activeAt($date)->get()->filter(fn ($r) => ! $r->annex || Extraction\ArticleContext::slugOf((string) $r->annex) === $scope)->groupBy('rule_key');
         $found = null;
         foreach ($groups as $versions) {
-            $sel = ConventionPopulation::selectApplicable($versions, ConventionPopulation::profile($contract));
+            $sel = ConventionPopulation::selectApplicable($versions, ConventionPopulation::profile($contract, $company));
             $r = $sel['rule'];
             $row = $r ? collect((array) ($r->value['rows'] ?? []))->first(fn ($x) => $norm($x['coefficient'] ?? '') === $norm($coefficient)) : null;
             if ($row) {
@@ -118,10 +118,7 @@ final class ConventionalParameters
 
     private function scope(Company $company, ?EmploymentContract $contract): ?string
     {
-        // tenant-bound : an establishment is read only within the company concerned
-        $est = $contract?->establishment_id && $company->id ? Establishment::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $contract->establishment_id)->first() : null;
-
-        return ($est?->convention_scope ?: null) ?? ($company->convention_scope ?: null);
+        return \App\Core\Workforce\Conventions\ConventionPopulation::scopeOf($company, $contract); // ADR-927 : shared
     }
 
     private static function add(Carbon $from, array $v): Carbon

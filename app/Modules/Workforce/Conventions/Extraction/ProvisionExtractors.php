@@ -21,7 +21,8 @@ final class ProvisionExtractors
         $text = (string) $article['content'];
         $topics = (array) ($article['topics'] ?? []);
         $out = [];
-        foreach ([self::notice(...), self::exceptionalLeave(...), self::annualLeave(...), self::overtime(...), self::rest(...), self::trial(...)] as $fn) {
+        foreach ([self::notice(...), self::exceptionalLeave(...), self::annualLeave(...), self::overtime(...), self::rest(...), self::trial(...),
+            self::overtimeTranches(...), self::nightPremium(...), self::nightWindow(...), self::seniorityLeave(...)] as $fn) { // ADR-927
             array_push($out, ...$fn($text, $topics));
         }
         if (in_array('SALAIRES', $topics, true) || preg_match('/^Coefficient$/mu', $text)) {
@@ -98,12 +99,13 @@ final class ProvisionExtractors
 
     public static function annualLeave(string $text, array $topics): array
     {
-        if (! preg_match('/(\d+) jours?( et demi)? ouvrables par mois[^.]*?exc[ée]der (\d+) jours ouvrables/u', $text, $m)) {
+        // ADR-927 : « 2,5 jours ouvrables » (decimal comma) was read as 5 — the whole number is captured now
+        if (! preg_match('/(?<![\d,])(\d+(?:,\d+)?) jours?( et demi)? ouvrables par mois[^.]*?exc[ée]der (\d+) jours ouvrables/u', $text, $m)) {
             return [];
         }
 
         return [['domain' => 'workforce_leave', 'rule_type' => 'leave', 'rule_key' => 'annual_leave',
-            'value' => ['days_per_month' => (float) $m[1] + ($m[2] ? 0.5 : 0), 'max_days' => (int) $m[3], 'unit' => 'working_days'],
+            'value' => ['days_per_month' => (float) str_replace(',', '.', $m[1]) + ($m[2] ? 0.5 : 0), 'max_days' => (int) $m[3], 'unit' => 'working_days'],
             'excerpts' => [$m[0]], 'confidence' => 0.9, 'extractor' => 'annual_leave_v1']];
     }
 
@@ -118,6 +120,98 @@ final class ProvisionExtractors
             'value' => ['tiers' => [['from_hour' => (int) $m[2], 'to_hour' => (int) $m[3], 'rate_percent' => (int) $m[1]], ['from_hour' => (int) $m[5] + 1, 'rate_percent' => (int) $m[4]]]],
             'excerpts' => [$m[0]], 'confidence' => 0.8, 'extractor' => 'overtime_v1',
             'note' => preg_match('/(\d+) heures par semaine/u', $text, $w) ? "the text's weekly reference is {$w[1]} h" : null]];
+    }
+
+    /**
+     * ADR-927 — overtime tranches written other ways :
+     *  « 25 % pour chacune des 8 premières heures supplémentaires … 50 % » / « égal à 25 % pour les 8 premières …, et de 50 %
+     *  pour les suivantes » : RELATIVE to the legal (or equivalent) duration ; « de 36 heures à 43 heures : majorées à 25 % ;
+     *  de 44 heures à 48 heures : majorées à 50 % » : absolute hours (an upper bound is kept : beyond it, nothing is said).
+     */
+    public static function overtimeTranches(string $text, array $topics): array
+    {
+        $t = preg_replace('/\s+/u', ' ', $text);
+        if (preg_match('/(\d+) ?% pour (?:chacune des|les) (\d+|huit) premières heures supplémentaires(?:\.|,)? ?(?:Les heures suivantes donnent lieu à une majoration de|et de) (\d+) ?%/u', $t, $m)) {
+            return [['domain' => 'workforce_payroll', 'rule_type' => 'overtime', 'rule_key' => 'overtime_premium',
+                'value' => ['relative_to' => 'legal_duration', 'tiers' => [['first_hours' => self::number($m[2]), 'rate_percent' => (int) $m[1]], ['rate_percent' => (int) $m[3]]]],
+                'excerpts' => [self::excerpt($text, $m[0])], 'confidence' => 0.85, 'extractor' => 'overtime_relative_v1']];
+        }
+        if (preg_match('/de (\d+) heures à (\d+) heures ?: majorées à (\d+) ?% ?; ?(?:― |- )?de (\d+) heures à (\d+) heures ?: majorées à (\d+) ?%/u', $t, $m)) {
+            return [['domain' => 'workforce_payroll', 'rule_type' => 'overtime', 'rule_key' => 'overtime_premium',
+                'value' => ['tiers' => [['from_hour' => (int) $m[1], 'to_hour' => (int) $m[2], 'rate_percent' => (int) $m[3]], ['from_hour' => (int) $m[4], 'to_hour' => (int) $m[5], 'rate_percent' => (int) $m[6]]]],
+                'excerpts' => [self::excerpt($text, $m[0])], 'confidence' => 0.85, 'extractor' => 'overtime_ranges_v1']];
+        }
+
+        return [];
+    }
+
+    /**
+     * ADR-927 — night-work counterparts : the rate, its FORM (pay / rest / pay or rest — never assumed to be pay), its own
+     * window when the text gives one, and who it covers when the sentence says it (exceptional night work = a contract
+     * without night work ; exclusive night assignment = night work in the contract).
+     */
+    public static function nightPremium(string $text, array $topics): array
+    {
+        $t = preg_replace('/\s+/u', ' ', $text);
+        $out = [];
+        $push = function (array $value, string $match, float $conf, string $ex, ?array $population = null) use (&$out, $text) {
+            $out[] = array_filter(['domain' => 'workforce', 'rule_type' => 'night_work', 'rule_key' => 'night_work_premium', 'value' => $value, 'excerpts' => [self::excerpt($text, $match)],
+                'confidence' => $conf, 'extractor' => $ex, 'population' => $population], fn ($v) => $v !== null);
+        };
+        if (preg_match('/les heures accomplies entre (\d+) heures et (\d+) heures(?: du matin)? donneront lieu à une majoration égale à (\d+) ?%/u', $t, $m)) {
+            $push(['rate_bps' => (int) $m[3] * 100, 'form' => 'pay', 'window' => ['start' => sprintf('%02d:00', $m[1]), 'end' => sprintf('%02d:00', $m[2])]], $m[0], 0.8, 'night_premium_window_v1',
+                preg_match('/à titre exceptionnel/u', $t) ? ['night_work' => ['none']] : null);
+        }
+        if (preg_match('/dont le contrat de travail ne prévoit aucune activité au cours de la période de nuit bénéficie, en cas de travail exceptionnel de nuit et pour chaque heure comprise dans la période de nuit, d\'une majoration de (\d+) ?%/u', $t, $m)) {
+            $push(['rate_bps' => (int) $m[1] * 100, 'form' => 'pay'], $m[0], 0.85, 'night_premium_exceptional_v1', ['night_work' => ['none']]);
+        }
+        if (preg_match('/donnent lieu à contrepartie pécuniaire ou sous forme de repos lorsque la durée journalière continue de travail de nuit est supérieure à une heure, à raison de (\d+) ?% de leur durée/u', $t, $m)) {
+            $push(['rate_bps' => (int) $m[1] * 100, 'form' => 'pay_or_rest', 'min_continuous_minutes' => 60], $m[0], 0.85, 'night_counterpart_v1');
+        }
+        if (preg_match('/affectation exclusive à des services de nuit, les heures d\'amplitude entre (\d+) heures et (\d+) heures ouvrent droit à un repos de (\d+) ?%/u', $t, $m)) {
+            $push(['rate_bps' => (int) $m[3] * 100, 'form' => 'rest', 'basis' => 'amplitude', 'window' => ['start' => sprintf('%02d:00', $m[1]), 'end' => sprintf('%02d:00', $m[2])]], $m[0], 0.8,
+                'night_rest_exclusive_v1', ['night_work' => ['contractual']] + (preg_match('/personnels ambulanciers dont le contrat/u', $t) ? ['sub_sectors' => ['transport_sanitaire']] : [])); // the sentence names them
+        }
+
+        return $out;
+    }
+
+    /** ADR-927 — the conventional night period (never a sentence that only restates the law : « … par la loi ») */
+    public static function nightWindow(string $text, array $topics): array
+    {
+        $t = preg_replace('/\s+/u', ' ', $text);
+        if (! preg_match('/Est considéré comme travail de nuit tout travail effectué dans la période de (\d+) heures à (\d+) heures(?: du matin)?(?! par la loi)/u', $t, $m)) {
+            return [];
+        }
+        $ex = [self::excerpt($text, $m[0])];
+
+        return [['domain' => 'workforce', 'rule_type' => 'night_work', 'rule_key' => 'night_work_start', 'value' => ['amount' => sprintf('%02d:00', $m[1])], 'excerpts' => $ex, 'confidence' => 0.85, 'extractor' => 'night_window_v1'],
+            ['domain' => 'workforce', 'rule_type' => 'night_work', 'rule_key' => 'night_work_end', 'value' => ['amount' => sprintf('%02d:00', $m[2])], 'excerpts' => $ex, 'confidence' => 0.85, 'extractor' => 'night_window_v1']];
+    }
+
+    /** ADR-927 — paid leave added by seniority : « - 1 jour après 10 ans d'ancienneté … » (+ prorata / before rounding when said) */
+    public static function seniorityLeave(string $text, array $topics): array
+    {
+        $t = preg_replace('/\s+/u', ' ', $text);
+        if (! preg_match('/congé supplémentaire d\'ancienneté sera accordé dans les conditions suivantes ?:((?: ?- ?\d+ jours? après \d+ ans d\'ancienneté dans l\'entreprise ?[;.])+)/u', $t, $m)) {
+            return [];
+        }
+        preg_match_all('/(\d+) jours? après (\d+) ans/u', $m[1], $tiers, PREG_SET_ORDER);
+        $before = preg_match('/cette majoration s\'applique au prorata et intervient avant application de la règle de l\'arrondi/u', $t, $b);
+        $value = ['tiers' => array_map(fn ($x) => ['min_years' => (int) $x[2], 'days' => (int) $x[1]], $tiers), 'basis' => 'ouvrables', 'granted_at' => 'acquisition_period_end',
+            'prorata' => (bool) $before, 'before_rounding' => (bool) $before];
+
+        return [['domain' => 'workforce_leave', 'rule_type' => 'leave', 'rule_key' => 'annual_leave_seniority', 'value' => $value,
+            'excerpts' => array_values(array_filter([self::excerpt($text, $m[0]), $before ? self::excerpt($text, $b[0]) : null])), 'confidence' => 0.85, 'extractor' => 'seniority_leave_v1',
+            'note' => 'unit not stated in the clause : read as the convention\'s paid-leave unit (to confirm)']];
+    }
+
+    /** the excerpt as written in the article (whitespace of the original kept) — grounding compares with the raw text */
+    private static function excerpt(string $raw, string $normalised): string
+    {
+        $re = '/'.implode('\s+', array_map(fn ($w) => preg_quote($w, '/'), preg_split('/\s+/u', trim($normalised)))).'/u';
+
+        return preg_match($re, $raw, $m) ? $m[0] : $normalised;
     }
 
     /** daily / weekly rest : keys read by the working-time engine */

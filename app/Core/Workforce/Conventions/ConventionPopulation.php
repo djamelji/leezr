@@ -19,12 +19,29 @@ use Illuminate\Support\Collection;
  */
 final class ConventionPopulation
 {
-    /** @return array{category: ?string, work_model: ?string, time_basis: ?string} */
-    public static function profile(?EmploymentContract $contract): array
+    /** ADR-927 — population dimensions a provision may target, and the profile key that answers each */
+    public const DIMENSIONS = ['categories' => 'category', 'work_models' => 'work_model', 'time_bases' => 'time_basis', 'staff_groups' => 'staff_group', 'night_work' => 'night_work',
+        'sub_sectors' => 'sub_sector', 'territories' => 'territory'];
+
+    /**
+     * @return array{category: ?string, work_model: ?string, time_basis: ?string, staff_group: ?string, night_work: ?string}
+     * ADR-927 : `staff_group` (driving / sedentary staff) and `night_work` (night work in the contract : contractual / none)
+     * are read from the contract's declared population (metadata.population) — unknown = null : a provision targeting them is
+     * UNVERIFIABLE for that person, never applied by default.
+     */
+    public static function profile(?EmploymentContract $contract, ?\App\Core\Models\Company $company = null): array
     {
         $cat = $contract?->category_ref_id ? ConventionCategory::query()->whereKey($contract->category_ref_id)->value('key') : null;
+        $declared = (array) (($contract?->metadata ?? [])['population'] ?? []);
 
-        return ['category' => $cat ? mb_strtolower($cat) : null, 'work_model' => $contract?->work_model_key, // a package has no full / part time base : « not applicable » (a part-time provision EXCLUDES it, never « unknown »)
+        // the sub-sector : declared on the contract, else its establishment's / company's convention scope (tenant-bound)
+        $company ??= $contract?->company_id ? \App\Core\Models\Company::withoutGlobalScopes()->find($contract->company_id) : null; // ADR-927 : the company also without a contract
+        $sub = $declared['sub_sector'] ?? ($company ? self::scopeOf($company, $contract) : null);
+
+        $territory = $declared['territory'] ?? ($company ? app(\App\Core\Workforce\Services\WorkforceRuleResolver::class)->subdivisionFor($company, $contract) : null);
+
+        return ['staff_group' => $declared['staff_group'] ?? null, 'night_work' => $declared['night_work'] ?? null, 'sub_sector' => $sub, 'territory' => $territory,
+            'category' => $cat ? mb_strtolower($cat) : null, 'work_model' => $contract?->work_model_key, // a package has no full / part time base : « not applicable » (a part-time provision EXCLUDES it, never « unknown »)
             'time_basis' => $contract === null ? null : ($contract->work_model_key === 'horaire' ? $contract->time_basis : 'not_applicable')];
     }
 
@@ -35,7 +52,7 @@ final class ConventionPopulation
     public static function select(Collection $rules, array $profile): array
     {
         $latest = $rules->sortByDesc(fn ($r) => [$r->effective_from?->toDateString(), $r->id])->unique(fn ($r) => (string) $r->population_key)->values();
-        $map = ['categories' => 'category', 'work_models' => 'work_model', 'time_bases' => 'time_basis'];
+        $map = self::DIMENSIONS;
         $candidates = [];
         foreach ($latest as $r) {
             $pop = $r->population ?? [];
@@ -75,6 +92,31 @@ final class ConventionPopulation
         }
 
         return ['rule' => $verdict === 'selected' ? $latest->firstWhere('id', $winner['rule_id']) : null, 'verdict' => $verdict, 'candidates' => $candidates];
+    }
+
+    /**
+     * ADR-927 — the sub-sector (annex) filter, the SAME for every reader : a provision limited to a sub-sector applies only
+     * to a contract whose establishment (else company) declared that sub-sector ; a company without one never receives it.
+     */
+    public static function inScope(Collection $rules, ?\App\Core\Models\Company $company, ?EmploymentContract $contract): Collection
+    {
+        $scope = self::scopeOf($company, $contract);
+
+        return $rules->filter(fn ($r) => ! $r->annex || self::scopeSlug((string) $r->annex) === $scope)->values();
+    }
+
+    public static function scopeOf(?\App\Core\Models\Company $company, ?EmploymentContract $contract): ?string
+    {
+        // tenant-bound : an establishment is read only within the company concerned
+        $est = $contract?->establishment_id && $company?->id ? \App\Core\Workforce\Establishment::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $contract->establishment_id)->first() : null;
+
+        return ($est?->convention_scope ?: null) ?? ($company?->convention_scope ?: null);
+    }
+
+    /** the stable key of a sub-sector label (the same on the provision's annex and on the company) */
+    public static function scopeSlug(string $label): string
+    {
+        return mb_substr(\Illuminate\Support\Str::slug(preg_replace("/^(entreprises?|activités?) (exerçant des activités de |de |d')?/iu", '', trim($label)), '_', 'fr'), 0, 48);
     }
 
     /**

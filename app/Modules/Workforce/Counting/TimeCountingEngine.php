@@ -67,6 +67,18 @@ final class TimeCountingEngine
                 return ['minutes' => $minutes, 'rate_bps' => null, 'status' => 'unverifiable', 'origin' => self::origin($key, $r)];
             }
             $v = (array) $r['value'];
+            // ADR-927 — a conventional counterpart is valued only when Leezr can apply it as written : paid (never a rest
+            // or a choice turned into pay), on the same window as the measured night, without a continuity condition the
+            // aggregated minutes cannot prove. Otherwise : to decide, with the precise reason.
+            $reason = match (true) {
+                in_array($v['form'] ?? 'pay', ['rest', 'pay_or_rest'], true) => 'counterpart_form_'.$v['form'],
+                isset($v['min_continuous_minutes']) => 'continuity_unverifiable',
+                isset($v['window']) && $measure === 'night_minutes' && $this->nightWindowDiffers($company, $contract, $to, (array) $v['window']) => 'premium_window_differs',
+                default => null,
+            };
+            if ($reason !== null) {
+                return ['minutes' => $minutes, 'rate_bps' => null, 'status' => 'unverifiable', 'reason' => $reason, 'origin' => self::origin($key, $r)];
+            }
             $byDate = collect((array) ($v['exceptions'] ?? []))->filter(fn ($e) => isset($e['date'], $e['rate_bps']))->keyBy('date');
             $parts = [];
             foreach ($lines as $date => $l) {
@@ -211,6 +223,14 @@ final class TimeCountingEngine
         }
 
         return ['minutes' => $minutes, 'tranches' => $out, 'status' => ($left > 0 || collect($out)->contains(fn ($t) => $t['rate_bps'] === null)) ? 'unverifiable' : 'computed'];
+    }
+
+    /** ADR-927 — the measured night window (the one the timesheet used) vs the premium's own window */
+    private function nightWindowDiffers(Company $company, $contract, string $date, array $window): bool
+    {
+        $w = app(\App\Core\Workforce\Services\WorkforceRuleResolver::class)->resolveWorkTimeRules($company, \Illuminate\Support\Carbon::parse($date), $contract);
+
+        return ($w['night_work_start']['value'] ?? null) !== ($window['start'] ?? null) || ($w['night_work_end']['value'] ?? null) !== ($window['end'] ?? null);
     }
 
     public static function origin(string $key, array $r): array

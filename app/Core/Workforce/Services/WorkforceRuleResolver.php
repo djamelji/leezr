@@ -502,11 +502,12 @@ class WorkforceRuleResolver
             ->forRule($spec['cc'])
             ->activeAt($at)
             ->get();
+        $rules = \App\Core\Workforce\Conventions\ConventionPopulation::inScope($rules, $company, $contract); // ADR-927 : sub-sector
         if ($rules->isEmpty()) {
             return null;
         }
         // ADR-916 : a pending (unvalidated) new version keeps the former validated one applying, flagged — never a silent loss
-        $sel = \App\Core\Workforce\Conventions\ConventionPopulation::selectApplicable($rules, \App\Core\Workforce\Conventions\ConventionPopulation::profile($contract));
+        $sel = \App\Core\Workforce\Conventions\ConventionPopulation::selectApplicable($rules, \App\Core\Workforce\Conventions\ConventionPopulation::profile($contract, $company));
         $population = ['verdict' => $sel['verdict'], 'candidates' => $sel['candidates'], 'convention' => $applicable, 'pending' => $sel['pending']];
         $rule = $sel['rule'];
         if (! $rule) {

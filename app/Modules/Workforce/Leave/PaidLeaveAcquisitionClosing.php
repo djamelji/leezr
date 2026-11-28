@@ -42,8 +42,19 @@ final class PaidLeaveAcquisitionClosing
                 ->whereBetween('period_key', [substr($periodStart, 0, 7), substr($to, 0, 7)])->get()->groupBy('employee_id');
             foreach ($entries as $eid => $list) {
                 $acquired = (int) $list->sum('credit');
-                $rounded = (int) (ceil($acquired / 100) * 100);
-                $rows[] = ['employee_id' => (int) $eid, 'type' => $t->code, 'acquired' => $acquired, 'rounded' => $rounded, 'added' => $rounded - $acquired, 'basis' => PaidLeaveRules::setup($t)['basis']];
+                // ADR-927 — the validated conventional seniority days (granted at the period's end, prorata, BEFORE rounding)
+                $extra = $this->seniority($company, $t, (int) $eid, $to, $acquired);
+                if ($apply && $extra['hundredths'] > 0) {
+                    LeaveLedger::credit(companyId: $company->id, employeeId: (int) $eid, leaveTypeId: $t->id, amount: $extra['hundredths'], entryType: LeaveLedgerEntry::TYPE_GRANT,
+                        periodKey: substr($to, 0, 7), correlationId: (string) Str::uuid(), idempotencyKey: "paid_leave_seniority:{$t->id}:{$eid}:{$periodStart}",
+                        description: "Conventional seniority leave ({$extra['years']} years) : +".($extra['hundredths'] / 100).' — '.$extra['reference'], actorType: 'system',
+                        metadata: ['paid_leave_seniority' => $extra], auditCategory: 'workforce.leave.closing');
+                }
+                $base = $acquired + $extra['hundredths'];
+                $rounded = (int) (ceil($base / 100) * 100);
+                $rows[] = ['employee_id' => (int) $eid, 'type' => $t->code, 'acquired' => $acquired, 'seniority' => $extra['hundredths'], 'rounded' => $rounded, 'added' => $rounded - $base,
+                    'basis' => PaidLeaveRules::setup($t)['basis']];
+                $acquired = $base;
                 if ($apply && $rounded > $acquired) {
                     LeaveLedger::credit(companyId: $company->id, employeeId: (int) $eid, leaveTypeId: $t->id, amount: $rounded - $acquired, entryType: LeaveLedgerEntry::TYPE_ADJUSTMENT,
                         periodKey: substr($to, 0, 7), correlationId: (string) Str::uuid(), idempotencyKey: "paid_leave_round:{$t->id}:{$eid}:{$periodStart}",
@@ -54,5 +65,32 @@ final class PaidLeaveAcquisitionClosing
         }
 
         return ['status' => $reasons ? 'preview' : 'applicable', 'reasons' => $reasons, 'period' => ['from' => $periodStart, 'to' => $to], 'rows' => $rows];
+    }
+
+    /** @return array{hundredths: int, years: int, days: float, reference: ?string} */
+    private function seniority(Company $company, LeaveType $t, int $employeeId, string $to, int $acquired): array
+    {
+        $none = ['hundredths' => 0, 'years' => 0, 'days' => 0.0, 'reference' => null];
+        $e = \App\Core\Workforce\Employee::withoutGlobalScopes()->where('company_id', $company->id)->find($employeeId);
+        $contract = $e?->currentContract;
+        $p = app(\App\Modules\Workforce\Conventions\ConventionalParameters::class)->provision($company, $contract, $to, 'annual_leave_seniority');
+        if (! $e?->hire_date || $p['status'] !== 'applicable') {
+            return $none; // never granted on an unvalidated text
+        }
+        $v = (array) $p['rule']->value;
+        $years = (int) $e->hire_date->diffInYears(\Carbon\Carbon::parse($to));
+        $tier = collect((array) ($v['tiers'] ?? []))->filter(fn ($x) => $years >= (int) $x['min_years'])->sortByDesc('min_years')->first();
+        if (! $tier) {
+            return $none + ['years' => $years];
+        }
+        $setup = PaidLeaveRules::setup($t);
+        $wd = PaidLeaveRules::workDays($company, $contract);
+        $days = PaidLeaveRules::toBasis((float) $tier['days'], (string) ($v['basis'] ?? 'ouvrables'), $setup['basis'], $wd);
+        if (! empty($v['prorata'])) { // « en cas de droits incomplets … au prorata » : acquired / the full yearly right
+            $full = PaidLeaveRules::annualHundredths($t, $company, $contract, $to)['hundredths'];
+            $days = $full > 0 ? $days * min(1, $acquired / $full) : 0;
+        }
+
+        return ['hundredths' => (int) round($days * 100), 'years' => $years, 'days' => round($days, 4), 'reference' => $p['reference']];
     }
 }

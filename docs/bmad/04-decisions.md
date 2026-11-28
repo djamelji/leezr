@@ -31942,3 +31942,15 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 ## ADR-926.1 — Leave engine hardening: company opening days, five weeks, legal rounding at closing (2026-11-28)
 
 **Decision.** The ouvrés equivalence and the ouvrés counting use the COMPANY's opening days only (organisation resolved without contract), never a part-timer's own days. Monthly accruals credit the rounded cumulative exact acquisition of the reference period (no drift; exact amounts kept on entries). The legal rounding up to a whole day (L3141-7, official rule `leave_rounding`) is applied once at the end of the acquisition period by `PaidLeaveAcquisitionClosing` (`leave:round-acquisition`), one idempotent adjustment per person and type, only with validated rules and a closed period. History untouched. Tests `Adr9261LeaveHardeningTest` (3).
+
+## ADR-927 — Conventional extraction in context for IDCC 16, 2216, 1090, 2683 (lot 4 of audit 923, 2026-11-28)
+
+**Decision.**
+- New grounded extractors: relative and ranged overtime tranches, night counterparts (rate, form pay/rest/choice, window, condition), conventional night window (never a restatement of the law), seniority paid leave.
+- Context as population dimensions selected by the existing `ConventionPopulation`: `staff_groups` (roulant/sédentaire), `sub_sectors` (text title; unrecognised non-numeric parenthesis), `territories` (overseas, `FR-RE`…), `night_work` (contract clause), work model / part time from the title; unknown for the person = unverifiable, never the law instead.
+- Same sub-sector filter for the rule resolver, the counting and the conventional parameters (`ConventionPopulation::inScope`, profile with the company).
+- Engines: relative scale on the validated legal duration; night counterpart valued only when paid, same window, no unverifiable continuity condition — else « to decide » with reason; seniority days added at the acquisition closing (prorata, before rounding).
+- `ProvisionExtractionService::reextract`: closes unvalidated proposals no article still proposes, never touches validated ones, keeps the first of two conflicting same-date texts (`held_conflicting_text`); idempotent.
+- Defects fixed from real texts: « 2,5 jours » read 5; forfait-jours rest applied to all; departmental rest applied nationwide; La Réunion ambulance scale applicable to all IDCC 16.
+
+**Consequences.** No migration, no new tab, no second engine. leezr unchanged. Tests `Adr927ConventionExtractionTest` (8); full suite 5328 passed / 13 skipped; build OK. Dossier `docs/bmad/leezr-finition/adr927/`.

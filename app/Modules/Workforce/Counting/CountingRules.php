@@ -22,9 +22,9 @@ final class CountingRules
     {
         $applicable = ApplicableConvention::resolve($company, $contract);
         if ($applicable['id'] ?? null) {
-            $rules = ConventionCollectiveRule::where('convention_collective_id', $applicable['id'])->domain('workforce')->forRule($key)->activeAt($date)->get();
+            $rules = ConventionPopulation::inScope(ConventionCollectiveRule::where('convention_collective_id', $applicable['id'])->domain('workforce')->forRule($key)->activeAt($date)->get(), $company, $contract); // ADR-927
             if ($rules->isNotEmpty()) {
-                $sel = ConventionPopulation::selectApplicable($rules, ConventionPopulation::profile($contract)); // ADR-916
+                $sel = ConventionPopulation::selectApplicable($rules, ConventionPopulation::profile($contract, $company)); // ADR-916
                 if ($sel['rule'] && $sel['rule']->isApplicable()) {
                     return ['usable' => true, 'value' => $sel['rule']->value, 'status' => $sel['pending'] ? 'validated_pending_new_version' : 'validated', 'layer' => 'convention',
                         'reference' => $sel['rule']->reference, 'effective_from' => $sel['rule']->effective_from?->toDateString(), 'pending' => $sel['pending']];
@@ -32,10 +32,13 @@ final class CountingRules
                 if ($sel['rule']) { // ADR-925 : the convention HAS a provision, not validated : the rate is unknown — never the law instead
                     return self::unknown($sel['rule']);
                 }
+                if (in_array($sel['verdict'], ['unverifiable', 'conflict'], true)) { // ADR-927 : a provision may concern this person
+                    return self::population($sel['verdict']);
+                }
             }
             // ADR-922 — the convention's overtime premiums as extracted from its text (workforce_payroll / overtime_premium,
             // « de la Xe à la Ye heure : n % ») ARE its overtime scale : translated here, once, into the engine's shape
-            if ($key === 'overtime_scale' && ($scale = self::conventionOvertimeScale((int) $applicable['id'], $contract, $date))) {
+            if ($key === 'overtime_scale' && ($scale = self::conventionOvertimeScale((int) $applicable['id'], $contract, $date, $company))) {
                 return $scale['usable'] ? self::withLegalFloor($company, $date, $scale) : $scale;
             }
         }
@@ -47,6 +50,12 @@ final class CountingRules
 
         return ['usable' => $status === 'validated', 'value' => $m->value, 'status' => $status, 'layer' => 'market', 'reference' => $m->reference,
             'effective_from' => $m->effective_from?->toDateString()];
+    }
+
+    /** ADR-927 — the person's population cannot be told (or two provisions conflict) : unknown, said with its reason. */
+    private static function population(string $verdict): array
+    {
+        return ['usable' => false, 'value' => null, 'status' => 'convention_population_'.$verdict, 'layer' => 'convention', 'reference' => null, 'effective_from' => null];
     }
 
     /** ADR-925 — a convention provision exists for this population but is not validated : the value is unknown. */
@@ -75,18 +84,41 @@ final class CountingRules
     }
 
     /** the validated conventional overtime premiums of the contract's population, as tranches (from / to hours, rate) */
-    private static function conventionOvertimeScale(int $conventionId, ?EmploymentContract $contract, string $date): ?array
+    private static function conventionOvertimeScale(int $conventionId, ?EmploymentContract $contract, string $date, ?Company $company = null): ?array
     {
-        $rules = ConventionCollectiveRule::where('convention_collective_id', $conventionId)->domain('workforce_payroll')->forRule('overtime_premium')->activeAt($date)->get();
+        $rules = ConventionPopulation::inScope(ConventionCollectiveRule::where('convention_collective_id', $conventionId)->domain('workforce_payroll')->forRule('overtime_premium')->activeAt($date)->get(),
+            $company, $contract); // ADR-927
         if ($rules->isEmpty()) {
             return null;
         }
-        $sel = ConventionPopulation::selectApplicable($rules, ConventionPopulation::profile($contract));
+        $sel = ConventionPopulation::selectApplicable($rules, ConventionPopulation::profile($contract, $company));
         if (! $sel['rule']) {
-            return null; // no provision for this population : the supplementary law applies
+            // ADR-927 : a provision whose population cannot be verified (territory, staff, sub-sector unknown) or two
+            // conflicting ones : unknown — the law is used only when NO provision concerns this person
+            return in_array($sel['verdict'], ['unverifiable', 'conflict'], true) ? self::population($sel['verdict']) : null;
         }
         if (! $sel['rule']->isApplicable()) {
             return self::unknown($sel['rule']); // ADR-925 : provided by the convention, not validated : unknown, never the law instead
+        }
+        // ADR-927 — tranches written relative to the legal (or equivalent) duration : « the first 8 overtime hours »
+        if (($sel['rule']->value['relative_to'] ?? null) === 'legal_duration') {
+            $base = $company ? self::hours(self::read($company, $contract, $date, 'weekly_hours_legal')) : null;
+            if ($base === null) {
+                return ['usable' => false, 'value' => null, 'status' => 'legal_duration_unknown', 'layer' => 'convention', 'reference' => $sel['rule']->reference, 'effective_from' => $sel['rule']->effective_from?->toDateString()];
+            }
+            $tranches = [];
+            $from = $base;
+            foreach ((array) $sel['rule']->value['tiers'] as $t) {
+                $to = isset($t['first_hours']) ? $from + (float) $t['first_hours'] : null;
+                $tranches[] = ['from_hours' => $from, 'to_hours' => $to, 'rate_bps' => (int) round((float) $t['rate_percent'] * 100)];
+                if ($to === null) {
+                    break;
+                }
+                $from = $to;
+            }
+
+            return ['usable' => true, 'value' => ['tranches' => $tranches], 'status' => $sel['pending'] ? 'validated_pending_new_version' : 'validated', 'layer' => 'convention',
+                'reference' => $sel['rule']->reference, 'effective_from' => $sel['rule']->effective_from?->toDateString(), 'pending' => $sel['pending'], 'derived_from' => 'overtime_premium'];
         }
         $tranches = collect((array) ($sel['rule']->value['tiers'] ?? []))->filter(fn ($t) => is_numeric($t['from_hour'] ?? null) && is_numeric($t['rate_percent'] ?? null))
             ->sortBy('from_hour')->map(fn ($t) => ['from_hours' => (float) $t['from_hour'] - 1, 'to_hours' => isset($t['to_hour']) && $t['to_hour'] !== null ? (float) $t['to_hour'] : null,
