@@ -1,10 +1,12 @@
 <script setup>
+import { useDisplay } from 'vuetify'
 // ADR-922 — a compliance configuration as OPERATIONAL parameters : each value, where it comes from, whether it is applied
 // (validated) or only shown (to verify / to decide), and the control of the software that really uses it. Shared by the
 // Platform (what a company of the trade receives) and the Company (what it has) ; presentation only, no Platform word.
 // ADR-930 : `canReview` shows the reviewer's direct access on a row to verify ; the `actions` slot lets a host add a row action
 const props = defineProps({ data: { type: Object, default: null }, canReview: { type: Boolean, default: false } })
 const emit = defineEmits(['review'])
+const { smAndDown } = useDisplay() // ADR-931 : stacked rows on a phone (the table would hide the legal state)
 const { locale } = useI18n()
 const day = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 const { t, te } = useI18n()
@@ -105,7 +107,81 @@ const rows = g => props.data?.groups?.[g] || []
           </VChip>
         </VExpansionPanelTitle>
         <VExpansionPanelText>
-          <VTable density="compact">
+          <VList
+            v-if="smAndDown"
+            density="compact"
+            class="pa-0"
+          >
+            <VListItem
+              v-for="p in rows(g)"
+              :key="p.key"
+              class="px-0 border-b"
+              :data-test="`compliance-param-${p.key}`"
+            >
+              <VListItemTitle class="text-wrap font-weight-medium">
+                {{ label(p) }}
+              </VListItemTitle>
+              <div class="text-body-2">
+                {{ value(p) }}
+              </div>
+              <div
+                v-if="p.reference || p.effective_from"
+                class="text-caption text-medium-emphasis text-wrap"
+              >
+                {{ [p.reference, p.effective_from ? t('complianceConfig.since', { d: day(p.effective_from) }) : null].filter(Boolean).join(' · ') }}
+              </div>
+              <div class="d-flex flex-wrap gap-1 mt-1">
+                <VChip
+                  v-if="p.source && !['own', 'software_default'].includes(p.status)"
+                  size="x-small"
+                  label
+                  variant="tonal"
+                  :color="SOURCE[p.source]"
+                >
+                  {{ t(`complianceConfig.source.${p.source}`) }}
+                </VChip>
+                <VChip
+                  size="x-small"
+                  label
+                  variant="tonal"
+                  :color="STATUS[p.status]"
+                >
+                  {{ t(`complianceConfig.status.${p.status}`) }}
+                </VChip>
+              </div>
+              <div
+                v-if="p.why"
+                class="text-caption text-medium-emphasis"
+              >
+                {{ t(`complianceConfig.why.${p.why}`, p.why) }}
+              </div>
+              <div
+                v-if="p.controls?.length"
+                class="text-caption text-medium-emphasis"
+              >
+                {{ t('complianceConfig.controlledBy', { list: p.controls.map(c => t(`complianceConfig.control.${c}`)).join(', ') }) }}
+              </div>
+              <VBtn
+                v-if="canReview && p.review"
+                size="x-small"
+                variant="text"
+                color="primary"
+                class="px-0"
+                prepend-icon="tabler-gavel"
+                @click="emit('review', p.review)"
+              >
+                {{ t('complianceConfig.review') }}
+              </VBtn>
+              <slot
+                name="actions"
+                :p="p"
+              />
+            </VListItem>
+          </VList>
+          <VTable
+            v-else
+            density="compact"
+          >
             <thead>
               <tr>
                 <th>{{ t('complianceConfig.col.param') }}</th>
@@ -132,7 +208,7 @@ const rows = g => props.data?.groups?.[g] || []
                 <td>
                   <!-- ADR-930 : origin, legal state, effective control and the reviewer's access, in one cell (readable on a phone) -->
                   <VChip
-                    v-if="p.source"
+                    v-if="p.source && !['own', 'software_default'].includes(p.status)"
                     size="x-small"
                     label
                     variant="tonal"

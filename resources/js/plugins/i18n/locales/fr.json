@@ -17159,5 +17159,11 @@
     },
     "exceptions": "Exceptions ({n})",
     "settings": "Réglages du métier"
+  },
+  "companyConfig": {
+    "title": "Votre configuration",
+    "hint": "Ce que Leezr applique pour votre métier et votre convention confirmée : chaque paramètre, son origine, sa date, son état juridique et le contrôle qui l'utilise. Les valeurs héritées suivent d'elles-mêmes les changements validés ; vos réglages propres conformes sont conservés.",
+    "customised": "{n} réglage(s) propre(s)",
+    "notCompliant": "{n} réglage(s) à corriger"
   }
 }

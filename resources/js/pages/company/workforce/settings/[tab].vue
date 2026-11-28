@@ -12,7 +12,6 @@ import SignatureSettingsSection from './_SignatureSettingsSection.vue'
 import TimeTrackingSection from './_TimeTrackingSection.vue'
 import ActsSection from './_ActsSection.vue'
 import ConventionChangesSection from './_ConventionChangesSection.vue'
-import ConventionRuleSources from './_ConventionRuleSources.vue'
 import ConventionCompliance from './_ConventionCompliance.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
@@ -339,8 +338,8 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
             />
             <!-- ADR-921 : where each rule comes from ; inherited values follow the convention by themselves -->
             <!-- ADR-922 : the compliance configuration the company received (operational parameters, controls) -->
-            <ConventionCompliance />
-            <ConventionRuleSources :can-manage="canManage" />
+            <!-- ADR-931 : ONE list « Votre configuration » (resolved parameters + the company's own settings on the same rows) -->
+            <ConventionCompliance :can-manage="canManage" />
             <ConventionChangesSection :can-manage="canManage" />
           </VWindowItem>
 

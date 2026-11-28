@@ -79,7 +79,7 @@ const leaveDays = d => {
 const openReview = r => {
   if (r.kind === 'convention')
     review.value = { conventionId: r.convention_id, ruleKey: r.rule_key }
-  else router.push({ path: `/platform/markets/${r.market_key}`, query: { tab: 'rules', q: (r.reference || '').replace(/^Code du travail /, '').split(' (')[0] } })
+  else router.push({ path: `/platform/markets/${r.market_key}`, query: { rule: (r.reference || '').replace(/^Code du travail /, '').split(' (')[0] } })
 }
 </script>
 

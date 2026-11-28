@@ -77,10 +77,11 @@ class ConventionSetupController extends Controller
     }
 
     /** ADR-922 — the company's compliance configuration (inherited from its confirmed convention), per category / establishment */
-    public function compliance(Request $request, \App\Modules\Workforce\Conventions\ReferenceConfiguration $reference): JsonResponse
+    /** ADR-931 — « Votre configuration » : the resolved parameters with the company's own settings on the same rows */
+    public function compliance(Request $request, \App\Modules\Workforce\Conventions\CompanyConfiguration $configuration): JsonResponse
     {
         $d = $request->validate(['establishment_id' => ['nullable', 'integer'], 'category' => ['nullable', 'string', 'max:60']]);
 
-        return response()->json($reference->build(['company' => $request->attributes->get('company'), 'category' => $d['category'] ?? null, 'establishment_id' => $d['establishment_id'] ?? null]));
+        return response()->json($configuration->build($request->attributes->get('company'), isset($d['establishment_id']) ? (int) $d['establishment_id'] : null, $d['category'] ?? null));
     }
 }

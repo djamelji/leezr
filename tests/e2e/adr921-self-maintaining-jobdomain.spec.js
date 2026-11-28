@@ -39,10 +39,11 @@ test('Company : each rule says where it comes from ; inherited rules need nothin
   test.setTimeout(2 * 60 * 1000)
   await loginCompany(page, 'owner@leezr.test', PASSWORD)
   await page.goto('/company/workforce/settings/convention', { waitUntil: 'networkidle' })
-  const card = page.locator('[data-test="rule-sources"]')
+  // ADR-931 : ONE list « Votre configuration » — each parameter with its origin, and the own setting on the same row
+  const card = page.locator('[data-test="company-compliance"]')
   await expect(card).toBeVisible({ timeout: 30000 })
-  await page.locator('[data-test="rule-sources-all"] input').check()
-  await expect(card.locator('[data-test^="rule-source-"]').first()).toBeVisible()
+  await expect(card.locator('[data-test^="compliance-param-"]').first()).toBeVisible()
+  await expect(page.locator('[data-test="rule-sources"]')).toHaveCount(0)
   await expect(card).not.toContainText(/JobDomain|Preset|Platform|Market/)
 })
 
