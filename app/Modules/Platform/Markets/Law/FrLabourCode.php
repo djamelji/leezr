@@ -149,13 +149,32 @@ final class FrLabourCode
                 return ($m = self::match($t['L3121-64'], '/dans la limite de ([a-zà-ü\- ]+?) jours s\'agissant du forfait en jours/')) ? [['amount' => $n($m[1]), 'unit' => 'days'], ['L3121-64' => $m[0]]] : null;
             }, ['amount' => 'ceiling'], 'days', 'Forfait annuel en jours prévu par accord.', ['Renonciation à des jours de repos (L3121-59)'], []),
 
-            // the Market already carries « annual_leave_days » in another unit (25 working days vs 30 « ouvrables ») : the
-            // official value is extracted and SAID, never published over it — units are normalised first (lot 3)
+            // ADR-926 — paid leave in its legal unit (« ouvrables ») ; the companies counting in « ouvrés » receive the
+            // equivalent by their organisation (PaidLeaveRules) — never a second figure published here
             self::def('annual_leave_days', ['L3141-3'], function ($t) use ($n) {
                 $m = self::match($t['L3141-3'], '/congé de deux jours et demi ouvrables par mois de travail effectif .{0,90}?ne peut excéder ([a-zà-ü\- ]+?) jours ouvrables/');
 
                 return $m ? [['amount' => $n($m[1]), 'unit' => 'days', 'basis' => 'ouvrables', 'days_per_month' => 2.5], ['L3141-3' => $m[0]]] : null;
-            }, ['amount' => 'floor'], 'days', 'Par période de référence, chez le même employeur.', [], ['leave_accrual'], 'unit_basis'),
+            }, ['amount' => 'floor'], 'days', 'Par mois de travail effectif chez le même employeur ; 4 semaines ou 24 jours de travail = un mois (L3141-4) ; temps partiel : mêmes droits.', ['Majoration par accord : âge, ancienneté, handicap (L3141-10)'], ['leave_accrual', 'leave_request']),
+
+            self::def('leave_reference_period', ['R3141-4'], function ($t) {
+                $m = self::match($t['R3141-4'], '/le point de départ de la période prise en compte pour le calcul du droit au congé est fixé au 1er juin de chaque année/');
+
+                return $m ? [['start' => '06-01'], ['R3141-4' => $m[0]]] : null;
+            }, ['start' => 'supplementary'], 'date', 'À défaut d\'accord (L3141-10).', ['Professions affiliées à une caisse de congés : 1er avril'], ['leave_accrual']),
+
+            // which absences acquire, reduce or suspend : the Leezr categories mapped on L3141-5 (to be confirmed by the reviewer)
+            self::def('leave_accrual_suspension', ['L3141-5', 'L3141-5-1', 'L3141-6'], function ($t) use ($n) {
+                $a = self::match($t['L3141-5'], '/1° Les périodes de congé payé ; 2° Les périodes de congé de maternité, de paternité et d\'accueil de l\'enfant et d\'adoption/');
+                $b = self::match($t['L3141-5'], '/5° Les périodes pendant lesquelles l\'exécution du contrat de travail est suspendue pour cause d\'accident du travail ou de maladie professionnelle/');
+                $c = self::match($t['L3141-5-1'], '/est de ([a-zà-ü\- ]+?) jours ouvrables par mois, dans la limite d\'une attribution, à ce titre, de ([a-zà-ü\- ]+?) jours ouvrables par période de référence/');
+                $d = self::match($t['L3141-6'], '/ne peut avoir pour effet d\'entraîner une réduction de ses droits à congé plus que proportionnelle à la durée de cette absence/');
+
+                return $a && $b && $c && $d ? [['categories' => ['personal', 'unauthorized', 'other'],
+                    'reduced' => [['category' => 'sickness', 'days_per_month' => $n($c[1]), 'basis' => 'ouvrables', 'reference_period_cap' => $n($c[2])]],
+                    'assimilated' => ['paid_leave', 'family_event', 'work_accident', 'commute_accident', 'authorized', 'training', 'medical_appointment']],
+                    ['L3141-5' => $a[0], 'L3141-5-1' => $c[0], 'L3141-6' => $d[0]]] : null;
+            }, ['categories' => 'floor'], 'days', 'Absences assimilées (congés, maternité/paternité/adoption, AT/MP) : acquisition entière ; maladie non professionnelle : 2 jours ouvrables par mois, 24 au plus par période ; autres absences : réduction proportionnelle seulement.', ['Stipulations conventionnelles plus favorables'], ['leave_accrual']),
         ];
     }
 

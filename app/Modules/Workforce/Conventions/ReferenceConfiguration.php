@@ -96,9 +96,19 @@ final class ReferenceConfiguration
         }
 
         // leave : paid leave (unit to decide when the convention counts in another unit), family events (controlled)
-        $annual = $this->params->provision($probe, $contract, $date, 'annual_leave');
-        $groups['leave'][] = ['key' => 'annual_leave', 'value' => $annual['rule']?->value, 'source' => 'convention',
-            'status' => $annual['status'] === 'applicable' ? 'to_decide' : $this->status($annual['status']), 'controls' => ['leave_accrual'], 'reference' => $annual['reference'], 'why' => $annual['status'] === 'applicable' ? 'unit_basis' : null];
+        // ADR-926 — paid leave from its ONE reader (one vocabulary : ouvrables / ouvrés, equivalence by the organisation) ;
+        // « applied » once the company's paid-leave type follows it (its basis chosen), « to decide » until then
+        $pl = \App\Modules\Workforce\Leave\PaidLeaveRules::rule($probe, $contract, $date);
+        $plType = $company ? \App\Core\Workforce\LeaveType::withoutGlobalScopes()->where('company_id', $company->id)->where(fn ($q) => $q->where('category', 'paid_leave')->orWhere('code', 'annual_leave'))
+            ->whereNull('archived_at')->orderBy('id')->get()->first(fn ($t) => \App\Modules\Workforce\Leave\PaidLeaveRules::setup($t) !== null) : null;
+        $wd = \App\Modules\Workforce\Leave\PaidLeaveRules::workDays($probe, $contract);
+        $groups['leave'][] = ['key' => 'annual_leave', 'value' => $pl['usable'] ? ['annual_days' => $pl['annual_days'], 'basis' => $pl['basis'],
+            'equivalent' => ['ouvrables' => round(\App\Modules\Workforce\Leave\PaidLeaveRules::toBasis($pl['annual_days'], $pl['basis'], 'ouvrables', $wd), 2),
+                'ouvres' => round(\App\Modules\Workforce\Leave\PaidLeaveRules::toBasis($pl['annual_days'], $pl['basis'], 'ouvres', $wd), 2)], 'work_days' => $wd,
+            'company_basis' => $plType ? \App\Modules\Workforce\Leave\PaidLeaveRules::setup($plType)['basis'] : null] : null,
+            'source' => $pl['layer'] === 'convention' ? 'convention' : 'law',
+            'status' => ! $pl['usable'] ? 'to_review' : ($plType ? 'applied' : ($company ? 'to_decide' : 'provided')), 'controls' => $plType ? ['leave_accrual', 'leave_request'] : [],
+            'reference' => $pl['reference'], 'why' => ! $pl['usable'] ? null : ($plType ? null : 'choose_basis')];
         $events = $this->params->provision($probe, $contract, $date, 'exceptional_leave');
         foreach (collect((array) ($events['rule']?->value['events'] ?? []))->unique('event') as $e) {
             $groups['leave'][] = ['key' => 'event:'.$e['event'], 'label' => $e['label'], 'value' => ['days' => $e['days'], 'min_seniority_months' => $e['min_seniority_months'] ?? 0],

@@ -229,7 +229,7 @@ class ComputePayrollUseCase
                     if ($pr['status'] === 'computed') {
                         $premiumParts[$kind] = ['minutes' => $pr['minutes'], 'tranches' => $pr['tranches'] ?? [['rate_bps' => (int) $pr['rate_bps'], 'minutes' => $pr['minutes']]], 'origin' => $pr['origin']];
                     } else {
-                        $lineAnomalies[] = ['type' => 'premium_rate_not_established', 'severity' => 'warning', 'kind' => $kind, 'minutes' => $pr['minutes'], 'rate_bps' => null,
+                        $lineAnomalies[] = ['type' => 'premium_rate_not_established', 'severity' => 'warning', 'kind' => $kind, 'minutes' => $pr['minutes'], 'rate_bps' => null, 'priority' => true,
                             'reason' => $pr['reason'] ?? ($pr['origin']['status'] ?? null),
                             'message' => __('time_policy.payroll_premium_rate_missing', ['hours' => round($pr['minutes'] / 60, 2), 'kind' => __('time_policy.premium_kind.'.$kind)])];
                     }
@@ -242,7 +242,13 @@ class ComputePayrollUseCase
                     $basis = $c4 ? ['c4_rate_not_validated'] : ($timesheetLines->pluck('metadata')->map(fn ($m) => $m['overtime_basis']['daily_source'] ?? null)->filter()->unique()->values()->all() ?: ['not_recorded']);
                     $lineAnomalies[] = ['type' => 'overtime_unqualified', 'severity' => 'warning', 'minutes' => $unqualifiedOvertime, 'basis' => $basis,
                         'missing_variables' => $c4 ? ['validated_rate'] : ['qualification', 'validated_rate'],
-                        'message' => __($c4 ? 'time_policy.payroll_overtime_unrated' : 'time_policy.payroll_overtime_unqualified', ['hours' => round($unqualifiedOvertime / 60, 2)])];
+                        // ADR-926 — hours between the legal threshold and an agreement scale starting higher (IDCC 16 art. 12 :
+                        // « 39 h », the former legal duration) : equivalence hours for driving staff, or overtime for the others —
+                        // the regime depends on the job, never decided here, never paid by default
+                        'cause' => $c4 && collect($c4Tranches)->contains(fn ($t) => $t['rate_bps'] === null && ($t['to'] ?? null) !== null) ? 'below_agreement_scale' : null,
+                        'priority' => true,
+                        'message' => __($c4 ? 'time_policy.payroll_overtime_unrated' : 'time_policy.payroll_overtime_unqualified', ['hours' => round($unqualifiedOvertime / 60, 2)])
+                            .($c4 && collect($c4Tranches)->contains(fn ($t) => $t['rate_bps'] === null && ($t['to'] ?? null) !== null) ? ' '.__('time_policy.payroll_below_agreement_scale') : '')];
                 }
                 // R1.1 — hours an earlier closed period carried forward : still owed, still to qualify
                 if ($carried = \App\Modules\Workforce\Payroll\PayrollCarriedHours::for((int) $run->company_id, (int) $employee->id, $periodFrom)) {

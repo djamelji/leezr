@@ -14406,7 +14406,8 @@
       "access": "Access to confirm",
       "absence_policy": "Absence policies to confirm",
       "convention_change": "Agreement changes to decide",
-      "convention_incompatible": "Settings to fix (agreement)"
+      "convention_incompatible": "Settings to fix (agreement)",
+      "payroll_hours_to_decide": "Hours and premiums to decide (payroll)"
     },
     "actions": {
       "approve": "Approve",
@@ -14442,7 +14443,8 @@
     "emptyHome": "No decision is waiting for you.",
     "absencePolicy": "« {type} »: policy not confirmed — no supporting document required and no extension possible until it is",
     "conventionChange": "Your collective agreement changes from {date}: your decision is needed",
-    "conventionIncompatible": "One of your settings no longer complies with your agreement since {date}"
+    "conventionIncompatible": "One of your settings no longer complies with your agreement since {date}",
+    "payrollHoursToDecide": "Payroll {period}: {n} employee(s) with hours without a validated rate — to decide before export"
   },
   "swaps": {
     "title": "Give away or swap this shift",
@@ -16914,7 +16916,8 @@
       "unit_basis": "The agreement counts in working days (6/week), the counter in worked days (5/week): the conversion must be decided before applying this right.",
       "convention_provision_unknown": "The law provides no premium, but your agreement may: rate unknown until its provision is validated.",
       "convention_to_review": "Your agreement provides it: awaiting legal validation.",
-      "below_legal_floor": "Agreement rate below the 10 % legal floor: not applied."
+      "below_legal_floor": "Agreement rate below the 10 % legal floor: not applied.",
+      "choose_basis": "Choose the counting basis of your « Paid leave » type (Absences › Types): your balances will be converted with no right lost."
     },
     "control": {
       "planning": "Planning",
@@ -16987,6 +16990,27 @@
     "upToHeadcount": "≤ {n} employees: {p} %",
     "aboveHeadcount": "> {n} employees: {p} %",
     "nightWorker": "{d} night hours at least {w} times/week, or {h} h over {m} months",
-    "overWeeks": "over {n} weeks"
+    "overWeeks": "over {n} weeks",
+    "paidLeave": "{o} « ouvrables » days = {w} working days ({d} days worked per week)",
+    "paidLeaveBasis": {
+      "ouvrables": "counted in « ouvrables » days",
+      "ouvres": "counted in working days"
+    }
+  },
+  "paidLeaveBasis": {
+    "title": "Paid leave counting basis",
+    "hint": "« Ouvrables » days: Monday to Saturday (30 a year); working days: your open days (25 a year for 5 days). Both give the same rights.",
+    "ouvrables": "« Ouvrables » days",
+    "ouvres": "Working days",
+    "inherited": "Follow the applicable rule",
+    "own": "Our yearly right (more favourable)",
+    "rule": "Applicable rule: {n} {basis} a year ({ref}).",
+    "noRule": "No validated rule: the type's current right keeps applying.",
+    "ownBelow": "Your right ({own}) is below the rule ({legal}).",
+    "conversion": "Basis change ({from} → {to}): each balance will be converted by an adjustment entry, with no right lost.",
+    "confirm": "I confirm the conversion of {n} balance(s)",
+    "adopt": "Adopt",
+    "adopted": "Basis adopted; {n} balance(s) converted.",
+    "moreFavourable": "Your current right ({current} days a year) is more favourable than the rule ({legal}): choose « Our yearly right » to keep it."
   }
 }

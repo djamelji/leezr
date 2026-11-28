@@ -139,6 +139,45 @@ class AccrueLeaveUseCase
     }
 
     /**
+     * ADR-926 — one month of a paid-leave type with a setup : (covered − suspended − reduced days) / days of the month of
+     * the monthly right, + the reduced days at their reduced rate, capped over the legal reference period (from its
+     * validated start, else 1 June). Rounded per month to the hundredth ; the basis of the computation is kept on the entry.
+     *
+     * @return array{0: int, 1: array}
+     */
+    private function paidLeaveAmount(LeaveType $type, array $setup, int $companyId, int $employeeId, string $periodKey, array $basis): array
+    {
+        $company = \App\Core\Models\Company::find($companyId);
+        $end = \Carbon\Carbon::parse($periodKey.'-01')->endOfMonth()->toDateString();
+        $contract = isset($basis['contract_id']) ? EmploymentContract::withoutGlobalScopes()->find($basis['contract_id']) : null;
+        $ent = \App\Modules\Workforce\Leave\PaidLeaveRules::annualHundredths($type, $company, $contract, $end);
+        $monthly = $ent['hundredths'] / 12;
+        $dim = max(1, (int) ($basis['days_in_month'] ?? 30));
+        $reducedDays = (int) collect($basis['reduced'] ?? [])->sum('days');
+        $normalDays = max(0, (int) ($basis['covered_days'] ?? $dim) - (int) ($basis['suspended_days'] ?? 0) - $reducedDays);
+        $amount = $monthly * $normalDays / $dim;
+        $reducedHundredths = 0;
+        $workDays = \App\Modules\Workforce\Leave\PaidLeaveRules::workDays($company, $contract);
+        foreach ((array) ($basis['reduced'] ?? []) as $r) {
+            $part = \App\Modules\Workforce\Leave\PaidLeaveRules::reducedMonthlyHundredths($r['spec'], $setup['basis'], $workDays) * $r['days'] / $dim;
+            if (isset($r['spec']['reference_period_cap'])) {
+                $start = \App\Modules\Workforce\Leave\LeaveReferencePeriod::startFor($company, $contract, $end);
+                $cap = (int) ceil(round(\App\Modules\Workforce\Leave\PaidLeaveRules::toBasis((float) $r['spec']['reference_period_cap'], (string) ($r['spec']['basis'] ?? 'ouvrables'), $setup['basis'], $workDays) * 100, 4));
+                $already = (int) LeaveLedgerEntry::withoutCompanyScope()->where('company_id', $companyId)->where('employee_id', $employeeId)->where('leave_type_id', $type->id)
+                    ->where('entry_type', LeaveLedgerEntry::TYPE_ACCRUAL)->where('period_key', '>=', substr($start, 0, 7))->where('period_key', '<', $periodKey)->get()
+                    ->sum(fn ($e) => (int) (($e->metadata ?? [])['paid_leave']['reduced_hundredths'] ?? 0));
+                $part = max(0, min($part, $cap - $already));
+            }
+            $reducedHundredths += (int) round($part);
+        }
+
+        // rounded UP to the hundredth (25 ouvrés / 12 = 2.0833… → 2.09) : rounding never loses a right (L3141-7 rounds up)
+        return [(int) ceil(round($amount, 6)) + $reducedHundredths, ['paid_leave' => ['basis' => $setup['basis'], 'origin' => $ent['origin'], 'annual_hundredths' => $ent['hundredths'],
+            'below_rule' => $ent['below_rule'] ?? false, 'rule' => isset($ent['rule']) ? array_intersect_key($ent['rule'], array_flip(['layer', 'basis', 'annual_days', 'reference', 'effective_from'])) : null,
+            'normal_days' => $normalDays, 'reduced_days' => $reducedDays, 'reduced_hundredths' => $reducedHundredths, 'days_in_month' => $dim]]];
+    }
+
+    /**
      * ADR-910 R5 (GA-18) — a month is ACQUIRED once it is over : a current or future month is a projection, never a credit
      * (the screens show it apart as « being acquired ») ; months are credited in order — the next month after the last
      * one credited for the company, or any earlier month (idempotent re-run, a gap filled) — never with a gap.
@@ -172,10 +211,19 @@ class AccrueLeaveUseCase
         foreach ($leaveTypes as $leaveType) {
             $idempotencyKey = "accrual:{$employeeId}:{$leaveType->id}:{$periodKey}";
 
-            $annual = $leaveType->annual_entitlement_hundredths;
-            $monthly = (int) floor($annual / 12);
-            $base = $month === 12 ? $annual - (11 * $monthly) : $monthly;
-            $amount = (int) round($base * $prorationFactor);
+            // ADR-926 — a paid-leave type with a setup acquires by the RULE at the month's end (inherited : a newly validated
+            // rule applies by itself from its date ; own : never below it), in its basis ; reduced-rate days (sickness) acquire
+            // their reduced share within the reference-period cap. A legacy type keeps its own figure, unchanged.
+            $setup = \App\Modules\Workforce\Leave\PaidLeaveRules::setup($leaveType);
+            $meta = null;
+            if ($setup) {
+                [$amount, $meta] = $this->paidLeaveAmount($leaveType, $setup, $companyId, $employeeId, $periodKey, $basis);
+            } else {
+                $annual = $leaveType->annual_entitlement_hundredths;
+                $monthly = (int) floor($annual / 12);
+                $base = $month === 12 ? $annual - (11 * $monthly) : $monthly;
+                $amount = (int) round($base * $prorationFactor);
+            }
 
             if ($amount <= 0) {
                 continue;
@@ -194,6 +242,7 @@ class AccrueLeaveUseCase
                 description: ($prorated ? 'Pro-rata accrual' : 'Monthly accrual')." for {$leaveType->code} — period {$periodKey}"
                     .($basis ? " — {$basis['covered_days']}/{$basis['days_in_month']} days covered, {$basis['suspended_days']} suspended (suspension rule: {$basis['suspension']})" : ''),
                 actorType: 'system',
+                metadata: $meta,
                 auditCategory: 'workforce.leave.accrual',
             );
 

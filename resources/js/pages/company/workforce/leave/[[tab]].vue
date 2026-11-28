@@ -3,6 +3,7 @@ import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAler
 import AbsenceFilesQueue from './_AbsenceFilesQueue.vue' // ADR-910 R3 (GA-09)
 import AbsenceFileDrawer from '@/components/workforce/AbsenceFileDrawer.vue'
 import AbsencePolicyFields from './_AbsencePolicyFields.vue'
+import PaidLeaveBasis from './_PaidLeaveBasis.vue'
 import LeaveClosingPreview from './_LeaveClosingPreview.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
@@ -1699,6 +1700,11 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
             </VCol>
             <VCol cols="12">
               <AbsencePolicyFields v-model="typeFormData.policy" />
+              <!-- ADR-926 : the paid-leave counting basis (ouvrables / ouvrés), preview then explicit adoption -->
+              <PaidLeaveBasis
+                v-if="isEditMode && (editingType?.code === 'annual_leave' || editingType?.category === 'paid_leave')"
+                :type-id="editingType.id"
+              />
             </VCol>
             <!-- ADR-782 (UX6.1) : options rares repliées (rien n'est retiré) -->
             <VCol cols="12" class="py-0">

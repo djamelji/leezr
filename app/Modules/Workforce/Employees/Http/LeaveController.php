@@ -151,7 +151,8 @@ class LeaveController extends Controller
             $validated['date_from'],
             $validated['date_to'],
             $validated['start_time'] ?? null,
-            $validated['end_time'] ?? null,
+            $validated['end_time'] ?? null, // ADR-926 : the type's paid-leave basis (tenant-bound read)
+            $request->filled('leave_type_id') ? \App\Core\Workforce\LeaveType::withoutGlobalScopes()->where('company_id', $companyId)->find($request->integer('leave_type_id')) : null,
         ));
     }
 

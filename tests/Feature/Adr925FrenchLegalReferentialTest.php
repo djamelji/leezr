@@ -89,7 +89,7 @@ class Adr925FrenchLegalReferentialTest extends TestCase
         foreach (['daily_hours_max', 'weekly_hours_max', 'break_after_hours', 'rest_daily_min', 'rest_weekly_min'] as $k) {
             $this->assertSame('confirmed', $rules[$k]['outcome'], $k);
         }
-        $this->assertSame('held', $rules['annual_leave_days']['outcome'], '30 « ouvrables » vs 25 working days : units first, never published over');
+        $this->assertSame('new_version', $rules['annual_leave_days']['outcome'], 'ADR-926 : 30 « ouvrables », a new version to review (units normalised by PaidLeaveRules)');
         $created = collect($rules)->where('outcome', 'created');
         $this->assertGreaterThanOrEqual(18, $created->count());
 
@@ -259,6 +259,14 @@ class Adr925FrenchLegalReferentialTest extends TestCase
         $this->assertNotEmpty(PayrollPopulation::lineBlocking((array) $l->anomalies), 'unrated hours : to decide before any final export');
         $holiday = collect($l->anomalies)->first(fn ($a) => ($a['type'] ?? null) === 'premium_rate_not_established' && $a['kind'] === 'holiday');
         $this->assertNotNull($holiday, '8 May worked under an agreement : the rate is unknown, never 0 % by the law');
+        // ADR-926 — the 4 hours keep their cause and are a PRIORITY decision of whoever validates the payroll
+        $ot = collect($l->anomalies)->firstWhere('type', 'overtime_unqualified');
+        $this->assertSame(['below_agreement_scale', true], [$ot['cause'], $ot['priority']]);
+        $ctx = new \App\Core\Home\HomeContext(\Illuminate\Http\Request::create('/'), $co, $this->user, null);
+        $row = collect(app(\App\Modules\Workforce\Payroll\PayrollDecisions::class)->decisions($ctx))->firstWhere('type', 'payroll_hours_to_decide');
+        $this->assertTrue($row['priority']);
+        $this->assertContains('overtime_unqualified', $row['summary']['reasons']);
+        $this->assertContains('premium_rate_not_established', $row['summary']['reasons']);
     }
 
     public function test_the_official_page_is_read_as_published(): void

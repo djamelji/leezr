@@ -48,4 +48,5 @@ return [
     'compliance_rule_to_review' => 'Dans la limite d\'une valeur légale non validée juridiquement : non vérifiable tant que la règle n\'est pas relue.',
     'payroll_premium_rate_missing' => ':hours h de travail :kind sans taux établi (aucune règle validée, ou une convention peut en prévoir un) : aucune majoration calculée, ligne à décider avant tout export définitif.',
     'premium_kind' => ['night' => 'de nuit', 'sunday' => 'le dimanche', 'holiday' => 'un jour férié'],
+    'payroll_below_agreement_scale' => 'Ces heures se situent entre la durée légale (35 h) et le barème de la convention, qui commence plus haut : heures d\'équivalence pour le personnel roulant, heures supplémentaires pour le personnel sédentaire. Le régime dépend de l\'emploi : à décider, jamais payées d\'office.',
 ];

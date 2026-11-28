@@ -28,6 +28,7 @@ class WorkforcePayrollModule implements ModuleDefinition
                 ],
                 routeNames: [],
                 middlewareKey: 'workforce_payroll',
+                decisionProviders: [\App\Modules\Workforce\Payroll\PayrollDecisions::class], // ADR-926 : hours no validated rule values = priority
             ),
             permissions: [
                 ['key' => 'workforce.payroll_prepare', 'label' => 'Prepare Payroll', 'is_admin' => true, 'hint' => 'Prepare monthly payroll data.'],

@@ -1,0 +1,18 @@
+== company 101 (E2E Recette 8091 433828) convention=- rule: 30 ouvrables (market, Code du travail L3141-3 (LEGIARTI000033020826)) pending_review=false work_days=5
+   preview ouvrables : legal 30 per year ; conversion_needed=true balances=["0.04\u21920.05"]
+   adopted : 1 balance(s) converted ; history untouched=true
+   accrual 2026-10 : +0 ("already credited (idempotent) \u2014 legacy entry kept")
+   request refused : Insufficient balance to approve: 0,05 day(s) available for 6 day(s) requested.
+   reference configuration : applied {"annual_days":30,"basis":"ouvrables","equivalent":{"ouvrables":30,"ouvres":25},"work_days":5,"company_basis":"ouvrables"}
+== company 1 (Leezr Logistics) convention=3 rule: 30 ouvrables (market, Code du travail L3141-3 (LEGIARTI000033020826)) pending_review=false work_days=4
+   preview ouvres : legal 20 per year ; conversion_needed=false balances=[]
+   adopted : 0 balance(s) converted ; history untouched=true
+   accrual 2026-10 : +1.67 ({"rule":{"basis":"ouvrables","layer":"market","reference":"Code du travail L3141-3 (LEGIARTI000033020826)","annual_days":30,"effective_from":"2016-08-10"},"basis":"ouvres","origin":"rule","below_rule":false,"normal_days":31,"reduced_days":0,"days_in_month":31,"annual_hundredths":2000,"reduced_hundredths":0})
+   request refused : Insufficient balance to approve: 1,67 day(s) available for 4 day(s) requested.
+   reference configuration : applied {"annual_days":30,"basis":"ouvrables","equivalent":{"ouvrables":30,"ouvres":20},"work_days":4,"company_basis":"ouvres"}
+== priority decisions ([RECETTE 925] Transport IDCC 16) : [{"type":"payroll_hours_to_decide","id":21,"employee":null,"priority":true,"weight":1,"summary":{"period":"2026-05","people":1,"reasons":["premium_rate_not_established","overtime_unqualified"]},"since":"2026-11-28T11:52:33+00:00","link":"\/company\/workforce\/payroll\/21"}]
+   (computed with ADR-925 — before the cause field) : {"minutes":240,"cause":null}
+== company 1 : inherited → current_more_favourable=true (current 25 vs rule 20)
+   adopted own : {"basis":"ouvres","entitlement":"own","adopted_at":"2026-11-28T12:21:17+00:00","adopted_by":1,"previous_basis":"ouvres"}
+   October regularised by an explicit adjustment : +0.42 (entry 87 kept)
+== company 101 : acquired Jun→Oct = 12.5 ouvrables ; request 7→11 Dec (form: 5) → debited 6 (ouvrables, return 2026-12-14) ; balance 6.5 ; export days=6 basis=ouvrables

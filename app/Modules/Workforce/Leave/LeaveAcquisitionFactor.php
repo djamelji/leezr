@@ -42,6 +42,7 @@ class LeaveAcquisitionFactor
         $company = Company::find($employee->company_id);
         $rule = $company ? CountingRules::read($company, $contract, $start->toDateString(), 'leave_accrual_suspension') : ['usable' => false];
         $suspended = 0;
+        $reducedOut = [];
         $status = 'not_evaluated';
         if ($rule['usable'] ?? false) {
             $cats = (array) ($rule['value']['categories'] ?? []);
@@ -61,10 +62,29 @@ class LeaveAcquisitionFactor
                 }
                 $suspended = count($days);
             }
+            // ADR-926 — absences that acquire at a REDUCED rate (L3141-5-1 : non-occupational sickness, 2 ouvrables / month) :
+            // counted apart (never suspended, never full) ; the paid-leave types with a setup value them (AccrueLeaveUseCase)
+            foreach ((array) ($rule['value']['reduced'] ?? []) as $spec) {
+                $rd = [];
+                $leaves = LeaveRequest::withoutGlobalScopes()->with('leaveType')->where('company_id', $employee->company_id)->where('employee_id', $employee->id)
+                    ->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED])
+                    ->whereDate('date_from', '<=', $to->toDateString())->whereDate('date_to', '>=', $from->toDateString())->get();
+                foreach ($leaves as $l) {
+                    if ($l->leaveType?->category !== ($spec['category'] ?? null) || $l->start_time) {
+                        continue;
+                    }
+                    for ($d = max($l->date_from->copy(), $from->copy()); $d->lte(min($l->date_to->copy(), $to->copy())); $d->addDay()) {
+                        $rd[$d->toDateString()] = true;
+                    }
+                }
+                if ($rd) {
+                    $reducedOut[] = ['category' => $spec['category'], 'days' => count($rd), 'spec' => $spec];
+                }
+            }
         }
         $net = max(0, $covered - $suspended);
 
         return ['factor' => round($net / $dim, 6), 'covered_days' => $covered, 'suspended_days' => $suspended, 'days_in_month' => $dim, 'suspension' => $status,
-            'reason' => $covered < $dim ? 'partial_month' : 'full_month'];
+            'reason' => $covered < $dim ? 'partial_month' : 'full_month', 'reduced' => $reducedOut, 'contract_id' => $contract?->id];
     }
 }

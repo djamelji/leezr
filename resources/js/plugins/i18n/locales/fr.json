@@ -14423,7 +14423,8 @@
       "access": "Accès à confirmer",
       "absence_policy": "Politiques d'absence à confirmer",
       "convention_change": "Changements de convention à décider",
-      "convention_incompatible": "Réglages à corriger (convention)"
+      "convention_incompatible": "Réglages à corriger (convention)",
+      "payroll_hours_to_decide": "Heures et majorations à décider (paie)"
     },
     "actions": {
       "approve": "Valider",
@@ -14459,7 +14460,8 @@
     "emptyHome": "Aucune décision ne vous attend.",
     "absencePolicy": "« {type} » : politique non confirmée — aucun justificatif exigé ni prolongation possible tant qu'elle ne l'est pas",
     "conventionChange": "Votre convention collective change à partir du {date} : votre décision est nécessaire",
-    "conventionIncompatible": "Un de vos réglages n'est plus conforme à votre convention depuis le {date}"
+    "conventionIncompatible": "Un de vos réglages n'est plus conforme à votre convention depuis le {date}",
+    "payrollHoursToDecide": "Paie {period} : {n} salarié(s) avec des heures sans taux validé — à décider avant l'export"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
@@ -16931,7 +16933,8 @@
       "unit_basis": "La convention compte en jours ouvrables, le compteur en jours ouvrés : la conversion doit être décidée avant d'appliquer ce droit.",
       "convention_provision_unknown": "La loi ne prévoit pas de majoration, mais votre convention peut en prévoir une : taux inconnu tant que sa disposition n'est pas validée.",
       "convention_to_review": "Votre convention en dispose : en attente de validation juridique.",
-      "below_legal_floor": "Taux conventionnel inférieur au plancher légal de 10 % : non appliqué."
+      "below_legal_floor": "Taux conventionnel inférieur au plancher légal de 10 % : non appliqué.",
+      "choose_basis": "Choisissez la base de décompte de votre type « Congés payés » (Absences › Types) : vos soldes seront convertis sans perte de droits."
     },
     "control": {
       "planning": "Planning",
@@ -17004,6 +17007,27 @@
     "upToHeadcount": "≤ {n} salariés : {p} %",
     "aboveHeadcount": "> {n} salariés : {p} %",
     "nightWorker": "{d} h de nuit au moins {w} fois/sem., ou {h} h sur {m} mois",
-    "overWeeks": "sur {n} semaines"
+    "overWeeks": "sur {n} semaines",
+    "paidLeave": "{o} jours ouvrables = {w} jours ouvrés ({d} jours travaillés par semaine)",
+    "paidLeaveBasis": {
+      "ouvrables": "décompte en jours ouvrables",
+      "ouvres": "décompte en jours ouvrés"
+    }
+  },
+  "paidLeaveBasis": {
+    "title": "Base de décompte des congés payés",
+    "hint": "Jours ouvrables : du lundi au samedi (30 par an) ; jours ouvrés : vos jours d'ouverture (25 par an pour 5 jours). Les deux donnent les mêmes droits.",
+    "ouvrables": "Jours ouvrables",
+    "ouvres": "Jours ouvrés",
+    "inherited": "Suivre la règle applicable",
+    "own": "Notre droit annuel (plus favorable)",
+    "rule": "Règle applicable : {n} {basis} par an ({ref}).",
+    "noRule": "Aucune règle validée : le droit actuel du type continue de s'appliquer.",
+    "ownBelow": "Votre droit ({own}) est inférieur à la règle ({legal}).",
+    "conversion": "Changement de base ({from} → {to}) : chaque solde sera converti par une écriture d'ajustement, sans perte de droits.",
+    "confirm": "Je confirme la conversion de {n} solde(s)",
+    "adopt": "Adopter",
+    "adopted": "Base adoptée ; {n} solde(s) converti(s).",
+    "moreFavourable": "Votre droit actuel ({current} jours par an) est plus favorable que la règle ({legal}) : choisissez « Notre droit annuel » pour le conserver."
   }
 }

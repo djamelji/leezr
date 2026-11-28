@@ -123,6 +123,16 @@ class RequestLeaveUseCase
             }
         }
 
+        // ADR-926 — a paid-leave type with a setup is counted by the SERVER, the legal way (ouvrables / ouvrés over the
+        // period up to the return) : the submitted figure is kept for the record, never debited when it differs
+        $counting = null;
+        if ($startTime === null && \App\Modules\Workforce\Leave\PaidLeaveRules::setup($leaveType) && ($contract = $employee->currentContract)) {
+            $legal = app(\App\Modules\Workforce\Services\LeaveDeductionCalculator::class)->suggest($contract, $dateFrom, $dateTo, null, null, $leaveType);
+            $counting = ['basis' => $legal['basis']['counting_mode'], 'computed' => $legal['days_count_hundredths'], 'submitted' => $daysCountHundredths,
+                'first_day' => $legal['basis']['first_day'], 'return_day' => $legal['basis']['return_day']];
+            $daysCountHundredths = $legal['days_count_hundredths'];
+        }
+
         // Guard: sufficient balance (unless allow_negative). P0 présence — ONLY for a type that consumes a counter (accrual
         // monthly / annual / custom). A type without accrual (sick leave, maternity, unpaid…) has no balance to check : it
         // was refused « Available: 0 » for everyone. Paid / approval rules of the type are unchanged.
@@ -140,7 +150,7 @@ class RequestLeaveUseCase
 
         return DB::transaction(function () use (
             $employee, $leaveTypeId, $dateFrom, $dateTo, $daysCountHundredths, $reason, $leaveType,
-            $startTime, $endTime, $hoursCountHundredths,
+            $startTime, $endTime, $hoursCountHundredths, $counting,
         ) {
             $request = LeaveRequest::create([
                 'company_id' => $employee->company_id,
@@ -154,6 +164,7 @@ class RequestLeaveUseCase
                 'hours_count_hundredths' => $hoursCountHundredths,
                 'status' => LeaveRequest::STATUS_PENDING,
                 'reason' => $reason,
+                'metadata' => $counting ? ['paid_leave_counting' => $counting] : null,
             ]);
 
             app(AuditLogger::class)->logCompany(

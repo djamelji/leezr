@@ -44,7 +44,7 @@ class TimeExportService
         'breaks' => ['date', 'employee_number', 'last_name', 'first_name', 'start', 'end', 'type', 'duration_minutes'],
         'daily' => ['date', 'employee_number', 'last_name', 'first_name', 'planned_minutes', 'worked_minutes', 'difference_minutes', 'break_minutes', 'overtime_identified_minutes', 'night_minutes', 'sunday_minutes', 'holiday_minutes', 'holiday', 'leave_minutes', 'leave_type', 'rest_day', 'anomalies', 'timesheet_status', 'validated'],
         'planning' => ['date', 'employee_number', 'last_name', 'first_name', 'site', 'start', 'end', 'timezone', 'shift_minutes', 'status'],
-        'leaves' => ['employee_number', 'last_name', 'first_name', 'leave_type', 'from', 'to', 'start_time', 'end_time', 'days', 'hours', 'status', 'reviewed_at'],
+        'leaves' => ['employee_number', 'last_name', 'first_name', 'leave_type', 'from', 'to', 'start_time', 'end_time', 'days', 'hours', 'status', 'reviewed_at', 'days_basis'], // ADR-926 : the unit of « days »
     ];
 
     public const MAX_ROWS = 10_000;
@@ -220,6 +220,7 @@ class TimeExportService
                 ...$person($m->employee), $m->leaveType?->name ?? '', $m->date_from?->toDateString(), $m->date_to?->toDateString(),
                 $m->start_time ?? '', $m->end_time ?? '', self::hundredths($m->days_count_hundredths), self::hundredths($m->hours_count_hundredths),
                 $this->label('leave', $m->status), $m->reviewed_at ? $local($m->reviewed_at) : '',
+                (string) (($m->metadata ?? [])['paid_leave_counting']['basis'] ?? ''), // ADR-926 : ouvrables / ouvres, empty = the type's own count
             ],
         };
     }

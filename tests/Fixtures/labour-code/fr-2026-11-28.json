@@ -1,254 +1,302 @@
 {
- "source": "code.travail.gouv.fr (Ministère du Travail, texte LEGI)",
- "captured_at": "2026-11-28",
- "articles": {
-  "D3121-23": {
-   "num": "D3121-23",
-   "legiarti": "LEGIARTI000033509163",
-   "version_date": "2017-01-01",
-   "text": "Le salarié dont le contrat de travail prend fin avant qu'il ait pu bénéficier de la contrepartie obligatoire en repos à laquelle il a droit ou avant qu'il ait acquis des droits suffisants pour pouvoir prendre ce repos reçoit une indemnité en espèces dont le montant correspond à ses droits acquis. Cette indemnité est également due aux ayants droit du salarié dont le décès survient avant qu'il ait pu bénéficier de la contrepartie obligatoire en repos à laquelle il avait droit ou avant qu'il ait acquis des droits suffisants pour pouvoir prendre ce repos. Elle est alors versée à ceux des ayants droit qui auraient qualité pour obtenir le paiement des salaires arriérés. Cette indemnité a le caractère de salaire.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/d3121-23",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033509163"
-  },
-  "D3121-24": {
-   "num": "D3121-24",
-   "legiarti": "LEGIARTI000033509251",
-   "version_date": "2017-01-01",
-   "text": "A défaut d'accord prévu au I de l'article L. 3121-33 , le contingent annuel d'heures supplémentaires est fixé à deux cent vingt heures par salarié. Le premier alinéa ne s'applique pas aux salariés mentionnés à l'article L. 3121-56 qui ont conclu une convention de forfait en heures sur l'année.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/d3121-24",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033509251"
-  },
-  "L3121-16": {
-   "num": "L3121-16",
-   "legiarti": "LEGIARTI000033020444",
-   "version_date": "2016-08-10",
-   "text": "Dès que le temps de travail quotidien atteint six heures, le salarié bénéficie d'un temps de pause d'une durée minimale de vingt minutes consécutives.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-16",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020444"
-  },
-  "L3121-18": {
-   "num": "L3121-18",
-   "legiarti": "LEGIARTI000033020428",
-   "version_date": "2016-08-10",
-   "text": "La durée quotidienne de travail effectif par salarié ne peut excéder dix heures, sauf : 1° En cas de dérogation accordée par l'inspecteur du travail dans des conditions déterminées par décret ; 2° En cas d'urgence, dans des conditions déterminées par décret ; 3° Dans les cas prévus à l'article L. 3121-19 .",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-18",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020428"
-  },
-  "L3121-20": {
-   "num": "L3121-20",
-   "legiarti": "LEGIARTI000033020414",
-   "version_date": "2016-08-10",
-   "text": "Au cours d'une même semaine, la durée maximale hebdomadaire de travail est de quarante-huit heures.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-20",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020414"
-  },
-  "L3121-22": {
-   "num": "L3121-22",
-   "legiarti": "LEGIARTI000033020402",
-   "version_date": "2016-08-10",
-   "text": "La durée hebdomadaire de travail calculée sur une période quelconque de douze semaines consécutives ne peut dépasser quarante-quatre heures, sauf dans les cas prévus aux articles L. 3121-23 à L. 3121-25 .",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-22",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020402"
-  },
-  "L3121-27": {
-   "num": "L3121-27",
-   "legiarti": "LEGIARTI000033020376",
-   "version_date": "2016-08-10",
-   "text": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-27",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376"
-  },
-  "L3121-30": {
-   "num": "L3121-30",
-   "legiarti": "LEGIARTI000033020367",
-   "version_date": "2016-08-10",
-   "text": "Des heures supplémentaires peuvent être accomplies dans la limite d'un contingent annuel. Les heures effectuées au delà de ce contingent annuel ouvrent droit à une contrepartie obligatoire sous forme de repos. Les heures prises en compte pour le calcul du contingent annuel d'heures supplémentaires sont celles accomplies au delà de la durée légale. Les heures supplémentaires ouvrant droit au repos compensateur équivalent mentionné à l'article L. 3121-28 et celles accomplies dans les cas de travaux urgents énumérés à l'article L. 3132-4 ne s'imputent pas sur le contingent annuel d'heures supplémentaires.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-30",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020367"
-  },
-  "L3121-33": {
-   "num": "L3121-33",
-   "legiarti": "LEGIARTI000038610166",
-   "version_date": "2020-01-01",
-   "text": "I.-Une convention ou un accord collectif d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche : 1° Prévoit le ou les taux de majoration des heures supplémentaires accomplies au-delà de la durée légale ou de la durée considérée comme équivalente. Ce taux ne peut être inférieur à 10 % ; 2° Définit le contingent annuel prévu à l'article L. 3121-30 ; 3° Fixe l'ensemble des conditions d'accomplissement d'heures supplémentaires au-delà du contingent annuel ainsi que la durée, les caractéristiques et les conditions de prise de la contrepartie obligatoire sous forme de repos prévue au même article L. 3121-30. Cette contrepartie obligatoire ne peut être inférieure à 50 % des heures supplémentaires accomplies au-delà du contingent annuel mentionné audit article L. 3121-30 pour les entreprises de vingt salariés au plus, et à 100 % de ces mêmes heures pour les entreprises de plus de vingt salariés. L'effectif salarié et le franchissement du seuil de vingt salariés sont déterminés selon les modalités prévues à l'article L. 130-1 du code de la sécurité sociale . Les heures supplémentaires sont accomplies, dans la limite du contingent annuel applicable dans l'entreprise, après information du comité social et économique. Les heures supplémentaires sont accomplies, au-delà du contingent annuel applicable dans l'entreprise, après avis du comité social et économique. II.-Une convention ou un accord collectif d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche peut également : 1° Prévoir qu'une contrepartie sous forme de repos est accordée au titre des heures supplémentaires accomplies dans la limite du contingent ; 2° Prévoir le remplacement de tout ou partie du paiement des heures supplémentaires, ainsi que des majorations, par un repos compensateur équivalent. III.-Une convention ou un accord d'entreprise peut adapter les conditions et les modalités d'attribution et de prise du repos compensateur de remplacement. NOTA Conformément au XIV de l’article 11 de la loi n° 2019-486 du 22 mai 2019, les dispositions entrent en vigueur le 1er janvier 2020.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-33",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610166"
-  },
-  "L3121-36": {
-   "num": "L3121-36",
-   "legiarti": "LEGIARTI000033020341",
-   "version_date": "2016-08-10",
-   "text": "A défaut d'accord, les heures supplémentaires accomplies au-delà de la durée légale hebdomadaire fixée à l'article L. 3121-27 ou de la durée considérée comme équivalente donnent lieu à une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-36",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341"
-  },
-  "L3121-38": {
-   "num": "L3121-38",
-   "legiarti": "LEGIARTI000038610163",
-   "version_date": "2020-01-01",
-   "text": "A défaut d'accord, la contrepartie obligatoire sous forme de repos mentionnée à l'article L. 3121-30 est fixée à 50 % des heures supplémentaires accomplies au-delà du contingent annuel mentionné au même article L. 3121-30 pour les entreprises de vingt salariés au plus, et à 100 % de ces mêmes heures pour les entreprises de plus de vingt salariés. Pour l'application du premier alinéa du présent article, l'effectif salarié et le franchissement du seuil de vingt salariés sont déterminés selon les modalités prévues à l'article L. 130-1 du code de la sécurité sociale. NOTA Conformément au XIV de l’article 11 de la loi n° 2019-486 du 22 mai 2019, les dispositions entrent en vigueur le 1er janvier 2020.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-38",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610163"
-  },
-  "L3121-64": {
-   "num": "L3121-64",
-   "legiarti": "LEGIARTI000036262805",
-   "version_date": "2017-12-22",
-   "text": "I.-L'accord prévoyant la conclusion de conventions individuelles de forfait en heures ou en jours sur l'année détermine : 1° Les catégories de salariés susceptibles de conclure une convention individuelle de forfait, dans le respect des articles L. 3121-56 et L. 3121-58 ; 2° La période de référence du forfait, qui peut être l'année civile ou toute autre période de douze mois consécutifs ; 3° Le nombre d'heures ou de jours compris dans le forfait, dans la limite de deux cent dix-huit jours s'agissant du forfait en jours ; 4° Les conditions de prise en compte, pour la rémunération des salariés, des absences ainsi que des arrivées et départs en cours de période ; 5° Les caractéristiques principales des conventions individuelles, qui doivent notamment fixer le nombre d'heures ou de jours compris dans le forfait. II.-L'accord autorisant la conclusion de conventions individuelles de forfait en jours détermine : 1° Les modalités selon lesquelles l'employeur assure l'évaluation et le suivi régulier de la charge de travail du salarié ; 2° Les modalités selon lesquelles l'employeur et le salarié communiquent périodiquement sur la charge de travail du salarié, sur l'articulation entre son activité professionnelle et sa vie personnelle, sur sa rémunération ainsi que sur l'organisation du travail dans l'entreprise ; 3° Les modalités selon lesquelles le salarié peut exercer son droit à la déconnexion prévu au 7° de l'article L. 2242-17 . L'accord peut fixer le nombre maximal de jours travaillés dans l'année lorsque le salarié renonce à une partie de ses jours de repos en application de l'article L. 3121-59 . Ce nombre de jours doit être compatible avec les dispositions du titre III du présent livre relatives au repos quotidien, au repos hebdomadaire et aux jours fériés chômés dans l'entreprise et avec celles du titre IV relatives aux congés payés.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3121-64",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036262805"
-  },
-  "L3122-2": {
-   "num": "L3122-2",
-   "legiarti": "LEGIARTI000033020186",
-   "version_date": "2016-08-10",
-   "text": "Tout travail effectué au cours d'une période d'au moins neuf heures consécutives comprenant l'intervalle entre minuit et 5 heures est considéré comme du travail de nuit. La période de travail de nuit commence au plus tôt à 21 heures et s'achève au plus tard à 7 heures.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3122-2",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020186"
-  },
-  "L3122-20": {
-   "num": "L3122-20",
-   "legiarti": "LEGIARTI000033020121",
-   "version_date": "2016-08-10",
-   "text": "A défaut de convention ou d'accord collectif, tout travail accompli entre 21 heures et 6 heures est considéré comme du travail de nuit et, pour les activités mentionnées à l'article L. 3122-3 , tout travail accompli entre minuit et 7 heures est considéré comme du travail de nuit.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3122-20",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020121"
-  },
-  "L3122-23": {
-   "num": "L3122-23",
-   "legiarti": "LEGIARTI000033020112",
-   "version_date": "2016-08-10",
-   "text": "A défaut de stipulation conventionnelle mentionnée à l'article L. 3122-16 , le nombre minimal d'heures entraînant la qualification de travailleur de nuit est fixé à deux cent soixante-dix heures sur une période de référence de douze mois consécutifs.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3122-23",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020112"
-  },
-  "L3122-5": {
-   "num": "L3122-5",
-   "legiarti": "LEGIARTI000033020171",
-   "version_date": "2016-08-10",
-   "text": "Le salarié est considéré comme travailleur de nuit dès lors que : 1° Soit il accomplit, au moins deux fois par semaine, selon son horaire de travail habituel, au moins trois heures de travail de nuit quotidiennes ; 2° Soit il accomplit, au cours d'une période de référence, un nombre minimal d'heures de travail de nuit au sens de l'article L. 3122-2, dans les conditions prévues aux articles L. 3122-16 et L. 3122-23 .",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3122-5",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020171"
-  },
-  "L3122-6": {
-   "num": "L3122-6",
-   "legiarti": "LEGIARTI000035653023",
-   "version_date": "2018-01-01",
-   "text": "La durée quotidienne de travail accomplie par un travailleur de nuit ne peut excéder huit heures, sauf dans les cas prévus à l'article L. 3122-17 ou lorsqu'il est fait application des articles L. 3132-16 à L. 3132-19 . En outre, en cas de circonstances exceptionnelles, l'inspecteur du travail peut autoriser le dépassement de la durée quotidienne de travail mentionnée au premier alinéa du présent article après consultation des délégués syndicaux et après avis du comité social et économique, selon des modalités déterminées par décret en Conseil d'Etat.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3122-6",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035653023"
-  },
-  "L3122-7": {
-   "num": "L3122-7",
-   "legiarti": "LEGIARTI000033020165",
-   "version_date": "2016-08-10",
-   "text": "La durée hebdomadaire de travail du travailleur de nuit, calculée sur une période de douze semaines consécutives, ne peut dépasser quarante heures, sauf dans les cas prévus à l'article L. 3122-18 .",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3122-7",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020165"
-  },
-  "L3122-8": {
-   "num": "L3122-8",
-   "legiarti": "LEGIARTI000033020162",
-   "version_date": "2016-08-10",
-   "text": "Le travailleur de nuit bénéficie de contreparties au titre des périodes de travail de nuit pendant lesquelles il est employé, sous forme de repos compensateur et, le cas échéant, sous forme de compensation salariale.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3122-8",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020162"
-  },
-  "L3123-27": {
-   "num": "L3123-27",
-   "legiarti": "LEGIARTI000033019953",
-   "version_date": "2016-08-10",
-   "text": "A défaut d'accord prévu à l'article L. 3123-19 , la durée minimale de travail du salarié à temps partiel est fixée à vingt-quatre heures par semaine ou, le cas échéant, à l'équivalent mensuel de cette durée ou à l'équivalent calculé sur la période prévue par un accord collectif conclu en application de l'article L. 3121-44 .",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3123-27",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019953"
-  },
-  "L3123-28": {
-   "num": "L3123-28",
-   "legiarti": "LEGIARTI000033019950",
-   "version_date": "2016-08-10",
-   "text": "A défaut d'accord prévu à l'article L. 3123-20 , le nombre d'heures complémentaires accomplies par un salarié à temps partiel au cours d'une même semaine ou d'un même mois ou de la période prévue par un accord collectif conclu sur le fondement de l'article L. 3121-44 ne peut être supérieur au dixième de la durée hebdomadaire ou mensuelle de travail prévue dans son contrat et calculée, le cas échéant, sur la période prévue par un accord collectif conclu sur le fondement du même article L. 3121-44.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3123-28",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019950"
-  },
-  "L3123-29": {
-   "num": "L3123-29",
-   "legiarti": "LEGIARTI000033019947",
-   "version_date": "2016-08-10",
-   "text": "A défaut de stipulation conventionnelle prévues à l'article L. 3123-21 , le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers des heures prévues au contrat de travail.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3123-29",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947"
-  },
-  "L3131-1": {
-   "num": "L3131-1",
-   "legiarti": "LEGIARTI000033020918",
-   "version_date": "2016-08-10",
-   "text": "Tout salarié bénéficie d'un repos quotidien d'une durée minimale de onze heures consécutives, sauf dans les cas prévus aux articles L. 3131-2 et L. 3131-3 ou en cas d'urgence, dans des conditions déterminées par décret.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3131-1",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020918"
-  },
-  "L3132-1": {
-   "num": "L3132-1",
-   "legiarti": "LEGIARTI000006902580",
-   "version_date": "2008-05-01",
-   "text": "Il est interdit de faire travailler un même salarié plus de six jours par semaine.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3132-1",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902580"
-  },
-  "L3132-2": {
-   "num": "L3132-2",
-   "legiarti": "LEGIARTI000006902581",
-   "version_date": "2008-05-01",
-   "text": "Le repos hebdomadaire a une durée minimale de vingt-quatre heures consécutives auxquelles s'ajoutent les heures consécutives de repos quotidien prévu au chapitre Ier.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3132-2",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902581"
-  },
-  "L3132-27": {
-   "num": "L3132-27",
-   "legiarti": "LEGIARTI000020968006",
-   "version_date": "2009-08-12",
-   "text": "Chaque salarié privé de repos dominical perçoit une rémunération au moins égale au double de la rémunération normalement due pour une durée équivalente, ainsi qu'un repos compensateur équivalent en temps. L'arrêté pris en application de l'article L. 3132-26 détermine les conditions dans lesquelles ce repos est accordé, soit collectivement, soit par roulement dans la quinzaine qui précède ou suit la suppression du repos. Si le repos dominical est supprimé un dimanche précédant une fête légale, le repos compensateur est donné le jour de cette fête.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3132-27",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020968006"
-  },
-  "L3132-3": {
-   "num": "L3132-3",
-   "legiarti": "LEGIARTI000020967733",
-   "version_date": "2009-08-12",
-   "text": "Dans l'intérêt des salariés, le repos hebdomadaire est donné le dimanche.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3132-3",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020967733"
-  },
-  "L3133-1": {
-   "num": "L3133-1",
-   "legiarti": "LEGIARTI000033020901",
-   "version_date": "2016-08-10",
-   "text": "Les fêtes légales ci-après désignées sont des jours fériés : 1° Le 1er janvier ; 2° Le lundi de Pâques ; 3° Le 1er mai ; 4° Le 8 mai ; 5° L'Ascension ; 6° Le lundi de Pentecôte ; 7° Le 14 juillet ; 8° L'Assomption ; 9° La Toussaint ; 10° Le 11 novembre ; 11° Le jour de Noël.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3133-1",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901"
-  },
-  "L3133-4": {
-   "num": "L3133-4",
-   "legiarti": "LEGIARTI000033020884",
-   "version_date": "2016-08-10",
-   "text": "Le 1er mai est jour férié et chômé.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3133-4",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020884"
-  },
-  "L3133-6": {
-   "num": "L3133-6",
-   "legiarti": "LEGIARTI000033020878",
-   "version_date": "2016-08-10",
-   "text": "Dans les établissements et services qui, en raison de la nature de leur activité, ne peuvent interrompre le travail, les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire. Cette indemnité est à la charge de l'employeur.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3133-6",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
-  },
-  "L3141-3": {
-   "num": "L3141-3",
-   "legiarti": "LEGIARTI000033020826",
-   "version_date": "2016-08-10",
-   "text": "Le salarié a droit à un congé de deux jours et demi ouvrables par mois de travail effectif chez le même employeur. La durée totale du congé exigible ne peut excéder trente jours ouvrables.",
-   "url": "https://code.travail.gouv.fr/code-du-travail/l3141-3",
-   "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826"
-  }
- }
+    "source": "code.travail.gouv.fr (Ministère du Travail, texte LEGI)",
+    "captured_at": "2026-11-28",
+    "articles": {
+        "D3121-23": {
+            "num": "D3121-23",
+            "legiarti": "LEGIARTI000033509163",
+            "version_date": "2017-01-01",
+            "text": "Le salarié dont le contrat de travail prend fin avant qu'il ait pu bénéficier de la contrepartie obligatoire en repos à laquelle il a droit ou avant qu'il ait acquis des droits suffisants pour pouvoir prendre ce repos reçoit une indemnité en espèces dont le montant correspond à ses droits acquis. Cette indemnité est également due aux ayants droit du salarié dont le décès survient avant qu'il ait pu bénéficier de la contrepartie obligatoire en repos à laquelle il avait droit ou avant qu'il ait acquis des droits suffisants pour pouvoir prendre ce repos. Elle est alors versée à ceux des ayants droit qui auraient qualité pour obtenir le paiement des salaires arriérés. Cette indemnité a le caractère de salaire.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/d3121-23",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033509163"
+        },
+        "D3121-24": {
+            "num": "D3121-24",
+            "legiarti": "LEGIARTI000033509251",
+            "version_date": "2017-01-01",
+            "text": "A défaut d'accord prévu au I de l'article L. 3121-33 , le contingent annuel d'heures supplémentaires est fixé à deux cent vingt heures par salarié. Le premier alinéa ne s'applique pas aux salariés mentionnés à l'article L. 3121-56 qui ont conclu une convention de forfait en heures sur l'année.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/d3121-24",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033509251"
+        },
+        "L3121-16": {
+            "num": "L3121-16",
+            "legiarti": "LEGIARTI000033020444",
+            "version_date": "2016-08-10",
+            "text": "Dès que le temps de travail quotidien atteint six heures, le salarié bénéficie d'un temps de pause d'une durée minimale de vingt minutes consécutives.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-16",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020444"
+        },
+        "L3121-18": {
+            "num": "L3121-18",
+            "legiarti": "LEGIARTI000033020428",
+            "version_date": "2016-08-10",
+            "text": "La durée quotidienne de travail effectif par salarié ne peut excéder dix heures, sauf : 1° En cas de dérogation accordée par l'inspecteur du travail dans des conditions déterminées par décret ; 2° En cas d'urgence, dans des conditions déterminées par décret ; 3° Dans les cas prévus à l'article L. 3121-19 .",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-18",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020428"
+        },
+        "L3121-20": {
+            "num": "L3121-20",
+            "legiarti": "LEGIARTI000033020414",
+            "version_date": "2016-08-10",
+            "text": "Au cours d'une même semaine, la durée maximale hebdomadaire de travail est de quarante-huit heures.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-20",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020414"
+        },
+        "L3121-22": {
+            "num": "L3121-22",
+            "legiarti": "LEGIARTI000033020402",
+            "version_date": "2016-08-10",
+            "text": "La durée hebdomadaire de travail calculée sur une période quelconque de douze semaines consécutives ne peut dépasser quarante-quatre heures, sauf dans les cas prévus aux articles L. 3121-23 à L. 3121-25 .",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-22",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020402"
+        },
+        "L3121-27": {
+            "num": "L3121-27",
+            "legiarti": "LEGIARTI000033020376",
+            "version_date": "2016-08-10",
+            "text": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-27",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376"
+        },
+        "L3121-30": {
+            "num": "L3121-30",
+            "legiarti": "LEGIARTI000033020367",
+            "version_date": "2016-08-10",
+            "text": "Des heures supplémentaires peuvent être accomplies dans la limite d'un contingent annuel. Les heures effectuées au delà de ce contingent annuel ouvrent droit à une contrepartie obligatoire sous forme de repos. Les heures prises en compte pour le calcul du contingent annuel d'heures supplémentaires sont celles accomplies au delà de la durée légale. Les heures supplémentaires ouvrant droit au repos compensateur équivalent mentionné à l'article L. 3121-28 et celles accomplies dans les cas de travaux urgents énumérés à l'article L. 3132-4 ne s'imputent pas sur le contingent annuel d'heures supplémentaires.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-30",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020367"
+        },
+        "L3121-33": {
+            "num": "L3121-33",
+            "legiarti": "LEGIARTI000038610166",
+            "version_date": "2020-01-01",
+            "text": "I.-Une convention ou un accord collectif d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche : 1° Prévoit le ou les taux de majoration des heures supplémentaires accomplies au-delà de la durée légale ou de la durée considérée comme équivalente. Ce taux ne peut être inférieur à 10 % ; 2° Définit le contingent annuel prévu à l'article L. 3121-30 ; 3° Fixe l'ensemble des conditions d'accomplissement d'heures supplémentaires au-delà du contingent annuel ainsi que la durée, les caractéristiques et les conditions de prise de la contrepartie obligatoire sous forme de repos prévue au même article L. 3121-30. Cette contrepartie obligatoire ne peut être inférieure à 50 % des heures supplémentaires accomplies au-delà du contingent annuel mentionné audit article L. 3121-30 pour les entreprises de vingt salariés au plus, et à 100 % de ces mêmes heures pour les entreprises de plus de vingt salariés. L'effectif salarié et le franchissement du seuil de vingt salariés sont déterminés selon les modalités prévues à l'article L. 130-1 du code de la sécurité sociale . Les heures supplémentaires sont accomplies, dans la limite du contingent annuel applicable dans l'entreprise, après information du comité social et économique. Les heures supplémentaires sont accomplies, au-delà du contingent annuel applicable dans l'entreprise, après avis du comité social et économique. II.-Une convention ou un accord collectif d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche peut également : 1° Prévoir qu'une contrepartie sous forme de repos est accordée au titre des heures supplémentaires accomplies dans la limite du contingent ; 2° Prévoir le remplacement de tout ou partie du paiement des heures supplémentaires, ainsi que des majorations, par un repos compensateur équivalent. III.-Une convention ou un accord d'entreprise peut adapter les conditions et les modalités d'attribution et de prise du repos compensateur de remplacement. NOTA Conformément au XIV de l’article 11 de la loi n° 2019-486 du 22 mai 2019, les dispositions entrent en vigueur le 1er janvier 2020.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-33",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610166"
+        },
+        "L3121-36": {
+            "num": "L3121-36",
+            "legiarti": "LEGIARTI000033020341",
+            "version_date": "2016-08-10",
+            "text": "A défaut d'accord, les heures supplémentaires accomplies au-delà de la durée légale hebdomadaire fixée à l'article L. 3121-27 ou de la durée considérée comme équivalente donnent lieu à une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-36",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341"
+        },
+        "L3121-38": {
+            "num": "L3121-38",
+            "legiarti": "LEGIARTI000038610163",
+            "version_date": "2020-01-01",
+            "text": "A défaut d'accord, la contrepartie obligatoire sous forme de repos mentionnée à l'article L. 3121-30 est fixée à 50 % des heures supplémentaires accomplies au-delà du contingent annuel mentionné au même article L. 3121-30 pour les entreprises de vingt salariés au plus, et à 100 % de ces mêmes heures pour les entreprises de plus de vingt salariés. Pour l'application du premier alinéa du présent article, l'effectif salarié et le franchissement du seuil de vingt salariés sont déterminés selon les modalités prévues à l'article L. 130-1 du code de la sécurité sociale. NOTA Conformément au XIV de l’article 11 de la loi n° 2019-486 du 22 mai 2019, les dispositions entrent en vigueur le 1er janvier 2020.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-38",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610163"
+        },
+        "L3121-64": {
+            "num": "L3121-64",
+            "legiarti": "LEGIARTI000036262805",
+            "version_date": "2017-12-22",
+            "text": "I.-L'accord prévoyant la conclusion de conventions individuelles de forfait en heures ou en jours sur l'année détermine : 1° Les catégories de salariés susceptibles de conclure une convention individuelle de forfait, dans le respect des articles L. 3121-56 et L. 3121-58 ; 2° La période de référence du forfait, qui peut être l'année civile ou toute autre période de douze mois consécutifs ; 3° Le nombre d'heures ou de jours compris dans le forfait, dans la limite de deux cent dix-huit jours s'agissant du forfait en jours ; 4° Les conditions de prise en compte, pour la rémunération des salariés, des absences ainsi que des arrivées et départs en cours de période ; 5° Les caractéristiques principales des conventions individuelles, qui doivent notamment fixer le nombre d'heures ou de jours compris dans le forfait. II.-L'accord autorisant la conclusion de conventions individuelles de forfait en jours détermine : 1° Les modalités selon lesquelles l'employeur assure l'évaluation et le suivi régulier de la charge de travail du salarié ; 2° Les modalités selon lesquelles l'employeur et le salarié communiquent périodiquement sur la charge de travail du salarié, sur l'articulation entre son activité professionnelle et sa vie personnelle, sur sa rémunération ainsi que sur l'organisation du travail dans l'entreprise ; 3° Les modalités selon lesquelles le salarié peut exercer son droit à la déconnexion prévu au 7° de l'article L. 2242-17 . L'accord peut fixer le nombre maximal de jours travaillés dans l'année lorsque le salarié renonce à une partie de ses jours de repos en application de l'article L. 3121-59 . Ce nombre de jours doit être compatible avec les dispositions du titre III du présent livre relatives au repos quotidien, au repos hebdomadaire et aux jours fériés chômés dans l'entreprise et avec celles du titre IV relatives aux congés payés.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3121-64",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036262805"
+        },
+        "L3122-2": {
+            "num": "L3122-2",
+            "legiarti": "LEGIARTI000033020186",
+            "version_date": "2016-08-10",
+            "text": "Tout travail effectué au cours d'une période d'au moins neuf heures consécutives comprenant l'intervalle entre minuit et 5 heures est considéré comme du travail de nuit. La période de travail de nuit commence au plus tôt à 21 heures et s'achève au plus tard à 7 heures.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3122-2",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020186"
+        },
+        "L3122-20": {
+            "num": "L3122-20",
+            "legiarti": "LEGIARTI000033020121",
+            "version_date": "2016-08-10",
+            "text": "A défaut de convention ou d'accord collectif, tout travail accompli entre 21 heures et 6 heures est considéré comme du travail de nuit et, pour les activités mentionnées à l'article L. 3122-3 , tout travail accompli entre minuit et 7 heures est considéré comme du travail de nuit.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3122-20",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020121"
+        },
+        "L3122-23": {
+            "num": "L3122-23",
+            "legiarti": "LEGIARTI000033020112",
+            "version_date": "2016-08-10",
+            "text": "A défaut de stipulation conventionnelle mentionnée à l'article L. 3122-16 , le nombre minimal d'heures entraînant la qualification de travailleur de nuit est fixé à deux cent soixante-dix heures sur une période de référence de douze mois consécutifs.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3122-23",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020112"
+        },
+        "L3122-5": {
+            "num": "L3122-5",
+            "legiarti": "LEGIARTI000033020171",
+            "version_date": "2016-08-10",
+            "text": "Le salarié est considéré comme travailleur de nuit dès lors que : 1° Soit il accomplit, au moins deux fois par semaine, selon son horaire de travail habituel, au moins trois heures de travail de nuit quotidiennes ; 2° Soit il accomplit, au cours d'une période de référence, un nombre minimal d'heures de travail de nuit au sens de l'article L. 3122-2, dans les conditions prévues aux articles L. 3122-16 et L. 3122-23 .",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3122-5",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020171"
+        },
+        "L3122-6": {
+            "num": "L3122-6",
+            "legiarti": "LEGIARTI000035653023",
+            "version_date": "2018-01-01",
+            "text": "La durée quotidienne de travail accomplie par un travailleur de nuit ne peut excéder huit heures, sauf dans les cas prévus à l'article L. 3122-17 ou lorsqu'il est fait application des articles L. 3132-16 à L. 3132-19 . En outre, en cas de circonstances exceptionnelles, l'inspecteur du travail peut autoriser le dépassement de la durée quotidienne de travail mentionnée au premier alinéa du présent article après consultation des délégués syndicaux et après avis du comité social et économique, selon des modalités déterminées par décret en Conseil d'Etat.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3122-6",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035653023"
+        },
+        "L3122-7": {
+            "num": "L3122-7",
+            "legiarti": "LEGIARTI000033020165",
+            "version_date": "2016-08-10",
+            "text": "La durée hebdomadaire de travail du travailleur de nuit, calculée sur une période de douze semaines consécutives, ne peut dépasser quarante heures, sauf dans les cas prévus à l'article L. 3122-18 .",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3122-7",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020165"
+        },
+        "L3122-8": {
+            "num": "L3122-8",
+            "legiarti": "LEGIARTI000033020162",
+            "version_date": "2016-08-10",
+            "text": "Le travailleur de nuit bénéficie de contreparties au titre des périodes de travail de nuit pendant lesquelles il est employé, sous forme de repos compensateur et, le cas échéant, sous forme de compensation salariale.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3122-8",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020162"
+        },
+        "L3123-27": {
+            "num": "L3123-27",
+            "legiarti": "LEGIARTI000033019953",
+            "version_date": "2016-08-10",
+            "text": "A défaut d'accord prévu à l'article L. 3123-19 , la durée minimale de travail du salarié à temps partiel est fixée à vingt-quatre heures par semaine ou, le cas échéant, à l'équivalent mensuel de cette durée ou à l'équivalent calculé sur la période prévue par un accord collectif conclu en application de l'article L. 3121-44 .",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3123-27",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019953"
+        },
+        "L3123-28": {
+            "num": "L3123-28",
+            "legiarti": "LEGIARTI000033019950",
+            "version_date": "2016-08-10",
+            "text": "A défaut d'accord prévu à l'article L. 3123-20 , le nombre d'heures complémentaires accomplies par un salarié à temps partiel au cours d'une même semaine ou d'un même mois ou de la période prévue par un accord collectif conclu sur le fondement de l'article L. 3121-44 ne peut être supérieur au dixième de la durée hebdomadaire ou mensuelle de travail prévue dans son contrat et calculée, le cas échéant, sur la période prévue par un accord collectif conclu sur le fondement du même article L. 3121-44.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3123-28",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019950"
+        },
+        "L3123-29": {
+            "num": "L3123-29",
+            "legiarti": "LEGIARTI000033019947",
+            "version_date": "2016-08-10",
+            "text": "A défaut de stipulation conventionnelle prévues à l'article L. 3123-21 , le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers des heures prévues au contrat de travail.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3123-29",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947"
+        },
+        "L3131-1": {
+            "num": "L3131-1",
+            "legiarti": "LEGIARTI000033020918",
+            "version_date": "2016-08-10",
+            "text": "Tout salarié bénéficie d'un repos quotidien d'une durée minimale de onze heures consécutives, sauf dans les cas prévus aux articles L. 3131-2 et L. 3131-3 ou en cas d'urgence, dans des conditions déterminées par décret.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3131-1",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020918"
+        },
+        "L3132-1": {
+            "num": "L3132-1",
+            "legiarti": "LEGIARTI000006902580",
+            "version_date": "2008-05-01",
+            "text": "Il est interdit de faire travailler un même salarié plus de six jours par semaine.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3132-1",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902580"
+        },
+        "L3132-2": {
+            "num": "L3132-2",
+            "legiarti": "LEGIARTI000006902581",
+            "version_date": "2008-05-01",
+            "text": "Le repos hebdomadaire a une durée minimale de vingt-quatre heures consécutives auxquelles s'ajoutent les heures consécutives de repos quotidien prévu au chapitre Ier.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3132-2",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902581"
+        },
+        "L3132-27": {
+            "num": "L3132-27",
+            "legiarti": "LEGIARTI000020968006",
+            "version_date": "2009-08-12",
+            "text": "Chaque salarié privé de repos dominical perçoit une rémunération au moins égale au double de la rémunération normalement due pour une durée équivalente, ainsi qu'un repos compensateur équivalent en temps. L'arrêté pris en application de l'article L. 3132-26 détermine les conditions dans lesquelles ce repos est accordé, soit collectivement, soit par roulement dans la quinzaine qui précède ou suit la suppression du repos. Si le repos dominical est supprimé un dimanche précédant une fête légale, le repos compensateur est donné le jour de cette fête.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3132-27",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020968006"
+        },
+        "L3132-3": {
+            "num": "L3132-3",
+            "legiarti": "LEGIARTI000020967733",
+            "version_date": "2009-08-12",
+            "text": "Dans l'intérêt des salariés, le repos hebdomadaire est donné le dimanche.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3132-3",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020967733"
+        },
+        "L3133-1": {
+            "num": "L3133-1",
+            "legiarti": "LEGIARTI000033020901",
+            "version_date": "2016-08-10",
+            "text": "Les fêtes légales ci-après désignées sont des jours fériés : 1° Le 1er janvier ; 2° Le lundi de Pâques ; 3° Le 1er mai ; 4° Le 8 mai ; 5° L'Ascension ; 6° Le lundi de Pentecôte ; 7° Le 14 juillet ; 8° L'Assomption ; 9° La Toussaint ; 10° Le 11 novembre ; 11° Le jour de Noël.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3133-1",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020901"
+        },
+        "L3133-4": {
+            "num": "L3133-4",
+            "legiarti": "LEGIARTI000033020884",
+            "version_date": "2016-08-10",
+            "text": "Le 1er mai est jour férié et chômé.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3133-4",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020884"
+        },
+        "L3133-6": {
+            "num": "L3133-6",
+            "legiarti": "LEGIARTI000033020878",
+            "version_date": "2016-08-10",
+            "text": "Dans les établissements et services qui, en raison de la nature de leur activité, ne peuvent interrompre le travail, les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire. Cette indemnité est à la charge de l'employeur.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3133-6",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+        },
+        "L3141-3": {
+            "num": "L3141-3",
+            "legiarti": "LEGIARTI000033020826",
+            "version_date": "2016-08-10",
+            "text": "Le salarié a droit à un congé de deux jours et demi ouvrables par mois de travail effectif chez le même employeur. La durée totale du congé exigible ne peut excéder trente jours ouvrables.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3141-3",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826"
+        },
+        "L3141-5": {
+            "num": "L3141-5",
+            "legiarti": "LEGIARTI000053153300",
+            "version_date": "2025-12-24",
+            "text": "Sont considérées comme périodes de travail effectif pour la détermination de la durée du congé : 1° Les périodes de congé payé ; 2° Les périodes de congé de maternité, de paternité et d'accueil de l'enfant et d'adoption ; 3° Les contreparties obligatoires sous forme de repos prévues aux articles L. 3121-30 , L. 3121-33 et L. 3121-38 ; 4° Les jours de repos accordés au titre de l'accord collectif conclu en application de l'article L. 3121-44 ; 5° Les périodes pendant lesquelles l'exécution du contrat de travail est suspendue pour cause d'accident du travail ou de maladie professionnelle ; 6° Les périodes pendant lesquelles un salarié se trouve maintenu ou rappelé au service national à un titre quelconque ; 7° Les périodes pendant lesquelles l'exécution du contrat de travail est suspendue pour cause d'arrêt de travail lié à un accident ou une maladie n'ayant pas un caractère professionnel ; 8° Les périodes, dans les limites fixées au dernier alinéa de l'article L. 3142-88 , pendant lesquelles l'exécution du contrat de travail est suspendue pour cause d'exercice d'un mandat électif local dans les conditions prévues aux articles L. 3142-83 à L. 3142-87 .",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3141-5",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053153300"
+        },
+        "L3141-5-1": {
+            "num": "L3141-5-1",
+            "legiarti": "LEGIARTI000049459068",
+            "version_date": "2024-04-24",
+            "text": "Par dérogation au premier alinéa de l' article L. 3141-3 , la durée du congé auquel le salarié a droit au titre des périodes mentionnées au 7° de l' article L. 3141-5 est de deux jours ouvrables par mois, dans la limite d'une attribution, à ce titre, de vingt-quatre jours ouvrables par période de référence mentionnée à l' article L. 3141-10 . NOTA Conformément au II de l'article 37 de la loi n° 2024-364 du 22 avril 2024, sous réserve des décisions de justice passées en force de chose jugée ou de stipulations conventionnelles plus favorables en vigueur à la date d'acquisition des droits à congés, les dispositions du présent article sont applicables pour la période courant du 1er décembre 2009 à la date d'entrée en vigueur de ladite loi. Toutefois, pour la même période, les congés supplémentaires acquis en application des dispositions mentionnées au premier alinéa ne peuvent, pour chaque période de référence mentionnée à l'article L. 3141-10 du code du travail, excéder le nombre de jours permettant au salarié de bénéficier de vingt-quatre jours ouvrables de congé, après prise en compte des jours déjà acquis, pour la même période, en application des dispositions du même code dans leur rédaction antérieure à ladite loi. Toute action en exécution du contrat de travail ayant pour objet l'octroi de jours de congé en application dudit II doit être introduite, à peine de forclusion, dans un délai de deux ans à compter de l'entrée en vigueur de ladite loi.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3141-5-1",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049459068"
+        },
+        "L3141-6": {
+            "num": "L3141-6",
+            "legiarti": "LEGIARTI000033020806",
+            "version_date": "2016-08-10",
+            "text": "L'absence du salarié ne peut avoir pour effet d'entraîner une réduction de ses droits à congé plus que proportionnelle à la durée de cette absence.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3141-6",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020806"
+        },
+        "R3141-4": {
+            "num": "R3141-4",
+            "legiarti": "LEGIARTI000033453122",
+            "version_date": "2017-01-01",
+            "text": "A défaut d'accord prévu à l'article L. 3141-10 , le point de départ de la période prise en compte pour le calcul du droit au congé est fixé au 1er juin de chaque année. Toutefois, dans les professions où en application de l'article L. 3141-32 l'employeur est tenu de s'affilier à une caisse de congé, le point de départ de l'année de référence est fixé au 1er avril.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/r3141-4",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033453122"
+        },
+        "L3141-4": {
+            "num": "L3141-4",
+            "legiarti": "LEGIARTI000033020822",
+            "version_date": "2016-08-10",
+            "text": "Sont assimilées à un mois de travail effectif pour la détermination de la durée du congé les périodes équivalentes à quatre semaines ou vingt-quatre jours de travail.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3141-4",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020822"
+        },
+        "L3141-10": {
+            "num": "L3141-10",
+            "legiarti": "LEGIARTI000033020790",
+            "version_date": "2016-08-10",
+            "text": "Sous réserve de modalités particulières fixées en application de l'article L. 3141-32 , un accord d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche peut : 1° Fixer le début de la période de référence pour l'acquisition des congés ; 2° Majorer la durée du congé en raison de l'âge, de l'ancienneté ou du handicap.",
+            "url": "https://code.travail.gouv.fr/code-du-travail/l3141-10",
+            "legifrance_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020790"
+        }
+    }
 }

@@ -36,8 +36,14 @@ class LeaveDeductionCalculator
         string $dateTo,
         ?string $startTime = null,
         ?string $endTime = null,
+        ?\App\Core\Workforce\LeaveType $type = null,
     ): array {
         $dailyHours = $this->dailyHours($contract);
+        // ADR-926 — a paid-leave type with a setup is counted in ITS basis (ouvrables / ouvrés), the legal way
+        $setup = $type ? \App\Modules\Workforce\Leave\PaidLeaveRules::setup($type) : null;
+        if ($setup && ! ($dateFrom === $dateTo && ($startTime || $endTime))) {
+            return $this->legalCount($contract, $setup['basis'], $dateFrom, $dateTo, $startTime, $endTime, $dailyHours);
+        }
 
         $from = Carbon::parse($dateFrom)->startOfDay();
         $to = Carbon::parse($dateTo)->startOfDay();
@@ -88,6 +94,66 @@ class LeaveDeductionCalculator
             'hours_count_hundredths' => (int) round($days * $dailyHours * 100),
             'daily_hours' => $dailyHours,
             'basis' => ['methods' => array_keys($methods), 'skipped' => $skipped, 'counting_mode' => 'to_validate'],
+        ];
+    }
+
+    /**
+     * ADR-926 — paid leave counted the legal way : from the first day the person would have worked, to the day before the
+     * return ; every day of the basis inside counts — « ouvrables » : Monday → Saturday ; « ouvres » : the company's work
+     * days — except the public holidays not worked. The same for a part-time person (their rest days inside the period
+     * count : they acquire the same right). Partial first / last day : its hours over the contractual daily hours.
+     */
+    private function legalCount(EmploymentContract $contract, string $basis, string $dateFrom, string $dateTo, ?string $startTime, ?string $endTime, float $dailyHours): array
+    {
+        $from = Carbon::parse($dateFrom)->startOfDay();
+        $to = Carbon::parse($dateTo)->startOfDay();
+        $work = $this->workingDays($contract, $from, $to->copy()->addDays(14));
+        $first = null;
+        for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
+            if ($work[$d->toDateString()][0]) {
+                $first = $d->copy();
+                break;
+            }
+        }
+        $return = null;
+        for ($d = $to->copy()->addDay(); $d->lte($to->copy()->addDays(14)); $d->addDay()) {
+            if ($work[$d->toDateString()][0]) {
+                $return = $d->copy();
+                break;
+            }
+        }
+        $return ??= $to->copy()->addDay();
+        $company = \App\Core\Models\Company::withoutGlobalScopes()->find($contract->company_id);
+        $weekDays = $basis === 'ouvrables' ? [1, 2, 3, 4, 5, 6] : ($company ? \App\Modules\Workforce\Leave\PaidLeaveRules::companyWeekDays($company, $contract) : [1, 2, 3, 4, 5]);
+        $subdivision = $company ? app(\App\Core\Workforce\Services\WorkforceRuleResolver::class)->subdivisionFor($company, $contract) : null;
+        $days = 0.0;
+        $skipped = [];
+        $counted = [];
+        for ($d = ($first ?? $return)->copy(); $d->lt($return); $d->addDay()) {
+            $date = $d->toDateString();
+            if (! in_array($d->dayOfWeek, $weekDays, true)) {
+                $skipped[] = ['date' => $date, 'reason' => 'not_'.$basis];
+
+                continue;
+            }
+            $holidays = $company ? \App\Core\Markets\PublicHolidays::calendarFor($company->market_key, (int) $d->year, $subdivision) : null;
+            if (isset($holidays[$date]) && ! (($work[$date][2] ?? null) === 'planning' && $work[$date][0])) {
+                $skipped[] = ['date' => $date, 'reason' => 'public_holiday'];
+
+                continue;
+            }
+            $sTime = $date === $from->toDateString() ? $startTime : null;
+            $eTime = $date === $to->toDateString() ? $endTime : null;
+            $days += ($sTime || $eTime) && $dailyHours > 0 ? $this->windowHours($date, $sTime, $eTime) / $dailyHours : 1.0;
+            $counted[] = $date;
+        }
+
+        return [
+            'days_count_hundredths' => (int) round($days * 100),
+            'hours_count_hundredths' => (int) round(count($counted) * $dailyHours * 100),
+            'daily_hours' => $dailyHours,
+            'basis' => ['methods' => ['legal_'.$basis], 'skipped' => $skipped, 'counting_mode' => $basis, 'first_day' => $first?->toDateString(),
+                'return_day' => $return->toDateString(), 'counted' => $counted],
         ];
     }
 

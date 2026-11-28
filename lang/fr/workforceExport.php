@@ -22,6 +22,6 @@ return [
         'leave_minutes' => 'Absence (min)', 'leave_type' => "Type d'absence", 'rest_day' => 'Jour de repos', 'anomalies' => 'Anomalies',
         'timesheet_status' => 'Statut de la feuille de temps', 'validated' => 'Validé', 'site' => 'Site', 'timezone' => 'Fuseau horaire',
         'shift_minutes' => 'Durée du créneau (min)', 'from' => 'Du', 'to' => 'Au', 'start_time' => 'Heure de début', 'end_time' => 'Heure de fin',
-        'days' => 'Jours', 'hours' => 'Heures', 'reviewed_at' => 'Décision le',
+        'days' => 'Jours', 'hours' => 'Heures', 'reviewed_at' => 'Décision le', 'days_basis' => 'Base des jours',
     ],
 ];

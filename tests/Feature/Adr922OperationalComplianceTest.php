@@ -169,7 +169,7 @@ class Adr922OperationalComplianceTest extends TestCase
         $this->assertSame('applied', $rest($company)['status']);
         $this->assertContains('planning', $rest($company)['controls']);
         $annual = collect($company['groups']['leave'])->firstWhere('key', 'annual_leave');
-        $this->assertSame('to_decide', $annual['status'], 'validated but in another unit : said, never applied silently');
-        $this->assertSame('unit_basis', $annual['why']);
+        $this->assertSame('to_decide', $annual['status'], 'validated, never applied silently : the company chooses its basis (ADR-926)');
+        $this->assertSame('choose_basis', $annual['why']);
     }
 }

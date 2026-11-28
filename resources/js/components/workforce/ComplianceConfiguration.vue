@@ -30,7 +30,7 @@ const value = p => {
   if (p.key === 'trial_period') return `${v.max.value} ${unit(v.max.unit)}${v.prepared ? ` · ${t('complianceConfig.prepared')}` : ''}`
   if (p.key.startsWith('notice_')) return `${v.value} ${unit(v.unit)}`
   if (p.key.startsWith('event:')) return `${v.days} ${t('complianceConfig.days')}${v.min_seniority_months ? ` · ${t('complianceConfig.seniority', { n: v.min_seniority_months })}` : ''}`
-  if (p.key === 'annual_leave') return `${v.days_per_month} / ${t('complianceConfig.month')} · max ${v.max_days}`
+  if (p.key === 'annual_leave') return t('complianceConfig.paidLeave', { o: v.equivalent.ouvrables, w: v.equivalent.ouvres, d: v.work_days }) + (v.company_basis ? ` · ${t('complianceConfig.paidLeaveBasis.' + v.company_basis)}` : '') // ADR-926
   if (p.key === 'minimum_wage') return t('complianceConfig.tables', { v: v.validated, n: v.tables })
   if (p.key === 'functions') return t('complianceConfig.functions', { n: v.count })
   if (typeof v === 'boolean') return v ? t('common.yes') : t('common.no')

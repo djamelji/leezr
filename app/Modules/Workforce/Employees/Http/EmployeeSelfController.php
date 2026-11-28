@@ -189,6 +189,9 @@ class EmployeeSelfController
             $contract,
             $validated['date_from'],
             $validated['date_to'],
+            null,
+            null,
+            $request->filled('leave_type_id') ? \App\Core\Workforce\LeaveType::withoutGlobalScopes()->where('company_id', $employee->company_id)->find((int) $request->query('leave_type_id')) : null, // ADR-926
         ));
     }
 

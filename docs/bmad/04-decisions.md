@@ -31925,3 +31925,16 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - Annual leave held (units, lot 3). No legal amplitude rule invented.
 
 **Consequences.** No migration. leezr unchanged (37 FR rules, no official version). Clone `leezr_clone_adr921`: live official read (17 created, 7 confirmed, 1 held), recipe review only. Tests `Adr925FrenchLegalReferentialTest` (7), `Adr925LegalReferentialPlanningTimeTest` (4); full suite 5311 passed / 13 skipped; build OK. Dossier `docs/bmad/leezr-finition/adr925/`.
+
+## ADR-926 — Paid leave in « ouvrables » and « ouvrés », no right lost (lot 3 of audit 923, 2026-11-28)
+
+**Context.** The Market said 25 « working days », the official text 30 « ouvrables », conventions were extracted as « working_days » meaning ouvrables ; requests counted the person's working days with a « to validate » mode ; acquisition used a figure without unit.
+
+**Decision.**
+- `PaidLeaveRules`: one reader and vocabulary (`ouvrables` / `ouvres`), equivalence by the company's work days per week, legacy wordings normalised; validated convention (never below the law) → latest validated Market version.
+- Official referential: `annual_leave_days` (30 ouvrables, new version to review), `leave_reference_period` (1 June), `leave_accrual_suspension` (assimilated / reduced sickness 2 per month cap 24 / proportional).
+- Leave type setup `metadata.paid_leave {basis, entitlement}`; `PaidLeaveSetupService` preview + explicit adoption (one traced adjustment per balance on a basis change; refused when unconfirmed, own below the rule, or when following the rule would lower a more favourable current right). Legacy types unchanged.
+- Acquisition by the rule at the month end (inherited rights follow new validated rules by themselves), part time equal, reduced / suspended absences, rounded up. Legal counting up to the return (server-side for configured types). Export column `days_basis`. Reference configuration: applied / to decide.
+- Payroll: overtime below an agreement scale carries `cause = below_agreement_scale`; `PayrollDecisions` makes hours to decide (incl. unknown night premiums) priority decisions. IDCC 16 art. 12 refers to the former 39 h legal duration: regime depends on driving vs sedentary staff — never paid by default.
+
+**Consequences.** No migration, no history rewritten. leezr unchanged. Tests `Adr926PaidLeaveTest` (6) + 3 updated; full suite 5317 passed / 13 skipped; build OK. Dossier `docs/bmad/leezr-finition/adr926/`.

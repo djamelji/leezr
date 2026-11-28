@@ -154,7 +154,7 @@ class Adr844WorkforceTimeExportTest extends TestCase
 
         $leaves = $this->csv($this->owner, 'leaves');
         $this->assertCount(3, $leaves, 'approved + pending ; the draft is never exported');
-        $this->assertSame(['B-1', 'Test', 'Bruno', 'Congés payés', '2026-03-11', '2026-03-13', '', '', '2,5', '', 'approuvée', ''], $leaves[1]);
+        $this->assertSame(['B-1', 'Test', 'Bruno', 'Congés payés', '2026-03-11', '2026-03-13', '', '', '2,5', '', 'approuvée', '', ''], $leaves[1]); // ADR-926 : + days basis (empty : the type's own count)
         $this->assertSame('en attente', $leaves[2][10]);
     }
 

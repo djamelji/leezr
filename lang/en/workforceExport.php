@@ -22,6 +22,6 @@ return [
         'leave_minutes' => 'Leave (min)', 'leave_type' => 'Leave type', 'rest_day' => 'Rest day', 'anomalies' => 'Anomalies',
         'timesheet_status' => 'Timesheet status', 'validated' => 'Validated', 'site' => 'Site', 'timezone' => 'Timezone',
         'shift_minutes' => 'Shift span (min)', 'from' => 'From', 'to' => 'To', 'start_time' => 'Start time', 'end_time' => 'End time',
-        'days' => 'Days', 'hours' => 'Hours', 'reviewed_at' => 'Decided on',
+        'days' => 'Days', 'hours' => 'Hours', 'reviewed_at' => 'Decided on', 'days_basis' => 'Days basis',
     ],
 ];

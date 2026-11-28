@@ -124,7 +124,7 @@ class V1Controller extends Controller
         try {
             $leave = LiveEvents::as('api:'.$client->id, fn () => app(RequestLeaveUseCase::class)->execute(
                 employee: $employee, leaveTypeId: $type->id, dateFrom: $v['start_date'], dateTo: $v['end_date'],
-                daysCountHundredths: app(LeaveDeductionCalculator::class)->suggest($contract, $v['start_date'], $v['end_date'])['days_count_hundredths'],
+                daysCountHundredths: app(LeaveDeductionCalculator::class)->suggest($contract, $v['start_date'], $v['end_date'], null, null, $type)['days_count_hundredths'],
             ));
         } catch (\DomainException $e) {
             return ApiProblem::make(422, 'Business rule refused', $e->getMessage());
