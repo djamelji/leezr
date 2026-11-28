@@ -45,7 +45,10 @@ final class ReferenceConfiguration
         }
         $cat = ! empty($ctx['category']) ? ConventionCategory::usable((string) $probe->market_key, $convId ? (int) $convId : null)->firstWhere('key', mb_strtolower((string) $ctx['category'])) : null;
         $contract = (new EmploymentContract)->forceFill(['company_id' => $company?->id, 'convention_collective_id' => $convId, 'category_ref_id' => $cat?->id, 'work_model_key' => 'horaire', 'time_basis' => 'full_time',
-            'establishment_id' => $r['context']['establishment_id'] ?? null]);
+            'establishment_id' => $r['context']['establishment_id'] ?? null,
+            // ADR-930 — who the configuration is for : driving / sedentary staff, driving job, night clause, sub-sector, territory
+            'metadata' => ['population' => array_filter(['staff_group' => $ctx['staff_group'] ?? null, 'driving_job' => $ctx['driving_job'] ?? null, 'night_work' => $ctx['night_work'] ?? null,
+                'territory' => $ctx['territory'] ?? null, 'sub_sector' => $ctx['scope'] ?? null])]]);
 
         $groups = [];
         foreach (['work_time', 'breaks', 'planning', 'organization'] as $section) {
@@ -124,9 +127,24 @@ final class ReferenceConfiguration
         $groups['classification'][] = ['key' => 'functions', 'value' => ['count' => count($r['convention_functions'] ?? [])], 'source' => 'convention',
             'status' => ($r['convention_functions'] ?? []) !== [] ? 'provided' : 'to_review', 'controls' => []]; // ADR-924 : structure, no control
 
+        // ADR-930 — the conventional seniority leave (validated provision of the population) and the documents / modules
+        $sen = $this->params->provision($probe, $contract, $date, 'annual_leave_seniority');
+        if ($sen['status'] !== 'no_convention' && $sen['status'] !== 'none') {
+            $groups['leave'][] = ['key' => 'annual_leave_seniority', 'value' => $sen['rule']?->value, 'source' => 'convention', 'status' => $this->status($sen['status']), 'controls' => $sen['status'] === 'applicable' ? ['leave_accrual'] : [],
+                'reference' => $sen['reference'], 'effective_from' => $sen['rule']?->effective_from?->toDateString()];
+        }
+        // where a reviewer acts : the provision of THIS convention, or the country rule — from the row itself
+        foreach ($groups as $g => $rows) {
+            foreach ($rows as $i => $row) {
+                if (in_array($row['status'], ['to_review', 'to_decide'], true)) {
+                    $groups[$g][$i]['review'] = ($row['source'] ?? null) === 'convention' && $convId ? ['kind' => 'convention', 'convention_id' => (int) $convId, 'rule_key' => $row['key']]
+                        : ['kind' => 'market', 'market_key' => (string) $probe->market_key, 'reference' => $row['reference'] ?? null];
+                }
+            }
+        }
         $all = collect($groups)->flatten(1);
 
-        return ['context' => $r['context'] + ['convention' => $r['convention'], 'categories' => $r['classifications'], 'scopes' => collect($r['scopes'] ?? [])->where('validated', true)->values()->all()],
+        return ['dimensions' => $this->dimensions($probe, $convId ? (int) $convId : null, $date), 'context' => $r['context'] + ['convention' => $r['convention'], 'categories' => $r['classifications'], 'scopes' => collect($r['scopes'] ?? [])->where('validated', true)->values()->all()],
             'summary' => ['applied' => $all->where('status', 'applied')->count(), 'to_review' => $all->where('status', 'to_review')->count(), 'to_decide' => $all->where('status', 'to_decide')->count(),
                 'software_default' => $all->where('status', 'software_default')->count(), 'own' => $all->where('status', 'own')->count(), 'provided' => $all->where('status', 'provided')->count(),
                 'guaranteed' => $all->whereIn('status', ['to_review', 'to_decide'])->isEmpty()],
@@ -135,6 +153,9 @@ final class ReferenceConfiguration
 
     /** [group, rule key, controls that use it] */
     private const LAW_ROWS = [
+        ['overtime', 'weekly_hours_legal', ['payroll']], // ADR-930 : the overtime threshold (an equivalence regime when it covers the person)
+        ['leave', 'leave_reference_period', ['leave_accrual']], ['leave', 'leave_accrual_suspension', ['leave_accrual']], ['leave', 'leave_rounding', ['leave_accrual']],
+        ['contracts', 'dismissal_notice_min', ['end_of_contract']],
         ['overtime', 'complementary_hours_scale', ['payroll']], ['overtime', 'complementary_hours_max_percent', []], ['overtime', 'overtime_annual_quota', []],
         ['overtime', 'overtime_compensatory_rest', []],
         ['night', 'night_work_premium', ['payroll']], ['night', 'night_worker_threshold', []], ['night', 'night_daily_hours_max', []], ['night', 'night_weekly_hours_avg_max', []],
@@ -154,6 +175,7 @@ final class ReferenceConfiguration
         $conventionMayProvide = $premium && $r['usable'] && $r['layer'] === 'market' && ($value['applicable'] ?? true) === false
             && (\App\Core\Workforce\Conventions\ApplicableConvention::resolve($probe, $contract)['id'] ?? null);
         $status = match (true) {
+            $r['status'] === 'equivalence_regime_unknown' => 'to_decide', // the person's driving job decides : asked, never assumed
             ! $r['usable'] => 'to_review',
             (bool) $conventionMayProvide => 'to_review',
             $controls !== [] => 'applied',
@@ -162,6 +184,20 @@ final class ReferenceConfiguration
 
         return ['key' => $key, 'value' => $value, 'source' => $r['layer'] === 'convention' ? 'convention' : 'law', 'status' => $status, 'controls' => $controls,
             'reference' => $r['reference'], 'effective_from' => $r['effective_from'], 'why' => $conventionMayProvide ? 'convention_provision_unknown' : ($r['usable'] ? null : $r['status'])];
+    }
+
+    /** ADR-930 — which choices change this configuration (the configurator shows only those) */
+    private function dimensions(Company $probe, ?int $convId, string $date): array
+    {
+        $pops = $convId ? \App\Core\Workforce\ConventionCollectiveRule::where('convention_collective_id', $convId)->activeAt($date)->whereNotNull('population')->pluck('population') : collect();
+        $values = fn (string $d) => $pops->flatMap(fn ($p) => (array) ($p[$d] ?? []))->unique()->values()->all();
+        $eq = \App\Core\Markets\MarketRuleSet::applicable((string) $probe->market_key, 'workforce', 'weekly_hours_equivalence', $date);
+        $idcc = $convId ? \App\Core\Workforce\ConventionCollective::whereKey($convId)->value('idcc') : null;
+        $regimes = collect((array) ($eq?->value['regimes'] ?? []))->filter(fn ($r) => ! isset($r['conventions']) || in_array((string) $idcc, array_map('strval', (array) $r['conventions']), true));
+
+        return ['staff_groups' => array_values(array_unique(array_merge($values('staff_groups'), $regimes->flatMap(fn ($r) => (array) ($r['staff_groups'] ?? []))->all()))),
+            'driving_jobs' => array_values(array_unique(array_merge($values('driving_jobs'), $regimes->flatMap(fn ($r) => (array) ($r['driving_jobs'] ?? []))->all()))),
+            'night_work' => $values('night_work'), 'territories' => $values('territories'), 'sub_sectors' => $values('sub_sectors')];
     }
 
     private function source(string $s): string

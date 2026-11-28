@@ -2,7 +2,11 @@
 // ADR-922 — a compliance configuration as OPERATIONAL parameters : each value, where it comes from, whether it is applied
 // (validated) or only shown (to verify / to decide), and the control of the software that really uses it. Shared by the
 // Platform (what a company of the trade receives) and the Company (what it has) ; presentation only, no Platform word.
-const props = defineProps({ data: { type: Object, default: null } })
+// ADR-930 : `canReview` shows the reviewer's direct access on a row to verify ; the `actions` slot lets a host add a row action
+const props = defineProps({ data: { type: Object, default: null }, canReview: { type: Boolean, default: false } })
+const emit = defineEmits(['review'])
+const { locale } = useI18n()
+const day = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 const { t, te } = useI18n()
 const GROUPS = ['working_time', 'overtime', 'night', 'sunday_holiday', 'leave', 'contracts', 'pay', 'classification']
 // ADR-924 — applied = legally validated rule used by a control ; provided = validated, no control ; own = the company's
@@ -19,6 +23,12 @@ const value = p => {
   const v = p.value
   if (v === null || v === undefined) return '—'
   if (p.key === 'overtime_scale') return v.length ? v.map(x => `${x.from_hours} h${x.to_hours ? `–${x.to_hours} h` : '+'} : +${x.rate_percent} %`).join(' · ') : '—'
+  // ADR-930 — leave, notice and threshold shapes
+  if (p.key === 'leave_reference_period') return t('complianceConfig.periodStart', { d: v.start })
+  if (p.key === 'leave_rounding') return t('complianceConfig.roundingUp')
+  if (p.key === 'leave_accrual_suspension') return t('complianceConfig.accrualRules', { reduced: (v.reduced || []).map(r => `${r.days_per_month} j/mois (${t(`absencePolicy.categories.${r.category}`, r.category)})`).join(', ') })
+  if (p.key === 'dismissal_notice_min') return (v.tiers || []).map(x => t('complianceConfig.noticeTier', { from: x.from_months, to: x.to_months ?? '…', m: x.months })).join(' · ')
+  if (p.key === 'annual_leave_seniority') return (v.tiers || []).map(x => t('complianceConfig.seniorityTier', { y: x.min_years, d: x.days })).join(' · ')
   // ADR-925 — legal referential shapes
   if (Array.isArray(v.tranches) && v.tranches[0]?.up_to_percent !== undefined) return v.tranches.map(x => `≤ ${x.up_to_percent} % : +${x.rate_bps / 100} %`).join(' · ')
   if (v.applicable === false) return [t('complianceConfig.noPremium'), ...(v.exceptions || []).map(e => `${e.date ? t(`complianceConfig.date.${e.date}`) : t(`complianceConfig.case.${e.case}`)} : +${e.rate_bps / 100} %`)].join(' · ')
@@ -100,9 +110,7 @@ const rows = g => props.data?.groups?.[g] || []
               <tr>
                 <th>{{ t('complianceConfig.col.param') }}</th>
                 <th>{{ t('complianceConfig.col.value') }}</th>
-                <th>{{ t('complianceConfig.col.source') }}</th>
                 <th>{{ t('complianceConfig.col.status') }}</th>
-                <th>{{ t('complianceConfig.col.controls') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -114,19 +122,25 @@ const rows = g => props.data?.groups?.[g] || []
                 <td>{{ label(p) }}</td>
                 <td class="text-body-2">
                   {{ value(p) }}
+                  <div
+                    v-if="p.reference || p.effective_from"
+                    class="text-caption text-medium-emphasis"
+                  >
+                    {{ [p.reference, p.effective_from ? t('complianceConfig.since', { d: day(p.effective_from) }) : null].filter(Boolean).join(' · ') }}
+                  </div>
                 </td>
                 <td>
+                  <!-- ADR-930 : origin, legal state, effective control and the reviewer's access, in one cell (readable on a phone) -->
                   <VChip
                     v-if="p.source"
                     size="x-small"
                     label
                     variant="tonal"
+                    class="me-1 mb-1"
                     :color="SOURCE[p.source]"
                   >
                     {{ t(`complianceConfig.source.${p.source}`) }}
                   </VChip>
-                </td>
-                <td>
                   <VChip
                     size="x-small"
                     label
@@ -140,15 +154,30 @@ const rows = g => props.data?.groups?.[g] || []
                     v-if="p.why"
                     class="text-caption text-medium-emphasis"
                   >
-                    {{ t(`complianceConfig.why.${p.why}`) }}
+                    {{ t(`complianceConfig.why.${p.why}`, p.why) }}
                   </div>
-                </td>
-                <td>
-                  <span
-                    v-for="c in p.controls"
-                    :key="c"
-                    class="text-caption me-2"
-                  >{{ t(`complianceConfig.control.${c}`) }}</span>
+                  <VBtn
+                    v-if="canReview && p.review"
+                    size="x-small"
+                    variant="text"
+                    color="primary"
+                    class="px-0"
+                    prepend-icon="tabler-gavel"
+                    :data-test="`compliance-review-${p.key}`"
+                    @click="emit('review', p.review)"
+                  >
+                    {{ t('complianceConfig.review') }}
+                  </VBtn>
+                  <div
+                    v-if="p.controls?.length"
+                    class="text-caption text-medium-emphasis"
+                  >
+                    {{ t('complianceConfig.controlledBy', { list: p.controls.map(c => t(`complianceConfig.control.${c}`)).join(', ') }) }}
+                  </div>
+                  <slot
+                    name="actions"
+                    :p="p"
+                  />
                 </td>
               </tr>
             </tbody>

@@ -12737,7 +12737,8 @@
       "setup": "Démarrage",
       "conventions": "Conventions",
       "functions": "Fonctions et classifications",
-      "presets": "Presets"
+      "presets": "Presets",
+      "references": "Conventions de référence"
     },
     "experienceTitle": "Expérience métier (facultatif)",
     "modulesHint": "Compatible : le module peut être proposé aux sociétés de ce métier. Au démarrage : il est activé à la création si l'offre de la société l'inclut. Les modules nécessaires sont ajoutés automatiquement.",
@@ -16948,7 +16949,8 @@
       "convention_provision_unknown": "La loi ne prévoit pas de majoration, mais votre convention peut en prévoir une : taux inconnu tant que sa disposition n'est pas validée.",
       "convention_to_review": "Votre convention en dispose : en attente de validation juridique.",
       "below_legal_floor": "Taux conventionnel inférieur au plancher légal de 10 % : non appliqué.",
-      "choose_basis": "Choisissez la base de décompte de votre type « Congés payés » (Absences › Types) : vos soldes seront convertis sans perte de droits."
+      "choose_basis": "Choisissez la base de décompte de votre type « Congés payés » (Absences › Types) : vos soldes seront convertis sans perte de droits.",
+      "equivalence_regime_unknown": "Emploi de conduite à préciser : durée d'équivalence ou 35 h."
     },
     "control": {
       "planning": "Planning",
@@ -16956,9 +16958,10 @@
       "payroll": "Paie",
       "contract": "Création du contrat",
       "end_of_contract_info": "Fin de contrat (information)",
-      "leave_accrual": "Acquisition des congés",
+      "leave_accrual": "acquisition des congés",
       "leave_request": "Demande d'absence",
-      "organisation": "Organisation"
+      "organisation": "Organisation",
+      "end_of_contract": "fin de collaboration"
     },
     "unit": {
       "day": "jour(s)",
@@ -16993,7 +16996,17 @@
       "holiday_may_first_off": "Jour férié chômé",
       "holiday_work_premium": "Majoration des jours fériés travaillés",
       "part_time_min_weekly_hours": "Durée minimale du temps partiel",
-      "forfait_days_max": "Plafond du forfait jours"
+      "forfait_days_max": "Plafond du forfait jours",
+      "weekly_hours_legal": "Seuil des heures supplémentaires",
+      "leave_reference_period": "Période de référence des congés",
+      "leave_accrual_suspension": "Absences et acquisition des congés",
+      "leave_rounding": "Arrondi du droit à congés",
+      "dismissal_notice_min": "Préavis de licenciement (minimum légal)",
+      "annual_leave_seniority": "Congés d'ancienneté",
+      "work_days_week_max": "Jours travaillés par semaine (max.)",
+      "weekly_hours_avg_max": "Moyenne hebdomadaire maximale (h)",
+      "weekly_hours_avg_weeks": "Période de la moyenne (semaines)",
+      "consecutive_work_days_max": "Jours consécutifs (max.)"
     },
     "referenceTitle": "Configuration fournie aux sociétés",
     "referenceHint": "Ce qu'une société de ce métier reçoit : les paramètres réellement appliqués par le planning, le pointage, les absences, les contrats et la paie, selon la convention, la catégorie et le sous-secteur.",
@@ -17026,7 +17039,15 @@
     "paidLeaveBasis": {
       "ouvrables": "décompte en jours ouvrables",
       "ouvres": "décompte en jours ouvrés"
-    }
+    },
+    "periodStart": "à partir du {d}",
+    "roundingUp": "au jour entier supérieur, à la clôture",
+    "accrualRules": "assimilées : congés, maternité/paternité, AT/MP · réduites : {reduced}",
+    "noticeTier": "{from}–{to} mois d'ancienneté : {m} mois",
+    "seniorityTier": "+{d} j après {y} ans",
+    "since": "depuis le {d}",
+    "review": "Vérifier",
+    "controlledBy": "Contrôlé par : {list}"
   },
   "paidLeaveBasis": {
     "title": "Base de décompte des congés payés",
@@ -17106,5 +17127,37 @@
     "registryOff": "Annuaire officiel non activé ici",
     "saved": "Activités du métier enregistrées.",
     "refreshed": "Observation mise à jour."
+  },
+  "jdConfig": {
+    "whom": "Pour qui ?",
+    "convention": "Convention",
+    "category": "Catégorie",
+    "allCategories": "Toutes catégories",
+    "unknown": "Non précisé",
+    "noScope": "Aucun sous-secteur",
+    "mainland": "France métropolitaine",
+    "compare": "Comparer avec",
+    "choose": "Choisissez une activité puis une convention : la configuration complète apparaît ici.",
+    "structure": "Ce que la société reçoit à son ouverture",
+    "structureHint": "Calculé comme à l'inscription (modules, fonctions, congés, documents, champs, modèles de contrat).",
+    "none": "Aucun",
+    "struct": {
+      "modules": "Modules ({n})",
+      "functions": "Fonctions et coefficients ({n})",
+      "leave_types": "Congés conventionnels ({n})",
+      "documents": "Documents demandés ({n})",
+      "fields": "Champs du dossier ({n})",
+      "contracts": "Modèles de contrat ({n})"
+    },
+    "review": "Disposition à vérifier",
+    "territories": {
+      "FR-RE": "La Réunion",
+      "FR-MQ": "Martinique",
+      "FR-GP": "Guadeloupe",
+      "FR-GF": "Guyane",
+      "FR-YT": "Mayotte"
+    },
+    "exceptions": "Exceptions ({n})",
+    "settings": "Réglages du métier"
   }
 }

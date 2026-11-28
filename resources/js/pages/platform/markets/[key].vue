@@ -26,7 +26,7 @@ const isLoading = ref(true)
 const isSaving = ref(false)
 // ADR-897 — a reader / validator (no manage_markets) only reaches the dated rules of the Market
 const canManage = computed(() => usePlatformAuthStore().hasPermission('manage_markets'))
-const activeTab = ref(canManage.value ? 'general' : 'rules')
+const activeTab = ref(useRoute().query.tab === 'rules' ? 'rules' : (canManage.value ? 'general' : 'rules')) // ADR-930 : the reviewer arrives on the rules
 const backTo = computed(() => (canManage.value ? { name: 'platform-settings-tab', params: { tab: 'international' } } : { name: 'platform-workforce-referentials' })) // ADR-919 : read-only profiles come from the agreements page
 
 // General form

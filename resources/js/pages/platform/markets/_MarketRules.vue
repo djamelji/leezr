@@ -30,7 +30,7 @@ onMounted(load)
 const domains = computed(() => [...new Set((data.value?.rules || []).map(r => r.domain))])
 
 // ADR-919 — search and « to review » filter : the country rules are read on demand, not as one long list
-const q = ref('')
+const q = ref(String(useRoute().query.q || '')) // ADR-930 : opened on the rule to verify
 const toReviewOnly = ref(false)
 
 const rules = computed(() => (data.value?.rules || [])

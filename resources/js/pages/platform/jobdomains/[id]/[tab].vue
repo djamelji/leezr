@@ -13,13 +13,9 @@ import JobdomainPresetTab from '../_JobdomainPresetTab.vue'
 import JobdomainAdvanced from '../_JobdomainAdvanced.vue'
 import JobdomainCompanyFields from '../_JobdomainCompanyFields.vue'
 import JobdomainConventions from '../_JobdomainConventions.vue'
-import JobdomainActivities from '../_JobdomainActivities.vue'
-import { useJobdomainActivities } from '@/composables/useJobdomainActivities'
 import ConventionLegal from '../_ConventionLegal.vue'
 import JobdomainClassifications from '../_JobdomainClassifications.vue'
-import JobdomainStartPreview from '../_JobdomainStartPreview.vue'
-import JobdomainOverview from '../_JobdomainOverview.vue'
-import JobdomainAutomatic from '../_JobdomainAutomatic.vue'
+import JobdomainConfigurator from '../_JobdomainConfigurator.vue'
 import JobdomainExceptions from '../_JobdomainExceptions.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
@@ -45,7 +41,7 @@ const { moduleName } = useCatalogText()
 const ALL_SECTIONS = [
   { key: 'general', icon: 'tabler-briefcase' },
   { key: 'modules', icon: 'tabler-puzzle' },
-  { key: 'conventions', icon: 'tabler-scale' },
+  { key: 'references', icon: 'tabler-scale' }, // ADR-930 : manual references + full legal referential (the activities live in the configurator)
   { key: 'fields', icon: 'tabler-forms' },
   { key: 'functions', icon: 'tabler-hierarchy-2' },
   { key: 'presets', icon: 'tabler-stack-2' },
@@ -58,15 +54,12 @@ const canReadLegal = computed(() => ['view_markets', 'manage_markets', 'publish_
 
 // ADR-921 — the trade maintains itself : three views centred on what needs a person (overview, automatic configuration,
 // exceptions). The seven detailed sections stay reachable on demand (trade rights) from « Configuration automatique ».
-const MAIN = [
-  { key: 'overview', icon: 'tabler-layout-dashboard' },
-  { key: 'automatic', icon: 'tabler-wand' },
-  { key: 'exceptions', icon: 'tabler-alert-triangle' },
-]
+// ADR-930 : ONE screen (the configurator) ; the technical sections and the exceptions open in a drawer on demand
+const MAIN = [{ key: 'exceptions', icon: 'tabler-alert-triangle' }]
 
 
 // a legal reviewer without a trade right : the overview (conventions, legal review in place) and the exceptions
-const SECTIONS = canTrade.value ? [...MAIN, ...ALL_SECTIONS] : [MAIN[0], MAIN[2], ALL_SECTIONS.find(s => s.key === 'conventions')]
+const SECTIONS = canTrade.value ? ALL_SECTIONS : [ALL_SECTIONS.find(s => s.key === 'references')]
 const isDetail = computed(() => ALL_SECTIONS.some(s => s.key === section.value))
 
 // Anciennes sections (ADR-820) → nouvelles
@@ -99,7 +92,7 @@ const watchNow = async () => {
   finally { busy.value = null }
 }
 
-const go = tab => router.push({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: SECTIONS.some(s => s.key === tab) ? tab : 'overview' } })
+const go = tab => router.push({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: SECTIONS.some(s => s.key === tab) ? tab : 'configuration' } })
 
 // families of the starting configuration, each in the section of its subject (ADR-919)
 const FAMILIES = { fields: ['catalog', 'requirements'], functions: ['rbac', 'organization'], presets: ['planning'] }
@@ -109,10 +102,13 @@ const FAMILY_ICON = { catalog: 'tabler-books', requirements: 'tabler-checklist',
 const TERMS = ['employee', 'position', 'team', 'site']
 
 const id = computed(() => Number(route.params.id))
-const activities = useJobdomainActivities(id) // ADR-929
-const section = computed(() => (SECTIONS.some(s => s.key === route.params.tab) ? route.params.tab : SECTIONS[0].key))
-if (!SECTIONS.some(s => s.key === route.params.tab))
-  router.replace({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: SECTIONS.some(s => s.key === LEGACY[route.params.tab]) ? LEGACY[route.params.tab] : SECTIONS[0].key } })
+// ADR-930 : former views (overview, automatic, configuration…) all land on the configurator ; a section or « exceptions » opens the drawer
+const section = computed(() => ([...SECTIONS, ...MAIN].some(s => s.key === route.params.tab) ? route.params.tab : 'configuration'))
+const drawerOpen = computed(() => section.value !== 'configuration')
+const closeDrawer = () => router.push({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: 'configuration' } })
+// legacy section names (ADR-820) → their section ; any other address (overview, automatic, conventions…) is the configurator
+if (LEGACY[route.params.tab] && SECTIONS.some(s => s.key === LEGACY[route.params.tab]))
+  router.replace({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: LEGACY[route.params.tab] } })
 
 const profile = ref(null)
 
@@ -187,7 +183,7 @@ const load = async () => {
   finally { loading.value = false }
 }
 
-onMounted(() => { load(); activities.load() })
+onMounted(load)
 
 const errorText = e => e?.data?.message || Object.values(e?.data?.errors || {})[0]?.[0] || t('jobdomainProfile.error')
 
@@ -373,102 +369,128 @@ const advanced = ref(null)
         </VChip>
       </template>
     </AppPageHeader>
-    <VTabs
-      :model-value="section"
-      show-arrows
-      class="border-b mb-6"
-      data-test="jd-tabs"
-    >
-      <VTab
-        v-for="s in SECTIONS.filter(x => MAIN.some(m => m.key === x.key))"
-        :key="s.key"
-        :value="isDetail ? (s.key === 'automatic' ? section : `_${s.key}`) : s.key"
-        :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: s.key } }"
-        :prepend-icon="s.icon"
-        :data-test="`jd-tabbtn-${s.key}`"
-      >
-        {{ t(`jobdomainAuto.view.${s.key}`) }}
-        <VBadge
-          v-if="s.key === 'exceptions' && readiness?.exceptions?.length"
-          :content="readiness.exceptions.length"
-          color="error"
-          inline
-          class="ms-1"
-        />
-      </VTab>
-    </VTabs>
-
-    <!-- ADR-921 : detailed sections on demand (« Configuration automatique » › section) -->
+    <!-- ADR-930 : ONE screen — state on one line, the configurator, settings and exceptions in a drawer on demand -->
     <div
-      v-if="isDetail"
-      class="d-flex flex-wrap align-center gap-2 mb-6"
-      data-test="jd-detail-nav"
+      class="d-flex flex-wrap align-center gap-2 mb-4"
+      data-test="jd-state"
     >
-      <VBtn
-        v-if="canTrade"
-        variant="text"
-        size="small"
-        prepend-icon="tabler-arrow-left"
-        :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: 'automatic' } }"
-      >
-        {{ t('jobdomainAuto.view.automatic') }}
-      </VBtn>
       <VChip
-        v-for="s in SECTIONS.filter(x => ALL_SECTIONS.some(a => a.key === x.key))"
-        :key="s.key"
-        :prepend-icon="s.icon"
-        :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: s.key } }"
-        :color="s.key === section ? 'primary' : undefined"
+        v-if="readiness"
+        size="small"
         label
         variant="tonal"
-        size="small"
-        :data-test="`jd-tabbtn-${s.key}`"
+        :color="{ ready: 'success', partial: 'warning', attention: 'error' }[readiness.readiness.state]"
       >
-        {{ t(`jobdomainSimple.section.${s.key}`) }}
+        {{ t(`jobdomainAuto.state.${readiness.readiness.state}`) }}
       </VChip>
+      <span
+        v-if="readiness?.automation"
+        class="text-body-2"
+        :class="readiness.automation.automatic ? 'text-success' : (readiness.automation.state === 'failing' ? 'text-error' : 'text-warning')"
+        :data-test="`jd-automation-${readiness.automation.state}`"
+      >{{ t(`jobdomainAuto.automation.${readiness.automation.state}`, { date: readiness.automation.last_success_at ? readiness.automation.last_success_at.slice(0, 10) : '—', h: readiness.automation.max_age_hours }) }}</span>
+      <VSpacer />
+      <VBtn
+        size="small"
+        variant="tonal"
+        :color="readiness?.exceptions?.length ? 'error' : undefined"
+        prepend-icon="tabler-alert-triangle"
+        data-test="jd-open-exceptions"
+        :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: 'exceptions' } }"
+      >
+        {{ t('jdConfig.exceptions', { n: readiness?.exceptions?.length || 0 }) }}
+      </VBtn>
+      <VBtn
+        v-if="canTrade"
+        size="small"
+        variant="tonal"
+        prepend-icon="tabler-settings"
+        data-test="jd-open-settings"
+        :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: 'general' } }"
+      >
+        {{ t('jdConfig.settings') }}
+      </VBtn>
     </div>
 
-    <!-- ── ADR-921 : vues principales ── -->
-    <template v-if="section === 'overview'">
-      <VSkeletonLoader
-        v-if="!readiness"
-        type="card, card"
-      />
-      <JobdomainOverview
-        v-else
-        :data="readiness"
-        :busy="busy"
-        @prepare="prepare"
-        @watch="watchNow"
-      />
-    </template>
-    <template v-else-if="section === 'automatic'">
-      <VSkeletonLoader
-        v-if="!readiness"
-        type="card, card"
-      />
-      <JobdomainAutomatic
-        v-else
-        :data="readiness"
-        :jobdomain-id="id"
-        :markets="activeMarkets"
-        :plans="composition.plans || []"
-        :can-details="canTrade"
-        :details="ALL_SECTIONS"
-      />
-    </template>
-    <template v-else-if="section === 'exceptions'">
-      <VSkeletonLoader
-        v-if="!readiness"
-        type="card"
-      />
-      <JobdomainExceptions
-        v-else
-        :data="readiness"
-        :jobdomain-id="id"
-        @go="go"
-      />
-    </template>
+    <JobdomainConfigurator
+      :jobdomain-id="id"
+      :can-manage="auth.hasPermission('manage_jobdomains')"
+      :can-review="auth.hasPermission('review_market_rules_legal')"
+      :can-structure="canTrade"
+      :conventions="(canTrade ? (profile?.conventions || []).filter(c => c.market_key === 'FR') : (conv?.conventions || [])).map(c => ({ id: c.id, idcc: c.idcc, name: c.name || c.short_name }))"
+    />
+
+    <VNavigationDrawer
+      :model-value="drawerOpen"
+      temporary
+      location="end"
+      :width="760"
+      data-test="jd-settings-drawer"
+      @update:model-value="v => { if (!v) closeDrawer() }"
+    >
+      <div class="pa-4">
+        <div class="d-flex align-center mb-3">
+          <span class="text-h6">{{ section === 'exceptions' ? t('jobdomainAuto.view.exceptions') : t('jdConfig.settings') }}</span>
+          <VSpacer />
+          <IconBtn
+            :aria-label="t('common.close')"
+            data-test="jd-drawer-close"
+            @click="closeDrawer"
+          >
+            <VIcon icon="tabler-x" />
+          </IconBtn>
+        </div>
+        <div
+          v-if="section !== 'exceptions'"
+          class="d-flex flex-wrap gap-2 mb-4"
+          data-test="jd-detail-nav"
+        >
+          <VChip
+            v-for="s in SECTIONS"
+            :key="s.key"
+            :prepend-icon="s.icon"
+            :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: s.key } }"
+            :color="s.key === section ? 'primary' : undefined"
+            label
+            variant="tonal"
+            size="small"
+            :data-test="`jd-tabbtn-${s.key}`"
+          >
+            {{ t(`jobdomainSimple.section.${s.key}`) }}
+          </VChip>
+        </div>
+        <template v-if="section === 'exceptions'">
+          <JobdomainExceptions
+            v-if="readiness"
+            :data="readiness"
+            :jobdomain-id="id"
+            @go="go"
+          />
+        </template>
+        <template v-if="section === 'setup' && readiness">
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <VBtn
+              v-if="auth.hasPermission('manage_jobdomains')"
+              size="small"
+              :loading="busy === 'prepare'"
+              data-test="jd-prepare"
+              @click="prepare"
+            >
+              {{ t('jobdomainAuto.prepare') }}
+            </VBtn>
+            <VBtn
+              v-if="auth.hasPermission('manage_jobdomains')"
+              size="small"
+              variant="tonal"
+              :disabled="!readiness.automation?.enabled"
+              :loading="busy === 'watch'"
+              data-test="jd-watch"
+              @click="watchNow"
+            >
+              {{ t('jobdomainAuto.watchNow') }}
+            </VBtn>
+          </div>
+        </template>
 
     <!-- ── Métier ── -->
     <template v-if="section === 'general'">
@@ -781,21 +803,8 @@ const advanced = ref(null)
     <!-- ── Démarrage : ce qui est proposé automatiquement aux sociétés ── -->
     <template v-else-if="section === 'setup'">
       <VRow class="card-grid card-grid-md">
-        <VCol
-          cols="12"
-          lg="8"
-        >
-          <JobdomainStartPreview
-            :jobdomain-id="id"
-            :markets="activeMarkets"
-            :plans="composition.plans || []"
-            :conventions="relevantConventions"
-          />
-        </VCol>
-        <VCol
-          cols="12"
-          lg="4"
-        >
+        <!-- ADR-930 : « what a new company receives » is the configurator itself (no second preview here) -->
+        <VCol cols="12">
           <VCard
             class="mb-6"
             data-test="jd-publication"
@@ -865,7 +874,7 @@ const advanced = ref(null)
     </template>
 
     <!-- ── Conventions : découverte, synchronisation, référentiel juridique partagé (lecture / validation) ── -->
-    <template v-else-if="section === 'conventions'">
+    <template v-else-if="section === 'references'">
       <VCard
         v-if="canTrade"
         class="mb-6"
@@ -930,24 +939,7 @@ const advanced = ref(null)
           </VBtn>
         </VCardActions>
       </VCard>
-      <!-- ADR-929 : the activities (NAF) and the conventions observed for each, in place of the discovery card -->
-      <VCard
-        v-if="canTrade"
-        class="mb-6"
-      >
-        <VCardText>
-          <JobdomainActivities
-            :data="activities.data.value"
-            :selected="activities.selected.value"
-            :can-manage="auth.hasPermission('manage_jobdomains')"
-            :busy="activities.busy.value"
-            @select="c => activities.selected.value = c"
-            @add="activities.add"
-            @remove="activities.remove"
-            @refresh="activities.refresh"
-          />
-        </VCardText>
-      </VCard>
+      <!-- ADR-930 : the activities (NAF) and their conventions live in the configurator (no duplicate here) -->
       <ConventionLegal
         v-if="canReadLegal"
         :ids="relevantIds"
@@ -1196,5 +1188,7 @@ const advanced = ref(null)
         part="links"
       />
     </template>
+      </div>
+    </VNavigationDrawer>
   </div>
 </template>

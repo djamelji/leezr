@@ -92,7 +92,8 @@ class Adr920JobdomainConfigurationCentreTest extends TestCase
     public function test_the_trade_page_has_seven_sections_and_never_stays_blank(): void
     {
         $page = file_get_contents(resource_path('js/pages/platform/jobdomains/[id]/[tab].vue'));
-        foreach (['general', 'modules', 'conventions', 'fields', 'functions', 'presets', 'setup'] as $s) {
+        // ADR-930 : the seven sections now open in the settings drawer ; « conventions » became « references » (the activities live in the configurator)
+        foreach (['general', 'modules', 'references', 'fields', 'functions', 'presets', 'setup'] as $s) {
             $this->assertStringContainsString("{ key: '$s'", $page);
         }
         $this->assertStringContainsString('data-test="jd-load-error"', $page, 'a failed load is said, with a retry');

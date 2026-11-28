@@ -8,7 +8,8 @@ import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
-const props = defineProps({ ids: { type: Array, default: null } })
+// ADR-930 : `focus` opens one convention on one provision (the reviewer comes from the configurator's row)
+const props = defineProps({ ids: { type: Array, default: null }, focus: { type: Object, default: null } })
 const { t } = useI18n()
 const { toast } = useAppToast()
 const auth = usePlatformAuthStore()
@@ -21,6 +22,7 @@ const fmtValue = v => (v ? Object.entries(v).map(([k, x]) => `${k}: ${fmtPart(x)
 // ADR-919 : a convention's provisions are folded (a convention can hold hundreds) ; to review first
 const open = ref({})
 const ruleQ = ref({})
+watch(() => props.focus, f => { if (f?.conventionId) { open.value[f.conventionId] = true; ruleQ.value[f.conventionId] = f.ruleKey || '' } }, { immediate: true })
 const limit = ref({})
 
 const sortedRules = c => [...(c.rules || [])]

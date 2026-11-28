@@ -6,26 +6,20 @@
 import { test, expect } from '@playwright/test'
 import { loginCompany, loginPlatform, FIXTURE_PASSWORD as PASSWORD } from './helpers.js'
 
-test('Platform : the trade opens on its overview, automatic configuration and exceptions, details on demand', async ({ page }) => {
+test('Platform : the trade opens on ONE screen (activities → convention → configuration), settings and exceptions on demand (ADR-930)', async ({ page }) => {
   test.setTimeout(3 * 60 * 1000)
   const bad = []
   page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 400 && !/unread|\/me$/.test(r.url())) bad.push(`${r.status()} ${new URL(r.url()).pathname}`) })
   await loginPlatform(page)
-  await page.goto('/platform/jobdomains/1', { waitUntil: 'networkidle' })
-  await expect(page.locator('[data-test="jd-overview"]')).toBeVisible({ timeout: 30000 })
-  await expect(page.locator('[data-test="jd-tabs"] [role="tab"]')).toHaveCount(3)
-  for (const k of ['conventions', 'presets', 'modules', 'functions', 'companies', 'exceptions'])
-    await expect(page.locator(`[data-test="jd-kpi-${k}"]`)).toBeVisible()
-  await expect(page.locator('[data-test="jd-overview-conventions"]')).toBeVisible()
-
-  await page.goto('/platform/jobdomains/1/automatic', { waitUntil: 'networkidle' })
-  for (const k of ['discovered', 'applied', 'updates', 'details'])
-    await expect(page.locator(`[data-test="jd-auto-${k}"]`)).toBeVisible()
-  await expect(page.locator('[data-test="jd-start-preview"]')).toBeVisible()
-  await page.locator('[data-test="jd-detail-presets"]').click()
+  for (const old of ['', '/overview', '/automatic', '/conventions']) { // every former address lands on the configurator
+    await page.goto(`/platform/jobdomains/1${old}`, { waitUntil: 'networkidle' })
+    await expect(page.locator('[data-test="jd-configurator"]')).toBeVisible({ timeout: 30000 })
+    await expect(page.locator('[data-test="jd-tabs"]')).toHaveCount(0)
+  }
+  await expect(page.locator('[data-test="jd-activities"]')).toBeVisible()
+  await expect(page.locator('[data-test="compliance-configuration"]')).toBeVisible({ timeout: 30000 })
+  await page.locator('[data-test="jd-open-settings"]').click()
   await expect(page.locator('[data-test="jd-detail-nav"]')).toBeVisible()
-  await expect(page.locator('[data-test="jobdomain-conventions"]')).toBeVisible()
-
   await page.goto('/platform/jobdomains/1/exceptions', { waitUntil: 'networkidle' })
   await expect(page.locator('[data-test="jd-exceptions"]')).toBeVisible()
   expect(bad).toEqual([])
@@ -34,10 +28,11 @@ test('Platform : the trade opens on its overview, automatic configuration and ex
 test('Platform : a trade reader reads everything and changes nothing', async ({ page }) => {
   test.setTimeout(2 * 60 * 1000)
   await loginPlatform(page, 'jd-viewer@leezr-test.invalid', PASSWORD)
-  await page.goto('/platform/jobdomains/1/overview', { waitUntil: 'networkidle' })
-  await expect(page.locator('[data-test="jd-overview"]')).toBeVisible({ timeout: 30000 })
+  await page.goto('/platform/jobdomains/1/setup', { waitUntil: 'networkidle' })
+  await expect(page.locator('[data-test="jd-configurator"]')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('[data-test="jd-prepare"]')).toHaveCount(0)
   await expect(page.locator('[data-test="jd-watch"]')).toHaveCount(0)
+  await expect(page.locator('[data-test="jd-activity-add"]')).toHaveCount(0)
 })
 
 test('Company : each rule says where it comes from ; inherited rules need nothing', async ({ page }) => {

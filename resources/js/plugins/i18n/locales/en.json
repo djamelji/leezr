@@ -12737,7 +12737,8 @@
       "setup": "Getting started",
       "conventions": "Agreements",
       "functions": "Functions and classifications",
-      "presets": "Presets"
+      "presets": "Presets",
+      "references": "Reference agreements"
     },
     "experienceTitle": "Business experience (optional)",
     "modulesHint": "Compatible: the module can be offered to companies of this business. At start: activated at creation if the company's plan includes it. Required modules are added automatically.",
@@ -16931,7 +16932,8 @@
       "convention_provision_unknown": "The law provides no premium, but your agreement may: rate unknown until its provision is validated.",
       "convention_to_review": "Your agreement provides it: awaiting legal validation.",
       "below_legal_floor": "Agreement rate below the 10 % legal floor: not applied.",
-      "choose_basis": "Choose the counting basis of your « Paid leave » type (Absences › Types): your balances will be converted with no right lost."
+      "choose_basis": "Choose the counting basis of your « Paid leave » type (Absences › Types): your balances will be converted with no right lost.",
+      "equivalence_regime_unknown": "Driving job to specify: equivalence duration or 35 h."
     },
     "control": {
       "planning": "Planning",
@@ -16939,9 +16941,10 @@
       "payroll": "Payroll",
       "contract": "Contract creation",
       "end_of_contract_info": "End of contract (information)",
-      "leave_accrual": "Leave accrual",
+      "leave_accrual": "leave acquisition",
       "leave_request": "Absence request",
-      "organisation": "Organisation"
+      "organisation": "Organisation",
+      "end_of_contract": "end of collaboration"
     },
     "unit": {
       "day": "day(s)",
@@ -16976,7 +16979,17 @@
       "holiday_may_first_off": "Mandatory day off",
       "holiday_work_premium": "Public holiday work premium",
       "part_time_min_weekly_hours": "Part-time minimum",
-      "forfait_days_max": "Days package cap"
+      "forfait_days_max": "Days package cap",
+      "weekly_hours_legal": "Overtime threshold",
+      "leave_reference_period": "Leave reference period",
+      "leave_accrual_suspension": "Absences and leave acquisition",
+      "leave_rounding": "Leave right rounding",
+      "dismissal_notice_min": "Dismissal notice (legal minimum)",
+      "annual_leave_seniority": "Seniority leave",
+      "work_days_week_max": "Days worked per week (max.)",
+      "weekly_hours_avg_max": "Maximum weekly average (h)",
+      "weekly_hours_avg_weeks": "Averaging period (weeks)",
+      "consecutive_work_days_max": "Consecutive days (max.)"
     },
     "referenceTitle": "Configuration provided to companies",
     "referenceHint": "What a company of this trade receives: the parameters really applied by planning, time tracking, absences, contracts and payroll, by agreement, category and sub-sector.",
@@ -17009,7 +17022,15 @@
     "paidLeaveBasis": {
       "ouvrables": "counted in « ouvrables » days",
       "ouvres": "counted in working days"
-    }
+    },
+    "periodStart": "from {d}",
+    "roundingUp": "up to a whole day, at closing",
+    "accrualRules": "assimilated: leave, maternity/paternity, work accidents · reduced: {reduced}",
+    "noticeTier": "{from}–{to} months of seniority: {m} months",
+    "seniorityTier": "+{d} d after {y} years",
+    "since": "since {d}",
+    "review": "Review",
+    "controlledBy": "Controlled by: {list}"
   },
   "paidLeaveBasis": {
     "title": "Paid leave counting basis",
@@ -17089,5 +17110,37 @@
     "registryOff": "Official directory not enabled here",
     "saved": "Trade activities saved.",
     "refreshed": "Observation updated."
+  },
+  "jdConfig": {
+    "whom": "For whom?",
+    "convention": "Agreement",
+    "category": "Category",
+    "allCategories": "All categories",
+    "unknown": "Not specified",
+    "noScope": "No sub-sector",
+    "mainland": "Mainland France",
+    "compare": "Compare with",
+    "choose": "Choose an activity then an agreement: the full configuration appears here.",
+    "structure": "What the company receives when it opens",
+    "structureHint": "Computed as at signup (modules, functions, leave, documents, fields, contract templates).",
+    "none": "None",
+    "struct": {
+      "modules": "Modules ({n})",
+      "functions": "Functions and coefficients ({n})",
+      "leave_types": "Conventional leave ({n})",
+      "documents": "Requested documents ({n})",
+      "fields": "File fields ({n})",
+      "contracts": "Contract templates ({n})"
+    },
+    "review": "Provision to review",
+    "territories": {
+      "FR-RE": "La Réunion",
+      "FR-MQ": "Martinique",
+      "FR-GP": "Guadeloupe",
+      "FR-GF": "French Guiana",
+      "FR-YT": "Mayotte"
+    },
+    "exceptions": "Exceptions ({n})",
+    "settings": "Trade settings"
   }
 }

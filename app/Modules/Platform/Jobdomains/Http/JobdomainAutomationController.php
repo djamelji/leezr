@@ -53,10 +53,14 @@ class JobdomainAutomationController extends Controller
     {
         $jd = Jobdomain::findOrFail($id);
         $d = $request->validate(['market_key' => ['nullable', 'string', 'exists:markets,key'], 'convention_id' => ['nullable', 'integer', 'exists:convention_collectives,id'],
-            'category' => ['nullable', 'string', 'max:60'], 'scope' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]+$/'], 'date' => ['nullable', 'date']]);
+            'category' => ['nullable', 'string', 'max:60'], 'scope' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]+$/'], 'date' => ['nullable', 'date'],
+            // ADR-930 — the person the configuration is for
+            'staff_group' => ['nullable', 'in:roulant,sedentaire'], 'driving_job' => ['nullable', 'in:grand_routier,courte_distance,autre'], 'night_work' => ['nullable', 'in:contractual,none'],
+            'territory' => ['nullable', 'string', 'max:12', 'regex:/^[A-Za-z]{2}-[A-Za-z0-9]{1,6}$/']]);
 
         return response()->json($reference->build(['jobdomain_key' => $jd->key, 'market_key' => $d['market_key'] ?? 'FR', 'convention_id' => $d['convention_id'] ?? null,
-            'category' => $d['category'] ?? null, 'scope' => $d['scope'] ?? null, 'date' => $d['date'] ?? null]));
+            'category' => $d['category'] ?? null, 'scope' => $d['scope'] ?? null, 'date' => $d['date'] ?? null, 'staff_group' => $d['staff_group'] ?? null,
+            'driving_job' => $d['driving_job'] ?? null, 'night_work' => $d['night_work'] ?? null, 'territory' => isset($d['territory']) ? strtoupper($d['territory']) : null]));
     }
 
     /** ADR-929 — the trade's activities (NAF) and the conventions observed for each (never the legal scope) */
