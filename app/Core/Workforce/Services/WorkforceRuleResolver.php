@@ -73,8 +73,10 @@ class WorkforceRuleResolver
             'daily_rest_min_hours' => ['nature' => 'legal_min', 'type' => 'hours', 'market' => ['rule' => 'rest_daily_min', 'path' => 'amount'], 'cc' => 'daily_rest_min_hours', 'policy' => 'daily_rest_min_hours'],
             'weekly_rest_min_hours' => ['nature' => 'legal_min', 'type' => 'hours', 'market' => ['rule' => 'rest_weekly_min', 'path' => 'amount'], 'cc' => 'weekly_rest_min_hours', 'policy' => 'weekly_rest_min_hours'],
             'overtime_daily_threshold_hours' => ['nature' => 'config', 'type' => 'hours', 'market' => null, 'cc' => 'overtime_daily_threshold_hours', 'policy' => 'overtime_daily_threshold_hours', 'default' => null],
-            'night_work_start' => ['nature' => 'config', 'type' => 'enum', 'enum' => null, 'market' => null, 'cc' => 'night_work_start', 'policy' => 'night_work_start', 'default' => null],
-            'night_work_end' => ['nature' => 'config', 'type' => 'enum', 'enum' => null, 'market' => null, 'cc' => 'night_work_end', 'policy' => 'night_work_end', 'default' => null],
+            'night_work_start' => ['nature' => 'config', 'type' => 'enum', 'enum' => null, 'market' => ['rule' => 'night_work_window', 'path' => 'start'], // ADR-925 : law default (validated only)
+                'cc' => 'night_work_start', 'policy' => 'night_work_start', 'default' => null],
+            'night_work_end' => ['nature' => 'config', 'type' => 'enum', 'enum' => null, 'market' => ['rule' => 'night_work_window', 'path' => 'end'], // ADR-925 : law default (validated only)
+                'cc' => 'night_work_end', 'policy' => 'night_work_end', 'default' => null],
         ];
     }
 

@@ -27,7 +27,7 @@ final class PayrollPopulation
     public const BLOCKING_LINE_TYPES = ['presence_to_qualify', 'absence_authorization_undecided', 'time_missing_to_qualify'];
 
     /** R1.1 — hours that no validated rule values : blocking until an explicit decision on the line (never 0 € silently). */
-    public const HOURS_TO_DECIDE = ['overtime_unqualified', 'overtime_carried'];
+    public const HOURS_TO_DECIDE = ['overtime_unqualified', 'overtime_carried', 'premium_rate_not_established']; // ADR-925 : unknown premium rate = to decide
 
     /** @return Collection<int, Employee> */
     public static function expected(PayrollRun $run): Collection

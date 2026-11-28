@@ -4,7 +4,7 @@
 // Platform (what a company of the trade receives) and the Company (what it has) ; presentation only, no Platform word.
 const props = defineProps({ data: { type: Object, default: null } })
 const { t, te } = useI18n()
-const GROUPS = ['working_time', 'overtime', 'leave', 'contracts', 'pay', 'classification']
+const GROUPS = ['working_time', 'overtime', 'night', 'sunday_holiday', 'leave', 'contracts', 'pay', 'classification']
 // ADR-924 — applied = legally validated rule used by a control ; provided = validated, no control ; own = the company's
 // setting ; software_default = a value of Leezr, never a legal rule
 const STATUS = { applied: 'success', provided: 'info', own: 'primary', software_default: 'secondary', to_review: 'warning', to_decide: 'error', not_set: 'secondary' }
@@ -19,6 +19,14 @@ const value = p => {
   const v = p.value
   if (v === null || v === undefined) return '—'
   if (p.key === 'overtime_scale') return v.length ? v.map(x => `${x.from_hours} h${x.to_hours ? `–${x.to_hours} h` : '+'} : +${x.rate_percent} %`).join(' · ') : '—'
+  // ADR-925 — legal referential shapes
+  if (Array.isArray(v.tranches) && v.tranches[0]?.up_to_percent !== undefined) return v.tranches.map(x => `≤ ${x.up_to_percent} % : +${x.rate_bps / 100} %`).join(' · ')
+  if (v.applicable === false) return [t('complianceConfig.noPremium'), ...(v.exceptions || []).map(e => `${e.date ? t(`complianceConfig.date.${e.date}`) : t(`complianceConfig.case.${e.case}`)} : +${e.rate_bps / 100} %`)].join(' · ')
+  if (Array.isArray(v.beyond_quota)) return v.beyond_quota.map(b => b.max_headcount ? t('complianceConfig.upToHeadcount', { n: b.max_headcount, p: b.percent }) : t('complianceConfig.aboveHeadcount', { n: b.min_headcount - 1, p: b.percent })).join(' · ')
+  if (v.period_hours) return t('complianceConfig.nightWorker', { d: v.daily_night_hours, w: v.times_per_week, h: v.period_hours, m: v.period_months })
+  if (v.date) return t(`complianceConfig.date.${v.date}`)
+  if (v.day) return t(`complianceConfig.day.${v.day}`)
+  if (v.amount !== undefined && v.unit) return `${v.amount} ${unit(v.unit)}${v.weeks ? ` · ${t('complianceConfig.overWeeks', { n: v.weeks })}` : ''}`
   if (p.key === 'trial_period') return `${v.max.value} ${unit(v.max.unit)}${v.prepared ? ` · ${t('complianceConfig.prepared')}` : ''}`
   if (p.key.startsWith('notice_')) return `${v.value} ${unit(v.unit)}`
   if (p.key.startsWith('event:')) return `${v.days} ${t('complianceConfig.days')}${v.min_seniority_months ? ` · ${t('complianceConfig.seniority', { n: v.min_seniority_months })}` : ''}`

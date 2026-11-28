@@ -54,13 +54,41 @@ final class TimeCountingEngine
             return $out;
         };
         $measured = fn (string $m) => (int) $lines->sum(fn ($l) => (int) ($l->metadata[$m] ?? 0));
-        $premium = function (string $key, int $minutes) use ($company, $contract, $to) {
+        // ADR-925 — a premium has three honest outcomes : `computed` (a validated rate, possibly 0 % on ordinary days with
+        // dated exceptions — e.g. 1st of May), `none` (a validated rule says NO premium applies, and no applicable
+        // convention may say otherwise), `unverifiable` (rate unknown : no validated rule, or the law says none while an
+        // applicable convention may provide one). Never a rate assumed, never the contract's single rate.
+        $premium = function (string $key, int $minutes, string $measure) use ($company, $contract, $to, $lines) {
             if ($minutes <= 0) {
                 return ['minutes' => 0, 'rate_bps' => null, 'status' => 'not_applicable', 'origin' => null];
             }
             $r = CountingRules::read($company, $contract, $to, $key);
+            if (! $r['usable']) {
+                return ['minutes' => $minutes, 'rate_bps' => null, 'status' => 'unverifiable', 'origin' => self::origin($key, $r)];
+            }
+            $v = (array) $r['value'];
+            $byDate = collect((array) ($v['exceptions'] ?? []))->filter(fn ($e) => isset($e['date'], $e['rate_bps']))->keyBy('date');
+            $parts = [];
+            foreach ($lines as $date => $l) {
+                $m = (int) ($l->metadata[$measure] ?? 0);
+                if ($m > 0) {
+                    $rate = (int) ($byDate[substr((string) $date, 5)]['rate_bps'] ?? ($v['rate_bps'] ?? 0));
+                    $parts[$rate] = ($parts[$rate] ?? 0) + $m;
+                }
+            }
+            krsort($parts);
+            $tranches = collect($parts)->map(fn ($m, $rate) => ['rate_bps' => (int) $rate, 'minutes' => $m])->values()->all();
+            $none = ($v['applicable'] ?? true) === false && collect($tranches)->every(fn ($t) => $t['rate_bps'] === 0);
+            $ordinary = ($v['applicable'] ?? true) === false && collect($tranches)->contains(fn ($t) => $t['rate_bps'] === (int) ($v['rate_bps'] ?? 0));
+            // with an applicable convention, minutes the law leaves without premium (ordinary days) are unknown ; the dated
+            // legal exceptions (1 May) stay computed as the legal minimum
+            if ($ordinary && $r['layer'] === 'market' && (\App\Core\Workforce\Conventions\ApplicableConvention::resolve($company, $contract)['id'] ?? null)) {
+                // the law gives no premium, but the applicable convention may : unknown until its provision is validated
+                return ['minutes' => $minutes, 'rate_bps' => null, 'status' => 'unverifiable', 'reason' => 'convention_provision_unknown', 'origin' => self::origin($key, $r)];
+            }
 
-            return ['minutes' => $minutes, 'rate_bps' => $r['usable'] ? (int) ($r['value']['rate_bps'] ?? 0) : null, 'status' => $r['usable'] ? 'computed' : 'unverifiable', 'origin' => self::origin($key, $r)];
+            return ['minutes' => $minutes, 'rate_bps' => count($tranches) === 1 ? $tranches[0]['rate_bps'] : null, 'tranches' => $tranches,
+                'status' => $none ? 'none' : 'computed', 'origin' => self::origin($key, $r)];
         };
         $statuses = array_column($weeks, 'status');
         $status = in_array('unverifiable', $statuses, true) || $reasons ? (in_array('computed', $statuses, true) ? 'partial' : 'unverifiable') : (in_array('computed', $statuses, true) ? 'computed' : 'not_applicable');
@@ -75,9 +103,9 @@ final class TimeCountingEngine
                 'complementary_minutes' => $sum('complementary_minutes'), 'complementary_by_rate' => $byRate('complementary'),
                 'contractual_minutes' => $sum('contractual_minutes'),
                 'worked_days' => round((float) $lines->sum(fn ($l) => (float) ($l->day_fraction ?? 0)), 2),
-                'night' => $premium('night_work_premium', $measured('night_minutes')),
-                'sunday' => $premium('sunday_work_premium', $measured('sunday_minutes')),
-                'holiday' => $premium('holiday_work_premium', $measured('holiday_minutes')),
+                'night' => $premium('night_work_premium', $measured('night_minutes'), 'night_minutes'),
+                'sunday' => $premium('sunday_work_premium', $measured('sunday_minutes'), 'sunday_minutes'),
+                'holiday' => $premium('holiday_work_premium', $measured('holiday_minutes'), 'holiday_minutes'),
             ],
             'weeks' => $weeks,
         ];
@@ -154,13 +182,24 @@ final class TimeCountingEngine
         $out = [];
         $left = $minutes;
         $prev = 0;
+        $pos = 0; // minutes already placed, from the threshold
         foreach ($tranches as $t) {
             [$lo, $hi] = $bounds($t);
             $lo = $cumulativeUpTo ? $prev : max(0, (int) $lo);
-            $size = $hi === null ? $left : max(0, min($left, $hi - $lo));
-            if ($size > 0) {
-                $out[] = ['from' => $lo, 'to' => $hi, 'minutes' => $size, 'rate_bps' => (int) ($t['rate_bps'] ?? 0)];
+            // ADR-925 — a scale starting ABOVE the threshold (e.g. an agreement's tranches from the 40th hour) leaves the
+            // hours in between WITHOUT a rate : they are said (unrated, to decide), never valued at the first tranche's rate
+            if (! $cumulativeUpTo && $lo > $pos) {
+                $gap = min($left, $lo - $pos);
+                $out[] = ['from' => $pos, 'to' => $lo, 'minutes' => $gap, 'rate_bps' => null];
+                $left -= $gap;
+                $pos += $gap;
+            }
+            $start = $cumulativeUpTo ? $lo : max($lo, $pos);
+            $size = $hi === null ? $left : max(0, min($left, $hi - $start));
+            if ($size > 0 && $left > 0) {
+                $out[] = ['from' => $start, 'to' => $hi, 'minutes' => $size, 'rate_bps' => (int) ($t['rate_bps'] ?? 0)];
                 $left -= $size;
+                $pos = $start + $size;
             }
             $prev = $hi ?? $prev;
             if ($left <= 0) {
@@ -171,7 +210,7 @@ final class TimeCountingEngine
             $out[] = ['from' => $prev, 'to' => null, 'minutes' => $left, 'rate_bps' => null]; // beyond the published scale
         }
 
-        return ['minutes' => $minutes, 'tranches' => $out, 'status' => $left > 0 ? 'unverifiable' : 'computed'];
+        return ['minutes' => $minutes, 'tranches' => $out, 'status' => ($left > 0 || collect($out)->contains(fn ($t) => $t['rate_bps'] === null)) ? 'unverifiable' : 'computed'];
     }
 
     public static function origin(string $key, array $r): array

@@ -109,6 +109,12 @@ class ComputePayrollUseCase
                 $reference = $coreCompany ? ($ruleResolver->resolveWorkTimeRules($coreCompany, \Illuminate\Support\Carbon::parse($run->period_end), $contract)['weekly_hours_reference']['value'] ?? null) : null;
                 $exclusion = $guard->assess($contract, $compensation->compensation_type ?? 'monthly', (int) $timesheet->total_overtime_minutes,
                     $timesheetLines, is_numeric($reference) ? (float) $reference : null);
+                // ADR-925 — complementary hours ARE counted by the C4 engine (validated scale, else « to decide ») : a part-time
+                // line is prepared once the company counts with it ; the legacy computation keeps refusing it
+                if ($exclusion && $exclusion['type'] === PayrollRun::ANOMALY_PART_TIME_HOURS_BEYOND_CONTRACT
+                    && \App\Modules\Workforce\Counting\CountingSwitch::modeAt((int) $run->company_id, \Carbon\Carbon::parse($run->period_start)->toDateString()) === 'c4') {
+                    $exclusion = null;
+                }
                 if ($exclusion) {
                     $runAnomalies[] = array_merge(['severity' => 'error', 'employee_id' => $employee->id, 'employee_name' => $employee->full_name], $exclusion);
                     continue;
@@ -211,15 +217,21 @@ class ComputePayrollUseCase
                 if ($c4 && $c4['status'] !== 'computed' && $c4['status'] !== 'not_applicable') {
                     $lineAnomalies[] = ['type' => 'counting_unverifiable', 'severity' => 'warning', 'reasons' => $c4['reasons'], 'message' => __('counting.payroll_unverifiable', ['reasons' => implode(', ', $c4['reasons'])])];
                 }
-                // ADR-924 — night / Sunday / public-holiday minutes : measured, NEVER valued by an assumed rate. Without a validated
-                // rate the line says so (to verify : whether a premium is due depends on the convention) ; with one, the payroll
-                // preparation does not value it yet — said too, never a silent 0
+                // ADR-924/925 — night / Sunday / public-holiday minutes : a validated rate → valued below (premium only, the
+                // hours themselves are already in the base) ; « none » (a validated rule says no premium applies) → nothing ;
+                // unknown → a quantity TO DECIDE (blocking, never exported as final, never an assumed rate)
+                $premiumParts = [];
                 foreach (['night', 'sunday', 'holiday'] as $kind) {
                     $pr = $c4['totals'][$kind] ?? null;
-                    if ($c4 && $pr && $pr['minutes'] > 0) {
-                        $lineAnomalies[] = ['type' => $pr['status'] === 'computed' ? 'premium_not_valued' : 'premium_rate_not_established', 'severity' => 'warning', 'kind' => $kind,
-                            'minutes' => $pr['minutes'], 'rate_bps' => $pr['rate_bps'],
-                            'message' => __($pr['status'] === 'computed' ? 'time_policy.payroll_premium_not_valued' : 'time_policy.payroll_premium_rate_missing', ['hours' => round($pr['minutes'] / 60, 2), 'kind' => __('time_policy.premium_kind.'.$kind)])];
+                    if (! $c4 || ! $pr || $pr['minutes'] <= 0 || $pr['status'] === 'none') {
+                        continue;
+                    }
+                    if ($pr['status'] === 'computed') {
+                        $premiumParts[$kind] = ['minutes' => $pr['minutes'], 'tranches' => $pr['tranches'] ?? [['rate_bps' => (int) $pr['rate_bps'], 'minutes' => $pr['minutes']]], 'origin' => $pr['origin']];
+                    } else {
+                        $lineAnomalies[] = ['type' => 'premium_rate_not_established', 'severity' => 'warning', 'kind' => $kind, 'minutes' => $pr['minutes'], 'rate_bps' => null,
+                            'reason' => $pr['reason'] ?? ($pr['origin']['status'] ?? null),
+                            'message' => __('time_policy.payroll_premium_rate_missing', ['hours' => round($pr['minutes'] / 60, 2), 'kind' => __('time_policy.premium_kind.'.$kind)])];
                     }
                 }
                 // C2.3.1 / ADR-910 R1.1 — hours no validated rule values (beyond the INHERITED daily threshold, or a C4 tranche
@@ -405,7 +417,13 @@ class ComputePayrollUseCase
                 }
                 $unpaidLeaveDeductionCents = (int) round($unpaidLeaveDays * $dailyDeductionRate);
 
-                $grossBasisCents = $baseSalaryCents + $overtimeCents + $actsCents - $unpaidLeaveDeductionCents;
+                // ADR-925 — premiums at their validated rate (tranches : e.g. 0 % ordinary holidays, 100 % on the 1st of May)
+                $premiumsCents = 0;
+                foreach ($premiumParts as $kind => $part) {
+                    $premiumParts[$kind]['cents'] = (int) round(array_sum(array_map(fn ($t) => $t['minutes'] / 60 * $hourlyRateCents * $t['rate_bps'] / 10000, $part['tranches'])));
+                    $premiumsCents += $premiumParts[$kind]['cents'];
+                }
+                $grossBasisCents = $baseSalaryCents + $overtimeCents + $actsCents + $premiumsCents - $unpaidLeaveDeductionCents;
 
                 // Build gross_breakdown
                 $grossBreakdown = [
@@ -437,6 +455,7 @@ class ComputePayrollUseCase
                     'counting_engine' => $c4 ? 'c4' : 'legacy',
                     'counting_status' => $c4['status'] ?? null,
                     'overtime_tranches' => $c4 ? array_values(array_filter($c4Tranches, fn ($t) => $t['minutes'] > 0)) : null,
+                    'premiums' => $premiumParts ?: null, 'premiums_cents' => $premiumsCents, // ADR-925
                     'complementary_minutes' => $c4['totals']['complementary_minutes'] ?? 0,
                     'overtime_unqualified_minutes' => $unqualifiedOvertime,
                     'overtime_unqualified_valued' => false, // ADR-910 R0 (GA-04)

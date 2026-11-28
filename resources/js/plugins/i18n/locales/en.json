@@ -16876,7 +16876,9 @@
       "leave": "Leave",
       "contracts": "Contracts",
       "pay": "Pay",
-      "classification": "Classifications and functions"
+      "classification": "Classifications and functions",
+      "night": "Night work",
+      "sunday_holiday": "Sunday and public holidays"
     },
     "appliedCount": "{n} applied",
     "toVerifyCount": "{n} to verify",
@@ -16909,7 +16911,10 @@
       "software_default": "Leezr default setting"
     },
     "why": {
-      "unit_basis": "The agreement counts in working days (6/week), the counter in worked days (5/week): the conversion must be decided before applying this right."
+      "unit_basis": "The agreement counts in working days (6/week), the counter in worked days (5/week): the conversion must be decided before applying this right.",
+      "convention_provision_unknown": "The law provides no premium, but your agreement may: rate unknown until its provision is validated.",
+      "convention_to_review": "Your agreement provides it: awaiting legal validation.",
+      "below_legal_floor": "Agreement rate below the 10 % legal floor: not applied."
     },
     "control": {
       "planning": "Planning",
@@ -16924,7 +16929,11 @@
     "unit": {
       "day": "day(s)",
       "week": "week(s)",
-      "month": "month(s)"
+      "month": "month(s)",
+      "hours": "h",
+      "days": "day(s)",
+      "percent": "%",
+      "minutes": "min"
     },
     "param": {
       "overtime_scale": "Premiums",
@@ -16936,7 +16945,21 @@
       "functions": "Classification functions",
       "enforcement": "Break: enforcement",
       "early_resume_policy": "Resuming before the end of the break",
-      "consecutive_days_behavior": "Consecutive days: behaviour"
+      "consecutive_days_behavior": "Consecutive days: behaviour",
+      "complementary_hours_scale": "Complementary hours premium",
+      "complementary_hours_max_percent": "Complementary hours cap",
+      "overtime_annual_quota": "Annual overtime quota",
+      "overtime_compensatory_rest": "Mandatory compensatory rest",
+      "night_work_premium": "Night work premium",
+      "night_worker_threshold": "Night worker threshold",
+      "night_daily_hours_max": "Max daily hours (night worker)",
+      "night_weekly_hours_avg_max": "Max weekly average (night worker)",
+      "sunday_rest": "Sunday rest",
+      "sunday_work_premium": "Sunday work premium",
+      "holiday_may_first_off": "Mandatory day off",
+      "holiday_work_premium": "Public holiday work premium",
+      "part_time_min_weekly_hours": "Part-time minimum",
+      "forfait_days_max": "Days package cap"
     },
     "referenceTitle": "Configuration provided to companies",
     "referenceHint": "What a company of this trade receives: the parameters really applied by planning, time tracking, absences, contracts and payroll, by agreement, category and sub-sector.",
@@ -16950,6 +16973,20 @@
       "block": "Blocked",
       "approve": "On approval"
     },
-    "softwareDefaults": "{n} value(s) are Leezr default settings, not legal rules."
+    "softwareDefaults": "{n} value(s) are Leezr default settings, not legal rules.",
+    "noPremium": "No legal premium",
+    "date": {
+      "05-01": "1 May"
+    },
+    "case": {
+      "mayor_sundays": "Mayor Sundays"
+    },
+    "day": {
+      "sunday": "Sunday"
+    },
+    "upToHeadcount": "≤ {n} employees: {p} %",
+    "aboveHeadcount": "> {n} employees: {p} %",
+    "nightWorker": "{d} night hours at least {w} times/week, or {h} h over {m} months",
+    "overWeeks": "over {n} weeks"
   }
 }

@@ -74,6 +74,16 @@ final class ReferenceConfiguration
             'status' => $scale['usable'] ? 'applied' : (($scale['status'] !== 'missing' || $this->params->provision($probe, $contract, $date, 'overtime_premium', 'workforce_payroll')['status'] === 'to_review') ? 'to_review' : 'not_set'),
             'controls' => ['payroll'], 'reference' => $scale['reference'], 'effective_from' => $scale['effective_from']];
 
+        // ADR-925 — the rest of the legal referential (France : labour code), read through the counting reader (an applicable
+        // convention provision first, then the Market) : complementary hours, quota, compensatory rest, night, Sunday,
+        // public holidays, part time, forfait. « applied » only where a control uses it ; otherwise « provided ».
+        foreach (self::LAW_ROWS as [$group, $key, $controls]) {
+            $row = $this->lawRow($probe, $contract, $date, $key, $controls);
+            if ($row !== null) {
+                $groups[$group][] = $row;
+            }
+        }
+
         // contracts : trial period (prepared + controlled), notice (reference)
         $trial = $this->params->trialPeriod($probe, $contract, $date);
         $groups['contracts'][] = ['key' => 'trial_period', 'value' => $trial['max'] ? ['max' => $trial['max'], 'prepared' => (bool) $trial['default']] : null, 'source' => 'convention',
@@ -111,6 +121,37 @@ final class ReferenceConfiguration
                 'software_default' => $all->where('status', 'software_default')->count(), 'own' => $all->where('status', 'own')->count(), 'provided' => $all->where('status', 'provided')->count(),
                 'guaranteed' => $all->whereIn('status', ['to_review', 'to_decide'])->isEmpty()],
             'groups' => $groups];
+    }
+
+    /** [group, rule key, controls that use it] */
+    private const LAW_ROWS = [
+        ['overtime', 'complementary_hours_scale', ['payroll']], ['overtime', 'complementary_hours_max_percent', []], ['overtime', 'overtime_annual_quota', []],
+        ['overtime', 'overtime_compensatory_rest', []],
+        ['night', 'night_work_premium', ['payroll']], ['night', 'night_worker_threshold', []], ['night', 'night_daily_hours_max', []], ['night', 'night_weekly_hours_avg_max', []],
+        ['sunday_holiday', 'sunday_rest', []], ['sunday_holiday', 'sunday_work_premium', ['payroll']], ['sunday_holiday', 'holiday_may_first_off', []], ['sunday_holiday', 'holiday_work_premium', ['payroll']],
+        ['contracts', 'part_time_min_weekly_hours', []], ['contracts', 'forfait_days_max', []],
+    ];
+
+    private function lawRow(Company $probe, EmploymentContract $contract, string $date, string $key, array $controls): ?array
+    {
+        $r = CountingRules::read($probe, $contract, $date, $key);
+        if ($r['status'] === 'missing') {
+            return null;
+        }
+        $value = $r['value'] === null ? null : collect((array) $r['value'])->except('_legal')->all();
+        $premium = str_ends_with($key, '_premium');
+        // the law gives no premium but the applicable convention may : unknown (never shown as « none »)
+        $conventionMayProvide = $premium && $r['usable'] && $r['layer'] === 'market' && ($value['applicable'] ?? true) === false
+            && (\App\Core\Workforce\Conventions\ApplicableConvention::resolve($probe, $contract)['id'] ?? null);
+        $status = match (true) {
+            ! $r['usable'] => 'to_review',
+            (bool) $conventionMayProvide => 'to_review',
+            $controls !== [] => 'applied',
+            default => 'provided',
+        };
+
+        return ['key' => $key, 'value' => $value, 'source' => $r['layer'] === 'convention' ? 'convention' : 'law', 'status' => $status, 'controls' => $controls,
+            'reference' => $r['reference'], 'effective_from' => $r['effective_from'], 'why' => $conventionMayProvide ? 'convention_provision_unknown' : ($r['usable'] ? null : $r['status'])];
     }
 
     private function source(string $s): string

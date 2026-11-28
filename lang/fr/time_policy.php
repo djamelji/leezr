@@ -46,7 +46,6 @@ return [
     'payroll_overtime_unrated' => ':hours h de tranches du décompte sans taux validé : NON valorisées (aucun taux inventé). Décidez de les transmettre comme quantité à valoriser, ou de les reporter en régularisation.',
     'payroll_overtime_carried' => ':hours h reportées de la période :period : toujours dues, toujours à qualifier.',
     'compliance_rule_to_review' => 'Dans la limite d\'une valeur légale non validée juridiquement : non vérifiable tant que la règle n\'est pas relue.',
-    'payroll_premium_rate_missing' => ':hours h de travail :kind mesurées sans taux de majoration validé : aucune majoration calculée (aucun taux supposé). Vérifiez si la convention en prévoit une.',
-    'payroll_premium_not_valued' => ':hours h de travail :kind ont un taux validé mais ne sont pas encore valorisées par la préparation de paie : à reporter manuellement.',
+    'payroll_premium_rate_missing' => ':hours h de travail :kind sans taux établi (aucune règle validée, ou une convention peut en prévoir un) : aucune majoration calculée, ligne à décider avant tout export définitif.',
     'premium_kind' => ['night' => 'de nuit', 'sunday' => 'le dimanche', 'holiday' => 'un jour férié'],
 ];

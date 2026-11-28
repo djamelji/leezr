@@ -1,0 +1,20 @@
+recipe review: 0 FR workforce versions validated on the clone
+IDCC 16 overtime provision (from its KALI text): [{"to_hour":47,"from_hour":40,"rate_percent":25},{"from_hour":48,"rate_percent":50}]
+== sans convention : applied=17 provided=10 to_review=1 leezr_default=7
+   overtime_scale=applied ["35-43:25%","43-\u2026:50%"] complementary=applied night_premium=applied holiday_premium=applied night_window=applied
+   payroll 35 h : ["overtime 25% 8h","overtime 50% 7h"] premiums ["holiday 100%:7h = 140€"] anomalies ["counting_unverifiable"] blocked=false overtime €=410
+   payroll 24 h : ["complementary 10% 2.4h","complementary 25% 2.6h"] premiums [] anomalies ["counting_unverifiable"] blocked=false overtime €=117.8
+   planning (7 days): ["weekly_rest:blocking","work_days_week:blocking"] to_review=[]
+   pointage 19:00–23:30 : night minutes = 150
+== IDCC 16 : applied=23 provided=13 to_review=7 leezr_default=7
+   overtime_scale=applied ["39-47:25%","47-\u2026:50%"] complementary=applied night_premium=to_review(convention_provision_unknown) holiday_premium=to_review(convention_provision_unknown) night_window=applied
+   payroll 35 h : ["overtime unrated 4h","overtime 25% 8h","overtime 50% 3h"] premiums ["holiday 100%:7h = 140€"] anomalies ["counting_unverifiable","premium_rate_not_established","overtime_unqualified"] blocked=true overtime €=290
+   payroll 24 h : ["complementary 10% 2.4h","complementary 25% 2.6h"] premiums [] anomalies ["counting_unverifiable"] blocked=false overtime €=117.8
+   planning (7 days): ["weekly_rest:blocking","work_days_week:blocking"] to_review=[]
+   pointage 19:00–23:30 : night minutes = 150
+== IDCC 2216 : applied=13 provided=10 to_review=8 leezr_default=7
+   overtime_scale=applied ["35-43:25%","43-\u2026:50%"] complementary=applied night_premium=to_review(convention_provision_unknown) holiday_premium=to_review(convention_provision_unknown) night_window=applied
+   payroll 35 h : ["overtime 25% 8h","overtime 50% 7h"] premiums ["holiday 100%:7h = 140€"] anomalies ["counting_unverifiable","premium_rate_not_established"] blocked=true overtime €=410
+   payroll 24 h : ["complementary 10% 2.4h","complementary 25% 2.6h"] premiums [] anomalies ["counting_unverifiable"] blocked=false overtime €=117.8
+   planning (7 days): ["weekly_rest:blocking","work_days_week:blocking"] to_review=[]
+   pointage 19:00–23:30 : night minutes = 150

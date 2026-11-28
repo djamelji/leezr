@@ -19,6 +19,13 @@ return [
     ],
     // ADR-918 : outbound lookups of the official company directory (signup, company evidence) — OFF unless enabled (GO per environment)
     'registry' => ['enabled' => (bool) env('CONVENTIONS_REGISTRY_ENABLED', false)],
+    // ADR-925 : the Market labour code, read from its official publication (OFF unless enabled) or a dated capture ;
+    // extractors per Market (data adapters : no country test in the engines)
+    'law' => [
+        'enabled' => (bool) env('MARKET_LAW_SYNC_ENABLED', false),
+        'snapshot_path' => env('MARKET_LAW_SNAPSHOT_PATH'),
+        'extractors' => ['FR' => \App\Modules\Platform\Markets\Law\FrLabourCode::class],
+    ],
     // ADR-916
     'extraction' => ['ai' => (bool) env('CONVENTIONS_EXTRACTION_AI', false)],
     'correspondence' => ['pages' => 4, 'min_share' => 0.10, 'min_sample' => 20],

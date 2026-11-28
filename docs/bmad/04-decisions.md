@@ -31913,3 +31913,15 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - `ConventionAutomationStatus` is the only source of « automatic »: active = watch enabled + no open failure alert + success < `conventions.watch.max_age_hours` (48). Used by readiness, Platform overview / configuration, and Company convention setup (`automatic` boolean only).
 
 **Consequences.** No migration, no history rewritten. Tests: `Adr924RegulatoryTruthTest` (7), `WfLot5CountingTest` (+1); full suite 5300 passed / 13 skipped; build OK. Dossier `docs/bmad/leezr-finition/adr924/README.md`.
+
+## ADR-925 — French legal referential from the official labour code (lot 2 of audit 923, 2026-11-28)
+
+**Context.** No FR country rule was validated and many were missing (overtime scale, complementary hours, night, Sunday, holidays, quota, 6 days, 44 h / 12 weeks…).
+
+**Decision.**
+- `MarketLawSync` + `markets:law-sync`: reads the labour code from its official publication (`CdtnLabourCodeSource`, code.travail.gouv.fr, gated by `conventions.law.enabled`) or a dated capture (`SnapshotLabourCodeSource`); FR extraction in a Market data adapter (`FrLabourCode`, 25 rules, values only from verbatim excerpts); grounded proposals become dated versions « to review » (`source = official`, `_legal` provenance) for the EXISTING legal review; validated versions never modified; changed text → new version, unreadable → nothing.
+- Priority: validated convention provision > supplementary law (overtime never below the 10 % legal floor); unvalidated convention provision = unknown (never the law instead); « no premium » is conclusive only without an applicable convention; 1 May worked = +100 %.
+- Engines: night window from the law (company window kept, `company_config`); premiums `computed` / `none` / `unverifiable`; payroll values validated premiums, unknown premium = hours to decide (blocking); C4 split leaves hours below an agreement scale unrated (bug fix); part-time lines prepared under C4.
+- Annual leave held (units, lot 3). No legal amplitude rule invented.
+
+**Consequences.** No migration. leezr unchanged (37 FR rules, no official version). Clone `leezr_clone_adr921`: live official read (17 created, 7 confirmed, 1 held), recipe review only. Tests `Adr925FrenchLegalReferentialTest` (7), `Adr925LegalReferentialPlanningTimeTest` (4); full suite 5311 passed / 13 skipped; build OK. Dossier `docs/bmad/leezr-finition/adr925/`.

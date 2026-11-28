@@ -46,7 +46,6 @@ return [
     'payroll_overtime_unrated' => ':hours h of counting tranches without a validated rate: NOT valued (no rate invented). Decide to transmit them as a quantity to value, or to carry them as an adjustment.',
     'payroll_overtime_carried' => ':hours h carried from period :period: still owed, still to qualify.',
     'compliance_rule_to_review' => 'Within a legal value not validated by a legal review: not verifiable until the rule is reviewed.',
-    'payroll_premium_rate_missing' => ':hours h of :kind work measured without a validated premium rate: no premium computed (no rate assumed). Check whether the agreement provides one.',
-    'payroll_premium_not_valued' => ':hours h of :kind work have a validated rate but are not valued by the payroll preparation yet: to carry over manually.',
+    'payroll_premium_rate_missing' => ':hours h of :kind work without an established rate (no validated rule, or an agreement may provide one): no premium computed; the line must be decided before any final export.',
     'premium_kind' => ['night' => 'night', 'sunday' => 'Sunday', 'holiday' => 'public-holiday'],
 ];

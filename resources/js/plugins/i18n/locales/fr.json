@@ -16893,7 +16893,9 @@
       "leave": "Congés",
       "contracts": "Contrats",
       "pay": "Rémunération",
-      "classification": "Classifications et fonctions"
+      "classification": "Classifications et fonctions",
+      "night": "Travail de nuit",
+      "sunday_holiday": "Dimanche et jours fériés"
     },
     "appliedCount": "{n} appliqué(s)",
     "toVerifyCount": "{n} à vérifier",
@@ -16926,7 +16928,10 @@
       "software_default": "Réglage par défaut Leezr"
     },
     "why": {
-      "unit_basis": "La convention compte en jours ouvrables, le compteur en jours ouvrés : la conversion doit être décidée avant d'appliquer ce droit."
+      "unit_basis": "La convention compte en jours ouvrables, le compteur en jours ouvrés : la conversion doit être décidée avant d'appliquer ce droit.",
+      "convention_provision_unknown": "La loi ne prévoit pas de majoration, mais votre convention peut en prévoir une : taux inconnu tant que sa disposition n'est pas validée.",
+      "convention_to_review": "Votre convention en dispose : en attente de validation juridique.",
+      "below_legal_floor": "Taux conventionnel inférieur au plancher légal de 10 % : non appliqué."
     },
     "control": {
       "planning": "Planning",
@@ -16941,7 +16946,11 @@
     "unit": {
       "day": "jour(s)",
       "week": "semaine(s)",
-      "month": "mois"
+      "month": "mois",
+      "hours": "h",
+      "days": "jour(s)",
+      "percent": "%",
+      "minutes": "min"
     },
     "param": {
       "overtime_scale": "Majorations",
@@ -16953,7 +16962,21 @@
       "functions": "Fonctions de la classification",
       "enforcement": "Pause : application",
       "early_resume_policy": "Reprise avant la fin de la pause",
-      "consecutive_days_behavior": "Jours consécutifs : comportement"
+      "consecutive_days_behavior": "Jours consécutifs : comportement",
+      "complementary_hours_scale": "Majoration des heures complémentaires",
+      "complementary_hours_max_percent": "Plafond des heures complémentaires",
+      "overtime_annual_quota": "Contingent annuel d'heures supplémentaires",
+      "overtime_compensatory_rest": "Contrepartie obligatoire en repos",
+      "night_work_premium": "Majoration du travail de nuit",
+      "night_worker_threshold": "Seuil de travailleur de nuit",
+      "night_daily_hours_max": "Durée quotidienne max. (travailleur de nuit)",
+      "night_weekly_hours_avg_max": "Moyenne hebdomadaire max. (travailleur de nuit)",
+      "sunday_rest": "Repos dominical",
+      "sunday_work_premium": "Majoration du travail du dimanche",
+      "holiday_may_first_off": "Jour férié chômé",
+      "holiday_work_premium": "Majoration des jours fériés travaillés",
+      "part_time_min_weekly_hours": "Durée minimale du temps partiel",
+      "forfait_days_max": "Plafond du forfait jours"
     },
     "referenceTitle": "Configuration fournie aux sociétés",
     "referenceHint": "Ce qu'une société de ce métier reçoit : les paramètres réellement appliqués par le planning, le pointage, les absences, les contrats et la paie, selon la convention, la catégorie et le sous-secteur.",
@@ -16967,6 +16990,20 @@
       "block": "Bloquée",
       "approve": "Sur validation"
     },
-    "softwareDefaults": "{n} valeur(s) sont des réglages par défaut de Leezr, pas des règles juridiques."
+    "softwareDefaults": "{n} valeur(s) sont des réglages par défaut de Leezr, pas des règles juridiques.",
+    "noPremium": "Aucune majoration légale",
+    "date": {
+      "05-01": "1er mai"
+    },
+    "case": {
+      "mayor_sundays": "Dimanches du maire"
+    },
+    "day": {
+      "sunday": "Dimanche"
+    },
+    "upToHeadcount": "≤ {n} salariés : {p} %",
+    "aboveHeadcount": "> {n} salariés : {p} %",
+    "nightWorker": "{d} h de nuit au moins {w} fois/sem., ou {h} h sur {m} mois",
+    "overWeeks": "sur {n} semaines"
   }
 }

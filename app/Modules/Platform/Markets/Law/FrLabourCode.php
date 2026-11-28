@@ -1,0 +1,197 @@
+<?php
+
+namespace App\Modules\Platform\Markets\Law;
+
+/**
+ * ADR-925 — the French labour code as Market rule proposals : for each rule, the official articles it is read from, the
+ * value extracted from THEIR text (every number comes from an excerpt that must appear verbatim in the article), its unit,
+ * how it combines with agreements (articulation), its conditions and exceptions. A data adapter of the FR Market — no
+ * engine tests a country. Nothing here is a validated rule : every proposal goes to the existing legal review.
+ *
+ * Articulation (priority between law, agreements and conventions), from the articles themselves :
+ *   public_order  — no agreement may depart from it ;
+ *   supplementary — « à défaut d'accord » : applies only when no applicable agreement provides otherwise ;
+ *   floor / ceiling — an agreement may only be more protective (higher minimum / lower maximum).
+ */
+final class FrLabourCode
+{
+    /** @return list<array{rule_key: string, domain: string, articles: list<string>, extract: \Closure, articulation: array, unit: string, conditions: string, exceptions: list<string>, controls: list<string>, hold?: string}> */
+    public static function definitions(): array
+    {
+        $n = fn (string $words) => self::number($words);
+
+        return [
+            self::def('weekly_hours_legal', ['L3121-27'], function ($t) use ($n) {
+                return ($m = self::match($t['L3121-27'], '/est fixée à ([a-zà-ü\- ]+?) heures par semaine/')) ? [['amount' => $n($m[1]), 'unit' => 'hours'], ['L3121-27' => $m[0]]] : null;
+            }, ['amount' => 'public_order'], 'hours', 'Salariés à temps complet ; seuil de déclenchement des heures supplémentaires.', ['Durée considérée comme équivalente (décret, accord de branche étendu)'], ['payroll']),
+
+            self::def('daily_hours_max', ['L3121-18'], function ($t) use ($n) {
+                return ($m = self::match($t['L3121-18'], '/ne peut excéder ([a-zà-ü\- ]+?) heures/')) ? [['amount' => $n($m[1]), 'unit' => 'hours'], ['L3121-18' => $m[0]]] : null;
+            }, ['amount' => 'ceiling'], 'hours', 'Travail effectif par jour et par salarié.', ['Dérogation de l\'inspecteur du travail', 'Urgence', 'Accord collectif : jusqu\'à 12 h (L3121-19)'], ['planning', 'time']),
+
+            self::def('weekly_hours_max', ['L3121-20'], function ($t) use ($n) {
+                return ($m = self::match($t['L3121-20'], '/durée maximale hebdomadaire de travail est de ([a-zà-ü\- ]+?) heures/')) ? [['amount' => $n($m[1]), 'unit' => 'hours'], ['L3121-20' => $m[0]]] : null;
+            }, ['amount' => 'ceiling'], 'hours', 'Au cours d\'une même semaine.', ['Circonstances exceptionnelles : jusqu\'à 60 h sur autorisation (L3121-21)'], ['planning', 'time']),
+
+            self::def('weekly_hours_avg_max', ['L3121-22'], function ($t) use ($n) {
+                return ($m = self::match($t['L3121-22'], '/période quelconque de ([a-zà-ü\- ]+?) semaines consécutives ne peut dépasser ([a-zà-ü\- ]+?) heures/'))
+                    ? [['amount' => $n($m[2]), 'weeks' => $n($m[1]), 'unit' => 'hours'], ['L3121-22' => $m[0]]] : null;
+            }, ['amount' => 'ceiling'], 'hours', 'Moyenne sur toute période de 12 semaines consécutives.', ['Accord d\'entreprise ou de branche : jusqu\'à 46 h (L3121-23)', 'Autorisation administrative (L3121-24, L3121-25)'], ['planning']),
+
+            self::def('break_after_hours', ['L3121-16'], function ($t) use ($n) {
+                return ($m = self::match($t['L3121-16'], '/atteint ([a-zà-ü\- ]+?) heures, le salarié bénéficie d\'un temps de pause d\'une durée minimale de ([a-zà-ü\- ]+?) minutes/'))
+                    ? [['amount' => $n($m[1]), 'unit' => 'hours', 'break_min' => $n($m[2]), 'break_unit' => 'minutes'], ['L3121-16' => $m[0]]] : null;
+            }, ['amount' => 'public_order', 'break_min' => 'floor'], 'minutes', 'Dès 6 h de travail quotidien, pause consécutive.', ['Un accord peut prévoir une pause plus longue'], ['planning', 'time']),
+
+            self::def('rest_daily_min', ['L3131-1'], function ($t) use ($n) {
+                return ($m = self::match($t['L3131-1'], '/repos quotidien d\'une durée minimale de ([a-zà-ü\- ]+?) heures consécutives/')) ? [['amount' => $n($m[1]), 'unit' => 'hours'], ['L3131-1' => $m[0]]] : null;
+            }, ['amount' => 'floor'], 'hours', 'Entre deux journées de travail.', ['Dérogations par accord ou décret (L3131-2, L3131-3)', 'Urgence'], ['planning', 'time']),
+
+            self::def('rest_weekly_min', ['L3132-2', 'L3131-1'], function ($t) use ($n) {
+                $a = self::match($t['L3132-2'], '/durée minimale de ([a-zà-ü\- ]+?) heures consécutives auxquelles s\'ajoutent les heures consécutives de repos quotidien/');
+                $b = self::match($t['L3131-1'], '/repos quotidien d\'une durée minimale de ([a-zà-ü\- ]+?) heures consécutives/');
+
+                return $a && $b ? [['amount' => $n($a[1]) + $n($b[1]), 'unit' => 'hours'], ['L3132-2' => $a[0], 'L3131-1' => $b[0]]] : null;
+            }, ['amount' => 'floor'], 'hours', '24 h consécutives + le repos quotidien.', ['Dérogations au repos dominical (L3132-4 et s.)'], ['planning']),
+
+            self::def('work_days_week_max', ['L3132-1'], function ($t) use ($n) {
+                return ($m = self::match($t['L3132-1'], '/plus de ([a-zà-ü\- ]+?) jours par semaine/')) ? [['amount' => $n($m[1]), 'unit' => 'days'], ['L3132-1' => $m[0]]] : null;
+            }, ['amount' => 'public_order'], 'days', 'Par semaine civile, pour un même salarié.', [], ['planning']),
+
+            self::def('overtime_scale', ['L3121-36', 'L3121-27', 'L3121-33'], function ($t) use ($n) {
+                $a = self::match($t['L3121-36'], '/majoration de salaire de (\d+) ?% pour chacune des ([a-zà-ü\- ]+?) premières heures supplémentaires\. Les heures suivantes donnent lieu à une majoration de (\d+) ?%/');
+                $b = self::match($t['L3121-27'], '/est fixée à ([a-zà-ü\- ]+?) heures par semaine/');
+                $f = self::match($t['L3121-33'], '/Ce taux ne peut être inférieur à (\d+) ?%/');
+                if (! $a || ! $b || ! $f) {
+                    return null;
+                }
+                $base = $n($b[1]);
+                $first = $n($a[2]);
+
+                return [['tranches' => [['from_hours' => $base, 'to_hours' => $base + $first, 'rate_bps' => (int) $a[1] * 100], ['from_hours' => $base + $first, 'to_hours' => null, 'rate_bps' => (int) $a[3] * 100]],
+                    'floor_rate_bps' => (int) $f[1] * 100], ['L3121-36' => $a[0], 'L3121-27' => $b[0], 'L3121-33' => $f[0]]];
+            }, ['tranches' => 'supplementary', 'floor_rate_bps' => 'public_order'], 'percent', 'À défaut d\'accord d\'entreprise ou, à défaut, de branche fixant d\'autres taux (jamais moins de 10 %).', ['Durée considérée comme équivalente : seuil propre', 'Remplacement par un repos compensateur (L3121-33 II)'], ['payroll']),
+
+            self::def('overtime_annual_quota', ['D3121-24'], function ($t) use ($n) {
+                return ($m = self::match($t['D3121-24'], '/contingent annuel d\'heures supplémentaires est fixé à ([a-zà-ü\- ]+?) heures par salarié/')) ? [['amount' => $n($m[1]), 'unit' => 'hours'], ['D3121-24' => $m[0]]] : null;
+            }, ['amount' => 'supplementary'], 'hours', 'À défaut d\'accord fixant le contingent, par salarié et par an.', ['Salariés en forfait annuel en heures (L3121-56)'], []),
+
+            self::def('overtime_compensatory_rest', ['L3121-38'], function ($t) {
+                $m = self::match($t['L3121-38'], '/fixée à (\d+) ?% des heures supplémentaires accomplies au-delà du contingent annuel .{0,60}?pour les entreprises de vingt salariés au plus, et à (\d+) ?% de ces mêmes heures pour les entreprises de plus de vingt salariés/');
+
+                return $m ? [['beyond_quota' => [['max_headcount' => 20, 'percent' => (int) $m[1]], ['min_headcount' => 21, 'percent' => (int) $m[2]]]], ['L3121-38' => $m[0]]] : null;
+            }, ['beyond_quota' => 'floor'], 'percent', 'Heures au-delà du contingent annuel ; effectif selon L130-1 CSS.', [], []),
+
+            self::def('complementary_hours_scale', ['L3123-29'], function ($t) {
+                $m = self::match($t['L3123-29'], '/est de (\d+) ?% pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de (\d+) ?% pour chacune des heures accomplies entre le dixième et le tiers/');
+
+                return $m ? [['tranches' => [['up_to_percent' => 10, 'rate_bps' => (int) $m[1] * 100], ['up_to_percent' => 33, 'rate_bps' => (int) $m[2] * 100]]], ['L3123-29' => $m[0]]] : null;
+            }, ['tranches' => 'supplementary'], 'percent', 'Salariés à temps partiel, à défaut de stipulation conventionnelle (L3123-21).', [], ['payroll']),
+
+            self::def('complementary_hours_max_percent', ['L3123-28'], function ($t) {
+                return ($m = self::match($t['L3123-28'], '/ne peut être supérieur au dixième de la durée hebdomadaire ou mensuelle de travail prévue dans son contrat/')) ? [['amount' => 10, 'unit' => 'percent'], ['L3123-28' => $m[0]]] : null;
+            }, ['amount' => 'supplementary'], 'percent', 'À défaut d\'accord : 1/10 de la durée contractuelle (un accord peut aller jusqu\'au tiers).', [], []),
+
+            self::def('part_time_min_weekly_hours', ['L3123-27'], function ($t) use ($n) {
+                return ($m = self::match($t['L3123-27'], '/fixée à ([a-zà-ü\- ]+?) heures par semaine/')) ? [['amount' => $n($m[1]), 'unit' => 'hours'], ['L3123-27' => $m[0]]] : null;
+            }, ['amount' => 'supplementary'], 'hours', 'À défaut d\'accord de branche étendu (L3123-19).', ['Demande écrite et motivée du salarié', 'Étudiants de moins de 26 ans', 'Particuliers employeurs'], []),
+
+            self::def('night_work_window', ['L3122-20', 'L3122-2'], function ($t) {
+                $m = self::match($t['L3122-20'], '/tout travail accompli entre (\d+) heures et (\d+) heures est considéré comme du travail de nuit/');
+
+                return $m ? [['start' => sprintf('%02d:00', (int) $m[1]), 'end' => sprintf('%02d:00', (int) $m[2])], ['L3122-20' => $m[0]]] : null;
+            }, ['start' => 'company_config', 'end' => 'company_config'], 'time', 'À défaut de convention ou d\'accord (au moins 9 h consécutives incluant minuit–5 h, entre 21 h et 7 h : L3122-2).', ['Activités de L3122-3 : minuit–7 h'], ['time']),
+
+            self::def('night_worker_threshold', ['L3122-5', 'L3122-23'], function ($t) use ($n) {
+                $a = self::match($t['L3122-5'], '/au moins ([a-zà-ü\- ]+?) fois par semaine, selon son horaire de travail habituel, au moins ([a-zà-ü\- ]+?) heures de travail de nuit quotidiennes/');
+                $b = self::match($t['L3122-23'], '/fixé à ([a-zà-ü\- ]+?) heures sur une période de référence de ([a-zà-ü\- ]+?) mois consécutifs/');
+
+                return $a && $b ? [['times_per_week' => $n($a[1]), 'daily_night_hours' => $n($a[2]), 'period_hours' => $n($b[1]), 'period_months' => $n($b[2])], ['L3122-5' => $a[0], 'L3122-23' => $b[0]]] : null;
+            }, ['period_hours' => 'supplementary'], 'hours', 'Travailleur de nuit : l\'un ou l\'autre critère.', [], []),
+
+            self::def('night_daily_hours_max', ['L3122-6'], function ($t) use ($n) {
+                return ($m = self::match($t['L3122-6'], '/travailleur de nuit ne peut excéder ([a-zà-ü\- ]+?) heures/')) ? [['amount' => $n($m[1]), 'unit' => 'hours'], ['L3122-6' => $m[0]]] : null;
+            }, ['amount' => 'ceiling'], 'hours', 'Travailleurs de nuit.', ['Accord (L3122-17)', 'Autorisation de l\'inspecteur du travail'], []),
+
+            self::def('night_weekly_hours_avg_max', ['L3122-7'], function ($t) use ($n) {
+                $m = self::match($t['L3122-7'], '/période de ([a-zà-ü\- ]+?) semaines consécutives, ne peut dépasser ([a-zà-ü\- ]+?) heures/');
+
+                return $m ? [['amount' => $n($m[2]), 'weeks' => $n($m[1]), 'unit' => 'hours'], ['L3122-7' => $m[0]]] : null;
+            }, ['amount' => 'ceiling'], 'hours', 'Travailleurs de nuit, moyenne sur 12 semaines.', ['Accord : jusqu\'à 44 h (L3122-18)'], []),
+
+            self::def('night_work_premium', ['L3122-8'], function ($t) {
+                $m = self::match($t['L3122-8'], '/sous forme de repos compensateur et, le cas échéant, sous forme de compensation salariale/');
+
+                return $m ? [['applicable' => false, 'rate_bps' => 0, 'counterpart' => 'compensatory_rest'], ['L3122-8' => $m[0]]] : null;
+            }, ['rate_bps' => 'supplementary'], 'percent', 'La loi n\'impose aucune majoration de salaire : contrepartie obligatoire en repos pour les travailleurs de nuit ; une compensation salariale n\'existe que si un accord la prévoit.', [], ['payroll']),
+
+            self::def('sunday_rest', ['L3132-3'], function ($t) {
+                return ($m = self::match($t['L3132-3'], '/le repos hebdomadaire est donné le dimanche/')) ? [['day' => 'sunday'], ['L3132-3' => $m[0]]] : null;
+            }, ['day' => 'public_order'], 'day', 'Dans l\'intérêt des salariés.', ['Dérogations permanentes ou temporaires (L3132-12 et s.)'], []),
+
+            self::def('sunday_work_premium', ['L3132-27'], function ($t) {
+                $m = self::match($t['L3132-27'], '/perçoit une rémunération au moins égale au double de la rémunération normalement due/');
+
+                return $m ? [['applicable' => false, 'rate_bps' => 0, 'exceptions' => [['case' => 'mayor_sundays', 'rate_bps' => 10000, 'compensatory_rest' => true, 'reference' => 'L3132-27']]], ['L3132-27' => $m[0]]] : null;
+            }, ['rate_bps' => 'supplementary'], 'percent', 'Aucune majoration générale du travail du dimanche dans la loi ; elle dépend de la dérogation (accord, décision) ou de la convention.', ['Dimanches du maire : rémunération au moins double + repos (L3132-27)'], ['payroll']),
+
+            self::def('holiday_may_first_off', ['L3133-4'], function ($t) {
+                return ($m = self::match($t['L3133-4'], '/1er mai est jour férié et chômé/')) ? [['date' => '05-01'], ['L3133-4' => $m[0]]] : null;
+            }, ['date' => 'public_order'], 'day', 'Seul jour férié obligatoirement chômé.', ['Établissements ne pouvant interrompre le travail (L3133-6)'], []),
+
+            self::def('holiday_work_premium', ['L3133-6'], function ($t) {
+                $m = self::match($t['L3133-6'], '/les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire/');
+
+                return $m ? [['applicable' => false, 'rate_bps' => 0, 'exceptions' => [['date' => '05-01', 'rate_bps' => 10000, 'reference' => 'L3133-6']]], ['L3133-6' => $m[0]]] : null;
+            }, ['rate_bps' => 'supplementary'], 'percent', 'Les jours fériés autres que le 1er mai n\'ouvrent aucune majoration légale ; le 1er mai travaillé est payé double.', ['Convention ou accord plus favorable'], ['payroll']),
+
+            self::def('forfait_days_max', ['L3121-64'], function ($t) use ($n) {
+                return ($m = self::match($t['L3121-64'], '/dans la limite de ([a-zà-ü\- ]+?) jours s\'agissant du forfait en jours/')) ? [['amount' => $n($m[1]), 'unit' => 'days'], ['L3121-64' => $m[0]]] : null;
+            }, ['amount' => 'ceiling'], 'days', 'Forfait annuel en jours prévu par accord.', ['Renonciation à des jours de repos (L3121-59)'], []),
+
+            // the Market already carries « annual_leave_days » in another unit (25 working days vs 30 « ouvrables ») : the
+            // official value is extracted and SAID, never published over it — units are normalised first (lot 3)
+            self::def('annual_leave_days', ['L3141-3'], function ($t) use ($n) {
+                $m = self::match($t['L3141-3'], '/congé de deux jours et demi ouvrables par mois de travail effectif .{0,90}?ne peut excéder ([a-zà-ü\- ]+?) jours ouvrables/');
+
+                return $m ? [['amount' => $n($m[1]), 'unit' => 'days', 'basis' => 'ouvrables', 'days_per_month' => 2.5], ['L3141-3' => $m[0]]] : null;
+            }, ['amount' => 'floor'], 'days', 'Par période de référence, chez le même employeur.', [], ['leave_accrual'], 'unit_basis'),
+        ];
+    }
+
+    private static function def(string $key, array $articles, \Closure $extract, array $modes, string $unit, string $conditions, array $exceptions, array $controls, ?string $hold = null): array
+    {
+        return array_filter(['rule_key' => $key, 'domain' => 'workforce', 'articles' => $articles, 'extract' => $extract,
+            'articulation' => array_map(fn ($m) => ['mode' => $m], $modes), 'unit' => $unit, 'conditions' => $conditions, 'exceptions' => $exceptions, 'controls' => $controls, 'hold' => $hold], fn ($v) => $v !== null);
+    }
+
+    private static function match(?string $text, string $re): ?array
+    {
+        return $text !== null && preg_match($re.'u', $text, $m) ? $m : null;
+    }
+
+    /** French number words (0–999) → int ; digits pass through. Unknown word → exception (never a guess). */
+    public static function number(string $words): int
+    {
+        $w = trim(mb_strtolower($words));
+        if (is_numeric($w)) {
+            return (int) $w;
+        }
+        $units = ['zéro' => 0, 'un' => 1, 'une' => 1, 'deux' => 2, 'trois' => 3, 'quatre' => 4, 'cinq' => 5, 'six' => 6, 'sept' => 7, 'huit' => 8, 'neuf' => 9, 'dix' => 10,
+            'onze' => 11, 'douze' => 12, 'treize' => 13, 'quatorze' => 14, 'quinze' => 15, 'seize' => 16, 'vingt' => 20, 'vingts' => 20, 'trente' => 30, 'quarante' => 40,
+            'cinquante' => 50, 'soixante' => 60, 'et' => 0];
+        $total = 0;
+        $current = 0;
+        foreach (preg_split('/[\s\-]+/u', $w) as $t) {
+            if ($t === 'cent' || $t === 'cents') {
+                $current = max(1, $current) * 100;
+            } elseif (isset($units[$t])) {
+                $current += $units[$t];
+            } else {
+                throw new \InvalidArgumentException("Unknown number word « {$t} »");
+            }
+        }
+
+        return $total + $current;
+    }
+}
