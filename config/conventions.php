@@ -10,6 +10,11 @@ return [
         'default_source' => env('CONVENTIONS_SYNC_SOURCE', 'snapshot'),
         'lock_seconds' => 900,
     ],
+    // ADR-921 : the recurring watch (own entry scripts/conventions-watch.sh, own lock, retries with back-off, alert)
+    'watch' => [
+        'enabled' => (bool) env('CONVENTIONS_WATCH_ENABLED', false),
+        'backoff_seconds' => [30, 120, 600],
+    ],
     // ADR-918 : outbound lookups of the official company directory (signup, company evidence) — OFF unless enabled (GO per environment)
     'registry' => ['enabled' => (bool) env('CONVENTIONS_REGISTRY_ENABLED', false)],
     // ADR-916

@@ -35,6 +35,18 @@ final class ProvisionSubmission
 
             return ['outcome' => 'submitted', 'rule' => $row, 'change' => $change('rule_added', $row, null, ['value' => $row->value, 'reference' => $row->reference])];
         }
+        // ADR-921 — abrogation / replacement : the official source ends a provision (new or changed end date). A validated
+        // provision keeps applying until the legal review (held) ; an unvalidated one is simply dated.
+        $until = $p['effective_until'] ?? null;
+        if (array_key_exists('effective_until', $p) && (string) $until !== (string) $row->effective_until?->toDateString()) {
+            $before = ['effective_until' => $row->effective_until?->toDateString(), 'review_status' => $row->effectiveReviewStatus()];
+            if ($row->effectiveReviewStatus() === RuleReviewStatus::VALIDATED) {
+                return ['outcome' => 'held_for_review', 'rule' => $row, 'change' => $change('rule_ended', $row, $before, ['effective_until' => $until, 'held' => 'validated_value_kept'])];
+            }
+            $row->update(['effective_until' => $until]);
+
+            return ['outcome' => 'submitted', 'rule' => $row, 'change' => $change('rule_ended', $row, $before, ['effective_until' => $until])];
+        }
         if (self::canon((array) $row->value) === self::canon((array) $p['value'])) {
             return ['outcome' => 'unchanged', 'rule' => $row, 'change' => null];
         }

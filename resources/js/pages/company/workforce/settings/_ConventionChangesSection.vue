@@ -12,13 +12,14 @@ const { toast } = useAppToast()
 const items = ref(null)
 const busy = ref(null)
 
-const TONE = { company_confirmation: 'warning', legal_review: 'info', automatic: 'success', preserved: 'secondary' }
-const ICON = { company_confirmation: 'tabler-hand-click', legal_review: 'tabler-scale', automatic: 'tabler-calendar-check', preserved: 'tabler-lock' }
+const TONE = { company_confirmation: 'warning', legal_review: 'info', automatic: 'success', preserved: 'secondary', incompatible: 'error' }
+const ICON = { company_confirmation: 'tabler-hand-click', legal_review: 'tabler-scale', automatic: 'tabler-calendar-check', preserved: 'tabler-lock', incompatible: 'tabler-alert-octagon' }
 
 // ADR-918 — the company's convention situation : sub-sector, other establishments' conventions, alignment proposals
 const setup = ref(null)
 const scope = ref(null)
 const savingScope = ref(false)
+
 const load = async () => {
   ;[items.value, setup.value] = await Promise.all([
     $api('/workforce/convention-changes').then(r => r.items || []).catch(() => []),
@@ -26,26 +27,37 @@ const load = async () => {
   ])
   scope.value = setup.value?.scope ?? null
 }
+
 const saveScope = async () => {
   savingScope.value = true
   try {
     const r = await $api('/workforce/convention-setup', { method: 'PUT', body: { convention_scope: scope.value } })
+
     toast(t(r?.suggested ? 'conventionChanges.setup.suggested' : 'conventionChanges.setup.saved', { n: r?.suggested || 0 }), 'success')
     await load()
   } catch (e) { toast(e?.data?.message || t('common.error'), 'error') } finally { savingScope.value = false }
 }
+
 const align = async () => {
   savingScope.value = true
   try {
     const r = await $api('/workforce/convention-setup/align', { method: 'POST' })
+
     toast(t(r?.suggested ? 'conventionChanges.setup.suggested' : 'conventionChanges.setup.nothing', { n: r?.suggested || 0 }), 'success')
     await load()
   } catch (e) { toast(e?.data?.message || t('common.error'), 'error') } finally { savingScope.value = false }
 }
+
 onMounted(load)
 
 const toDecide = computed(() => (items.value || []).filter(i => i.decidable))
 const others = computed(() => (items.value || []).filter(i => !i.decidable))
+
+// ADR-921 — a readable follow-up : what applies / applied / is preserved first ; provisions still under legal review are
+// summarised in one line (they change nothing yet), the full list on demand
+const showAll = ref(false)
+const reviewing = computed(() => others.value.filter(i => i.treatment === 'legal_review' && i.status === 'proposed'))
+const followUp = computed(() => (showAll.value ? others.value : others.value.filter(i => !(i.treatment === 'legal_review' && i.status === 'proposed')).slice(0, 8)))
 
 const when = d => t(d <= new Date().toISOString().slice(0, 10) ? 'conventionChanges.since' : 'conventionChanges.from', { date: formatDate(d) })
 const show = v => v == null ? '—' : (typeof v === 'object' ? (v.amount ?? JSON.stringify(v)) : v)
@@ -194,6 +206,13 @@ const decide = async (item, decision) => {
           <VListItemSubtitle v-else-if="i.kind === 'leave_types'">
             {{ t('conventionChanges.leaveTypes', { list: (i.leave_types || []).map(l => l.label).join(', ') }) }}
           </VListItemSubtitle>
+          <VListItemSubtitle
+            v-else-if="i.treatment === 'incompatible'"
+            class="text-error"
+            :data-test="`convention-change-incompatible-${i.id}`"
+          >
+            {{ t('conventionChanges.treatment.incompatible') }}
+          </VListItemSubtitle>
           <VListItemSubtitle v-else-if="i.customised">
             {{ t('conventionChanges.customised', { value: show(i.proposed) }) }}
           </VListItemSubtitle>
@@ -209,9 +228,10 @@ const decide = async (item, decision) => {
                 :data-test="`convention-change-accept-${i.id}`"
                 @click="decide(i, 'accept')"
               >
-                {{ t(i.kind === 'functions' ? 'conventionChanges.createFunctions' : (i.kind === 'leave_types' ? 'conventionChanges.createLeaveTypes' : (i.kind === 'preset_families' ? 'conventionChanges.applyPresets' : 'conventionChanges.adopt'))) }}
+                {{ i.treatment === 'incompatible' ? t('ruleSources.revert') : t(i.kind === 'functions' ? 'conventionChanges.createFunctions' : (i.kind === 'leave_types' ? 'conventionChanges.createLeaveTypes' : (i.kind === 'preset_families' ? 'conventionChanges.applyPresets' : 'conventionChanges.adopt'))) }}
               </VBtn>
               <VBtn
+                v-if="i.treatment !== 'incompatible'"
                 size="small"
                 variant="tonal"
                 color="secondary"
@@ -229,12 +249,22 @@ const decide = async (item, decision) => {
       <h6 class="text-h6 mb-2">
         {{ t('conventionChanges.history') }}
       </h6>
+      <VAlert
+        v-if="!showAll && reviewing.length"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="mb-3"
+        data-test="convention-changes-reviewing"
+      >
+        {{ t('conventionChanges.reviewingSummary', { n: reviewing.length }) }}
+      </VAlert>
       <VList
         class="border rounded"
         lines="two"
       >
         <VListItem
-          v-for="i in others"
+          v-for="i in followUp"
           :key="i.id"
         >
           <template #prepend>
@@ -251,10 +281,20 @@ const decide = async (item, decision) => {
             >· {{ when(i.effective_from) }}</span>
           </VListItemTitle>
           <VListItemSubtitle>
-            {{ i.status !== 'proposed' ? t('conventionChanges.status.' + i.status) : (i.treatment === 'legal_review' && i.previous_value_kept ? t('conventionChanges.treatment.legal_review_kept') : t('conventionChanges.treatment.' + i.treatment)) }}
+            {{ i.status === 'applied' ? t('conventionChanges.status.applied') + (i.applied_on ? ` · ${formatDate(i.applied_on)}` : '') : i.status !== 'proposed' ? t('conventionChanges.status.' + i.status) : (i.treatment === 'legal_review' && i.previous_value_kept ? t('conventionChanges.treatment.legal_review_kept') : t('conventionChanges.treatment.' + i.treatment)) }}
           </VListItemSubtitle>
         </VListItem>
       </VList>
+      <VBtn
+        v-if="others.length > followUp.length || showAll"
+        variant="text"
+        size="small"
+        class="mt-2"
+        data-test="convention-changes-all"
+        @click="showAll = !showAll"
+      >
+        {{ showAll ? t('conventionChanges.showLess') : t('conventionChanges.showAll', { n: others.length }) }}
+      </VBtn>
     </template>
   </div>
 </template>

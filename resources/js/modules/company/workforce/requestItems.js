@@ -2,8 +2,8 @@
 // validations », the HR cockpit work centre and the home entry band: same wording, icon and tone everywhere.
 import { displayLocale } from '@/utils/datetime'
 
-export const REQUEST_ICON = { presence_incident: 'tabler-user-exclamation', time_correction: 'tabler-clock-edit', document: 'tabler-file-search', expense: 'tabler-receipt', day_declaration: 'tabler-calendar-check', leave: 'tabler-beach', timesheet: 'tabler-clock-check', shift_swap: 'tabler-arrows-exchange', amendment: 'tabler-file-plus', access: 'tabler-shield-check', absence_policy: 'tabler-file-certificate', convention_change: 'tabler-scale' }
-export const REQUEST_TONE = { presence_incident: 'error', time_correction: 'error', document: 'info', expense: 'warning', day_declaration: 'success', leave: 'secondary', timesheet: 'info', shift_swap: 'primary', amendment: 'warning', access: 'warning', absence_policy: 'warning', convention_change: 'warning' }
+export const REQUEST_ICON = { presence_incident: 'tabler-user-exclamation', time_correction: 'tabler-clock-edit', document: 'tabler-file-search', expense: 'tabler-receipt', day_declaration: 'tabler-calendar-check', leave: 'tabler-beach', timesheet: 'tabler-clock-check', shift_swap: 'tabler-arrows-exchange', amendment: 'tabler-file-plus', access: 'tabler-shield-check', absence_policy: 'tabler-file-certificate', convention_change: 'tabler-scale', convention_incompatible: 'tabler-alert-triangle' }
+export const REQUEST_TONE = { presence_incident: 'error', time_correction: 'error', document: 'info', expense: 'warning', day_declaration: 'success', leave: 'secondary', timesheet: 'info', shift_swap: 'primary', amendment: 'warning', access: 'warning', absence_policy: 'warning', convention_change: 'warning', convention_incompatible: 'error' }
 
 export function describeRequest(i, t, locale) {
   const loc = displayLocale(typeof locale === 'string' ? locale : locale?.value)
@@ -22,6 +22,7 @@ export function describeRequest(i, t, locale) {
   if (i.type === 'access') return t('requests.access', { role: s.role || '' }) // ADR-912 (U1)
   if (i.type === 'absence_policy') return t('requests.absencePolicy', { type: s.leave_type || '' }) // ADR-914 A (FA-32)
   if (i.type === 'convention_change') return t('requests.conventionChange', { date: s.effective_from || '' }) // ADR-916
+  if (i.type === 'convention_incompatible') return t('requests.conventionIncompatible', { date: s.effective_from || '' }) // ADR-921
   if (i.type === 'amendment') return t('requests.amendment', { kind: t(`amendments.types.${s.kind}`), date: fmt(s.effective_date) })
 
   return ''

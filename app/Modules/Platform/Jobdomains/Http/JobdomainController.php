@@ -51,10 +51,13 @@ class JobdomainController extends Controller
         self::assertLegacyEditable($validated, ['default_fields']); // ADR-797 : les champs passent par les presets d'exigences
 
         $jobdomain = $useCase->execute(CreateJobdomainData::fromValidated($validated));
+        // ADR-921 — a trade prepares itself from official sources as soon as it exists (unavailable sources = exceptions)
+        $preparation = app(\App\Modules\Workforce\Conventions\JobdomainAutoPreparation::class)->run($jobdomain, 'FR', $request->user('platform')?->id);
 
         return response()->json([
             'message' => 'Job domain created.',
             'jobdomain' => $jobdomain,
+            'preparation' => ['run' => $preparation->id, 'status' => $preparation->status],
         ]);
     }
 

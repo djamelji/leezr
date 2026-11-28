@@ -839,6 +839,8 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::get('convention-setup', [\App\Modules\Workforce\Conventions\Http\ConventionSetupController::class, 'show'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware());
     Route::put('convention-setup', [\App\Modules\Workforce\Conventions\Http\ConventionSetupController::class, 'update'])->middleware($perm('workforce.manage'));
     Route::post('convention-setup/align', [\App\Modules\Workforce\Conventions\Http\ConventionSetupController::class, 'align'])->middleware($perm('workforce.manage'));
+    Route::get('convention-setup/rules', [\App\Modules\Workforce\Conventions\Http\ConventionSetupController::class, 'rules'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware()); // ADR-921
+    Route::post('convention-setup/rules/{key}/revert', [\App\Modules\Workforce\Conventions\Http\ConventionSetupController::class, 'revert'])->where('key', '[a-z_]+')->middleware($perm('workforce.manage')); // ADR-921
     Route::post('convention-changes/{impact}/decision', [\App\Modules\Workforce\Conventions\Http\ConventionChangesController::class, 'decide'])->whereNumber('impact')->middleware($perm('workforce.manage'));
     Route::put('config/week-start', [\App\Modules\Workforce\Employees\Http\WorkforceConfigController::class, 'setWeekStart'])->middleware($perm('workforce.manage'));
     // C3 (ADR-907) — canonical day of an employee : read (time scope), absence declared by a manager (leave approval +

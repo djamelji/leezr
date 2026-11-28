@@ -35,7 +35,7 @@ return [
         'convention_choice' => 'Votre convention à vérifier',
         'candidates' => 'Conventions proposées',
     ],
-    'platform' => ['texts_unavailable' => 'Les textes officiels ne sont pas disponibles sur cet environnement (archive KALI non configurée).', 'registry_disabled' => 'La consultation de l\'annuaire officiel n\'est pas activée sur cet environnement.', 'link_needs_condition' => 'Une recommandation conditionnelle doit préciser au moins une condition (convention, territoire, catégorie ou date).', 'family_unpublished' => 'Cette famille de presets n\'a aucune version publiée.'],
+    'platform' => ['texts_unavailable' => 'Les textes officiels ne sont pas disponibles sur cet environnement (archive KALI non configurée).', 'registry_disabled' => 'La consultation de l\'annuaire officiel n\'est pas activée sur cet environnement.', 'link_needs_condition' => 'Une recommandation conditionnelle doit préciser au moins une condition (convention, territoire, catégorie ou date).', 'family_unpublished' => 'Cette famille de presets n\'a aucune version publiée.', 'watch_disabled' => 'La veille des conventions n\'est pas activée sur cet environnement (CONVENTIONS_WATCH_ENABLED).'],
     'setup' => ['confirm_first' => 'Confirmez d\'abord votre convention collective.'],
     'changes' => ['not_decidable' => 'Ce changement ne demande pas votre décision ou a déjà été traité.'],
 ];

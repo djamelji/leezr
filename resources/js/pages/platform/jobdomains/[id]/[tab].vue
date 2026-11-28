@@ -16,6 +16,9 @@ import JobdomainConventions from '../_JobdomainConventions.vue'
 import ConventionLegal from '../_ConventionLegal.vue'
 import JobdomainClassifications from '../_JobdomainClassifications.vue'
 import JobdomainStartPreview from '../_JobdomainStartPreview.vue'
+import JobdomainOverview from '../_JobdomainOverview.vue'
+import JobdomainAutomatic from '../_JobdomainAutomatic.vue'
+import JobdomainExceptions from '../_JobdomainExceptions.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 definePage({
@@ -51,11 +54,50 @@ const auth = usePlatformAuthStore()
 const canTrade = computed(() => ['manage_jobdomains', 'view_jobdomains'].some(p => auth.hasPermission(p)))
 const canReadLegal = computed(() => ['view_markets', 'manage_markets', 'publish_market_rules', 'review_market_rules_legal'].some(p => auth.hasPermission(p)))
 
-// a legal reviewer without a trade right sees the conventions only (the other sections read trade data)
-const SECTIONS = canTrade.value ? ALL_SECTIONS : ALL_SECTIONS.filter(s => s.key === 'conventions')
+// ADR-921 — the trade maintains itself : three views centred on what needs a person (overview, automatic configuration,
+// exceptions). The seven detailed sections stay reachable on demand (trade rights) from « Configuration automatique ».
+const MAIN = [
+  { key: 'overview', icon: 'tabler-layout-dashboard' },
+  { key: 'automatic', icon: 'tabler-wand' },
+  { key: 'exceptions', icon: 'tabler-alert-triangle' },
+]
+
+
+// a legal reviewer without a trade right : the overview (conventions, legal review in place) and the exceptions
+const SECTIONS = canTrade.value ? [...MAIN, ...ALL_SECTIONS] : [MAIN[0], MAIN[2], ALL_SECTIONS.find(s => s.key === 'conventions')]
+const isDetail = computed(() => ALL_SECTIONS.some(s => s.key === section.value))
 
 // Anciennes sections (ADR-820) → nouvelles
 const LEGACY = { experience: 'general', publication: 'setup' }
+const readiness = ref(null)
+const busy = ref(null)
+const loadReadiness = async () => { readiness.value = await $platformApi(`/jobdomains/${id.value}/readiness`).catch(() => readiness.value) }
+
+const prepare = async () => {
+  busy.value = 'prepare'
+  try {
+    const r = await $platformApi(`/jobdomains/${id.value}/prepare`, { method: 'POST' })
+
+    toast(t(r.status === 'succeeded' ? 'jobdomainAuto.prepared' : 'jobdomainAuto.preparedWithErrors'), r.status === 'succeeded' ? 'success' : 'warning')
+    await Promise.all([loadReadiness(), load()])
+  }
+  catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
+  finally { busy.value = null }
+}
+
+const watchNow = async () => {
+  busy.value = 'watch'
+  try {
+    const r = await $platformApi('/conventions/watch', { method: 'POST' })
+
+    toast(t(`jobdomainAuto.run.${r.status}`), r.status === 'succeeded' ? 'success' : 'error')
+    await loadReadiness()
+  }
+  catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
+  finally { busy.value = null }
+}
+
+const go = tab => router.push({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: SECTIONS.some(s => s.key === tab) ? tab : 'overview' } })
 
 // families of the starting configuration, each in the section of its subject (ADR-919)
 const FAMILIES = { fields: ['catalog', 'requirements'], functions: ['rbac', 'organization'], presets: ['planning'] }
@@ -112,6 +154,7 @@ const relevantConventions = computed(() => {
 const load = async () => {
   loading.value = true
   loadError.value = null
+  loadReadiness()
   try {
     conv.value = await $platformApi(`/jobdomains/${id.value}/conventions`).catch(() => null)
     if (!canTrade.value) {
@@ -334,16 +377,95 @@ const advanced = ref(null)
       data-test="jd-tabs"
     >
       <VTab
-        v-for="s in SECTIONS"
+        v-for="s in SECTIONS.filter(x => MAIN.some(m => m.key === x.key))"
         :key="s.key"
-        :value="s.key"
+        :value="isDetail ? (s.key === 'automatic' ? section : `_${s.key}`) : s.key"
         :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: s.key } }"
         :prepend-icon="s.icon"
         :data-test="`jd-tabbtn-${s.key}`"
       >
-        {{ t(`jobdomainSimple.section.${s.key}`) }}
+        {{ t(`jobdomainAuto.view.${s.key}`) }}
+        <VBadge
+          v-if="s.key === 'exceptions' && readiness?.exceptions?.length"
+          :content="readiness.exceptions.length"
+          color="error"
+          inline
+          class="ms-1"
+        />
       </VTab>
     </VTabs>
+
+    <!-- ADR-921 : detailed sections on demand (« Configuration automatique » › section) -->
+    <div
+      v-if="isDetail"
+      class="d-flex flex-wrap align-center gap-2 mb-6"
+      data-test="jd-detail-nav"
+    >
+      <VBtn
+        v-if="canTrade"
+        variant="text"
+        size="small"
+        prepend-icon="tabler-arrow-left"
+        :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: 'automatic' } }"
+      >
+        {{ t('jobdomainAuto.view.automatic') }}
+      </VBtn>
+      <VChip
+        v-for="s in SECTIONS.filter(x => ALL_SECTIONS.some(a => a.key === x.key))"
+        :key="s.key"
+        :prepend-icon="s.icon"
+        :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: s.key } }"
+        :color="s.key === section ? 'primary' : undefined"
+        label
+        variant="tonal"
+        size="small"
+        :data-test="`jd-tabbtn-${s.key}`"
+      >
+        {{ t(`jobdomainSimple.section.${s.key}`) }}
+      </VChip>
+    </div>
+
+    <!-- ── ADR-921 : vues principales ── -->
+    <template v-if="section === 'overview'">
+      <VSkeletonLoader
+        v-if="!readiness"
+        type="card, card"
+      />
+      <JobdomainOverview
+        v-else
+        :data="readiness"
+        :busy="busy"
+        @prepare="prepare"
+        @watch="watchNow"
+      />
+    </template>
+    <template v-else-if="section === 'automatic'">
+      <VSkeletonLoader
+        v-if="!readiness"
+        type="card, card"
+      />
+      <JobdomainAutomatic
+        v-else
+        :data="readiness"
+        :jobdomain-id="id"
+        :markets="activeMarkets"
+        :plans="composition.plans || []"
+        :can-details="canTrade"
+        :details="ALL_SECTIONS"
+      />
+    </template>
+    <template v-else-if="section === 'exceptions'">
+      <VSkeletonLoader
+        v-if="!readiness"
+        type="card"
+      />
+      <JobdomainExceptions
+        v-else
+        :data="readiness"
+        :jobdomain-id="id"
+        @go="go"
+      />
+    </template>
 
     <!-- ── Métier ── -->
     <template v-if="section === 'general'">

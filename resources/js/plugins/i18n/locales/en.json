@@ -12622,7 +12622,8 @@
       "rbac": "Access roles",
       "organization": "Organisation and positions",
       "requirements": "Suggested requirements",
-      "planning": "Planning starting values"
+      "planning": "Planning starting values",
+      "missing": "Missing families"
     },
     "familyHint": {
       "catalog": "Available fields and documents",
@@ -14404,7 +14405,8 @@
       "presence_incident": "Presence",
       "access": "Access to confirm",
       "absence_policy": "Absence policies to confirm",
-      "convention_change": "Agreement changes to decide"
+      "convention_change": "Agreement changes to decide",
+      "convention_incompatible": "Settings to fix (agreement)"
     },
     "actions": {
       "approve": "Approve",
@@ -14439,7 +14441,8 @@
     "partial": "Some decisions are temporarily unavailable ({modules}): the number may be incomplete.",
     "emptyHome": "No decision is waiting for you.",
     "absencePolicy": "« {type} »: policy not confirmed — no supporting document required and no extension possible until it is",
-    "conventionChange": "Your collective agreement changes from {date}: your decision is needed"
+    "conventionChange": "Your collective agreement changes from {date}: your decision is needed",
+    "conventionIncompatible": "One of your settings no longer complies with your agreement since {date}"
   },
   "swaps": {
     "title": "Give away or swap this shift",
@@ -15293,7 +15296,9 @@
       "all": "All agreements",
       "used": "Used by companies",
       "review": "With provisions to review"
-    }
+    },
+    "searchRule": "Search a provision",
+    "moreRules": "Show more ({n} left)"
   },
   "time": {
     "zoneHint": "workplace time ({zone})"
@@ -16560,14 +16565,16 @@
     "declined": "Your setting is kept",
     "status": {
       "accepted": "Applied at your request",
-      "declined": "Kept at your request"
+      "declined": "Kept at your request",
+      "applied": "Applied automatically"
     },
     "treatment": {
       "automatic": "Applies automatically on its date",
       "legal_review": "Under legal review; nothing changes for now",
-      "legal_review_kept": "New version under legal review: the current value keeps applying, no loss of rights",
+      "legal_review_kept": "New version under legal review: the former value is still used meanwhile, but its compliance with the new version is not guaranteed",
       "preserved": "Your current contracts and history stay unchanged",
-      "company_confirmation": "To decide"
+      "company_confirmation": "To decide",
+      "incompatible": "Your setting no longer complies: the minimum of your agreement applies instead. Fix it or return to the recommended value."
     },
     "since": "in force since {date}",
     "leaveTypes": "Proposed absence types: {list}",
@@ -16585,7 +16592,10 @@
       "heading": "What your agreement provides"
     },
     "presetFamilies": "{n} setting(s) ready for your modules",
-    "applyPresets": "Apply"
+    "applyPresets": "Apply",
+    "reviewingSummary": "{n} provision(s) of your agreement are under legal review: nothing changes for you until they are validated.",
+    "showAll": "Show the whole follow-up ({n})",
+    "showLess": "Collapse the follow-up"
   },
   "jobdomainConventions": {
     "codesTitle": "Activity codes of the trade",
@@ -16693,5 +16703,152 @@
     "leave": "Agreement absence types ({n})",
     "fields": "Fields ({n}) and documents ({d})",
     "contracts": "Contract templates ({n})"
+  },
+  "jobdomainAuto": {
+    "view": {
+      "overview": "Overview",
+      "automatic": "Automatic configuration",
+      "exceptions": "Exceptions"
+    },
+    "state": {
+      "ready": "Trade ready and maintained automatically",
+      "partial": "Partially prepared",
+      "attention": "Action needed"
+    },
+    "lastPreparation": "Prepared on {date}",
+    "lastWatch": "last agreement watch: {date}",
+    "never": "never",
+    "run": {
+      "succeeded": "Watch succeeded",
+      "failed": "Watch failed",
+      "refused": "Watch refused (already running or source unavailable)",
+      "running": "Watch running"
+    },
+    "prepare": "Prepare again",
+    "watchNow": "Synchronise now",
+    "prepared": "Preparation done",
+    "preparedWithErrors": "Preparation done with exceptions",
+    "kpi": {
+      "conventions": "Agreements found",
+      "conventionsHint": "+ {n} chosen by companies",
+      "presets": "Presets available",
+      "presetsHint": "including {n} conditional variant(s)",
+      "modules": "Modules prepared",
+      "modulesHint": "{n} at start",
+      "functions": "Functions prepared",
+      "functionsHint": "from validated classifications",
+      "companies": "Companies",
+      "companiesHint": "{n} confirmed their agreement",
+      "exceptions": "Exceptions",
+      "exceptionsHint": "need a person"
+    },
+    "conventionsTitle": "Agreements of the trade",
+    "conventionsHint": "Found in official sources or chosen by companies. Their provisions apply only after legal review, from their effective date.",
+    "col": {
+      "origin": "Origin",
+      "legal": "Legal review",
+      "companies": "Companies"
+    },
+    "origin": {
+      "found": "Found for this trade",
+      "company": "Chosen by a company"
+    },
+    "texts": "{n} official article(s)",
+    "legal": "{v} / {n} provision(s) validated",
+    "review": "Review",
+    "noConvention": "No agreement found yet.",
+    "indexOnly": "Activity code ↔ agreement correspondences are indices: each company confirms its applicable agreement.",
+    "discovered": "Discovered and prepared",
+    "discoveredHint": "Steps of the automatic preparation, from official sources.",
+    "notPrepared": "This trade has not been prepared yet.",
+    "step": {
+      "codes": "Activity codes",
+      "conventions": "Candidate agreements",
+      "texts": "Official texts and provisions",
+      "modules": "Modules",
+      "presets": "Presets",
+      "watch": "Agreement watch"
+    },
+    "stepStatus": {
+      "found": "found",
+      "succeeded": "done",
+      "prepared": "prepared",
+      "kept": "kept",
+      "none": "no result",
+      "skipped": "not applicable",
+      "unavailable": "source unavailable",
+      "failed": "failed"
+    },
+    "reason": {
+      "none": "No result",
+      "registry_disabled": "Official registry not enabled here",
+      "no_activity_code": "No activity code",
+      "no_official_text_archive": "Official text archive not available",
+      "never_run": "The watch has never run",
+      "already_running": "A watch is already running"
+    },
+    "textsDone": "{c} agreement(s), {a} article(s) read, {p} provision(s) submitted to review",
+    "presetsDone": "{s} agreement preset(s) compiled, {f} trade family(ies), {m} missing",
+    "appliedTitle": "Currently applied",
+    "appliedHint": "What a new company of this trade receives today.",
+    "startModules": "Modules (start / recommended)",
+    "presetsApplied": "Trade presets",
+    "variant": "variant",
+    "updatesTitle": "Automatic updates",
+    "updatesHint": "Inherited values follow the validated agreement at its date; companies' own settings are kept.",
+    "updates": {
+      "applied": "applied automatically",
+      "upcoming": "upcoming at their date",
+      "awaiting_review": "under legal review",
+      "customised_proposals": "proposals (own setting kept)",
+      "incompatible": "settings no longer compliant"
+    },
+    "customising": "{n} of {total} companies customised at least one rule.",
+    "detailsTitle": "Detailed settings",
+    "detailsHint": "To fine-tune what the automatic preparation proposed.",
+    "exc": {
+      "none": "No exception: this trade maintains itself.",
+      "open": "Open",
+      "ambiguous_convention": "Ambiguous agreement",
+      "ambiguous_conventionWhat": "Several agreements are frequent for this trade: each company confirms its own; check the recommendations.",
+      "no_convention": "No agreement found",
+      "no_conventionWhat": "Add activity codes or a recommended agreement.",
+      "source_unavailable": "Source unavailable",
+      "source_unavailableWhat": "The preparation or the watch could not reach an official source; nothing was guessed.",
+      "pending_review": "Rules awaiting legal review",
+      "pending_reviewWhat": "They are not applied until a designated reviewer validates them.",
+      "pendingDetail": "{n} provision(s) — {list}",
+      "incompatible_customisation": "Customisations no longer compliant",
+      "incompatible_customisationWhat": "The protection applies; these companies have a priority decision on their Home.",
+      "incompatibleDetail": "{n} setting(s) — {list}",
+      "unresolved_preset": "Unresolved preset",
+      "unresolved_presetWhat": "The recommended family has no published version: publish it or remove the recommendation."
+    },
+    "neverPrepared": "Never prepared automatically"
+  },
+  "ruleSources": {
+    "title": "Your rules and where they come from",
+    "hint": "Values from your agreement or the law update by themselves at their date. Your own settings are kept; you can go back to the recommended value.",
+    "establishment": "Establishment",
+    "allEstablishments": "Whole company",
+    "category": "Category",
+    "allCategories": "All categories",
+    "showAll": "Show all rules",
+    "rule": "Rule",
+    "value": "Value",
+    "source": "Origin",
+    "since": "Since",
+    "recommended": "Recommended value: {v}",
+    "from": {
+      "convention": "Your agreement",
+      "law": "The law",
+      "own": "Your setting",
+      "default": "Default value"
+    },
+    "notCompliant": "No longer compliant",
+    "pending": "New version under review",
+    "revert": "Back to the recommended value",
+    "reverted": "Recommended value restored: it will now follow your agreement",
+    "allInherited": "All your rules follow your agreement and the law: nothing to do."
   }
 }

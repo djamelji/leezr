@@ -20,7 +20,14 @@ const fmtValue = v => (v ? Object.entries(v).map(([k, x]) => `${k}: ${fmtPart(x)
 
 // ADR-919 : a convention's provisions are folded (a convention can hold hundreds) ; to review first
 const open = ref({})
-const sortedRules = c => [...(c.rules || [])].sort((a, b) => (a.review_status === 'validated') - (b.review_status === 'validated'))
+const ruleQ = ref({})
+const limit = ref({})
+
+const sortedRules = c => [...(c.rules || [])]
+  .filter(r => !ruleQ.value[c.id] || `${r.rule_key} ${r.reference || ''}`.toLowerCase().includes(ruleQ.value[c.id].toLowerCase()))
+  .sort((a, b) => (a.review_status === 'validated') - (b.review_status === 'validated'))
+
+const shownRules = c => sortedRules(c).slice(0, limit.value[c.id] || 25)
 
 // ADR-918 (O7) — supervision of the shared legal referential : evidence, legal coverage, texts, runs, waiting decisions
 const supervision = ref(null)
@@ -204,8 +211,22 @@ async function submitReview() {
             {{ t(open[c.id] ? 'workforceRef.hideRules' : 'workforceRef.showRules', { n: c.rules.length, v: c.rules.filter(r => r.review_status === 'validated').length }) }}
           </VBtn>
         </div>
+        <div
+          v-if="open[c.id]"
+          class="px-4 pb-2"
+        >
+          <AppTextField
+            v-model="ruleQ[c.id]"
+            density="compact"
+            :placeholder="t('workforceRef.searchRule')"
+            prepend-inner-icon="tabler-search"
+            clearable
+            style="max-inline-size: 320px;"
+            :data-test="`ref-cc-rule-search-${c.id}`"
+          />
+        </div>
         <VListItem
-          v-for="r in (open[c.id] ? sortedRules(c) : [])"
+          v-for="r in (open[c.id] ? shownRules(c) : [])"
           :key="r.id"
           lines="two"
           :data-test="`ref-cc-rule-${r.id}`"
@@ -254,6 +275,18 @@ async function submitReview() {
             </div>
           </template>
         </VListItem>
+        <div
+          v-if="open[c.id] && sortedRules(c).length > shownRules(c).length"
+          class="px-4 pb-3"
+        >
+          <VBtn
+            size="x-small"
+            variant="text"
+            @click="limit[c.id] = (limit[c.id] || 25) + 50"
+          >
+            {{ t('workforceRef.moreRules', { n: sortedRules(c).length - shownRules(c).length }) }}
+          </VBtn>
+        </div>
       </template>
     </VList>
     <VCardText

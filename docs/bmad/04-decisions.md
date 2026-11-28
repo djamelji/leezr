@@ -31864,3 +31864,18 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - D-2 : `PUT /api/modules/{key}/settings` removed (no consumer) ; the read stays (mandatory fields).
 
 **Consequences.** No migration on leezr, no data changed outside the clone (recipe company 126 and the reviewer recipe operator exist on leezr_audit_pa2 only). Remaining : the driver role of company 1 on the clone holds `members.view` (ADR-840, pending GO) ; CompanyDocumentActivationCatalog / DocumentTypesDrawer are no longer used (dead code).
+
+## ADR-921 — Self-maintaining JobDomain, recurring convention watch, automatic inheritance (2026-11-28, LOCAL)
+
+**Context.** The owner wants a trade created once and maintained by Leezr ; companies must inherit validated convention updates without reconfiguring, own settings kept, never a confirmation for an inherited value.
+
+**Decision.** Design `docs/bmad/leezr-finition/adr921/DESIGN.md`, proof `README.md`.
+- Inheritance = the existing dated engine (no copy). Provenance is explicit : `overridden` = an active CompanyPolicy row (admin_manual) ; copies from the convention (functions, absence types) carry `metadata.provenance` (observer turns an edited copy `overridden`). Never a value comparison.
+- `ConventionCompliance` reads the engine at the date (with the rules a convention value moves through bounds) ; `ConventionChangeAnalyzer` classifies : inherited → automatic, own compliant → proposal, own incompatible → `incompatible` (priority Home decision, Platform exception, engine protection, never shown compliant).
+- `ConventionPropagation` applies at the effective date (trace `applied`, inherited copies updated, re-check of own settings), idempotent ; adopting / reverting ends the concerned own setting (dated, never backwards).
+- `ConventionWatch` + `conventions:watch` : own entry, lock, retries, run record, one alert resolved by the next success ; abrogations / replaced provisions detected (held for review when validated).
+- `JobdomainAutoPreparation` (creation, « Relancer », CLI) : registry activity codes (index), observed conventions, official texts + extraction to legal review, modules, convention presets ; `JobdomainReadiness` (overview, automatic configuration, exceptions).
+- Platform JobDomain = Vue d'ensemble · Configuration automatique · Exceptions ; the seven technical sections on demand ; legal review of the trade's conventions in place (search, paging). Company : « Vos règles et leur origine » (source, date, scope per establishment / category, revert), compact follow-up, priority decision.
+- Pending versions no longer claim the former value « guarantees » compliance (wording).
+
+**Consequences.** No migration. Writes on companies only through validated changes at their date (copies) or the company's own decision. Recurring watch / outbound sources on DEV / PROD : distinct GO.

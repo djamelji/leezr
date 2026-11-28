@@ -21,10 +21,14 @@ test('A — JobDomain en six onglets, preset publié depuis son onglet', async (
     const res = await apiRequest(page, { method: 'POST', path: '/api/platform/jobdomains', body: { key, label: `E2E 799 ${key.slice(-4)}`, description: 'Domaine fictif de recette' } })
     jdId = res.json.jobdomain.id
     await page.goto(`/platform/jobdomains/${jdId}`)
+    // ADR-921 : the trade opens on its overview (three views) ; the detailed sections are reached on demand
+    await expect(page.locator('[data-test="jd-overview"]')).toBeVisible({ timeout: 30000 })
+    await expect(page.locator('[data-test="jd-tabs"] [role="tab"]')).toHaveCount(3)
+    await page.goto(`/platform/jobdomains/${jdId}/general`)
     // ADR-821 (49dd8019) : Général · Modules · Configuration initiale ; ADR-835 added « Champs » (creation fields) : four
     // ADR-918 added « Conventions » (activity codes, conventions of the shared referential, conditional presets) : five
-    // ADR-920 : one configuration centre in seven sections ; the recommended conventions live in « Conventions »
-    await expect(page.locator('[data-test="jd-tabs"] [role="tab"]')).toHaveCount(7, { timeout: 30000 })
+    // ADR-920/921 : seven detailed sections on demand ; the recommended conventions live in « Conventions »
+    await expect(page.locator('[data-test="jd-detail-nav"] [data-test^="jd-tabbtn-"]')).toHaveCount(7, { timeout: 30000 })
     await expect(page.locator('[data-test="jd-identity"]')).toBeVisible()
     await page.locator('[data-test="jd-tabbtn-conventions"]').click()
     await expect(page.locator('[data-test="jd-convention-refs"]')).toContainText('Cadre conventionnel recommandé')

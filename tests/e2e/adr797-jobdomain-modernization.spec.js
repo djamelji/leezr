@@ -82,7 +82,7 @@ test('JobDomain modernisé et administration des presets', async ({ page }) => {
     await page.screenshot({ path: `${OUT}/presets-admin-detail.jpg`, type: 'jpeg', quality: 65 })
 
     // ── Domaine fictif : identité + association d'un preset (version épinglée) ──
-    await page.goto(`/platform/jobdomains/${fixture.jobdomain}`)
+    await page.goto(`/platform/jobdomains/${fixture.jobdomain}/general`) // ADR-921 : detailed section on demand
     await expect(page.locator('[data-test="jd-identity"]')).toBeVisible({ timeout: 20000 })
     await page.locator('[data-test="jd-sector"] input').fill('Recette fictive')
     // ADR-821 (D-21) : one save for the General section ; a published family is associated from
@@ -107,7 +107,7 @@ test('JobDomain modernisé et administration des presets', async ({ page }) => {
 
     // ── Mobile ──
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(`/platform/jobdomains/${fixture.jobdomain}`)
+    await page.goto(`/platform/jobdomains/${fixture.jobdomain}/general`) // ADR-921 : detailed section on demand
     await expect(page.locator('[data-test="jd-identity"]')).toBeVisible({ timeout: 20000 })
     await settle(page)
     await page.screenshot({ path: `${OUT}/jobdomain-profile-mobile.jpg`, fullPage: true, type: 'jpeg', quality: 65 })

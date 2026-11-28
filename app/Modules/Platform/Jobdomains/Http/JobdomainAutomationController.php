@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Modules\Platform\Jobdomains\Http;
+
+use App\Core\Jobdomains\Jobdomain;
+use App\Http\Controllers\Controller;
+use App\Modules\Workforce\Conventions\ConventionWatch;
+use App\Modules\Workforce\Conventions\JobdomainAutoPreparation;
+use App\Modules\Workforce\Conventions\JobdomainReadiness;
+use App\Modules\Workforce\Conventions\Sources\KaliArchiveReader;
+use App\Modules\Workforce\Conventions\Sources\LegifranceKaliSource;
+use App\Modules\Workforce\Conventions\Sources\SnapshotFileSource;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * ADR-921 — the self-maintaining trade : its readiness and exceptions (read), its automatic preparation (re-run), and an
+ * immediate run of the convention watch (operator action ; the recurring one has its own entry, never the scheduler).
+ */
+class JobdomainAutomationController extends Controller
+{
+    public function readiness(Request $request, int $id, JobdomainReadiness $readiness): JsonResponse
+    {
+        $market = (string) ($request->validate(['market_key' => ['nullable', 'string', 'exists:markets,key']])['market_key'] ?? 'FR');
+
+        return response()->json($readiness->for(Jobdomain::findOrFail($id), $market) + [
+            'sources' => ['registry' => (bool) config('conventions.registry.enabled'), 'texts' => (bool) config('conventions.kali_archive'), 'watch' => (bool) config('conventions.watch.enabled')],
+        ]);
+    }
+
+    public function prepare(Request $request, int $id, JobdomainAutoPreparation $preparation): JsonResponse
+    {
+        $market = (string) ($request->validate(['market_key' => ['nullable', 'string', 'exists:markets,key']])['market_key'] ?? 'FR');
+        $run = $preparation->run(Jobdomain::findOrFail($id), $market, $request->user('platform')?->id);
+
+        return response()->json(['run' => $run->id, 'status' => $run->status, 'steps' => $run->stats]);
+    }
+
+    public function watch(Request $request, ConventionWatch $watch): JsonResponse
+    {
+        abort_unless(config('conventions.watch.enabled'), 409, __('conventions.platform.watch_disabled'));
+        $market = (string) ($request->validate(['market_key' => ['nullable', 'string', 'exists:markets,key']])['market_key'] ?? 'FR');
+        config(['conventions.watch.backoff_seconds' => [0]]); // interactive : one immediate retry, no waiting
+        $name = config('conventions.sync.default_source');
+        $source = $name === 'legifrance' ? new LegifranceKaliSource((array) config('conventions.sources.legifrance')) : new SnapshotFileSource(config('conventions.sources.snapshot.path'));
+        $run = $watch->run($source, $market, config('conventions.kali_archive') ? new KaliArchiveReader((string) config('conventions.kali_archive')) : null);
+
+        return response()->json(['run' => $run->id, 'status' => $run->status, 'error' => $run->error, 'steps' => $run->stats]);
+    }
+}

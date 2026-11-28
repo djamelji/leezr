@@ -59,4 +59,18 @@ class ConventionSetupController extends Controller
 
         return response()->json(CompanyConventionSetup::forExisting($company, (int) $company->default_convention_collective_id, $company->convention_scope, $request->user()?->id));
     }
+
+    /** ADR-921 — each rule with its source, provenance, version, date and scope (per establishment / category on request) */
+    public function rules(Request $request, \App\Modules\Workforce\Conventions\CompanyRuleSources $sources): JsonResponse
+    {
+        $d = $request->validate(['establishment_id' => ['nullable', 'integer'], 'category' => ['nullable', 'string', 'max:60'], 'date' => ['nullable', 'date']]);
+
+        return response()->json($sources->list($request->attributes->get('company'), $d['establishment_id'] ?? null, $d['category'] ?? null, $d['date'] ?? null));
+    }
+
+    /** ADR-921 — « Revenir à la valeur recommandée » : the own setting ends today, the referential applies again */
+    public function revert(Request $request, string $key, \App\Modules\Workforce\Conventions\CompanyRuleSources $sources): JsonResponse
+    {
+        return response()->json($sources->revert($request->attributes->get('company'), $key, $request->user()?->id));
+    }
 }

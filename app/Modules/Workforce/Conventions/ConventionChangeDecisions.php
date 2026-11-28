@@ -14,9 +14,12 @@ class ConventionChangeDecisions implements DecisionProvider
             return [];
         }
 
-        return ConventionChangeImpact::query()->where('company_id', $ctx->company->id)->where('treatment', 'company_confirmation')->where('status', 'proposed')
-            ->orderBy('effective_from')->orderBy('id')->limit(50)->get()
-            ->map(fn ($i) => ['type' => 'convention_change', 'id' => (int) $i->id, 'employee' => null, 'summary' => ['effective_from' => $i->effective_from?->toDateString()],
+        // ADR-921 : an own setting that became incompatible with the convention comes FIRST (priority) ; inherited values
+        // never appear here — they follow the convention by themselves
+        return ConventionChangeImpact::query()->where('company_id', $ctx->company->id)->whereIn('treatment', ['incompatible', 'company_confirmation'])->where('status', 'proposed')
+            ->orderByRaw("CASE WHEN treatment = 'incompatible' THEN 0 ELSE 1 END")->orderBy('effective_from')->orderBy('id')->limit(50)->get()
+            ->map(fn ($i) => ['type' => $i->treatment === 'incompatible' ? 'convention_incompatible' : 'convention_change', 'id' => (int) $i->id, 'employee' => null,
+                'summary' => ['effective_from' => $i->effective_from?->toDateString()], 'priority' => $i->treatment === 'incompatible',
                 'since' => $i->created_at?->toIso8601String(), 'link' => '/company/workforce/settings/convention'])
             ->values()->all();
     }

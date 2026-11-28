@@ -130,6 +130,19 @@ class WorkforceRuleResolver
      *
      * @return array<string, array{rule: string, policy: ?string}> keyed by convention rule key
      */
+    /** ADR-921 — engine rule → company policy key (null : not configurable by a company), for every catalogue (read only) */
+    public function policyMap(): array
+    {
+        $out = [];
+        foreach ([$this->breakCatalog(), $this->workTimeCatalog(), $this->organizationCatalog(), $this->planningLimitsCatalog()] as $catalog) {
+            foreach ($catalog as $key => $spec) {
+                $out[$key] ??= $spec['policy'] ?? null;
+            }
+        }
+
+        return $out;
+    }
+
     public function conventionRuleMap(): array
     {
         $out = [];

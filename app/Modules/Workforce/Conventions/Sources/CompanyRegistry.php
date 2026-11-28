@@ -81,6 +81,48 @@ final class CompanyRegistry
         return ['sample' => $sample, 'counts' => $counts, 'without' => $without];
     }
 
+    /**
+     * ADR-921 — activity codes of a TRADE, observed in the official registry : companies found for the trade's words,
+     * their main activity counted. An INDEX only (never a proof of the applicable convention) — the share and the
+     * sample are returned with each code.
+     *
+     * @return array{sample: int, codes: array<string, array{count: int, share: float}>}
+     */
+    public function activityCodesFor(string $words, int $pages = 2, int $perPage = 25, float $minShare = 0.1): array
+    {
+        $counts = [];
+        $sample = 0;
+        for ($page = 1; $page <= $pages; $page++) {
+            if ($page > 1 && $this->pauseMs > 0) {
+                usleep($this->pauseMs * 1000);
+            }
+            $res = Http::acceptJson()->timeout(20)->get(rtrim($this->baseUrl, '/').'/search', ['q' => $words, 'etat_administratif' => 'A', 'per_page' => $perPage, 'page' => $page]);
+            if (! $res->successful()) {
+                break;
+            }
+            $results = (array) $res->json('results', []);
+            foreach ($results as $r) {
+                $code = strtoupper(trim((string) ($r['activite_principale'] ?? '')));
+                if (preg_match('/^\d{2}\.?\d{2}[A-Z]$/', $code)) {
+                    $sample++;
+                    $counts[$code] = ($counts[$code] ?? 0) + 1;
+                }
+            }
+            if (count($results) < $perPage) {
+                break;
+            }
+        }
+        arsort($counts);
+        $codes = [];
+        foreach ($counts as $code => $n) {
+            if ($sample > 0 && $n / $sample >= $minShare) {
+                $codes[$code] = ['count' => $n, 'share' => round($n / $sample, 3)];
+            }
+        }
+
+        return ['sample' => $sample, 'codes' => $codes];
+    }
+
     /** @return list<string> */
     private static function conventions(array $idcc): array
     {

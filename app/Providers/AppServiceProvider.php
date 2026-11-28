@@ -217,6 +217,9 @@ class AppServiceProvider extends ServiceProvider
             \App\Core\Events\ModuleEnabled::class,
             \App\Modules\Workforce\Listeners\SeedLeaveTypesOnModuleEnabled::class,
         );
+        // ADR-921 — a copy received from the convention becomes « overridden » as soon as the company edits it
+        \App\Core\Workforce\JobRole::observe(\App\Modules\Workforce\Conventions\ConventionCopyProvenance::class);
+        \App\Core\Workforce\LeaveType::observe(\App\Modules\Workforce\Conventions\ConventionCopyProvenance::class);
         // ADR-918.1 — a module activated later : the convention presets it makes usable are proposed (never written)
         \Illuminate\Support\Facades\Event::listen(
             \App\Core\Events\ModuleEnabled::class,

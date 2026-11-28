@@ -3,7 +3,6 @@
 namespace App\Modules\Workforce\Conventions;
 
 use App\Core\Models\Company;
-use App\Core\Policies\CompanyPolicy;
 use App\Core\Workforce\ConventionCollective;
 use App\Core\Workforce\ConventionCollectiveRule;
 use App\Core\Workforce\EmploymentContract;
@@ -127,17 +126,24 @@ final class ConventionChangeAnalyzer
             $have = \App\Core\Workforce\JobRole::withoutGlobalScopes()->where('company_id', $company->id)->pluck('title')->map(fn ($t) => mb_strtolower(trim($t)))->all();
             $jobs = collect($rule->value['levels'] ?? [])->flatMap(fn ($l) => collect($l['jobs'] ?? [])->map(fn ($j) => ['title' => $j, 'coefficient' => $l['coefficient']]))
                 ->reject(fn ($j) => in_array(mb_strtolower($j['title']), $have, true))->unique('title')->values()->all();
-            if ($jobs !== []) {
-                $out[] = $base + ['item' => 'functions:'.$rule->id, 'treatment' => 'company_confirmation', 'detail' => ['functions' => $jobs, 'classification' => $rule->rule_key, 'annex' => $rule->annex]];
+            // ADR-921 : a company that kept its convention's functions inherits the classification — updated / completed
+            // automatically at the date ; one that never took them is only proposed them
+            $inherits = \App\Core\Workforce\JobRole::withoutGlobalScopes()->where('company_id', $company->id)->get()
+                ->contains(fn ($r) => ($r->metadata['origin'] ?? null) === 'convention_classification' && ($r->metadata['provenance'] ?? null) === 'inherited');
+            if ($jobs !== [] || $inherits) {
+                $out[] = $base + ['item' => 'functions:'.$rule->id, 'treatment' => $inherits ? 'automatic' : 'company_confirmation',
+                    'detail' => ['functions' => $jobs, 'classification' => $rule->rule_key, 'annex' => $rule->annex, 'inherited' => $inherits]];
             }
 
             return $out;
         }
-        $map = $this->rules->conventionRuleMap()[$rule->rule_key] ?? null;
-        $customised = $map && $map['policy'] && CompanyPolicy::withoutGlobalScopes()->where('company_id', $company->id)->forKey($map['policy'])->where('source', 'admin_manual')->exists();
+        // ADR-921 : provenance is explicit (an override row), compliance is read from the dated engine at the date
+        $at = Carbon::parse($from ?? now());
+        $check = app(ConventionCompliance::class)->check($company, $rule->rule_key, $at);
+        $customised = ($check['provenance'] ?? null) === 'overridden';
         $prepared = $this->prepared($company, $rule, $from);
-        $out[] = $base + ['item' => $item, 'treatment' => $customised ? 'company_confirmation' : 'automatic',
-            'detail' => ['value_from_date' => $rule->value, 'customised_by_company' => $customised, 'prepared' => $prepared]];
+        $out[] = $base + ['item' => $item, 'treatment' => $customised ? ($check['compatible'] ? 'company_confirmation' : 'incompatible') : 'automatic',
+            'detail' => ['value_from_date' => $rule->value, 'customised_by_company' => $customised, 'compliance' => $check, 'prepared' => $prepared]];
 
         return $out;
     }

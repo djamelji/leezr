@@ -646,6 +646,12 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains|view_jobdomains|review_market_rules_legal'])->group(function () {
         Route::get('/jobdomains', [JobdomainController::class, 'index']);
         Route::get('/jobdomains/{id}/conventions', [\App\Modules\Platform\Jobdomains\Http\JobdomainConventionsController::class, 'show'])->whereNumber('id');
+        Route::get('/jobdomains/{id}/readiness', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'readiness'])->whereNumber('id'); // ADR-921
+    });
+    // ADR-921 — automatic preparation of a trade and an immediate convention watch : operator actions, trade write right
+    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains'])->group(function () {
+        Route::post('/jobdomains/{id}/prepare', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'prepare'])->whereNumber('id');
+        Route::post('/conventions/watch', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'watch']);
     });
     Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains,view_jobdomains'])->group(function () { // ADR-863 : GET also with view_jobdomains
         Route::get('/jobdomains/{id}', [JobdomainController::class, 'show']);

@@ -35,7 +35,7 @@ return [
         'convention_choice' => 'Your agreement to check',
         'candidates' => 'Proposed agreements',
     ],
-    'platform' => ['texts_unavailable' => 'Official texts are not available on this environment (KALI archive not configured).', 'registry_disabled' => 'The official directory lookup is not enabled on this environment.', 'link_needs_condition' => 'A conditional recommendation needs at least one condition (agreement, territory, category or date).', 'family_unpublished' => 'This preset family has no published version.'],
+    'platform' => ['texts_unavailable' => 'Official texts are not available on this environment (KALI archive not configured).', 'registry_disabled' => 'The official directory lookup is not enabled on this environment.', 'link_needs_condition' => 'A conditional recommendation needs at least one condition (agreement, territory, category or date).', 'family_unpublished' => 'This preset family has no published version.', 'watch_disabled' => 'The convention watch is not enabled on this environment (CONVENTIONS_WATCH_ENABLED).'],
     'setup' => ['confirm_first' => 'Confirm your collective agreement first.'],
     'changes' => ['not_decidable' => 'This change does not need your decision or was already handled.'],
 ];

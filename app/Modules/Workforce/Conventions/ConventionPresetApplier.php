@@ -82,7 +82,7 @@ final class ConventionPresetApplier
             foreach ($plan['functions'] as $f) {
                 $role = JobRole::withoutGlobalScopes()->firstOrCreate(['company_id' => $company->id, 'title' => mb_substr($f['title'], 0, 255)],
                     ['source' => 'preset', 'preset_item_key' => mb_substr('convention:'.$company->default_convention_collective_id.':'.\Illuminate\Support\Str::slug($f['title']), 0, 191),
-                        'metadata' => ['coefficient' => $f['coefficient'], 'categories' => $f['categories'], 'origin' => 'convention_classification']]);
+                        'metadata' => ['coefficient' => $f['coefficient'], 'categories' => $f['categories'], 'origin' => 'convention_classification', 'provenance' => 'inherited']]);
                 $role->wasRecentlyCreated && $created['functions'][] = $role->title;
             }
             foreach ($plan['leave_types'] as $l) {
@@ -117,7 +117,7 @@ final class ConventionPresetApplier
         return LeaveType::withoutGlobalScopes()->firstOrCreate(['company_id' => $company->id, 'code' => mb_substr('conv_'.$l['event'], 0, 50)],
             ['name' => mb_substr(mb_strtoupper(mb_substr($l['label'], 0, 1)).mb_substr($l['label'], 1), 0, 255), 'category' => 'family_event', 'counting_unit' => 'days',
                 'durations' => ['full', 'multi'], 'accrual_mode' => LeaveType::ACCRUAL_NONE, 'requires_approval' => true, 'is_paid' => true, 'enabled' => true,
-                'market_key' => $company->market_key, 'metadata' => ['conventional_days' => $l['days'], 'unit' => $l['unit'], 'reference' => $l['reference'], 'origin' => 'convention']]);
+                'market_key' => $company->market_key, 'metadata' => ['conventional_days' => $l['days'], 'unit' => $l['unit'], 'reference' => $l['reference'], 'origin' => 'convention', 'provenance' => 'inherited']]);
     }
 
     /** O8 — an existing company is proposed what it lacks ; its decision (accept / decline) goes through ADR-916 */

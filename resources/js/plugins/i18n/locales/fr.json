@@ -12622,7 +12622,8 @@
       "rbac": "Rôles d'accès",
       "organization": "Organisation et postes",
       "requirements": "Exigences suggérées",
-      "planning": "Valeurs initiales du planning"
+      "planning": "Valeurs initiales du planning",
+      "missing": "Familles manquantes"
     },
     "familyHint": {
       "catalog": "Champs et documents disponibles",
@@ -14421,7 +14422,8 @@
       "presence_incident": "Présence",
       "access": "Accès à confirmer",
       "absence_policy": "Politiques d'absence à confirmer",
-      "convention_change": "Changements de convention à décider"
+      "convention_change": "Changements de convention à décider",
+      "convention_incompatible": "Réglages à corriger (convention)"
     },
     "actions": {
       "approve": "Valider",
@@ -14456,7 +14458,8 @@
     "partial": "Une partie des décisions est momentanément indisponible ({modules}) : le nombre peut être incomplet.",
     "emptyHome": "Aucune décision ne vous attend.",
     "absencePolicy": "« {type} » : politique non confirmée — aucun justificatif exigé ni prolongation possible tant qu'elle ne l'est pas",
-    "conventionChange": "Votre convention collective change à partir du {date} : votre décision est nécessaire"
+    "conventionChange": "Votre convention collective change à partir du {date} : votre décision est nécessaire",
+    "conventionIncompatible": "Un de vos réglages n'est plus conforme à votre convention depuis le {date}"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
@@ -15310,7 +15313,9 @@
       "all": "Toutes les conventions",
       "used": "Utilisées par des entreprises",
       "review": "Avec dispositions à revoir"
-    }
+    },
+    "searchRule": "Rechercher une disposition",
+    "moreRules": "Afficher plus ({n} restantes)"
   },
   "time": {
     "zoneHint": "heures du lieu de travail ({zone})"
@@ -16577,14 +16582,16 @@
     "declined": "Votre réglage est conservé",
     "status": {
       "accepted": "Appliqué à votre demande",
-      "declined": "Conservé à votre demande"
+      "declined": "Conservé à votre demande",
+      "applied": "Appliqué automatiquement"
     },
     "treatment": {
       "automatic": "S'applique automatiquement à sa date",
       "legal_review": "En cours de vérification juridique ; rien ne change pour l'instant",
-      "legal_review_kept": "Nouvelle version en vérification juridique : la valeur actuelle reste appliquée, sans perte de droits",
+      "legal_review_kept": "Nouvelle version en vérification juridique : la valeur précédente reste utilisée en attendant, mais sa conformité à la nouvelle version n'est pas garantie",
       "preserved": "Vos contrats en cours et votre historique restent inchangés",
-      "company_confirmation": "À décider"
+      "company_confirmation": "À décider",
+      "incompatible": "Votre réglage n'est plus conforme : la valeur minimale de votre convention s'applique à sa place. Corrigez-le ou revenez à la valeur recommandée."
     },
     "since": "en vigueur depuis le {date}",
     "leaveTypes": "Types d'absence proposés : {list}",
@@ -16602,7 +16609,10 @@
       "heading": "Ce que prévoit votre convention"
     },
     "presetFamilies": "{n} réglage(s) prêt(s) pour vos modules",
-    "applyPresets": "Appliquer"
+    "applyPresets": "Appliquer",
+    "reviewingSummary": "{n} disposition(s) de votre convention sont en cours de vérification juridique : rien ne change pour vous tant qu'elles ne sont pas validées.",
+    "showAll": "Afficher tout le suivi ({n})",
+    "showLess": "Réduire le suivi"
   },
   "jobdomainConventions": {
     "codesTitle": "Codes d'activité du métier",
@@ -16710,5 +16720,152 @@
     "leave": "Types d'absence de la convention ({n})",
     "fields": "Champs ({n}) et documents ({d})",
     "contracts": "Modèles de contrat ({n})"
+  },
+  "jobdomainAuto": {
+    "view": {
+      "overview": "Vue d'ensemble",
+      "automatic": "Configuration automatique",
+      "exceptions": "Exceptions"
+    },
+    "state": {
+      "ready": "Métier prêt et entretenu automatiquement",
+      "partial": "Préparation partielle",
+      "attention": "Intervention nécessaire"
+    },
+    "lastPreparation": "Préparé le {date}",
+    "lastWatch": "dernière veille des conventions : {date}",
+    "never": "jamais",
+    "run": {
+      "succeeded": "Veille réussie",
+      "failed": "Veille en échec",
+      "refused": "Veille refusée (déjà en cours ou source indisponible)",
+      "running": "Veille en cours"
+    },
+    "prepare": "Relancer la préparation",
+    "watchNow": "Synchroniser maintenant",
+    "prepared": "Préparation terminée",
+    "preparedWithErrors": "Préparation terminée avec des exceptions",
+    "kpi": {
+      "conventions": "Conventions trouvées",
+      "conventionsHint": "+ {n} choisie(s) par des sociétés",
+      "presets": "Presets disponibles",
+      "presetsHint": "dont {n} variante(s) conditionnelle(s)",
+      "modules": "Modules préparés",
+      "modulesHint": "{n} au démarrage",
+      "functions": "Fonctions préparées",
+      "functionsHint": "issues des classifications validées",
+      "companies": "Sociétés concernées",
+      "companiesHint": "{n} ont confirmé leur convention",
+      "exceptions": "Exceptions",
+      "exceptionsHint": "à traiter par une personne"
+    },
+    "conventionsTitle": "Conventions du métier",
+    "conventionsHint": "Découvertes dans les sources officielles ou choisies par les sociétés. Leurs dispositions ne s'appliquent qu'après validation juridique, à leur date d'effet.",
+    "col": {
+      "origin": "Origine",
+      "legal": "Validation juridique",
+      "companies": "Sociétés"
+    },
+    "origin": {
+      "found": "Trouvée pour ce métier",
+      "company": "Choisie par une société"
+    },
+    "texts": "{n} article(s) officiel(s)",
+    "legal": "{v} / {n} disposition(s) validée(s)",
+    "review": "Valider",
+    "noConvention": "Aucune convention trouvée pour l'instant.",
+    "indexOnly": "Les correspondances entre codes d'activité et conventions sont des indices : chaque société confirme sa convention applicable.",
+    "discovered": "Découvert et préparé",
+    "discoveredHint": "Étapes de la préparation automatique, à partir des sources officielles.",
+    "notPrepared": "Ce métier n'a pas encore été préparé.",
+    "step": {
+      "codes": "Codes d'activité",
+      "conventions": "Conventions candidates",
+      "texts": "Textes officiels et dispositions",
+      "modules": "Modules",
+      "presets": "Presets",
+      "watch": "Veille des conventions"
+    },
+    "stepStatus": {
+      "found": "trouvé",
+      "succeeded": "fait",
+      "prepared": "préparé",
+      "kept": "conservé",
+      "none": "aucun résultat",
+      "skipped": "non applicable",
+      "unavailable": "source indisponible",
+      "failed": "échec"
+    },
+    "reason": {
+      "none": "Aucun résultat",
+      "registry_disabled": "Annuaire officiel non activé sur cet environnement",
+      "no_activity_code": "Aucun code d'activité",
+      "no_official_text_archive": "Archive des textes officiels non disponible",
+      "never_run": "La veille n'a encore jamais tourné",
+      "already_running": "Une veille est déjà en cours"
+    },
+    "textsDone": "{c} convention(s), {a} article(s) lus, {p} disposition(s) soumise(s) à validation",
+    "presetsDone": "{s} preset(s) de convention compilé(s), {f} famille(s) du métier, {m} manquante(s)",
+    "appliedTitle": "Appliqué actuellement",
+    "appliedHint": "Ce qu'une nouvelle société de ce métier reçoit aujourd'hui.",
+    "startModules": "Modules (démarrage / recommandés)",
+    "presetsApplied": "Presets du métier",
+    "variant": "variante",
+    "updatesTitle": "Mises à jour automatiques",
+    "updatesHint": "Les valeurs héritées suivent la convention validée à sa date ; les réglages propres des sociétés sont conservés.",
+    "updates": {
+      "applied": "appliquées automatiquement",
+      "upcoming": "à venir à leur date",
+      "awaiting_review": "en validation juridique",
+      "customised_proposals": "propositions (réglage propre conservé)",
+      "incompatible": "réglages devenus non conformes"
+    },
+    "customising": "{n} société(s) sur {total} ont personnalisé au moins une règle.",
+    "detailsTitle": "Réglages détaillés",
+    "detailsHint": "Pour ajuster finement ce que la préparation automatique a proposé.",
+    "exc": {
+      "none": "Aucune exception : ce métier s'entretient tout seul.",
+      "open": "Ouvrir",
+      "ambiguous_convention": "Convention ambiguë",
+      "ambiguous_conventionWhat": "Plusieurs conventions sont fréquentes pour ce métier : chaque société confirmera la sienne ; vérifiez les recommandations.",
+      "no_convention": "Aucune convention trouvée",
+      "no_conventionWhat": "Ajoutez des codes d'activité ou une convention recommandée.",
+      "source_unavailable": "Source indisponible",
+      "source_unavailableWhat": "La préparation ou la veille n'a pas pu consulter une source officielle ; rien n'a été deviné.",
+      "pending_review": "Règles en attente de validation juridique",
+      "pending_reviewWhat": "Elles ne sont pas appliquées tant qu'un relecteur désigné ne les a pas validées.",
+      "pendingDetail": "{n} disposition(s) — {list}",
+      "incompatible_customisation": "Personnalisations devenues non conformes",
+      "incompatible_customisationWhat": "La protection prévue s'applique ; ces sociétés ont une décision prioritaire sur leur Accueil.",
+      "incompatibleDetail": "{n} réglage(s) — {list}",
+      "unresolved_preset": "Preset non résolu",
+      "unresolved_presetWhat": "La famille recommandée n'a aucune version publiée : publiez-la ou retirez la recommandation."
+    },
+    "neverPrepared": "Jamais préparé automatiquement"
+  },
+  "ruleSources": {
+    "title": "Vos règles et leur origine",
+    "hint": "Les valeurs qui viennent de votre convention ou de la loi se mettent à jour d'elles-mêmes à leur date. Vos propres réglages sont conservés ; vous pouvez revenir à la valeur recommandée.",
+    "establishment": "Établissement",
+    "allEstablishments": "Toute l'entreprise",
+    "category": "Catégorie",
+    "allCategories": "Toutes catégories",
+    "showAll": "Afficher toutes les règles",
+    "rule": "Règle",
+    "value": "Valeur",
+    "source": "Origine",
+    "since": "Depuis",
+    "recommended": "Valeur recommandée : {v}",
+    "from": {
+      "convention": "Votre convention",
+      "law": "La loi",
+      "own": "Votre réglage",
+      "default": "Valeur par défaut"
+    },
+    "notCompliant": "Plus conforme",
+    "pending": "Nouvelle version en vérification",
+    "revert": "Revenir à la valeur recommandée",
+    "reverted": "Valeur recommandée rétablie : elle suivra désormais votre convention",
+    "allInherited": "Toutes vos règles suivent votre convention et la loi : rien à faire."
   }
 }
