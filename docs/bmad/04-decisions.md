@@ -31891,3 +31891,13 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - Paid leave convention entitlement : « to decide » (unit basis working vs worked days), never applied silently. Conventional contributions and seniority bonuses : payroll consumption stays behind its own GO.
 
 **Consequences.** No migration, no copy of legal data ; unvalidated provisions control nothing and are said « à vérifier » ; compliance is never presented as guaranteed while any parameter is to verify or to decide.
+
+## ADR-923 — JobDomain configuration audit and redesign plan (2026-11-28, PROPOSED — awaiting GO)
+
+**Context.** ADR-915 → 922 delivered correct engines, but the JobDomain is still not a complete, automatic, understandable business configuration. The owner asked for an audit and a plan, no development.
+
+**Findings** (`docs/bmad/leezr-finition/audit-923/README.md`) : no FR country rule is validated (37 « to review ») and many are missing (overtime scale, complementary hours, night, Sunday, holidays, quota, compensatory rest, 44 h / 12 weeks, maxima of days) ; convention extraction recognises 7 patterns (13 provisions for 3 453 articles in IDCC 1090), categories only for IDCC 16 ; night / Sunday / holiday premiums measured but never valued ; 7 software defaults counted as « applied » ; 25 % overtime hard-coded at contract creation ; leezr.test runs no automation (watch, registry, sync, texts off) ; NAF → convention distribution shows ambiguous codes (52.10B, 53.20Z, 52.24B) and a non-16 code (52.21Z → 1090) ; 3 views + 7 sections + 5 convention selectors + 2 previews + 2 company lists overlap ; catalogue import fails on long official names and never backfills a missing official reference.
+
+**Proposal.** One « Métier » screen (activities NAF → conventions → category → full configuration, compare, inline legal review, settings drawer) ; reference configuration computed, presets structural only ; truthful statuses ; country referential completed ; extraction broadened ; missing controls wired in existing engines ; 9 ordered lots with validation criteria.
+
+**Consequences.** Nothing changed in the product. Clone `leezr_clone_adr921` received official texts of IDCC 2216, 1090, 2683 (and a hand-created 1090 entry) for the evidence.
