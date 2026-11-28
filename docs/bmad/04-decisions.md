@@ -31832,7 +31832,7 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 - Platform « Référentiels Workforce » becomes **« Conventions collectives »** (same route and permissions): one list of conventions merging the legal review and the ADR-918 supervision (correspondence, texts, waiting decisions, import, categories, folded provisions, latest runs). Removed: the product-constant tab, the read-only copy of country rules (kept only for an operator holding the referentials right without Market access), the default leaves and the Workforce readiness — both moved to **Markets › [pays] › Règles** (« Ressources humaines dans ce pays »).
 - Company › Paramètres RH: the convention is chosen in ONE place, the **Convention** tab (section A of the same working-time component); « Temps de travail » keeps rhythm, rest, hours and behaviour; guided assistants keep the full flow; the Home step points to Convention.
 
-**Needs GO.** Presets edited from three places (Catalogue › Presets, JobDomain › Configuration initiale, organisation presets pages) → JobDomain only; Contract templates under Catalogue › Données.
+**Needs GO.** ~~Presets → JobDomain only; Contract templates under Catalogue › Données.~~ Superseded by the owner's decisions (second pass below) : presets keep the ADR-802 split, contract templates stay in Platform › Modèles de contrat.
 
 **Consequences.** No migration, no route removed, no permission changed. E2E aligned (c1-rule-engine, workforce-hr-settings).
 
