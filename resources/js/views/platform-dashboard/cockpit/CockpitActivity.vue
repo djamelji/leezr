@@ -12,7 +12,7 @@ const items = computed(() => d.value.items || [])
 const DOMAIN = { company: ['tabler-building', 'primary'], company_export: ['tabler-file-zip', 'warning'], subscription: ['tabler-receipt', 'success'], billing: ['tabler-receipt', 'success'], invoice: ['tabler-file-invoice', 'success'], platform_user: ['tabler-user-shield', 'info'], role: ['tabler-shield-lock', 'info'], module: ['tabler-puzzle', 'info'], security: ['tabler-lock', 'error'], two_factor: ['tabler-lock', 'warning'], automation: ['tabler-robot', 'info'], jobdomain: ['tabler-briefcase', 'primary'], organization_preset: ['tabler-template', 'primary'], preset: ['tabler-template', 'primary'] }
 const domain = a => DOMAIN[(a || '').split('.')[0]] || ['tabler-point', 'secondary']
 const label = a => (te(`cockpit.activity.actions.${a.replaceAll('.', '_')}`) ? t(`cockpit.activity.actions.${a.replaceAll('.', '_')}`) : a.split('.').slice(1).join(' ').replaceAll('_', ' ') || a)
-const link = it => (it.target_type === 'company' && it.target_id ? { name: 'platform-companies-id', params: { id: it.target_id } } : { name: 'platform-dashboard-tab', params: { tab: 'activity' } })
+const link = it => (it.target_type === 'company' && it.target_id ? `/platform/companies/${it.target_id}` : { name: 'platform-dashboard-tab', params: { tab: 'activity' } })
 </script>
 
 <template>

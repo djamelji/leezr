@@ -11,7 +11,7 @@ definePage({ meta: { anyPermission: ['settings.manage', 'documents.configure', '
 const { t, te } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { can, canModule } = useCan()
+const { can, canModule, canOpen } = useCan()
 const { toast } = useAppToast()
 
 const tab = computed({
@@ -404,7 +404,7 @@ const saveEdit = async () => {
               size="small"
               label
               prepend-icon="tabler-briefcase"
-              :to="`/company/workforce/organization/positions/${p.id}/fields`"
+              :to="canOpen(`/company/workforce/organization/positions/${p.id}/fields`) ? `/company/workforce/organization/positions/${p.id}/fields` : undefined"
               :title="t('l5.catalog.hint.position')"
             >
               {{ p.title }}
@@ -443,7 +443,7 @@ const saveEdit = async () => {
               :key="p.id"
               size="small"
               label
-              :to="`/company/workforce/organization/positions/${p.id}/${tab}`"
+              :to="canOpen(`/company/workforce/organization/positions/${p.id}/${tab}`) ? `/company/workforce/organization/positions/${p.id}/${tab}` : undefined"
             >
               {{ p.title }}
             </VChip>

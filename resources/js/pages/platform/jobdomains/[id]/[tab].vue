@@ -466,7 +466,7 @@ const advanced = ref(null)
         >
           <template #item.name="{ item }">
             <RouterLink
-              :to="{ name: 'platform-modules-key', params: { key: item.key } }"
+              :to="`/platform/modules/${item.key}`"
               class="font-weight-medium"
             >
               {{ item.name }}

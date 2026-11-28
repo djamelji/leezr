@@ -74,7 +74,7 @@ const gaps = computed(() => (data.value?.modules || []).filter(m => m.gaps.lengt
             :data-test="`plan-module-${m.key}`"
           >
             <td>
-              <RouterLink :to="{ name: 'platform-modules-key', params: { key: m.key } }">
+              <RouterLink :to="`/platform/modules/${m.key}`">
                 {{ moduleName(m.key, m.name) }}
               </RouterLink>
             </td>

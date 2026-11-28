@@ -394,7 +394,7 @@ onMounted(() => {
           <template #item.company="{ item }">
             <RouterLink
               v-if="item.company"
-              :to="{ name: 'platform-companies-id', params: { id: item.company_id } }"
+              :to="`/platform/companies/${item.company_id}`"
               class="text-decoration-none font-weight-medium"
             >
               {{ item.company.name }}

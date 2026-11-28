@@ -6,6 +6,7 @@ import { $platformApi } from '@/utils/platformApi'
 import StatusChip from '@/core/components/StatusChip.vue'
 import { usePlatformCompaniesStore } from '@/modules/platform-admin/companies/companies.store'
 import { useAppToast } from '@/composables/useAppToast'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 const props = defineProps({
   billing: { type: Object, default: null },
@@ -23,7 +24,10 @@ const { toast } = useAppToast()
 const widgetData = ref(null)
 const widgetLoading = ref(false)
 
+// ADR-919 — the KPI widgets read the dashboard engine (view_dashboard) : not asked without that right (no refused call)
+const platformAuth = usePlatformAuthStore()
 const loadWidgets = async () => {
+  if (!platformAuth.hasPermission('view_dashboard')) return
   widgetLoading.value = true
   try {
     const data = await companiesStore.fetchCompanyWidgets(props.companyId, [

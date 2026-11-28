@@ -3,6 +3,8 @@ import { useBillingPolicyStore } from '@/modules/platform-admin/billing/billingP
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { useDebounceFn } from '@vueuse/core'
+import PaymentModulesSection from '../modules/_PaymentModulesSection.vue'
+import PaymentRulesSection from '../modules/_PaymentRulesSection.vue'
 
 const { t } = useI18n()
 const store = useBillingPolicyStore()
@@ -834,6 +836,23 @@ const resetToDefaults = async () => {
           >
             {{ retryIntervalsError }}
           </VAlert>
+        </VCardText>
+      </VCard>
+
+      <!-- ADR-919 — payment providers and their rules : billing settings (formerly under Catalogue › Modules) -->
+      <VCard
+        class="mt-6"
+        :title="t('platformModules.paymentModules')"
+        prepend-icon="tabler-credit-card"
+        data-test="settings-payment-modules"
+      >
+        <VCardText>
+          <PaymentModulesSection />
+          <VDivider class="my-6" />
+          <h6 class="text-h6 mb-4">
+            {{ t('platformModules.paymentRules') }}
+          </h6>
+          <PaymentRulesSection />
         </VCardText>
       </VCard>
     </template>

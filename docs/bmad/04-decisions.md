@@ -31835,3 +31835,19 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 **Needs GO.** Presets edited from three places (Catalogue › Presets, JobDomain › Configuration initiale, organisation presets pages) → JobDomain only; Contract templates under Catalogue › Données.
 
 **Consequences.** No migration, no route removed, no permission changed. E2E aligned (c1-rule-engine, workforce-hr-settings).
+
+### ADR-919 (second pass) — Platform + Company complete pass (2026-11-28, LOCAL)
+
+**Context.** The owner accepted the first pass and asked for 100 % of Platform and Company, with four decisions : presets (Catalogue = shared definitions, JobDomain = associations / conditions / variants), contract templates (one canonical home per object), referentials (one legal source, views per right, no gigantic list), Company (no useless technical configuration).
+
+**Decision.** Inventory and table in `docs/bmad/leezr-finition/adr919/README.md` (107 routes : 65 checked and kept, 16 aliases, 14 technical, 7 simplified, 3 merged, 2 to arbitrate). Corrected without data risk :
+- links to tabbed pages written as paths (vue-router reused the current tab : `/platform/modules/x/modules`) ;
+- `useCan().canOpen(to)` applies the router guard rules : cockpit, organisation and catalogue links are shown only when the target opens ;
+- Platform « Catalogue » menu = rights of its tabs ; payment providers and rules moved from Catalogue › Modules to Paramètres › Facturation (manage_billing) ; company KPI widgets not asked without view_dashboard ;
+- Company module file : raw JSON settings editor removed (config_json read by no engine) ;
+- referentials : search and filters on Conventions collectives and Markets › Règles ; translated module title ; documentation ids numeric (404, not 500).
+Presets and contract templates already follow the owner's split (ADR-802) : documented, nothing moved.
+
+**To arbitrate.** D-1 document types edited in Documents › Types & réglages and in Catalogues (same API ; keep the manual order or not) ; D-2 removal of the module settings API.
+
+**Consequences.** No migration, no route removed, no permission changed. Crawl of 18 profiles : 0 refused page and 0 refused call reachable from a visible link after correction.

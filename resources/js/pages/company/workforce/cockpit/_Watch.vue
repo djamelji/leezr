@@ -5,6 +5,7 @@
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
+import { useCan } from '@/composables/useCan'
 import { displayLocale } from '@/utils/datetime'
 
 const props = defineProps({
@@ -15,6 +16,7 @@ const props = defineProps({
 const { t, locale } = useI18n()
 const router = useRouter()
 const { toast } = useAppToast()
+const { canOpen } = useCan()
 
 const dayShort = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value), { day: 'numeric', month: 'short' }) : '')
 const daysFrom = d => Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 86400000))
@@ -24,9 +26,11 @@ const integrationIssues = computed(() => props.data.integrations ? (props.data.i
 const aiReady = computed(() => props.assistant?.state === 'ready')
 
 const openPerson = id => router.push({ name: 'company-people-person-ref', params: { personRef: `employee-${id}`, tab: 'documents' } })
+
 const askAssistant = async () => {
   try {
     const r = await $api('/assistant/ask', { method: 'POST', body: { question: t('hrCockpit.ai.question') } })
+
     toast(r.answer || t('assistant.refused'), r.answer ? 'info' : 'warning')
   }
   catch { toast(t('common.error'), 'error') }
@@ -125,7 +129,7 @@ const askAssistant = async () => {
             <VListItem
               v-if="data.signatures"
               prepend-icon="tabler-writing-sign"
-              :to="{ name: 'company-workforce-signature' }"
+              :to="canOpen({ name: 'company-workforce-signature' }) ? { name: 'company-workforce-signature' } : undefined"
             >
               <VListItemTitle class="text-body-2">
                 {{ t('hrCockpitV2.watch.signatures', { n: data.signatures.pending }) }}
@@ -136,7 +140,7 @@ const askAssistant = async () => {
             </VListItem>
             <VListItem
               prepend-icon="tabler-file-diff"
-              :to="{ name: 'company-workforce-contracts' }"
+              :to="canOpen({ name: 'company-workforce-contracts' }) ? { name: 'company-workforce-contracts' } : undefined"
             >
               <VListItemTitle class="text-body-2">
                 {{ t('hrCockpitV2.watch.amendments', { n: data.amendments_to_sign }) }}

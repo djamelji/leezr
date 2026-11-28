@@ -7,6 +7,7 @@ import RejectReasonDialog from '../requests/_RejectReasonDialog.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { REQUEST_ICON, REQUEST_TONE, describeRequest } from '@/modules/company/workforce/requestItems'
 import { $api } from '@/utils/api'
+import { useCan } from '@/composables/useCan'
 import { displayLocale } from '@/utils/datetime'
 
 const props = defineProps({
@@ -14,6 +15,7 @@ const props = defineProps({
   error: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
 })
+
 const emit = defineEmits(['changed'])
 
 const { t, locale } = useI18n()
@@ -23,20 +25,25 @@ const { toast } = useAppToast()
 // ADR-912 — the same total as the menu badge and « À décider » (a grouped row counts the decisions it stands for)
 const total = computed(() => props.items.reduce((n, i) => n + Math.max(1, Number(i.weight) || 1), 0))
 const kind = ref('all')
+
 const kinds = computed(() => {
   const c = {}
   for (const i of props.items) c[i.type] = (c[i.type] || 0) + Math.max(1, Number(i.weight) || 1) // ADR-912 : a grouped row counts its documents
 
   return Object.entries(c).sort((a, b) => b[1] - a[1])
 })
+
 watch(kinds, k => { if (kind.value !== 'all' && !k.some(([x]) => x === kind.value)) kind.value = 'all' })
+
 const shown = computed(() => (kind.value === 'all' ? props.items : props.items.filter(i => i.type === kind.value)).slice(0, 8))
 const since = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.value), { day: 'numeric', month: 'short' }) : '')
 
 const busy = ref(null)
 const reasonFor = ref(null)
 function act(item, action) {
-  if (action.reason_field && !action._reason) { reasonFor.value = { item, action }; return }
+  if (action.reason_field && !action._reason) { reasonFor.value = { item, action } 
+
+    return }
   run(item, action)
 }
 async function run(item, action) {
@@ -47,6 +54,7 @@ async function run(item, action) {
   }
   catch (e) {
     const status = e?.statusCode || e?.response?.status
+
     toast(status === 409 ? t('requests.alreadyHandled') : (e?.data?.message || e?.response?._data?.message || t('common.error')), status === 409 ? 'warning' : 'error')
   }
   finally {
@@ -54,6 +62,8 @@ async function run(item, action) {
     emit('changed')
   }
 }
+const { canOpen } = useCan()
+const canOpenAll = computed(() => canOpen({ name: 'company-workforce-requests' })) // ADR-919 : no link to a refused page
 const openAll = () => router.push({ name: 'company-workforce-requests' })
 </script>
 
@@ -68,6 +78,7 @@ const openAll = () => router.push({ name: 'company-workforce-requests' })
       <VCardSubtitle>{{ t('hrCockpitV2.work.subtitle', { n: total }) }}</VCardSubtitle>
       <template #append>
         <VBtn
+          v-if="canOpenAll"
           variant="text"
           size="small"
           append-icon="tabler-arrow-right"
@@ -155,7 +166,9 @@ const openAll = () => router.push({ name: 'company-workforce-requests' })
             {{ i.employee?.name || t(`requests.types.${i.type}`) }}
           </VListItemTitle>
           <VListItemSubtitle>
-            {{ describeRequest(i, t, locale) }}<template v-if="i.type !== 'time_correction' && i.since"> · {{ t('requests.since', { date: since(i.since) }) }}</template>
+            {{ describeRequest(i, t, locale) }}<template v-if="i.type !== 'time_correction' && i.since">
+              · {{ t('requests.since', { date: since(i.since) }) }}
+            </template>
           </VListItemSubtitle>
           <template #append>
             <div class="d-flex gap-1">
@@ -186,7 +199,7 @@ const openAll = () => router.push({ name: 'company-workforce-requests' })
           </template>
         </VListItem>
       </VList>
-      <VCardActions v-if="(kind === 'all' ? items.length : items.filter(i => i.type === kind).length) > shown.length">
+      <VCardActions v-if="canOpenAll && (kind === 'all' ? items.length : items.filter(i => i.type === kind).length) > shown.length">
         <VBtn
           variant="text"
           size="small"

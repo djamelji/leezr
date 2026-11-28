@@ -28,7 +28,16 @@ async function load() {
 onMounted(load)
 
 const domains = computed(() => [...new Set((data.value?.rules || []).map(r => r.domain))])
-const rules = computed(() => (data.value?.rules || []).filter(r => !domainFilter.value || r.domain === domainFilter.value))
+
+// ADR-919 — search and « to review » filter : the country rules are read on demand, not as one long list
+const q = ref('')
+const toReviewOnly = ref(false)
+
+const rules = computed(() => (data.value?.rules || [])
+  .filter(r => !domainFilter.value || r.domain === domainFilter.value)
+  .filter(r => !q.value || r.rule_key.toLowerCase().includes(q.value.trim().toLowerCase()))
+  .filter(r => !toReviewOnly.value || (r.versions || []).some(v => v.review_status !== 'validated')))
+
 const inForce = r => r.versions.find(v => v.id === r.in_force_id)
 const show = v => Object.entries(v || {}).map(([k, x]) => `${k}: ${Array.isArray(x) ? x.join(', ') : x}`).join(' · ')
 const tone = s => ({ in_force: 'success', scheduled: 'info', past: 'secondary' })[s]
@@ -38,6 +47,7 @@ const reviewTone = s => ({ validated: 'success', to_review: 'warning' })[s] || '
 const modeLabel = m => t(`ruleModes.${m}`)
 const artText = a => (a ? Object.entries(a).map(([k, x]) => `${k} : ${modeLabel(x.mode)}${x.favourable ? ` (${t(`ruleModes.dir.${x.favourable}`)})` : ''}`).join(' · ') : t('marketRules.legacyMode'))
 const scopeLabel = sc => (!sc || sc === 'national' ? t('marketRules.national') : (data.value?.subdivisions || []).find(x => x.key === sc)?.name || sc)
+
 // C2.2.1 — the essential working-time referential : a missing rule blocks every planning publication of this Market
 const essential = computed(() => data.value?.essential || [])
 const essentialMissing = computed(() => essential.value.filter(e => e.status === 'missing'))
@@ -51,6 +61,7 @@ const preview = ref(null)
 const formError = ref('')
 function openVersion(r) {
   const cur = inForce(r)?.value || r.versions[0]?.value || {}
+
   form.value = { domain: r.domain, rule_key: r.rule_key, scope: r.scope || 'national', articulation: {}, valueText: JSON.stringify(cur, null, 2), effective_from: new Date(Date.now() + 864e5).toISOString().slice(0, 10), reference: '' }
   preview.value = null
   formError.value = ''
@@ -141,6 +152,25 @@ async function decide(p, action, payload = {}) {
         >
           {{ d }}
         </VChip>
+        <VSpacer />
+        <VChip
+          :color="toReviewOnly ? 'warning' : undefined"
+          size="small"
+          prepend-icon="tabler-scale"
+          data-test="market-rule-filter-review"
+          @click="toReviewOnly = !toReviewOnly"
+        >
+          {{ t('marketRules.toReviewOnly') }}
+        </VChip>
+        <AppTextField
+          v-model="q"
+          density="compact"
+          :placeholder="t('marketRules.search')"
+          prepend-inner-icon="tabler-search"
+          clearable
+          style="max-inline-size: 240px;"
+          data-test="market-rule-search"
+        />
       </div>
       <!-- C1 — no designated legal reviewer : nothing can become « validated » -->
       <VAlert

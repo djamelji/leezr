@@ -1,8 +1,6 @@
 <script setup>
 import { usePlatformSettingsStore } from '@/modules/platform-admin/settings/settings.store'
 import { useAppToast } from '@/composables/useAppToast'
-import PaymentModulesSection from './_PaymentModulesSection.vue'
-import PaymentRulesSection from './_PaymentRulesSection.vue'
 
 // Sub-component — no definePage — hub: platform/catalog/[tab].vue
 
@@ -92,7 +90,7 @@ const catalogHeaders = computed(() => [
 ])
 
 const onRowClick = (_event, { item }) => {
-  router.push({ name: 'platform-modules-key', params: { key: item.key } })
+  router.push(`/platform/modules/${item.key}`)
 }
 
 const toggleModule = async module => {
@@ -491,28 +489,7 @@ const onPlatformRowClick = (_event, { item }) => {
             </template>
           </VDataTable>
 
-          <!-- Payment Modules Section -->
-          <VCardText>
-            <VDivider class="mb-6" />
-            <h6 class="text-h6 mb-4">
-              <VIcon
-                icon="tabler-credit-card"
-                class="me-2"
-              />
-              {{ t('platformModules.paymentModules') }}
-            </h6>
-            <PaymentModulesSection />
-
-            <VDivider class="my-6" />
-            <h6 class="text-h6 mb-4">
-              <VIcon
-                icon="tabler-list-check"
-                class="me-2"
-              />
-              {{ t('platformModules.paymentRules') }}
-            </h6>
-            <PaymentRulesSection />
-          </VCardText>
+          <!-- ADR-919 : payment providers and rules moved to Paramètres › Facturation (billing right, billing settings) -->
         </VWindowItem>
       </VWindow>
     </VCard>

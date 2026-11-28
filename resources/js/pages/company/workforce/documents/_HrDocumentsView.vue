@@ -280,7 +280,7 @@ const activeTab = ref(props.only || 'documents')
           size="small"
           variant="tonal"
           append-icon="tabler-arrow-right"
-          :to="{ name: 'company-workforce-payroll' }"
+          :to="'/company/workforce/payroll'"
         >
           {{ $t('workforceDocuments.goToPayroll') }}
         </VBtn>

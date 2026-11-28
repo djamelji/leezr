@@ -18,7 +18,7 @@ class ModulesModule implements ModuleDefinition
             sortOrder: 40,
             capabilities: new Capabilities(
                 navItems: [
-                    ['key' => 'catalog', 'title' => 'Catalog', 'to' => ['name' => 'platform-catalog-tab', 'params' => ['tab' => 'modules']], 'icon' => 'tabler-package', 'anyPermission' => ['manage_modules', 'view_modules'], 'group' => 'governance', 'sort' => 10],
+                    ['key' => 'catalog', 'title' => 'Catalog', 'to' => ['name' => 'platform-catalog-tab', 'params' => ['tab' => 'modules']], 'icon' => 'tabler-package', 'anyPermission' => ['manage_modules', 'view_modules', 'manage_jobdomains', 'view_jobdomains', 'presets.view', 'manage_field_definitions', 'manage_document_catalog', 'view_document_catalog', 'manage_plans'], 'group' => 'governance', 'sort' => 10],
                 ],
                 routeNames: ['platform-modules-key', 'platform-catalog-tab'],
             ),

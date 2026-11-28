@@ -610,7 +610,7 @@ const legalHeaders = [
                 icon="tabler-eye"
                 variant="text"
                 size="small"
-                :to="{ name: 'platform-companies-id', params: { id: item.id } }"
+                :to="`/platform/companies/${item.id}`"
               />
             </template>
             <template #bottom>

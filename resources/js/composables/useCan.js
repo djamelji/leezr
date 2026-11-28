@@ -1,6 +1,7 @@
 // ADR-433: RBAC frontend composable — wraps auth store permissions
 import { useAuthStore } from '@/core/stores/auth'
 import { useModuleStore } from '@/core/stores/module'
+import { useRouter } from 'vue-router'
 
 /**
  * Composable for permission checking in company context.
@@ -32,5 +33,20 @@ export function useCan() {
   /** Current user has administrative role (owner or admin archetype) */
   const isAdmin = computed(() => auth.isAdministrative)
 
-  return { can, canAll, canAny, canModule, isOwner, isAdmin }
+  // ADR-919 — a link is shown only if its target would open : the SAME rules as the router guard (guards.js : module,
+  // permission, anyPermission, structure surface). No new rule, no page shown then refused (no unexpected 403).
+  const router = useRouter()
+
+  const canOpen = to => {
+    let meta
+    try { meta = router.resolve(to).meta || {} }
+    catch { return false }
+    if (meta.module && !auth.isCompanySuspended && !moduleStore.isActive(meta.module)) return false
+    if (meta.permission && !auth.hasPermission(meta.permission)) return false
+    if (Array.isArray(meta.anyPermission) && !meta.anyPermission.some(p => auth.hasPermission(p))) return false
+
+    return !(meta.surface === 'structure' && auth.roleLevel === 'operational')
+  }
+
+  return { can, canAll, canAny, canModule, canOpen, isOwner, isAdmin }
 }

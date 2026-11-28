@@ -662,7 +662,7 @@ watchEffect(() => { document.title = `${plansStore.currentPlan?.name || route.pa
             <VBtn
               variant="tonal"
               size="small"
-              :to="{ name: 'platform-companies-id', params: { id: item.id } }"
+              :to="`/platform/companies/${item.id}`"
             >
               {{ t('common.view') }}
             </VBtn>

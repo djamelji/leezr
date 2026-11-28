@@ -595,7 +595,7 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
       <AppPageHeader
         :back="{ to: { name: 'platform-catalog-tab', params: { tab: 'modules' } }, label: t('l7.catalog.family') }"
         :eyebrow="t('l7.module.eyebrow')"
-        :title="mod.name"
+        :title="moduleName(mod.key, mod.name)"
         data-test="pm-header"
       >
         <template #meta>
@@ -647,7 +647,7 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
           :key="sec.key"
           :value="sec.key"
           :prepend-icon="sec.icon"
-          :to="{ name: 'platform-modules-key', params: { key: route.params.key, tab: sec.key === 'general' ? undefined : sec.key } }"
+          :to="sec.key === 'general' ? `/platform/modules/${route.params.key}` : `/platform/modules/${route.params.key}/${sec.key}`"
           exact
           :data-test="`pm-tab-${sec.key}`"
         >
@@ -945,7 +945,7 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
                 size="small"
                 label
                 class="me-1 mb-1"
-                :to="{ name: 'platform-modules-key', params: { key: r } }"
+                :to="`/platform/modules/${r}`"
               >
                 {{ moduleName(r, r) }}
               </VChip>
@@ -964,7 +964,7 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
                 color="info"
                 variant="tonal"
                 class="me-1 mb-1"
-                :to="{ name: 'platform-modules-key', params: { key: r } }"
+                :to="`/platform/modules/${r}`"
               >
                 {{ moduleName(r, r) }}
               </VChip>
@@ -1607,7 +1607,7 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
                         <VBtn
                           size="small"
                           variant="tonal"
-                          :to="{ name: 'platform-companies-id', params: { id: c.id } }"
+                          :to="`/platform/companies/${c.id}`"
                         >
                           {{ t('common.view') }}
                         </VBtn>

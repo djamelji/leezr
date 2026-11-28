@@ -1,5 +1,6 @@
 <script setup>
 import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAlert.vue'
+
 // ADR-874 → ADR-892 (Lot 2) — « Vue RH » : the operational HR workspace, from real records only, in the reader's
 // perimeter. Header (date, freshness, team / site filters, primary actions) → one AppStatStrip that filters the day →
 // « Planning du jour » (one line per person) beside the « Centre de travail » (the requests inbox, decided in place) →
@@ -22,7 +23,7 @@ import { useDisplay } from 'vuetify'
 import { $api } from '@/utils/api'
 
 const { t, locale } = useI18n()
-const { can } = useCan()
+const { can, canOpen } = useCan()
 const { lgAndUp } = useDisplay()
 const { data, inbox, inboxError, assistant, loading, failed, filters, focus, now, visibleRows, counts, load, loadAssistant } = useHrCockpit()
 
@@ -30,17 +31,20 @@ const { data, inbox, inboxError, assistant, loading, failed, filters, focus, now
 const route = useRoute()
 if (['expected', 'present', 'late', 'presumed_absence', 'absent', 'anomalies'].includes(route.query.focus)) focus.value = route.query.focus
 onMounted(() => { load(); loadAssistant() })
+
 // C3.1 (ADR-907) — the detection health warning : <PresenceDetectionAlert /> (shared with Temps & pointages and Absences)
 
 const todayLabel = computed(() => new Date(now.value).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' }))
 const atLabel = computed(() => (data.value?.at ? instantHm(data.value.at, data.value.timezone) : '')) // P0 présence : workplace zone
 // ADR-904 — presence incident panel (opened from a row of the day)
 const incidentOpen = ref(false)
+
 // C3 (ADR-907) — the canonical day of a person (today, in the place's zone)
 const dayOpen = ref(false)
 const dayEmployee = ref(null)
 const today = computed(() => new Date(now.value).toLocaleDateString('en-CA', { timeZone: data.value?.timezone || undefined })) // YYYY-MM-DD in the place's zone
 const incidentId = ref(null)
+
 const description = computed(() => data.value
   ? t('hrCockpitV2.header', { day: todayLabel.value, scope: t(`hrCockpitV2.scope.${data.value.scope}`), at: atLabel.value })
   : todayLabel.value)
@@ -60,6 +64,7 @@ const kpis = computed(() => {
     { key: 'expected', icon: 'tabler-calendar-user', tone: 'primary', toneValue: false, label: t('hrCockpitV2.kpi.expected'), value: c.expected, sub: t('hrCockpitV2.kpi.of', { n: c.headcount }) },
     { key: 'present', icon: 'tabler-player-play', tone: 'success', toneValue: false, label: t('hrCockpitV2.kpi.present'), value: c.present },
     { key: 'late', icon: 'tabler-clock-exclamation', tone: c.late ? 'warning' : 'muted', label: t('hrCockpitV2.kpi.late'), value: c.late },
+
     // P1-4 — the same « presumed absence » as Temps & pointages (shift over without a punch, to be qualified)
     { key: 'presumed_absence', icon: 'tabler-user-off', tone: c.presumed_absence ? 'error' : 'muted', label: t('hrCockpitV2.kpi.presumed_absence'), value: c.presumed_absence },
     { key: 'absent', icon: 'tabler-beach', tone: 'info', toneValue: false, label: t('hrCockpitV2.kpi.absent'), value: c.absent },
@@ -67,8 +72,11 @@ const kpis = computed(() => {
     { key: 'inbox', icon: 'tabler-inbox', tone: c.inbox ? 'primary' : 'muted', label: t('hrCockpitV2.kpi.inbox'), value: c.inbox },
   ].map(k => ({ ...k, active: focus.value === k.key, dataTest: `cockpit-kpi-${k.key}` }))
 })
+
 function onKpi(k) {
-  if (k === 'inbox') { document.getElementById('cockpit-inbox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
+  if (k === 'inbox') { document.getElementById('cockpit-inbox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) 
+
+    return }
   focus.value = focus.value === k ? null : k
 }
 const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.value}`) : ''))
@@ -93,6 +101,7 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
           {{ t('hrCockpitV2.actions.plan') }}
         </VBtn>
         <VBtn
+          v-if="canOpen({ name: 'company-workforce-requests' })"
           color="primary"
           prepend-icon="tabler-inbox"
           :to="{ name: 'company-workforce-requests' }"
@@ -192,10 +201,10 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
             :rows="visibleRows"
             :now="now"
             :timezone="data?.timezone"
-            @open-incident="id => { incidentId = id; incidentOpen = true }"
-            @open-day="id => { dayEmployee = id; dayOpen = true }"
             :loading="loading"
             :filtered="filtered"
+            @open-incident="id => { incidentId = id; incidentOpen = true }"
+            @open-day="id => { dayEmployee = id; dayOpen = true }"
             @clear-filter="clearFilters"
           />
           <!-- ADR-892 — large screens : « À surveiller » under the day ; smaller : after the work centre (decisions first) -->
@@ -225,13 +234,12 @@ const focusLabel = computed(() => (focus.value ? t(`hrCockpitV2.kpi.${focus.valu
         :data="data"
         :assistant="assistant"
       />
-
     </template>
     <WorkDayDrawer
       v-model="dayOpen"
       :employee-id="dayEmployee"
       :date="today"
-      @changed="load()"
+      @changed="load"
     />
     <PresenceIncidentDrawer
       v-model="incidentOpen"

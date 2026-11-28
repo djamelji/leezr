@@ -424,7 +424,7 @@ const segmentChips = computed(() => [
             <div class="d-flex flex-column">
               <h6 class="text-base">
                 <RouterLink
-                  :to="{ name: 'platform-companies-id', params: { id: item.id } }"
+                  :to="`/platform/companies/${item.id}`"
                   class="font-weight-medium text-link"
                 >
                   {{ item.name }}
@@ -568,7 +568,7 @@ const segmentChips = computed(() => [
           <IconBtn
             v-tooltip="t('companies.actions.open')"
             :aria-label="t('companies.actions.open')"
-            @click="router.push({ name: 'platform-companies-id', params: { id: item.id } })"
+            @click="router.push(`/platform/companies/${item.id}`)"
           >
             <VIcon icon="tabler-eye" />
           </IconBtn>

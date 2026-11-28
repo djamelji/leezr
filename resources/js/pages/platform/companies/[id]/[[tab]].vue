@@ -841,7 +841,7 @@ watchEffect(() => {
                     <tbody>
                       <tr v-for="mod in coreModules" :key="mod.key">
                         <td class="font-weight-medium">
-                          <RouterLink :to="{ name: 'platform-modules-key', params: { key: mod.key } }" class="text-high-emphasis text-decoration-none">
+                          <RouterLink :to="`/platform/modules/${mod.key}`" class="text-high-emphasis text-decoration-none">
                             {{ mod.name }}
                           </RouterLink>
                           <VChip color="primary" size="x-small" variant="tonal" class="ms-2">
@@ -873,7 +873,7 @@ watchEffect(() => {
                     <tbody>
                       <tr v-for="mod in includedModules" :key="mod.key">
                         <td class="font-weight-medium">
-                          <RouterLink :to="{ name: 'platform-modules-key', params: { key: mod.key } }" class="text-high-emphasis text-decoration-none">
+                          <RouterLink :to="`/platform/modules/${mod.key}`" class="text-high-emphasis text-decoration-none">
                             {{ mod.name }}
                           </RouterLink>
                           <VChip color="success" size="x-small" variant="tonal" class="ms-2">
@@ -912,7 +912,7 @@ watchEffect(() => {
                     <tbody>
                       <tr v-for="addon in addonSubscriptions" :key="addon.module_key">
                         <td class="font-weight-medium">
-                          <RouterLink :to="{ name: 'platform-modules-key', params: { key: addon.module_key } }" class="text-high-emphasis text-decoration-none">
+                          <RouterLink :to="`/platform/modules/${addon.module_key}`" class="text-high-emphasis text-decoration-none">
                             {{ addon.name }}
                           </RouterLink>
                           <VChip color="info" size="x-small" variant="tonal" class="ms-2">
@@ -944,7 +944,7 @@ watchEffect(() => {
                     <tbody>
                       <tr v-for="mod in planGatedModules" :key="mod.key" class="text-disabled">
                         <td class="font-weight-medium">
-                          <RouterLink :to="{ name: 'platform-modules-key', params: { key: mod.key } }" class="text-decoration-none">
+                          <RouterLink :to="`/platform/modules/${mod.key}`" class="text-decoration-none">
                             {{ mod.name }}
                           </RouterLink>
                           <VChip color="warning" size="x-small" variant="tonal" class="ms-2">
@@ -974,7 +974,7 @@ watchEffect(() => {
                     <tbody>
                       <tr v-for="mod in availableModules" :key="mod.key" class="text-disabled">
                         <td class="font-weight-medium">
-                          <RouterLink :to="{ name: 'platform-modules-key', params: { key: mod.key } }" class="text-decoration-none">
+                          <RouterLink :to="`/platform/modules/${mod.key}`" class="text-decoration-none">
                             {{ mod.name }}
                           </RouterLink>
                           <VChip color="secondary" size="x-small" variant="tonal" class="ms-2">

@@ -87,10 +87,10 @@ const navigateToTarget = item => {
   if (!item.target_type || !item.target_id) return
 
   const routes = {
-    Company: { name: 'platform-companies-id', params: { id: item.target_id } },
+    Company: `/platform/companies/${item.target_id}`,
     Invoice: { name: 'platform-billing-invoices-id', params: { id: item.target_id } },
     User: item.company_id
-      ? { name: 'platform-companies-id', params: { id: item.company_id } }
+      ? `/platform/companies/${item.company_id}`
       : null,
     PlatformUser: { name: 'platform-users-id', params: { id: item.target_id } },
   }
@@ -101,7 +101,7 @@ const navigateToTarget = item => {
 
 const navigateToCompany = companyId => {
   if (!companyId) return
-  router.push({ name: 'platform-companies-id', params: { id: companyId } })
+  router.push(`/platform/companies/${companyId}`)
 }
 
 const isClickable = item => {

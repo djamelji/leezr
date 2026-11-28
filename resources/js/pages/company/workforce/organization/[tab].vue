@@ -12,9 +12,11 @@ import AppConfirmDialog from '@/components/AppConfirmDialog.vue'
 // (gardés par workforce.view) ; les actions de structure restent gardées par workforce.manage
 // dans la page. Aligner le guard sur la permission de LECTURE évite un menu mort.
 definePage({ meta: { module: 'workforce', permission: 'workforce.view', anyPermission: ['workforce.admin', 'workforce.manage', 'settings.manage', 'workforce_contract.view', 'workforce_signature.admin'] } }) // ADR-914 A (DP-4) = WorkforceSettingsAccess
+
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
-const { can, canModule } = useCan()
+const { can, canModule, canOpen } = useCan()
+
 // P2-C: work locations tab (moved from Planning). Visible when planning module active + viewer.
 const canLocations = computed(() => canModule('workforce_planning') && can('workforce.planning_view'))
 const route = useRoute()
@@ -71,12 +73,14 @@ const currentTab = computed({
 
 // ── Departments ──────────────────────────────────────────
 const deptLoading = ref(false)
+
 const deptHeaders = computed(() => [
   { title: t('organization.departments.name'), key: 'name', sortable: true },
   { title: t('organization.departments.manager'), key: 'manager', sortable: false },
   { title: t('organization.departments.employeeCount'), key: 'employees_count', sortable: true, width: 160 },
   { title: '', key: 'actions', sortable: false, width: 100 },
 ])
+
 const deptDrawerOpen = ref(false)
 const deptFormLoading = ref(false)
 const deptEditId = ref(null)
@@ -127,15 +131,18 @@ const submitDept = async () => {
 
 // ── Job Roles ────────────────────────────────────────────
 const roleLoading = ref(false)
+
 const roleHeaders = computed(() => [
   { title: t('organization.roles.title'), key: 'title', sortable: true },
   { title: t('organization.roles.department'), key: 'department', sortable: false },
   { title: t('organization.roles.level'), key: 'level', sortable: true, width: 120 },
+
   // Taux par défaut = donnée de rémunération → masquée sans workforce.compensation_read (W-D/W-G1).
   ...(can('workforce.compensation_read') ? [{ title: t('organization.roles.defaultRate'), key: 'default_hourly_rate_cents', sortable: true, width: 140 }] : []),
   { title: t('organization.roles.employeeCount'), key: 'employees_count', sortable: true, width: 140 },
   { title: '', key: 'actions', sortable: false, width: 100 },
 ])
+
 const roleDrawerOpen = ref(false)
 const roleFormLoading = ref(false)
 const roleEditId = ref(null)
@@ -215,27 +222,34 @@ const formatRate = cents => {
 
 // ── Stats ────────────────────────────────────────────────
 const totalDepartments = computed(() => store.departments.length)
+
 const totalDeptEmployees = computed(() =>
   store.departments.reduce((sum, d) => sum + (d.employees_count ?? 0), 0),
 )
+
 const subDepartmentsCount = computed(() =>
   store.departments.filter(d => d.parent_id).length,
 )
 
 const totalRoles = computed(() => store.jobRoles.length)
+
 // ADR-823 — liste des postes : recherche, filtres service / occupation, ligne cliquable vers la fiche.
 const roleSearch = ref('')
 const roleDept = ref(null)
 const roleOccupancy = ref('all')
 const roleDeptOptions = computed(() => [...new Map(store.jobRoles.filter(r => r.department?.name).map(r => [r.department_id ?? r.department.name, { title: r.department.name, value: r.department_id ?? r.department.name }])).values()])
+
 const filteredRoles = computed(() => store.jobRoles.filter(r =>
   (!roleSearch.value || `${r.title} ${r.description || ''}`.toLowerCase().includes(roleSearch.value.toLowerCase()))
   && (!roleDept.value || (r.department_id ?? r.department?.name) === roleDept.value)
   && (roleOccupancy.value === 'all' || (roleOccupancy.value === 'staffed' ? (r.employees_count ?? 0) > 0 : (r.employees_count ?? 0) === 0))))
+
 const openPosition = item => router.push(`/company/workforce/organization/positions/${item.id}`)
+
 // Bandeau « Organisation proposée » : ouvert tant que l'organisation est vide, sinon replié (à la demande).
 const presetOpen = ref(false)
 const hasOrganization = computed(() => store.departments.length > 0 || store.jobRoles.length > 0)
+
 const totalRoleEmployees = computed(() =>
   store.jobRoles.reduce((sum, r) => sum + (r.employees_count ?? 0), 0),
 )
@@ -256,14 +270,14 @@ onMounted(() => {
       :description="$t('organization.description')"
     >
       <template #actions>
-      <VBtn
-        v-can="'workforce.manage'"
-        variant="tonal"
-        prepend-icon="tabler-wand"
-        :to="'/company/workforce/onboarding'"
-      >
-        {{ $t('workforceOnboarding.launch') }}
-      </VBtn>
+        <VBtn
+          v-if="canOpen('/company/workforce/onboarding')"
+          variant="tonal"
+          prepend-icon="tabler-wand"
+          to="/company/workforce/onboarding"
+        >
+          {{ $t('workforceOnboarding.launch') }}
+        </VBtn>
       </template>
     </AppPageHeader>
 
@@ -628,10 +642,10 @@ onMounted(() => {
               :items="filteredRoles"
               hover
               data-test="positions-table"
-              @click:row="(_, { item }) => openPosition(item)"
               :loading="roleLoading"
               :items-per-page="15"
               class="text-no-wrap cursor-pointer"
+              @click:row="(_, { item }) => openPosition(item)"
             >
               <!-- Title -->
               <template #item.title="{ item }">
@@ -822,8 +836,9 @@ onMounted(() => {
     </VCard>
 
     <!-- Department Drawer -->
-    <VNavigationDrawer class="wf-scroll-drawer"
+    <VNavigationDrawer
       v-model="deptDrawerOpen"
+      class="wf-scroll-drawer"
       temporary
       location="end"
       width="400"
@@ -899,8 +914,9 @@ onMounted(() => {
     </VNavigationDrawer>
 
     <!-- Job Role Drawer -->
-    <VNavigationDrawer class="wf-scroll-drawer"
+    <VNavigationDrawer
       v-model="roleDrawerOpen"
+      class="wf-scroll-drawer"
       temporary
       location="end"
       width="400"

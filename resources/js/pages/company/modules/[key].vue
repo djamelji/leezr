@@ -2,26 +2,27 @@
 definePage({ meta: { surface: 'structure', module: 'core.modules', permission: 'modules.manage' } })
 
 import { defineAsyncComponent } from 'vue'
-import { useAuthStore } from '@/core/stores/auth'
 import { useModuleStore } from '@/core/stores/module'
 import { useAppToast } from '@/composables/useAppToast'
 import { resolveSettingsPanel } from '@/core/registries/settingsPanelRegistry'
 import ModuleSetupWizard from './_ModuleSetupWizard.vue'
 
 const { t, te } = useI18n()
+
 // ADR-806 : nom / description traduits (même source que la page Modules), manifeste en repli.
 const { moduleName } = useCatalogText()
-const modDescription = m => { const k = `moduleCatalog.${String(m?.key || '').replace(/\./g, '_')}.description`; return te(k) ? t(k) : m?.description }
+
+const modDescription = m => { const k = `moduleCatalog.${String(m?.key || '').replace(/\./g, '_')}.description` 
+
+  return te(k) ? t(k) : m?.description }
+
 const route = useRoute()
 const router = useRouter()
-const auth = useAuthStore()
 const moduleStore = useModuleStore()
 const { toast } = useAppToast()
 
 const isLoading = ref(true)
-const isSaving = ref(false)
 
-const canManage = computed(() => auth.roleLevel === 'management')
 
 // Module info from catalog
 const mod = computed(() =>
@@ -49,8 +50,6 @@ const settingsPanels = computed(() => {
 
 // Settings (JSON)
 const settings = ref({})
-const settingsJson = ref('')
-const jsonError = ref('')
 
 // ADR-168b: mandatory fields info
 const mandatoryFields = ref([])
@@ -82,7 +81,6 @@ onMounted(async () => {
     const data = await moduleStore.fetchModuleSettings(route.params.key)
 
     settings.value = data.settings || {}
-    settingsJson.value = JSON.stringify(settings.value, null, 2)
     mandatoryFields.value = data.mandatory_fields || []
     incompleteProfilesCount.value = data.incomplete_profiles_count || 0
   }
@@ -95,48 +93,6 @@ onMounted(async () => {
   }
 })
 
-const validateJson = () => {
-  jsonError.value = ''
-
-  try {
-    JSON.parse(settingsJson.value || '{}')
-
-    return true
-  }
-  catch (e) {
-    jsonError.value = `Invalid JSON: ${e.message}`
-
-    return false
-  }
-}
-
-const saveSettings = async () => {
-  if (!validateJson()) return
-
-  isSaving.value = true
-
-  try {
-    const parsed = JSON.parse(settingsJson.value || '{}')
-    const data = await moduleStore.updateModuleSettings(route.params.key, parsed)
-
-    settings.value = data.settings
-    settingsJson.value = JSON.stringify(data.settings, null, 2)
-    jsonError.value = ''
-    toast(data.message, 'success')
-  }
-  catch (error) {
-    toast(error?.data?.message || t('companyModules.failedToSaveSettings'), 'error')
-  }
-  finally {
-    isSaving.value = false
-  }
-}
-
-const resetSettings = () => {
-  settingsJson.value = JSON.stringify(settings.value, null, 2)
-  jsonError.value = ''
-}
-
 const categoryChipColor = computed(() =>
   mod.value?.type === 'core' ? 'primary' : 'info',
 )
@@ -144,6 +100,7 @@ const categoryChipColor = computed(() =>
 // ADR-163: Display state chip
 const displayStateChip = computed(() => {
   if (!mod.value) return { text: '', color: 'secondary' }
+
   const map = {
     included: { text: t('companyModules.stateIncluded'), color: 'primary' },
     active: { text: t('companyModules.stateActive'), color: 'success' },
@@ -292,53 +249,7 @@ const displayStateChip = computed(() => {
         </VCardText>
       </VCard>
 
-      <!-- Advanced Settings (JSON) — collapsed, permission-gated -->
-      <VExpansionPanels
-        v-if="canManage"
-        class="mb-4"
-      >
-        <VExpansionPanel>
-          <VExpansionPanelTitle>
-            <VIcon
-              icon="tabler-code"
-              class="me-2"
-            />
-            {{ t('companyModules.advancedSettings') }}
-          </VExpansionPanelTitle>
-          <VExpansionPanelText>
-            <p class="text-body-2 text-medium-emphasis mb-4">
-              {{ t('companyModules.advancedSettingsHint') }}
-            </p>
-            <VForm @submit.prevent="saveSettings">
-              <AppTextarea
-                v-model="settingsJson"
-                :label="t('companyModules.configurationJson')"
-                rows="10"
-                :error-messages="jsonError ? [jsonError] : []"
-                style="font-family: monospace;"
-                @input="jsonError = ''"
-              />
-
-              <div class="d-flex gap-2 mt-4">
-                <VBtn
-                  v-can="'modules.manage'"
-                  type="submit"
-                  :loading="isSaving"
-                >
-                  {{ t('companyModules.saveSettings') }}
-                </VBtn>
-                <VBtn
-                  variant="tonal"
-                  color="secondary"
-                  @click="resetSettings"
-                >
-                  {{ t('common.reset') }}
-                </VBtn>
-              </div>
-            </VForm>
-          </VExpansionPanelText>
-        </VExpansionPanel>
-      </VExpansionPanels>
+      <!-- ADR-919 : no raw JSON editor for a company (its module settings were read by no engine) -->
     </template>
   </div>
 </template>

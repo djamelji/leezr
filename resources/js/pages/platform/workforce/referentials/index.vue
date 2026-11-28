@@ -68,6 +68,21 @@ const importTexts = async c => {
 // C1 (ADR-907) — convention rules : applied only once validated by a designated legal reviewer
 const conventions = ref(null)
 
+// ADR-919 — a shared referential is read by search and filter, details on demand (never one gigantic list)
+const q = ref('')
+const show = ref('all')
+
+const shownConventions = computed(() => {
+  const term = q.value.trim().toLowerCase()
+
+  return (conventions.value?.conventions || [])
+    .filter(c => !term || `${c.idcc} ${c.name}`.toLowerCase().includes(term))
+    .filter(c => show.value === 'all'
+      || (show.value === 'used' && c.companies > 0)
+      || (show.value === 'review' && (c.rules || []).some(r => r.review_status !== 'validated')))
+    .sort((a, b) => b.companies - a.companies)
+})
+
 // C2.1 — normalized categories published by the Platform (data with source)
 const catFor = ref(null)
 const catForm = ref({})
@@ -174,12 +189,31 @@ async function submitReview() {
         >
           {{ t('workforceRefC1.empty') }}
         </VCardText>
+        <VCardText
+          v-if="conventions && conventions.conventions.length"
+          class="d-flex flex-wrap gap-4"
+        >
+          <AppTextField
+            v-model="q"
+            :placeholder="t('workforceRef.search')"
+            prepend-inner-icon="tabler-search"
+            clearable
+            style="max-inline-size: 320px;"
+            data-test="ref-cc-search"
+          />
+          <AppSelect
+            v-model="show"
+            :items="['all', 'used', 'review'].map(v => ({ value: v, title: t(`workforceRef.show.${v}`) }))"
+            style="max-inline-size: 260px;"
+            data-test="ref-cc-filter"
+          />
+        </VCardText>
         <VList
-          v-else
+          v-if="conventions && conventions.conventions.length"
           density="compact"
         >
           <template
-            v-for="c in conventions.conventions"
+            v-for="c in shownConventions"
             :key="c.id"
           >
             <VListSubheader>{{ c.idcc }} · {{ c.name }} · {{ c.market_key }} · {{ t('workforceRefC1.companies', { n: c.companies }) }}</VListSubheader>

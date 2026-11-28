@@ -15105,7 +15105,9 @@
       "missing": "absente",
       "to_review": "à revoir",
       "validated": "validée"
-    }
+    },
+    "toReviewOnly": "À revoir uniquement",
+    "search": "Rechercher une règle"
   },
   "outbox": {
     "title": "Bus d'événements",
@@ -15281,7 +15283,13 @@
     "countryRulesHint": "Préparées et validées dans Marchés › Règles. Affichées ici car votre rôle n'ouvre pas les Marchés.",
     "items": "élément(s)",
     "showRules": "Voir les {n} dispositions ({v} validées)",
-    "hideRules": "Masquer les dispositions"
+    "hideRules": "Masquer les dispositions",
+    "search": "Rechercher (IDCC ou nom)",
+    "show": {
+      "all": "Toutes les conventions",
+      "used": "Utilisées par des entreprises",
+      "review": "Avec dispositions à revoir"
+    }
   },
   "time": {
     "zoneHint": "heures du lieu de travail ({zone})"

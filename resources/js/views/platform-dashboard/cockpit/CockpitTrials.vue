@@ -36,7 +36,7 @@ const initials = s => (s || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join(''
         <RouterLink
           v-for="it in items.slice(0, listRows(h, 52, 76))"
           :key="it.company_id"
-          :to="{ name: 'platform-companies-id', params: { id: it.company_id } }"
+          :to="`/platform/companies/${it.company_id}`"
           class="ct-row"
         >
           <VAvatar

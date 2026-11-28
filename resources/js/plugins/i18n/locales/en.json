@@ -15088,7 +15088,9 @@
       "missing": "missing",
       "to_review": "to review",
       "validated": "validated"
-    }
+    },
+    "toReviewOnly": "To review only",
+    "search": "Search a rule"
   },
   "outbox": {
     "title": "Event bus",
@@ -15264,7 +15266,13 @@
     "countryRulesHint": "Prepared and reviewed in Markets › Rules. Shown here because your role does not open Markets.",
     "items": "item(s)",
     "showRules": "Show the {n} provisions ({v} validated)",
-    "hideRules": "Hide the provisions"
+    "hideRules": "Hide the provisions",
+    "search": "Search (IDCC or name)",
+    "show": {
+      "all": "All agreements",
+      "used": "Used by companies",
+      "review": "With provisions to review"
+    }
   },
   "time": {
     "zoneHint": "workplace time ({zone})"
