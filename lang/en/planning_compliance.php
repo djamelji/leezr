@@ -57,6 +57,10 @@ return [
         'default' => 'Default value', 'to_complete' => 'Not configured',
     ],
     'checks' => [
+        'night_daily_max' => 'Daily duration (night worker)',
+        'sunday_work' => 'Sunday rest',
+        'may_first' => '1 May',
+
         'public_holiday' => 'Public holiday',
         'daily_rest' => 'Daily rest', 'daily_max' => 'Maximum daily hours', 'weekly_max' => 'Maximum weekly hours',
         'weekly_rest' => 'Weekly rest', 'work_days_week' => 'Worked days per week', 'consecutive_legal' => 'Consecutive worked days',
@@ -80,4 +84,10 @@ return [
     'public_holiday' => 'Shift on a public holiday: :day (:name).',
     'public_holiday_action' => 'Leezr applies no holiday rule (closure, premium, solidarity day) without a validated rule: decide under your agreement.',
     'holidays_missing' => 'No public-holiday calendar for :year: holidays cannot be signalled.',
+    'night_daily_max' => 'Night worker: :observed planned on :day, beyond :limit (daily maximum).',
+    'night_daily_max_action' => 'Shorten the day, or rely on the agreement or authorisation that allows it.',
+    'sunday_work' => 'Work planned on Sunday :day: the weekly rest is given on Sunday.',
+    'sunday_work_action' => 'Check the derogation that allows it (agreement, order, derogatory activity) and its counterparts.',
+    'may_first' => 'Work planned on 1 May (:day), a public holiday off.',
+    'may_first_action' => 'Only activities that cannot stop allow it; 1 May worked is paid double.',
 ];

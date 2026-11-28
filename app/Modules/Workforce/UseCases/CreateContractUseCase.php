@@ -92,7 +92,8 @@ class CreateContractUseCase
                 'classification_coefficient' => $terms['classification_coefficient'], 'establishment_id' => $terms['establishment_id'],
                 'category_ref_id' => $terms['category_ref_id'], 'convention_exception_reason' => $conventionCollectiveId ? $terms['convention_exception_reason'] : null,
             ] + (\App\Core\System\SchemaGate::ready('forfaits') ? array_intersect_key($terms, array_flip(['forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period'])) : []) + [
-                'metadata' => $terms['classification'] !== null ? ['classification' => $terms['classification']] : null,
+                // ADR-928 : the written reason of a part time below the minimum duration (L3123-27 / L3123-7) is kept with the contract
+                'metadata' => array_filter(['classification' => $terms['classification'], 'part_time_derogation' => $terms['part_time_derogation'] ?? null], fn ($v) => $v !== null) ?: null,
             ]);
 
             // ADR-922 — the company's VALIDATED convention, translated into the contract : the trial period is prepared when the
@@ -155,6 +156,7 @@ class CreateContractUseCase
         }
 
         return [
+            'part_time_derogation' => $str('part_time_derogation', 500), // ADR-928
             'time_basis' => $workModelKey === 'horaire' ? $basis : null,
             // Lot 4 — the contractual reference period / volume of a package (entered from the agreement, never a legal value)
             'forfait_reference_start' => $workModelKey === 'forfait_jours' && isset($terms['forfait_reference_start']) && preg_match('/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/', (string) $terms['forfait_reference_start']) ? $terms['forfait_reference_start'] : null,
@@ -196,18 +198,10 @@ class CreateContractUseCase
                 throw new \DomainException(__('contracts.trial_above_convention', ['date' => $trial['max_end'], 'reference' => $trial['reference']]));
             }
         }
-        $min = $params->minimumWage($company, $contract, $contract->classification_coefficient, $startDate);
-        if (($min['status'] ?? null) === 'applicable' && $min['cents']) {
-            // compared per hour : the table's unit and the contract's hours, with the Market's legal week (data, never coded)
-            $legal = \App\Modules\Workforce\Counting\CountingRules::hours(\App\Modules\Workforce\Counting\CountingRules::read($company, $contract, $startDate, 'weekly_hours_legal'));
-            $hoursYear = fn (?float $weekly) => $weekly ? $weekly * 52 : null;
-            $minHourly = match ($min['kind']) { 'hourly' => $min['cents'], 'monthly' => $legal ? $min['cents'] * 12 / $hoursYear($legal) : null, 'annual' => $legal ? $min['cents'] / $hoursYear($legal) : null, default => null };
-            $paidHourly = $compensationType === 'hourly' ? $hourlyRateCents : ($compensationType === 'monthly' && $baseSalaryCents && $weeklyHours ? $baseSalaryCents * 12 / $hoursYear($weeklyHours) : null);
-            if ($minHourly !== null && $paidHourly !== null && $paidHourly + 0.5 < $minHourly) {
-                throw new \DomainException(__('contracts.below_conventional_minimum', ['coefficient' => $contract->classification_coefficient,
-                    'minimum' => number_format($minHourly / 100, 2, ',', ' '), 'reference' => $min['reference']]));
-            }
-        }
+        // ADR-928 — the same pay / part-time / package controls as an amendment
+        \App\Modules\Workforce\Compliance\ContractCompliance::pay($company, $contract, $startDate, $compensationType, $baseSalaryCents, $hourlyRateCents, $weeklyHours);
+        \App\Modules\Workforce\Compliance\ContractCompliance::partTime($company, $contract, $startDate, $weeklyHours, $contract->metadata['part_time_derogation'] ?? null);
+        \App\Modules\Workforce\Compliance\ContractCompliance::forfait($company, $contract, $startDate, $contract->forfait_days ? (int) $contract->forfait_days : null);
 
         return $probationEndDate;
     }

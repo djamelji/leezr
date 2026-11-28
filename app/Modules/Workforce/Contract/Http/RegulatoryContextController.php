@@ -23,7 +23,8 @@ class RegulatoryContextController extends Controller
 
     public function confirm(Request $request, int $employeeId, int $contractId, ContractTermsConfirmation $service): JsonResponse
     {
-        $data = $request->validate(['time_basis' => 'nullable|in:full_time,part_time', 'establishment_id' => 'nullable|integer', 'category_ref_id' => 'nullable|integer']);
+        $data = $request->validate(['time_basis' => 'nullable|in:full_time,part_time', 'establishment_id' => 'nullable|integer', 'category_ref_id' => 'nullable|integer',
+            'population' => 'nullable|array:staff_group,driving_job,night_work']); // ADR-928 : values checked by the service
         $contract = EmploymentContract::withoutGlobalScopes()->where('company_id', $request->attributes->get('company_id'))->where('employee_id', $employeeId)->findOrFail($contractId);
 
         return response()->json(['contract' => $service->confirm($contract, $data, $request->user())->only(['id', 'time_basis', 'establishment_id', 'category_ref_id'])]);

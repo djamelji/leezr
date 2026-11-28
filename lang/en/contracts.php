@@ -17,4 +17,9 @@ return [
     // ADR-922
     'trial_above_convention' => "The trial period exceeds the maximum of your agreement (ending :date at the latest — :reference).",
     'below_conventional_minimum' => "The pay is below your agreement's minimum for coefficient :coefficient (:minimum per hour — :reference).",
+    'unknown_population_value' => 'Unknown value.',
+    'below_legal_minimum_wage' => 'Pay below the legal minimum wage (:minimum € per hour, :reference).',
+    'part_time_below_minimum' => 'Part time of :hours h below the minimum duration (:minimum h): give the employee\'s written request or the applicable derogation.',
+    'forfait_days_above_max' => 'Days package of :days days above the :max days ceiling (:reference).',
+    'notice_shortened' => 'The applicable notice runs until :date: state whether it is gross misconduct, a waiver by the employer (notice paid) or an agreement of both parties.',
 ];

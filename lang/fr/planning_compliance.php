@@ -60,6 +60,10 @@ return [
         'to_complete' => 'Non configurée',
     ],
     'checks' => [
+        'night_daily_max' => 'Durée quotidienne (travailleur de nuit)',
+        'sunday_work' => 'Repos dominical',
+        'may_first' => '1er mai',
+
         'public_holiday' => 'Jour férié',
         'daily_rest' => 'Repos quotidien',
         'daily_max' => 'Durée quotidienne maximale',
@@ -89,4 +93,10 @@ return [
     'public_holiday' => 'Créneau un jour férié : :day (:name).',
     'public_holiday_action' => 'Leezr n\'applique aucune règle de jour férié (chômage, majoration, journée de solidarité) faute de règle validée : décidez selon votre convention.',
     'holidays_missing' => 'Calendrier des jours fériés non renseigné pour :year : les jours fériés ne peuvent pas être signalés.',
+    'night_daily_max' => 'Travailleur de nuit : :observed planifiées le :day, au-delà de :limit (durée maximale quotidienne).',
+    'night_daily_max_action' => 'Réduisez la journée, ou appuyez-vous sur l\'accord ou l\'autorisation qui permet de dépasser cette durée.',
+    'sunday_work' => 'Travail planifié le dimanche :day : le repos hebdomadaire est donné le dimanche.',
+    'sunday_work_action' => 'Vérifiez la dérogation qui l\'autorise (accord, arrêté, activité dérogatoire) et ses contreparties.',
+    'may_first' => 'Travail planifié le 1er mai (:day), jour férié chômé.',
+    'may_first_action' => 'Seules les activités qui ne peuvent interrompre le travail l\'autorisent ; le 1er mai travaillé est payé double.',
 ];

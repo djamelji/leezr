@@ -226,6 +226,12 @@ class ComputePayrollUseCase
                     if (! $c4 || ! $pr || $pr['minutes'] <= 0 || $pr['status'] === 'none') {
                         continue;
                     }
+                    if ($pr['status'] === 'rest_due') { // ADR-928 : a rest owed (convention), said with its minutes — no amount, no block
+                        $lineAnomalies[] = ['type' => 'night_rest_due', 'severity' => 'info', 'kind' => $kind, 'minutes' => $pr['minutes'], 'rest_minutes' => $pr['rest_minutes'],
+                            'message' => __('time_policy.payroll_night_rest_due', ['hours' => round($pr['rest_minutes'] / 60, 2)])];
+
+                        continue;
+                    }
                     if ($pr['status'] === 'computed') {
                         $premiumParts[$kind] = ['minutes' => $pr['minutes'], 'tranches' => $pr['tranches'] ?? [['rate_bps' => (int) $pr['rate_bps'], 'minutes' => $pr['minutes']]], 'origin' => $pr['origin']];
                     } else {
@@ -422,6 +428,12 @@ class ComputePayrollUseCase
                     $dailyDeductionRate = (int) round($baseSalaryCents / $workingDaysPerMonth);
                 }
                 $unpaidLeaveDeductionCents = (int) round($unpaidLeaveDays * $dailyDeductionRate);
+
+                // ADR-928 — the annual overtime quota (validated) : hours of the year beyond it open a mandatory rest (validated
+                // percentage by headcount). A rest right and an information duty (CSE) : said on the line, never an amount
+                if ($c4) {
+                    $lineAnomalies = array_merge($lineAnomalies, \App\Modules\Workforce\Payroll\OvertimeQuota::assess($run, $employee, $contract, $c4Tranches));
+                }
 
                 // ADR-925 — premiums at their validated rate (tranches : e.g. 0 % ordinary holidays, 100 % on the 1st of May)
                 $premiumsCents = 0;

@@ -163,6 +163,16 @@ final class FrLabourCode
                 return $m ? [['start' => '06-01'], ['R3141-4' => $m[0]]] : null;
             }, ['start' => 'supplementary'], 'date', 'À défaut d\'accord (L3141-10).', ['Professions affiliées à une caisse de congés : 1er avril'], ['leave_accrual']),
 
+            // ADR-928 — the legal minimum notice of a dismissal (not for gross misconduct) by seniority ; below 6 months : none set by law
+            self::def('dismissal_notice_min', ['L1234-1'], function ($t) use ($n) {
+                $a = self::match($t['L1234-1'], '/comprise entre six mois et moins de deux ans, à un préavis d\'(un) mois/');
+                $b = self::match($t['L1234-1'], '/d\'au moins deux ans, à un préavis de ([a-zà-ü\- ]+?) mois/');
+                $g = self::match($t['L1234-1'], '/Lorsque le licenciement n\'est pas motivé par une faute grave/');
+
+                return $a && $b && $g ? [['tiers' => [['from_months' => 6, 'to_months' => 24, 'months' => $n($a[1])], ['from_months' => 24, 'to_months' => null, 'months' => $n($b[1])]], 'not_for' => ['gross_misconduct']],
+                    ['L1234-1' => $b[0]]] : null; // one grounded excerpt per article ; the three sentences are matched above
+            }, ['tiers' => 'floor'], 'months', 'Licenciement (hors faute grave) ; la convention, le contrat ou l\'usage peuvent être plus favorables.', ['Moins de 6 mois : convention, accord ou usage'], ['end_of_contract']),
+
             // ADR-926.1 — the acquired right is rounded UP to a whole day once, when the acquisition period is closed
             self::def('leave_rounding', ['L3141-7'], function ($t) {
                 $m = self::match($t['L3141-7'], '/n\'est pas un nombre entier, la durée du congé est portée au nombre entier immédiatement supérieur/');

@@ -5180,7 +5180,21 @@
       "terminated": "Fin de collaboration enregistrée.",
       "nothingToRequest": "Toutes les pièces sont déjà demandées ou fournies.",
       "noDocumentToSignTitle": "Aucun document à faire signer",
-      "noDocumentToSign": "Cette personne n'a pas de document en attente de signature. Générez d'abord le document à signer, par exemple son contrat."
+      "noDocumentToSign": "Cette personne n'a pas de document en attente de signature. Générez d'abord le document à signer, par exemple son contrat.",
+      "endKindLabel": "Type de fin",
+      "endKind": {
+        "resignation": "Démission",
+        "dismissal": "Licenciement",
+        "other": "Autre (fin de CDD, rupture conventionnelle…)"
+      },
+      "notifiedAt": "Date de notification",
+      "noticeDecisionLabel": "Préavis non effectué",
+      "noticeDecision": {
+        "gross_misconduct": "Faute grave (pas de préavis)",
+        "waived_by_employer": "Dispensé par l'employeur (préavis payé)",
+        "agreed_by_both": "Accord des deux parties"
+      },
+      "noticeDecisionHint": "À indiquer seulement si la date de fin est antérieure à la fin du préavis."
     },
     "add": {
       "title": "Ajouter une personne",
@@ -17029,5 +17043,46 @@
     "adopt": "Adopter",
     "adopted": "Base adoptée ; {n} solde(s) converti(s).",
     "moreFavourable": "Votre droit actuel ({current} jours par an) est plus favorable que la règle ({legal}) : choisissez « Notre droit annuel » pour le conserver."
+  },
+  "popc": {
+    "title": "Situation pour la convention",
+    "confirm": "Confirmer",
+    "correct": "Corriger",
+    "proposal": "Proposé d'après le planning : {v}",
+    "status": {
+      "confirmed": "Confirmé",
+      "deduced": "Déduit",
+      "toComplete": "À préciser"
+    },
+    "keys": {
+      "staff_group": "Personnel",
+      "driving_job": "Emploi de conduite",
+      "night_work": "Travail de nuit au contrat",
+      "sub_sector": "Sous-secteur",
+      "territory": "Territoire"
+    },
+    "values": {
+      "roulant": "Roulant",
+      "sedentaire": "Sédentaire",
+      "grand_routier": "Grand routier / longue distance",
+      "courte_distance": "Courte distance",
+      "autre": "Autre conduite",
+      "contractual": "Prévu au contrat",
+      "none": "Non prévu (exceptionnel)"
+    },
+    "source": {
+      "function": "d'après la fonction « {detail} »",
+      "classification": "fonction « {detail} » de la classification",
+      "declared": "déclaré",
+      "confirmed": "confirmé par les RH",
+      "company_or_establishment": "réglage de la convention de l'entreprise ou de l'établissement",
+      "establishment": "établissement de rattachement"
+    },
+    "partTimeDerogation": "Motif de la durée réduite (si moins de 24 h)",
+    "partTimeDerogationHint": "Demande écrite et motivée du salarié, ou dérogation applicable : exigée en dessous de la durée minimale.",
+    "where": {
+      "sub_sector": "À déclarer une fois pour l'entreprise : Paramètres RH › Convention (sous-secteur), ou sur l'établissement.",
+      "territory": "À déclarer sur l'établissement de rattachement (territoire)."
+    }
   }
 }

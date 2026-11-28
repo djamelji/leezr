@@ -65,6 +65,7 @@ final class AmendmentService
                 throw new AmendmentException(__('amendments.nothing_changes'), 'changes');
             }
             $this->assertNoConflictingOpenAmendment($contract, array_column($normalized, 'field'), $day, null);
+            $this->assertCompliant($contract, $situation, $normalized, $day, $reason);
 
             $amendment = Amendment::withoutGlobalScopes()->create([
                 'company_id' => $contract->company_id, 'contract_id' => $contract->id, 'employee_id' => $contract->employee_id,
@@ -359,6 +360,30 @@ final class AmendmentService
             'professional_category', 'classification_coefficient' => trim($after),
             default => $after,
         };
+    }
+
+    /** ADR-928 — the RESULTING terms pass the same contractual controls as a new contract (pay, part time, package) */
+    private function assertCompliant(EmploymentContract $contract, array $situation, array $normalized, CarbonImmutable $day, ?string $reason): void
+    {
+        $after = array_merge((array) $situation['values'], array_column($normalized, 'after', 'field'));
+        $changed = array_column($normalized, 'field');
+        $result = (clone $contract)->forceFill(array_intersect_key($after, array_flip(Amendment::FROZEN_CONTRACT_FIELDS)));
+        $company = \App\Core\Models\Company::find($contract->company_id);
+        try {
+            if (array_intersect($changed, ['base_salary_cents', 'hourly_rate_cents', 'compensation_type', 'weekly_hours', 'classification_coefficient', 'category_ref_id']) !== []) {
+                \App\Modules\Workforce\Compliance\ContractCompliance::pay($company, $result, $day->toDateString(), (string) ($after['compensation_type'] ?? 'monthly'),
+                    isset($after['base_salary_cents']) ? (int) $after['base_salary_cents'] : null, isset($after['hourly_rate_cents']) ? (int) $after['hourly_rate_cents'] : null,
+                    isset($after['weekly_hours']) ? (float) $after['weekly_hours'] : null);
+            }
+            if (array_intersect($changed, ['weekly_hours', 'time_basis']) !== []) {
+                \App\Modules\Workforce\Compliance\ContractCompliance::partTime($company, $result, $day->toDateString(), isset($after['weekly_hours']) ? (float) $after['weekly_hours'] : null, $reason);
+            }
+            if (in_array('forfait_days', $changed, true)) {
+                \App\Modules\Workforce\Compliance\ContractCompliance::forfait($company, $result, $day->toDateString(), isset($after['forfait_days']) ? (int) $after['forfait_days'] : null);
+            }
+        } catch (\DomainException $e) {
+            throw new AmendmentException($e->getMessage(), 'changes');
+        }
     }
 
     private function same(mixed $a, mixed $b): bool

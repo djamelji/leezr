@@ -220,6 +220,10 @@ class AppServiceProvider extends ServiceProvider
         // ADR-921 — a copy received from the convention becomes « overridden » as soon as the company edits it
         \App\Core\Workforce\JobRole::observe(\App\Modules\Workforce\Conventions\ConventionCopyProvenance::class);
         \App\Core\Workforce\LeaveType::observe(\App\Modules\Workforce\Conventions\ConventionCopyProvenance::class);
+        // ADR-928 — the deduced population (function, classification, contract) is re-read after any of them changes
+        foreach ([\App\Core\Workforce\Employee::class, \App\Core\Workforce\JobRole::class, \App\Core\Workforce\EmploymentContract::class, \App\Core\Workforce\ConventionCollectiveRule::class] as $m) {
+            $m::saved(fn () => \App\Core\Workforce\Conventions\PopulationInference::flush());
+        }
         // ADR-918.1 — a module activated later : the convention presets it makes usable are proposed (never written)
         \Illuminate\Support\Facades\Event::listen(
             \App\Core\Events\ModuleEnabled::class,

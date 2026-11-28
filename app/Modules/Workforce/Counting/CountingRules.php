@@ -20,6 +20,11 @@ final class CountingRules
     /** @return array{usable: bool, value: mixed, status: string, layer: ?string, reference: ?string, effective_from: ?string} */
     public static function read(Company $company, ?EmploymentContract $contract, string $date, string $key): array
     {
+        // ADR-928 — an equivalence regime (e.g. driving staff of road transport) replaces the legal duration as the overtime
+        // threshold for the population it covers ; a person it MAY cover whose job is unknown : unknown (never 35 h assumed)
+        if ($key === 'weekly_hours_legal' && ($eq = self::equivalence($company, $contract, $date)) !== null) {
+            return $eq;
+        }
         $applicable = ApplicableConvention::resolve($company, $contract);
         if ($applicable['id'] ?? null) {
             $rules = ConventionPopulation::inScope(ConventionCollectiveRule::where('convention_collective_id', $applicable['id'])->domain('workforce')->forRule($key)->activeAt($date)->get(), $company, $contract); // ADR-927
@@ -50,6 +55,60 @@ final class CountingRules
 
         return ['usable' => $status === 'validated', 'value' => $m->value, 'status' => $status, 'layer' => 'market', 'reference' => $m->reference,
             'effective_from' => $m->effective_from?->toDateString()];
+    }
+
+    private static function equivalence(Company $company, ?EmploymentContract $contract, string $date): ?array
+    {
+        $m = $company->market_key ? MarketRuleSet::applicable($company->market_key, 'workforce', 'weekly_hours_equivalence', $date) : null;
+        if (! $m) {
+            return null;
+        }
+        $profile = ConventionPopulation::profile($contract, $company);
+        $dims = ['sub_sectors' => 'sub_sector', 'staff_groups' => 'staff_group', 'driving_jobs' => 'driving_job'];
+        $unknown = false;
+        $idcc = ($id = ApplicableConvention::resolve($company, $contract)['id'] ?? null) ? \App\Core\Workforce\ConventionCollective::whereKey($id)->value('idcc') : null;
+        foreach ((array) ($m->value['regimes'] ?? []) as $regime) {
+            // a regime limited to conventions (e.g. road transport, IDCC 16) never concerns the others — not even « unknown »
+            if (isset($regime['conventions']) && ! in_array((string) $idcc, array_map('strval', (array) $regime['conventions']), true)) {
+                continue;
+            }
+            $match = true;
+            foreach ($dims as $dim => $pk) {
+                if (! isset($regime[$dim])) {
+                    continue;
+                }
+                $have = $profile[$pk] ?? null;
+                if ($have === null) {
+                    $unknown = $unknown || self::mayConcern($regime, $profile, $dims);
+                    $match = false;
+                    break;
+                }
+                if (! in_array(mb_strtolower((string) $have), array_map('mb_strtolower', (array) $regime[$dim]), true)) {
+                    $match = false;
+                    break;
+                }
+            }
+            if ($match) {
+                $ok = $m->effectiveReviewStatus() === 'validated';
+
+                return ['usable' => $ok, 'value' => $ok ? ['amount' => (float) $regime['weekly_hours'], 'unit' => 'hours'] : null, 'status' => $ok ? 'validated' : $m->effectiveReviewStatus(),
+                    'layer' => 'market', 'reference' => $m->reference, 'effective_from' => $m->effective_from?->toDateString(), 'derived_from' => 'equivalence'];
+            }
+        }
+
+        return $unknown ? ['usable' => false, 'value' => null, 'status' => 'equivalence_regime_unknown', 'layer' => 'market', 'reference' => $m->reference, 'effective_from' => $m->effective_from?->toDateString()] : null;
+    }
+
+    /** every KNOWN dimension of the person matches the regime (so the unknown one decides) */
+    private static function mayConcern(array $regime, array $profile, array $dims): bool
+    {
+        foreach ($dims as $dim => $pk) {
+            if (isset($regime[$dim]) && ($profile[$pk] ?? null) !== null && ! in_array(mb_strtolower((string) $profile[$pk]), array_map('mb_strtolower', (array) $regime[$dim]), true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** ADR-927 — the person's population cannot be told (or two provisions conflict) : unknown, said with its reason. */

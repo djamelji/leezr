@@ -217,6 +217,9 @@ final class PlanningComplianceEngine
             }
         }
 
+        // ── ADR-928 — validated legal rules the planning did not check : a night worker's daily limit, Sunday rest, 1 May ──
+        $this->legalDayChecks($ctx, $add, collect($items)->filter(fn ($i) => $inRange($i['date'])), $company, $first['contract'] ?? null, $zone);
+
         // ── reference weeks : weekly maximum, weekly rest, worked days, rolling average ──
         $ref = $this->referencePeriod($company, $toD, $first['contract']);
         if ($ref === null) {
@@ -602,6 +605,41 @@ final class PlanningComplianceEngine
     }
 
     /** A rule usable for a check : a value, else reported « not verifiable » (never presumed). Records its review status. */
+    /**
+     * ADR-928 — warnings only (derogations exist : agreement, prefectoral or mayoral decision, continuous activity) :
+     *  - a night worker (contract clause declared / confirmed) planned beyond the validated daily maximum of night workers ;
+     *  - a shift on a Sunday when Sunday is the validated weekly rest day ;
+     *  - a shift on 1 May, the validated public holiday off.
+     * Read with the person's population, territory and date ; a rule not validated says nothing.
+     */
+    private function legalDayChecks(\stdClass $ctx, \Closure $add, $items, Company $company, $contract, string $zone): void
+    {
+        $read = fn (string $key, string $date) => \App\Modules\Workforce\Counting\CountingRules::read($company, $contract, $date, $key);
+        $rule = fn (array $r, string $label) => ['label' => $label, 'value' => $r['value'], 'source' => $r['layer'] === 'convention' ? 'convention' : 'market_law', 'reference' => $r['reference'],
+            'review_status' => $r['status'], 'population' => null, 'origin' => __('planning_compliance.origin.'.($r['layer'] === 'convention' ? 'convention' : 'market_law')), 'derogation' => null];
+        $nightWorker = (\App\Core\Workforce\Conventions\ConventionPopulation::profile($contract, $company)['night_work'] ?? null) === 'contractual';
+        foreach ($items->groupBy('date') as $date => $day) {
+            $d = CarbonImmutable::parse($date, $zone);
+            if ($nightWorker && ($r = $read('night_daily_hours_max', $date))['usable']) {
+                $limit = (int) round(((float) $r['value']['amount']) * 60);
+                $sum = (int) $day->sum('work');
+                if ($sum > $limit) {
+                    $add(['check' => 'night_daily_max', 'severity' => self::WARNING, 'kind' => 'rule', 'dates' => [$date], 'observed' => $sum, 'limit' => $limit, 'shift_ids' => $day->pluck('id')->all(),
+                        'rule' => $rule($r, __('planning_compliance.checks.night_daily_max')), 'message' => __('planning_compliance.night_daily_max', ['day' => $this->day($date, $zone), 'observed' => $this->hm($sum), 'limit' => $this->hm($limit)]),
+                        'action' => __('planning_compliance.night_daily_max_action')]);
+                }
+            }
+            if ($d->dayOfWeek === 0 && ($r = $read('sunday_rest', $date))['usable'] && ($r['value']['day'] ?? null) === 'sunday') {
+                $add(['check' => 'sunday_work', 'severity' => self::WARNING, 'kind' => 'rule', 'dates' => [$date], 'observed' => (int) $day->sum('work'), 'limit' => 0, 'shift_ids' => $day->pluck('id')->all(),
+                    'rule' => $rule($r, __('planning_compliance.checks.sunday_work')), 'message' => __('planning_compliance.sunday_work', ['day' => $this->day($date, $zone)]), 'action' => __('planning_compliance.sunday_work_action')]);
+            }
+            if (substr($date, 5) === '05-01' && ($r = $read('holiday_may_first_off', $date))['usable']) {
+                $add(['check' => 'may_first', 'severity' => self::WARNING, 'kind' => 'rule', 'dates' => [$date], 'observed' => (int) $day->sum('work'), 'limit' => 0, 'shift_ids' => $day->pluck('id')->all(),
+                    'rule' => $rule($r, __('planning_compliance.checks.may_first')), 'message' => __('planning_compliance.may_first', ['day' => $this->day($date, $zone)]), 'action' => __('planning_compliance.may_first_action')]);
+            }
+        }
+    }
+
     private function has(\stdClass $ctx, string $check, ?array $r): bool
     {
         if (($r['value'] ?? null) === null || ! is_numeric($r['value'])) {

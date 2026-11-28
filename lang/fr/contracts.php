@@ -17,4 +17,9 @@ return [
     // ADR-922
     'trial_above_convention' => "La période d'essai dépasse le maximum prévu par votre convention (fin au plus tard le :date — :reference).",
     'below_conventional_minimum' => "La rémunération est inférieure au minimum de votre convention pour le coefficient :coefficient (:minimum par heure — :reference).",
+    'unknown_population_value' => 'Valeur non reconnue.',
+    'below_legal_minimum_wage' => 'Rémunération inférieure au salaire minimum légal (:minimum € de l\'heure, :reference).',
+    'part_time_below_minimum' => 'Temps partiel de :hours h inférieur à la durée minimale (:minimum h) : indiquez la demande écrite et motivée du salarié ou la dérogation applicable.',
+    'forfait_days_above_max' => 'Forfait de :days jours supérieur au plafond de :max jours (:reference).',
+    'notice_shortened' => 'Le préavis applicable court jusqu\'au :date : indiquez s\'il s\'agit d\'une faute grave, d\'une dispense par l\'employeur (préavis payé) ou d\'un accord des deux parties.',
 ];

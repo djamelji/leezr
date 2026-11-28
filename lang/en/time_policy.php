@@ -49,4 +49,7 @@ return [
     'payroll_premium_rate_missing' => ':hours h of :kind work without an established rate (no validated rule, or an agreement may provide one): no premium computed; the line must be decided before any final export.',
     'premium_kind' => ['night' => 'night', 'sunday' => 'Sunday', 'holiday' => 'public-holiday'],
     'payroll_below_agreement_scale' => 'These hours lie between the legal duration (35 h) and the agreement scale, which starts higher: equivalence hours for driving staff, overtime for sedentary staff. The regime depends on the job: to decide, never paid by default.',
+    'payroll_night_rest_due' => ':hours h of rest owed for night work (conventional counterpart in rest).',
+    'payroll_quota_exceeded' => 'Annual quota of :quota h exceeded by :beyond h (prior CSE opinion required).',
+    'payroll_quota_rest' => 'Mandatory compensatory rest owed: :rest h (:percent %).',
 ];

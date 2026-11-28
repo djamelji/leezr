@@ -53,7 +53,7 @@ class ConventionCollectiveRule extends Model
      * was reviewed. Anything else is listed by the resolvers as « discarded : not validated », never applied silently.
      */
     /** C2.1 — dimensions a provision may target (anything else in `population` is refused). */
-    public const POPULATION_DIMENSIONS = ['categories', 'work_models', 'time_bases', 'staff_groups', 'night_work', 'sub_sectors', 'territories']; // ADR-927 : + staff, night clause, sub-sector, territory
+    public const POPULATION_DIMENSIONS = ['categories', 'work_models', 'time_bases', 'staff_groups', 'night_work', 'sub_sectors', 'territories', 'driving_jobs']; // ADR-927 / ADR-928 : + staff, night clause, sub-sector, territory
 
     protected static function booted(): void
     {

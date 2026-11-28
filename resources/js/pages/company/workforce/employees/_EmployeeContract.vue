@@ -46,6 +46,7 @@ const formData = ref({
   establishment_id: null,
   category_ref_id: null, // C2.1 — normalized category (what conventional populations target)
   convention_exception_reason: '',
+  part_time_derogation: '', // ADR-928
 })
 
 // C2 — what the form offers : establishments (primary preselected), the company's confirmed convention (default :
@@ -132,7 +133,7 @@ const submitContract = async () => {
       .catch(e => { toast(e?.data?.message || t('common.error'), 'error'); throw e })
     isDrawerOpen.value = false
     // Reset form
-    formData.value = { contract_type: 'cdi', work_model_key: 'horaire', weekly_hours: 35, start_date: '', convention_collective_id: null, compensation_type: 'monthly', base_salary_cents: null, hourly_rate_cents: null, daily_rate_cents: null, time_basis: 'full_time', forfait_days: null, forfait_reference_start: '', forfait_hours_volume: null, forfait_hours_period: null, professional_category: '', classification_coefficient: '', classification: '', establishment_id: null, category_ref_id: null, convention_exception_reason: '' }
+    formData.value = { contract_type: 'cdi', work_model_key: 'horaire', weekly_hours: 35, start_date: '', convention_collective_id: null, compensation_type: 'monthly', base_salary_cents: null, hourly_rate_cents: null, daily_rate_cents: null, time_basis: 'full_time', forfait_days: null, forfait_reference_start: '', forfait_hours_volume: null, forfait_hours_period: null, professional_category: '', classification_coefficient: '', classification: '', establishment_id: null, category_ref_id: null, convention_exception_reason: '', part_time_derogation: '' }
     emit('updated')
   }
   catch { /* message affiché ci-dessus */ }
@@ -482,6 +483,19 @@ const formatSalary = (cents, currency) => {
                 :hint="$t('c2.hints.timeBasis')"
                 persistent-hint
                 data-test="contract-time-basis"
+              />
+            </VCol>
+            <!-- ADR-928 : a part time below the legal minimum needs the employee's written reason (or the derogation) -->
+            <VCol
+              v-if="formData.work_model_key === 'horaire' && formData.time_basis === 'part_time'"
+              cols="12"
+            >
+              <AppTextField
+                v-model="formData.part_time_derogation"
+                :label="$t('popc.partTimeDerogation')"
+                :hint="$t('popc.partTimeDerogationHint')"
+                persistent-hint
+                data-test="contract-part-time-derogation"
               />
             </VCol>
             <VCol

@@ -31954,3 +31954,13 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - Defects fixed from real texts: « 2,5 jours » read 5; forfait-jours rest applied to all; departmental rest applied nationwide; La Réunion ambulance scale applicable to all IDCC 16.
 
 **Consequences.** No migration, no new tab, no second engine. leezr unchanged. Tests `Adr927ConventionExtractionTest` (8); full suite 5328 passed / 13 skipped; build OK. Dossier `docs/bmad/leezr-finition/adr927/`.
+
+## ADR-928 — Operational rules in Planning, Time, Contracts, Leave and Pre-payroll (lot 5 of audit 923, 2026-11-28)
+
+**Decision.**
+- Population deduced, never guessed (`PopulationInference`): driving / sedentary from the function or the convention's classification, driving job from the title, night clause proposed from the planning; declared answers win; memo flushed on any person / function / contract / provision change. A question is asked only when an applicable provision MAY concern the person given what is known; answers confirmed in the existing « Cadre de travail » card (audited). New dimension `driving_jobs`.
+- Controls in existing engines, validated rules only: planning warnings (night worker daily max, Sunday rest, 1 May); `ContractCompliance` at creation and on amendments (conventional minimum + legal minimum wage, part-time minimum with written reason, days-package ceiling); `NoticeControl` at the end of collaboration (max of convention and L1234-1; shortening needs a decision); pre-payroll `OvertimeQuota` (annual quota + mandatory compensatory rest) and night rest owed — information, never amounts, never blocking.
+- Equivalence regime (`weekly_hours_equivalence`, Market, regimes limited by convention / staff / job): overtime threshold for the population covered; legal 25/50 % scale counted beyond the equivalent duration; unknown job → hours beyond 35 h to decide for that person only. Unknown threshold no longer counts hours as normal; full time never read as part time under equivalence.
+- Official rule `dismissal_notice_min` (L1234-1). Equivalence durations: official transport-code source not capturable (Légifrance 403) — entered and validated by the jurist through the existing proposal flow.
+
+**Consequences.** No migration, no new tab. leezr unchanged. Tests `Adr928OperationalControlsTest` (6); full suite 5334 passed / 13 skipped; build OK; clone browser recipe desktop + mobile. Dossier `docs/bmad/leezr-finition/adr928/`.

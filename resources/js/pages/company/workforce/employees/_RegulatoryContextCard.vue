@@ -5,6 +5,7 @@
 // and the access role. HR confirms a proposal once ; any other change is an amendment. Stock components only
 // (VCard, AppDateField, AppStatusChip, VBtn).
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
+import ConventionPopulationPanel from './_ConventionPopulationPanel.vue'
 import { $api } from '@/utils/api'
 import { useCan } from '@/composables/useCan'
 import { useAppToast } from '@/composables/useAppToast'
@@ -136,6 +137,13 @@ const valueText = v => (v && typeof v === 'object' ? (v.amount ?? Object.entries
       v-else
       class="d-flex flex-column gap-4"
     >
+      <!-- ADR-928 : who the person is for the convention (deduced / confirmed / to complete when needed) -->
+      <ConventionPopulationPanel
+        :rows="ctx.population || []"
+        :can-confirm="canConfirm"
+        :busy="busy"
+        @confirm="confirm"
+      />
       <!-- regime -->
       <div data-test="rc-regime">
         <div class="text-caption text-medium-emphasis">

@@ -45,6 +45,22 @@ final class ContractTermsConfirmation
                 }
                 $c->category_ref_id === null ? $set['category_ref_id'] = (int) $terms['category_ref_id'] : throw ValidationException::withMessages(['category_ref_id' => __('contracts.already_set_use_amendment')]);
             }
+            // ADR-928 — who the person is for the convention : a FACT the company declares (it may correct it ; audited)
+            if (! empty($terms['population']) && is_array($terms['population'])) {
+                $meta = (array) ($c->metadata ?? []);
+                $pop = (array) ($meta['population'] ?? []);
+                foreach ($terms['population'] as $k => $v) {
+                    if (! isset(PopulationSituation::VALUES[$k]) || ! in_array($v, PopulationSituation::VALUES[$k], true)) {
+                        throw ValidationException::withMessages(["population.$k" => __('contracts.unknown_population_value')]);
+                    }
+                    $pop[$k] = $v;
+                    $pop['sources'][$k] = 'confirmed';
+                }
+                $pop['confirmed_by'] = $actor->id;
+                $pop['confirmed_at'] = now()->toIso8601String();
+                $meta['population'] = $pop;
+                $set['metadata'] = $meta;
+            }
             if ($set === []) {
                 throw ValidationException::withMessages(['terms' => __('contracts.nothing_to_confirm')]);
             }

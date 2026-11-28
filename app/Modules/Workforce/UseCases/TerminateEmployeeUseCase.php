@@ -9,9 +9,14 @@ use Illuminate\Support\Facades\DB;
 
 class TerminateEmployeeUseCase
 {
-    public function execute(Employee $employee, string $reason, ?Carbon $terminationDate = null): Employee
+    public function execute(Employee $employee, string $reason, ?Carbon $terminationDate = null, array $notice = []): Employee
     {
         $terminationDate ??= now();
+        // ADR-928 — the notice : a resignation / dismissal ending before notified date + notice needs an explicit decision
+        $n = \App\Modules\Workforce\Compliance\NoticeControl::assess($employee, (string) ($notice['end_kind'] ?? 'other'), $notice['notified_at'] ?? null, $terminationDate->toDateString());
+        if ($n['shortened'] && ! in_array($notice['notice_decision'] ?? null, \App\Modules\Workforce\Compliance\NoticeControl::DECISIONS, true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['termination_date' => [__('contracts.notice_shortened', ['date' => $n['required_end']])]]);
+        }
 
         // ADR-772 : les refus métier sont des erreurs explicites (422), plus des exceptions non gérées (500).
         if (! $employee->canTransitionTo(Employee::STATUS_TERMINATED)) {
@@ -20,9 +25,12 @@ class TerminateEmployeeUseCase
             ]);
         }
 
-        return DB::transaction(function () use ($employee, $reason, $terminationDate) {
+        return DB::transaction(function () use ($employee, $reason, $terminationDate, $n, $notice) {
             $employee->transitionTo(Employee::STATUS_TERMINATED);
             $employee->termination_date = $terminationDate;
+            if ($n['status'] !== 'not_applicable') { // the notice computed and the decision taken, kept with the person
+                $employee->metadata = array_merge((array) $employee->metadata, ['termination_notice' => $n + ['decision' => $notice['notice_decision'] ?? null, 'notified_at' => $notice['notified_at'] ?? null]]);
+            }
             $employee->save();
 
             // Terminate current contract if exists

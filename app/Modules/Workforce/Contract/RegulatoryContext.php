@@ -157,6 +157,11 @@ final class RegulatoryContext
         if ($out['classification']['status'] === 'empty') {
             $warnings[] = 'classification_empty';
         }
+        // ADR-928 — who the person is for the convention (deduced / declared / to complete only when needed)
+        $out['population'] = PopulationSituation::of($company, $contract, $day);
+        if (collect($out['population'])->contains('status', 'to_complete')) {
+            $warnings[] = 'population_to_complete';
+        }
         $out['amendments'] = $situation['amendments'];
         $out['warnings'] = array_values(array_unique($warnings));
 

@@ -224,16 +224,10 @@ class EmployeeController extends Controller
         $companyId = $request->attributes->get('company_id');
         $employee = Employee::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
 
-        $validated = $request->validate([
-            'reason' => 'required|string|max:500',
-            'termination_date' => 'nullable|date',
-        ]);
-
-        $employee = app(TerminateEmployeeUseCase::class)->execute(
-            $employee,
-            $validated['reason'],
-            isset($validated['termination_date']) ? Carbon::parse($validated['termination_date']) : null,
-        );
+        $validated = $request->validate(['reason' => 'required|string|max:500', 'termination_date' => 'nullable|date', // ADR-928 : the notice
+            'end_kind' => 'nullable|in:resignation,dismissal,other', 'notified_at' => 'nullable|date', 'notice_decision' => 'nullable|in:gross_misconduct,waived_by_employer,agreed_by_both']);
+        $employee = app(TerminateEmployeeUseCase::class)->execute($employee, $validated['reason'],
+            isset($validated['termination_date']) ? Carbon::parse($validated['termination_date']) : null, array_intersect_key($validated, array_flip(['end_kind', 'notified_at', 'notice_decision'])));
 
         return response()->json($employee);
     }

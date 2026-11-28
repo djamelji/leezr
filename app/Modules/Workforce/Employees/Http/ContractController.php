@@ -64,6 +64,7 @@ class ContractController extends Controller
             'currency' => 'nullable|string|size:3',
             'pay_frequency' => 'nullable|in:monthly,biweekly,weekly',
             'overtime_rate_bps' => 'nullable|integer|min:1|max:10000', // ADR-924 : an explicit contractual rate, or nothing
+            'part_time_derogation' => 'nullable|string|max:500', // ADR-928 : written reason of a part time below the minimum
             'convention_collective_id' => 'nullable|integer|exists:convention_collectives,id',
             'compensation_type' => 'nullable|in:monthly,hourly,daily,piece,mixed',
             'hourly_rate_cents' => 'nullable|integer|min:0',
@@ -109,7 +110,7 @@ class ContractController extends Controller
                 compensationType: $validated['compensation_type'] ?? 'monthly',
                 hourlyRateCents: isset($validated['hourly_rate_cents']) ? (int) $validated['hourly_rate_cents'] : null,
                 dailyRateCents: isset($validated['daily_rate_cents']) ? (int) $validated['daily_rate_cents'] : null,
-                terms: array_intersect_key($validated, array_flip(['time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'classification', 'establishment_id', 'category_ref_id', 'convention_exception_reason'])),
+                terms: array_intersect_key($validated, array_flip(['time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'classification', 'establishment_id', 'category_ref_id', 'convention_exception_reason', 'part_time_derogation'])),
             );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage(), 'errors' => ['start_date' => [$e->getMessage()]]], 422);

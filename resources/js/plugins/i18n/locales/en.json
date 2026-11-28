@@ -5180,7 +5180,21 @@
       "terminated": "End of collaboration recorded.",
       "nothingToRequest": "Every document is already requested or provided.",
       "noDocumentToSignTitle": "No document to sign",
-      "noDocumentToSign": "This person has no document awaiting signature. Generate the document to sign first, for example the contract."
+      "noDocumentToSign": "This person has no document awaiting signature. Generate the document to sign first, for example the contract.",
+      "endKindLabel": "Kind of end",
+      "endKind": {
+        "resignation": "Resignation",
+        "dismissal": "Dismissal",
+        "other": "Other (end of fixed term, mutual agreement…)"
+      },
+      "notifiedAt": "Notification date",
+      "noticeDecisionLabel": "Notice not worked",
+      "noticeDecision": {
+        "gross_misconduct": "Gross misconduct (no notice)",
+        "waived_by_employer": "Waived by the employer (notice paid)",
+        "agreed_by_both": "Agreed by both parties"
+      },
+      "noticeDecisionHint": "Only when the end date is before the end of the notice."
     },
     "add": {
       "title": "Add a person",
@@ -17012,5 +17026,46 @@
     "adopt": "Adopt",
     "adopted": "Basis adopted; {n} balance(s) converted.",
     "moreFavourable": "Your current right ({current} days a year) is more favourable than the rule ({legal}): choose « Our yearly right » to keep it."
+  },
+  "popc": {
+    "title": "Situation for the agreement",
+    "confirm": "Confirm",
+    "correct": "Correct",
+    "proposal": "Proposed from the planning: {v}",
+    "status": {
+      "confirmed": "Confirmed",
+      "deduced": "Deduced",
+      "toComplete": "To specify"
+    },
+    "keys": {
+      "staff_group": "Staff",
+      "driving_job": "Driving job",
+      "night_work": "Night work in the contract",
+      "sub_sector": "Sub-sector",
+      "territory": "Territory"
+    },
+    "values": {
+      "roulant": "Driving staff",
+      "sedentaire": "Sedentary staff",
+      "grand_routier": "Long distance",
+      "courte_distance": "Short distance",
+      "autre": "Other driving",
+      "contractual": "In the contract",
+      "none": "Not in the contract (exceptional)"
+    },
+    "source": {
+      "function": "from the function « {detail} »",
+      "classification": "function « {detail} » of the classification",
+      "declared": "declared",
+      "confirmed": "confirmed by HR",
+      "company_or_establishment": "convention setting of the company or establishment",
+      "establishment": "establishment of attachment"
+    },
+    "partTimeDerogation": "Reason for the reduced duration (below 24 h)",
+    "partTimeDerogationHint": "The employee's written request, or the applicable derogation: required below the minimum duration.",
+    "where": {
+      "sub_sector": "To declare once for the company: HR settings › Agreement (sub-sector), or on the establishment.",
+      "territory": "To declare on the establishment of attachment (territory)."
+    }
   }
 }

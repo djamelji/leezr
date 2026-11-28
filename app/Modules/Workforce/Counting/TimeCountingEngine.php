@@ -70,6 +70,10 @@ final class TimeCountingEngine
             // ADR-927 — a conventional counterpart is valued only when Leezr can apply it as written : paid (never a rest
             // or a choice turned into pay), on the same window as the measured night, without a continuity condition the
             // aggregated minutes cannot prove. Otherwise : to decide, with the precise reason.
+            // ADR-928 — a counterpart in REST is a right to rest, not an amount : computed (minutes due), never paid, never blocking
+            if (($v['form'] ?? 'pay') === 'rest' && ! isset($v['min_continuous_minutes']) && ! (isset($v['window']) && $measure === 'night_minutes' && $this->nightWindowDiffers($company, $contract, $to, (array) $v['window']))) {
+                return ['minutes' => $minutes, 'rate_bps' => (int) ($v['rate_bps'] ?? 0), 'status' => 'rest_due', 'rest_minutes' => (int) round($minutes * ((int) ($v['rate_bps'] ?? 0)) / 10000), 'origin' => self::origin($key, $r)];
+            }
             $reason = match (true) {
                 in_array($v['form'] ?? 'pay', ['rest', 'pay_or_rest'], true) => 'counterpart_form_'.$v['form'],
                 isset($v['min_continuous_minutes']) => 'continuity_unverifiable',
@@ -152,13 +156,30 @@ final class TimeCountingEngine
         $base['contractual_minutes'] = $contractual;
         $base['origins']['weekly_hours_legal'] = self::origin('weekly_hours_legal', $legal);
         if ($threshold === null) {
-            return ['status' => 'unverifiable', 'reasons' => ['weekly_hours_legal_'.$legal['status']], 'normal_minutes' => $worked] + $base;
+            // ADR-928 — the threshold is unknown (e.g. an equivalence regime whose job is not known) : the hours beyond the
+            // Market's legal duration are kept apart, WITHOUT rate (to decide) — never silently counted as normal hours
+            $mr = \App\Core\Markets\MarketRuleSet::applicable((string) $company->market_key, 'workforce', 'weekly_hours_legal', $we->toDateString());
+            $market = $mr && $mr->effectiveReviewStatus() === 'validated' ? CountingRules::hours(['usable' => true, 'value' => $mr->value]) : null; // never a value to review
+            $beyond = $market !== null ? max(0, $worked - (int) round($market * 60)) : 0;
+
+            return ['status' => 'unverifiable', 'reasons' => ['weekly_hours_legal_'.$legal['status']], 'normal_minutes' => $worked - $beyond, 'overtime_minutes' => $beyond,
+                'overtime' => ['minutes' => $beyond, 'tranches' => $beyond > 0 ? [['from' => 0, 'to' => null, 'minutes' => $beyond, 'rate_bps' => null]] : [], 'status' => 'unverifiable']] + $base;
         }
         $thresholdMin = (int) round($threshold * 60);
-        $partTime = $contractual > 0 && $contractual < $thresholdMin;
+        // ADR-928 : part time is what the CONTRACT says (a full time under an equivalence regime is not part time)
+        $partTime = $contract?->time_basis === 'part_time' || ($contract?->time_basis === null && $contractual > 0 && $contractual < $thresholdMin && ($legal['derived_from'] ?? null) !== 'equivalence');
         $overtime = max(0, $worked - $thresholdMin);
         $out = ['status' => 'computed', 'reasons' => [], 'normal_minutes' => $worked - $overtime, 'overtime_minutes' => $overtime] + $base;
         $scale = CountingRules::read($company, $contract, $we->toDateString(), 'overtime_scale');
+        // ADR-928 — the legal scale counts « beyond the legal duration OR the duration considered equivalent » (L3121-36) :
+        // under an equivalence regime its tranches start at the equivalent duration (an agreement scale is read as written)
+        if (($legal['derived_from'] ?? null) === 'equivalence' && $scale['usable'] && $scale['layer'] === 'market') {
+            $base = CountingRules::hours(['usable' => true, 'value' => \App\Core\Markets\MarketRuleSet::applicable($company->market_key, 'workforce', 'weekly_hours_legal', $we->toDateString())?->value]);
+            if ($base !== null) {
+                $shift = $threshold - $base;
+                $scale['value']['tranches'] = array_map(fn ($t) => ['from_hours' => $t['from_hours'] + $shift, 'to_hours' => $t['to_hours'] === null ? null : $t['to_hours'] + $shift] + $t, (array) $scale['value']['tranches']);
+            }
+        }
         $out['origins']['overtime_scale'] = self::origin('overtime_scale', $scale);
         $out['overtime'] = $this->split($overtime, $scale, fn ($t) => [(int) round(((float) $t['from_hours'] - $threshold) * 60), isset($t['to_hours']) && $t['to_hours'] !== null ? (int) round(((float) $t['to_hours'] - $threshold) * 60) : null]);
         if ($overtime > 0 && $out['overtime']['status'] !== 'computed') {

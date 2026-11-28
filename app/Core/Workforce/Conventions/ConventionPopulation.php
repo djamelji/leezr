@@ -21,7 +21,7 @@ final class ConventionPopulation
 {
     /** ADR-927 — population dimensions a provision may target, and the profile key that answers each */
     public const DIMENSIONS = ['categories' => 'category', 'work_models' => 'work_model', 'time_bases' => 'time_basis', 'staff_groups' => 'staff_group', 'night_work' => 'night_work',
-        'sub_sectors' => 'sub_sector', 'territories' => 'territory'];
+        'sub_sectors' => 'sub_sector', 'territories' => 'territory', 'driving_jobs' => 'driving_job'];
 
     /**
      * @return array{category: ?string, work_model: ?string, time_basis: ?string, staff_group: ?string, night_work: ?string}
@@ -40,7 +40,11 @@ final class ConventionPopulation
 
         $territory = $declared['territory'] ?? ($company ? app(\App\Core\Workforce\Services\WorkforceRuleResolver::class)->subdivisionFor($company, $contract) : null);
 
-        return ['staff_group' => $declared['staff_group'] ?? null, 'night_work' => $declared['night_work'] ?? null, 'sub_sector' => $sub, 'territory' => $territory,
+        // ADR-928 — the declared answers, else what Leezr deduces RELIABLY (function, classification) ; unknown stays null
+        $inferred = $contract ? PopulationInference::for($contract, $company) : [];
+
+        return ['staff_group' => $declared['staff_group'] ?? ($inferred['staff_group']['value'] ?? null), 'driving_job' => $declared['driving_job'] ?? ($inferred['driving_job']['value'] ?? null),
+            'night_work' => $declared['night_work'] ?? null, 'sub_sector' => $sub, 'territory' => $territory,
             'category' => $cat ? mb_strtolower($cat) : null, 'work_model' => $contract?->work_model_key, // a package has no full / part time base : « not applicable » (a part-time provision EXCLUDES it, never « unknown »)
             'time_basis' => $contract === null ? null : ($contract->work_model_key === 'horaire' ? $contract->time_basis : 'not_applicable')];
     }

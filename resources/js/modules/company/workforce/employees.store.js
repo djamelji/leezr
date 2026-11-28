@@ -144,10 +144,10 @@ export const useEmployeesStore = defineStore('workforceEmployees', {
       return data
     },
 
-    async terminateEmployee(id, { reason, termination_date }) {
+    async terminateEmployee(id, { reason, termination_date, end_kind, notified_at, notice_decision }) {
       const data = await $api(`/workforce/employees/${id}/terminate`, {
         method: 'POST',
-        body: { reason, termination_date },
+        body: { reason, termination_date, end_kind, notified_at, notice_decision }, // ADR-928
       })
 
       const idx = this._employees.findIndex(e => e.id === id)

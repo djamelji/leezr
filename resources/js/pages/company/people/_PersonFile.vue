@@ -158,7 +158,7 @@ const editPerson = async () => {
 // vient d'une capacité calculée par le serveur (`can.*`) ; l'endpoint la revérifie de toute façon.
 const accessIntent = ref(null)
 const terminateOpen = ref(false)
-const terminateForm = ref({ reason: '', termination_date: '' })
+const terminateForm = ref({ reason: '', termination_date: '', end_kind: 'other', notified_at: '', notice_decision: null }) // ADR-928 : notice
 const terminating = ref(false)
 const isActiveEmployee = computed(() => !!employee.value && !['terminated'].includes(employee.value.status))
 const canDocuments = computed(() => has('documents') && can('documents.view'))
@@ -223,13 +223,14 @@ const menuActions = computed(() => [
   store.can.suspend_access && store.account.state !== 'suspended'
     ? { id: 'suspend', label: t('people.actions.suspend'), icon: 'tabler-lock', danger: true, divider: true, handler: () => { accessIntent.value = 'suspend'; openSection('access') } } : null,
   store.can.edit_hr && isActiveEmployee.value
-    ? { id: 'terminate', label: t('people.actions.terminate'), icon: 'tabler-user-off', danger: true, handler: () => { terminateForm.value = { reason: '', termination_date: '' }; terminateOpen.value = true } } : null,
+    ? { id: 'terminate', label: t('people.actions.terminate'), icon: 'tabler-user-off', danger: true, handler: () => { terminateForm.value = { reason: '', termination_date: '', end_kind: 'other', notified_at: '', notice_decision: null }; terminateOpen.value = true } } : null,
 ].filter(Boolean))
 
 const terminate = async () => {
   terminating.value = true
   try {
-    await employeesStore.terminateEmployee(store.employeeId, { reason: terminateForm.value.reason, termination_date: terminateForm.value.termination_date || undefined })
+    const f = terminateForm.value
+    await employeesStore.terminateEmployee(store.employeeId, { reason: f.reason, termination_date: f.termination_date || undefined, end_kind: f.end_kind, notified_at: f.notified_at || undefined, notice_decision: f.notice_decision || undefined })
     terminateOpen.value = false
     toast(t('people.actions.terminated'), 'success')
     await reload()
@@ -986,6 +987,33 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
               type="date"
               :label="t('people.actions.terminateDate')"
             />
+            <!-- ADR-928 : the kind of end and the notification date give the notice ; a shorter end needs a decision -->
+            <AppSelect
+              v-model="terminateForm.end_kind"
+              class="mt-3"
+              :items="['resignation', 'dismissal', 'other'].map(k => ({ value: k, title: t(`people.actions.endKind.${k}`) }))"
+              :label="t('people.actions.endKindLabel')"
+              data-test="person-terminate-kind"
+            />
+            <template v-if="terminateForm.end_kind !== 'other'">
+              <AppTextField
+                v-model="terminateForm.notified_at"
+                class="mt-3"
+                type="date"
+                :label="t('people.actions.notifiedAt')"
+                data-test="person-terminate-notified"
+              />
+              <AppSelect
+                v-model="terminateForm.notice_decision"
+                class="mt-3"
+                clearable
+                :items="['gross_misconduct', 'waived_by_employer', 'agreed_by_both'].map(k => ({ value: k, title: t(`people.actions.noticeDecision.${k}`) }))"
+                :label="t('people.actions.noticeDecisionLabel')"
+                :hint="t('people.actions.noticeDecisionHint')"
+                persistent-hint
+                data-test="person-terminate-decision"
+              />
+            </template>
           </VCardText>
           <VCardActions>
             <VSpacer />
