@@ -4,7 +4,8 @@ import { useDisplay } from 'vuetify'
 // (validated) or only shown (to verify / to decide), and the control of the software that really uses it. Shared by the
 // Platform (what a company of the trade receives) and the Company (what it has) ; presentation only, no Platform word.
 // ADR-930 : `canReview` shows the reviewer's direct access on a row to verify ; the `actions` slot lets a host add a row action
-const props = defineProps({ data: { type: Object, default: null }, canReview: { type: Boolean, default: false } })
+// ADR-934 : openGroups — the JobDomain shows every family folded
+const props = defineProps({ openGroups: { type: Array, default: () => ['working_time'] }, data: { type: Object, default: null }, canReview: { type: Boolean, default: false } })
 const emit = defineEmits(['review'])
 const { smAndDown } = useDisplay() // ADR-931 : stacked rows on a phone (the table would hide the legal state)
 const { locale } = useI18n()
@@ -76,7 +77,7 @@ const rows = g => props.data?.groups?.[g] || []
     <VExpansionPanels
       v-if="data"
       multiple
-      :model-value="['working_time']"
+      :model-value="openGroups"
     >
       <VExpansionPanel
         v-for="g in GROUPS.filter(x => rows(x).length)"
@@ -104,6 +105,25 @@ const rows = g => props.data?.groups?.[g] || []
             class="ms-1"
           >
             {{ t('complianceConfig.toVerifyCount', { n: rows(g).filter(r => r.status === 'to_review' || r.status === 'to_decide').length }) }}
+          </VChip>
+          <VChip
+            v-if="rows(g).some(r => r.status === 'software_default')"
+            size="x-small"
+            label
+            variant="tonal"
+            class="ms-1"
+          >
+            {{ t('complianceConfig.defaultCount', { n: rows(g).filter(r => r.status === 'software_default').length }) }}
+          </VChip>
+          <VChip
+            v-if="rows(g).some(r => r.status === 'not_set')"
+            size="x-small"
+            label
+            variant="tonal"
+            color="error"
+            class="ms-1"
+          >
+            {{ t('complianceConfig.missingCount', { n: rows(g).filter(r => r.status === 'not_set').length }) }}
           </VChip>
         </VExpansionPanelTitle>
         <VExpansionPanelText>
@@ -175,7 +195,7 @@ const rows = g => props.data?.groups?.[g] || []
                 color="primary"
                 class="px-0"
                 prepend-icon="tabler-gavel"
-                @click="emit('review', p.review)"
+                @click="emit('review', { ...p.review, label: label(p) })"
               >
                 {{ t('complianceConfig.review') }}
               </VBtn>
@@ -254,7 +274,7 @@ const rows = g => props.data?.groups?.[g] || []
                     class="px-0"
                     prepend-icon="tabler-gavel"
                     :data-test="`compliance-review-${p.key}`"
-                    @click="emit('review', p.review)"
+                    @click="emit('review', { ...p.review, label: label(p) })"
                   >
                     {{ t('complianceConfig.review') }}
                   </VBtn>

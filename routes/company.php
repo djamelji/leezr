@@ -1208,6 +1208,9 @@ Route::prefix('workforce/contract')->middleware('company.access:use-module,workf
     Route::post('preview', [$c, 'preview'])->middleware($perm('workforce_contract.generate'));
     Route::post('preview-pdf', [$c, 'previewPdf'])->middleware($perm('workforce_contract.generate')); // W-CONTRACT-2 : aperçu PDF fidèle
     Route::post('generate', [$c, 'generate'])->middleware($perm('workforce_contract.generate'));
+    // ADR-934 — the smart contract of the employee's job function (template, free choice of type, missing information)
+    Route::get('smart', [\App\Modules\Workforce\Contract\Http\SmartContractController::class, 'show'])->middleware($perm('workforce_contract.generate'));
+    Route::post('smart/preview', [\App\Modules\Workforce\Contract\Http\SmartContractController::class, 'preview'])->middleware($perm('workforce_contract.generate'));
 });
 
 // ── Workforce Signature (ADR-651, W-SIGNATURE-1) — module INDÉPENDANT, signe tout doc RH émis ──

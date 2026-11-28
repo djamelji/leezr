@@ -27,17 +27,17 @@ test('A — JobDomain en six onglets, preset publié depuis son onglet', async (
     // ADR-821 (49dd8019) : Général · Modules · Configuration initiale ; ADR-835 added « Champs » (creation fields) : four
     // ADR-918 added « Conventions » (activity codes, conventions of the shared referential, conditional presets) : five
     // ADR-920/921 : seven detailed sections on demand ; the recommended conventions live in « Conventions »
-    await expect(page.locator('[data-test="jd-detail-nav"] [data-test^="jd-tabbtn-"]')).toHaveCount(7, { timeout: 30000 })
+    await expect(page.locator('[data-test^="jd-space-"]')).toHaveCount(5, { timeout: 30000 }) // ADR-934 : five spaces
     await expect(page.locator('[data-test="jd-identity"]')).toBeVisible()
-    await page.locator('[data-test="jd-tabbtn-references"]').click()
+    await page.locator('[data-test="jd-space-rules"]').click()
     await expect(page.locator('[data-test="jd-convention-refs"]')).toContainText('Cadre conventionnel recommandé')
     await expect(page.locator('[data-test="jd-convention-refs"]')).toContainText('ne fixe pas l’organisation du temps de travail')
-    await page.locator('[data-test="jd-tabbtn-general"]').click()
+    await page.locator('[data-test="jd-space-modules"]').click()
     await settle(page)
     await page.screenshot({ path: `${OUT}/jobdomain-general.jpg`, type: 'jpeg', quality: 65 })
 
     // Rôles : création depuis l'onglet (aucun choix de version, aucune association manuelle), puis publication.
-    await page.locator('[data-test="jd-tabbtn-functions"]').click() // ADR-920 : roles in « Fonctions et classifications »
+    await page.locator('[data-test="jd-space-functions"]').click() // ADR-920 : roles in « Fonctions et classifications »
     await page.locator('[data-test="jd-edit-rbac"]').click()
     await expect(page.locator('[data-test="preset-editor"]')).toBeVisible({ timeout: 60000 })
     await page.locator('[data-test="preset-editor-label"] input').fill('Rôles E2E')
@@ -54,14 +54,14 @@ test('A — JobDomain en six onglets, preset publié depuis son onglet', async (
     await settle(page)
     await page.screenshot({ path: `${OUT}/jobdomain-roles-tab.jpg`, type: 'jpeg', quality: 65 })
 
-    await page.locator('[data-test="jd-tabbtn-presets"]').click() // ADR-920 : planning values in « Presets »
+    await page.locator('[data-test="jd-space-rules"]').click() // ADR-920 : planning values in « Presets »
     await expect(page.getByText('Ce ne sont pas des règles de travail')).toBeVisible()
     await page.emulateMedia({ colorScheme: 'dark' })
     await settle(page)
     await page.screenshot({ path: `${OUT}/jobdomain-planning-dark.jpg`, type: 'jpeg', quality: 65 })
     await page.emulateMedia({ colorScheme: 'light' })
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('[data-test="jd-tabbtn-general"]').click()
+    await page.locator('[data-test="jd-space-modules"]').click()
     await settle(page)
     await page.screenshot({ path: `${OUT}/jobdomain-mobile.jpg`, fullPage: true, type: 'jpeg', quality: 65 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)

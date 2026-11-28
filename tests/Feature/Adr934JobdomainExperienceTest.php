@@ -1,0 +1,234 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Company\RBAC\CompanyPermission;
+use App\Company\RBAC\CompanyRole;
+use App\Core\Documents\DocumentTemplate;
+use App\Core\Documents\GeneratedDocument;
+use App\Core\Documents\Services\ConditionalClauses;
+use App\Core\Jobdomains\Jobdomain;
+use App\Core\Models\Company;
+use App\Core\Models\User;
+use App\Core\Presets\JobdomainPresetLink;
+use App\Core\Presets\Preset;
+use App\Core\Workforce\Employee;
+use App\Core\Workforce\EmploymentContract;
+use App\Core\Workforce\JobRole;
+use App\Modules\Workforce\Contract\Services\ContractTemplateService;
+use App\Modules\Workforce\Organization\OrganizationPreset;
+use App\Modules\Workforce\Organization\OrganizationPresetService;
+use App\Platform\Models\PlatformPermission;
+use App\Platform\Models\PlatformRole;
+use App\Platform\Models\PlatformUser;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\ActivatesCompanyModules;
+use Tests\Support\SetsUpCompanyRbac;
+use Tests\TestCase;
+
+/**
+ * ADR-934 — the JobDomain configures the company experience end to end : Platform defines a job function (profile,
+ * requirements on canonical definitions) and its ONE smart contract (common base + conditional clauses per contract type),
+ * publishes them ; a company of the trade receives the function, chooses CDI or CDD freely among the types the template
+ * covers, gets the document composed for its situation, is stopped while mandatory information is missing, keeps its own
+ * personalisation when Platform publishes a new version, and never sees another company's template. Temporary work is
+ * never composed (the agency is the employer).
+ */
+class Adr934JobdomainExperienceTest extends TestCase
+{
+    use \Tests\Support\EnsuresDefaultMarket;
+    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
+
+    private const MODULES = ['workforce', 'workforce_documents', 'workforce_contract'];
+
+    private Jobdomain $jd;
+
+    private PlatformUser $manager;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->ensureDefaultMarket();
+        Storage::fake('local');
+        Notification::fake();
+        $this->seed(\Database\Seeders\PlatformSeeder::class);
+        $this->jd = Jobdomain::where('key', 'logistique')->firstOrFail();
+        $this->jd->update(['default_modules' => self::MODULES]);
+        // the trade's organization and requirements presets (published), as Platform links them
+        JobdomainPresetLink::where('jobdomain_key', 'logistique')->whereIn('kind', ['organization', 'requirements'])->delete();
+        OrganizationPreset::create(['key' => 'logi934_v1', 'family_key' => 'logi934', 'label' => 'Organisation logistique', 'jobdomain_key' => 'logistique', 'version' => 1, 'status' => 'published',
+            'structure' => ['departments' => [['key' => 'exploitation', 'name' => 'Exploitation', 'parent_key' => null]],
+                'job_roles' => [['key' => 'ops_manager', 'title' => 'Responsable d\'exploitation', 'department_key' => 'exploitation']]]]);
+        Preset::create(['key' => 'req934_v1', 'family_key' => 'req934', 'kind' => 'requirements', 'label' => 'Exigences', 'jobdomain_key' => 'logistique', 'version' => 1, 'status' => 'published', 'revision' => 0,
+            'content' => ['items' => [['kind' => 'document', 'code' => 'id_card', 'level' => 'configurable_required', 'subject' => 'person', 'order' => 0]]]]);
+        JobdomainPresetLink::create(['jobdomain_key' => 'logistique', 'kind' => 'organization', 'family_key' => 'logi934', 'sort_order' => 3]);
+        JobdomainPresetLink::create(['jobdomain_key' => 'logistique', 'kind' => 'requirements', 'family_key' => 'req934', 'sort_order' => 2]);
+        $this->manager = $this->operator(['manage_jobdomains', 'view_jobdomains'], 'trade');
+    }
+
+    private function operator(array $perms, string $key): PlatformUser
+    {
+        $role = PlatformRole::create(['key' => $key, 'name' => ucfirst($key)]);
+        $role->permissions()->sync(PlatformPermission::whereIn('key', $perms)->pluck('id')->all());
+        $u = PlatformUser::create(['first_name' => $key, 'last_name' => 'Op', 'email' => $key.'@test.com', 'password' => 'P@ssw0rd!Strong']);
+        $u->roles()->attach($role->id);
+
+        return $u;
+    }
+
+    private function platform(): static
+    {
+        return $this->actingAs($this->manager, 'platform');
+    }
+
+    /** Platform : the « Chauffeur-livreur » function, its requirement, its smart contract published (CDI + CDD) */
+    private function configureTrade(): DocumentTemplate
+    {
+        $this->platform()->putJson("/api/platform/jobdomains/{$this->jd->id}/functions", ['departments' => [['key' => 'exploitation', 'name' => 'Exploitation']],
+            'functions' => [
+                ['key' => 'ops_manager', 'title' => 'Responsable d\'exploitation', 'department_key' => 'exploitation', 'category' => 'agent_maitrise'],
+                ['key' => 'chauffeur_livreur', 'title' => 'Chauffeur-livreur', 'department_key' => 'exploitation', 'category' => 'ouvrier', 'coefficient' => '138M', 'staff_group' => 'roulant',
+                    'activities' => ['driving'], 'access_role' => 'driver', 'requirements' => [['kind' => 'document', 'code' => 'driving_license']]],
+            ]])->assertOk()->assertJsonPath('draft', true);
+        $this->platform()->postJson("/api/platform/jobdomains/{$this->jd->id}/functions/publish")->assertOk()->assertJsonPath('draft', false);
+        $tpl = $this->platform()->postJson("/api/platform/jobdomains/{$this->jd->id}/functions/chauffeur_livreur/contract")->assertOk()->json();
+        $this->assertSame(['chauffeur_livreur'], $tpl['function_keys']);
+        $this->platform()->postJson("/api/platform/contract-templates/{$tpl['id']}/publish")->assertOk();
+
+        return DocumentTemplate::findOrFail($tpl['id']);
+    }
+
+    private function company(string $slug): array
+    {
+        $company = Company::create(['name' => $slug, 'slug' => $slug, 'jobdomain_key' => 'logistique', 'plan_key' => 'pro', 'address_street' => '1 rue Test', 'address_postal_code' => '75001', 'address_city' => 'Paris']);
+        $this->activateCompanyModules($company);
+        foreach (self::MODULES as $m) {
+            \App\Core\Modules\CompanyModuleActivationReason::firstOrCreate(['company_id' => $company->id, 'module_key' => $m], ['reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT]);
+        }
+        $admin = $this->setUpCompanyRbac($company);
+        $owner = User::factory()->create();
+        $company->memberships()->create(['user_id' => $owner->id, 'role' => 'owner', 'company_role_id' => $admin->id]);
+        OrganizationPresetService::apply($company); // what the trade gives at creation
+
+        return [$company, $owner];
+    }
+
+    private function hire(Company $company, string $type, array $over = []): Employee
+    {
+        $role = JobRole::withoutGlobalScopes()->where('company_id', $company->id)->where('preset_item_key', 'chauffeur_livreur')->firstOrFail();
+        $e = Employee::withoutGlobalScopes()->create(['company_id' => $company->id, 'first_name' => 'Léa', 'last_name' => 'Martin', 'status' => 'active', 'hire_date' => '2027-01-04',
+            'employee_number' => 'E'.uniqid(), 'job_role_id' => $role->id]);
+        EmploymentContract::withoutGlobalScopes()->create(array_merge(['company_id' => $company->id, 'employee_id' => $e->id, 'contract_type' => $type, 'work_model_key' => 'horaire',
+            'weekly_hours' => 35, 'time_basis' => 'full_time', 'start_date' => '2027-01-04', 'status' => 'draft', 'is_current' => true, 'professional_category' => 'ouvrier', 'classification_coefficient' => '138M'], $over));
+
+        return $e;
+    }
+
+    private function as(User $u, Company $c): static
+    {
+        return $this->actingAs($u, 'web')->withHeaders(['X-Company-Id' => (string) $c->id]); // the Platform calls switched the default guard
+    }
+
+    public function test_conditional_clauses_compose_one_template_per_situation(): void
+    {
+        $tpl = '{{#if contract.contract_type == cdd}}CDD{{#if !contract.cdd_reason}}-sans-motif{{/if}}{{else}}CDI{{/if}}|{{#if contract.contract_type in stage,alternance}}formation{{/if}}';
+        $this->assertSame('CDI|', ConditionalClauses::compose($tpl, ['contract.contract_type' => 'cdi']));
+        $this->assertSame('CDD-sans-motif|', ConditionalClauses::compose($tpl, ['contract.contract_type' => 'cdd']));
+        $this->assertSame('CDD|', ConditionalClauses::compose($tpl, ['contract.contract_type' => 'cdd', 'contract.cdd_reason' => 'remplacement']));
+        $this->assertSame('CDI|formation', ConditionalClauses::compose($tpl, ['contract.contract_type' => 'stage']));
+    }
+
+    public function test_platform_configures_a_function_and_its_smart_contract_once(): void
+    {
+        $this->configureTrade();
+        $f = collect($this->platform()->getJson("/api/platform/jobdomains/{$this->jd->id}/functions")->assertOk()->json('functions'))->keyBy('key');
+        $this->assertSame(['ouvrier', '138M', 'roulant', 'driver'], [$f['chauffeur_livreur']['category'], $f['chauffeur_livreur']['coefficient'], $f['chauffeur_livreur']['staff_group'], $f['chauffeur_livreur']['access_role']]);
+        $this->assertSame([['kind' => 'document', 'code' => 'driving_license', 'level' => 'default']], $f['chauffeur_livreur']['requirements'], 'requirement on the canonical document, scoped to the function');
+        $this->assertSame(['cdi', 'cdd'], $f['chauffeur_livreur']['contract']['contract_types']);
+        $this->assertNull($f['ops_manager']['contract'], 'a function without template is said');
+        // one template only, whatever the number of contract types ; previewed per situation
+        $id = $f['chauffeur_livreur']['contract']['id'];
+        $cdi = $this->platform()->postJson('/api/platform/contract-templates/preview-pdf', ['template_id' => $id, 'format' => 'html', 'situation' => ['contract.contract_type' => 'cdi']])->json('html');
+        $cdd = $this->platform()->postJson('/api/platform/contract-templates/preview-pdf', ['template_id' => $id, 'format' => 'html', 'situation' => ['contract.contract_type' => 'cdd', 'contract.cdd_reason' => 'Remplacement']])->json('html');
+        $this->assertStringContainsString('durée indéterminée', $cdi);
+        $this->assertStringNotContainsString('motif suivant', $cdi);
+        $this->assertStringContainsString('durée déterminée', $cdd);
+        $this->assertStringContainsString('Remplacement', $cdd);
+        $this->assertSame(1, DocumentTemplate::whereNull('company_id')->where('code', 'contract_logistique_chauffeur_livreur')->count());
+        // permissions : a trade reader reads, never writes
+        $reader = $this->operator(['view_jobdomains'], 'reader');
+        $this->actingAs($reader, 'platform')->getJson("/api/platform/jobdomains/{$this->jd->id}/functions")->assertOk();
+        $this->actingAs($reader, 'platform')->putJson("/api/platform/jobdomains/{$this->jd->id}/functions", ['functions' => [], 'departments' => []])->assertForbidden();
+        $this->actingAs($reader, 'platform')->postJson("/api/platform/jobdomains/{$this->jd->id}/functions/chauffeur_livreur/contract")->assertForbidden();
+    }
+
+    public function test_the_company_receives_the_function_chooses_its_contract_type_and_gets_the_composed_document(): void
+    {
+        $this->configureTrade();
+        [$co, $owner] = $this->company('acme934');
+        $role = JobRole::withoutGlobalScopes()->where('company_id', $co->id)->where('preset_item_key', 'chauffeur_livreur')->firstOrFail();
+        $this->assertSame(['ouvrier', '138M', 'roulant', ['driving']], [$role->metadata['category'], $role->metadata['coefficient'], $role->metadata['staff_group'], $role->metadata['activities']], 'the function and its profile are received');
+
+        $e = $this->hire($co, 'cdi');
+        $s = $this->as($owner, $co)->getJson("/api/workforce/contract/smart?employee_id={$e->id}")->assertOk()->json();
+        $this->assertSame(['Chauffeur-livreur', 'contract_logistique_chauffeur_livreur', false, true], [$s['function']['title'], $s['template']['code'], $s['template']['personalised'], $s['ready']]);
+        $options = collect($s['options'])->keyBy('type');
+        $this->assertSame([true, true, false, false], [$options['cdi']['available'], $options['cdd']['available'], $options['stage']['available'], $options['interim']['available']]);
+        $this->assertSame('interim_agency_employer', $options['interim']['reason'], 'temporary work is never composed as the company\'s contract');
+        $doc = $this->as($owner, $co)->postJson('/api/workforce/contract/generate', ['template_code' => 'contract_logistique_chauffeur_livreur', 'employee_id' => $e->id])->assertCreated()->json();
+        $this->assertSame(1, GeneratedDocument::where('id', $doc['id'])->value('template_version'));
+
+        // CDD : the same function's template, composed for a fixed term ; stopped while its mandatory information is missing
+        $cdd = $this->hire($co, 'cdd', ['end_date' => '2027-06-30']);
+        $s = $this->as($owner, $co)->getJson("/api/workforce/contract/smart?employee_id={$cdd->id}")->assertOk()->json();
+        $this->assertSame(['contract.cdd_reason'], $s['missing']);
+        $this->as($owner, $co)->postJson('/api/workforce/contract/generate', ['template_code' => 'contract_logistique_chauffeur_livreur', 'employee_id' => $cdd->id])->assertStatus(422);
+        EmploymentContract::withoutGlobalScopes()->where('employee_id', $cdd->id)->update(['metadata' => ['cdd_reason' => 'Accroissement temporaire d\'activité']]);
+        $html = $this->as($owner, $co)->postJson('/api/workforce/contract/smart/preview', ['employee_id' => $cdd->id, 'contract_type' => 'cdd'])->assertOk()->json('html');
+        $this->assertStringContainsString('durée déterminée', $html);
+        $this->assertStringContainsString('Accroissement temporaire', $html);
+        $this->assertStringContainsString('Chauffeur-livreur', $html);
+        $this->as($owner, $co)->postJson('/api/workforce/contract/generate', ['template_code' => 'contract_logistique_chauffeur_livreur', 'employee_id' => $cdd->id])->assertCreated();
+    }
+
+    public function test_company_personalisation_is_kept_over_a_new_platform_version_and_isolated(): void
+    {
+        $platform = $this->configureTrade();
+        [$co, $owner] = $this->company('acme934b');
+        [$other, $otherOwner] = $this->company('other934');
+        $copy = ContractTemplateService::duplicateFromPlatform($co, $platform->id, $owner->id);
+        ContractTemplateService::update($co, $copy->id, ['body_html' => '<h1>Notre contrat</h1>{{#if contract.contract_type == cdd}}<p>CDD maison</p>{{/if}}'], $owner->id);
+        ContractTemplateService::publish($co, $copy->id, $owner->id);
+        // Platform publishes a new version afterwards
+        $v2 = ContractTemplateService::platformVersion($platform->id, $this->manager->id);
+        ContractTemplateService::platformPublish($v2->id, $this->manager->id);
+
+        $e = $this->hire($co, 'cdi');
+        $s = $this->as($owner, $co)->getJson("/api/workforce/contract/smart?employee_id={$e->id}")->json();
+        $this->assertSame([$copy->id, true, true], [$s['template']['id'], $s['template']['personalised'], $s['template']['platform_newer']], 'the company keeps its personalisation ; the newer version is said');
+        $this->assertStringContainsString('Notre contrat', $this->as($owner, $co)->postJson('/api/workforce/contract/smart/preview', ['employee_id' => $e->id, 'contract_type' => 'cdi'])->json('html'));
+        $this->assertSame('<h1>Notre contrat</h1>{{#if contract.contract_type == cdd}}<p>CDD maison</p>{{/if}}', DocumentTemplate::find($copy->id)->body_html);
+        // isolation : the other company uses the trade's template, never this one (the services that serve the endpoints)
+        $o = $this->hire($other, 'cdi');
+        $contract = EmploymentContract::withoutGlobalScopes()->where('employee_id', $o->id)->first();
+        $this->assertSame($v2->id, \App\Modules\Workforce\Contract\SmartContract::forContract($other, $contract)['template']['id']);
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        \App\Modules\Workforce\Contract\Services\ContractPreviewService::template($other->id, $copy->id);
+    }
+
+    public function test_the_trade_page_is_five_spaces_and_verify_opens_in_place(): void
+    {
+        $page = file_get_contents(resource_path('js/pages/platform/jobdomains/[id]/[tab].vue'));
+        foreach (['modules', 'functions', 'contracts', 'rules', 'file'] as $s) {
+            $this->assertStringContainsString("{ key: '$s'", $page);
+        }
+        $this->assertStringContainsString('<VTabs', $page);
+        $this->assertStringContainsString('<JobdomainCompanyPreview', $page);
+        $this->assertStringNotContainsString('jd-settings-drawer', $page, 'the settings drawer is dissolved into the spaces');
+        $configurator = file_get_contents(resource_path('js/pages/platform/jobdomains/_JobdomainConfigurator.vue'));
+        $this->assertStringNotContainsString('/platform/markets/', $configurator, '« Vérifier » never navigates to the Market page');
+        $this->assertStringContainsString('<MarketRuleReviewDialog', $configurator);
+    }
+}

@@ -98,6 +98,8 @@ class DocumentPdfGenerator
      */
     public function substituteVariables(string $html, array $variables): string
     {
+        $html = ConditionalClauses::compose($html, $variables); // ADR-934 : conditional clauses first
+
         return preg_replace_callback('/\{\{\s*([\w.]+)\s*\}\}/', function ($matches) use ($variables) {
             $key = $matches[1];
             $value = $variables[$key] ?? '';

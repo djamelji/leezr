@@ -120,7 +120,8 @@ class DocumentTemplate extends Model
         $html = ($this->header_html ?? '') . ($this->body_html ?? '') . ($this->footer_html ?? '');
         preg_match_all('/\{\{\s*([\w.]+)\s*\}\}/', $html, $matches);
 
-        return array_unique($matches[1] ?? []);
+        // ADR-934 : the variables read by conditional clauses are used too ; « else » is a keyword, not a variable
+        return array_values(array_diff(array_unique([...($matches[1] ?? []), ...\App\Core\Documents\Services\ConditionalClauses::variables($html)]), ['else']));
     }
 
     /**

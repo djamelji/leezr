@@ -59,7 +59,11 @@ final class ReferenceConfiguration
                 // ADR-924 — « applied » = a LEGALLY VALIDATED rule (validated law, or a validated convention provision — the
                 // resolver keeps no other) used by the control named ; a software default is never presented as a rule
                 $validated = $p['source'] === 'convention' || ($p['source'] === 'market_law' && $p['review_status'] === 'validated');
+                // ADR-934 — a provision that targets a population the selection does not say (driving staff, category…) is a
+                // choice to make (« Pour qui ? »), not a legal review
+                $population = $p['blocked'] !== [] && array_diff($p['blocked'], ['population_unverifiable']) === [];
                 $status = match (true) {
+                    $population => 'to_decide',
                     $p['blocked'] !== [] => 'to_review',
                     $p['source'] === 'default' => 'software_default',
                     $p['source'] === 'company' => 'own',
@@ -67,7 +71,8 @@ final class ReferenceConfiguration
                     default => 'to_review',
                 };
                 $groups['working_time'][] = ['key' => $key, 'value' => $p['value'], 'source' => $this->source($p['source']), 'status' => $status,
-                    'controls' => self::CONTROLS[$section], 'reference' => $p['reference'], 'effective_from' => $p['effective_from'], 'pending' => (bool) $p['pending']];
+                    'controls' => self::CONTROLS[$section], 'reference' => $p['reference'], 'effective_from' => $p['effective_from'], 'pending' => (bool) $p['pending'],
+                    'why' => $population ? 'population_unverifiable' : null];
             }
         }
         // overtime : the counting engine's own reader (convention premiums translated into the scale)
@@ -148,9 +153,9 @@ final class ReferenceConfiguration
                     $row['status'] === 'to_review' => 'not_applied',
                     default => 'nothing',
                 };
-                if (in_array($row['status'], ['to_review', 'to_decide'], true)) {
+                if (in_array($row['status'], ['to_review', 'to_decide'], true) && ($row['why'] ?? null) !== 'population_unverifiable') {
                     $groups[$g][$i]['review'] = ($row['source'] ?? null) === 'convention' && $convId ? ['kind' => 'convention', 'convention_id' => (int) $convId, 'rule_key' => $row['key']]
-                        : ['kind' => 'market', 'market_key' => (string) $probe->market_key, 'reference' => $row['reference'] ?? null];
+                        : ['kind' => 'market', 'market_key' => (string) $probe->market_key, 'reference' => $row['reference'] ?? null, 'rule_key' => $row['key']];
                 }
             }
         }

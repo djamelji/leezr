@@ -9,6 +9,7 @@ import { $platformApi } from '@/utils/platformApi'
 import { useJobdomainActivities } from '@/composables/useJobdomainActivities'
 import JobdomainActivities from './_JobdomainActivities.vue'
 import ConventionLegal from './_ConventionLegal.vue'
+import MarketRuleReviewDialog from './_MarketRuleReviewDialog.vue'
 
 const props = defineProps({
   jobdomainId: { type: Number, required: true },
@@ -18,7 +19,6 @@ const props = defineProps({
   conventions: { type: Array, default: () => [] },
 })
 const { t } = useI18n()
-const router = useRouter()
 const activities = useJobdomainActivities(computed(() => props.jobdomainId))
 const pick = reactive({ convention: null, category: null, staff_group: null, driving_job: null, night_work: null, scope: null, territory: null, compare: null })
 const ref1 = ref(null)
@@ -26,6 +26,7 @@ const ref2 = ref(null)
 const structure = ref(null)
 const loading = ref(false)
 const review = ref(null)
+const marketReview = ref(null)
 
 // ADR-932 — the national configuration is shown at once ; the first activity of the trade is opened
 onMounted(async () => {
@@ -86,7 +87,7 @@ const leaveDays = d => {
 const openReview = r => {
   if (r.kind === 'convention')
     review.value = { conventionId: r.convention_id, ruleKey: r.rule_key }
-  else router.push({ path: `/platform/markets/${r.market_key}`, query: { rule: (r.reference || '').replace(/^Code du travail /, '').split(' (')[0] } })
+  else marketReview.value = r // ADR-934 : a dialog on the row, never the technical Market page
 }
 </script>
 
@@ -256,6 +257,7 @@ const openReview = r => {
               {{ ref1.context?.convention?.idcc ? `IDCC ${ref1.context.convention.idcc}` : t('jdConfig.national') }}
             </div>
             <ComplianceConfiguration
+              :open-groups="[]"
               :data="ref1"
               :can-review="canReview"
               @review="openReview"
@@ -271,6 +273,7 @@ const openReview = r => {
               IDCC {{ ref2.context?.convention?.idcc }}
             </div>
             <ComplianceConfiguration
+              :open-groups="[]"
               :data="ref2"
               :can-review="canReview"
               @review="openReview"
@@ -314,6 +317,16 @@ const openReview = r => {
       </template>
     </VCol>
 
+    <MarketRuleReviewDialog
+      :model-value="!!marketReview"
+      :market-key="marketReview?.market_key || 'FR'"
+      :rule-key="marketReview?.rule_key"
+      :reference="marketReview?.reference"
+      :label="marketReview?.label"
+      :can-review="canReview"
+      @update:model-value="v => { if (!v) marketReview = null }"
+      @reviewed="load"
+    />
     <VNavigationDrawer
       :model-value="!!review"
       temporary

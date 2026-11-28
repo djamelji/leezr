@@ -33,7 +33,8 @@ class ContractPreviewService
         }
         $contract = EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)
             ->where('employee_id', $employeeId)->where('is_current', true)->first()
-            ?? EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->latest('start_date')->first();
+            // ADR-934 : a cancelled draft is never the subject ; the latest draft wins (a type changed by a new draft)
+            ?? EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->where('status', '!=', 'cancelled')->latest('start_date')->latest('id')->first();
         if (! $contract) {
             return ['error' => 'Aucun contrat de travail pour ce collaborateur. Créez-le d\'abord dans sa fiche.', 'contract' => null];
         }
@@ -59,6 +60,8 @@ class ContractPreviewService
     /** Substitution STRICTE {{ var }} — aucune exécution de code (pas de Blade/PHP/JS). */
     public static function render(string $html, array $variables): string
     {
+        $html = \App\Core\Documents\Services\ConditionalClauses::compose($html, $variables); // ADR-934
+
         return preg_replace_callback('/\{\{\s*([\w.]+)\s*\}\}/', function ($m) use ($variables) {
             $v = $variables[$m[1]] ?? '';
 

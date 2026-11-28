@@ -649,6 +649,14 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::get('/jobdomains/{id}/readiness', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'readiness'])->whereNumber('id'); // ADR-921
         Route::get('/jobdomains/{id}/reference-configuration', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'reference'])->whereNumber('id'); // ADR-922
         Route::get('/jobdomains/{id}/activities', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'activities'])->whereNumber('id'); // ADR-929
+        Route::get('/jobdomains/{id}/functions', [\App\Modules\Platform\Jobdomains\Http\JobdomainFunctionsController::class, 'show'])->whereNumber('id'); // ADR-934
+    });
+    // ADR-934 — job functions of a trade, their requirements and their smart contract : trade write right
+    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains'])->group(function () {
+        $fc = \App\Modules\Platform\Jobdomains\Http\JobdomainFunctionsController::class;
+        Route::put('/jobdomains/{id}/functions', [$fc, 'save'])->whereNumber('id');
+        Route::post('/jobdomains/{id}/functions/publish', [$fc, 'publish'])->whereNumber('id');
+        Route::post('/jobdomains/{id}/functions/{key}/contract', [$fc, 'contract'])->whereNumber('id')->where('key', '[a-z0-9_]+');
     });
     // ADR-921 — automatic preparation of a trade and an immediate convention watch : operator actions, trade write right
     Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains'])->group(function () {

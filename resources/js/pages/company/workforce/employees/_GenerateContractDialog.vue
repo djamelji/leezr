@@ -3,6 +3,7 @@
 // compatible → aperçu (sans émission) → génération + archivage. Réutilise GenerateDocumentUseCase.
 import { useContractStore } from '@/modules/company/workforce/contract.store'
 import { useAppToast } from '@/composables/useAppToast'
+import { $api } from '@/utils/api'
 
 const props = defineProps({
   modelValue: { type: Boolean, required: true },
@@ -44,13 +45,34 @@ watch(isOpen, async v => {
     loading.value = true
     try {
       templates.value = await store.fetchTemplates()
-      // W-CONTRACT-3 : présélection du modèle par DÉFAUT Company (publié), sinon rien.
-      templateId.value = templates.value.find(t => t.is_default && t.status === 'published')?.id ?? null
+      // ADR-934 : the smart contract of the employee's job function comes first (the company's own published version of
+      // it, else the trade's) ; W-CONTRACT-3 : otherwise the company's default template
+      smart.value = await $api('/workforce/contract/smart', { query: { employee_id: props.employeeId } }).catch(() => null)
+      if (smart.value?.template && !templates.value.some(x => x.id === smart.value.template.id))
+        templates.value.push(smart.value.template)
+      templateId.value = smart.value?.template?.id ?? templates.value.find(t => t.is_default && t.status === 'published')?.id ?? null
+      chosenType.value = smart.value?.type || null
     } finally { loading.value = false }
   } else { revokePreview() }
 })
 
 const selectedTemplate = computed(() => templates.value.find(t => t.id === templateId.value))
+// ADR-934 — the smart contract : the employee's function, the types its template covers (free choice), what is missing
+const smart = ref(null)
+const chosenType = ref(null)
+const typeHtml = ref('')
+const typeMissing = ref([])
+const isSmart = computed(() => smart.value?.template && smart.value.template.id === templateId.value)
+const previewType = async ty => {
+  chosenType.value = ty
+  typeHtml.value = ''
+  try {
+    const r = await $api('/workforce/contract/smart/preview', { method: 'POST', body: { employee_id: props.employeeId, contract_type: ty } })
+    typeHtml.value = r.html
+    typeMissing.value = r.smart.missing
+  }
+  catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
+}
 
 // Aperçu PDF FIDÈLE (même pipeline que la génération, sans émission).
 const runPreview = async () => {
@@ -116,6 +138,91 @@ const runGenerate = async () => {
       </div>
     </VAlert>
 
+    <VCard
+      v-if="smart"
+      variant="outlined"
+      class="mb-4"
+      data-test="smart-contract"
+    >
+      <VCardText>
+        <div class="text-body-2">
+          <template v-if="smart.function">
+            {{ t('smartContract.function', { f: smart.function.title }) }}
+          </template>
+          <span
+            v-else
+            class="text-warning"
+          >{{ t('smartContract.noFunction') }}</span>
+          <template v-if="smart.template">
+            · {{ t(smart.template.personalised ? 'smartContract.ownTemplate' : 'smartContract.tradeTemplate', { n: smart.template.name, v: smart.template.version }) }}
+          </template>
+          <span
+            v-else-if="smart.function"
+            class="text-warning"
+          > · {{ t('smartContract.noTemplate') }}</span>
+        </div>
+        <div
+          v-if="smart.template?.platform_newer"
+          class="text-caption text-info"
+        >
+          {{ t('smartContract.platformNewer') }}
+        </div>
+        <div class="text-overline mt-2">
+          {{ t('smartContract.types') }}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <VChip
+            v-for="o in smart.options"
+            :key="o.type"
+            :disabled="!o.available"
+            :color="o.type === chosenType ? 'primary' : undefined"
+            :variant="o.type === chosenType ? 'flat' : 'outlined'"
+            label
+            :title="o.reason ? t(`smartContract.reason.${o.reason}`) : ''"
+            :data-test="`smart-type-${o.type}`"
+            @click="o.available && previewType(o.type)"
+          >
+            {{ t(`jdContract.type.${o.type}`) }}{{ o.type === smart.type ? ` · ${t('smartContract.recorded')}` : '' }}
+          </VChip>
+        </div>
+        <div
+          v-if="smart.options.find(o => o.type === 'interim')"
+          class="text-caption text-medium-emphasis mt-1"
+        >
+          {{ t('smartContract.reason.interim_agency_employer') }}
+        </div>
+        <VAlert
+          v-if="(smart.missing || []).length"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mt-3"
+          data-test="smart-missing"
+        >
+          {{ t('smartContract.missing', { list: smart.missing.map(k => t(`smartContract.var.${k.replace('.', '_')}`, k)).join(', ') }) }}
+        </VAlert>
+        <div
+          v-if="chosenType && chosenType !== smart.type"
+          class="text-caption mt-2"
+          data-test="smart-other-type"
+        >
+          {{ t('smartContract.otherType', { type: t(`jdContract.type.${chosenType}`), recorded: t(`jdContract.type.${smart.type}`) }) }}
+          <template v-if="typeMissing.length">
+            {{ t('smartContract.missing', { list: typeMissing.map(k => t(`smartContract.var.${k.replace('.', '_')}`, k)).join(', ') }) }}
+          </template>
+        </div>
+        <!-- eslint-disable vue/no-v-html -- server-composed : sanitised template, escaped variables -->
+        <div
+          v-if="typeHtml"
+          class="border rounded pa-3 mt-3 text-body-2"
+          style="max-block-size: 320px; overflow: auto;"
+          data-test="smart-preview-html"
+          v-html="typeHtml"
+        />
+        <!-- eslint-enable vue/no-v-html -->
+      </VCardText>
+    </VCard>
+
     <AppSelect
       v-model="templateId"
       :items="templateItems"
@@ -170,7 +277,8 @@ const runGenerate = async () => {
         color="primary"
         prepend-icon="tabler-file-download"
         :loading="generating"
-        :disabled="!templateId"
+        :disabled="!templateId || (isSmart && (smart.missing || []).length > 0)"
+        data-test="contract-generate"
         @click="runGenerate"
       >
         {{ t('generateContract.generate') }}

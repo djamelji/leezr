@@ -93,7 +93,8 @@ class CreateContractUseCase
                 'category_ref_id' => $terms['category_ref_id'], 'convention_exception_reason' => $conventionCollectiveId ? $terms['convention_exception_reason'] : null,
             ] + (\App\Core\System\SchemaGate::ready('forfaits') ? array_intersect_key($terms, array_flip(['forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period'])) : []) + [
                 // ADR-928 : the written reason of a part time below the minimum duration (L3123-27 / L3123-7) is kept with the contract
-                'metadata' => array_filter(['classification' => $terms['classification'], 'part_time_derogation' => $terms['part_time_derogation'] ?? null], fn ($v) => $v !== null) ?: null,
+                'metadata' => array_filter(['classification' => $terms['classification'], 'part_time_derogation' => $terms['part_time_derogation'] ?? null,
+                    'cdd_reason' => $terms['cdd_reason'] ?? null], fn ($v) => $v !== null) ?: null, // ADR-934 : the fixed-term reason
             ]);
 
             // ADR-922 — the company's VALIDATED convention, translated into the contract : the trial period is prepared when the
@@ -157,6 +158,7 @@ class CreateContractUseCase
 
         return [
             'part_time_derogation' => $str('part_time_derogation', 500), // ADR-928
+            'cdd_reason' => $str('cdd_reason', 300), // ADR-934
             'time_basis' => $workModelKey === 'horaire' ? $basis : null,
             // Lot 4 — the contractual reference period / volume of a package (entered from the agreement, never a legal value)
             'forfait_reference_start' => $workModelKey === 'forfait_jours' && isset($terms['forfait_reference_start']) && preg_match('/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/', (string) $terms['forfait_reference_start']) ? $terms['forfait_reference_start'] : null,

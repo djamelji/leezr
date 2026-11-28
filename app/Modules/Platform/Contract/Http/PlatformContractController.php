@@ -59,6 +59,10 @@ class PlatformContractController extends Controller
             'body_html' => 'nullable|string',
             'effective_date' => 'nullable|date',
             'jurisdiction' => 'nullable|string|max:100',
+            // ADR-934 — the smart contract of a job function : functions served, contract types covered, requirements per type
+            'function_keys' => 'sometimes|array|max:20', 'function_keys.*' => 'string|max:80|regex:/^[a-z0-9_]+$/',
+            'contract_types' => 'sometimes|array', 'contract_types.*' => 'in:cdi,cdd,stage,alternance',
+            'requires' => 'sometimes|array', 'requires.*' => 'array', 'requires.*.*' => 'string|max:80|regex:/^[a-z_]+\\.[a-z_]+$/',
         ]);
 
         return response()->json(ContractTemplateService::present(
@@ -79,6 +83,10 @@ class PlatformContractController extends Controller
             'jobdomain_key' => 'sometimes|nullable|string|max:50',
             'effective_date' => 'sometimes|nullable|date',
             'jurisdiction' => 'sometimes|nullable|string|max:100',
+            // ADR-934 — the smart contract of a job function : functions served, contract types covered, requirements per type
+            'function_keys' => 'sometimes|array|max:20', 'function_keys.*' => 'string|max:80|regex:/^[a-z0-9_]+$/',
+            'contract_types' => 'sometimes|array', 'contract_types.*' => 'in:cdi,cdd,stage,alternance',
+            'requires' => 'sometimes|array', 'requires.*' => 'array', 'requires.*.*' => 'string|max:80|regex:/^[a-z_]+\\.[a-z_]+$/',
         ]);
 
         try {
@@ -131,6 +139,9 @@ class PlatformContractController extends Controller
         $validated = $request->validate([
             'template_id' => 'required|integer',
             'body_html' => 'sometimes|string',
+            // ADR-934 — preview the smart contract for a situation (contract type, part time, fixed-term reason…)
+            'situation' => 'sometimes|array', 'situation.*' => 'nullable|string|max:300',
+            'format' => 'sometimes|in:pdf,html',
         ]);
         $template = DocumentTemplate::whereNull('company_id')->where('subject_type', 'contract')->findOrFail($validated['template_id']);
 
@@ -141,6 +152,10 @@ class PlatformContractController extends Controller
 
         $variables = collect(DocumentVariableResolver::availableVariables('contract'))
             ->mapWithKeys(fn ($v) => [$v['key'] => '['.($v['label'] ?? $v['key']).']'])->all();
+        $variables = array_merge($variables, array_intersect_key((array) ($validated['situation'] ?? []), $variables));
+        if (($validated['format'] ?? 'pdf') === 'html') {
+            return response()->json(['html' => app(DocumentPdfGenerator::class)->renderHtml($template, $variables), 'preview' => true]);
+        }
         $pdf = app(DocumentPdfGenerator::class)->renderPdf($template, $variables);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="apercu-modele.pdf"', 'X-Preview' => 'true']);

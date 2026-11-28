@@ -157,7 +157,10 @@ class OrganizationPresetService
                 JobRole::withoutCompanyScope()->create([
                     'company_id' => $company->id, 'department_id' => $deptId, 'title' => $r['title'],
                     'level' => $r['level'] ?? null, 'source' => 'preset', 'preset_item_key' => $key,
-                    'metadata' => $activities ? ['activities' => $activities] : null,
+                    // ADR-934 : the function profile defined by the trade (category, coefficient, sub-sector, driving / sedentary,
+                    // proposed access role) travels with the position — read by hiring, contracts and planning
+                    'metadata' => array_filter(['activities' => $activities ?: null]
+                        + array_intersect_key($r, array_flip(\App\Modules\Platform\Jobdomains\JobdomainFunctions::PROFILE)), fn ($v) => $v !== null && $v !== '') ?: null,
                 ]);
                 $created[] = "job_role:{$key}";
             }

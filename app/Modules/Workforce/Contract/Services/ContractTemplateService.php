@@ -38,6 +38,11 @@ class ContractTemplateService
             'is_default' => (bool) ($m['is_default'] ?? false),
             'effective_date' => $m['effective_date'] ?? null,
             'jurisdiction' => $m['jurisdiction'] ?? null,
+            // ADR-934 — the smart contract of a job function : the functions it serves, the contract types its conditional
+            // clauses cover, and what each type requires before the document is final
+            'function_keys' => array_values((array) ($m['function_keys'] ?? [])),
+            'contract_types' => array_values((array) ($m['contract_types'] ?? (isset($m['contract_type']) ? [$m['contract_type']] : []))),
+            'requires' => (array) ($m['requires'] ?? []),
         ];
     }
 
@@ -101,6 +106,7 @@ class ContractTemplateService
             'platform_template_id' => $t->platform_template_id,
             'effective_date' => $a['effective_date'],
             'jurisdiction' => $a['jurisdiction'],
+            'function_keys' => $a['function_keys'], 'contract_types' => $a['contract_types'], 'requires' => $a['requires'], // ADR-934
             'updated_at' => $t->updated_at?->toIso8601String(),
         ];
     }
@@ -291,6 +297,8 @@ class ContractTemplateService
                 'legal_status' => 'example_unvalidated', // JAMAIS « validé » automatiquement
                 'status' => self::STATUS_DRAFT, 'is_default' => false,
                 'effective_date' => $data['effective_date'] ?? null, 'jurisdiction' => $data['jurisdiction'] ?? null,
+                'function_keys' => array_values((array) ($data['function_keys'] ?? [])), 'contract_types' => array_values((array) ($data['contract_types'] ?? [])), // ADR-934
+                'requires' => (array) ($data['requires'] ?? []),
             ],
         ]);
         self::auditPlatform($actorId, 'platform_contract_template.created', $t->id, "Modèle Platform « {$t->name} » créé");
@@ -312,7 +320,7 @@ class ContractTemplateService
         }
         $t->fill($clean);
         $meta = $t->metadata ?? [];
-        foreach (['contract_type', 'market_key', 'jobdomain_key', 'effective_date', 'jurisdiction'] as $m) {
+        foreach (['contract_type', 'market_key', 'jobdomain_key', 'effective_date', 'jurisdiction', 'function_keys', 'contract_types', 'requires'] as $m) { // ADR-934
             if (array_key_exists($m, $data)) {
                 $meta[$m] = $data[$m];
             }

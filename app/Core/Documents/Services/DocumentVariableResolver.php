@@ -29,6 +29,21 @@ class DocumentVariableResolver
 
     public static function resolve(string $subjectType, Model $subject, Company $company): array
     {
+        // ADR-934 — dates are written in the language of the company's Market (a French contract says « 6 janvier 2027 »)
+        $previous = \Carbon\Carbon::getLocale();
+        $locale = \App\Core\Markets\Market::query()->where('key', $company->market_key)->value('locale');
+        if ($locale) {
+            \Carbon\Carbon::setLocale(substr((string) $locale, 0, 2));
+        }
+        try {
+            return self::resolveIn($subjectType, $subject, $company);
+        } finally {
+            \Carbon\Carbon::setLocale($previous);
+        }
+    }
+
+    private static function resolveIn(string $subjectType, Model $subject, Company $company): array
+    {
         $base = self::resolveCompany($company);
         $base['today'] = now()->format('Y-m-d');
         $base['today_formatted'] = now()->translatedFormat('j F Y');
@@ -192,7 +207,24 @@ class DocumentVariableResolver
             'contract.probation_end_date' => $contract->probation_end_date?->format('Y-m-d') ?? '',
             'contract.probation_end_date_formatted' => $contract->probation_end_date?->translatedFormat('j F Y') ?? '',
             'contract.status' => $contract->status ?? '',
-        ];
+            // ADR-934 — the situation the smart contract of the job function is composed for
+            'contract.time_basis' => $contract->time_basis ?? '',
+            'contract.part_time' => ($contract->time_basis ?? null) === 'part_time' ? 'oui' : '',
+            'contract.cdd_reason' => (string) ($contract->metadata['cdd_reason'] ?? ''),
+            'contract.professional_category' => (string) ($contract->professional_category ?? ''),
+            'contract.classification_coefficient' => (string) ($contract->classification_coefficient ?? ''),
+            'contract.classification' => (string) ($contract->metadata['classification'] ?? ''),
+            'contract.convention_idcc' => (string) ($contract->conventionCollective?->idcc ?? ''),
+            'contract.convention_name' => (string) ($contract->conventionCollective?->full_name ?? $contract->conventionCollective?->short_name ?? ''),
+        ] + self::functionFields($contract);
+    }
+
+    /** ADR-934 — the employee's current job function (HR function, never an access role) */
+    private static function functionFields(EmploymentContract $contract): array
+    {
+        $role = \App\Modules\Workforce\Contract\SmartContract::functionOf($contract);
+
+        return ['function.title' => (string) ($role?->title ?? ''), 'function.key' => (string) ($role?->preset_item_key ?? '')];
     }
 
     /** ADR-885 — amendment document: the contract variables + what the amendment changes, from its effective date. */
@@ -241,6 +273,18 @@ class DocumentVariableResolver
                 ['key' => 'contract.status', 'type' => 'string', 'label' => 'Contract status'],
                 ['key' => 'contract.end_date_formatted', 'type' => 'string', 'label' => 'Contract end (formatted)'],
                 ['key' => 'contract.probation_end_date_formatted', 'type' => 'string', 'label' => 'Probation end (formatted)'],
+                // ADR-934
+                ['key' => 'contract.contract_type', 'type' => 'string', 'label' => 'Contract type (cdi, cdd…)'],
+                ['key' => 'contract.contract_type_label', 'type' => 'string', 'label' => 'Contract type'],
+                ['key' => 'contract.start_date_formatted', 'type' => 'string', 'label' => 'Start date'],
+                ['key' => 'contract.weekly_hours', 'type' => 'string', 'label' => 'Weekly hours'],
+                ['key' => 'contract.part_time', 'type' => 'string', 'label' => 'Part time (condition)'],
+                ['key' => 'contract.cdd_reason', 'type' => 'string', 'label' => 'Fixed-term reason'],
+                ['key' => 'contract.professional_category', 'type' => 'string', 'label' => 'Professional category'],
+                ['key' => 'contract.classification_coefficient', 'type' => 'string', 'label' => 'Classification coefficient'],
+                ['key' => 'contract.convention_name', 'type' => 'string', 'label' => 'Collective agreement'],
+                ['key' => 'contract.convention_idcc', 'type' => 'string', 'label' => 'IDCC'],
+                ['key' => 'function.title', 'type' => 'string', 'label' => 'Job function'],
             ]
         );
     }

@@ -12769,6 +12769,13 @@
       "option": "Option payante",
       "not_included": "Hors offre",
       "with_dependency": "Inclus avec sa dépendance payante"
+    },
+    "space": {
+      "modules": "Modules",
+      "functions": "Fonctions métier",
+      "contracts": "Contrats",
+      "rules": "Règles de travail",
+      "file": "Dossier & documents"
     }
   },
   "planModules": {
@@ -16973,7 +16980,8 @@
       "equivalence_regime_unknown": "Emploi de conduite à préciser : durée d'équivalence ou 35 h.",
       "equivalence_source_missing": "Personnel roulant : un régime d'équivalence peut s'appliquer (Code des transports), mais cette source n'est pas encore dans le référentiel — seuil à décider, 35 h non garanti.",
       "source_missing": "Aucune source dans le référentiel pour ce paramètre : rien n'est appliqué ni contrôlé tant qu'elle n'est pas ajoutée et vérifiée.",
-      "to_review": "Règle publiée dans le référentiel, pas encore vérifiée par le juriste : elle n'est pas appliquée comme règle juridique."
+      "to_review": "Règle publiée dans le référentiel, pas encore vérifiée par le juriste : elle n'est pas appliquée comme règle juridique.",
+      "population_unverifiable": "Une disposition de la convention vise une population précise (personnel roulant, catégorie…) : précisez « Pour qui ? » pour connaître la valeur applicable."
     },
     "control": {
       "planning": "Planning",
@@ -17079,7 +17087,9 @@
       "rule_to_verify": "La société reçoit : cette valeur, utilisée par les contrôles, mais non vérifiée juridiquement — conformité non garantie.",
       "not_applied": "La société ne reçoit rien de cette ligne tant qu'elle n'est pas validée (aucun calcul ne l'utilise).",
       "nothing": "La société ne reçoit rien : décision ou source manquante."
-    }
+    },
+    "defaultCount": "{n} réglage(s) Leezr",
+    "missingCount": "{n} sans source"
   },
   "paidLeaveBasis": {
     "title": "Base de décompte des congés payés",
@@ -17230,6 +17240,171 @@
     "article": "Source : art. {n} — {text} (en vigueur depuis le {from})",
     "until": "jusqu'au {d}",
     "trail": "{at} — {by} : {d} — « {note} »",
-    "checked": "source vérifiée"
+    "checked": "source vérifiée",
+    "marketTitle": "Vérifier la règle du pays",
+    "notFound": "Règle introuvable pour « {ref} ».",
+    "version": "Version en vigueur du {from} au {until} · portée : {scope}",
+    "officialText": "Texte officiel",
+    "versionOf": "version du {d}",
+    "conditions": "Conditions",
+    "exceptions": "Exceptions",
+    "history": "Décisions",
+    "noDecision": "Aucune décision enregistrée.",
+    "recorded": "Décision enregistrée.",
+    "otherVersions": "Autres versions : {list}"
+  },
+  "jdSpace": {
+    "preview": "Aperçu Company"
+  },
+  "jdFunctions": {
+    "title": "Fonctions métier",
+    "hint": "Les emplois proposés aux sociétés de ce métier (jamais des rôles d'accès) : leur profil, leurs exigences et leur contrat type. Enregistrés en brouillon puis publiés : les sociétés créées ensuite les reçoivent.",
+    "add": "Ajouter une fonction",
+    "saveDraft": "Enregistrer le brouillon",
+    "publish": "Publier",
+    "saved": "Brouillon des fonctions enregistré.",
+    "published": "Fonctions publiées : les nouvelles sociétés les recevront.",
+    "saveFirst": "Enregistrez d'abord la fonction pour ouvrir son contrat type.",
+    "unsaved": "Modifications non enregistrées.",
+    "draft": "Un brouillon est en cours (version publiée : {v}). Publiez-le pour que les nouvelles sociétés le reçoivent.",
+    "none": "Aucune fonction : ajoutez les emplois du métier.",
+    "contract": "Contrat type",
+    "contractState": "publié v{v} · {types}",
+    "noContract": "Aucun contrat type publié",
+    "departments": "Services",
+    "newDepartment": "Nouveau service",
+    "addDepartment": "Ajouter le service",
+    "col": {
+      "function": "Fonction",
+      "profile": "Profil",
+      "requirements": "Exigences",
+      "contract": "Contrat",
+      "access": "Rôle d'accès proposé"
+    },
+    "f": {
+      "title": "Intitulé",
+      "department": "Service",
+      "category": "Catégorie professionnelle",
+      "coefficient": "Classification / coefficient",
+      "subSector": "Sous-secteur",
+      "accessRole": "Rôle d'accès proposé",
+      "accessRoleHint": "Les droits dans Leezr — distincts de la fonction professionnelle.",
+      "activities": "Activités exercées",
+      "documents": "Documents demandés pour cette fonction",
+      "fields": "Informations demandées pour cette fonction",
+      "fieldsHint": "Champs du catalogue (aucun nouveau champ créé)"
+    },
+    "activity": {
+      "driving": "Conduite",
+      "dispatching": "Affrètement / exploitation",
+      "management": "Encadrement"
+    }
+  },
+  "jdContract": {
+    "title": "Contrat type — {fn}",
+    "saveDraft": "Enregistrer le brouillon",
+    "publish": "Publier",
+    "newVersion": "Nouvelle version",
+    "saved": "Brouillon enregistré.",
+    "published": "Contrat type publié (publication technique, pas une validation juridique).",
+    "versioned": "Nouvelle version en brouillon.",
+    "name": "Nom du modèle",
+    "types": "Types de contrat couverts par ce modèle",
+    "interim": "Intérim : le contrat de mission est conclu par l'entreprise de travail temporaire, employeur du salarié — la société utilisatrice n'en est pas l'employeur. Leezr ne compose pas ce contrat.",
+    "clauseFor": "Clause {type}",
+    "variable": "Insérer une variable",
+    "syntax": "Clauses conditionnelles selon le type de contrat (exemple ci-dessous) ; le socle commun s'applique à tous les types.",
+    "requiresTitle": "Informations exigées avant de finaliser",
+    "previewTitle": "Prévisualiser selon la situation",
+    "situationType": "Type de contrat",
+    "workTime": "Temps de travail",
+    "fullTime": "Temps plein",
+    "partTime": "Temps partiel",
+    "preview": "Prévisualiser",
+    "status": {
+      "draft": "brouillon",
+      "published": "publié",
+      "archived": "archivé"
+    },
+    "legal": {
+      "example_unvalidated": "exemple non validé juridiquement",
+      "validated": "validé juridiquement",
+      "to_review": "à revoir"
+    },
+    "type": {
+      "cdi": "CDI",
+      "cdd": "CDD",
+      "stage": "Stage",
+      "alternance": "Alternance",
+      "interim": "Intérim"
+    }
+  },
+  "jdContracts": {
+    "title": "Contrats types des fonctions",
+    "hint": "Un modèle intelligent par fonction : un socle commun et des clauses selon le type de contrat. Une seule source documentaire.",
+    "missing": "{n} fonction(s) sans contrat type publié : {list}",
+    "versions": "publié v{p} · dernière v{last} ({s})",
+    "edit": "Modifier",
+    "view": "Consulter",
+    "noFunction": "Aucune fonction : créez-les dans « Fonctions métier ».",
+    "col": {
+      "template": "Modèle"
+    }
+  },
+  "jdPreview": {
+    "hint": "Ce que reçoit une société créée maintenant dans ce métier, calculé comme à l'inscription.",
+    "modules": "Modules du métier ({n})",
+    "options": "En option : {list}",
+    "offer": {
+      "optional": "option",
+      "paid": "payant",
+      "premium": "premium",
+      "addon": "option payante"
+    },
+    "menus": "Menus ouverts ({n})",
+    "functions": "Fonctions ({n})",
+    "contract": "{name} (v{v}) — {types}",
+    "requirements": "{n} exigence(s)",
+    "file": "Dossier & documents",
+    "documents": "{n} document(s) :",
+    "fields": "{n} champ(s) au dossier",
+    "rules": "Règles de travail",
+    "convention": "Convention : {name} (IDCC {idcc})",
+    "noConvention": "Sans convention : règles nationales",
+    "leave": "{n} congé(s) conventionnel(s)",
+    "verified": "validée",
+    "toVerify": "à vérifier",
+    "toVerifyCount": "{n} point(s) à vérifier : aucune garantie de conformité sans validation juridique.",
+    "configure": "Configurer",
+    "base": "Socle Leezr (toujours présent) : {list}"
+  },
+  "smartContract": {
+    "function": "Fonction : {f}",
+    "noFunction": "Aucune fonction métier sur la fiche : le contrat type ne peut pas être proposé.",
+    "ownTemplate": "votre modèle « {n} » (v{v})",
+    "tradeTemplate": "modèle du métier « {n} » (v{v})",
+    "noTemplate": "aucun contrat type publié pour cette fonction",
+    "platformNewer": "Une version plus récente du modèle du métier existe ; votre personnalisation est conservée.",
+    "types": "Types de contrat possibles",
+    "recorded": "enregistré",
+    "reason": {
+      "interim_agency_employer": "Intérim : le contrat est conclu par l'entreprise de travail temporaire (employeur) — non composé ici.",
+      "no_function": "Aucune fonction",
+      "no_template": "Aucun contrat type",
+      "not_in_template": "Non couvert par le contrat type"
+    },
+    "missing": "À compléter avant la génération : {list}",
+    "otherType": "Aperçu en {type} — le contrat enregistré est un {recorded} : créez le contrat dans ce type pour générer ce document.",
+    "cddReasonHint": "Motif légal de recours (remplacement, accroissement temporaire d'activité…)",
+    "var": {
+      "contract_start_date": "date de début",
+      "contract_end_date": "Date de fin",
+      "contract_cdd_reason": "Motif du CDD",
+      "contract_probation_end_date": "fin de période d'essai",
+      "contract_weekly_hours": "durée hebdomadaire",
+      "contract_professional_category": "catégorie",
+      "contract_classification_coefficient": "coefficient",
+      "compensation_base_salary_formatted": "salaire"
+    }
   }
 }

@@ -11,15 +11,17 @@ test('Platform : the trade opens on ONE screen (activities → convention → co
   const bad = []
   page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 400 && !/unread|\/me$/.test(r.url())) bad.push(`${r.status()} ${new URL(r.url()).pathname}`) })
   await loginPlatform(page)
-  for (const old of ['', '/overview', '/automatic', '/conventions']) { // every former address lands on the configurator
+  for (const old of ['/overview', '/automatic', '/conventions']) { // every former address lands on the configurator (ADR-934 : « Règles de travail »)
     await page.goto(`/platform/jobdomains/1${old}`, { waitUntil: 'networkidle' })
     await expect(page.locator('[data-test="jd-configurator"]')).toBeVisible({ timeout: 30000 })
     await expect(page.locator('[data-test="jd-tabs"]')).toHaveCount(0)
   }
   await expect(page.locator('[data-test="jd-activities"]')).toBeVisible()
   await expect(page.locator('[data-test="compliance-configuration"]')).toBeVisible({ timeout: 30000 })
-  await page.locator('[data-test="jd-open-settings"]').click()
-  await expect(page.locator('[data-test="jd-detail-nav"]')).toBeVisible()
+  // ADR-934 : the former settings drawer is dissolved into five spaces (one level of tabs)
+  await expect(page.locator('[data-test="jd-spaces"]')).toBeVisible()
+  await page.locator('[data-test="jd-space-functions"]').click()
+  await expect(page.locator('[data-test="jd-functions"]')).toBeVisible()
   await page.goto('/platform/jobdomains/1/exceptions', { waitUntil: 'networkidle' })
   await expect(page.locator('[data-test="jd-exceptions"]')).toBeVisible()
   expect(bad).toEqual([])
@@ -28,7 +30,7 @@ test('Platform : the trade opens on ONE screen (activities → convention → co
 test('Platform : a trade reader reads everything and changes nothing', async ({ page }) => {
   test.setTimeout(2 * 60 * 1000)
   await loginPlatform(page, 'jd-viewer@leezr-test.invalid', PASSWORD)
-  await page.goto('/platform/jobdomains/1/setup', { waitUntil: 'networkidle' })
+  await page.goto('/platform/jobdomains/1/rules', { waitUntil: 'networkidle' }) // ADR-934 : the configurator lives in « Règles de travail »
   await expect(page.locator('[data-test="jd-configurator"]')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('[data-test="jd-prepare"]')).toHaveCount(0)
   await expect(page.locator('[data-test="jd-watch"]')).toHaveCount(0)
@@ -51,11 +53,11 @@ test('Company : each rule says where it comes from ; inherited rules need nothin
 test('Platform and Company : the compliance configuration is shown as operational parameters with honest statuses', async ({ page }) => {
   test.setTimeout(3 * 60 * 1000)
   await loginPlatform(page)
-  await page.goto('/platform/jobdomains/1/automatic', { waitUntil: 'networkidle' })
-  const ref = page.locator('[data-test="jd-reference-config"]')
-  await expect(ref.locator('[data-test="compliance-summary"]')).toBeVisible({ timeout: 30000 })
-  await expect(ref.locator('[data-test="compliance-group-working_time"]')).toBeVisible()
-  await expect(ref.locator('[data-test="compliance-param-daily_rest_min_hours"]')).toContainText(/Planning/)
+  await page.goto('/platform/jobdomains/1/rules', { waitUntil: 'networkidle' }) // ADR-934 : « Règles de travail », families folded
+  const ref = page.locator('[data-test="jd-configurator"]')
+  await expect(ref.locator('[data-test="compliance-summary"]').first()).toBeVisible({ timeout: 30000 })
+  await ref.locator('[data-test="compliance-group-working_time"] .v-expansion-panel-title').first().click()
+  await expect(ref.locator('[data-test="compliance-param-daily_rest_min_hours"]').first()).toContainText(/Planning/)
   await page.context().clearCookies()
   await loginCompany(page, 'owner@leezr.test', PASSWORD)
   await page.goto('/company/workforce/settings/convention', { waitUntil: 'networkidle' })

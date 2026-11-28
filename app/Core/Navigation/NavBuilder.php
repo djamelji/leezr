@@ -187,6 +187,24 @@ class NavBuilder
     }
 
     /**
+     * ADR-934 — the company menu entries a PROSPECTIVE company of a trade would get from a set of modules (JobDomain ›
+     * Aperçu Company) : the same manifests, visibility and item-level trade filter as forCompany ; permissions are those of
+     * the owner (everything the modules expose). Read-only, no company involved.
+     *
+     * @return list<array{key: string, title: string, group: ?string, module: string}>
+     */
+    public static function previewForModules(array $moduleKeys, string $jobdomainKey): array
+    {
+        return collect(ModuleRegistry::forScope('company'))
+            ->filter(fn (ModuleManifest $m) => $m->visibility === 'visible' && in_array($m->key, $moduleKeys, true))
+            ->sortBy('sortOrder')
+            ->flatMap(fn (ModuleManifest $m) => collect($m->capabilities->navItems)->map(fn (array $data) => [NavItem::fromManifestArray($data, $m->sortOrder), $m->key]))
+            ->filter(fn ($p) => $p[0]->jobdomains === null || in_array($jobdomainKey, $p[0]->jobdomains, true))
+            ->map(fn ($p) => ['key' => $p[0]->key, 'title' => $p[0]->title, 'group' => $p[0]->group, 'module' => $p[1]])
+            ->values()->all();
+    }
+
+    /**
      * Core pipeline — same for both scopes.
      */
     private static function build(string $scope, ?Company $company, ?array $permissions, ?string $roleLevel, ?array $facts = null): array

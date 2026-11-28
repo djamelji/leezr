@@ -67,7 +67,8 @@ final class CompanyConfigurationResolver
             'context' => ['jobdomain_key' => $jd, 'market_key' => $market, 'subdivision_key' => $subdivision, 'convention_id' => $convId,
                 'category' => $category, 'category_known' => $category === null || $categoryRow !== null, 'establishment_id' => $est?->id, 'date' => $at->toDateString()],
             'convention' => $this->convention($convId),
-            'modules' => array_map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'offer' => in_array($m['class'], ['core', 'included'], true) ? 'included' : $m['class'], 'requires' => $m['requires']],
+            'modules' => array_map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'offer' => in_array($m['class'], ['core', 'included'], true) ? 'included' : $m['class'], 'requires' => $m['requires'],
+                'core' => $m['class'] === 'core'], // ADR-934 : the platform's base (theme, members…) is never presented as the trade's offer
                 VersionedCompanyInitializer::classifyModules($presets->modules, $jd, $ctx['plan_key'] ?? $company?->plan_key)),
             'fields' => $presets->fields,
             'documents' => $presets->documents,

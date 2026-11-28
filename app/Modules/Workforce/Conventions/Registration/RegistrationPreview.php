@@ -66,7 +66,7 @@ final class RegistrationPreview
             'convention' => $cc ? ['id' => $cc->id, 'name' => $cc->short_name, 'idcc' => $cc->idcc] : null,
             'scope' => ['selected' => $scope, 'required' => $p['scope_required'],
                 'options' => collect($c['scopes'])->where('validated', true)->map(fn ($s) => ['slug' => $s['slug'], 'label' => $s['label']])->values()->all()],
-            'modules' => array_map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'offer' => $m['offer']], $c['modules']),
+            'modules' => array_map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'offer' => $m['offer'], 'core' => (bool) ($m['core'] ?? false)], $c['modules']),
             'functions' => array_map(fn ($f) => ['title' => $f['title'], 'coefficient' => $f['coefficient']], $p['functions']),
             'leave_types' => array_map(fn ($l) => ['label' => $l['label'], 'days' => $l['days']], $p['leave_types']),
             'fields' => array_values(array_map(fn ($f) => $fieldLabels[$f['code']] ?? $f['code'], $c['fields'])),
@@ -80,6 +80,12 @@ final class RegistrationPreview
                 ->map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'for' => $m['key'] === 'workforce_leave' ? ['leave_types'] : ['functions', 'work']])
                 ->filter(fn ($m) => $conventionId !== null)->values()->all(),
         ];
+        if ($withPresets) { // ADR-934 — Platform « Aperçu Company » : the trade's job functions, their smart contract, the menus
+            $jd = \App\Core\Jobdomains\Jobdomain::where('key', $jobdomain)->first();
+            $fn = $jd ? app(\App\Modules\Platform\Jobdomains\JobdomainFunctions::class)->received($jd) : [];
+            $out['job_functions'] = $fn;
+            $out['menus'] = \App\Core\Navigation\NavBuilder::previewForModules(collect($c['modules'])->where('offer', 'included')->pluck('key')->all(), $jobdomain);
+        }
         if ($withPresets) { // ADR-919 — as the applier will apply them (conditional JobDomain links of the convention)
             $out['preset_families'] = array_map(fn ($f) => ['kind' => $f['kind'], 'family_key' => $f['family_key'], 'version' => $f['version'] ?? null], $p['preset_families'] ?? []);
         }

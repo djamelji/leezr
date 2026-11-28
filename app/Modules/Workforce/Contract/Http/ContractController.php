@@ -226,6 +226,12 @@ class ContractController extends Controller
             return response()->json($refusal, 422); // ADR-783 : adresse employeur requise (profil Company)
         }
 
+        // ADR-934 : the smart contract of the job function is never final with mandatory information missing
+        $smart = \App\Modules\Workforce\Contract\SmartContract::forContract($this->company($request), $resolved['contract']);
+        if (($smart['template']['code'] ?? null) === $validated['template_code'] && ! $smart['ready']) {
+            return response()->json(['message' => __('Information required before the contract can be generated.'), 'smart' => $smart], 422);
+        }
+
         try {
             $doc = app(GenerateDocumentUseCase::class)->execute(
                 companyId: $companyId,

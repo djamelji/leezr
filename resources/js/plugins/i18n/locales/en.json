@@ -12769,6 +12769,13 @@
       "option": "Paid option",
       "not_included": "Not in any plan",
       "with_dependency": "Included with its paid dependency"
+    },
+    "space": {
+      "modules": "Modules",
+      "functions": "Job functions",
+      "contracts": "Contracts",
+      "rules": "Working rules",
+      "file": "File & documents"
     }
   },
   "planModules": {
@@ -16956,7 +16963,8 @@
       "equivalence_regime_unknown": "Driving job to specify: equivalence duration or 35 h.",
       "equivalence_source_missing": "Driving staff: an equivalence regime may apply (Transport Code), but this source is not in the referential yet — threshold to decide, 35 h not guaranteed.",
       "source_missing": "No source in the referential for this parameter: nothing is applied nor controlled until it is added and verified.",
-      "to_review": "Rule published in the referential, not yet verified by the legal reviewer: not applied as a legal rule."
+      "to_review": "Rule published in the referential, not yet verified by the legal reviewer: not applied as a legal rule.",
+      "population_unverifiable": "An agreement provision targets a specific population (driving staff, category…): say « For whom? » to know the applicable value."
     },
     "control": {
       "planning": "Planning",
@@ -17062,7 +17070,9 @@
       "rule_to_verify": "The company receives: this value, used by the controls, but not legally verified — compliance not guaranteed.",
       "not_applied": "The company receives nothing from this row until it is validated (no computation uses it).",
       "nothing": "The company receives nothing: decision or source missing."
-    }
+    },
+    "defaultCount": "{n} Leezr default(s)",
+    "missingCount": "{n} without source"
   },
   "paidLeaveBasis": {
     "title": "Paid leave counting basis",
@@ -17213,6 +17223,171 @@
     "article": "Source: art. {n} — {text} (in force since {from})",
     "until": "until {d}",
     "trail": "{at} — {by}: {d} — “{note}”",
-    "checked": "source checked"
+    "checked": "source checked",
+    "marketTitle": "Verify the country rule",
+    "notFound": "No rule found for « {ref} ».",
+    "version": "Version in force from {from} to {until} · scope: {scope}",
+    "officialText": "Official text",
+    "versionOf": "version of {d}",
+    "conditions": "Conditions",
+    "exceptions": "Exceptions",
+    "history": "Decisions",
+    "noDecision": "No decision recorded.",
+    "recorded": "Decision recorded.",
+    "otherVersions": "Other versions: {list}"
+  },
+  "jdSpace": {
+    "preview": "Company preview"
+  },
+  "jdFunctions": {
+    "title": "Job functions",
+    "hint": "The jobs offered to companies of this trade (never access roles): their profile, requirements and smart contract. Saved as a draft then published: companies created afterwards receive them.",
+    "add": "Add a function",
+    "saveDraft": "Save draft",
+    "publish": "Publish",
+    "saved": "Functions draft saved.",
+    "published": "Functions published: new companies will receive them.",
+    "saveFirst": "Save the function first to open its smart contract.",
+    "unsaved": "Unsaved changes.",
+    "draft": "A draft is in progress (published version: {v}). Publish it so new companies receive it.",
+    "none": "No function: add the jobs of the trade.",
+    "contract": "Smart contract",
+    "contractState": "published v{v} · {types}",
+    "noContract": "No published smart contract",
+    "departments": "Departments",
+    "newDepartment": "New department",
+    "addDepartment": "Add department",
+    "col": {
+      "function": "Function",
+      "profile": "Profile",
+      "requirements": "Requirements",
+      "contract": "Contract",
+      "access": "Proposed access role"
+    },
+    "f": {
+      "title": "Title",
+      "department": "Department",
+      "category": "Professional category",
+      "coefficient": "Classification / coefficient",
+      "subSector": "Sub-sector",
+      "accessRole": "Proposed access role",
+      "accessRoleHint": "Rights in Leezr — distinct from the job function.",
+      "activities": "Activities",
+      "documents": "Documents required for this function",
+      "fields": "Information required for this function",
+      "fieldsHint": "Catalogue fields (no new field created)"
+    },
+    "activity": {
+      "driving": "Driving",
+      "dispatching": "Dispatching",
+      "management": "Management"
+    }
+  },
+  "jdContract": {
+    "title": "Smart contract — {fn}",
+    "saveDraft": "Save draft",
+    "publish": "Publish",
+    "newVersion": "New version",
+    "saved": "Draft saved.",
+    "published": "Smart contract published (technical publication, not a legal validation).",
+    "versioned": "New draft version.",
+    "name": "Template name",
+    "types": "Contract types covered by this template",
+    "interim": "Temporary work: the assignment contract is concluded by the temporary work agency, the employer — the user company is not the employer. Leezr does not compose this contract.",
+    "clauseFor": "{type} clause",
+    "variable": "Insert a variable",
+    "syntax": "Conditional clauses per contract type (example below); the common base applies to every type.",
+    "requiresTitle": "Information required before finalising",
+    "previewTitle": "Preview for a situation",
+    "situationType": "Contract type",
+    "workTime": "Working time",
+    "fullTime": "Full time",
+    "partTime": "Part time",
+    "preview": "Preview",
+    "status": {
+      "draft": "draft",
+      "published": "published",
+      "archived": "archived"
+    },
+    "legal": {
+      "example_unvalidated": "example not legally validated",
+      "validated": "legally validated",
+      "to_review": "to review"
+    },
+    "type": {
+      "cdi": "Permanent",
+      "cdd": "Fixed-term",
+      "stage": "Internship",
+      "alternance": "Apprenticeship",
+      "interim": "Temporary work"
+    }
+  },
+  "jdContracts": {
+    "title": "Smart contracts of the functions",
+    "hint": "One smart template per function: a common base and clauses per contract type. One documentary source.",
+    "missing": "{n} function(s) without a published smart contract: {list}",
+    "versions": "published v{p} · latest v{last} ({s})",
+    "edit": "Edit",
+    "view": "View",
+    "noFunction": "No function: create them in « Job functions ».",
+    "col": {
+      "template": "Template"
+    }
+  },
+  "jdPreview": {
+    "hint": "What a company created now in this trade receives, computed as at signup.",
+    "modules": "Trade modules ({n})",
+    "options": "Optional: {list}",
+    "offer": {
+      "optional": "option",
+      "paid": "paid",
+      "premium": "premium",
+      "addon": "paid option"
+    },
+    "menus": "Menus opened ({n})",
+    "functions": "Functions ({n})",
+    "contract": "{name} (v{v}) — {types}",
+    "requirements": "{n} requirement(s)",
+    "file": "File & documents",
+    "documents": "{n} document(s):",
+    "fields": "{n} file field(s)",
+    "rules": "Working rules",
+    "convention": "Agreement: {name} (IDCC {idcc})",
+    "noConvention": "No agreement: national rules",
+    "leave": "{n} conventional leave type(s)",
+    "verified": "validated",
+    "toVerify": "to verify",
+    "toVerifyCount": "{n} point(s) to verify: no compliance guarantee without legal validation.",
+    "configure": "Configure",
+    "base": "Leezr base (always there): {list}"
+  },
+  "smartContract": {
+    "function": "Function: {f}",
+    "noFunction": "No job function on the file: the smart contract cannot be proposed.",
+    "ownTemplate": "your template « {n} » (v{v})",
+    "tradeTemplate": "trade template « {n} » (v{v})",
+    "noTemplate": "no published smart contract for this function",
+    "platformNewer": "A newer version of the trade template exists; your personalisation is kept.",
+    "types": "Possible contract types",
+    "recorded": "recorded",
+    "reason": {
+      "interim_agency_employer": "Temporary work: the contract is concluded by the temporary work agency (employer) — not composed here.",
+      "no_function": "No function",
+      "no_template": "No smart contract",
+      "not_in_template": "Not covered by the smart contract"
+    },
+    "missing": "To complete before generation: {list}",
+    "otherType": "Preview as {type} — the recorded contract is {recorded}: create the contract with this type to generate this document.",
+    "cddReasonHint": "Legal reason (replacement, temporary increase in activity…)",
+    "var": {
+      "contract_start_date": "start date",
+      "contract_end_date": "End date",
+      "contract_cdd_reason": "Fixed-term reason",
+      "contract_probation_end_date": "end of probation",
+      "contract_weekly_hours": "weekly hours",
+      "contract_professional_category": "category",
+      "contract_classification_coefficient": "coefficient",
+      "compensation_base_salary_formatted": "salary"
+    }
   }
 }

@@ -47,6 +47,7 @@ const formData = ref({
   category_ref_id: null, // C2.1 — normalized category (what conventional populations target)
   convention_exception_reason: '',
   part_time_derogation: '', // ADR-928
+  end_date: '', cdd_reason: '', // ADR-934
 })
 
 // C2 — what the form offers : establishments (primary preselected), the company's confirmed convention (default :
@@ -460,6 +461,31 @@ const formatSalary = (cents, currency) => {
                 :items="contractTypes"
                 :label="$t('employees.contract.type')"
                 :rules="[v => !!v || $t('validation.required')]"
+              />
+            </VCol>
+            <!-- ADR-934 : a fixed-term contract states its end and its legal reason (asked here, never invented) -->
+            <VCol
+              v-if="['cdd', 'stage', 'alternance'].includes(formData.contract_type)"
+              cols="12"
+              md="6"
+            >
+              <AppDateTimePicker
+                v-model="formData.end_date"
+                :label="$t('smartContract.var.contract_end_date')"
+                data-test="contract-end-date"
+              />
+            </VCol>
+            <VCol
+              v-if="formData.contract_type === 'cdd'"
+              cols="12"
+              md="6"
+            >
+              <AppTextField
+                v-model="formData.cdd_reason"
+                :label="$t('smartContract.var.contract_cdd_reason')"
+                :hint="$t('smartContract.cddReasonHint')"
+                persistent-hint
+                data-test="contract-cdd-reason"
               />
             </VCol>
             <VCol cols="12">

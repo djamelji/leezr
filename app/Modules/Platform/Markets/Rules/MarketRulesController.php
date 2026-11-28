@@ -31,9 +31,12 @@ class MarketRulesController
         $today = now()->toDateString();
         $ready = self::proposalsReady();
         $origin = $ready ? MarketRuleProposal::query()->whereIn('market_rule_set_id', $rows->pluck('id'))->get()->keyBy('market_rule_set_id') : collect();
-        $names = self::names($origin->pluck('proposed_by')->merge($origin->pluck('decided_by'))->merge($rows->pluck('legal_reviewed_by'))->filter()->unique()->all());
+        // ADR-934 — the trail of the legal decisions of each version (who, when, decision, note, source attested)
+        $trail = \App\Core\Audit\PlatformAuditLog::query()->where('action', 'market_rule.legal_review')->where('target_type', 'market_rule_set')
+            ->whereIn('target_id', $rows->pluck('id')->map(fn ($id) => (string) $id))->orderBy('id')->get(['target_id', 'actor_id', 'diff_after', 'metadata', 'created_at'])->groupBy('target_id');
+        $names = self::names($origin->pluck('proposed_by')->merge($origin->pluck('decided_by'))->merge($rows->pluck('legal_reviewed_by'))->merge($trail->flatten()->pluck('actor_id'))->filter()->unique()->all());
 
-        return response()->json(['rules' => $rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key.'|'.$r->scope)->map(function ($versions) use ($today, $origin, $names) {
+        return response()->json(['rules' => $rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key.'|'.$r->scope)->map(function ($versions) use ($today, $origin, $names, $trail) {
             $inForce = $versions->first(fn ($v) => $v->effective_from->toDateString() <= $today && (! $v->effective_until || $v->effective_until->toDateString() >= $today));
 
             return ['domain' => $versions->first()->domain, 'rule_key' => $versions->first()->rule_key, 'scope' => $versions->first()->scope, 'in_force_id' => $inForce?->id,
@@ -45,6 +48,8 @@ class MarketRulesController
                     'articulation' => $v->articulation, 'review_status' => $v->effectiveReviewStatus(),
                     'legal_reviewed_by_name' => $v->legal_reviewed_by ? ($names[$v->legal_reviewed_by] ?? null) : null,
                     'legal_reviewed_at' => $v->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $v->legal_review_note,
+                    'history' => ($trail[(string) $v->id] ?? collect())->map(fn ($l) => ['by' => $names[$l->actor_id] ?? null, 'at' => $l->created_at?->toIso8601String(),
+                        'decision' => $l->metadata['decision'] ?? null, 'note' => $l->diff_after['note'] ?? null, 'source_checked' => (bool) ($l->metadata['source_checked'] ?? false)])->values(),
                     'state' => $v->id === $inForce?->id ? 'in_force' : ($v->effective_from->toDateString() > $today ? 'scheduled' : 'past')])->values()];
         })->values(), 'companies' => Company::query()->where('market_key', $marketKey)->count(),
             'definitions' => \App\Core\Rules\RuleDefinitionRegistry::all(),
