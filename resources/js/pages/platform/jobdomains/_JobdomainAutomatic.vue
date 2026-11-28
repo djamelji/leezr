@@ -4,6 +4,7 @@
 // accessibles à la demande (droits « métiers »).
 import { useCatalogText } from '@/composables/useCatalogText'
 import JobdomainStartPreview from './_JobdomainStartPreview.vue'
+import JobdomainReferenceConfig from './_JobdomainReferenceConfig.vue'
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -36,6 +37,11 @@ const conventions = computed(() => d.value.conventions.map(c => ({ value: c.id, 
 
 <template>
   <div data-test="jd-automatic">
+    <!-- ADR-922 : the configuration really provided to companies comes first -->
+    <JobdomainReferenceConfig
+      :jobdomain-id="jobdomainId"
+      :conventions="conventions"
+    />
     <VRow class="card-grid card-grid-md">
       <VCol
         cols="12"

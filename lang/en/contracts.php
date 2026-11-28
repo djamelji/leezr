@@ -14,4 +14,7 @@ return [
     'already_set_use_amendment' => "The contract already carries this value: to change it, draw up an amendment.",
     'nothing_to_confirm' => "Nothing to confirm.",
     'unknown_category' => "This normalized category is not published for your country.",
+    // ADR-922
+    'trial_above_convention' => "The trial period exceeds the maximum of your agreement (ending :date at the latest — :reference).",
+    'below_conventional_minimum' => "The pay is below your agreement's minimum for coefficient :coefficient (:minimum per hour — :reference).",
 ];

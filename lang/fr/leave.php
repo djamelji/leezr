@@ -14,4 +14,7 @@ return [
     'accrual_not_over' => 'Acquisition refusée pour :period : un mois en cours ou futur n\'est pas encore acquis (dernier mois acquérable : :last). Il apparaît comme « en cours d\'acquisition ».',
     'accrual_gap' => 'Acquisition refusée pour :period : les mois s\'acquièrent dans l\'ordre, le prochain est :next.',
     'not_salaried' => 'Ce type d\'absence (congés acquis chaque mois) est réservé aux salariés ; statut : :status.',
+    // ADR-922
+    'above_convention' => "Ce congé dépasse le droit prévu par votre convention : :days jour(s) (:reference). Utilisez un autre type d'absence pour le reste.",
+    'convention_seniority' => "L'ancienneté requise par votre convention pour ce congé n'est pas atteinte (:reference).",
 ];

@@ -31879,3 +31879,15 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - Pending versions no longer claim the former value « guarantees » compliance (wording).
 
 **Consequences.** No migration. Writes on companies only through validated changes at their date (copies) or the company's own decision. Recurring watch / outbound sources on DEV / PROD : distinct GO.
+
+## ADR-922 — Operational compliance configuration : from validated rule to effective control (2026-11-28, LOCAL)
+
+**Context.** A company must receive a ready-to-use compliance configuration, not a library of legal texts. Several validated provisions configured or controlled nothing (overtime premiums never read by the counting engine, trial period, minimum wages, family-event leave).
+
+**Decision.** Detail `docs/bmad/leezr-finition/adr922/README.md`.
+- `ConventionalParameters` reads, at the date, for the contract's population and sub-sector, the validated provisions (trial period, notice, family-event leave, minimum wage) — no copy.
+- Wired into the existing engines : contract creation (trial period prepared / bounded, pay ≥ minimum of the coefficient), absence request (family-event right by category and seniority), counting engine (convention overtime premiums translated into its scale, validated only).
+- `ReferenceConfiguration` : the configuration a company of a trade receives / a company has, as operational parameters with origin, state and controlling module ; shown in JobDomain › Configuration automatique and Company › Convention.
+- Paid leave convention entitlement : « to decide » (unit basis working vs worked days), never applied silently. Conventional contributions and seniority bonuses : payroll consumption stays behind its own GO.
+
+**Consequences.** No migration, no copy of legal data ; unvalidated provisions control nothing and are said « à vérifier » ; compliance is never presented as guaranteed while any parameter is to verify or to decide.

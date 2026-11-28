@@ -13,6 +13,7 @@ import TimeTrackingSection from './_TimeTrackingSection.vue'
 import ActsSection from './_ActsSection.vue'
 import ConventionChangesSection from './_ConventionChangesSection.vue'
 import ConventionRuleSources from './_ConventionRuleSources.vue'
+import ConventionCompliance from './_ConventionCompliance.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
@@ -337,6 +338,8 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
               class="mb-6"
             />
             <!-- ADR-921 : where each rule comes from ; inherited values follow the convention by themselves -->
+            <!-- ADR-922 : the compliance configuration the company received (operational parameters, controls) -->
+            <ConventionCompliance />
             <ConventionRuleSources :can-manage="canManage" />
             <ConventionChangesSection :can-manage="canManage" />
           </VWindowItem>

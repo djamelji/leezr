@@ -30,6 +30,11 @@ final class CountingRules
                         'reference' => $sel['rule']->reference, 'effective_from' => $sel['rule']->effective_from?->toDateString(), 'pending' => $sel['pending']];
                 }
             }
+            // ADR-922 — the convention's overtime premiums as extracted from its text (workforce_payroll / overtime_premium,
+            // « de la Xe à la Ye heure : n % ») ARE its overtime scale : translated here, once, into the engine's shape
+            if ($key === 'overtime_scale' && ($scale = self::conventionOvertimeScale((int) $applicable['id'], $contract, $date))) {
+                return $scale;
+            }
         }
         $m = $company->market_key ? MarketRuleSet::applicable($company->market_key, 'workforce', $key, $date) : null;
         if (! $m) {
@@ -45,5 +50,27 @@ final class CountingRules
     public static function hours(array $r): ?float
     {
         return $r['usable'] && is_numeric($r['value']['amount'] ?? null) ? (float) $r['value']['amount'] : null;
+    }
+
+    /** the validated conventional overtime premiums of the contract's population, as tranches (from / to hours, rate) */
+    private static function conventionOvertimeScale(int $conventionId, ?EmploymentContract $contract, string $date): ?array
+    {
+        $rules = ConventionCollectiveRule::where('convention_collective_id', $conventionId)->domain('workforce_payroll')->forRule('overtime_premium')->activeAt($date)->get();
+        if ($rules->isEmpty()) {
+            return null;
+        }
+        $sel = ConventionPopulation::selectApplicable($rules, ConventionPopulation::profile($contract));
+        if (! $sel['rule'] || ! $sel['rule']->isApplicable()) {
+            return null; // not validated : the scale stays « to review », the overtime « unverifiable » — never valued
+        }
+        $tranches = collect((array) ($sel['rule']->value['tiers'] ?? []))->filter(fn ($t) => is_numeric($t['from_hour'] ?? null) && is_numeric($t['rate_percent'] ?? null))
+            ->sortBy('from_hour')->map(fn ($t) => ['from_hours' => (float) $t['from_hour'] - 1, 'to_hours' => isset($t['to_hour']) && $t['to_hour'] !== null ? (float) $t['to_hour'] : null,
+                'rate_bps' => (int) round((float) $t['rate_percent'] * 100)])->values()->all();
+        if ($tranches === []) {
+            return null;
+        }
+
+        return ['usable' => true, 'value' => ['tranches' => $tranches], 'status' => $sel['pending'] ? 'validated_pending_new_version' : 'validated', 'layer' => 'convention',
+            'reference' => $sel['rule']->reference, 'effective_from' => $sel['rule']->effective_from?->toDateString(), 'pending' => $sel['pending'], 'derived_from' => 'overtime_premium'];
     }
 }

@@ -14,4 +14,7 @@ return [
     'already_set_use_amendment' => "Cette valeur est déjà portée par le contrat : pour la changer, établissez un avenant.",
     'nothing_to_confirm' => "Rien à confirmer.",
     'unknown_category' => "Cette catégorie normalisée n'est pas publiée pour votre pays.",
+    // ADR-922
+    'trial_above_convention' => "La période d'essai dépasse le maximum prévu par votre convention (fin au plus tard le :date — :reference).",
+    'below_conventional_minimum' => "La rémunération est inférieure au minimum de votre convention pour le coefficient :coefficient (:minimum par heure — :reference).",
 ];

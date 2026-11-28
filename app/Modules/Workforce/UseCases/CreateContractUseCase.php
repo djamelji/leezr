@@ -95,6 +95,11 @@ class CreateContractUseCase
                 'metadata' => $terms['classification'] !== null ? ['classification' => $terms['classification']] : null,
             ]);
 
+            // ADR-922 — the company's VALIDATED convention, translated into the contract : the trial period is prepared when the
+            // text gives one duration, refused beyond its maximum ; the pay is refused below the minimum of the coefficient.
+            // Unvalidated / other sub-sector / unknown population : no control applied and none claimed.
+            $probationEndDate = self::conventionalControls($employee, $contract, $startDate, $probationEndDate, $compensationType, $baseSalaryCents, $hourlyRateCents, $weeklyHours);
+
             // Create initial compensation plan if any salary info provided
             $hasSalaryInfo = $baseSalaryCents !== null || $hourlyRateCents !== null || $dailyRateCents !== null || $compensationType === 'piece'; // Lot 1 : paid per act, no amount on the plan
             if ($hasSalaryInfo) {
@@ -173,5 +178,36 @@ class CreateContractUseCase
         }
 
         return $id;
+    }
+
+    /** ADR-922 — trial period and minimum wage of the validated convention (single referential, at the start date) */
+    private static function conventionalControls($employee, EmploymentContract $contract, string $startDate, ?string $probationEndDate, string $compensationType,
+        ?int $baseSalaryCents, ?int $hourlyRateCents, ?float $weeklyHours): ?string
+    {
+        $company = \App\Core\Models\Company::find($employee->company_id);
+        $params = app(\App\Modules\Workforce\Conventions\ConventionalParameters::class);
+        $trial = $params->trialPeriod($company, $contract, $startDate);
+        if ($trial['status'] === 'applicable' && $trial['max_end']) {
+            if ($probationEndDate === null && $trial['default']) {
+                $probationEndDate = $trial['max_end'];
+                $contract->forceFill(['probation_end_date' => $probationEndDate, 'metadata' => array_merge((array) $contract->metadata, ['probation_from' => 'convention', 'probation_reference' => $trial['reference']])])->save();
+            } elseif ($probationEndDate !== null && $probationEndDate > $trial['max_end']) {
+                throw new \DomainException(__('contracts.trial_above_convention', ['date' => $trial['max_end'], 'reference' => $trial['reference']]));
+            }
+        }
+        $min = $params->minimumWage($company, $contract, $contract->classification_coefficient, $startDate);
+        if (($min['status'] ?? null) === 'applicable' && $min['cents']) {
+            // compared per hour : the table's unit and the contract's hours, with the Market's legal week (data, never coded)
+            $legal = \App\Modules\Workforce\Counting\CountingRules::hours(\App\Modules\Workforce\Counting\CountingRules::read($company, $contract, $startDate, 'weekly_hours_legal'));
+            $hoursYear = fn (?float $weekly) => $weekly ? $weekly * 52 : null;
+            $minHourly = match ($min['kind']) { 'hourly' => $min['cents'], 'monthly' => $legal ? $min['cents'] * 12 / $hoursYear($legal) : null, 'annual' => $legal ? $min['cents'] / $hoursYear($legal) : null, default => null };
+            $paidHourly = $compensationType === 'hourly' ? $hourlyRateCents : ($compensationType === 'monthly' && $baseSalaryCents && $weeklyHours ? $baseSalaryCents * 12 / $hoursYear($weeklyHours) : null);
+            if ($minHourly !== null && $paidHourly !== null && $paidHourly + 0.5 < $minHourly) {
+                throw new \DomainException(__('contracts.below_conventional_minimum', ['coefficient' => $contract->classification_coefficient,
+                    'minimum' => number_format($minHourly / 100, 2, ',', ' '), 'reference' => $min['reference']]));
+            }
+        }
+
+        return $probationEndDate;
     }
 }

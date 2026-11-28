@@ -13,4 +13,7 @@ return [
     'accrual_not_over' => 'Accrual refused for :period: a running or future month is not acquired yet (last month that can be acquired: :last). It is shown as « being acquired ».',
     'accrual_gap' => 'Accrual refused for :period: months are acquired in order, the next one is :next.',
     'not_salaried' => 'This absence type (leave acquired monthly) is for employees only; status: :status.',
+    // ADR-922
+    'above_convention' => "This leave exceeds your agreement's entitlement: :days day(s) (:reference). Use another absence type for the rest.",
+    'convention_seniority' => "The seniority your agreement requires for this leave is not reached (:reference).",
 ];

@@ -50,3 +50,20 @@ test('Company : each rule says where it comes from ; inherited rules need nothin
   await expect(card.locator('[data-test^="rule-source-"]').first()).toBeVisible()
   await expect(card).not.toContainText(/JobDomain|Preset|Platform|Market/)
 })
+
+// ADR-922 — the configuration really provided : operational parameters, their status and the control that uses them
+test('Platform and Company : the compliance configuration is shown as operational parameters with honest statuses', async ({ page }) => {
+  test.setTimeout(3 * 60 * 1000)
+  await loginPlatform(page)
+  await page.goto('/platform/jobdomains/1/automatic', { waitUntil: 'networkidle' })
+  const ref = page.locator('[data-test="jd-reference-config"]')
+  await expect(ref.locator('[data-test="compliance-summary"]')).toBeVisible({ timeout: 30000 })
+  await expect(ref.locator('[data-test="compliance-group-working_time"]')).toBeVisible()
+  await expect(ref.locator('[data-test="compliance-param-daily_rest_min_hours"]')).toContainText(/Planning/)
+  await page.context().clearCookies()
+  await loginCompany(page, 'owner@leezr.test', PASSWORD)
+  await page.goto('/company/workforce/settings/convention', { waitUntil: 'networkidle' })
+  const mine = page.locator('[data-test="company-compliance"]')
+  await expect(mine.locator('[data-test="compliance-summary"]')).toBeVisible({ timeout: 30000 })
+  await expect(mine).not.toContainText(/JobDomain|Preset|Platform|Market/)
+})

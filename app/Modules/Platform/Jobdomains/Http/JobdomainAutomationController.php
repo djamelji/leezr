@@ -47,4 +47,15 @@ class JobdomainAutomationController extends Controller
 
         return response()->json(['run' => $run->id, 'status' => $run->status, 'error' => $run->error, 'steps' => $run->stats]);
     }
+
+    /** ADR-922 — the compliance configuration a company of this trade receives, for a convention / category / sub-sector */
+    public function reference(Request $request, int $id, \App\Modules\Workforce\Conventions\ReferenceConfiguration $reference): JsonResponse
+    {
+        $jd = Jobdomain::findOrFail($id);
+        $d = $request->validate(['market_key' => ['nullable', 'string', 'exists:markets,key'], 'convention_id' => ['nullable', 'integer', 'exists:convention_collectives,id'],
+            'category' => ['nullable', 'string', 'max:60'], 'scope' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]+$/'], 'date' => ['nullable', 'date']]);
+
+        return response()->json($reference->build(['jobdomain_key' => $jd->key, 'market_key' => $d['market_key'] ?? 'FR', 'convention_id' => $d['convention_id'] ?? null,
+            'category' => $d['category'] ?? null, 'scope' => $d['scope'] ?? null, 'date' => $d['date'] ?? null]));
+    }
 }

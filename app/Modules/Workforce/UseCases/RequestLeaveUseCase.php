@@ -73,6 +73,20 @@ class RequestLeaveUseCase
             }
         }
 
+        // ADR-922 — a family-event absence of the convention : the VALIDATED conventional right of the employee's population and
+        // seniority, read at the date (never a copy) ; beyond it, or below the required seniority, the request is refused
+        // (another type — unpaid leave, paid leave — covers the rest). Unvalidated : no control claimed.
+        if (str_starts_with((string) $leaveType->code, 'conv_')) {
+            $seniority = $contract->start_date ? (int) \Illuminate\Support\Carbon::parse($contract->start_date)->diffInMonths(\Illuminate\Support\Carbon::parse($dateFrom)) : 0;
+            $right = app(\App\Modules\Workforce\Conventions\ConventionalParameters::class)
+                ->eventLeave(\App\Core\Models\Company::find($employee->company_id), $contract, substr((string) $leaveType->code, 5), $seniority, $dateFrom);
+            if ($right['status'] === 'applicable' && $right['days'] !== null && $daysCountHundredths > $right['days'] * 100) {
+                throw new \DomainException($right['days'] === 0
+                    ? __('leave.convention_seniority', ['reference' => $right['reference']])
+                    : __('leave.above_convention', ['days' => $right['days'], 'reference' => $right['reference']]));
+            }
+        }
+
         // Guard: no date overlap with approved/consumed requests
         $overlap = LeaveRequest::withoutCompanyScope()
             ->where('company_id', $employee->company_id)

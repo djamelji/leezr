@@ -16850,5 +16850,86 @@
     "revert": "Back to the recommended value",
     "reverted": "Recommended value restored: it will now follow your agreement",
     "allInherited": "All your rules follow your agreement and the law: nothing to do."
+  },
+  "complianceConfig": {
+    "guaranteed": "{a} parameter(s) applied from validated rules.",
+    "notGuaranteed": "{a} parameter(s) applied from validated rules; {r} remain to verify: on those, compliance is not guaranteed.",
+    "group": {
+      "working_time": "Working time, rest and breaks",
+      "overtime": "Overtime",
+      "leave": "Leave",
+      "contracts": "Contracts",
+      "pay": "Pay",
+      "classification": "Classifications and functions"
+    },
+    "appliedCount": "{n} applied",
+    "toVerifyCount": "{n} to verify",
+    "prepared": "prepared automatically",
+    "days": "day(s)",
+    "seniority": "after {n} months",
+    "month": "month",
+    "tables": "{v} / {n} table(s) validated",
+    "functions": "{n} function(s)",
+    "col": {
+      "param": "Parameter",
+      "value": "Value",
+      "source": "Origin",
+      "status": "State",
+      "controls": "Controlled by"
+    },
+    "source": {
+      "law": "The law",
+      "convention": "The agreement",
+      "own": "Your setting",
+      "default": "Default value"
+    },
+    "status": {
+      "applied": "Applied",
+      "to_review": "To verify",
+      "to_decide": "To decide",
+      "not_set": "Not provided"
+    },
+    "why": {
+      "unit_basis": "The agreement counts in working days (6/week), the counter in worked days (5/week): the conversion must be decided before applying this right."
+    },
+    "control": {
+      "planning": "Planning",
+      "time": "Time tracking",
+      "payroll": "Payroll",
+      "contract": "Contract creation",
+      "end_of_contract_info": "End of contract (information)",
+      "leave_accrual": "Leave accrual",
+      "leave_request": "Absence request",
+      "organisation": "Organisation"
+    },
+    "unit": {
+      "day": "day(s)",
+      "week": "week(s)",
+      "month": "month(s)"
+    },
+    "param": {
+      "overtime_scale": "Premiums",
+      "trial_period": "Trial period (maximum)",
+      "notice_dismissal": "Dismissal notice (1 year)",
+      "notice_resignation": "Resignation notice (1 year)",
+      "annual_leave": "Paid leave",
+      "minimum_wage": "Minimum wages by coefficient",
+      "functions": "Classification functions",
+      "enforcement": "Break: enforcement",
+      "early_resume_policy": "Resuming before the end of the break",
+      "consecutive_days_behavior": "Consecutive days: behaviour"
+    },
+    "referenceTitle": "Configuration provided to companies",
+    "referenceHint": "What a company of this trade receives: the parameters really applied by planning, time tracking, absences, contracts and payroll, by agreement, category and sub-sector.",
+    "companyTitle": "Your compliance configuration",
+    "companyHint": "The parameters Leezr applies for you from your agreement and the law. They update by themselves when a new validated rule takes effect.",
+    "enum": {
+      "signaled": "Signalled",
+      "required": "Required",
+      "warn": "Warning",
+      "allow": "Allowed",
+      "block": "Blocked",
+      "approve": "On approval"
+    }
   }
 }

@@ -16867,5 +16867,86 @@
     "revert": "Revenir à la valeur recommandée",
     "reverted": "Valeur recommandée rétablie : elle suivra désormais votre convention",
     "allInherited": "Toutes vos règles suivent votre convention et la loi : rien à faire."
+  },
+  "complianceConfig": {
+    "guaranteed": "{a} paramètre(s) appliqués à partir de règles validées.",
+    "notGuaranteed": "{a} paramètre(s) appliqués à partir de règles validées ; {r} restent à vérifier : sur ces points, la conformité n'est pas garantie.",
+    "group": {
+      "working_time": "Temps de travail, repos et pauses",
+      "overtime": "Heures supplémentaires",
+      "leave": "Congés",
+      "contracts": "Contrats",
+      "pay": "Rémunération",
+      "classification": "Classifications et fonctions"
+    },
+    "appliedCount": "{n} appliqué(s)",
+    "toVerifyCount": "{n} à vérifier",
+    "prepared": "préparée automatiquement",
+    "days": "jour(s)",
+    "seniority": "après {n} mois",
+    "month": "mois",
+    "tables": "{v} / {n} grille(s) validée(s)",
+    "functions": "{n} fonction(s)",
+    "col": {
+      "param": "Paramètre",
+      "value": "Valeur",
+      "source": "Origine",
+      "status": "État",
+      "controls": "Contrôlé par"
+    },
+    "source": {
+      "law": "La loi",
+      "convention": "La convention",
+      "own": "Votre réglage",
+      "default": "Valeur par défaut"
+    },
+    "status": {
+      "applied": "Appliqué",
+      "to_review": "À vérifier",
+      "to_decide": "À trancher",
+      "not_set": "Non prévu"
+    },
+    "why": {
+      "unit_basis": "La convention compte en jours ouvrables, le compteur en jours ouvrés : la conversion doit être décidée avant d'appliquer ce droit."
+    },
+    "control": {
+      "planning": "Planning",
+      "time": "Pointage",
+      "payroll": "Paie",
+      "contract": "Création du contrat",
+      "end_of_contract_info": "Fin de contrat (information)",
+      "leave_accrual": "Acquisition des congés",
+      "leave_request": "Demande d'absence",
+      "organisation": "Organisation"
+    },
+    "unit": {
+      "day": "jour(s)",
+      "week": "semaine(s)",
+      "month": "mois"
+    },
+    "param": {
+      "overtime_scale": "Majorations",
+      "trial_period": "Période d'essai (maximum)",
+      "notice_dismissal": "Préavis de licenciement (1 an)",
+      "notice_resignation": "Préavis de démission (1 an)",
+      "annual_leave": "Congés payés",
+      "minimum_wage": "Salaires minimaux par coefficient",
+      "functions": "Fonctions de la classification",
+      "enforcement": "Pause : application",
+      "early_resume_policy": "Reprise avant la fin de la pause",
+      "consecutive_days_behavior": "Jours consécutifs : comportement"
+    },
+    "referenceTitle": "Configuration fournie aux sociétés",
+    "referenceHint": "Ce qu'une société de ce métier reçoit : les paramètres réellement appliqués par le planning, le pointage, les absences, les contrats et la paie, selon la convention, la catégorie et le sous-secteur.",
+    "companyTitle": "Votre configuration de conformité",
+    "companyHint": "Les paramètres que Leezr applique pour vous à partir de votre convention et de la loi. Ils se mettent à jour seuls quand une nouvelle règle validée entre en vigueur.",
+    "enum": {
+      "signaled": "Signalée",
+      "required": "Obligatoire",
+      "warn": "Avertissement",
+      "allow": "Autorisée",
+      "block": "Bloquée",
+      "approve": "Sur validation"
+    }
   }
 }
