@@ -14,6 +14,8 @@ return [
     'watch' => [
         'enabled' => (bool) env('CONVENTIONS_WATCH_ENABLED', false),
         'backoff_seconds' => [30, 120, 600],
+        // ADR-924 : beyond this age without a successful run, nothing is shown as « automatic »
+        'max_age_hours' => (int) env('CONVENTIONS_WATCH_MAX_AGE_HOURS', 48),
     ],
     // ADR-918 : outbound lookups of the official company directory (signup, company evidence) — OFF unless enabled (GO per environment)
     'registry' => ['enabled' => (bool) env('CONVENTIONS_REGISTRY_ENABLED', false)],

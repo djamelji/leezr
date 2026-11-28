@@ -37,6 +37,8 @@ class ConventionSetupController extends Controller
             'scope' => $company->convention_scope,
             'scope_options' => collect($c['scopes'] ?? [])->where('validated', true)->map(fn ($s) => ['slug' => $s['slug'], 'label' => $s['label']])->values()->all(),
             'to_verify' => count($c['blocked'] ?? []),
+            // ADR-924 : whether the agreement is really followed automatically here (no internals exposed to the company)
+            'automatic' => \App\Modules\Workforce\Conventions\ConventionAutomationStatus::for((string) ($company->market_key ?: 'FR'))['automatic'],
             // conventions declared by the company's establishments, other than its own, and whether an establishment carries them
             'establishment_conventions' => $declared->reject(fn ($cc) => $cc->id === (int) $company->default_convention_collective_id)
                 ->map(fn ($cc) => ['id' => $cc->id, 'name' => $cc->short_name, 'assigned' => in_array($cc->id, $assigned, true)])->values()->all(),

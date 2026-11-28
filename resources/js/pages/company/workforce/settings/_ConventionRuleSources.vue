@@ -132,6 +132,17 @@ const revert = async r => {
               {{ t(`ruleSources.from.${r.source}`) }}
             </VChip>
             <VChip
+              v-if="r.legal_status === 'to_review' || r.legal_status === 'software_default'"
+              size="small"
+              label
+              :color="r.legal_status === 'to_review' ? 'warning' : 'secondary'"
+              variant="tonal"
+              class="ms-1"
+              :data-test="`rule-legal-${r.legal_status}`"
+            >
+              {{ t(`ruleSources.legal.${r.legal_status}`) }}
+            </VChip>
+            <VChip
               v-if="!r.compliant"
               size="small"
               label

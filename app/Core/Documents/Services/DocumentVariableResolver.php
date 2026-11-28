@@ -257,7 +257,7 @@ class DocumentVariableResolver
             'compensation.base_salary_formatted' => "{$formatted} {$currency}",
             'compensation.currency' => $currency,
             'compensation.pay_frequency' => $comp->pay_frequency ?? '',
-            'compensation.overtime_rate_bps' => (string) ($comp->overtime_rate_bps ?? 0),
+            'compensation.overtime_rate_bps' => (string) ($comp->establishedOvertimeRateBps() ?? ''), // ADR-924 : never a 0 / 25 % not entered
             'compensation.effective_from' => $comp->effective_from?->format('Y-m-d') ?? '',
             'compensation.effective_from_formatted' => $comp->effective_from?->translatedFormat('j F Y') ?? '',
         ];

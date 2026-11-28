@@ -21,7 +21,7 @@ class CreateContractUseCase
         ?int $baseSalaryCents = null,
         ?string $currency = null, // CU (ADR-907) — null = the company's Market currency (was : 'EUR' for every Market)
         string $payFrequency = 'monthly',
-        int $overtimeRateBps = 2500,
+        ?int $overtimeRateBps = null, // ADR-924 : no assumed rate — null = not established (an explicit value only)
         ?array $customComplianceRules = null,
         ?int $conventionCollectiveId = null,
         string $compensationType = 'monthly',
@@ -112,7 +112,8 @@ class CreateContractUseCase
                     'daily_rate_cents' => $dailyRateCents,
                     'currency' => $currency,
                     'pay_frequency' => $payFrequency,
-                    'overtime_rate_bps' => $overtimeRateBps,
+                    'overtime_rate_bps' => $overtimeRateBps ?? 0, // ADR-924 : 0 + « not established », never 25 % by default
+                    'metadata' => CompensationPlan::overtimeRateMetadata($overtimeRateBps),
                     'effective_from' => $startDate,
                 ]);
             }

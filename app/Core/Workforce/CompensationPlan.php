@@ -65,8 +65,32 @@ class CompensationPlan extends Model
         return $this->base_salary_cents / 100;
     }
 
-    public function getOvertimeRateAttribute(): float
+    /**
+     * ADR-924 — where the contractual overtime rate comes from. `explicit` : entered on purpose (an authorised parameter) ;
+     * `not_established` : nothing was entered — the column holds 0, never an assumed 25 % ; `legacy` : a plan written before
+     * ADR-924 (the former silent default cannot be told apart from an entered value) — preserved as is, shown as unverified.
+     */
+    public function overtimeRateStatus(): string
     {
-        return $this->overtime_rate_bps / 10000;
+        return (string) (($this->metadata ?? [])['overtime_rate']['status'] ?? 'legacy');
+    }
+
+    /** The contractual rate in basis points, or null when none was established (never a default). */
+    public function establishedOvertimeRateBps(): ?int
+    {
+        return $this->overtimeRateStatus() === 'not_established' ? null : (int) $this->overtime_rate_bps;
+    }
+
+    /** Metadata marking the rate's provenance (kept when an amendment opens a new plan). */
+    public static function overtimeRateMetadata(?int $bps): array
+    {
+        return ['overtime_rate' => ['status' => $bps === null ? 'not_established' : 'explicit']];
+    }
+
+    public function getOvertimeRateAttribute(): ?float
+    {
+        $bps = $this->establishedOvertimeRateBps();
+
+        return $bps === null ? null : $bps / 10000;
     }
 }

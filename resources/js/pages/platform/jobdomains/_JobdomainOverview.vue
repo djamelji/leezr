@@ -49,9 +49,16 @@ const when = iso => (iso ? formatDate(iso.slice(0, 10)) : t('jobdomainAuto.never
             {{ t(`jobdomainAuto.state.${d.readiness.state}`) }}
           </div>
           <div class="text-body-2 text-medium-emphasis">
-            {{ d.preparation ? t('jobdomainAuto.lastPreparation', { date: when(d.preparation.at) }) : t('jobdomainAuto.neverPrepared') }} · {{ t('jobdomainAuto.lastWatch', { date: when(d.watch?.at) }) }}<template v-if="d.watch && d.watch.status !== 'succeeded'">
-              · <span class="text-error">{{ t(`jobdomainAuto.run.${d.watch.status}`) }}</span>
-            </template>
+            {{ d.preparation ? t('jobdomainAuto.lastPreparation', { date: when(d.preparation.at) }) : t('jobdomainAuto.neverPrepared') }}
+          </div>
+          <!-- ADR-924 : « automatic » only when the watch is enabled, supervised and has succeeded recently -->
+          <div
+            v-if="d.automation"
+            class="text-body-2 mt-1"
+            :class="d.automation.automatic ? 'text-success' : (d.automation.state === 'failing' ? 'text-error' : 'text-warning')"
+            :data-test="`jd-automation-${d.automation.state}`"
+          >
+            {{ t(`jobdomainAuto.automation.${d.automation.state}`, { date: when(d.automation.last_success_at || d.automation.last_run?.at), h: d.automation.max_age_hours }) }}
           </div>
           <VProgressLinear
             :model-value="d.readiness.score"

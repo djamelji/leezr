@@ -13,7 +13,10 @@ use Illuminate\Support\Carbon;
  * each with its value, its source (law / convention / default), its status and the control of the software that really
  * uses it. Read from the existing engines (CompanyConfigurationResolver, CountingRules, ConventionalParameters) — the
  * same values the modules apply ; nothing copied, nothing invented. Status :
- *   applied      — a validated rule, used by the control named ;
+ *   applied      — a legally validated rule, used by the control named (ADR-924 : nothing else is « applied ») ;
+ *   provided     — a validated rule shown / used as structure, but no control of the software checks it ;
+ *   own          — the company's own setting ;
+ *   software_default — a value of the software, NOT a legal rule (said as such) ;
  *   to_review    — the rule exists but is not legally validated : NOT used to guarantee compliance ;
  *   to_decide    — the rule is validated but cannot be turned into a parameter safely (said why) ;
  *   not_set      — nothing applicable for this population / sub-sector / date.
@@ -50,8 +53,17 @@ final class ReferenceConfiguration
                 if ($p['value'] === null && $p['status'] === 'to_complete') {
                     continue;
                 }
-                $verified = $p['source'] === 'convention' || ($p['source'] === 'market_law' && $p['review_status'] === 'validated') || in_array($p['source'], ['company', 'default'], true);
-                $groups['working_time'][] = ['key' => $key, 'value' => $p['value'], 'source' => $this->source($p['source']), 'status' => $p['blocked'] !== [] || ! $verified ? 'to_review' : 'applied',
+                // ADR-924 — « applied » = a LEGALLY VALIDATED rule (validated law, or a validated convention provision — the
+                // resolver keeps no other) used by the control named ; a software default is never presented as a rule
+                $validated = $p['source'] === 'convention' || ($p['source'] === 'market_law' && $p['review_status'] === 'validated');
+                $status = match (true) {
+                    $p['blocked'] !== [] => 'to_review',
+                    $p['source'] === 'default' => 'software_default',
+                    $p['source'] === 'company' => 'own',
+                    $validated => 'applied',
+                    default => 'to_review',
+                };
+                $groups['working_time'][] = ['key' => $key, 'value' => $p['value'], 'source' => $this->source($p['source']), 'status' => $status,
                     'controls' => self::CONTROLS[$section], 'reference' => $p['reference'], 'effective_from' => $p['effective_from'], 'pending' => (bool) $p['pending']];
             }
         }
@@ -68,7 +80,8 @@ final class ReferenceConfiguration
             'status' => $this->status($trial['status']), 'controls' => ['contract'], 'reference' => $trial['reference']];
         foreach (['dismissal', 'resignation'] as $kind) {
             $n = $this->params->notice($probe, $contract, $kind, 12, $date);
-            $groups['contracts'][] = ['key' => 'notice_'.$kind, 'value' => $n['duration'], 'source' => 'convention', 'status' => $this->status($n['status']), 'controls' => ['end_of_contract_info'], 'reference' => $n['reference'],
+            // ADR-924 : the notice is PROVIDED (shown at the end of a collaboration), no control uses it → never « applied »
+            $groups['contracts'][] = ['key' => 'notice_'.$kind, 'value' => $n['duration'], 'source' => 'convention', 'status' => $this->status($n['status'], false), 'controls' => [], 'reference' => $n['reference'],
                 'note' => 'seniority_12_months'];
         }
 
@@ -89,12 +102,13 @@ final class ReferenceConfiguration
 
         // classification : functions of the validated classification (created at signup, inherited)
         $groups['classification'][] = ['key' => 'functions', 'value' => ['count' => count($r['convention_functions'] ?? [])], 'source' => 'convention',
-            'status' => ($r['convention_functions'] ?? []) !== [] ? 'applied' : 'to_review', 'controls' => ['organisation']];
+            'status' => ($r['convention_functions'] ?? []) !== [] ? 'provided' : 'to_review', 'controls' => []]; // ADR-924 : structure, no control
 
         $all = collect($groups)->flatten(1);
 
         return ['context' => $r['context'] + ['convention' => $r['convention'], 'categories' => $r['classifications'], 'scopes' => collect($r['scopes'] ?? [])->where('validated', true)->values()->all()],
             'summary' => ['applied' => $all->where('status', 'applied')->count(), 'to_review' => $all->where('status', 'to_review')->count(), 'to_decide' => $all->where('status', 'to_decide')->count(),
+                'software_default' => $all->where('status', 'software_default')->count(), 'own' => $all->where('status', 'own')->count(), 'provided' => $all->where('status', 'provided')->count(),
                 'guaranteed' => $all->whereIn('status', ['to_review', 'to_decide'])->isEmpty()],
             'groups' => $groups];
     }
@@ -104,8 +118,9 @@ final class ReferenceConfiguration
         return match ($s) { 'market_law' => 'law', 'convention' => 'convention', 'company' => 'own', default => 'default' };
     }
 
-    private function status(string $s): string
+    /** A validated provision is « applied » only when a control of the software uses it ; otherwise it is « provided ». */
+    private function status(string $s, bool $controlled = true): string
     {
-        return match (true) { $s === 'applicable' => 'applied', $s === 'to_review' => 'to_review', default => 'not_set' };
+        return match (true) { $s === 'applicable' => $controlled ? 'applied' : 'provided', $s === 'to_review' => 'to_review', default => 'not_set' };
     }
 }

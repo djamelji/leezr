@@ -47,7 +47,14 @@ final class CompanyRuleSources
                 'provenance' => $overridden ? 'overridden' : 'inherited', 'reference' => $r['reference'] ?? null, 'effective_from' => $r['effective_from'] ?? null,
                 'recommended' => collect($r['chain'] ?? [])->whereIn('layer', ['convention', 'market_law'])->whereNull('discarded')->sortBy(fn ($l) => $l['layer'] === 'convention' ? 0 : 1)->first()['value'] ?? null,
                 'scope' => array_filter(['category' => $cat?->label, 'establishment' => $est?->name, 'territory' => $r['scope'] ?? null]),
-                'updated_at' => $own?->updated_at?->toIso8601String(), 'revertible' => $overridden, 'compliant' => ! $incompatible, 'pending_review' => $pending];
+                'updated_at' => $own?->updated_at?->toIso8601String(), 'revertible' => $overridden, 'compliant' => ! $incompatible, 'pending_review' => $pending,
+                // ADR-924 — validated legal rule / rule to check / software default : never confused
+                'legal_status' => match ($r['source']) {
+                    'convention' => 'validated', // the resolver only keeps validated convention provisions
+                    'market_law' => ($r['market_review_status'] ?? null) === 'validated' ? 'validated' : 'to_review',
+                    'company' => 'own',
+                    default => 'software_default',
+                }];
         }
 
         return ['date' => $at->toDateString(), 'rules' => $out,

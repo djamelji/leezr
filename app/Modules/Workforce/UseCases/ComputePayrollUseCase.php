@@ -211,6 +211,17 @@ class ComputePayrollUseCase
                 if ($c4 && $c4['status'] !== 'computed' && $c4['status'] !== 'not_applicable') {
                     $lineAnomalies[] = ['type' => 'counting_unverifiable', 'severity' => 'warning', 'reasons' => $c4['reasons'], 'message' => __('counting.payroll_unverifiable', ['reasons' => implode(', ', $c4['reasons'])])];
                 }
+                // ADR-924 — night / Sunday / public-holiday minutes : measured, NEVER valued by an assumed rate. Without a validated
+                // rate the line says so (to verify : whether a premium is due depends on the convention) ; with one, the payroll
+                // preparation does not value it yet — said too, never a silent 0
+                foreach (['night', 'sunday', 'holiday'] as $kind) {
+                    $pr = $c4['totals'][$kind] ?? null;
+                    if ($c4 && $pr && $pr['minutes'] > 0) {
+                        $lineAnomalies[] = ['type' => $pr['status'] === 'computed' ? 'premium_not_valued' : 'premium_rate_not_established', 'severity' => 'warning', 'kind' => $kind,
+                            'minutes' => $pr['minutes'], 'rate_bps' => $pr['rate_bps'],
+                            'message' => __($pr['status'] === 'computed' ? 'time_policy.payroll_premium_not_valued' : 'time_policy.payroll_premium_rate_missing', ['hours' => round($pr['minutes'] / 60, 2), 'kind' => __('time_policy.premium_kind.'.$kind)])];
+                    }
+                }
                 // C2.3.1 / ADR-910 R1.1 — hours no validated rule values (beyond the INHERITED daily threshold, or a C4 tranche
                 // without validated rate) : kept as a QUANTITY, never valued, never turned into unpaid hours — the line is
                 // blocked until an explicit decision on that quantity (PayrollPreparationService::decideHours)
@@ -260,7 +271,7 @@ class ComputePayrollUseCase
                 // Calculate gross_basis_cents — supports monthly, hourly, daily compensation
                 $compensationType = $compensation->compensation_type ?? 'monthly';
                 $baseSalaryCents = $compensation->base_salary_cents;
-                $overtimeRateBps = $compensation->overtime_rate_bps;
+                $overtimeRateBps = $compensation->establishedOvertimeRateBps(); // ADR-924 : null when the contract set none (never assumed)
                 $weeklyHours = (float) ($contract->weekly_hours ?? 35);
 
                 // Resolve effective hourly rate (fallback hierarchy via Employee)
@@ -304,7 +315,7 @@ class ComputePayrollUseCase
                 // ADR-910 R0 (GA-04) — legacy overtime comes from an inherited threshold : NOT qualified, so NEVER valued (kept
                 // in minutes as a variable « to qualify ») ; only C4 tranches with a validated rate are valued below
                 $overtimeHours = 0.0;
-                $overtimeMultiplier = 1 + ($overtimeRateBps / 10000);
+                $overtimeMultiplier = 1 + (($overtimeRateBps ?? 0) / 10000); // informative only : legacy overtime is never valued (ADR-910 R0)
 
                 if ($compensationType === 'hourly') {
                     // Hourly: gross = worked_hours × hourly_rate (excluding overtime which is computed separately)
@@ -406,7 +417,7 @@ class ComputePayrollUseCase
                     'formula_version' => PayrollLine::FORMULA_VERSION,
                     'hourly_rate_cents' => $hourlyRateCents,
                     'overtime_hours' => round($overtimeHours, 2),
-                    'overtime_multiplier' => round($overtimeMultiplier, 4),
+                    'overtime_multiplier' => $overtimeRateBps === null ? null : round($overtimeMultiplier, 4),
                     'unpaid_leave_days' => round($unpaidLeaveDays, 2),
                     'daily_rate_cents' => $compensationType === 'daily' ? ($compensation->daily_rate_cents ?? 0) : $dailyDeductionRate,
                     // Sprint 6.2: Ventilated overtime for DSN/RGDU
@@ -444,6 +455,7 @@ class ComputePayrollUseCase
                     'daily_rate_cents' => $compensation->daily_rate_cents,
                     'effective_hourly_rate_cents' => $hourlyRateCents,
                     'overtime_rate_bps' => $overtimeRateBps,
+                    'overtime_rate_status' => $compensation->overtimeRateStatus(),
                     'currency' => $compensation->currency,
                     'pay_frequency' => $compensation->pay_frequency,
                     'effective_from' => $compensation->effective_from?->format('Y-m-d'),
@@ -491,7 +503,7 @@ class ComputePayrollUseCase
                     'unpaid_leave_days_hundredths' => $unpaidLeaveHundredths,
                     'leave_minutes' => $totalLeaveMinutes,
                     'base_salary_cents' => $baseSalaryCents,
-                    'overtime_rate_bps' => $overtimeRateBps,
+                    'overtime_rate_bps' => $overtimeRateBps ?? 0,
                     'gross_basis_cents' => $grossBasisCents,
                     'gross_breakdown' => $grossBreakdown,
                     'compensation_snapshot' => $compensationSnapshot,

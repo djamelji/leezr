@@ -5,7 +5,9 @@
 const props = defineProps({ data: { type: Object, default: null } })
 const { t, te } = useI18n()
 const GROUPS = ['working_time', 'overtime', 'leave', 'contracts', 'pay', 'classification']
-const STATUS = { applied: 'success', to_review: 'warning', to_decide: 'error', not_set: 'secondary' }
+// ADR-924 — applied = legally validated rule used by a control ; provided = validated, no control ; own = the company's
+// setting ; software_default = a value of Leezr, never a legal rule
+const STATUS = { applied: 'success', provided: 'info', own: 'primary', software_default: 'secondary', to_review: 'warning', to_decide: 'error', not_set: 'secondary' }
 const SOURCE = { law: 'info', convention: 'primary', own: 'warning', default: 'secondary' }
 
 const label = p => p.label ? (p.label.charAt(0).toUpperCase() + p.label.slice(1))
@@ -44,6 +46,12 @@ const rows = g => props.data?.groups?.[g] || []
       data-test="compliance-summary"
     >
       {{ t(data.summary.guaranteed ? 'complianceConfig.guaranteed' : 'complianceConfig.notGuaranteed', { a: data.summary.applied, r: data.summary.to_review + data.summary.to_decide }) }}
+      <span
+        v-if="data.summary.software_default"
+        data-test="compliance-software-defaults"
+      >
+        {{ t('complianceConfig.softwareDefaults', { n: data.summary.software_default }) }}
+      </span>
     </VAlert>
     <VExpansionPanels
       v-if="data"
@@ -68,7 +76,7 @@ const rows = g => props.data?.groups?.[g] || []
             {{ t('complianceConfig.appliedCount', { n: rows(g).filter(r => r.status === 'applied').length }) }}
           </VChip>
           <VChip
-            v-if="rows(g).some(r => r.status !== 'applied' && r.status !== 'not_set')"
+            v-if="rows(g).some(r => r.status === 'to_review' || r.status === 'to_decide')"
             size="x-small"
             label
             variant="tonal"

@@ -215,7 +215,8 @@ final class AmendmentService
                 }
                 CompensationPlan::withoutGlobalScopes()->create(array_merge($base, $comp, [
                     'company_id' => $contract->company_id, 'contract_id' => $contract->id, 'effective_from' => $day->toDateString(),
-                    'effective_until' => null, 'metadata' => ['amendment_id' => $a->id],
+                    'effective_until' => null, 'metadata' => ['amendment_id' => $a->id] // ADR-924 : the overtime rate keeps its provenance
+                        + ($current && isset(($current->metadata ?? [])['overtime_rate']) ? ['overtime_rate' => $current->metadata['overtime_rate']] : ($current ? [] : CompensationPlan::overtimeRateMetadata(null))),
                 ]));
             }
 

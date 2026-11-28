@@ -153,6 +153,35 @@ class WfLot5CountingTest extends TestCase
         $this->assertSame(0, (int) $l->gross_breakdown['overtime_25_cents'], 'the coded 25 / 50 % ventilation is never used once switched');
     }
 
+    /** ADR-924 — night minutes without a validated premium rate : said on the line, never valued ; no rate assumed on the plan */
+    public function test_night_minutes_without_validated_rate_are_signalled_and_no_overtime_rate_is_assumed(): void
+    {
+        $this->testMarket();
+        $e = $this->employee('Nuit', 'horaire', 35, 'monthly', [[0, null]], 'hours');
+        $this->week($e, [420, 420, 420, 420, 420]);
+        DB::table('workforce_timesheet_lines')->where('employee_id', $e->id)->update(['metadata' => json_encode(['night_minutes' => 60])]);
+        TimesheetPeriod::withoutGlobalScopes()->where('employee_id', $e->id)->update(['total_worked_minutes' => 2100]);
+        $plan = CompensationPlan::withoutGlobalScopes()->where('contract_id', EmploymentContract::withoutGlobalScopes()->where('employee_id', $e->id)->value('id'))->first();
+        $plan->forceFill(['overtime_rate_bps' => 0, 'metadata' => CompensationPlan::overtimeRateMetadata(null)])->save();
+        \Carbon\Carbon::setTestNow('2026-04-20 10:00:00');
+        $switch = app(\App\Modules\Workforce\Counting\CountingSwitch::class);
+        $switch->simulate($this->company->id, '2026-05-04', '2026-05-10');
+        $switch->switchTo($this->company->id, 'c4', '2026-05-01', 'Bascule après simulation validée par la RH');
+        \Carbon\Carbon::setTestNow();
+
+        $run = PayrollRun::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'period_start' => '2026-05-01', 'period_end' => '2026-05-31', 'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']);
+        $run = app(ComputePayrollUseCase::class)->execute($run, $this->user->id)->fresh();
+        $l = PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $e->id)->first();
+        $night = collect($l->anomalies)->firstWhere('type', 'premium_rate_not_established');
+        $this->assertNotNull($night, 'night minutes without a validated rate are said');
+        $this->assertSame(['night', 300], [$night['kind'], $night['minutes']]);
+        $this->assertNull($night['rate_bps'], 'no rate invented');
+        $this->assertSame(0, (int) $l->overtime_rate_bps);
+        $this->assertNull($l->gross_breakdown['overtime_multiplier'], 'no multiplier assumed when the contract set no rate');
+        $this->assertNull($l->compensation_snapshot['overtime_rate_bps']);
+        $this->assertSame('not_established', $l->compensation_snapshot['overtime_rate_status']);
+    }
+
     private function expectExceptionOnce(\Closure $f, string $fragment): void
     {
         try {

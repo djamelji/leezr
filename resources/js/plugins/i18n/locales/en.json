@@ -16595,7 +16595,8 @@
     "applyPresets": "Apply",
     "reviewingSummary": "{n} provision(s) of your agreement are under legal review: nothing changes for you until they are validated.",
     "showAll": "Show the whole follow-up ({n})",
-    "showLess": "Collapse the follow-up"
+    "showLess": "Collapse the follow-up",
+    "automationOff": "Automatic follow-up of your agreement is not running at the moment: new versions of the text are not detected by themselves. Rules already validated keep applying."
   },
   "jobdomainConventions": {
     "codesTitle": "Activity codes of the trade",
@@ -16707,11 +16708,11 @@
   "jobdomainAuto": {
     "view": {
       "overview": "Overview",
-      "automatic": "Automatic configuration",
+      "automatic": "Configuration",
       "exceptions": "Exceptions"
     },
     "state": {
-      "ready": "Trade ready and maintained automatically",
+      "ready": "Trade ready",
       "partial": "Partially prepared",
       "attention": "Action needed"
     },
@@ -16785,7 +16786,11 @@
       "no_activity_code": "No activity code",
       "no_official_text_archive": "Official text archive not available",
       "never_run": "The watch has never run",
-      "already_running": "A watch is already running"
+      "already_running": "A watch is already running",
+      "watch_disabled": "Agreement watch not enabled in this environment",
+      "watch_never_run": "The watch has never run",
+      "watch_stale": "No recent successful watch",
+      "watch_failing": "The watch is failing"
     },
     "textsDone": "{c} agreement(s), {a} article(s) read, {p} provision(s) submitted to review",
     "presetsDone": "{s} agreement preset(s) compiled, {f} trade family(ies), {m} missing",
@@ -16794,7 +16799,7 @@
     "startModules": "Modules (start / recommended)",
     "presetsApplied": "Trade presets",
     "variant": "variant",
-    "updatesTitle": "Automatic updates",
+    "updatesTitle": "Agreement updates",
     "updatesHint": "Inherited values follow the validated agreement at its date; companies' own settings are kept.",
     "updates": {
       "applied": "applied automatically",
@@ -16824,7 +16829,14 @@
       "unresolved_preset": "Unresolved preset",
       "unresolved_presetWhat": "The recommended family has no published version: publish it or remove the recommendation."
     },
-    "neverPrepared": "Never prepared automatically"
+    "neverPrepared": "Never prepared automatically",
+    "automation": {
+      "active": "Automatic updates active — last successful watch: {date}",
+      "disabled": "Automatic updates inactive: the agreement watch is not running in this environment. Agreement changes are not detected.",
+      "never_run": "Automatic updates inactive: the watch is enabled but has never run.",
+      "failing": "Automatic updates failing: the last watch failed (alert open). Recent changes may not be detected.",
+      "stale": "Automatic updates interrupted: no successful watch for more than {h} h (last: {date})."
+    }
   },
   "ruleSources": {
     "title": "Your rules and where they come from",
@@ -16843,17 +16855,21 @@
       "convention": "Your agreement",
       "law": "The law",
       "own": "Your setting",
-      "default": "Default value"
+      "default": "Leezr default setting"
     },
     "notCompliant": "No longer compliant",
     "pending": "New version under review",
     "revert": "Back to the recommended value",
     "reverted": "Recommended value restored: it will now follow your agreement",
-    "allInherited": "All your rules follow your agreement and the law: nothing to do."
+    "allInherited": "All your rules follow your agreement and the law: nothing to do.",
+    "legal": {
+      "to_review": "Rule to be legally checked",
+      "software_default": "Not a legal rule"
+    }
   },
   "complianceConfig": {
-    "guaranteed": "{a} parameter(s) applied from validated rules.",
-    "notGuaranteed": "{a} parameter(s) applied from validated rules; {r} remain to verify: on those, compliance is not guaranteed.",
+    "guaranteed": "{a} parameter(s) applied from legally validated rules.",
+    "notGuaranteed": "{a} parameter(s) applied from legally validated rules; {r} remain to be checked: on these points, compliance is not guaranteed.",
     "group": {
       "working_time": "Working time, rest and breaks",
       "overtime": "Overtime",
@@ -16881,13 +16897,16 @@
       "law": "The law",
       "convention": "The agreement",
       "own": "Your setting",
-      "default": "Default value"
+      "default": "Leezr setting (not legal)"
     },
     "status": {
-      "applied": "Applied",
-      "to_review": "To verify",
+      "applied": "Validated rule, controlled",
+      "to_review": "Rule to check",
       "to_decide": "To decide",
-      "not_set": "Not provided"
+      "not_set": "Not provided",
+      "provided": "Validated rule, information",
+      "own": "Company setting",
+      "software_default": "Leezr default setting"
     },
     "why": {
       "unit_basis": "The agreement counts in working days (6/week), the counter in worked days (5/week): the conversion must be decided before applying this right."
@@ -16930,6 +16949,7 @@
       "allow": "Allowed",
       "block": "Blocked",
       "approve": "On approval"
-    }
+    },
+    "softwareDefaults": "{n} value(s) are Leezr default settings, not legal rules."
   }
 }

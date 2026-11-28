@@ -16612,7 +16612,8 @@
     "applyPresets": "Appliquer",
     "reviewingSummary": "{n} disposition(s) de votre convention sont en cours de vérification juridique : rien ne change pour vous tant qu'elles ne sont pas validées.",
     "showAll": "Afficher tout le suivi ({n})",
-    "showLess": "Réduire le suivi"
+    "showLess": "Réduire le suivi",
+    "automationOff": "Le suivi automatique de votre convention n'est pas en service actuellement : les nouvelles versions du texte ne sont pas détectées d'elles-mêmes. Les règles déjà validées continuent de s'appliquer."
   },
   "jobdomainConventions": {
     "codesTitle": "Codes d'activité du métier",
@@ -16724,11 +16725,11 @@
   "jobdomainAuto": {
     "view": {
       "overview": "Vue d'ensemble",
-      "automatic": "Configuration automatique",
+      "automatic": "Configuration",
       "exceptions": "Exceptions"
     },
     "state": {
-      "ready": "Métier prêt et entretenu automatiquement",
+      "ready": "Métier prêt",
       "partial": "Préparation partielle",
       "attention": "Intervention nécessaire"
     },
@@ -16802,7 +16803,11 @@
       "no_activity_code": "Aucun code d'activité",
       "no_official_text_archive": "Archive des textes officiels non disponible",
       "never_run": "La veille n'a encore jamais tourné",
-      "already_running": "Une veille est déjà en cours"
+      "already_running": "Une veille est déjà en cours",
+      "watch_disabled": "Veille des conventions non activée sur cet environnement",
+      "watch_never_run": "La veille n'a encore jamais tourné",
+      "watch_stale": "Aucune veille réussie récente",
+      "watch_failing": "La veille est en échec"
     },
     "textsDone": "{c} convention(s), {a} article(s) lus, {p} disposition(s) soumise(s) à validation",
     "presetsDone": "{s} preset(s) de convention compilé(s), {f} famille(s) du métier, {m} manquante(s)",
@@ -16811,7 +16816,7 @@
     "startModules": "Modules (démarrage / recommandés)",
     "presetsApplied": "Presets du métier",
     "variant": "variante",
-    "updatesTitle": "Mises à jour automatiques",
+    "updatesTitle": "Mises à jour des conventions",
     "updatesHint": "Les valeurs héritées suivent la convention validée à sa date ; les réglages propres des sociétés sont conservés.",
     "updates": {
       "applied": "appliquées automatiquement",
@@ -16841,7 +16846,14 @@
       "unresolved_preset": "Preset non résolu",
       "unresolved_presetWhat": "La famille recommandée n'a aucune version publiée : publiez-la ou retirez la recommandation."
     },
-    "neverPrepared": "Jamais préparé automatiquement"
+    "neverPrepared": "Jamais préparé automatiquement",
+    "automation": {
+      "active": "Mises à jour automatiques actives — dernière veille réussie : {date}",
+      "disabled": "Mises à jour automatiques inactives : la veille des conventions n'est pas en service sur cet environnement. Les changements de convention ne sont pas détectés.",
+      "never_run": "Mises à jour automatiques inactives : la veille est activée mais n'a jamais tourné.",
+      "failing": "Mises à jour automatiques en échec : la dernière veille a échoué (alerte ouverte). Les changements récents peuvent ne pas être détectés.",
+      "stale": "Mises à jour automatiques interrompues : aucune veille réussie depuis plus de {h} h (dernière : {date})."
+    }
   },
   "ruleSources": {
     "title": "Vos règles et leur origine",
@@ -16860,17 +16872,21 @@
       "convention": "Votre convention",
       "law": "La loi",
       "own": "Votre réglage",
-      "default": "Valeur par défaut"
+      "default": "Réglage par défaut Leezr"
     },
     "notCompliant": "Plus conforme",
     "pending": "Nouvelle version en vérification",
     "revert": "Revenir à la valeur recommandée",
     "reverted": "Valeur recommandée rétablie : elle suivra désormais votre convention",
-    "allInherited": "Toutes vos règles suivent votre convention et la loi : rien à faire."
+    "allInherited": "Toutes vos règles suivent votre convention et la loi : rien à faire.",
+    "legal": {
+      "to_review": "Règle à vérifier juridiquement",
+      "software_default": "Pas une règle juridique"
+    }
   },
   "complianceConfig": {
-    "guaranteed": "{a} paramètre(s) appliqués à partir de règles validées.",
-    "notGuaranteed": "{a} paramètre(s) appliqués à partir de règles validées ; {r} restent à vérifier : sur ces points, la conformité n'est pas garantie.",
+    "guaranteed": "{a} paramètre(s) appliqués à partir de règles juridiquement validées.",
+    "notGuaranteed": "{a} paramètre(s) appliqués à partir de règles juridiquement validées ; {r} restent à vérifier : sur ces points, la conformité n'est pas garantie.",
     "group": {
       "working_time": "Temps de travail, repos et pauses",
       "overtime": "Heures supplémentaires",
@@ -16898,13 +16914,16 @@
       "law": "La loi",
       "convention": "La convention",
       "own": "Votre réglage",
-      "default": "Valeur par défaut"
+      "default": "Réglage Leezr (non juridique)"
     },
     "status": {
-      "applied": "Appliqué",
-      "to_review": "À vérifier",
+      "applied": "Règle validée, contrôlée",
+      "to_review": "Règle à vérifier",
       "to_decide": "À trancher",
-      "not_set": "Non prévu"
+      "not_set": "Non prévu",
+      "provided": "Règle validée, information",
+      "own": "Réglage de la société",
+      "software_default": "Réglage par défaut Leezr"
     },
     "why": {
       "unit_basis": "La convention compte en jours ouvrables, le compteur en jours ouvrés : la conversion doit être décidée avant d'appliquer ce droit."
@@ -16947,6 +16966,7 @@
       "allow": "Autorisée",
       "block": "Bloquée",
       "approve": "Sur validation"
-    }
+    },
+    "softwareDefaults": "{n} valeur(s) sont des réglages par défaut de Leezr, pas des règles juridiques."
   }
 }

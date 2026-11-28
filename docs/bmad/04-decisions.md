@@ -31901,3 +31901,15 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 **Proposal.** One « Métier » screen (activities NAF → conventions → category → full configuration, compare, inline legal review, settings drawer) ; reference configuration computed, presets structural only ; truthful statuses ; country referential completed ; extraction broadened ; missing controls wired in existing engines ; 9 ordered lots with validation criteria.
 
 **Consequences.** Nothing changed in the product. Clone `leezr_clone_adr921` received official texts of IDCC 2216, 1090, 2683 (and a hand-created 1090 entry) for the evidence.
+
+## ADR-924 — Regulatory truth: validated rule vs rule to check vs software default (lot 1 of audit 923, 2026-11-28)
+
+**Context.** Audit 923: software defaults counted as « applied », 25 % overtime rate written silently at contract creation, « automatic » shown while the watch is off.
+
+**Decision.**
+- No assumed overtime rate: `CreateContractUseCase` takes `?int $overtimeRateBps = null`; the plan stores 0 + `metadata.overtime_rate.status = not_established`, or `explicit` for an entered rate (API: 1–10000, 0 refused). Pre-existing plans are read as `legacy` and never rewritten; amendments keep the provenance; documents print nothing when no rate was set; payroll snapshots carry `overtime_rate_status`, multiplier null.
+- Payroll: measured night / Sunday / holiday minutes raise `premium_rate_not_established` (or `premium_not_valued`) — warning, no amount invented. Unvalued overtime stays blocking (ADR-910, unchanged).
+- `ReferenceConfiguration` statuses: applied (validated rule + named control) / provided / own / software_default / to_review / to_decide / not_set. `CompanyRuleSources` adds `legal_status`.
+- `ConventionAutomationStatus` is the only source of « automatic »: active = watch enabled + no open failure alert + success < `conventions.watch.max_age_hours` (48). Used by readiness, Platform overview / configuration, and Company convention setup (`automatic` boolean only).
+
+**Consequences.** No migration, no history rewritten. Tests: `Adr924RegulatoryTruthTest` (7), `WfLot5CountingTest` (+1); full suite 5300 passed / 13 skipped; build OK. Dossier `docs/bmad/leezr-finition/adr924/README.md`.

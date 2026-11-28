@@ -79,6 +79,16 @@ const decide = async (item, decision) => {
     <p class="text-body-1 mb-4">
       {{ t('conventionChanges.intro') }}
     </p>
+    <VAlert
+      v-if="setup?.convention && setup.automatic === false"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mb-4"
+      data-test="convention-automation-off"
+    >
+      {{ t('conventionChanges.automationOff') }}
+    </VAlert>
 
     <VCard
       v-if="setup?.convention"

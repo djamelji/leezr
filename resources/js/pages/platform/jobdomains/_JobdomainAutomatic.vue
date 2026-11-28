@@ -3,6 +3,7 @@
 // tout seul, ce que les sociétés ont personnalisé, et l'aperçu d'une nouvelle société. Les réglages détaillés restent
 // accessibles à la demande (droits « métiers »).
 import { useCatalogText } from '@/composables/useCatalogText'
+import { formatDate } from '@/utils/datetime'
 import JobdomainStartPreview from './_JobdomainStartPreview.vue'
 import JobdomainReferenceConfig from './_JobdomainReferenceConfig.vue'
 
@@ -142,6 +143,16 @@ const conventions = computed(() => d.value.conventions.map(c => ({ value: c.id, 
           data-test="jd-auto-updates"
         >
           <VCardText>
+            <VAlert
+              v-if="d.automation && !d.automation.automatic"
+              :type="d.automation.state === 'failing' ? 'error' : 'warning'"
+              variant="tonal"
+              density="compact"
+              class="mb-4"
+              data-test="jd-auto-updates-inactive"
+            >
+              {{ t(`jobdomainAuto.automation.${d.automation.state}`, { date: d.automation.last_success_at ? formatDate(d.automation.last_success_at.slice(0, 10)) : '—', h: d.automation.max_age_hours }) }}
+            </VAlert>
             <div class="d-flex flex-wrap gap-6">
               <div
                 v-for="k in ['applied', 'upcoming', 'awaiting_review', 'customised_proposals', 'incompatible']"

@@ -55,13 +55,14 @@ final class JobdomainReadiness
         $watch = ConventionSyncRun::query()->where('source', 'watch')->where('market_key', $market)->latest('id')->first();
         $prep = JobdomainAutoPreparation::lastRun($jd);
 
-        $exceptions = $this->exceptions($jd, $conventions, $presets, $impacts, $watch, $prep, $companies);
+        $exceptions = $this->exceptions($jd, $conventions, $presets, $impacts, $watch, $prep, $companies, $market);
 
         return [
             'jobdomain' => ['id' => $jd->id, 'key' => $jd->key, 'label' => $jd->label, 'is_active' => (bool) $jd->is_active, 'signup_available' => (bool) $jd->signup_available,
                 'activity_codes' => (array) (($jd->activity_codes ?? [])[$market] ?? [])],
             'readiness' => $this->readiness($conventions, $presets, $composition, $exceptions),
             'preparation' => $prep ? ['id' => $prep->id, 'status' => $prep->status, 'at' => $prep->finished_at?->toIso8601String(), 'steps' => collect((array) $prep->stats)->except('jobdomain')->all()] : null,
+            'automation' => ConventionAutomationStatus::for($market), // ADR-924 : the only source of an « automatic » label
             'watch' => $watch ? ['id' => $watch->id, 'status' => $watch->status, 'at' => ($watch->finished_at ?? $watch->started_at)?->toIso8601String(), 'error' => $watch->error] : null,
             'conventions' => $conventions->all(),
             'presets' => $presets->all(),
@@ -84,7 +85,7 @@ final class JobdomainReadiness
         ];
     }
 
-    private function exceptions(Jobdomain $jd, $conventions, $presets, $impacts, ?ConventionSyncRun $watch, ?ConventionSyncRun $prep, $companies): array
+    private function exceptions(Jobdomain $jd, $conventions, $presets, $impacts, ?ConventionSyncRun $watch, ?ConventionSyncRun $prep, $companies, string $market = 'FR'): array
     {
         $out = [];
         $observed = $conventions->filter(fn ($c) => $c['found'] && $c['observed']);
@@ -101,10 +102,11 @@ final class JobdomainReadiness
                 $out[] = ['kind' => 'source_unavailable', 'severity' => $s['status'] === 'failed' ? 'error' : 'warning', 'step' => $step, 'reason' => $s['reason'] ?? $s['error'] ?? null];
             }
         }
-        if ($watch && $watch->status !== 'succeeded') {
-            $out[] = ['kind' => 'source_unavailable', 'severity' => 'error', 'step' => 'watch', 'reason' => $watch->error ?: $watch->status];
-        } elseif (! $watch) {
-            $out[] = ['kind' => 'source_unavailable', 'severity' => 'warning', 'step' => 'watch', 'reason' => 'never_run'];
+        // ADR-924 — the automation status decides : off / never run / stale = updates are NOT automatic (said) ; failing = error
+        $auto = ConventionAutomationStatus::for($market);
+        if (! $auto['automatic']) {
+            $out[] = ['kind' => 'source_unavailable', 'severity' => $auto['state'] === 'failing' ? 'error' : 'warning', 'step' => 'watch',
+                'reason' => $auto['state'] === 'failing' ? ($watch?->error ?: 'watch_failing') : 'watch_'.$auto['state']];
         }
         $toReview = $conventions->sum('to_review');
         if ($toReview > 0) {

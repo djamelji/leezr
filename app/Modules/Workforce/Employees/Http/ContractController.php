@@ -63,7 +63,7 @@ class ContractController extends Controller
             'base_salary_cents' => 'nullable|integer|min:0',
             'currency' => 'nullable|string|size:3',
             'pay_frequency' => 'nullable|in:monthly,biweekly,weekly',
-            'overtime_rate_bps' => 'nullable|integer|min:0',
+            'overtime_rate_bps' => 'nullable|integer|min:1|max:10000', // ADR-924 : an explicit contractual rate, or nothing
             'convention_collective_id' => 'nullable|integer|exists:convention_collectives,id',
             'compensation_type' => 'nullable|in:monthly,hourly,daily,piece,mixed',
             'hourly_rate_cents' => 'nullable|integer|min:0',
@@ -102,7 +102,7 @@ class ContractController extends Controller
                 baseSalaryCents: $validated['base_salary_cents'] ?? null,
                 currency: $validated['currency'] ?? null, // CU : the Market's currency
                 payFrequency: $validated['pay_frequency'] ?? 'monthly',
-                overtimeRateBps: (int) ($validated['overtime_rate_bps'] ?? 2500),
+                overtimeRateBps: isset($validated['overtime_rate_bps']) ? (int) $validated['overtime_rate_bps'] : null,
                 conventionCollectiveId: isset($validated['convention_collective_id'])
                     ? (int) $validated['convention_collective_id']
                     : null,
