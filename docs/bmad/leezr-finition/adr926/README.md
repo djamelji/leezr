@@ -42,3 +42,10 @@ La validation de recette de cette disposition sur le clone (ADR-925) était trop
 - Tests : `Adr926PaidLeaveTest` (6), mises à jour `Adr925FrenchLegalReferentialTest`, `Adr844WorkforceTimeExportTest`, `Adr922OperationalComplianceTest`.
 - Clone : lecture officielle (1 nouvelle version, 2 créées), validation de recette, scénarios `clone-scenarios.txt`.
 - leezr : inchangé (aucun réglage de congés, aucune version officielle).
+
+## ADR-926.1 — sécurisation avant le lot 4
+- **Jours d'ouverture ≠ jours individuels** : l'équivalence ouvrables ↔ ouvrés et le décompte en ouvrés utilisent uniquement
+  l'organisation de l'**entreprise** (jamais les jours d'un temps partiel) ; 5 semaines = 30 ouvrables = 25 ouvrés (5 jours d'ouverture), 30 ouvrés si l'entreprise ouvre 6 jours.
+- **Précision sans dérive** : chaque mois crédite l'arrondi du **cumul exact** de la période moins le déjà crédité (25 ouvrés sur 12 mois = 25,00 ; l'arrondi mensuel supérieur aurait donné 25,08 puis 26 à l'arrondi légal).
+- **Arrondi légal (L3141-7)** à la clôture de la période d'acquisition : `PaidLeaveAcquisitionClosing` / `leave:round-acquisition {company} {start} [--apply]`, une écriture d'ajustement par personne et par type, rejouable, appliquée seulement si la règle d'arrondi et la période de référence sont validées et la période terminée ; types historiques jamais concernés.
+- Tests : `Adr9261LeaveHardeningTest` (3).

@@ -74,20 +74,24 @@ final class PaidLeaveRules
         return ['basis' => $basis, 'annual_days' => (float) $annual, 'days_per_month' => $monthly];
     }
 
-    /** the company's normal work days per week (its organisation), else the contract's, else 5 */
+    /**
+     * ADR-926.1 — the COMPANY's normal work (opening) days per week : its organisation, else 5. Never the days a person
+     * works : a part-timer's 3 days never turn 30 ouvrables into 15 ouvrés (they acquire and are debited like a full-timer).
+     * The contract argument is ignored on purpose (kept for call compatibility).
+     */
     public static function workDays(Company $company, ?EmploymentContract $contract = null): int
     {
-        $org = app(WorkforceRuleResolver::class)->resolveOrganizationRules($company, null, $contract);
+        $org = app(WorkforceRuleResolver::class)->resolveOrganizationRules($company, null, null);
         $fixed = (array) ($org['fixed_work_days']['value'] ?? []);
         $n = $fixed !== [] ? count($fixed) : (int) ($org['work_days_per_week']['value'] ?? 0);
 
         return $n >= 1 && $n <= 6 ? $n : 5;
     }
 
-    /** the company's work days (0 = Sunday … 6 = Saturday) */
+    /** the COMPANY's work (opening) days (0 = Sunday … 6 = Saturday) — never a person's own days */
     public static function companyWeekDays(Company $company, ?EmploymentContract $contract = null): array
     {
-        $fixed = (array) (app(WorkforceRuleResolver::class)->resolveOrganizationRules($company, null, $contract)['fixed_work_days']['value'] ?? []);
+        $fixed = (array) (app(WorkforceRuleResolver::class)->resolveOrganizationRules($company, null, null)['fixed_work_days']['value'] ?? []);
 
         return $fixed !== [] ? array_map('intval', $fixed) : array_slice([1, 2, 3, 4, 5, 6], 0, self::workDays($company, $contract));
     }

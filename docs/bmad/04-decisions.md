@@ -31938,3 +31938,7 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - Payroll: overtime below an agreement scale carries `cause = below_agreement_scale`; `PayrollDecisions` makes hours to decide (incl. unknown night premiums) priority decisions. IDCC 16 art. 12 refers to the former 39 h legal duration: regime depends on driving vs sedentary staff — never paid by default.
 
 **Consequences.** No migration, no history rewritten. leezr unchanged. Tests `Adr926PaidLeaveTest` (6) + 3 updated; full suite 5317 passed / 13 skipped; build OK. Dossier `docs/bmad/leezr-finition/adr926/`.
+
+## ADR-926.1 — Leave engine hardening: company opening days, five weeks, legal rounding at closing (2026-11-28)
+
+**Decision.** The ouvrés equivalence and the ouvrés counting use the COMPANY's opening days only (organisation resolved without contract), never a part-timer's own days. Monthly accruals credit the rounded cumulative exact acquisition of the reference period (no drift; exact amounts kept on entries). The legal rounding up to a whole day (L3141-7, official rule `leave_rounding`) is applied once at the end of the acquisition period by `PaidLeaveAcquisitionClosing` (`leave:round-acquisition`), one idempotent adjustment per person and type, only with validated rules and a closed period. History untouched. Tests `Adr9261LeaveHardeningTest` (3).

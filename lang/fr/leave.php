@@ -21,4 +21,5 @@ return [
     'paid_leave_own_below_rule' => 'Votre droit annuel est inférieur à la règle applicable : choisissez de suivre la règle, ou un droit au moins égal.',
     'paid_leave_conversion_required' => 'Le changement de base convertit les soldes de vos salariés : confirmez la conversion pour qu\'aucun droit ne soit perdu.',
     'paid_leave_current_more_favourable' => 'Votre droit actuel (:current jours par an) est plus favorable que la règle (:legal) : conservez-le comme droit propre (« Notre droit annuel »).',
+    'rounding_blocked' => 'Arrondi légal impossible : :reasons.',
 ];

@@ -20,4 +20,5 @@ return [
     'paid_leave_own_below_rule' => 'Your yearly right is below the applicable rule: follow the rule, or set a right at least equal.',
     'paid_leave_conversion_required' => 'Changing the basis converts your employees\' balances: confirm the conversion so that no right is lost.',
     'paid_leave_current_more_favourable' => 'Your current right (:current days a year) is more favourable than the rule (:legal): keep it as your own right (« Our yearly right »).',
+    'rounding_blocked' => 'Legal rounding refused: :reasons.',
 ];

@@ -163,6 +163,13 @@ final class FrLabourCode
                 return $m ? [['start' => '06-01'], ['R3141-4' => $m[0]]] : null;
             }, ['start' => 'supplementary'], 'date', 'À défaut d\'accord (L3141-10).', ['Professions affiliées à une caisse de congés : 1er avril'], ['leave_accrual']),
 
+            // ADR-926.1 — the acquired right is rounded UP to a whole day once, when the acquisition period is closed
+            self::def('leave_rounding', ['L3141-7'], function ($t) {
+                $m = self::match($t['L3141-7'], '/n\'est pas un nombre entier, la durée du congé est portée au nombre entier immédiatement supérieur/');
+
+                return $m ? [['mode' => 'ceil_whole_day', 'when' => 'acquisition_period_end'], ['L3141-7' => $m[0]]] : null;
+            }, ['mode' => 'public_order'], 'days', 'Sur le droit acquis de la période de référence.', [], ['leave_accrual']),
+
             // which absences acquire, reduce or suspend : the Leezr categories mapped on L3141-5 (to be confirmed by the reviewer)
             self::def('leave_accrual_suspension', ['L3141-5', 'L3141-5-1', 'L3141-6'], function ($t) use ($n) {
                 $a = self::match($t['L3141-5'], '/1° Les périodes de congé payé ; 2° Les périodes de congé de maternité, de paternité et d\'accueil de l\'enfant et d\'adoption/');
