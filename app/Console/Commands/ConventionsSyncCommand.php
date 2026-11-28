@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class ConventionsSyncCommand extends Command
 {
-    protected $signature = 'conventions:sync {--market=FR} {--source= : snapshot | legifrance} {--analyse-only : only prepare the impacts of open changes}';
+    protected $signature = 'conventions:sync {--market=FR} {--source= : snapshot | legifrance | kali_archive} {--analyse-only : only prepare the impacts of open changes}';
 
     protected $description = 'Synchronise the convention catalogue with an official source and prepare the impacts (ADR-915)';
 
@@ -31,6 +31,7 @@ class ConventionsSyncCommand extends Command
             $source = match ($name) {
                 'snapshot' => new SnapshotFileSource(config('conventions.sources.snapshot.path')),
                 'legifrance' => new LegifranceKaliSource((array) config('conventions.sources.legifrance')),
+                'kali_archive' => new \App\Modules\Workforce\Conventions\Sources\KaliArchiveSource(new \App\Modules\Workforce\Conventions\Sources\KaliArchiveReader((string) config('conventions.kali_archive'))), // ADR-932
                 default => null,
             };
             if (! $source) {

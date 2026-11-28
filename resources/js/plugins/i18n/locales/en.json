@@ -12738,7 +12738,8 @@
       "conventions": "Agreements",
       "functions": "Functions and classifications",
       "presets": "Presets",
-      "references": "Reference agreements"
+      "references": "Reference agreements",
+      "configuration": "Configuration"
     },
     "experienceTitle": "Business experience (optional)",
     "modulesHint": "Compatible: the module can be offered to companies of this business. At start: activated at creation if the company's plan includes it. Required modules are added automatically.",
@@ -16853,6 +16854,19 @@
       "never_run": "Automatic updates inactive: the watch is enabled but has never run.",
       "failing": "Automatic updates failing: the last watch failed (alert open). Recent changes may not be detected.",
       "stale": "Automatic updates interrupted: no successful watch for more than {h} h (last: {date})."
+    },
+    "watch": {
+      "last": "Last successful sync: {d}",
+      "next": "next run: {d}",
+      "noJob": "no recurring job declared",
+      "source": "source: {s} (edition {e})",
+      "error": "last error ({d}): {m}",
+      "noError": "no error",
+      "sources": {
+        "kali_archive": "official KALI archive (DILA)",
+        "legifrance": "Légifrance API (PISTE)",
+        "snapshot": "official source capture"
+      }
     }
   },
   "ruleSources": {
@@ -16933,7 +16947,10 @@
       "convention_to_review": "Your agreement provides it: awaiting legal validation.",
       "below_legal_floor": "Agreement rate below the 10 % legal floor: not applied.",
       "choose_basis": "Choose the counting basis of your « Paid leave » type (Absences › Types): your balances will be converted with no right lost.",
-      "equivalence_regime_unknown": "Driving job to specify: equivalence duration or 35 h."
+      "equivalence_regime_unknown": "Driving job to specify: equivalence duration or 35 h.",
+      "equivalence_source_missing": "Driving staff: an equivalence regime may apply (Transport Code), but this source is not in the referential yet — threshold to decide, 35 h not guaranteed.",
+      "source_missing": "No source in the referential for this parameter: nothing is applied nor controlled until it is added and verified.",
+      "to_review": "Rule published in the referential, not yet verified by the legal reviewer: not applied as a legal rule."
     },
     "control": {
       "planning": "Planning",
@@ -17097,19 +17114,25 @@
     "notObserved": "Not observed",
     "add": "Add",
     "addPlaceholder": "e.g. 49.42Z",
-    "candidates": "Agreements declared for {code}",
+    "candidates": "Candidate agreements for {code}",
     "observedOnly": "Agreements declared by the companies of this activity (official directory, DSN): an observation, not a legal applicability.",
     "sample": "{n} companies observed on {date}",
     "declared": "{share} of companies ({n}/{sample})",
     "legal": "{v}/{n} provisions validated",
-    "none": "No agreement above the observation threshold.",
+    "none": "No known agreement cites this activity: the configuration shown is the national one.",
     "minor": "{n} minor agreement(s)",
     "include": "Add this activity to the trade",
     "remove": "Remove this activity",
     "refresh": "Observe again",
     "registryOff": "Official directory not enabled here",
     "saved": "Trade activities saved.",
-    "refreshed": "Observation updated."
+    "refreshed": "Observation updated.",
+    "provenanceHint": "Agreements whose official scope cites this activity, or declared by companies (DSN): an indication, never proof of applicability to a company.",
+    "proposed": "Proposed (scope of IDCC {idcc})",
+    "official": "Cited by the official scope (art. {a}, {text})",
+    "catalogue": "Associated with the trade in the catalogue",
+    "excluded": "Activity excluded by the scope of: {list}",
+    "notObservedHint": "No observation of company declarations for this code (official directory not queried here): candidates come from the official texts."
   },
   "jdConfig": {
     "whom": "For whom?",
@@ -17141,7 +17164,16 @@
       "FR-YT": "Mayotte"
     },
     "exceptions": "Exceptions ({n})",
-    "settings": "Trade settings"
+    "settings": "Trade settings",
+    "national": "No agreement — national rules",
+    "nationalHint": "No agreement chosen: these are the national rules and Leezr defaults. Choose a candidate agreement to see what it changes.",
+    "noCandidate": "No agreement identified for {code}: these are the national rules. You can choose any agreement of the catalogue.",
+    "prov": {
+      "observed": "observed in {p} % of companies",
+      "official": "official scope (art. {a})",
+      "catalogue": "associated with the trade",
+      "trade": "trade agreement"
+    }
   },
   "companyConfig": {
     "title": "Your configuration",

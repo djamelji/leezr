@@ -27,15 +27,24 @@ const structure = ref(null)
 const loading = ref(false)
 const review = ref(null)
 
-onMounted(activities.load)
+// ADR-932 — the national configuration is shown at once ; the first activity of the trade is opened
+onMounted(async () => {
+  await activities.load()
+  if (!activities.selected.value)
+    activities.selected.value = (activities.data.value?.codes || []).find(c => c.in_trade)?.code || null
+  load()
+})
 
 const current = computed(() => (activities.data.value?.codes || []).find(c => c.code === activities.selected.value))
-// the selected activity's dominant convention by default ; any known convention can be chosen
-watch(current, c => { if (c && !c.candidates.some(x => x.id === pick.convention)) pick.convention = c.dominant?.id ?? pick.convention })
+// an observed dominant convention is preselected ; otherwise the user picks among the candidates (never guessed)
+watch(current, c => { if (c?.dominant && !c.candidates.some(x => x.id === pick.convention)) pick.convention = c.dominant.id })
+const provenance = c => [c.share !== null && c.share !== undefined ? t('jdConfig.prov.observed', { p: Math.round(c.share * 100) }) : null,
+  c.official ? t('jdConfig.prov.official', { a: c.official.article || '—' }) : null, c.catalogue ? t('jdConfig.prov.catalogue') : null].filter(Boolean).join(' · ')
 const conventionItems = computed(() => {
-  const seen = new Map()
-  for (const c of current.value?.candidates || []) seen.set(c.id, { value: c.id, title: `IDCC ${c.idcc} — ${c.name} · ${Math.round(c.share * 100)} %` })
-  for (const c of props.conventions) if (!seen.has(c.id)) seen.set(c.id, { value: c.id, title: `IDCC ${c.idcc} — ${c.name}` })
+  const seen = new Map([[null, { value: null, title: t('jdConfig.national') }]])
+  for (const c of current.value?.candidates || []) seen.set(c.id, { value: c.id, title: `IDCC ${c.idcc} — ${c.name}`, subtitle: provenance(c) })
+  for (const c of activities.data.value?.main_conventions || []) if (!seen.has(c.id)) seen.set(c.id, { value: c.id, title: `IDCC ${c.idcc} — ${c.name}`, subtitle: t('jdConfig.prov.trade') })
+  for (const c of [...props.conventions, ...(activities.data.value?.catalogue || [])]) if (!seen.has(c.id)) seen.set(c.id, { value: c.id, title: `IDCC ${c.idcc} — ${c.name}` })
 
   return [...seen.values()]
 })
@@ -43,14 +52,12 @@ const conventionItems = computed(() => {
 const params = id => Object.fromEntries(Object.entries({ market_key: 'FR', convention_id: id, category: pick.category, scope: pick.scope, staff_group: pick.staff_group,
   driving_job: pick.staff_group === 'roulant' ? pick.driving_job : null, night_work: pick.night_work, territory: pick.territory }).filter(([, v]) => v !== null && v !== undefined && v !== ''))
 const load = async () => {
-  if (!pick.convention)
-    return
   loading.value = true
   try {
     ;[ref1.value, ref2.value, structure.value] = await Promise.all([
       $platformApi(`/jobdomains/${props.jobdomainId}/reference-configuration`, { query: params(pick.convention) }),
       pick.compare ? $platformApi(`/jobdomains/${props.jobdomainId}/reference-configuration`, { query: params(pick.compare) }) : null,
-      props.canStructure ? $platformApi(`/jobdomains/${props.jobdomainId}/start-preview`, { query: { market_key: 'FR', convention_collective_id: pick.convention, convention_scope: pick.scope || undefined } }).catch(() => null) : null,
+      props.canStructure ? $platformApi(`/jobdomains/${props.jobdomainId}/start-preview`, { query: { market_key: 'FR', convention_collective_id: pick.convention || undefined, convention_scope: pick.scope || undefined } }).catch(() => null) : null,
     ])
   }
   finally { loading.value = false }
@@ -121,12 +128,19 @@ const openReview = r => {
               cols="12"
               sm="6"
             >
-              <AppSelect
+              <AppAutocomplete
                 v-model="pick.convention"
                 :items="conventionItems"
                 :label="t('jdConfig.convention')"
                 data-test="jd-config-convention"
-              />
+              >
+                <template #item="{ props: ip, item }">
+                  <VListItem
+                    v-bind="ip"
+                    :subtitle="item.raw.subtitle"
+                  />
+                </template>
+              </AppAutocomplete>
             </VCol>
             <VCol
               v-if="categories.length"
@@ -207,7 +221,7 @@ const openReview = r => {
               <AppSelect
                 v-model="pick.compare"
                 clearable
-                :items="conventionItems.filter(c => c.value !== pick.convention)"
+                :items="conventionItems.filter(c => c.value !== pick.convention && c.value !== null)"
                 :label="t('jdConfig.compare')"
                 data-test="jd-config-compare"
               />
@@ -220,11 +234,13 @@ const openReview = r => {
         v-if="!pick.convention"
         type="info"
         variant="tonal"
+        class="mb-4"
+        data-test="jd-config-national"
       >
-        {{ t('jdConfig.choose') }}
+        {{ current && !current.candidates.length ? t('jdConfig.noCandidate', { code: current.code }) : t('jdConfig.nationalHint') }}
       </VAlert>
       <VProgressLinear
-        v-else-if="loading && !ref1"
+        v-if="loading && !ref1"
         indeterminate
       />
       <template v-else-if="ref1">
@@ -237,7 +253,7 @@ const openReview = r => {
               v-if="ref2"
               class="text-subtitle-2 mb-2"
             >
-              IDCC {{ ref1.context?.convention?.idcc }}
+              {{ ref1.context?.convention?.idcc ? `IDCC ${ref1.context.convention.idcc}` : t('jdConfig.national') }}
             </div>
             <ComplianceConfiguration
               :data="ref1"

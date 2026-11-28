@@ -76,6 +76,7 @@ final class ConventionCatalogueSync
             }
             $cc->save();
         }
+        $this->officialScope($cc, $r['official_scope'] ?? null, $source, $run, $stats);
 
         foreach ($r['versions'] ?? [] as $v) {
             if (empty($v['source_ref'])) {
@@ -97,6 +98,28 @@ final class ConventionCatalogueSync
         foreach ($r['provisions'] ?? [] as $p) {
             $this->provision($cc, $p, $source, $run, $stats);
         }
+    }
+
+    /**
+     * ADR-932 — the activity codes CITED by the official scope of the convention, kept apart from the observed
+     * declarations (`codes` / `observed`) : `activity_criteria.official` ; replaced only when the text changes.
+     */
+    private function officialScope(ConventionCollective $cc, ?array $scope, string $source, ConventionSyncRun $run, array &$stats): void
+    {
+        if (empty($scope['reference']) || ! isset($scope['codes']) || ! is_array($scope['codes'])) {
+            return;
+        }
+        $before = $cc->activity_criteria['official'] ?? null;
+        if ($before !== null && self::canon($before['codes'] ?? null) === self::canon($scope['codes'])) {
+            return;
+        }
+        $after = ['codes' => $scope['codes'], 'reference' => (string) $scope['reference'], 'source' => $source, 'as_of' => (string) ($scope['as_of'] ?? now()->toDateString())];
+        $cc->activity_criteria = array_merge($cc->activity_criteria ?? [], ['official' => $after]);
+        $cc->save();
+        if ($before !== null) {
+            $this->change($cc, $run, 'criteria_changed', before: ['official' => array_keys($before['codes'] ?? [])], after: ['official' => array_keys($after['codes'])]);
+        }
+        $stats['scope_changed'] = ($stats['scope_changed'] ?? 0) + 1;
     }
 
     private function provision(ConventionCollective $cc, array $p, string $source, ConventionSyncRun $run, array &$stats): void

@@ -41,6 +41,10 @@ const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.val
       >
         <VListItemTitle class="d-flex flex-wrap align-center gap-1">
           <span class="font-weight-medium">{{ c.code }}</span>
+          <span
+            v-if="c.label"
+            class="text-body-2 text-wrap"
+          >{{ c.label }}</span>
           <VChip
             v-if="c.dominant"
             size="x-small"
@@ -67,7 +71,7 @@ const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.val
             {{ t('jdActivities.otherDominant') }}
           </VChip>
           <VChip
-            v-if="!c.in_trade"
+            v-if="!c.in_trade && c.companies"
             size="x-small"
             color="info"
             variant="tonal"
@@ -75,7 +79,16 @@ const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.val
             {{ t('jdActivities.suggested', { n: c.companies }) }}
           </VChip>
           <VChip
-            v-if="c.status === 'not_observed'"
+            v-if="!c.in_trade && c.proposed_by?.length"
+            size="x-small"
+            color="info"
+            variant="tonal"
+            :data-test="`jd-activity-proposed-${c.code}`"
+          >
+            {{ t('jdActivities.proposed', { idcc: c.proposed_by.join(', ') }) }}
+          </VChip>
+          <VChip
+            v-if="c.status === 'not_observed' && c.in_trade"
             size="x-small"
             variant="tonal"
           >
@@ -112,7 +125,7 @@ const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.val
         {{ t('jdActivities.candidates', { code: current.code }) }}
       </div>
       <p class="text-caption text-medium-emphasis mb-2">
-        {{ t('jdActivities.observedOnly') }}
+        {{ t('jdActivities.provenanceHint') }}
         <template v-if="current.sample">
           · {{ t('jdActivities.sample', { n: current.sample, date: day(current.as_of) }) }}
         </template>
@@ -131,21 +144,60 @@ const add = () => { emit('add', newCode.value.trim().toUpperCase()); newCode.val
           <VListItemTitle class="text-wrap">
             IDCC {{ cc.idcc }} — {{ cc.name }}
           </VListItemTitle>
-          <VProgressLinear
-            :model-value="cc.share * 100"
-            height="6"
-            rounded
-            color="primary"
-            class="my-1"
-          />
+          <template v-if="cc.share !== null && cc.share !== undefined">
+            <VProgressLinear
+              :model-value="cc.share * 100"
+              height="6"
+              rounded
+              color="primary"
+              class="my-1"
+            />
+            <VListItemSubtitle class="text-wrap">
+              {{ t('jdActivities.declared', { share: pct(cc.share), n: cc.declared, sample: cc.sample }) }}
+            </VListItemSubtitle>
+          </template>
+          <VListItemSubtitle
+            v-if="cc.official"
+            class="text-wrap"
+            :data-test="`jd-candidate-official-${cc.idcc}`"
+          >
+            {{ t('jdActivities.official', { a: cc.official.article || '—', text: cc.official.text }) }}
+            <a
+              v-if="cc.official.url"
+              :href="cc.official.url"
+              target="_blank"
+              rel="noopener"
+              @click.stop
+            >Légifrance</a>
+          </VListItemSubtitle>
+          <VListItemSubtitle
+            v-if="cc.catalogue"
+            class="text-wrap"
+          >
+            {{ t('jdActivities.catalogue') }}
+          </VListItemSubtitle>
           <VListItemSubtitle class="text-wrap">
-            {{ t('jdActivities.declared', { share: pct(cc.share), n: cc.declared, sample: cc.sample }) }} · {{ t('jdActivities.legal', { v: cc.validated, n: cc.provisions }) }}
+            {{ t('jdActivities.legal', { v: cc.validated, n: cc.provisions }) }}
           </VListItemSubtitle>
         </VListItem>
         <VListItem v-if="!current.candidates.length">
-          <VListItemSubtitle>{{ t('jdActivities.none') }}</VListItemSubtitle>
+          <VListItemSubtitle class="text-wrap">
+            {{ t('jdActivities.none') }}
+          </VListItemSubtitle>
         </VListItem>
       </VList>
+      <div
+        v-if="current.excluded_by?.length"
+        class="text-caption text-medium-emphasis mb-2"
+      >
+        {{ t('jdActivities.excluded', { list: current.excluded_by.map(e => `IDCC ${e.idcc}`).join(', ') }) }}
+      </div>
+      <div
+        v-if="current.status === 'not_observed'"
+        class="text-caption text-medium-emphasis mb-2"
+      >
+        {{ t('jdActivities.notObservedHint') }}
+      </div>
       <VBtn
         v-if="current.minor.length"
         variant="text"

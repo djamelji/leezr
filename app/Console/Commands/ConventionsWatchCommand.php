@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class ConventionsWatchCommand extends Command
 {
-    protected $signature = 'conventions:watch {--market=FR} {--source= : snapshot | legifrance}';
+    protected $signature = 'conventions:watch {--market=FR} {--source= : snapshot | legifrance | kali_archive} {--every= : seconds between two runs of the recurring job that calls this command (shown as the next run)} {--runner= : the recurring job (launchd, cron, systemd)}';
 
     protected $description = 'Watch the official convention sources, submit changes to legal review and propagate validated ones (ADR-921)';
 
@@ -30,6 +30,7 @@ class ConventionsWatchCommand extends Command
         $source = match ($name) {
             'snapshot' => new SnapshotFileSource(config('conventions.sources.snapshot.path')),
             'legifrance' => new LegifranceKaliSource((array) config('conventions.sources.legifrance')),
+            'kali_archive' => new \App\Modules\Workforce\Conventions\Sources\KaliArchiveSource(new \App\Modules\Workforce\Conventions\Sources\KaliArchiveReader((string) config('conventions.kali_archive'))), // ADR-932
             default => null,
         };
         if (! $source) {
@@ -39,6 +40,9 @@ class ConventionsWatchCommand extends Command
         }
         $archive = config('conventions.kali_archive') ? new KaliArchiveReader((string) config('conventions.kali_archive')) : null;
         $run = $watch->run($source, (string) $this->option('market'), $archive);
+        // ADR-932 — what the screen needs to say the truth about the automation : the source read and the job's rhythm
+        $run->update(['stats' => (array) $run->stats + ['source' => $name, 'edition' => $name === 'kali_archive' ? config('conventions.kali_archive_edition') : null,
+            'schedule' => $this->option('every') ? ['every_seconds' => (int) $this->option('every'), 'runner' => (string) ($this->option('runner') ?: 'external')] : null]]);
         $this->line(json_encode(['run' => $run->id, 'status' => $run->status, 'error' => $run->error, 'steps' => $run->stats]));
 
         return $run->status === 'succeeded' ? self::SUCCESS : self::FAILURE;

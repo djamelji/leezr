@@ -12738,7 +12738,8 @@
       "conventions": "Conventions",
       "functions": "Fonctions et classifications",
       "presets": "Presets",
-      "references": "Conventions de référence"
+      "references": "Conventions de référence",
+      "configuration": "Configuration"
     },
     "experienceTitle": "Expérience métier (facultatif)",
     "modulesHint": "Compatible : le module peut être proposé aux sociétés de ce métier. Au démarrage : il est activé à la création si l'offre de la société l'inclut. Les modules nécessaires sont ajoutés automatiquement.",
@@ -16870,6 +16871,19 @@
       "never_run": "Mises à jour automatiques inactives : la veille est activée mais n'a jamais tourné.",
       "failing": "Mises à jour automatiques en échec : la dernière veille a échoué (alerte ouverte). Les changements récents peuvent ne pas être détectés.",
       "stale": "Mises à jour automatiques interrompues : aucune veille réussie depuis plus de {h} h (dernière : {date})."
+    },
+    "watch": {
+      "last": "Dernière synchronisation réussie : {d}",
+      "next": "prochaine exécution : {d}",
+      "noJob": "aucune tâche récurrente déclarée",
+      "source": "source : {s} (édition {e})",
+      "error": "dernière erreur ({d}) : {m}",
+      "noError": "aucune erreur",
+      "sources": {
+        "kali_archive": "archive officielle KALI (DILA)",
+        "legifrance": "API Légifrance (PISTE)",
+        "snapshot": "capture de source officielle"
+      }
     }
   },
   "ruleSources": {
@@ -16950,7 +16964,10 @@
       "convention_to_review": "Votre convention en dispose : en attente de validation juridique.",
       "below_legal_floor": "Taux conventionnel inférieur au plancher légal de 10 % : non appliqué.",
       "choose_basis": "Choisissez la base de décompte de votre type « Congés payés » (Absences › Types) : vos soldes seront convertis sans perte de droits.",
-      "equivalence_regime_unknown": "Emploi de conduite à préciser : durée d'équivalence ou 35 h."
+      "equivalence_regime_unknown": "Emploi de conduite à préciser : durée d'équivalence ou 35 h.",
+      "equivalence_source_missing": "Personnel roulant : un régime d'équivalence peut s'appliquer (Code des transports), mais cette source n'est pas encore dans le référentiel — seuil à décider, 35 h non garanti.",
+      "source_missing": "Aucune source dans le référentiel pour ce paramètre : rien n'est appliqué ni contrôlé tant qu'elle n'est pas ajoutée et vérifiée.",
+      "to_review": "Règle publiée dans le référentiel, pas encore vérifiée par le juriste : elle n'est pas appliquée comme règle juridique."
     },
     "control": {
       "planning": "Planning",
@@ -17114,19 +17131,25 @@
     "notObserved": "Non observé",
     "add": "Ajouter",
     "addPlaceholder": "ex. 49.42Z",
-    "candidates": "Conventions déclarées pour {code}",
+    "candidates": "Conventions candidates pour {code}",
     "observedOnly": "Conventions déclarées par les entreprises de cette activité (annuaire officiel, DSN) : une observation, pas une applicabilité juridique.",
     "sample": "{n} entreprises observées le {date}",
     "declared": "{share} des entreprises ({n}/{sample})",
     "legal": "{v}/{n} dispositions validées",
-    "none": "Aucune convention au-dessus du seuil d'observation.",
+    "none": "Aucune convention connue ne cite cette activité : la configuration affichée est celle du pays.",
     "minor": "{n} convention(s) minoritaire(s)",
     "include": "Ajouter cette activité au métier",
     "remove": "Retirer cette activité",
     "refresh": "Observer à nouveau",
     "registryOff": "Annuaire officiel non activé ici",
     "saved": "Activités du métier enregistrées.",
-    "refreshed": "Observation mise à jour."
+    "refreshed": "Observation mise à jour.",
+    "provenanceHint": "Conventions dont le champ d'application officiel cite cette activité, ou déclarées par les entreprises (DSN) : une indication, jamais une preuve d'applicabilité à une société.",
+    "proposed": "Proposé (champ d'application IDCC {idcc})",
+    "official": "Cité par le champ d'application officiel (art. {a}, {text})",
+    "catalogue": "Associée au métier dans le catalogue",
+    "excluded": "Activité exclue par le champ d'application de : {list}",
+    "notObservedHint": "Aucune observation des déclarations d'entreprises pour ce code (annuaire officiel non consulté ici) : les candidates viennent des textes officiels."
   },
   "jdConfig": {
     "whom": "Pour qui ?",
@@ -17158,7 +17181,16 @@
       "FR-YT": "Mayotte"
     },
     "exceptions": "Exceptions ({n})",
-    "settings": "Réglages du métier"
+    "settings": "Réglages du métier",
+    "national": "Sans convention — règles nationales",
+    "nationalHint": "Aucune convention choisie : voici les règles nationales du pays et les réglages par défaut de Leezr. Choisissez une convention candidate pour voir ce qu'elle change.",
+    "noCandidate": "Aucune convention identifiée pour {code} : voici les règles nationales du pays. Vous pouvez choisir n'importe quelle convention du catalogue.",
+    "prov": {
+      "observed": "observée chez {p} % des entreprises",
+      "official": "champ d'application officiel (art. {a})",
+      "catalogue": "associée au métier",
+      "trade": "convention du métier"
+    }
   },
   "companyConfig": {
     "title": "Votre configuration",

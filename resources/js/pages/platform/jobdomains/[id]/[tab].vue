@@ -29,7 +29,7 @@ definePage({
   },
 })
 
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { toast } = useAppToast()
@@ -211,6 +211,7 @@ const saveGeneral = () => run(() => put({
 const saveRefs = () => run(() => put({ convention_refs: refs.value.filter(r => r.market_key && r.convention_collective_id) }), t('jobdomainProfile.saved'))
 const saveExperience = () => run(() => put({ experience: { group_order: experience.value.group_order, entry_points: experience.value.entry_points.slice(0, 6) } }), t('jobdomainProfile.saved'))
 
+const when = iso => (iso ? new Date(iso).toLocaleString(locale.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
 const conventionsFor = market => (profile.value?.conventions || []).filter(c => c.market_key === market)
   .map(c => ({ value: c.id, title: `${c.name} (IDCC ${c.idcc})${c.verified ? '' : ` — ${t('jobdomainTabs.unverified')}`}` }))
 
@@ -389,6 +390,17 @@ const advanced = ref(null)
         :class="readiness.automation.automatic ? 'text-success' : (readiness.automation.state === 'failing' ? 'text-error' : 'text-warning')"
         :data-test="`jd-automation-${readiness.automation.state}`"
       >{{ t(`jobdomainAuto.automation.${readiness.automation.state}`, { date: readiness.automation.last_success_at ? readiness.automation.last_success_at.slice(0, 10) : '—', h: readiness.automation.max_age_hours }) }}</span>
+      <!-- ADR-932 : the real state of the watch — last success, next run, source, errors -->
+      <span
+        v-if="readiness?.automation?.enabled"
+        class="text-caption text-medium-emphasis w-100"
+        data-test="jd-automation-detail"
+      >{{ [
+        t('jobdomainAuto.watch.last', { d: when(readiness.automation.last_success_at) }),
+        t('jobdomainAuto.watch.next', { d: readiness.automation.next_run_at ? when(readiness.automation.next_run_at) : t('jobdomainAuto.watch.noJob') }),
+        t('jobdomainAuto.watch.source', { s: readiness.automation.source ? t(`jobdomainAuto.watch.sources.${readiness.automation.source}`, readiness.automation.source) : '—', e: readiness.automation.edition || '—' }),
+        readiness.automation.last_error ? t('jobdomainAuto.watch.error', { d: when(readiness.automation.last_error.at), m: readiness.automation.last_error.message }) : t('jobdomainAuto.watch.noError'),
+      ].join(' · ') }}</span>
       <VSpacer />
       <VBtn
         size="small"

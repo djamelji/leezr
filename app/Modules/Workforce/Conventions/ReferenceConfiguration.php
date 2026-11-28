@@ -167,14 +167,21 @@ final class ReferenceConfiguration
     {
         $r = CountingRules::read($probe, $contract, $date, $key);
         if ($r['status'] === 'missing') {
-            return null;
+            // ADR-932 — a parameter with no source in the referential stays VISIBLE (never hidden, never assumed)
+            return ['key' => $key, 'value' => null, 'source' => 'law', 'status' => 'not_set', 'controls' => $controls, 'reference' => null, 'effective_from' => null, 'why' => 'source_missing'];
         }
         $value = $r['value'] === null ? null : collect((array) $r['value'])->except('_legal')->all();
         $premium = str_ends_with($key, '_premium');
         // the law gives no premium but the applicable convention may : unknown (never shown as « none »)
         $conventionMayProvide = $premium && $r['usable'] && $r['layer'] === 'market' && ($value['applicable'] ?? true) === false
             && (\App\Core\Workforce\Conventions\ApplicableConvention::resolve($probe, $contract)['id'] ?? null);
+        // ADR-932 — driving staff while the Market has no equivalence regime at all (missing source) : the 35 h is not
+        // presented as their threshold ; to decide, with the missing source said
+        $equivalenceMissing = $key === 'weekly_hours_legal' && ($contract->metadata['population']['staff_group'] ?? null) === 'roulant'
+            && ! \App\Core\Markets\MarketRuleSet::query()->withoutGlobalScope(\App\Core\Markets\MarketRuleSet::SCOPE_GUARD)
+                ->where('market_key', (string) $probe->market_key)->where('rule_key', 'weekly_hours_equivalence')->exists();
         $status = match (true) {
+            $equivalenceMissing => 'to_decide',
             $r['status'] === 'equivalence_regime_unknown' => 'to_decide', // the person's driving job decides : asked, never assumed
             ! $r['usable'] => 'to_review',
             (bool) $conventionMayProvide => 'to_review',
@@ -183,7 +190,8 @@ final class ReferenceConfiguration
         };
 
         return ['key' => $key, 'value' => $value, 'source' => $r['layer'] === 'convention' ? 'convention' : 'law', 'status' => $status, 'controls' => $controls,
-            'reference' => $r['reference'], 'effective_from' => $r['effective_from'], 'why' => $conventionMayProvide ? 'convention_provision_unknown' : ($r['usable'] ? null : $r['status'])];
+            'reference' => $r['reference'], 'effective_from' => $r['effective_from'],
+            'why' => $equivalenceMissing ? 'equivalence_source_missing' : ($conventionMayProvide ? 'convention_provision_unknown' : ($r['usable'] ? null : $r['status']))];
     }
 
     /** ADR-930 — which choices change this configuration (the configurator shows only those) */

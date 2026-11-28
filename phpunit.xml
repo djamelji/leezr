@@ -25,6 +25,11 @@
              cause racine = pression mémoire, pas un bug métier. -->
         <ini name="memory_limit" value="1024M"/>
         <env name="APP_ENV" value="testing"/>
+        <!-- ADR-932 : the local watch flags of .env never leak into the tests -->
+        <env name="CONVENTIONS_SYNC_ENABLED" value="false" force="true"/>
+        <env name="CONVENTIONS_WATCH_ENABLED" value="false" force="true"/>
+        <env name="CONVENTIONS_KALI_ARCHIVE" value="" force="true"/>
+        <env name="CONVENTIONS_KALI_ARCHIVE_EDITION" value="" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

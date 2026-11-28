@@ -37,6 +37,83 @@ final class KaliArchiveReader
             'title' => trim((string) ($x->xpath('//META_CONTENEUR/TITRE')[0] ?? '')) ?: null, 'texts' => $texts];
     }
 
+    /**
+     * ADR-932 — every convention container (NATURE IDCC) of the archive with its state.
+     *
+     * @return \Generator<array{id: string, idcc: string, title: string, state: string}>
+     */
+    public function conventions(): \Generator
+    {
+        $dir = rtrim($this->root, '/').'/conteneur/KALI/CONT';
+        if (! is_dir($dir)) {
+            return;
+        }
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $f) {
+            if ($f->getExtension() !== 'xml') {
+                continue;
+            }
+            $x = $this->load('conteneur', $f->getBasename('.xml'));
+            $num = trim((string) ($x?->xpath('//META_CONTENEUR/NUM')[0] ?? ''));
+            if (! $x || trim((string) ($x->xpath('//META_COMMUN/NATURE')[0] ?? '')) !== 'IDCC' || ! ctype_digit($num)) {
+                continue;
+            }
+            yield ['id' => $f->getBasename('.xml'), 'idcc' => ltrim($num, '0') ?: '0', 'title' => trim((string) ($x->xpath('//META_CONTENEUR/TITRE')[0] ?? '')),
+                'state' => trim((string) ($x->xpath('//META_CONTENEUR/ETAT')[0] ?? ''))];
+        }
+    }
+
+    /**
+     * ADR-932 — the activity codes CITED by the official scope of a convention : the articles in force of its base text
+     * under a « champ d'application » heading (or opening with it) and of the attached texts dedicated to its scope. A code
+     * in a sentence that excludes is marked excluded. A citation is the text of the convention, not a ruling on a company.
+     *
+     * @return array<string, array{mention: string, article: ?string, article_ref: string, text: string}>
+     */
+    public function scopeCodes(string $kaliCont, string $date, string $pattern = '/\b(\d{2}\.\d{2}\s?[A-Z])\b/u'): array
+    {
+        $codes = [];
+        foreach ($this->container($kaliCont)['texts'] ?? [] as $text) {
+            $dedicated = (bool) preg_match('/champ d.application/iu', $text['title']);
+            if (! $dedicated && ! in_array($text['group'], ['Texte de base', 'Textes Attachés'], true)) {
+                continue; // wage and extension texts never define the scope
+            }
+            $struct = $this->load('texte/struct', $text['id']);
+            if (! $struct) {
+                continue;
+            }
+            $seen = [];
+            $rank = 0;
+            foreach ($this->articleIds($struct, [], $seen) as [$id, $path]) {
+                $underScope = $dedicated || (bool) preg_match('/champ d.application|domaine d.application/iu', implode(' ', $path));
+                // the scope opens a text : beyond its first articles only a « champ d'application » heading is read
+                $a = ($underScope || $rank++ < 3) ? $this->article($id, $date) : null;
+                // an opening article that states to whom the text applies (« s'applique », « concerne », « champ ») counts as scope
+                if ($a === null || (! $underScope && ! preg_match('/champ d.application|domaine d.application|s.appliquent?\b|concerne\b|relevant\b/iu', $a['content']))) {
+                    continue;
+                }
+                foreach (preg_split('/(?<=[.;:])\s+(?=[A-ZÉÈÀ«-])|\n+/u', $a['content']) as $sentence) {
+                    if (! preg_match_all($pattern, $sentence, $m)) {
+                        continue;
+                    }
+                    $excluded = (bool) preg_match('/\bexclu|\bne (sont|relèvent) pas|\bà l.exception|\bsauf\b|\bhors\b/iu', $sentence);
+                    foreach ($m[1] as $c) {
+                        $c = str_replace(' ', '', $c);
+                        // the most authoritative citation is kept : a text dedicated to the scope, then the base text, then an attached one
+                        $rank = $dedicated ? 2 : ($text['group'] === 'Texte de base' ? 1 : 0);
+                        $cited = ! $excluded;
+                        $prev = $codes[$c] ?? null;
+                        if ($prev === null || ($cited && $prev['mention'] === 'excluded') || ($cited === ($prev['mention'] === 'cited') && $rank > $prev['rank'])) {
+                            $codes[$c] = ['mention' => $cited ? 'cited' : 'excluded', 'article' => $a['num'], 'article_ref' => $a['id'], 'text' => $text['title'], 'rank' => $rank];
+                        }
+                    }
+                }
+            }
+        }
+        ksort($codes);
+
+        return array_map(fn ($v) => array_diff_key($v, ['rank' => 1]), $codes);
+    }
+
     /** @return \Generator<array<string, mixed>> articles in force on $date or later */
     public function articles(string $kaliCont, string $date): \Generator
     {

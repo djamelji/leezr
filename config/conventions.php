@@ -30,6 +30,12 @@ return [
     'extraction' => ['ai' => (bool) env('CONVENTIONS_EXTRACTION_AI', false)],
     'correspondence' => ['pages' => 4, 'min_share' => 0.10, 'min_sample' => 20],
     'kali_archive' => env('CONVENTIONS_KALI_ARCHIVE'), // extracted DILA open-data archive (…/kali/global)
+    'kali_archive_edition' => env('CONVENTIONS_KALI_ARCHIVE_EDITION'), // ADR-932 : the date of that DILA edition (shown as the source)
+    // ADR-932 : the official activity nomenclature per Market (data file + its reference)
+    'nomenclature' => ['FR' => ['path' => 'resources/data/naf-rev2-fr.json', 'reference' => 'INSEE — NAF rév. 2 (2008), sous-classes',
+        // INSEE NAF rév. 2 sections : division ranges
+        'sections' => ['A' => [1, 3], 'B' => [5, 9], 'C' => [10, 33], 'D' => [35, 35], 'E' => [36, 39], 'F' => [41, 43], 'G' => [45, 47], 'H' => [49, 53], 'I' => [55, 56], 'J' => [58, 63],
+            'K' => [64, 66], 'L' => [68, 68], 'M' => [69, 75], 'N' => [77, 82], 'O' => [84, 84], 'P' => [85, 85], 'Q' => [86, 88], 'R' => [90, 93], 'S' => [94, 96], 'T' => [97, 98], 'U' => [99, 99]]]],
     'sources' => [
         'snapshot' => ['path' => env('CONVENTIONS_SNAPSHOT_PATH')],
         'legifrance' => [

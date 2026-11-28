@@ -25,15 +25,23 @@ final class ConventionAutomationStatus
         $successAt = $success ? ($success->finished_at ?? $success->started_at) : null;
         $alert = PlatformAlert::query()->active()->where('fingerprint', PlatformAlert::fingerprint('conventions', ConventionWatch::ALERT_TYPE, 'market', crc32($market)))->exists();
 
+        $every = (int) ($last?->stats['schedule']['every_seconds'] ?? 0);
+        $next = $every > 0 && $last?->started_at ? $last->started_at->copy()->addSeconds($every) : null;
+        $failed = (clone $runs)->where('status', 'failed')->latest('id')->first();
         $state = match (true) {
             ! $enabled => 'disabled',
             ! $last => 'never_run',
             $alert || ! in_array($last->status, ['succeeded', 'running'], true) => 'failing',
             ! $successAt || $successAt->lt(now()->subHours($maxAge)) => 'stale',
+            // ADR-932 : a recurring job that missed its run (beyond one interval of grace) is not « active »
+            $next !== null && $next->lt(now()->subSeconds($every)) => 'stale',
             default => 'active',
         };
 
         return ['state' => $state, 'automatic' => $state === 'active', 'enabled' => $enabled, 'max_age_hours' => $maxAge,
+            'next_run_at' => $next?->toIso8601String(), 'runner' => $last?->stats['schedule']['runner'] ?? null,
+            'source' => $last?->stats['source'] ?? null, 'edition' => $last?->stats['edition'] ?? null,
+            'last_error' => $failed && (! $success || $failed->id > $success->id) ? ['at' => ($failed->finished_at ?? $failed->started_at)?->toIso8601String(), 'message' => mb_substr((string) $failed->error, 0, 300)] : null,
             'last_run' => $last ? ['status' => $last->status, 'at' => ($last->finished_at ?? $last->started_at)?->toIso8601String()] : null,
             'last_success_at' => $successAt?->toIso8601String(), 'alert_open' => $alert];
     }

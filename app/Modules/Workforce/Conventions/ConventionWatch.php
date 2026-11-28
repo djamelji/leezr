@@ -63,7 +63,8 @@ final class ConventionWatch
     private function texts(string $market, KaliArchiveReader $reader): array
     {
         $ids = Company::query()->whereNotNull('default_convention_collective_id')->pluck('default_convention_collective_id')
-            ->merge(Establishment::withoutGlobalScopes()->whereNotNull('convention_collective_id')->pluck('convention_collective_id'))->unique();
+            ->merge(Establishment::withoutGlobalScopes()->whereNotNull('convention_collective_id')->pluck('convention_collective_id'))
+            ->merge(JobdomainActivities::officialCandidateIds($market))->unique(); // ADR-932 : and the conventions whose official scope cites a trade's activity
         $out = ['conventions' => 0, 'new_articles' => 0, 'changes' => 0, 'submitted' => 0];
         foreach (ConventionCollective::query()->forMarket($market)->whereIn('id', $ids)->get() as $cc) {
             if (! Sources\ConventionIdcc::isConvention($cc->idcc)) {
