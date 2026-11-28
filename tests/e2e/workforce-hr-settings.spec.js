@@ -28,7 +28,11 @@ test('HR settings hub aggregates sections, shows provenance and edits a rule wit
   await expect(page.getByText('Paramètres RH').first()).toBeVisible({ timeout: 10000 })
   await expect(page.getByRole('tab', { name: /Temps de travail/ })).toBeVisible()
   await expect(page.getByRole('tab', { name: /Contrats de travail/ })).toBeVisible()
-  await expect(page.locator('[data-test="wt-convention"]'), 'convention confirmed in the assistant').toBeVisible()
+  // ADR-919 : the convention is chosen in ONE place, the Convention tab (section A of the same assistant)
+  await expect(page.locator('[data-test="wt-convention"]'), 'no convention choice under working time').toHaveCount(0)
+  await page.getByRole('tab', { name: /Convention/ }).click()
+  await expect(page.locator('[data-test="wt-convention"]'), 'convention confirmed in the Convention tab').toBeVisible({ timeout: 15000 })
+  await page.getByRole('tab', { name: /Temps de travail/ }).click()
 
   // Provenance: source chips present (e.g. "Loi (pays)" / "Entreprise" / "Défaut").
   await openAdvanced(page)

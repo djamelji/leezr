@@ -171,7 +171,7 @@
       "comms-documentation": "Documentation",
       "messaging-email": "E-mail",
       "messaging-notifications": "Notifications",
-      "workforceReferentials": "Référentiels Workforce"
+      "workforceReferentials": "Conventions collectives"
     },
     "company": {
       "dashboard": "Accueil",
@@ -15232,8 +15232,8 @@
   },
   "workforceRef": {
     "eyebrow": "Configuration",
-    "title": "Référentiels Workforce",
-    "subtitle": "Ce que le produit définit pour les contrats, le temps de travail, le pointage et les congés, et les règles datées de chaque Market qui les encadrent.",
+    "title": "Conventions collectives",
+    "subtitle": "Le référentiel juridique partagé : chaque convention, l'origine de sa correspondance, ses textes officiels, ses catégories et ses dispositions avec leur validation juridique. Les règles du pays se préparent dans Marchés › Règles ; les métiers ne font que s'y rattacher.",
     "failed": "Impossible de charger les référentiels.",
     "tabs": {
       "contracts": "Contrats & modèles",
@@ -15276,7 +15276,12 @@
     },
     "validated": "Règles Workforce validées",
     "notValidated": "Règles Workforce non validées",
-    "notValidatedHint": "{list} : Market actif sans règles de temps de travail propres ni référentiel de congés propre (types FR réutilisés). Ne pas le proposer commercialement pour Workforce avant validation juridique."
+    "notValidatedHint": "{list} : Market actif sans règles de temps de travail propres ni référentiel de congés propre (types FR réutilisés). Ne pas le proposer commercialement pour Workforce avant validation juridique.",
+    "countryRules": "Règles du pays (lecture)",
+    "countryRulesHint": "Préparées et validées dans Marchés › Règles. Affichées ici car votre rôle n'ouvre pas les Marchés.",
+    "items": "élément(s)",
+    "showRules": "Voir les {n} dispositions ({v} validées)",
+    "hideRules": "Masquer les dispositions"
   },
   "time": {
     "zoneHint": "heures du lieu de travail ({zone})"
@@ -16564,7 +16569,8 @@
       "suggested": "{n} proposition(s) à décider ci-dessous",
       "nothing": "Rien à ajouter : votre espace contient déjà ce que prévoit votre convention.",
       "establishment": "Un de vos établissements déclare « {name} » : attribuez-la à l'établissement concerné.",
-      "establishmentLink": "Ouvrir les établissements"
+      "establishmentLink": "Ouvrir les établissements",
+      "heading": "Ce que prévoit votre convention"
     },
     "presetFamilies": "{n} réglage(s) prêt(s) pour vos modules",
     "applyPresets": "Appliquer"
@@ -16576,7 +16582,7 @@
     "codes": "Codes d'activité",
     "saved": "Codes enregistrés",
     "discoveredTitle": "Conventions associées",
-    "discoveredHint": "Lues dans le référentiel juridique partagé (Référentiels › Conventions) : rien n'est recopié dans le métier.",
+    "discoveredHint": "Lues dans le référentiel juridique partagé (Conventions collectives) : rien n'est recopié dans le métier.",
     "refresh": "Actualiser depuis l'annuaire officiel",
     "refreshed": "Actualisation : {status}",
     "convention": "Convention",
@@ -16632,6 +16638,20 @@
       "contribution": "Cotisations",
       "benefit": "Avantages",
       "seniority_bonus": "Ancienneté"
-    }
+    },
+    "noEvidence": "Correspondance non renseignée",
+    "noTexts": "Textes non importés"
+  },
+  "marketWorkforce": {
+    "title": "Ressources humaines dans ce pays",
+    "hint": "Ce que le produit prévoit par défaut pour une entreprise de ce pays : l'offre RH n'est proposée que si les règles du pays sont prêtes.",
+    "ready": "RH proposable",
+    "notReady": "Règles RH incomplètes",
+    "noLeave": "Aucun type d'absence par défaut n'est défini pour ce pays.",
+    "leaveType": "Type d'absence par défaut",
+    "entitlement": "Droit annuel",
+    "paid": "Rémunéré",
+    "yes": "Oui",
+    "no": "Non"
   }
 }

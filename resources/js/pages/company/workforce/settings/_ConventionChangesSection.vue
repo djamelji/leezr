@@ -80,7 +80,7 @@ const decide = async (item, decision) => {
             icon="tabler-scale"
             color="primary"
           />
-          <span class="text-h6">{{ setup.convention.name }}</span>
+          <span class="text-h6">{{ t('conventionChanges.setup.heading') }}</span>
           <VChip
             v-if="setup.to_verify"
             size="small"

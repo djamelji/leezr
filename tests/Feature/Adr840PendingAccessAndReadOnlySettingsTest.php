@@ -109,7 +109,8 @@ class Adr840PendingAccessAndReadOnlySettingsTest extends TestCase
         $settings = file_get_contents(resource_path('js/pages/company/workforce/settings/[tab].vue'));
         $this->assertStringContainsString("const canManage = computed(() => can('workforce.manage'))", $settings);
         $this->assertStringContainsString('workforce-settings-readonly', $settings);
-        $this->assertSame(3, substr_count($settings, ':read-only="!canManage"'), 'working time + both rule tables locked');
+        // ADR-919 : working time (B–E) + framework/convention (A, Convention tab) + both rule tables, all locked
+        $this->assertSame(4, substr_count($settings, ':read-only="!canManage"'), 'working time, convention framework and both rule tables locked');
         $this->assertStringNotContainsString(":disabled=\"!can('workforce.manage')\"\n                @click=\"saveWeekStart\"", $settings);
         foreach (['_ContractSettingsSection.vue' => "v-if=\"can('settings.manage')\"", '_SignatureSettingsSection.vue' => "v-if=\"can('workforce_signature.admin')\""] as $file => $needle) {
             $this->assertStringContainsString($needle, file_get_contents(resource_path("js/pages/company/workforce/settings/$file")), "$file hides forbidden commands");

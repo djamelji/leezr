@@ -293,6 +293,7 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
                  le détail ne montre que les règles que ce formulaire ne gère pas (pas de doublon). -->
             <WorkingTimeSetup
               :read-only="!canManage"
+              :only="['rhythm', 'rest', 'hours', 'behavior']"
               @loaded="keys => (setupKeys = keys)"
             />
             <VExpansionPanels
@@ -328,6 +329,12 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
 
           <!-- ADR-916 — changements de la convention : automatiques, en vérification juridique, à décider -->
           <VWindowItem value="convention">
+            <!-- ADR-919 : the convention is chosen HERE only (section A of the same component) -->
+            <WorkingTimeSetup
+              :read-only="!canManage"
+              :only="['framework']"
+              class="mb-6"
+            />
             <ConventionChangesSection :can-manage="canManage" />
           </VWindowItem>
 

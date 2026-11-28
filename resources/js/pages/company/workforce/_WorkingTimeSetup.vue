@@ -9,7 +9,10 @@ import { useAppToast } from '@/composables/useAppToast'
 
 // ADR-840 (M3.1, UXC-07) — readOnly : consultation (workforce.view without workforce.manage) — values shown,
 // fields locked, no write command (the server refuses them anyway).
-const props = defineProps({ readOnly: { type: Boolean, default: false } })
+// ADR-919 — `only` : the sections this screen shows. Settings show A (applicable framework : the convention) in the
+// Convention tab and B–E in Working time — one component, one data source, never the same choice in two tabs ; guided
+// assistants (module setup, onboarding) keep every section.
+const props = defineProps({ readOnly: { type: Boolean, default: false }, only: { type: Array, default: null } })
 const emit = defineEmits(['saved', 'loaded'])
 const { t } = useI18n()
 const { toast } = useAppToast()
@@ -19,7 +22,9 @@ const form = ref({})
 const errors = ref({})
 const busy = ref(false)
 const convention = ref(null)
-const section = ref('framework')
+const ALL_SECTIONS = ['framework', 'rhythm', 'rest', 'hours', 'behavior']
+const SECTIONS = props.only ? ALL_SECTIONS.filter(x => props.only.includes(x)) : ALL_SECTIONS
+const section = ref(SECTIONS[0])
 
 const load = async () => {
   data.value = await $api('/workforce/working-time-setup')
@@ -66,7 +71,6 @@ const save = async () => {
 }
 const err = key => errors.value[key]?.[0]
 const DAYS = [1, 2, 3, 4, 5, 6, 0]
-const SECTIONS = ['framework', 'rhythm', 'rest', 'hours', 'behavior']
 </script>
 
 <template>
@@ -77,6 +81,7 @@ const SECTIONS = ['framework', 'rhythm', 'rest', 'hours', 'behavior']
     @submit.prevent
   >
     <VTabs
+      v-if="SECTIONS.length > 1"
       v-model="section"
       show-arrows
       density="compact"
@@ -88,7 +93,7 @@ const SECTIONS = ['framework', 'rhythm', 'rest', 'hours', 'behavior']
         :value="s"
         :data-test="`wt-section-${s}`"
       >
-        {{ String.fromCharCode(65 + i) }}. {{ t(`workingTime.section.${s}`) }}
+        {{ String.fromCharCode(65 + ALL_SECTIONS.indexOf(s)) }}. {{ t(`workingTime.section.${s}`) }}
       </VTab>
     </VTabs>
 

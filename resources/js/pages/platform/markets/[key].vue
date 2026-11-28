@@ -2,6 +2,7 @@
 import { usePlatformMarketsStore } from '@/modules/platform-admin/markets/markets.store'
 import { useAppToast } from '@/composables/useAppToast'
 import MarketRules from './_MarketRules.vue'
+import MarketWorkforceDefaults from './_MarketWorkforceDefaults.vue'
 import MarketGeography from './_MarketGeography.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
@@ -26,7 +27,7 @@ const isSaving = ref(false)
 // ADR-897 — a reader / validator (no manage_markets) only reaches the dated rules of the Market
 const canManage = computed(() => usePlatformAuthStore().hasPermission('manage_markets'))
 const activeTab = ref(canManage.value ? 'general' : 'rules')
-const backTo = computed(() => (canManage.value ? { name: 'platform-settings-tab', params: { tab: 'international' } } : { name: 'platform-workforce-referentials' }))
+const backTo = computed(() => (canManage.value ? { name: 'platform-settings-tab', params: { tab: 'international' } } : { name: 'platform-workforce-referentials' })) // ADR-919 : read-only profiles come from the agreements page
 
 // General form
 const form = reactive({
@@ -573,6 +574,11 @@ const legalHeaders = [
       <VWindowItem value="rules">
         <!-- C1 (ADR-907) — fuseaux admis et subdivisions du Market -->
         <MarketGeography
+          v-if="activeTab === 'rules'"
+          :market-key="String(route.params.key)"
+        />
+        <!-- ADR-919 : Workforce readiness and default absence types of the country (moved from the former referentials) -->
+        <MarketWorkforceDefaults
           v-if="activeTab === 'rules'"
           :market-key="String(route.params.key)"
         />

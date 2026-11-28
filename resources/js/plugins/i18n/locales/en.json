@@ -171,7 +171,7 @@
       "comms-documentation": "Documentation",
       "messaging-email": "Email",
       "messaging-notifications": "Notifications",
-      "workforceReferentials": "Workforce referentials"
+      "workforceReferentials": "Collective agreements"
     },
     "company": {
       "dashboard": "Home",
@@ -15215,8 +15215,8 @@
   },
   "workforceRef": {
     "eyebrow": "Configuration",
-    "title": "Workforce referentials",
-    "subtitle": "What the product defines for contracts, working time, time tracking and leave, and the dated rules of each Market that bound them.",
+    "title": "Collective agreements",
+    "subtitle": "The shared legal referential: each agreement, where its correspondence comes from, its official texts, its categories and its provisions with their legal review. Country rules are prepared in Markets › Rules; trades only link to them.",
     "failed": "Unable to load the referentials.",
     "tabs": {
       "contracts": "Contracts & models",
@@ -15259,7 +15259,12 @@
     },
     "validated": "Workforce rules validated",
     "notValidated": "Workforce rules not validated",
-    "notValidatedHint": "{list}: active Market without its own working-time rules nor its own leave reference (FR types reused). Do not offer it commercially for Workforce before legal validation."
+    "notValidatedHint": "{list}: active Market without its own working-time rules nor its own leave reference (FR types reused). Do not offer it commercially for Workforce before legal validation.",
+    "countryRules": "Country rules (read only)",
+    "countryRulesHint": "Prepared and reviewed in Markets › Rules. Shown here because your role does not open Markets.",
+    "items": "item(s)",
+    "showRules": "Show the {n} provisions ({v} validated)",
+    "hideRules": "Hide the provisions"
   },
   "time": {
     "zoneHint": "workplace time ({zone})"
@@ -16547,7 +16552,8 @@
       "suggested": "{n} proposal(s) to decide below",
       "nothing": "Nothing to add: your workspace already holds what your agreement provides.",
       "establishment": "One of your establishments declares “{name}”: assign it to the establishment concerned.",
-      "establishmentLink": "Open establishments"
+      "establishmentLink": "Open establishments",
+      "heading": "What your agreement provides"
     },
     "presetFamilies": "{n} setting(s) ready for your modules",
     "applyPresets": "Apply"
@@ -16559,7 +16565,7 @@
     "codes": "Activity codes",
     "saved": "Codes saved",
     "discoveredTitle": "Associated agreements",
-    "discoveredHint": "Read from the shared legal referential (Referentials › Agreements): nothing is copied into the trade.",
+    "discoveredHint": "Read from the shared legal referential (Collective agreements): nothing is copied into the trade.",
     "refresh": "Refresh from the official directory",
     "refreshed": "Refresh: {status}",
     "convention": "Agreement",
@@ -16615,6 +16621,20 @@
       "contribution": "Contributions",
       "benefit": "Benefits",
       "seniority_bonus": "Seniority"
-    }
+    },
+    "noEvidence": "No correspondence yet",
+    "noTexts": "Texts not imported"
+  },
+  "marketWorkforce": {
+    "title": "Human resources in this country",
+    "hint": "What the product provides by default for a company of this country: the HR offer is proposed only when the country rules are ready.",
+    "ready": "HR can be offered",
+    "notReady": "HR rules incomplete",
+    "noLeave": "No default absence type is defined for this country.",
+    "leaveType": "Default absence type",
+    "entitlement": "Annual entitlement",
+    "paid": "Paid",
+    "yes": "Yes",
+    "no": "No"
   }
 }

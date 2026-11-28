@@ -1,12 +1,13 @@
 <script setup>
-import { displayLocale } from '@/utils/datetime'
-// ADR-897 (Lot 6) — Platform › Référentiels Workforce, READ ONLY : the lists defined by the code (contract types, work
-// models, time-tracking modes, reference leave types per Market) and the dated Market rules that bound them, with the
-// version in force. A dated change is prepared in Market › Règles (proposal → validation) ; no Company data here.
+// ADR-919 — Platform › Conventions collectives : the SHARED legal referential (one source of truth) — each convention,
+// where its correspondence comes from, its official texts, its categories and its provisions with their legal review.
+// Country rules are prepared and reviewed in Markets › Règles ; JobDomains only LINK conventions (JobDomain › Conventions).
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
+import MarketWorkforceDefaults from '../../markets/_MarketWorkforceDefaults.vue'
 
 definePage({
   meta: {
@@ -17,42 +18,48 @@ definePage({
   },
 })
 
-const { t, te } = useI18n()
+const { t } = useI18n()
 const { toast } = useAppToast()
 const data = ref(null)
 const failed = ref(false)
-const tab = ref('contracts')
+
+// ADR-919 — ONE subject : the shared legal referential of collective agreements (country rules live in Markets ›
+// Règles, product lists in the code, readiness on each Market) — no tab, no copy
+const tab = ref('conventions')
+
+// Country rules have ONE home (Markets › Règles). An operator holding only the referentials right (no Market read) keeps
+// his former read-only view here — nobody else sees a copy.
+const auth = usePlatformAuthStore()
+const canOpenMarkets = computed(() => ['view_markets', 'manage_markets', 'publish_market_rules'].some(p => auth.hasPermission(p)))
+const country = ref(null)
 
 onMounted(async () => {
-  try { data.value = await $platformApi('/workforce/referentials') }
-  catch { failed.value = true }
+  data.value = true
+  if (!canOpenMarkets.value) country.value = await $platformApi('/workforce/referentials').catch(() => null)
 })
 
-const ruleLabel = key => { const k = String(key).replaceAll('.', '_'); return te(`workforceRef.rules.${k}`) ? t(`workforceRef.rules.${k}`) : key }
-const fmtValue = v => (v ? Object.entries(v).map(([k, x]) => `${k}: ${Array.isArray(x) ? x.join(', ') : x}`).join(' · ') : '—')
-const fmtDate = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(displayLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
-const days = h => (h === null || h === undefined ? '—' : `${(h / 100).toLocaleString(displayLocale(), { maximumFractionDigits: 2 })} j`)
-const marketTab = ref('FR')
-const timeRules = computed(() => (data.value?.rules || []).filter(r => r.market_key === marketTab.value))
-const leave = computed(() => data.value?.leave_types?.[marketTab.value] || { types: [], not_configured: false })
-const tabs = computed(() => [
-  { value: 'contracts', icon: 'tabler-file-certificate', title: t('workforceRef.tabs.contracts') },
-  { value: 'time', icon: 'tabler-clock', title: t('workforceRef.tabs.time') },
-  { value: 'leave', icon: 'tabler-beach', title: t('workforceRef.tabs.leave') },
-  { value: 'conventions', icon: 'tabler-gavel', title: t('workforceRefC1.tab') },
-  { value: 'automation', icon: 'tabler-radar', title: t('conventionSupervision.tab') }, // ADR-918 (O7)
-  { value: 'compat', icon: 'tabler-world', title: t('workforceRef.tabs.compat') },
-])
+// a value may nest lists / objects (wage tables, classifications) : summarised, never « [object Object] »
+const fmtPart = x => (x === null || x === undefined ? '—' : typeof x === 'object' ? (Array.isArray(x) ? `${x.length} ${t('workforceRef.items')}` : JSON.stringify(x).slice(0, 60)) : x)
+const fmtValue = v => (v ? Object.entries(v).map(([k, x]) => `${k}: ${fmtPart(x)}`).join(' · ') : '—')
+
+// ADR-919 : a convention's provisions are folded (a convention can hold hundreds) ; to review first
+const open = ref({})
+const sortedRules = c => [...(c.rules || [])].sort((a, b) => (a.review_status === 'validated') - (b.review_status === 'validated'))
 
 // ADR-918 (O7) — supervision of the shared legal referential : evidence, legal coverage, texts, runs, waiting decisions
 const supervision = ref(null)
 const importing = ref(null)
-watch(() => tab.value, async v => { if (v === 'automation' && !supervision.value) supervision.value = await $platformApi('/rule-governance/automation').catch(() => ({ conventions: [], runs: [] })) })
+
+onMounted(async () => { supervision.value = await $platformApi('/rule-governance/automation').catch(() => ({ conventions: [], runs: [] })) })
+
+const sup = id => (supervision.value?.conventions || []).find(c => c.id === id)
 const coverageLine = c => Object.entries(c.coverage || {}).map(([k, v]) => `${t('conventionSupervision.family.' + k)} ${v.validated}/${v.total}`).join(' · ')
+
 const importTexts = async c => {
   importing.value = c.id
   try {
     const r = await $platformApi(`/rule-governance/conventions/${c.id}/import-texts`, { method: 'POST' })
+
     toast(t('conventionSupervision.imported', { a: r.import?.articles ?? 0, p: r.extraction?.submitted ?? 0 }), 'success')
     supervision.value = await $platformApi('/rule-governance/automation')
   } catch (e) { toast(e?.data?.message || t('common.error'), 'error') } finally { importing.value = null }
@@ -60,6 +67,7 @@ const importTexts = async c => {
 
 // C1 (ADR-907) — convention rules : applied only once validated by a designated legal reviewer
 const conventions = ref(null)
+
 // C2.1 — normalized categories published by the Platform (data with source)
 const catFor = ref(null)
 const catForm = ref({})
@@ -77,7 +85,8 @@ watch(tab, async v => {
     try { conventions.value = await $platformApi('/rule-governance/conventions') }
     catch { conventions.value = { conventions: [], legal_reviewers: 0, can_legal_review: false } }
   }
-})
+}, { immediate: true })
+
 const reviewTone = s => ({ validated: 'success', to_review: 'warning' })[s] || 'secondary'
 const reviewFor = ref(null)
 const reviewForm = ref({ decision: 'validated', note: '' })
@@ -111,299 +120,35 @@ async function submitReview() {
       type="card"
     />
     <template v-else>
-      <VTabs
-        v-model="tab"
-        class="v-tabs-pill mb-4"
-      >
-        <VTab
-          v-for="x in tabs"
-          :key="x.value"
-          :value="x.value"
-          :prepend-icon="x.icon"
-          :data-test="`ref-tab-${x.value}`"
-        >
-          {{ x.title }}
-        </VTab>
-      </VTabs>
-
-      <VAlert
-        type="info"
-        variant="tonal"
-        density="compact"
-        class="mb-4"
-        icon="tabler-info-circle"
-      >
-        {{ t('workforceRef.howToChange') }}
-      </VAlert>
-
-      <!-- Contracts & work models (code lists) -->
-      <VRow
-        v-if="tab === 'contracts'"
-        class="card-grid card-grid-sm"
-      >
-        <VCol
-          cols="12"
-          md="6"
-        >
-          <VCard :title="t('workforceRef.contractTypes')">
-            <VList density="compact">
-              <VListItem
-                v-for="c in data.contract_types"
-                :key="c"
-                :title="te(`employees.contractTypes.${c}`) ? t(`employees.contractTypes.${c}`) : c"
-                :subtitle="c"
-              />
-            </VList>
-          </VCard>
-        </VCol>
-        <VCol
-          cols="12"
-          md="6"
-        >
-          <VCard :title="t('workforceRef.workModels')">
-            <VList density="compact">
-              <VListItem
-                v-for="m in data.work_models"
-                :key="m"
-                :title="te(`employees.workModels.${m}`) ? t(`employees.workModels.${m}`) : m"
-                :subtitle="te(`employees.contract.workModelHint.${m}`) ? t(`employees.contract.workModelHint.${m}`) : m"
-                lines="two"
-              />
-            </VList>
-          </VCard>
-        </VCol>
-      </VRow>
-
-      <!-- Market selector for time / leave -->
-      <VBtnToggle
-        v-if="tab === 'time' || tab === 'leave'"
-        v-model="marketTab"
-        mandatory
-        density="compact"
-        variant="outlined"
-        divided
-        class="mb-4"
-      >
-        <VBtn
-          v-for="m in data.markets"
-          :key="m.key"
-          :value="m.key"
-          :data-test="`ref-market-${m.key}`"
-        >
-          {{ m.key }}
-        </VBtn>
-      </VBtnToggle>
-
-      <!-- Time-tracking modes + dated Market bounds -->
-      <VRow
-        v-if="tab === 'time'"
-        class="card-grid card-grid-sm"
-      >
-        <VCol
-          cols="12"
-          md="5"
-        >
-          <VCard :title="t('workforceRef.timeModes')">
-            <VList density="compact">
-              <VListItem
-                v-for="m in data.time_modes"
-                :key="m"
-                :title="`${m} · ${t(`timePolicy.modes.${m}`)}`"
-                :subtitle="t(`timePolicy.modeHelp.${m}`)"
-                lines="two"
-              />
-            </VList>
-          </VCard>
-        </VCol>
-        <VCol
-          cols="12"
-          md="7"
-        >
-          <VCard
-            :title="t('workforceRef.marketBounds', { market: marketTab })"
-            data-test="ref-time-rules"
-          >
-            <VCardText
-              v-if="!timeRules.length"
-              class="text-medium-emphasis"
-            >
-              {{ t('workforceRef.noRules', { market: marketTab }) }}
-            </VCardText>
-            <VList
-              v-else
-              density="compact"
-            >
-              <VListItem
-                v-for="r in timeRules"
-                :key="`${r.domain}.${r.rule_key}`"
-                lines="three"
-              >
-                <VListItemTitle class="text-wrap">
-                  {{ ruleLabel(r.rule_key) }}
-                </VListItemTitle>
-                <VListItemSubtitle class="text-wrap">
-                  {{ fmtValue(r.value) }} · {{ t('workforceRef.since', { date: fmtDate(r.since) }) }}<template v-if="r.reference">
-                    · {{ r.reference }}
-                  </template>
-                </VListItemSubtitle>
-                <template #append>
-                  <AppStatusChip
-                    v-if="r.review_status"
-                    :tone="reviewTone(r.review_status)"
-                    :label="t(`ruleReview.${r.review_status}`)"
-                    class="me-1"
-                    :data-test="`ref-rule-review-${r.rule_key}`"
-                  />
-                  <AppStatusChip
-                    v-if="r.scheduled"
-                    tone="info"
-                    :label="t('workforceRef.scheduled', { date: fmtDate(r.scheduled.from) })"
-                  />
-                </template>
-              </VListItem>
-            </VList>
-            <VCardActions>
-              <VBtn
-                variant="text"
-                prepend-icon="tabler-gavel"
-                :to="{ name: 'platform-markets-key', params: { key: marketTab } }"
-                data-test="ref-open-market-rules"
-              >
-                {{ t('workforceRef.openRules') }}
-              </VBtn>
-            </VCardActions>
-          </VCard>
-        </VCol>
-      </VRow>
-
-      <!-- Reference leave types -->
-      <VCard
-        v-if="tab === 'leave'"
-        :title="t('workforceRef.leaveTypes', { market: marketTab })"
-        data-test="ref-leave-types"
-      >
-        <VCardText class="pt-0">
-          <VAlert
-            v-if="leave.not_configured"
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mb-3"
-          >
-            {{ t('workforceRef.leaveFallback', { market: marketTab }) }}
-          </VAlert>
-          <VAlert
-            v-if="!data.carry_over_applied"
-            type="info"
-            variant="tonal"
-            density="compact"
-            class="mb-3"
-          >
-            {{ t('workforceRef.carryOverInert') }}
-          </VAlert>
-        </VCardText>
-        <VList density="compact">
-          <VListItem
-            v-for="l in leave.types"
-            :key="l.code"
-            lines="three"
-          >
-            <VListItemTitle class="text-wrap">
-              {{ l.name }} <span class="text-medium-emphasis text-body-2">· {{ l.code }}</span>
-            </VListItemTitle>
-            <VListItemSubtitle class="text-wrap">
-              {{ l.description || '—' }}
-            </VListItemSubtitle>
-            <VListItemSubtitle class="text-wrap">
-              {{ t('workforceRef.entitlement', { days: days(l.annual_entitlement_hundredths) }) }}
-              <template v-if="l.carry_over_hundredths">
-                · {{ t('workforceRef.carryOver', { days: days(l.carry_over_hundredths), month: l.carry_over_deadline_month }) }}
-              </template>
-            </VListItemSubtitle>
-          </VListItem>
-        </VList>
-      </VCard>
-
-      <!-- ADR-918 (O7) — supervision of the shared legal referential -->
-      <VCard
-        v-if="tab === 'automation'"
-        :title="t('conventionSupervision.title')"
-        :subtitle="t('conventionSupervision.hint')"
-        data-test="ref-automation"
-      >
-        <VSkeletonLoader
-          v-if="!supervision"
-          type="table"
-        />
-        <template v-else>
-          <VTable density="comfortable">
-            <thead>
-              <tr>
-                <th>{{ t('conventionSupervision.convention') }}</th>
-                <th>{{ t('conventionSupervision.evidence') }}</th>
-                <th>{{ t('conventionSupervision.coverage') }}</th>
-                <th>{{ t('conventionSupervision.texts') }}</th>
-                <th>{{ t('conventionSupervision.companies') }}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="c in supervision.conventions"
-                :key="c.id"
-                :data-test="`ref-auto-${c.idcc}`"
-              >
-                <td>
-                  <div class="font-weight-medium">
-                    {{ c.name }}
-                  </div>
-                  <div class="text-caption text-disabled">
-                    IDCC {{ c.idcc }} · {{ c.market_key }}<span v-if="!c.active"> · {{ t('conventionSupervision.inactive') }}</span>
-                  </div>
-                </td>
-                <td class="text-body-2">
-                  {{ c.evidence ? t('conventionSupervision.basis.' + c.evidence.basis, { codes: (c.evidence.codes || []).length, date: c.evidence.as_of || '' }) : '—' }}
-                </td>
-                <td class="text-body-2">
-                  {{ coverageLine(c) || '—' }}
-                </td>
-                <td class="text-body-2">
-                  {{ c.articles ? t('conventionSupervision.articles', { r: c.articles_read, n: c.articles }) : '—' }}
-                </td>
-                <td class="text-body-2">
-                  {{ c.companies }}<span v-if="c.waiting_company_decisions"> · {{ t('conventionSupervision.waiting', { n: c.waiting_company_decisions }) }}</span>
-                </td>
-                <td>
-                  <VBtn
-                    v-platform-can="'manage_markets'"
-                    size="small"
-                    variant="tonal"
-                    :disabled="!supervision.texts_available || !c.source_url"
-                    :loading="importing === c.id"
-                    @click="importTexts(c)"
-                  >
-                    {{ t('conventionSupervision.import') }}
-                  </VBtn>
-                </td>
-              </tr>
-            </tbody>
-          </VTable>
-          <VCardText>
-            <div class="text-h6 mb-2">
-              {{ t('conventionSupervision.runs') }}
-            </div>
-            <div
-              v-for="r in supervision.runs"
-              :key="r.id"
-              class="text-body-2"
-            >
-              #{{ r.id }} · {{ r.source }} · {{ r.status }} · {{ (r.started_at || '').slice(0, 16).replace('T', ' ') }}<span v-if="r.error"> · {{ r.error }}</span>
-            </div>
-          </VCardText>
-        </template>
-      </VCard>
-
       <!-- C1 — convention rules and their legal review status -->
+      <VCard
+        v-if="country"
+        class="mb-6"
+        :title="t('workforceRef.countryRules')"
+        :subtitle="t('workforceRef.countryRulesHint')"
+        data-test="ref-country-rules"
+      >
+        <VTable density="compact">
+          <tbody>
+            <tr
+              v-for="r in country.rules"
+              :key="`${r.market_key}-${r.domain}-${r.rule_key}`"
+            >
+              <td>{{ r.market_key }}</td>
+              <td><code>{{ r.rule_key }}</code></td>
+              <td>{{ fmtValue(r.value) }}</td>
+              <td>{{ r.review_status === 'validated' ? t('ruleReview.validated') : t('ruleReview.to_review') }}</td>
+            </tr>
+          </tbody>
+        </VTable>
+        <VCardText>
+          <MarketWorkforceDefaults
+            v-for="m in country.markets.filter(x => x.is_active)"
+            :key="m.key"
+            :market-key="m.key"
+          />
+        </VCardText>
+      </VCard>
       <VCard
         v-if="tab === 'conventions'"
         :title="t('workforceRefC1.title')"
@@ -438,6 +183,27 @@ async function submitReview() {
             :key="c.id"
           >
             <VListSubheader>{{ c.idcc }} · {{ c.name }} · {{ c.market_key }} · {{ t('workforceRefC1.companies', { n: c.companies }) }}</VListSubheader>
+            <!-- ADR-918/919 : where its correspondence comes from, its official texts, the decisions waiting in companies -->
+            <div
+              v-if="sup(c.id)"
+              class="px-4 pb-2 d-flex align-center flex-wrap gap-2 text-caption"
+              :data-test="`ref-cc-supervision-${c.id}`"
+            >
+              <span>{{ sup(c.id).evidence ? t('conventionSupervision.basis.' + sup(c.id).evidence.basis, { codes: (sup(c.id).evidence.codes || []).length, date: sup(c.id).evidence.as_of || '' }) : t('conventionSupervision.noEvidence') }}</span>
+              <span>· {{ sup(c.id).articles ? t('conventionSupervision.articles', { r: sup(c.id).articles_read, n: sup(c.id).articles }) : t('conventionSupervision.noTexts') }}</span>
+              <span v-if="sup(c.id).waiting_company_decisions">· {{ t('conventionSupervision.waiting', { n: sup(c.id).waiting_company_decisions }) }}</span>
+              <VBtn
+                v-platform-can="'manage_markets'"
+                size="x-small"
+                variant="text"
+                prepend-icon="tabler-download"
+                :disabled="!supervision?.texts_available || !sup(c.id).source_url"
+                :loading="importing === c.id"
+                @click="importTexts(c)"
+              >
+                {{ t('conventionSupervision.import') }}
+              </VBtn>
+            </div>
             <!-- C2.1 — normalized categories of this convention (data with source) -->
             <div
               class="px-4 pb-2 d-flex align-center flex-wrap gap-2"
@@ -465,8 +231,20 @@ async function submitReview() {
                 {{ t('c21.platform.addCategory') }}
               </VBtn>
             </div>
+            <div class="px-4 pb-2">
+              <VBtn
+                v-if="(c.rules || []).length"
+                size="x-small"
+                variant="tonal"
+                :prepend-icon="open[c.id] ? 'tabler-chevron-up' : 'tabler-chevron-down'"
+                :data-test="`ref-cc-toggle-${c.id}`"
+                @click="open[c.id] = !open[c.id]"
+              >
+                {{ t(open[c.id] ? 'workforceRef.hideRules' : 'workforceRef.showRules', { n: c.rules.length, v: c.rules.filter(r => r.review_status === 'validated').length }) }}
+              </VBtn>
+            </div>
             <VListItem
-              v-for="r in c.rules"
+              v-for="r in (open[c.id] ? sortedRules(c) : [])"
               :key="r.id"
               lines="two"
               :data-test="`ref-cc-rule-${r.id}`"
@@ -488,7 +266,9 @@ async function submitReview() {
                 >
                   <!-- ADR-916/918 : the reviewer reads the exact official excerpt -->
                   « {{ (r.extraction.excerpt || '').slice(0, 400) }}{{ (r.extraction.excerpt || '').length > 400 ? '…' : '' }} »
-                  · {{ t('conventionSupervision.confidence', { c: Math.round((r.extraction.confidence || 0) * 100) }) }}<template v-if="r.extraction.note"> · {{ r.extraction.note }}</template>
+                  · {{ t('conventionSupervision.confidence', { c: Math.round((r.extraction.confidence || 0) * 100) }) }}<template v-if="r.extraction.note">
+                    · {{ r.extraction.note }}
+                  </template>
                 </div>
               </VListItemSubtitle>
               <template #append>
@@ -515,6 +295,21 @@ async function submitReview() {
             </VListItem>
           </template>
         </VList>
+        <VCardText
+          v-if="(supervision?.runs || []).length"
+          class="text-caption"
+          data-test="ref-conventions-runs"
+        >
+          <div class="text-subtitle-2 mb-1">
+            {{ t('conventionSupervision.runs') }}
+          </div>
+          <div
+            v-for="r in supervision.runs.slice(0, 5)"
+            :key="r.id"
+          >
+            #{{ r.id }} · {{ r.source }} · {{ r.status }} · {{ (r.started_at || '').slice(0, 16).replace('T', ' ') }}<span v-if="r.error"> · {{ r.error }}</span>
+          </div>
+        </VCardText>
       </VCard>
       <!-- C2.1 — publish a normalized category -->
       <VDialog
@@ -619,71 +414,6 @@ async function submitReview() {
           </VCardActions>
         </VCard>
       </VDialog>
-
-      <!-- Compatibilities -->
-      <VRow
-        v-if="tab === 'compat'"
-        class="card-grid card-grid-sm"
-      >
-        <VCol
-          cols="12"
-          md="6"
-        >
-          <VCard :title="t('workforceRef.markets')">
-            <VCardText
-              v-if="data.markets.some(m => m.is_active && !m.workforce_validated)"
-              class="pt-0"
-            >
-              <VAlert
-                type="warning"
-                variant="tonal"
-                density="compact"
-                data-test="ref-markets-not-validated"
-              >
-                {{ t('workforceRef.notValidatedHint', { list: data.markets.filter(m => m.is_active && !m.workforce_validated).map(m => m.key).join(', ') }) }}
-              </VAlert>
-            </VCardText>
-            <VList density="compact">
-              <VListItem
-                v-for="m in data.markets"
-                :key="m.key"
-                :title="`${m.key} · ${m.name}`"
-                :subtitle="t('workforceRef.marketRulesCount', { n: m.time_rules })"
-              >
-                <template #append>
-                  <div class="d-flex flex-column align-end gap-1">
-                    <AppStatusChip
-                      :tone="m.is_active ? 'success' : 'secondary'"
-                      :label="m.is_active ? t('workforceRef.active') : t('workforceRef.inactive')"
-                    />
-                    <AppStatusChip
-                      :tone="m.workforce_validated ? 'success' : 'warning'"
-                      :label="m.workforce_validated ? t('workforceRef.validated') : t('workforceRef.notValidated')"
-                      :data-test="`ref-market-validated-${m.key}`"
-                    />
-                  </div>
-                </template>
-              </VListItem>
-            </VList>
-          </VCard>
-        </VCol>
-        <VCol
-          cols="12"
-          md="6"
-        >
-          <VCard :title="t('workforceRef.jobdomains')">
-            <VList density="compact">
-              <VListItem
-                v-for="j in data.jobdomains"
-                :key="j.key"
-                :title="j.label || j.key"
-                :subtitle="j.workforce_modules.length ? j.workforce_modules.join(', ') : t('workforceRef.noWorkforce')"
-                lines="two"
-              />
-            </VList>
-          </VCard>
-        </VCol>
-      </VRow>
     </template>
   </div>
 </template>

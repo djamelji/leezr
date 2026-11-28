@@ -31823,3 +31823,15 @@ Addendum (same day) : the full suite found the person file at 95 queries for a b
 5. Recipe on clone: Platform creation (creator operator) desktop, Company Convention tab owner / HR manager desktop + phone, view-only profiles refused (403 page and API), establishment drawer desktop + phone, Platform JobDomain conventions for a view-only and a managing operator. Evidence `docs/bmad/leezr-finition/adr918/` (`platform-create-*`, `perm-*`, `permissions-recipe.json`).
 
 **Consequences.** No migration added. A fictitious E2E fixture convention uses IDCC 9999 (« CC Beta »): engines still read it when assigned, it is only no longer offered for selection.
+
+## ADR-919 — Interface rationalisation, first pass (2026-11-28, LOCAL)
+
+**Context.** The owner asked for a page-by-page rationalisation (one source of truth per datum; Platform = shared referentials and JobDomains; JobDomain = trade configuration and links; Company = use of the results), starting with `/platform/workforce/referentials`.
+
+**Decision.** Table in `docs/bmad/leezr-finition/adr919/README.md`. Done without data risk:
+- Platform « Référentiels Workforce » becomes **« Conventions collectives »** (same route and permissions): one list of conventions merging the legal review and the ADR-918 supervision (correspondence, texts, waiting decisions, import, categories, folded provisions, latest runs). Removed: the product-constant tab, the read-only copy of country rules (kept only for an operator holding the referentials right without Market access), the default leaves and the Workforce readiness — both moved to **Markets › [pays] › Règles** (« Ressources humaines dans ce pays »).
+- Company › Paramètres RH: the convention is chosen in ONE place, the **Convention** tab (section A of the same working-time component); « Temps de travail » keeps rhythm, rest, hours and behaviour; guided assistants keep the full flow; the Home step points to Convention.
+
+**Needs GO.** Presets edited from three places (Catalogue › Presets, JobDomain › Configuration initiale, organisation presets pages) → JobDomain only; Contract templates under Catalogue › Données.
+
+**Consequences.** No migration, no route removed, no permission changed. E2E aligned (c1-rule-engine, workforce-hr-settings).

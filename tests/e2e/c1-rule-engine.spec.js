@@ -48,11 +48,14 @@ test('Platform : statuses, no designated reviewer, geography, Market not configu
   await page.getByRole('tab', { name: /Règles/ }).click()
   await expect(page.locator('[data-test="market-rule-not-configured"]')).toContainText('daily_hours_max')
 
+  // ADR-919 : one page, the collective agreements ; the country rules have one home, Markets › Règles
   await page.goto('/platform/workforce/referentials', { waitUntil: 'networkidle' })
-  await page.locator('[data-test="ref-tab-conventions"]').click()
+  await page.locator('[data-test^="ref-cc-toggle-"]').first().click() // provisions are folded per convention
   await expect(page.locator('[data-test="ref-conventions"]')).toContainText('Non appliquée')
-  await page.locator('[data-test="ref-tab-time"]').click()
-  await expect(page.locator('[data-test="ref-rule-review-daily_hours_max"]')).toContainText('À revoir')
+  await expect(page.locator('[data-test^="ref-tab-"]')).toHaveCount(0)
+  await page.goto('/platform/markets/FR', { waitUntil: 'networkidle' })
+  await page.getByRole('tab', { name: /Règles/ }).click()
+  await expect(page.locator('[data-test="market-workforce-defaults"]')).toBeVisible()
   expect(bad).toEqual([])
 })
 
@@ -60,7 +63,8 @@ test('Company : framework « to review », establishments with zone and warning,
   test.setTimeout(3 * 60 * 1000)
   const bad = watch(page)
   await loginCompany(page, 'owner@leezr.test', PASSWORD)
-  await page.goto('/company/workforce/settings/worktime', { waitUntil: 'networkidle' })
+  // ADR-919 : the applicable framework (convention + country rules check) lives in the Convention tab
+  await page.goto('/company/workforce/settings/convention', { waitUntil: 'networkidle' })
   await expect(page.locator('[data-test="wt-legal-to-review"]')).toContainText('à revoir')
 
   await page.goto('/company/workforce/organization/establishments', { waitUntil: 'networkidle' })

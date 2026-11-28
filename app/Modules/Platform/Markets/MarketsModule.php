@@ -19,7 +19,7 @@ class MarketsModule implements ModuleDefinition
             capabilities: new Capabilities(
                 navItems: [
                     // ADR-897 — one read-only page for the Workforce referentials (code lists + dated Market rules)
-                    ['key' => 'workforceReferentials', 'title' => 'Workforce referentials', 'to' => ['name' => 'platform-workforce-referentials'], 'icon' => 'tabler-books',
+                    ['key' => 'workforceReferentials', 'title' => 'Collective agreements', /* ADR-919 : the shared legal referential */ 'to' => ['name' => 'platform-workforce-referentials'], 'icon' => 'tabler-books',
                         'anyPermission' => ['view_workforce_referentials', 'view_markets', 'manage_markets', 'publish_market_rules'], 'group' => 'configuration', 'sort' => 65],
                 ],
                 routeNames: ['platform-international-tab', 'platform-markets-key', 'platform-settings-tab', 'platform-workforce-referentials'],
