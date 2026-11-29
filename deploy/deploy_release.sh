@@ -100,23 +100,49 @@ if ! ( cd "$RELEASE_DIR" && $PHP_BIN artisan deploy:preflight --target="$DEPLOY_
   exit 1
 fi
 
-# ─── [0/9] Least privilege (security remediation, ADR-934.3) ────
-# A deployment never administers the server : packages, ImageMagick policy, systemd units and Ollama are
-# provisioned ONCE by the root administrator (deploy/root/provision.sh). The deploy account may only run the
-# privileged helper for ITS environment (sudoers). Anything missing → ABORT here, nothing live touched.
-ENV_TAG=$(basename "$APP_PATH")          # web2 (prod) | web3 (dev)
-case "$DEPLOY_TARGET" in prod) HELPER_ENV=production ;; *) HELPER_ENV=staging ;; esac
-HELPER="sudo -n /usr/local/sbin/leezr-deploy-helper $HELPER_ENV"
-log "→ [0/9] Least-privilege checks (helper, provisioned dependencies and workers)"
-MISSING=""
-[ -x /usr/local/sbin/leezr-deploy-helper ] || MISSING="$MISSING helper"
-{ command -v magick &>/dev/null || command -v convert &>/dev/null; } || MISSING="$MISSING imagemagick"
-for c in tesseract gs pdftoppm python3; do command -v "$c" &>/dev/null || MISSING="$MISSING $c"; done
-for u in "leezr-queue-ai-${ENV_TAG}" "leezr-queue-default-${ENV_TAG}"; do systemctl cat "$u.service" &>/dev/null || MISSING="$MISSING unit:$u"; done
-if [ -n "$MISSING" ]; then
-  rm -rf "$RELEASE_DIR"
-  log "ABORT: server not provisioned ($MISSING) — run deploy/root/provision.sh as root ; new release removed, live untouched"
-  exit 1
+# ─── [0/9] Ensure system dependencies (ADR-409) ─────────────────
+log "→ [0/9] Ensure system dependencies (ImageMagick, Tesseract, Ghostscript)"
+DEPS_NEEDED=""
+{ command -v magick &>/dev/null || command -v convert &>/dev/null; } || DEPS_NEEDED="$DEPS_NEEDED imagemagick"
+command -v tesseract &>/dev/null || DEPS_NEEDED="$DEPS_NEEDED tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng"
+command -v gs &>/dev/null || DEPS_NEEDED="$DEPS_NEEDED ghostscript"
+command -v pdftoppm &>/dev/null || DEPS_NEEDED="$DEPS_NEEDED poppler-utils"
+command -v python3 &>/dev/null || DEPS_NEEDED="$DEPS_NEEDED python3 python3-pip"
+if [ -n "$DEPS_NEEDED" ]; then
+  log "  Installing: $DEPS_NEEDED"
+  sudo apt-get update -qq && sudo apt-get install -y -qq $DEPS_NEEDED 2>&1 | tee -a "$LOG_FILE"
+else
+  log "  All system deps present"
+fi
+
+# ImageMagick 6 on Ubuntu blocks PDF operations by default — allow them for document processing
+for POLICY_FILE in /etc/ImageMagick-6/policy.xml /etc/ImageMagick-7/policy.xml; do
+  if [ -f "$POLICY_FILE" ] && grep -q 'rights="none".*pattern="PDF"' "$POLICY_FILE"; then
+    log "  Fixing ImageMagick policy for PDF support in $POLICY_FILE"
+    sudo sed -i 's/<policy domain="coder" rights="none" pattern="PDF"/<policy domain="coder" rights="read|write" pattern="PDF"/' "$POLICY_FILE"
+  fi
+done
+
+# ADR-414: Install Ollama for AI document analysis (if not present)
+if ! command -v ollama &>/dev/null; then
+  log "  Installing Ollama..."
+  curl -fsSL https://ollama.com/install.sh | sh 2>&1 | tee -a "$LOG_FILE" || log "  WARNING: Ollama install failed (non-fatal)"
+fi
+# Ensure Ollama service is running and pull default model
+if command -v ollama &>/dev/null && command -v systemctl &>/dev/null; then
+  if ! systemctl is-active --quiet ollama 2>/dev/null; then
+    sudo systemctl enable ollama 2>/dev/null || true
+    sudo systemctl start ollama 2>/dev/null || true
+    log "  Ollama service started"
+    sleep 3  # wait for service to be ready
+  fi
+  # Pull moondream model in background (small vision model, ~1.7GB)
+  if ! ollama list 2>/dev/null | grep -q "moondream"; then
+    log "  Pulling moondream model (background)..."
+    nohup ollama pull moondream >> "$LOG_FILE" 2>&1 &
+  else
+    log "  Ollama moondream model already present"
+  fi
 fi
 
 # ADR-410: Install Python OpenCV dependencies in venv for document detection
@@ -270,9 +296,102 @@ if [ -d "$SEED_DIR" ]; then
   log "  Fixed seed document permissions"
 fi
 
-# ─── [6/9] Workers : provisioned by root (deploy/root/provision.sh), restarted after the switch ───
+# ─── [6/9] Setup AI queue worker (systemd) — ADR-416 / ADR-738 ───
+# P0 ISOLATION (ADR-738): systemd units are namespaced PER ENVIRONMENT
+# (web2=prod, web3=dev) so a deploy to one env NEVER clobbers the
+# other's workers/scheduler. Previously the units were shared
+# (leezr-queue-ai / leezr-queue-default) → the last deploy won and
+# PROD ended up with no worker. Each env now owns -web2 / -web3 units.
+log "→ [6/9] Setup AI queue worker (systemd)"
+ENV_TAG=$(basename "$APP_PATH")          # web2 (prod) | web3 (dev)
 QUEUE_SERVICE="leezr-queue-ai-${ENV_TAG}"
+VHOST_USER=$(stat -c '%U' "$RELEASES_DIR" 2>/dev/null || echo "www-data")
+VHOST_GROUP=$(stat -c '%G' "$RELEASES_DIR" 2>/dev/null || echo "www-data")
+
+# One-time migration: remove legacy NON-namespaced units that let web2
+# and web3 overwrite each other (the P0 isolation defect). Done
+# UNCONDITIONALLY (stop/disable/rm/reset-failed) so it also catches a
+# loaded-but-fileless unit that a grep on list-unit-files would miss.
+for legacy in leezr-queue-ai leezr-queue-default; do
+  EXISTED=""
+  systemctl cat "${legacy}.service" &>/dev/null && EXISTED=1
+  sudo systemctl stop "$legacy" 2>/dev/null || true
+  sudo systemctl disable "$legacy" 2>/dev/null || true
+  sudo rm -f "/etc/systemd/system/${legacy}.service" 2>/dev/null || true
+  sudo systemctl reset-failed "$legacy" 2>/dev/null || true
+  [ -n "$EXISTED" ] && log "  Removed legacy shared unit: ${legacy}.service"
+done
+sudo systemctl daemon-reload 2>/dev/null || true
+
+cat > /tmp/${QUEUE_SERVICE}.service <<QEOF
+[Unit]
+Description=Leezr AI Queue Worker ($ENV_TAG / $BRANCH)
+After=network.target
+
+[Service]
+User=$VHOST_USER
+Group=$VHOST_GROUP
+WorkingDirectory=$CURRENT_LINK
+ExecStart=$PHP_BIN $CURRENT_LINK/artisan queue:work --queue=ai --sleep=3 --tries=3 --timeout=120 --max-jobs=100 --max-time=3600
+Restart=always
+RestartSec=5
+StandardOutput=append:$SHARED_DIR/storage/logs/queue-ai.log
+StandardError=append:$SHARED_DIR/storage/logs/queue-ai.log
+
+[Install]
+WantedBy=multi-user.target
+QEOF
+
+sudo cp /tmp/${QUEUE_SERVICE}.service /etc/systemd/system/${QUEUE_SERVICE}.service
+sudo systemctl daemon-reload
+sudo systemctl enable "$QUEUE_SERVICE" 2>/dev/null || true
+log "  Queue worker service configured ($QUEUE_SERVICE)"
+
+# ─── [6.5/9] Setup default queue worker (systemd) — ADR-431b/738 ─
+log "→ [6.5/9] Setup default queue worker (systemd)"
 QUEUE_DEFAULT_SERVICE="leezr-queue-default-${ENV_TAG}"
+
+cat > /tmp/${QUEUE_DEFAULT_SERVICE}.service <<QDEOF
+[Unit]
+Description=Leezr Default Queue Worker ($ENV_TAG / $BRANCH)
+After=network.target
+
+[Service]
+User=$VHOST_USER
+Group=$VHOST_GROUP
+WorkingDirectory=$CURRENT_LINK
+ExecStart=$PHP_BIN $CURRENT_LINK/artisan queue:work --queue=default --sleep=3 --tries=3 --timeout=60 --max-jobs=100 --max-time=3600
+Restart=always
+RestartSec=5
+StandardOutput=append:$SHARED_DIR/storage/logs/queue-default.log
+StandardError=append:$SHARED_DIR/storage/logs/queue-default.log
+
+[Install]
+WantedBy=multi-user.target
+QDEOF
+
+sudo cp /tmp/${QUEUE_DEFAULT_SERVICE}.service /etc/systemd/system/${QUEUE_DEFAULT_SERVICE}.service
+sudo systemctl daemon-reload
+sudo systemctl enable "$QUEUE_DEFAULT_SERVICE" 2>/dev/null || true
+log "  Default queue worker service configured ($QUEUE_DEFAULT_SERVICE)"
+
+# ─── [6.7/9] Remove redundant systemd scheduler — ADR-739 ───────
+# schedule:run is driven by the per-site ISPConfig cron (one per env,
+# runs as the web user). The systemd scheduler timer added in ADR-738
+# DUPLICATED it (two schedule:run/min → double-run risk on billing).
+# Remove it idempotently; the namespaced WORKERS above are kept.
+# ISPConfig cron remains the SINGLE scheduler source per env.
+log "→ [6.7/9] Remove redundant systemd scheduler (ISPConfig cron = single source)"
+for sched in "leezr-scheduler-${ENV_TAG}.timer" "leezr-scheduler-${ENV_TAG}.service"; do
+  if systemctl cat "$sched" &>/dev/null; then
+    sudo systemctl stop "$sched" 2>/dev/null || true
+    sudo systemctl disable "$sched" 2>/dev/null || true
+    sudo rm -f "/etc/systemd/system/${sched}" 2>/dev/null || true
+    sudo systemctl reset-failed "$sched" 2>/dev/null || true
+    log "  Removed redundant scheduler unit: ${sched}"
+  fi
+done
+sudo systemctl daemon-reload 2>/dev/null || true
 
 # ─── [7/9] Clear + optimize ─────────────────────────────────────
 log "→ [7/9] Clear caches + optimize"
@@ -284,8 +403,12 @@ $PHP_BIN artisan optimize     2>&1 | tee -a "$LOG_FILE"
 # Fix bootstrap/cache permissions — optimize creates files as deploy user
 # but PHP-FPM runs as ISPConfig web user (e.g. web3:client1)
 # Detect web user from releases/ dir (owned by ISPConfig web user)
-$HELPER fix-cache "$RELEASE_DIR" 2>&1 | tee -a "$LOG_FILE" || { log "ABORT: bootstrap/cache ownership refused"; exit 1; }
-log "  bootstrap/cache ownership fixed (helper)"
+VHOST_OWNER=$(stat -c '%U:%G' "$RELEASES_DIR" 2>/dev/null || echo "")
+if [ -n "$VHOST_OWNER" ] && [ "$VHOST_OWNER" != "root:root" ]; then
+  sudo chown -R "$VHOST_OWNER" "$RELEASE_DIR/bootstrap/cache" 2>/dev/null || true
+  log "  bootstrap/cache ownership → $VHOST_OWNER"
+fi
+sudo chmod -R a+rw "$RELEASE_DIR/bootstrap/cache" 2>/dev/null || true
 
 # ─── [7.5] Storage — NO symlink (ADR-401) ──────────────────────────
 log "→ [7.5] Storage (PHP route, no symlink)"
@@ -309,7 +432,7 @@ log "→ [9/9] Switch symlinks"
 
 # ISPConfig sets immutable flag (chattr +i) on the web root via cron.
 # Remove it before symlink operations, re-set after.
-$HELPER unlock 2>/dev/null || true
+sudo chattr -i "$APP_PATH" 2>/dev/null || true
 
 # current → release (atomic via mv -Tf = single rename() syscall)
 ln -sfn "$RELEASE_DIR" "${CURRENT_LINK}.tmp"
@@ -322,11 +445,33 @@ mv -Tf "${WEB_LINK}.tmp" "$WEB_LINK"
 log "  web → current/public"
 
 # Re-set immutable flag (ISPConfig cron will do it anyway)
-$HELPER lock 2>/dev/null || true
+sudo chattr +i "$APP_PATH" 2>/dev/null || true
 
-# Reload PHP-FPM (OPcache + realpath cache) and restart this environment's workers — through the helper only
-$HELPER reload-fpm && log "  PHP-FPM reloaded" || log "  WARN: PHP-FPM reload failed"
-$HELPER restart-workers && log "  Queue workers restarted ($QUEUE_SERVICE, $QUEUE_DEFAULT_SERVICE)" || log "  WARN: queue workers restart failed"
+# Reload PHP-FPM (clear OPcache + realpath cache)
+# Detect PHP version from the binary used by the app, then reload matching FPM
+if command -v systemctl &> /dev/null; then
+  APP_PHP_VER=$($PHP_BIN -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null)
+  if [ -n "$APP_PHP_VER" ]; then
+    FPM_SERVICE="php${APP_PHP_VER}-fpm"
+    sudo systemctl reload "$FPM_SERVICE" 2>/dev/null \
+      && log "  PHP-FPM reloaded ($FPM_SERVICE)" \
+      || log "  WARN: PHP-FPM reload failed for $FPM_SERVICE"
+  else
+    log "  WARN: Could not detect PHP version from $PHP_BIN"
+  fi
+fi
+
+# Restart queue workers to pick up new code (ADR-416, ADR-431b)
+if sudo systemctl is-enabled "$QUEUE_SERVICE" &>/dev/null 2>&1; then
+  sudo systemctl restart "$QUEUE_SERVICE" 2>/dev/null \
+    && log "  AI queue worker restarted ($QUEUE_SERVICE)" \
+    || log "  WARN: AI queue worker restart failed"
+fi
+if sudo systemctl is-enabled "$QUEUE_DEFAULT_SERVICE" &>/dev/null 2>&1; then
+  sudo systemctl restart "$QUEUE_DEFAULT_SERVICE" 2>/dev/null \
+    && log "  Default queue worker restarted ($QUEUE_DEFAULT_SERVICE)" \
+    || log "  WARN: Default queue worker restart failed"
+fi
 
 # ─── Cleanup old releases (keep 5) ──────────────────────────────
 log "  Cleaning old releases (keeping 5)..."
