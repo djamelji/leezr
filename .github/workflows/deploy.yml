@@ -7,9 +7,26 @@
 
 name: Build & Deploy
 
+# ADR-934.3 — controlled deployments : DEV deploys on push to `dev` ; PRODUCTION only by a MANUAL run from `main`
+# with a typed confirmation, through the protected GitHub environment `production` (required reviewer). A push to
+# `main` never deploys by itself. Secrets are ENVIRONMENT secrets (one key / one account per environment) ; the
+# server host key is pinned (DEPLOY_KNOWN_HOSTS), never trusted on first use.
 on:
   push:
-    branches: [main, dev]
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Environment"
+        type: choice
+        options: [staging, production]
+        required: true
+      confirm:
+        description: "Type DEPLOY-PRODUCTION to deploy production"
+        required: false
+
+permissions:
+  contents: read
 
 # One deploy per branch at a time — queue, don't cancel
 concurrency:
@@ -22,10 +39,33 @@ env:
 
 jobs:
   # ════════════════════════════════════════════════════════════════
+  # GUARD — which environment, from which branch ; refuses anything else
+  # ════════════════════════════════════════════════════════════════
+  guard:
+    name: Deployment guard
+    runs-on: ubuntu-latest
+    outputs:
+      target: ${{ steps.t.outputs.target }}
+    steps:
+      - id: t
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref_name }}
+          INPUT_TARGET: ${{ github.event.inputs.target }}
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          if [ "$EVENT" = "push" ] && [ "$REF" = "dev" ]; then T=staging
+          elif [ "$EVENT" = "workflow_dispatch" ] && [ "$INPUT_TARGET" = "staging" ] && [ "$REF" = "dev" ]; then T=staging
+          elif [ "$EVENT" = "workflow_dispatch" ] && [ "$INPUT_TARGET" = "production" ] && [ "$REF" = "main" ] && [ "$CONFIRM" = "DEPLOY-PRODUCTION" ]; then T=production
+          else echo "refused: event=$EVENT ref=$REF target=$INPUT_TARGET (production = manual run from main with DEPLOY-PRODUCTION)"; exit 1; fi
+          echo "target=$T" >> "$GITHUB_OUTPUT"; echo "deployment target: $T"
+
+  # ════════════════════════════════════════════════════════════════
   # BUILD — runs on GitHub Actions runner, produces a release artifact
   # ════════════════════════════════════════════════════════════════
   build:
     name: Build artifact
+    needs: guard
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -142,23 +182,27 @@ jobs:
   # DEPLOY — SSH to VPS, unpack artifact, atomic symlink switch
   # ════════════════════════════════════════════════════════════════
   deploy:
-    name: Deploy to ${{ github.ref_name == 'main' && 'production' || 'staging' }}
-    needs: build
-    # ADR-914.2 (R6 prepared) — environment-scoped secrets: an environment secret overrides the repository secret of
-    # the same name, otherwise the repository secret still applies (backward compatible until the owner adds
-    # distinct DEV / PROD keys and required reviewers on « production »).
-    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    name: Deploy to ${{ needs.guard.outputs.target }}
+    needs: [guard, build]
+    environment: ${{ needs.guard.outputs.target }}
     runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ needs.guard.outputs.target }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
     steps:
       - name: Set deploy target
         id: target
         run: |
-          if [ "${{ github.ref_name }}" = "main" ]; then
+          if [ "$TARGET" = "production" ]; then
             echo "app_path=/var/www/clients/client1/web2" >> $GITHUB_OUTPUT
             echo "deploy_url=https://leezr.com" >> $GITHUB_OUTPUT
+            echo "branch=main" >> $GITHUB_OUTPUT
           else
             echo "app_path=/var/www/clients/client1/web3" >> $GITHUB_OUTPUT
             echo "deploy_url=https://dev.leezr.com" >> $GITHUB_OUTPUT
+            echo "branch=dev" >> $GITHUB_OUTPUT
           fi
 
       - name: Checkout deploy scripts
@@ -172,63 +216,42 @@ jobs:
           name: release-${{ github.ref_name }}-${{ github.sha }}
           path: /tmp
 
-      - name: Setup SSH
+      - name: Setup SSH (environment key, pinned host key)
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p ${{ secrets.VPS_PORT || 22 }} ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+          [ -n "$KEY" ] && [ -n "$KNOWN" ] && [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_USER" ] || { echo "refused: environment secrets missing (DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, DEPLOY_HOST, DEPLOY_USER)"; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
+          printf 'Host target\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$DEPLOY_HOST" "${DEPLOY_PORT:-22}" "$DEPLOY_USER" > ~/.ssh/config
 
-      - name: Upload artifact to VPS
+      - name: Upload artifact and deploy script
         run: |
-          scp -i ~/.ssh/deploy_key \
-            -P ${{ secrets.VPS_PORT || 22 }} \
-            /tmp/release.tar.gz \
-            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/leezr-release-${{ github.ref_name }}.tar.gz
-
-      - name: Upload deploy script
-        run: |
-          scp -i ~/.ssh/deploy_key \
-            -P ${{ secrets.VPS_PORT || 22 }} \
-            deploy/deploy_release.sh \
-            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/leezr-deploy.sh
+          scp /tmp/release.tar.gz target:/tmp/leezr-release-$TARGET.tar.gz
+          scp deploy/deploy_release.sh target:/tmp/leezr-deploy-$TARGET.sh
 
       - name: Execute deployment
         run: |
-          ssh -i ~/.ssh/deploy_key \
-            -p ${{ secrets.VPS_PORT || 22 }} \
-            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
-            "bash /tmp/leezr-deploy.sh /tmp/leezr-release-${{ github.ref_name }}.tar.gz ${{ steps.target.outputs.app_path }} ${{ github.ref_name }}"
+          ssh target "bash /tmp/leezr-deploy-$TARGET.sh /tmp/leezr-release-$TARGET.tar.gz ${{ steps.target.outputs.app_path }} ${{ steps.target.outputs.branch }}"
 
       - name: Health check
         run: |
           DEPLOY_URL="${{ steps.target.outputs.deploy_url }}"
-          echo "Checking $DEPLOY_URL/up ..."
           for i in 1 2 3 4 5; do
-            STATUS=$(curl -sk -o /dev/null -w "%{http_code}" "$DEPLOY_URL/up" || true)
-            if [ "$STATUS" = "200" ]; then
-              echo "Health check passed: $DEPLOY_URL/up → 200"
-              exit 0
-            fi
-            echo "  Attempt $i/5: $DEPLOY_URL/up → $STATUS (retrying in 5s...)"
-            sleep 5
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$DEPLOY_URL/up" || true)
+            [ "$STATUS" = "200" ] && { echo "Health check passed: $DEPLOY_URL/up → 200"; exit 0; }
+            echo "  Attempt $i/5: $DEPLOY_URL/up → $STATUS (retrying in 5s...)"; sleep 5
           done
-          echo "HEALTH CHECK FAILED after 5 attempts"
-          echo "Fetching last 50 lines of deploy.log..."
-          ssh -i ~/.ssh/deploy_key \
-            -p ${{ secrets.VPS_PORT || 22 }} \
-            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
-            "tail -50 ${{ steps.target.outputs.app_path }}/shared/storage/logs/deploy.log 2>/dev/null || echo 'No deploy.log found'"
+          echo "HEALTH CHECK FAILED — last lines of deploy.log :"
+          ssh target "tail -50 ${{ steps.target.outputs.app_path }}/shared/storage/logs/deploy.log 2>/dev/null || echo 'No deploy.log found'"
           exit 1
-
-      - name: Cleanup SSH key
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
 
       - name: Cleanup remote artifact
         if: always()
-        run: |
-          ssh -i ~/.ssh/deploy_key \
-            -p ${{ secrets.VPS_PORT || 22 }} \
-            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
-            "rm -f /tmp/leezr-release-${{ github.ref_name }}.tar.gz /tmp/leezr-deploy.sh" 2>/dev/null || true
+        run: ssh target "rm -f /tmp/leezr-release-$TARGET.tar.gz /tmp/leezr-deploy-$TARGET.sh" 2>/dev/null || true
+
+      - name: Cleanup SSH material
+        if: always()
+        run: rm -rf ~/.ssh

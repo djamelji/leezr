@@ -1,0 +1,6 @@
+# /etc/sudoers.d/leezr-deploy — install with: visudo -cf <file> && install -m 0440 -o root -g root <file> /etc/sudoers.d/leezr-deploy
+# Each deploy account may run the helper for ITS environment only. Nothing else.
+Cmnd_Alias LEEZR_STAGING    = /usr/local/sbin/leezr-deploy-helper staging *
+Cmnd_Alias LEEZR_PRODUCTION = /usr/local/sbin/leezr-deploy-helper production *
+__DEV_USER__  ALL=(root) NOPASSWD: LEEZR_STAGING
+__PROD_USER__ ALL=(root) NOPASSWD: LEEZR_PRODUCTION

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Leezr — privileged deployment helper (installed root-owned at /usr/local/sbin/leezr-deploy-helper, mode 0755).
+# The ONLY privileged actions a deployment may perform, for ONE environment, with arguments validated here.
+# A deploy account may run it through sudo for ITS environment only (see sudoers-leezr) — no other sudo right.
+#
+#   leezr-deploy-helper <staging|production> unlock|lock
+#   leezr-deploy-helper <staging|production> fix-cache <release-dir>
+#   leezr-deploy-helper <staging|production> reload-fpm
+#   leezr-deploy-helper <staging|production> restart-workers
+set -euo pipefail
+ENVNAME="${1:-}"; ACTION="${2:-}"
+case "$ENVNAME" in
+  staging)    APP=/var/www/clients/client1/web3; WEBUSER=web3; TAG=web3 ;;
+  production) APP=/var/www/clients/client1/web2; WEBUSER=web2; TAG=web2 ;;
+  *) echo "refused: unknown environment" >&2; exit 2 ;;
+esac
+GROUP=client1
+case "$ACTION" in
+  unlock) chattr -i "$APP" ;;
+  lock)   chattr +i "$APP" ;;
+  fix-cache)
+    REL="${3:-}"
+    # only a release directory of THIS environment, resolved without symlinks
+    REAL=$(realpath -e -- "$REL" 2>/dev/null) || { echo "refused: no such release" >&2; exit 2; }
+    case "$REAL" in "$APP"/releases/[0-9]*) ;; *) echo "refused: not a release of $ENVNAME" >&2; exit 2 ;; esac
+    [ -d "$REAL/bootstrap/cache" ] || { echo "refused: no bootstrap/cache" >&2; exit 2; }
+    chown -R "$WEBUSER:$GROUP" "$REAL/bootstrap/cache"
+    chmod -R ug+rw "$REAL/bootstrap/cache" ;;
+  reload-fpm) systemctl reload php8.4-fpm ;;
+  restart-workers)
+    for u in "leezr-queue-ai-$TAG" "leezr-queue-default-$TAG"; do
+      systemctl is-enabled --quiet "$u" && systemctl restart "$u"
+    done ;;
+  *) echo "refused: unknown action" >&2; exit 2 ;;
+esac

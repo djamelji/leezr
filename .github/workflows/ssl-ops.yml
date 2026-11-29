@@ -1,32 +1,33 @@
+# ADR-934.3 — SSL operations run ONLY by a manual dispatch (never on push), with the staging environment's own
+# key and pinned host key. The script needs root : the root administrator runs it on the server instead, or the
+# workflow is used only once the deploy account has the corresponding helper right (not granted by default).
 name: SSL Ops (dev)
 
-# S'exécute quand scripts/ssl-ops-dev.sh change sur dev (déclenchement contrôlé par le contenu
-# du script). Le CI dispose de sudo sans mot de passe sur le VPS → exécute l'action SSL en root.
-# NE touche jamais main/prod.
 on:
-  push:
-    branches: [dev]
-    paths:
-      - 'scripts/ssl-ops-dev.sh'
-      - '.github/workflows/ssl-ops.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   ssl:
-    # ADR-914.2 — root actions on the server: DEV-scoped environment (staging) secrets only.
     environment: staging
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup SSH
+      - name: Setup SSH (environment key, pinned host key)
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p ${{ secrets.VPS_PORT || 22 }} ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
-      - name: Run SSL ops script (root via sudo on VPS)
+          [ -n "$KEY" ] && [ -n "$KNOWN" ] || { echo "refused: environment secrets missing"; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+      - name: Run SSL ops script
         run: |
-          ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }} \
-            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} 'bash -s' < scripts/ssl-ops-dev.sh
+          ssh -o StrictHostKeyChecking=yes -i ~/.ssh/deploy_key -p ${{ secrets.DEPLOY_PORT || 22 }} \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} 'bash -s' < scripts/ssl-ops-dev.sh
       - name: Cleanup
         if: always()
-        run: rm -f ~/.ssh/deploy_key
+        run: rm -rf ~/.ssh

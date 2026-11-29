@@ -15,6 +15,9 @@
 set -euo pipefail
 
 APP_PATH="${1:?Usage: rollback.sh <app_path> [release_id|--list]}"
+# ADR-934.3 — privileged steps through the helper of THIS environment only (web2 = production, web3 = staging)
+case "$(basename "$APP_PATH")" in web2) HELPER_ENV=production ;; web3) HELPER_ENV=staging ;; *) echo "refused: unknown app path"; exit 1 ;; esac
+HELPER="sudo -n /usr/local/sbin/leezr-deploy-helper $HELPER_ENV"
 TARGET="${2:-}"
 
 RELEASES_DIR="$APP_PATH/releases"
@@ -92,11 +95,13 @@ fi
 # ─── Switch symlinks ─────────────────────────────────────────────
 log "ROLLBACK: $CURRENT_NAME → $TARGET_NAME"
 
+$HELPER unlock 2>/dev/null || true
 ln -sfn "$ROLLBACK_DIR" "${CURRENT_LINK}.tmp"
 mv -Tf "${CURRENT_LINK}.tmp" "$CURRENT_LINK"
 
 ln -sfn "$CURRENT_LINK/public" "${WEB_LINK}.tmp"
 mv -Tf "${WEB_LINK}.tmp" "$WEB_LINK"
+$HELPER lock 2>/dev/null || true
 
 # Clear caches
 cd "$ROLLBACK_DIR"
@@ -106,9 +111,8 @@ $PHP_BIN artisan view:clear   2>/dev/null || true
 $PHP_BIN artisan optimize     2>/dev/null || true
 
 # Reload PHP-FPM
-if command -v systemctl &> /dev/null; then
-  sudo systemctl reload php8.4-fpm 2>/dev/null || true
-fi
+$HELPER reload-fpm 2>/dev/null || true
+$HELPER restart-workers 2>/dev/null || true
 
 log "ROLLBACK OK: current → $TARGET_NAME"
 echo ""
