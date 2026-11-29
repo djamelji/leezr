@@ -67,7 +67,7 @@ class DeployPreflightCommand extends Command
             foreach ($rows as $r) {
                 foreach (SeedCredentials::PUBLIC_VALUES as $v) {
                     if ($r->password && Hash::check($v, $r->password)) {
-                        $exposed[] = "{$kind} {$r->email}";
+                        $exposed[] = "{$kind} ".preg_replace('/^(.).*(@.*)$/', '$1…$2', (string) $r->email); // deployment logs are public : masked
                         break;
                     }
                 }

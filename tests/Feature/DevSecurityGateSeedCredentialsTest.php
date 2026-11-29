@@ -127,8 +127,8 @@ class DevSecurityGateSeedCredentialsTest extends TestCase
         putenv('LEEZR_SEED_TEST_ADMINS');
 
         // an account that still accepts a public password blocks the deployment (rotation first)
-        PlatformUser::create(['email' => 'exposed@platform.test', 'first_name' => 'E', 'last_name' => 'X', 'password' => 'password']);
-        $this->artisan('deploy:preflight', ['--target' => 'dev'])->expectsOutputToContain('exposed@platform.test')->assertFailed();
+        PlatformUser::create(['email' => 'e…@platform.test', 'first_name' => 'E', 'last_name' => 'X', 'password' => 'password']);
+        $this->artisan('deploy:preflight', ['--target' => 'dev'])->expectsOutputToContain('e…@platform.test')->assertFailed();
         $this->app['env'] = 'testing';
     }
 }
