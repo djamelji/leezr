@@ -84,6 +84,7 @@ final class RegistrationPreview
             $jd = \App\Core\Jobdomains\Jobdomain::where('key', $jobdomain)->first();
             $fn = $jd ? app(\App\Modules\Platform\Jobdomains\JobdomainFunctions::class)->received($jd) : [];
             $out['job_functions'] = $fn;
+            $out['document_codes'] = array_values(array_column($c['documents'], 'code')); // translated by the screen
             $out['menus'] = \App\Core\Navigation\NavBuilder::previewForModules(collect($c['modules'])->where('offer', 'included')->pluck('key')->all(), $jobdomain);
         }
         if ($withPresets) { // ADR-919 — as the applier will apply them (conditional JobDomain links of the convention)

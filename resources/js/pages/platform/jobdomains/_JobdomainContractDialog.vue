@@ -15,7 +15,7 @@ const props = defineProps({
   canManage: { type: Boolean, default: false },
 })
 const emit = defineEmits(['update:modelValue', 'changed'])
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { toast } = useAppToast()
 const TYPES = ['cdi', 'cdd', 'stage', 'alternance']
 const SYNTAX = '{{#if contract.contract_type == cdd}} … {{else}} … {{/if}}   ·   {{ employee.full_name }}'
@@ -280,7 +280,7 @@ const toggleRequire = (type, key) => {
                       :data-test="`jd-contract-require-${ty}-${k}`"
                       @click="toggleRequire(ty, k)"
                     >
-                      {{ k }}
+                      {{ te(`smartContract.var.${k.replace('.', '_')}`) ? t(`smartContract.var.${k.replace('.', '_')}`) : k }}
                     </VChip>
                   </div>
                 </div>

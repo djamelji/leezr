@@ -552,6 +552,149 @@ const advanced = ref(null)
       />
     </VNavigationDrawer>
 
+    <!-- ADR-934.1 : the modules first — the purpose of this space ; the trade's identity after -->
+    <template v-if="shows('modules')">
+      <VCard
+        class="mb-6"
+        data-test="jd-modules"
+      >
+        <VCardItem>
+          <VCardTitle>{{ t('jobdomainExperience.modulesTitle') }}</VCardTitle>
+          <template #append>
+            <AppTextField
+              v-model="moduleSearch"
+              prepend-inner-icon="tabler-search"
+              :placeholder="t('jobdomainExperience.search')"
+              style="inline-size: 220px"
+            />
+          </template>
+        </VCardItem>
+        <VCardText class="text-body-2 text-medium-emphasis pb-2">
+          {{ t('jobdomainSimple.modulesHint') }}
+        </VCardText>
+        <VCardText
+          v-if="startNotIncluded.length"
+          class="pt-0"
+        >
+          <VAlert
+            type="info"
+            variant="tonal"
+            density="compact"
+            data-test="jd-start-commercial"
+          >
+            {{ t('jobdomainSimple.startNotIncluded', { list: names(startNotIncluded.map(m => m.key)) }) }}
+          </VAlert>
+        </VCardText>
+        <VDataTable
+          :headers="MODULE_HEADERS"
+          :items="moduleRows"
+          :search="moduleSearch"
+          :items-per-page="-1"
+          hide-default-footer
+          class="text-no-wrap"
+          data-test="jd-modules-table"
+        >
+          <template #item.name="{ item }">
+            <RouterLink
+              :to="`/platform/modules/${item.key}`"
+              class="font-weight-medium"
+            >
+              {{ item.name }}
+            </RouterLink>
+            <div
+              v-if="item.requires.length"
+              class="text-caption text-medium-emphasis"
+            >
+              {{ t('jobdomainSimple.needs', { list: names(item.requires) }) }}
+            </div>
+          </template>
+          <template #item.compatible="{ item }">
+            <VCheckbox
+              v-platform-can:disable="'manage_jobdomains'"
+              :model-value="isCompatible(item.key)"
+              :disabled="isStart(item.key) || isRecommended(item.key)"
+              hide-details
+              :data-test="`jd-compatible-${item.key}`"
+              @update:model-value="v => toggle(compatible, item.key, v)"
+            />
+          </template>
+          <template #item.start="{ item }">
+            <div class="d-flex align-center gap-2">
+              <VCheckbox
+                v-platform-can:disable="'manage_jobdomains'"
+                :model-value="isStart(item.key)"
+                :disabled="!!startDeps[item.key]"
+                hide-details
+                :data-test="`jd-include-${item.key}`"
+                @update:model-value="v => { toggle(start, item.key, v); if (v) toggle(recommended, item.key, false) }"
+              />
+              <VChip
+                v-if="startDeps[item.key]"
+                size="x-small"
+                color="info"
+                variant="tonal"
+                label
+                class="text-wrap h-auto py-1"
+                style="max-inline-size: 170px;"
+                :data-test="`jd-dependency-${item.key}`"
+              >
+                {{ t('jobdomainSimple.requiredBy', { list: names(startDeps[item.key]) }) }}
+              </VChip>
+            </div>
+          </template>
+          <template #item.recommended="{ item }">
+            <VCheckbox
+              v-platform-can:disable="'manage_jobdomains'"
+              :model-value="isRecommended(item.key)"
+              :disabled="isStart(item.key) || !!recommendedDeps[item.key]"
+              hide-details
+              :data-test="`jd-recommend-${item.key}`"
+              @update:model-value="v => toggle(recommended, item.key, v)"
+            />
+          </template>
+          <template #item.commercial="{ item }">
+            <VChip
+              v-if="new Set(Object.values(item.commercial)).size === 1"
+              size="small"
+              label
+              variant="tonal"
+              :color="COMMERCIAL_TONE[Object.values(item.commercial)[0]]"
+            >
+              {{ t(`jobdomainSimple.commercialAll.${Object.values(item.commercial)[0]}`) }}
+            </VChip>
+            <div
+              v-else
+              class="d-flex flex-wrap gap-1"
+            >
+              <VChip
+                v-for="p in composition.plans"
+                :key="p"
+                size="x-small"
+                label
+                variant="tonal"
+                :color="COMMERCIAL_TONE[item.commercial[p]]"
+                :title="t(`jobdomainSimple.commercial.${item.commercial[p]}`)"
+              >
+                {{ p }} · {{ t(`jobdomainSimple.commercialShort.${item.commercial[p]}`) }}
+              </VChip>
+            </div>
+          </template>
+        </VDataTable>
+        <VCardActions class="justify-end">
+          <VBtn
+            v-platform-can="'manage_jobdomains'"
+            color="primary"
+            variant="elevated"
+            :loading="saving"
+            data-test="jd-save-modules"
+            @click="saveModules"
+          >
+            {{ t('jobdomainProfile.save') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </template>
+
     <!-- ── Métier ── -->
     <template v-if="shows('general')">
       <VCard data-test="jd-identity">
@@ -721,146 +864,6 @@ const advanced = ref(null)
     </template>
 
     <!-- ── Modules ── -->
-    <template v-if="shows('modules')">
-      <VCard data-test="jd-modules">
-        <VCardItem>
-          <VCardTitle>{{ t('jobdomainExperience.modulesTitle') }}</VCardTitle>
-          <template #append>
-            <AppTextField
-              v-model="moduleSearch"
-              prepend-inner-icon="tabler-search"
-              :placeholder="t('jobdomainExperience.search')"
-              style="inline-size: 220px"
-            />
-          </template>
-        </VCardItem>
-        <VCardText class="text-body-2 text-medium-emphasis pb-2">
-          {{ t('jobdomainSimple.modulesHint') }}
-        </VCardText>
-        <VCardText
-          v-if="startNotIncluded.length"
-          class="pt-0"
-        >
-          <VAlert
-            type="info"
-            variant="tonal"
-            density="compact"
-            data-test="jd-start-commercial"
-          >
-            {{ t('jobdomainSimple.startNotIncluded', { list: names(startNotIncluded.map(m => m.key)) }) }}
-          </VAlert>
-        </VCardText>
-        <VDataTable
-          :headers="MODULE_HEADERS"
-          :items="moduleRows"
-          :search="moduleSearch"
-          :items-per-page="-1"
-          hide-default-footer
-          class="text-no-wrap"
-          data-test="jd-modules-table"
-        >
-          <template #item.name="{ item }">
-            <RouterLink
-              :to="`/platform/modules/${item.key}`"
-              class="font-weight-medium"
-            >
-              {{ item.name }}
-            </RouterLink>
-            <div
-              v-if="item.requires.length"
-              class="text-caption text-medium-emphasis"
-            >
-              {{ t('jobdomainSimple.needs', { list: names(item.requires) }) }}
-            </div>
-          </template>
-          <template #item.compatible="{ item }">
-            <VCheckbox
-              v-platform-can:disable="'manage_jobdomains'"
-              :model-value="isCompatible(item.key)"
-              :disabled="isStart(item.key) || isRecommended(item.key)"
-              hide-details
-              :data-test="`jd-compatible-${item.key}`"
-              @update:model-value="v => toggle(compatible, item.key, v)"
-            />
-          </template>
-          <template #item.start="{ item }">
-            <div class="d-flex align-center gap-2">
-              <VCheckbox
-                v-platform-can:disable="'manage_jobdomains'"
-                :model-value="isStart(item.key)"
-                :disabled="!!startDeps[item.key]"
-                hide-details
-                :data-test="`jd-include-${item.key}`"
-                @update:model-value="v => { toggle(start, item.key, v); if (v) toggle(recommended, item.key, false) }"
-              />
-              <VChip
-                v-if="startDeps[item.key]"
-                size="x-small"
-                color="info"
-                variant="tonal"
-                label
-                class="text-wrap h-auto py-1"
-                style="max-inline-size: 170px;"
-                :data-test="`jd-dependency-${item.key}`"
-              >
-                {{ t('jobdomainSimple.requiredBy', { list: names(startDeps[item.key]) }) }}
-              </VChip>
-            </div>
-          </template>
-          <template #item.recommended="{ item }">
-            <VCheckbox
-              v-platform-can:disable="'manage_jobdomains'"
-              :model-value="isRecommended(item.key)"
-              :disabled="isStart(item.key) || !!recommendedDeps[item.key]"
-              hide-details
-              :data-test="`jd-recommend-${item.key}`"
-              @update:model-value="v => toggle(recommended, item.key, v)"
-            />
-          </template>
-          <template #item.commercial="{ item }">
-            <VChip
-              v-if="new Set(Object.values(item.commercial)).size === 1"
-              size="small"
-              label
-              variant="tonal"
-              :color="COMMERCIAL_TONE[Object.values(item.commercial)[0]]"
-            >
-              {{ t(`jobdomainSimple.commercialAll.${Object.values(item.commercial)[0]}`) }}
-            </VChip>
-            <div
-              v-else
-              class="d-flex flex-wrap gap-1"
-            >
-              <VChip
-                v-for="p in composition.plans"
-                :key="p"
-                size="x-small"
-                label
-                variant="tonal"
-                :color="COMMERCIAL_TONE[item.commercial[p]]"
-                :title="t(`jobdomainSimple.commercial.${item.commercial[p]}`)"
-              >
-                {{ p }} · {{ t(`jobdomainSimple.commercialShort.${item.commercial[p]}`) }}
-              </VChip>
-            </div>
-          </template>
-        </VDataTable>
-        <VCardActions class="justify-end">
-          <VBtn
-            v-platform-can="'manage_jobdomains'"
-            color="primary"
-            variant="elevated"
-            :loading="saving"
-            data-test="jd-save-modules"
-            @click="saveModules"
-          >
-            {{ t('jobdomainProfile.save') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </template>
-
-    <!-- ── Démarrage : ce qui est proposé automatiquement aux sociétés ── -->
     <template v-if="shows('setup')">
       <VRow class="card-grid card-grid-md">
         <!-- ADR-930 : « what a new company receives » is the configurator itself (no second preview here) -->

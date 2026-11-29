@@ -24,6 +24,16 @@ class SmartContractController
         return response()->json(SmartContract::forContract($company, $contract, $d['contract_type'] ?? null));
     }
 
+    /** ADR-934.1 — the smart contract of a job function, before any contract (hiring assistant) */
+    public function options(Request $request): JsonResponse
+    {
+        $d = $request->validate(['job_role_id' => 'required|integer']);
+        $companyId = (int) $request->attributes->get('company_id');
+        $role = \App\Core\Workforce\JobRole::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail((int) $d['job_role_id']);
+
+        return response()->json(SmartContract::forFunction(Company::findOrFail($companyId), $role));
+    }
+
     public function preview(Request $request): JsonResponse
     {
         $d = $request->validate(['employee_id' => 'required|integer', 'contract_type' => 'required|in:cdi,cdd,stage,alternance']);

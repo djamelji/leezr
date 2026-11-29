@@ -1,0 +1,11 @@
+{
+  "jobdomain": "logistique",
+  "note": "ADR-934.1 — job functions of the Logistique trade (HR functions, not access roles). Categories / coefficients are indicative starting values for Platform to review ; no legal validation is implied.",
+  "functions": [
+    { "key": "ops_manager", "title": "Responsable d'exploitation", "department_key": "exploitation", "category": "agent_maitrise", "staff_group": "sedentaire", "activities": ["management", "dispatching"], "access_role": "ops_manager", "requirements": [] },
+    { "key": "chauffeur_livreur", "title": "Chauffeur-livreur", "department_key": "exploitation", "category": "ouvrier", "staff_group": "roulant", "activities": ["driving"], "access_role": "driver", "requirements": [{ "kind": "document", "code": "driving_license" }] },
+    { "key": "chauffeur_poids_lourd", "title": "Chauffeur poids lourd", "department_key": "exploitation", "category": "ouvrier", "staff_group": "roulant", "activities": ["driving"], "access_role": "driver", "requirements": [{ "kind": "document", "code": "driving_license" }] },
+    { "key": "preparateur_commandes", "title": "Préparateur de commandes", "department_key": "exploitation", "category": "ouvrier", "staff_group": "sedentaire", "activities": [], "requirements": [] },
+    { "key": "cariste", "title": "Cariste", "department_key": "exploitation", "category": "ouvrier", "staff_group": "sedentaire", "activities": [], "requirements": [] }
+  ]
+}

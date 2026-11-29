@@ -17298,7 +17298,10 @@
       "driving": "Conduite",
       "dispatching": "Affrètement / exploitation",
       "management": "Encadrement"
-    }
+    },
+    "contractCreate": "Créer le contrat type",
+    "contractEdit": "Modifier le contrat type",
+    "contractDraft": "brouillon v{v} — non publié · {types}"
   },
   "jdContract": {
     "title": "Contrat type — {fn}",
@@ -17406,5 +17409,19 @@
       "contract_classification_coefficient": "coefficient",
       "compensation_base_salary_formatted": "salaire"
     }
+  },
+  "hireContract": {
+    "next": "Le dossier est créé. Vous pouvez préparer maintenant le contrat de sa fonction.",
+    "prepare": "Préparer le contrat",
+    "compose": "Composer le contrat",
+    "back": "Modifier les informations",
+    "personalise": "Personnaliser le modèle de la société",
+    "saveTemplate": "Enregistrer et utiliser ce modèle",
+    "personalised": "Votre modèle est enregistré et utilisé ; le modèle du métier reste inchangé.",
+    "editHint": "Vous modifiez le modèle de VOTRE société (une copie du modèle du métier) : il servira aux prochains contrats de cette fonction.",
+    "generated": "Contrat généré et archivé dans le dossier de la personne.",
+    "noTemplate": "Aucun contrat type publié pour la fonction « {f} » : utilisez un modèle de la société depuis la fiche, ou demandez au métier de publier son contrat type.",
+    "replaced": "Remplacé dans l'assistant d'embauche",
+    "step": "4. Contrat de la fonction"
   }
 }

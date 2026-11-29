@@ -193,6 +193,29 @@ class Adr934JobdomainExperienceTest extends TestCase
         $this->as($owner, $co)->postJson('/api/workforce/contract/generate', ['template_code' => 'contract_logistique_chauffeur_livreur', 'employee_id' => $cdd->id])->assertCreated();
     }
 
+    /** ADR-934.1 — the hiring assistant : function → types → information → contract → document → generation (the endpoints its screen calls) */
+    public function test_the_hiring_assistant_prepares_the_contract_of_the_function(): void
+    {
+        $this->configureTrade();
+        [$co, $owner] = $this->company('hire9341');
+        $role = JobRole::withoutGlobalScopes()->where('company_id', $co->id)->where('preset_item_key', 'chauffeur_livreur')->firstOrFail();
+        $o = $this->as($owner, $co)->getJson("/api/workforce/contract/smart/options?job_role_id={$role->id}")->assertOk()->json();
+        $this->assertSame(['ouvrier', '138M'], [$o['profile']['category'], $o['profile']['coefficient']], 'the function prefills the contract');
+        $types = collect($o['options'])->keyBy('type');
+        $this->assertSame(['contract.start_date', 'contract.end_date', 'contract.cdd_reason'], $types['cdd']['requires']);
+        $this->assertFalse($types['interim']['available']);
+        // the person of the hiring file (preparatory record, as the assistant creates it)
+        $e = Employee::withoutGlobalScopes()->create(['company_id' => $co->id, 'first_name' => 'Noé', 'last_name' => 'Recette', 'hire_date' => '2027-02-01', 'status' => Employee::STATUS_INACTIVE,
+            'preparatory_at' => now(), 'job_role_id' => $role->id]);
+        $this->as($owner, $co)->postJson("/api/workforce/employees/{$e->id}/contracts", ['contract_type' => 'cdd', 'work_model_key' => 'horaire', 'start_date' => '2027-02-01', 'end_date' => '2027-07-31',
+            'cdd_reason' => 'Accroissement temporaire d\'activité', 'weekly_hours' => 35, 'professional_category' => 'ouvrier', 'classification_coefficient' => '138M'])->assertCreated();
+        $doc = $this->as($owner, $co)->postJson('/api/workforce/contract/smart/preview', ['employee_id' => $e->id, 'contract_type' => 'cdd'])->assertOk()->json();
+        $this->assertTrue($doc['smart']['ready']);
+        $this->assertStringContainsString('1 février 2027', $doc['html'], 'dates in the Market\'s language');
+        $this->assertStringContainsString('Accroissement temporaire', $doc['html']);
+        $this->as($owner, $co)->postJson('/api/workforce/contract/generate', ['template_code' => $doc['smart']['template']['code'], 'employee_id' => $e->id])->assertCreated();
+    }
+
     public function test_company_personalisation_is_kept_over_a_new_platform_version_and_isolated(): void
     {
         $platform = $this->configureTrade();

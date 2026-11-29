@@ -15,6 +15,9 @@ onMounted(async () => {
   try { p.value = await $platformApi(`/jobdomains/${props.jobdomainId}/start-preview`, { query: { market_key: 'FR' } }) }
   catch (e) { error.value = e?.data?.message || t('common.error') }
 })
+// labels the screen knows (documents, working parameters) rather than raw catalogue keys
+const docTitle = (code, i) => (te(`documents.type.${code}`) ? t(`documents.type.${code}`) : (p.value?.documents || [])[i] || code)
+const paramTitle = k => [`complianceConfig.param.${k}`, `hrSettings.rules.${k}`, `workingTime.f.${k}`].map(x => (te(x) ? t(x) : null)).find(Boolean) || k
 const menuTitle = m => (te(`nav.company.${m.key}`) ? t(`nav.company.${m.key}`) : (te(m.title) ? t(m.title) : m.title))
 const { moduleName } = useCatalogText()
 // the trade's offer apart from the platform's base (theme, members, settings… : every company has them)
@@ -163,7 +166,7 @@ const options = computed(() => (p.value?.modules || []).filter(m => m.offer !== 
         </VBtn>
       </div>
       <div class="text-body-2">
-        {{ t('jdPreview.documents', { n: p.documents.length }) }} <span class="text-caption text-medium-emphasis">{{ p.documents.join(', ') }}</span>
+        {{ t('jdPreview.documents', { n: p.documents.length }) }} <span class="text-caption text-medium-emphasis">{{ (p.document_codes || []).length ? p.document_codes.map(docTitle).join(', ') : p.documents.join(', ') }}</span>
       </div>
       <div class="text-body-2">
         {{ t('jdPreview.fields', { n: p.fields.length }) }}
@@ -192,7 +195,7 @@ const options = computed(() => (p.value?.modules || []).filter(m => m.offer !== 
         :key="k"
         class="text-caption"
       >
-        {{ t(`complianceConfig.param.${k}`, k) }} : {{ w.value }} — {{ w.verified ? t('jdPreview.verified') : t('jdPreview.toVerify') }}
+        {{ paramTitle(k) }} : {{ w.value }} — {{ w.verified ? t('jdPreview.verified') : t('jdPreview.toVerify') }}
       </div>
       <VAlert
         v-if="p.to_verify"

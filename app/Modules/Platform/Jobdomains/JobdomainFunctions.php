@@ -122,6 +122,59 @@ final class JobdomainFunctions
         return $this->show($jd);
     }
 
+    /**
+     * ADR-934.1 — ADDITIVE application of job functions (an environment's data operation, rejouable) : new versions are
+     * built from the PUBLISHED ones — a pending draft somebody else is editing is never taken nor published ; only the
+     * functions whose key is absent are added (an existing function is never changed) ; requirements are added for them
+     * only ; smart contracts are created as DRAFTS (never published, legal status « example, not validated »). Existing
+     * companies are untouched (presets are applied at company creation).
+     *
+     * @return array{added: list<string>, organization_version: ?int, requirements_version: ?int, contracts_created: list<string>}
+     */
+    public function applyAdditive(Jobdomain $jd, array $functions, ?int $by = null): array
+    {
+        $out = ['added' => [], 'organization_version' => null, 'requirements_version' => null, 'contracts_created' => []];
+        $org = $this->published('organization', $jd);
+        abort_if($org === null, 422, 'The trade has no published organization preset.');
+        $structure = (array) $org->structure;
+        $existing = array_column((array) ($structure['job_roles'] ?? []), 'key');
+        $add = array_values(array_filter($functions, fn ($f) => ! in_array($f['key'], $existing, true)));
+        if ($add) {
+            $structure['job_roles'] = [...(array) ($structure['job_roles'] ?? []), ...array_map(fn ($f) => array_filter(array_diff_key($f, ['requirements' => 1]), fn ($v) => $v !== null && $v !== '' && $v !== []), $add)];
+            $errors = OrganizationPresetStructureValidator::validate(['jobdomain_key' => $jd->key, 'market_key' => $org->market_key, 'structure' => $structure]);
+            abort_if($errors !== [], 422, implode(', ', $errors));
+            $v = (int) OrganizationPreset::where('family_key', $org->family_key)->max('version') + 1;
+            $draft = OrganizationPreset::create(['key' => $org->family_key.'_v'.$v, 'family_key' => $org->family_key, 'label' => $org->label, 'jobdomain_key' => $org->jobdomain_key,
+                'market_key' => $org->market_key, 'org_profile_key' => $org->org_profile_key, 'version' => $v, 'status' => 'draft', 'structure' => $structure,
+                'description' => $org->description, 'created_by' => $by, 'updated_by' => $by]);
+            PresetService::publish($draft, $by);
+            $out['organization_version'] = $v;
+            $out['added'] = array_column($add, 'key');
+
+            $reqItems = collect($add)->flatMap(fn ($f) => collect((array) ($f['requirements'] ?? []))->map(fn ($r) => ['kind' => $r['kind'], 'code' => $r['code'], 'level' => $r['level'] ?? RequirementLevel::DEFAULT,
+                'subject' => 'person', 'job_role_keys' => [$f['key']], 'origin' => 'jobdomain:'.$jd->key]))->values();
+            $req = $this->published('requirements', $jd);
+            if ($req && $reqItems->isNotEmpty()) {
+                $items = collect((array) (($req->content ?? [])['items'] ?? []));
+                $order = (int) $items->max('order');
+                $new = PresetService::createDraft('requirements', ['family_key' => $req->family_key, 'label' => $req->label, 'jobdomain_key' => $req->jobdomain_key, 'market_key' => $req->market_key,
+                    'requires_modules' => $req->requires_modules, 'content' => ['items' => [...$items->all(), ...$reqItems->map(fn ($i) => $i + ['order' => $order += 10])->all()]]], $by);
+                PresetService::publish($new, $by);
+                $out['requirements_version'] = $new->version;
+            }
+        }
+        foreach ($functions as $f) {
+            $had = DocumentTemplate::whereNull('company_id')->where('subject_type', ContractTemplateService::SUBJECT)->get()
+                ->contains(fn ($t) => ContractTemplateService::attrs($t)['jobdomain_key'] === $jd->key && in_array($f['key'], ContractTemplateService::attrs($t)['function_keys'], true));
+            if (! $had) {
+                $this->contractTemplate($jd, $f['key'], $f['title'], $by);
+                $out['contracts_created'][] = $f['key'];
+            }
+        }
+
+        return $out;
+    }
+
     /** the smart contract of a function : its Platform template (created with a common base and conditional clauses when missing) */
     public function contractTemplate(Jobdomain $jd, string $functionKey, string $title, ?int $by): DocumentTemplate
     {

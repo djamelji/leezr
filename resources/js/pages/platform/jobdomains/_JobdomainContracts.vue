@@ -65,7 +65,7 @@ const missing = computed(() => (data.value?.functions || []).filter(f => !f.cont
               <template v-if="f.contract">
                 <div>{{ f.contract.name }}</div>
                 <div class="text-caption text-medium-emphasis">
-                  {{ t('jdContracts.versions', { p: f.contract.published_version || '—', last: f.contract.version, s: t(`jdContract.status.${f.contract.status}`) }) }}
+                  {{ f.contract.published_id ? t('jdContracts.versions', { p: f.contract.published_version, last: f.contract.version, s: t(`jdContract.status.${f.contract.status}`) }) : t('jdFunctions.contractDraft', { v: f.contract.version, types: (f.contract.contract_types || []).map(x => x.toUpperCase()).join(', ') || '—' }) }}
                   · {{ t(`jdContract.legal.${f.contract.legal_status}`, f.contract.legal_status) }}
                 </div>
               </template>
@@ -100,11 +100,12 @@ const missing = computed(() => (data.value?.functions || []).filter(f => !f.cont
             <td>
               <VBtn
                 size="small"
-                variant="tonal"
+                :variant="f.contract ? 'tonal' : 'flat'"
+                :color="f.contract ? undefined : 'primary'"
                 :data-test="`jd-contracts-open-${f.key}`"
                 @click="contractFor = f"
               >
-                {{ canManage ? t('jdContracts.edit') : t('jdContracts.view') }}
+                {{ !canManage ? t('jdContracts.view') : (f.contract ? t('jdFunctions.contractEdit') : t('jdFunctions.contractCreate')) }}
               </VBtn>
             </td>
           </tr>

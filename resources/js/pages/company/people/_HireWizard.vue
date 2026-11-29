@@ -8,6 +8,7 @@
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCatalogText } from '@/composables/useCatalogText'
+import HireContract from './_HireContract.vue'
 
 const props = defineProps({ isDialogVisible: { type: Boolean, default: false } })
 const emit = defineEmits(['update:isDialogVisible', 'created'])
@@ -24,6 +25,9 @@ const form = ref({ first_name: '', last_name: '', email: '', hire_date: '', cand
 const link = ref(null)
 const mailed = ref(false)
 const createdId = ref(null)
+// ADR-934.1 — after the file : the contract of the person's function (type, information, document, generation)
+const employeeId = ref(null)
+const contractMode = ref(false)
 const busy = ref(false)
 
 const reset = () => {
@@ -32,6 +36,8 @@ const reset = () => {
   link.value = null
   mailed.value = false
   createdId.value = null
+  employeeId.value = null
+  contractMode.value = false
   selected.value = {}
   form.value = { first_name: '', last_name: '', email: '', hire_date: '', candidate_email: '', job_role_id: null, purpose: 'hiring_onboarding', legal_basis: 'contract_preparation', notice_text: t('onboardingFile.defaultNotice'), days: 7 }
 }
@@ -89,6 +95,7 @@ const create = async mode => {
       const created = await $api('/workforce/onboarding-files', { method: 'POST', body: { ...form.value, items, email: form.value.email || null, candidate_email: form.value.candidate_email || form.value.email || null } })
 
       createdId.value = created.id
+      employeeId.value = Number(String(created.person_ref || '').replace('employee-', '')) || null
     }
     if (mode === 'onsite') {
       // Même portail, ouvert ici : la personne complète son dossier devant la RH (identité vérifiée en personne).
@@ -128,10 +135,18 @@ if (props.isDialogVisible) prepare()
   <AppDialog
     :model-value="isDialogVisible"
     :title="t('hiring.wizardTitle')"
-    :subtitle="t(`hiring.step${step}`)"
+    :subtitle="contractMode ? t('hireContract.step') : t(`hiring.step${step}`)"
     :max-width="720"
     @update:model-value="v => emit('update:isDialogVisible', v)"
   >
+    <HireContract
+      v-if="contractMode && employeeId"
+      :employee-id="employeeId"
+      :job-role-id="form.job_role_id"
+      :hire-date="form.hire_date"
+      @done="emit('created')"
+    />
+    <template v-else>
     <!-- Lien généré : affiché une seule fois -->
     <VAlert
       v-if="onSiteOpened"
@@ -262,6 +277,27 @@ if (props.isDialogVisible) prepare()
       </VAlert>
     </template>
 
+        </template>
+    <!-- ADR-934.1 : once the file exists, the contract of the person's function is prepared here -->
+    <VAlert
+      v-if="!contractMode && employeeId && (onSiteOpened || mailed || link)"
+      type="info"
+      variant="tonal"
+      class="mt-4"
+    >
+      {{ t('hireContract.next') }}
+      <template #append>
+        <VBtn
+          size="small"
+          color="primary"
+          data-test="hiring-contract"
+          @click="contractMode = true"
+        >
+          {{ t('hireContract.prepare') }}
+        </VBtn>
+      </template>
+    </VAlert>
+
     <template #actions>
       <span
         v-if="step === 1 && missing.length"
@@ -274,7 +310,7 @@ if (props.isDialogVisible) prepare()
       >
         {{ link || mailed || onSiteOpened ? t('common.close') : t('common.cancel') }}
       </VBtn>
-      <template v-if="onSiteOpened" />
+      <template v-if="onSiteOpened || contractMode" />
       <VBtn
         v-else-if="link && !mailed"
         color="primary"

@@ -1210,6 +1210,7 @@ Route::prefix('workforce/contract')->middleware('company.access:use-module,workf
     Route::post('generate', [$c, 'generate'])->middleware($perm('workforce_contract.generate'));
     // ADR-934 — the smart contract of the employee's job function (template, free choice of type, missing information)
     Route::get('smart', [\App\Modules\Workforce\Contract\Http\SmartContractController::class, 'show'])->middleware($perm('workforce_contract.generate'));
+    Route::get('smart/options', [\App\Modules\Workforce\Contract\Http\SmartContractController::class, 'options'])->middleware($perm('workforce_contract.generate')); // ADR-934.1 : hiring assistant
     Route::post('smart/preview', [\App\Modules\Workforce\Contract\Http\SmartContractController::class, 'preview'])->middleware($perm('workforce_contract.generate'));
 });
 

@@ -4,12 +4,14 @@
 // sedentary staff, activities, requirements on canonical fields / documents, a proposed access role (distinct), and its
 // smart contract (« Contrat type », opened here). Saved as a draft of the trade's organization and requirements presets,
 // then published : companies created afterwards receive them. Stock components only.
+import { useDisplay } from 'vuetify'
 import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
 import JobdomainContractDialog from './_JobdomainContractDialog.vue'
 
 const props = defineProps({ jobdomainId: { type: Number, required: true }, canManage: { type: Boolean, default: false } })
 const { t, te } = useI18n()
+const { smAndDown } = useDisplay()
 const { toast } = useAppToast()
 const data = ref(null)
 const rows = ref([])
@@ -28,7 +30,7 @@ const load = async () => {
 onMounted(load)
 
 const deptName = k => departments.value.find(d => d.key === k)?.name || '—'
-const docLabel = code => data.value?.options.documents.find(d => d.code === code)?.label || data.value?.options.fields.find(d => d.code === code)?.label || code
+const docLabel = code => (te(`documents.type.${code}`) ? t(`documents.type.${code}`) : null) || data.value?.options.documents.find(d => d.code === code)?.label || data.value?.options.fields.find(d => d.code === code)?.label || code
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60)
 const blank = () => ({ key: '', title: '', department_key: null, level: null, category: null, coefficient: null, sub_sector: null, staff_group: null, access_role: null, activities: [], requirements: [] })
 const open = (f, index = null) => { edit.value = { index, f: JSON.parse(JSON.stringify(f || blank())) } }
@@ -99,46 +101,44 @@ const addDept = () => {
       <VCardSubtitle class="text-wrap">
         {{ t('jdFunctions.hint') }}
       </VCardSubtitle>
-      <template #append>
-        <div
-          v-if="canManage"
-          class="d-flex gap-2"
-        >
-          <VBtn
-            size="small"
-            prepend-icon="tabler-plus"
-            data-test="jd-function-add"
-            @click="open(null)"
-          >
-            {{ t('jdFunctions.add') }}
-          </VBtn>
-          <VBtn
-            size="small"
-            variant="tonal"
-            :disabled="!dirty"
-            :loading="busy === 'save'"
-            data-test="jd-functions-save"
-            @click="save"
-          >
-            {{ t('jdFunctions.saveDraft') }}
-          </VBtn>
-          <VBtn
-            size="small"
-            color="primary"
-            :disabled="!dirty && !data?.draft"
-            :loading="busy === 'publish'"
-            data-test="jd-functions-publish"
-            @click="publish"
-          >
-            {{ t('jdFunctions.publish') }}
-          </VBtn>
-        </div>
-      </template>
     </VCardItem>
     <VCardText
       v-if="data"
       class="pt-0"
     >
+      <div
+        v-if="canManage"
+        class="d-flex flex-wrap gap-2 mb-3"
+      >
+        <VBtn
+          size="small"
+          prepend-icon="tabler-plus"
+          data-test="jd-function-add"
+          @click="open(null)"
+        >
+          {{ t('jdFunctions.add') }}
+        </VBtn>
+        <VBtn
+          size="small"
+          variant="tonal"
+          :disabled="!dirty"
+          :loading="busy === 'save'"
+          data-test="jd-functions-save"
+          @click="save"
+        >
+          {{ t('jdFunctions.saveDraft') }}
+        </VBtn>
+        <VBtn
+          size="small"
+          color="primary"
+          :disabled="!dirty && !data?.draft"
+          :loading="busy === 'publish'"
+          data-test="jd-functions-publish"
+          @click="publish"
+        >
+          {{ t('jdFunctions.publish') }}
+        </VBtn>
+      </div>
       <VAlert
         v-if="data.draft || dirty"
         type="warning"
@@ -149,7 +149,53 @@ const addDept = () => {
       >
         {{ dirty ? t('jdFunctions.unsaved') : t('jdFunctions.draft', { v: data.published_version || '—' }) }}
       </VAlert>
+      <!-- a phone : one card per function (the table would hide the actions) -->
+      <VList
+        v-if="smAndDown"
+        class="pa-0"
+        data-test="jd-functions-list"
+      >
+        <VListItem
+          v-for="(f, i) in rows"
+          :key="f.key || i"
+          class="px-0 border-b"
+          :data-test="`jd-function-${f.key}`"
+        >
+          <VListItemTitle class="font-weight-medium text-wrap">
+            {{ f.title }} <span class="text-caption text-medium-emphasis">{{ deptName(f.department_key) }}</span>
+          </VListItemTitle>
+          <div class="text-caption text-wrap">
+            {{ [f.category && `${f.category}${f.coefficient ? ` · ${f.coefficient}` : ''}`, f.staff_group && t(`popc.values.${f.staff_group}`), (f.requirements || []).map(r => docLabel(r.code)).join(', ')].filter(Boolean).join(' · ') }}
+          </div>
+          <div class="d-flex flex-wrap align-center gap-1 mt-1">
+            <VBtn
+              size="small"
+              variant="tonal"
+              :color="f.contract?.published_id ? 'success' : (f.contract ? 'warning' : 'primary')"
+              prepend-icon="tabler-file-certificate"
+              @click="openContract(f)"
+            >
+              {{ f.contract ? t('jdFunctions.contractEdit') : t('jdFunctions.contractCreate') }}
+            </VBtn>
+            <template v-if="canManage">
+              <IconBtn
+                :aria-label="t('common.edit')"
+                @click="open(f, i)"
+              >
+                <VIcon icon="tabler-pencil" />
+              </IconBtn>
+              <IconBtn
+                :aria-label="t('common.delete')"
+                @click="remove(i)"
+              >
+                <VIcon icon="tabler-trash" />
+              </IconBtn>
+            </template>
+          </div>
+        </VListItem>
+      </VList>
       <VTable
+        v-else
         density="comfortable"
         class="text-no-wrap"
       >
@@ -214,15 +260,15 @@ const addDept = () => {
               <VBtn
                 size="small"
                 variant="tonal"
-                :color="f.contract?.published_id ? 'success' : (f.contract ? 'warning' : undefined)"
+                :color="f.contract?.published_id ? 'success' : (f.contract ? 'warning' : 'primary')"
                 prepend-icon="tabler-file-certificate"
                 :data-test="`jd-function-contract-${f.key}`"
                 @click="openContract(f)"
               >
-                {{ t('jdFunctions.contract') }}
+                {{ f.contract ? t('jdFunctions.contractEdit') : t('jdFunctions.contractCreate') }}
               </VBtn>
               <div class="text-caption text-medium-emphasis mt-1">
-                {{ f.contract ? t('jdFunctions.contractState', { v: f.contract.published_version || '—', types: (f.contract.contract_types || []).map(x => x.toUpperCase()).join(', ') || '—' }) : t('jdFunctions.noContract') }}
+                {{ !f.contract ? t('jdFunctions.noContract') : t(f.contract.published_id ? 'jdFunctions.contractState' : 'jdFunctions.contractDraft', { v: f.contract.published_version || f.contract.version, types: (f.contract.contract_types || []).map(x => x.toUpperCase()).join(', ') || '—' }) }}
               </div>
             </td>
             <td>
@@ -405,7 +451,7 @@ const addDept = () => {
                 :data-test="`jd-function-doc-${d.code}`"
                 @click="toggleReq('document', d.code)"
               >
-                {{ d.label }}
+                {{ te(`documents.type.${d.code}`) ? t(`documents.type.${d.code}`) : d.label }}
               </VChip>
             </div>
             <div class="text-overline">

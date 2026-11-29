@@ -31,7 +31,9 @@ class DocumentVariableResolver
     {
         // ADR-934 — dates are written in the language of the company's Market (a French contract says « 6 janvier 2027 »)
         $previous = \Carbon\Carbon::getLocale();
-        $locale = \App\Core\Markets\Market::query()->where('key', $company->market_key)->value('locale');
+        $locale = $company->market_key
+            ? \App\Core\Markets\Market::query()->where('key', $company->market_key)->value('locale')
+            : \App\Core\Markets\Market::query()->where('is_default', true)->value('locale'); // the declared default Market (ADR-907)
         if ($locale) {
             \Carbon\Carbon::setLocale(substr((string) $locale, 0, 2));
         }

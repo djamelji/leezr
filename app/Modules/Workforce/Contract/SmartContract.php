@@ -69,6 +69,29 @@ final class SmartContract
     }
 
     /**
+     * ADR-934.1 — what the hiring assistant needs BEFORE any contract exists : for a job function, its smart contract,
+     * the contract types the company may choose (temporary work explained), what each type requires, and the function's
+     * profile (category, coefficient) to prefill the contract.
+     */
+    public static function forFunction(Company $company, JobRole $role): array
+    {
+        $found = self::templateFor($company, $role);
+        $a = $found ? ContractTemplateService::attrs($found['platform']) : null;
+        $options = collect([...self::COMPOSABLE, 'interim'])->map(fn ($t) => match (true) {
+            $t === 'interim' => ['type' => $t, 'available' => false, 'reason' => 'interim_agency_employer'],
+            ! $found => ['type' => $t, 'available' => false, 'reason' => 'no_template'],
+            ! in_array($t, $a['contract_types'], true) => ['type' => $t, 'available' => false, 'reason' => 'not_in_template'],
+            default => ['type' => $t, 'available' => true, 'reason' => null,
+                'requires' => array_values(array_unique([...(self::REQUIRES[$t] ?? []), ...(array) ($a['requires'][$t] ?? [])]))],
+        })->values()->all();
+
+        return ['function' => ['id' => $role->id, 'title' => $role->title, 'key' => $role->preset_item_key],
+            'profile' => array_intersect_key((array) ($role->metadata ?? []), array_flip(['category', 'coefficient', 'staff_group', 'sub_sector'])),
+            'template' => $found ? ContractTemplateService::present($found['template']) + ['personalised' => $found['personalised'], 'platform_newer' => $found['platform_newer']] : null,
+            'options' => $options];
+    }
+
+    /**
      * @return array{function: ?array, template: ?array, options: list<array{type: string, available: bool, reason: ?string}>, type: ?string, missing: list<string>, ready: bool}
      */
     public static function forContract(Company $company, EmploymentContract $contract, ?string $type = null): array

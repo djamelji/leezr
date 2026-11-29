@@ -17281,7 +17281,10 @@
       "driving": "Driving",
       "dispatching": "Dispatching",
       "management": "Management"
-    }
+    },
+    "contractCreate": "Create the smart contract",
+    "contractEdit": "Edit the smart contract",
+    "contractDraft": "draft v{v} — not published · {types}"
   },
   "jdContract": {
     "title": "Smart contract — {fn}",
@@ -17389,5 +17392,19 @@
       "contract_classification_coefficient": "coefficient",
       "compensation_base_salary_formatted": "salary"
     }
+  },
+  "hireContract": {
+    "next": "The file is created. You can now prepare the contract of the function.",
+    "prepare": "Prepare the contract",
+    "compose": "Compose the contract",
+    "back": "Change the information",
+    "personalise": "Personalise the company's template",
+    "saveTemplate": "Save and use this template",
+    "personalised": "Your template is saved and used; the trade's template is unchanged.",
+    "editHint": "You are editing YOUR company's template (a copy of the trade's): it will serve the next contracts of this function.",
+    "generated": "Contract generated and filed in the person's file.",
+    "noTemplate": "No smart contract published for the function « {f} »: use a company template from the file, or ask the trade to publish its smart contract.",
+    "replaced": "Replaced in the hiring assistant",
+    "step": "4. Contract of the function"
   }
 }
