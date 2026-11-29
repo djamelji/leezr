@@ -26,7 +26,7 @@ jobs:
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
       - name: Run SSL ops script
         run: |
-          ssh -o StrictHostKeyChecking=yes -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }} \
+          ssh -o StrictHostKeyChecking=yes -o HostKeyAlias=leezr-vps -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }} \
             ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} 'bash -s' < scripts/ssl-ops-dev.sh
       - name: Cleanup
         if: always()

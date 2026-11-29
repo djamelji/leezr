@@ -11,7 +11,7 @@ name: Build & Deploy
 # with a typed confirmation, through the protected GitHub environment `production` (required reviewer). A push to
 # `main` never deploys by itself. Secrets keep their names (VPS_*) : an ENVIRONMENT secret of the same name overrides
 # the repository one (per-environment key / account without changing this file) ; the server host key is pinned
-# (VPS_KNOWN_HOSTS), never trusted on first use. A push to `ops/harden` runs the server hardening operation only
+# (VPS_KNOWN_HOSTS, alias `leezr-vps`), never trusted on first use. A push to `ops/harden` runs the server hardening operation only
 # (deploy/root/harden-server.sh, mode from deploy/root/harden.mode), behind the `production` approval.
 on:
   push:
@@ -232,7 +232,7 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
-          printf 'Host target\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$DEPLOY_HOST" "${DEPLOY_PORT:-22}" "$DEPLOY_USER" > ~/.ssh/config
+          printf 'Host target\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  HostKeyAlias leezr-vps\n  StrictHostKeyChecking yes\n' "$DEPLOY_HOST" "${DEPLOY_PORT:-22}" "$DEPLOY_USER" > ~/.ssh/config
 
       - name: Upload artifact and deploy script
         run: |
@@ -293,7 +293,7 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
-          printf 'Host target\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$H" "${P:-22}" "$U" > ~/.ssh/config
+          printf 'Host target\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  HostKeyAlias leezr-vps\n  StrictHostKeyChecking yes\n' "$H" "${P:-22}" "$U" > ~/.ssh/config
 
       - name: Run hardening
         env:
