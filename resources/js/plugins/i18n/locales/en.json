@@ -17323,7 +17323,27 @@
       "stage": "Internship",
       "alternance": "Apprenticeship",
       "interim": "Temporary work"
-    }
+    },
+    "state": {
+      "none": "No template",
+      "draft": "Draft",
+      "in_review": "In legal review",
+      "ready": "Validated — ready to publish",
+      "published": "Published",
+      "published_unvalidated": "Published — legal validation missing"
+    },
+    "submit": "Submit for review",
+    "submitted": "Template submitted for legal review.",
+    "publishNeedsValidation": "Publishing requires the legal validation of the template.",
+    "reviewTitle": "Legal review",
+    "reviewState": {
+      "example_unvalidated": "Unvalidated draft: submit it for review when ready.",
+      "in_review": "In review: a designated legal reviewer must validate it or ask for changes.",
+      "validated": "Legally validated: it can be published.",
+      "obsolete": "Obsolete."
+    },
+    "reviewChecked": "I read this template and its conditional clauses against the applicable texts.",
+    "reviewNow": "Review"
   },
   "jdContracts": {
     "title": "Smart contracts of the functions",
@@ -17405,6 +17425,9 @@
     "generated": "Contract generated and filed in the person's file.",
     "noTemplate": "No smart contract published for the function « {f} »: use a company template from the file, or ask the trade to publish its smart contract.",
     "replaced": "Replaced in the hiring assistant",
-    "step": "4. Contract of the function"
+    "step": "4. Contract of the function",
+    "createOnly": "Create the record (nothing to ask)",
+    "nothingRequired": "Nothing is required for this function: the record is created with no file to complete.",
+    "imposed": "required by the rules"
   }
 }

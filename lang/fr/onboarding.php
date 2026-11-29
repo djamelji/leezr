@@ -3,6 +3,7 @@
 // ADR-796 (L6) — dossier d'intégration.
 return [
     'unknown_item' => 'Élément inconnu ou indisponible pour ce dossier.',
+    'required_by_rules' => 'Les règles applicables exigent : :items.',
     'empty_selection' => 'Choisissez au moins une information ou un document.',
     'finalize_requires_validation' => 'Validez d\'abord le dossier : la finalisation intervient après la vérification des informations et des pièces.',
     'already_finalized' => 'Cette embauche est déjà finalisée.',

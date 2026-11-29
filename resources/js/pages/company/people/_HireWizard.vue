@@ -28,6 +28,7 @@ const createdId = ref(null)
 // ADR-934.1 — after the file : the contract of the person's function (type, information, document, generation)
 const employeeId = ref(null)
 const contractMode = ref(false)
+const prepared = ref(false) // ADR-934.2 : file created with nothing to collect
 const busy = ref(false)
 
 const reset = () => {
@@ -38,6 +39,7 @@ const reset = () => {
   createdId.value = null
   employeeId.value = null
   contractMode.value = false
+  prepared.value = false
   selected.value = {}
   form.value = { first_name: '', last_name: '', email: '', hire_date: '', candidate_email: '', job_role_id: null, purpose: 'hiring_onboarding', legal_basis: 'contract_preparation', notice_text: t('onboardingFile.defaultNotice'), days: 7 }
 }
@@ -46,7 +48,8 @@ const loadProposal = async () => {
   const q = form.value.job_role_id ? `?job_role_id=${form.value.job_role_id}` : ''
 
   proposal.value = await $api(`/workforce/onboarding-files/proposal${q}`)
-  selected.value = Object.fromEntries(proposal.value.items.filter(i => i.suggested).map(i => [`${i.kind}:${i.code}`, { required: i.suggested_required }]))
+  // ADR-934.2 — what an applicable rule REQUIRES is selected and locked ; the rest is only proposed
+  selected.value = Object.fromEntries(proposal.value.items.filter(i => i.suggested || imposed(i)).map(i => [`${i.kind}:${i.code}`, { required: i.suggested_required || imposed(i) }]))
 }
 
 const prepare = async () => {
@@ -61,7 +64,11 @@ const prepare = async () => {
 }
 watch(() => props.isDialogVisible, v => { if (v) prepare() })
 
+// imposed = an operational or configured rule requires it (a module PROPOSAL not adopted is only proposed)
+const imposed = item => (item.sources || []).some(s => s.required && ['historical', 'configured'].includes(s.kind))
 const toggle = item => {
+  if (imposed(item))
+    return // required by a rule : never removed here
   const key = `${item.kind}:${item.code}`
   const next = { ...selected.value }
 
@@ -107,6 +114,9 @@ const create = async mode => {
     else if (mode === 'mail') {
       await $api(`/workforce/onboarding-files/${createdId.value}/send`, { method: 'POST', body: { days: form.value.days } })
       mailed.value = true
+    }
+    else if (mode === 'none') {
+      prepared.value = true
     }
     else {
       const res = await $api(`/workforce/onboarding-files/${createdId.value}/link`, { method: 'POST', body: { days: form.value.days } })
@@ -222,11 +232,21 @@ if (props.isDialogVisible) prepare()
           hide-details
           density="compact"
           :aria-label="itemLabel(item)"
+          :disabled="imposed(item)"
           @update:model-value="toggle(item)"
         />
         <div class="onb-item__main">
           <div class="text-body-1">
-            {{ itemLabel(item) }}<span
+            {{ itemLabel(item) }}<VChip
+              v-if="imposed(item)"
+              size="x-small"
+              label
+              color="warning"
+              variant="tonal"
+              class="ms-1"
+            >
+              {{ t('hireContract.imposed') }}
+            </VChip><span
               v-if="item.sensitive"
               class="text-body-2 text-medium-emphasis"
             > · {{ t('onboardingFile.sensitive') }}</span>
@@ -247,6 +267,16 @@ if (props.isDialogVisible) prepare()
           :label="t('onboardingFile.required')"
         />
       </div>
+      <VAlert
+        v-if="!Object.keys(selected).length"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="mt-3"
+        data-test="hiring-nothing-required"
+      >
+        {{ t('hireContract.nothingRequired') }}
+      </VAlert>
     </template>
 
     <template v-else>
@@ -280,7 +310,7 @@ if (props.isDialogVisible) prepare()
         </template>
     <!-- ADR-934.1 : once the file exists, the contract of the person's function is prepared here -->
     <VAlert
-      v-if="!contractMode && employeeId && (onSiteOpened || mailed || link)"
+      v-if="!contractMode && employeeId && (onSiteOpened || mailed || link || prepared)"
       type="info"
       variant="tonal"
       class="mt-4"
@@ -308,9 +338,9 @@ if (props.isDialogVisible) prepare()
         variant="text"
         @click="emit('update:isDialogVisible', false)"
       >
-        {{ link || mailed || onSiteOpened ? t('common.close') : t('common.cancel') }}
+        {{ link || mailed || onSiteOpened || prepared ? t('common.close') : t('common.cancel') }}
       </VBtn>
-      <template v-if="onSiteOpened || contractMode" />
+      <template v-if="onSiteOpened || contractMode || prepared" />
       <VBtn
         v-else-if="link && !mailed"
         color="primary"
@@ -326,10 +356,20 @@ if (props.isDialogVisible) prepare()
       >
         {{ t('common.close') }}
       </VBtn>
+      <!-- ADR-934.2 : nothing to ask the person → the file is created without collection -->
+      <VBtn
+        v-else-if="step === 2 && !Object.keys(selected).length"
+        color="primary"
+        :loading="busy"
+        data-test="hiring-create-only"
+        @click="create('none')"
+      >
+        {{ t('hireContract.createOnly') }}
+      </VBtn>
       <VBtn
         v-else-if="step < 3"
         color="primary"
-        :disabled="!canNext || (step === 2 && !Object.keys(selected).length)"
+        :disabled="!canNext"
         data-test="onb-next"
         @click="next"
       >

@@ -38,7 +38,7 @@ final class OnboardingInvitationService
     public function create(array $data): Inv
     {
         $job = isset($data['job_role_id']) ? JobRole::withoutGlobalScopes()->where('company_id', $this->company->id)->findOrFail($data['job_role_id']) : null;
-        $snapshot = (new OnboardingPlanner($this->company))->snapshot($job, $data['items']);
+        $snapshot = (new OnboardingPlanner($this->company))->snapshot($job, $data['items'], 1, true); // ADR-934.2 : may ask nothing
 
         $inv = DB::transaction(function () use ($data, $job, $snapshot) {
             $employee = isset($data['employee_id'])

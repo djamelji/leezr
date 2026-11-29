@@ -17340,7 +17340,27 @@
       "stage": "Stage",
       "alternance": "Alternance",
       "interim": "Intérim"
-    }
+    },
+    "state": {
+      "none": "Sans modèle",
+      "draft": "Brouillon",
+      "in_review": "En relecture juridique",
+      "ready": "Validé — prêt à publier",
+      "published": "Publié",
+      "published_unvalidated": "Publié — validation juridique manquante"
+    },
+    "submit": "Soumettre en relecture",
+    "submitted": "Modèle soumis en relecture juridique.",
+    "publishNeedsValidation": "La publication exige la validation juridique du modèle.",
+    "reviewTitle": "Relecture juridique",
+    "reviewState": {
+      "example_unvalidated": "Brouillon non validé : soumettez-le en relecture quand il est prêt.",
+      "in_review": "En relecture : un relecteur juridique habilité doit le valider ou demander des corrections.",
+      "validated": "Validé juridiquement : il peut être publié.",
+      "obsolete": "Obsolète."
+    },
+    "reviewChecked": "J'ai lu ce modèle et ses clauses conditionnelles au regard des textes applicables.",
+    "reviewNow": "Relire"
   },
   "jdContracts": {
     "title": "Contrats types des fonctions",
@@ -17422,6 +17442,9 @@
     "generated": "Contrat généré et archivé dans le dossier de la personne.",
     "noTemplate": "Aucun contrat type publié pour la fonction « {f} » : utilisez un modèle de la société depuis la fiche, ou demandez au métier de publier son contrat type.",
     "replaced": "Remplacé dans l'assistant d'embauche",
-    "step": "4. Contrat de la fonction"
+    "step": "4. Contrat de la fonction",
+    "createOnly": "Créer la fiche (aucune pièce à demander)",
+    "nothingRequired": "Aucune pièce n'est exigée pour cette fonction : la fiche sera créée sans dossier à compléter.",
+    "imposed": "exigé par les règles"
   }
 }

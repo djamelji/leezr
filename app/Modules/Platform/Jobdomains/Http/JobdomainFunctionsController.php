@@ -68,4 +68,15 @@ class JobdomainFunctionsController
 
         return response()->json(ContractTemplateService::present($t) + ['body_html' => $t->body_html, 'header_html' => $t->header_html, 'footer_html' => $t->footer_html]);
     }
+
+    /** ADR-934.2 — read the smart contract of a function (trade readers and the legal reviewer) — never creates it */
+    public function readContract(int $id, string $key): JsonResponse
+    {
+        $jd = Jobdomain::findOrFail($id);
+        $t = \App\Core\Documents\DocumentTemplate::whereNull('company_id')->where('subject_type', ContractTemplateService::SUBJECT)->orderByDesc('version')->get()
+            ->first(fn ($x) => ContractTemplateService::attrs($x)['jobdomain_key'] === $jd->key && in_array($key, ContractTemplateService::attrs($x)['function_keys'], true));
+        abort_unless($t !== null, 404, 'No smart contract for this function.');
+
+        return response()->json(ContractTemplateService::present($t) + ['body_html' => $t->body_html, 'header_html' => $t->header_html, 'footer_html' => $t->footer_html]);
+    }
 }

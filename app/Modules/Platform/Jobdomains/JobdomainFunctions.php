@@ -133,13 +133,18 @@ final class JobdomainFunctions
      */
     public function applyAdditive(Jobdomain $jd, array $functions, ?int $by = null): array
     {
-        $out = ['added' => [], 'organization_version' => null, 'requirements_version' => null, 'contracts_created' => []];
+        $out = ['added' => [], 'organization_version' => null, 'requirements_version' => null, 'contracts_created' => [], 'forked' => []];
         $org = $this->published('organization', $jd);
         abort_if($org === null, 422, 'The trade has no published organization preset.');
         $structure = (array) $org->structure;
         $existing = array_column((array) ($structure['job_roles'] ?? []), 'key');
         $add = array_values(array_filter($functions, fn ($f) => ! in_array($f['key'], $existing, true)));
         if ($add) {
+            if ($f = $this->ownFamily('organization', $jd, $by)) { // a copy of the same published structure, this trade's own
+                $out['forked'][] = $f;
+                $org = $this->published('organization', $jd);
+                $structure = (array) $org->structure;
+            }
             $structure['job_roles'] = [...(array) ($structure['job_roles'] ?? []), ...array_map(fn ($f) => array_filter(array_diff_key($f, ['requirements' => 1]), fn ($v) => $v !== null && $v !== '' && $v !== []), $add)];
             $errors = OrganizationPresetStructureValidator::validate(['jobdomain_key' => $jd->key, 'market_key' => $org->market_key, 'structure' => $structure]);
             abort_if($errors !== [], 422, implode(', ', $errors));
@@ -153,6 +158,9 @@ final class JobdomainFunctions
 
             $reqItems = collect($add)->flatMap(fn ($f) => collect((array) ($f['requirements'] ?? []))->map(fn ($r) => ['kind' => $r['kind'], 'code' => $r['code'], 'level' => $r['level'] ?? RequirementLevel::DEFAULT,
                 'subject' => 'person', 'job_role_keys' => [$f['key']], 'origin' => 'jobdomain:'.$jd->key]))->values();
+            if ($reqItems->isNotEmpty() && ($f = $this->ownFamily('requirements', $jd, $by))) {
+                $out['forked'][] = $f;
+            }
             $req = $this->published('requirements', $jd);
             if ($req && $reqItems->isNotEmpty()) {
                 $items = collect((array) (($req->content ?? [])['items'] ?? []));
@@ -205,6 +213,59 @@ final class JobdomainFunctions
             .'{{#if contract.convention_name}}<h2>Article 5 — Convention collective</h2><p>Le contrat est régi par la {{ contract.convention_name }} (IDCC {{ contract.convention_idcc }}).</p>{{/if}}';
     }
 
+    /**
+     * ADR-934.2 — ISOLATION of trades : when this trade's preset family is also linked to another trade, it gets its OWN
+     * family first — an identical copy of the published version (nothing anybody receives changes), linked to this trade
+     * only ; the other trades keep the original family untouched. Returns the new family key, or null when already own.
+     */
+    public function ownFamily(string $kind, Jobdomain $jd, ?int $by): ?string
+    {
+        $link = $this->link($kind, $jd);
+        if (! $link || ! JobdomainPresetLink::where('kind', $kind)->where('family_key', $link->family_key)->where('jobdomain_key', '!=', $jd->key)->exists()) {
+            return null;
+        }
+        $src = $this->published($kind, $jd) ?? $this->latest($kind, $jd);
+        abort_if($src === null, 422, "No {$kind} preset to copy.");
+        $family = $jd->key.'_'.$kind;
+        for ($i = 2; ($kind === 'organization' ? OrganizationPreset::query() : Preset::query())->where('family_key', $family)->exists(); $i++) {
+            $family = $jd->key.'_'.$kind.'_'.$i;
+        }
+        if ($kind === 'organization') {
+            $copy = OrganizationPreset::create(['key' => $family.'_v1', 'family_key' => $family, 'label' => $src->label, 'jobdomain_key' => $jd->key, 'market_key' => $src->market_key,
+                'org_profile_key' => $src->org_profile_key, 'version' => 1, 'status' => 'draft', 'structure' => $src->structure, 'description' => $src->description, 'created_by' => $by, 'updated_by' => $by]);
+        } else {
+            $copy = PresetService::createDraft($kind, ['family_key' => $family, 'label' => $src->label, 'jobdomain_key' => $jd->key, 'market_key' => $src->market_key,
+                'requires_modules' => $src->requires_modules, 'content' => $src->content], $by);
+        }
+        PresetService::publish($copy, $by);
+        $link->update(['family_key' => $family, 'pinned_version' => null]);
+        app(\App\Core\Audit\AuditLogger::class)->logPlatform('jobdomain.preset_family_forked', 'jobdomain', $jd->key, ['metadata' => ['kind' => $kind, 'from' => $src->family_key, 'to' => $family, 'version' => $src->version]]);
+
+        return $family;
+    }
+
+    /**
+     * ADR-934.2 — remediation : items this trade added to a family it SHARED (origin « jobdomain:<key> », scoped to its
+     * functions) are removed from that shared family by a new published version ; the trade keeps them in its own family.
+     */
+    public function cleanShared(Jobdomain $jd, string $sharedFamily, ?int $by): ?int
+    {
+        $pub = Preset::where('kind', 'requirements')->where('family_key', $sharedFamily)->where('status', 'published')->orderByDesc('version')->first();
+        if (! $pub) {
+            return null;
+        }
+        $items = collect((array) (($pub->content ?? [])['items'] ?? []));
+        $kept = $items->reject(fn ($i) => ($i['origin'] ?? null) === 'jobdomain:'.$jd->key)->values();
+        if ($kept->count() === $items->count()) {
+            return null;
+        }
+        $new = PresetService::createDraft('requirements', ['family_key' => $sharedFamily, 'label' => $pub->label, 'jobdomain_key' => $pub->jobdomain_key, 'market_key' => $pub->market_key,
+            'requires_modules' => $pub->requires_modules, 'content' => ['items' => $kept->all()]], $by);
+        PresetService::publish($new, $by);
+
+        return $new->version;
+    }
+
     private function link(string $kind, Jobdomain $jd): ?JobdomainPresetLink
     {
         return JobdomainPresetLink::where('jobdomain_key', $jd->key)->where('kind', $kind)->orderBy('sort_order')->first();
@@ -230,6 +291,7 @@ final class JobdomainFunctions
     /** the family's draft, created from the latest published version when none exists (the published one stays immutable) */
     private function draft(string $kind, Jobdomain $jd, ?int $by): OrganizationPreset|Preset
     {
+        $this->ownFamily($kind, $jd, $by); // ADR-934.2 : never write into a family another trade receives
         $latest = $this->latest($kind, $jd);
         abort_if($latest === null, 422, "This trade has no {$kind} preset to start from.");
         if ($latest->status === 'draft') {
@@ -257,7 +319,17 @@ final class JobdomainFunctions
             $a = ContractTemplateService::attrs($t);
             foreach ($a['function_keys'] as $k) {
                 $cur = $out[$k] ?? ['id' => null, 'published_id' => null, 'versions' => 0];
-                $out[$k] = ['id' => $t->id, 'code' => $t->code, 'name' => $t->name, 'version' => $t->version, 'status' => $a['status'], 'legal_status' => $a['legal_status'],
+                // ADR-934.2 — ONE state the trade reads : none / draft / in_review / ready (validated, not yet published) /
+                // published / published_unvalidated (published before the review circuit : legal validation missing)
+                $state = match (true) {
+                    $t->is_active && $a['legal_status'] === 'validated' => 'published',
+                    $t->is_active => 'published_unvalidated',
+                    $a['legal_status'] === 'in_review' => 'in_review',
+                    $a['legal_status'] === 'validated' => 'ready',
+                    default => 'draft',
+                };
+                $out[$k] = ['id' => $t->id, 'code' => $t->code, 'name' => $t->name, 'version' => $t->version, 'status' => $a['status'], 'legal_status' => $a['legal_status'], 'state' => $state,
+                    'legal_review' => ($t->metadata ?? [])['legal_review'] ?? null,
                     'contract_types' => $a['contract_types'], 'requires' => $a['requires'], 'published_id' => $t->is_active ? $t->id : $cur['published_id'],
                     'published_version' => $t->is_active ? $t->version : ($cur['published_version'] ?? null), 'versions' => $cur['versions'] + 1];
             }

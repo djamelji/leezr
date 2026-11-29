@@ -70,7 +70,8 @@ const SPACE_OF = { modules: 'modules', general: 'modules', setup: 'modules', exp
   rules: 'rules', references: 'rules', presets: 'rules', configuration: 'rules', overview: 'rules', automatic: 'rules', conventions: 'rules', exceptions: 'rules', file: 'file', fields: 'file' }
 const SECTIONS_OF = { modules: ['general', 'modules', 'setup'], functions: ['functions'], contracts: [], rules: ['references', 'presets'], file: ['fields'] }
 const SECTIONS = ALL_SECTIONS
-const visibleSpaces = computed(() => canTrade.value ? SPACES : SPACES.filter(s => s.key === 'rules'))
+// a legal reviewer without trade right : the rules and the contracts (to review the smart contracts submitted)
+const visibleSpaces = computed(() => canTrade.value ? SPACES : SPACES.filter(s => ['contracts', 'rules'].includes(s.key)))
 
 // Anciennes sections (ADR-820) → nouvelles
 const readiness = ref(null)
@@ -111,7 +112,7 @@ const FAMILY_ICON = { catalog: 'tabler-books', requirements: 'tabler-checklist',
 const TERMS = ['employee', 'position', 'team', 'site']
 
 const id = computed(() => Number(route.params.id))
-const space = computed(() => (canTrade.value ? (SPACE_OF[route.params.tab] || 'modules') : 'rules'))
+const space = computed(() => (canTrade.value ? (SPACE_OF[route.params.tab] || 'modules') : (route.params.tab === 'contracts' ? 'contracts' : 'rules')))
 const section = space // the page title
 const shows = key => (SECTIONS_OF[space.value] || []).includes(key) && (canTrade.value || key === 'references') // a legal reviewer : the legal referential only
 const exceptionsOpen = ref(route.params.tab === 'exceptions')
@@ -463,6 +464,7 @@ const advanced = ref(null)
       v-if="space === 'functions'"
       :jobdomain-id="id"
       :can-manage="auth.hasPermission('manage_jobdomains')"
+      :can-review="auth.hasPermission('review_market_rules_legal')"
       class="mb-6"
     />
     <!-- ── Contrats (ADR-934) ── -->
@@ -470,6 +472,7 @@ const advanced = ref(null)
       v-if="space === 'contracts'"
       :jobdomain-id="id"
       :can-manage="auth.hasPermission('manage_jobdomains')"
+      :can-review="auth.hasPermission('review_market_rules_legal')"
     />
 
     <!-- ── Règles de travail : the trade's activities, its convention, the configuration computed ── -->

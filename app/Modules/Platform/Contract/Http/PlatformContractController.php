@@ -107,9 +107,11 @@ class PlatformContractController extends Controller
 
     public function publish(Request $request, int $id): JsonResponse
     {
-        return response()->json(ContractTemplateService::present(
-            ContractTemplateService::platformPublish($id, $this->actorId($request))
-        ));
+        try {
+            return response()->json(ContractTemplateService::present(ContractTemplateService::platformPublish($id, $this->actorId($request))));
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422); // ADR-934.2 : legal validation required
+        }
     }
 
     public function archive(Request $request, int $id): JsonResponse
@@ -159,5 +161,19 @@ class PlatformContractController extends Controller
         $pdf = app(DocumentPdfGenerator::class)->renderPdf($template, $variables);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="apercu-modele.pdf"', 'X-Preview' => 'true']);
+    }
+
+    /** ADR-934.2 — legal review of a submitted template (designated reviewer : note + attestation) */
+    public function legalReview(Request $request, int $id): JsonResponse
+    {
+        $d = $request->validate(['decision' => 'required|in:validated,changes_requested', 'note' => 'required|string|min:10|max:500',
+            'source_checked' => 'exclude_unless:decision,validated|accepted']);
+        try {
+            $t = ContractTemplateService::platformLegalReview($id, $request->user('platform'), $d);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(ContractTemplateService::present($t));
     }
 }

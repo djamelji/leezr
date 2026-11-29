@@ -78,6 +78,13 @@ class Adr934JobdomainExperienceTest extends TestCase
         return $u;
     }
 
+    private ?PlatformUser $reviewerUser = null;
+
+    private function reviewer(): PlatformUser
+    {
+        return $this->reviewerUser ??= $this->operator(['view_jobdomains', 'review_market_rules_legal'], 'legalrev');
+    }
+
     private function platform(): static
     {
         return $this->actingAs($this->manager, 'platform');
@@ -95,6 +102,9 @@ class Adr934JobdomainExperienceTest extends TestCase
         $this->platform()->postJson("/api/platform/jobdomains/{$this->jd->id}/functions/publish")->assertOk()->assertJsonPath('draft', false);
         $tpl = $this->platform()->postJson("/api/platform/jobdomains/{$this->jd->id}/functions/chauffeur_livreur/contract")->assertOk()->json();
         $this->assertSame(['chauffeur_livreur'], $tpl['function_keys']);
+        // ADR-934.2 — review circuit : submitted, validated by a designated reviewer, then published
+        $this->platform()->postJson("/api/platform/contract-templates/{$tpl['id']}/legal-status", ['legal_status' => 'in_review'])->assertOk();
+        $this->actingAs($this->reviewer(), 'platform')->postJson("/api/platform/contract-templates/{$tpl['id']}/legal-review", ['decision' => 'validated', 'note' => 'Clauses relues (test)', 'source_checked' => true])->assertOk();
         $this->platform()->postJson("/api/platform/contract-templates/{$tpl['id']}/publish")->assertOk();
 
         return DocumentTemplate::findOrFail($tpl['id']);
@@ -226,6 +236,9 @@ class Adr934JobdomainExperienceTest extends TestCase
         ContractTemplateService::publish($co, $copy->id, $owner->id);
         // Platform publishes a new version afterwards
         $v2 = ContractTemplateService::platformVersion($platform->id, $this->manager->id);
+        $this->assertSame('example_unvalidated', ContractTemplateService::attrs($v2)['legal_status'], 'a new version is reviewed again');
+        ContractTemplateService::platformSetLegalStatus($v2->id, 'in_review', $this->manager->id);
+        ContractTemplateService::platformLegalReview($v2->id, $this->reviewer(), ['decision' => 'validated', 'note' => 'Version 2 relue (test)', 'source_checked' => true]);
         ContractTemplateService::platformPublish($v2->id, $this->manager->id);
 
         $e = $this->hire($co, 'cdi');
@@ -239,6 +252,52 @@ class Adr934JobdomainExperienceTest extends TestCase
         $this->assertSame($v2->id, \App\Modules\Workforce\Contract\SmartContract::forContract($other, $contract)['template']['id']);
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         \App\Modules\Workforce\Contract\Services\ContractPreviewService::template($other->id, $copy->id);
+    }
+
+    /** ADR-934.2 — a smart contract is published only after a designated reviewer validated THIS content */
+    public function test_a_smart_contract_is_published_only_after_its_legal_validation(): void
+    {
+        $id = $this->platform()->postJson("/api/platform/jobdomains/{$this->jd->id}/functions/ops_manager/contract")->assertOk()->json('id');
+        $this->platform()->postJson("/api/platform/contract-templates/{$id}/publish")->assertStatus(422);
+        $this->platform()->postJson("/api/platform/contract-templates/{$id}/legal-status", ['legal_status' => 'validated'])->assertStatus(422); // never by the trade manager
+        $this->actingAs($this->reviewer(), 'platform')->postJson("/api/platform/contract-templates/{$id}/legal-review", ['decision' => 'validated', 'note' => 'Pas encore soumis (test)', 'source_checked' => true])->assertStatus(422);
+        $this->platform()->postJson("/api/platform/contract-templates/{$id}/legal-status", ['legal_status' => 'in_review'])->assertOk();
+        $this->platform()->postJson("/api/platform/contract-templates/{$id}/legal-review", ['decision' => 'validated', 'note' => 'Je ne suis pas relecteur', 'source_checked' => true])->assertForbidden();
+        $this->actingAs($this->reviewer(), 'platform')->postJson("/api/platform/contract-templates/{$id}/legal-review", ['decision' => 'validated', 'note' => 'Relu sans attestation'])->assertStatus(422);
+        $this->actingAs($this->reviewer(), 'platform')->postJson("/api/platform/contract-templates/{$id}/legal-review", ['decision' => 'validated', 'note' => 'Clauses relues (test)', 'source_checked' => true])->assertOk()->assertJsonPath('legal_status', 'validated');
+        $this->assertSame('ready', collect($this->platform()->getJson("/api/platform/jobdomains/{$this->jd->id}/functions")->json('functions'))->firstWhere('key', 'ops_manager')['contract']['state']);
+        // a change of text after the validation needs a new review
+        $this->platform()->putJson("/api/platform/contract-templates/{$id}", ['body_html' => '<h1>Contrat modifié</h1>'])->assertOk()->assertJsonPath('legal_status', 'example_unvalidated');
+        $this->platform()->postJson("/api/platform/contract-templates/{$id}/publish")->assertStatus(422);
+        // the reviewer reads it from the trade (read route), the trade reader never creates
+        $this->actingAs($this->reviewer(), 'platform')->getJson("/api/platform/jobdomains/{$this->jd->id}/functions/ops_manager/contract")->assertOk();
+        $this->actingAs($this->reviewer(), 'platform')->postJson("/api/platform/jobdomains/{$this->jd->id}/functions/ops_manager/contract")->assertForbidden();
+    }
+
+    /** ADR-934.2 — a hiring may require nothing : the file is created with zero document */
+    public function test_a_hiring_with_no_required_document(): void
+    {
+        $this->configureTrade();
+        [$co, $owner] = $this->company('nodoc934');
+        $role = JobRole::withoutGlobalScopes()->where('company_id', $co->id)->where('preset_item_key', 'chauffeur_livreur')->firstOrFail();
+        $f = $this->as($owner, $co)->postJson('/api/workforce/onboarding-files', ['first_name' => 'Zoé', 'last_name' => 'Sanspiece', 'hire_date' => '2027-03-01', 'job_role_id' => $role->id,
+            'items' => [], 'purpose' => 'hiring_onboarding'])->assertCreated()->json();
+        $this->assertSame([], $f['items']);
+        $this->assertStringStartsWith('employee-', $f['person_ref']);
+    }
+
+    /** ADR-934.2 — a trade never writes into a preset family another trade receives */
+    public function test_a_trade_writes_only_its_own_preset_families(): void
+    {
+        JobdomainPresetLink::create(['jobdomain_key' => 'beta-services', 'kind' => 'requirements', 'family_key' => 'req934', 'sort_order' => 2]);
+        $this->configureTrade();
+        $logi = JobdomainPresetLink::where('jobdomain_key', 'logistique')->where('kind', 'requirements')->value('family_key');
+        $this->assertNotSame('req934', $logi, 'Logistique got its own family before writing');
+        $this->assertSame('req934', JobdomainPresetLink::where('jobdomain_key', 'beta-services')->where('kind', 'requirements')->value('family_key'));
+        $shared = Preset::where('family_key', 'req934')->where('status', 'published')->first();
+        $this->assertSame(['id_card'], array_column($shared->content['items'], 'code'), 'beta-services receives exactly what it had');
+        $own = Preset::where('family_key', $logi)->where('status', 'published')->orderByDesc('version')->first();
+        $this->assertContains('driving_license', array_column($own->content['items'], 'code'));
     }
 
     public function test_the_trade_page_is_five_spaces_and_verify_opens_in_place(): void

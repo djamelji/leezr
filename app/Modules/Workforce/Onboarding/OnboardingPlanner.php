@@ -60,7 +60,7 @@ final class OnboardingPlanner
      * @param  list<array{kind: string, code: string, required?: bool}>  $selection
      * @return array{version: int, items: list<array>}
      */
-    public function snapshot(?JobRole $job, array $selection, int $version = 1): array
+    public function snapshot(?JobRole $job, array $selection, int $version = 1, bool $allowEmpty = false): array
     {
         $proposed = collect($this->propose($job))->keyBy(fn ($i) => $i['kind'].':'.$i['code']);
         $items = [];
@@ -78,7 +78,12 @@ final class OnboardingPlanner
                 'required' => $required, 'sources' => $p['sources']];
         }
         if ($items === []) {
-            throw ValidationException::withMessages(['items' => __('onboarding.empty_selection')]);
+            // ADR-934.2 — a hiring may ask nothing, unless an applicable rule REQUIRES something of the person
+            // only an operational or configured rule imposes ; a module proposal not adopted is only a proposal
+            $imposed = $proposed->filter(fn ($p) => collect($p['sources'])->contains(fn ($src) => $src['required'] && in_array($src['kind'], ['historical', 'configured'], true)))->pluck('label')->values()->all();
+            if (! $allowEmpty || $imposed !== []) {
+                throw ValidationException::withMessages(['items' => $imposed !== [] ? __('onboarding.required_by_rules', ['items' => implode(', ', $imposed)]) : __('onboarding.empty_selection')]);
+            }
         }
 
         return ['version' => $version, 'job_role_id' => $job?->id, 'frozen_at' => now()->toIso8601String(), 'items' => $items];

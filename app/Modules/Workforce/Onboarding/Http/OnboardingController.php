@@ -56,7 +56,8 @@ class OnboardingController extends Controller
             'hire_date' => 'required_without:employee_id|nullable|date',
             'candidate_email' => 'nullable|email|max:191',
             'job_role_id' => 'nullable|integer',
-            'items' => 'required|array|min:1|max:80',
+            // ADR-934.2 : only what the applicable rules require — a hiring may require nothing from the person
+            'items' => 'present|array|max:80',
             'items.*.kind' => 'required|in:field,document',
             'items.*.code' => 'required|string|max:100',
             'items.*.required' => 'sometimes|boolean',

@@ -9,7 +9,7 @@ import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
 import JobdomainContractDialog from './_JobdomainContractDialog.vue'
 
-const props = defineProps({ jobdomainId: { type: Number, required: true }, canManage: { type: Boolean, default: false } })
+const props = defineProps({ jobdomainId: { type: Number, required: true }, canManage: { type: Boolean, default: false }, canReview: { type: Boolean, default: false } })
 const { t, te } = useI18n()
 const { smAndDown } = useDisplay()
 const { toast } = useAppToast()
@@ -29,6 +29,9 @@ const load = async () => {
 }
 onMounted(load)
 
+// ADR-934.2 — the state of each function's smart contract, in one word the trade understands
+const STATE_COLOR = { none: 'primary', draft: 'warning', in_review: 'info', ready: 'info', published: 'success', published_unvalidated: 'error' }
+const stateText = c => (c ? `${t(`jdContract.state.${c.state}`)} · v${c.version}${c.contract_types?.length ? ` · ${c.contract_types.map(x => x.toUpperCase()).join(', ')}` : ''}` : t('jdContract.state.none'))
 const deptName = k => departments.value.find(d => d.key === k)?.name || '—'
 const docLabel = code => (te(`documents.type.${code}`) ? t(`documents.type.${code}`) : null) || data.value?.options.documents.find(d => d.code === code)?.label || data.value?.options.fields.find(d => d.code === code)?.label || code
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60)
@@ -171,7 +174,7 @@ const addDept = () => {
             <VBtn
               size="small"
               variant="tonal"
-              :color="f.contract?.published_id ? 'success' : (f.contract ? 'warning' : 'primary')"
+              :color="STATE_COLOR[f.contract?.state || 'none']"
               prepend-icon="tabler-file-certificate"
               @click="openContract(f)"
             >
@@ -260,7 +263,7 @@ const addDept = () => {
               <VBtn
                 size="small"
                 variant="tonal"
-                :color="f.contract?.published_id ? 'success' : (f.contract ? 'warning' : 'primary')"
+                :color="STATE_COLOR[f.contract?.state || 'none']"
                 prepend-icon="tabler-file-certificate"
                 :data-test="`jd-function-contract-${f.key}`"
                 @click="openContract(f)"
@@ -268,7 +271,7 @@ const addDept = () => {
                 {{ f.contract ? t('jdFunctions.contractEdit') : t('jdFunctions.contractCreate') }}
               </VBtn>
               <div class="text-caption text-medium-emphasis mt-1">
-                {{ !f.contract ? t('jdFunctions.noContract') : t(f.contract.published_id ? 'jdFunctions.contractState' : 'jdFunctions.contractDraft', { v: f.contract.published_version || f.contract.version, types: (f.contract.contract_types || []).map(x => x.toUpperCase()).join(', ') || '—' }) }}
+                {{ stateText(f.contract) }}
               </div>
             </td>
             <td>
@@ -494,6 +497,7 @@ const addDept = () => {
     :jobdomain-id="jobdomainId"
     :fn="contractFor"
     :can-manage="canManage"
+    :can-review="canReview"
     @update:model-value="v => { if (!v) { contractFor = null; load() } }"
     @changed="() => {}"
   />

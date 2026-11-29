@@ -13,6 +13,7 @@ const props = defineProps({
   jobdomainId: { type: Number, required: true },
   fn: { type: Object, default: null }, // { key, title }
   canManage: { type: Boolean, default: false },
+  canReview: { type: Boolean, default: false }, // ADR-934.2 : the designated legal reviewer
 })
 const emit = defineEmits(['update:modelValue', 'changed'])
 const { t, te } = useI18n()
@@ -35,18 +36,31 @@ const load = async () => {
   previewHtml.value = ''
   busy.value = 'load'
   try {
-    tpl.value = props.canManage
-      ? await $platformApi(`/jobdomains/${props.jobdomainId}/functions/${props.fn.key}/contract`, { method: 'POST' })
-      : null
-    if (tpl.value) {
-      const full = await $platformApi(`/contract-templates/${tpl.value.id}`)
-      form.value = { name: full.name, body_html: full.body_html || '', contract_types: [...(full.contract_types || [])], requires: { ...(full.requires || {}) } }
-    }
-    variables.value = (await $platformApi('/contract-templates/variables').catch(() => ({ data: [] }))).data ?? []
+    // read it ; a trade manager creates it (common base + conditional clauses) when the function has none
+    tpl.value = await $platformApi(`/jobdomains/${props.jobdomainId}/functions/${props.fn.key}/contract`).catch(e => {
+      if (e?.status === 404 || e?.response?.status === 404)
+        return props.canManage ? $platformApi(`/jobdomains/${props.jobdomainId}/functions/${props.fn.key}/contract`, { method: 'POST' }) : null
+      throw e
+    })
+    if (tpl.value)
+      form.value = { name: tpl.value.name, body_html: tpl.value.body_html || '', contract_types: [...(tpl.value.contract_types || [])], requires: { ...(tpl.value.requires || {}) } }
+    variables.value = props.canManage ? ((await $platformApi('/contract-templates/variables').catch(() => ({ data: [] }))).data ?? []) : []
   }
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
   finally { busy.value = null }
 }
+// ADR-934.2 — the review circuit : draft → submitted (in_review) → validated by the reviewer → published
+const legal = computed(() => tpl.value?.legal_status)
+const submit = () => act('submit', async () => {
+  if (editable.value)
+    await $platformApi(`/contract-templates/${tpl.value.id}`, { method: 'PUT', body: form.value })
+  tpl.value = { ...tpl.value, ...(await $platformApi(`/contract-templates/${tpl.value.id}/legal-status`, { method: 'POST', body: { legal_status: 'in_review' } })) }
+}, t('jdContract.submitted'))
+const review = ref({ decision: 'validated', note: '', source_checked: false })
+const decide = () => act('review', async () => {
+  tpl.value = { ...tpl.value, ...(await $platformApi(`/contract-templates/${tpl.value.id}/legal-review`, { method: 'POST', body: review.value })) }
+  review.value = { decision: 'validated', note: '', source_checked: false }
+}, t('legalReview.recorded'))
 watch(isOpen, v => { if (v && props.fn) load() })
 
 const act = async (key, fn, ok) => {
@@ -61,16 +75,14 @@ const act = async (key, fn, ok) => {
   finally { busy.value = null }
 }
 const save = () => act('save', async () => {
-  tpl.value = await $platformApi(`/contract-templates/${tpl.value.id}`, { method: 'PUT', body: form.value })
+  tpl.value = { ...tpl.value, ...(await $platformApi(`/contract-templates/${tpl.value.id}`, { method: 'PUT', body: form.value })) }
 }, t('jdContract.saved'))
 const publish = () => act('publish', async () => {
-  if (editable.value)
-    await $platformApi(`/contract-templates/${tpl.value.id}`, { method: 'PUT', body: form.value })
-  tpl.value = await $platformApi(`/contract-templates/${tpl.value.id}/publish`, { method: 'POST' })
+  tpl.value = { ...tpl.value, ...(await $platformApi(`/contract-templates/${tpl.value.id}/publish`, { method: 'POST' })) }
 }, t('jdContract.published'))
 const newVersion = () => act('version', async () => {
   const v = await $platformApi(`/contract-templates/${tpl.value.id}/version`, { method: 'POST' })
-  tpl.value = v
+  tpl.value = { ...v, body_html: form.value.body_html }
 }, t('jdContract.versioned'))
 const preview = () => act('preview', async () => {
   const r = await $platformApi('/contract-templates/preview-pdf', { method: 'POST', body: { template_id: tpl.value.id, body_html: form.value.body_html, situation: situation.value, format: 'html' } })
@@ -141,9 +153,22 @@ const toggleRequire = (type, key) => {
           {{ t('jdContract.newVersion') }}
         </VBtn>
         <VBtn
+          v-if="editable && legal === 'example_unvalidated'"
+          variant="tonal"
+          color="info"
+          class="me-2"
+          :loading="busy === 'submit'"
+          data-test="jd-contract-submit"
+          @click="submit"
+        >
+          {{ t('jdContract.submit') }}
+        </VBtn>
+        <VBtn
           v-if="editable"
           color="primary"
           class="me-2"
+          :disabled="legal !== 'validated'"
+          :title="legal !== 'validated' ? t('jdContract.publishNeedsValidation') : ''"
           :loading="busy === 'publish'"
           data-test="jd-contract-publish"
           @click="publish"
@@ -254,6 +279,68 @@ const toggleRequire = (type, key) => {
             cols="12"
             lg="5"
           >
+            <!-- ADR-934.2 : where the template is in its review circuit, and the reviewer's decision -->
+            <VCard
+              variant="outlined"
+              class="mb-4"
+              data-test="jd-contract-review"
+            >
+              <VCardItem :title="t('jdContract.reviewTitle')" />
+              <VCardText>
+                <VAlert
+                  :type="legal === 'validated' ? 'success' : (legal === 'in_review' ? 'info' : 'warning')"
+                  variant="tonal"
+                  density="compact"
+                  class="mb-2"
+                >
+                  {{ t(`jdContract.reviewState.${legal}`, legal) }}
+                </VAlert>
+                <div
+                  v-if="tpl.legal_review"
+                  class="text-caption mb-2"
+                >
+                  {{ t('legalReview.trail', { at: (tpl.legal_review.at || '').slice(0, 10), by: tpl.legal_review.by_name || '—', d: t(`marketRules.decision.${tpl.legal_review.decision}`), note: tpl.legal_review.note || '' }) }}{{ tpl.legal_review.source_checked ? ` · ${t('legalReview.checked')}` : '' }}
+                </div>
+                <template v-if="canReview && legal === 'in_review'">
+                  <VRadioGroup
+                    v-model="review.decision"
+                    inline
+                  >
+                    <VRadio
+                      value="validated"
+                      :label="t('marketRules.decision.validated')"
+                    />
+                    <VRadio
+                      value="changes_requested"
+                      :label="t('marketRules.decision.changes_requested')"
+                    />
+                  </VRadioGroup>
+                  <AppTextarea
+                    v-model="review.note"
+                    rows="2"
+                    :label="t('marketRules.reviewNote')"
+                    data-test="jd-contract-review-note"
+                  />
+                  <VCheckbox
+                    v-if="review.decision === 'validated'"
+                    v-model="review.source_checked"
+                    density="compact"
+                    :label="t('jdContract.reviewChecked')"
+                    data-test="jd-contract-review-checked"
+                  />
+                  <VBtn
+                    color="primary"
+                    size="small"
+                    :disabled="review.note.trim().length < 10 || (review.decision === 'validated' && !review.source_checked)"
+                    :loading="busy === 'review'"
+                    data-test="jd-contract-review-confirm"
+                    @click="decide"
+                  >
+                    {{ t('marketRules.legalReview') }}
+                  </VBtn>
+                </template>
+              </VCardText>
+            </VCard>
             <VCard
               variant="outlined"
               class="mb-4"

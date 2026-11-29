@@ -107,6 +107,7 @@ class ContractTemplateService
             'effective_date' => $a['effective_date'],
             'jurisdiction' => $a['jurisdiction'],
             'function_keys' => $a['function_keys'], 'contract_types' => $a['contract_types'], 'requires' => $a['requires'], // ADR-934
+            'legal_review' => ($t->metadata ?? [])['legal_review'] ?? null, // ADR-934.2
             'updated_at' => $t->updated_at?->toIso8601String(),
         ];
     }
@@ -320,6 +321,10 @@ class ContractTemplateService
         }
         $t->fill($clean);
         $meta = $t->metadata ?? [];
+        // ADR-934.2 — a validation is bound to the reviewed content : a changed text needs a new review
+        if (($t->isDirty(['body_html', 'header_html', 'footer_html'])) && in_array($meta['legal_status'] ?? null, ['in_review', 'validated'], true)) {
+            $meta['legal_status'] = 'example_unvalidated';
+        }
         foreach (['contract_type', 'market_key', 'jobdomain_key', 'effective_date', 'jurisdiction', 'function_keys', 'contract_types', 'requires'] as $m) { // ADR-934
             if (array_key_exists($m, $data)) {
                 $meta[$m] = $data[$m];
@@ -338,7 +343,7 @@ class ContractTemplateService
         $copy = $src->replicate();
         $copy->is_active = false;
         $copy->version = (int) DocumentTemplate::whereNull('company_id')->where('code', $src->code)->max('version') + 1;
-        $copy->metadata = array_merge(self::attrs($src), ['status' => self::STATUS_DRAFT, 'is_default' => false]);
+        $copy->metadata = array_merge($src->metadata ?? [], self::attrs($src), ['status' => self::STATUS_DRAFT, 'is_default' => false, 'legal_status' => 'example_unvalidated', 'legal_review' => null]); // ADR-934.2 : a new version is reviewed again
         $copy->save();
         self::auditPlatform($actorId, 'platform_contract_template.versioned', $copy->id, "Nouvelle version Platform de « {$src->name} »");
 
@@ -348,6 +353,10 @@ class ContractTemplateService
     public static function platformPublish(int $id, int $actorId): DocumentTemplate
     {
         $t = self::platformTemplate($id);
+        // ADR-934.2 — the smart contract of a job function is published only once legally VALIDATED by a reviewer
+        if (self::attrs($t)['function_keys'] !== [] && self::attrs($t)['legal_status'] !== 'validated') {
+            throw new \DomainException('Ce contrat type doit être validé juridiquement avant sa publication.');
+        }
 
         return DB::transaction(function () use ($t, $actorId) {
             DocumentTemplate::whereNull('company_id')->where('subject_type', self::SUBJECT)
@@ -376,9 +385,32 @@ class ContractTemplateService
         if (! in_array($legalStatus, self::LEGAL_STATUSES, true)) {
             throw new \DomainException("Statut juridique invalide : {$legalStatus}");
         }
+        if ($legalStatus === 'validated') { // ADR-934.2 : only a designated legal reviewer validates (legal review)
+            throw new \DomainException('La validation juridique est une décision du relecteur habilité (relecture juridique).');
+        }
         $t = self::platformTemplate($id);
         $t->update(['metadata' => array_merge($t->metadata ?? [], ['legal_status' => $legalStatus])]);
         self::auditPlatform($actorId, 'platform_contract_template.legal_status', $t->id, "Statut juridique du modèle « {$t->name} » → {$legalStatus}");
+
+        return $t;
+    }
+
+    /**
+     * ADR-934.2 — the legal review of a Platform contract template submitted for review : a designated reviewer validates
+     * (note + attestation that the text was read) or asks for changes ; recorded on the template and in the audit trail.
+     */
+    public static function platformLegalReview(int $id, \App\Platform\Models\PlatformUser $user, array $data): DocumentTemplate
+    {
+        abort_unless(\App\Modules\Platform\Markets\Rules\RuleLegalReviewService::canReview($user), 403, __('market_rules.legal_reviewer_required'));
+        $t = self::platformTemplate($id);
+        if (self::attrs($t)['legal_status'] !== 'in_review') {
+            throw new \DomainException('Ce modèle n\'est pas soumis en relecture.');
+        }
+        $validated = $data['decision'] === 'validated';
+        $t->update(['metadata' => array_merge($t->metadata ?? [], ['legal_status' => $validated ? 'validated' : 'example_unvalidated',
+            'legal_review' => ['decision' => $data['decision'], 'note' => $data['note'], 'by' => $user->id, 'by_name' => trim($user->first_name.' '.$user->last_name),
+                'at' => now()->toIso8601String(), 'source_checked' => (bool) ($data['source_checked'] ?? false), 'version' => $t->version]])]);
+        self::auditPlatform($user->id, 'platform_contract_template.legal_review', $t->id, "Relecture juridique du modèle « {$t->name} » : {$data['decision']}");
 
         return $t;
     }

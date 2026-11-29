@@ -5,14 +5,15 @@
 import { $platformApi } from '@/utils/platformApi'
 import JobdomainContractDialog from './_JobdomainContractDialog.vue'
 
-const props = defineProps({ jobdomainId: { type: Number, required: true }, canManage: { type: Boolean, default: false } })
+const props = defineProps({ jobdomainId: { type: Number, required: true }, canManage: { type: Boolean, default: false }, canReview: { type: Boolean, default: false } })
 const { t } = useI18n()
 const data = ref(null)
 const contractFor = ref(null)
 const load = async () => { data.value = await $platformApi(`/jobdomains/${props.jobdomainId}/functions`) }
 onMounted(load)
 const TYPES = ['cdi', 'cdd', 'stage', 'alternance', 'interim']
-const missing = computed(() => (data.value?.functions || []).filter(f => !f.contract?.published_id))
+const STATE_COLOR = { draft: 'warning', in_review: 'info', ready: 'info', published: 'success', published_unvalidated: 'error' }
+const missing = computed(() => (data.value?.functions || []).filter(f => f.contract?.state !== 'published'))
 </script>
 
 <template>
@@ -64,10 +65,15 @@ const missing = computed(() => (data.value?.functions || []).filter(f => !f.cont
             <td>
               <template v-if="f.contract">
                 <div>{{ f.contract.name }}</div>
-                <div class="text-caption text-medium-emphasis">
-                  {{ f.contract.published_id ? t('jdContracts.versions', { p: f.contract.published_version, last: f.contract.version, s: t(`jdContract.status.${f.contract.status}`) }) : t('jdFunctions.contractDraft', { v: f.contract.version, types: (f.contract.contract_types || []).map(x => x.toUpperCase()).join(', ') || '—' }) }}
-                  · {{ t(`jdContract.legal.${f.contract.legal_status}`, f.contract.legal_status) }}
-                </div>
+                <VChip
+                  size="x-small"
+                  label
+                  variant="tonal"
+                  :color="STATE_COLOR[f.contract.state]"
+                  :data-test="`jd-contracts-state-${f.key}`"
+                >
+                  {{ t(`jdContract.state.${f.contract.state}`) }} · v{{ f.contract.version }}
+                </VChip>
               </template>
               <span
                 v-else
@@ -105,7 +111,7 @@ const missing = computed(() => (data.value?.functions || []).filter(f => !f.cont
                 :data-test="`jd-contracts-open-${f.key}`"
                 @click="contractFor = f"
               >
-                {{ !canManage ? t('jdContracts.view') : (f.contract ? t('jdFunctions.contractEdit') : t('jdFunctions.contractCreate')) }}
+                {{ !canManage ? (canReview && f.contract?.state === 'in_review' ? t('jdContract.reviewNow') : t('jdContracts.view')) : (f.contract ? t('jdFunctions.contractEdit') : t('jdFunctions.contractCreate')) }}
               </VBtn>
             </td>
           </tr>
@@ -129,6 +135,7 @@ const missing = computed(() => (data.value?.functions || []).filter(f => !f.cont
     :jobdomain-id="jobdomainId"
     :fn="contractFor"
     :can-manage="canManage"
+    :can-review="canReview"
     @update:model-value="v => { if (!v) { contractFor = null; load() } }"
   />
 </template>

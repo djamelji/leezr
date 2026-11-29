@@ -62,7 +62,9 @@ class PlatformContractTemplateTest extends TestCase
     public function test_legal_validation_is_a_separate_decision(): void
     {
         $t = $this->api('POST', '', ['name' => 'T'])->json();
-        $this->api('POST', "/{$t['id']}/legal-status", ['legal_status' => 'validated'])->assertOk()->assertJsonFragment(['legal_status' => 'validated']);
+        // ADR-934.2 : « validated » is the decision of a designated legal reviewer (legal review), never set by the manager
+        $this->api('POST', "/{$t['id']}/legal-status", ['legal_status' => 'validated'])->assertStatus(422);
+        $this->api('POST', "/{$t['id']}/legal-status", ['legal_status' => 'in_review'])->assertOk()->assertJsonFragment(['legal_status' => 'in_review']);
         $this->api('POST', "/{$t['id']}/legal-status", ['legal_status' => 'bogus'])->assertStatus(422);
     }
 

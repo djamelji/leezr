@@ -25,6 +25,7 @@ const statusOptions = [
   { title: t('contractTpl.status.archived'), value: 'archived' },
 ]
 const legalOptions = [
+// ADR-934.2 : « validated » is shown but never chosen here — it is the legal reviewer's decision (JobDomain › Contrats)
   { title: t('contractTpl.legal.example_unvalidated'), value: 'example_unvalidated' },
   { title: t('platformContract.legal.in_review'), value: 'in_review' },
   { title: t('platformContract.legal.validated'), value: 'validated' },
@@ -207,7 +208,7 @@ const saveEdit = async () => {
               <AppSelect
                 v-platform-can:disable="'manage_jobdomains'"
                 :model-value="tpl.legal_status"
-                :items="legalOptions"
+                :items="legalOptions.map(o => ({ ...o, props: { disabled: o.value === 'validated' } }))"
                 density="compact"
                 hide-details
                 style="min-inline-size: 180px;"
