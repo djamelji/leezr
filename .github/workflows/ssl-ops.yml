@@ -17,8 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup SSH (environment key, pinned host key)
         env:
-          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           [ -n "$KEY" ] && [ -n "$KNOWN" ] || { echo "refused: environment secrets missing"; exit 1; }
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -26,8 +26,8 @@ jobs:
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
       - name: Run SSL ops script
         run: |
-          ssh -o StrictHostKeyChecking=yes -i ~/.ssh/deploy_key -p ${{ secrets.DEPLOY_PORT || 22 }} \
-            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} 'bash -s' < scripts/ssl-ops-dev.sh
+          ssh -o StrictHostKeyChecking=yes -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }} \
+            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} 'bash -s' < scripts/ssl-ops-dev.sh
       - name: Cleanup
         if: always()
         run: rm -rf ~/.ssh

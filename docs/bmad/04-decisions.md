@@ -32058,3 +32058,6 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - Local copies : two agent memory files that held the exposed password were redacted (values never printed).
 
 **Consequences.** No push, no remote access, no rotation performed by the agent. Deployment resumes only after the runbook steps 0-6 are verified.
+
+**ADR-934.3 revision (same day) — the EXISTING pipeline only.** Owner's clarification : no parallel procedure. The workflow keeps the existing secret names (`VPS_*`; an environment secret of the same name overrides the repository one, which is how per-environment keys will be introduced without touching the file) plus `VPS_KNOWN_HOSTS` (pinned host key). The server hardening is an operation OF `deploy.yml` : a push to `ops/harden` runs `deploy/root/harden-server.sh` (mode `check` or `apply` from `deploy/root/harden.mode`) behind the `production` approval — SSH password authentication off, public key fingerprints listed, live legacy webhook removed, least-privilege helper / sudoers / workers provisioned, accounts still accepting the public demo password locked (DEV and PROD, ids computed server-side, e-mails masked), read-only preflight of both live releases ; public logs carry no secret, hash or e-mail.
+

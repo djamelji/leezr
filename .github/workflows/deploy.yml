@@ -9,11 +9,13 @@ name: Build & Deploy
 
 # ADR-934.3 — controlled deployments : DEV deploys on push to `dev` ; PRODUCTION only by a MANUAL run from `main`
 # with a typed confirmation, through the protected GitHub environment `production` (required reviewer). A push to
-# `main` never deploys by itself. Secrets are ENVIRONMENT secrets (one key / one account per environment) ; the
-# server host key is pinned (DEPLOY_KNOWN_HOSTS), never trusted on first use.
+# `main` never deploys by itself. Secrets keep their names (VPS_*) : an ENVIRONMENT secret of the same name overrides
+# the repository one (per-environment key / account without changing this file) ; the server host key is pinned
+# (VPS_KNOWN_HOSTS), never trusted on first use. A push to `ops/harden` runs the server hardening operation only
+# (deploy/root/harden-server.sh, mode from deploy/root/harden.mode), behind the `production` approval.
 on:
   push:
-    branches: [dev]
+    branches: [dev, ops/harden]
   workflow_dispatch:
     inputs:
       target:
@@ -46,6 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       target: ${{ steps.t.outputs.target }}
+      operation: ${{ steps.t.outputs.operation }}
     steps:
       - id: t
         env:
@@ -54,11 +57,13 @@ jobs:
           INPUT_TARGET: ${{ github.event.inputs.target }}
           CONFIRM: ${{ github.event.inputs.confirm }}
         run: |
-          if [ "$EVENT" = "push" ] && [ "$REF" = "dev" ]; then T=staging
+          OP=deploy
+          if [ "$EVENT" = "push" ] && [ "$REF" = "ops/harden" ]; then T=production; OP=harden
+          elif [ "$EVENT" = "push" ] && [ "$REF" = "dev" ]; then T=staging
           elif [ "$EVENT" = "workflow_dispatch" ] && [ "$INPUT_TARGET" = "staging" ] && [ "$REF" = "dev" ]; then T=staging
           elif [ "$EVENT" = "workflow_dispatch" ] && [ "$INPUT_TARGET" = "production" ] && [ "$REF" = "main" ] && [ "$CONFIRM" = "DEPLOY-PRODUCTION" ]; then T=production
           else echo "refused: event=$EVENT ref=$REF target=$INPUT_TARGET (production = manual run from main with DEPLOY-PRODUCTION)"; exit 1; fi
-          echo "target=$T" >> "$GITHUB_OUTPUT"; echo "deployment target: $T"
+          echo "target=$T" >> "$GITHUB_OUTPUT"; echo "operation=$OP" >> "$GITHUB_OUTPUT"; echo "target: $T, operation: $OP"
 
   # ════════════════════════════════════════════════════════════════
   # BUILD — runs on GitHub Actions runner, produces a release artifact
@@ -66,6 +71,7 @@ jobs:
   build:
     name: Build artifact
     needs: guard
+    if: needs.guard.outputs.operation == 'deploy'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -184,13 +190,14 @@ jobs:
   deploy:
     name: Deploy to ${{ needs.guard.outputs.target }}
     needs: [guard, build]
+    if: needs.guard.outputs.operation == 'deploy'
     environment: ${{ needs.guard.outputs.target }}
     runs-on: ubuntu-latest
     env:
       TARGET: ${{ needs.guard.outputs.target }}
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_HOST: ${{ secrets.VPS_HOST }}
+      DEPLOY_PORT: ${{ secrets.VPS_PORT }}
+      DEPLOY_USER: ${{ secrets.VPS_USER }}
     steps:
       - name: Set deploy target
         id: target
@@ -218,10 +225,10 @@ jobs:
 
       - name: Setup SSH (environment key, pinned host key)
         env:
-          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
-          [ -n "$KEY" ] && [ -n "$KNOWN" ] && [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_USER" ] || { echo "refused: environment secrets missing (DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, DEPLOY_HOST, DEPLOY_USER)"; exit 1; }
+          [ -n "$KEY" ] && [ -n "$KNOWN" ] && [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_USER" ] || { echo "refused: secrets missing (VPS_SSH_KEY, VPS_KNOWN_HOSTS, VPS_HOST, VPS_USER)"; exit 1; }
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
@@ -255,3 +262,52 @@ jobs:
       - name: Cleanup SSH material
         if: always()
         run: rm -rf ~/.ssh
+
+  # ════════════════════════════════════════════════════════════════
+  # HARDEN — one-off server security operation (push to ops/harden), production approval
+  # ════════════════════════════════════════════════════════════════
+  harden:
+    name: Server hardening (${{ needs.guard.outputs.operation }})
+    needs: guard
+    if: needs.guard.outputs.operation == 'harden'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout operation scripts
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            deploy/root
+            scripts/ops
+            docs/bmad/leezr-4-0/incident-833
+
+      - name: Setup SSH (pinned host key)
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN: ${{ secrets.VPS_KNOWN_HOSTS }}
+          H: ${{ secrets.VPS_HOST }}
+          P: ${{ secrets.VPS_PORT }}
+          U: ${{ secrets.VPS_USER }}
+        run: |
+          [ -n "$KEY" ] && [ -n "$KNOWN" ] && [ -n "$H" ] && [ -n "$U" ] || { echo "refused: secrets missing"; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
+          printf 'Host target\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$H" "${P:-22}" "$U" > ~/.ssh/config
+
+      - name: Run hardening
+        env:
+          U: ${{ secrets.VPS_USER }}
+        run: |
+          MODE=$(tr -dc 'a-z' < deploy/root/harden.mode)
+          case "$MODE" in check|apply) ;; *) echo "refused: deploy/root/harden.mode must be check or apply"; exit 1 ;; esac
+          ssh target "rm -rf /tmp/leezr-ops && mkdir -m 700 /tmp/leezr-ops"
+          scp deploy/root/harden-server.sh deploy/root/provision.sh deploy/root/leezr-deploy-helper deploy/root/sudoers-leezr \
+              scripts/ops/dev-preflight-readonly.php docs/bmad/leezr-4-0/incident-833/lock-demo-accounts.php target:/tmp/leezr-ops/
+          ssh target "sudo -n bash /tmp/leezr-ops/harden-server.sh $MODE $U /tmp/leezr-ops"
+
+      - name: Cleanup
+        if: always()
+        run: |
+          ssh target "rm -rf /tmp/leezr-ops" 2>/dev/null || true
+          rm -rf ~/.ssh
