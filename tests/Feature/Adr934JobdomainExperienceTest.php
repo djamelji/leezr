@@ -141,6 +141,29 @@ class Adr934JobdomainExperienceTest extends TestCase
         return $this->actingAs($u, 'web')->withHeaders(['X-Company-Id' => (string) $c->id]); // the Platform calls switched the default guard
     }
 
+    /** ADR-934.5 — a fresh environment : the trade has no organization / requirements family yet ; the first save starts them as drafts, publication links them */
+    public function test_a_trade_without_any_family_gets_its_own_on_first_save(): void
+    {
+        JobdomainPresetLink::where('jobdomain_key', 'logistique')->whereIn('kind', ['organization', 'requirements'])->delete();
+        $other = JobdomainPresetLink::where('jobdomain_key', 'logistique')->pluck('family_key', 'kind')->all();
+        $save = fn (array $req) => $this->platform()->putJson("/api/platform/jobdomains/{$this->jd->id}/functions", ['departments' => [['key' => 'exploitation', 'name' => 'Exploitation']],
+            'functions' => [['key' => 'chauffeur_livreur', 'title' => 'Chauffeur-livreur', 'department_key' => 'exploitation', 'category' => 'ouvrier', 'requirements' => $req]]]);
+        $save([])->assertOk()->assertJsonPath('draft', true);
+        $this->assertSame(['draft'], OrganizationPreset::where('family_key', 'logistique_organization')->pluck('status')->all());
+        $this->assertFalse(Preset::where('kind', 'requirements')->where('jobdomain_key', 'logistique')->where('family_key', 'like', 'logistique_requirements%')->exists()); // never an empty requirements preset
+        $this->assertFalse(JobdomainPresetLink::where('jobdomain_key', 'logistique')->whereIn('kind', ['organization', 'requirements'])->exists()); // nothing received before publication
+        // a second save with a requirement reuses the same draft and starts the requirements family
+        $save([['kind' => 'document', 'code' => 'driving_license']])->assertOk()->assertJsonPath('functions.0.requirements.0.code', 'driving_license');
+        $this->assertSame(1, OrganizationPreset::where('family_key', 'logistique_organization')->count());
+        $this->platform()->postJson("/api/platform/jobdomains/{$this->jd->id}/functions/publish")->assertOk()->assertJsonPath('draft', false);
+        $this->assertSame('published', OrganizationPreset::where('family_key', 'logistique_organization')->value('status'));
+        $links = JobdomainPresetLink::where('jobdomain_key', 'logistique')->pluck('family_key', 'kind')->all();
+        $this->assertSame('logistique_organization', $links['organization']);
+        $this->assertStringStartsWith('logistique_requirements', $links['requirements']);
+        $this->assertSame($other, array_diff_key($links, ['organization' => 1, 'requirements' => 1]));
+        $this->platform()->getJson("/api/platform/jobdomains/{$this->jd->id}/functions")->assertOk()->assertJsonPath('functions.0.key', 'chauffeur_livreur');
+    }
+
     public function test_conditional_clauses_compose_one_template_per_situation(): void
     {
         $tpl = '{{#if contract.contract_type == cdd}}CDD{{#if !contract.cdd_reason}}-sans-motif{{/if}}{{else}}CDI{{/if}}|{{#if contract.contract_type in stage,alternance}}formation{{/if}}';

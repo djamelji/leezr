@@ -94,8 +94,8 @@ final class JobdomainFunctions
         $org->update(['structure' => $structure, 'updated_by' => $by]);
 
         // requirements scoped to the functions : the trade's other requirements are kept as they are
-        $req = $this->draft('requirements', $jd, $by);
         $keys = array_column($roles, 'key');
+        $req = $this->latest('requirements', $jd) ? $this->draft('requirements', $jd, $by) : null;
         $items = collect((array) (($req->content ?? [])['items'] ?? []))->filter(fn ($i) => empty($i['job_role_keys']) || ! array_intersect((array) $i['job_role_keys'], $keys))->values();
         $order = (int) $items->max('order') + 10;
         foreach ($functions as $f) {
@@ -104,7 +104,11 @@ final class JobdomainFunctions
                     'job_role_keys' => [$f['key']], 'order' => $order += 10, 'origin' => 'jobdomain:'.$jd->key]);
             }
         }
-        PresetService::updateDraft($req, ['content' => ['items' => $items->all()]], $by);
+        if ($req) {
+            PresetService::updateDraft($req, ['content' => ['items' => $items->all()]], $by);
+        } elseif ($items->isNotEmpty()) { // ADR-934.5 : the trade's first requirements start its own family
+            $this->startFamily('requirements', $jd, $by, ['items' => $items->all()]);
+        }
 
         return $this->show($jd);
     }
@@ -116,6 +120,7 @@ final class JobdomainFunctions
             $latest = $this->latest($kind, $jd);
             if ($latest && $latest->status === 'draft') {
                 PresetService::publish($latest, $by);
+                $this->linkStarted($kind, $jd, $latest->family_key);
             }
         }
 
@@ -274,8 +279,24 @@ final class JobdomainFunctions
     private function versions(string $kind, Jobdomain $jd)
     {
         $link = $this->link($kind, $jd);
+        if ($link) {
+            return PresetService::familyVersions($kind, $link->family_key);
+        }
+        // ADR-934.5 : the trade's own family started by a first save, not linked until it is published
+        $own = $this->startedFamily($kind, $jd);
 
-        return $link ? PresetService::familyVersions($kind, $link->family_key) : collect();
+        return $own ? PresetService::familyVersions($kind, $own) : collect();
+    }
+
+    /** ADR-934.5 — the unlinked family this trade started (only its own versions, never another trade's family) */
+    private function startedFamily(string $kind, Jobdomain $jd): ?string
+    {
+        $model = $kind === 'organization' ? OrganizationPreset::query() : Preset::query()->where('kind', $kind);
+        $base = substr($jd->key.'_'.$kind, 0, 76);
+        $family = $model->where('jobdomain_key', $jd->key)->where(fn ($q) => $q->where('family_key', $base)->orWhere('family_key', 'like', $base.'_%'))
+            ->orderByDesc('id')->value('family_key');
+
+        return $family && ! JobdomainPresetLink::where('kind', $kind)->where('family_key', $family)->exists() ? $family : null;
     }
 
     private function latest(string $kind, Jobdomain $jd): OrganizationPreset|Preset|null
@@ -288,12 +309,44 @@ final class JobdomainFunctions
         return $this->versions($kind, $jd)->where('status', 'published')->sortByDesc('version')->first();
     }
 
+    /**
+     * ADR-934.5 — a trade without any family of this kind yet (a fresh environment) : its OWN family starts here as a
+     * DRAFT v1, not linked — companies receive nothing until « Publier », which links it to this trade only.
+     * `$content` : the requirements items (a requirements preset is never empty).
+     */
+    private function startFamily(string $kind, Jobdomain $jd, ?int $by, array $content = []): OrganizationPreset|Preset
+    {
+        $base = substr($jd->key.'_'.$kind, 0, 76);
+        $family = $base;
+        for ($i = 2; ($kind === 'organization' ? OrganizationPreset::query() : Preset::query())->where('family_key', $family)->exists(); $i++) {
+            $family = $base.'_'.$i;
+        }
+        $label = $jd->label.' — '.($kind === 'organization' ? 'fonctions' : 'exigences');
+        app(\App\Core\Audit\AuditLogger::class)->logPlatform('jobdomain.preset_family_started', 'jobdomain', $jd->key, ['actorId' => $by, 'metadata' => ['kind' => $kind, 'family' => $family]]);
+
+        return $kind === 'organization'
+            ? OrganizationPreset::create(['key' => $family.'_v1', 'family_key' => $family, 'label' => $label, 'jobdomain_key' => $jd->key, 'market_key' => null,
+                'org_profile_key' => null, 'version' => 1, 'status' => 'draft', 'structure' => ['departments' => [], 'job_roles' => []], 'created_by' => $by, 'updated_by' => $by])
+            : PresetService::createDraft($kind, ['family_key' => $family, 'label' => $label, 'jobdomain_key' => $jd->key, 'market_key' => null, 'content' => $content], $by);
+    }
+
+    /** ADR-934.5 — on publication, a started family becomes the trade's recommendation (other links kept) */
+    private function linkStarted(string $kind, Jobdomain $jd, string $family): void
+    {
+        if ($this->link($kind, $jd)) {
+            return;
+        }
+        $links = JobdomainPresetLink::where('jobdomain_key', $jd->key)->orderBy('sort_order')->get()
+            ->map(fn ($l) => ['kind' => $l->kind, 'family_key' => $l->family_key, 'market_key' => $l->market_key, 'pinned_version' => $l->pinned_version])->values()->all();
+        $links[] = ['kind' => $kind, 'family_key' => $family, 'market_key' => null, 'pinned_version' => null];
+        PresetService::setRecommendations($jd->key, $links);
+    }
+
     /** the family's draft, created from the latest published version when none exists (the published one stays immutable) */
     private function draft(string $kind, Jobdomain $jd, ?int $by): OrganizationPreset|Preset
     {
         $this->ownFamily($kind, $jd, $by); // ADR-934.2 : never write into a family another trade receives
-        $latest = $this->latest($kind, $jd);
-        abort_if($latest === null, 422, "This trade has no {$kind} preset to start from.");
+        $latest = $this->latest($kind, $jd) ?? $this->startFamily($kind, $jd, $by);
         if ($latest->status === 'draft') {
             return $latest;
         }
