@@ -68,7 +68,11 @@ class EmployeeReadModel
                     ->orWhere('email', 'LIKE', "%{$search}%")
                     ->orWhere('employee_number', 'LIKE', "%{$search}%");
             }))
-            ->when($status, fn (Builder $q) => $q->where('status', $status))
+            // ADR-934.7 : « plannable » = active people AND recruits being onboarded (preparatory) — a first shift is
+            // part of their integration checklist ; nobody else (inactive, suspended, terminated) is added
+            ->when($status === 'plannable', fn (Builder $q) => $q->where(fn ($w) => $w->where('status', 'active')
+                ->orWhere(fn ($r) => $r->where('status', \App\Core\Workforce\Employee::STATUS_INACTIVE)->whereNotNull('preparatory_at'))))
+            ->when($status && $status !== 'plannable', fn (Builder $q) => $q->where('status', $status))
             ->when($departmentId, fn (Builder $q) => $q->where('department_id', $departmentId))
             ->when($jobRoleId, fn (Builder $q) => $q->where('job_role_id', $jobRoleId))
             ->when($managerId, fn (Builder $q) => $q->where('manager_id', $managerId))

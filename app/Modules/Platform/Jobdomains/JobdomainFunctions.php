@@ -53,6 +53,9 @@ final class JobdomainFunctions
             'departments' => array_values((array) ($structure['departments'] ?? [])),
             'draft' => $org?->status === 'draft' || $req?->status === 'draft',
             'published_version' => $published?->version, 'family' => $org?->family_key,
+            // ADR-934.7 : functions (hiring, contracts, planning) need the HR module ; say when the trade's offer does not
+            // include it — the commercial decision itself stays in Platform › Modules
+            'workforce_included' => in_array('workforce', (array) $jd->default_modules, true),
             'options' => [
                 'activities' => TagDictionary::ACTIVITIES,
                 'categories' => ConventionCategory::usable('FR', null)->map(fn ($c) => ['key' => $c->key, 'label' => $c->label])->values()->all(),

@@ -76,7 +76,7 @@ const toggle = item => {
   selected.value = next
 }
 // ADR-912 U0 (UX-13) — the feature's business name (catalog), never the internal module name
-const sourceText = s => t(`onboardingFile.source.${s.kind}`, { module: s.module_key ? moduleName(s.module_key, s.module || '') : (s.module || '') }) + (s.required ? ` · ${t('onboardingFile.required')}` : '')
+const sourceText = s => t(`onboardingFile.source.${s.kind}`, { module: s.module_key ? moduleName(s.module_key, s.module || '') : (s.module || ''), function: s.function || '' }) + (s.required ? ` · ${t('onboardingFile.required')}` : '')
 // ADR-818 : plus de bouton bloqué sans explication — chaque champ manquant est nommé.
 const missing = computed(() => step.value !== 1 ? [] : [
   !form.value.first_name && t('onboardingFile.firstName'),

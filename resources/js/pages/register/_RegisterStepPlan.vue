@@ -3,7 +3,7 @@ import { formatMoney } from '@/utils/money'
 import { useCatalogText } from '@/composables/useCatalogText'
 
 const { t } = useI18n()
-const { dataText } = useCatalogText() // ADR-834 : plan texts administered in English, shown in the interface language
+const { moduleName, dataText } = useCatalogText() // ADR-834 : plan texts administered in English, shown in the interface language
 
 defineProps({
   plans: { type: Array, required: true },
@@ -164,7 +164,7 @@ const annualToggle = defineModel('annualToggle', { type: Boolean })
         size="small"
         :color="mod.source === 'core' ? 'secondary' : 'primary'"
       >
-        {{ mod.name }}
+        {{ moduleName(mod.key, mod.name) }}
       </VChip>
     </div>
   </div>

@@ -35,6 +35,8 @@ final class HiringFileReadModel
             (bool) ($row['finalized'] ?? false) => 'done',
             in_array($row['status'], [Inv::REVOKED, Inv::EXPIRED], true) => 'abandoned',
             $row['status'] === Inv::VALIDATED => 'to_finalize',
+            // ADR-934.7 : nothing to collect — the file is ready to be finalised by the company
+            $row['status'] === Inv::DRAFT && isset($row['fields_total'], $row['documents_total']) && $row['fields_total'] + $row['documents_total'] === 0 => 'to_finalize',
             $row['status'] === Inv::SUBMITTED || ($row['documents_blocked'] ?? 0) > 0 => 'to_verify',
             in_array($row['status'], [Inv::SENT, Inv::IN_PROGRESS, Inv::CHANGES_REQUESTED], true) => 'waiting_candidate',
             default => 'waiting_company', // brouillon : la société n'a pas encore envoyé ni ouvert le dossier

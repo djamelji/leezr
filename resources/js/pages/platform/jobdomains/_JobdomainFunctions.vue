@@ -86,6 +86,10 @@ const openContract = f => {
   }
   contractFor.value = f
 }
+// ADR-934.7 : professional categories shown by their label, never the raw key (free text still allowed)
+const categoryLabel = c => (c ? (te(`jdFunctions.category.${c}`) ? t(`jdFunctions.category.${c}`) : ((data.value?.options?.categories || []).find(x => x.key === c)?.label || c)) : '')
+const categoryItems = computed(() => [...new Set(['ouvrier', 'employe', 'agent_maitrise', 'cadre', ...(data.value?.options?.categories || []).map(c => c.key)])]
+  .map(k => ({ value: k, title: categoryLabel(k) })))
 const newDept = ref('')
 const addDept = () => {
   const name = newDept.value.trim()
@@ -152,6 +156,16 @@ const addDept = () => {
       >
         {{ dirty ? t('jdFunctions.unsaved') : t('jdFunctions.draft', { v: data.published_version || '—' }) }}
       </VAlert>
+      <VAlert
+        v-if="data.functions.length && !data.workforce_included"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        class="mb-3"
+        data-test="jd-functions-hr-option"
+      >
+        {{ t('jdFunctions.hrNotIncluded') }}
+      </VAlert>
       <!-- a phone : one card per function (the table would hide the actions) -->
       <VList
         v-if="smAndDown"
@@ -168,7 +182,7 @@ const addDept = () => {
             {{ f.title }} <span class="text-caption text-medium-emphasis">{{ deptName(f.department_key) }}</span>
           </VListItemTitle>
           <div class="text-caption text-wrap">
-            {{ [f.category && `${f.category}${f.coefficient ? ` · ${f.coefficient}` : ''}`, f.staff_group && t(`popc.values.${f.staff_group}`), (f.requirements || []).map(r => docLabel(r.code)).join(', ')].filter(Boolean).join(' · ') }}
+            {{ [f.category && `${categoryLabel(f.category)}${f.coefficient ? ` · ${f.coefficient}` : ''}`, f.staff_group && t(`popc.values.${f.staff_group}`), (f.requirements || []).map(r => docLabel(r.code)).join(', ')].filter(Boolean).join(' · ') }}
           </div>
           <div class="d-flex flex-wrap align-center gap-1 mt-1">
             <VBtn
@@ -233,7 +247,7 @@ const addDept = () => {
                 label
                 class="me-1"
               >
-                {{ f.category }}{{ f.coefficient ? ` · ${f.coefficient}` : '' }}
+                {{ categoryLabel(f.category) }}{{ f.coefficient ? ` · ${f.coefficient}` : '' }}
               </VChip>
               <VChip
                 v-if="f.staff_group"
@@ -372,7 +386,8 @@ const addDept = () => {
           >
             <AppCombobox
               v-model="edit.f.category"
-              :items="['ouvrier', 'employe', 'agent_maitrise', 'cadre', ...data.options.categories.map(c => c.key)]"
+              :items="categoryItems"
+              :return-object="false"
               :label="t('jdFunctions.f.category')"
               data-test="jd-function-category"
             />

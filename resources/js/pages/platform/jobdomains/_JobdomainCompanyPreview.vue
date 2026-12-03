@@ -131,7 +131,7 @@ const options = computed(() => (p.value?.modules || []).filter(m => m.offer !== 
           :key="f.key"
           class="px-0"
         >
-          <VListItemTitle>{{ f.title }}<span class="text-caption text-medium-emphasis">{{ f.category ? ` · ${f.category}` : '' }}{{ f.coefficient ? ` ${f.coefficient}` : '' }}</span></VListItemTitle>
+          <VListItemTitle>{{ f.title }}<span class="text-caption text-medium-emphasis">{{ f.category ? ` · ${te(`jdFunctions.category.${f.category}`) ? t(`jdFunctions.category.${f.category}`) : f.category}` : '' }}{{ f.coefficient ? ` ${f.coefficient}` : '' }}</span></VListItemTitle>
           <VListItemSubtitle class="text-wrap">
             <template v-if="f.contract">
               {{ t('jdPreview.contract', { name: f.contract.name, v: f.contract.version, types: f.contract.contract_types.map(x => x.toUpperCase()).join(', ') }) }}

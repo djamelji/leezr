@@ -498,12 +498,12 @@ defineExpose({
         </p>
       </VAlert>
 
-      <!-- Due now vs deferred (trial with addons that charge immediately) -->
+      <!-- ADR-934.7 : add-ons chosen during a deferred trial are billed after it, with the subscription (never today) -->
       <template v-if="hasTrial && !trialChargeImmediate && addonsTotalPrice > 0">
         <VDivider class="my-2" />
-        <div class="d-flex justify-space-between align-center text-warning">
-          <span class="text-body-2">{{ t('register.addonsDueNow') }}</span>
-          <span class="text-body-1 font-weight-bold">{{ formatMoney(addonsTotalPrice) }}</span>
+        <div class="d-flex justify-space-between align-center">
+          <span class="text-body-2">{{ t('register.addonsAfterTrial', { days: selectedPlanData?.trial_days }) }}</span>
+          <span class="text-body-1 font-weight-bold">{{ formatMoney(addonsTotalPrice) }}{{ t('common.perMonth') }}</span>
         </div>
       </template>
     </VCardText>

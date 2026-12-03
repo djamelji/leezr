@@ -38,7 +38,8 @@ const counts = computed(() => items.value.reduce((acc, i) => { acc[stage(i)] = (
 const visible = computed(() => items.value.filter(i => filter.value === 'all'
   || (filter.value === 'open' && OPEN.includes(stage(i)))
   || stage(i) === filter.value).sort((a, b) => b.id - a.id))
-const progress = i => Math.round(100 * (i.fields_filled + i.documents_deposited) / Math.max(1, i.fields_total + i.documents_total))
+// ADR-934.7 : a file that collects nothing is complete (100 %), not « 0 % »
+const progress = i => (i.fields_total + i.documents_total === 0 ? 100 : Math.round(100 * (i.fields_filled + i.documents_deposited) / (i.fields_total + i.documents_total)))
 
 const onSite = async i => {
   try {
@@ -153,7 +154,7 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
             <span class="text-caption">{{ progress(item) }} %</span>
           </div>
           <div class="text-caption text-medium-emphasis">
-            {{ t('hiring.progressDetail', { f: item.fields_filled, ft: item.fields_total, dd: item.documents_deposited, dt: item.documents_total }) }}
+            {{ item.fields_total + item.documents_total === 0 ? t('hiring.nothingToCollect') : t('hiring.progressDetail', { f: item.fields_filled, ft: item.fields_total, dd: item.documents_deposited, dt: item.documents_total }) }}
           </div>
         </template>
         <template #item.hire_date="{ item }">

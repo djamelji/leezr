@@ -5614,7 +5614,7 @@
     "annualSaving": "Save {percent}%",
     "dueToday": "Due today",
     "firstPaymentAfterTrial": "First payment after your {days}-day free trial",
-    "addonsDueNow": "Add-ons charged now",
+    "addonsAfterTrial": "Optional modules — billed after the {days}-day trial",
     "startFreeTrial": "Start Free Trial",
     "couponCode": "Promo code",
     "applyCoupon": "Apply",
@@ -10684,6 +10684,9 @@
     "defaultSet": "Default template set"
   },
   "generateContract": {
+    "none": "No published contract template is available yet.",
+    "noneForFunction": "No published contract template for the « {f} » function: its standard contract is not published by Leezr yet. You can publish your own template.",
+    "openTemplates": "Open contract templates",
     "action": "Generate contract",
     "title": "Generate a contract",
     "hint": "Select a compatible template, preview, then generate the document.",
@@ -11429,7 +11432,8 @@
     "source": {
       "historical": "Current rule",
       "configured": "Configured requirement",
-      "module_proposal": "Suggested by your « {module} » setup"
+      "module_proposal": "Suggested by your « {module} » setup",
+        "function": "Asked for the « {function} » function"
     },
     "divergence": {
       "historical_required_configured_not": "current rule and configuration differ",
@@ -12272,6 +12276,7 @@
     "createContract": "Prepare the contract",
     "giveAccess": "Give access to Leezr",
     "blocked": "{n} blocked document(s)",
+    "nothingToCollect": "Nothing to collect",
     "progressDetail": "{f}/{ft} information · {dd}/{dt} documents",
     "empty": "No hire for this filter.",
     "col": {
@@ -17240,6 +17245,8 @@
     "preview": "Company preview"
   },
   "jdFunctions": {
+    "hrNotIncluded": "The HR module is not included in this trade's offer: companies get these functions (hiring, contracts, planning) only if they add the HR option. See the Modules space.",
+    "category": {"ouvrier": "Worker", "employe": "Employee", "agent_maitrise": "Supervisor", "cadre": "Executive"},
     "title": "Job functions",
     "hint": "The jobs offered to companies of this trade (never access roles): their profile, requirements and smart contract. Saved as a draft then published: companies created afterwards receive them.",
     "add": "Add a function",

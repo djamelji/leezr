@@ -58,6 +58,7 @@ class WorkforceOnboardingService
                     'name' => $company->name,
                     'market_key' => $company->market_key,
                     'jobdomain_key' => $company->jobdomain_key,
+                    'jobdomain_label' => \App\Core\Jobdomains\Jobdomain::where('key', $company->jobdomain_key)->value('label'), // ADR-934.7 : never the raw key
                     'org_profile_key' => $company->org_profile_key,
                     'org_profile_label' => OrgProfileRegistry::label($company->jobdomain_key, $company->org_profile_key),
                     'headcount' => $company->average_headcount,

@@ -130,7 +130,10 @@ final class OnboardingInvitationService
     public function finalize(Inv $inv, array $data): Employee
     {
         $this->assertOwned($inv);
-        if ($inv->status !== Inv::VALIDATED) {
+        // ADR-934.7 : a DRAFT file that collects nothing (no field, no document — allowed since ADR-934.2) has nothing
+        // to send nor to validate : the company finalises it directly
+        $nothingToCollect = $inv->status === Inv::DRAFT && $inv->items('field') === [] && $inv->items('document') === [];
+        if ($inv->status !== Inv::VALIDATED && ! $nothingToCollect) {
             throw ValidationException::withMessages(['status' => __('onboarding.finalize_requires_validation')]);
         }
 

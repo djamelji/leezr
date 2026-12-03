@@ -32,6 +32,7 @@ class OrganizationPresetController extends Controller
             'preset_label' => $preset?->label,
             'last_applied' => $lastApplied ? [
                 'preset_key' => $lastApplied->preset_key,
+                'preset_label' => \App\Modules\Workforce\Organization\OrganizationPreset::where('key', $lastApplied->preset_key)->value('label'), // ADR-934.7
                 'preset_version' => $lastApplied->preset_version,
                 'applied_at' => $lastApplied->created_at?->toISOString(),
             ] : null,

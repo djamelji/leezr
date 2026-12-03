@@ -1,7 +1,9 @@
 <script setup>
 import { formatMoney } from '@/utils/money'
+import { useCatalogText } from '@/composables/useCatalogText'
 
 const { t } = useI18n()
+const { moduleName, moduleDescription } = useCatalogText() // ADR-934.7 : same catalogue texts as the Modules page
 
 const props = defineProps({
   addons: { type: Array, required: true },
@@ -58,10 +60,10 @@ const addonsTotalPrice = computed(() => {
       <VCardText class="d-flex align-center justify-space-between">
         <div>
           <h6 class="text-h6">
-            {{ addon.name }}
+            {{ moduleName(addon.key, addon.name) }}
           </h6>
           <p class="text-body-2 text-medium-emphasis mb-0">
-            {{ addon.description }}
+            {{ moduleDescription(addon.key, addon.description) }}
           </p>
         </div>
         <div class="d-flex align-center gap-3">

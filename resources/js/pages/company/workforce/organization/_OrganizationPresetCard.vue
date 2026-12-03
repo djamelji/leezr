@@ -118,7 +118,7 @@ onMounted(loadProfile)
         v-if="profile?.last_applied"
         class="text-caption text-medium-emphasis mt-2"
       >
-        {{ t('orgPreset.lastApplied', { key: profile.last_applied.preset_key, v: profile.last_applied.preset_version }) }}
+        {{ t('orgPreset.lastApplied', { key: profile.last_applied.preset_label || profile.last_applied.preset_key, v: profile.last_applied.preset_version }) }}
       </div>
     </VCardText>
 

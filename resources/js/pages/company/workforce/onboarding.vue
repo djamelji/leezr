@@ -143,7 +143,7 @@ onMounted(load)
                   :subtitle="t('workforceOnboarding.market')"
                 />
                 <VListItem
-                  :title="ctx.company.jobdomain_key"
+                  :title="ctx.company.jobdomain_label || ctx.company.jobdomain_key"
                   :subtitle="t('workforceOnboarding.jobdomain')"
                 />
               </VList>

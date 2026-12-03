@@ -2485,7 +2485,7 @@ const weekCaptureName = ref('')
 
 const openWeekLibrary = async () => {
   weekLibraryOpen.value = true
-  await Promise.all([store.fetchWeekTemplates(), store.fetchTemplates({ all: true }), employeesStore.fetchEmployees?.({ perPage: 200, status: 'active' })])
+  await Promise.all([store.fetchWeekTemplates(), store.fetchTemplates({ all: true }), employeesStore.fetchEmployees?.({ perPage: 200, status: 'plannable' })])
 }
 const newWeek = () => { weekForm.value = emptyWeek(); weekEditorOpen.value = true }
 const editWeek = w => {
@@ -2539,7 +2539,7 @@ const openWeekApply = async w => {
   weekApplyTarget.value = w; applyTargetDate.value = weekDateIso.value; applyPreview.value = null; applyAssignments.value = {}; applyResult.value = null
   repeatMode.value = false; repeatPreviewData.value = null; repeatResult.value = null; repeatAssignMap.value = {}; repeatHorizon.value = '4'
   weekApplyOpen.value = true
-  await Promise.all([store.fetchTemplates({ all: true }), employeesStore.fetchEmployees?.({ perPage: 200, status: 'active' })])
+  await Promise.all([store.fetchTemplates({ all: true }), employeesStore.fetchEmployees?.({ perPage: 200, status: 'plannable' })])
 }
 const runWeekPreview = async () => {
   if (!applyTargetDate.value) return
@@ -2898,7 +2898,7 @@ onMounted(async () => {
     store.fetchTemplates({ all: true }),
     store.fetchLocations({ all: true }),
     store.fetchCoverageCategories(),
-    employeesStore.fetchEmployees({ perPage: 200, status: 'active' }),
+    employeesStore.fetchEmployees({ perPage: 200, status: 'plannable' }),
   ])
   if (q.replace && Number(q.replace) > 0)
     openReplacement({ id: Number(q.replace), date: String(q.date || ''), start_at: String(q.rstart || ''), end_at: String(q.rend || ''), status: 'published' })

@@ -21,7 +21,9 @@ final class TrackingModeHistory
     public static function for(Employee $employee, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null): array
     {
         $today = CarbonImmutable::today();
-        $from ??= $today->subYear();
+        // ADR-934.7 : never before the person exists for the company (a recruit created today has no history a year ago)
+        $since = collect([$employee->hire_date, $employee->created_at])->filter()->map(fn ($d) => CarbonImmutable::parse($d)->startOfDay())->min();
+        $from ??= $since && $since->gt($today->subYear()) ? $since : $today->subYear();
         $to ??= $today->addYear();
         $dates = collect([$from->toDateString(), $today->toDateString()]);
 

@@ -359,10 +359,12 @@ const trialChargeImmediate = computed(() =>
   || pendingCheckout.value?.trial_charge_timing === 'immediate',
 )
 
+// ADR-934.7 : during a deferred trial NOTHING is charged today — the add-ons are billed with the first post-trial
+// renewal (server : AddonBillingListener, ADR-328 S5), never at signup
 const immediatePaymentAmount = computed(() => {
   if (!hasTrial.value || trialChargeImmediate.value)
     return totalMonthlyPrice.value
-  return addonsTotalPrice.value
+  return 0
 })
 
 const needsImmediatePayment = computed(() => immediatePaymentAmount.value > 0)

@@ -309,6 +309,49 @@ class Adr934JobdomainExperienceTest extends TestCase
         $this->assertStringStartsWith('employee-', $f['person_ref']);
     }
 
+    /** ADR-934.7 — the hiring proposes what the FUNCTION asks for (pre-selected, never imposed) */
+    public function test_the_hiring_proposes_the_requirements_of_the_function(): void
+    {
+        $this->configureTrade();
+        [$co, $owner] = $this->company('fnreq9347');
+        $role = JobRole::withoutGlobalScopes()->where('company_id', $co->id)->where('preset_item_key', 'chauffeur_livreur')->firstOrFail();
+        $items = collect($this->as($owner, $co)->getJson("/api/workforce/onboarding-files/proposal?job_role_id={$role->id}")->assertOk()->json('items'))->keyBy(fn ($i) => $i['kind'].':'.$i['code']);
+        $this->assertArrayHasKey('document:driving_license', $items->all());
+        $dl = $items['document:driving_license'];
+        $this->assertTrue($dl['suggested']);
+        $this->assertSame('function', $dl['sources'][0]['kind']);
+        $this->assertSame('Chauffeur-livreur', $dl['sources'][0]['function']);
+        // another function does not get it ; and the company may still hire without it (a proposal, not an obligation)
+        $ops = JobRole::withoutGlobalScopes()->where('company_id', $co->id)->where('preset_item_key', 'ops_manager')->firstOrFail();
+        $other = collect($this->as($owner, $co)->getJson("/api/workforce/onboarding-files/proposal?job_role_id={$ops->id}")->assertOk()->json('items'))->keyBy(fn ($i) => $i['kind'].':'.$i['code']);
+        $this->assertFalse(collect($other['document:driving_license']['sources'] ?? [])->contains('kind', 'function'));
+        $this->as($owner, $co)->postJson('/api/workforce/onboarding-files', ['first_name' => 'Léo', 'last_name' => 'Libre', 'hire_date' => '2027-03-01', 'job_role_id' => $role->id,
+            'items' => [], 'purpose' => 'hiring_onboarding'])->assertCreated();
+    }
+
+    /** ADR-934.7 — a file that collects nothing is « to finalise » and the company finalises it ; the recruit can be planned */
+    public function test_a_file_with_nothing_to_collect_is_finalised_and_the_recruit_planned(): void
+    {
+        $this->configureTrade();
+        [$co, $owner] = $this->company('empty9347');
+        $role = JobRole::withoutGlobalScopes()->where('company_id', $co->id)->where('preset_item_key', 'chauffeur_livreur')->firstOrFail();
+        $f = $this->as($owner, $co)->postJson('/api/workforce/onboarding-files', ['first_name' => 'Ana', 'last_name' => 'Vide', 'hire_date' => '2027-03-01', 'job_role_id' => $role->id,
+            'items' => [], 'purpose' => 'hiring_onboarding'])->assertCreated()->json();
+        $empId = (int) substr($f['person_ref'], 9);
+        // the recruit (preparatory) is offered to the planning ; an inactive non-recruit is not
+        Employee::withoutGlobalScopes()->create(['company_id' => $co->id, 'first_name' => 'Old', 'last_name' => 'Inactive', 'hire_date' => '2020-01-01', 'status' => Employee::STATUS_INACTIVE]);
+        $plannable = collect($this->as($owner, $co)->getJson('/api/workforce/employees?status=plannable&per_page=200')->assertOk()->json('data'))->pluck('id');
+        $this->assertTrue($plannable->contains($empId));
+        $this->assertFalse(collect($this->as($owner, $co)->getJson('/api/workforce/employees?status=plannable&per_page=200')->json('data'))->contains('last_name', 'Inactive'));
+        // its tracking history starts when the person exists, not a year ago
+        $first = \App\Modules\Workforce\Time\Tracking\TrackingModeHistory::for(Employee::withoutGlobalScopes()->findOrFail($empId))[0]['from'];
+        $this->assertGreaterThanOrEqual(now()->toDateString(), $first);
+        $row = collect($this->as($owner, $co)->getJson('/api/workforce/onboarding-files')->assertOk()->json())->flatten(1)->firstWhere('id', $f['id'])
+            ?? collect($this->as($owner, $co)->getJson('/api/workforce/onboarding-files')->json('files') ?? [])->firstWhere('id', $f['id']);
+        $this->assertSame('to_finalize', $row['bucket']);
+        $this->as($owner, $co)->postJson("/api/workforce/onboarding-files/{$f['id']}/finalize", ['hire_date' => '2027-03-01', 'job_role_id' => $role->id])->assertOk()->assertJsonPath('employee_id', $empId);
+    }
+
     /** ADR-934.2 — a trade never writes into a preset family another trade receives */
     public function test_a_trade_writes_only_its_own_preset_families(): void
     {

@@ -5614,7 +5614,7 @@
     "annualSaving": "Économisez {percent} %",
     "dueToday": "À payer aujourd'hui",
     "firstPaymentAfterTrial": "Premier paiement après vos {days} jours d'essai gratuit",
-    "addonsDueNow": "Modules facturés maintenant",
+    "addonsAfterTrial": "Modules optionnels — facturés après les {days} jours d'essai",
     "startFreeTrial": "Démarrer l'essai gratuit",
     "couponCode": "Code promo",
     "applyCoupon": "Appliquer",
@@ -10684,6 +10684,9 @@
     "defaultSet": "Modèle défini par défaut"
   },
   "generateContract": {
+    "none": "Aucun modèle de contrat publié n'est disponible pour l'instant.",
+    "noneForFunction": "Aucun modèle de contrat publié pour la fonction « {f} » : son contrat type n'est pas encore publié par Leezr. Vous pouvez publier votre propre modèle.",
+    "openTemplates": "Ouvrir les modèles de contrat",
     "action": "Générer un contrat",
     "title": "Générer un contrat",
     "hint": "Sélectionnez un modèle compatible, prévisualisez, puis générez le document.",
@@ -11429,7 +11432,8 @@
     "source": {
       "historical": "Règle actuelle",
       "configured": "Exigence configurée",
-      "module_proposal": "Proposé par votre configuration « {module} »"
+      "module_proposal": "Proposé par votre configuration « {module} »",
+        "function": "Demandé pour la fonction « {function} »"
     },
     "divergence": {
       "historical_required_configured_not": "règle actuelle et configuration divergent",
@@ -12272,6 +12276,7 @@
     "createContract": "Préparer le contrat",
     "giveAccess": "Donner un accès à Leezr",
     "blocked": "{n} pièce(s) bloquée(s)",
+    "nothingToCollect": "Rien à collecter",
     "progressDetail": "{f}/{ft} informations · {dd}/{dt} pièces",
     "empty": "Aucune embauche pour ce filtre.",
     "col": {
@@ -17257,6 +17262,8 @@
     "preview": "Aperçu Company"
   },
   "jdFunctions": {
+    "hrNotIncluded": "Le module RH n'est pas inclus dans l'offre de ce métier : les sociétés ne reçoivent ces fonctions (embauche, contrats, planning) que si elles ajoutent l'option RH. Voir l'espace Modules.",
+    "category": {"ouvrier": "Ouvrier", "employe": "Employé", "agent_maitrise": "Agent de maîtrise", "cadre": "Cadre"},
     "title": "Fonctions métier",
     "hint": "Les emplois proposés aux sociétés de ce métier (jamais des rôles d'accès) : leur profil, leurs exigences et leur contrat type. Enregistrés en brouillon puis publiés : les sociétés créées ensuite les reçoivent.",
     "add": "Ajouter une fonction",

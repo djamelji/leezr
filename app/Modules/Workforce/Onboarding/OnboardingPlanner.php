@@ -39,18 +39,37 @@ final class OnboardingPlanner
                 ->map(fn ($p) => ['key' => $p['kind'].':'.$p['code'], 'module' => $m['name'], 'module_key' => $m['module_key'] ?? null, 'required' => $p['status'] === 'proposed_required']))
             ->groupBy('key');
 
+        $functionReqs = $this->functionRequirements($job);
+
         $items = [];
         foreach ($store->definitions() as $def) {
             if (FieldOwnership::of($def) !== FieldOwnership::PERSON) {
                 continue; // donnée RH de l'entreprise : jamais saisie par le candidat
             }
             $items[] = $this->item('field', $def->code, $def->resolvedLabel($locale), (bool) ($def->validation_rules['sensitive'] ?? false),
-                (bool) ($activations[$def->id] ?? false), $resolved['field:'.$def->id] ?? null, $proposals['field:'.$def->code] ?? collect());
+                (bool) ($activations[$def->id] ?? false), $resolved['field:'.$def->id] ?? null, $proposals['field:'.$def->code] ?? collect(), $functionReqs['field:'.$def->code] ?? null);
         }
+        $seen = [];
         foreach ($historicalDocs as $typeId => $entry) {
             $type = $entry['type'];
+            $seen[$type->code] = true;
             $items[] = $this->item('document', $type->code, $type->validation_rules['translations'][$locale] ?? $type->label,
-                DocumentConfidentiality::isHighlyConfidential($type->code), (bool) $entry['required'], $resolved['document:'.$typeId] ?? null, $proposals['document:'.$type->code] ?? collect());
+                DocumentConfidentiality::isHighlyConfidential($type->code), (bool) $entry['required'], $resolved['document:'.$typeId] ?? null, $proposals['document:'.$type->code] ?? collect(),
+                $functionReqs['document:'.$type->code] ?? null);
+        }
+        // ADR-934.7 : a document the FUNCTION asks for that the company has not activated yet is still offered (personal
+        // documents of the canonical catalogue only)
+        foreach ($functionReqs as $key => $req) {
+            [$kind, $code] = explode(':', $key, 2);
+            if ($kind !== 'document' || isset($seen[$code])) {
+                continue;
+            }
+            $type = DocumentType::where('code', $code)->where('scope', DocumentType::SCOPE_COMPANY_USER)
+                ->where(fn ($q) => $q->whereNull('company_id')->orWhere('company_id', $this->company->id))->orderByDesc('company_id')->first();
+            if ($type) {
+                $items[] = $this->item('document', $type->code, $type->validation_rules['translations'][$locale] ?? $type->label,
+                    DocumentConfidentiality::isHighlyConfidential($type->code), false, null, collect(), $req);
+            }
         }
 
         return $items;
@@ -89,9 +108,36 @@ final class OnboardingPlanner
         return ['version' => $version, 'job_role_id' => $job?->id, 'frozen_at' => now()->toIso8601String(), 'items' => $items];
     }
 
-    private function item(string $kind, string $code, string $label, bool $sensitive, bool $historical, ?array $configured, $proposals): array
+    /**
+     * ADR-934.7 — what the position's JOB FUNCTION asks for, as the trade defined it (Platform › Fonctions métier : items of
+     * the trade's PUBLISHED requirements preset scoped to the function). A proposal of the function : pre-selected for
+     * this file, never imposed (the company decides its obligations, ADR-820).
+     *
+     * @return array<string, array{required: bool, function: string}>
+     */
+    private function functionRequirements(?JobRole $job): array
+    {
+        if (! $job?->preset_item_key || ! $this->company->jobdomain_key) {
+            return [];
+        }
+        $link = \App\Core\Presets\JobdomainPresetLink::where('jobdomain_key', $this->company->jobdomain_key)->where('kind', 'requirements')->orderBy('sort_order')->first();
+        $preset = $link ? \App\Core\Presets\PresetService::familyVersions('requirements', $link->family_key)->where('status', 'published')->sortByDesc('version')->first() : null;
+        $out = [];
+        foreach ((array) (($preset?->content ?? [])['items'] ?? []) as $i) {
+            if (in_array($job->preset_item_key, (array) ($i['job_role_keys'] ?? []), true) && in_array($i['kind'] ?? null, ['field', 'document'], true)) {
+                $out[$i['kind'].':'.$i['code']] = ['required' => str_contains((string) ($i['level'] ?? ''), 'required'), 'function' => $job->title];
+            }
+        }
+
+        return $out;
+    }
+
+    private function item(string $kind, string $code, string $label, bool $sensitive, bool $historical, ?array $configured, $proposals, ?array $function = null): array
     {
         $sources = [];
+        if ($function) {
+            $sources[] = ['kind' => 'function', 'required' => $function['required'], 'function' => $function['function']];
+        }
         if ($historical) {
             $sources[] = ['kind' => 'historical', 'required' => true];
         }

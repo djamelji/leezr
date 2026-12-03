@@ -231,6 +231,23 @@ const runGenerate = async () => {
       class="mb-3"
     />
 
+    <!-- ADR-934.7 : say WHY nothing is offered (no published template, the function's one not published yet) -->
+    <VAlert
+      v-if="!loading && !templateItems.length"
+      type="info"
+      variant="tonal"
+      class="mb-3"
+      data-test="generate-contract-none"
+    >
+      {{ smart?.function?.title ? t('generateContract.noneForFunction', { f: smart.function.title }) : t('generateContract.none') }}
+      <RouterLink
+        :to="{ name: 'company-workforce-contract-templates' }"
+        class="d-block mt-1"
+      >
+        {{ t('generateContract.openTemplates') }}
+      </RouterLink>
+    </VAlert>
+
     <VAlert
       v-if="selectedTemplate && selectedTemplate.legal_status !== 'validated'"
       type="warning"

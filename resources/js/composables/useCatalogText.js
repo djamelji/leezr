@@ -26,6 +26,13 @@ export function useCatalogText() {
     return te(k) ? t(k) : (fallback ?? key)
   }
 
+  // ADR-934.7 : module description from the same catalogue (`moduleCatalog.<key>.description`), manifest text otherwise
+  const moduleDescription = (key, fallback = null) => {
+    const k = `moduleCatalog.${String(key || '').replace(/\./g, '_')}.description`
+
+    return te(k) ? t(k) : fallback
+  }
+
   // ADR-834 — texts ADMINISTERED in Platform (plan description / features, activity description) are stored in
   // English. `catalogTexts` maps the original text to its translation, looked up literally (texts contain dots) ;
   // an edited or unknown text is shown as written — never a missing-key placeholder.
@@ -42,6 +49,7 @@ export function useCatalogText() {
     dataText,
     catalogText,
     moduleName,
+    moduleDescription,
     capLabel: c => catalogText('bundles', c.key, 'label', c.label ?? null),
     capHint: c => catalogText('bundles', c.key, 'hint', c.hint ?? null),
   }
