@@ -61,7 +61,17 @@ if ($apply && $confirm !== $actual) {
 
 $mask = fn (string $e) => preg_replace('/^(.).*(@.*)$/', '$1…$2', $e);
 $fresh = fn () => password_hash(bin2hex(random_bytes(48)), PASSWORD_BCRYPT, ['cost' => 12]);
-$isDemo = fn ($hash) => is_string($hash) && password_verify('password', $hash);
+// every known public value when App\Core\System\SeedCredentials is loaded (php -d auto_prepend_file=…), else the historical one
+$publicValues = class_exists('App\\Core\\System\\SeedCredentials', false) ? \App\Core\System\SeedCredentials::PUBLIC_VALUES : ['password'];
+$isDemo = function ($hash) use ($publicValues) {
+    foreach ($publicValues as $p) {
+        if (is_string($hash) && $hash !== '' && password_verify($p, $hash)) {
+            return true;
+        }
+    }
+
+    return false;
+};
 $tables = [
     'users' => ['guard' => 'web', 'col' => 'user_id', 'tokens' => 'user', 'resets' => 'password_reset_tokens'],
     'platform_users' => ['guard' => 'platform', 'col' => 'platform_user_id', 'tokens' => 'platform_user', 'resets' => 'platform_password_reset_tokens'],

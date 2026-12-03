@@ -1,0 +1,44 @@
+# ONE-OFF (ADR-934.4) — DEV maintenance : backup, APP_DEBUG=false, lock the accounts deploy:preflight refuses.
+# Runs only on the push that adds THIS file to `dev` ; removed by the next commit. Never PROD (web3 hard-coded).
+name: DEV maintenance 934.4 (one-off)
+on:
+  push:
+    branches: [dev]
+    paths: ['.github/workflows/dev-maintenance-934.yml']
+permissions:
+  contents: read
+jobs:
+  maintenance:
+    environment: staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            deploy/maintenance
+            docs/bmad/leezr-4-0/incident-833
+            app/Core/System
+            app/Console/Commands
+      - name: Setup SSH (pinned host key)
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN: ${{ secrets.VPS_KNOWN_HOSTS }}
+          H: ${{ secrets.VPS_HOST }}
+          P: ${{ secrets.VPS_PORT }}
+          U: ${{ secrets.VPS_USER }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf 'Host target\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  HostKeyAlias leezr-vps\n  StrictHostKeyChecking yes\n' "$H" "${P:-22}" "$U" > ~/.ssh/config
+      - name: Maintenance (DEV only)
+        run: |
+          ssh target 'rm -rf /tmp/leezr-m934 && mkdir -m 700 /tmp/leezr-m934'
+          scp deploy/maintenance/dev-934.sh deploy/maintenance/dev-934-targets.php docs/bmad/leezr-4-0/incident-833/lock-demo-accounts.php \
+              app/Core/System/SeedCredentials.php app/Console/Commands/DeployPreflightCommand.php target:/tmp/leezr-m934/
+          ssh target 'bash /tmp/leezr-m934/dev-934.sh /tmp/leezr-m934 6'
+      - name: Cleanup
+        if: always()
+        run: |
+          ssh target 'rm -rf /tmp/leezr-m934' 2>/dev/null || true
+          rm -rf ~/.ssh
