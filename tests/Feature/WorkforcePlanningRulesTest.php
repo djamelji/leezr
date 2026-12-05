@@ -80,6 +80,8 @@ class WorkforcePlanningRulesTest extends TestCase
 
     public function test_night_work_is_flagged_when_window_configured(): void
     {
+        // the window takes effect "today" : freeze the clock before the shift dates (the test passed only until 2026-12-01)
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-30 10:00:00'));
         $resolver = app(WorkforceRuleResolver::class);
         $resolver->setWorkTimeRule($this->company, 'night_work_start', '21:00');
         $resolver->setWorkTimeRule($this->company, 'night_work_end', '06:00');
