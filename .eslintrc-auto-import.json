@@ -434,6 +434,18 @@
     "useRegistrationFunnel": true,
     "useCountUp": true,
     "unlabeledIconButtons": true,
-    "localIsoDate": true
+    "localIsoDate": true,
+    "browserZone": true,
+    "instantFromWall": true,
+    "instantHm": true,
+    "wallHm": true,
+    "wallOf": true,
+    "workplaceZone": true,
+    "zoneHint": true,
+    "DATA_FORMAT": true,
+    "dateFieldConfig": true,
+    "isoDateBefore": true,
+    "nextMonthlyPeriod": true,
+    "useJobdomainActivities": true
   }
 }

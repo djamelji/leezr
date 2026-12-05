@@ -147,4 +147,3 @@ Cette règle est **permanente et non révocable** — elle s'applique à chaque 
 - CRUD lists : VDataTableServer + TablePagination + drawer pour create
 - Dialogs : prop `isDialogVisible` + emit `update:isDialogVisible`
 - Persistance état : cookies (thème, auth tokens, user data)
-- Navigation : items toujours visibles (ACL à venir avec Passport/Sanctum)

@@ -10,6 +10,7 @@ declare global {
   const $guardedApi: typeof import('./resources/js/utils/guardedApi.js')['$guardedApi']
   const $platformApi: typeof import('./resources/js/utils/platformApi.js')['$platformApi']
   const COOKIE_MAX_AGE_1_YEAR: typeof import('./resources/js/utils/constants.js')['COOKIE_MAX_AGE_1_YEAR']
+  const DATA_FORMAT: typeof import('./resources/js/utils/dateFieldConfig.js')['DATA_FORMAT']
   const EffectScope: typeof import('vue')['EffectScope']
   const FUNNEL_STEPS: typeof import('./resources/js/utils/registrationFunnel.js')['FUNNEL_STEPS']
   const FUNNEL_STORAGE_KEY: typeof import('./resources/js/utils/registrationFunnel.js')['FUNNEL_STORAGE_KEY']
@@ -23,6 +24,7 @@ declare global {
   const autoResetRef: typeof import('@vueuse/core')['autoResetRef']
   const avatarText: typeof import('@core/utils/formatters')['avatarText']
   const betweenValidator: typeof import('@core/utils/validators')['betweenValidator']
+  const browserZone: typeof import('./resources/js/utils/datetime.js')['browserZone']
   const canonicalPayload: typeof import('./resources/js/utils/webcryptoSigner.js')['canonicalPayload']
   const centsToInput: typeof import('./resources/js/utils/money.js')['centsToInput']
   const checkVersionOnMount: typeof import('./resources/js/utils/versionCheck.js')['checkVersionOnMount']
@@ -51,6 +53,7 @@ declare global {
   const createViewerUrl: typeof import('./resources/js/utils/pdf.js')['createViewerUrl']
   const currencySymbol: typeof import('./resources/js/utils/money.js')['currencySymbol']
   const customRef: typeof import('vue')['customRef']
+  const dateFieldConfig: typeof import('./resources/js/utils/dateFieldConfig.js')['dateFieldConfig']
   const daysToHundredths: typeof import('./resources/js/utils/workUnits.js')['daysToHundredths']
   const debouncedRef: typeof import('@vueuse/core')['debouncedRef']
   const debouncedWatch: typeof import('@vueuse/core')['debouncedWatch']
@@ -81,6 +84,8 @@ declare global {
   const ignorableWatch: typeof import('@vueuse/core')['ignorableWatch']
   const inject: typeof import('vue')['inject']
   const injectLocal: typeof import('@vueuse/core')['injectLocal']
+  const instantFromWall: typeof import('./resources/js/utils/datetime.js')['instantFromWall']
+  const instantHm: typeof import('./resources/js/utils/datetime.js')['instantHm']
   const integerValidator: typeof import('@core/utils/validators')['integerValidator']
   const invoiceStatusColor: typeof import('./resources/js/utils/billing.js')['invoiceStatusColor']
   const isDefined: typeof import('@vueuse/core')['isDefined']
@@ -88,6 +93,7 @@ declare global {
   const isReactive: typeof import('vue')['isReactive']
   const isReadonly: typeof import('vue')['isReadonly']
   const isRef: typeof import('vue')['isRef']
+  const isoDateBefore: typeof import('./resources/js/utils/dateFieldConfig.js')['isoDateBefore']
   const isolateTabParam: typeof import('./resources/js/composables/useCompanyNav.js')['isolateTabParam']
   const journeyId: typeof import('./resources/js/utils/registrationFunnel.js')['journeyId']
   const kFormatter: typeof import('@core/utils/formatters')['kFormatter']
@@ -104,6 +110,7 @@ declare global {
   const mapStores: typeof import('pinia')['mapStores']
   const mapWritableState: typeof import('pinia')['mapWritableState']
   const markRaw: typeof import('vue')['markRaw']
+  const nextMonthlyPeriod: typeof import('./resources/js/utils/dateFieldConfig.js')['nextMonthlyPeriod']
   const nextTick: typeof import('vue')['nextTick']
   const onActivated: typeof import('vue')['onActivated']
   const onBeforeMount: typeof import('vue')['onBeforeMount']
@@ -294,6 +301,7 @@ declare global {
   const useIntersectionObserver: typeof import('@vueuse/core')['useIntersectionObserver']
   const useInterval: typeof import('@vueuse/core')['useInterval']
   const useIntervalFn: typeof import('@vueuse/core')['useIntervalFn']
+  const useJobdomainActivities: typeof import('./resources/js/composables/useJobdomainActivities.js')['useJobdomainActivities']
   const useKeyModifier: typeof import('@vueuse/core')['useKeyModifier']
   const useLastChanged: typeof import('@vueuse/core')['useLastChanged']
   const useLocalStorage: typeof import('@vueuse/core')['useLocalStorage']
@@ -410,6 +418,8 @@ declare global {
   const useWindowFocus: typeof import('@vueuse/core')['useWindowFocus']
   const useWindowScroll: typeof import('@vueuse/core')['useWindowScroll']
   const useWindowSize: typeof import('@vueuse/core')['useWindowSize']
+  const wallHm: typeof import('./resources/js/utils/datetime.js')['wallHm']
+  const wallOf: typeof import('./resources/js/utils/datetime.js')['wallOf']
   const watch: typeof import('vue')['watch']
   const watchArray: typeof import('@vueuse/core')['watchArray']
   const watchAtMost: typeof import('@vueuse/core')['watchAtMost']
@@ -427,6 +437,8 @@ declare global {
   const watchWithFilter: typeof import('@vueuse/core')['watchWithFilter']
   const webcryptoSupported: typeof import('./resources/js/utils/webcryptoSigner.js')['webcryptoSupported']
   const whenever: typeof import('@vueuse/core')['whenever']
+  const workplaceZone: typeof import('./resources/js/utils/datetime.js')['workplaceZone']
+  const zoneHint: typeof import('./resources/js/utils/datetime.js')['zoneHint']
 }
 // for type re-export
 declare global {
@@ -444,6 +456,7 @@ declare module 'vue' {
     readonly $guardedApi: UnwrapRef<typeof import('./resources/js/utils/guardedApi.js')['$guardedApi']>
     readonly $platformApi: UnwrapRef<typeof import('./resources/js/utils/platformApi.js')['$platformApi']>
     readonly COOKIE_MAX_AGE_1_YEAR: UnwrapRef<typeof import('./resources/js/utils/constants.js')['COOKIE_MAX_AGE_1_YEAR']>
+    readonly DATA_FORMAT: UnwrapRef<typeof import('./resources/js/utils/dateFieldConfig.js')['DATA_FORMAT']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
     readonly FUNNEL_STEPS: UnwrapRef<typeof import('./resources/js/utils/registrationFunnel.js')['FUNNEL_STEPS']>
     readonly FUNNEL_STORAGE_KEY: UnwrapRef<typeof import('./resources/js/utils/registrationFunnel.js')['FUNNEL_STORAGE_KEY']>
@@ -457,6 +470,7 @@ declare module 'vue' {
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly avatarText: UnwrapRef<typeof import('@core/utils/formatters')['avatarText']>
     readonly betweenValidator: UnwrapRef<typeof import('@core/utils/validators')['betweenValidator']>
+    readonly browserZone: UnwrapRef<typeof import('./resources/js/utils/datetime.js')['browserZone']>
     readonly canonicalPayload: UnwrapRef<typeof import('./resources/js/utils/webcryptoSigner.js')['canonicalPayload']>
     readonly centsToInput: UnwrapRef<typeof import('./resources/js/utils/money.js')['centsToInput']>
     readonly checkVersionOnMount: UnwrapRef<typeof import('./resources/js/utils/versionCheck.js')['checkVersionOnMount']>
@@ -485,6 +499,7 @@ declare module 'vue' {
     readonly createViewerUrl: UnwrapRef<typeof import('./resources/js/utils/pdf.js')['createViewerUrl']>
     readonly currencySymbol: UnwrapRef<typeof import('./resources/js/utils/money.js')['currencySymbol']>
     readonly customRef: UnwrapRef<typeof import('vue')['customRef']>
+    readonly dateFieldConfig: UnwrapRef<typeof import('./resources/js/utils/dateFieldConfig.js')['dateFieldConfig']>
     readonly daysToHundredths: UnwrapRef<typeof import('./resources/js/utils/workUnits.js')['daysToHundredths']>
     readonly debouncedRef: UnwrapRef<typeof import('@vueuse/core')['debouncedRef']>
     readonly debouncedWatch: UnwrapRef<typeof import('@vueuse/core')['debouncedWatch']>
@@ -515,6 +530,8 @@ declare module 'vue' {
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>
+    readonly instantFromWall: UnwrapRef<typeof import('./resources/js/utils/datetime.js')['instantFromWall']>
+    readonly instantHm: UnwrapRef<typeof import('./resources/js/utils/datetime.js')['instantHm']>
     readonly integerValidator: UnwrapRef<typeof import('@core/utils/validators')['integerValidator']>
     readonly invoiceStatusColor: UnwrapRef<typeof import('./resources/js/utils/billing.js')['invoiceStatusColor']>
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
@@ -522,6 +539,7 @@ declare module 'vue' {
     readonly isReactive: UnwrapRef<typeof import('vue')['isReactive']>
     readonly isReadonly: UnwrapRef<typeof import('vue')['isReadonly']>
     readonly isRef: UnwrapRef<typeof import('vue')['isRef']>
+    readonly isoDateBefore: UnwrapRef<typeof import('./resources/js/utils/dateFieldConfig.js')['isoDateBefore']>
     readonly isolateTabParam: UnwrapRef<typeof import('./resources/js/composables/useCompanyNav.js')['isolateTabParam']>
     readonly journeyId: UnwrapRef<typeof import('./resources/js/utils/registrationFunnel.js')['journeyId']>
     readonly kFormatter: UnwrapRef<typeof import('@core/utils/formatters')['kFormatter']>
@@ -538,6 +556,7 @@ declare module 'vue' {
     readonly mapStores: UnwrapRef<typeof import('pinia')['mapStores']>
     readonly mapWritableState: UnwrapRef<typeof import('pinia')['mapWritableState']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
+    readonly nextMonthlyPeriod: UnwrapRef<typeof import('./resources/js/utils/dateFieldConfig.js')['nextMonthlyPeriod']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
     readonly onActivated: UnwrapRef<typeof import('vue')['onActivated']>
     readonly onBeforeMount: UnwrapRef<typeof import('vue')['onBeforeMount']>
@@ -728,6 +747,7 @@ declare module 'vue' {
     readonly useIntersectionObserver: UnwrapRef<typeof import('@vueuse/core')['useIntersectionObserver']>
     readonly useInterval: UnwrapRef<typeof import('@vueuse/core')['useInterval']>
     readonly useIntervalFn: UnwrapRef<typeof import('@vueuse/core')['useIntervalFn']>
+    readonly useJobdomainActivities: UnwrapRef<typeof import('./resources/js/composables/useJobdomainActivities.js')['useJobdomainActivities']>
     readonly useKeyModifier: UnwrapRef<typeof import('@vueuse/core')['useKeyModifier']>
     readonly useLastChanged: UnwrapRef<typeof import('@vueuse/core')['useLastChanged']>
     readonly useLocalStorage: UnwrapRef<typeof import('@vueuse/core')['useLocalStorage']>
@@ -844,6 +864,8 @@ declare module 'vue' {
     readonly useWindowFocus: UnwrapRef<typeof import('@vueuse/core')['useWindowFocus']>
     readonly useWindowScroll: UnwrapRef<typeof import('@vueuse/core')['useWindowScroll']>
     readonly useWindowSize: UnwrapRef<typeof import('@vueuse/core')['useWindowSize']>
+    readonly wallHm: UnwrapRef<typeof import('./resources/js/utils/datetime.js')['wallHm']>
+    readonly wallOf: UnwrapRef<typeof import('./resources/js/utils/datetime.js')['wallOf']>
     readonly watch: UnwrapRef<typeof import('vue')['watch']>
     readonly watchArray: UnwrapRef<typeof import('@vueuse/core')['watchArray']>
     readonly watchAtMost: UnwrapRef<typeof import('@vueuse/core')['watchAtMost']>
@@ -861,5 +883,7 @@ declare module 'vue' {
     readonly watchWithFilter: UnwrapRef<typeof import('@vueuse/core')['watchWithFilter']>
     readonly webcryptoSupported: UnwrapRef<typeof import('./resources/js/utils/webcryptoSigner.js')['webcryptoSupported']>
     readonly whenever: UnwrapRef<typeof import('@vueuse/core')['whenever']>
+    readonly workplaceZone: UnwrapRef<typeof import('./resources/js/utils/datetime.js')['workplaceZone']>
+    readonly zoneHint: UnwrapRef<typeof import('./resources/js/utils/datetime.js')['zoneHint']>
   }
 }

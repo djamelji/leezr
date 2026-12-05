@@ -1,19 +1,19 @@
 {
   "measures": {
     "creer_creneau": {
-      "clicks": 4,
+      "clicks": 6,
       "fields": 1,
       "pages": 0,
       "hscroll": false
     },
     "modifier_creneau": {
-      "clicks": 3,
+      "clicks": 4,
       "fields": 1,
       "pages": 0,
       "hscroll": false
     },
     "dupliquer_creneau": {
-      "clicks": 4,
+      "clicks": 5,
       "fields": 0,
       "pages": 0,
       "hscroll": false
@@ -39,7 +39,7 @@
     "consulter_solde": {
       "clicks": 1,
       "fields": 0,
-      "pages": 0,
+      "pages": 1,
       "hscroll": false
     },
     "identifier_anomalie": {
@@ -50,5 +50,21 @@
     },
     "anomalies_visibles": 0
   },
-  "errors": []
+  "errors": [
+    {
+      "at": "créer créneau",
+      "status": 422,
+      "url": "/api/workforce/planning/shifts"
+    },
+    {
+      "at": "modifier créneau",
+      "status": 422,
+      "url": "/api/workforce/planning/shifts/6640"
+    },
+    {
+      "at": "dupliquer",
+      "status": 422,
+      "url": "/api/workforce/planning/shifts"
+    }
+  ]
 }

@@ -118,7 +118,7 @@
     ]
    },
    "leave": {
-    "landed": "/dashboard",
+    "landed": "/company/403",
     "allowed": false,
     "tabs": []
    },
@@ -237,7 +237,7 @@
     "tabs": []
    },
    "leave": {
-    "landed": "/dashboard",
+    "landed": "/company/403",
     "allowed": false,
     "tabs": []
    },
@@ -258,7 +258,7 @@
     "tabs": []
    },
    "time": {
-    "landed": "/dashboard",
+    "landed": "/company/403",
     "allowed": false,
     "tabs": []
    },
