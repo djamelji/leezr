@@ -171,6 +171,8 @@ class Adr799WorkingTimeFrameworkTest extends TestCase
     // shift à cheval sur minuit ; jours consécutifs à cheval sur deux semaines — un seul moteur.
     public function test_rules_are_controlled_by_the_single_engine(): void
     {
+        // rules take effect "today" : freeze the clock before the shift dates (ADR-934.11 — passed only until 2026-12-03)
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-30 10:00:00'));
         $c = $this->company('C');
         $s = $this->wt($c);
         $s->saveValues(['daily_rest_min_hours' => 12], null); // renforcement : accepté
