@@ -20,6 +20,9 @@ return new class extends Migration
         if (! \Illuminate\Support\Facades\Schema::hasTable('presets')) {
             return;
         }
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('jobdomain_preset_links', 'condition_key')) {
+            return; // ADR-934.10 : the preset code needs the final schema — replayed by 2026_12_31_000016 in the same run
+        }
         foreach (Jobdomain::where('is_active', true)->get() as $jd) {
             if (JobdomainPresetLink::where('jobdomain_key', $jd->key)->where('kind', 'planning')->exists()) {
                 continue;

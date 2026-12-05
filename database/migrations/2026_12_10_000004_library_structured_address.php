@@ -17,6 +17,9 @@ return new class extends Migration
         if (! \Illuminate\Support\Facades\Schema::hasTable('presets')) {
             return;
         }
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('jobdomain_preset_links', 'condition_key')) {
+            return; // ADR-934.10 : the preset code needs the final schema — replayed by 2026_12_31_000016 in the same run
+        }
         $families = Preset::where('kind', 'catalog')->where('status', 'published')->get()->unique('family_key');
         foreach ($families as $published) {
             $content = (array) $published->content;
