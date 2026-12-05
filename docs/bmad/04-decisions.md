@@ -32086,3 +32086,9 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - `ssl-ops-dev.sh` restored to its read-only SSL check.
 - `WorkforcePlanningRulesTest::test_night_work_is_flagged_when_window_configured` : date-dependent (window effective "today", shift dated 2026-12-01) → clock frozen at 2026-11-30.
 - Out of scope, flagged : the other-domain mailbox on the same ISPConfig ; local `sshpass` copies of S1 (dead now) to purge.
+
+**ADR-934.9 (2026-12-05) — PROD promotion : preflight refusal, accounts locked, automatic deploy.**
+- First automatic PROD run (main = f2364152) : `deploy:preflight` REFUSED (8 accounts accepting a public password : 3 Platform, 5 demo company users `@leezr.test`) — release removed, PROD untouched. This was a live exposure of leezr.com.
+- One-off through the existing `ssl-ops` channel : the ADR-833 tool on `c1leezr` with `--allow-production` and the EXACT preflight list (`platform_users:1,2,3`, `users:1-5`) : backup + export of the rows (server only), rolled-back simulation green, applied, re-check 0 exposed. Nothing else written ; no account or company deleted.
+- Platform access on PROD : the three Platform accounts are locked (no private-password Platform account existed) ; the owner reopens access with « mot de passe oublié » on the Platform login (reset e-mail to the Platform mailbox, whose new password the owner holds).
+- `ssl-ops-dev.sh` restored to its read-only SSL check ; `main` promoted again, PROD deployed by the historical pipeline.
