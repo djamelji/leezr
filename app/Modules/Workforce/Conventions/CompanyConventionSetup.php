@@ -36,11 +36,13 @@ final class CompanyConventionSetup
 
     private static function confirm(Company $company, ?int $conventionId, ?string $scope, ?int $actorId): void
     {
-        $cc = $conventionId !== null ? ConventionCollective::query()->active()->forMarket((string) $company->market_key)->find($conventionId) : null;
+        // ADR-938 : any real convention of the market in force (imported official conventions are not « active »)
+        $cc = $conventionId !== null ? ConventionCollective::query()->forMarket((string) $company->market_key)
+            ->where(fn ($w) => $w->whereNull('effective_until')->orWhereDate('effective_until', '>=', now()))->find($conventionId) : null;
         if ($conventionId !== null && ($cc === null || ! Sources\ConventionIdcc::isConvention((string) $cc->idcc))) {
             throw ValidationException::withMessages(['convention_collective_id' => __('validation.exists', ['attribute' => 'convention'])]);
         }
-        if ((int) $company->default_convention_collective_id !== (int) $conventionId || $company->convention_confirmed_at === null) {
+        if ((int) $company->default_convention_collective_id !== (int) $conventionId || $company->convention_confirmed_at === null) { // « to justify » stays unconfirmed (ADR-938)
             (new WorkingTimeSetupService($company))->confirmConvention($conventionId, $actorId, null, strict: false); // ADR-938
         }
         $company->refresh()->forceFill(['convention_scope' => $conventionId !== null && $scope ? mb_substr($scope, 0, 60) : null])->save();

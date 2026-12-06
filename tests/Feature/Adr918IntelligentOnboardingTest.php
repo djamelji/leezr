@@ -45,6 +45,8 @@ class Adr918IntelligentOnboardingTest extends TestCase
         \App\Core\Modules\Setup\PendingModuleAccess::flush();
         \App\Core\Modules\ModuleRegistry::clearCache();
         config(['conventions.registry.enabled' => true]);
+        // ADR-938 : the trade declares its activity (warehousing), on which the transport convention is observed : a real proposal
+        \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['activity_codes' => ['FR' => ['52.10B']]]);
         $this->app->instance(CompanyRegistry::class, new CompanyRegistry('https://registry.test', 0));
         Http::preventStrayRequests();
         Http::fake(['https://api.pwnedpasswords.com/*' => Http::response(''), // password policy check of the signup

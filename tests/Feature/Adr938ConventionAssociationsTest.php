@@ -181,6 +181,23 @@ class Adr938ConventionAssociationsTest extends TestCase
         $this->actingAs($this->owner)->withHeaders($h)->postJson('/api/workforce/establishments', ['name' => 'Dépôt', 'convention_collective_id' => $this->cc['1501']->id])->assertStatus(422);
     }
 
+    public function test_a_signup_choice_outside_the_proposals_is_recorded_to_justify_never_confirmed(): void
+    {
+        $this->co->update(['naf_code' => '49.41B']);
+        \App\Modules\Workforce\Conventions\CompanyConventionSetup::forExisting($this->co->fresh(), $this->cc['1501']->id, null, null); // inactive, outside proposals
+        $co = $this->co->fresh();
+        $this->assertSame($this->cc['1501']->id, $co->default_convention_collective_id);
+        $this->assertNull($co->convention_confirmed_at, 'to justify : never confirmed automatically');
+        $this->assertSame('other_unjustified', $co->convention_basis['origin']);
+        $this->assertNull(ApplicableConvention::resolve($co, null)['id']);
+        \App\Modules\Workforce\Conventions\CompanyConventionSetup::forExisting($this->co->fresh(), $this->cc['16']->id, null, null); // a proposal (inactive : imported)
+        $this->assertNotNull($this->co->fresh()->convention_confirmed_at);
+        // contract form selector : proposals + confirmed only
+        $ids = array_column($this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->co->id])->getJson('/api/workforce/conventions')->assertOk()->json(), 'idcc');
+        $this->assertContains('16', $ids);
+        $this->assertNotContains('3248', $ids);
+    }
+
     public function test_an_unconfirmed_company_convention_is_never_applied(): void
     {
         $this->co->forceFill(['default_convention_collective_id' => $this->cc['3248']->id, 'convention_confirmed_at' => null])->save();

@@ -152,10 +152,13 @@ final class WorkingTimeSetupService
             $basis['activity_code'] = $this->company->naf_code;
             $basis['at'] = now()->toIso8601String();
         }
-        $this->company->forceFill(['default_convention_collective_id' => $conventionId, 'convention_confirmed_at' => now(), 'convention_confirmed_by' => $actorId,
+        // ADR-938 : a choice outside the proposals without justification (signup) is RECORDED, never confirmed — so never
+        // applied (ApplicableConvention) until the company confirms it in its settings with a justification
+        $toJustify = ($basis['origin'] ?? null) === 'other_unjustified';
+        $this->company->forceFill(['default_convention_collective_id' => $conventionId, 'convention_confirmed_at' => $toJustify ? null : now(), 'convention_confirmed_by' => $toJustify ? null : $actorId,
             'convention_justification' => $conventionId !== null ? (trim((string) $justification) ?: null) : null, 'convention_basis' => $basis])->save();
         app(AuditLogger::class)->logCompany($this->company->id, 'workforce.convention_confirmed', 'company', (string) $this->company->id,
-            ['actorId' => $actorId, 'metadata' => ['convention_collective_id' => $conventionId, 'origin' => $basis['origin'] ?? 'none']]);
+            ['actorId' => $actorId, 'metadata' => ['convention_collective_id' => $conventionId, 'origin' => $basis['origin'] ?? 'none', 'confirmed' => ! $toJustify]]);
 
         return $this->framework();
     }

@@ -156,7 +156,11 @@ class ContractController extends Controller
 
     public function conventions(Request $request): JsonResponse
     {
-        $conventions = ConventionCollective::active()
+        // ADR-938 : the trade's proposals for the company (+ its confirmed one) — never the generic list of the market
+        $company = $request->attributes->get('company');
+        $ids = collect(app(\App\Modules\Workforce\Conventions\ConventionDiscovery::class)->forCompany($company)['candidates'])->pluck('id')
+            ->merge(array_filter([$company->convention_confirmed_at ? $company->default_convention_collective_id : null]))->all();
+        $conventions = ConventionCollective::query()->whereIn('id', $ids)
             ->orderBy('short_name')
             ->get(['id', 'idcc', 'short_name', 'full_name']);
 
