@@ -170,8 +170,6 @@ const openDeparture = mode => {
 }
 // ADR-940 : items other modules still hold after the end date — to regularise, nothing was removed
 const impactLines = computed(() => {
-  const i = store.data?.departure_impacts || {}
-
   const pending = situation.value?.situation === 'departing'
     ? (departure.value?.validations || []).filter(v => !v.done).map(v => t('people.departure.pendingValidation', { what: t(`departureAssistant.validation.${v.key}`) }))
     : []
@@ -185,9 +183,22 @@ const impactLines = computed(() => {
     xs.to_transmit ? t('people.departure.settlement.toTransmit', { n: xs.to_transmit }) : null,
   ].filter(Boolean) : []
 
+  // ADR-943 : documents still to hand over — a follow-up obligation, never a condition of the departure
+  const xd = store.data?.exit_documents
+  const papers = xd && xd.total - xd.handed_over > 0 ? [t('people.departure.documentsToHand', { n: xd.total - xd.handed_over })] : []
+
   return [
     ...pending,
     ...money,
+    ...papers,
+    ...operationalLines.value,
+  ].filter(Boolean)
+})
+// what other modules still hold after the end date (the journey's « follow-up », apart from the money and the papers)
+const operationalLines = computed(() => {
+  const i = store.data?.departure_impacts || {}
+
+  return [
     i.shifts_after?.count && !departure.value?.cancel_future_shifts ? t('people.departure.impacts.shifts', { n: i.shifts_after.count }) : null,
     i.shifts_after?.count && departure.value?.cancel_future_shifts ? t('people.departure.impacts.shiftsWillCancel', { n: i.shifts_after.count }) : null,
     i.leave_after?.count ? t('people.departure.impacts.leave', { n: i.leave_after.count }) : null,
@@ -298,6 +309,20 @@ const menuActions = computed(() => [
     ? { id: 'terminate', label: t('people.departure.prepare'), icon: 'tabler-user-off', danger: true, handler: () => openDeparture('schedule') } : null,
 ].filter(Boolean))
 
+// ADR-943 : where the financial items stand, in one word for the journey button
+const settlementState = computed(() => {
+  const xs = store.data?.exit_settlement
+  if (!xs) return t('people.departure.journey.toPrepare')
+  const open = (xs.not_computable || 0) + (xs.to_check || 0) + (xs.computed || 0)
+
+  return open ? t('people.departure.journey.open', { n: open }) : (xs.to_transmit ? t('people.departure.journey.toTransmit', { n: xs.to_transmit }) : t('people.departure.journey.done'))
+})
+const openHistory = async () => {
+  currentTab.value = 'overview'
+  historyOpened.value = ['history']
+  await nextTick()
+  document.getElementById('person-section-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 const onDepartureSaved = async mode => {
   toast(t(mode === 'correct' ? 'people.departure.corrected' : 'people.departure.scheduled'), 'success')
   await reload()
@@ -624,16 +649,56 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
           v-if="situation.situation === 'departing' && departure?.access_policy === 'keep_until'"
           class="d-block text-body-2"
         >{{ t('people.departure.accessUntil', { date: fmtDate(departure.access_until) }) }}</span>
-        <VBtn
+        <!-- ADR-943 : one exit journey — departure → financial items → documents → finalisation (+ history) -->
+        <div
           v-if="store.can.open_settlement"
-          size="small"
-          variant="tonal"
-          class="mt-2"
-          data-test="person-open-settlement"
-          @click="openDeparture('settlement')"
+          class="d-flex flex-wrap gap-2 mt-2"
+          data-test="person-exit-journey"
         >
-          {{ t('exitSettlement.open') }}
-        </VBtn>
+          <VBtn
+            size="small"
+            variant="tonal"
+            prepend-icon="tabler-receipt"
+            data-test="person-open-settlement"
+            @click="openDeparture('settlement')"
+          >
+            {{ t('people.departure.journey.settlement', { state: settlementState }) }}
+          </VBtn>
+          <VBtn
+            size="small"
+            variant="tonal"
+            prepend-icon="tabler-file-certificate"
+            data-test="person-open-documents"
+            @click="openDeparture('documents')"
+          >
+            {{ t('people.departure.journey.documents', { handed: store.data?.exit_documents?.handed_over || 0, total: store.data?.exit_documents?.total || 3 }) }}
+          </VBtn>
+          <VBtn
+            size="small"
+            variant="tonal"
+            prepend-icon="tabler-flag-check"
+            data-test="person-open-finalize"
+            @click="openDeparture('finalize')"
+          >
+            {{ t('people.departure.journey.finalize') }}
+          </VBtn>
+          <VBtn
+            v-if="has('history')"
+            size="small"
+            variant="text"
+            prepend-icon="tabler-history"
+            data-test="person-open-history"
+            @click="openHistory"
+          >
+            {{ t('people.departure.journey.history') }}
+          </VBtn>
+        </div>
+        <div
+          v-if="impactLines.length"
+          class="text-body-2 font-weight-medium mt-2"
+        >
+          {{ t('people.departure.remaining') }}
+        </div>
         <ul
           v-if="impactLines.length"
           class="text-body-2 mt-1 ps-4"
@@ -1072,8 +1137,10 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
         :mode="departureMode"
         :departure="departure"
         :owner-successors="ownerSuccessors"
+        :progress="{ situation, settlement: store.data?.exit_settlement, documents: store.data?.exit_documents, followUps: operationalLines, canChange: store.can.change_departure }"
         @saved="onDepartureSaved"
         @settlement-changed="reload"
+        @change-departure="openDeparture('correct')"
       />
 
       <!-- ADR-940 : cancel a planned departure (reason kept in the history) -->

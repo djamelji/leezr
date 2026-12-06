@@ -45,6 +45,8 @@ class PersonalSpaceReadModel
             'planning' => $activeEmployee && ModuleGate::isActive($company, 'workforce_planning'),
             'leave' => $activeEmployee && ModuleGate::isActive($company, 'workforce_leave'),
             'hr_documents' => $activeEmployee && ModuleGate::isActive($company, 'workforce_documents'),
+            // ADR-943 : a former employee (personal access) still reads HER HR documents — the exit documents first
+            'exit_documents' => $employee && $employee->status === Employee::STATUS_TERMINATED && ModuleGate::isActive($company, 'workforce_documents'),
         ];
 
         return [

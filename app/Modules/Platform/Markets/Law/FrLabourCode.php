@@ -246,6 +246,29 @@ final class FrLabourCode
                 return $a && $b && $c ? [['minimum' => 'dismissal_indemnity_legal', 'end_not_before' => 'day_after_homologation', 'retraction_days' => $n($c[1])],
                     ['L1237-13' => $b[0]]] : null;
             }, ['minimum' => 'floor'], 'cents', 'Rupture conventionnelle homologuée ; indemnité spécifique au moins égale à l\'indemnité légale de licenciement.', ['Indemnité conventionnelle de licenciement plus favorable (ANI)'], ['end_of_contract']),
+
+            // ADR-943 — the compulsory rest earned beyond the overtime quota and not taken at the end of the contract : paid as salary
+            self::def('compensatory_rest_indemnity', ['D3121-23'], function ($t) {
+                $a = self::match($t['D3121-23'], '/dont le contrat de travail prend fin avant qu\'il ait pu bénéficier de la contrepartie obligatoire en repos à laquelle il a droit .{0,120}?reçoit une indemnité en espèces dont le montant correspond à ses droits acquis/');
+                $b = self::match($t['D3121-23'], '/Cette indemnité a le caractère de salaire/');
+
+                return $a && $b ? [['basis' => 'acquired_rest_not_taken', 'nature' => 'salary'], ['D3121-23' => $a[0]]] : null;
+            }, ['basis' => 'public_order'], 'hours', 'Contrepartie obligatoire en repos acquise (au-delà du contingent annuel) et non prise à la fin du contrat.', [], ['end_of_contract']),
+
+            // ADR-943 (ADR-937 P3) — the documents handed at the end of the contract and what the law says they contain
+            self::def('exit_documents', ['L1234-19', 'D1234-6', 'L1234-20', 'D1234-7', 'R1234-9'], function ($t) use ($n) {
+                $a = self::match($t['L1234-19'], '/A l\'expiration du contrat de travail, l\'employeur délivre au salarié un certificat/');
+                $b = self::match($t['D1234-6'], '/contient exclusivement les mentions suivantes : 1° La date d\'entrée du salarié et celle de sa sortie ; 2° La nature de l\'emploi ou des emplois successivement occupés et les périodes pendant lesquelles ces emplois ont été tenus/');
+                $c = self::match($t['L1234-20'], '/fait l\'inventaire des sommes versées au salarié lors de la rupture du contrat de travail\. Le reçu pour solde de tout compte peut être dénoncé dans les ([a-zà-ü\- ]+?) mois qui suivent sa signature/');
+                $d = self::match($t['D1234-7'], '/est établi en (double) exemplaire\. Mention en est faite sur le reçu/');
+                $e = self::match($t['R1234-9'], '/Les employeurs d\'au moins ([a-zà-ü\- ]+?) salariés effectuent cette transmission à l\'opérateur France Travail par voie électronique/');
+
+                return $a && $b && $c && $d && $e ? [[
+                    'work_certificate' => ['mentions' => ['entry_date', 'exit_date', 'jobs_and_periods'], 'exclusive' => true],
+                    'settlement_receipt' => ['content' => 'sums_paid', 'denunciation_months' => $n($c[1]), 'copies' => 2],
+                    'unemployment_certificate' => ['deliver_to_employee' => true, 'transmit_to_france_travail' => true, 'electronic_from_headcount' => $n($e[1])],
+                ], ['L1234-19' => $a[0], 'D1234-6' => $b[0], 'L1234-20' => $c[0], 'D1234-7' => $d[0], 'R1234-9' => $e[0]]] : null;
+            }, ['work_certificate' => 'public_order'], 'documents', 'À l\'expiration du contrat : certificat de travail, reçu pour solde de tout compte (inventaire des sommes versées), attestation pour France Travail.', [], ['end_of_contract']),
         ];
     }
 

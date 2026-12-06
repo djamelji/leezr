@@ -10,6 +10,7 @@ import AppSectionNavigation from '@/core/components/AppSectionNavigation.vue'
 import AccountSettingsDocuments from '@/views/pages/account-settings/AccountSettingsDocuments.vue'
 import MyPayslips from '@/views/pages/my-space/MyPayslips.vue'
 import MySignatures from '@/views/pages/my-space/MySignatures.vue'
+import MyExitDocuments from '@/views/pages/my-space/MyExitDocuments.vue'
 import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
 import { useAuthStore } from '@/core/stores/auth'
 import { $api } from '@/utils/api'
@@ -27,6 +28,7 @@ const TABS = [
   { value: 'documents', icon: 'tabler-file-text', cap: 'documents' },
   { value: 'payslips', icon: 'tabler-receipt', cap: 'payslips' },
   { value: 'signatures', icon: 'tabler-writing-sign', cap: 'signatures' },
+  { value: 'exit-documents', icon: 'tabler-file-certificate', cap: 'exit_documents' }, // ADR-943 : a former employee's HR documents
 ]
 const sections = computed(() => TABS.filter(x => space.can(x.cap)).map(x => ({ value: x.value, icon: x.icon, label: t(`mySpace.tabs.${x.value}`), short: t(`mySpace.tabsShort.${x.value}`) }))) // ADR-862 (A2) : whole phone labels
 const currentTab = computed({
@@ -75,6 +77,7 @@ const entries = computed(() => {
     { key: 'payslips', cap: 'payslips', icon: 'tabler-receipt', color: 'primary', to: toTab('payslips'), badge: 0, info: c.payslips },
     { key: 'signatures', cap: 'signatures', icon: 'tabler-writing-sign', color: 'info', to: toTab('signatures'), badge: c.signatures_to_sign },
     { key: 'activity', cap: 'employment', icon: 'tabler-calendar-time', color: 'success', to: { name: 'company-workforce-me' } },
+    { key: 'exitDocuments', cap: 'exit_documents', icon: 'tabler-file-certificate', color: 'success', to: toTab('exit-documents') }, // ADR-943
     { key: 'profile', cap: 'profile', icon: 'tabler-user', color: 'secondary', to: { name: 'account-settings-tab', params: { tab: 'account' } } },
     { key: 'security', cap: 'profile', icon: 'tabler-lock', color: 'secondary', to: { name: 'account-settings-tab', params: { tab: 'security' } } },
   ]
@@ -223,6 +226,10 @@ const activityHint = computed(() => {
 
       <VCard v-else-if="activeTab === 'signatures'">
         <VCardText><MySignatures /></VCardText>
+      </VCard>
+
+      <VCard v-else-if="activeTab === 'exit-documents'">
+        <VCardText><MyExitDocuments /></VCardText>
       </VCard>
     </template>
   </div>

@@ -54,7 +54,7 @@ final class CountingRules
         $status = $m->effectiveReviewStatus();
 
         return ['usable' => $status === 'validated', 'value' => $m->value, 'status' => $status, 'layer' => 'market', 'reference' => $m->reference,
-            'effective_from' => $m->effective_from?->toDateString()];
+            'effective_from' => $m->effective_from?->toDateString(), 'source' => $m->source]; // ADR-943 : a recipe fixture is shown as such
     }
 
     private static function equivalence(Company $company, ?EmploymentContract $contract, string $date): ?array

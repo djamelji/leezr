@@ -100,6 +100,17 @@ class DocumentTypeCatalog
                     'accepted_types' => ['pdf'],
                 ],
             ],
+            // ADR-943 — the official France Travail employer certificate (made in the DSN / the employer space), attached at the exit
+            [
+                'code' => 'france_travail_certificate',
+                'label' => 'France Travail employer certificate',
+                'scope' => DocumentType::SCOPE_COMPANY_USER,
+                'validation_rules' => [
+                    'applicable_markets' => ['FR'],
+                    'max_file_size_mb' => 10,
+                    'accepted_types' => ['pdf'],
+                ],
+            ],
 
             // ─── Company-scope documents ────────────────────────
             [

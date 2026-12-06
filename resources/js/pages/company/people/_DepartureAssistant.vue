@@ -4,17 +4,21 @@
 // Sub-component of the person file — no definePage. The server re-checks everything (motif rules, notice, owner).
 import AppStepper from '@core/components/AppStepper.vue'
 import ExitSettlementTable from './_ExitSettlementTable.vue'
+import ExitDocumentsPanel from './_ExitDocumentsPanel.vue'
 import { $api } from '@/utils/api'
 import { displayLocale } from '@/utils/datetime'
 
 const props = defineProps({
   isDialogVisible: { type: Boolean, default: false },
   employeeId: { type: Number, default: null },
-  mode: { type: String, default: 'schedule' }, // schedule | correct | settlement (ADR-942 : the settlement alone)
+  // schedule | correct : the preparation (ADR-941) ; ADR-943 : the exit journey once recorded, opened at a step —
+  // journey (the departure) | settlement (financial items) | documents (exit documents) | finalize
+  mode: { type: String, default: 'schedule' },
+  progress: { type: Object, default: null }, // ADR-943 : { situation, settlement (counts), documents (counts), followUps }
   departure: { type: Object, default: null },
   ownerSuccessors: { type: Array, default: null },
 })
-const emit = defineEmits(['update:isDialogVisible', 'saved', 'settlement-changed'])
+const emit = defineEmits(['update:isDialogVisible', 'saved', 'settlement-changed', 'change-departure'])
 const { t } = useI18n()
 
 const KINDS = ['resignation', 'dismissal', 'end_of_fixed_term', 'conventional_break', 'trial_period_end', 'retirement', 'other']
@@ -27,7 +31,10 @@ const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
 
-const items = computed(() => ['motif', 'regularise', 'finance', 'summary'].map(k => ({ title: t(`departureAssistant.steps.${k}`) }))) // titles only : the four steps fit the dialog
+const JOURNEY = { journey: 0, settlement: 1, documents: 2, finalize: 3 }
+const isJourney = computed(() => props.mode in JOURNEY) // ADR-943 : one journey — departure → financial items → documents → finalisation
+const items = computed(() => (isJourney.value ? ['departure', 'finance', 'documents', 'finalize'].map(k => ({ title: t(`departureAssistant.journey.short.${k}`) }))
+  : ['motif', 'regularise', 'finance', 'summary'].map(k => ({ title: t(`departureAssistant.steps.${k}`) })))) // titles only : the four steps fit the dialog
 const fields = computed(() => preview.value?.fields || {})
 const fmt = d => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(displayLocale()) : '—')
 const dayAfter = d => { if (!d) return null; const x = new Date(`${d}T00:00:00`); x.setDate(x.getDate() + 1)
@@ -38,7 +45,7 @@ const money = (cents, cur) => (cents == null ? '—' : new Intl.NumberFormat(dis
 watch(() => props.isDialogVisible, open => {
   if (!open) return
   error.value = ''
-  step.value = props.mode === 'settlement' ? 2 : 0
+  step.value = isJourney.value ? JOURNEY[props.mode] : 0
   const d = props.departure || {}
   form.value = props.mode === 'correct'
     ? { ...blank(), ...Object.fromEntries(Object.entries({ ...d, ...(d.details || {}) }).filter(([k]) => k in blank()).map(([k, v]) => [k, v ?? ''])) }
@@ -51,7 +58,7 @@ let timer = null
 watch(() => [form.value.end_kind, form.value.termination_date, form.value.notified_at], () => { clearTimeout(timer); timer = setTimeout(load, 300) })
 
 async function load() {
-  if (!props.employeeId || props.mode === 'settlement') return
+  if (!props.employeeId || isJourney.value) return
   loading.value = true
   try {
     const q = new URLSearchParams(Object.entries({ end_kind: form.value.end_kind, termination_date: form.value.termination_date, notified_at: form.value.notified_at }).filter(([, v]) => v))
@@ -89,6 +96,27 @@ const impactLines = computed(() => {
     { key: 'drafts', n: i.draft_contracts || 0, icon: 'tabler-file-text' },
   ]
 })
+// ADR-943 — « Finaliser la sortie » : what is done and what remains ; the documents still to hand over are a follow-up
+// obligation, never a condition of the HR situation (the departure applies at its date)
+const checklist = computed(() => {
+  const p = props.progress || {}
+  const xs = p.settlement || {}
+  const docs = p.documents || {}
+  const open = (xs.not_computable || 0) + (xs.to_check || 0) + (xs.computed || 0)
+  const former = p.situation?.situation === 'former'
+
+  return [
+    { key: 'departure', done: true, title: t('departureAssistant.journey.departure'), text: former ? t('departureAssistant.journey.applied', { date: fmt(props.departure?.termination_date) }) : t('departureAssistant.journey.scheduled', { date: fmt(dayAfter(props.departure?.termination_date)) }) },
+    { key: 'finance', done: open === 0 && !(xs.to_transmit || 0), title: t('departureAssistant.journey.finance'),
+      text: open || xs.to_transmit ? t('departureAssistant.journey.financeOpen', { open, transmit: xs.to_transmit || 0 }) : t('departureAssistant.journey.financeDone', { n: xs.transmitted || 0 }) },
+    { key: 'documents', done: !!docs.total && docs.handed_over === docs.total, title: t('departureAssistant.journey.documents'),
+      text: t('departureAssistant.journey.documentsLine', { handed: docs.handed_over || 0, total: docs.total || 0 }) },
+    { key: 'access', done: true, title: t('departureAssistant.journey.access'),
+      text: props.departure?.access_policy === 'keep_until' ? t('departureAssistant.summary.accessKept', { date: fmt(props.departure?.access_until) }) : t('departureAssistant.summary.accessClosed') },
+    ...(p.followUps || []).map((f, i) => ({ key: `follow-${i}`, done: false, title: t('departureAssistant.journey.followUp'), text: f })),
+  ]
+})
+const finalized = computed(() => checklist.value.every(c => c.done) && props.progress?.situation?.situation === 'former')
 const pendingValidations = computed(() => (preview.value?.validations || []).filter(v => !v.done || v.key === 'final_pay'))
 
 async function save() {
@@ -121,7 +149,7 @@ async function save() {
   >
     <VCard data-test="departure-assistant">
       <VCardItem>
-        <VCardTitle>{{ t(mode === 'settlement' ? 'exitSettlement.title' : (mode === 'correct' ? 'people.departure.change' : 'people.departure.prepare')) }}</VCardTitle>
+        <VCardTitle>{{ t(isJourney ? 'departureAssistant.journey.title' : (mode === 'correct' ? 'people.departure.change' : 'people.departure.prepare')) }}</VCardTitle>
         <template #append>
           <VBtn
             icon
@@ -135,13 +163,14 @@ async function save() {
         </template>
       </VCardItem>
       <VCardText>
-        <template v-if="mode !== 'settlement'">
+        <template v-if="true">
           <AppStepper
             v-if="!$vuetify.display.xs"
             v-model:current-step="step"
             :items="items"
-            :is-active-step-valid="stepValid"
+            :is-active-step-valid="isJourney ? undefined : stepValid"
             class="mb-6"
+            data-test="departure-stepper"
           />
           <div
             v-else
@@ -164,6 +193,97 @@ async function save() {
         </template>
 
         <!-- 1. Motif et dates -->
+        <!-- ADR-943 : the exit journey (the departure is recorded) -->
+        <template v-if="isJourney">
+          <div
+            v-if="step === 0"
+            data-test="journey-step-departure"
+          >
+            <VList density="compact">
+              <VListItem prepend-icon="tabler-calendar">
+                <VListItemTitle class="text-wrap">
+                  {{ t('departureAssistant.summary.kind', { kind: t(`departureAssistant.kind.${departure?.end_kind || 'other'}`) }) }}
+                </VListItemTitle>
+              </VListItem>
+              <VListItem prepend-icon="tabler-calendar-check">
+                <VListItemTitle class="text-wrap">
+                  {{ t('departureAssistant.summary.dates', { last: fmt(departure?.termination_date), effect: fmt(dayAfter(departure?.termination_date)) }) }}
+                </VListItemTitle>
+              </VListItem>
+              <VListItem
+                v-if="departure?.notice?.required_end"
+                prepend-icon="tabler-hourglass"
+              >
+                <VListItemTitle class="text-wrap">
+                  {{ t('departureAssistant.journey.notice', { end: fmt(departure.notice.required_end), decision: departure.notice_decision ? t(`departureAssistant.journey.decision.${departure.notice_decision}`) : t('departureAssistant.journey.decision.worked') }) }}
+                </VListItemTitle>
+              </VListItem>
+              <VListItem prepend-icon="tabler-key">
+                <VListItemTitle class="text-wrap">
+                  {{ departure?.access_policy === 'keep_until' ? t('departureAssistant.summary.accessKept', { date: fmt(departure.access_until) }) : t('departureAssistant.summary.accessClosed') }}
+                </VListItemTitle>
+              </VListItem>
+            </VList>
+            <VBtn
+              v-if="progress?.canChange"
+              variant="tonal"
+              size="small"
+              class="mt-2"
+              data-test="journey-change-departure"
+              @click="emit('change-departure')"
+            >
+              {{ t('people.departure.change') }}
+            </VBtn>
+          </div>
+          <ExitSettlementTable
+            v-else-if="step === 1"
+            :employee-id="employeeId"
+            @changed="emit('settlement-changed')"
+          />
+          <ExitDocumentsPanel
+            v-else-if="step === 2"
+            :employee-id="employeeId"
+            @changed="emit('settlement-changed')"
+          />
+          <div
+            v-else
+            data-test="journey-step-finalize"
+          >
+            <VAlert
+              :type="finalized ? 'success' : 'info'"
+              variant="tonal"
+              density="compact"
+              class="mb-3"
+              data-test="journey-final-state"
+            >
+              {{ finalized ? t('departureAssistant.journey.finalized') : t('departureAssistant.journey.remaining', { n: checklist.filter(c => !c.done).length }) }}
+            </VAlert>
+            <VList density="compact">
+              <VListItem
+                v-for="c in checklist"
+                :key="c.key"
+                :data-test="`journey-check-${c.key}`"
+              >
+                <template #prepend>
+                  <VIcon
+                    :icon="c.done ? 'tabler-circle-check' : 'tabler-circle-dashed'"
+                    :color="c.done ? 'success' : 'warning'"
+                  />
+                </template>
+                <VListItemTitle class="text-wrap">
+                  {{ c.title }}
+                </VListItemTitle>
+                <VListItemSubtitle class="text-wrap">
+                  {{ c.text }}
+                </VListItemSubtitle>
+              </VListItem>
+            </VList>
+            <p class="text-body-2 text-medium-emphasis mt-2">
+              {{ t('departureAssistant.journey.followUpHint') }}
+            </p>
+          </div>
+        </template>
+        <template v-else>
         <div
           v-if="step === 0"
           data-test="departure-step-motif"
@@ -424,6 +544,7 @@ async function save() {
           </p>
         </div>
 
+        </template>
         <p
           v-if="error"
           class="text-error text-body-2 mt-3"
@@ -434,15 +555,25 @@ async function save() {
       </VCardText>
       <VCardActions>
         <VBtn
-          v-if="step > 0 && mode !== 'settlement'"
+          v-if="step > 0"
           variant="text"
+          data-test="departure-back"
           @click="step--"
         >
           {{ t('common.back') }}
         </VBtn>
         <VSpacer />
         <VBtn
-          v-if="mode === 'settlement'"
+          v-if="isJourney && step < 3"
+          color="primary"
+          variant="tonal"
+          data-test="journey-next"
+          @click="step++"
+        >
+          {{ t('common.next') }}
+        </VBtn>
+        <VBtn
+          v-if="isJourney"
           color="primary"
           data-test="departure-close"
           @click="emit('update:isDialogVisible', false)"

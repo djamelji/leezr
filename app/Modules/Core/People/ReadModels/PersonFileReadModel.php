@@ -175,6 +175,9 @@ class PersonFileReadModel
             // ADR-942 : where the settlement stands (counts only : no amount here)
             'exit_settlement' => $employee && $can['edit_hr'] && ! empty($employee->metadata['departure']['termination_date'])
                 ? (app(\App\Modules\Workforce\Departures\Settlement\ExitSettlementService::class)->present(app(\App\Modules\Workforce\Departures\Settlement\ExitSettlementService::class)->settlement($employee), false)['counts'] ?? null) : null,
+            // ADR-943 : where the exit documents stand (states only : no content)
+            'exit_documents' => $employee && $can['edit_hr'] && ! empty($employee->metadata['departure']['termination_date'])
+                ? (app(\App\Modules\Workforce\Departures\Documents\ExitDocumentService::class)->overview($company, $employee, false)['counts'] ?? null) : null,
             'employment_history' => $employee && $can['view_hr'] ? array_map(fn ($p) => array_intersect_key((array) $p, array_flip(['hire_date', 'termination_date'])), (array) ($employee->metadata['employment_history'] ?? [])) : [],
             'can' => $can + (function () use ($employee, $can) {
                 $s = $employee && $can['edit_hr'] ? \App\Core\Workforce\EmploymentSituation::of($employee)['situation'] : null;

@@ -22,8 +22,17 @@ const reopenDialog = ref({ open: false, key: '', reason: '' })
 
 // what an HR person can enter for a missing datum (never a rule : rules are validated by the Leezr legal reviewer)
 const INPUT_FOR = { reference_monthly_pay: 'reference_monthly_pay', leave_reference_gross: 'leave_reference_gross', maintained_pay: 'maintained_pay',
-  total_gross_paid: 'total_gross_paid', agreed_indemnity: 'agreed_indemnity', fixed_term_exception: 'fixed_term_exception' }
+  total_gross_paid: 'total_gross_paid', agreed_indemnity: 'agreed_indemnity', fixed_term_exception: 'fixed_term_exception',
+  // ADR-943
+  proration_method: 'proration_method', leave_reference_gross_previous: 'leave_reference_gross_previous', notice_requester: 'notice_requester',
+  suspensions_in_amount: 'suspensions_in_amount', compensatory_rest_taken_minutes: 'compensatory_rest_taken_minutes', hourly_rate: 'hourly_rate' }
 const EXCEPTIONS = ['none', 'refused_cdi', 'followed_by_cdi', 'seasonal_or_usage', 'student_holidays', 'early_end_employee_misconduct_force_majeure']
+// ADR-943 : the inputs an item is computed from — an entered one can be corrected (reasoned, history kept) until validation
+const ITEM_INPUTS = { paid_leave_indemnity: ['leave_reference_gross', 'leave_reference_gross_previous', 'maintained_pay'], exit_month_proration: ['proration_method'],
+  notice_indemnity: ['proration_method', 'notice_requester'], dismissal_indemnity: ['reference_monthly_pay', 'suspensions_in_amount'], end_of_fixed_term_indemnity: ['fixed_term_exception', 'total_gross_paid'],
+  conventional_break_indemnity: ['agreed_indemnity'], compensatory_rest: ['compensatory_rest_taken_minutes', 'hourly_rate'] }
+const correctable = item => (can.value.edit && item.state !== 'validated' ? (ITEM_INPUTS[item.key] || []).filter(k => data.value?.inputs?.[k]) : [])
+const ENUM_INPUTS = { proration_method: ['calendar_days', 'working_days', 'workable_days'], notice_requester: ['employer', 'employee'], suspensions_in_amount: ['exclude', 'include'] }
 const STATE_COLOR = { computed: 'info', validated: 'success', to_check: 'warning', not_computable: 'error', in_payroll: 'secondary', not_due: 'default' }
 
 const money = c => (c == null ? '—' : new Intl.NumberFormat(displayLocale(), { style: 'currency', currency: 'EUR' }).format(c / 100))
@@ -61,7 +70,8 @@ const submitInput = async () => {
   const d = inputDialog.value
   let value = d.value
   if (d.key === 'reference_monthly_pay') value = d.values.split(/[\s;]+/).filter(Boolean).map(v => Math.round(parseFloat(v.replace(',', '.')) * 100))
-  else if (d.key !== 'fixed_term_exception') value = Math.round(parseFloat(String(d.value).replace(',', '.')) * 100)
+  else if (d.key === 'compensatory_rest_taken_minutes') value = Math.round(parseFloat(String(d.value).replace(',', '.')) * 60) // hours entered, minutes stored
+  else if (d.key !== 'fixed_term_exception' && !ENUM_INPUTS[d.key]) value = Math.round(parseFloat(String(d.value).replace(',', '.')) * 100)
   const r = await act('input', () => $api(`/workforce/employees/${props.employeeId}/exit-settlement/inputs`, { method: 'POST', body: { key: d.key, value, reason: d.reason, label: d.label || undefined } }))
   if (r) d.open = false
 }
@@ -73,6 +83,7 @@ const submitReopen = async () => {
 const inputsFor = item => (item.missing || []).map(m => INPUT_FOR[m]).filter(Boolean)
 const validatable = item => can.value.validate && ['computed', 'to_check', 'not_due'].includes(item.state) && item.gross_cents != null && !(item.missing || []).length
 const origin = item => [item.origin?.reference, item.origin?.conventional, item.origin?.data ? label('data', item.origin.data) : null].filter(Boolean).join(' · ')
+const segmentLine = s => (s.whole_month ? `${s.from} → ${s.to} : ${money(s.cents)}` : `${s.from} → ${s.to} : ${s.days}/${s.month_days} → ${money(s.cents)}`)
 
 onMounted(load)
 watch(() => props.employeeId, load)
@@ -162,6 +173,14 @@ defineExpose({ reload: load })
           class="text-caption text-medium-emphasis text-wrap"
         >
           {{ item.origin.reference }}
+          <VChip
+            v-if="item.origin?.demo"
+            size="x-small"
+            color="warning"
+            variant="tonal"
+          >
+            {{ t('exitSettlement.demo') }}
+          </VChip>
         </div>
       </VListItem>
     </VList>
@@ -215,10 +234,23 @@ defineExpose({ reload: load })
             <td class="text-end text-no-wrap">
               {{ can.see_amounts ? money(item.gross_cents) : '•••' }}
             </td>
-            <td class="d-none d-md-table-cell text-caption text-wrap">
+            <td
+              class="d-none d-md-table-cell text-caption text-wrap"
+              style="max-inline-size: 260px;"
+            >
               {{ origin(item) }}
+              <VChip
+                v-if="item.origin?.demo"
+                size="x-small"
+                color="warning"
+                variant="tonal"
+                class="mt-1"
+                data-test="exit-demo-rule"
+              >
+                {{ t('exitSettlement.demo') }}
+              </VChip>
             </td>
-            <td>
+            <td class="text-no-wrap">
               <VChip
                 size="small"
                 :color="STATE_COLOR[item.state]"
@@ -297,8 +329,39 @@ defineExpose({ reload: load })
               <div v-if="item.justification?.retained && !item.justification?.reference">
                 {{ t('exitSettlement.retained', { what: label('retained', item.justification.retained) }) }}
               </div>
+              <div v-if="item.justification?.days_paid != null">
+                {{ t('exitSettlement.daysLine', { days: item.justification.days_paid, total: item.justification.days_period, method: label('option', item.justification.method) }) }}
+              </div>
+              <div v-if="item.justification?.segments?.length && can.see_amounts">
+                {{ t('exitSettlement.segments') }} :
+                <span
+                  v-for="(sg, i) in item.justification.segments"
+                  :key="i"
+                  class="d-block"
+                >{{ sg.period ? t('exitSettlement.periodsLine', { period: label('period', sg.period), gross: money(sg.gross?.cents), tenth: money(sg.tenth_cents) }) : segmentLine(sg) }}</span>
+              </div>
+              <div v-if="item.justification?.suspension_days">
+                {{ t('exitSettlement.suspensions', { days: item.justification.suspension_days, list: (item.justification.suspensions || []).map(p => `${p.from} → ${p.to}`).join(', ') }) }}
+              </div>
               <div v-if="item.justification?.reason">
                 {{ t('exitSettlement.reasonLine', { reason: label('reason', item.justification.reason) }) }}
+              </div>
+              <div
+                v-if="correctable(item).length"
+                class="mt-1"
+              >
+                {{ t('exitSettlement.correctInputs') }} :
+                <VBtn
+                  v-for="k in correctable(item)"
+                  :key="k"
+                  size="x-small"
+                  variant="tonal"
+                  class="ms-1"
+                  :data-test="`exit-correct-${k}`"
+                  @click="openInput(k)"
+                >
+                  {{ label('input', k) }}
+                </VBtn>
               </div>
               <div
                 v-for="(h, i) in item.history || []"
@@ -365,6 +428,13 @@ defineExpose({ reload: load })
             :label="label('input', inputDialog.key)"
             data-test="exit-input-value"
           />
+          <AppSelect
+            v-else-if="ENUM_INPUTS[inputDialog.key]"
+            v-model="inputDialog.value"
+            :items="ENUM_INPUTS[inputDialog.key].map(k => ({ value: k, title: label('option', k) }))"
+            :label="label('input', inputDialog.key)"
+            data-test="exit-input-value"
+          />
           <AppTextarea
             v-else-if="inputDialog.key === 'reference_monthly_pay'"
             v-model="inputDialog.values"
@@ -376,7 +446,7 @@ defineExpose({ reload: load })
             v-else
             v-model="inputDialog.value"
             type="number"
-            :label="t('exitSettlement.amountEuros')"
+            :label="inputDialog.key === 'compensatory_rest_taken_minutes' ? t('exitSettlement.hours') : t('exitSettlement.amountEuros')"
             data-test="exit-input-value"
           />
           <AppTextarea
@@ -397,7 +467,7 @@ defineExpose({ reload: load })
           </VBtn>
           <VBtn
             color="primary"
-            :disabled="inputDialog.reason.trim().length < 5 || (!inputDialog.value && !inputDialog.values)"
+            :disabled="inputDialog.reason.trim().length < 5 || (inputDialog.value === '' && !inputDialog.values)"
             :loading="busy === 'input'"
             data-test="exit-input-save"
             @click="submitInput"

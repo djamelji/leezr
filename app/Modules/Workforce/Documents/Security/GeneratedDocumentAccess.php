@@ -39,7 +39,8 @@ class GeneratedDocumentAccess
 
     public static function embedsCompensation(GeneratedDocument $document): bool
     {
-        return in_array($document->subject_type, self::EMBEDS_COMPENSATION, true);
+        return in_array($document->subject_type, self::EMBEDS_COMPENSATION, true)
+            || \App\Modules\Workforce\Departures\Documents\ExitDocumentService::carriesPay($document); // ADR-943 : settlement receipt, France Travail
     }
 
     /** ADR-805 — the person the document is about is within the actor's perimeter (registry list / detail). */

@@ -144,7 +144,7 @@ final class ExitSettlementService
 
         return DB::transaction(function () use ($s, $e, $actor) {
             $items = ExitSettlementItem::withoutGlobalScopes()->where('settlement_id', $s->id)->where('state', 'validated')->whereNull('payroll_run_id')
-                ->where('gross_cents', '>', 0)->lockForUpdate()->get();
+                ->where('gross_cents', '!=', 0)->lockForUpdate()->get(); // ADR-943 : a pro rata correction is negative
             if ($items->isEmpty()) {
                 throw ValidationException::withMessages(['settlement' => [__('settlement.nothing_to_transmit')]]);
             }
@@ -192,15 +192,16 @@ final class ExitSettlementService
         $rows = $items->map(fn (ExitSettlementItem $i) => [
             'key' => $i->item_key, 'state' => $i->state, 'missing' => (array) $i->missing,
             'gross_cents' => $canPay ? $i->gross_cents : null,
-            'origin' => ['layer' => $i->origin['rule']['layer'] ?? null, 'reference' => $i->origin['rule']['reference'] ?? null, 'rule_status' => $i->origin['rule']['status'] ?? null, 'data' => $i->origin['data'] ?? null,
+            'origin' => ['demo' => (bool) ($i->origin['rule']['demo'] ?? false), 'method' => $i->origin['method'] ?? null, 'layer' => $i->origin['rule']['layer'] ?? null, 'reference' => $i->origin['rule']['reference'] ?? null, 'rule_status' => $i->origin['rule']['status'] ?? null, 'data' => $i->origin['data'] ?? null,
                 'conventional' => $i->origin['conventional']['reference'] ?? null],
-            'justification' => $canPay ? $i->justification : array_intersect_key((array) $i->justification, array_flip(['rule', 'conventional_rule', 'reason', 'hire_date', 'seniority_months', 'eligibility_months', 'decision', 'homologation_at', 'exception'])),
+            'justification' => $canPay ? $i->justification : array_intersect_key((array) $i->justification, array_flip(['rule', 'conventional_rule', 'reason', 'hire_date', 'seniority_months', 'eligibility_months', 'decision', 'homologation_at', 'exception',
+                'method', 'method_source', 'requester', 'suspension_days', 'suspensions_in_amount', 'period', 'paid_from', 'paid_to', 'days_paid', 'days_period', 'notice_end', 'last_day', 'earned_minutes', 'taken_minutes', 'year'])),
             'stale' => ! empty($i->justification['stale']),
             'validated_at' => $i->validated_at?->toIso8601String(),
             'payroll' => $i->payroll_run_id ? ['run_id' => $i->payroll_run_id, 'period' => optional($runs->get($i->payroll_run_id), fn ($r) => [$r->period_start->toDateString(), $r->period_end->toDateString()]), 'run_status' => $runs->get($i->payroll_run_id)?->status, 'exported' => $i->exported_at !== null] : null,
             'history' => $canPay ? (array) $i->history : array_map(fn ($h) => array_intersect_key($h, array_flip(['action', 'at'])), (array) $i->history),
         ])->values()->all();
-        $counted = $items->whereIn('state', ['computed', 'to_check', 'validated'])->whereNotNull('gross_cents');
+        $counted = $items->whereIn('state', ['computed', 'to_check', 'validated'])->whereNotNull('gross_cents'); // the exit month stays in the pre-payroll (in_payroll : never counted twice) ; its pro rata and the indemnities are
 
         return [
             'termination_date' => $s->termination_date->toDateString(), 'computed_at' => $s->computed_at?->toIso8601String(),
@@ -209,7 +210,7 @@ final class ExitSettlementService
             'validated_total_cents' => $canPay ? (int) $items->where('state', 'validated')->sum('gross_cents') : null,
             'counts' => ['to_check' => $items->where('state', 'to_check')->count(), 'not_computable' => $items->where('state', 'not_computable')->count(),
                 'computed' => $items->where('state', 'computed')->count(), 'validated' => $items->where('state', 'validated')->count(),
-                'to_transmit' => $items->where('state', 'validated')->whereNull('payroll_run_id')->where('gross_cents', '>', 0)->count(),
+                'to_transmit' => $items->where('state', 'validated')->whereNull('payroll_run_id')->where('gross_cents', '!=', 0)->count(),
                 'transmitted' => $items->whereNotNull('payroll_run_id')->count()],
             'inputs' => $canPay ? array_map(fn ($i) => array_intersect_key($i, array_flip(['value', 'reason', 'label', 'by', 'at', 'history'])), (array) $s->inputs) : null,
             'net' => null, // Leezr does not compute contributions and deductions : never a net amount
@@ -229,7 +230,8 @@ final class ExitSettlementService
         return match (ExitSettlementEngine::INPUTS[$key]) {
             'cents' => is_numeric($v) && (int) $v >= 0 ? (int) $v : throw ValidationException::withMessages(['value' => [__('settlement.amount_invalid')]]),
             'list_cents' => is_array($v) && $v && count($v) <= 36 && collect($v)->every(fn ($x) => is_numeric($x) && (int) $x >= 0) ? array_map('intval', array_values($v)) : throw ValidationException::withMessages(['value' => [__('settlement.amount_invalid')]]),
-            'enum' => in_array($v, ['none', 'seasonal_or_usage', 'student_holidays', 'refused_cdi', 'early_end_employee_misconduct_force_majeure', 'followed_by_cdi'], true) ? $v : throw ValidationException::withMessages(['value' => ['Unknown value.']]),
+            'enum' => in_array($v, ExitSettlementEngine::ENUMS[$key] ?? [], true) ? $v : throw ValidationException::withMessages(['value' => ['Unknown value.']]),
+            'minutes' => is_numeric($v) && (int) $v >= 0 && (int) $v <= 100000 ? (int) $v : throw ValidationException::withMessages(['value' => [__('settlement.amount_invalid')]]),
         };
     }
 

@@ -33,6 +33,9 @@ class GenerateDocumentUseCase
         int $actorId,
         bool $forceVault = false,
         ?array $extraMetadata = null,
+        ?array $extraVariables = null,   // ADR-943 : variables a caller resolves itself (exit documents), merged after the subject's
+        ?string $versionScope = null,    // ADR-943 : a NEW version of the same template for the same subject (corrected exit document)
+        bool $vault = true,              // ADR-943 : false = not filed in the vault at generation (a draft the person must not see yet)
     ): GeneratedDocument {
         // Guard: module enabled
         if (! ModuleGate::isEnabledGlobally('workforce_documents')) {
@@ -58,6 +61,9 @@ class GenerateDocumentUseCase
 
         // Resolve variables
         $variables = DocumentVariableResolver::resolve($subjectType, $subject, $company);
+        if ($extraVariables) {
+            $variables = array_merge($variables, $extraVariables);
+        }
 
         // I13: Validate all template variables are resolved
         $usedVars = $template->extractUsedVariables();
@@ -68,7 +74,7 @@ class GenerateDocumentUseCase
 
         // Build idempotency key. ADR-771 : la garde précède la génération du PDF — régénérer un document
         // déjà émis renvoie l'original sans écrire un second fichier (il restait orphelin sur le disque).
-        $idempotencyKey = "doc:{$template->id}:{$subjectType}:{$subjectId}:{$template->version}";
+        $idempotencyKey = "doc:{$template->id}:{$subjectType}:{$subjectId}:{$template->version}".($versionScope !== null ? ":{$versionScope}" : '');
 
         // Idempotency guard: return existing document if already generated
         $existing = GeneratedDocument::withoutGlobalScopes()
@@ -102,12 +108,12 @@ class GenerateDocumentUseCase
         // orphelin en cas d'échec, et le retry re-créerait un doublon (createMemberDocument
         // utilise create(), non idempotent) que ce wrap empêche.
         $doc = DB::transaction(function () use (
-            $subjectType, $forceVault, $subject, $companyId, $result,
+            $subjectType, $forceVault, $vault, $subject, $companyId, $result,
             $template, $subjectId, $actorId, $snapshot, $idempotencyKey, $extraMetadata
         ) {
             // Create MemberDocument in vault for employee/contract subjects (or forced)
             $memberDocumentId = null;
-            if (in_array($subjectType, self::VAULT_SUBJECTS, true) || $forceVault) {
+            if ($vault && (in_array($subjectType, self::VAULT_SUBJECTS, true) || $forceVault)) {
                 $memberDocumentId = $this->createMemberDocument($subjectType, $subject, $companyId, $result);
 
                 // If vault was forced but creation failed (e.g. no resolvable user_id), abort

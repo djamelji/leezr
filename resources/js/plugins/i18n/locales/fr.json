@@ -5363,7 +5363,19 @@
         "toCheck": "Décompte : {n} élément(s) à vérifier",
         "toValidate": "Décompte : {n} élément(s) calculé(s) à valider",
         "toTransmit": "Décompte : {n} élément(s) validé(s) à transmettre à la pré-paie"
-      }
+      },
+      "journey": {
+        "settlement": "Décompte financier · {state}",
+        "documents": "Documents de sortie · {handed}/{total} remis",
+        "finalize": "Finaliser la sortie",
+        "history": "Historique",
+        "toPrepare": "à préparer",
+        "open": "{n} à traiter",
+        "toTransmit": "{n} à transmettre",
+        "done": "terminé"
+      },
+      "remaining": "Actions restantes",
+      "documentsToHand": "{n} document(s) de sortie à remettre (suivi)"
     }
   },
   "peopleList": {
@@ -11089,7 +11101,8 @@
       "overview": "Aperçu",
       "documents": "Mes documents",
       "payslips": "Mes bulletins",
-      "signatures": "Mes signatures"
+      "signatures": "Mes signatures",
+      "exit-documents": "Fin de contrat"
     },
     "entries": {
       "documents": {
@@ -11122,6 +11135,10 @@
       "security": {
         "title": "Sécurité du compte",
         "hint": "Mot de passe et double authentification."
+      },
+      "exitDocuments": {
+        "title": "Mes documents de fin de contrat",
+        "hint": "Certificat de travail, reçu pour solde de tout compte, attestation France Travail."
       }
     },
     "documents": {
@@ -11155,7 +11172,12 @@
       "overview": "Aperçu",
       "documents": "Documents",
       "payslips": "Bulletins",
-      "signatures": "Signatures"
+      "signatures": "Signatures",
+      "exit-documents": "Fin de contrat"
+    },
+    "exitDocuments": {
+      "intro": "Votre contrat a pris fin. Vos documents restent consultables pendant votre accès personnel.",
+      "empty": "Aucun document validé pour le moment."
     }
   },
   "actions": {
@@ -17778,7 +17800,37 @@
     },
     "payUnknown": "Aucune rémunération renseignée sur le contrat",
     "stepOf": "Étape {n} sur {total}",
-    "settlementAfterSave": "Le décompte détaillé (montants, origine, état) est calculé dès l'enregistrement du départ, puis consultable depuis la fiche."
+    "settlementAfterSave": "Le décompte détaillé (montants, origine, état) est calculé dès l'enregistrement du départ, puis consultable depuis la fiche.",
+    "journey": {
+      "title": "Sortie du collaborateur",
+      "departure": "Préparer le départ",
+      "finance": "Vérifier les éléments financiers",
+      "documents": "Préparer les documents",
+      "finalize": "Finaliser la sortie",
+      "notice": "Préavis jusqu'au {end} ({decision})",
+      "decision": {
+        "worked": "effectué",
+        "waived_by_employer": "dispensé par l'employeur, payé",
+        "agreed_by_both": "écourté d'un commun accord",
+        "gross_misconduct": "faute grave, sans préavis"
+      },
+      "finalized": "Sortie finalisée : tout est terminé.",
+      "remaining": "Il reste {n} point(s) à traiter.",
+      "applied": "Sortie effective depuis le {date}",
+      "scheduled": "Prise d'effet automatique le {date}",
+      "financeOpen": "{open} élément(s) à traiter, {transmit} à transmettre à la pré-paie",
+      "financeDone": "Éléments validés ; {n} transmis à la pré-paie",
+      "documentsLine": "{handed} document(s) remis sur {total}",
+      "access": "Accès au compte",
+      "followUp": "Suivi",
+      "followUpHint": "Les documents restant à remettre ne bloquent pas la sortie : ils restent une obligation de suivi, visible sur la fiche.",
+      "short": {
+        "departure": "Départ",
+        "finance": "Éléments financiers",
+        "documents": "Documents",
+        "finalize": "Finalisation"
+      }
+    }
   },
   "exitSettlement": {
     "title": "Décompte de sortie",
@@ -17801,7 +17853,9 @@
       "notice_indemnity": "Indemnité compensatrice de préavis",
       "retirement_indemnity": "Indemnité de départ à la retraite",
       "compensatory_rest": "Repos compensateurs non pris",
-      "other_element": "Autre élément (prime, régularisation)"
+      "other_element": "Autre élément (prime, régularisation)",
+      "exit_month_proration": "Régularisation de sortie en cours de mois (prorata)",
+      "notice_paid_leave": "Congés payés acquis sur le préavis non effectué"
     },
     "state": {
       "computed": "Calculé",
@@ -17833,7 +17887,15 @@
       "pay_basis": "Salaire de base non renseigné",
       "leave_on_notice": "Congés acquis pendant le préavis : à ajouter",
       "missing_rule": "Aucune règle disponible",
-      "rest_counter": "Aucun compteur de repos compensateur dans Leezr : à instruire"
+      "rest_counter": "Aucune ligne de pré-paie cette année : compteur de repos inconnu",
+      "proration_method": "Mois incomplet : méthode de prorata à indiquer (aucune règle validée ne la fixe)",
+      "holiday_calendar": "Calendrier des jours fériés du marché absent pour cette année",
+      "leave_reference_gross_previous": "Rémunération brute de la période de référence précédente (jours reportés)",
+      "previous_period_acquired": "Droits acquis de la période précédente inconnus",
+      "suspensions_in_amount": "Absences suspendant le contrat : les compter ou non dans l'ancienneté du montant",
+      "compensatory_rest_taken_minutes": "Repos compensateur déjà pris : à indiquer",
+      "hourly_rate": "Taux horaire pour valoriser le repos",
+      "notice_indemnity": "Indemnité de préavis non calculée"
     },
     "rule": {
       "dismissal_indemnity_legal": "indemnité légale de licenciement",
@@ -17852,7 +17914,8 @@
       "manual": "saisie RH motivée",
       "departure": "départ",
       "pay_plan": "rémunération du contrat",
-      "none": "aucune donnée dans Leezr"
+      "none": "aucune donnée dans Leezr",
+      "notice": "Préavis"
     },
     "ruleStatus": {
       "validated": "validée",
@@ -17871,7 +17934,10 @@
       "followed_by_cdi": "suivi d'un CDI",
       "seasonal_or_usage": "contrat saisonnier ou d'usage",
       "student_holidays": "jeune pendant ses vacances",
-      "early_end_employee_misconduct_force_majeure": "rupture anticipée (salarié, faute grave, force majeure)"
+      "early_end_employee_misconduct_force_majeure": "rupture anticipée (salarié, faute grave, force majeure)",
+      "employee_request": "Dispense demandée par le salarié : non indemnisée",
+      "no_rest_earned": "Aucun repos acquis au-delà du contingent",
+      "rest_taken": "Repos entièrement pris"
     },
     "exception": {
       "none": "Aucune exception",
@@ -17887,7 +17953,13 @@
       "maintained_pay": "Salaire maintenu",
       "total_gross_paid": "Total brut versé pendant le CDD",
       "agreed_indemnity": "Indemnité convenue",
-      "fixed_term_exception": "Exception à l'indemnité de fin de CDD"
+      "fixed_term_exception": "Exception à l'indemnité de fin de CDD",
+      "proration_method": "Méthode de prorata",
+      "leave_reference_gross_previous": "Rémunération de la période précédente",
+      "notice_requester": "Dispense demandée par",
+      "suspensions_in_amount": "Suspensions dans l'ancienneté du montant",
+      "compensatory_rest_taken_minutes": "Repos déjà pris (heures)",
+      "hourly_rate": "Taux horaire brut"
     },
     "inputHint": {
       "reference_monthly_pay": "Bruts mensuels du plus récent au plus ancien (12 au plus), séparés par des espaces — d'après les bulletins.",
@@ -17895,7 +17967,13 @@
       "maintained_pay": "Ce que le salarié aurait gagné pendant les jours de congé non pris.",
       "total_gross_paid": "Total brut versé pendant le contrat (bulletins).",
       "agreed_indemnity": "Montant inscrit dans la convention de rupture signée.",
-      "fixed_term_exception": "Réponse requise : une exception rend l'indemnité non due."
+      "fixed_term_exception": "Réponse requise : une exception rend l'indemnité non due.",
+      "proration_method": "Méthode appliquée par la société pour un mois incomplet (aucun texte ne la fixe) : elle vaut pour la sortie et le préavis.",
+      "leave_reference_gross_previous": "Total brut de la période de référence précédente (bulletins).",
+      "notice_requester": "Un préavis écourté d'un commun accord n'est indemnisé que si la dispense vient de l'employeur.",
+      "suspensions_in_amount": "L'éligibilité exclut déjà ces périodes (L1234-11). Pour le montant, indiquez la règle applicable (convention, accord).",
+      "compensatory_rest_taken_minutes": "Heures de contrepartie obligatoire en repos déjà prises.",
+      "hourly_rate": "Taux horaire brut du salarié (bulletin)."
     },
     "history": {
       "validated": "Validé",
@@ -17927,6 +18005,107 @@
       "validate": "Élément validé.",
       "reopen": "Élément rouvert.",
       "transmit": "Éléments transmis à la pré-paie."
-    }
+    },
+    "option": {
+      "calendar_days": "Jours calendaires",
+      "working_days": "Jours ouvrés réels",
+      "workable_days": "Jours ouvrables réels",
+      "employer": "L'employeur",
+      "employee": "Le salarié",
+      "exclude": "Les exclure",
+      "include": "Les inclure"
+    },
+    "demo": "Règle de démonstration (recette)",
+    "hours": "Heures",
+    "segments": "Détail par mois",
+    "daysLine": "{days} jours sur {total} ({method})",
+    "suspensions": "Suspensions : {days} jours ({list})",
+    "periodsLine": "{period} : {gross} brut → {tenth}",
+    "period": {
+      "current": "Période en cours",
+      "previous": "Période précédente"
+    },
+    "correctInputs": "Corriger une saisie",
+    "demoHint": "Règle approuvée dans une fixture de recette isolée : non validée juridiquement."
+  },
+  "exitDocuments": {
+    "intro": "Préparés à partir du départ, du contrat et du décompte : rien n'est ressaisi. Chaque version reste archivée sur la fiche ; le collaborateur ne voit que les versions validées.",
+    "kind": {
+      "work_certificate": "Certificat de travail",
+      "settlement_receipt": "Reçu pour solde de tout compte",
+      "unemployment_certificate": "Attestation employeur France Travail"
+    },
+    "kindHint": {
+      "work_certificate": "Dates d'entrée et de sortie, emplois occupés et périodes (D1234-6).",
+      "settlement_receipt": "Inventaire des sommes réellement versées à la rupture (L1234-20).",
+      "unemployment_certificate": "Fiche de préparation et attestation officielle jointe (R1234-9)."
+    },
+    "state": {
+      "to_prepare": "À préparer",
+      "missing_info": "Informations manquantes",
+      "ready_to_check": "Prêt à vérifier",
+      "validated": "Validé",
+      "handed_over": "Remis au collaborateur"
+    },
+    "missing": {
+      "rule": "Mentions légales : règle à valider par le juriste Leezr",
+      "hire_date": "Date d'entrée inconnue",
+      "termination_date": "Date de sortie inconnue",
+      "jobs": "Emploi(s) occupé(s) : intitulé inconnu, à indiquer",
+      "place": "Lieu d'établissement du document",
+      "settlement": "Aucun décompte de sortie",
+      "settlement_not_validated": "Des éléments du décompte ne sont pas validés",
+      "settlement_not_transmitted": "Des éléments validés ne sont pas transmis à la pré-paie",
+      "payroll_not_exported": "La période de paie n'est pas exportée : les sommes ne sont pas encore versées",
+      "payment_date": "Date du paiement effectif à indiquer"
+    },
+    "requiresOfficial": "Joignez l'attestation officielle pour valider.",
+    "outdated": "Les données ont changé depuis la dernière version : générez une nouvelle version.",
+    "officialLine": "Attestation officielle jointe : {name} ({date})",
+    "handedLine": "Remis le {date} ({method})",
+    "noTransmission": "Leezr ne transmet rien à France Travail : l'attestation se fait par la DSN ou l'espace employeur, puis se joint ici.",
+    "restricted": "Contenu réservé aux personnes autorisées à voir les rémunérations.",
+    "version": "Version {n} du {date}",
+    "released": "(validée)",
+    "draft": "(brouillon)",
+    "preview": "Aperçu",
+    "correct": "Corriger",
+    "generate": "Générer",
+    "validate": "Valider",
+    "handOver": "Enregistrer la remise",
+    "attachOfficial": "Joindre l'attestation officielle",
+    "field": {
+      "jobs_text": "Emploi(s) occupé(s) et périodes",
+      "place": "Lieu",
+      "payment_date": "Date du paiement effectif",
+      "net_paid": "Montant net versé (bulletin)"
+    },
+    "fieldHint": {
+      "jobs_text": "Intitulé et périodes, tels qu'ils doivent figurer sur le document.",
+      "place": "Ville où le document est établi.",
+      "payment_date": "Date à laquelle les sommes ont réellement été versées.",
+      "net_paid": "Montant net figurant sur le dernier bulletin (facultatif)."
+    },
+    "method": {
+      "hand": "En main propre",
+      "post": "Par courrier",
+      "email": "Par e-mail",
+      "portal": "Espace collaborateur"
+    },
+    "handoverDate": "Date de remise",
+    "handoverMethod": "Mode de remise",
+    "handoverNote": "Note (facultative)",
+    "noSignature": "La signature du collaborateur n'est pas une condition du paiement ni de la sortie.",
+    "officialHint": "L'attestation établie dans la DSN ou l'espace employeur France Travail (PDF).",
+    "officialFile": "Attestation officielle (PDF)",
+    "others": "Autres documents : aucun autre document obligatoire ou conventionnel n'est établi par une règle validée pour cette sortie.",
+    "done": {
+      "generate": "Version générée",
+      "validate": "Document validé",
+      "correct": "Correction enregistrée",
+      "handover": "Remise enregistrée",
+      "official": "Attestation officielle jointe"
+    },
+    "previousHanded": "Version {n} remise le {date} ; une nouvelle version est en préparation."
   }
 }

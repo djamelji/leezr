@@ -923,6 +923,17 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('employees/{id}/exit-settlement/items/{key}/validate', [$xs, 'validateItem'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::post('employees/{id}/exit-settlement/items/{key}/reopen', [$xs, 'reopen'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::post('employees/{id}/exit-settlement/transmit', [$xs, 'transmit'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    // ADR-943 — exit documents (existing document engine ; pay-carrying documents : compensation permission)
+    $xd = \App\Modules\Workforce\Departures\Http\ExitDocumentController::class;
+    $kinds = 'work_certificate|settlement_receipt|unemployment_certificate';
+    Route::get('employees/{id}/exit-documents', [$xd, 'index'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::get('employees/{id}/exit-documents/{kind}/preview', [$xd, 'preview'])->whereNumber('id')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-documents/{kind}/generate', [$xd, 'generate'])->whereNumber('id')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope, 'throttle:20,1']);
+    Route::post('employees/{id}/exit-documents/{kind}/corrections', [$xd, 'correct'])->whereNumber('id')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-documents/{kind}/validate', [$xd, 'validateDocument'])->whereNumber('id')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-documents/{kind}/hand-over', [$xd, 'handOver'])->whereNumber('id')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-documents/unemployment_certificate/official', [$xd, 'attachOfficial'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope, 'throttle:10,1']);
+    Route::get('employees/{id}/exit-documents/{kind}/versions/{documentId}/download', [$xd, 'download'])->whereNumber('id')->whereNumber('documentId')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::post('employees/{id}/rehire', [$dc, 'rehire'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     // W-HR-UX-3 — accès à l'espace collaborateur depuis la fiche (réutilise l'invitation Members, gated members.invite).
     // ADR-771 : l'état d'accès (e-mail du compte, statut, rôle, motif de suspension) est une donnée de

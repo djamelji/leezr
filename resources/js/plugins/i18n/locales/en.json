@@ -5363,7 +5363,19 @@
         "toCheck": "Settlement: {n} item(s) to check",
         "toValidate": "Settlement: {n} computed item(s) to validate",
         "toTransmit": "Settlement: {n} validated item(s) to send to payroll preparation"
-      }
+      },
+      "journey": {
+        "settlement": "Financial settlement · {state}",
+        "documents": "Exit documents · {handed}/{total} handed",
+        "finalize": "Finalise the exit",
+        "history": "History",
+        "toPrepare": "to prepare",
+        "open": "{n} to handle",
+        "toTransmit": "{n} to send",
+        "done": "done"
+      },
+      "remaining": "Remaining actions",
+      "documentsToHand": "{n} exit document(s) to hand over (follow-up)"
     }
   },
   "peopleList": {
@@ -11085,7 +11097,8 @@
       "overview": "Overview",
       "documents": "My documents",
       "payslips": "My payslips",
-      "signatures": "My signatures"
+      "signatures": "My signatures",
+      "exit-documents": "End of contract"
     },
     "entries": {
       "documents": {
@@ -11118,6 +11131,10 @@
       "security": {
         "title": "Account security",
         "hint": "Password and two-factor authentication."
+      },
+      "exitDocuments": {
+        "title": "My end-of-contract documents",
+        "hint": "Work certificate, settlement receipt, France Travail certificate."
       }
     },
     "documents": {
@@ -11151,7 +11168,12 @@
       "overview": "Overview",
       "documents": "Documents",
       "payslips": "Payslips",
-      "signatures": "Signatures"
+      "signatures": "Signatures",
+      "exit-documents": "Contract end"
+    },
+    "exitDocuments": {
+      "intro": "Your contract has ended. Your documents remain available during your personal access.",
+      "empty": "No validated document yet."
     }
   },
   "actions": {
@@ -17757,7 +17779,37 @@
     },
     "payUnknown": "No pay recorded on the contract",
     "stepOf": "Step {n} of {total}",
-    "settlementAfterSave": "The detailed settlement (amounts, origin, state) is computed as soon as the departure is recorded, then available from the file."
+    "settlementAfterSave": "The detailed settlement (amounts, origin, state) is computed as soon as the departure is recorded, then available from the file.",
+    "journey": {
+      "title": "Employee exit",
+      "departure": "Prepare the departure",
+      "finance": "Check the financial items",
+      "documents": "Prepare the documents",
+      "finalize": "Finalise the exit",
+      "notice": "Notice until {end} ({decision})",
+      "decision": {
+        "worked": "worked",
+        "waived_by_employer": "waived by the employer, paid",
+        "agreed_by_both": "shortened by agreement",
+        "gross_misconduct": "gross misconduct, no notice"
+      },
+      "finalized": "Exit finalised: everything is done.",
+      "remaining": "{n} point(s) remain.",
+      "applied": "Effective since {date}",
+      "scheduled": "Takes effect automatically on {date}",
+      "financeOpen": "{open} item(s) to handle, {transmit} to send to the pre-payroll",
+      "financeDone": "Items validated; {n} sent to the pre-payroll",
+      "documentsLine": "{handed} of {total} document(s) handed over",
+      "access": "Account access",
+      "followUp": "Follow-up",
+      "followUpHint": "Documents still to hand over never block the exit: they remain a follow-up obligation, shown on the file.",
+      "short": {
+        "departure": "Departure",
+        "finance": "Financial items",
+        "documents": "Documents",
+        "finalize": "Finalisation"
+      }
+    }
   },
   "exitSettlement": {
     "title": "Exit settlement",
@@ -17780,7 +17832,9 @@
       "notice_indemnity": "Notice indemnity",
       "retirement_indemnity": "Retirement indemnity",
       "compensatory_rest": "Untaken compensatory rest",
-      "other_element": "Other item (bonus, adjustment)"
+      "other_element": "Other item (bonus, adjustment)",
+      "exit_month_proration": "Exit month pro rata correction",
+      "notice_paid_leave": "Paid leave earned on the unworked notice"
     },
     "state": {
       "computed": "Computed",
@@ -17812,7 +17866,15 @@
       "pay_basis": "Base salary not recorded",
       "leave_on_notice": "Leave acquired during the notice: to add",
       "missing_rule": "No rule available",
-      "rest_counter": "No compensatory rest counter in Leezr: to instruct"
+      "rest_counter": "No pre-payroll line this year: rest counter unknown",
+      "proration_method": "Incomplete month: pro rata method to state (no validated rule sets it)",
+      "holiday_calendar": "No public-holiday calendar for that year",
+      "leave_reference_gross_previous": "Gross pay of the previous reference period (carried days)",
+      "previous_period_acquired": "Previous period rights unknown",
+      "suspensions_in_amount": "Suspension periods: count them or not in the seniority of the amount",
+      "compensatory_rest_taken_minutes": "Compensatory rest already taken: to state",
+      "hourly_rate": "Hourly rate to value the rest",
+      "notice_indemnity": "Notice indemnity not computed"
     },
     "rule": {
       "dismissal_indemnity_legal": "legal dismissal indemnity",
@@ -17831,7 +17893,8 @@
       "manual": "reasoned HR input",
       "departure": "departure",
       "pay_plan": "contract pay",
-      "none": "no data in Leezr"
+      "none": "no data in Leezr",
+      "notice": "Notice"
     },
     "ruleStatus": {
       "validated": "validated",
@@ -17850,7 +17913,10 @@
       "followed_by_cdi": "followed by a permanent contract",
       "seasonal_or_usage": "seasonal or customary contract",
       "student_holidays": "student during holidays",
-      "early_end_employee_misconduct_force_majeure": "early end (employee, gross misconduct, force majeure)"
+      "early_end_employee_misconduct_force_majeure": "early end (employee, gross misconduct, force majeure)",
+      "employee_request": "Waiver requested by the employee: not paid",
+      "no_rest_earned": "No rest earned beyond the quota",
+      "rest_taken": "Rest fully taken"
     },
     "exception": {
       "none": "No exception",
@@ -17866,7 +17932,13 @@
       "maintained_pay": "Pay maintained",
       "total_gross_paid": "Total gross paid during the fixed-term",
       "agreed_indemnity": "Agreed indemnity",
-      "fixed_term_exception": "Fixed-term indemnity exception"
+      "fixed_term_exception": "Fixed-term indemnity exception",
+      "proration_method": "Pro rata method",
+      "leave_reference_gross_previous": "Previous period gross",
+      "notice_requester": "Waiver requested by",
+      "suspensions_in_amount": "Suspensions in the seniority of the amount",
+      "compensatory_rest_taken_minutes": "Rest already taken (hours)",
+      "hourly_rate": "Gross hourly rate"
     },
     "inputHint": {
       "reference_monthly_pay": "Monthly gross pay, most recent first (up to 12), separated by spaces — from the payslips.",
@@ -17874,7 +17946,13 @@
       "maintained_pay": "What the employee would have earned during the untaken days.",
       "total_gross_paid": "Total gross paid during the contract (payslips).",
       "agreed_indemnity": "Amount written in the signed agreement.",
-      "fixed_term_exception": "Answer required: an exception makes the indemnity not due."
+      "fixed_term_exception": "Answer required: an exception makes the indemnity not due.",
+      "proration_method": "Method the company applies to an incomplete month (no text sets it): used for the exit and the notice.",
+      "leave_reference_gross_previous": "Gross total of the previous reference period (payslips).",
+      "notice_requester": "A notice shortened by agreement is paid only when the employer asked for the waiver.",
+      "suspensions_in_amount": "The eligibility already excludes these periods (L1234-11). For the amount, state the applicable rule.",
+      "compensatory_rest_taken_minutes": "Hours of compulsory rest already taken.",
+      "hourly_rate": "Gross hourly rate (payslip)."
     },
     "history": {
       "validated": "Validated",
@@ -17906,6 +17984,107 @@
       "validate": "Item validated.",
       "reopen": "Item reopened.",
       "transmit": "Items sent to payroll preparation."
-    }
+    },
+    "option": {
+      "calendar_days": "Calendar days",
+      "working_days": "Actual working days",
+      "workable_days": "Actual workable days",
+      "employer": "The employer",
+      "employee": "The employee",
+      "exclude": "Exclude them",
+      "include": "Include them"
+    },
+    "demo": "Demonstration rule (recipe)",
+    "hours": "Hours",
+    "segments": "Detail by month",
+    "daysLine": "{days} days of {total} ({method})",
+    "suspensions": "Suspensions: {days} days ({list})",
+    "periodsLine": "{period}: {gross} gross → {tenth}",
+    "period": {
+      "current": "Current period",
+      "previous": "Previous period"
+    },
+    "correctInputs": "Correct an input",
+    "demoHint": "Rule approved in an isolated recipe fixture: not legally validated."
+  },
+  "exitDocuments": {
+    "intro": "Prepared from the departure, the contract and the settlement: nothing is typed again. Every version stays archived on the file; the person only sees validated versions.",
+    "kind": {
+      "work_certificate": "Work certificate",
+      "settlement_receipt": "Settlement receipt",
+      "unemployment_certificate": "France Travail employer certificate"
+    },
+    "kindHint": {
+      "work_certificate": "Entry and exit dates, jobs held and periods (D1234-6).",
+      "settlement_receipt": "Inventory of the sums actually paid at the end (L1234-20).",
+      "unemployment_certificate": "Preparation sheet and attached official certificate (R1234-9)."
+    },
+    "state": {
+      "to_prepare": "To prepare",
+      "missing_info": "Missing information",
+      "ready_to_check": "Ready to check",
+      "validated": "Validated",
+      "handed_over": "Handed over"
+    },
+    "missing": {
+      "rule": "Legal mentions: rule to be validated by the Leezr legal reviewer",
+      "hire_date": "Entry date unknown",
+      "termination_date": "Exit date unknown",
+      "jobs": "Job(s) held: title unknown, to state",
+      "place": "Place where the document is issued",
+      "settlement": "No exit settlement",
+      "settlement_not_validated": "Some settlement items are not validated",
+      "settlement_not_transmitted": "Some validated items are not sent to the pre-payroll",
+      "payroll_not_exported": "The payroll period is not exported: the sums are not paid yet",
+      "payment_date": "Actual payment date to state"
+    },
+    "requiresOfficial": "Attach the official certificate to validate.",
+    "outdated": "The data changed since the last version: generate a new version.",
+    "officialLine": "Official certificate attached: {name} ({date})",
+    "handedLine": "Handed over on {date} ({method})",
+    "noTransmission": "Leezr sends nothing to France Travail: the certificate is made in the DSN or the employer space, then attached here.",
+    "restricted": "Content reserved to people allowed to see pay.",
+    "version": "Version {n} of {date}",
+    "released": "(validated)",
+    "draft": "(draft)",
+    "preview": "Preview",
+    "correct": "Correct",
+    "generate": "Generate",
+    "validate": "Validate",
+    "handOver": "Record the hand-over",
+    "attachOfficial": "Attach the official certificate",
+    "field": {
+      "jobs_text": "Job(s) held and periods",
+      "place": "Place",
+      "payment_date": "Actual payment date",
+      "net_paid": "Net amount paid (payslip)"
+    },
+    "fieldHint": {
+      "jobs_text": "Title and periods, as they must appear on the document.",
+      "place": "City where the document is issued.",
+      "payment_date": "Date the sums were actually paid.",
+      "net_paid": "Net amount of the last payslip (optional)."
+    },
+    "method": {
+      "hand": "By hand",
+      "post": "By post",
+      "email": "By e-mail",
+      "portal": "Employee space"
+    },
+    "handoverDate": "Hand-over date",
+    "handoverMethod": "Hand-over method",
+    "handoverNote": "Note (optional)",
+    "noSignature": "The person's signature is never a condition of the payment or of the exit.",
+    "officialHint": "The certificate made in the DSN or the France Travail employer space (PDF).",
+    "officialFile": "Official certificate (PDF)",
+    "others": "Other documents: no other mandatory or conventional document is established by a validated rule for this exit.",
+    "done": {
+      "generate": "Version generated",
+      "validate": "Document validated",
+      "correct": "Correction saved",
+      "handover": "Hand-over recorded",
+      "official": "Official certificate attached"
+    },
+    "previousHanded": "Version {n} handed over on {date}; a new version is being prepared."
   }
 }

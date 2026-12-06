@@ -45,6 +45,9 @@ class EmployeeGeneratedDocumentController
         $document = $employeeId
             ? GeneratedDocumentReadModel::forEmployee((int) $employeeId, $companyId)->firstWhere('id', $id)
             : null;
+        if ($document && in_array((int) $document->id, \App\Modules\Workforce\Departures\Documents\ExitDocumentService::unreleased($companyId, (int) $employeeId), true)) {
+            $document = null; // ADR-943 : a draft exit document is not the person's yet
+        }
         abort_if($document === null, 404);
 
         return $this->stream($document, $request->query('version') === 'signed');

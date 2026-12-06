@@ -38,6 +38,13 @@ class EmployeeSelfController
             ->firstOrFail();
     }
 
+    /** ADR-943 — the person's file INCLUDING a former employment (read-only : her documents ; DepartureAccess gates the route) */
+    private function resolveOwnFile(Request $request): Employee
+    {
+        return Employee::withoutCompanyScope()->where('company_id', $request->attributes->get('company_id'))->where('user_id', $request->user()->id)
+            ->whereIn('status', [Employee::STATUS_ACTIVE, Employee::STATUS_TERMINATED])->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [Employee::STATUS_ACTIVE])->firstOrFail();
+    }
+
     /** GET /workforce/me */
     public function profile(Request $request): JsonResponse
     {
@@ -209,11 +216,14 @@ class EmployeeSelfController
     /** GET /workforce/me/documents */
     public function documents(Request $request): JsonResponse
     {
-        $employee = $this->resolveEmployee($request);
+        // ADR-943 : a former employee keeps reading HER documents during her personal access (DepartureAccess gates the route)
+        $employee = $this->resolveOwnFile($request);
         $companyId = $request->attributes->get('company_id');
 
         return response()->json([
-            'documents' => GeneratedDocumentReadModel::forEmployee($employee->id, $companyId),
+            // ADR-943 : an exit document is seen by the person once VALIDATED only (never a draft version)
+            'documents' => GeneratedDocumentReadModel::forEmployee($employee->id, $companyId)
+                ->whereNotIn('id', \App\Modules\Workforce\Departures\Documents\ExitDocumentService::unreleased((int) $companyId, (int) $employee->id))->values(),
         ]);
     }
 }
