@@ -237,6 +237,15 @@ class ScheduledTaskRegistry
             'cron' => '10 0 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-940 — départs datés : prise d'effet le lendemain du dernier jour (aussi appliqués à la lecture et à la requête)
+        'workforce:apply-departures' => [
+            'command' => 'workforce:apply-departures',
+            'description' => 'automations.tasks.applyDepartures',
+            'category' => 'workforce',
+            'frequency' => 'daily',
+            'cron' => '15 0 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         // ADR-873 — relances (48 h) et escalades (96 h) des demandes sans réponse
         'workforce:escalate-requests' => [
             'command' => 'workforce:escalate-requests',

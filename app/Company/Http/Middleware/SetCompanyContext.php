@@ -59,6 +59,19 @@ class SetCompanyContext
             ], 403);
         }
 
+        // ADR-940 : a departed employee's operational access ends at the policy date, at EVERY request, whether or not
+        // the departure has been finalised (scheduler, reads). The due application runs once here (idempotent) so an
+        // owner's hand-over happens even if nobody opened the people list ; then the access stays closed.
+        if ($membership && \App\Modules\Workforce\Departures\DepartureService::accessEnded((int) $company->id, (int) $user->id)) {
+            app(\App\Modules\Workforce\Departures\DepartureService::class)->applyDue((int) $company->id);
+
+            return response()->json([
+                'message' => 'Your access to this company has ended with your departure.',
+                'code' => 'membership_suspended',
+                'reason' => 'departure',
+            ], 403);
+        }
+
         if ($membership && !$membership->isOwner() && $membership->company_role_id === null) {
             Log::critical('RBAC invariant violation: non-owner membership without CompanyRole', [
                 'user_id' => $user->id,

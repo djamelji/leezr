@@ -15,6 +15,7 @@ Artisan::command('inspire', function () {
 // (see ScheduledTaskRegistryConsistencyTest::REGISTRY_EXCLUSIONS). No instrumentation
 // (no ScheduledTaskRun bloat), always-on (no enable/disable).
 Schedule::command('scheduler:heartbeat')->everyMinute()->withoutOverlapping();
+Schedule::command('workforce:apply-departures')->dailyAt('00:15')->withoutOverlapping(); // ADR-940 (also applied when people are read)
 
 // ── Workforce Smart Planning (ADR-717) ───────────────────
 // Filet de durabilité de l'outbox de notifications : rattrape les intentions non envoyées

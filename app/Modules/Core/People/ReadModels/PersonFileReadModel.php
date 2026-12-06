@@ -162,7 +162,23 @@ class PersonFileReadModel
             'employment' => $employment,
             'identity_shared' => $shared && $can['view_access'],
             'available_sections' => array_values(array_unique($sections)),
-            'can' => $can,
+            // ADR-940 — the dated situation and the departure (HR facet only) ; actions offered by situation AND permission
+            'situation' => $employee && $can['view_hr'] ? \App\Core\Workforce\EmploymentSituation::of($employee) : null,
+            'departure' => $employee && $can['view_hr'] ? array_intersect_key((array) ($employee->metadata['departure'] ?? []), array_flip(['status', 'termination_date', 'end_kind', 'reason', 'notified_at', 'notice_decision', 'notice', 'access_policy', 'access_until', 'access_result', 'applied_at'])) ?: null : null,
+            // ADR-940 : what other modules still hold after the end date — shown for regularisation, never removed
+            'departure_impacts' => $employee && $can['edit_hr'] && $employee->termination_date !== null ? app(\App\Modules\Workforce\Departures\DepartureService::class)->impacts($employee) : null,
+            // ADR-940 : an owner's departure names who takes over the company (active members only)
+            'owner_successors' => $employee && $can['edit_hr'] && $membership && $membership->isOwner()
+                ? \App\Core\Models\Membership::query()->where('company_id', $company->id)->where('user_id', '!=', $membership->user_id)->whereNull('suspended_at')
+                    ->with('user:id,first_name,last_name,email')->get()->map(fn ($m) => ['user_id' => $m->user_id, 'name' => trim(($m->user?->first_name ?? '').' '.($m->user?->last_name ?? '')) ?: (string) $m->user?->email])->values()->all()
+                : null,
+            'employment_history' => $employee && $can['view_hr'] ? array_map(fn ($p) => array_intersect_key((array) $p, array_flip(['hire_date', 'termination_date'])), (array) ($employee->metadata['employment_history'] ?? [])) : [],
+            'can' => $can + (function () use ($employee, $can) {
+                $s = $employee && $can['edit_hr'] ? \App\Core\Workforce\EmploymentSituation::of($employee)['situation'] : null;
+                $scheduled = $employee && ($employee->metadata['departure']['status'] ?? null) === 'scheduled' && $s === 'departing';
+
+                return ['prepare_departure' => in_array($s, ['active', 'absent'], true), 'change_departure' => $scheduled, 'rehire' => $s === 'former'];
+            })(),
         ];
     }
 

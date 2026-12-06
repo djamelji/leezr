@@ -484,7 +484,8 @@ class Adr771GeneratedContractFilingTest extends TestCase
         $this->as($this->otherOwner, $this->other)->postJson($url, ['reason' => 'x'])->assertStatus(404);
 
         // The employee leaves ; the draft is ABANDONED — never activated, never « terminated ».
-        $this->as($this->owner)->postJson($url, ['reason' => 'Fin de periode'])->assertOk();
+        // ADR-940 : the exit is dated — a last day already passed takes effect at once (today's would take effect tomorrow)
+        $this->as($this->owner)->postJson($url, ['reason' => 'Fin de periode', 'termination_date' => now()->subDay()->toDateString()])->assertOk();
         $this->assertSame('terminated', $this->linked->fresh()->status);
         $this->assertSame(['cancelled', false], [$draft->fresh()->status, (bool) $draft->fresh()->is_current]);
         $this->assertDatabaseHas('company_audit_logs', ['company_id' => $this->company->id, 'action' => 'contract.cancelled', 'target_id' => (string) $draft->id]);
@@ -499,7 +500,7 @@ class Adr771GeneratedContractFilingTest extends TestCase
         // An ACTIVE contract follows its own rule : terminated with the employee.
         $active = $this->hrContract($this->outsider);
         $this->as($this->owner)->postJson("/api/workforce/employees/{$this->outsider->id}/contracts/{$active->id}/activate")->assertOk();
-        $this->as($this->owner)->postJson("/api/workforce/employees/{$this->outsider->id}/terminate", ['reason' => 'Depart'])->assertOk();
+        $this->as($this->owner)->postJson("/api/workforce/employees/{$this->outsider->id}/terminate", ['reason' => 'Depart', 'termination_date' => now()->subDay()->toDateString()])->assertOk();
         $this->assertSame(EmploymentContract::STATUS_TERMINATED, $active->fresh()->status);
 
         // Already terminated : explicit refusal, not a 500. No contract at all : recorded.

@@ -158,9 +158,63 @@ const editPerson = async () => {
 // vient d'une capacité calculée par le serveur (`can.*`) ; l'endpoint la revérifie de toute façon.
 const accessIntent = ref(null)
 const terminateOpen = ref(false)
-const terminateForm = ref({ reason: '', termination_date: '', end_kind: 'other', notified_at: '', notice_decision: null }) // ADR-928 : notice
+const blankDeparture = () => ({ reason: '', termination_date: '', end_kind: 'other', notified_at: '', notice_decision: null, access_policy: 'suspend_at_exit', access_until: '', owner_successor_user_id: null })
+const ownerSuccessors = computed(() => store.data?.owner_successors || null) // ADR-940 : the person owns the company
+const terminateForm = ref(blankDeparture()) // ADR-928 : notice ; ADR-940 : dated departure + explicit access policy
+const departureMode = ref('schedule') // ADR-940 : schedule | correct
+const situation = computed(() => store.data?.situation || null)
+const departure = computed(() => store.data?.departure || null)
+const fmtDate = d => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(displayLocale()) : '')
+const openDeparture = mode => {
+  departureMode.value = mode
+  const d = departure.value || {}
+  terminateForm.value = mode === 'correct'
+    ? { ...blankDeparture(), ...Object.fromEntries(Object.entries(d).filter(([k]) => k in blankDeparture()).map(([k, v]) => [k, v ?? ''])) }
+    : blankDeparture()
+  terminateOpen.value = true
+}
+// ADR-940 : items other modules still hold after the end date — to regularise, nothing was removed
+const impactLines = computed(() => {
+  const i = store.data?.departure_impacts
+  if (!i) return []
+
+  return [
+    i.shifts_after?.count ? t('people.departure.impacts.shifts', { n: i.shifts_after.count }) : null,
+    i.leave_after?.count ? t('people.departure.impacts.leave', { n: i.leave_after.count }) : null,
+    i.timesheets_open ? t('people.departure.impacts.timesheets', { n: i.timesheets_open }) : null,
+    i.open_punches ? t('people.departure.impacts.punches', { n: i.open_punches }) : null,
+  ].filter(Boolean)
+})
+const cancelDepartureOpen = ref(false)
+const cancelDepartureReason = ref('')
+const rehireOpen = ref(false)
+const rehireForm = ref({ hire_date: '', contract_type: 'cdi', end_date: '' })
+const departureBusy = ref(false)
+const apiError = e => Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error')
+const cancelDeparture = async () => {
+  departureBusy.value = true
+  try {
+    await $api(`/workforce/employees/${store.employeeId}/departure`, { method: 'DELETE', body: { reason: cancelDepartureReason.value } })
+    cancelDepartureOpen.value = false
+    toast(t('people.departure.cancelled'), 'success')
+    await reload()
+  }
+  catch (e) { toast(apiError(e), 'error') }
+  finally { departureBusy.value = false }
+}
+const rehire = async () => {
+  departureBusy.value = true
+  try {
+    const f = rehireForm.value
+    await $api(`/workforce/employees/${store.employeeId}/rehire`, { method: 'POST', body: { hire_date: f.hire_date, contract_type: f.contract_type, end_date: f.end_date || undefined } })
+    rehireOpen.value = false
+    toast(t('people.departure.rehired'), 'success')
+    await reload()
+  }
+  catch (e) { toast(apiError(e), 'error') }
+  finally { departureBusy.value = false }
+}
 const terminating = ref(false)
-const isActiveEmployee = computed(() => !!employee.value && !['terminated'].includes(employee.value.status))
 const canDocuments = computed(() => has('documents') && can('documents.view'))
 
 const primaryAction = computed(() => ((store.can.edit_hr && store.employeeId) || store.can.edit_identity
@@ -222,21 +276,31 @@ const menuActions = computed(() => [
     ? { id: 'history', label: t('people.tabs.history'), icon: 'tabler-history', handler: () => openSection('overview', 'history') } : null,
   store.can.suspend_access && store.account.state !== 'suspended'
     ? { id: 'suspend', label: t('people.actions.suspend'), icon: 'tabler-lock', danger: true, divider: true, handler: () => { accessIntent.value = 'suspend'; openSection('access') } } : null,
-  store.can.edit_hr && isActiveEmployee.value
-    ? { id: 'terminate', label: t('people.actions.terminate'), icon: 'tabler-user-off', danger: true, handler: () => { terminateForm.value = { reason: '', termination_date: '', end_kind: 'other', notified_at: '', notice_decision: null }; terminateOpen.value = true } } : null,
+  // ADR-940 : the actions follow the dated situation AND the permission (computed by the server)
+  store.can.rehire
+    ? { id: 'rehire', label: t('people.departure.rehire'), icon: 'tabler-user-plus', divider: true, handler: () => { rehireForm.value = { hire_date: '', contract_type: 'cdi', end_date: '' }; rehireOpen.value = true } } : null,
+  store.can.change_departure
+    ? { id: 'change-departure', label: t('people.departure.change'), icon: 'tabler-calendar-event', divider: true, handler: () => openDeparture('correct') } : null,
+  store.can.change_departure
+    ? { id: 'cancel-departure', label: t('people.departure.cancel'), icon: 'tabler-arrow-back-up', handler: () => { cancelDepartureReason.value = ''; cancelDepartureOpen.value = true } } : null,
+  store.can.prepare_departure
+    ? { id: 'terminate', label: t('people.departure.prepare'), icon: 'tabler-user-off', danger: true, handler: () => openDeparture('schedule') } : null,
 ].filter(Boolean))
 
 const terminate = async () => {
   terminating.value = true
   try {
     const f = terminateForm.value
-    await employeesStore.terminateEmployee(store.employeeId, { reason: f.reason, termination_date: f.termination_date || undefined, end_kind: f.end_kind, notified_at: f.notified_at || undefined, notice_decision: f.notice_decision || undefined })
+    const body = { reason: f.reason, termination_date: f.termination_date, end_kind: f.end_kind, notified_at: f.notified_at || undefined,
+      notice_decision: f.notice_decision || undefined, access_policy: f.access_policy, access_until: f.access_policy === 'keep_until' ? f.access_until : undefined,
+      owner_successor_user_id: f.owner_successor_user_id || undefined }
+    await $api(`/workforce/employees/${store.employeeId}/departure`, { method: departureMode.value === 'correct' ? 'PUT' : 'POST', body })
     terminateOpen.value = false
-    toast(t('people.actions.terminated'), 'success')
+    toast(t(departureMode.value === 'correct' ? 'people.departure.corrected' : 'people.departure.scheduled'), 'success')
     await reload()
   }
   catch (e) {
-    toast(Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error'), 'error')
+    toast(apiError(e), 'error')
   }
   finally { terminating.value = false }
 }
@@ -547,6 +611,34 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
           </template>
         </AppPageHeader>
       </div>
+
+      <!-- ADR-940 : the dated situation, said once (departure planned / former employee / arrival) -->
+      <VAlert
+        v-if="situation && ['departing', 'former', 'arriving'].includes(situation.situation) && situation.date"
+        :type="situation.situation === 'former' ? 'info' : 'warning'"
+        variant="tonal"
+        density="compact"
+        class="mb-4"
+        data-test="person-situation-banner"
+      >
+        {{ t(`people.departure.banner.${situation.situation}`, { date: fmtDate(situation.date) }) }}
+        <span
+          v-if="situation.situation === 'departing' && departure?.access_policy === 'keep_until'"
+          class="d-block text-body-2"
+        >{{ t('people.departure.accessUntil', { date: fmtDate(departure.access_until) }) }}</span>
+        <ul
+          v-if="impactLines.length"
+          class="text-body-2 mt-1 ps-4"
+          data-test="person-departure-impacts"
+        >
+          <li
+            v-for="line in impactLines"
+            :key="line"
+          >
+            {{ line }}
+          </li>
+        </ul>
+      </VAlert>
 
       <!-- ═══ NAVIGATION : cinq rubriques au plus (onglets desktop / barre mobile) ═══ -->
       <AppSectionNavigation
@@ -970,10 +1062,10 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
         v-model="terminateOpen"
         max-width="480"
       >
-        <VCard :title="t('people.actions.terminateTitle')">
+        <VCard :title="t(departureMode === 'correct' ? 'people.departure.change' : 'people.departure.prepare')">
           <VCardText>
             <p class="text-body-2 text-medium-emphasis">
-              {{ t('people.actions.terminateHint') }}
+              {{ t('people.departure.hint') }}
             </p>
             <AppTextarea
               v-model="terminateForm.reason"
@@ -985,7 +1077,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
             <AppTextField
               v-model="terminateForm.termination_date"
               type="date"
-              :label="t('people.actions.terminateDate')"
+              :label="t('people.departure.lastDay') + ' *'"
+              data-test="person-terminate-date"
             />
             <!-- ADR-928 : the kind of end and the notification date give the notice ; a shorter end needs a decision -->
             <AppSelect
@@ -1014,6 +1107,34 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                 data-test="person-terminate-decision"
               />
             </template>
+            <!-- ADR-940 : the account policy is explicit (never a silent deletion) -->
+            <AppSelect
+              v-model="terminateForm.access_policy"
+              class="mt-3"
+              :items="['suspend_at_exit', 'keep_until'].map(k => ({ value: k, title: t(`people.departure.access.${k}`) }))"
+              :label="t('people.departure.accessLabel')"
+              :hint="t('people.departure.accessHint')"
+              persistent-hint
+              data-test="person-terminate-access"
+            />
+            <AppTextField
+              v-if="terminateForm.access_policy === 'keep_until'"
+              v-model="terminateForm.access_until"
+              class="mt-3"
+              type="date"
+              :label="t('people.departure.accessUntilLabel')"
+              data-test="person-terminate-access-until"
+            />
+            <AppSelect
+              v-if="ownerSuccessors"
+              v-model="terminateForm.owner_successor_user_id"
+              class="mt-3"
+              :items="ownerSuccessors.map(m => ({ value: m.user_id, title: m.name }))"
+              :label="t('people.departure.ownerSuccessor') + ' *'"
+              :hint="t('people.departure.ownerSuccessorHint')"
+              persistent-hint
+              data-test="person-terminate-owner-successor"
+            />
           </VCardText>
           <VCardActions>
             <VSpacer />
@@ -1025,12 +1146,102 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
             </VBtn>
             <VBtn
               color="error"
-              :disabled="!terminateForm.reason.trim()"
+              :disabled="!terminateForm.reason.trim() || !terminateForm.termination_date || (!!ownerSuccessors && !terminateForm.owner_successor_user_id)"
               :loading="terminating"
               data-test="person-terminate-confirm"
               @click="terminate"
             >
-              {{ t('people.actions.terminate') }}
+              {{ t(departureMode === 'correct' ? 'common.save' : 'people.departure.confirm') }}
+            </VBtn>
+          </VCardActions>
+        </VCard>
+      </VDialog>
+
+      <!-- ADR-940 : cancel a planned departure (reason kept in the history) -->
+      <VDialog
+        v-model="cancelDepartureOpen"
+        max-width="440"
+      >
+        <VCard :title="t('people.departure.cancel')">
+          <VCardText>
+            <p class="text-body-2 text-medium-emphasis">
+              {{ t('people.departure.cancelHint') }}
+            </p>
+            <AppTextarea
+              v-model="cancelDepartureReason"
+              :label="t('people.actions.terminateReason') + ' *'"
+              rows="2"
+              data-test="person-cancel-departure-reason"
+            />
+          </VCardText>
+          <VCardActions>
+            <VSpacer />
+            <VBtn
+              variant="text"
+              @click="cancelDepartureOpen = false"
+            >
+              {{ t('common.close') }}
+            </VBtn>
+            <VBtn
+              color="primary"
+              :disabled="!cancelDepartureReason.trim()"
+              :loading="departureBusy"
+              data-test="person-cancel-departure-confirm"
+              @click="cancelDeparture"
+            >
+              {{ t('people.departure.cancel') }}
+            </VBtn>
+          </VCardActions>
+        </VCard>
+      </VDialog>
+
+      <!-- ADR-940 : rehire on the same file (history kept, new contract as a draft to complete) -->
+      <VDialog
+        v-model="rehireOpen"
+        max-width="440"
+      >
+        <VCard :title="t('people.departure.rehire')">
+          <VCardText>
+            <p class="text-body-2 text-medium-emphasis">
+              {{ t('people.departure.rehireHint') }}
+            </p>
+            <AppTextField
+              v-model="rehireForm.hire_date"
+              type="date"
+              :label="t('people.departure.hireDate') + ' *'"
+              data-test="person-rehire-date"
+            />
+            <AppSelect
+              v-model="rehireForm.contract_type"
+              class="mt-3"
+              :items="['cdi', 'cdd'].map(k => ({ value: k, title: k.toUpperCase() }))"
+              :label="t('people.departure.contractType')"
+              data-test="person-rehire-type"
+            />
+            <AppTextField
+              v-if="rehireForm.contract_type === 'cdd'"
+              v-model="rehireForm.end_date"
+              class="mt-3"
+              type="date"
+              :label="t('people.departure.contractEnd')"
+            />
+          </VCardText>
+          <VCardActions>
+            <VSpacer />
+            <VBtn
+              variant="text"
+              @click="rehireOpen = false"
+            >
+              {{ t('common.cancel') }}
+            </VBtn>
+            <VBtn
+              color="primary"
+              :disabled="!rehireForm.hire_date"
+              :loading="departureBusy"
+              data-test="person-rehire-confirm"
+              @click="rehire"
+            >
+              {{ t('people.departure.rehire') }}
             </VBtn>
           </VCardActions>
         </VCard>

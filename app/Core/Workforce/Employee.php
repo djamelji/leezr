@@ -67,7 +67,7 @@ class Employee extends Model
         self::STATUS_ACTIVE => [self::STATUS_ON_LEAVE, self::STATUS_SUSPENDED, self::STATUS_TERMINATED],
         self::STATUS_ON_LEAVE => [self::STATUS_ACTIVE, self::STATUS_TERMINATED],
         self::STATUS_SUSPENDED => [self::STATUS_ACTIVE, self::STATUS_TERMINATED],
-        self::STATUS_TERMINATED => [],
+        self::STATUS_TERMINATED => [self::STATUS_ACTIVE], // ADR-940 : rehire on the same file (DepartureService::rehire only)
     ];
 
     protected $fillable = [

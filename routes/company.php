@@ -908,6 +908,13 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::get('employees/{id}/fields', [\App\Modules\Workforce\Employees\Http\EmployeeFieldController::class, 'show'])->whereNumber('id')->middleware([$perm('workforce.view'), $employeeScope]);
     Route::put('employees/{id}/fields', [\App\Modules\Workforce\Employees\Http\EmployeeFieldController::class, 'update'])->whereNumber('id')->middleware($perm('workforce.manage'));
     Route::post('employees/{id}/terminate', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'terminate'])->middleware($perm('workforce.manage'));
+    // ADR-940 (ADR-937 P1-B) — dated departure (schedule / correct / cancel), its impacts, rehire on the same file
+    $dc = \App\Modules\Workforce\Departures\Http\DepartureController::class;
+    Route::post('employees/{id}/departure', [$dc, 'store'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::put('employees/{id}/departure', [$dc, 'update'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::delete('employees/{id}/departure', [$dc, 'destroy'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::get('employees/{id}/departure/impacts', [$dc, 'impacts'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/rehire', [$dc, 'rehire'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     // W-HR-UX-3 — accès à l'espace collaborateur depuis la fiche (réutilise l'invitation Members, gated members.invite).
     // ADR-771 : l'état d'accès (e-mail du compte, statut, rôle, motif de suspension) est une donnée de
     // COMPTE — facette comptes, plus `workforce.view`. Un gestionnaire de comptes sans droit RH y accède.

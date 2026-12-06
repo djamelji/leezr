@@ -28,6 +28,7 @@ class PersonController extends Controller
         /** @var Company $company */
         $company = $request->attributes->get('company');
 
+        app(\App\Modules\Workforce\Departures\DepartureService::class)->applyDue((int) $company->id); // ADR-940 : due departures applied now (idempotent)
         $filters = $request->only(['view', 'search', 'employment_status', 'access_state', 'department', 'job_role', 'contract_type', 'manager', 'attention', 'role_id', 'sort_by', 'sort_dir']); // ADR-858 : poste + « à traiter » ; ADR-864 : contrat, responsable
 
         return response()->json(PeopleListReadModel::list(
@@ -48,6 +49,7 @@ class PersonController extends Controller
 
         /** @var Company $company */
         $company = $request->attributes->get('company');
+        app(\App\Modules\Workforce\Departures\DepartureService::class)->applyDue((int) $company->id); // ADR-940
         $data = PersonFileReadModel::get($company, $ref, $request->user());
 
         if ($data === null) {

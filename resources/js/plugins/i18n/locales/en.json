@@ -5317,6 +5317,45 @@
       "absent": "Absent (in post)",
       "departing": "Leaving on {date}",
       "former": "Left on {date}"
+    },
+    "departure": {
+      "prepare": "Prepare the departure",
+      "change": "Change the departure",
+      "cancel": "Cancel the departure",
+      "rehire": "Rehire",
+      "confirm": "Plan the departure",
+      "hint": "The person stays in post until their last day included. The next day the contract ends and they move to former employees: their file, documents, leave and time records are kept. The departure can be changed or cancelled until then.",
+      "lastDay": "Last working day",
+      "accessLabel": "Leezr access after the departure",
+      "accessHint": "Nothing is deleted: the account is only suspended.",
+      "access": {
+        "suspend_at_exit": "Suspended at the exit",
+        "keep_until": "Kept until a date (handing over documents)"
+      },
+      "accessUntilLabel": "Access kept until",
+      "accessUntil": "Leezr access kept until {date}.",
+      "cancelHint": "The person stays in post; the cancellation and its reason stay in the history.",
+      "rehireHint": "The person comes back on the same file: the previous period stays in the history. A new contract is prepared as a draft, to complete then activate. An access closed by the departure is reopened.",
+      "hireDate": "New hire date",
+      "contractType": "Contract type",
+      "contractEnd": "Fixed-term end",
+      "scheduled": "Departure planned.",
+      "corrected": "Departure changed.",
+      "cancelled": "Departure cancelled: the person stays in post.",
+      "rehired": "Rehire recorded.",
+      "banner": {
+        "departing": "Departure planned: last day {date}.",
+        "former": "Former employee: left on {date}. The file stays readable.",
+        "arriving": "Arrival planned on {date}."
+      },
+      "impacts": {
+        "shifts": "{n} shift(s) planned after the last day: reassign or cancel them in the planning.",
+        "leave": "{n} leave request(s) running past the last day: to regularise.",
+        "timesheets": "{n} timesheet(s) not approved yet.",
+        "punches": "{n} open time punch(es)."
+      },
+      "ownerSuccessor": "New owner",
+      "ownerSuccessorHint": "This person owns the company: ownership goes to this member the day after the last day."
     }
   },
   "peopleList": {
@@ -7547,7 +7586,8 @@
       "assistantOrders": "AI assistant standing orders",
       "escalateRequests": "Request reminders and escalations",
       "detectPresenceIncidents": "Presence incident detection (lateness, presumed absences, forgotten clock-outs)",
-      "absenceJustifications": "Absence supporting documents: reminders and late deadlines"
+      "absenceJustifications": "Absence supporting documents: reminders and late deadlines",
+      "applyDepartures": "Departures: dated exits taking effect"
     },
     "categories": {
       "documents": "Documents",

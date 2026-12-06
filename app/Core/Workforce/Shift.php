@@ -45,6 +45,23 @@ class Shift extends Model
         'metadata',
     ];
 
+
+    /**
+     * ADR-940 — no shift after the employee's end date, whatever the path (create, copy, template, bulk, swap, move) :
+     * existing ones are reported by the departure, never removed silently ; a change of other fields stays possible.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $shift) {
+            if (! $shift->exists || $shift->isDirty(['employee_id', 'date'])) {
+                $end = Employee::withoutGlobalScopes()->where('company_id', $shift->company_id)->where('id', $shift->employee_id)->value('termination_date');
+                if ($end !== null && $shift->date !== null && $shift->date->toDateString() > \Carbon\Carbon::parse($end)->toDateString()) {
+                    throw new \DomainException(__('departures.shift_after_exit', ['date' => \Carbon\Carbon::parse($end)->isoFormat('L')]));
+                }
+            }
+        });
+    }
+
     protected $casts = [
         'template_snapshot' => 'array',
         'date' => 'date',

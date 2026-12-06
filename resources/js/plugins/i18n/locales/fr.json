@@ -5317,6 +5317,45 @@
       "absent": "Absent (en poste)",
       "departing": "Départ le {date}",
       "former": "Parti le {date}"
+    },
+    "departure": {
+      "prepare": "Préparer le départ",
+      "change": "Modifier le départ",
+      "cancel": "Annuler le départ",
+      "rehire": "Réembaucher",
+      "confirm": "Programmer le départ",
+      "hint": "La personne reste en poste jusqu'à son dernier jour inclus. Le lendemain, son contrat prend fin et elle passe dans les anciens collaborateurs : son dossier, ses documents, ses congés et ses pointages sont conservés. Le départ peut être modifié ou annulé jusque-là.",
+      "lastDay": "Dernier jour travaillé",
+      "accessLabel": "Accès à Leezr après le départ",
+      "accessHint": "Rien n'est supprimé : le compte est seulement suspendu.",
+      "access": {
+        "suspend_at_exit": "Suspendu à la sortie",
+        "keep_until": "Conservé jusqu'à une date (remise des documents)"
+      },
+      "accessUntilLabel": "Accès conservé jusqu'au",
+      "accessUntil": "Accès à Leezr conservé jusqu'au {date}.",
+      "cancelHint": "La personne reste en poste ; l'annulation et son motif restent dans l'historique.",
+      "rehireHint": "La personne revient sur la même fiche : sa période précédente reste dans l'historique. Un nouveau contrat est préparé en brouillon, à compléter puis activer. Un accès fermé par le départ est rouvert.",
+      "hireDate": "Nouvelle date d'entrée",
+      "contractType": "Type de contrat",
+      "contractEnd": "Fin du CDD",
+      "scheduled": "Départ programmé.",
+      "corrected": "Départ modifié.",
+      "cancelled": "Départ annulé : la personne reste en poste.",
+      "rehired": "Réembauche enregistrée.",
+      "banner": {
+        "departing": "Départ prévu : dernier jour le {date}.",
+        "former": "Ancien collaborateur : parti le {date}. Le dossier reste consultable.",
+        "arriving": "Arrivée prévue le {date}."
+      },
+      "impacts": {
+        "shifts": "{n} créneau(x) planifié(s) après le dernier jour : à réaffecter ou annuler dans le planning.",
+        "leave": "{n} congé(s) qui débordent après le dernier jour : à régulariser.",
+        "timesheets": "{n} feuille(s) de temps non validée(s).",
+        "punches": "{n} pointage(s) non clôturé(s)."
+      },
+      "ownerSuccessor": "Nouveau propriétaire",
+      "ownerSuccessorHint": "Cette personne est propriétaire de l'entreprise : la propriété passe à ce membre le lendemain du dernier jour."
     }
   },
   "peopleList": {
@@ -7547,7 +7586,8 @@
       "assistantOrders": "Ordres permanents de l'assistant IA",
       "escalateRequests": "Relances et escalades des demandes",
       "detectPresenceIncidents": "Détection des incidents de présence (retards, absences présumées, sorties oubliées)",
-      "absenceJustifications": "Justificatifs d'absence : rappels et passages « en retard »"
+      "absenceJustifications": "Justificatifs d'absence : rappels et passages « en retard »",
+      "applyDepartures": "Départs : prise d'effet des sorties datées"
     },
     "categories": {
       "documents": "Documents",

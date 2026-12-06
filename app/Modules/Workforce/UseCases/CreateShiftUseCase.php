@@ -56,6 +56,10 @@ class CreateShiftUseCase
             if (! $employee || $employee->status !== Employee::STATUS_ACTIVE) {
                 throw new \DomainException(__('workforce_errors.employee_must_be_active_to_be_assigned'));
             }
+            // ADR-940 : said first (before coverage / overstaffing) — the Shift model guards every other path
+            if ($employee->termination_date !== null && $date > $employee->termination_date->toDateString()) {
+                throw new \DomainException(__('departures.shift_after_exit', ['date' => $employee->termination_date->isoFormat('L')]));
+            }
 
             // I4: Contrat actif
             $contract = $employee->currentContract;

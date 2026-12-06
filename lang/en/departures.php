@@ -1,0 +1,15 @@
+<?php
+
+// ADR-940 — dated departure and rehire
+return [
+    'already_left' => 'This person has already left the company: use « Rehire ».',
+    'recruit_not_started' => 'This recruit has not started yet: abandon the hiring instead.',
+    'already_scheduled' => 'A departure is already planned: change or cancel it.',
+    'not_pending' => 'No planned departure to change (it may already have taken effect).',
+    'date_required' => 'Give the end date, at the earliest the hire date.',
+    'access_until_after_exit' => 'Access can only be kept until a date on or after the exit.',
+    'not_former' => 'Only a former employee can be rehired.',
+    'rehire_after_exit' => 'The new hire date must follow the exit date (:date).',
+    'shift_after_exit' => 'This employee leaves on :date: no shift can be assigned after that date.',
+    'owner_successor_required' => 'This employee owns the company: choose the active member who takes over ownership at the exit.',
+];

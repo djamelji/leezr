@@ -31,6 +31,7 @@ final class EmploymentSituation
             $e->isPreparatory() => ['arriving', $hire],
             $e->status === Employee::STATUS_TERMINATED => $end !== null && $end >= $today ? ['departing', $end] : ['former', $end],
             $end !== null && $end >= $today => ['departing', $end],
+            $end !== null => ['former', $end], // ADR-940 : the end date has passed — former even before the daily application
             $hire !== null && $hire > $today => ['arriving', $hire],
             $e->status === Employee::STATUS_INACTIVE => ['arriving', $hire],
             in_array($e->status, [Employee::STATUS_ON_LEAVE, Employee::STATUS_SUSPENDED], true) => ['absent', null],

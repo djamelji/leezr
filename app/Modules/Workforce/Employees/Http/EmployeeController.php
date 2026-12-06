@@ -226,8 +226,9 @@ class EmployeeController extends Controller
 
         $validated = $request->validate(['reason' => 'required|string|max:500', 'termination_date' => 'nullable|date', // ADR-928 : the notice
             'end_kind' => 'nullable|in:resignation,dismissal,other', 'notified_at' => 'nullable|date', 'notice_decision' => 'nullable|in:gross_misconduct,waived_by_employer,agreed_by_both']);
-        $employee = app(TerminateEmployeeUseCase::class)->execute($employee, $validated['reason'],
-            isset($validated['termination_date']) ? Carbon::parse($validated['termination_date']) : null, array_intersect_key($validated, array_flip(['end_kind', 'notified_at', 'notice_decision'])));
+        // ADR-940 : the historical endpoint records a DATED departure (today when no date : effective tomorrow), traced and cancellable
+        $employee = app(\App\Modules\Workforce\Departures\DepartureService::class)->schedule($employee, ['reason' => $validated['reason'], 'termination_date' => $validated['termination_date'] ?? now()->toDateString()]
+            + array_intersect_key($validated, array_flip(['end_kind', 'notified_at', 'notice_decision'])), $request->user());
 
         return response()->json($employee);
     }
