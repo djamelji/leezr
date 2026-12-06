@@ -23,7 +23,7 @@
              lot, ce qui déclenche un OOM au bootstrap et des échecs en cascade non déterministes
              (faux « flake » paie/vault). On alloue au runner la mémoire réellement nécessaire :
              cause racine = pression mémoire, pas un bug métier. -->
-        <ini name="memory_limit" value="1024M"/>
+        <ini name="memory_limit" value="2048M"/><!-- ADR-936 : the full suite peaked at 1020 MB -->
         <env name="APP_ENV" value="testing"/>
         <!-- ADR-932 : the local watch flags of .env never leak into the tests -->
         <env name="CONVENTIONS_SYNC_ENABLED" value="false" force="true"/>
