@@ -74,12 +74,14 @@ class PeopleListReadModel
             }
         }
 
-        $rows = array_map(fn ($r) => $r + ['next_action' => self::nextAction($r)], array_values($persons));
+        $rows = array_map(fn ($r) => $r + ['next_action' => self::nextAction($r), 'view' => $r['view'] ?? 'in_post', 'situation' => $r['situation'] ?? null, 'situation_date' => $r['situation_date'] ?? null], array_values($persons));
 
         // ── ADR-858 (L5) — synthèse et compteurs de filtres, calculés sur ce que l'acteur PEUT voir (périmètre déjà
         // appliqué) après la recherche : les compteurs ne révèlent rien de plus que la liste elle-même. ──
         $searched = self::applyFilters($rows, ['search' => $filters['search'] ?? null]);
         $summary = self::summary($rows, $details, $canHr && $hasWorkforce);
+        // ADR-939 : counts of the four views, on what the actor may see after the search (never more than the list)
+        $summary['views'] = ($canHr && $hasWorkforce) ? array_merge(array_fill_keys(\App\Core\Workforce\EmploymentSituation::VIEWS, 0), array_count_values(array_column($searched, 'view'))) : null;
         $filterCounts = self::filterCounts($searched, $details, $canHr && $hasWorkforce);
 
         // ── Filtres ──
@@ -148,6 +150,8 @@ class PeopleListReadModel
             'employee_id' => $e->id,
             // ADR-796.1 : une recrue non intégrée n'est pas « inactive » comme un salarié : statut distinct.
             'employment_status' => $e->isPreparatory() ? 'preparatory' : $e->status,
+            // ADR-939 (ADR-937 P1-A) — the dated situation (arrivals / in post / departures / former), derived, never stored
+            ...(fn ($s) => ['situation' => $s['situation'], 'situation_date' => $s['date'], 'view' => $s['view']])(\App\Core\Workforce\EmploymentSituation::of($e)),
             'job_role' => $e->jobRole?->title,
             'department' => $e->department?->name,
             // ADR-818 (chantier B) : responsable et contrat en cours, sans ouvrir la fiche.
@@ -182,6 +186,7 @@ class PeopleListReadModel
     private static function nextAction(array $r): ?string
     {
         return match (true) {
+            ($r['view'] ?? null) === 'former' => null, // ADR-939 : nothing to complete for someone who has left
             ($r['account_state'] ?? null) === 'invitation_expired' => 'resend_invitation',
             in_array($r['account_state'] ?? null, ['invited', 'pending_acceptance'], true) => 'awaiting_acceptance',
             ($r['employment_status'] ?? null) === 'preparatory' => 'finish_onboarding',
@@ -197,8 +202,9 @@ class PeopleListReadModel
 
         return [
             'total' => count($rows),
-            'active' => $count(fn ($r) => ($r['employment_status'] ?? null) === 'active'
-                || (($r['employment_status'] ?? null) === null && in_array($r['account_state'] ?? null, ['connected', 'active'], true))),
+            // ADR-939 : the workforce = in post (present or absent) + departing until their last day — never former, never arrivals
+            'active' => $count(fn ($r) => (isset($r['situation']) && \App\Core\Workforce\EmploymentSituation::countsInWorkforce($r['situation']))
+                || (($r['situation'] ?? null) === null && in_array($r['account_state'] ?? null, ['connected', 'active'], true))),
             'invitations' => $details ? $count(fn ($r) => in_array($r['account_state'] ?? null, self::INVITATION_STATES, true)) : null,
             'incomplete' => ($details || $hr) ? $count(fn ($r) => ! empty($r['completeness']) && ! $r['completeness']['complete']) : null, // ADR-859 : HR files count too
             'preparatory' => $hr ? $count(fn ($r) => ($r['employment_status'] ?? null) === 'preparatory') : null,
@@ -240,6 +246,9 @@ class PeopleListReadModel
             $needle = $fold($search);
             $rows = array_filter($rows, fn ($r) => str_contains($fold($r['name']), $needle) || str_contains($fold($r['email'] ?? ''), $needle)
                 || str_contains($fold($r['employee_number'] ?? ''), $needle)); // ADR-864 : matricule (HR rows only)
+        }
+        if (! empty($filters['view']) && in_array($filters['view'], \App\Core\Workforce\EmploymentSituation::VIEWS, true)) { // ADR-939
+            $rows = array_filter($rows, fn ($r) => ($r['view'] ?? 'in_post') === $filters['view']);
         }
         if (! empty($filters['employment_status'])) {
             $rows = array_filter($rows, fn ($r) => $r['employment_status'] === $filters['employment_status']);

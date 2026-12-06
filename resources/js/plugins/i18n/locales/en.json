@@ -5298,6 +5298,25 @@
       "requested": "Requested from the person",
       "generated": "Contracts & amendments",
       "signatures": "Signatures"
+    },
+    "view": {
+      "in_post": "In post",
+      "arrivals": "Arrivals",
+      "departures": "Departures",
+      "former": "Former employees"
+    },
+    "viewShort": {
+      "in_post": "In post",
+      "arrivals": "Arrivals",
+      "departures": "Leaving",
+      "former": "Former"
+    },
+    "situation": {
+      "arriving": "Arriving {date}",
+      "active": "In post",
+      "absent": "Absent (in post)",
+      "departing": "Leaving on {date}",
+      "former": "Left on {date}"
     }
   },
   "peopleList": {

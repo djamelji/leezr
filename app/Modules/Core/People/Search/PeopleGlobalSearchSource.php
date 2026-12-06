@@ -26,12 +26,17 @@ class PeopleGlobalSearchSource implements GlobalSearchSource
         }
         $page = PeopleListReadModel::list($viewer->company, $viewer->user, ['search' => $term->raw], $limit, 1);
 
+        // ADR-939 : former employees stay findable (history), after the others and said as such
+        $rows = collect($page['data'])->sortBy(fn ($r) => ($r['view'] ?? 'in_post') === 'former' ? 1 : 0)->values()->all();
+
         return array_map(fn (array $r) => [
             'id' => (string) $r['person_ref'],
             'title' => (string) $r['name'],
-            'subtitle' => $r['job_role'] ?? $r['department'] ?? null,
+            'subtitle' => in_array($r['situation'] ?? null, ['former', 'departing', 'arriving'], true)
+                ? trim(__('people.situation.'.$r['situation'], ['date' => $r['situation_date'] ? \Carbon\Carbon::parse($r['situation_date'])->isoFormat('L') : '']).(($r['job_role'] ?? null) ? ' · '.$r['job_role'] : ''))
+                : ($r['job_role'] ?? $r['department'] ?? null),
             'icon' => 'tabler-user',
             'to' => ['name' => 'company-people-person-ref', 'params' => ['personRef' => $r['person_ref']]],
-        ], array_values(array_filter($page['data'], fn ($r) => ! empty($r['person_ref']))));
+        ], array_values(array_filter($rows, fn ($r) => ! empty($r['person_ref']))));
     }
 }

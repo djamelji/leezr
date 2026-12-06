@@ -5298,6 +5298,25 @@
       "requested": "Demandés à la personne",
       "generated": "Contrats & avenants",
       "signatures": "Signatures"
+    },
+    "view": {
+      "in_post": "En poste",
+      "arrivals": "Arrivées",
+      "departures": "Départs",
+      "former": "Anciens collaborateurs"
+    },
+    "viewShort": {
+      "in_post": "En poste",
+      "arrivals": "Arrivées",
+      "departures": "Départs",
+      "former": "Anciens"
+    },
+    "situation": {
+      "arriving": "Arrivée prévue {date}",
+      "active": "En poste",
+      "absent": "Absent (en poste)",
+      "departing": "Départ le {date}",
+      "former": "Parti le {date}"
     }
   },
   "peopleList": {

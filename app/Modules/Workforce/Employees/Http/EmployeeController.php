@@ -238,6 +238,7 @@ class EmployeeController extends Controller
 
         return response()->json([
             'counts' => EmployeeReadModel::countByStatus($companyId),
+            'situations' => EmployeeReadModel::countBySituation($companyId), // ADR-939
         ]);
     }
 }

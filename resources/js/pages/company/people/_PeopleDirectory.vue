@@ -27,14 +27,27 @@ const { toast } = useAppToast()
 const { smAndDown } = useDisplay()
 
 // ── filters live in the URL (shareable, back button, and the former HR list links keep working) ──
-const URL_KEYS = { q: 'search', status: 'employment_status', dept: 'department', role: 'job_role', contract: 'contract_type', manager: 'manager', access: 'access_state', attention: 'attention' }
-const FILTER_KEYS = ['attention', 'employment_status', 'department', 'job_role', 'contract_type', 'manager', 'access_state']
+const URL_KEYS = { view: 'view', q: 'search', status: 'employment_status', dept: 'department', role: 'job_role', contract: 'contract_type', manager: 'manager', access: 'access_state', attention: 'attention' }
+const FILTER_KEYS = ['view', 'attention', 'employment_status', 'department', 'job_role', 'contract_type', 'manager', 'access_state']
 const emptyFilters = () => Object.fromEntries(FILTER_KEYS.map(k => [k, null]))
 const fromQuery = k => (typeof route.query[k] === 'string' && route.query[k] !== '' ? route.query[k] : null)
 
 const search = ref(fromQuery('q') || '')
 const options = ref({ page: 1, itemsPerPage: 20, sortBy: [] })
-const filters = ref({ ...emptyFilters(), ...Object.fromEntries(Object.entries(URL_KEYS).filter(([q, k]) => k !== 'search' && fromQuery(q)).map(([q, k]) => [k, fromQuery(q)])) })
+const filters = ref({ ...emptyFilters(), view: 'in_post', ...Object.fromEntries(Object.entries(URL_KEYS).filter(([q, k]) => k !== 'search' && fromQuery(q)).map(([q, k]) => [k, fromQuery(q)])) })
+
+// ADR-939 (ADR-937 P1-A) — four views of the same list, computed from dated facts : who works today, who arrives, who
+// leaves, who has left (history kept, never deleted). One compact selector, no nested tabs.
+const VIEWS = [
+  { key: 'in_post', icon: 'tabler-user-check' },
+  { key: 'arrivals', icon: 'tabler-user-plus' },
+  { key: 'departures', icon: 'tabler-user-minus' },
+  { key: 'former', icon: 'tabler-archive' },
+]
+const SITUATION_TONE = { arriving: 'info', active: 'success', absent: 'warning', departing: 'warning', former: 'secondary' }
+const situationLabel = row => row.situation
+  ? t(`people.situation.${row.situation}`, { date: row.situation_date ? new Date(`${row.situation_date}T12:00:00`).toLocaleDateString(locale.value) : '' })
+  : null
 
 function syncUrl() {
   const query = {}
@@ -113,8 +126,8 @@ const selects = computed(() => {
   ].filter(Boolean)
 })
 
-const activeFilters = computed(() => Object.entries(filters.value).filter(([k, v]) => v && k !== 'attention').length)
-const clearFilters = () => { filters.value = emptyFilters(); search.value = '' }
+const activeFilters = computed(() => Object.entries(filters.value).filter(([k, v]) => v && !['attention', 'view'].includes(k)).length)
+const clearFilters = () => { filters.value = { ...emptyFilters(), view: filters.value.view }; search.value = '' }
 
 // ── columns by facet ──
 const hasCompleteness = computed(() => (store.facets.account_details !== false && store.facets.access) || store.facets.hr) // ADR-859 : HR files too
@@ -231,6 +244,27 @@ async function exportCsv() {
         </span>
       </button>
     </div>
+
+    <VChipGroup
+      v-if="store.summary?.views"
+      v-model="filters.view"
+      mandatory
+      selected-class="text-primary"
+      class="mb-3"
+      data-test="people-views"
+    >
+      <VChip
+        v-for="v in VIEWS"
+        :key="v.key"
+        :value="v.key"
+        :prepend-icon="v.icon"
+        variant="outlined"
+        filter
+        :data-test="`people-view-${v.key}`"
+      >
+        {{ t(`people.view.${v.key}`) }} · {{ store.summary.views[v.key] ?? 0 }}
+      </VChip>
+    </VChipGroup>
 
     <VCard class="lz-dir__card">
       <!-- toolbar -->
@@ -388,7 +422,15 @@ async function exportCsv() {
             <span class="lz-pcard__sub">{{ [row.job_role, row.department].filter(Boolean).join(' · ') || row.email || '—' }}</span>
             <span class="d-flex flex-wrap gap-1 mt-1">
               <VChip
-                v-if="row.employment_status"
+                v-if="row.situation"
+                size="x-small"
+                label
+                variant="tonal"
+                :color="SITUATION_TONE[row.situation] || 'secondary'"
+                :data-test="`people-situation-${row.situation}`"
+              >{{ situationLabel(row) }}</VChip>
+              <VChip
+                v-else-if="row.employment_status"
                 size="x-small"
                 label
                 variant="tonal"
@@ -517,7 +559,17 @@ async function exportCsv() {
         </template>
         <template #item.employment_status="{ item }">
           <VChip
-            v-if="item.employment_status"
+            v-if="item.situation"
+            size="small"
+            label
+            variant="tonal"
+            :color="SITUATION_TONE[item.situation] || 'secondary'"
+            :data-test="`people-situation-${item.situation}`"
+          >
+            {{ situationLabel(item) }}
+          </VChip>
+          <VChip
+            v-else-if="item.employment_status"
             size="small"
             label
             variant="tonal"

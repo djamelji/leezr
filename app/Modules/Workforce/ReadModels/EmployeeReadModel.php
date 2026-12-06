@@ -110,6 +110,17 @@ class EmployeeReadModel
             ->find($employeeId);
     }
 
+    /** ADR-939 — counts per dated situation (arriving / active / absent / departing / former) — derived, never stored. */
+    public static function countBySituation(int $companyId): array
+    {
+        $out = array_fill_keys(['arriving', 'active', 'absent', 'departing', 'former'], 0);
+        foreach (Employee::withoutCompanyScope()->where('company_id', $companyId)->get(['id', 'status', 'preparatory_at', 'hire_date', 'termination_date']) as $e) {
+            $out[\App\Core\Workforce\EmploymentSituation::of($e)['situation']]++;
+        }
+
+        return $out + ['workforce' => $out['active'] + $out['absent'] + $out['departing']];
+    }
+
     public static function countByStatus(int $companyId): array
     {
         return Employee::withoutCompanyScope()

@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Core\Workforce;
+
+use Carbon\CarbonImmutable;
+
+/**
+ * ADR-939 (ADR-937 P1-A) — the person's SITUATION in the company, DERIVED from dated facts already recorded (no new
+ * state stored) : preparatory recruit, hire date, termination date, employee status. Distinct from the contract status,
+ * the account status and the onboarding status.
+ *
+ *   arriving   recruit being prepared, or hire date still to come            → view « Arrivées »
+ *   active     in post                                                        → view « En poste »
+ *   absent     on leave / suspended : the relationship continues (never an exit) → view « En poste »
+ *   departing  end date decided and not passed yet (the person still works until that day included) → view « Départs »
+ *   former     end date passed : history kept, never deleted                  → view « Anciens collaborateurs »
+ */
+final class EmploymentSituation
+{
+    public const VIEWS = ['in_post', 'arrivals', 'departures', 'former'];
+
+    private const VIEW_OF = ['arriving' => 'arrivals', 'active' => 'in_post', 'absent' => 'in_post', 'departing' => 'departures', 'former' => 'former'];
+
+    /** @return array{situation: string, view: string, date: ?string} */
+    public static function of(Employee $e, ?CarbonImmutable $today = null): array
+    {
+        $today = ($today ?? CarbonImmutable::today())->toDateString();
+        $end = $e->termination_date?->toDateString();
+        $hire = $e->hire_date?->toDateString();
+        [$situation, $date] = match (true) {
+            $e->isPreparatory() => ['arriving', $hire],
+            $e->status === Employee::STATUS_TERMINATED => $end !== null && $end >= $today ? ['departing', $end] : ['former', $end],
+            $end !== null && $end >= $today => ['departing', $end],
+            $hire !== null && $hire > $today => ['arriving', $hire],
+            $e->status === Employee::STATUS_INACTIVE => ['arriving', $hire],
+            in_array($e->status, [Employee::STATUS_ON_LEAVE, Employee::STATUS_SUSPENDED], true) => ['absent', null],
+            default => ['active', null],
+        };
+
+        return ['situation' => $situation, 'view' => self::VIEW_OF[$situation], 'date' => $date];
+    }
+
+    /** People counted in the workforce today : in post (present or absent) and departing (until their last day). */
+    public static function countsInWorkforce(string $situation): bool
+    {
+        return in_array($situation, ['active', 'absent', 'departing'], true);
+    }
+}
