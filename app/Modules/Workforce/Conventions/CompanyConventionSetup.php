@@ -41,7 +41,7 @@ final class CompanyConventionSetup
             throw ValidationException::withMessages(['convention_collective_id' => __('validation.exists', ['attribute' => 'convention'])]);
         }
         if ((int) $company->default_convention_collective_id !== (int) $conventionId || $company->convention_confirmed_at === null) {
-            (new WorkingTimeSetupService($company))->confirmConvention($conventionId, $actorId);
+            (new WorkingTimeSetupService($company))->confirmConvention($conventionId, $actorId, null, strict: false); // ADR-938
         }
         $company->refresh()->forceFill(['convention_scope' => $conventionId !== null && $scope ? mb_substr($scope, 0, 60) : null])->save();
     }

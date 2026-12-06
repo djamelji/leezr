@@ -2,7 +2,13 @@
 
 // ADR-915 — explications des conventions proposées à une entreprise (aucun terme technique interne).
 return [
+    'other_needs_justification' => 'Cette convention n\'est pas proposée pour votre activité : expliquez pourquoi elle s\'applique à votre entreprise (au moins quelques mots).',
     'explain' => [
+        // ADR-938 — the trade's managed candidates
+        'official_scope' => 'Le champ d\'application officiel de « :name » cite votre activité (code :code). C\'est probablement votre convention : vérifiez qu\'elle correspond à votre activité réelle, puis confirmez.',
+        'trade_official_scope' => 'Le champ d\'application officiel de « :name » cite une activité de votre métier. Indiquez votre code d\'activité pour affiner, ou vérifiez qu\'elle correspond à votre activité réelle.',
+        'administered' => 'Leezr associe « :name » à votre métier pour cette activité. Vérifiez qu\'elle correspond à votre activité réelle avant de la confirmer.',
+        'official_scope_partial' => 'Le champ d\'application de « :name » ne couvre votre activité (code :code) que partiellement ou sous condition : à examiner avant de la choisir.',
         'declared_by_establishment' => 'Un ou plusieurs de vos établissements déclarent cette convention : vous l\'attribuerez aux établissements concernés.',
         'declared_by_head_office' => 'Votre siège déclare cette convention dans ses déclarations sociales (DSN) : c\'est la convention de votre entreprise par défaut. Vos autres établissements en déclarent d\'autres ; vous les confirmerez établissement par établissement.',
         'declared_by_company_several' => 'Votre entreprise déclare plusieurs conventions dans ses déclarations sociales (DSN), dont celle-ci : choisissez celle de l\'entreprise, puis celle de chaque établissement concerné.',
@@ -35,7 +41,7 @@ return [
         'convention_choice' => 'Votre convention à vérifier',
         'candidates' => 'Conventions proposées',
     ],
-    'platform' => ['texts_unavailable' => 'Les textes officiels ne sont pas disponibles sur cet environnement (archive KALI non configurée).', 'registry_disabled' => 'La consultation de l\'annuaire officiel n\'est pas activée sur cet environnement.', 'link_needs_condition' => 'Une recommandation conditionnelle doit préciser au moins une condition (convention, territoire, catégorie ou date).', 'family_unpublished' => 'Cette famille de presets n\'a aucune version publiée.', 'watch_disabled' => 'La veille des conventions n\'est pas activée sur cet environnement (CONVENTIONS_WATCH_ENABLED).'],
+    'platform' => ['convention_other_market' => 'Cette convention n\'appartient pas à ce marché.', 'texts_unavailable' => 'Les textes officiels ne sont pas disponibles sur cet environnement (archive KALI non configurée).', 'registry_disabled' => 'La consultation de l\'annuaire officiel n\'est pas activée sur cet environnement.', 'link_needs_condition' => 'Une recommandation conditionnelle doit préciser au moins une condition (convention, territoire, catégorie ou date).', 'family_unpublished' => 'Cette famille de presets n\'a aucune version publiée.', 'watch_disabled' => 'La veille des conventions n\'est pas activée sur cet environnement (CONVENTIONS_WATCH_ENABLED).'],
     'setup' => ['confirm_first' => 'Confirmez d\'abord votre convention collective.'],
     'changes' => ['not_decidable' => 'Ce changement ne demande pas votre décision ou a déjà été traité.'],
 ];

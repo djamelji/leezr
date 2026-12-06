@@ -77,6 +77,44 @@ class JobdomainConventionsController extends Controller
         return response()->json($out);
     }
 
+    /**
+     * ADR-938 — retain or exclude a convention for an activity of the trade (or the whole trade), ALWAYS justified, with
+     * optional relevance conditions. The official evidence seen now is kept : the decision is flagged « to review » when
+     * the official scope changes. Never a legal ruling : companies still confirm their convention.
+     */
+    public function saveAssociation(Request $request, int $id, \App\Modules\Workforce\Conventions\ConventionCandidates $engine): JsonResponse
+    {
+        $jd = Jobdomain::findOrFail($id);
+        $d = $request->validate(['market_key' => ['required', 'string', 'exists:markets,key'], 'activity_code' => ['nullable', 'string', 'regex:/^\d{2}\.?\d{2}[A-Z]$/i'],
+            'convention_collective_id' => ['required', 'integer', 'exists:convention_collectives,id'], 'decision' => ['required', Rule::in(\App\Modules\Workforce\Conventions\JobdomainConventionAssociation::DECISIONS)],
+            'justification' => ['required', 'string', 'min:10', 'max:1000'], 'conditions' => ['nullable', 'array'],
+            'conditions.*' => ['nullable', 'string', 'max:200']]);
+        $cc = ConventionCollective::findOrFail($d['convention_collective_id']);
+        abort_unless($cc->market_key === $d['market_key'] && \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $cc->idcc), 422, __('conventions.platform.convention_other_market'));
+        $conditions = collect($d['conditions'] ?? [])->only(\App\Modules\Workforce\Conventions\JobdomainConventionAssociation::CONDITION_KEYS)->filter(fn ($v) => trim((string) $v) !== '')->all();
+        $code = isset($d['activity_code']) ? (\App\Modules\Workforce\Conventions\ConventionDiscovery::codes([$d['activity_code']])[0] ?? '') : '';
+        $codeLabel = $code === '' ? '' : substr($code, 0, 2).'.'.substr($code, 2);
+        $official = $code === '' ? null : $engine->official($cc, $code);
+        $a = \App\Modules\Workforce\Conventions\JobdomainConventionAssociation::updateOrCreate(
+            ['jobdomain_key' => $jd->key, 'market_key' => $d['market_key'], 'activity_code' => $codeLabel, 'convention_collective_id' => $cc->id],
+            ['decision' => $d['decision'], 'justification' => trim($d['justification']), 'conditions' => $conditions ?: null, 'decided_by' => $request->user('platform')?->id,
+                'evidence_snapshot' => ['fingerprint' => \App\Modules\Workforce\Conventions\ConventionCandidates::fingerprint($official), 'official' => $official ? array_intersect_key($official, array_flip(['mention', 'article', 'partial', 'conditional'])) : null, 'at' => now()->toIso8601String()]]);
+        app(AuditLogger::class)->logPlatform('jobdomain.convention_association_saved', 'jobdomain', $jd->key, ['metadata' => ['association' => $a->id, 'idcc' => $cc->idcc, 'code' => $codeLabel ?: '*', 'decision' => $a->decision]]);
+
+        return response()->json(['id' => $a->id, 'decision' => $a->decision], 201);
+    }
+
+    /** ADR-938 — withdraw a Platform decision : the convention goes back to its automatic evidence. */
+    public function deleteAssociation(int $id, int $associationId): JsonResponse
+    {
+        $jd = Jobdomain::findOrFail($id);
+        $a = \App\Modules\Workforce\Conventions\JobdomainConventionAssociation::query()->where('jobdomain_key', $jd->key)->findOrFail($associationId);
+        $a->delete();
+        app(AuditLogger::class)->logPlatform('jobdomain.convention_association_removed', 'jobdomain', $jd->key, ['metadata' => ['association' => $associationId]]);
+
+        return response()->json(['removed' => $associationId]);
+    }
+
     public function addLink(Request $request, int $id): JsonResponse
     {
         $jd = Jobdomain::findOrFail($id);

@@ -260,7 +260,8 @@ class Adr918IntelligentOnboardingTest extends TestCase
     {
         $api = fn () => $this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->co->id]);
         $before = $this->footprint();
-        $api()->postJson('/api/workforce/working-time-setup/convention', ['convention_collective_id' => $this->transport->id])->assertOk();
+        // ADR-938 : this company has no activity code and its trade proposes nothing → a justified choice
+        $api()->postJson('/api/workforce/working-time-setup/convention', ['convention_collective_id' => $this->transport->id, 'justification' => 'Entreposage pour compte de tiers, IDCC 16 déclarée en DSN'])->assertOk();
         $this->assertSame(0, JobRole::withoutGlobalScopes()->where('company_id', $this->co->id)->where('preset_item_key', 'like', 'convention:%')->count(), 'nothing written');
         $this->assertSame($before['workforce_leave_types'], DB::table('workforce_leave_types')->count());
 

@@ -43,10 +43,43 @@ const effective = key => field(key)?.value
 const legal = key => field(key)?.legal
 const statusTone = s => ({ controlled: 'success', configured: 'info', not_set: 'info', legal_unverified: 'warning' }[s] || 'info')
 
+// ADR-938 — « Autre convention » : explicit search in the official catalogue ; a convention the trade does not propose
+// for the company's activity needs a justification (the server refuses it otherwise)
+const otherOpen = ref(false)
+const otherQuery = ref('')
+const otherResults = ref([])
+const otherLoading = ref(false)
+const justification = ref('')
+let otherTimer = null
+watch(otherQuery, q => {
+  clearTimeout(otherTimer)
+  if (!q || q.trim().length < 2) { otherResults.value = []
+
+    return }
+  otherTimer = setTimeout(async () => {
+    otherLoading.value = true
+    try { otherResults.value = (await $api('/workforce/working-time-setup/conventions/search', { query: { q: q.trim() } })).conventions }
+    catch { otherResults.value = [] }
+    finally { otherLoading.value = false }
+  }, 250)
+})
+const proposedIds = computed(() => (data.value?.framework?.candidates || []).map(c => c.id))
+const isOutside = computed(() => convention.value && !proposedIds.value.includes(convention.value))
+const conventionItems = computed(() => {
+  const fw = data.value?.framework
+  if (!fw) return []
+  const items = fw.available.map(c => ({ value: c.id, title: `${c.name} (IDCC ${c.idcc})`, subtitle: c.explanation || '' }))
+  for (const o of otherResults.value) if (!items.some(i => i.value === o.id)) items.push({ value: o.id, title: `${o.name} (IDCC ${o.idcc})`, subtitle: t('workingTime.otherConvention') })
+
+  return items
+})
+
 const confirmConvention = async none => {
   busy.value = true
   try {
-    data.value.framework = await $api('/workforce/working-time-setup/convention', { method: 'POST', body: { convention_collective_id: none ? null : convention.value } })
+    data.value.framework = await $api('/workforce/working-time-setup/convention', { method: 'POST', body: { convention_collective_id: none ? null : convention.value, justification: isOutside.value ? justification.value : null } })
+    otherOpen.value = false
+    justification.value = ''
     toast(t('workingTime.frameworkConfirmed'), 'success')
   }
   catch (e) { toast(e?.data?.message || t('workingTime.error'), 'error') }
@@ -119,12 +152,78 @@ const DAYS = [1, 2, 3, 4, 5, 6, 0]
           {{ t('workingTime.legalToReview', { n: data.framework.legal_rules.filter(r => r.review_status !== 'validated').length }) }}
         </div>
       </VAlert>
+      <!-- ADR-938 : the trade's proposals for the company's activity (each with its evidence) ; never the whole market -->
+      <VAlert
+        v-if="!data.framework.available.length"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="mb-3"
+        data-test="wt-no-proposal"
+      >
+        {{ data.framework.activity_code ? t('workingTime.noProposalForCode', { code: data.framework.activity_code }) : t('workingTime.noProposal') }}
+      </VAlert>
+      <p
+        v-else
+        class="text-body-2 text-medium-emphasis mb-2"
+        data-test="wt-proposals-basis"
+      >
+        {{ data.framework.basis === 'company_activity' ? t('workingTime.proposalsForCode', { code: data.framework.activity_code }) : t('workingTime.proposalsForTrade') }}
+        <span v-if="data.framework.ambiguous"> {{ t('workingTime.proposalsAmbiguous') }}</span>
+      </p>
       <AppSelect
         v-model="convention"
-        :items="data.framework.available.map(c => ({ value: c.id, title: `${c.name} (IDCC ${c.idcc})${data.framework.suggested.some(s => s.id === c.id) ? ' — ' + t('workingTime.suggested') : ''}${c.verified ? '' : ' — ' + t('workingTime.unverified')}` }))"
+        :items="conventionItems"
+        item-props
         :label="t('workingTime.convention')"
         :no-data-text="t('workingTime.noConvention')"
         data-test="wt-convention"
+      />
+      <VAlert
+        v-if="data.framework.current && !data.framework.current_still_proposed"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        class="mt-2"
+        data-test="wt-current-not-proposed"
+      >
+        {{ t('workingTime.currentNotProposed') }}
+      </VAlert>
+      <div
+        v-if="!props.readOnly"
+        class="mt-2"
+      >
+        <VBtn
+          v-if="!otherOpen"
+          variant="text"
+          size="small"
+          prepend-icon="tabler-search"
+          data-test="wt-other-open"
+          @click="otherOpen = true"
+        >
+          {{ t('workingTime.otherConvention') }}
+        </VBtn>
+        <AppTextField
+          v-else
+          v-model="otherQuery"
+          :label="t('workingTime.otherSearch')"
+          :loading="otherLoading"
+          prepend-inner-icon="tabler-search"
+          :hint="t('workingTime.otherSearchHint')"
+          persistent-hint
+          data-test="wt-other-search"
+        />
+      </div>
+      <AppTextarea
+        v-if="isOutside && !props.readOnly"
+        v-model="justification"
+        class="mt-3"
+        rows="2"
+        auto-grow
+        :label="t('workingTime.justification')"
+        :hint="t('workingTime.justificationHint')"
+        persistent-hint
+        data-test="wt-justification"
       />
       <p
         v-if="convention && (data.framework.candidates || []).find(c => c.id === convention)"
@@ -143,7 +242,7 @@ const DAYS = [1, 2, 3, 4, 5, 6, 0]
         <VBtn
           v-if="!props.readOnly"
           color="primary"
-          :disabled="!convention"
+          :disabled="!convention || (isOutside && justification.trim().length < 10)"
           :loading="busy"
           data-test="wt-confirm-convention"
           @click="confirmConvention(false)"

@@ -138,8 +138,7 @@ Aucune nouvelle permission proposée (décision D6 si séparation « valider un 
 
 | Lot | Contenu | Dépend de | Risques | Tests / validation | Complexité |
 |---|---|---|---|---|---|
-| **P0-A Conventions — correctif** | `ConventionCollectiveSeeder` retiré de `SystemSeeder` (données de test → fixtures de test) ; migration : désactiver IDCC 3248 seedée **si aucune Company / établissement / contrat ne la référence** (DEV/PROD : aucune) ; `framework()`, établissements, contrats : listes = **candidates justifiées** + « autre convention » par **recherche explicite** dans le catalogue complet (avec justification), jamais une liste globale non triée ; message « aucune convention identifiée pour votre activité » ; convention non confirmée jamais appliquée (`unconfirmed_legacy` neutralisée) | — | Companies ayant déjà confirmé une convention : conservées | Adr937 : Logistique sans Métallurgie ; candidate IDCC 16 ; autre métier → autre convention ; choix libre justifié ; non confirmée non appliquée | moyenne |
-| **P0-B Découverte officielle** | `ConventionDiscovery` lit `activity_criteria.official.codes` (champ d'application cité dans le texte, ADR-932) comme preuve « citée dans le champ d'application » ; IDCC 16 proposée pour 49.41A/B, 52.29A… ; observation statistique ≠ preuve | P0-A | catalogue absent sur DEV/PROD → **D2** | clone avec catalogue KALI | faible |
+| **P0 — Associations intelligentes JobDomain / NAF / Conventions** (remplace P0-A/P0-B, ADR-938) | voir §8 bis | — | Companies ayant déjà confirmé : conservées, signalées si leur convention n'est plus candidate | `Adr938ConventionAssociationsTest` + recette clone | élevée |
 | **P1-A Situation & listes** | read-model de **situation** dérivée (§3) ; Collaborateurs : sélecteur En poste / Arrivées / Départs / Anciens, défaut En poste ; recherche globale : anciens marqués et hors « En poste » ; effectifs | — | compteurs existants (widgets) à aligner | listes, compteurs, recherche, périmètres | moyenne |
 | **P1-B Départ daté & effets** | `TerminateEmployeeUseCase` scindé : **programmer** (départ en cours, réversible) / **appliquer à la date** (commande quotidienne idempotente) ; effets : contrat, statut, suspension du compte (D4), créneaux futurs, congés futurs ; annulation / correction ; **réembauche** (`terminated → active` par nouveau contrat, même fiche) | P1-A | tâche planifiée (scheduler PROD absent historiquement à vérifier) | dates futures/passées, annulation, réembauche, accès | élevée |
 | **P2-A Assistant « Préparer le départ »** | dialogue 4 étapes (§4), motifs, préavis, points ouverts (lecture des modules actifs seulement) | P1-B | — | E2E bureau + mobile | moyenne |
@@ -148,6 +147,23 @@ Aucune nouvelle permission proposée (décision D6 si séparation « valider un 
 | **P3-B Entrée & ergonomie** | assistant d'embauche : fonction → contrat → infos → documents → date → intégration (ADR-934 conservé) ; suppression des doubles saisies relevées ; moment d'activation explicite (« devient actif le … ») | P1-A | — | parcours A et F | moyenne |
 
 ---
+
+## 8 bis. P0 — Associations intelligentes JobDomain / NAF / Conventions (ADR-938)
+
+**Pourquoi l'existant ne marche pas de bout en bout.** Deux moteurs divergents : Platform (`JobdomainActivities`, ADR-929/932/933) calcule par activité les conventions citées par le champ d'application officiel, observées (DSN) et référencées ; la Company (`ConventionDiscovery`) ne lit que les critères « publiés » (`activity_criteria.codes`, vides après la synchronisation KALI), les observations et `convention_refs` (globales au métier, sans justification), **et seulement les conventions `is_active`** (les conventions importées du catalogue officiel sont créées inactives) ; puis l'écran offre la liste globale des actives. Aucune décision Platform par activité (retenir / exclure, justification, conditions) n'existe.
+
+**Modèle (minimal)**
+- table `jobdomain_convention_associations` : métier, marché, activité (ou tout le métier), convention, décision `include` / `exclude`, justification (obligatoire), conditions (activité réelle, sous-secteur, établissement, territoire, population), empreinte de la preuve officielle au moment de la décision (→ « à revoir » si la source change), auteur, date ; les `convention_refs` existantes y sont reprises (inclusions « tout le métier »).
+- Companies : `convention_justification`, `convention_basis` (preuve au moment de la confirmation) ; une convention hors propositions exige une justification.
+- États distincts : **catalogue** (en vigueur / terminée, source officielle ou non), **association** (officielle, observée, administrée, exclue, ambiguë, à revoir), **règles** (validées / partiellement / à revoir / aucune). `is_active` ne filtre plus les propositions.
+
+**Moteur unique** `ConventionCandidates` (lu par Platform ET Company) — valeur probante décroissante : déclarée par la Company elle-même (registre officiel) › citée par le champ d'application officiel (mention partielle ou conditionnelle → « à examiner ») › associée par Platform (justifiée) › observée (indice statistique). Une exclusion Platform retire la convention (sauf déclaration de la Company, signalée). L'absence d'observation DSN ne vide jamais la proposition. Recalcul à la lecture : toute évolution du catalogue officiel est prise en compte sans action.
+
+**API** Platform : activités enrichies (décisions, exclues, à revoir) ; `POST/DELETE /jobdomains/{id}/conventions/associations`. Company : cadre = propositions justifiées ; `GET …/conventions/search` (« Autre convention », catalogue officiel en vigueur) ; confirmation avec justification hors propositions. Établissements et contrats : mêmes propositions + recherche justifiée.
+
+**Écrans** Platform › JobDomain › Règles de travail : le tableau d'activités existant montre pour chaque convention sa preuve et deux actions « Retenir » / « Exclure » (dialogue court : justification + conditions), une section « Exclues » réversible, « Ajouter une convention » (catalogue), puis l'aperçu de configuration existant. Company : sélecteur des propositions avec leur explication, lien « Autre convention… » (recherche + justification), message clair sans proposition.
+
+**Sécurité réglementaire** convention non confirmée jamais appliquée (`ApplicableConvention`) ; seeder de test retiré de `system:sync`, convention 3248 conservée (référentiel officiel), désactivée de la liste générique et ses 3 règles de test (jamais validées) retirées ; choix déjà confirmés intacts.
 
 ## 9. Recette (clone fidèle, scénarios exécutables)
 
@@ -160,6 +176,7 @@ F. Réembauche d'un ancien : nouveau contrat, historique intact.
 G. Manager sans `compensation_read` : décompte sans montants (serveur).
 H. Deux Companies : aucun salarié, document ni montant croisé.
 I. Logistique (IDCC 16 candidate) vs autre métier : aucune Métallurgie proposée.
+P0 (ADR-938) : Logistique / 49.41B → IDCC 16 (et 7004, citée aussi : à départager) ; entreposage 52.10B → plusieurs candidates dont une conditionnelle ; métier non logistique (restauration 56.10C → 1501) ; convention non confirmée jamais appliquée ; champ d'application ambigu (partiel / conditionnel) signalé ; convention absente des observations DSN proposée par le champ officiel ; exclusion / inclusion justifiées ; preuve officielle modifiée → association « à revoir ».
 J. Bureau + téléphone : listes, fiche, assistant, documents.
 
 ---

@@ -837,6 +837,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::get('working-time-setup', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'show'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware()); // ADR-914 A (DP-4)
     Route::put('working-time-setup', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'save'])->middleware($perm('workforce.manage'));
     Route::post('working-time-setup/convention', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'confirmConvention'])->middleware($perm('workforce.manage'));
+    Route::get('working-time-setup/conventions/search', [\App\Modules\Workforce\Settings\Http\WorkingTimeSetupController::class, 'searchConventions'])->middleware($perm('workforce.manage'))->middleware('throttle:60,1,convention-search'); // ADR-938
     // ADR-916 — the convention changes of the company : seen by who reads the HR settings, decided by who manages them
     Route::get('convention-changes', [\App\Modules\Workforce\Conventions\Http\ConventionChangesController::class, 'index'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware());
     // ADR-918 — the company's convention situation (sub-sector, establishments, alignment proposals)

@@ -10,7 +10,7 @@ use App\Core\Workforce\Establishment;
  * C2.1 (ADR-907) — THE resolution of the convention applicable to an employee, shared by the working-time and payroll
  * engines. Read on the contract AS IT STANDS at the date (DatedContract). Order : a justified exception on the contract →
  * the convention of the contract's establishment (its real activity, justified) → the convention confirmed by the
- * company. Never deduced from the JobDomain nor from the position.
+ * company. Never deduced from the JobDomain nor from the position ; a company convention never confirmed is not applied (ADR-938).
  *
  * @return array{id: ?int, origin: string, reason: ?string, establishment_id: ?int, activity: ?string}
  */
@@ -29,9 +29,14 @@ final class ApplicableConvention
                     'establishment_id' => (int) $est->id, 'activity' => $est->activity_label];
             }
         }
-        if ($company->default_convention_collective_id) {
-            return ['id' => (int) $company->default_convention_collective_id, 'origin' => $company->convention_confirmed_at ? 'company_confirmed' : 'company_unconfirmed',
+        if ($company->default_convention_collective_id && $company->convention_confirmed_at) {
+            return ['id' => (int) $company->default_convention_collective_id, 'origin' => 'company_confirmed',
                 'reason' => null, 'establishment_id' => null, 'activity' => null];
+        }
+        if ($company->default_convention_collective_id) {
+            // ADR-938 : recorded but never confirmed by the company (legacy) → NOT applied ; kept for display (`pending_id`)
+            return ['id' => null, 'origin' => 'company_unconfirmed', 'reason' => null, 'establishment_id' => null, 'activity' => null,
+                'pending_id' => (int) $company->default_convention_collective_id];
         }
 
         return ['id' => null, 'origin' => $company->convention_confirmed_at ? 'company_none' : 'company_unconfirmed', 'reason' => null, 'establishment_id' => null, 'activity' => null];

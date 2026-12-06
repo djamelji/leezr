@@ -29,8 +29,9 @@ final class EstablishmentService
             'establishments' => $rows->map(fn ($e) => $e->toArray() + ['locations' => (int) ($places[$e->id] ?? 0)])->values(),
             'market' => $market ? ['key' => $market->key, 'timezone' => $market->timezone, 'admitted_timezones' => $this->zones($market->key)] : null,
             // ADR-918.1 : the DSN « no convention » markers (9999 / 9998) are never offered as a convention
-            'conventions' => $market ? \App\Core\Workforce\ConventionCollective::query()->where('market_key', $market->key)->where('is_active', true)->orderBy('idcc')->get(['id', 'idcc', 'short_name'])
-                ->filter(fn ($c) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $c->idcc))->values() : [],
+            // ADR-938 : the conventions the trade proposes for the company's activity, + those already in use ; any other one is
+            // found by the explicit search (« Autre convention ») and needs a justification
+            'conventions' => $market ? $this->proposed($companyId, $rows->pluck('convention_collective_id')->filter()->all()) : [],
             'subdivisions' => $market ? DB::table('market_subdivisions')->where('market_key', $market->key)->orderBy('sort_order')->orderBy('name')->get(['key', 'name', 'timezone']) : [],
         ];
     }
@@ -91,6 +92,17 @@ final class EstablishmentService
         }
     }
 
+    /** ADR-938 — the trade's proposals for the company + the company's confirmed convention + `$inUse` (id, idcc, short_name). */
+    private function proposed(int $companyId, array $inUse = []): array
+    {
+        $company = \App\Core\Models\Company::query()->findOrFail($companyId);
+        $ids = collect(app(\App\Modules\Workforce\Conventions\ConventionDiscovery::class)->forCompany($company)['candidates'])->pluck('id')
+            ->merge(array_filter([$company->convention_confirmed_at ? $company->default_convention_collective_id : null]))->merge($inUse)->map(fn ($v) => (int) $v)->unique()->all();
+
+        return \App\Core\Workforce\ConventionCollective::query()->whereIn('id', $ids)->orderBy('idcc')->get(['id', 'idcc', 'short_name'])
+            ->filter(fn ($c) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $c->idcc))->values()->all();
+    }
+
     private function checked(int $companyId, array $data): array
     {
         $marketKey = CompanyMarket::keyOf($companyId);
@@ -102,6 +114,11 @@ final class EstablishmentService
         if (! empty($data['convention_collective_id']) && ! \App\Core\Workforce\ConventionCollective::query()->whereKey($data['convention_collective_id'])->where('market_key', (string) $marketKey)->get(['idcc'])
             ->contains(fn ($c) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $c->idcc))) { // ADR-918.1 : never a « no convention » marker
             throw ValidationException::withMessages(['convention_collective_id' => __('establishments.convention_other_market')]);
+        }
+        // ADR-938 : a convention the trade does not propose (and that is not the company's) needs a justification
+        if (! empty($data['convention_collective_id']) && ! collect($this->proposed($companyId))->pluck('id')->contains((int) $data['convention_collective_id'])
+            && mb_strlen(trim((string) ($data['convention_justification'] ?? ''))) < 10) {
+            throw ValidationException::withMessages(['convention_justification' => __('conventions.other_needs_justification')]);
         }
         if (array_key_exists('convention_collective_id', $data) && empty($data['convention_collective_id'])) {
             $data['convention_justification'] = null;

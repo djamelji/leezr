@@ -15,46 +15,44 @@ use Illuminate\Support\Collection;
  */
 final class ConventionDiscovery
 {
-    /** @return list<array<string, mixed>> candidates for a JobDomain in a market (Platform view : includes inactive ones) */
+    /**
+     * Candidates for a JobDomain in a market — ADR-938 : the ONE engine (ConventionCandidates) over every activity of the
+     * trade ; `$activeOnly` is kept for compatibility and no longer filters (a convention without validated rules is still a
+     * real convention : its legal status is shown, never hidden).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function forJobdomain(Jobdomain $jd, string $marketKey, bool $activeOnly = false): array
     {
-        $curated = collect($jd->convention_refs ?? [])->where('market_key', $marketKey)->pluck('convention_collective_id')->filter()->map(fn ($id) => (int) $id)->all();
-        $codes = self::codes($jd->activity_codes[$marketKey] ?? []);
-        $all = ConventionCollective::query()->forMarket($marketKey)->when($activeOnly, fn ($q) => $q->active())->orderBy('short_name')->get()
-            ->filter(fn ($cc) => Sources\ConventionIdcc::isConvention((string) $cc->idcc)); // ADR-918.1 : never a « no convention » marker
-
-        return $all->map(function (ConventionCollective $cc) use ($curated, $codes) {
-            $criteria = self::codes($cc->activity_criteria['codes'] ?? []);
-            $matched = array_values(array_intersect($codes, $criteria));
-            $origins = array_values(array_filter([in_array($cc->id, $curated, true) ? 'curated' : null, $matched ? 'activity_code' : null]));
-
-            return $origins ? $this->present($cc) + ['origins' => $origins, 'matched_codes' => $matched] : null;
-        })->filter()->values()->all();
+        return array_map(fn ($c) => $c + ['active' => true, 'origins' => self::origins($c['evidence']), 'matched_codes' => array_values(array_unique(array_filter(array_column($c['evidence'], 'code')))),
+            'criteria_codes' => [], 'observed' => collect($c['evidence'])->where('type', 'observed')->mapWithKeys(fn ($e) => [self::codes([$e['code']])[0] => ['share' => $e['share'], 'sample' => $e['sample'], 'as_of' => $e['as_of']]])->all()],
+            app(ConventionCandidates::class)->forActivity($jd, $marketKey, null)['candidates']);
     }
 
     /**
-     * Candidates for a company (its JobDomain + its own activity code, active conventions only), each with a plain
-     * explanation. `single_match` is true only when exactly one candidate matches the company's activity code : it
-     * may then be PRE-SELECTED in a form, never confirmed on the company's behalf.
+     * Candidates for a company (its JobDomain, its own activity code, its own declarations), each with a plain
+     * explanation. ADR-938 : read from the trade's managed candidates (official scope › Platform association › partial
+     * scope › observation) for the company's activity code, or for every activity of the trade when it has none.
+     * `single_match` may PRE-SELECT one in a form, never confirm it for the company.
      *
-     * @return array{candidates: list<array<string, mixed>>, single_match: ?int, activity_code: ?string}
-     */
-    /**
      * @param  ?array{declared?: list<string>, head_office?: list<string>}  $evidence  for a company not created yet (signup) ;
      *                                                                              otherwise read from its stored evidence
+     * @return array{candidates: list<array<string, mixed>>, single_match: ?int, activity_code: ?string, establishment_conventions: list<int>, ambiguous: bool, basis: string, excluded: list<array>}
      */
     public function forCompany(Company $company, ?string $activityCode = null, ?array $evidence = null): array
     {
         $market = (string) $company->market_key;
         $code = self::codes([$activityCode ?? $company->naf_code])[0] ?? null;
         $jd = Jobdomain::where('key', $company->jobdomain_key)->first();
-        $byJobdomain = collect($jd ? $this->forJobdomain($jd, $market, activeOnly: true) : [])->keyBy('id');
-
-        // the company's own code may point at a convention its JobDomain does not list (another activity) : shown too
-        $byCode = $code === null ? collect() : ConventionCollective::query()->forMarket($market)->active()->get()
-            ->filter(fn ($cc) => in_array($code, self::codes($cc->activity_criteria['codes'] ?? []), true))
-            ->mapWithKeys(fn ($cc) => [$cc->id => $this->present($cc) + ['origins' => ['company_activity_code'], 'matched_codes' => [$code]]]);
-
+        $engine = app(ConventionCandidates::class);
+        // a company without a trade still gets what the official scope says of its own code
+        $found = $jd ? $engine->forActivity($jd, $market, $code !== null ? [$code] : null)
+            : ($code !== null ? $engine->forActivity(new Jobdomain(['key' => '__none__']), $market, [$code]) : ['candidates' => [], 'excluded' => [], 'ambiguous' => false]);
+        $byEngine = collect($found['candidates'])->keyBy('id');
+        // conventions of the trade's OTHER activities stay visible below, flagged « to check » (the company's own code differs)
+        $neighbours = collect($jd && $code !== null ? $engine->forActivity($jd, $market, null)['candidates'] : [])
+            ->reject(fn ($c) => $byEngine->has($c['id']) || collect($found['excluded'] ?? [])->contains('id', $c['id']))->keyBy('id')->map(fn ($c) => $c + ['neighbour' => true]);
+        $byEngine = $byEngine->union($neighbours);
         // ADR-916 : what the company itself DECLARES in its social declarations (official registry) is the strongest evidence
         if ($evidence === null && $company->id && \Illuminate\Support\Facades\Schema::hasTable('company_convention_evidence')) {
             $row = CompanyConventionEvidence::query()->where('company_id', $company->id)->first();
@@ -65,49 +63,59 @@ final class ConventionDiscovery
         // establishments declare several ; the others belong to establishments (never one global choice for all)
         $headOffice = collect((array) ($evidence['head_office'] ?? []))->map(fn ($i) => ConventionCatalogue::find((string) $i, $market))->filter()->pluck('id')->all();
         $byDeclared = collect($declaredIdcc)->map(fn ($i) => ConventionCatalogue::find((string) $i, $market))->filter()
-            ->mapWithKeys(fn ($cc) => [$cc->id => $this->present($cc) + ['origins' => ['declared_by_company'], 'matched_codes' => []]]);
-
-        $candidates = $byDeclared->union($byJobdomain)->union($byCode)->map(function (array $c) use ($code, $byDeclared, $headOffice) {
-            $criteria = $c['criteria_codes'];
-            $observed = $code !== null ? ($c['observed'][$code] ?? null) : null;
+            ->mapWithKeys(fn ($cc) => [$cc->id => ($byEngine[$cc->id] ?? $engine->present($cc) + ['evidence' => [], 'best' => 0, 'associations' => []])]);
+        $excludedIds = collect($found['excluded'])->pluck('id')->all();
+        $candidates = $byDeclared->union($byEngine)->map(function (array $c) use ($code, $byDeclared, $headOffice, $excludedIds) {
+            $types = array_column($c['evidence'], 'type');
+            $share = (float) collect($c['evidence'])->where('type', 'observed')->max('share');
             $c['match'] = match (true) {
                 $byDeclared->has($c['id']) && $byDeclared->count() > 1 && count($headOffice) === 1 && in_array($c['id'], $headOffice, true) => 'declared_by_head_office',
                 $byDeclared->has($c['id']) => 'declared_by_company',
-                $code !== null && in_array($code, $criteria, true) => $observed ? 'activity_code_observed' : 'activity_code_matches',
-                $code !== null && $criteria !== [] => 'activity_code_differs',
-                default => 'no_criteria',
+                ! empty($c['neighbour']) => array_intersect($types, ['official_scope', 'published_criteria', 'official_scope_partial', 'observed']) !== [] ? 'activity_code_differs'
+                    : (collect($c['evidence'])->contains(fn ($e) => $e['type'] === 'administered' && empty($e['reference'])) ? 'administered' : 'no_criteria'),
+                in_array('official_scope', $types, true) => $code !== null ? 'official_scope' : 'trade_official_scope',
+                in_array('published_criteria', $types, true) => 'activity_code_matches',
+                in_array('administered', $types, true) => collect($c['evidence'])->contains(fn ($e) => $e['type'] === 'administered' && empty($e['reference'])) ? 'administered' : 'no_criteria',
+                in_array('official_scope_partial', $types, true) => 'official_scope_partial',
+                default => 'activity_code_observed',
             };
-            $c['explanation'] = __('conventions.explain.'.($c['match'] === 'declared_by_company' && $byDeclared->count() > 1 ? (count($headOffice) === 1 ? 'declared_by_establishment' : 'declared_by_company_several') : $c['match']), ['code' => (string) $code, 'name' => $c['name'],
-                'share' => $observed ? (int) round($observed['share'] * 100) : '', 'sample' => $observed['sample'] ?? '']);
+            $sample = collect($c['evidence'])->where('type', 'observed')->sortByDesc('share')->first()['sample'] ?? '';
+            $c['explanation'] = __('conventions.explain.'.($c['match'] === 'declared_by_company' && $byDeclared->count() > 1 ? (count($headOffice) === 1 ? 'declared_by_establishment' : 'declared_by_company_several') : $c['match']),
+                ['code' => (string) $code, 'name' => $c['name'], 'share' => $share ? (int) round($share * 100) : '', 'sample' => $sample]);
+            $c['excluded_by_platform'] = in_array($c['id'], $excludedIds, true); // a company's own declaration stays, flagged
+            $c['observed'] = $share ? [(string) $code => ['share' => $share, 'sample' => $sample]] : [];
+            $c['criteria_codes'] = array_values(array_unique(array_filter(array_column($c['evidence'], 'code'))));
 
             return $c;
-        })->sortBy(fn ($c) => [['declared_by_head_office' => -1, 'declared_by_company' => 0, 'activity_code_matches' => 1, 'activity_code_observed' => 1, 'no_criteria' => 2, 'activity_code_differs' => 3][$c['match']],
-            -1 * (int) round(($c['observed'][$code ?? ''] ['share'] ?? 0) * 1000), $c['name']])->values();
-
-        // pre-selection (never a confirmation) : the single declared convention, else the single code match, else the clear majority observed
+        })->sortBy(fn ($c) => [['declared_by_head_office' => -1, 'declared_by_company' => 0, 'official_scope' => 1, 'activity_code_matches' => 1, 'trade_official_scope' => 2, 'administered' => 2, 'no_criteria' => 2, 'official_scope_partial' => 3, 'activity_code_observed' => 4, 'activity_code_differs' => 5][$c['match']],
+            -1 * (int) round(collect($c['evidence'])->where('type', 'observed')->max('share') * 1000), -1 * (int) ($c['trade_fit'] ?? 0), $c['name']])->values();
+        // pre-selection (never a confirmation) : the single declared convention, else the single official match of the
+        // company's own code, else the clear observed majority — never when the scope is ambiguous
         $declared = $candidates->whereIn('match', ['declared_by_company', 'declared_by_head_office']);
         $head = $candidates->where('match', 'declared_by_head_office');
-        $matches = $candidates->whereIn('match', ['activity_code_matches', 'activity_code_observed']);
-        $major = $matches->filter(fn ($c) => ($c['observed'][$code ?? ''] ['share'] ?? 0) >= 0.6);
+        $official = $candidates->whereIn('match', ['official_scope', 'activity_code_matches']);
+        $major = $candidates->where('match', 'activity_code_observed')->filter(fn ($c) => (collect($c['evidence'])->where('type', 'observed')->max('share') ?? 0) >= 0.6);
         $single = $declared->count() === 1 ? $declared->first()['id'] : ($head->count() === 1 ? $head->first()['id']
-            : ($declared->isEmpty() && $matches->count() === 1 ? $matches->first()['id'] : ($declared->isEmpty() && $major->count() === 1 ? $major->first()['id'] : null)));
-
+            : ($declared->isEmpty() && $official->count() === 1 && $candidates->where('match', 'official_scope_partial')->isEmpty() ? $official->first()['id']
+                : ($declared->isEmpty() && $official->isEmpty() && $major->count() === 1 ? $major->first()['id'] : null)));
         // conventions declared by OTHER establishments : confirmed per establishment after the signup
         $forEstablishments = $declared->pluck('id')->reject(fn ($id) => $id === $single)->values()->all();
 
-        return ['candidates' => $candidates->all(), 'single_match' => $single, 'activity_code' => $code, 'establishment_conventions' => $single !== null ? $forEstablishments : $declared->pluck('id')->values()->all()];
+        return ['candidates' => $candidates->all(), 'single_match' => $single, 'activity_code' => $code !== null && strlen($code) === 5 ? substr($code, 0, 2).'.'.substr($code, 2) : $code, // shown as « 49.41B »
+            'establishment_conventions' => $single !== null ? $forEstablishments : $declared->pluck('id')->values()->all(),
+            'ambiguous' => (bool) ($found['ambiguous'] ?? false), 'basis' => $code !== null ? 'company_activity' : 'trade_activities', 'excluded' => $found['excluded'] ?? []];
     }
 
-    private function present(ConventionCollective $cc): array
+    /** ADR-938 → historical `origins` vocabulary (Platform screens) */
+    private static function origins(array $evidence): array
     {
-        $rules = $cc->rules()->get();
-        $validated = $rules->filter(fn ($r) => $r->isApplicable())->count();
+        $types = array_column($evidence, 'type');
 
-        return ['id' => $cc->id, 'idcc' => $cc->idcc, 'name' => $cc->short_name, 'full_name' => $cc->full_name, 'active' => (bool) $cc->is_active,
-            'criteria_codes' => self::codes($cc->activity_criteria['codes'] ?? []), 'criteria_reference' => $cc->activity_criteria['reference'] ?? null,
-            'observed' => collect($cc->activity_criteria['observed'] ?? [])->mapWithKeys(fn ($o, $k) => [self::codes([$k])[0] ?? $k => $o])->all(),
-            'source_url' => $cc->legal_source_url, 'rules_validated' => $validated, 'rules_to_review' => $rules->count() - $validated,
-            'legal_status' => $rules->isEmpty() ? 'no_rules' : ($validated === $rules->count() ? 'validated' : ($validated > 0 ? 'partially_validated' : 'not_validated'))];
+        return array_values(array_unique(array_filter([
+            in_array('administered', $types, true) ? 'curated' : null,
+            array_intersect($types, ['official_scope', 'published_criteria', 'official_scope_partial']) !== [] ? 'official_scope' : null,
+            in_array('observed', $types, true) ? 'activity_code' : null,
+        ])));
     }
 
     /** activity codes compared without punctuation or case (« 49.41A » = « 4941a ») */

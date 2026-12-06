@@ -73,7 +73,8 @@ class SystemSeeder extends Seeder
         // ─── Workforce system data (ADR-479→536) ──────────────
         $this->call(MarketRuleSetSeeder::class);
         $this->call(MarketPublicHolidaySeeder::class); // P1-8 — public holidays per Market (data, insert-or-ignore)
-        $this->call(ConventionCollectiveSeeder::class);
+        // ADR-938 : ConventionCollectiveSeeder (FICTITIOUS IDCC 3248 rules, test data) is no longer system data — the
+        // convention referential comes from the official catalogue (conventions:sync) ; tests call the seeder themselves.
         $this->call(WorkforcePayrollRuleSeeder::class);
         $this->call(PayslipDraftTemplateSeeder::class);
         $this->call(PayslipOfficialFrTemplateSeeder::class);

@@ -55,7 +55,7 @@ class WorkforceNormativeResolutionTest extends TestCase
     {
         $cc = $this->cc('1000', ['break_min_minutes' => 30]); // CC 30 min > legal 20
         $company = $this->company('co-ccfav');
-        $company->update(['default_convention_collective_id' => $cc->id]);
+        $company->update(['default_convention_collective_id' => $cc->id, 'convention_confirmed_at' => now()]); // ADR-938 : only a confirmed convention applies
 
         $spec = $this->resolver->resolveBreakRules($company->fresh());
         $this->assertSame(30, $spec['min_duration_minutes']['value'], 'CC more-favorable floor wins');
@@ -70,7 +70,7 @@ class WorkforceNormativeResolutionTest extends TestCase
     {
         $cc = $this->cc('1001', ['break_min_minutes' => 15]); // CC 15 min < legal 20 → illegal, ignored
         $company = $this->company('co-ccbad');
-        $company->update(['default_convention_collective_id' => $cc->id]);
+        $company->update(['default_convention_collective_id' => $cc->id, 'convention_confirmed_at' => now()]); // ADR-938 : only a confirmed convention applies
 
         $spec = $this->resolver->resolveBreakRules($company->fresh());
         $this->assertSame(20, $spec['min_duration_minutes']['value'], 'legal floor holds');
@@ -85,14 +85,14 @@ class WorkforceNormativeResolutionTest extends TestCase
         // CC lowers the daily max to 8h (more favorable) ; another scenario proposing 12h is ignored.
         $ccLow = $this->cc('1002', ['daily_hours_max' => 8]);
         $a = $this->company('co-ceil-ok');
-        $a->update(['default_convention_collective_id' => $ccLow->id]);
+        $a->update(['default_convention_collective_id' => $ccLow->id, 'convention_confirmed_at' => now()]); // ADR-938 : only a confirmed convention applies
         $specA = $this->resolver->resolveWorkTimeRules($a->fresh());
         $this->assertSame(8, $specA['daily_hours_max']['value'], 'CC 8h < legal 10h wins (more favorable)');
         $this->assertSame('convention', $specA['daily_hours_max']['source']);
 
         $ccHigh = $this->cc('1003', ['daily_hours_max' => 12]);
         $b = $this->company('co-ceil-bad');
-        $b->update(['default_convention_collective_id' => $ccHigh->id]);
+        $b->update(['default_convention_collective_id' => $ccHigh->id, 'convention_confirmed_at' => now()]); // ADR-938 : only a confirmed convention applies
         $specB = $this->resolver->resolveWorkTimeRules($b->fresh());
         $this->assertSame(10, $specB['daily_hours_max']['value'], 'CC 12h > legal 10h ignored');
         $this->assertSame('market_law', $specB['daily_hours_max']['source']);
@@ -104,7 +104,7 @@ class WorkforceNormativeResolutionTest extends TestCase
         $companyCc = $this->cc('2000', ['break_min_minutes' => 25]);
         $contractCc = $this->cc('2001', ['break_min_minutes' => 35]);
         $company = $this->company('co-contract-cc');
-        $company->update(['default_convention_collective_id' => $companyCc->id]);
+        $company->update(['default_convention_collective_id' => $companyCc->id, 'convention_confirmed_at' => now()]); // ADR-938 : only a confirmed convention applies
 
         $emp = Employee::withoutGlobalScopes()->create(['company_id' => $company->id, 'first_name' => 'E', 'last_name' => 'C', 'status' => 'active', 'hire_date' => '2024-01-01']);
         $contract = EmploymentContract::withoutGlobalScopes()->create([

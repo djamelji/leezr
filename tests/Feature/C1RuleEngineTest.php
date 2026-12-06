@@ -111,7 +111,7 @@ class C1RuleEngineTest extends TestCase
             'value' => ['amount' => 30], 'effective_from' => '2020-01-01', 'override_mode' => 'minimum', 'source' => 'custom', 'reference' => 'Article test']);
         $pay = ConventionCollectiveRule::create(['convention_collective_id' => $cc->id, 'domain' => 'workforce_payroll', 'rule_type' => 'contribution', 'rule_key' => 'contribution_cc_test',
             'value' => ['employee_rate_bps' => 10, 'employer_rate_bps' => 10, 'base_type' => 'gross', 'label' => 'Test', 'category' => 'other', 'code' => 'CCTEST'], 'effective_from' => '2020-01-01', 'override_mode' => 'supplement', 'source' => 'custom', 'reference' => 'Article test']);
-        $this->co->update(['default_convention_collective_id' => $cc->id]);
+        $this->co->update(['default_convention_collective_id' => $cc->id, 'convention_confirmed_at' => now()]); // ADR-938 : only a confirmed convention applies
 
         $r = $this->resolver()->resolveBreakRules($this->co->fresh())['min_duration_minutes'];
         $this->assertSame('market_law', $r['source'], 'a convention rule not validated is never applied');
@@ -148,7 +148,7 @@ class C1RuleEngineTest extends TestCase
         $cc = ConventionCollective::create(['idcc' => '0001', 'short_name' => 'CC', 'full_name' => 'CC', 'market_key' => 'FR', 'effective_from' => '2020-01-01', 'is_active' => true]);
         ConventionCollectiveRule::create(['convention_collective_id' => $cc->id, 'domain' => 'workforce', 'rule_type' => 'working_time', 'rule_key' => 'daily_hours_max', 'value' => ['amount' => 12],
             'effective_from' => '2020-01-01', 'override_mode' => 'replace', 'source' => 'custom', 'reference' => 'Accord test', 'review_status' => 'validated', 'reviewed_value' => ['amount' => 12]]);
-        $this->co->update(['default_convention_collective_id' => $cc->id]);
+        $this->co->update(['default_convention_collective_id' => $cc->id, 'convention_confirmed_at' => now()]); // ADR-938 : only a confirmed convention applies
         $r = $this->resolver()->resolveWorkTimeRules($this->co->fresh());
         $this->assertSame(12, (int) $r['daily_hours_max']['value']);
         $this->assertSame('convention', $r['daily_hours_max']['source']);

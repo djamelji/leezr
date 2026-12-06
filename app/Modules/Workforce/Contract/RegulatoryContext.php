@@ -231,7 +231,9 @@ final class RegulatoryContext
             'establishments' => Establishment::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('archived_at')->orderByDesc('is_primary')->orderBy('name')->get(['id', 'name', 'is_primary', 'subdivision_key', 'timezone']),
             'company_convention' => ['id' => $cc?->id, 'idcc' => $cc?->idcc, 'name' => $cc?->short_name ?? $cc?->full_name, 'confirmed' => $company->convention_confirmed_at !== null],
             'category_refs' => \App\Core\Workforce\ConventionCategory::usable((string) $company->market_key, $cc?->id)->map(fn ($c) => ['id' => $c->id, 'key' => $c->key, 'label' => $c->label, 'convention' => $c->convention_collective_id !== null])->values(),
-            'conventions' => ConventionCollective::query()->where('market_key', $company->market_key)->where('is_active', true)->orderBy('idcc')->get(['id', 'idcc', 'short_name']),
+            // ADR-938 : the trade's proposals for the company (+ its confirmed one) ; another one = explicit search + reason
+            'conventions' => ConventionCollective::query()->whereIn('id', collect(app(\App\Modules\Workforce\Conventions\ConventionDiscovery::class)->forCompany($company)['candidates'])->pluck('id')
+                ->merge(array_filter([$cc?->id]))->all())->orderBy('idcc')->get(['id', 'idcc', 'short_name']),
             'categories_in_use' => EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->whereNotNull('professional_category')->distinct()->orderBy('professional_category')->pluck('professional_category'),
         ];
     }

@@ -105,6 +105,8 @@ const openReview = r => {
             :convention="pick.convention"
             :can-manage="canManage"
             :busy="activities.busy.value"
+            :jobdomain-id="jobdomainId"
+            @changed="activities.load"
             @select="c => activities.selected.value = c"
             @convention="id => pick.convention = id"
             @add="activities.add"

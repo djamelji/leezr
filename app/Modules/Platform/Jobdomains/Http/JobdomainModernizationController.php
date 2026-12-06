@@ -45,7 +45,10 @@ class JobdomainModernizationController extends Controller
                     || in_array($jd->key, (array) (is_string($c) ? json_decode($c, true) : $c), true)])->values(),
             'recommendations' => PresetService::recommendationsFor($jd->key),
             'workspace' => \App\Core\Jobdomains\Modernization\JobdomainPresetWorkspace::state($jd), // ADR-799 : onglets
-            'conventions' => \App\Core\Workforce\ConventionCollective::active()->orderBy('market_key')->orderBy('short_name')->get(['id', 'idcc', 'short_name', 'market_key', 'verified_at'])
+            // ADR-938 : the official referential in force (not the generic « active » list — imported conventions are inactive)
+            'conventions' => \App\Core\Workforce\ConventionCollective::query()->where(fn ($w) => $w->whereNull('effective_until')->orWhereDate('effective_until', '>=', now()))
+                ->orderBy('market_key')->orderBy('short_name')->get(['id', 'idcc', 'short_name', 'market_key', 'verified_at'])
+                ->filter(fn ($c) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $c->idcc))
                 ->map(fn ($c) => ['id' => $c->id, 'idcc' => $c->idcc, 'name' => $c->short_name, 'market_key' => $c->market_key, 'verified' => $c->verified_at !== null])->values(),
             'company_list' => Company::where('jobdomain_key', $jd->key)->orderBy('name')->limit(500)->get(['id', 'name'])->map->only(['id', 'name'])->values(),
             'compatibility' => JobdomainLegacyFootprint::for($jd),

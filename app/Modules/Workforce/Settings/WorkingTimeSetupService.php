@@ -73,47 +73,89 @@ final class WorkingTimeSetupService
             'contracts' => $this->contractVariants(), 'not_supported' => ['rotations', 'per_site_rules', 'per_population_rhythm']];
     }
 
-    /** A : market + conventions relevant to the trade (suggested) vs the one the company CONFIRMED. */
+    /**
+     * A : market + the conventions the TRADE proposes for the company's activity (ADR-938 : managed candidates, each with
+     * its evidence) vs the one the company CONFIRMED. No unfiltered list of the market : another convention is found by an
+     * explicit search and needs a justification.
+     */
     public function framework(): array
     {
         $market = $this->company->market_key;
-        // ADR-915 : candidates from the JobDomain (curated + published activity criteria) and the company's activity code,
-        // each with a plain explanation ; never chosen for the company (`single_match` may only pre-select)
         $discovery = app(\App\Modules\Workforce\Conventions\ConventionDiscovery::class)->forCompany($this->company);
-        $suggestedIds = array_column($discovery['candidates'], 'id');
-        $available = ConventionCollective::active()->forMarket((string) $market)->orderBy('short_name')->get()
-            ->filter(fn ($c) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $c->idcc))->values(); // ADR-918.1 : 9999/9998 are not conventions
-        $present = fn ($cc) => $cc ? ['id' => $cc->id, 'idcc' => $cc->idcc, 'name' => $cc->short_name, 'full_name' => $cc->full_name, 'verified' => $cc->verified_at !== null,
-            'version' => $cc->version_label, 'effective_from' => $cc->effective_from?->toDateString(), 'source' => $cc->legal_source_url,
+        $engine = app(\App\Modules\Workforce\Conventions\ConventionCandidates::class);
+        $present = fn ($cc) => $cc ? $engine->present($cc) + ['verified' => $cc->verified_at !== null, 'version' => $cc->version_label,
+            'effective_from' => $cc->effective_from?->toDateString(), 'source' => $cc->legal_source_url,
             // C1 : a convention rule counts as verified (and applies) only once validated by the legal reviewer
             'verified_rules' => $cc->rules()->get()->filter(fn ($r) => $r->isApplicable())->count(), 'rules' => $cc->rules()->count()] : null;
         $legalRules = \App\Core\Markets\MarketRuleSet::query()->where('market_key', (string) $market)->where('domain', 'workforce')->get(); // national versions (C1 scope guard)
+        $current = $this->company->defaultConventionCollective ?? null;
+        $candidateIds = array_column($discovery['candidates'], 'id');
+        $proposals = collect($discovery['candidates'])->map(fn ($c) => $present(ConventionCollective::find($c['id'])) + ['match' => $c['match'], 'explanation' => $c['explanation']]);
+        if ($current && ! in_array($current->id, $candidateIds, true)) {
+            $proposals->push($present($current) + ['match' => 'confirmed_outside_proposals', 'explanation' => null]);
+        }
 
         return [
             'market' => $market,
             'legal_check' => $legalRules->whereNotNull('reference')->isNotEmpty() ? 'available' : 'unavailable',
             'legal_rules' => $legalRules->map(fn ($l) => ['key' => $l->rule_key, 'reference' => $l->reference, 'review_status' => $l->effectiveReviewStatus()])->values()->all(),
-            'suggested' => $available->whereIn('id', $suggestedIds)->map($present)->values()->all(),
+            'activity_code' => $discovery['activity_code'], 'basis' => $discovery['basis'], 'ambiguous' => $discovery['ambiguous'],
+            'suggested' => $proposals->filter(fn ($c) => in_array($c['id'], $candidateIds, true))->values()->all(),
             'candidates' => array_map(fn ($c) => array_intersect_key($c, array_flip(['id', 'idcc', 'name', 'match', 'explanation', 'legal_status', 'rules_validated', 'rules_to_review'])), $discovery['candidates']),
             'single_match' => $discovery['single_match'],
-            'available' => $available->map($present)->values()->all(),
-            'current' => $present($this->company->defaultConventionCollective ?? null),
+            // ADR-938 : the choice list = the trade's proposals (+ the confirmed one) ; « another convention » = explicit search
+            'available' => $proposals->values()->all(),
+            'current' => $present($current),
+            'current_still_proposed' => $current === null || in_array($current->id, $candidateIds, true),
+            'justification' => $this->company->convention_justification,
             'confirmed' => $this->company->convention_confirmed_at !== null,
             'confirmed_at' => $this->company->convention_confirmed_at?->toIso8601String(),
-            // Une convention renseignée sans confirmation (historique) reste lue par le moteur, signalée.
+            // A convention recorded without confirmation (legacy) is NOT applied (ADR-938) ; flagged so the company confirms.
             'unconfirmed_legacy' => $this->company->default_convention_collective_id !== null && $this->company->convention_confirmed_at === null,
         ];
     }
 
-    /** The company confirms its applicable convention (or that none applies). Never deduced from the JobDomain. */
-    public function confirmConvention(?int $conventionId, ?int $actorId): array
+    /** ADR-938 — « Autre convention » : the official catalogue of the market (in force), searched by IDCC or name. */
+    public function searchConventions(string $q): array
     {
+        $q = trim($q);
+        $engine = app(\App\Modules\Workforce\Conventions\ConventionCandidates::class);
+
+        return ConventionCollective::query()->forMarket((string) $this->company->market_key)
+            ->where(fn ($w) => $w->where('idcc', ltrim($q, '0') ?: $q)->orWhere('idcc', $q)->orWhere('short_name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%')->orWhere('full_name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%'))
+            ->where(fn ($w) => $w->whereNull('effective_until')->orWhereDate('effective_until', '>=', now()))
+            ->orderByRaw('CAST(idcc AS UNSIGNED)')->limit(20)->get()
+            ->filter(fn ($cc) => \App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $cc->idcc))
+            ->map(fn ($cc) => $engine->present($cc))->values()->all();
+    }
+
+    /**
+     * The company confirms its applicable convention (or that none applies). Never deduced from the JobDomain. ADR-938 :
+     * any real convention of the market in force may be confirmed ; one the trade does not propose needs a justification.
+     * The evidence seen at confirmation is kept with it.
+     */
+    public function confirmConvention(?int $conventionId, ?int $actorId, ?string $justification = null, bool $strict = true): array
+    {
+        $basis = null;
         if ($conventionId !== null) {
-            ConventionCollective::active()->forMarket((string) $this->company->market_key)->findOrFail($conventionId);
+            $cc = ConventionCollective::query()->forMarket((string) $this->company->market_key)
+                ->where(fn ($w) => $w->whereNull('effective_until')->orWhereDate('effective_until', '>=', now()))->findOrFail($conventionId);
+            abort_unless(\App\Modules\Workforce\Conventions\Sources\ConventionIdcc::isConvention((string) $cc->idcc), 422);
+            $proposal = collect(app(\App\Modules\Workforce\Conventions\ConventionDiscovery::class)->forCompany($this->company)['candidates'])->firstWhere('id', $cc->id);
+            // the signup (CompanyConventionSetup) offers the lookup's proposals and has no justification field : a choice outside
+            // them is recorded « to justify », never refused there ; every later choice in the settings is strict
+            if ($strict && $proposal === null && mb_strlen(trim((string) $justification)) < 10) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['justification' => [__('conventions.other_needs_justification')]]);
+            }
+            $basis = $proposal ? ['origin' => 'proposal', 'match' => $proposal['match'], 'evidence' => array_map(fn ($e) => array_intersect_key($e, array_flip(['type', 'code', 'article', 'share'])), $proposal['evidence'] ?? [])]
+                : ['origin' => mb_strlen(trim((string) $justification)) >= 10 ? 'other' : 'other_unjustified'];
+            $basis['activity_code'] = $this->company->naf_code;
+            $basis['at'] = now()->toIso8601String();
         }
-        $this->company->forceFill(['default_convention_collective_id' => $conventionId, 'convention_confirmed_at' => now(), 'convention_confirmed_by' => $actorId])->save();
+        $this->company->forceFill(['default_convention_collective_id' => $conventionId, 'convention_confirmed_at' => now(), 'convention_confirmed_by' => $actorId,
+            'convention_justification' => $conventionId !== null ? (trim((string) $justification) ?: null) : null, 'convention_basis' => $basis])->save();
         app(AuditLogger::class)->logCompany($this->company->id, 'workforce.convention_confirmed', 'company', (string) $this->company->id,
-            ['actorId' => $actorId, 'metadata' => ['convention_collective_id' => $conventionId]]);
+            ['actorId' => $actorId, 'metadata' => ['convention_collective_id' => $conventionId, 'origin' => $basis['origin'] ?? 'none']]);
 
         return $this->framework();
     }

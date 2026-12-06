@@ -12099,7 +12099,18 @@
     "save": "Enregistrer",
     "saved": "Organisation du temps de travail enregistrée.",
     "error": "Enregistrement impossible.",
-    "legalToReview": "{n} règle(s) de la réglementation du pays s’appliquent avec le statut « à revoir » : leur revue juridique n’a pas encore été faite."
+    "legalToReview": "{n} règle(s) de la réglementation du pays s’appliquent avec le statut « à revoir » : leur revue juridique n’a pas encore été faite.",
+    "noProposal": "Aucune convention n'est identifiée pour votre métier. Indiquez votre code d'activité (NAF) dans le profil de l'entreprise, ou recherchez votre convention ci-dessous.",
+    "noProposalForCode": "Aucune convention n'est identifiée pour votre activité ({code}). Recherchez votre convention ci-dessous et expliquez votre choix.",
+    "proposalsForCode": "Conventions proposées pour votre activité ({code}), de la plus probable à la moins probable. Choisissez celle qui s'applique réellement à votre entreprise.",
+    "proposalsForTrade": "Conventions proposées pour les activités de votre métier. Indiquez votre code d'activité (NAF) pour affiner.",
+    "proposalsAmbiguous": "Plusieurs conventions peuvent correspondre : vérifiez votre activité principale.",
+    "currentNotProposed": "Votre convention confirmée ne fait plus partie des propositions pour votre activité : vérifiez qu'elle s'applique toujours.",
+    "otherConvention": "Autre convention…",
+    "otherSearch": "Rechercher une convention (nom ou IDCC)",
+    "otherSearchHint": "Catalogue officiel des conventions en vigueur",
+    "justification": "Pourquoi cette convention ?",
+    "justificationHint": "Elle n'est pas proposée pour votre activité : expliquez en quelques mots pourquoi elle s'applique à votre entreprise."
   },
   "moduleSetup": {
     "title": "Configuration du module",
@@ -17282,7 +17293,44 @@
     "outOfScope": "{n} activité(s) citée(s) hors du périmètre du métier — à examiner",
     "outOfScopeHint": "Citées par le champ d'application de la convention du métier, mais d'un autre groupe NAF que ses activités et sans texte qui nomme le métier : jamais rattachées automatiquement.",
     "outReason": "cité par IDCC {idcc} (art. {a}), groupe {g} hors des groupes du métier",
-    "includeAnyway": "Rattacher quand même"
+    "includeAnyway": "Rattacher quand même",
+    "evidence": {
+      "official_scope": "Champ officiel ({code})",
+      "official_scope_partial": "Champ partiel / sous condition ({code})",
+      "published_criteria": "Critère publié ({code})",
+      "observed": "Observée {share}",
+      "administered": "Associée par Leezr"
+    },
+    "stale": "À revoir",
+    "staleHint": "La source officielle a changé depuis une décision prise sur cette activité : vérifiez-la.",
+    "retain": "Retenir",
+    "exclude": "Exclure",
+    "withdraw": "Annuler la décision",
+    "restore": "Rétablir",
+    "addConvention": "Ajouter une convention",
+    "excludedTitle": "Exclues pour cette activité",
+    "excludedReason": {
+      "ended": "convention terminée",
+      "official_exclusion": "exclue par son champ d’application",
+      "administered": "exclue par Leezr"
+    },
+    "retainTitle": "Retenir une convention · {code}",
+    "excludeTitle": "Exclure une convention · {code}",
+    "conventionField": "Convention (catalogue officiel)",
+    "scopeCode": "Pour l’activité {code}",
+    "scopeTrade": "Pour tout le métier",
+    "justification": "Justification",
+    "justificationHint": "Obligatoire : source, activité réelle, motif (10 caractères au moins).",
+    "conditionsHint": "Conditions de pertinence (facultatives, montrées aux entreprises) :",
+    "condition": {
+      "real_activity": "Activité réelle",
+      "subsector": "Sous-secteur",
+      "establishment": "Établissement",
+      "territory": "Territoire",
+      "population": "Population professionnelle"
+    },
+    "decisionSaved": "Décision enregistrée",
+    "decisionWithdrawn": "Décision annulée : retour aux sources automatiques"
   },
   "jdConfig": {
     "whom": "Pour qui ?",

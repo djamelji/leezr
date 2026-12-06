@@ -101,6 +101,26 @@ final class JobdomainActivities
                 'ambiguous' => ($top !== null && ($top['share'] < 0.8 || $observed->count() > 1)) || $citing > 1];
         })->values();
 
+        // ADR-938 — the Platform decisions and the managed candidates (same engine as the companies) for each activity :
+        // administered inclusions join the candidates, exclusions leave them (listed apart with their justification)
+        $engine = app(ConventionCandidates::class);
+        $rows = $rows->map(function ($r) use ($engine, $jd, $market) {
+            $m = $engine->forActivity($jd, $market, [$r['code']]);
+            $byId = collect($m['candidates'])->keyBy('id');
+            $excludedIds = collect($m['excluded'])->pluck('id')->all();
+            $candidates = collect($r['candidates'])->reject(fn ($c) => in_array($c['id'], $excludedIds, true))
+                ->map(fn ($c) => $c + ['evidence' => $byId[$c['id']]['evidence'] ?? [], 'associations' => $byId[$c['id']]['associations'] ?? [], 'legal_status' => $byId[$c['id']]['legal_status'] ?? null]);
+            foreach ($byId as $id => $c) {
+                if (! $candidates->contains('id', $id)) {
+                    $candidates->push($this->candidate(\App\Core\Workforce\ConventionCollective::find($id), null, null) + ['evidence' => $c['evidence'], 'associations' => $c['associations'],
+                        'legal_status' => $c['legal_status'], 'administered' => collect($c['evidence'])->contains('type', 'administered')]);
+                }
+            }
+
+            return array_merge($r, ['candidates' => $candidates->values()->all(), 'excluded' => array_map(fn ($e) => array_intersect_key($e, array_flip(['id', 'idcc', 'name', 'reason', 'justification', 'associations', 'official_exclusion'])), $m['excluded']),
+                'managed_order' => array_column($m['candidates'], 'id'), 'stale' => $m['stale'], 'ambiguous' => $r['ambiguous'] || $m['ambiguous']]);
+        });
+
         // the trade's main conventions : dominant on most of its own codes ; failing observations, those its official scope cites
         $main = $rows->where('in_trade', true)->pluck('dominant.id')->filter()->countBy()->sortDesc();
         $mainIds = $main->keys()->take(max(1, (int) ceil($main->count() / 2)))->all();

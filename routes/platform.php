@@ -698,6 +698,8 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::get('/jobdomains/{id}/start-preview', [$jc, 'startPreview'])->whereNumber('id'); // ADR-919 : read only, nothing written
         Route::post('/jobdomains/{id}/conventions/refresh', [$jc, 'refresh'])->whereNumber('id')->middleware('platform.permission:manage_jobdomains');
         Route::post('/jobdomains/{id}/conventions/links', [$jc, 'addLink'])->whereNumber('id')->middleware('platform.permission:manage_jobdomains');
+        Route::post('/jobdomains/{id}/conventions/associations', [$jc, 'saveAssociation'])->whereNumber('id')->middleware('platform.permission:manage_jobdomains'); // ADR-938
+        Route::delete('/jobdomains/{id}/conventions/associations/{associationId}', [$jc, 'deleteAssociation'])->whereNumber('id')->whereNumber('associationId')->middleware('platform.permission:manage_jobdomains'); // ADR-938
         Route::delete('/jobdomains/{id}/conventions/links/{linkId}', [$jc, 'removeLink'])->whereNumber('id')->whereNumber('linkId')->middleware('platform.permission:manage_jobdomains');
         Route::put('/jobdomains/{jobdomain}/preset-recommendations', [$pp, 'setRecommendations']);
         Route::get('/organization-presets/meta', [\App\Modules\Platform\Organization\Http\PlatformOrganizationPresetController::class, 'meta']); // W-E2 référentiels

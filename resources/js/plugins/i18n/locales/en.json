@@ -12095,7 +12095,18 @@
     "save": "Save",
     "saved": "Working time organisation saved.",
     "error": "Could not save.",
-    "legalToReview": "{n} country regulation rule(s) apply with the « to review » status: their legal review has not been done yet."
+    "legalToReview": "{n} country regulation rule(s) apply with the « to review » status: their legal review has not been done yet.",
+    "noProposal": "No agreement is identified for your trade. Give your activity code (NAF) in the company profile, or search your agreement below.",
+    "noProposalForCode": "No agreement is identified for your activity ({code}). Search your agreement below and explain your choice.",
+    "proposalsForCode": "Agreements proposed for your activity ({code}), most likely first. Choose the one that really applies to your company.",
+    "proposalsForTrade": "Agreements proposed for the activities of your trade. Give your activity code (NAF) to refine.",
+    "proposalsAmbiguous": "Several agreements may match: check your main activity.",
+    "currentNotProposed": "Your confirmed agreement is no longer proposed for your activity: check it still applies.",
+    "otherConvention": "Another agreement…",
+    "otherSearch": "Search an agreement (name or IDCC)",
+    "otherSearchHint": "Official catalogue of agreements in force",
+    "justification": "Why this agreement?",
+    "justificationHint": "It is not proposed for your activity: explain in a few words why it applies to your company."
   },
   "moduleSetup": {
     "title": "Module configuration",
@@ -17261,7 +17272,44 @@
     "outOfScope": "{n} activity(ies) cited outside the trade perimeter — to examine",
     "outOfScopeHint": "Cited by the scope of the trade's agreement, but from another NAF group than its activities and with no text naming the trade: never attached automatically.",
     "outReason": "cited by IDCC {idcc} (art. {a}), group {g} outside the trade groups",
-    "includeAnyway": "Attach anyway"
+    "includeAnyway": "Attach anyway",
+    "evidence": {
+      "official_scope": "Official scope ({code})",
+      "official_scope_partial": "Partial / conditional scope ({code})",
+      "published_criteria": "Published criterion ({code})",
+      "observed": "Observed {share}",
+      "administered": "Associated by Leezr"
+    },
+    "stale": "To review",
+    "staleHint": "The official source changed since a decision on this activity: check it.",
+    "retain": "Retain",
+    "exclude": "Exclude",
+    "withdraw": "Withdraw the decision",
+    "restore": "Restore",
+    "addConvention": "Add an agreement",
+    "excludedTitle": "Excluded for this activity",
+    "excludedReason": {
+      "ended": "agreement ended",
+      "official_exclusion": "excluded by its scope",
+      "administered": "excluded by Leezr"
+    },
+    "retainTitle": "Retain an agreement · {code}",
+    "excludeTitle": "Exclude an agreement · {code}",
+    "conventionField": "Agreement (official catalogue)",
+    "scopeCode": "For activity {code}",
+    "scopeTrade": "For the whole trade",
+    "justification": "Justification",
+    "justificationHint": "Required: source, actual activity, reason (10 characters at least).",
+    "conditionsHint": "Conditions of relevance (optional, shown to companies):",
+    "condition": {
+      "real_activity": "Actual activity",
+      "subsector": "Sub-sector",
+      "establishment": "Establishment",
+      "territory": "Territory",
+      "population": "Professional population"
+    },
+    "decisionSaved": "Decision saved",
+    "decisionWithdrawn": "Decision withdrawn: back to the automatic sources"
   },
   "jdConfig": {
     "whom": "For whom?",

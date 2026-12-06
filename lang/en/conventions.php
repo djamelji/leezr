@@ -2,7 +2,13 @@
 
 // ADR-915 — explanations of the collective agreements proposed to a company (no internal technical term).
 return [
+    'other_needs_justification' => 'This agreement is not proposed for your activity: explain why it applies to your company (a few words at least).',
     'explain' => [
+        // ADR-938 — the trade's managed candidates
+        'official_scope' => 'The official scope of “:name” names your activity (code :code). It is probably your agreement: check it matches your actual activity, then confirm.',
+        'trade_official_scope' => 'The official scope of “:name” names an activity of your trade. Give your activity code to refine, or check it matches your actual activity.',
+        'administered' => 'Leezr associates “:name” with your trade for this activity. Check it matches your actual activity before confirming.',
+        'official_scope_partial' => 'The scope of “:name” covers your activity (code :code) only partly or under a condition: to examine before choosing it.',
         'declared_by_establishment' => 'One or more of your establishments declare this agreement: you will assign it to the establishments concerned.',
         'declared_by_head_office' => 'Your head office declares this agreement in its social declarations (DSN): it is your company\'s default agreement. Your other establishments declare others; you will confirm them establishment by establishment.',
         'declared_by_company_several' => 'Your company declares several agreements in its social declarations (DSN), including this one: choose the company\'s, then the one of each establishment concerned.',
@@ -35,7 +41,7 @@ return [
         'convention_choice' => 'Your agreement to check',
         'candidates' => 'Proposed agreements',
     ],
-    'platform' => ['texts_unavailable' => 'Official texts are not available on this environment (KALI archive not configured).', 'registry_disabled' => 'The official directory lookup is not enabled on this environment.', 'link_needs_condition' => 'A conditional recommendation needs at least one condition (agreement, territory, category or date).', 'family_unpublished' => 'This preset family has no published version.', 'watch_disabled' => 'The convention watch is not enabled on this environment (CONVENTIONS_WATCH_ENABLED).'],
+    'platform' => ['convention_other_market' => 'This agreement does not belong to this market.', 'texts_unavailable' => 'Official texts are not available on this environment (KALI archive not configured).', 'registry_disabled' => 'The official directory lookup is not enabled on this environment.', 'link_needs_condition' => 'A conditional recommendation needs at least one condition (agreement, territory, category or date).', 'family_unpublished' => 'This preset family has no published version.', 'watch_disabled' => 'The convention watch is not enabled on this environment (CONVENTIONS_WATCH_ENABLED).'],
     'setup' => ['confirm_first' => 'Confirm your collective agreement first.'],
     'changes' => ['not_decidable' => 'This change does not need your decision or was already handled.'],
 ];

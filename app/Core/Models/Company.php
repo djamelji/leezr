@@ -56,6 +56,7 @@ class Company extends Model
             'financial_freeze' => 'boolean',
             'onboarding_dismissed_at' => 'datetime',
             'convention_confirmed_at' => 'datetime',
+            'convention_basis' => 'array', // ADR-938 : the evidence seen when the company confirmed
         ];
     }
 
