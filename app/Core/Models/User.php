@@ -93,9 +93,30 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->memberships()->withoutGlobalScopes()->where('company_id', $company->id);
     }
 
+    /**
+     * ADR-940.1 — the membership resolved by SetCompanyContext for THIS request (fresh query at the start of each
+     * request, forgotten when it ends) : permission checks in the same request reuse it instead of re-querying it
+     * 3 to 6 times. Outside a company request nothing is remembered.
+     */
+    private array $requestMemberships = [];
+
     public function membershipFor(Company $company): ?Membership
     {
+        if (array_key_exists($company->id, $this->requestMemberships)) {
+            return $this->requestMemberships[$company->id];
+        }
+
         return $this->membershipsIn($company)->first();
+    }
+
+    public function rememberRequestMembership(Company $company, ?Membership $membership): void
+    {
+        $this->requestMemberships[$company->id] = $membership;
+    }
+
+    public function forgetRequestMemberships(): void
+    {
+        $this->requestMemberships = [];
     }
 
     public function roleIn(Company $company): ?string
@@ -105,6 +126,10 @@ class User extends Authenticatable implements HasLocalePreference
 
     public function isMemberOf(Company $company): bool
     {
+        if (array_key_exists($company->id, $this->requestMemberships)) {
+            return $this->requestMemberships[$company->id] !== null;
+        }
+
         return $this->membershipsIn($company)->exists();
     }
 

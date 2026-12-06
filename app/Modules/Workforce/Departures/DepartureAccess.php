@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Modules\Workforce\Departures;
+
+use App\Core\Workforce\Employee;
+use Illuminate\Http\Request;
+
+/**
+ * ADR-940.1 — what a departed employee may still reach, decided at each request from the dates (no write) :
+ *   null       not departed (or last day not passed) : normal rights ;
+ *   'personal' exit passed, access explicitly kept until a date : ONLY the personal read-only surface below ;
+ *   'ended'    exit passed and no access kept (or its date passed) : nothing.
+ * The former operational rights are never kept implicitly.
+ */
+final class DepartureAccess
+{
+    /** GET only — the person's own documents, payslips, signed acts, profile, notifications and the shell (nav). */
+    private const PERSONAL_PREFIXES = [
+        'api/nav', 'api/notifications', 'api/profile', 'api/2fa/status',
+        'api/workforce/me/documents', 'api/workforce/me/generated-documents/', 'api/workforce/signature/me',
+    ];
+
+    private const PERSONAL_EXACT = ['api/workforce/me'];
+
+    public static function state(int $companyId, int $userId, ?string $today = null): ?string
+    {
+        $today ??= now()->toDateString();
+        $e = Employee::withoutGlobalScopes()->where('company_id', $companyId)->where('user_id', $userId)
+            ->whereNotNull('termination_date')->whereDate('termination_date', '<', $today)->orderByDesc('termination_date')->first();
+        if ($e === null) {
+            return null;
+        }
+
+        return DepartureService::accessEndsOn($e) < $today ? 'ended' : 'personal';
+    }
+
+    public static function personalRequest(Request $request): bool
+    {
+        if (! $request->isMethod('GET')) {
+            return false;
+        }
+        $path = ltrim($request->path(), '/');
+        if (in_array($path, self::PERSONAL_EXACT, true)) {
+            return true;
+        }
+        foreach (self::PERSONAL_PREFIXES as $p) {
+            if ($path === rtrim($p, '/') || str_starts_with($path, rtrim($p, '/').'/') || str_starts_with($path, $p)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

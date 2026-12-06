@@ -5352,10 +5352,12 @@
         "shifts": "{n} shift(s) planned after the last day: reassign or cancel them in the planning.",
         "leave": "{n} leave request(s) running past the last day: to regularise.",
         "timesheets": "{n} timesheet(s) not approved yet.",
-        "punches": "{n} open time punch(es)."
+        "punches": "{n} open time punch(es).",
+        "shiftsWillCancel": "{n} shift(s) after the last day will be cancelled at the exit date."
       },
       "ownerSuccessor": "New owner",
-      "ownerSuccessorHint": "This person owns the company: ownership goes to this member the day after the last day."
+      "ownerSuccessorHint": "This person owns the company: ownership goes to this member the day after the last day.",
+      "pendingValidation": "To do: {what}"
     }
   },
   "peopleList": {
@@ -7718,7 +7720,19 @@
     "ai": "AI",
     "infra": "Infrastructure",
     "security": "Security",
-    "business": "Business"
+    "business": "Business",
+    "ownerHandover": {
+      "action": "Name the new owner",
+      "title": "Owner hand-over blocked",
+      "hint": "The owner of {company} has left and the planned successor is no longer eligible. They have no operational access. Name an active member after checking (registration, mandate, written request). The decision is audited.",
+      "noCandidate": "No eligible member: the company must first invite the person who takes over ownership.",
+      "successor": "New owner",
+      "reason": "Reason for the decision",
+      "reasonHint": "Document checked, request received… (at least 10 characters)",
+      "confirm": "Type « {company} » to confirm",
+      "submit": "Transfer ownership",
+      "done": "Ownership transferred, incident closed."
+    }
   },
   "incidents": {
     "event": {
@@ -17635,5 +17649,100 @@
     "createOnly": "Create the record (nothing to ask)",
     "nothingRequired": "Nothing is required for this function: the record is created with no file to complete.",
     "imposed": "required by the rules"
+  },
+  "departureAssistant": {
+    "steps": {
+      "motif": "Motif and dates",
+      "motifHint": "What ends the contract",
+      "regularise": "To regularise",
+      "regulariseHint": "Planning, time, leave, contract",
+      "finance": "Financial preparation",
+      "financeHint": "Known / to compute",
+      "summary": "Summary",
+      "summaryHint": "Check and plan"
+    },
+    "kindLabel": "Reason the contract ends",
+    "kind": {
+      "resignation": "Resignation",
+      "dismissal": "Dismissal",
+      "end_of_fixed_term": "End of fixed-term contract",
+      "conventional_break": "Mutual termination agreement",
+      "trial_period_end": "End of trial period",
+      "retirement": "Retirement",
+      "other": "Other situation"
+    },
+    "kindHint": {
+      "resignation": "Date the resignation was received: the notice is checked.",
+      "dismissal": "Preliminary interview and notification: the notice is checked; a waiver or gross misconduct must be stated.",
+      "end_of_fixed_term": "The last day follows the planned end of the fixed-term contract.",
+      "conventional_break": "Signature date; approval stays to be obtained until it is given.",
+      "trial_period_end": "Date the end of the trial period was notified.",
+      "retirement": "Optional notification date.",
+      "other": "Describe the situation in the comment."
+    },
+    "field": {
+      "notified_at": "Notification date",
+      "interview_at": "Preliminary interview date",
+      "agreement_signed_at": "Agreement signature date",
+      "homologation_at": "Approval date"
+    },
+    "noticeOk": "Notice respected: it runs at least until {date}.",
+    "noticeShort": "The last day precedes the end of notice ({date}): state the decision that explains it.",
+    "reason": "Comment",
+    "regulariseHint": "What other modules still hold after {date}. Nothing is deleted: each item stays to be handled by authorised people.",
+    "impact": {
+      "shifts": "{n} shift(s) planned after the last day",
+      "leave": "{n} leave request(s) running past the last day",
+      "timesheets": "{n} timesheet(s) not approved",
+      "punches": "{n} open time punch(es)",
+      "amendments": "{n} amendment(s) in progress",
+      "drafts": "{n} draft contract(s) (abandoned at the exit)"
+    },
+    "toHandle": "To handle",
+    "nothing": "Nothing",
+    "cancelShifts": "Cancel at the exit date the shifts planned after the last day",
+    "keptForRegularisation": "Leave, punches and timesheets stay readable and editable by authorised people after the exit.",
+    "accessHint": "After the exit, a kept access only lets the person read their own documents and payslips: never the former rights.",
+    "financeNotFinal": "No amount is computed here and this is not a final pay statement: these items prepare the calculation, which comes next.",
+    "known": "Already known",
+    "toCompute": "To compute",
+    "later": "Calculation to come",
+    "knownItem": {
+      "seniority": "Seniority at the exit date",
+      "leave_balance": "Leave balances",
+      "pay_basis": "Pay basis"
+    },
+    "seniority": "{y} year(s) and {m} month(s)",
+    "noBalance": "No balance tracked",
+    "restricted": "Restricted to people allowed to see pay",
+    "monthly": "Monthly base salary: {v}",
+    "hourly": "Hourly rate: {v}",
+    "computeItem": {
+      "final_salary": "Last month salary",
+      "paid_leave_indemnity": "Paid leave indemnity",
+      "dismissal_indemnity": "Dismissal indemnity",
+      "notice_indemnity": "Notice indemnity (if not worked)",
+      "break_indemnity": "Mutual termination indemnity",
+      "end_of_contract_indemnity": "End of contract indemnity",
+      "retirement_indemnity": "Retirement indemnity"
+    },
+    "pending": "Still to do",
+    "validation": {
+      "homologation": "Obtain the approval of the mutual termination",
+      "interview_held": "Hold the preliminary interview",
+      "letter_notified": "Notify the dismissal",
+      "final_pay": "Prepare the final pay statement"
+    },
+    "summary": {
+      "kind": "Motif: {kind}",
+      "dates": "Last working day {last}; exit effective {effect}",
+      "contract": "The current contract ends at the exit; a draft is abandoned. File, documents and history are kept.",
+      "accessKept": "Personal access (documents, payslips) kept until {date}",
+      "accessClosed": "Leezr access suspended at the exit",
+      "shifts": "Shifts after the last day will be cancelled at the exit",
+      "owner": "Company ownership goes to {name} at the exit",
+      "reversible": "The departure can be changed or cancelled, with a reason, until it takes effect."
+    },
+    "payUnknown": "No pay recorded on the contract"
   }
 }

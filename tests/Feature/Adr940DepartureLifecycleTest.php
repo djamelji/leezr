@@ -139,16 +139,34 @@ class Adr940DepartureLifecycleTest extends TestCase
 
     public function test_access_ends_server_side_at_the_date_without_any_read_or_scheduler(): void
     {
-        $this->schedule(['access_policy' => 'keep_until', 'access_until' => '2027-01-15'])->assertOk();
-        Carbon::setTestNow('2027-01-10'); // left, access kept : documents reachable
-        $this->assertFalse(DepartureService::accessEnded($this->co->id, $this->worker->id));
-        $this->api('GET', 'nav', [], $this->worker)->assertSuccessful();
-        Carbon::setTestNow('2027-01-16'); // nobody opened the list ; nothing applied yet
+        $this->schedule()->assertOk();
+        Carbon::setTestNow('2027-01-02'); // nobody opened the list, no scheduler : the first request of the person is refused
         $this->assertSame('active', $this->e->fresh()->status);
         $this->api('GET', 'nav', [], $this->worker)->assertForbidden()->assertJsonPath('reason', 'departure');
         $this->assertTrue($this->membership()->isSuspended(), 'the request finalised the departure once');
         $this->assertSame('terminated', $this->e->fresh()->status);
         $this->api('GET', 'nav', [], $this->worker)->assertForbidden();
+    }
+
+    public function test_access_kept_after_the_exit_is_personal_and_read_only_never_the_former_rights(): void
+    {
+        // give the worker real operational rights before leaving
+        $role = CompanyRole::where('company_id', $this->co->id)->where('key', 'staff940')->first();
+        $role->permissions()->sync(CompanyPermission::whereIn('key', ['workforce.view', 'workforce.manage', 'members.view'])->pluck('id')->all());
+        $this->api('GET', 'company/people', [], $this->worker)->assertOk();
+        $this->schedule(['access_policy' => 'keep_until', 'access_until' => '2027-01-15'])->assertOk();
+        Carbon::setTestNow('2027-01-10');
+        $this->api('GET', 'profile', [], $this->worker)->assertSuccessful();
+        $this->api('GET', 'profile/documents', [], $this->worker)->assertSuccessful();
+        $this->api('GET', 'nav', [], $this->worker)->assertSuccessful();
+        $this->api('GET', 'company/people', [], $this->worker)->assertForbidden()->assertJsonPath('reason', 'departure_personal_only');
+        $this->api('GET', 'workforce/me/shifts', [], $this->worker)->assertForbidden();
+        $this->api('POST', "workforce/employees/{$this->e->id}/departure", ['termination_date' => '2027-02-01', 'reason' => 'x'], $this->worker)->assertForbidden();
+        $this->assertSame('terminated', $this->e->fresh()->status);
+        $this->assertFalse($this->membership()->isSuspended(), 'kept until its date');
+        Carbon::setTestNow('2027-01-16');
+        $this->api('GET', 'profile/documents', [], $this->worker)->assertForbidden()->assertJsonPath('reason', 'departure');
+        $this->assertTrue($this->membership()->isSuspended());
     }
 
     public function test_reads_and_repeated_applications_write_nothing_once_done_and_concurrent_runs_apply_once(): void
@@ -190,16 +208,40 @@ class Adr940DepartureLifecycleTest extends TestCase
         $this->assertSame(1, $this->co->memberships()->where('role', 'owner')->count());
     }
 
-    public function test_an_owner_transfer_to_a_successor_no_longer_valid_is_blocked_and_never_leaves_access_open(): void
+    public function test_a_blocked_owner_transfer_is_a_platform_incident_resolved_only_by_the_audited_procedure(): void
     {
         $ownerEmp = $this->presenceEmployee('Boss', null, true, $this->owner);
         $this->api('POST', "workforce/employees/{$ownerEmp->id}/departure", ['termination_date' => '2026-12-20', 'reason' => 'Cession', 'owner_successor_user_id' => $this->worker->id])->assertOk();
-        $this->membership()->forceFill(['suspended_at' => now()])->save();
+        $this->membership()->forceFill(['suspended_at' => now()])->save(); // the successor is no longer eligible
         Carbon::setTestNow('2026-12-21');
         app(DepartureService::class)->applyDue($this->co->id);
         $this->assertSame('blocked', $ownerEmp->fresh()->metadata['departure']['owner_transfer']);
-        $this->assertSame(1, DB::table('company_audit_logs')->where('action', 'company.owner_transfer_blocked')->count());
-        $this->api('GET', 'nav')->assertForbidden(); // operational access closed anyway, Platform decides
+        $this->api('GET', 'nav')->assertForbidden(); // the departed owner has no operational access meanwhile
+        $alert = \App\Core\Alerts\PlatformAlert::where('type', 'owner_transfer_blocked')->sole();
+        $this->assertSame(['critical', 'active', $this->co->id], [$alert->severity, $alert->status, (int) $alert->company_id]);
+        app(DepartureService::class)->applyDue($this->co->id); // idempotent : no second incident
+        $this->assertSame(1, \App\Core\Alerts\PlatformAlert::where('type', 'owner_transfer_blocked')->count());
+
+        $ops = \App\Platform\Models\PlatformUser::create(['first_name' => 'Ops', 'last_name' => 'A', 'email' => 'ops940@test.com', 'password' => 'P@ssw0rd!Strong']);
+        $ops->roles()->attach(\App\Platform\Models\PlatformRole::where('key', 'super_admin')->first());
+        $p = fn ($m, $u, $b = []) => $this->actingAs($ops, 'platform')->json($m, '/api/platform/alerts/'.$alert->id.$u, $b);
+        $p('PUT', '/resolve')->assertStatus(422); // never closed without the procedure
+        $p('PUT', '/dismiss')->assertStatus(422);
+        $third = User::factory()->create();
+        $staff = CompanyRole::where('company_id', $this->co->id)->where('key', 'staff940')->first();
+        Membership::create(['user_id' => $third->id, 'company_id' => $this->co->id, 'role' => 'user', 'company_role_id' => $staff->id]);
+        $this->assertSame([$third->id], array_column($p('GET', '/owner-handover')->assertOk()->json('candidates'), 'user_id'), 'only eligible members');
+        $body = ['successor_user_id' => $this->worker->id, 'reason' => 'Gérant désigné par le Kbis', 'confirm_company_name' => $this->co->name];
+        $p('POST', '/owner-handover', $body)->assertStatus(422); // suspended member : refused
+        $p('POST', '/owner-handover', ['confirm_company_name' => 'wrong'] + $body + ['successor_user_id' => $third->id])->assertStatus(422);
+        $p('POST', '/owner-handover', ['successor_user_id' => $third->id] + $body)->assertOk()->assertJsonPath('alert.status', 'resolved');
+        $this->assertTrue(Membership::where('company_id', $this->co->id)->where('user_id', $third->id)->first()->isOwner());
+        $old = Membership::where('company_id', $this->co->id)->where('user_id', $this->owner->id)->first();
+        $this->assertFalse($old->isOwner());
+        $this->assertTrue($old->isSuspended());
+        $this->assertSame(1, $this->co->memberships()->where('role', 'owner')->count());
+        $this->assertDatabaseHas('platform_audit_logs', ['action' => 'company.owner_handover_resolved']);
+        $p('POST', '/owner-handover', ['successor_user_id' => $third->id] + $body)->assertStatus(422); // closed : no second transfer
     }
 
     public function test_rehire_on_the_same_file_keeps_the_history_and_reopens_only_what_the_departure_closed(): void

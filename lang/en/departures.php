@@ -12,4 +12,12 @@ return [
     'rehire_after_exit' => 'The new hire date must follow the exit date (:date).',
     'shift_after_exit' => 'This employee leaves on :date: no shift can be assigned after that date.',
     'owner_successor_required' => 'This employee owns the company: choose the active member who takes over ownership at the exit.',
+    'field_required' => [
+        'notified_at' => 'Give the notification date.',
+        'interview_at' => 'Give the date of the preliminary interview.',
+        'agreement_signed_at' => 'Give the date the agreement was signed.',
+    ],
+    'fact_after_exit' => 'This date cannot follow the last day.',
+    'notified_before_interview' => 'The notification cannot precede the preliminary interview.',
+    'not_fixed_term' => 'The current contract is not fixed-term: choose another motif.',
 ];

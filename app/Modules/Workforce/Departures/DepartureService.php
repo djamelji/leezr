@@ -61,7 +61,7 @@ final class DepartureService
     public function correct(Employee $employee, array $d, ?User $actor): Employee
     {
         $before = $this->pending($employee);
-        $data = $this->checked($employee, array_merge($before, $d));
+        $data = $this->checked($employee, array_merge($before, (array) ($before['details'] ?? []), $d));
 
         return DB::transaction(function () use ($employee, $data, $before, $actor) {
             $e = Employee::withoutGlobalScopes()->lockForUpdate()->findOrFail($employee->id);
@@ -152,6 +152,15 @@ final class DepartureService
             $dep['status'] = 'applied';
             $dep['applied_at'] = now()->toIso8601String();
             $out['applied'] = true;
+            if (! empty($dep['cancel_future_shifts'])) { // ADR-941 : chosen in the assistant — done at the date, traced, never before
+                $n = 0;
+                foreach (\App\Core\Workforce\Shift::withoutGlobalScopes()->where('company_id', $e->company_id)->where('employee_id', $e->id)
+                    ->whereDate('date', '>', $e->termination_date->toDateString())->whereIn('status', ['draft', 'published'])->get() as $shift) {
+                    app(\App\Modules\Workforce\UseCases\CancelShiftUseCase::class)->execute($shift, 'Départ du collaborateur');
+                    $n++;
+                }
+                $dep['shifts_cancelled'] = $n;
+            }
             $this->audit($e, 'employee.departure_applied', null, ['termination_date' => $e->termination_date->toDateString()]);
         }
         // the owner's privileges never outlive the exit : ownership goes to the successor chosen with the departure
@@ -206,33 +215,44 @@ final class DepartureService
             return 'not_owner';
         }
         $successor = Membership::query()->where('company_id', $e->company_id)->where('user_id', $successorUserId)->lockForUpdate()->first();
-        if (! $successor || $successor->isSuspended() || $successor->user_id === $owner->user_id || self::accessEnded((int) $e->company_id, $successorUserId)) {
+        if (! self::validSuccessor($owner, $successor)) {
             app(AuditLogger::class)->logCompany($e->company_id, 'company.owner_transfer_blocked', 'membership', (string) $owner->id,
                 ['actorType' => 'system', 'metadata' => ['employee_id' => $e->id, 'successor_user_id' => $successorUserId], 'severity' => 'critical']);
+            OwnerHandover::raiseIncident($e, $owner, $successorUserId);
 
             return 'blocked';
         }
-        $role = $successor->company_role_id ?? \App\Company\RBAC\CompanyRole::where('company_id', $e->company_id)->where('is_administrative', false)->orderBy('id')->value('id');
-        $successor->forceFill(['role' => 'owner', 'company_role_id' => null])->save();
-        $owner->forceFill(['role' => 'user', 'company_role_id' => \App\Company\RBAC\CompanyRole::where('company_id', $e->company_id)->where('is_administrative', false)->orderBy('id')->value('id') ?? $role])->save();
-        app(AuditLogger::class)->logCompany($e->company_id, 'company.owner_transferred', 'membership', (string) $successor->id,
-            ['actorType' => 'system', 'metadata' => ['from_user_id' => $owner->user_id, 'to_user_id' => $successor->user_id, 'employee_id' => $e->id, 'reason' => 'departure'], 'severity' => 'warning']);
+        self::handOver($owner, $successor, ['employee_id' => $e->id, 'reason' => 'departure'], 'system');
 
         return 'transferred';
     }
 
-    /** Whether a user's operational access to a company has ended because of a departure (no write ; used at every request). */
+    /** An active member, not suspended, not departed, other than the owner. */
+    public static function validSuccessor(Membership $owner, ?Membership $successor): bool
+    {
+        return $successor !== null && (int) $successor->company_id === (int) $owner->company_id && ! $successor->isSuspended()
+            && $successor->user_id !== $owner->user_id && DepartureAccess::state((int) $owner->company_id, (int) $successor->user_id) === null;
+    }
+
+    /** The single ownership hand-over (departure date or Platform resolution) : the former owner keeps a NON-administrative role. */
+    public static function handOver(Membership $owner, Membership $successor, array $meta, string $actorType, ?int $actorId = null): void
+    {
+        $plain = \App\Company\RBAC\CompanyRole::where('company_id', $owner->company_id)->where('is_administrative', false)->orderBy('id')->value('id');
+        $fallback = $successor->company_role_id;
+        $successor->forceFill(['role' => 'owner', 'company_role_id' => null])->save();
+        $owner->forceFill(['role' => 'user', 'company_role_id' => $plain ?? $fallback])->save();
+        app(AuditLogger::class)->logCompany($owner->company_id, 'company.owner_transferred', 'membership', (string) $successor->id,
+            ['actorType' => $actorType, 'actorId' => $actorId, 'metadata' => $meta + ['from_user_id' => $owner->user_id, 'to_user_id' => $successor->user_id], 'severity' => 'warning']);
+    }
+
+    /** Whether a user's access to a company has ENTIRELY ended because of a departure (no write). */
     public static function accessEnded(int $companyId, int $userId, ?string $today = null): bool
     {
-        $today ??= now()->toDateString();
-        $e = Employee::withoutGlobalScopes()->where('company_id', $companyId)->where('user_id', $userId)
-            ->whereNotNull('termination_date')->whereDate('termination_date', '<', $today)->orderByDesc('termination_date')->first();
-
-        return $e !== null && self::accessEndsOn($e) < $today;
+        return DepartureAccess::state($companyId, $userId, $today) === 'ended';
     }
 
     /** the operational access of the employee's own account ends ; never an owner, never another person, nothing deleted */
-    private function closeAccess(Employee $e): string
+    public function closeAccess(Employee $e): string
     {
         if (! $e->user_id) {
             return 'no_account';
@@ -320,7 +340,7 @@ final class DepartureService
             throw ValidationException::withMessages(['termination_date' => [__('departures.not_pending')]]);
         }
 
-        return array_intersect_key($dep, array_flip(['termination_date', 'end_kind', 'reason', 'notified_at', 'notice_decision', 'access_policy', 'access_until', 'owner_successor_user_id']));
+        return array_intersect_key($dep, array_flip(['termination_date', 'end_kind', 'reason', 'notified_at', 'notice_decision', 'access_policy', 'access_until', 'owner_successor_user_id', 'details', 'cancel_future_shifts']));
     }
 
     private function checked(Employee $e, array $d): array
@@ -330,6 +350,10 @@ final class DepartureService
             throw ValidationException::withMessages(['termination_date' => [__('departures.date_required')]]);
         }
         $kind = in_array($d['end_kind'] ?? 'other', self::KINDS, true) ? ($d['end_kind'] ?? 'other') : 'other';
+        $prep = DeparturePreparation::details($e, $kind, $d, $date); // ADR-941 : the dated facts of the motif
+        if (! empty($prep['details']['notified_at'])) {
+            $d['notified_at'] = $prep['details']['notified_at'];
+        }
         // ADR-928 : notice for resignation / dismissal ; a shorter end needs an explicit decision
         $noticeKind = in_array($kind, ['resignation', 'dismissal'], true) ? $kind : 'other';
         $n = NoticeControl::assess($e, $noticeKind, $d['notified_at'] ?? null, $date);
@@ -355,7 +379,8 @@ final class DepartureService
 
         return ['termination_date' => $date, 'end_kind' => $kind, 'reason' => trim((string) $d['reason']), 'notified_at' => $d['notified_at'] ?? null,
             'notice_decision' => $d['notice_decision'] ?? null, 'notice' => $n['status'] !== 'not_applicable' ? array_intersect_key($n, array_flip(['required_end', 'required_months', 'required_days', 'shortened', 'status'])) : null,
-            'access_policy' => $policy, 'access_until' => $policy === 'keep_until' ? $d['access_until'] : null, 'owner_successor_user_id' => $successor];
+            'access_policy' => $policy, 'access_until' => $policy === 'keep_until' ? $d['access_until'] : null, 'owner_successor_user_id' => $successor,
+            'details' => $prep['details'], 'validations' => $prep['validations'], 'cancel_future_shifts' => (bool) ($d['cancel_future_shifts'] ?? false)];
     }
 
     private function audit(Employee $e, string $action, ?User $actor, array $meta): void

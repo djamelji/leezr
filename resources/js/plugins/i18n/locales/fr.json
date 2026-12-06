@@ -5352,10 +5352,12 @@
         "shifts": "{n} créneau(x) planifié(s) après le dernier jour : à réaffecter ou annuler dans le planning.",
         "leave": "{n} congé(s) qui débordent après le dernier jour : à régulariser.",
         "timesheets": "{n} feuille(s) de temps non validée(s).",
-        "punches": "{n} pointage(s) non clôturé(s)."
+        "punches": "{n} pointage(s) non clôturé(s).",
+        "shiftsWillCancel": "{n} créneau(x) après le dernier jour seront annulés à la date de sortie."
       },
       "ownerSuccessor": "Nouveau propriétaire",
-      "ownerSuccessorHint": "Cette personne est propriétaire de l'entreprise : la propriété passe à ce membre le lendemain du dernier jour."
+      "ownerSuccessorHint": "Cette personne est propriétaire de l'entreprise : la propriété passe à ce membre le lendemain du dernier jour.",
+      "pendingValidation": "À faire : {what}"
     }
   },
   "peopleList": {
@@ -7718,7 +7720,19 @@
     "ai": "IA",
     "infra": "Infrastructure",
     "security": "Sécurité",
-    "business": "Business"
+    "business": "Business",
+    "ownerHandover": {
+      "action": "Désigner le nouveau propriétaire",
+      "title": "Transfert de propriété bloqué",
+      "hint": "Le propriétaire de {company} a quitté l'entreprise et le successeur prévu n'est plus éligible. Il n'a plus d'accès opérationnel. Désignez un membre actif après vérification (Kbis, mandat, demande écrite). La décision est tracée.",
+      "noCandidate": "Aucun membre éligible : la société doit d'abord inviter la personne qui reprendra la propriété.",
+      "successor": "Nouveau propriétaire",
+      "reason": "Justification de la décision",
+      "reasonHint": "Pièce vérifiée, demande reçue… (10 caractères au moins)",
+      "confirm": "Saisissez « {company} » pour confirmer",
+      "submit": "Transférer la propriété",
+      "done": "Propriété transférée, incident clos."
+    }
   },
   "incidents": {
     "event": {
@@ -17656,5 +17670,100 @@
     "createOnly": "Créer la fiche (aucune pièce à demander)",
     "nothingRequired": "Aucune pièce n'est exigée pour cette fonction : la fiche sera créée sans dossier à compléter.",
     "imposed": "exigé par les règles"
+  },
+  "departureAssistant": {
+    "steps": {
+      "motif": "Motif et dates",
+      "motifHint": "Ce qui met fin au contrat",
+      "regularise": "À régulariser",
+      "regulariseHint": "Planning, temps, congés, contrat",
+      "finance": "Préparation financière",
+      "financeHint": "Connu / à calculer",
+      "summary": "Récapitulatif",
+      "summaryHint": "Vérifier et programmer"
+    },
+    "kindLabel": "Motif de fin de contrat",
+    "kind": {
+      "resignation": "Démission",
+      "dismissal": "Licenciement",
+      "end_of_fixed_term": "Fin de CDD",
+      "conventional_break": "Rupture conventionnelle",
+      "trial_period_end": "Fin de période d'essai",
+      "retirement": "Départ à la retraite",
+      "other": "Autre situation"
+    },
+    "kindHint": {
+      "resignation": "Date de réception de la démission : le préavis est vérifié.",
+      "dismissal": "Entretien préalable et notification : le préavis est vérifié ; une dispense ou une faute grave doit être indiquée.",
+      "end_of_fixed_term": "Le dernier jour reprend la fin prévue du CDD.",
+      "conventional_break": "Date de signature ; l'homologation reste à obtenir tant qu'elle n'est pas indiquée.",
+      "trial_period_end": "Date à laquelle la fin de la période d'essai a été notifiée.",
+      "retirement": "Date de notification facultative.",
+      "other": "Précisez la situation dans le commentaire."
+    },
+    "field": {
+      "notified_at": "Date de notification",
+      "interview_at": "Date de l'entretien préalable",
+      "agreement_signed_at": "Date de signature de la convention",
+      "homologation_at": "Date d'homologation"
+    },
+    "noticeOk": "Préavis respecté : il court au moins jusqu'au {date}.",
+    "noticeShort": "Le dernier jour précède la fin du préavis ({date}) : indiquez la décision qui l'explique.",
+    "reason": "Commentaire",
+    "regulariseHint": "Ce que les autres modules contiennent encore après le {date}. Rien n'est supprimé : chaque élément reste à traiter par les personnes habilitées.",
+    "impact": {
+      "shifts": "{n} créneau(x) planifié(s) après le dernier jour",
+      "leave": "{n} congé(s) qui débordent après le dernier jour",
+      "timesheets": "{n} feuille(s) de temps non validée(s)",
+      "punches": "{n} pointage(s) non clôturé(s)",
+      "amendments": "{n} avenant(s) en cours",
+      "drafts": "{n} contrat(s) en brouillon (abandonnés à la sortie)"
+    },
+    "toHandle": "À traiter",
+    "nothing": "Rien",
+    "cancelShifts": "Annuler à la date de sortie les créneaux planifiés après le dernier jour",
+    "keptForRegularisation": "Congés, pointages et feuilles de temps restent consultables et modifiables par les personnes habilitées après la sortie.",
+    "accessHint": "Après la sortie, un accès conservé ne permet que de consulter ses propres documents et bulletins : jamais les droits d'avant.",
+    "financeNotFinal": "Aucun montant n'est calculé ici et ce n'est pas un solde de tout compte : ces éléments préparent le calcul, qui viendra ensuite.",
+    "known": "Déjà connu",
+    "toCompute": "À calculer",
+    "later": "Calcul à venir",
+    "knownItem": {
+      "seniority": "Ancienneté à la date de sortie",
+      "leave_balance": "Soldes de congés",
+      "pay_basis": "Base de rémunération"
+    },
+    "seniority": "{y} an(s) et {m} mois",
+    "noBalance": "Aucun solde suivi",
+    "restricted": "Réservé aux personnes habilitées à la rémunération",
+    "monthly": "Salaire de base mensuel : {v}",
+    "hourly": "Taux horaire : {v}",
+    "computeItem": {
+      "final_salary": "Salaire du dernier mois",
+      "paid_leave_indemnity": "Indemnité compensatrice de congés payés",
+      "dismissal_indemnity": "Indemnité de licenciement",
+      "notice_indemnity": "Indemnité de préavis (si non effectué)",
+      "break_indemnity": "Indemnité de rupture conventionnelle",
+      "end_of_contract_indemnity": "Indemnité de fin de contrat",
+      "retirement_indemnity": "Indemnité de départ à la retraite"
+    },
+    "pending": "Encore à faire",
+    "validation": {
+      "homologation": "Obtenir l'homologation de la rupture conventionnelle",
+      "interview_held": "Tenir l'entretien préalable",
+      "letter_notified": "Notifier le licenciement",
+      "final_pay": "Établir le solde de tout compte"
+    },
+    "summary": {
+      "kind": "Motif : {kind}",
+      "dates": "Dernier jour travaillé le {last} ; sortie effective le {effect}",
+      "contract": "Le contrat en cours prend fin à la sortie ; un brouillon est abandonné. Dossier, documents et historique sont conservés.",
+      "accessKept": "Accès personnel (documents, bulletins) conservé jusqu'au {date}",
+      "accessClosed": "Accès à Leezr suspendu à la sortie",
+      "shifts": "Les créneaux après le dernier jour seront annulés à la sortie",
+      "owner": "La propriété de l'entreprise passe à {name} à la sortie",
+      "reversible": "Le départ peut être modifié ou annulé, avec un motif, jusqu'à sa prise d'effet."
+    },
+    "payUnknown": "Aucune rémunération renseignée sur le contrat"
   }
 }

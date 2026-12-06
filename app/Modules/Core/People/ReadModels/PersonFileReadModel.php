@@ -164,7 +164,7 @@ class PersonFileReadModel
             'available_sections' => array_values(array_unique($sections)),
             // ADR-940 — the dated situation and the departure (HR facet only) ; actions offered by situation AND permission
             'situation' => $employee && $can['view_hr'] ? \App\Core\Workforce\EmploymentSituation::of($employee) : null,
-            'departure' => $employee && $can['view_hr'] ? array_intersect_key((array) ($employee->metadata['departure'] ?? []), array_flip(['status', 'termination_date', 'end_kind', 'reason', 'notified_at', 'notice_decision', 'notice', 'access_policy', 'access_until', 'access_result', 'applied_at'])) ?: null : null,
+            'departure' => $employee && $can['view_hr'] ? array_intersect_key((array) ($employee->metadata['departure'] ?? []), array_flip(['status', 'termination_date', 'end_kind', 'reason', 'notified_at', 'notice_decision', 'notice', 'access_policy', 'access_until', 'access_result', 'applied_at', 'details', 'validations', 'cancel_future_shifts', 'owner_successor_user_id', 'owner_transfer', 'shifts_cancelled'])) ?: null : null,
             // ADR-940 : what other modules still hold after the end date — shown for regularisation, never removed
             'departure_impacts' => $employee && $can['edit_hr'] && $employee->termination_date !== null ? app(\App\Modules\Workforce\Departures\DepartureService::class)->impacts($employee) : null,
             // ADR-940 : an owner's departure names who takes over the company (active members only)

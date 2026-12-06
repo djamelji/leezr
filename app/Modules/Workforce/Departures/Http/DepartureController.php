@@ -28,7 +28,8 @@ class DepartureController
 
         return ['termination_date' => [$r, 'date'], 'end_kind' => ['nullable', Rule::in(DepartureService::KINDS)], 'reason' => [$r, 'string', 'max:500'],
             'notified_at' => ['nullable', 'date'], 'notice_decision' => ['nullable', 'in:gross_misconduct,waived_by_employer,agreed_by_both'],
-            'access_policy' => ['nullable', Rule::in(DepartureService::ACCESS)], 'access_until' => ['nullable', 'date'], 'owner_successor_user_id' => ['nullable', 'integer']];
+            'access_policy' => ['nullable', Rule::in(DepartureService::ACCESS)], 'access_until' => ['nullable', 'date'], 'owner_successor_user_id' => ['nullable', 'integer'],
+            'interview_at' => ['nullable', 'date'], 'agreement_signed_at' => ['nullable', 'date'], 'homologation_at' => ['nullable', 'date'], 'cancel_future_shifts' => ['nullable', 'boolean']];
     }
 
     private function out(Employee $e): JsonResponse
@@ -59,6 +60,14 @@ class DepartureController
         $date = $request->validate(['date' => ['nullable', 'date']])['date'] ?? null;
 
         return response()->json($this->departures->impacts($this->employee($request, $id), $date));
+    }
+
+    /** ADR-941 — read-only preview of a draft departure (the assistant) : nothing is written. */
+    public function preview(Request $request, int $id): JsonResponse
+    {
+        $draft = $request->validate(['end_kind' => ['nullable', Rule::in(DepartureService::KINDS)], 'termination_date' => ['nullable', 'date'], 'notified_at' => ['nullable', 'date']]);
+
+        return response()->json(\App\Modules\Workforce\Departures\DeparturePreparation::preview($request->attributes->get('company'), $this->employee($request, $id), $draft, $request->user()));
     }
 
     public function rehire(Request $request, int $id): JsonResponse

@@ -2,6 +2,7 @@
 import { usePlatformAlertStore } from '@/modules/platform-admin/alerts/alerts.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDateTime } from '@/utils/datetime'
+import { $platformApi } from '@/utils/platformApi'
 import AlertTimeline from './_AlertTimeline.vue'
 
 const { t } = useI18n()
@@ -143,6 +144,31 @@ const acknowledgeAlert = async alert => {
   finally {
     actionLoading.value = null
   }
+}
+
+// ADR-940.1 — blocked owner hand-over : the only way to close this incident (eligible member + reason + company name)
+const handover = ref({ open: false, alert: null, candidates: [], successor: null, reason: '', confirm: '', saving: false, error: '' })
+const openHandover = async alert => {
+  handover.value = { open: true, alert, candidates: [], successor: null, reason: '', confirm: '', saving: false, error: '' }
+  try {
+    const r = await $platformApi(`/alerts/${alert.id}/owner-handover`)
+    handover.value.alert = r.alert
+    handover.value.candidates = r.candidates || []
+  }
+  catch (e) { handover.value.error = e?.data?.message || t('common.error') }
+}
+const submitHandover = async () => {
+  const h = handover.value
+  h.saving = true
+  h.error = ''
+  try {
+    await $platformApi(`/alerts/${h.alert.id}/owner-handover`, { method: 'POST', body: { successor_user_id: h.successor, reason: h.reason, confirm_company_name: h.confirm } })
+    h.open = false
+    toast(t('alerts.ownerHandover.done'), 'success')
+    await store.fetchAlerts(store._lastParams)
+  }
+  catch (e) { h.error = Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error') }
+  finally { h.saving = false }
 }
 
 const resolveAlert = async alert => {
@@ -461,10 +487,27 @@ onMounted(() => {
                 </VTooltip>
               </VBtn>
 
+              <!-- ADR-940.1 : owner hand-over procedure (replaces the generic resolve for this incident) -->
+              <VBtn
+                v-if="item.type === 'owner_transfer_blocked' && (item.status === 'active' || item.status === 'acknowledged')"
+                :aria-label="t('alerts.ownerHandover.action')"
+                icon
+                size="small"
+                variant="text"
+                color="error"
+                data-test="alert-owner-handover"
+                @click.stop="openHandover(item)"
+              >
+                <VIcon icon="tabler-crown" />
+                <VTooltip activator="parent">
+                  {{ t('alerts.ownerHandover.action') }}
+                </VTooltip>
+              </VBtn>
+
               <!-- Resolve -->
               <VBtn
                 :aria-label="$t('l7.a11y.resolve')"
-                v-if="item.status === 'active' || item.status === 'acknowledged'"
+                v-if="item.type !== 'owner_transfer_blocked' && (item.status === 'active' || item.status === 'acknowledged')"
                 icon
                 size="small"
                 variant="text"
@@ -531,6 +574,74 @@ onMounted(() => {
         </div>
       </VCardText>
     </VCard>
+
+    <!-- ADR-940.1 : owner hand-over procedure -->
+    <VDialog
+      v-model="handover.open"
+      max-width="520"
+    >
+      <VCard :title="t('alerts.ownerHandover.title')">
+        <VCardText>
+          <p class="text-body-2 text-medium-emphasis">
+            {{ t('alerts.ownerHandover.hint', { company: handover.alert?.company?.name || '' }) }}
+          </p>
+          <VAlert
+            v-if="handover.alert && !handover.candidates.length"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="mb-3"
+          >
+            {{ t('alerts.ownerHandover.noCandidate') }}
+          </VAlert>
+          <AppSelect
+            v-model="handover.successor"
+            :items="handover.candidates.map(c => ({ value: c.user_id, title: `${c.name} — ${c.email || ''}` }))"
+            :label="t('alerts.ownerHandover.successor') + ' *'"
+            data-test="handover-successor"
+          />
+          <AppTextarea
+            v-model="handover.reason"
+            class="mt-3"
+            rows="2"
+            :label="t('alerts.ownerHandover.reason') + ' *'"
+            :hint="t('alerts.ownerHandover.reasonHint')"
+            persistent-hint
+            data-test="handover-reason"
+          />
+          <AppTextField
+            v-model="handover.confirm"
+            class="mt-3"
+            :label="t('alerts.ownerHandover.confirm', { company: handover.alert?.company?.name || '' })"
+            data-test="handover-confirm"
+          />
+          <p
+            v-if="handover.error"
+            class="text-error text-body-2 mt-2"
+          >
+            {{ handover.error }}
+          </p>
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="handover.open = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="error"
+            :disabled="!handover.successor || handover.reason.trim().length < 10 || !handover.confirm"
+            :loading="handover.saving"
+            data-test="handover-submit"
+            @click="submitHandover"
+          >
+            {{ t('alerts.ownerHandover.submit') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
 
     <!-- Detail Dialog (ADR-469) -->
     <VDialog

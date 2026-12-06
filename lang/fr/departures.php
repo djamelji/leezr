@@ -12,4 +12,12 @@ return [
     'rehire_after_exit' => 'La nouvelle date d\'entrée doit suivre la date de sortie (:date).',
     'shift_after_exit' => 'Ce collaborateur quitte l\'entreprise le :date : aucun créneau ne peut lui être affecté après cette date.',
     'owner_successor_required' => 'Ce collaborateur est propriétaire de l\'entreprise : choisissez le membre actif qui reprendra la propriété à sa sortie.',
+    'field_required' => [
+        'notified_at' => 'Indiquez la date de notification.',
+        'interview_at' => 'Indiquez la date de l\'entretien préalable.',
+        'agreement_signed_at' => 'Indiquez la date de signature de la convention.',
+    ],
+    'fact_after_exit' => 'Cette date ne peut pas suivre le dernier jour.',
+    'notified_before_interview' => 'La notification ne peut pas précéder l\'entretien préalable.',
+    'not_fixed_term' => 'Le contrat en cours n\'est pas un CDD : choisissez un autre motif.',
 ];

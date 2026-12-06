@@ -83,6 +83,9 @@ class PlatformAlertController
      */
     public function resolve(PlatformAlert $alert): JsonResponse
     {
+        if ($alert->type === \App\Modules\Workforce\Departures\OwnerHandover::TYPE && $alert->status !== 'resolved') { // ADR-940.1 : only the hand-over procedure closes it
+            return response()->json(['message' => 'Resolve this incident with the owner hand-over procedure.'], 422);
+        }
         if (! in_array($alert->status, ['active', 'acknowledged'])) {
             return response()->json(['message' => 'Alert cannot be resolved from current status.'], 422);
         }
@@ -97,6 +100,9 @@ class PlatformAlertController
      */
     public function dismiss(PlatformAlert $alert): JsonResponse
     {
+        if ($alert->type === \App\Modules\Workforce\Departures\OwnerHandover::TYPE && $alert->status !== 'resolved') { // ADR-940.1 : only the hand-over procedure closes it
+            return response()->json(['message' => 'Resolve this incident with the owner hand-over procedure.'], 422);
+        }
         if (! in_array($alert->status, ['active', 'acknowledged'])) {
             return response()->json(['message' => 'Alert cannot be dismissed from current status.'], 422);
         }

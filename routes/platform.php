@@ -826,6 +826,12 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
             Route::put('/alerts/{alert}/resolve', [PlatformAlertController::class, 'resolve']);
             Route::put('/alerts/{alert}/dismiss', [PlatformAlertController::class, 'dismiss']);
         });
+
+        // ADR-940.1 — blocked owner hand-over : eligible members, then the audited resolution (alerts + companies authority)
+        Route::middleware(['platform.permission:manage_alerts', 'platform.permission:manage_companies'])->group(function () {
+            Route::get('/alerts/{alert}/owner-handover', [\App\Modules\Platform\Alerts\Http\OwnerHandoverController::class, 'candidates']);
+            Route::post('/alerts/{alert}/owner-handover', [\App\Modules\Platform\Alerts\Http\OwnerHandoverController::class, 'resolve'])->middleware('throttle:10,1');
+        });
     });
 
     // ── Email Platform (ADR-446) ──────────────────────────────────

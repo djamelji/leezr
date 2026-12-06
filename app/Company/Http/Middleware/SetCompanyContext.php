@@ -38,6 +38,9 @@ class SetCompanyContext
         }
 
         $user = $request->user();
+        // ADR-940.1 : ONE fresh membership query per request, reused by every permission check of the request
+        $user->forgetRequestMemberships();
+        $user->rememberRequestMembership($company, $user->membershipFor($company));
 
         if (!$user->isMemberOf($company)) {
             return response()->json([
@@ -59,17 +62,23 @@ class SetCompanyContext
             ], 403);
         }
 
-        // ADR-940 : a departed employee's operational access ends at the policy date, at EVERY request, whether or not
-        // the departure has been finalised (scheduler, reads). The due application runs once here (idempotent) so an
-        // owner's hand-over happens even if nobody opened the people list ; then the access stays closed.
-        if ($membership && \App\Modules\Workforce\Departures\DepartureService::accessEnded((int) $company->id, (int) $user->id)) {
+        // ADR-940 / 940.1 : a departed employee's access follows the departure policy at EVERY request, whether or not
+        // the departure has been finalised (scheduler, reads) : after the exit, an access kept until a date is limited
+        // to the PERSONAL read-only surface (own documents, payslips, signatures, profile) — never the former
+        // operational rights ; past that date, nothing. The due application runs once here (idempotent, no write
+        // when done) so an owner's hand-over happens even if nobody opened the people list.
+        $departure = $membership ? \App\Modules\Workforce\Departures\DepartureAccess::state((int) $company->id, (int) $user->id) : null;
+        if ($departure !== null) {
             app(\App\Modules\Workforce\Departures\DepartureService::class)->applyDue((int) $company->id);
-
-            return response()->json([
-                'message' => 'Your access to this company has ended with your departure.',
-                'code' => 'membership_suspended',
-                'reason' => 'departure',
-            ], 403);
+            if ($departure === 'ended' || ! \App\Modules\Workforce\Departures\DepartureAccess::personalRequest($request)) {
+                return response()->json([
+                    'message' => $departure === 'ended' ? 'Your access to this company has ended with your departure.'
+                        : 'Since your departure, only your personal documents remain available.',
+                    'code' => 'membership_suspended',
+                    'reason' => $departure === 'ended' ? 'departure' : 'departure_personal_only',
+                ], 403);
+            }
+            $user->forgetRequestMemberships(); // the hand-over may have changed it
         }
 
         if ($membership && !$membership->isOwner() && $membership->company_role_id === null) {
@@ -91,7 +100,11 @@ class SetCompanyContext
         // ADR-432: Bind company to container for CompanyScope global scope
         app()->instance('company.context', $company);
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            $user->forgetRequestMemberships();
+        }
     }
 
     /**
@@ -101,6 +114,10 @@ class SetCompanyContext
     public function terminate(Request $request, Response $response): void
     {
         app()->forgetInstance('company.context');
+        $u = $request->user();
+        if ($u instanceof \App\Core\Models\User) {
+            $u->forgetRequestMemberships(); // ADR-940.1 : never carried to the next request
+        }
     }
 
     /**

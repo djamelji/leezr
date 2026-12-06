@@ -19,6 +19,7 @@ import PersonIdentity from './_PersonIdentity.vue'
 import PersonAccess from './_PersonAccess.vue'
 import PersonPayslips from './_PersonPayslips.vue'
 import PersonHrLinkDialog from './_PersonHrLinkDialog.vue'
+import DepartureAssistant from './_DepartureAssistant.vue'
 import EmployeeProfile from '@/pages/company/workforce/employees/_EmployeeProfile.vue'
 import EmployeeFields from '@/pages/company/workforce/employees/_EmployeeFields.vue'
 import EmployeeContract from '@/pages/company/workforce/employees/_EmployeeContract.vue'
@@ -158,28 +159,27 @@ const editPerson = async () => {
 // vient d'une capacité calculée par le serveur (`can.*`) ; l'endpoint la revérifie de toute façon.
 const accessIntent = ref(null)
 const terminateOpen = ref(false)
-const blankDeparture = () => ({ reason: '', termination_date: '', end_kind: 'other', notified_at: '', notice_decision: null, access_policy: 'suspend_at_exit', access_until: '', owner_successor_user_id: null })
 const ownerSuccessors = computed(() => store.data?.owner_successors || null) // ADR-940 : the person owns the company
-const terminateForm = ref(blankDeparture()) // ADR-928 : notice ; ADR-940 : dated departure + explicit access policy
 const departureMode = ref('schedule') // ADR-940 : schedule | correct
 const situation = computed(() => store.data?.situation || null)
 const departure = computed(() => store.data?.departure || null)
 const fmtDate = d => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(displayLocale()) : '')
 const openDeparture = mode => {
   departureMode.value = mode
-  const d = departure.value || {}
-  terminateForm.value = mode === 'correct'
-    ? { ...blankDeparture(), ...Object.fromEntries(Object.entries(d).filter(([k]) => k in blankDeparture()).map(([k, v]) => [k, v ?? ''])) }
-    : blankDeparture()
   terminateOpen.value = true
 }
 // ADR-940 : items other modules still hold after the end date — to regularise, nothing was removed
 const impactLines = computed(() => {
-  const i = store.data?.departure_impacts
-  if (!i) return []
+  const i = store.data?.departure_impacts || {}
+
+  const pending = situation.value?.situation === 'departing'
+    ? (departure.value?.validations || []).filter(v => !v.done).map(v => t('people.departure.pendingValidation', { what: t(`departureAssistant.validation.${v.key}`) }))
+    : []
 
   return [
-    i.shifts_after?.count ? t('people.departure.impacts.shifts', { n: i.shifts_after.count }) : null,
+    ...pending,
+    i.shifts_after?.count && !departure.value?.cancel_future_shifts ? t('people.departure.impacts.shifts', { n: i.shifts_after.count }) : null,
+    i.shifts_after?.count && departure.value?.cancel_future_shifts ? t('people.departure.impacts.shiftsWillCancel', { n: i.shifts_after.count }) : null,
     i.leave_after?.count ? t('people.departure.impacts.leave', { n: i.leave_after.count }) : null,
     i.timesheets_open ? t('people.departure.impacts.timesheets', { n: i.timesheets_open }) : null,
     i.open_punches ? t('people.departure.impacts.punches', { n: i.open_punches }) : null,
@@ -214,7 +214,6 @@ const rehire = async () => {
   catch (e) { toast(apiError(e), 'error') }
   finally { departureBusy.value = false }
 }
-const terminating = ref(false)
 const canDocuments = computed(() => has('documents') && can('documents.view'))
 
 const primaryAction = computed(() => ((store.can.edit_hr && store.employeeId) || store.can.edit_identity
@@ -287,22 +286,9 @@ const menuActions = computed(() => [
     ? { id: 'terminate', label: t('people.departure.prepare'), icon: 'tabler-user-off', danger: true, handler: () => openDeparture('schedule') } : null,
 ].filter(Boolean))
 
-const terminate = async () => {
-  terminating.value = true
-  try {
-    const f = terminateForm.value
-    const body = { reason: f.reason, termination_date: f.termination_date, end_kind: f.end_kind, notified_at: f.notified_at || undefined,
-      notice_decision: f.notice_decision || undefined, access_policy: f.access_policy, access_until: f.access_policy === 'keep_until' ? f.access_until : undefined,
-      owner_successor_user_id: f.owner_successor_user_id || undefined }
-    await $api(`/workforce/employees/${store.employeeId}/departure`, { method: departureMode.value === 'correct' ? 'PUT' : 'POST', body })
-    terminateOpen.value = false
-    toast(t(departureMode.value === 'correct' ? 'people.departure.corrected' : 'people.departure.scheduled'), 'success')
-    await reload()
-  }
-  catch (e) {
-    toast(apiError(e), 'error')
-  }
-  finally { terminating.value = false }
+const onDepartureSaved = async mode => {
+  toast(t(mode === 'correct' ? 'people.departure.corrected' : 'people.departure.scheduled'), 'success')
+  await reload()
 }
 
 async function reload() {
@@ -1057,105 +1043,15 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
         </VCardText>
       </VCard>
 
-      <!-- Fin de collaboration (endpoint Workforce existant, `workforce.manage`, motif obligatoire) -->
-      <VDialog
-        v-model="terminateOpen"
-        max-width="480"
-      >
-        <VCard :title="t(departureMode === 'correct' ? 'people.departure.change' : 'people.departure.prepare')">
-          <VCardText>
-            <p class="text-body-2 text-medium-emphasis">
-              {{ t('people.departure.hint') }}
-            </p>
-            <AppTextarea
-              v-model="terminateForm.reason"
-              :label="t('people.actions.terminateReason') + ' *'"
-              rows="2"
-              class="mb-4"
-              data-test="person-terminate-reason"
-            />
-            <AppTextField
-              v-model="terminateForm.termination_date"
-              type="date"
-              :label="t('people.departure.lastDay') + ' *'"
-              data-test="person-terminate-date"
-            />
-            <!-- ADR-928 : the kind of end and the notification date give the notice ; a shorter end needs a decision -->
-            <AppSelect
-              v-model="terminateForm.end_kind"
-              class="mt-3"
-              :items="['resignation', 'dismissal', 'other'].map(k => ({ value: k, title: t(`people.actions.endKind.${k}`) }))"
-              :label="t('people.actions.endKindLabel')"
-              data-test="person-terminate-kind"
-            />
-            <template v-if="terminateForm.end_kind !== 'other'">
-              <AppTextField
-                v-model="terminateForm.notified_at"
-                class="mt-3"
-                type="date"
-                :label="t('people.actions.notifiedAt')"
-                data-test="person-terminate-notified"
-              />
-              <AppSelect
-                v-model="terminateForm.notice_decision"
-                class="mt-3"
-                clearable
-                :items="['gross_misconduct', 'waived_by_employer', 'agreed_by_both'].map(k => ({ value: k, title: t(`people.actions.noticeDecision.${k}`) }))"
-                :label="t('people.actions.noticeDecisionLabel')"
-                :hint="t('people.actions.noticeDecisionHint')"
-                persistent-hint
-                data-test="person-terminate-decision"
-              />
-            </template>
-            <!-- ADR-940 : the account policy is explicit (never a silent deletion) -->
-            <AppSelect
-              v-model="terminateForm.access_policy"
-              class="mt-3"
-              :items="['suspend_at_exit', 'keep_until'].map(k => ({ value: k, title: t(`people.departure.access.${k}`) }))"
-              :label="t('people.departure.accessLabel')"
-              :hint="t('people.departure.accessHint')"
-              persistent-hint
-              data-test="person-terminate-access"
-            />
-            <AppTextField
-              v-if="terminateForm.access_policy === 'keep_until'"
-              v-model="terminateForm.access_until"
-              class="mt-3"
-              type="date"
-              :label="t('people.departure.accessUntilLabel')"
-              data-test="person-terminate-access-until"
-            />
-            <AppSelect
-              v-if="ownerSuccessors"
-              v-model="terminateForm.owner_successor_user_id"
-              class="mt-3"
-              :items="ownerSuccessors.map(m => ({ value: m.user_id, title: m.name }))"
-              :label="t('people.departure.ownerSuccessor') + ' *'"
-              :hint="t('people.departure.ownerSuccessorHint')"
-              persistent-hint
-              data-test="person-terminate-owner-successor"
-            />
-          </VCardText>
-          <VCardActions>
-            <VSpacer />
-            <VBtn
-              variant="text"
-              @click="terminateOpen = false"
-            >
-              {{ t('common.cancel') }}
-            </VBtn>
-            <VBtn
-              color="error"
-              :disabled="!terminateForm.reason.trim() || !terminateForm.termination_date || (!!ownerSuccessors && !terminateForm.owner_successor_user_id)"
-              :loading="terminating"
-              data-test="person-terminate-confirm"
-              @click="terminate"
-            >
-              {{ t(departureMode === 'correct' ? 'common.save' : 'people.departure.confirm') }}
-            </VBtn>
-          </VCardActions>
-        </VCard>
-      </VDialog>
+      <!-- ADR-941 : « Préparer le départ » — assistant en quatre étapes sur le moteur ADR-940 -->
+      <DepartureAssistant
+        v-model:is-dialog-visible="terminateOpen"
+        :employee-id="store.employeeId"
+        :mode="departureMode"
+        :departure="departure"
+        :owner-successors="ownerSuccessors"
+        @saved="onDepartureSaved"
+      />
 
       <!-- ADR-940 : cancel a planned departure (reason kept in the history) -->
       <VDialog

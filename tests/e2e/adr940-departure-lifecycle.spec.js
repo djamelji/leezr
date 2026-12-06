@@ -4,11 +4,36 @@
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { FIXTURE_PASSWORD, apiRequest, loginCompany } from './helpers.js'
+import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/departure-lifecycle-940'
 fs.mkdirSync(OUT, { recursive: true })
 test.setTimeout(180_000)
 test.describe.configure({ mode: 'serial' })
+
+// idempotent fixtures (marked clone) : Sophie without departure ; Collab Interne back in post, no draft contract
+recipePhp(String.raw`<?php
+use App\Core\Workforce\Employee;
+foreach ([1344, 1218] as $id) { $e = Employee::withoutGlobalScopes()->find($id); $m = (array) $e->metadata; unset($m['departure'], $m['employment_history']);
+  $e->forceFill(['termination_date' => null, 'status' => 'active', 'hire_date' => '2026-01-01', 'metadata' => $m])->save(); }
+\App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('employee_id', 1218)->where('status', 'draft')->update(['status' => 'cancelled', 'is_current' => false]);
+$u = Employee::withoutGlobalScopes()->find(1218)->user_id;
+\App\Core\Models\Membership::withoutGlobalScopes()->where('company_id', 1)->where('user_id', $u)->update(['suspended_at' => null, 'suspension_reason' => null]);`)
+
+// ADR-941 : « Préparer / Modifier le départ » open the four-step assistant
+const assistant = async (page, { kind = 'Autre situation', date, reason } = {}) => {
+  await expect(page.locator('[data-test="departure-assistant"]')).toBeVisible()
+  await page.waitForTimeout(400)
+  if (kind) {
+    await page.locator('[data-test="departure-kind"]').click()
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: kind }).first().click()
+    await page.waitForTimeout(300)
+  }
+  if (date) await page.locator('[data-test="departure-date"] input').fill(date)
+  if (reason) await page.locator('[data-test="departure-reason"] textarea:not([readonly])').fill(reason)
+  for (let i = 0; i < 3; i++) { await page.locator('[data-test="departure-next"]').click(); await page.waitForTimeout(300) }
+  await page.locator('[data-test="departure-confirm"]').click()
+}
 
 const action = async (page, id) => {
   await page.locator('[data-test="person-actions-menu"]').click()
@@ -26,10 +51,7 @@ test('departure planned, corrected, cancelled ; planning closed after the last d
   await loginCompany(page, 'owner@leezr.test', FIXTURE_PASSWORD)
   await openFile(page, 'employee-1344')
   await action(page, 'terminate')
-  await typeIn(page, 'person-terminate-reason', 'Démission (recette ADR-940)')
-  await typeIn(page, 'person-terminate-date', '2026-12-24')
-  await page.screenshot({ path: `${OUT}/desktop-prepare.png` })
-  await page.locator('[data-test="person-terminate-confirm"]').click()
+  await assistant(page, { date: '2026-12-24', reason: 'Départ (recette ADR-940)' })
   await expect(page.locator('[data-test="person-situation-banner"]')).toContainText(/24\/12\/2026/)
   await expect(page.locator('[data-test="person-departure-impacts"]')).toContainText(/créneau/)
   await page.screenshot({ path: `${OUT}/desktop-departing.png`, fullPage: true })
@@ -46,8 +68,7 @@ test('departure planned, corrected, cancelled ; planning closed after the last d
 
   // correction, then cancellation with a reason
   await action(page, 'change-departure')
-  await typeIn(page, 'person-terminate-date', '2027-01-08')
-  await page.locator('[data-test="person-terminate-confirm"]').click()
+  await assistant(page, { kind: null, date: '2027-01-08' })
   await expect(page.locator('[data-test="person-situation-banner"]')).toContainText(/08\/01\/2027/)
   await action(page, 'cancel-departure')
   await typeIn(page, 'person-cancel-departure-reason', 'La salariée reste')
@@ -62,9 +83,7 @@ test('effective departure closes the account (policy), keeps the file ; rehire o
   await loginCompany(page, 'owner@leezr.test', FIXTURE_PASSWORD)
   await openFile(page, 'employee-1218')
   await action(page, 'terminate')
-  await typeIn(page, 'person-terminate-reason', 'Fin de CDD (recette ADR-940)')
-  await typeIn(page, 'person-terminate-date', '2026-12-04') // already passed : takes effect now
-  await page.locator('[data-test="person-terminate-confirm"]').click()
+  await assistant(page, { date: '2026-12-04', reason: 'Fin de mission (recette ADR-940)' }) // already passed : takes effect now
   await expect(page.locator('[data-test="person-situation-banner"]')).toContainText(/Ancien collaborateur/)
   await page.screenshot({ path: `${OUT}/desktop-former.png`, fullPage: true })
   const former = await apiRequest(page, { path: '/api/company/people?view=former&per_page=200' })
@@ -83,10 +102,8 @@ test('mobile : person file with a planned departure', async ({ page }) => {
   await loginCompany(page, 'owner@leezr.test', FIXTURE_PASSWORD)
   await openFile(page, 'employee-1344')
   await action(page, 'terminate')
-  await typeIn(page, 'person-terminate-reason', 'Mutation (recette mobile)')
-  await typeIn(page, 'person-terminate-date', '2027-02-27')
   await page.screenshot({ path: `${OUT}/mobile-prepare.png` })
-  await page.locator('[data-test="person-terminate-confirm"]').click()
+  await assistant(page, { date: '2027-02-27', reason: 'Mutation (recette mobile)' })
   await expect(page.locator('[data-test="person-situation-banner"]')).toBeVisible()
   await page.screenshot({ path: `${OUT}/mobile-departing.png`, fullPage: true })
 })

@@ -913,6 +913,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('employees/{id}/departure', [$dc, 'store'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::put('employees/{id}/departure', [$dc, 'update'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::delete('employees/{id}/departure', [$dc, 'destroy'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::get('employees/{id}/departure/preview', [$dc, 'preview'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]); // ADR-941
     Route::get('employees/{id}/departure/impacts', [$dc, 'impacts'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::post('employees/{id}/rehire', [$dc, 'rehire'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     // W-HR-UX-3 — accès à l'espace collaborateur depuis la fiche (réutilise l'invitation Members, gated members.invite).
