@@ -83,7 +83,7 @@ final class ConventionDiscovery
             };
             $sample = collect($c['evidence'])->where('type', 'observed')->sortByDesc('share')->first()['sample'] ?? '';
             $c['explanation'] = __('conventions.explain.'.($c['match'] === 'declared_by_company' && $byDeclared->count() > 1 ? (count($headOffice) === 1 ? 'declared_by_establishment' : 'declared_by_company_several') : $c['match']),
-                ['code' => (string) $code, 'name' => $c['name'], 'share' => $share ? (int) round($share * 100) : '', 'sample' => $sample]);
+                ['code' => $code !== null && strlen($code) === 5 ? substr($code, 0, 2).'.'.substr($code, 2) : (string) $code, 'name' => $c['name'], 'share' => $share ? (int) round($share * 100) : '', 'sample' => $sample]);
             $c['excluded_by_platform'] = in_array($c['id'], $excludedIds, true); // a company's own declaration stays, flagged
             $c['observed'] = $share ? [(string) $code => ['share' => $share, 'sample' => $sample]] : [];
             $c['criteria_codes'] = array_values(array_unique(array_filter(array_column($c['evidence'], 'code'))));
