@@ -9,8 +9,8 @@ use App\Platform\Models\PlatformSetting;
  * code, personal link) ? Fail-closed :
  *  - `log` / `array` transports never count (the secret would land in a log file, or nowhere) — except
  *    `array` under the test runner ;
- *  - outside production, only a LOCAL catch-all SMTP (Mailpit) is accepted : DEV never reaches a real
- *    recipient.
+ *  - outside production, a LOCAL catch-all SMTP (Mailpit), or a real SMTP restricted to explicitly allowed
+ *    recipients (ADR-936, RecipientAllowlist) : DEV never reaches an address that was not allowed.
  * The effective transport honours the platform SMTP settings exactly like EmailService::configureSmtp.
  */
 final class TransactionalMailChannel
@@ -33,7 +33,9 @@ final class TransactionalMailChannel
             return false;
         }
         if (! app()->isProduction()) {
-            return $transport === 'smtp' && in_array(strtolower($host), self::LOCAL_HOSTS, true);
+            // ADR-936 : a local catch-all, or a real SMTP guarded by the recipient allowlist (only allowed addresses
+            // receive anything — RecipientAllowlist on MessageSending)
+            return $transport === 'smtp' && (in_array(strtolower($host), self::LOCAL_HOSTS, true) || RecipientAllowlist::configured());
         }
 
         return true;

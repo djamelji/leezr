@@ -115,4 +115,12 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    | ADR-936 — outside production, a REAL transport only delivers to these recipients (comma-separated e-mails
+    | and/or @domains). Every other recipient is removed ; a message left without recipient is not sent.
+    | Empty = nothing reaches a real mailbox (fail-closed). Ignored in production. A local catch-all (Mailpit)
+    | in APP_ENV=local is not filtered.
+    */
+    'recipient_allowlist' => env('MAIL_RECIPIENT_ALLOWLIST', ''),
+
 ];

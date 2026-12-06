@@ -32136,3 +32136,15 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - Minor : while the entries load at opening (~0.8 s on DEV), the suggestions panel shows its hint text.
 
 **ADR-935.2 (2026-12-06) — DEV : owner demo account handed back to the owner.** At the owner's request, DEV user #1 (formerly `owner@leezr.test`, locked by ADR-934.4 with an unknown random password ; a `.test` address cannot receive the reset e-mail) now uses the owner's own mailbox, so that access is reopened through « Mot de passe oublié » (no password set or exchanged). Uniqueness checked first ; remember token cleared ; DEV only (`c1leezrdev`). `leezr:dev-bootstrap` does not recreate seeded users (it only enables modules), so no public-password account reappears and the DEV preflight keeps passing.
+
+## ADR-936 — DEV sends real e-mails, only to explicitly allowed recipients ; every mail notification uses the Platform SMTP (2026-12-06)
+
+**Context.** DEV is a real recipe environment but sent no e-mail : `MAIL_MAILER=log` and an empty Platform › Messagerie SMTP — a password reset was written to the log file. Root cause in code as well : only `EmailService::send` applied the Platform SMTP settings ; notifications sent directly (`ResetPassword` of users and Platform users, account-security notices, signature, onboarding and referral invitations, data export, alerts) used the `.env` default mailer. ADR-796.1 forbade any real recipient outside production.
+
+**Decision.**
+- `EmailEventSubscriber` (existing) : on `NotificationSending` for the `mail` channel → `EmailService::configureSmtp()` (existing) — every mail notification uses the Platform SMTP when configured.
+- `RecipientAllowlist` on the existing `MessageSending` hook : outside production, with a real transport (not log / array, not a local catch-all on APP_ENV=local), To / Cc / Bcc are reduced to `mail.recipient_allowlist` (`MAIL_RECIPIENT_ALLOWLIST`, addresses and @domains) ; a message left without recipient is cancelled (its EmailLog marked failed « withheld ») ; empty list = nothing sent (fail-closed). Logs carry counts and domains only, never an address, a subject, a body nor a link. Production unchanged.
+- `TransactionalMailChannel` (ADR-796.1) : outside production, a real SMTP is accepted for secret-bearing messages only when the allowlist is configured.
+- DEV : `MAIL_RECIPIENT_ALLOWLIST` = the owner's mailbox ; Platform › Messagerie SMTP of DEV = the existing Leezr mailbox (sending only ; IMAP left empty, the inbox stays read by PROD alone). Order applied : allowlist, guard deployed and checked, then SMTP.
+
+**Consequences.** `Adr936MailRecipientGuardTest` 4/4 ; mail-related suites green. On the next promotion, PROD password resets and direct notifications will use PROD's Platform SMTP (previously the `.env` mailer).
