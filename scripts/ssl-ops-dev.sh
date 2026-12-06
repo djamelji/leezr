@@ -4,7 +4,7 @@
 #     Config tested (fail2ban-client -t + fail2ban-regex) before reload ; automatic rollback on any failure.
 #     Local addresses and the server itself are never banned ; key-based SSH is never counted as a failure.
 main() {
-O=/var/www/clients/client1/web3/private/ops-934-12d.txt; R=$(mktemp); chmod 600 $R
+O=/var/www/clients/client1/web3/private/ops-934-12e.txt; R=$(mktemp); chmod 600 $R
 F=$(ls /var/log/mail.log* 2>/dev/null)
 {
 echo "=== SUCCESSFUL SMTP AUTH (sasl_method=) per mailbox : count, distinct IPs, first, last"
@@ -30,7 +30,7 @@ sudo tee $FL >/dev/null <<'FIL'
 before = dovecot.conf
 [Definition]
 failregex = %(known/failregex)s
-            ^.*dovecot: (?:imap|pop3|submission|managesieve)-login: (?:Login aborted|Aborted login|Disconnected)\b.*\(auth_failed\).*\brip=<HOST>
+            ^(?:Login aborted|Aborted login|Disconnected)\b.*\(auth_failed\).*\brip=<HOST>
 FIL
 T=$(mktemp); sudo zcat -f $F > $T; M=$(sudo fail2ban-regex $T $FL 2>&1 | sed -n 's/^Lines: .* \([0-9]*\) matched.*/\1/p')
 echo "dovecot-leezr filter matches in the 30-day mail logs: ${M:-?} (stock filter: $(sudo fail2ban-regex $T /etc/fail2ban/filter.d/dovecot.conf 2>&1 | sed -n 's/^Lines: .* \([0-9]*\) matched.*/\1/p'))"; rm -f $T
@@ -59,6 +59,6 @@ else
 fi
 echo "ssh still key-only: $(sudo sshd -T | grep -Ei '^passwordauthentication ')"
 sudo install -o web3 -g client1 -m 600 $R $O; rm -f $R; echo "report written (private)"
-echo "RUN_MARKER: f2b-fix-v2"
+echo "RUN_MARKER: f2b-fix-v3"
 }
 main </dev/null
