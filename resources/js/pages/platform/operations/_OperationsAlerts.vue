@@ -5,7 +5,7 @@ import { formatDateTime } from '@/utils/datetime'
 import { $platformApi } from '@/utils/platformApi'
 import AlertTimeline from './_AlertTimeline.vue'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const router = useRouter()
 const { toast } = useAppToast()
 const store = usePlatformAlertStore()
@@ -145,6 +145,9 @@ const acknowledgeAlert = async alert => {
     actionLoading.value = null
   }
 }
+
+// ADR-942 : a known alert type is shown in the interface language (the stored text stays the technical fallback)
+const alertText = (a, field) => (a?.type && te(`alerts.types.${a.type}.${field}`) ? t(`alerts.types.${a.type}.${field}`) : a?.[field])
 
 // ADR-940.1 — blocked owner hand-over : the only way to close this incident (eligible member + reason + company name)
 const handover = ref({ open: false, alert: null, candidates: [], successor: null, reason: '', confirm: '', saving: false, error: '' })
@@ -405,13 +408,13 @@ onMounted(() => {
                 :class="{ 'cursor-pointer text-primary': hasTarget(item) }"
                 @click="navigateToTarget(item)"
               >
-                {{ item.title }}
+                {{ alertText(item, 'title') }}
               </span>
               <span
                 v-if="item.description"
                 class="text-body-2 text-medium-emphasis text-truncate"
               >
-                {{ item.description }}
+                {{ alertText(item, 'description') }}
               </span>
             </div>
           </template>
@@ -706,13 +709,13 @@ onMounted(() => {
                 </VChip>
               </div>
               <h6 class="text-h6 mb-1">
-                {{ detailAlert.title }}
+                {{ alertText(detailAlert, 'title') }}
               </h6>
               <p
                 v-if="detailAlert.description"
                 class="text-body-2 text-medium-emphasis mb-0"
               >
-                {{ detailAlert.description }}
+                {{ alertText(detailAlert, 'description') }}
               </p>
             </div>
 

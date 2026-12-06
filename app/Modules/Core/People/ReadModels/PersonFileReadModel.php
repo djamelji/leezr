@@ -172,12 +172,16 @@ class PersonFileReadModel
                 ? \App\Core\Models\Membership::query()->where('company_id', $company->id)->where('user_id', '!=', $membership->user_id)->whereNull('suspended_at')
                     ->with('user:id,first_name,last_name,email')->get()->map(fn ($m) => ['user_id' => $m->user_id, 'name' => trim(($m->user?->first_name ?? '').' '.($m->user?->last_name ?? '')) ?: (string) $m->user?->email])->values()->all()
                 : null,
+            // ADR-942 : where the settlement stands (counts only : no amount here)
+            'exit_settlement' => $employee && $can['edit_hr'] && ! empty($employee->metadata['departure']['termination_date'])
+                ? (app(\App\Modules\Workforce\Departures\Settlement\ExitSettlementService::class)->present(app(\App\Modules\Workforce\Departures\Settlement\ExitSettlementService::class)->settlement($employee), false)['counts'] ?? null) : null,
             'employment_history' => $employee && $can['view_hr'] ? array_map(fn ($p) => array_intersect_key((array) $p, array_flip(['hire_date', 'termination_date'])), (array) ($employee->metadata['employment_history'] ?? [])) : [],
             'can' => $can + (function () use ($employee, $can) {
                 $s = $employee && $can['edit_hr'] ? \App\Core\Workforce\EmploymentSituation::of($employee)['situation'] : null;
                 $scheduled = $employee && ($employee->metadata['departure']['status'] ?? null) === 'scheduled' && $s === 'departing';
 
-                return ['prepare_departure' => in_array($s, ['active', 'absent'], true), 'change_departure' => $scheduled, 'rehire' => $s === 'former'];
+                return ['prepare_departure' => in_array($s, ['active', 'absent'], true), 'change_departure' => $scheduled, 'rehire' => $s === 'former',
+                    'open_settlement' => $employee && $can['edit_hr'] && ! empty($employee->metadata['departure']['termination_date']) && in_array($s, ['departing', 'former'], true)]; // ADR-942
             })(),
         ];
     }

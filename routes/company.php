@@ -915,6 +915,14 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::delete('employees/{id}/departure', [$dc, 'destroy'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::get('employees/{id}/departure/preview', [$dc, 'preview'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]); // ADR-941
     Route::get('employees/{id}/departure/impacts', [$dc, 'impacts'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    // ADR-942 — end-of-contract settlement (amounts : compensation permission ; validation : payroll validation right)
+    $xs = \App\Modules\Workforce\Departures\Http\ExitSettlementController::class;
+    Route::get('employees/{id}/exit-settlement', [$xs, 'show'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-settlement/compute', [$xs, 'compute'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-settlement/inputs', [$xs, 'input'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-settlement/items/{key}/validate', [$xs, 'validateItem'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-settlement/items/{key}/reopen', [$xs, 'reopen'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-settlement/transmit', [$xs, 'transmit'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::post('employees/{id}/rehire', [$dc, 'rehire'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
     // W-HR-UX-3 — accès à l'espace collaborateur depuis la fiche (réutilise l'invitation Members, gated members.invite).
     // ADR-771 : l'état d'accès (e-mail du compte, statut, rôle, motif de suspension) est une donnée de

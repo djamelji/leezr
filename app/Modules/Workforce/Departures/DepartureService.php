@@ -52,6 +52,7 @@ final class DepartureService
             $e->metadata = array_merge((array) $e->metadata, ['departure' => $data + ['status' => 'scheduled', 'scheduled_at' => now()->toIso8601String(), 'scheduled_by' => $actor?->id]]);
             $e->save();
             $this->audit($e, 'employee.departure_scheduled', $actor, ['departure' => $data]);
+            $this->settle($e->fresh(), $actor);
             $this->applyFor($e->fresh()); // a date already passed takes effect now
 
             return $e->fresh();
@@ -69,6 +70,7 @@ final class DepartureService
             $e->metadata = array_merge((array) $e->metadata, ['departure' => array_merge((array) ($e->metadata['departure'] ?? []), $data, ['corrected_at' => now()->toIso8601String(), 'corrected_by' => $actor?->id])]);
             $e->save();
             $this->audit($e, 'employee.departure_corrected', $actor, ['before' => $before, 'after' => $data]);
+            $this->settle($e->fresh(), $actor);
             $this->applyFor($e->fresh());
 
             return $e->fresh();
@@ -119,7 +121,7 @@ final class DepartureService
     private static function pendingWork(Employee $e, string $today): bool
     {
         if ($e->status !== Employee::STATUS_TERMINATED) {
-            return true;
+            return ! \App\Core\Workforce\EmploymentSituation::awaitsFormalities((array) ($e->metadata['departure'] ?? []));
         }
         $dep = (array) ($e->metadata['departure'] ?? []);
 
@@ -144,6 +146,9 @@ final class DepartureService
         }
         $out = [];
         $dep = (array) ($e->metadata['departure'] ?? []);
+        if (\App\Core\Workforce\EmploymentSituation::awaitsFormalities($dep) && $e->status !== Employee::STATUS_TERMINATED) {
+            return []; // L1237-13 : never applied before the approval is confirmed (the HR person records it in the departure)
+        }
         if ($e->status !== Employee::STATUS_TERMINATED) {
             $e->transitionTo(Employee::STATUS_TERMINATED);
             $reason = 'Fin de collaboration : '.($dep['reason'] ?? '—');
@@ -381,6 +386,15 @@ final class DepartureService
             'notice_decision' => $d['notice_decision'] ?? null, 'notice' => $n['status'] !== 'not_applicable' ? array_intersect_key($n, array_flip(['required_end', 'required_months', 'required_days', 'shortened', 'status'])) : null,
             'access_policy' => $policy, 'access_until' => $policy === 'keep_until' ? $d['access_until'] : null, 'owner_successor_user_id' => $successor,
             'details' => $prep['details'], 'validations' => $prep['validations'], 'cancel_future_shifts' => (bool) ($d['cancel_future_shifts'] ?? false)];
+    }
+
+    /** ADR-942 — the settlement is (re)computed with the departure ; validated items are never recomputed */
+    private function settle(Employee $e, ?User $actor): void
+    {
+        $company = \App\Core\Models\Company::find($e->company_id);
+        if ($company) {
+            app(Settlement\ExitSettlementService::class)->refresh($company, $e, $actor);
+        }
     }
 
     private function audit(Employee $e, string $action, ?User $actor, array $meta): void

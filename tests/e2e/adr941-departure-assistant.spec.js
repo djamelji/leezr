@@ -208,6 +208,7 @@ test('owner leaving : successor required ; blocked hand-over becomes a Platform 
   await pp.setViewportSize({ width: 1440, height: 1000 })
   await loginPlatform(pp, 'admin@leezr.com', FIXTURE_PASSWORD)
   await pp.goto('/platform/operations/alerts', { waitUntil: 'networkidle' })
+  await expect(pp.getByText('Transfert de propriété bloqué après un départ').first()).toBeVisible() // ADR-942 : translated
   await pp.locator('[data-test="alert-owner-handover"]').first().click()
   await pp.waitForTimeout(800)
   await pick(pp, 'handover-successor', 'Eva')

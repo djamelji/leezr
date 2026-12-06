@@ -27,8 +27,8 @@ final class DepartureAccess
         $today ??= now()->toDateString();
         $e = Employee::withoutGlobalScopes()->where('company_id', $companyId)->where('user_id', $userId)
             ->whereNotNull('termination_date')->whereDate('termination_date', '<', $today)->orderByDesc('termination_date')->first();
-        if ($e === null) {
-            return null;
+        if ($e === null || ($e->status !== Employee::STATUS_TERMINATED && \App\Core\Workforce\EmploymentSituation::awaitsFormalities((array) ($e->metadata['departure'] ?? [])))) {
+            return null; // a mutual termination not approved yet is not an exit
         }
 
         return DepartureService::accessEndsOn($e) < $today ? 'ended' : 'personal';

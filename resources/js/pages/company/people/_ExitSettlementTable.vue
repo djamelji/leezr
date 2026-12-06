@@ -1,0 +1,448 @@
+<script setup>
+// ADR-942 (ADR-937 P2-B) — the end-of-contract settlement : Élément | Montant brut | Origine | État | Action.
+// Amounts only with the compensation permission (the server sends none otherwise) ; validation and transmission to the
+// pre-payroll only with the payroll validation right ; every input is reasoned and kept. Gross only : never a net.
+// Sub-component — no definePage.
+import { $api } from '@/utils/api'
+import { displayLocale } from '@/utils/datetime'
+import { useAppToast } from '@/composables/useAppToast'
+
+const props = defineProps({ employeeId: { type: Number, required: true } })
+const emit = defineEmits(['changed'])
+const { t, te } = useI18n()
+const { toast } = useAppToast()
+
+const data = ref(null)
+const can = ref({})
+const loading = ref(false)
+const busy = ref('')
+const open = ref(null) // detail of one item
+const inputDialog = ref({ open: false, key: '', value: '', values: '', reason: '', label: '' })
+const reopenDialog = ref({ open: false, key: '', reason: '' })
+
+// what an HR person can enter for a missing datum (never a rule : rules are validated by the Leezr legal reviewer)
+const INPUT_FOR = { reference_monthly_pay: 'reference_monthly_pay', leave_reference_gross: 'leave_reference_gross', maintained_pay: 'maintained_pay',
+  total_gross_paid: 'total_gross_paid', agreed_indemnity: 'agreed_indemnity', fixed_term_exception: 'fixed_term_exception' }
+const EXCEPTIONS = ['none', 'refused_cdi', 'followed_by_cdi', 'seasonal_or_usage', 'student_holidays', 'early_end_employee_misconduct_force_majeure']
+const STATE_COLOR = { computed: 'info', validated: 'success', to_check: 'warning', not_computable: 'error', in_payroll: 'secondary', not_due: 'default' }
+
+const money = c => (c == null ? '—' : new Intl.NumberFormat(displayLocale(), { style: 'currency', currency: 'EUR' }).format(c / 100))
+const label = (group, k) => (te(`exitSettlement.${group}.${k}`) ? t(`exitSettlement.${group}.${k}`) : k)
+const missingLabel = m => (m.startsWith('rule:') ? t('exitSettlement.missing.rule', { rule: label('rule', m.slice(5)) }) : label('missing', m))
+
+async function load() {
+  loading.value = true
+  try {
+    const r = await $api(`/workforce/employees/${props.employeeId}/exit-settlement`)
+    data.value = r.settlement
+    can.value = r.can || {}
+    if (!r.settlement && r.can?.edit) await act('compute', () => $api(`/workforce/employees/${props.employeeId}/exit-settlement/compute`, { method: 'POST' }), true)
+  }
+  finally { loading.value = false }
+}
+async function act(name, fn, silent = false) {
+  busy.value = name
+  try {
+    const r = await fn()
+    data.value = r.settlement
+    can.value = r.can || can.value
+    if (!silent) toast(t(`exitSettlement.done.${name.split(':')[0]}`), 'success')
+    emit('changed')
+    return r
+  }
+  catch (e) { toast(Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error'), 'error') }
+  finally { busy.value = '' }
+}
+const recompute = () => act('compute', () => $api(`/workforce/employees/${props.employeeId}/exit-settlement/compute`, { method: 'POST' }))
+const validate = key => act(`validate:${key}`, () => $api(`/workforce/employees/${props.employeeId}/exit-settlement/items/${key}/validate`, { method: 'POST' }))
+const transmit = () => act('transmit', () => $api(`/workforce/employees/${props.employeeId}/exit-settlement/transmit`, { method: 'POST' }))
+const openInput = key => { inputDialog.value = { open: true, key, value: '', values: '', reason: '', label: '' } }
+const submitInput = async () => {
+  const d = inputDialog.value
+  let value = d.value
+  if (d.key === 'reference_monthly_pay') value = d.values.split(/[\s;]+/).filter(Boolean).map(v => Math.round(parseFloat(v.replace(',', '.')) * 100))
+  else if (d.key !== 'fixed_term_exception') value = Math.round(parseFloat(String(d.value).replace(',', '.')) * 100)
+  const r = await act('input', () => $api(`/workforce/employees/${props.employeeId}/exit-settlement/inputs`, { method: 'POST', body: { key: d.key, value, reason: d.reason, label: d.label || undefined } }))
+  if (r) d.open = false
+}
+const submitReopen = async () => {
+  const d = reopenDialog.value
+  const r = await act('reopen', () => $api(`/workforce/employees/${props.employeeId}/exit-settlement/items/${d.key}/reopen`, { method: 'POST', body: { reason: d.reason } }))
+  if (r) d.open = false
+}
+const inputsFor = item => (item.missing || []).map(m => INPUT_FOR[m]).filter(Boolean)
+const validatable = item => can.value.validate && ['computed', 'to_check', 'not_due'].includes(item.state) && item.gross_cents != null && !(item.missing || []).length
+const origin = item => [item.origin?.reference, item.origin?.conventional, item.origin?.data ? label('data', item.origin.data) : null].filter(Boolean).join(' · ')
+
+onMounted(load)
+watch(() => props.employeeId, load)
+defineExpose({ reload: load })
+</script>
+
+<template>
+  <div data-test="exit-settlement">
+    <VAlert
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mb-3"
+    >
+      {{ t('exitSettlement.notFinal') }}
+    </VAlert>
+    <VAlert
+      v-if="data && !can.see_amounts"
+      type="info"
+      variant="tonal"
+      density="compact"
+      class="mb-3"
+      data-test="exit-settlement-restricted"
+    >
+      {{ t('exitSettlement.restricted') }}
+    </VAlert>
+    <VProgressLinear
+      v-if="loading"
+      indeterminate
+      class="mb-2"
+    />
+    <!-- phone : one block per item (the five columns do not fit) -->
+    <VList
+      v-if="data && $vuetify.display.xs"
+      density="compact"
+      class="pa-0"
+    >
+      <VListItem
+        v-for="item in data.items"
+        :key="item.key"
+        class="px-0 border-b"
+        :data-test="`exit-item-${item.key}`"
+      >
+        <div class="d-flex align-start gap-2">
+          <div class="flex-grow-1 text-body-2 text-wrap">
+            {{ label('item', item.key) }}
+          </div>
+          <VChip
+            class="flex-shrink-0 me-1"
+            size="small"
+            :color="STATE_COLOR[item.state]"
+            variant="tonal"
+            :data-test="`exit-state-${item.key}`"
+          >
+            {{ label('state', item.state) }}
+          </VChip>
+        </div>
+        <div class="d-flex align-center justify-space-between mt-1">
+          <span class="text-body-2 font-weight-medium">{{ can.see_amounts ? money(item.gross_cents) : '•••' }}</span>
+          <span>
+            <VBtn
+              v-for="k in (can.edit ? inputsFor(item) : [])"
+              :key="k"
+              size="x-small"
+              variant="tonal"
+              class="ms-1"
+              @click="openInput(k)"
+            >{{ t('exitSettlement.enter') }}</VBtn>
+            <VBtn
+              v-if="validatable(item)"
+              size="x-small"
+              color="success"
+              variant="tonal"
+              class="ms-1"
+              @click="validate(item.key)"
+            >{{ t('exitSettlement.validate') }}</VBtn>
+          </span>
+        </div>
+        <div
+          v-if="item.missing?.length"
+          class="text-caption text-error text-wrap"
+        >
+          {{ item.missing.map(missingLabel).join(' · ') }}
+        </div>
+        <div
+          v-if="item.origin?.reference"
+          class="text-caption text-medium-emphasis text-wrap"
+        >
+          {{ item.origin.reference }}
+        </div>
+      </VListItem>
+    </VList>
+    <VTable
+      v-else-if="data"
+      density="compact"
+      class="exit-settlement-table"
+    >
+      <thead>
+        <tr>
+          <th>{{ t('exitSettlement.col.item') }}</th>
+          <th class="text-end">
+            {{ t('exitSettlement.col.gross') }}
+          </th>
+          <th class="d-none d-md-table-cell">
+            {{ t('exitSettlement.col.origin') }}
+          </th>
+          <th>{{ t('exitSettlement.col.state') }}</th>
+          <th class="text-end">
+            {{ t('exitSettlement.col.action') }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <template
+          v-for="item in data.items"
+          :key="item.key"
+        >
+          <tr :data-test="`exit-item-${item.key}`">
+            <td class="text-wrap py-2">
+              {{ label('item', item.key) }}
+              <div
+                v-if="item.missing?.length"
+                class="text-caption text-error"
+              >
+                {{ item.missing.map(missingLabel).join(' · ') }}
+              </div>
+              <div
+                v-if="item.stale"
+                class="text-caption text-warning"
+              >
+                {{ t('exitSettlement.stale') }}
+              </div>
+              <div
+                v-if="item.payroll"
+                class="text-caption text-medium-emphasis"
+              >
+                {{ t('exitSettlement.transmittedTo', { from: item.payroll.period?.[0], to: item.payroll.period?.[1] }) }}
+              </div>
+            </td>
+            <td class="text-end text-no-wrap">
+              {{ can.see_amounts ? money(item.gross_cents) : '•••' }}
+            </td>
+            <td class="d-none d-md-table-cell text-caption text-wrap">
+              {{ origin(item) }}
+            </td>
+            <td>
+              <VChip
+                size="small"
+                :color="STATE_COLOR[item.state]"
+                variant="tonal"
+                :data-test="`exit-state-${item.key}`"
+              >
+                {{ label('state', item.state) }}
+              </VChip>
+            </td>
+            <td class="text-end text-no-wrap">
+              <VBtn
+                size="small"
+                variant="text"
+                icon
+                :aria-label="t('exitSettlement.detail')"
+                :data-test="`exit-detail-${item.key}`"
+                @click="open = open === item.key ? null : item.key"
+              >
+                <VIcon icon="tabler-info-circle" />
+              </VBtn>
+              <VBtn
+                v-for="k in (can.edit ? inputsFor(item) : [])"
+                :key="k"
+                size="small"
+                variant="tonal"
+                class="ms-1"
+                :data-test="`exit-input-${k}`"
+                @click="openInput(k)"
+              >
+                {{ t('exitSettlement.enter') }}
+              </VBtn>
+              <VBtn
+                v-if="validatable(item)"
+                size="small"
+                color="success"
+                variant="tonal"
+                class="ms-1"
+                :loading="busy === `validate:${item.key}`"
+                :data-test="`exit-validate-${item.key}`"
+                @click="validate(item.key)"
+              >
+                {{ t('exitSettlement.validate') }}
+              </VBtn>
+              <VBtn
+                v-if="can.validate && item.state === 'validated' && !(item.payroll && item.payroll.run_status !== 'draft' && item.payroll.run_status !== 'computed')"
+                size="small"
+                variant="text"
+                class="ms-1"
+                :data-test="`exit-reopen-${item.key}`"
+                @click="reopenDialog = { open: true, key: item.key, reason: '' }"
+              >
+                {{ t('exitSettlement.reopen') }}
+              </VBtn>
+            </td>
+          </tr>
+          <tr
+            v-if="open === item.key"
+            :data-test="`exit-justification-${item.key}`"
+          >
+            <td
+              colspan="5"
+              class="text-caption py-2 bg-surface-variant"
+            >
+              <div v-if="item.origin?.reference">
+                {{ t('exitSettlement.ruleLine', { ref: item.origin.reference, status: label('ruleStatus', item.origin.rule_status) }) }}
+              </div>
+              <div v-if="item.justification?.formula && can.see_amounts">
+                {{ t('exitSettlement.formula') }} : <code>{{ item.justification.formula }}</code>
+              </div>
+              <div v-if="item.justification?.seniority_months != null">
+                {{ t('exitSettlement.seniority', { m: item.justification.seniority_months, end: item.justification.seniority_end || '' }) }}
+              </div>
+              <div v-if="item.justification?.reference?.retained && can.see_amounts">
+                {{ t('exitSettlement.reference', { avg: money(item.justification.reference.average_cents), n: item.justification.reference.average_months, third: money(item.justification.reference.third_cents), kept: label('retained', item.justification.reference.retained) }) }}
+              </div>
+              <div v-if="item.justification?.retained && !item.justification?.reference">
+                {{ t('exitSettlement.retained', { what: label('retained', item.justification.retained) }) }}
+              </div>
+              <div v-if="item.justification?.reason">
+                {{ t('exitSettlement.reasonLine', { reason: label('reason', item.justification.reason) }) }}
+              </div>
+              <div
+                v-for="(h, i) in item.history || []"
+                :key="i"
+              >
+                {{ label('history', h.action) }} — {{ h.at ? new Date(h.at).toLocaleString(displayLocale()) : '' }}<span v-if="h.reason"> — {{ h.reason }}</span>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </VTable>
+
+    <div
+      v-if="data"
+      class="d-flex flex-wrap align-center gap-3 mt-3"
+    >
+      <div
+        v-if="can.see_amounts"
+        data-test="exit-total"
+      >
+        <div class="text-body-1 font-weight-medium">
+          {{ t('exitSettlement.provisionalTotal', { amount: money(data.provisional_total_cents) }) }}
+        </div>
+        <div class="text-caption text-medium-emphasis">
+          {{ t('exitSettlement.grossOnly') }}
+        </div>
+      </div>
+      <VSpacer />
+      <VBtn
+        v-if="can.edit"
+        variant="text"
+        :loading="busy === 'compute'"
+        data-test="exit-recompute"
+        @click="recompute"
+      >
+        {{ t('exitSettlement.recompute') }}
+      </VBtn>
+      <VBtn
+        v-if="can.validate && data.counts.to_transmit"
+        color="primary"
+        :loading="busy === 'transmit'"
+        data-test="exit-transmit"
+        @click="transmit"
+      >
+        {{ t('exitSettlement.transmit', { n: data.counts.to_transmit }) }}
+      </VBtn>
+    </div>
+
+    <!-- framed input : value + reason, kept with its author and history -->
+    <VDialog
+      v-model="inputDialog.open"
+      max-width="460"
+    >
+      <VCard :title="label('input', inputDialog.key)">
+        <VCardText>
+          <p class="text-body-2 text-medium-emphasis">
+            {{ label('inputHint', inputDialog.key) }}
+          </p>
+          <AppSelect
+            v-if="inputDialog.key === 'fixed_term_exception'"
+            v-model="inputDialog.value"
+            :items="EXCEPTIONS.map(k => ({ value: k, title: label('exception', k) }))"
+            :label="label('input', inputDialog.key)"
+            data-test="exit-input-value"
+          />
+          <AppTextarea
+            v-else-if="inputDialog.key === 'reference_monthly_pay'"
+            v-model="inputDialog.values"
+            rows="3"
+            :label="t('exitSettlement.monthlyList')"
+            data-test="exit-input-values"
+          />
+          <AppTextField
+            v-else
+            v-model="inputDialog.value"
+            type="number"
+            :label="t('exitSettlement.amountEuros')"
+            data-test="exit-input-value"
+          />
+          <AppTextarea
+            v-model="inputDialog.reason"
+            class="mt-3"
+            rows="2"
+            :label="t('exitSettlement.inputReason') + ' *'"
+            data-test="exit-input-reason"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="inputDialog.open = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            :disabled="inputDialog.reason.trim().length < 5 || (!inputDialog.value && !inputDialog.values)"
+            :loading="busy === 'input'"
+            data-test="exit-input-save"
+            @click="submitInput"
+          >
+            {{ t('common.save') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <VDialog
+      v-model="reopenDialog.open"
+      max-width="440"
+    >
+      <VCard :title="t('exitSettlement.reopen')">
+        <VCardText>
+          <p class="text-body-2 text-medium-emphasis">
+            {{ t('exitSettlement.reopenHint') }}
+          </p>
+          <AppTextarea
+            v-model="reopenDialog.reason"
+            rows="2"
+            :label="t('exitSettlement.inputReason') + ' *'"
+            data-test="exit-reopen-reason"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="reopenDialog.open = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="warning"
+            :disabled="reopenDialog.reason.trim().length < 5"
+            :loading="busy === 'reopen'"
+            data-test="exit-reopen-save"
+            @click="submitReopen"
+          >
+            {{ t('exitSettlement.reopen') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+  </div>
+</template>

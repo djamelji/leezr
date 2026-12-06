@@ -3,17 +3,18 @@
 // 1 motif & dates · 2 what to regularise · 3 financial preparation (known / to compute in P2-B, never invented) · 4 summary.
 // Sub-component of the person file — no definePage. The server re-checks everything (motif rules, notice, owner).
 import AppStepper from '@core/components/AppStepper.vue'
+import ExitSettlementTable from './_ExitSettlementTable.vue'
 import { $api } from '@/utils/api'
 import { displayLocale } from '@/utils/datetime'
 
 const props = defineProps({
   isDialogVisible: { type: Boolean, default: false },
   employeeId: { type: Number, default: null },
-  mode: { type: String, default: 'schedule' }, // schedule | correct
+  mode: { type: String, default: 'schedule' }, // schedule | correct | settlement (ADR-942 : the settlement alone)
   departure: { type: Object, default: null },
   ownerSuccessors: { type: Array, default: null },
 })
-const emit = defineEmits(['update:isDialogVisible', 'saved'])
+const emit = defineEmits(['update:isDialogVisible', 'saved', 'settlement-changed'])
 const { t } = useI18n()
 
 const KINDS = ['resignation', 'dismissal', 'end_of_fixed_term', 'conventional_break', 'trial_period_end', 'retirement', 'other']
@@ -37,7 +38,7 @@ const money = (cents, cur) => (cents == null ? '—' : new Intl.NumberFormat(dis
 watch(() => props.isDialogVisible, open => {
   if (!open) return
   error.value = ''
-  step.value = 0
+  step.value = props.mode === 'settlement' ? 2 : 0
   const d = props.departure || {}
   form.value = props.mode === 'correct'
     ? { ...blank(), ...Object.fromEntries(Object.entries({ ...d, ...(d.details || {}) }).filter(([k]) => k in blank()).map(([k, v]) => [k, v ?? ''])) }
@@ -50,7 +51,7 @@ let timer = null
 watch(() => [form.value.end_kind, form.value.termination_date, form.value.notified_at], () => { clearTimeout(timer); timer = setTimeout(load, 300) })
 
 async function load() {
-  if (!props.employeeId) return
+  if (!props.employeeId || props.mode === 'settlement') return
   loading.value = true
   try {
     const q = new URLSearchParams(Object.entries({ end_kind: form.value.end_kind, termination_date: form.value.termination_date, notified_at: form.value.notified_at }).filter(([, v]) => v))
@@ -113,14 +114,14 @@ async function save() {
 <template>
   <VDialog
     :model-value="isDialogVisible"
-    max-width="760"
+    max-width="920"
     :fullscreen="$vuetify.display.xs"
     scrollable
     @update:model-value="v => emit('update:isDialogVisible', v)"
   >
     <VCard data-test="departure-assistant">
       <VCardItem>
-        <VCardTitle>{{ t(mode === 'correct' ? 'people.departure.change' : 'people.departure.prepare') }}</VCardTitle>
+        <VCardTitle>{{ t(mode === 'settlement' ? 'exitSettlement.title' : (mode === 'correct' ? 'people.departure.change' : 'people.departure.prepare')) }}</VCardTitle>
         <template #append>
           <VBtn
             icon
@@ -134,12 +135,33 @@ async function save() {
         </template>
       </VCardItem>
       <VCardText>
-        <AppStepper
-          v-model:current-step="step"
-          :items="items"
-          :is-active-step-valid="stepValid"
-          class="mb-6"
-        />
+        <template v-if="mode !== 'settlement'">
+          <AppStepper
+            v-if="!$vuetify.display.xs"
+            v-model:current-step="step"
+            :items="items"
+            :is-active-step-valid="stepValid"
+            class="mb-6"
+          />
+          <div
+            v-else
+            class="mb-4"
+            data-test="departure-step-compact"
+          >
+            <div class="text-caption text-medium-emphasis">
+              {{ t('departureAssistant.stepOf', { n: step + 1, total: items.length }) }}
+            </div>
+            <div class="text-h6">
+              {{ items[step].title }}
+            </div>
+            <VProgressLinear
+              :model-value="((step + 1) / items.length) * 100"
+              color="primary"
+              rounded
+              class="mt-2"
+            />
+          </div>
+        </template>
 
         <!-- 1. Motif et dates -->
         <div
@@ -284,13 +306,20 @@ async function save() {
           v-else-if="step === 2"
           data-test="departure-step-finance"
         >
+          <!-- ADR-942 : once the departure is recorded, the settlement itself (amounts, origin, state, actions) -->
+          <ExitSettlementTable
+            v-if="mode !== 'schedule'"
+            :employee-id="employeeId"
+            @changed="emit('settlement-changed')"
+          />
+          <template v-else>
           <VAlert
-            type="warning"
+            type="info"
             variant="tonal"
             density="compact"
             class="mb-3"
           >
-            {{ t('departureAssistant.financeNotFinal') }}
+            {{ t('departureAssistant.settlementAfterSave') }}
           </VAlert>
           <h6 class="text-h6 mb-2">
             {{ t('departureAssistant.known') }}
@@ -336,6 +365,7 @@ async function save() {
               </template>
             </VListItem>
           </VList>
+          </template>
         </div>
 
         <!-- 4. Récapitulatif et confirmation -->
@@ -404,7 +434,7 @@ async function save() {
       </VCardText>
       <VCardActions>
         <VBtn
-          v-if="step > 0"
+          v-if="step > 0 && mode !== 'settlement'"
           variant="text"
           @click="step--"
         >
@@ -412,7 +442,15 @@ async function save() {
         </VBtn>
         <VSpacer />
         <VBtn
-          v-if="step < 3"
+          v-if="mode === 'settlement'"
+          color="primary"
+          data-test="departure-close"
+          @click="emit('update:isDialogVisible', false)"
+        >
+          {{ t('common.close') }}
+        </VBtn>
+        <VBtn
+          v-else-if="step < 3"
           color="primary"
           :disabled="!stepValid || loading"
           data-test="departure-next"

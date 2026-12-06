@@ -20,4 +20,5 @@ return [
     'fact_after_exit' => 'Cette date ne peut pas suivre le dernier jour.',
     'notified_before_interview' => 'La notification ne peut pas précéder l\'entretien préalable.',
     'not_fixed_term' => 'Le contrat en cours n\'est pas un CDD : choisissez un autre motif.',
+    'end_after_homologation' => 'La rupture ne peut intervenir avant le lendemain de l\'homologation (L1237-13).',
 ];

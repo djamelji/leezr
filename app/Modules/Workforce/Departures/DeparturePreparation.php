@@ -55,6 +55,9 @@ final class DeparturePreparation
         if ($kind === 'dismissal' && $details['interview_at'] > $details['notified_at']) {
             throw ValidationException::withMessages(['notified_at' => [__('departures.notified_before_interview')]]);
         }
+        if ($kind === 'conventional_break' && ! empty($details['homologation_at']) && $date <= $details['homologation_at']) {
+            throw ValidationException::withMessages(['homologation_at' => [__('departures.end_after_homologation')]]); // L1237-13
+        }
         if ($kind === 'end_of_fixed_term') {
             $c = self::contract($e);
             if (! $c || $c->contract_type !== 'cdd') {

@@ -192,6 +192,60 @@ final class FrLabourCode
                     'assimilated' => ['paid_leave', 'family_event', 'work_accident', 'commute_accident', 'authorized', 'training', 'medical_appointment']],
                     ['L3141-5' => $a[0], 'L3141-5-1' => $c[0], 'L3141-6' => $d[0]]] : null;
             }, ['categories' => 'floor'], 'days', 'Absences assimilées (congés, maternité/paternité/adoption, AT/MP) : acquisition entière ; maladie non professionnelle : 2 jours ouvrables par mois, 24 au plus par période ; autres absences : réduction proportionnelle seulement.', ['Stipulations conventionnelles plus favorables'], ['leave_accrual']),
+
+            // ADR-942 (ADR-937 P2-B) — end-of-contract amounts, each value READ from the official text (never typed) :
+            // the legal dismissal indemnity : eligibility (8 months, not for gross misconduct), the two fractions, the reference salary
+            self::def('dismissal_indemnity_legal', ['L1234-9', 'R1234-2', 'R1234-4', 'L1234-11'], function ($t) use ($n) {
+                $a = self::match($t['L1234-9'], '/compte ([0-9]+|[a-zà-ü\- ]+?) mois d\'ancienneté ininterrompus au service du même employeur, a droit, sauf en cas de faute grave/');
+                $b = self::match($t['R1234-2'], '/Un (quart) de mois de salaire par année d\'ancienneté pour les années jusqu\'à ([a-zà-ü\- ]+?) ans ; 2° Un (tiers) de mois de salaire par année d\'ancienneté pour les années à partir de ([a-zà-ü\- ]+?) ans/');
+                $c = self::match($t['R1234-4'], '/selon la formule la plus avantageuse pour le salarié : 1° Soit la moyenne mensuelle des ([a-zà-ü\- ]+?) derniers mois précédant le licenciement.*?2° Soit le tiers des ([a-zà-ü\- ]+?) derniers mois/');
+                $d = self::match($t['L1234-11'], '/la période de suspension n\'entre pas en compte pour la détermination de la durée d\'ancienneté exigée/');
+                $frac = ['quart' => [1, 4], 'tiers' => [1, 3]];
+
+                return $a && $b && $c && $d ? [['min_seniority_months' => $n($a[1]), 'not_for' => ['gross_misconduct'],
+                    'tiers' => [['from_years' => 0, 'to_years' => $n($b[2]), 'numerator' => $frac[$b[1]][0], 'denominator' => $frac[$b[1]][1]],
+                        ['from_years' => $n($b[4]), 'to_years' => null, 'numerator' => $frac[$b[3]][0], 'denominator' => $frac[$b[3]][1]]],
+                    'reference_salary' => ['average_months' => $n($c[1]), 'third_of_last_months' => $n($c[2]), 'retain' => 'higher'],
+                    'suspension_excluded_from_eligibility' => true],
+                    ['L1234-9' => $a[0], 'R1234-2' => $b[0], 'R1234-4' => $c[0], 'L1234-11' => $d[0]]] : null;
+            }, ['tiers' => 'floor'], 'months', 'CDI licencié (hors faute grave) ; ancienneté ininterrompue ; la convention, le contrat ou l\'usage peuvent être plus favorables.', ['Faute grave ou lourde', 'Indemnité conventionnelle plus favorable'], ['end_of_contract']),
+
+            // the paid-leave indemnity : one tenth of the gross pay of the reference period, never below the pay maintained
+            self::def('paid_leave_indemnity', ['L3141-24', 'L3141-28'], function ($t) {
+                $a = self::match($t['L3141-24'], '/ouvre droit à une indemnité égale au (dixième) de la rémunération brute totale perçue par le salarié au cours de la période de référence/');
+                $b = self::match($t['L3141-24'], '/ne peut être inférieure au montant de la rémunération qui aurait été perçue pendant la période de congé si le salarié avait continué à travailler/');
+
+                return $a && $b ? [['tenth' => ['numerator' => 1, 'denominator' => 10], 'floor' => 'maintained_pay', 'retain' => 'higher', 'prorata' => 'days_due'],
+                    ['L3141-24' => $a[0]]] : null;
+            }, ['tenth' => 'floor'], 'cents', 'Congés acquis et non pris à la rupture ; comparer le dixième et le maintien de salaire, retenir le plus favorable.', ['Caisse de congés payés (BTP, spectacle…)'], ['end_of_contract']),
+
+            // the end of fixed-term indemnity and its legal exceptions
+            self::def('end_of_fixed_term_indemnity', ['L1243-8', 'L1243-10'], function ($t) use ($n) {
+                $a = self::match($t['L1243-8'], '/Cette indemnité est égale à ([0-9]+) % de la rémunération totale brute versée au salarié/');
+                $b = self::match($t['L1243-10'], '/L\'indemnité de fin de contrat n\'est pas due/');
+
+                return $a && $b ? [['percent' => (int) $a[1], 'base' => 'total_gross_paid', 'not_when_followed_by_cdi' => true,
+                    'exceptions' => ['seasonal_or_usage', 'student_holidays', 'refused_cdi', 'early_end_employee_misconduct_force_majeure']],
+                    ['L1243-8' => $a[0], 'L1243-10' => $b[0]]] : null;
+            }, ['percent' => 'floor'], 'percent', 'Fin de CDD non suivie d\'un CDI.', ['Contrat saisonnier ou d\'usage (sauf convention)', 'Jeune pendant ses vacances scolaires', 'Refus d\'un CDI équivalent', 'Rupture anticipée à l\'initiative du salarié, faute grave, force majeure'], ['end_of_contract']),
+
+            // the notice indemnity when the notice is not worked (not for gross misconduct)
+            self::def('notice_indemnity', ['L1234-5'], function ($t) {
+                $a = self::match($t['L1234-5'], '/Lorsque le salarié n\'exécute pas le préavis, il a droit, sauf s\'il a commis une faute grave, à une indemnité compensatrice/');
+                $b = self::match($t['L1234-5'], '/n\'entraîne aucune diminution des salaires et avantages que le salarié aurait perçus s\'il avait accompli son travail jusqu\'à l\'expiration du préavis, indemnité de congés payés comprise/');
+
+                return $a && $b ? [['not_for' => ['gross_misconduct'], 'basis' => 'pay_until_notice_end', 'includes_paid_leave' => true], ['L1234-5' => $a[0]]] : null;
+            }, ['basis' => 'floor'], 'cents', 'Préavis non exécuté (dispense par l\'employeur) ; montant des salaires et avantages jusqu\'au terme du préavis.', ['Faute grave'], ['end_of_contract']),
+
+            // the mutual termination : indemnity at least the legal dismissal indemnity ; end not before the day after the approval
+            self::def('conventional_break', ['L1237-13', 'L1237-14'], function ($t) use ($n) {
+                $a = self::match($t['L1237-13'], '/ne peut pas être inférieur à celui de l\'indemnité prévue à l\'article L\. 1234-9/');
+                $b = self::match($t['L1237-13'], '/ne peut intervenir avant le lendemain du jour de l\'homologation/');
+                $c = self::match($t['L1237-13'], '/dispose d\'un délai de ([a-zà-ü\- ]+?) jours calendaires pour exercer son droit de rétractation/');
+
+                return $a && $b && $c ? [['minimum' => 'dismissal_indemnity_legal', 'end_not_before' => 'day_after_homologation', 'retraction_days' => $n($c[1])],
+                    ['L1237-13' => $b[0]]] : null;
+            }, ['minimum' => 'floor'], 'cents', 'Rupture conventionnelle homologuée ; indemnité spécifique au moins égale à l\'indemnité légale de licenciement.', ['Indemnité conventionnelle de licenciement plus favorable (ANI)'], ['end_of_contract']),
         ];
     }
 

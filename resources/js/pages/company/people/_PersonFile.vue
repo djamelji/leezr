@@ -176,8 +176,18 @@ const impactLines = computed(() => {
     ? (departure.value?.validations || []).filter(v => !v.done).map(v => t('people.departure.pendingValidation', { what: t(`departureAssistant.validation.${v.key}`) }))
     : []
 
+  // ADR-942 : the financial decisions still to take, said on the file (counts only)
+  const xs = store.data?.exit_settlement
+  const money = xs ? [
+    xs.not_computable ? t('people.departure.settlement.notComputable', { n: xs.not_computable }) : null,
+    xs.to_check ? t('people.departure.settlement.toCheck', { n: xs.to_check }) : null,
+    xs.computed ? t('people.departure.settlement.toValidate', { n: xs.computed }) : null,
+    xs.to_transmit ? t('people.departure.settlement.toTransmit', { n: xs.to_transmit }) : null,
+  ].filter(Boolean) : []
+
   return [
     ...pending,
+    ...money,
     i.shifts_after?.count && !departure.value?.cancel_future_shifts ? t('people.departure.impacts.shifts', { n: i.shifts_after.count }) : null,
     i.shifts_after?.count && departure.value?.cancel_future_shifts ? t('people.departure.impacts.shiftsWillCancel', { n: i.shifts_after.count }) : null,
     i.leave_after?.count ? t('people.departure.impacts.leave', { n: i.leave_after.count }) : null,
@@ -282,6 +292,8 @@ const menuActions = computed(() => [
     ? { id: 'change-departure', label: t('people.departure.change'), icon: 'tabler-calendar-event', divider: true, handler: () => openDeparture('correct') } : null,
   store.can.change_departure
     ? { id: 'cancel-departure', label: t('people.departure.cancel'), icon: 'tabler-arrow-back-up', handler: () => { cancelDepartureReason.value = ''; cancelDepartureOpen.value = true } } : null,
+  store.can.open_settlement
+    ? { id: 'settlement', label: t('exitSettlement.title'), icon: 'tabler-receipt', handler: () => openDeparture('settlement') } : null,
   store.can.prepare_departure
     ? { id: 'terminate', label: t('people.departure.prepare'), icon: 'tabler-user-off', danger: true, handler: () => openDeparture('schedule') } : null,
 ].filter(Boolean))
@@ -612,6 +624,16 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
           v-if="situation.situation === 'departing' && departure?.access_policy === 'keep_until'"
           class="d-block text-body-2"
         >{{ t('people.departure.accessUntil', { date: fmtDate(departure.access_until) }) }}</span>
+        <VBtn
+          v-if="store.can.open_settlement"
+          size="small"
+          variant="tonal"
+          class="mt-2"
+          data-test="person-open-settlement"
+          @click="openDeparture('settlement')"
+        >
+          {{ t('exitSettlement.open') }}
+        </VBtn>
         <ul
           v-if="impactLines.length"
           class="text-body-2 mt-1 ps-4"
@@ -1051,6 +1073,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
         :departure="departure"
         :owner-successors="ownerSuccessors"
         @saved="onDepartureSaved"
+        @settlement-changed="reload"
       />
 
       <!-- ADR-940 : cancel a planned departure (reason kept in the history) -->

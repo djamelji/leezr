@@ -20,4 +20,5 @@ return [
     'fact_after_exit' => 'This date cannot follow the last day.',
     'notified_before_interview' => 'The notification cannot precede the preliminary interview.',
     'not_fixed_term' => 'The current contract is not fixed-term: choose another motif.',
+    'end_after_homologation' => 'The termination cannot take effect before the day after the approval (L1237-13).',
 ];

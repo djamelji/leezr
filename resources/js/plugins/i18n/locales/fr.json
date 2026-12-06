@@ -5357,7 +5357,13 @@
       },
       "ownerSuccessor": "Nouveau propriétaire",
       "ownerSuccessorHint": "Cette personne est propriétaire de l'entreprise : la propriété passe à ce membre le lendemain du dernier jour.",
-      "pendingValidation": "À faire : {what}"
+      "pendingValidation": "À faire : {what}",
+      "settlement": {
+        "notComputable": "Décompte : {n} élément(s) non calculable(s) (règle ou donnée manquante)",
+        "toCheck": "Décompte : {n} élément(s) à vérifier",
+        "toValidate": "Décompte : {n} élément(s) calculé(s) à valider",
+        "toTransmit": "Décompte : {n} élément(s) validé(s) à transmettre à la pré-paie"
+      }
     }
   },
   "peopleList": {
@@ -7732,6 +7738,12 @@
       "confirm": "Saisissez « {company} » pour confirmer",
       "submit": "Transférer la propriété",
       "done": "Propriété transférée, incident clos."
+    },
+    "types": {
+      "owner_transfer_blocked": {
+        "title": "Transfert de propriété bloqué après un départ",
+        "description": "Le propriétaire est parti et le successeur prévu n'est plus éligible. L'ancien propriétaire n'a plus d'accès opérationnel. Désignez un membre éligible."
+      }
     }
   },
   "incidents": {
@@ -17764,6 +17776,157 @@
       "owner": "La propriété de l'entreprise passe à {name} à la sortie",
       "reversible": "Le départ peut être modifié ou annulé, avec un motif, jusqu'à sa prise d'effet."
     },
-    "payUnknown": "Aucune rémunération renseignée sur le contrat"
+    "payUnknown": "Aucune rémunération renseignée sur le contrat",
+    "stepOf": "Étape {n} sur {total}",
+    "settlementAfterSave": "Le décompte détaillé (montants, origine, état) est calculé dès l'enregistrement du départ, puis consultable depuis la fiche."
+  },
+  "exitSettlement": {
+    "title": "Décompte de sortie",
+    "open": "Ouvrir le décompte",
+    "notFinal": "Montants bruts provisoires, calculés uniquement avec des règles validées et datées. Leezr ne calcule ni cotisations ni retenues : aucun net, ce n'est pas un solde de tout compte définitif.",
+    "restricted": "Montants réservés aux personnes habilitées à la rémunération : seuls les états et les données à instruire sont affichés.",
+    "col": {
+      "item": "Élément",
+      "gross": "Montant brut",
+      "origin": "Origine",
+      "state": "État",
+      "action": "Action"
+    },
+    "item": {
+      "final_pay": "Salaire, heures supplémentaires et variables du mois de sortie (pré-paie)",
+      "paid_leave_indemnity": "Indemnité compensatrice de congés payés",
+      "end_of_fixed_term_indemnity": "Indemnité de fin de CDD",
+      "dismissal_indemnity": "Indemnité de licenciement (légale ou conventionnelle)",
+      "conventional_break_indemnity": "Indemnité spécifique de rupture conventionnelle",
+      "notice_indemnity": "Indemnité compensatrice de préavis",
+      "retirement_indemnity": "Indemnité de départ à la retraite",
+      "compensatory_rest": "Repos compensateurs non pris",
+      "other_element": "Autre élément (prime, régularisation)"
+    },
+    "state": {
+      "computed": "Calculé",
+      "to_check": "À vérifier",
+      "not_computable": "Non calculable",
+      "validated": "Validé",
+      "in_payroll": "Dans la pré-paie",
+      "not_due": "Non dû"
+    },
+    "missing": {
+      "rule": "Règle à valider par le juriste Leezr : {rule}",
+      "payroll_period": "Aucune période de pré-paie ne couvre la date de sortie",
+      "payroll_line": "La pré-paie de la période n'a pas encore de ligne pour ce salarié",
+      "exit_proration_method": "La pré-paie compte le mois entier : la proratisation de sortie (méthode à valider) reste à faire",
+      "leave_balance": "Solde de congés inconnu",
+      "leave_reference_gross": "Rémunération brute de la période de référence des congés",
+      "maintained_pay": "Salaire maintenu pendant les jours non pris (pour comparer)",
+      "two_reference_periods": "Des jours viennent d'une période précédente : à instruire séparément",
+      "fixed_term_exception": "Exception à l'indemnité de fin de CDD : réponse attendue",
+      "total_gross_paid": "Rémunération totale brute versée pendant le CDD",
+      "reference_monthly_pay": "Salaires bruts des 12 derniers mois",
+      "suspension_periods": "Absences suspendant le contrat : ancienneté à confirmer (L1234-11)",
+      "homologation": "Homologation non confirmée : rupture non finalisée (L1237-13)",
+      "end_after_homologation": "La rupture doit intervenir après le jour de l'homologation",
+      "agreed_indemnity": "Montant prévu dans la convention de rupture",
+      "below_legal_minimum": "Montant convenu inférieur à l'indemnité légale de licenciement",
+      "notice_requester": "Préciser qui a demandé la dispense de préavis",
+      "notice_proration_method": "Préavis sur un mois incomplet : méthode de proratisation à valider",
+      "pay_basis": "Salaire de base non renseigné",
+      "leave_on_notice": "Congés acquis pendant le préavis : à ajouter",
+      "missing_rule": "Aucune règle disponible",
+      "rest_counter": "Aucun compteur de repos compensateur dans Leezr : à instruire"
+    },
+    "rule": {
+      "dismissal_indemnity_legal": "indemnité légale de licenciement",
+      "dismissal_indemnity_conventional": "indemnité conventionnelle de licenciement",
+      "paid_leave_indemnity": "indemnité de congés payés",
+      "end_of_fixed_term_indemnity": "indemnité de fin de CDD",
+      "notice_indemnity": "indemnité de préavis",
+      "conventional_break": "rupture conventionnelle"
+    },
+    "data": {
+      "payroll_line": "ligne de pré-paie",
+      "payroll": "pré-paie",
+      "leave_ledger": "compteur de congés",
+      "contract": "contrat",
+      "payroll_lines": "bulletins préparés",
+      "manual": "saisie RH motivée",
+      "departure": "départ",
+      "pay_plan": "rémunération du contrat",
+      "none": "aucune donnée dans Leezr"
+    },
+    "ruleStatus": {
+      "validated": "validée",
+      "to_review": "à valider",
+      "missing": "absente",
+      "draft": "brouillon"
+    },
+    "retained": "Retenu : {what}",
+    "reason": {
+      "gross_misconduct": "faute grave",
+      "notice_worked": "préavis effectué",
+      "not_permanent_contract": "contrat non CDI",
+      "seniority_below_minimum": "ancienneté inférieure au minimum légal",
+      "no_untaken_leave": "aucun congé restant",
+      "refused_cdi": "CDI refusé",
+      "followed_by_cdi": "suivi d'un CDI",
+      "seasonal_or_usage": "contrat saisonnier ou d'usage",
+      "student_holidays": "jeune pendant ses vacances",
+      "early_end_employee_misconduct_force_majeure": "rupture anticipée (salarié, faute grave, force majeure)"
+    },
+    "exception": {
+      "none": "Aucune exception",
+      "refused_cdi": "CDI équivalent proposé et refusé",
+      "followed_by_cdi": "Le salarié poursuit en CDI",
+      "seasonal_or_usage": "Contrat saisonnier ou d'usage",
+      "student_holidays": "Jeune pendant ses vacances scolaires",
+      "early_end_employee_misconduct_force_majeure": "Rupture anticipée : salarié, faute grave ou force majeure"
+    },
+    "input": {
+      "reference_monthly_pay": "Salaires de référence",
+      "leave_reference_gross": "Rémunération de la période de référence",
+      "maintained_pay": "Salaire maintenu",
+      "total_gross_paid": "Total brut versé pendant le CDD",
+      "agreed_indemnity": "Indemnité convenue",
+      "fixed_term_exception": "Exception à l'indemnité de fin de CDD"
+    },
+    "inputHint": {
+      "reference_monthly_pay": "Bruts mensuels du plus récent au plus ancien (12 au plus), séparés par des espaces — d'après les bulletins.",
+      "leave_reference_gross": "Total brut de la période de référence des congés (bulletins).",
+      "maintained_pay": "Ce que le salarié aurait gagné pendant les jours de congé non pris.",
+      "total_gross_paid": "Total brut versé pendant le contrat (bulletins).",
+      "agreed_indemnity": "Montant inscrit dans la convention de rupture signée.",
+      "fixed_term_exception": "Réponse requise : une exception rend l'indemnité non due."
+    },
+    "history": {
+      "validated": "Validé",
+      "reopened": "Rouvert",
+      "transmitted": "Transmis à la pré-paie"
+    },
+    "detail": "Justification",
+    "enter": "Saisir",
+    "validate": "Valider",
+    "reopen": "Rouvrir",
+    "reopenHint": "L'élément redevient modifiable et sera recalculé ; le motif est conservé.",
+    "recompute": "Recalculer",
+    "transmit": "Transmettre à la pré-paie ({n})",
+    "provisionalTotal": "Total brut provisoire : {amount}",
+    "grossOnly": "Brut, hors cotisations et retenues — aucun net calculé",
+    "stale": "Données modifiées depuis la validation : rouvrir pour recalculer",
+    "transmittedTo": "Transmis à la pré-paie du {from} au {to}",
+    "ruleLine": "Règle : {ref} ({status})",
+    "formula": "Calcul",
+    "seniority": "Ancienneté retenue : {m} mois complets (jusqu'au {end})",
+    "reference": "Salaire de référence : moyenne {avg} sur {n} mois, tiers des 3 derniers {third} → {kept}",
+    "reasonLine": "Motif : {reason}",
+    "monthlyList": "Montants en euros (ex. 3300 3300 3000…)",
+    "amountEuros": "Montant brut en euros",
+    "inputReason": "Motif et pièce justificative",
+    "done": {
+      "compute": "Décompte recalculé.",
+      "input": "Donnée enregistrée.",
+      "validate": "Élément validé.",
+      "reopen": "Élément rouvert.",
+      "transmit": "Éléments transmis à la pré-paie."
+    }
   }
 }

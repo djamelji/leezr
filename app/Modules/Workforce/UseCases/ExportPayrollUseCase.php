@@ -66,12 +66,15 @@ class ExportPayrollUseCase
                 'amount_status' => $l->export_payload['amount_status'],
                 'hours_not_valued_minutes' => $l->export_payload['hours_not_valued_minutes'],
             ])->toArray(),
+            // ADR-942 — the validated end-of-contract items transmitted to this period (gross, each once)
+            'exit_settlement' => \App\Modules\Workforce\Departures\Settlement\ExitSettlementService::forRun((int) $run->company_id, (int) $run->id),
             // R1.1 — who the file does NOT cover, why, on what evidence
             'population' => ['counts' => $population['counts'], 'excluded' => collect($population['people'])->where('state', 'excluded')
                 ->map(fn ($p) => ['employee_id' => $p['employee_id'], 'reason' => $p['exclusion']['reason'], 'evidence' => $p['exclusion']['evidence'] ?? []])->values()->all()],
         ];
 
         $run->transitionTo(PayrollRun::STATUS_EXPORTED);
+        \App\Modules\Workforce\Departures\Settlement\ExitSettlementService::markExported((int) $run->company_id, (int) $run->id);
         $run->exported_by = $actorId;
         $run->exported_at = now();
         $run->export_format = $exportFormat;

@@ -5357,7 +5357,13 @@
       },
       "ownerSuccessor": "New owner",
       "ownerSuccessorHint": "This person owns the company: ownership goes to this member the day after the last day.",
-      "pendingValidation": "To do: {what}"
+      "pendingValidation": "To do: {what}",
+      "settlement": {
+        "notComputable": "Settlement: {n} item(s) not computable (rule or data missing)",
+        "toCheck": "Settlement: {n} item(s) to check",
+        "toValidate": "Settlement: {n} computed item(s) to validate",
+        "toTransmit": "Settlement: {n} validated item(s) to send to payroll preparation"
+      }
     }
   },
   "peopleList": {
@@ -7732,6 +7738,12 @@
       "confirm": "Type « {company} » to confirm",
       "submit": "Transfer ownership",
       "done": "Ownership transferred, incident closed."
+    },
+    "types": {
+      "owner_transfer_blocked": {
+        "title": "Owner hand-over blocked after a departure",
+        "description": "The owner has left and the planned successor is no longer eligible. The former owner has no operational access. Name an eligible member."
+      }
     }
   },
   "incidents": {
@@ -17743,6 +17755,157 @@
       "owner": "Company ownership goes to {name} at the exit",
       "reversible": "The departure can be changed or cancelled, with a reason, until it takes effect."
     },
-    "payUnknown": "No pay recorded on the contract"
+    "payUnknown": "No pay recorded on the contract",
+    "stepOf": "Step {n} of {total}",
+    "settlementAfterSave": "The detailed settlement (amounts, origin, state) is computed as soon as the departure is recorded, then available from the file."
+  },
+  "exitSettlement": {
+    "title": "Exit settlement",
+    "open": "Open the settlement",
+    "notFinal": "Provisional gross amounts, computed only with validated, dated rules. Leezr computes no contributions or deductions: no net amount, this is not a final pay statement.",
+    "restricted": "Amounts restricted to people allowed to see pay: only states and items to instruct are shown.",
+    "col": {
+      "item": "Item",
+      "gross": "Gross amount",
+      "origin": "Origin",
+      "state": "State",
+      "action": "Action"
+    },
+    "item": {
+      "final_pay": "Salary, overtime and variables of the exit month (payroll preparation)",
+      "paid_leave_indemnity": "Paid leave indemnity",
+      "end_of_fixed_term_indemnity": "End of fixed-term indemnity",
+      "dismissal_indemnity": "Dismissal indemnity (legal or conventional)",
+      "conventional_break_indemnity": "Mutual termination indemnity",
+      "notice_indemnity": "Notice indemnity",
+      "retirement_indemnity": "Retirement indemnity",
+      "compensatory_rest": "Untaken compensatory rest",
+      "other_element": "Other item (bonus, adjustment)"
+    },
+    "state": {
+      "computed": "Computed",
+      "to_check": "To check",
+      "not_computable": "Not computable",
+      "validated": "Validated",
+      "in_payroll": "In payroll preparation",
+      "not_due": "Not due"
+    },
+    "missing": {
+      "rule": "Rule to be validated by the Leezr legal reviewer: {rule}",
+      "payroll_period": "No payroll period covers the exit date",
+      "payroll_line": "The period has no payroll line for this employee yet",
+      "exit_proration_method": "Payroll counts the whole month: the exit pro rata (method to validate) remains to do",
+      "leave_balance": "Leave balance unknown",
+      "leave_reference_gross": "Gross pay of the leave reference period",
+      "maintained_pay": "Pay maintained during the untaken days (to compare)",
+      "two_reference_periods": "Some days come from a previous period: to instruct separately",
+      "fixed_term_exception": "Fixed-term indemnity exception: answer required",
+      "total_gross_paid": "Total gross pay during the fixed-term contract",
+      "reference_monthly_pay": "Gross pay of the last 12 months",
+      "suspension_periods": "Absences suspending the contract: seniority to confirm (L1234-11)",
+      "homologation": "Approval not confirmed: termination not final (L1237-13)",
+      "end_after_homologation": "The termination must follow the approval day",
+      "agreed_indemnity": "Amount in the termination agreement",
+      "below_legal_minimum": "Agreed amount below the legal dismissal indemnity",
+      "notice_requester": "State who requested the notice waiver",
+      "notice_proration_method": "Notice over a partial month: pro rata method to validate",
+      "pay_basis": "Base salary not recorded",
+      "leave_on_notice": "Leave acquired during the notice: to add",
+      "missing_rule": "No rule available",
+      "rest_counter": "No compensatory rest counter in Leezr: to instruct"
+    },
+    "rule": {
+      "dismissal_indemnity_legal": "legal dismissal indemnity",
+      "dismissal_indemnity_conventional": "conventional dismissal indemnity",
+      "paid_leave_indemnity": "paid leave indemnity",
+      "end_of_fixed_term_indemnity": "fixed-term indemnity",
+      "notice_indemnity": "notice indemnity",
+      "conventional_break": "mutual termination"
+    },
+    "data": {
+      "payroll_line": "payroll line",
+      "payroll": "payroll",
+      "leave_ledger": "leave ledger",
+      "contract": "contract",
+      "payroll_lines": "prepared payroll",
+      "manual": "reasoned HR input",
+      "departure": "departure",
+      "pay_plan": "contract pay",
+      "none": "no data in Leezr"
+    },
+    "ruleStatus": {
+      "validated": "validated",
+      "to_review": "to review",
+      "missing": "missing",
+      "draft": "draft"
+    },
+    "retained": "Retained: {what}",
+    "reason": {
+      "gross_misconduct": "gross misconduct",
+      "notice_worked": "notice worked",
+      "not_permanent_contract": "not a permanent contract",
+      "seniority_below_minimum": "seniority below the legal minimum",
+      "no_untaken_leave": "no leave left",
+      "refused_cdi": "permanent contract refused",
+      "followed_by_cdi": "followed by a permanent contract",
+      "seasonal_or_usage": "seasonal or customary contract",
+      "student_holidays": "student during holidays",
+      "early_end_employee_misconduct_force_majeure": "early end (employee, gross misconduct, force majeure)"
+    },
+    "exception": {
+      "none": "No exception",
+      "refused_cdi": "Equivalent permanent contract offered and refused",
+      "followed_by_cdi": "The employee continues on a permanent contract",
+      "seasonal_or_usage": "Seasonal or customary contract",
+      "student_holidays": "Student during school holidays",
+      "early_end_employee_misconduct_force_majeure": "Early end: employee, gross misconduct or force majeure"
+    },
+    "input": {
+      "reference_monthly_pay": "Reference pay",
+      "leave_reference_gross": "Reference period pay",
+      "maintained_pay": "Pay maintained",
+      "total_gross_paid": "Total gross paid during the fixed-term",
+      "agreed_indemnity": "Agreed indemnity",
+      "fixed_term_exception": "Fixed-term indemnity exception"
+    },
+    "inputHint": {
+      "reference_monthly_pay": "Monthly gross pay, most recent first (up to 12), separated by spaces — from the payslips.",
+      "leave_reference_gross": "Total gross pay of the leave reference period (payslips).",
+      "maintained_pay": "What the employee would have earned during the untaken days.",
+      "total_gross_paid": "Total gross paid during the contract (payslips).",
+      "agreed_indemnity": "Amount written in the signed agreement.",
+      "fixed_term_exception": "Answer required: an exception makes the indemnity not due."
+    },
+    "history": {
+      "validated": "Validated",
+      "reopened": "Reopened",
+      "transmitted": "Sent to payroll preparation"
+    },
+    "detail": "Justification",
+    "enter": "Enter",
+    "validate": "Validate",
+    "reopen": "Reopen",
+    "reopenHint": "The item becomes editable again and will be recomputed; the reason is kept.",
+    "recompute": "Recompute",
+    "transmit": "Send to payroll preparation ({n})",
+    "provisionalTotal": "Provisional gross total: {amount}",
+    "grossOnly": "Gross, before contributions and deductions — no net computed",
+    "stale": "Data changed since validation: reopen to recompute",
+    "transmittedTo": "Sent to payroll preparation {from} – {to}",
+    "ruleLine": "Rule: {ref} ({status})",
+    "formula": "Calculation",
+    "seniority": "Seniority used: {m} complete months (until {end})",
+    "reference": "Reference pay: average {avg} over {n} months, third of last 3 {third} → {kept}",
+    "reasonLine": "Reason: {reason}",
+    "monthlyList": "Amounts in euros (e.g. 3300 3300 3000…)",
+    "amountEuros": "Gross amount in euros",
+    "inputReason": "Reason and supporting document",
+    "done": {
+      "compute": "Settlement recomputed.",
+      "input": "Input recorded.",
+      "validate": "Item validated.",
+      "reopen": "Item reopened.",
+      "transmit": "Items sent to payroll preparation."
+    }
   }
 }

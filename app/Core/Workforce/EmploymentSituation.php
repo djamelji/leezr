@@ -26,6 +26,11 @@ final class EmploymentSituation
     {
         $today = ($today ?? CarbonImmutable::today())->toDateString();
         $end = $e->termination_date?->toDateString();
+        // ADR-942 (L1237-13) : a mutual termination without a confirmed approval is not final on its date alone
+        $dep = (array) ($e->metadata['departure'] ?? []);
+        if ($end !== null && $end < $today && $e->status !== Employee::STATUS_TERMINATED && self::awaitsFormalities($dep)) {
+            return ['situation' => 'departing', 'view' => self::VIEW_OF['departing'], 'date' => $end, 'held' => 'homologation'];
+        }
         $hire = $e->hire_date?->toDateString();
         [$situation, $date] = match (true) {
             $e->isPreparatory() => ['arriving', $hire],
@@ -39,6 +44,11 @@ final class EmploymentSituation
         };
 
         return ['situation' => $situation, 'view' => self::VIEW_OF[$situation], 'date' => $date];
+    }
+
+    public static function awaitsFormalities(array $departure): bool
+    {
+        return ($departure['end_kind'] ?? null) === 'conventional_break' && empty($departure['details']['homologation_at']);
     }
 
     /** People counted in the workforce today : in post (present or absent) and departing (until their last day). */
