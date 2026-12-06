@@ -22,7 +22,7 @@ return new class extends Migration
                 $t->string('jobdomain_key', 64);
                 $t->string('market_key', 10);
                 $t->string('activity_code', 10)->default(''); // '' = every activity of the trade
-                $t->foreignId('convention_collective_id')->constrained('convention_collectives')->cascadeOnDelete();
+                $t->unsignedBigInteger('convention_collective_id');
                 $t->string('decision', 10); // include | exclude
                 $t->text('justification');
                 $t->json('conditions')->nullable();
@@ -32,6 +32,10 @@ return new class extends Migration
                 $t->unique(['jobdomain_key', 'market_key', 'activity_code', 'convention_collective_id'], 'jd_conv_assoc_unique');
                 $t->index(['jobdomain_key', 'market_key'], 'jd_conv_assoc_lookup');
             });
+        }
+        // short constraint name (MariaDB : 64 characters) ; also completes a table created by an interrupted first run
+        if (DB::getDriverName() !== 'sqlite' && ! collect(DB::select("SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'jobdomain_convention_associations' AND CONSTRAINT_TYPE = 'FOREIGN KEY'"))->isNotEmpty()) {
+            Schema::table('jobdomain_convention_associations', fn (Blueprint $t) => $t->foreign('convention_collective_id', 'jd_conv_assoc_cc_fk')->references('id')->on('convention_collectives')->cascadeOnDelete());
         }
         foreach (['convention_justification' => fn (Blueprint $t) => $t->text('convention_justification')->nullable(),
             'convention_basis' => fn (Blueprint $t) => $t->json('convention_basis')->nullable()] as $col => $add) {
