@@ -42,7 +42,9 @@ final class ConventionDiscovery
     public function forCompany(Company $company, ?string $activityCode = null, ?array $evidence = null): array
     {
         $market = (string) $company->market_key;
-        $code = self::codes([$activityCode ?? $company->naf_code])[0] ?? null;
+        // the company's activity code as its PROFILE states it (legal identity, ADR-785) ; the column is only the historical fallback
+        $profileCode = $activityCode === null && $company->exists ? (\App\Company\Fields\ReadModels\CompanyLegalIdentity::for($company)['naf_code'] ?? null) : null;
+        $code = self::codes([$activityCode ?? $profileCode ?? $company->naf_code])[0] ?? null;
         $jd = Jobdomain::where('key', $company->jobdomain_key)->first();
         $engine = app(ConventionCandidates::class);
         // a company without a trade still gets what the official scope says of its own code

@@ -149,7 +149,7 @@ final class WorkingTimeSetupService
             }
             $basis = $proposal ? ['origin' => 'proposal', 'match' => $proposal['match'], 'evidence' => array_map(fn ($e) => array_intersect_key($e, array_flip(['type', 'code', 'article', 'share'])), $proposal['evidence'] ?? [])]
                 : ['origin' => mb_strlen(trim((string) $justification)) >= 10 ? 'other' : 'other_unjustified'];
-            $basis['activity_code'] = $this->company->naf_code;
+            $basis['activity_code'] = \App\Company\Fields\ReadModels\CompanyLegalIdentity::for($this->company)['naf_code'] ?? $this->company->naf_code;
             $basis['at'] = now()->toIso8601String();
         }
         // ADR-938 : a choice outside the proposals without justification (signup) is RECORDED, never confirmed — so never

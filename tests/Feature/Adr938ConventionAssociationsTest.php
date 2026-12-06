@@ -198,6 +198,17 @@ class Adr938ConventionAssociationsTest extends TestCase
         $this->assertNotContains('3248', $ids);
     }
 
+    public function test_the_activity_code_entered_in_the_company_profile_is_the_one_used(): void
+    {
+        $this->co->update(['naf_code' => null]);
+        \App\Core\Fields\FieldDefinitionCatalog::sync();
+        \App\Core\Fields\FieldActivation::updateOrCreate(['company_id' => $this->co->id, 'field_definition_id' => \App\Core\Fields\FieldDefinition::where('code', 'naf_code')->value('id')], ['enabled' => true, 'order' => 2]);
+        $this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->co->id])->putJson('/api/company', ['name' => $this->co->name, 'dynamic_fields' => ['naf_code' => '56.10C']])->assertOk();
+        $d = app(ConventionDiscovery::class)->forCompany($this->co->fresh());
+        $this->assertSame('56.10C', $d['activity_code']);
+        $this->assertSame('1501', $d['candidates'][0]['idcc']);
+    }
+
     public function test_an_unconfirmed_company_convention_is_never_applied(): void
     {
         $this->co->forceFill(['default_convention_collective_id' => $this->cc['3248']->id, 'convention_confirmed_at' => null])->save();
