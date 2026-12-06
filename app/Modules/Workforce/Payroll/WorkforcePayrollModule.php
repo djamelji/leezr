@@ -27,6 +27,9 @@ class WorkforcePayrollModule implements ModuleDefinition
                     ['key' => 'workforce-payroll', 'title' => 'Payroll', 'to' => ['name' => 'company-workforce-payroll'], 'icon' => 'tabler-receipt', 'permission' => 'workforce.payroll_prepare', 'surface' => 'hr', 'group' => 'payroll', 'sort' => 10],
                 ],
                 routeNames: [],
+                searchEntries: [ // ADR-935
+                    ['key' => 'search-dsn', 'kind' => 'page', 'title' => 'DSN', 'to' => ['name' => 'company-workforce-dsn'], 'icon' => 'tabler-file-export', 'permission' => 'workforce.payroll_prepare', 'group' => 'payroll'],
+                ],
                 middlewareKey: 'workforce_payroll',
                 decisionProviders: [\App\Modules\Workforce\Payroll\PayrollDecisions::class], // ADR-926 : hours no validated rule values = priority
             ),

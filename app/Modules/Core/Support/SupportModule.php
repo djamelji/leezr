@@ -19,6 +19,9 @@ class SupportModule implements ModuleDefinition
             capabilities: new Capabilities(
                 navItems: [],
                 routeNames: ['company-support', 'company-support-id'],
+                searchEntries: [ // ADR-935 — the footer link, findable
+                    ['key' => 'search-support', 'kind' => 'page', 'title' => 'Support', 'to' => ['name' => 'company-support'], 'icon' => 'tabler-message-circle-cog', 'permission' => 'support.view', 'group' => 'personal'],
+                ],
                 middlewareKey: 'core.support',
                 footerLinks: [
                     [

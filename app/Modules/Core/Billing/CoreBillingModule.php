@@ -21,6 +21,10 @@ class CoreBillingModule implements ModuleDefinition
                     ['key' => 'billing', 'title' => 'Billing', 'to' => ['name' => 'company-billing-tab', 'params' => ['tab' => 'overview']], 'icon' => 'tabler-receipt', 'permission' => 'billing.manage', 'surface' => 'structure', 'group' => 'settings', 'sort' => 60, 'settings' => ['section' => 'billing', 'level' => 'regular']],
                 ],
                 routeNames: ['company-billing-tab'],
+                globalSearchSources: [\App\Modules\Core\Billing\Search\InvoicesGlobalSearchSource::class], // ADR-935
+                searchEntries: [ // ADR-935
+                    ['key' => 'search-billing-invoices', 'kind' => 'page', 'title' => 'Invoices', 'to' => ['name' => 'company-billing-tab', 'params' => ['tab' => 'invoices']], 'icon' => 'tabler-file-invoice', 'permission' => 'billing.manage', 'group' => 'settings'],
+                ],
                 middlewareKey: 'core.billing',
             ),
             permissions: [

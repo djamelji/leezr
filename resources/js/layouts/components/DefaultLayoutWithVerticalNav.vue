@@ -5,12 +5,15 @@ import { useNavStore } from '@/core/stores/nav'
 import Footer from '@/layouts/components/Footer.vue'
 import NavbarGlobalWidgets from '@/layouts/components/NavbarGlobalWidgets.vue'
 import UserProfile from '@/layouts/components/UserProfile.vue'
+import CompanySearchBar from '@/layouts/components/CompanySearchBar.vue' // ADR-935
+import { useAuthStore } from '@/core/stores/auth'
 
 // @layouts plugin
 import { VerticalNavLayout } from '@layouts'
 
 const { navItems } = useCompanyNav()
 const navStore = useNavStore()
+const authStore = useAuthStore()
 
 // ADR-153: Gate sidebar items until nav is hydrated (defense-in-depth)
 const effectiveNavItems = computed(() => navStore.companyLoaded ? navItems.value : [])
@@ -90,6 +93,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             icon="tabler-menu-2"
           />
         </IconBtn>
+
+        <!-- ADR-935 : global search (rights read by the server ; not while the company is suspended) -->
+        <CompanySearchBar
+          v-if="navStore.companyLoaded && !authStore.isCompanySuspended"
+          class="ms-lg-n3"
+        />
 
         <VSpacer />
 

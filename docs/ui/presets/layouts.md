@@ -16,6 +16,7 @@
 | Composant | Description | Dépendances |
 |-----------|-------------|-------------|
 | NavSearchBar | Recherche globale Cmd+K avec suggestions | AppBarSearch, API search |
+| CompanySearchBar (ADR-935) | Recherche globale Company Cmd/Ctrl+K : pages, actions, données autorisées ; même preset, slots `suggestions` / `searchResult` / `noData` remplis (aucune modification de `@core`) | AppBarSearch, `/api/company/search{,/entries}` |
 | NavbarThemeSwitcher | Toggle light/dark/system | ThemeSwitcher |
 | NavBarNotifications | Cloche + dropdown notifications | Notifications |
 | NavbarShortcuts | Grille raccourcis configurable | Shortcuts |

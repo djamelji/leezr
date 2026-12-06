@@ -1,4 +1,6 @@
 <script setup>
+import CompanySearchBar from '@/layouts/components/CompanySearchBar.vue' // ADR-935
+import { useAuthStore as useAuthStoreForSearch } from '@/core/stores/auth'
 import { useCompanyNav } from '@/composables/useCompanyNav'
 import { useNavStore } from '@/core/stores/nav'
 
@@ -13,6 +15,8 @@ const navStore = useNavStore()
 
 // ADR-153: Gate nav items until hydrated (defense-in-depth)
 const effectiveNavItems = computed(() => navStore.companyLoaded ? navItems.value : [])
+
+const authStore = useAuthStoreForSearch() // ADR-935
 </script>
 
 <template>
@@ -25,6 +29,10 @@ const effectiveNavItems = computed(() => navStore.companyLoaded ? navItems.value
       >
         <BrandLogo size="md" />
       </RouterLink>
+      <CompanySearchBar
+        v-if="!authStore.isCompanySuspended"
+        class="ms-4"
+      />
       <VSpacer />
 
       <NavbarGlobalWidgets />

@@ -27,6 +27,9 @@ class WorkforceLeaveModule implements ModuleDefinition
                     ['key' => 'settings-leave-types', 'title' => 'Absence types', 'to' => ['name' => 'company-workforce-leave', 'params' => ['tab' => 'config']], 'icon' => 'tabler-beach', 'permission' => 'workforce.leave_manage', 'surface' => 'hr', 'group' => 'settings', 'sort' => 55, 'settings' => ['section' => 'organization', 'level' => 'regular']],
                 ],
                 routeNames: [],
+                searchEntries: [ // ADR-935 — the person's own request form (needs an employee file, like « Mon travail »)
+                    ['key' => 'search-request-leave', 'kind' => 'action', 'title' => 'Request leave', 'to' => ['name' => 'company-workforce-me', 'query' => ['action' => 'request-leave']], 'icon' => 'tabler-beach', 'requires' => 'employment', 'group' => 'personal'],
+                ],
                 decisionProviders: [\App\Modules\Workforce\Absences\AbsencePolicyDecisions::class], // ADR-914 A (FA-32 foundation)
                 middlewareKey: 'workforce_leave',
             ),

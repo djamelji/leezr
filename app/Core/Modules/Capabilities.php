@@ -22,6 +22,14 @@ final class Capabilities
         public readonly array $documentSearchSources = [],
         /** ADR-912 (U1) — classes implementing App\Core\Decisions\DecisionProvider (« À décider »). */
         public readonly array $decisionProviders = [],
+        /**
+         * ADR-935 — entries only the global search offers (contextual pages, form-opening actions) : NavItem shape
+         * + `kind` (page|action) ; filtered by the SAME pipeline as the menu (module, plan, trade, permissions,
+         * personal facts, role level).
+         */
+        public readonly array $searchEntries = [],
+        /** ADR-935 — classes implementing App\Core\Search\GlobalSearchSource (authorised business data). */
+        public readonly array $globalSearchSources = [],
     ) {}
 
     public function toArray(): array
@@ -37,6 +45,8 @@ final class Capabilities
             'priority_providers' => $this->priorityProviders,
             'document_search_sources' => $this->documentSearchSources,
             'decision_providers' => $this->decisionProviders,
+            'search_entries' => $this->searchEntries,
+            'global_search_sources' => $this->globalSearchSources,
         ];
     }
 }

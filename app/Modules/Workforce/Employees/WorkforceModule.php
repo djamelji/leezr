@@ -62,6 +62,12 @@ class WorkforceModule implements ModuleDefinition
                     ['key' => 'workforce-settings', 'title' => 'HR Settings', 'to' => ['name' => 'company-workforce-settings-tab', 'params' => ['tab' => 'general']], 'icon' => 'tabler-adjustments-cog', 'permission' => \App\Modules\Workforce\Settings\WorkforceSettingsAccess::BASE, 'anyPermission' => \App\Modules\Workforce\Settings\WorkforceSettingsAccess::CONFIGURE, 'surface' => 'structure', 'group' => 'settings', 'sort' => 30, 'settings' => ['section' => 'organization', 'level' => 'regular']], // ADR-914 A (DP-4)
                 ],
                 routeNames: [],
+                globalSearchSources: [\App\Modules\Workforce\Search\JobRolesGlobalSearchSource::class, \App\Modules\Workforce\Search\ContractsGlobalSearchSource::class], // ADR-935
+                searchEntries: [ // ADR-935 — reachable screens outside the menu, same guards as their page (definePage)
+                    ['key' => 'search-workforce-requests', 'kind' => 'page', 'title' => 'Requests', 'to' => ['name' => 'company-workforce-requests'], 'icon' => 'tabler-inbox', 'anyPermission' => ['workforce.leave_approve', 'workforce.timesheet_approve', 'workforce.timesheet_approve_team', 'workforce.time_manage', 'workforce.expenses_approve', 'workforce.planning_publish', 'workforce.planning_publish_team', 'workforce.contracts', 'documents.manage', 'roles.manage'], 'group' => 'decide'],
+                    ['key' => 'search-workforce-onboarding', 'kind' => 'page', 'title' => 'HR assistant', 'to' => ['name' => 'company-workforce-onboarding'], 'icon' => 'tabler-wand', 'permission' => 'workforce.manage', 'surface' => 'structure', 'group' => 'settings'],
+                    ['key' => 'search-hire', 'kind' => 'action', 'title' => 'Hire', 'to' => ['name' => 'company-workforce-hiring', 'query' => ['new' => '1']], 'icon' => 'tabler-user-plus', 'permission' => 'workforce.manage', 'group' => 'team'],
+                ],
                 priorityProviders: [\App\Modules\Workforce\Home\WorkforceHomePriorities::class], // ADR-776
                 decisionProviders: [\App\Modules\Workforce\Requests\WorkforceDecisions::class, \App\Modules\Workforce\Conventions\ConventionChangeDecisions::class], // ADR-912 (U1), ADR-916
                 actions: [ // ADR-775 — même intention « Ajouter une personne » pour qui gère les fiches sans inviter

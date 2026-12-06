@@ -207,7 +207,43 @@ class NavBuilder
     /**
      * Core pipeline — same for both scopes.
      */
-    private static function build(string $scope, ?Company $company, ?array $permissions, ?string $roleLevel, ?array $facts = null): array
+    /**
+     * ADR-935 — every entry the global search may offer to this user : the menu's reachable leaves (hub entries
+     * included) and the modules' search-only entries, BOTH through the menu's filters. Each entry names its module.
+     *
+     * @return list<array{key: string, kind: string, to: array, icon: string, module: string, group: ?string}>
+     */
+    public static function searchEntriesForCompany(Company $company, ?array $permissions, string $roleLevel, ?array $facts): array
+    {
+        $moduleOf = [];
+        foreach (ModuleRegistry::forScope('company') as $m) {
+            foreach (array_merge($m->capabilities->navItems, $m->capabilities->searchEntries) as $i) {
+                $moduleOf[$i['key']] = $m->key;
+            }
+        }
+        $kinds = [];
+        foreach (ModuleRegistry::forScope('company') as $m) {
+            foreach ($m->capabilities->searchEntries as $i) {
+                $kinds[$i['key']] = $i['kind'] ?? 'page';
+            }
+        }
+        $out = [];
+        foreach ([static::build('company', $company, $permissions, $roleLevel, $facts), static::build('company', $company, $permissions, $roleLevel, $facts, 'searchEntries')] as $groups) {
+            foreach ($groups as $group) {
+                foreach (static::flattenItems($group['items']) as $i) {
+                    if (empty($i['to']) || ! isset($moduleOf[$i['key']])) {
+                        continue;
+                    }
+                    $out[$i['key']] = ['key' => $i['key'], 'kind' => $kinds[$i['key']] ?? 'page', 'to' => $i['to'], 'icon' => $i['icon'],
+                        'module' => $moduleOf[$i['key']], 'group' => $group['key']];
+                }
+            }
+        }
+
+        return array_values($out);
+    }
+
+    private static function build(string $scope, ?Company $company, ?array $permissions, ?string $roleLevel, ?array $facts = null, string $collection = 'navItems'): array
     {
         // 1. Collect manifests → filter active + visible
         $manifests = collect(ModuleRegistry::forScope($scope === 'admin' ? 'admin' : 'company'))
@@ -216,8 +252,8 @@ class NavBuilder
             ->sortBy('sortOrder');
 
         // 2. FlatMap navItems → NavItem VOs
-        $items = $manifests->flatMap(function (ModuleManifest $m) {
-            return collect($m->capabilities->navItems)
+        $items = $manifests->flatMap(function (ModuleManifest $m) use ($collection) {
+            return collect($m->capabilities->{$collection})
                 ->map(fn (array $data) => NavItem::fromManifestArray($data, $m->sortOrder));
         })->values()->all();
 

@@ -23,6 +23,10 @@ class ShipmentsModule implements ModuleDefinition
                     ['key' => 'my-deliveries', 'title' => 'My Deliveries', 'to' => ['name' => 'company-my-deliveries'], 'icon' => 'tabler-truck-delivery', 'permission' => 'shipments.view_own', 'excludePermission' => 'shipments.view', 'surface' => 'operations'], // ADR-391: nav only for drivers (excludePermission hides when user has full view)
                 ],
                 routeNames: ['company-shipments', 'company-shipments-create', 'company-shipments-id', 'company-my-deliveries', 'company-my-deliveries-id'],
+                globalSearchSources: [\App\Modules\Logistics\Shipments\Search\ShipmentsGlobalSearchSource::class], // ADR-935
+                searchEntries: [ // ADR-935
+                    ['key' => 'search-shipment-create', 'kind' => 'action', 'title' => 'New shipment', 'to' => ['name' => 'company-shipments-create'], 'icon' => 'tabler-truck-delivery', 'permission' => 'shipments.create', 'surface' => 'operations', 'group' => 'activity'],
+                ],
                 middlewareKey: 'logistics_shipments',
             ),
             permissions: [

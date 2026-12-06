@@ -56,6 +56,11 @@ onMounted(async () => {
     await clockStore.fetchProfile()
     // ADR-786 : sans fiche salarié, il n'y a ni documents ni créneaux personnels — pas d'appel (404 évités).
     if (employee.value) await Promise.all([fetchDocuments(), fetchShifts(), fetchHours()])
+    // ADR-935 — opened from the global search (« Déclarer une absence ») : shows the request form, never submits it
+    if (router.currentRoute.value.query.action === 'request-leave') {
+      if (hasLeaveModule.value && employee.value) openLeaveDrawer()
+      router.replace({ query: {}, hash: '#me-leave' })
+    }
   }
   catch {
     toast(t('workforceMe.loadError'), 'error')

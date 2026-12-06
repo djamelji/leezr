@@ -235,9 +235,11 @@ class PeopleListReadModel
     {
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
-            $needle = mb_strtolower($search);
-            $rows = array_filter($rows, fn ($r) => str_contains(mb_strtolower((string) $r['name']), $needle) || str_contains(mb_strtolower((string) ($r['email'] ?? '')), $needle)
-                || str_contains(mb_strtolower((string) ($r['employee_number'] ?? '')), $needle)); // ADR-864 : matricule (HR rows only)
+            // ADR-935 : accent / case insensitive (« zephyrine » finds « Zéphyrine »), same fields as before
+            $fold = fn ($v) => \App\Core\Search\SearchTerm::fold((string) $v);
+            $needle = $fold($search);
+            $rows = array_filter($rows, fn ($r) => str_contains($fold($r['name']), $needle) || str_contains($fold($r['email'] ?? ''), $needle)
+                || str_contains($fold($r['employee_number'] ?? ''), $needle)); // ADR-864 : matricule (HR rows only)
         }
         if (! empty($filters['employment_status'])) {
             $rows = array_filter($rows, fn ($r) => $r['employment_status'] === $filters['employment_status']);

@@ -26,6 +26,7 @@ class DocumentsModule implements ModuleDefinition
                     ['key' => 'documents', 'title' => 'Documents', 'to' => ['name' => 'company-documents-tab', 'params' => ['tab' => 'todo']], 'icon' => 'tabler-file-text', 'anyPermission' => ['documents.view', 'workforce_documents.view', 'workforce_signature.view'], 'surface' => 'structure', 'group' => 'documents', 'sort' => 10],
                 ],
                 routeNames: ['company-documents-tab'],
+                globalSearchSources: [\App\Modules\Core\Documents\Search\DocumentsGlobalSearchSource::class], // ADR-935
                 documentSearchSources: [\App\Modules\Core\Documents\Search\CompanyDocumentsSearchSource::class, \App\Modules\Core\Documents\Search\PersonDocumentsSearchSource::class], // ADR-778
                 priorityProviders: [\App\Modules\Core\Documents\Home\DocumentsHomePriorities::class], // ADR-776
                 decisionProviders: [\App\Modules\Core\Documents\Home\DocumentsDecisions::class], // ADR-912 (U1)

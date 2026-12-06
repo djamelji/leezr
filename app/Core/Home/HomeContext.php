@@ -39,6 +39,12 @@ final class HomeContext
             : []);
     }
 
+    /** ADR-935 — the effective permission keys ; null = owner (every permission). */
+    public function permissions(): ?array
+    {
+        return $this->permissions;
+    }
+
     public function can(string $permission): bool
     {
         return $this->permissions === null || in_array($permission, $this->permissions, true);

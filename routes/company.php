@@ -60,6 +60,10 @@ use Illuminate\Support\Facades\Route;
 // ─── Navigation (infrastructure-level, no module gate) ────
 Route::get('/nav', [NavController::class, 'company']);
 
+// ─── ADR-935 Global search (no module gate : entries and sources apply the menu's and the modules' own rules) ──
+Route::get('/company/search/entries', [\App\Modules\Core\Search\Http\GlobalSearchController::class, 'entries'])->middleware('throttle:60,1,global-search-entries');
+Route::get('/company/search', [\App\Modules\Core\Search\Http\GlobalSearchController::class, 'search'])->middleware('throttle:120,1,global-search');
+
 // ─── Feature Flags (resolved for current company, no module gate) ──
 Route::get('/feature-flags', \App\Modules\Core\FeatureFlag\Http\CompanyFeatureFlagController::class);
 

@@ -17,6 +17,9 @@ class NotificationsModule implements ModuleDefinition
             surface: 'core',
             sortOrder: 6,
             capabilities: new Capabilities(
+                searchEntries: [ // ADR-935
+                    ['key' => 'search-notifications', 'kind' => 'page', 'title' => 'Notifications', 'to' => ['name' => 'company-notifications'], 'icon' => 'tabler-bell', 'group' => 'personal'],
+                ],
                 navItems: [],  // No nav item — access via navbar bell
             ),
             permissions: [],
