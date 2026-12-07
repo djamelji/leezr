@@ -22,7 +22,12 @@ use Illuminate\Support\Facades\Cache;
  */
 final class MarketLawSync
 {
-    public function run(string $market, LabourCodeSource $source): ConventionSyncRun
+    /**
+     * ADR-945 — `$simulate` : the same extraction and comparison, nothing written (outcomes `to_create` / `to_add_version`) ;
+     * a real run first saves the Market's current rule versions (JSON backup, path in the run) — it only ever ADDS versions
+     * « to review », so the backup is the proof of what was there before.
+     */
+    public function run(string $market, LabourCodeSource $source, bool $simulate = false, ?int $actorId = null): ConventionSyncRun
     {
         $extractor = config('conventions.law.extractors.'.$market);
         abort_unless($extractor && class_exists($extractor), 422, 'No labour code extractor for this Market');
@@ -32,14 +37,19 @@ final class MarketLawSync
         }
         $run = ConventionSyncRun::create(['source' => 'law', 'market_key' => $market, 'status' => 'running', 'started_at' => now()]);
         $rules = [];
+        $backup = null;
         try {
+            if (! $simulate) {
+                $backup = $this->backup($market, $run);
+            }
             foreach ($extractor::definitions() as $def) {
-                $rules[$def['rule_key']] = $this->one($market, $def, $source, $run);
+                $rules[$def['rule_key']] = $this->one($market, $def, $source, $run, $simulate);
             }
             $counts = collect($rules)->countBy('outcome')->all();
-            $run->forceFill(['status' => 'succeeded', 'finished_at' => now(), 'stats' => ['source' => $source->name(), 'counts' => $counts, 'rules' => $rules]])->save();
+            $run->forceFill(['status' => $simulate ? 'simulated' : 'succeeded', 'finished_at' => now(),
+                'stats' => ['source' => $source->name(), 'counts' => $counts, 'rules' => $rules, 'simulation' => $simulate, 'backup' => $backup, 'actor' => $actorId]])->save();
         } catch (\Throwable $e) {
-            $run->forceFill(['status' => 'failed', 'finished_at' => now(), 'error' => mb_substr($e->getMessage(), 0, 500), 'stats' => ['rules' => $rules]])->save();
+            $run->forceFill(['status' => 'failed', 'finished_at' => now(), 'error' => mb_substr($e->getMessage(), 0, 500), 'stats' => ['rules' => $rules, 'simulation' => $simulate, 'backup' => $backup, 'actor' => $actorId]])->save();
         } finally {
             $lock->release();
         }
@@ -47,7 +57,18 @@ final class MarketLawSync
         return $run;
     }
 
-    private function one(string $market, array $def, LabourCodeSource $source, ConventionSyncRun $run): array
+    /** the Market's rule versions before the import (all scopes, all statuses) — JSON on the local disk */
+    private function backup(string $market, ConventionSyncRun $run): array
+    {
+        $rows = MarketRuleSet::query()->withoutGlobalScope(MarketRuleSet::SCOPE_GUARD)->where('market_key', $market)->orderBy('id')->get()
+            ->map(fn ($r) => $r->only(['id', 'domain', 'rule_key', 'scope', 'value', 'reviewed_value', 'review_status', 'effective_from', 'effective_until', 'source', 'reference']))->all();
+        $path = 'backups/market-law/'.$market.'-run'.$run->id.'-'.now()->format('Ymd-His').'.json';
+        \Illuminate\Support\Facades\Storage::disk('local')->put($path, json_encode(['market' => $market, 'run' => $run->id, 'at' => now()->toIso8601String(), 'rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+
+        return ['path' => $path, 'rows' => count($rows)];
+    }
+
+    private function one(string $market, array $def, LabourCodeSource $source, ConventionSyncRun $run, bool $simulate = false): array
     {
         $articles = [];
         foreach ($def['articles'] as $num) {
@@ -84,6 +105,9 @@ final class MarketLawSync
         }
         if ($current && $current->effective_from->toDateString() >= $versionDate) {
             return $out + ['outcome' => 'conflict', 'version_id' => $current->id, 'current' => $core($current->value)];
+        }
+        if ($simulate) {
+            return $out + ['outcome' => $current ? 'to_add_version' : 'to_create', 'current' => $current ? $core($current->value) : null];
         }
         $row = MarketRuleSet::query()->create(['market_key' => $market, 'domain' => $def['domain'], 'rule_key' => $def['rule_key'], 'value' => $value + ['_legal' => $legal],
             'scope' => MarketRuleSet::NATIONAL, 'articulation' => ArticulationMode::normalise($def['articulation'], array_keys($value)), 'review_status' => RuleReviewStatus::TO_REVIEW,

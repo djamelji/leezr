@@ -5375,7 +5375,8 @@
         "done": "terminé"
       },
       "remaining": "Actions restantes",
-      "documentsToHand": "{n} document(s) de sortie à remettre (suivi)"
+      "documentsToHand": "{n} document(s) de sortie à remettre (suivi)",
+      "formerLegacy": "Départ enregistré avant le parcours de sortie : aucun décompte ni document de sortie n'est suivi dans Leezr pour ce départ. Le dossier et son historique restent consultables."
     }
   },
   "peopleList": {
@@ -18140,5 +18141,36 @@
     "confirmPaymentHint": "Après rapprochement avec votre relevé bancaire, indiquez la référence de l'opération et sa date de débit. Le reçu n'est pas modifié.",
     "paymentReference": "Référence de l'opération bancaire",
     "paymentDebitedOn": "Date de débit"
+  },
+  "marketLaw": {
+    "title": "Code du travail — propositions de règles",
+    "hint": "Source : {source}. Les règles extraites des articles officiels sont importées « à valider » ; seul le relecteur juridique désigné les valide, une par une, dans la liste ci-dessous.",
+    "simulate": "Simuler",
+    "import": "Importer les propositions",
+    "never": "Aucune validation juridique, aucun montant appliqué : les moteurs ne lisent que les règles validées.",
+    "backup": "sauvegarde de {rows} versions : {path}",
+    "last": {
+      "simulated": "Simulation du {date}",
+      "succeeded": "Import du {date}",
+      "failed": "Échec le {date}",
+      "refused": "Refusé le {date}",
+      "running": "En cours depuis le {date}"
+    },
+    "outcome": {
+      "to_create": "à créer",
+      "to_add_version": "nouvelle version à créer",
+      "created": "créée — à valider",
+      "new_version": "nouvelle version — à valider",
+      "confirmed": "inchangée",
+      "held": "tenue (à normaliser)",
+      "conflict": "conflit",
+      "no_match": "texte non reconnu",
+      "ungrounded": "extrait non retrouvé",
+      "unavailable": "article indisponible"
+    },
+    "done": {
+      "simulate": "Simulation terminée",
+      "import": "Propositions importées (à valider)"
+    }
   }
 }

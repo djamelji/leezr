@@ -9,6 +9,7 @@ import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import AppDrawer from '@/components/app/AppDrawer.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $platformApi } from '@/utils/platformApi'
+import MarketLawImport from './_MarketLawImport.vue'
 
 const props = defineProps({ marketKey: { type: String, required: true } })
 const { t } = useI18n()
@@ -126,6 +127,11 @@ async function decide(p, action, payload = {}) {
       <VCardTitle>{{ t('marketRules.title') }}</VCardTitle>
       <VCardSubtitle>{{ t('marketRules.hint', { n: data?.companies ?? 0 }) }}</VCardSubtitle>
     </VCardItem>
+    <MarketLawImport
+      v-if="canPropose"
+      :market-key="marketKey"
+      @imported="load"
+    />
     <VAlert
       v-if="failed"
       type="error"

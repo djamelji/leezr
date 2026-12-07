@@ -1,5 +1,6 @@
 <script setup>
 import { displayLocale } from '@/utils/datetime'
+
 // ADR-858 (Leezr 5.0 L5) — quick view of a person (V22 side panel). Reads the SAME person file the full page reads
 // (`GET /company/people/{ref}`, facets filtered server-side) and shows only the situation : position and reporting
 // line, access, contract basics, onboarding steps, what is missing. Never the compensation, never a sensitive field :
@@ -43,6 +44,7 @@ const contract = computed(() => emp.value?.contract || null) // compensation del
 const account = computed(() => file.value?.account || null)
 const can = computed(() => file.value?.can || {})
 const sections = computed(() => file.value?.available_sections || [])
+const former = computed(() => file.value?.situation?.situation === 'former')
 const subtitle = computed(() => [pos.value?.job_role || props.row?.job_role, pos.value?.department || props.row?.department].filter(Boolean).join(' · '))
 
 const EMP_TONE = { active: 'success', preparatory: 'info', on_leave: 'info', suspended: 'warning', terminated: 'secondary', inactive: 'secondary' }
@@ -75,7 +77,7 @@ const actions = computed(() => {
   if (c.edit_hr && sections.value.includes('employment')) out.push({ key: 'employment', icon: 'tabler-briefcase', label: 'l5.preview.actions.employment', to: fileTo('employment') })
   if ((c.manage_access || c.invite) && sections.value.includes('access')) out.push({ key: 'access', icon: 'tabler-key', label: account.value?.has_account ? 'l5.preview.actions.access' : 'l5.preview.actions.invite', to: fileTo('access') })
   if (sections.value.includes('documents')) out.push({ key: 'documents', icon: 'tabler-files', label: 'l5.preview.actions.documents', to: fileTo('documents') })
-  if (missing.value) out.push({ key: 'personal', icon: 'tabler-forms', label: 'l5.preview.actions.complete', to: fileTo('personal') })
+  if (missing.value && !former.value) out.push({ key: 'personal', icon: 'tabler-forms', label: 'l5.preview.actions.complete', to: fileTo('personal') }) // ADR-945 : a former employee's file is history, not a file to complete
 
   return out
 })
@@ -319,9 +321,9 @@ const actions = computed(() => {
     </div>
     <!-- actions : always visible footer (ADR-858 fix — the body scrolls, the actions never leave the screen) -->
     <footer
-    v-if="state === 'ready'"
-    class="lz-preview__actions"
-  >
+      v-if="state === 'ready'"
+      class="lz-preview__actions"
+    >
       <VBtn
         color="primary"
         block

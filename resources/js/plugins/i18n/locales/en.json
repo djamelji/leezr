@@ -5375,7 +5375,8 @@
         "done": "done"
       },
       "remaining": "Remaining actions",
-      "documentsToHand": "{n} exit document(s) to hand over (follow-up)"
+      "documentsToHand": "{n} exit document(s) to hand over (follow-up)",
+      "formerLegacy": "Departure recorded before the exit journey: no settlement nor exit document is followed in Leezr for it. The file and its history stay available."
     }
   },
   "peopleList": {
@@ -18119,5 +18120,36 @@
     "confirmPaymentHint": "After matching your bank statement, enter the operation reference and its debit date. The receipt is not changed.",
     "paymentReference": "Bank operation reference",
     "paymentDebitedOn": "Debit date"
+  },
+  "marketLaw": {
+    "title": "Labour code — rule proposals",
+    "hint": "Source: {source}. Rules extracted from the official articles are imported « to review »; only the designated legal reviewer validates them, one by one, in the list below.",
+    "simulate": "Simulate",
+    "import": "Import the proposals",
+    "never": "No legal validation, no amount applied: the engines read validated rules only.",
+    "backup": "backup of {rows} versions: {path}",
+    "last": {
+      "simulated": "Simulation of {date}",
+      "succeeded": "Import of {date}",
+      "failed": "Failed on {date}",
+      "refused": "Refused on {date}",
+      "running": "Running since {date}"
+    },
+    "outcome": {
+      "to_create": "to create",
+      "to_add_version": "new version to create",
+      "created": "created — to review",
+      "new_version": "new version — to review",
+      "confirmed": "unchanged",
+      "held": "held (to normalise)",
+      "conflict": "conflict",
+      "no_match": "text not recognised",
+      "ungrounded": "excerpt not found",
+      "unavailable": "article unavailable"
+    },
+    "done": {
+      "simulate": "Simulation done",
+      "import": "Proposals imported (to review)"
+    }
   }
 }

@@ -19,6 +19,7 @@ return [
     'subdivision_in_use' => 'This subdivision is in use (rules, public holidays or establishments): it cannot be deleted.',
     'zone_not_admitted' => 'This time zone is not admitted for this Market: add it to its admitted zones first.',
     'legal_reviewer_required' => 'Only a designated legal reviewer (dedicated role) can perform this review.',
+    'law_simulation_required' => 'Run a simulation first (less than an hour old, same source, no import since).',
     'legal_review_not_author' => 'The reviewer can be neither the author nor the validator of this version.',
     'category_convention_market' => "This agreement does not belong to this Market.",
     'category_exists' => "This category already exists.",

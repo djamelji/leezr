@@ -693,6 +693,40 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
             {{ t('people.departure.journey.history') }}
           </VBtn>
         </div>
+        <!-- ADR-945 : a former employee — her history, what is left to settle, and the rehire when allowed ; nothing is removed -->
+        <div
+          v-if="situation.situation === 'former'"
+          class="d-flex flex-wrap align-center gap-2 mt-2"
+          data-test="person-former-actions"
+        >
+          <span
+            v-if="!store.can.open_settlement && store.can.edit_hr"
+            class="text-body-2"
+            data-test="person-former-legacy"
+          >{{ t('people.departure.formerLegacy') }}</span>
+          <VBtn
+            v-if="!store.can.open_settlement && has('history')"
+            size="small"
+            variant="text"
+            prepend-icon="tabler-history"
+            data-test="person-former-history"
+            @click="openHistory"
+          >
+            {{ t('people.departure.journey.history') }}
+          </VBtn>
+          <VSpacer />
+          <VBtn
+            v-if="store.can.rehire"
+            size="small"
+            color="primary"
+            variant="tonal"
+            prepend-icon="tabler-user-plus"
+            data-test="person-rehire-btn"
+            @click="rehireForm = { hire_date: '', contract_type: 'cdi', end_date: '' }; rehireOpen = true"
+          >
+            {{ t('people.departure.rehire') }}
+          </VBtn>
+        </div>
         <div
           v-if="impactLines.length"
           class="text-body-2 font-weight-medium mt-2"

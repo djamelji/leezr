@@ -24,6 +24,8 @@ return [
     'law' => [
         'enabled' => (bool) env('MARKET_LAW_SYNC_ENABLED', false),
         'snapshot_path' => env('MARKET_LAW_SNAPSHOT_PATH'),
+        // ADR-945 : the dated capture shipped with the release (official LEGI text read from code.travail.gouv.fr), per Market
+        'snapshots' => ['FR' => base_path('resources/data/labour-code/fr-2026-12-06.json')],
         'extractors' => ['FR' => \App\Modules\Platform\Markets\Law\FrLabourCode::class],
     ],
     // ADR-916

@@ -53,8 +53,9 @@ class EmployeeFileReadModel
             'documents' => $hasDocuments ? ['count' => GeneratedDocumentReadModel::forEmployee($employee->id, $company->id)->count()] : null,
             // W-HR-UX-1 — état d'INTÉGRATION du collaborateur (checklist guidée sur la fiche). Source unique
             // de vérité : évite à la RH de deviner « quelle est la prochaine étape ».
-            'onboarding' => static::onboardingState($company, $employee, $hasDocuments, $canViewAccess),
-            'alerts' => static::alerts($company, $employee, $hasLeave),
+            // ADR-945 : a former employee has no onboarding to run nor « no active contract » to fix — the file is history
+            'onboarding' => $employee->status === Employee::STATUS_TERMINATED ? null : static::onboardingState($company, $employee, $hasDocuments, $canViewAccess),
+            'alerts' => $employee->status === Employee::STATUS_TERMINATED ? [] : static::alerts($company, $employee, $hasLeave),
             'available_sections' => array_values(array_filter([
                 'profile', 'position', 'contract',
                 $hasPlanning ? 'planning' : null,

@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
  */
 class MarketsLawSyncCommand extends Command
 {
-    protected $signature = 'markets:law-sync {market=FR} {--snapshot= : path of a dated capture of the official articles}';
+    protected $signature = 'markets:law-sync {market=FR} {--snapshot= : path of a dated capture of the official articles} {--simulate : compare only, nothing written}';
 
     protected $description = 'Propose Market rules from the official labour code (to the legal review)';
 
@@ -27,9 +27,9 @@ class MarketsLawSyncCommand extends Command
         }
         $path = $this->option('snapshot') ?: config('conventions.law.snapshot_path');
         $source = $path ? new SnapshotLabourCodeSource((string) $path) : new CdtnLabourCodeSource;
-        $run = $sync->run(strtoupper((string) $this->argument('market')), $source);
+        $run = $sync->run(strtoupper((string) $this->argument('market')), $source, (bool) $this->option('simulate'));
         $this->line(json_encode(['run' => $run->id, 'status' => $run->status, 'error' => $run->error, 'counts' => $run->stats['counts'] ?? null], JSON_UNESCAPED_UNICODE));
 
-        return $run->status === 'succeeded' ? self::SUCCESS : self::FAILURE;
+        return in_array($run->status, ['succeeded', 'simulated'], true) ? self::SUCCESS : self::FAILURE;
     }
 }

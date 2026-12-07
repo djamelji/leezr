@@ -532,6 +532,10 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         // ADR-880 / ADR-897 — Market › Règles : a new dated version is PROPOSED here (manage_markets) ; reading and
         // validation have their own rights (routes below)
         Route::post('/markets/{marketKey}/rules/simulate', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'simulate']);
+        // ADR-945 — the labour code import : simulate, then import proposals « to review » (backup first ; never a validation)
+        Route::get('/markets/{marketKey}/law-import', [\App\Modules\Platform\Markets\Law\Http\MarketLawImportController::class, 'index'])->where('marketKey', '[A-Z]{2,10}');
+        Route::post('/markets/{marketKey}/law-import/simulate', [\App\Modules\Platform\Markets\Law\Http\MarketLawImportController::class, 'simulate'])->where('marketKey', '[A-Z]{2,10}')->middleware('throttle:10,1');
+        Route::post('/markets/{marketKey}/law-import', [\App\Modules\Platform\Markets\Law\Http\MarketLawImportController::class, 'import'])->where('marketKey', '[A-Z]{2,10}')->middleware('throttle:5,1');
         Route::post('/markets/{marketKey}/rules/proposals', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'propose']);
         Route::post('/markets/{marketKey}/rules/proposals/{proposalId}/withdraw', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'withdraw'])->whereNumber('proposalId');
         // C1 (ADR-907, D52/D53) — admitted zones and subdivisions of a Market

@@ -97,14 +97,15 @@ class PersonFileReadModel
             'set_password' => (bool) $membership && $has('members.credentials') && ! $membership->isOwner() && ! $isSelf && ! $shared,
             'suspend_access' => (bool) $membership && $has('members.manage') && ! $protected,
             'remove_access' => (bool) $membership && $has('members.manage') && ! $protected,
-            'invite' => $has('members.invite'),
+            // ADR-945 : a former employee is never invited from her file (personal access follows the departure policy ; a rehire comes first)
+            'invite' => $has('members.invite') && ! ($employee && $employee->status === Employee::STATUS_TERMINATED),
             'manage_contracts' => (bool) $employee && $hasWorkforce && $can['view_hr'] && $has('workforce.contracts'),
             'manage_compensation' => (bool) $employee && $hasWorkforce && $can['view_hr'] && $has('workforce.compensation_manage'),
             'generate_contract' => (bool) $employee && $hasWorkforce && $can['view_hr'] && $has('workforce_contract.generate'),
             'view_signatures' => (bool) $employee && $hasWorkforce && $can['view_hr'] && $has('workforce_signature.view'),
             'view_payslips' => self::canViewPayslips($company, $actor, $user, $employee),
             'create_hr_record' => $hasWorkforce && ! $employee && (bool) $membership && $has('workforce.manage') && $has('members.view'),
-            'link_account' => $hasWorkforce && (bool) $employee && ! $user && $inScope && $has('workforce.manage') && $has('members.manage'),
+            'link_account' => $hasWorkforce && (bool) $employee && $employee->status !== Employee::STATUS_TERMINATED && ! $user && $inScope && $has('workforce.manage') && $has('members.manage'),
         ];
         // La rémunération n'est lisible que dans le périmètre RH de l'acteur (jamais hors équipe).
         $can['view_compensation'] = $can['view_compensation'] && $can['view_hr'];

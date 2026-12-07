@@ -19,6 +19,7 @@ return [
     'subdivision_in_use' => 'Cette subdivision est utilisée (règles, jours fériés ou établissements) : elle ne peut pas être supprimée.',
     'zone_not_admitted' => 'Ce fuseau n’est pas admis pour ce Market : ajoutez-le d’abord à ses fuseaux admis.',
     'legal_reviewer_required' => 'Seul un relecteur juridique désigné (rôle dédié) peut réaliser cette revue.',
+    'law_simulation_required' => 'Lancez d’abord une simulation de moins d’une heure sur la même source (aucun import depuis).',
     'legal_review_not_author' => 'Le relecteur ne peut être ni l’auteur ni le validateur de cette version.',
     'category_convention_market' => "Cette convention n'appartient pas à ce Market.",
     'category_exists' => "Cette catégorie existe déjà.",

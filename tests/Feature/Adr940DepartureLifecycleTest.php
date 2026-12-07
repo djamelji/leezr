@@ -116,6 +116,21 @@ class Adr940DepartureLifecycleTest extends TestCase
         $this->assertSame($logs, DB::table('company_audit_logs')->count());
     }
 
+    /** ADR-945 — the former employee's file : history, no onboarding, no invitation, the rehire offered ; nothing removed */
+    public function test_a_former_employee_file_shows_history_not_onboarding(): void
+    {
+        $this->schedule()->assertOk();
+        Carbon::setTestNow('2027-01-01 08:00:00');
+        app(DepartureService::class)->applyDue($this->co->id);
+        $f = $this->api('GET', 'company/people/employee-'.$this->e->id)->assertOk()->json();
+        $f = $f['person'] ?? $f;
+        $this->assertSame('former', $f['situation']['situation']);
+        $this->assertNull($f['employment']['onboarding'], 'no onboarding checklist on a former employee');
+        $this->assertSame([], $f['employment']['alerts'], 'no « no active contract » warning');
+        $this->assertSame([false, false, true], [$f['can']['invite'], $f['can']['link_account'], $f['can']['rehire']]);
+        $this->assertSame(1, EmploymentContract::withoutGlobalScopes()->where('employee_id', $this->e->id)->count(), 'the contract is kept');
+    }
+
     public function test_an_explicit_access_policy_keeps_the_account_until_its_date(): void
     {
         $this->schedule(['access_policy' => 'keep_until', 'access_until' => '2027-01-15'])->assertOk();

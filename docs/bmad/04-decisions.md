@@ -32287,3 +32287,15 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 5. **Rules.** Legal validation stays `RuleLegalReviewService` : a designated reviewer (`review_market_rules_legal` held through a role — super-admin bypass never counts), never the proposer / publisher. DEPLOYMENT does not run `markets:law-sync` : the 7 rules are not created nor activated by this release.
 
 **Consequences.** Migration `2026_12_31_000030` (additive column `payment_confirmation`). Template seeder : denunciation paragraph conditional. PHPUnit 5 432 passed / 13 skipped / 0 failed after the scope fix (the departure suites re-run 81/81) ; JS 87/87 ; build OK ; `Adr943ExitCycleTest` 12/12, `Adr942` 11/11, `Adr940` + legacy end-date case ; E2E adr939→943 24/24 on the clone ; captures `3b-reconciliation.png`, `7b-payment-confirmed.png`.
+
+## ADR-945 — Former employee file, labour code import from Platform, DEV recipe of the HR cycle (2026-12-07)
+
+**Context.** GO for a final stabilisation of the HR cycle and a functional recipe on DEV (no PROD, no fictitious legal validation, no new module).
+
+**Decisions.**
+1. **Former employee file.** No onboarding checklist and no « no active contract » warning on a terminated file (`EmployeeFileReadModel` : `onboarding` null, `alerts` empty) ; no invitation nor account link from it (`can.invite` / `can.link_account` false) ; the preview no longer offers « Compléter ». The banner says « Ancien collaborateur », keeps the exit journey (settlement, exit documents, history) and offers « Réembaucher » when allowed ; a departure recorded before the exit journey says so. Nothing is removed.
+2. **Why the exit rules were absent on DEV.** The labour code import was an artisan command only (`markets:law-sync`, gated by `CONVENTIONS_SYNC_ENABLED`), never run by the deployment, and its dated capture lived in `tests/` (excluded from the release).
+3. **Labour code import from Platform** (Market › Règles, `manage_markets`, no new module) : *simulate* (extraction + comparison, nothing written, run `simulated`) then *import* only after a simulation of the same source less than one hour old with no import since ; the import first saves the Market's rule versions (JSON on the local disk, path kept in the run) and ADDS versions « to review » only ; audited (`market_law.simulated`, `market_law.imported`). Source : the official publication where `conventions.law.enabled`, else the dated capture shipped in `resources/data/labour-code/fr-2026-12-06.json` (official LEGI text read from code.travail.gouv.fr). `markets:law-sync --simulate` for the command line. A manual, permissioned Platform action is not the automation `conventions.sync.enabled` gates.
+4. Validation stays with the designated legal reviewer (ADR-907) ; the engines read validated rules only.
+
+**Consequences.** `Adr945LawImportTest`, `Adr940` (+ former file) ; full PHPUnit 5 433 / 0 failed before these changes, targeted 315/315 after.

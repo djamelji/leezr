@@ -1,0 +1,66 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Core\Markets\MarketRuleSet;
+use App\Core\Rules\RuleReviewStatus;
+use App\Modules\Workforce\Conventions\ConventionSyncRun;
+use App\Platform\Models\PlatformPermission;
+use App\Platform\Models\PlatformRole;
+use App\Platform\Models\PlatformUser;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\BuildsPresenceCompany;
+use Tests\TestCase;
+
+/**
+ * ADR-945 — the labour code import operated from Platform : simulation first (nothing written), then import of
+ * proposals « to review » after a JSON backup of the Market's rule versions ; never a validation, audited.
+ */
+class Adr945LawImportTest extends TestCase
+{
+    use BuildsPresenceCompany, RefreshDatabase;
+
+    private function operator(array $perms, string $key): PlatformUser
+    {
+        $role = PlatformRole::firstOrCreate(['key' => $key], ['name' => ucfirst($key)]);
+        $role->permissions()->sync(PlatformPermission::whereIn('key', $perms)->pluck('id')->all());
+        $u = PlatformUser::create(['first_name' => $key, 'last_name' => 'Op', 'email' => $key.'@test.com', 'password' => 'P@ssw0rd!Strong']);
+        $u->roles()->attach($role->id);
+
+        return $u;
+    }
+
+    public function test_simulate_then_import_proposals_to_review_with_a_backup(): void
+    {
+        Storage::fake('local');
+        $this->presenceCompany();
+        $exit = ['dismissal_indemnity_legal', 'dismissal_notice_min', 'notice_indemnity', 'paid_leave_indemnity', 'end_of_fixed_term_indemnity', 'compensatory_rest_indemnity', 'exit_documents'];
+        $this->assertSame(0, MarketRuleSet::where('market_key', 'FR')->whereIn('rule_key', $exit)->count());
+        $op = $this->operator(['manage_markets'], 'markets945');
+        $viewer = $this->operator(['view_markets'], 'viewer945');
+        $base = '/api/platform/markets/FR/law-import';
+
+        $this->actingAs($viewer, 'platform')->postJson("$base/simulate")->assertForbidden();
+        $this->actingAs($op, 'platform')->postJson($base, ['simulation_run_id' => 999])->assertStatus(422); // never without a simulation
+        $sim = $this->actingAs($op, 'platform')->postJson("$base/simulate")->assertOk()->json('run');
+        $this->assertSame('simulated', $sim['status']);
+        $this->assertStringStartsWith('snapshot:', $sim['source']);
+        $this->assertSame('to_create', collect($sim['rules'])->firstWhere('rule_key', 'exit_documents')['outcome']);
+        $this->assertSame(0, MarketRuleSet::where('market_key', 'FR')->whereIn('rule_key', $exit)->count(), 'a simulation writes nothing');
+
+        $run = $this->actingAs($op, 'platform')->postJson($base, ['simulation_run_id' => $sim['id']])->assertOk()->json('run');
+        $this->assertSame('succeeded', $run['status']);
+        Storage::disk('local')->assertExists($run['backup']['path']);
+        $rows = MarketRuleSet::where('market_key', 'FR')->whereIn('rule_key', $exit)->get();
+        $this->assertCount(7, $rows, 'the seven exit rules proposed');
+        $this->assertSame([RuleReviewStatus::TO_REVIEW], $rows->map->effectiveReviewStatus()->unique()->values()->all(), 'never validated by the import');
+        $this->assertSame(['official'], $rows->pluck('source')->unique()->values()->all());
+        // the same simulation cannot be replayed ; a new import is idempotent (confirmed, nothing written)
+        $this->actingAs($op, 'platform')->postJson($base, ['simulation_run_id' => $sim['id']])->assertStatus(422);
+        $sim2 = $this->actingAs($op, 'platform')->postJson("$base/simulate")->assertOk()->json('run');
+        $this->assertSame('confirmed', collect($sim2['rules'])->firstWhere('rule_key', 'exit_documents')['outcome']);
+        $this->assertDatabaseHas('platform_audit_logs', ['action' => 'market_law.imported']);
+        $this->assertSame(2, ConventionSyncRun::where('source', 'law')->where('status', 'simulated')->count());
+    }
+}
