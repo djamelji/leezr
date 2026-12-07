@@ -1,6 +1,7 @@
 <script setup>
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { displayLocale } from '@/utils/datetime'
+
 // ADR-753 (Phase 1) + ADR-768 (M7 LOT 2) — fiche Collaborateur UNIFIÉE et OPÉRATIONNELLE (Core).
 // Un seul parcours pour gérer une personne : identité, accès & rôle, emploi, contrat, planning,
 // temps, congés, documents, bulletins, historique. Aucun moteur reconstruit : chaque section
@@ -64,15 +65,19 @@ const editSignal = ref(0)
 
 // L'objet Employee complet (édition RH / contrat) — endpoint Workforce scoppé (ADR-767).
 const employee = ref(null)
+
 // ADR-894 — documents area filter : everything, requested from the person, generated (contracts, amendments), signatures
 const docFilter = ref('all')
+
 const docFilters = computed(() => [
   { value: 'all', title: t('people.docFilter.all'), icon: 'tabler-files' },
   { value: 'requested', title: t('people.docFilter.requested'), icon: 'tabler-file-upload' },
   { value: 'generated', title: t('people.docFilter.generated'), icon: 'tabler-file-certificate' },
   { value: 'signatures', title: t('people.docFilter.signatures'), icon: 'tabler-writing-sign' },
 ])
+
 const showDocs = k => docFilter.value === 'all' || docFilter.value === k
+
 const loadEmployee = async () => {
   employee.value = null
   if (!store.employeeId || !store.can.view_hr) return
@@ -85,13 +90,16 @@ const loadEmployee = async () => {
 // n'existe que si l'une de ses sections est autorisée ; chaque section garde SA garde — partager une
 // rubrique ne fusionne aucune permission. « employment » se décline en Emploi + Contrat.
 const SECTION_ORDER = ['overview', 'personal', 'access', 'employment', 'contract', 'planning', 'time', 'leave', 'documents', 'payslips', 'history']
+
 const sectionKeys = computed(() => {
   const set = new Set(store.sections || [])
   if (set.has('employment')) set.add('contract')
 
   return SECTION_ORDER.filter(k => set.has(k))
 })
+
 const has = key => sectionKeys.value.includes(key)
+
 const GROUPS = [
   { key: 'overview', icon: 'tabler-layout-dashboard', sections: ['overview', 'history'] },
   { key: 'profile', icon: 'tabler-user', sections: ['personal', 'employment'] },
@@ -99,9 +107,11 @@ const GROUPS = [
   { key: 'time', icon: 'tabler-calendar-time', sections: ['planning', 'time', 'leave'] },
   { key: 'access', icon: 'tabler-key', sections: ['access'] },
 ]
+
 const groups = computed(() => GROUPS
   .map(g => ({ ...g, sections: g.sections.filter(has) }))
   .filter(g => g.sections.length))
+
 const tabKeys = computed(() => groups.value.map(g => g.key))
 const tabSections = computed(() => groups.value.map(g => ({ value: g.key, label: t(`people.groups.${g.key}`), short: t(`people.groupsShort.${g.key}`), icon: g.icon }))) // ADR-862 : whole short labels on a phone
 const currentGroup = computed(() => groups.value.find(g => g.key === currentTab.value) || null)
@@ -140,6 +150,7 @@ const accountMeta = computed(() => ({
 
 // ── Actions d'en-tête (déclaratives, filtrées par les capacités serveur) ──
 const openHrLink = mode => { hrLinkMode.value = mode; hrLinkOpen.value = true }
+
 const editPerson = async () => {
   if (store.can.edit_hr && store.employeeId) {
     openSection('profile', 'employment')
@@ -164,10 +175,13 @@ const departureMode = ref('schedule') // ADR-940 : schedule | correct
 const situation = computed(() => store.data?.situation || null)
 const departure = computed(() => store.data?.departure || null)
 const fmtDate = d => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(displayLocale()) : '')
+
 const openDeparture = mode => {
   departureMode.value = mode
   terminateOpen.value = true
 }
+
+
 // ADR-940 : items other modules still hold after the end date — to regularise, nothing was removed
 const impactLines = computed(() => {
   const pending = situation.value?.situation === 'departing'
@@ -176,6 +190,7 @@ const impactLines = computed(() => {
 
   // ADR-942 : the financial decisions still to take, said on the file (counts only)
   const xs = store.data?.exit_settlement
+
   const money = xs ? [
     xs.not_computable ? t('people.departure.settlement.notComputable', { n: xs.not_computable }) : null,
     xs.to_check ? t('people.departure.settlement.toCheck', { n: xs.to_check }) : null,
@@ -194,6 +209,8 @@ const impactLines = computed(() => {
     ...operationalLines.value,
   ].filter(Boolean)
 })
+
+
 // what other modules still hold after the end date (the journey's « follow-up », apart from the money and the papers)
 const operationalLines = computed(() => {
   const i = store.data?.departure_impacts || {}
@@ -204,14 +221,17 @@ const operationalLines = computed(() => {
     i.leave_after?.count ? t('people.departure.impacts.leave', { n: i.leave_after.count }) : null,
     i.timesheets_open ? t('people.departure.impacts.timesheets', { n: i.timesheets_open }) : null,
     i.open_punches ? t('people.departure.impacts.punches', { n: i.open_punches }) : null,
+    i.time_after ? t('people.departure.impacts.timeAfter', { n: i.time_after }) : null, // ADR-945
   ].filter(Boolean)
 })
+
 const cancelDepartureOpen = ref(false)
 const cancelDepartureReason = ref('')
 const rehireOpen = ref(false)
 const rehireForm = ref({ hire_date: '', contract_type: 'cdi', end_date: '' })
 const departureBusy = ref(false)
 const apiError = e => Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error')
+
 const cancelDeparture = async () => {
   departureBusy.value = true
   try {
@@ -223,10 +243,12 @@ const cancelDeparture = async () => {
   catch (e) { toast(apiError(e), 'error') }
   finally { departureBusy.value = false }
 }
+
 const rehire = async () => {
   departureBusy.value = true
   try {
     const f = rehireForm.value
+
     await $api(`/workforce/employees/${store.employeeId}/rehire`, { method: 'POST', body: { hire_date: f.hire_date, contract_type: f.contract_type, end_date: f.end_date || undefined } })
     rehireOpen.value = false
     toast(t('people.departure.rehired'), 'success')
@@ -235,6 +257,7 @@ const rehire = async () => {
   catch (e) { toast(apiError(e), 'error') }
   finally { departureBusy.value = false }
 }
+
 const canDocuments = computed(() => has('documents') && can('documents.view'))
 
 const primaryAction = computed(() => ((store.can.edit_hr && store.employeeId) || store.can.edit_identity
@@ -296,6 +319,7 @@ const menuActions = computed(() => [
     ? { id: 'history', label: t('people.tabs.history'), icon: 'tabler-history', handler: () => openSection('overview', 'history') } : null,
   store.can.suspend_access && store.account.state !== 'suspended'
     ? { id: 'suspend', label: t('people.actions.suspend'), icon: 'tabler-lock', danger: true, divider: true, handler: () => { accessIntent.value = 'suspend'; openSection('access') } } : null,
+
   // ADR-940 : the actions follow the dated situation AND the permission (computed by the server)
   store.can.rehire
     ? { id: 'rehire', label: t('people.departure.rehire'), icon: 'tabler-user-plus', divider: true, handler: () => { rehireForm.value = { hire_date: '', contract_type: 'cdi', end_date: '' }; rehireOpen.value = true } } : null,
@@ -317,12 +341,14 @@ const settlementState = computed(() => {
 
   return open ? t('people.departure.journey.open', { n: open }) : (xs.to_transmit ? t('people.departure.journey.toTransmit', { n: xs.to_transmit }) : t('people.departure.journey.done'))
 })
+
 const openHistory = async () => {
   currentTab.value = 'overview'
   historyOpened.value = ['history']
   await nextTick()
   document.getElementById('person-section-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
+
 const onDepartureSaved = async mode => {
   toast(t(mode === 'correct' ? 'people.departure.corrected' : 'people.departure.scheduled'), 'success')
   await reload()
@@ -338,6 +364,7 @@ async function reload() {
 
     return
   }
+
   // Ancien lien (`?tab=contract`, `?tab=payslips`…) ou rubrique indisponible : rubrique équivalente, sinon la première.
   if (requestedTab.value) { openSection(requestedTab.value); requestedTab.value = null }
 
@@ -355,9 +382,12 @@ async function reload() {
 }
 
 watch(personRef, reload)
+
+
 // La rubrique demandée par l'adresse n'est appliquée qu'une fois les sections connues : `currentTab`
 // ne porte jamais une valeur absente de la navigation (elle la réinitialisait, et l'adresse avec).
 const requestedTab = ref(null)
+
 onMounted(async () => {
   // ADR-820 : un ancien lien `?tab=` est d'abord réécrit en chemin, puis traité comme tel.
   if (typeof route.query.tab === 'string' && !route.params.tab) {
@@ -373,17 +403,22 @@ onBeforeUnmount(() => employeesStore.clearCurrentEmployee())
 // Deep-link (ADR-820) : la rubrique courante vit dans le CHEMIN (retour navigateur et partage de lien).
 // Un ancien `?tab=` (section ou rubrique) est compris à l'ouverture puis réécrit en chemin.
 const tabRoute = tab => ({ name: 'company-people-person-ref', params: { personRef: personRef.value, tab: tab === 'overview' ? undefined : tab } })
+
 watch(currentTab, tab => {
   const { tab: _, ...query } = route.query
+
   // Une SECTION de la rubrique affichée (`/contract`, `/payslips`…) reste dans l'adresse : lien partagé intact.
   if (route.query.tab === undefined && groups.value.find(g => g.key === tab)?.sections.includes(route.params.tab)) return
   const sameTab = (route.params.tab || 'overview') === tab
   if (!sameTab || route.query.tab !== undefined) router.replace({ ...tabRoute(tab), query })
 })
+
 // Un lien interne vers la même fiche avec une autre rubrique change bien de rubrique (ADR-774, constat).
 watch(() => route.params.tab || route.query.tab, tab => {
   if (typeof tab === 'string' && tab !== currentTab.value && store.data) openSection(tab)
 })
+
+
 // Historique en libellés métier (ADR-778) ; un code inconnu reste lisible (« shift.updated » → « Shift updated »).
 const historyLabel = action => {
   const key = `people.history.${String(action).replace(/\./g, '__')}`
@@ -392,23 +427,30 @@ const historyLabel = action => {
 
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
+
 const historyOpened = ref([])
+
 watch(historyOpened, v => { if (v.length && !store.history.length) store.loadHistory(personRef.value) })
 
 const hrEditableCodes = ref([]) // ADR-823 : champs modifiables dans l'éditeur RH (fiche salarié)
+
 const go = target => {
   if (target === 'create-hr') openHrLink('create')
   else openSection(target)
 }
+
+
 // ADR-862 — activities declared on the PERSON (the occasional driver) : explicit business declaration, same right as
 // editing the employment ; the position's own activities are shown, not editable here.
 const ACTIVITIES = ['driving', 'dispatching', 'management']
 const personActivities = computed(() => employee.value?.metadata?.activities || [])
 const savingActivity = ref(null)
+
 const togglePersonActivity = async (key, on) => {
   savingActivity.value = key
   try {
     const next = on ? [...new Set([...personActivities.value, key])] : personActivities.value.filter(a => a !== key)
+
     await $api(`/workforce/employees/${employee.value.id}`, { method: 'PUT', body: { activities: next } })
     employee.value = { ...employee.value, metadata: { ...(employee.value.metadata || {}), activities: next } }
     toast(t('l7.activity.personSaved'), 'success')
@@ -416,7 +458,9 @@ const togglePersonActivity = async (key, on) => {
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
   finally { savingActivity.value = null }
 }
+
 watchEffect(() => { if (store.data) document.title = `${store.identity.display_name} · ${t(`people.groups.${currentTab.value}`, '')} · ${t('peopleList.title')} · Leezr`.replace(' ·  ·', ' ·') }) // ADR-862
+
 const goBack = () => (window.history.state?.back ? router.back() : router.push({ name: 'company-people' }))
 const onRemoved = () => router.push({ name: 'company-people' })
 const onHrLinked = newRef => { if (newRef) router.replace({ name: route.name, params: { ...route.params, personRef: newRef } }); else reload() }
@@ -424,6 +468,7 @@ const initials = computed(() => `${(store.identity.first_name || '?').charAt(0)}
 
 // ADR-818 (chantier C) — « Demander les pièces manquantes » : demandes créées par une action explicite.
 const requestingMissing = ref(false)
+
 const requestMissing = async () => {
   requestingMissing.value = true
   try {
@@ -446,7 +491,6 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
     return Number(evt.payload?.employee_id) === id
   },
 })
-
 </script>
 
 <template>
@@ -492,8 +536,10 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
     </VCard>
 
     <template v-else>
-      <!-- ═══ EN-TÊTE ═══ ADR-862 : the V22 page header (as Personnes) — name as the page title, way back in the
-           eyebrow, state and role under it, actions on the right ; was a card with a large avatar. -->
+      <!--
+        ═══ EN-TÊTE ═══ ADR-862 : the V22 page header (as Personnes) — name as the page title, way back in the
+        eyebrow, state and role under it, actions on the right ; was a card with a large avatar. 
+      -->
       <div data-test="person-header">
         <AppPageHeader
           :title="store.identity.display_name"
@@ -832,13 +878,13 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   v-if="has('personal')"
                   data-test="person-section-personal"
                 >
-              <h6
-                v-if="titled"
-                :id="`person-section-personal`"
-                class="text-h6 mb-4 person-section-title"
-              >
-                {{ t('people.tabs.personal') }}
-              </h6>
+                  <h6
+                    v-if="titled"
+                    id="person-section-personal"
+                    class="text-h6 mb-4 person-section-title"
+                  >
+                    {{ t('people.tabs.personal') }}
+                  </h6>
                   <PersonIdentity
                     :membership-id="store.membershipId"
                     :identity="store.identity"
@@ -860,14 +906,14 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   v-if="has('employment')"
                   data-test="person-section-employment"
                 >
-              <h6
-                v-if="titled"
-                :id="`person-section-employment`"
-                class="text-h6 mb-4 person-section-title"
-              >
-                {{ t('people.tabs.employment') }}
-              </h6>
-<EmployeeProfile
+                  <h6
+                    v-if="titled"
+                    id="person-section-employment"
+                    class="text-h6 mb-4 person-section-title"
+                  >
+                    {{ t('people.tabs.employment') }}
+                  </h6>
+                  <EmployeeProfile
                     v-if="employee"
                     :employee="employee"
                     :with-identity="!(store.membershipId && store.can.view_access)"
@@ -927,13 +973,13 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   v-if="has('contract')"
                   data-test="person-section-contract"
                 >
-              <h6
-                v-if="titled"
-                :id="`person-section-contract`"
-                class="text-h6 mb-4 person-section-title"
-              >
-                {{ t('people.tabs.contract') }}
-              </h6>
+                  <h6
+                    v-if="titled"
+                    id="person-section-contract"
+                    class="text-h6 mb-4 person-section-title"
+                  >
+                    {{ t('people.tabs.contract') }}
+                  </h6>
                   <EmployeeContract
                     v-if="employee"
                     :employee="employee"
@@ -959,13 +1005,13 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   v-if="has('documents')"
                   data-test="person-section-documents"
                 >
-              <h6
-                v-if="titled"
-                :id="`person-section-documents`"
-                class="text-h6 mb-4 person-section-title"
-              >
-                {{ t('people.tabs.documents') }}
-              </h6>
+                  <h6
+                    v-if="titled"
+                    id="person-section-documents"
+                    class="text-h6 mb-4 person-section-title"
+                  >
+                    {{ t('people.tabs.documents') }}
+                  </h6>
                   <!-- ADR-894 — one documents area, filtered (no new system : same DMS, generated documents, signatures, payslips) -->
                   <VChipGroup
                     v-model="docFilter"
@@ -1049,13 +1095,13 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   v-if="has('payslips')"
                   data-test="person-section-payslips"
                 >
-              <h6
-                v-if="titled"
-                :id="`person-section-payslips`"
-                class="text-h6 mb-4 person-section-title"
-              >
-                {{ t('people.tabs.payslips') }}
-              </h6>
+                  <h6
+                    v-if="titled"
+                    id="person-section-payslips"
+                    class="text-h6 mb-4 person-section-title"
+                  >
+                    {{ t('people.tabs.payslips') }}
+                  </h6>
                   <VLazy
                     :min-height="80"
                     transition="none"
@@ -1073,24 +1119,24 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
             <VWindowItem value="time">
               <template v-if="currentTab === 'time' && store.employeeId">
                 <EmploymentAtAGlance
-                    v-if="employee"
-                    :key="`glance-tm-${employee.id}`"
-                    :employee="employee"
-                    :person-ref="personRef"
-                    @edit-employment="editPerson"
-                  />
+                  v-if="employee"
+                  :key="`glance-tm-${employee.id}`"
+                  :employee="employee"
+                  :person-ref="personRef"
+                  @edit-employment="editPerson"
+                />
 
                 <section
                   v-if="has('planning')"
                   data-test="person-section-planning"
                 >
-              <h6
-                v-if="titled"
-                :id="`person-section-planning`"
-                class="text-h6 mb-4 person-section-title"
-              >
-                {{ t('people.tabs.planning') }}
-              </h6>
+                  <h6
+                    v-if="titled"
+                    id="person-section-planning"
+                    class="text-h6 mb-4 person-section-title"
+                  >
+                    {{ t('people.tabs.planning') }}
+                  </h6>
                   <EmployeePlanningSection
                     :employee-id="store.employeeId"
                     :can-manage="can('workforce.planning_manage')"
@@ -1104,13 +1150,13 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   v-if="has('time')"
                   data-test="person-section-time"
                 >
-              <h6
-                v-if="titled"
-                :id="`person-section-time`"
-                class="text-h6 mb-4 person-section-title"
-              >
-                {{ t('people.tabs.time') }}
-              </h6>
+                  <h6
+                    v-if="titled"
+                    id="person-section-time"
+                    class="text-h6 mb-4 person-section-title"
+                  >
+                    {{ t('people.tabs.time') }}
+                  </h6>
                   <VLazy
                     :min-height="80"
                     transition="none"
@@ -1131,13 +1177,13 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   v-if="has('leave')"
                   data-test="person-section-leave"
                 >
-              <h6
-                v-if="titled"
-                :id="`person-section-leave`"
-                class="text-h6 mb-4 person-section-title"
-              >
-                {{ t('people.tabs.leave') }}
-              </h6>
+                  <h6
+                    v-if="titled"
+                    id="person-section-leave"
+                    class="text-h6 mb-4 person-section-title"
+                  >
+                    {{ t('people.tabs.leave') }}
+                  </h6>
                   <VLazy
                     :min-height="80"
                     transition="none"

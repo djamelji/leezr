@@ -129,6 +129,9 @@ class Adr940DepartureLifecycleTest extends TestCase
         $this->assertSame([], $f['employment']['alerts'], 'no « no active contract » warning');
         $this->assertSame([false, false, true], [$f['can']['invite'], $f['can']['link_account'], $f['can']['rehire']]);
         $this->assertSame(1, EmploymentContract::withoutGlobalScopes()->where('employee_id', $this->e->id)->count(), 'the contract is kept');
+        // time recorded after the exit date is shown for regularisation, never removed
+        \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->create(['company_id' => $this->co->id, 'employee_id' => $this->e->id, 'date' => '2027-01-01', 'clock_in' => '2027-01-01 08:00:00', 'clock_out' => '2027-01-01 09:00:00', 'status' => 'completed']);
+        $this->assertSame(1, app(DepartureService::class)->impacts($this->e->fresh())['time_after']);
     }
 
     public function test_an_explicit_access_policy_keeps_the_account_until_its_date(): void

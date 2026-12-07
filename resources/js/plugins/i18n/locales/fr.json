@@ -1996,7 +1996,8 @@
     "absence": {
       "full": "Absent",
       "partial": "Absence partielle"
-    }
+    },
+    "formerNoContract": "Contrat terminé (ancien collaborateur)"
   },
   "companyBilling": {
     "title": "Facturation",
@@ -5353,7 +5354,8 @@
         "leave": "{n} congé(s) qui débordent après le dernier jour : à régulariser.",
         "timesheets": "{n} feuille(s) de temps non validée(s).",
         "punches": "{n} pointage(s) non clôturé(s).",
-        "shiftsWillCancel": "{n} créneau(x) après le dernier jour seront annulés à la date de sortie."
+        "shiftsWillCancel": "{n} créneau(x) après le dernier jour seront annulés à la date de sortie.",
+        "timeAfter": "{n} pointage(s) enregistré(s) après la date de sortie — à régulariser"
       },
       "ownerSuccessor": "Nouveau propriétaire",
       "ownerSuccessorHint": "Cette personne est propriétaire de l'entreprise : la propriété passe à ce membre le lendemain du dernier jour.",
@@ -17896,7 +17898,8 @@
       "suspensions_in_amount": "Absences suspendant le contrat : les compter ou non dans l'ancienneté du montant",
       "compensatory_rest_taken_minutes": "Repos compensateur déjà pris : à indiquer",
       "hourly_rate": "Taux horaire pour valoriser le repos",
-      "notice_indemnity": "Indemnité de préavis non calculée"
+      "notice_indemnity": "Indemnité de préavis non calculée",
+      "notice_decision": "Décision sur le préavis non effectué à préciser dans le départ (dispense par l'employeur, accord, faute grave)"
     },
     "rule": {
       "dismissal_indemnity_legal": "indemnité légale de licenciement",
@@ -17938,7 +17941,8 @@
       "early_end_employee_misconduct_force_majeure": "rupture anticipée (salarié, faute grave, force majeure)",
       "employee_request": "Dispense demandée par le salarié : non indemnisée",
       "no_rest_earned": "Aucun repos acquis au-delà du contingent",
-      "rest_taken": "Repos entièrement pris"
+      "rest_taken": "Repos entièrement pris",
+      "notice_unknown": "Durée de préavis inconnue (aucune règle validée) : vérification manuelle"
     },
     "exception": {
       "none": "Aucune exception",

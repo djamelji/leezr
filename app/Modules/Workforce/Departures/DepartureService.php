@@ -292,12 +292,14 @@ final class DepartureService
         $timesheets = \App\Core\Workforce\TimesheetPeriod::withoutGlobalScopes()->where('company_id', $e->company_id)->where('employee_id', $e->id)
             ->whereNotIn('status', ['approved', 'locked'])->count();
         $open = \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->where('company_id', $e->company_id)->where('employee_id', $e->id)->whereNull('clock_out')->count();
+        // ADR-945 : time recorded after the exit date (a departure dated in the past) — shown for regularisation, never removed
+        $timeAfter = \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->where('company_id', $e->company_id)->where('employee_id', $e->id)->whereDate('clock_in', '>', $date)->count();
         $m = $e->user_id ? Membership::query()->where('company_id', $e->company_id)->where('user_id', $e->user_id)->first() : null;
 
         return ['date' => $date,
             'shifts_after' => ['count' => $shifts->count(), 'items' => $shifts->take(10)->map(fn ($s) => ['id' => $s->id, 'date' => $s->date->toDateString()])->values()->all()],
             'leave_after' => ['count' => $leave->count(), 'pending' => $leave->where('status', 'pending')->count()],
-            'timesheets_open' => $timesheets, 'open_punches' => $open,
+            'timesheets_open' => $timesheets, 'open_punches' => $open, 'time_after' => $timeAfter,
             'account' => $m ? ($m->role === 'owner' ? 'owner' : ($m->isSuspended() ? 'suspended' : 'active')) : 'none'];
     }
 

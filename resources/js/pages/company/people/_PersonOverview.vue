@@ -1,5 +1,6 @@
 <script setup>
 import { timeOfDay } from '@/modules/company/workforce/planningVisuals'
+
 // ADR-768 (M7 LOT 2) — vue d'ensemble de la fiche unifiée : alertes RH, checklist d'intégration
 // (mêmes données que l'ancienne fiche Workforce — read-model EmployeeFileReadModel) et synthèse
 // accès / contrat / situation. La rémunération n'apparaît que si le serveur l'a fournie.
@@ -27,22 +28,28 @@ const contract = computed(() => emp.value?.contract)
 // which amendments are pending: one card, each line pointing to its single editor.
 const policy = ref(null)
 const pendingAmendments = ref([])
+
 const loadExtras = async id => {
   policy.value = null
   pendingAmendments.value = []
   if (!id) return
+
   const [p, a] = await Promise.all([
     $api(`/workforce/employees/${id}/time-policy`).catch(() => null),
     $api(`/workforce/employees/${id}/amendments`).catch(() => null),
   ])
+
   policy.value = p?.policy || null
   pendingAmendments.value = (a?.amendments || []).filter(x => ['draft', 'to_sign', 'signed'].includes(x.status))
 }
+
 watch(() => store.employeeId, loadExtras, { immediate: true })
+
 // ADR-878 — an amendment signed or a policy changed elsewhere updates this card live (this person only).
 useLiveRefresh(['contract.amendment', 'time.policy_changed'], () => loadExtras(store.employeeId), {
   filter: evt => evt?.type === 'time.policy_changed' || Number(evt?.payload?.employee_id) === Number(store.employeeId),
 })
+
 const policyOrigin = computed(() => {
   const p = policy.value
   if (!p) return ''
@@ -53,10 +60,12 @@ const policyOrigin = computed(() => {
 const steps = computed(() => {
   const o = emp.value?.onboarding
   if (!o) return []
+
   const list = [
     { key: 'info', done: !!o.info, can: store.can.edit_hr, action: () => emit('go', 'employment') },
     { key: 'contract', done: !!o.contract, can: store.can.generate_contract, action: () => emit('generate-contract') },
   ]
+
   if (o.signature_module)
     list.push({ key: 'signature', done: !!o.signed_contract, can: can('workforce_signature.request'), action: () => emit('go', 'documents') })
   list.push({ key: 'account', done: !!o.account, can: store.can.manage_access, action: () => emit('manage-access') })
@@ -65,12 +74,14 @@ const steps = computed(() => {
 
   return list
 })
+
 const doneCount = computed(() => steps.value.filter(s => s.done).length)
 
 // ADR-822 — « Au quotidien » : une ligne par fonction RÉELLEMENT disponible (le serveur n'envoie
 // planning / time / leave / documents que si le module est actif ET la section autorisée).
 const has = key => (store.sections || []).includes(key)
 const hm = iso => (iso ? timeOfDay(iso) : '') // ADR-893 — wall clock
+
 const daily = computed(() => {
   const e = emp.value
   const rows = []
@@ -82,6 +93,7 @@ const daily = computed(() => {
       value: e.time ? `${formatDate(e.time.date)} · ${t(`workforce.statuses.timeEntry.${e.time.status}`, e.time.status)}` : t('personOverview.noClock') })
   if (e?.leave && has('leave')) {
     const b = e.leave.balances?.[0]
+
     rows.push({ key: 'leave', icon: 'tabler-beach', color: 'success', title: t('personOverview.leave'),
       value: [b ? t('personOverview.balance', { type: b.type, days: (b.available_hundredths / 100).toLocaleString() }) : null,
         e.leave.pending_requests ? t('personOverview.pending', { count: e.leave.pending_requests }) : null].filter(Boolean).join(' · ') || t('personOverview.noLeave'),
@@ -92,6 +104,7 @@ const daily = computed(() => {
 
   return rows
 })
+
 const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workforce.statuses.contract.' + st) : st)
 </script>
 
@@ -215,9 +228,9 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
               </VListItemTitle>
               <VListItemTitle
                 v-else
-                class="text-warning"
+                :class="store.data?.situation?.situation === 'former' ? 'text-medium-emphasis' : 'text-warning'"
               >
-                {{ t('employeeFile.noContract') }}
+                {{ store.data?.situation?.situation === 'former' ? t('employeeFile.formerNoContract') : t('employeeFile.noContract') }}
               </VListItemTitle>
               <template
                 v-if="contract"
@@ -359,7 +372,7 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
               </template>
             </VListItem>
             <VListItem
-              :data-test="'person-overview-access'"
+              data-test="person-overview-access"
               @click="has('access') ? emit('go', 'access') : null"
             >
               <template #prepend>

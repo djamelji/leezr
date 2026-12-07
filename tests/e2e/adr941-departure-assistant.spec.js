@@ -198,7 +198,9 @@ test('owner leaving : successor required ; blocked hand-over becomes a Platform 
   recipePhp(String.raw`<?php
     $u = \App\Core\Models\User::where('email', 'succ941@leezr-test.invalid')->first();
     \App\Core\Models\Membership::withoutGlobalScopes()->where('company_id', 5)->where('user_id', $u->id)->update(['suspended_at' => now()]);
-    \App\Core\Workforce\Employee::withoutGlobalScopes()->whereKey(13)->update(['termination_date' => now()->subDays(2)->toDateString()]);
+    // the scheduled departure's date passed : both the file's date and the scheduled departure (ADR-944 : only a scheduled departure is applied)
+    $e13 = \App\Core\Workforce\Employee::withoutGlobalScopes()->findOrFail(13); $m13 = (array) $e13->metadata; $m13['departure']['termination_date'] = now()->subDays(2)->toDateString();
+    $e13->forceFill(['termination_date' => now()->subDays(2)->toDateString(), 'metadata' => $m13])->save();
     app(\App\Modules\Workforce\Departures\DepartureService::class)->applyDue(5);`)
   const denied = await apiRequest(page, { path: '/api/nav' })
   expect(denied.status).toBe(403)

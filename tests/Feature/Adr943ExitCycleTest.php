@@ -194,6 +194,14 @@ class Adr943ExitCycleTest extends TestCase
         $this->assertSame(1016667, $this->item($this->e, 'dismissal_indemnity')['gross_cents']);
     }
 
+    /** ADR-945 — an uncovered notice without a decision is never assumed worked */
+    public function test_an_uncovered_notice_without_a_decision_is_not_computable(): void
+    {
+        $this->validateLaw(['dismissal_notice_min', 'notice_indemnity']);
+        // the departure flow already refuses an exit before the notice end without the decision ; the engine never assumes it either
+        $this->depart($this->e, ['end_kind' => 'dismissal', 'termination_date' => '2026-12-15', 'interview_at' => '2026-11-06', 'notified_at' => '2026-11-16'])->assertStatus(422);
+    }
+
     public function test_a_notice_shortened_at_the_employee_request_is_not_paid(): void
     {
         $this->validateLaw(['dismissal_notice_min', 'notice_indemnity']);
@@ -328,11 +336,15 @@ class Adr943ExitCycleTest extends TestCase
         LeaveLedger::debit(companyId: $this->co->id, employeeId: $this->e->id, leaveTypeId: $cp->id, amount: 1000, entryType: LeaveLedgerEntry::TYPE_CONSUMPTION, periodKey: '2026', correlationId: 't943r2');
         $run = $this->line($this->e, '2026-12-01', 324725, 'computed');
         $this->depart($this->e, ['end_kind' => 'resignation', 'notified_at' => '2026-12-01', 'termination_date' => '2026-12-31'])->assertOk();
+        // ADR-945 : no notice duration known for this resignation → never assumed « worked » : checked by hand, then validated
+        $this->assertSame(['to_check', 'notice_duration_unknown'], [($n = $this->item($this->e, 'notice_indemnity'))['state'], $n['justification']['manual_check']['reason']]);
+        $this->api('POST', "workforce/employees/{$this->e->id}/exit-settlement/items/notice_indemnity/validate")->assertStatus(422);
+        $this->api('POST', "workforce/employees/{$this->e->id}/exit-settlement/items/notice_indemnity/validate", ['manual_check_confirmed' => true])->assertOk();
         $base = "workforce/employees/{$this->e->id}/exit-documents";
         $this->api('POST', "$base/settlement_receipt/corrections", ['field' => 'place', 'value' => 'Lyon', 'reason' => 'Siège de la société'])->assertOk();
         $d = $this->doc($this->e, 'settlement_receipt');
         // the pre-payroll is provisional until exported, and the payment date is a fact HR states
-        $this->assertEqualsCanonicalizing(['payroll_not_exported', 'payment_date'], $d['missing']);
+        $this->assertEqualsCanonicalizing(['payroll_not_exported', 'payment_date'], $d['missing'], json_encode($d['missing']));
         $run->forceFill(['status' => 'exported'])->save();
         // ADR-944 : exported = sent to the payroll software, not a payment ; nothing to confirm before a declared payment
         $this->assertSame('exported', $this->doc($this->e, 'settlement_receipt')['payment']['status']);
@@ -375,6 +387,10 @@ class Adr943ExitCycleTest extends TestCase
         LeaveLedger::debit(companyId: $this->co->id, employeeId: $this->e->id, leaveTypeId: $cp->id, amount: 1000, entryType: LeaveLedgerEntry::TYPE_CONSUMPTION, periodKey: '2026', correlationId: 't944r2');
         $run = $this->line($this->e, '2026-12-01', 300000, 'computed');
         $this->depart($this->e, ['end_kind' => 'resignation', 'notified_at' => '2026-12-01', 'termination_date' => '2026-12-31'])->assertOk();
+        // ADR-945 : no notice duration known for this resignation → never assumed « worked » : checked by hand, then validated
+        $this->assertSame(['to_check', 'notice_duration_unknown'], [($n = $this->item($this->e, 'notice_indemnity'))['state'], $n['justification']['manual_check']['reason']]);
+        $this->api('POST', "workforce/employees/{$this->e->id}/exit-settlement/items/notice_indemnity/validate")->assertStatus(422);
+        $this->api('POST', "workforce/employees/{$this->e->id}/exit-settlement/items/notice_indemnity/validate", ['manual_check_confirmed' => true])->assertOk();
         $base = "workforce/employees/{$this->e->id}/exit-documents";
         $this->api('POST', "$base/work_certificate/corrections", ['field' => 'jobs_text', 'value' => 'Préparateur de commandes', 'reason' => 'Intitulé du contrat papier'])->assertOk();
         $this->api('POST', "$base/work_certificate/corrections", ['field' => 'place', 'value' => 'Lyon', 'reason' => 'Siège de la société'])->assertOk();
@@ -399,6 +415,10 @@ class Adr943ExitCycleTest extends TestCase
     {
         $this->validateLaw(['exit_documents']);
         $this->depart($this->e, ['end_kind' => 'resignation', 'notified_at' => '2026-12-01', 'termination_date' => '2026-12-31'])->assertOk();
+        // ADR-945 : no notice duration known for this resignation → never assumed « worked » : checked by hand, then validated
+        $this->assertSame(['to_check', 'notice_duration_unknown'], [($n = $this->item($this->e, 'notice_indemnity'))['state'], $n['justification']['manual_check']['reason']]);
+        $this->api('POST', "workforce/employees/{$this->e->id}/exit-settlement/items/notice_indemnity/validate")->assertStatus(422);
+        $this->api('POST', "workforce/employees/{$this->e->id}/exit-settlement/items/notice_indemnity/validate", ['manual_check_confirmed' => true])->assertOk();
         $base = "workforce/employees/{$this->e->id}/exit-documents";
         foreach (['jobs_text' => 'Préparateur de commandes du 1 mai 2014 au 31 décembre 2026', 'place' => 'Lyon'] as $f => $v) {
             $this->api('POST', "$base/unemployment_certificate/corrections", ['field' => $f, 'value' => $v, 'reason' => 'Donnée du dossier papier'])->assertOk();

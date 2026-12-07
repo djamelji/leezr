@@ -422,8 +422,15 @@ final class ExitSettlementEngine
         $requester = $c['in']['notice_requester'] ?? null;
         $j = ['rule' => self::ruleRef($rule), 'decision' => $decision, 'notice_end' => $requiredEnd, 'last_day' => $c['date'], 'notice' => $c['dep']['notice'] ?? null,
             'requester' => $requester['value'] ?? null, 'requester_input' => self::trace($requester)];
-        if (! $requiredEnd || $requiredEnd <= $c['date'] || $decision === null) {
+        // ADR-945 : nothing is assumed — an unknown notice duration is checked by hand ; an uncovered notice needs the decision
+        if (! $requiredEnd) {
+            return self::item('notice_indemnity', 0, 'to_check', $j + ['reason' => 'notice_unknown', 'manual_check' => ['reason' => 'notice_duration_unknown']], self::origin($rule, 'departure'), []);
+        }
+        if ($requiredEnd <= $c['date']) {
             return self::item('notice_indemnity', 0, 'not_due', $j + ['reason' => 'notice_worked'], self::origin($rule, 'departure'), []); // the notice is worked : nothing to compensate
+        }
+        if ($decision === null) {
+            return self::item('notice_indemnity', null, 'not_computable', $j, self::origin($rule, 'departure'), ['notice_decision']);
         }
         if ($decision === 'gross_misconduct') {
             return self::item('notice_indemnity', 0, 'not_due', $j + ['reason' => 'gross_misconduct'], self::origin($rule, 'departure'), []);
@@ -491,7 +498,7 @@ final class ExitSettlementEngine
     // the validated tenth (L3141-24) applied to the notice indemnity, shown apart so it is never mixed with the other leave ──
     private static function noticePaidLeave(array $c, array $notice): ?array
     {
-        if (($notice['gross_cents'] ?? 0) <= 0 && $notice['state'] !== 'not_computable' && $notice['state'] !== 'to_check') {
+        if (($notice['gross_cents'] ?? null) === 0 || (($notice['gross_cents'] ?? 0) <= 0 && $notice['state'] !== 'not_computable' && $notice['state'] !== 'to_check')) {
             return null; // nothing compensated, nothing earned on it
         }
         $leave = CountingRules::read($c['company'], $c['contract'], $c['date'], 'paid_leave_indemnity');

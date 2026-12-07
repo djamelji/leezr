@@ -1996,7 +1996,8 @@
     "absence": {
       "full": "Absent",
       "partial": "Partial absence"
-    }
+    },
+    "formerNoContract": "Contract ended (former employee)"
   },
   "companyBilling": {
     "title": "Billing",
@@ -5353,7 +5354,8 @@
         "leave": "{n} leave request(s) running past the last day: to regularise.",
         "timesheets": "{n} timesheet(s) not approved yet.",
         "punches": "{n} open time punch(es).",
-        "shiftsWillCancel": "{n} shift(s) after the last day will be cancelled at the exit date."
+        "shiftsWillCancel": "{n} shift(s) after the last day will be cancelled at the exit date.",
+        "timeAfter": "{n} time entry(ies) recorded after the exit date — to regularise"
       },
       "ownerSuccessor": "New owner",
       "ownerSuccessorHint": "This person owns the company: ownership goes to this member the day after the last day.",
@@ -17875,7 +17877,8 @@
       "suspensions_in_amount": "Suspension periods: count them or not in the seniority of the amount",
       "compensatory_rest_taken_minutes": "Compensatory rest already taken: to state",
       "hourly_rate": "Hourly rate to value the rest",
-      "notice_indemnity": "Notice indemnity not computed"
+      "notice_indemnity": "Notice indemnity not computed",
+      "notice_decision": "Decision on the unworked notice to state in the departure (waived by the employer, agreement, gross misconduct)"
     },
     "rule": {
       "dismissal_indemnity_legal": "legal dismissal indemnity",
@@ -17917,7 +17920,8 @@
       "early_end_employee_misconduct_force_majeure": "early end (employee, gross misconduct, force majeure)",
       "employee_request": "Waiver requested by the employee: not paid",
       "no_rest_earned": "No rest earned beyond the quota",
-      "rest_taken": "Rest fully taken"
+      "rest_taken": "Rest fully taken",
+      "notice_unknown": "Notice duration unknown (no validated rule): manual verification"
     },
     "exception": {
       "none": "No exception",
