@@ -2,6 +2,8 @@
 
 État : **prêt à promouvoir, en attente de GO**. Aucun push `main`, aucun déploiement PROD, aucune validation juridique.
 
+Release figée : tag local `release-946-rc` (non poussé) sur `2156ed16` = 33 commits de code (jusqu'à `7a8a1d78`) + 1 commit de documentation, au-dessus de `main` `f9cbf511`. `.github/`, `deploy/`, `scripts/`, `composer.lock`, `package.json` et `pnpm-lock.yaml` identiques à `main` : la promotion ne change ni le pipeline ni les dépendances.
+
 | | DEV (`7a8a1d78`) | PROD (`f9cbf511`, déployé le 05/12) |
 |---|---|---|
 | Commits à promouvoir | — | 33 (`main..dev`) |
@@ -18,8 +20,8 @@ Accès concernés : les deux comptes du panneau ISPConfig et la boîte d'envoi P
 
 Après rotation :
 1. Mettre à jour le mot de passe de la boîte dans Platform › E-mail › Réglages, **sur DEV et sur PROD** (stocké chiffré ; rien à changer dans `.env`).
-2. DEV : `bash docs/bmad/release-946/dev-smtp-check.sh` → attendu `smtp: OK` et `failed=0`. Référence avant rotation (07/12) : `smtp: OK`.
-3. PROD : Platform › E-mail › Réglages › « Tester la connexion » (poignée de main SMTP authentifiée, aucun message envoyé), puis « Tester l'IMAP » si la boîte de réception est utilisée. L'accès Platform PROD se rouvre par « mot de passe oublié » (ADR-934.9).
+2. DEV : `bash docs/bmad/release-946/dev-smtp-check.sh` → attendu `smtp: OK`, `failed=0` (référence avant rotation, 07/12 : OK). Puis envoi réel : `… --send <adresse autorisée>` → `message_id` et statut du journal ; vérifier la réception et SPF / DKIM / DMARC (« Afficher l'original »). Une adresse hors liste d'autorisation est refusée avant tout envoi (testé).
+3. PROD : Platform › E-mail › Réglages › « Tester la connexion » (poignée de main SMTP authentifiée, aucun message), puis Platform › E-mail › Santé › « Envoyer un test » vers ton adresse (envoi réel, journalisé), puis « Tester l'IMAP » si la boîte de réception est utilisée. L'accès Platform PROD se rouvre par « mot de passe oublié » (ADR-934.9).
 4. ISPConfig : connexion au panneau avec chacun des deux comptes.
 5. Supprimer ensuite le fichier temporaire de l'ancienne session (chemin donné dans le rapport ADR-946).
 
@@ -74,16 +76,24 @@ Importations contrôlées, après le déploiement, chacune sur GO distinct :
 - règles du Code du travail : Platform › Marchés › France › Règles › Import — simulation obligatoire, sélection des 7 règles, sauvegarde JSON des versions, import « à revoir » uniquement ; l'opérateur qui importe ne pourra pas relire.
 
 Retour arrière :
-- code : `deploy/rollback.sh <app_path>` (bascule du lien vers la release précédente ; ne touche ni la base ni `.env`) ;
+- code : `deploy/rollback.sh <app_path> 20261205231517_f9cbf51` — **toujours avec la cible explicite** : sans cible, le script prend la release la plus récente autre que `current` ; le dossier PROD contient aussi `20261205230611_2d6c06b` (déploiement échoué du 05/12, à purger par l'administrateur). Bascule du lien seulement ; ne touche ni la base ni `.env` ;
 - base : les 5 migrations sont additives — l'ancien code les ignore ; en dernier recours, restauration de la sauvegarde vérifiée de l'étape 3 (`shared/backups`) ;
 - imports : sauvegarde propre à chaque import (§5).
 
 Contrôles après déploiement :
-- `/up` 200, journal de déploiement sans erreur, rapport `system-sync-*.json` (conflits signalés à comparer au rapport du 05/12 ; aucune valeur administrée réécrite) ;
+- `/up` 200 ; journal : `PREFLIGHT OK`, `Backup vérifié: pre-deploy_…` (référence 05/12 : 6.2M), 5 migrations `DONE` ; `system:sync` : les **7 conflits connus** du 05/12 (3 `jobdomains:logistique`, 2 `notification_topics:billing.payment_received`, 2 `field_definitions` work_schedule / work_mode) et **aucun nouveau** ;
 - `migrate:status` : 0 en attente ; 3 modèles de sortie présents ; 0 règle validée ; 0 relecteur ;
 - connexion Platform, « Tester la connexion » SMTP (§1) ;
 - une fiche salarié, la liste des anciens collaborateurs, l'écran de départ en lecture ; aucune écriture de données métier par l'opérateur ;
 - files : 0 job échoué après 15 minutes.
+
+## Contrôles préalables non destructifs (07/12, GO)
+
+- **Répétition sur une réplique locale de l'état PROD** (code `main`, base neuve : 382 migrations + `system:sync`, aucun conflit) : `migrate --pretend` du code `dev` = 19 instructions, uniquement créations / ajouts (aucun `DELETE`, `UPDATE`, `DROP`) ; migration réelle 5 × `DONE` (≈ 240 ms) ; `system:sync` sans conflit ; le reçu pour solde reçoit le paragraphe conditionnel d'ADR-944, les deux autres modèles inchangés ; rejeu : rien à migrer, aucun conflit (idempotent). Réplique supprimée ensuite.
+- **Retour arrière répété** : le code `main` sur le schéma migré démarre, `/up` 200, API protégée 401, 1 181 routes, rien à migrer — l'ancien code ignore les nouvelles tables.
+- **Sauvegardes du pipeline** : DEV — une sauvegarde vérifiée par déploiement (≈ 4 Mo, propriétaire root, illisible par le compte web : protégée), rétention 10 ; PROD — dernier déploiement : `PREFLIGHT OK` puis `Backup vérifié` (6.2M) avant migration. Le contenu des sauvegardes PROD n'est pas lisible depuis DEV (attendu).
+- **Releases disponibles pour retour arrière** : PROD `f9cbf51` (courante), `2d6c06b` (échouée, à ne jamais cibler), `7d49e78`.
+- Non vérifiable sans accès PROD : l'état des données PROD depuis le 05/12 (lecture seule faite en ADR-934.11) — le pipeline le contrôle lui-même (preflight + sauvegarde vérifiée) avant toute migration.
 
 ## Reste à décider par toi
 1. Rotation des trois accès, puis contrôles §1.
