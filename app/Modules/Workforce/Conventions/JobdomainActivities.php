@@ -98,7 +98,8 @@ final class JobdomainActivities
                 'candidates' => $kept->all(), 'minor' => $minor->all(),
                 'excluded_by' => $cites->filter(fn ($c) => ($c->activity_criteria['official']['codes'][$code]['mention'] ?? null) === 'excluded')->map(fn ($c) => ['id' => $c->id, 'idcc' => $c->idcc, 'name' => $c->short_name])->values()->all(),
                 'dominant' => $top ? ['id' => $top['id'], 'idcc' => $top['idcc'], 'share' => $top['share']] : null,
-                'ambiguous' => ($top !== null && ($top['share'] < 0.8 || $observed->count() > 1)) || $citing > 1];
+                'ambiguous' => ($top !== null && ($top['share'] < 0.8 || $observed->count() > 1)) || $citing > 1,
+                'observed_ambiguous' => $top !== null && ($top['share'] < 0.8 || $observed->count() > 1)];
         })->values();
 
         // ADR-938 — the Platform decisions and the managed candidates (same engine as the companies) for each activity :
@@ -117,8 +118,12 @@ final class JobdomainActivities
                 }
             }
 
+            // ADR-946 — ambiguity is read AFTER the Platform exclusions (an excluded convention no longer competes), as for the companies
+            $ambiguous = $r['observed_ambiguous'] || $candidates->filter(fn ($c) => isset($c['official']))->count() > 1 || $m['ambiguous'];
+            unset($r['observed_ambiguous']);
+
             return array_merge($r, ['candidates' => $candidates->values()->all(), 'excluded' => array_map(fn ($e) => array_intersect_key($e, array_flip(['id', 'idcc', 'name', 'reason', 'justification', 'associations', 'official_exclusion'])), $m['excluded']),
-                'managed_order' => array_column($m['candidates'], 'id'), 'stale' => $m['stale'], 'ambiguous' => $r['ambiguous'] || $m['ambiguous']]);
+                'managed_order' => array_column($m['candidates'], 'id'), 'stale' => $m['stale'], 'ambiguous' => $ambiguous]);
         });
 
         // the trade's main conventions : dominant on most of its own codes ; failing observations, those its official scope cites

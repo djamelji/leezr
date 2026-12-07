@@ -40,7 +40,11 @@ const rules = computed(() => (data.value?.rules || [])
   .filter(r => !toReviewOnly.value || (r.versions || []).some(v => v.review_status !== 'validated')))
 
 const inForce = r => r.versions.find(v => v.id === r.in_force_id)
-const show = v => Object.entries(v || {}).map(([k, x]) => `${k}: ${Array.isArray(x) ? x.join(', ') : x}`).join(' · ')
+
+// ADR-946 — the legal trace of an imported version (`_legal`) is shown apart, never flattened into the value
+const show = v => Object.entries(v || {}).filter(([k]) => !k.startsWith('_')).map(([k, x]) => `${k}: ${fmt(x)}`).join(' · ')
+const legalOf = v => v?.value?._legal || null
+const fmt = x => Array.isArray(x) ? x.map(fmt).join(', ') : (x && typeof x === 'object' ? `(${show(x)})` : x)
 const tone = s => ({ in_force: 'success', scheduled: 'info', past: 'secondary' })[s]
 
 // C1 (ADR-907) — statut de revue juridique, mode d'articulation (null = comportement historique codé), portée
@@ -78,6 +82,7 @@ const body = () => ({ domain: form.value.domain, rule_key: form.value.rule_key, 
 
 // legal review (designated reviewer only ; never the author nor the publisher)
 const reviewFor = ref(null)
+const reviewScope = computed(() => (data.value?.rules || []).find(r => (r.versions || []).some(v => v.id === reviewFor.value?.id))?.scope)
 const reviewForm = ref({ decision: 'validated', note: '', source_checked: false })
 const canReviewVersion = v => data.value?.can_legal_review && v.proposed_by !== myId.value && v.validated_by !== myId.value
 async function submitReview() {
@@ -409,13 +414,72 @@ async function decide(p, action, payload = {}) {
     <!-- C1 — legal review by a designated reviewer -->
     <VDialog
       :model-value="!!reviewFor"
-      max-width="520"
+      :max-width="legalOf(reviewFor) ? 760 : 520"
+      scrollable
       @update:model-value="v => !v && (reviewFor = null)"
     >
       <VCard :title="t('marketRules.legalReviewTitle')">
         <VCardText class="d-flex flex-column gap-3">
           <div class="text-body-2">
             <code>{{ reviewFor?.id }}</code> · {{ show(reviewFor?.value) }} · {{ reviewFor?.reference }}
+          </div>
+          <div
+            class="text-body-2 text-medium-emphasis"
+            data-test="market-rule-review-context"
+          >
+            {{ t('marketRules.from', { date: reviewFor?.effective_from }) }}<span v-if="reviewFor?.effective_until"> → {{ reviewFor.effective_until }}</span>
+            · {{ t('marketRules.reviewScope', { scope: reviewScope || 'national' }) }}
+            <span v-if="reviewFor?.proposed_by_name"> · {{ t(reviewFor.imported ? 'marketRules.importedBy' : 'marketRules.proposedBy', { who: reviewFor.proposed_by_name }) }}</span>
+          </div>
+          <!-- ADR-946 — what the reviewer checks against : official articles, version dates, excerpts, conditions, exceptions, controls -->
+          <div
+            v-if="legalOf(reviewFor)"
+            class="d-flex flex-column gap-2"
+            data-test="market-rule-review-sources"
+          >
+            <div class="text-subtitle-2">
+              {{ t('marketRules.sourcesTitle', { source: legalOf(reviewFor).source }) }}
+            </div>
+            <VAlert
+              v-for="a in legalOf(reviewFor).articles || []"
+              :key="a.num"
+              variant="tonal"
+              color="secondary"
+              density="compact"
+              :data-test="`market-rule-review-article-${a.num}`"
+            >
+              <div class="text-body-2 font-weight-medium">
+                {{ t('marketRules.article', { num: a.num, date: a.version_date || '—' }) }}
+                <a
+                  v-if="a.legifrance_url || a.url"
+                  :href="a.legifrance_url || a.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="ms-2"
+                >{{ t('marketRules.openSource') }}</a>
+              </div>
+              <div
+                v-if="a.excerpt"
+                class="text-body-2 mt-1"
+              >
+                « {{ a.excerpt }} »
+              </div>
+            </VAlert>
+            <div
+              v-for="k in ['conditions', 'exceptions', 'controls']"
+              :key="k"
+              class="text-body-2"
+              :data-test="`market-rule-review-${k}`"
+            >
+              <span class="font-weight-medium">{{ t(`marketRules.legal.${k}`) }} :</span>
+              {{ (legalOf(reviewFor)[k] || []).length ? fmt(legalOf(reviewFor)[k]) : t('marketRules.legal.none') }}
+            </div>
+            <div
+              v-if="legalOf(reviewFor).unit"
+              class="text-body-2"
+            >
+              <span class="font-weight-medium">{{ t('marketRules.legal.unit') }} :</span> {{ legalOf(reviewFor).unit }}
+            </div>
           </div>
           <VRadioGroup
             v-model="reviewForm.decision"

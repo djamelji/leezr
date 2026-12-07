@@ -110,5 +110,9 @@ class WfR3AbsenceFilesTest extends TestCase
         $this->api()->postJson("/api/workforce/employees/{$e->id}/workday/absence", ['date' => '2026-12-08', 'leave_type_id' => $sick->id, 'reason' => 'Malade'])->assertCreated();
         $b = collect($this->api()->getJson('/api/workforce/leaves/balances?year=2026')->assertOk()->json('data'));
         $this->assertNull($b->firstWhere('leave_type_id', $sick->id), 'a type without counter never reads « −1 available »');
+        // ADR-946 — nor on the person's own balances (the carried-over fallback re-added it from the ledger)
+        $this->assertTrue(\App\Core\Workforce\LeaveLedgerEntry::withoutGlobalScopes()->where('employee_id', $e->id)->where('leave_type_id', $sick->id)->exists(), 'the day taken stays in the ledger');
+        $own = collect($this->api()->getJson("/api/workforce/employees/{$e->id}/leave-balances?year=2026")->assertOk()->json());
+        $this->assertNull($own->firstWhere('leave_type_id', $sick->id), 'never « −1 j disponibles » on the file');
     }
 }

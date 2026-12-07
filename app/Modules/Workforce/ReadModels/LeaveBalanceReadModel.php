@@ -50,7 +50,11 @@ class LeaveBalanceReadModel
         // a type with a balance left from a previous year but no movement this year is still shown (usable)
         $known = $caches->pluck('leave_type_id')->all();
         $others = \App\Core\Workforce\LeaveLedgerEntry::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
-            ->whereNotIn('leave_type_id', $known ?: [0])->distinct()->pluck('leave_type_id');
+            ->whereNotIn('leave_type_id', $known ?: [0])
+            // ADR-946 — the same rule as above : a type WITHOUT balance (unpaid, sickness…) is never a carried-over counter ;
+            // its taken days are ledger movements, not a negative « available » (it read « −1 j disponibles »)
+            ->whereHas('leaveType', fn ($q) => $q->withoutGlobalScopes()->where('accrual_mode', '!=', \App\Core\Workforce\LeaveType::ACCRUAL_NONE))
+            ->distinct()->pluck('leave_type_id');
         foreach ($others as $typeId) {
             $usable = (int) ($cumulative((int) $typeId)['available'] ?? 0);
             if ($usable === 0) {

@@ -28,6 +28,19 @@ final class RuleLegalReviewService
         return PlatformUser::query()->whereHas('roles.permissions', fn ($q) => $q->where('key', self::PERMISSION))->count();
     }
 
+    /**
+     * ADR-946 — the operator who imported each version from an official source (audit of the import ; null when run from the CLI).
+     *
+     * @return array<int, int>
+     */
+    public static function importers(array $versionIds): array
+    {
+        return \App\Core\Audit\PlatformAuditLog::query()->where('action', 'market_rule.version_published')->where('target_type', 'market_rule_set')
+            ->whereIn('target_id', array_map('strval', $versionIds))->whereNotNull('actor_id')->get(['target_id', 'actor_id', 'metadata'])
+            ->filter(fn ($l) => ($l->metadata['origin'] ?? null) === 'official_source')
+            ->mapWithKeys(fn ($l) => [(int) $l->target_id => (int) $l->actor_id])->all();
+    }
+
     public static function canReview(?PlatformUser $user): bool
     {
         return (bool) $user?->holdsExplicitly(self::PERMISSION);
@@ -38,7 +51,8 @@ final class RuleLegalReviewService
         return DB::transaction(function () use ($user, $marketKey, $versionId, $data) {
             $row = MarketRuleSet::query()->withoutGlobalScope(MarketRuleSet::SCOPE_GUARD)->where('market_key', $marketKey)->whereKey($versionId)->lockForUpdate()->firstOrFail();
             $origin = Schema::hasTable('market_rule_proposals') ? MarketRuleProposal::query()->where('market_rule_set_id', $row->id)->first() : null;
-            $this->assertReviewer($user, array_filter([$origin?->proposed_by, $origin?->decided_by]));
+            // ADR-946 : a version imported from the official source has no proposal — the operator who ran the import is its author
+            $this->assertReviewer($user, array_filter([$origin?->proposed_by, $origin?->decided_by, self::importers([$row->id])[$row->id] ?? null]));
             $before = $row->effectiveReviewStatus();
             $this->apply($row, $user, $data);
             app(AuditLogger::class)->logPlatform('market_rule.legal_review', 'market_rule_set', (string) $row->id, ['diffBefore' => ['review_status' => $before],

@@ -34,16 +34,18 @@ class MarketRulesController
         // ADR-934 — the trail of the legal decisions of each version (who, when, decision, note, source attested)
         $trail = \App\Core\Audit\PlatformAuditLog::query()->where('action', 'market_rule.legal_review')->where('target_type', 'market_rule_set')
             ->whereIn('target_id', $rows->pluck('id')->map(fn ($id) => (string) $id))->orderBy('id')->get(['target_id', 'actor_id', 'diff_after', 'metadata', 'created_at'])->groupBy('target_id');
-        $names = self::names($origin->pluck('proposed_by')->merge($origin->pluck('decided_by'))->merge($rows->pluck('legal_reviewed_by'))->merge($trail->flatten()->pluck('actor_id'))->filter()->unique()->all());
+        $imported = RuleLegalReviewService::importers($rows->pluck('id')->all()); // ADR-946 : the importer is the author of an imported version
+        $names = self::names($origin->pluck('proposed_by')->merge($origin->pluck('decided_by'))->merge($rows->pluck('legal_reviewed_by'))->merge($trail->flatten()->pluck('actor_id'))->merge(array_values($imported))->filter()->unique()->all());
 
-        return response()->json(['rules' => $rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key.'|'.$r->scope)->map(function ($versions) use ($today, $origin, $names, $trail) {
+        return response()->json(['rules' => $rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key.'|'.$r->scope)->map(function ($versions) use ($today, $origin, $names, $trail, $imported) {
             $inForce = $versions->first(fn ($v) => $v->effective_from->toDateString() <= $today && (! $v->effective_until || $v->effective_until->toDateString() >= $today));
 
             return ['domain' => $versions->first()->domain, 'rule_key' => $versions->first()->rule_key, 'scope' => $versions->first()->scope, 'in_force_id' => $inForce?->id,
                 'versions' => $versions->map(fn ($v) => ['id' => $v->id, 'value' => $v->value, 'effective_from' => $v->effective_from->toDateString(),
                     'effective_until' => $v->effective_until?->toDateString(), 'source' => $v->source, 'reference' => $v->reference,
-                    'proposed_by' => ($o = $origin->get($v->id))?->proposed_by, 'validated_by' => $o?->decided_by,
-                    'proposed_by_name' => $o ? ($names[$o->proposed_by] ?? null) : null, 'validated_by_name' => $o ? ($names[$o->decided_by] ?? null) : null,
+                    'proposed_by' => ($o = $origin->get($v->id))?->proposed_by ?? ($imported[$v->id] ?? null), 'validated_by' => $o?->decided_by,
+                    'proposed_by_name' => $o ? ($names[$o->proposed_by] ?? null) : (isset($imported[$v->id]) ? ($names[$imported[$v->id]] ?? null) : null),
+                    'validated_by_name' => $o ? ($names[$o->decided_by] ?? null) : null, 'imported' => ! $o && isset($imported[$v->id]),
                     // C1 — articulation (null = historical behaviour coded in the engine), review status and legal trace
                     'articulation' => $v->articulation, 'review_status' => $v->effectiveReviewStatus(),
                     'legal_reviewed_by_name' => $v->legal_reviewed_by ? ($names[$v->legal_reviewed_by] ?? null) : null,

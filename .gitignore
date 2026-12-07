@@ -78,3 +78,8 @@ resources/js/plugins/iconify/icons.css
 /blob-report/
 /playwright/.cache/
 .claude/settings.local.json
+
+# ADR-946 — secret files never committed
+*.secret
+*credentials*.txt
+ops*.key

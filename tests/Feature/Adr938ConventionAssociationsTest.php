@@ -132,6 +132,20 @@ class Adr938ConventionAssociationsTest extends TestCase
         $this->assertEqualsCanonicalizing(['16', '44', '1880'], $this->idcc($this->discover(null)), 'trade activities when the company has no code');
     }
 
+    /** ADR-946 — (DEV recipe) once the Platform excludes the narrow scope, the activity is no longer « ambiguous » on Platform either */
+    public function test_an_excluded_convention_no_longer_makes_the_activity_ambiguous_on_platform(): void
+    {
+        $this->cc['7004'] = $this->conv('7004', 'Coopératives agricoles laitières', ['49.41B' => []]);
+        $op = $this->operator();
+        $row = fn () => collect($this->actingAs($op, 'platform')->getJson("/api/platform/jobdomains/{$this->jd->id}/activities")->assertOk()->json('codes'))->firstWhere('code', '49.41B');
+        $this->assertTrue($row()['ambiguous'], 'two official scopes');
+        $this->actingAs($op, 'platform')->postJson("/api/platform/jobdomains/{$this->jd->id}/conventions/associations", ['market_key' => 'FR', 'activity_code' => '49.41B',
+            'convention_collective_id' => $this->cc['7004']->id, 'decision' => 'exclude', 'justification' => 'Coopératives laitières : hors logistique pour compte de tiers'])->assertCreated();
+        $this->assertSame(['16'], array_column($row()['candidates'], 'idcc'));
+        $this->assertFalse($row()['ambiguous'], 'the excluded convention no longer competes');
+        $this->assertFalse($this->discover('49.41B')['ambiguous'], 'same reading as the companies');
+    }
+
     public function test_platform_excludes_and_includes_with_a_justification_and_decisions_go_stale(): void
     {
         $op = $this->operator();

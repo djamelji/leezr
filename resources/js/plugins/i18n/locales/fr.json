@@ -15373,7 +15373,20 @@
       "validated": "validée"
     },
     "toReviewOnly": "À revoir uniquement",
-    "search": "Rechercher une règle"
+    "search": "Rechercher une règle",
+    "reviewScope": "portée : {scope}",
+    "importedBy": "importée par {who}",
+    "proposedBy": "proposée par {who}",
+    "sourcesTitle": "Sources officielles ({source})",
+    "article": "Article {num} · version du {date}",
+    "openSource": "Ouvrir le texte officiel",
+    "legal": {
+      "conditions": "Conditions",
+      "exceptions": "Exceptions",
+      "controls": "Contrôles",
+      "unit": "Unité",
+      "none": "aucune"
+    }
   },
   "outbox": {
     "title": "Bus d'événements",

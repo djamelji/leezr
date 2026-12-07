@@ -66,4 +66,32 @@ class Adr945LawImportTest extends TestCase
         $this->assertDatabaseHas('platform_audit_logs', ['action' => 'market_law.imported']);
         $this->assertSame(2, ConventionSyncRun::where('source', 'law')->where('status', 'simulated')->count());
     }
+
+    /** ADR-946 — the operator who imported a version is its author : never its legal reviewer (separation kept) */
+    public function test_the_importer_never_reviews_an_imported_version_and_the_reviewer_sees_its_sources(): void
+    {
+        Storage::fake('local');
+        $this->presenceCompany();
+        $op = $this->operator(['manage_markets', 'review_market_rules_legal'], 'importer946');
+        $reviewer = $this->operator(['view_markets', 'review_market_rules_legal'], 'reviewer946');
+        $base = '/api/platform/markets/FR/law-import';
+        $sim = $this->actingAs($op, 'platform')->postJson("$base/simulate")->assertOk()->json('run');
+        $this->actingAs($op, 'platform')->postJson($base, ['simulation_run_id' => $sim['id'], 'rules' => ['notice_indemnity']])->assertOk();
+        $row = MarketRuleSet::where('market_key', 'FR')->where('rule_key', 'notice_indemnity')->firstOrFail();
+
+        $v = collect($this->actingAs($reviewer, 'platform')->getJson('/api/platform/markets/FR/rules')->assertOk()->json('rules'))
+            ->flatMap(fn ($r) => $r['versions'])->firstWhere('id', $row->id);
+        $this->assertTrue($v['imported']);
+        $this->assertSame($op->id, $v['proposed_by'], 'the importer is shown as the author');
+        $this->assertNotEmpty($v['value']['_legal']['articles'], 'the official articles are given to the reviewer');
+        $this->assertArrayHasKey('exceptions', $v['value']['_legal']);
+        $this->assertNotNull($v['effective_from']);
+
+        $body = ['decision' => 'validated', 'note' => 'Checked against the official article.', 'source_checked' => true];
+        $url = "/api/platform/markets/FR/rules/versions/{$row->id}/legal-review";
+        $this->actingAs($op, 'platform')->postJson($url, $body)->assertForbidden();
+        $this->assertSame(RuleReviewStatus::TO_REVIEW, $row->fresh()->effectiveReviewStatus(), 'the importer cannot validate its own import');
+        $this->actingAs($reviewer, 'platform')->postJson($url, $body)->assertOk();
+        $this->assertSame(RuleReviewStatus::VALIDATED, $row->fresh()->effectiveReviewStatus());
+    }
 }

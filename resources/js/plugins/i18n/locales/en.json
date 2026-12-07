@@ -15352,7 +15352,20 @@
       "validated": "validated"
     },
     "toReviewOnly": "To review only",
-    "search": "Search a rule"
+    "search": "Search a rule",
+    "reviewScope": "scope: {scope}",
+    "importedBy": "imported by {who}",
+    "proposedBy": "proposed by {who}",
+    "sourcesTitle": "Official sources ({source})",
+    "article": "Article {num} · version of {date}",
+    "openSource": "Open the official text",
+    "legal": {
+      "conditions": "Conditions",
+      "exceptions": "Exceptions",
+      "controls": "Controls",
+      "unit": "Unit",
+      "none": "none"
+    }
   },
   "outbox": {
     "title": "Event bus",
