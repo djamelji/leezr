@@ -65,14 +65,20 @@ class MarketLawImportController
     public function import(Request $request, string $marketKey, MarketLawSync $sync): JsonResponse
     {
         abort_unless(config('conventions.law.extractors.'.$marketKey), 404);
-        $simId = (int) $request->validate(['simulation_run_id' => ['required', 'integer']])['simulation_run_id'];
+        $d = $request->validate(['simulation_run_id' => ['required', 'integer'], 'rules' => ['nullable', 'array', 'max:100'], 'rules.*' => ['string', 'max:80']]);
+        $simId = (int) $d['simulation_run_id'];
         $source = $this->source($marketKey);
         $sim = ConventionSyncRun::query()->where('source', 'law')->where('market_key', $marketKey)->whereKey($simId)->first();
         $since = $sim ? ConventionSyncRun::query()->where('source', 'law')->where('market_key', $marketKey)->where('id', '>', $sim->id)->where('status', 'succeeded')->exists() : true;
         if (! $sim || $sim->status !== 'simulated' || ($sim->stats['source'] ?? null) !== $source->name() || $sim->created_at->lt(now()->subHour()) || $since) {
             throw ValidationException::withMessages(['simulation_run_id' => [__('market_rules.law_simulation_required')]]);
         }
-        $run = $sync->run($marketKey, $source, false, $request->user('platform')?->id);
+        // ADR-945 : only rules the simulation covered ; a selection imports those alone
+        $only = ! empty($d['rules']) ? array_values(array_intersect($d['rules'], array_keys((array) ($sim->stats['rules'] ?? [])))) : null;
+        if ($only === []) {
+            throw ValidationException::withMessages(['rules' => ['Unknown rules.']]);
+        }
+        $run = $sync->run($marketKey, $source, false, $request->user('platform')?->id, $only);
         app(AuditLogger::class)->logPlatform('market_law.imported', 'market', $marketKey, ['metadata' => ['run' => $run->id, 'simulation' => $sim->id,
             'counts' => $run->stats['counts'] ?? null, 'backup' => $run->stats['backup']['path'] ?? null]]);
 

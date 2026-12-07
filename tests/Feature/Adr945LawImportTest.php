@@ -49,7 +49,9 @@ class Adr945LawImportTest extends TestCase
         $this->assertSame('to_create', collect($sim['rules'])->firstWhere('rule_key', 'exit_documents')['outcome']);
         $this->assertSame(0, MarketRuleSet::where('market_key', 'FR')->whereIn('rule_key', $exit)->count(), 'a simulation writes nothing');
 
-        $run = $this->actingAs($op, 'platform')->postJson($base, ['simulation_run_id' => $sim['id']])->assertOk()->json('run');
+        $run = $this->actingAs($op, 'platform')->postJson($base, ['simulation_run_id' => $sim['id'], 'rules' => $exit])->assertOk()->json('run');
+        $this->assertEqualsCanonicalizing($exit, array_column($run['rules'], 'rule_key'), 'only the selection');
+        $this->assertSame(0, MarketRuleSet::where('market_key', 'FR')->where('rule_key', 'night_work_window')->count(), 'a rule not selected is not imported');
         $this->assertSame('succeeded', $run['status']);
         Storage::disk('local')->assertExists($run['backup']['path']);
         $rows = MarketRuleSet::where('market_key', 'FR')->whereIn('rule_key', $exit)->get();
@@ -60,6 +62,7 @@ class Adr945LawImportTest extends TestCase
         $this->actingAs($op, 'platform')->postJson($base, ['simulation_run_id' => $sim['id']])->assertStatus(422);
         $sim2 = $this->actingAs($op, 'platform')->postJson("$base/simulate")->assertOk()->json('run');
         $this->assertSame('confirmed', collect($sim2['rules'])->firstWhere('rule_key', 'exit_documents')['outcome']);
+        $this->assertSame('to_create', collect($sim2['rules'])->firstWhere('rule_key', 'night_work_window')['outcome']);
         $this->assertDatabaseHas('platform_audit_logs', ['action' => 'market_law.imported']);
         $this->assertSame(2, ConventionSyncRun::where('source', 'law')->where('status', 'simulated')->count());
     }

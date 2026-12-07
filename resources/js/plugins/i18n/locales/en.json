@@ -18125,7 +18125,7 @@
     "title": "Labour code — rule proposals",
     "hint": "Source: {source}. Rules extracted from the official articles are imported « to review »; only the designated legal reviewer validates them, one by one, in the list below.",
     "simulate": "Simulate",
-    "import": "Import the proposals",
+    "import": "Import the selection ({n})",
     "never": "No legal validation, no amount applied: the engines read validated rules only.",
     "backup": "backup of {rows} versions: {path}",
     "last": {
@@ -18150,6 +18150,7 @@
     "done": {
       "simulate": "Simulation done",
       "import": "Proposals imported (to review)"
-    }
+    },
+    "select": "Click the rules to import after the simulation."
   }
 }

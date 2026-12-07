@@ -11,6 +11,9 @@ const { t, te } = useI18n()
 const { toast } = useAppToast()
 const data = ref(null)
 const busy = ref('')
+const selected = ref([]) // ADR-945 : the rules to import (empty = none chosen yet)
+const importable = r => ['to_create', 'to_add_version'].includes(r.outcome)
+const toggle = k => { selected.value = selected.value.includes(k) ? selected.value.filter(x => x !== k) : [...selected.value, k] }
 const last = computed(() => data.value?.runs?.[0] || null)
 const simulation = computed(() => (last.value?.status === 'simulated' ? last.value : null))
 const outcome = k => (te(`marketLaw.outcome.${k}`) ? t(`marketLaw.outcome.${k}`) : k)
@@ -24,7 +27,8 @@ async function run(kind) {
   busy.value = kind
   try {
     await $platformApi(kind === 'simulate' ? `/markets/${props.marketKey}/law-import/simulate` : `/markets/${props.marketKey}/law-import`,
-      { method: 'POST', body: kind === 'import' ? { simulation_run_id: simulation.value.id } : {} })
+      { method: 'POST', body: kind === 'import' ? { simulation_run_id: simulation.value.id, rules: selected.value } : {} })
+    selected.value = []
     toast(t(`marketLaw.done.${kind}`), 'success')
     await load()
     if (kind === 'import') emit('imported')
@@ -66,7 +70,10 @@ onMounted(load)
           size="small"
           label
           :color="OUTCOME_COLOR[r.outcome] || 'default'"
+          :variant="simulation && importable(r) && selected.includes(r.rule_key) ? 'flat' : 'tonal'"
+          :prepend-icon="simulation && importable(r) ? (selected.includes(r.rule_key) ? 'tabler-square-check' : 'tabler-square') : undefined"
           :data-test="`market-law-rule-${r.rule_key}`"
+          @click="simulation && importable(r) && toggle(r.rule_key)"
         >
           {{ r.rule_key }} · {{ outcome(r.outcome) }}
         </VChip>
@@ -83,14 +90,14 @@ onMounted(load)
       </VBtn>
       <VBtn
         color="primary"
-        :disabled="!simulation"
+        :disabled="!simulation || !selected.length"
         :loading="busy === 'import'"
         data-test="market-law-import-btn"
         @click="run('import')"
       >
-        {{ t('marketLaw.import') }}
+        {{ t('marketLaw.import', { n: selected.length }) }}
       </VBtn>
-      <span class="text-caption text-medium-emphasis text-wrap">{{ t('marketLaw.never') }}</span>
+      <span class="text-caption text-medium-emphasis text-wrap">{{ simulation ? t('marketLaw.select') + ' ' : '' }}{{ t('marketLaw.never') }}</span>
     </VCardActions>
   </VCard>
 </template>

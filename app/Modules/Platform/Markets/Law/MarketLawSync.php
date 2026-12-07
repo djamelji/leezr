@@ -27,7 +27,7 @@ final class MarketLawSync
      * a real run first saves the Market's current rule versions (JSON backup, path in the run) — it only ever ADDS versions
      * « to review », so the backup is the proof of what was there before.
      */
-    public function run(string $market, LabourCodeSource $source, bool $simulate = false, ?int $actorId = null): ConventionSyncRun
+    public function run(string $market, LabourCodeSource $source, bool $simulate = false, ?int $actorId = null, ?array $only = null): ConventionSyncRun
     {
         $extractor = config('conventions.law.extractors.'.$market);
         abort_unless($extractor && class_exists($extractor), 422, 'No labour code extractor for this Market');
@@ -43,11 +43,14 @@ final class MarketLawSync
                 $backup = $this->backup($market, $run);
             }
             foreach ($extractor::definitions() as $def) {
+                if ($only !== null && ! in_array($def['rule_key'], $only, true)) {
+                    continue; // ADR-945 : an import limited to the rules the operator selected
+                }
                 $rules[$def['rule_key']] = $this->one($market, $def, $source, $run, $simulate);
             }
             $counts = collect($rules)->countBy('outcome')->all();
             $run->forceFill(['status' => $simulate ? 'simulated' : 'succeeded', 'finished_at' => now(),
-                'stats' => ['source' => $source->name(), 'counts' => $counts, 'rules' => $rules, 'simulation' => $simulate, 'backup' => $backup, 'actor' => $actorId]])->save();
+                'stats' => ['source' => $source->name(), 'counts' => $counts, 'rules' => $rules, 'simulation' => $simulate, 'backup' => $backup, 'actor' => $actorId, 'only' => $only]])->save();
         } catch (\Throwable $e) {
             $run->forceFill(['status' => 'failed', 'finished_at' => now(), 'error' => mb_substr($e->getMessage(), 0, 500), 'stats' => ['rules' => $rules, 'simulation' => $simulate, 'backup' => $backup, 'actor' => $actorId]])->save();
         } finally {

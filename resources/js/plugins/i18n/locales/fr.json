@@ -18146,7 +18146,7 @@
     "title": "Code du travail — propositions de règles",
     "hint": "Source : {source}. Les règles extraites des articles officiels sont importées « à valider » ; seul le relecteur juridique désigné les valide, une par une, dans la liste ci-dessous.",
     "simulate": "Simuler",
-    "import": "Importer les propositions",
+    "import": "Importer la sélection ({n})",
     "never": "Aucune validation juridique, aucun montant appliqué : les moteurs ne lisent que les règles validées.",
     "backup": "sauvegarde de {rows} versions : {path}",
     "last": {
@@ -18171,6 +18171,7 @@
     "done": {
       "simulate": "Simulation terminée",
       "import": "Propositions importées (à valider)"
-    }
+    },
+    "select": "Cliquez sur les règles à importer après la simulation."
   }
 }
