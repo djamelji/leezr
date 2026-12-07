@@ -18026,7 +18026,20 @@
       "previous": "Période précédente"
     },
     "correctInputs": "Corriger une saisie",
-    "demoHint": "Règle approuvée dans une fixture de recette isolée : non validée juridiquement."
+    "demoHint": "Règle approuvée dans une fixture de recette isolée : non validée juridiquement.",
+    "manualCheck": "Vérification manuelle requise",
+    "manualCheckHint": "Aucune règle validée ne fixe la méthode de calcul de ce montant (prorata d'un mois incomplet) : la méthode a été déclarée par l'employeur. Le montant n'est pas présenté comme conforme ; vérifiez-le (convention, usage, contrat) avant de le valider.",
+    "manualCheckConfirm": "J'ai vérifié la méthode et le montant",
+    "reconciliation": {
+      "title": "Réconciliation des totaux",
+      "prePayrollMonth": "Salaire du mois de sortie (déjà dans la pré-paie, mois entier)",
+      "regularisation": "Régularisation de sortie en cours de mois",
+      "monthDue": "= salaire réellement dû pour le mois",
+      "exitSums": "Total des éléments de sortie (régularisation + indemnités)",
+      "transmitted": "Dont transmis à la pré-paie",
+      "paidBasis": "Base du reçu : pré-paie exportée + éléments transmis exportés",
+      "hint": "Chaque montant est compté une seule fois : le salaire du mois reste dans la pré-paie et n'est jamais transmis une seconde fois. Exporté ne veut pas dire payé."
+    }
   },
   "exitDocuments": {
     "intro": "Préparés à partir du départ, du contrat et du décompte : rien n'est ressaisi. Chaque version reste archivée sur la fiche ; le collaborateur ne voit que les versions validées.",
@@ -18104,8 +18117,28 @@
       "validate": "Document validé",
       "correct": "Correction enregistrée",
       "handover": "Remise enregistrée",
-      "official": "Attestation officielle jointe"
+      "official": "Attestation officielle jointe",
+      "payment": "Paiement confirmé"
     },
-    "previousHanded": "Version {n} remise le {date} ; une nouvelle version est en préparation."
+    "previousHanded": "Version {n} remise le {date} ; une nouvelle version est en préparation.",
+    "manualCheck": "Vérification manuelle requise : aucune règle juridique validée par le juriste Leezr ne couvre encore ce document. Les mentions qui en dépendent sont omises, rien n'est présenté comme conforme. Vérifiez le document avant de le valider.",
+    "manualCheckTitle": "Vérification manuelle",
+    "manualCheckConfirm": "J'ai vérifié ce document et ses mentions",
+    "payment": {
+      "not_exported": "Paiement : pré-paie non exportée",
+      "exported": "Paiement : exporté",
+      "declared": "Paiement : déclaré",
+      "confirmed": "Paiement : confirmé"
+    },
+    "paymentHint": {
+      "not_exported": "Les sommes ne figurent pas encore dans une période de paie exportée.",
+      "exported": "La pré-paie a été exportée vers le logiciel de paie : ce n'est pas un paiement. Indiquez la date de paiement.",
+      "declared": "Paiement déclaré par l'employeur le {date} — non confirmé par un rapprochement bancaire."
+    },
+    "paymentConfirmedLine": "Rapprochement bancaire enregistré : opération {reference} débitée le {date} (Leezr ne détient pas la preuve bancaire).",
+    "confirmPayment": "Confirmer le paiement",
+    "confirmPaymentHint": "Après rapprochement avec votre relevé bancaire, indiquez la référence de l'opération et sa date de débit. Le reçu n'est pas modifié.",
+    "paymentReference": "Référence de l'opération bancaire",
+    "paymentDebitedOn": "Date de débit"
   }
 }

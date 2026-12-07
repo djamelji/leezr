@@ -932,6 +932,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('employees/{id}/exit-documents/{kind}/corrections', [$xd, 'correct'])->whereNumber('id')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::post('employees/{id}/exit-documents/{kind}/validate', [$xd, 'validateDocument'])->whereNumber('id')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::post('employees/{id}/exit-documents/{kind}/hand-over', [$xd, 'handOver'])->whereNumber('id')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope]);
+    Route::post('employees/{id}/exit-documents/settlement_receipt/payment-confirmation', [$xd, 'confirmPayment'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope, 'throttle:20,1']); // ADR-944
     Route::post('employees/{id}/exit-documents/unemployment_certificate/official', [$xd, 'attachOfficial'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope, 'throttle:10,1']);
     Route::get('employees/{id}/exit-documents/{kind}/versions/{documentId}/download', [$xd, 'download'])->whereNumber('id')->whereNumber('documentId')->where('kind', $kinds)->middleware([$perm('workforce.manage'), $employeeScope]);
     Route::post('employees/{id}/rehire', [$dc, 'rehire'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);

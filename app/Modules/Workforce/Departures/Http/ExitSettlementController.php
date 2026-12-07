@@ -64,7 +64,7 @@ class ExitSettlementController
     {
         abort_unless($this->canValidate($request), 403);
         $e = $this->employee($request, $id);
-        $this->service->validate($e, $key, $request->user());
+        $this->service->validate($e, $key, $request->user(), $request->boolean('manual_check_confirmed'));
 
         return $this->out($request, $e);
     }

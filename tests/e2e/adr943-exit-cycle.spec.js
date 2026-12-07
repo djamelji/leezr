@@ -198,13 +198,33 @@ test('dismissal with a paid notice and untaken leave : amounts computed, justifi
   await page.locator('[data-test="exit-input-save"]').click()
   await page.waitForTimeout(1000)
   await expect(row(page, 'paid_leave_indemnity')).toContainText(eur('1 114,28'))
+  // ADR-944 : the employer's stated method is never presented as compliant — manual verification, explicit confirmation
+  for (const k of ['exit_month_proration', 'notice_indemnity', 'notice_paid_leave', 'paid_leave_indemnity'])
+    await expect(page.locator(`[data-test="exit-manual-check-${k}"]`)).toBeVisible()
+  await expect(page.locator('[data-test="exit-manual-check-dismissal_indemnity"]')).toHaveCount(0)
   for (const k of ['exit_month_proration', 'paid_leave_indemnity', 'notice_indemnity', 'notice_paid_leave', 'dismissal_indemnity', 'compensatory_rest']) {
     await page.locator(`[data-test="exit-validate-${k}"]`).click()
-    await page.waitForTimeout(700)
+    await page.waitForTimeout(500)
+    if (await page.locator('[data-test="exit-manual-validate"]').isVisible()) {
+      await expect(page.locator('[data-test="exit-manual-validate"]')).toBeDisabled()
+      await page.locator('[data-test="exit-manual-confirm"] input').check()
+      await page.locator('[data-test="exit-manual-validate"]').click()
+      await page.waitForTimeout(700)
+    }
   }
   await expect(page.locator('[data-test="exit-total"]')).toContainText(eur('13 080,95'))
+  // the reconciliation : December stays in the pre-payroll (3 000) ; −1 500 + 14 580,95 of indemnities = 13 080,95 ; nothing paid yet
+  const rec = page.locator('[data-test="exit-reconciliation"]')
+  await expect(rec).toContainText(eur('3 000,00'))
+  await expect(rec).toContainText(eur('-1 500,00'))
+  await expect(rec).toContainText(eur('1 500,00'))
+  await expect(page.locator('[data-test="exit-rec-exit-sums"]')).toContainText(eur('13 080,95'))
+  await expect(page.locator('[data-test="exit-rec-paid-basis"]')).toContainText(eur('0,00'))
   await page.locator('[data-test="exit-transmit"]').click()
   await page.waitForTimeout(1200)
+  await expect(page.locator('[data-test="exit-rec-transmitted"]')).toContainText(eur('13 080,95'))
+  await rec.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `${OUT}/3b-reconciliation.png`, fullPage: true })
   await expect(row(page, 'dismissal_indemnity')).toContainText(/Transmis|transmis/)
   await page.screenshot({ path: `${OUT}/3-settlement-transmitted.png`, fullPage: true })
   // the payroll period is validated : a transmitted item can no longer be reopened
@@ -265,6 +285,16 @@ test('exit documents : certificate, settlement receipt of the sums PAID, France 
   await page.waitForTimeout(1500)
   await page.locator('[data-test="exit-doc-validate-settlement_receipt"]').click()
   await page.waitForTimeout(900)
+  // ADR-944 : exported ≠ paid ; a declared payment is not a bank proof ; confirmed = a recorded bank reconciliation
+  await expect(page.locator('[data-test="exit-doc-payment-status"]')).toContainText(/déclaré/i)
+  await page.locator('[data-test="exit-doc-payment-confirm"]').click()
+  await typeIn(page, 'exit-doc-payment-reference', 'VIR-2026-1205-LINA')
+  await page.locator('[data-test="exit-doc-payment-date"] input').fill('2026-12-05')
+  await page.locator('[data-test="exit-doc-payment-save"]').click()
+  await page.waitForTimeout(900)
+  await expect(page.locator('[data-test="exit-doc-payment-status"]')).toContainText(/confirmé/i)
+  await expect(page.locator('[data-test="exit-doc-payment"]')).toContainText('VIR-2026-1205-LINA')
+  await page.screenshot({ path: `${OUT}/7b-payment-confirmed.png`, fullPage: true })
   // France Travail : the preparation sheet, then the official certificate attached (never a claimed transmission)
   await correct(page, 'unemployment_certificate', 'jobs_text', 'Préparatrice de commandes du 1 mai 2014 au 16 janvier 2027', 'Intitulé du contrat papier')
   await correct(page, 'unemployment_certificate', 'place', 'Lyon', 'Siège de la société')

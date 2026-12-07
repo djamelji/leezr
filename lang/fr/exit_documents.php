@@ -4,6 +4,8 @@
 return [
     'missing_info' => 'Des informations manquent pour préparer ce document.',
     'not_ready' => 'Ce document ne peut pas être validé : générez la version à jour et complétez ce qui manque.',
+    'manual_check_required' => 'Vérification manuelle requise : aucune règle juridique validée ne couvre ce document. Confirmez l’avoir vérifié avant de le valider.',
+    'payment_not_declared' => 'Indiquez d’abord la date de paiement déclarée.',
     'validate_first' => 'Validez le document avant d\'enregistrer sa remise.',
     'correct_first' => 'Ce document est validé : corrigez une information pour en préparer une nouvelle version.',
     'field_not_allowed' => 'Cette information ne peut pas être corrigée ici.',

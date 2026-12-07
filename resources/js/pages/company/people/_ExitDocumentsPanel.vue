@@ -22,6 +22,9 @@ const preview = ref({ open: false, html: '', kind: '' })
 const correction = ref({ open: false, kind: '', field: '', value: '', reason: '' })
 const handover = ref({ open: false, kind: '', date: new Date().toISOString().slice(0, 10), method: 'hand', note: '' })
 const official = ref({ open: false, file: null })
+const manual = ref({ open: false, kind: '', checked: false }) // ADR-944 : no validated legal rule → explicit manual verification
+const payment = ref({ open: false, reference: '', debitedOn: new Date().toISOString().slice(0, 10) })
+const PAYMENT_COLOR = { not_exported: 'default', exported: 'secondary', declared: 'warning', confirmed: 'success' }
 
 const STATE_COLOR = { to_prepare: 'default', missing_info: 'error', ready_to_check: 'warning', validated: 'info', handed_over: 'success' }
 const label = (group, k) => (te(`exitDocuments.${group}.${k}`) ? t(`exitDocuments.${group}.${k}`) : k)
@@ -35,6 +38,7 @@ async function load() {
   loading.value = true
   try {
     const r = await $api(base.value)
+
     data.value = r.documents
     can.value = r.can || {}
   }
@@ -44,6 +48,7 @@ async function act(name, fn) {
   busy.value = name
   try {
     const r = await fn()
+
     data.value = r.documents
     can.value = r.can || can.value
     toast(t(`exitDocuments.done.${name.split(':')[0]}`), 'success')
@@ -55,11 +60,27 @@ async function act(name, fn) {
   finally { busy.value = '' }
 }
 const generate = k => act(`generate:${k}`, () => $api(`${base.value}/${k}/generate`, { method: 'POST' }))
-const validate = k => act(`validate:${k}`, () => $api(`${base.value}/${k}/validate`, { method: 'POST' }))
+const postValidate = (k, confirmed) => act(`validate:${k}`, () => $api(`${base.value}/${k}/validate`, { method: 'POST', body: confirmed ? { manual_check_confirmed: true } : {} }))
+
+const validate = k => {
+  if (docs.value.find(d => d.kind === k)?.legal?.manual_check) { manual.value = { open: true, kind: k, checked: false } 
+
+    return }
+  postValidate(k, false)
+}
+
+async function confirmManual() {
+  if (await postValidate(manual.value.kind, true)) manual.value.open = false
+}
+async function submitPayment() {
+  const p = payment.value
+  if (await act('payment', () => $api(`${base.value}/settlement_receipt/payment-confirmation`, { method: 'POST', body: { reference: p.reference, debited_on: p.debitedOn } }))) p.open = false
+}
 async function openPreview(k) {
   busy.value = `preview:${k}`
   try {
     const r = await $api(`${base.value}/${k}/preview`)
+
     preview.value = { open: true, html: r.html, kind: k }
   }
   catch (e) { toast(Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error'), 'error') }
@@ -69,10 +90,13 @@ async function download(k, v) {
   try { downloadBlob(await fetchPdfBlob(`${base.value}/${k}/versions/${v.generated_document_id}/download`), `${label('kind', k)} v${v.version}.pdf`) }
   catch (e) { toast(e?.message || t('common.error'), 'error') }
 }
+
 const openCorrection = (k, field) => {
   const cur = docs.value.find(d => d.kind === k)?.corrections?.[field]?.value
+
   correction.value = { open: true, kind: k, field, value: field === 'net_paid' && cur != null ? String(cur / 100) : (cur ?? ''), reason: '' }
 }
+
 async function submitCorrection() {
   const c = correction.value
   const value = c.field === 'net_paid' ? Math.round(parseFloat(String(c.value).replace(',', '.')) * 100) : c.value
@@ -86,6 +110,7 @@ async function submitOfficial() {
   const f = Array.isArray(official.value.file) ? official.value.file[0] : official.value.file
   if (!f) return
   const body = new FormData()
+
   body.append('file', f)
   if (await act('official', () => $api(`${base.value}/unemployment_certificate/official`, { method: 'POST', body }))) official.value = { open: false, file: null }
 }
@@ -186,6 +211,35 @@ defineExpose({ reload: load })
         >
           {{ t('exitDocuments.noTransmission') }}
         </div>
+        <VAlert
+          v-if="d.legal?.manual_check"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="my-2 text-body-2"
+          :data-test="`exit-doc-manual-check-${d.kind}`"
+        >
+          {{ t('exitDocuments.manualCheck') }}
+        </VAlert>
+        <div
+          v-if="d.payment"
+          class="d-flex flex-wrap align-center gap-2 my-1"
+          data-test="exit-doc-payment"
+        >
+          <VChip
+            size="small"
+            label
+            :color="PAYMENT_COLOR[d.payment.status]"
+            data-test="exit-doc-payment-status"
+          >
+            {{ label('payment', d.payment.status) }}
+          </VChip>
+          <span class="text-caption text-medium-emphasis text-wrap">
+            {{ d.payment.status === 'confirmed'
+              ? t('exitDocuments.paymentConfirmedLine', { reference: d.payment.confirmation.reference, date: fmt(d.payment.confirmation.debited_on) })
+              : t(`exitDocuments.paymentHint.${d.payment.status}`, { date: fmt(d.payment.declared_date) }) }}
+          </span>
+        </div>
         <div class="text-caption text-medium-emphasis">
           {{ (d.legal?.reference || '').replace(/\s*\(LEGIARTI[^)]*\)/g, '') }}
           <VChip
@@ -260,6 +314,15 @@ defineExpose({ reload: load })
           @click="official = { open: true, file: null }"
         >
           {{ t('exitDocuments.attachOfficial') }}
+        </VBtn>
+        <VBtn
+          v-if="d.payment && ['declared', 'confirmed'].includes(d.payment.status) && can.validate_pay_documents"
+          size="small"
+          variant="text"
+          data-test="exit-doc-payment-confirm"
+          @click="payment = { open: true, reference: d.payment.confirmation?.reference || '', debitedOn: d.payment.confirmation?.debited_on || new Date().toISOString().slice(0, 10) }"
+        >
+          {{ t('exitDocuments.confirmPayment') }}
         </VBtn>
         <VSpacer />
         <VBtn
@@ -378,6 +441,86 @@ defineExpose({ reload: load })
             :loading="busy === 'correct'"
             data-test="exit-doc-correction-save"
             @click="submitCorrection"
+          >
+            {{ t('common.save') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <VDialog
+      v-model="manual.open"
+      max-width="460"
+    >
+      <VCard :title="t('exitDocuments.manualCheckTitle')">
+        <VCardText>
+          <p class="text-body-2">
+            {{ t('exitDocuments.manualCheck') }}
+          </p>
+          <VCheckbox
+            v-model="manual.checked"
+            :label="t('exitDocuments.manualCheckConfirm')"
+            data-test="exit-doc-manual-confirm"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="manual.open = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="success"
+            :disabled="!manual.checked"
+            :loading="busy === `validate:${manual.kind}`"
+            data-test="exit-doc-manual-validate"
+            @click="confirmManual"
+          >
+            {{ t('exitDocuments.validate') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <!-- ADR-944 : payment confirmed by a bank reconciliation the employer records (Leezr holds no bank proof) -->
+    <VDialog
+      v-model="payment.open"
+      max-width="460"
+    >
+      <VCard :title="t('exitDocuments.confirmPayment')">
+        <VCardText>
+          <p class="text-body-2 text-medium-emphasis">
+            {{ t('exitDocuments.confirmPaymentHint') }}
+          </p>
+          <AppTextField
+            v-model="payment.reference"
+            :label="t('exitDocuments.paymentReference') + ' *'"
+            data-test="exit-doc-payment-reference"
+          />
+          <AppTextField
+            v-model="payment.debitedOn"
+            class="mt-3"
+            type="date"
+            :label="t('exitDocuments.paymentDebitedOn')"
+            data-test="exit-doc-payment-date"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="payment.open = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            :disabled="payment.reference.trim().length < 3 || !payment.debitedOn"
+            :loading="busy === 'payment'"
+            data-test="exit-doc-payment-save"
+            @click="submitPayment"
           >
             {{ t('common.save') }}
           </VBtn>

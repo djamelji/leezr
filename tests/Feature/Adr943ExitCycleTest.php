@@ -10,6 +10,7 @@ use App\Core\Models\Company;
 use App\Core\Models\Membership;
 use App\Core\Models\User;
 use App\Core\Workforce\Employee;
+use App\Core\Workforce\ExitSettlementItem;
 use App\Core\Workforce\LeaveLedgerEntry;
 use App\Core\Workforce\LeaveRequest;
 use App\Core\Workforce\LeaveType;
@@ -131,13 +132,38 @@ class Adr943ExitCycleTest extends TestCase
         $this->depart($this->e, ['end_kind' => 'other', 'termination_date' => '2026-12-15'])->assertOk();
         $this->input($this->e, 'proration_method', 'working_days', 'Jours ouvrés réels, pratique de la société')->assertOk();
         $p = $this->item($this->e, 'exit_month_proration');
-        $this->assertSame([-150000, 'computed', 11, 22, 'manual'], [$p['gross_cents'], $p['state'], $p['justification']['days_paid'], $p['justification']['days_period'], $p['justification']['method_source']]);
+        $this->assertSame([-150000, 'to_check', 11, 22, 'manual'], [$p['gross_cents'], $p['state'], $p['justification']['days_paid'], $p['justification']['days_period'], $p['justification']['method_source']]);
         $this->input($this->e, 'proration_method', 'bogus', 'Valeur inconnue')->assertStatus(422);
         // the Market has no calendar for that year : never a guessed holiday list
         DB::table('market_public_holidays')->delete();
         \App\Core\Markets\PublicHolidays::flush();
         $this->api('POST', "workforce/employees/{$this->e->id}/exit-settlement/compute")->assertOk();
         $this->assertSame(['not_computable', ['holiday_calendar']], [($p = $this->item($this->e, 'exit_month_proration'))['state'], $p['missing']]);
+    }
+
+    /** ADR-944 — a method only the employer stated : manual verification, then the reconciliation of the two totals */
+    public function test_employer_stated_method_needs_a_manual_check_and_the_totals_reconcile(): void
+    {
+        $run = $this->line($this->e, '2026-12-01', 300000, 'computed');
+        $this->depart($this->e, ['end_kind' => 'other', 'termination_date' => '2026-12-15'])->assertOk();
+        $this->input($this->e, 'proration_method', 'working_days', 'Jours ouvrés réels, pratique de la société')->assertOk();
+        $p = $this->item($this->e, 'exit_month_proration');
+        // ADR-944 : the employer's method is not presented as compliant — validated only after an explicit manual verification
+        $this->assertSame('method_not_set_by_rule', $p['justification']['manual_check']['reason']);
+        $url = "workforce/employees/{$this->e->id}/exit-settlement";
+        $this->api('POST', "$url/items/exit_month_proration/validate")->assertStatus(422)->assertJsonValidationErrors('manual_check');
+        $this->api('POST', "$url/items/exit_month_proration/validate", ['manual_check_confirmed' => true])->assertOk();
+        $h = ExitSettlementItem::withoutGlobalScopes()->where('item_key', 'exit_month_proration')->latest('id')->first()->history;
+        $this->assertTrue(end($h)['manual_check_confirmed']);
+        // the reconciliation : the whole month stays in the pre-payroll (3 000) ; the regularisation (−1 500) is the only exit sum
+        $r = $this->api('GET', $url)->assertOk()->json('settlement.reconciliation');
+        $this->assertSame([300000, -150000, 150000, -150000, 0, true], [$r['pre_payroll_month_cents'], $r['regularisation_cents'], $r['month_due_cents'], $r['exit_sums_cents'], $r['paid_basis_cents'], $r['counted_once']]);
+        $this->assertSame($r['exit_sums_cents'], $this->api('GET', $url)->json('settlement.provisional_total_cents'));
+        $this->api('POST', "$url/transmit")->assertOk();
+        $run->forceFill(['status' => 'exported'])->save();
+        $r = $this->api('GET', $url)->json('settlement.reconciliation');
+        $this->assertSame([-150000, 150000, true], [$r['transmitted_cents'], $r['paid_basis_cents'], $r['month_exported']], 'paid basis = month + regularisation, each once');
+        // a validated convention / market rule setting the method : an amount computed as such
     }
 
     public function test_incomplete_notice_months_leave_on_notice_and_seniority_suspensions(): void
@@ -152,10 +178,10 @@ class Adr943ExitCycleTest extends TestCase
         // working days : 16→31/12 = 11 of 22 → 1 500 € ; 01→16/01/2027 = 10 of 20 (01/01 is a holiday) → 1 500 € ; total 3 000 €
         $this->input($this->e, 'proration_method', 'working_days', 'Jours ouvrés réels, pratique de la société')->assertOk();
         $n = $this->item($this->e, 'notice_indemnity');
-        $this->assertSame([300000, 'computed'], [$n['gross_cents'], $n['state']], json_encode($n));
+        $this->assertSame([300000, 'to_check'], [$n['gross_cents'], $n['state']], json_encode($n));
         $this->assertSame([[11, 22, 150000], [10, 20, 150000]], array_map(fn ($s) => [$s['days'], $s['month_days'], $s['cents']], $n['justification']['segments']));
         // the paid leave earned on that notice : the validated tenth of the notice indemnity → 300,00 €
-        $this->assertSame([30000, 'computed'], [($l = $this->item($this->e, 'notice_paid_leave'))['gross_cents'], $l['state']]);
+        $this->assertSame([30000, 'to_check', 'notice_indemnity'], [($l = $this->item($this->e, 'notice_paid_leave'))['gross_cents'], $l['state'], $l['justification']['manual_check']['derived_from']]);
         // a suspension (31 days of unpaid leave) : excluded from the eligibility (L1234-11) ; the amount waits for the HR answer
         $this->input($this->e, 'reference_monthly_pay', array_fill(0, 12, 300000))->assertOk();
         $d = $this->item($this->e, 'dismissal_indemnity');
@@ -248,8 +274,11 @@ class Adr943ExitCycleTest extends TestCase
         $u = $this->personWithAccount($this->e);
         $this->depart($this->e, ['end_kind' => 'resignation', 'notified_at' => '2026-12-01', 'termination_date' => '2026-12-15', 'access_policy' => 'keep_until', 'access_until' => '2027-03-31'])->assertOk();
         $base = "workforce/employees/{$this->e->id}/exit-documents";
-        $this->assertContains('rule:exit_documents', $this->doc($this->e, 'work_certificate')['missing'], 'the legal content is the validated rule only');
+        // ADR-944 : without the validated rule the document is still prepared, under « manual verification required »
+        $this->assertSame([true, null], [($d = $this->doc($this->e, 'work_certificate'))['legal']['manual_check'], $d['legal']['reference']]);
+        $this->assertNotContains('rule:exit_documents', $d['missing']);
         $this->validateLaw(['exit_documents']);
+        $this->assertFalse($this->doc($this->e, 'work_certificate')['legal']['manual_check']);
         $d = $this->doc($this->e, 'work_certificate');
         $this->assertSame('missing_info', $d['state']);
         $this->assertContains('jobs', $d['missing'], 'no job title known : never invented');
@@ -305,6 +334,9 @@ class Adr943ExitCycleTest extends TestCase
         // the pre-payroll is provisional until exported, and the payment date is a fact HR states
         $this->assertEqualsCanonicalizing(['payroll_not_exported', 'payment_date'], $d['missing']);
         $run->forceFill(['status' => 'exported'])->save();
+        // ADR-944 : exported = sent to the payroll software, not a payment ; nothing to confirm before a declared payment
+        $this->assertSame('exported', $this->doc($this->e, 'settlement_receipt')['payment']['status']);
+        $this->api('POST', "$base/settlement_receipt/payment-confirmation", ['reference' => 'VIR-2027-0105', 'debited_on' => '2026-12-05'])->assertStatus(422);
         $this->api('POST', "$base/settlement_receipt/corrections", ['field' => 'payment_date', 'value' => '2027-01-05', 'reason' => 'Virement du 05/01 (relevé)'])->assertOk();
         $this->assertSame('to_prepare', $this->doc($this->e, 'settlement_receipt')['state']);
         $html = $this->api('GET', "$base/settlement_receipt/preview")->assertOk()->json('html');
@@ -324,7 +356,43 @@ class Adr943ExitCycleTest extends TestCase
         $this->assertTrue(\App\Modules\Workforce\Documents\Security\GeneratedDocumentAccess::embedsCompensation(GeneratedDocument::withoutGlobalScopes()->find($gid)), 'registry : pay permission');
         $this->api('POST', "$base/settlement_receipt/validate")->assertOk();
         $this->api('POST', "$base/settlement_receipt/hand-over", ['date' => '2026-12-10', 'method' => 'post'])->assertOk(); // no signature condition
-        $this->assertSame('handed_over', $this->doc($this->e, 'settlement_receipt')['state']);
+        $this->assertSame(['handed_over', 'declared', null], [($d = $this->doc($this->e, 'settlement_receipt'))['state'], $d['payment']['status'], $d['payment']['confirmation']]);
+        // confirmed only by a recorded bank reconciliation (reference + debit date), by the payroll validation right ; the receipt is not reopened
+        $this->api('POST', "$base/settlement_receipt/payment-confirmation", ['reference' => 'VIR-2027-0105', 'debited_on' => '2026-12-05'], $mgr)->assertForbidden();
+        $this->api('POST', "$base/settlement_receipt/payment-confirmation", ['reference' => 'VIR-2027-0105', 'debited_on' => '2099-01-01'])->assertStatus(422);
+        $this->api('POST', "$base/settlement_receipt/payment-confirmation", ['reference' => 'VIR-2026-1205', 'debited_on' => '2026-12-05'])->assertOk();
+        $d = $this->doc($this->e, 'settlement_receipt');
+        $this->assertSame(['handed_over', 'confirmed', 'VIR-2026-1205'], [$d['state'], $d['payment']['status'], $d['payment']['confirmation']['reference']]);
+        $this->assertNull($this->doc($this->e, 'settlement_receipt', $mgr)['payment'], 'no payment detail without the pay permission');
+    }
+
+    /** ADR-944 — no validated legal rule : prepared and handed under « manual verification required », nothing guessed */
+    public function test_documents_without_a_validated_rule_need_an_explicit_manual_verification(): void
+    {
+        $this->validateLaw(['paid_leave_indemnity', 'overtime_annual_quota', 'compensatory_rest_indemnity']); // the settlement rules only — never `exit_documents`
+        $cp = LeaveType::withoutGlobalScopes()->firstOrCreate(['company_id' => $this->co->id, 'code' => 'annual_leave'], ['name' => 'Congés payés', 'accrual_mode' => 'monthly', 'is_paid' => true]);
+        LeaveLedger::credit(companyId: $this->co->id, employeeId: $this->e->id, leaveTypeId: $cp->id, amount: 1000, entryType: LeaveLedgerEntry::TYPE_ACCRUAL, periodKey: '2026', correlationId: 't944r1');
+        LeaveLedger::debit(companyId: $this->co->id, employeeId: $this->e->id, leaveTypeId: $cp->id, amount: 1000, entryType: LeaveLedgerEntry::TYPE_CONSUMPTION, periodKey: '2026', correlationId: 't944r2');
+        $run = $this->line($this->e, '2026-12-01', 300000, 'computed');
+        $this->depart($this->e, ['end_kind' => 'resignation', 'notified_at' => '2026-12-01', 'termination_date' => '2026-12-31'])->assertOk();
+        $base = "workforce/employees/{$this->e->id}/exit-documents";
+        $this->api('POST', "$base/work_certificate/corrections", ['field' => 'jobs_text', 'value' => 'Préparateur de commandes', 'reason' => 'Intitulé du contrat papier'])->assertOk();
+        $this->api('POST', "$base/work_certificate/corrections", ['field' => 'place', 'value' => 'Lyon', 'reason' => 'Siège de la société'])->assertOk();
+        $this->api('POST', "$base/work_certificate/generate")->assertOk();
+        $this->assertSame(['ready_to_check', true], [($d = $this->doc($this->e, 'work_certificate'))['state'], $d['legal']['manual_check']]);
+        $this->api('POST', "$base/work_certificate/validate")->assertStatus(422)->assertJsonValidationErrors('manual_check');
+        $this->api('POST', "$base/work_certificate/validate", ['manual_check_confirmed' => true])->assertOk();
+        $this->api('POST', "$base/work_certificate/hand-over", ['date' => '2026-12-06', 'method' => 'hand'])->assertOk();
+        $d = $this->doc($this->e, 'work_certificate');
+        $this->assertSame('handed_over', $d['state']);
+        $this->assertContains('validated', array_column($d['history'], 'action'));
+        // the receipt : the rule-driven mention (denunciation period) is left out, never guessed
+        $run->forceFill(['status' => 'exported'])->save();
+        $this->api('POST', "$base/settlement_receipt/corrections", ['field' => 'place', 'value' => 'Lyon', 'reason' => 'Siège de la société'])->assertOk();
+        $this->api('POST', "$base/settlement_receipt/corrections", ['field' => 'payment_date', 'value' => '2026-12-31', 'reason' => 'Virement de fin de mois'])->assertOk();
+        $html = $this->api('GET', "$base/settlement_receipt/preview")->assertOk()->json('html');
+        $this->assertStringContainsString('3 000,00 €', $html);
+        $this->assertStringNotContainsString('dénoncé', $html);
     }
 
     public function test_france_travail_preparation_sheet_and_official_certificate_never_a_claimed_transmission(): void

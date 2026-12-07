@@ -101,14 +101,20 @@ final class ExitSettlementService
         return $this->refresh($company, $e, $actor);
     }
 
-    public function validate(Employee $e, string $key, User $actor): ExitSettlementItem
+    /** ADR-944 : an amount resting on a method no validated rule sets (manual_check) is validated only after an explicit manual verification */
+    public function validate(Employee $e, string $key, User $actor, bool $manualCheckConfirmed = false): ExitSettlementItem
     {
-        return DB::transaction(function () use ($e, $key, $actor) {
+        return DB::transaction(function () use ($e, $key, $actor, $manualCheckConfirmed) {
             $item = $this->item($e, $key, true);
             if (! in_array($item->state, ['computed', 'not_due', 'to_check'], true) || $item->gross_cents === null || ! empty($item->missing)) {
                 throw ValidationException::withMessages(['item' => [__('settlement.not_validatable')]]);
             }
-            $item->history = array_merge((array) $item->history, [['action' => 'validated', 'by' => $actor->id, 'at' => now()->toIso8601String(), 'gross_cents' => $item->gross_cents, 'from_state' => $item->state]]);
+            $manual = ! empty($item->justification['manual_check']);
+            if ($manual && ! $manualCheckConfirmed) {
+                throw ValidationException::withMessages(['manual_check' => [__('settlement.manual_check_required')]]);
+            }
+            $item->history = array_merge((array) $item->history, [['action' => 'validated', 'by' => $actor->id, 'at' => now()->toIso8601String(), 'gross_cents' => $item->gross_cents, 'from_state' => $item->state]
+                + ($manual ? ['manual_check_confirmed' => true] : [])]);
             $item->fill(['state' => 'validated', 'validated_by' => $actor->id, 'validated_at' => now()])->save();
             $this->audit($e, 'exit_settlement.validated', $actor, ['key' => $key, 'gross_cents' => $item->gross_cents]);
 
@@ -195,7 +201,7 @@ final class ExitSettlementService
             'origin' => ['demo' => (bool) ($i->origin['rule']['demo'] ?? false), 'method' => $i->origin['method'] ?? null, 'layer' => $i->origin['rule']['layer'] ?? null, 'reference' => $i->origin['rule']['reference'] ?? null, 'rule_status' => $i->origin['rule']['status'] ?? null, 'data' => $i->origin['data'] ?? null,
                 'conventional' => $i->origin['conventional']['reference'] ?? null],
             'justification' => $canPay ? $i->justification : array_intersect_key((array) $i->justification, array_flip(['rule', 'conventional_rule', 'reason', 'hire_date', 'seniority_months', 'eligibility_months', 'decision', 'homologation_at', 'exception',
-                'method', 'method_source', 'requester', 'suspension_days', 'suspensions_in_amount', 'period', 'paid_from', 'paid_to', 'days_paid', 'days_period', 'notice_end', 'last_day', 'earned_minutes', 'taken_minutes', 'year'])),
+                'method', 'method_source', 'manual_check', 'requester', 'suspension_days', 'suspensions_in_amount', 'period', 'paid_from', 'paid_to', 'days_paid', 'days_period', 'notice_end', 'last_day', 'earned_minutes', 'taken_minutes', 'year'])),
             'stale' => ! empty($i->justification['stale']),
             'validated_at' => $i->validated_at?->toIso8601String(),
             'payroll' => $i->payroll_run_id ? ['run_id' => $i->payroll_run_id, 'period' => optional($runs->get($i->payroll_run_id), fn ($r) => [$r->period_start->toDateString(), $r->period_end->toDateString()]), 'run_status' => $runs->get($i->payroll_run_id)?->status, 'exported' => $i->exported_at !== null] : null,
@@ -214,6 +220,45 @@ final class ExitSettlementService
                 'transmitted' => $items->whereNotNull('payroll_run_id')->count()],
             'inputs' => $canPay ? array_map(fn ($i) => array_intersect_key($i, array_flip(['value', 'reason', 'label', 'by', 'at', 'history'])), (array) $s->inputs) : null,
             'net' => null, // Leezr does not compute contributions and deductions : never a net amount
+            'reconciliation' => $canPay ? self::reconciliation($items, $runs) : null,
+        ];
+    }
+
+    /**
+     * ADR-944 — how the two totals are made, each amount counted once :
+     *   pre-payroll month (final_pay, in_payroll : the whole month, already in the pre-payroll — never transmitted)
+     *   + exit regularisation (exit_month_proration, negative) + indemnities = the month really due + the exit sums ;
+     *   « transmitted » = regularisation + indemnities sent to a payroll period ; « paid basis » = the pre-payroll month
+     *   and the transmitted items whose period is EXPORTED (what the settlement receipt may list).
+     */
+    public static function reconciliation($items, $runs): array
+    {
+        $by = $items->keyBy('item_key');
+        $base = $by->get('final_pay');
+        $reg = $by->get('exit_month_proration');
+        $baseCents = $base && $base->state === 'in_payroll' ? (int) $base->gross_cents : null;
+        $regCents = $reg && $reg->gross_cents !== null ? (int) $reg->gross_cents : null;
+        $indemnities = $items->whereNotIn('item_key', ['final_pay', 'exit_month_proration'])->whereNotNull('gross_cents')->where('gross_cents', '!=', 0)
+            ->whereIn('state', ['computed', 'to_check', 'validated'])
+            ->map(fn ($i) => ['key' => $i->item_key, 'cents' => (int) $i->gross_cents, 'state' => $i->state, 'transmitted' => $i->payroll_run_id !== null])->values();
+        $transmitted = $items->whereNotNull('payroll_run_id');
+        $baseRun = $base ? ($base->justification['run_id'] ?? null) : null;
+        $companyId = (int) ($items->first()?->company_id ?? 0); // the settlement's own company : never another tenant's period
+        $exported = fn ($runId) => $runId && PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)->where('id', (int) $runId)->value('status') === PayrollRun::STATUS_EXPORTED;
+        $paid = ($baseCents !== null && $exported($baseRun) ? $baseCents : 0)
+            + (int) $transmitted->filter(fn ($i) => ($runs->get($i->payroll_run_id)?->status) === PayrollRun::STATUS_EXPORTED)->sum('gross_cents');
+
+        return [
+            'pre_payroll_month_cents' => $baseCents,
+            'regularisation_cents' => $regCents,
+            'month_due_cents' => $baseCents !== null ? $baseCents + (int) $regCents : null,
+            'indemnities' => $indemnities->all(),
+            'indemnities_cents' => (int) $indemnities->sum('cents'),
+            'exit_sums_cents' => (int) $regCents + (int) $indemnities->sum('cents'), // = the provisional total : the month itself is in the pre-payroll
+            'transmitted_cents' => (int) $transmitted->sum('gross_cents'),
+            'paid_basis_cents' => $paid,
+            'month_exported' => $baseCents !== null && $exported($baseRun),
+            'counted_once' => $items->pluck('item_key')->duplicates()->isEmpty() && ! $transmitted->contains('item_key', 'final_pay'),
         ];
     }
 

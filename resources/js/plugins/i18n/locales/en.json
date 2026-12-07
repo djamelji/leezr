@@ -18005,7 +18005,20 @@
       "previous": "Previous period"
     },
     "correctInputs": "Correct an input",
-    "demoHint": "Rule approved in an isolated recipe fixture: not legally validated."
+    "demoHint": "Rule approved in an isolated recipe fixture: not legally validated.",
+    "manualCheck": "Manual verification required",
+    "manualCheckHint": "No validated rule sets the calculation method of this amount (pro rata of an incomplete month): the employer stated the method. The amount is not presented as compliant; check it (agreement, practice, contract) before validating.",
+    "manualCheckConfirm": "I checked the method and the amount",
+    "reconciliation": {
+      "title": "Totals reconciliation",
+      "prePayrollMonth": "Exit month salary (already in the pre-payroll, whole month)",
+      "regularisation": "Mid-month exit regularisation",
+      "monthDue": "= salary actually due for the month",
+      "exitSums": "Total exit items (regularisation + indemnities)",
+      "transmitted": "Of which sent to the pre-payroll",
+      "paidBasis": "Receipt basis: exported pre-payroll + exported transmitted items",
+      "hint": "Each amount is counted once: the month salary stays in the pre-payroll and is never sent a second time. Exported does not mean paid."
+    }
   },
   "exitDocuments": {
     "intro": "Prepared from the departure, the contract and the settlement: nothing is typed again. Every version stays archived on the file; the person only sees validated versions.",
@@ -18083,8 +18096,28 @@
       "validate": "Document validated",
       "correct": "Correction saved",
       "handover": "Hand-over recorded",
-      "official": "Official certificate attached"
+      "official": "Official certificate attached",
+      "payment": "Payment confirmed"
     },
-    "previousHanded": "Version {n} handed over on {date}; a new version is being prepared."
+    "previousHanded": "Version {n} handed over on {date}; a new version is being prepared.",
+    "manualCheck": "Manual verification required: no legal rule validated by the Leezr legal reviewer covers this document yet. The mentions depending on it are left out; nothing is presented as compliant. Check the document before validating it.",
+    "manualCheckTitle": "Manual verification",
+    "manualCheckConfirm": "I checked this document and its mentions",
+    "payment": {
+      "not_exported": "Payment: pre-payroll not exported",
+      "exported": "Payment: exported",
+      "declared": "Payment: declared",
+      "confirmed": "Payment: confirmed"
+    },
+    "paymentHint": {
+      "not_exported": "The sums are not yet in an exported payroll period.",
+      "exported": "The pre-payroll was exported to the payroll software: this is not a payment. State the payment date.",
+      "declared": "Payment declared by the employer on {date} — not confirmed by a bank reconciliation."
+    },
+    "paymentConfirmedLine": "Bank reconciliation recorded: operation {reference} debited on {date} (Leezr does not hold the bank proof).",
+    "confirmPayment": "Confirm the payment",
+    "confirmPaymentHint": "After matching your bank statement, enter the operation reference and its debit date. The receipt is not changed.",
+    "paymentReference": "Bank operation reference",
+    "paymentDebitedOn": "Debit date"
   }
 }

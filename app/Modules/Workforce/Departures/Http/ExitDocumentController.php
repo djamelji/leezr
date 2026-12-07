@@ -79,7 +79,18 @@ class ExitDocumentController
     {
         $this->guard($request, $kind, true);
         $e = $this->employee($request, $id);
-        $this->service->validate($request->attributes->get('company'), $e, $kind, $request->user());
+        $this->service->validate($request->attributes->get('company'), $e, $kind, $request->user(), $request->boolean('manual_check_confirmed'));
+
+        return $this->out($request, $e);
+    }
+
+    /** ADR-944 — the receipt's payment confirmed by a recorded bank reconciliation (pay right + payroll validation right) */
+    public function confirmPayment(Request $request, int $id): JsonResponse
+    {
+        $this->guard($request, 'settlement_receipt', true);
+        $d = $request->validate(['reference' => ['required', 'string', 'max:100'], 'debited_on' => ['required', 'date_format:Y-m-d']]);
+        $e = $this->employee($request, $id);
+        $this->service->confirmPayment($e, $d['reference'], $d['debited_on'], $request->user());
 
         return $this->out($request, $e);
     }

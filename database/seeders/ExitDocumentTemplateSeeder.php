@@ -45,7 +45,7 @@ HTML;
 <table border="1">{$rows}<tr><td class="font-bold">Total brut</td><td class="text-right font-bold">{{ exit.sum_total }}</td></tr></table>
 {{#if exit.net_paid}}<p>Montant net versé, tel qu'il figure sur le bulletin de paie : {{ exit.net_paid }}.</p>{{/if}}
 <p>Le présent reçu est établi en double exemplaire, dont l'un m'a été remis.</p>
-<p>Il peut être dénoncé dans les {{ exit.denunciation_months }} mois qui suivent sa signature, délai au-delà duquel il devient libératoire pour l'employeur pour les sommes qui y sont mentionnées.</p>
+{{#if exit.denunciation_months}}<p>Il peut être dénoncé dans les {{ exit.denunciation_months }} mois qui suivent sa signature, délai au-delà duquel il devient libératoire pour l'employeur pour les sommes qui y sont mentionnées.</p>{{/if}}
 <p class="mt-4">Fait à {{ exit.place }}, le ……………… — signature du salarié :</p>
 HTML;
 

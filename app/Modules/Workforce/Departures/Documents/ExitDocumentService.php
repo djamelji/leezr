@@ -35,7 +35,11 @@ use Illuminate\Validation\ValidationException;
  *   validate     the current version, up to date, nothing missing (France Travail : the official certificate attached)
  *   hand over    date + method (+ note) ; the person's signature is never a condition (of the pay or of the departure)
  *   release      the person sees only VALIDATED versions (her own documents, during her personal access too)
- * The legal content comes from the validated rule `exit_documents` (official text) : without it, nothing is generated.
+ * The legal content comes from the validated rule `exit_documents` (official text). ADR-944 : without it, the documents are
+ * still prepared, followed and handed over, flagged « manual verification required » — the validator confirms the manual
+ * check explicitly, and nothing is presented as legally verified (the rule-driven mentions are left out, never guessed).
+ * Payment of the receipt : exported (pre-payroll sent to the payroll software — not a payment) · declared (payment date
+ * stated by the employer) · confirmed (a bank reconciliation recorded with the operation reference — Leezr holds no bank proof).
  * The settlement receipt lists only sums PAID : validated, in an EXPORTED payroll period, with the payment date stated —
  * never the provisional pre-payroll.
  */
@@ -148,9 +152,9 @@ final class ExitDocumentService
         });
     }
 
-    public function validate(Company $company, Employee $e, string $kind, User $actor): ExitDocument
+    public function validate(Company $company, Employee $e, string $kind, User $actor, bool $manualCheckConfirmed = false): ExitDocument
     {
-        return DB::transaction(function () use ($company, $e, $kind, $actor) {
+        return DB::transaction(function () use ($company, $e, $kind, $actor, $manualCheckConfirmed) {
             $row = $this->lockedRow($e, $kind);
             $data = $this->data($company, $e, $kind, $row);
             $versions = (array) $row->versions;
@@ -158,9 +162,13 @@ final class ExitDocumentService
             if ($row->status !== 'open' || $data['missing'] || ! $current || $current['fingerprint'] !== $data['fingerprint'] || $data['requires']) {
                 throw ValidationException::withMessages(['document' => [__('exit_documents.not_ready')]]);
             }
+            $manual = $data['legal']['manual_check'];
+            if ($manual && ! $manualCheckConfirmed) {
+                throw ValidationException::withMessages(['manual_check' => [__('exit_documents.manual_check_required')]]);
+            }
             $versions[count($versions) - 1]['released'] = true;
             $row->fill(['versions' => $versions, 'status' => 'validated', 'validated_by' => $actor->id, 'validated_at' => now()]);
-            $this->trace($row, $e, 'validated', $actor, ['version' => $current['version']]);
+            $this->trace($row, $e, 'validated', $actor, ['version' => $current['version']] + ($manual ? ['manual_check_confirmed' => true] : []));
 
             return $row;
         });
@@ -209,6 +217,47 @@ final class ExitDocumentService
 
             return $row;
         });
+    }
+
+    /**
+     * ADR-944 — the payment of the receipt confirmed by a bank reconciliation the employer recorded (operation reference
+     * and debit date) : only after a declared payment date ; it never reopens the receipt (its content is unchanged).
+     */
+    public function confirmPayment(Employee $e, string $reference, string $debitedOn, User $actor): ExitDocument
+    {
+        $reference = trim($reference);
+        if (mb_strlen($reference) < 3 || mb_strlen($reference) > 100 || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $debitedOn) || ! strtotime($debitedOn) || $debitedOn > now()->toDateString()) {
+            throw ValidationException::withMessages(['payment' => [__('exit_documents.value_invalid')]]);
+        }
+
+        return DB::transaction(function () use ($e, $reference, $debitedOn, $actor) {
+            $row = $this->lockedRow($e, 'settlement_receipt');
+            if (empty($row->corrections['payment_date']['value'])) {
+                throw ValidationException::withMessages(['payment' => [__('exit_documents.payment_not_declared')]]);
+            }
+            $before = $row->payment_confirmation;
+            $row->payment_confirmation = ['reference' => $reference, 'debited_on' => $debitedOn, 'by' => $actor->id, 'at' => now()->toIso8601String(),
+                'history' => array_merge((array) ($before['history'] ?? []), $before ? [array_intersect_key($before, array_flip(['reference', 'debited_on', 'by', 'at']))] : [])];
+            $this->trace($row, $e, 'payment_confirmed', $actor, ['date' => $debitedOn]);
+
+            return $row;
+        });
+    }
+
+    /** exported · declared · confirmed (null : nothing paid yet through an exported period) */
+    private static function payment(?ExitDocument $row, array $data): array
+    {
+        $declared = $row?->corrections['payment_date']['value'] ?? null;
+        $confirmed = $row?->payment_confirmation;
+        $status = match (true) {
+            ! $data['paid_exported'] => 'not_exported',
+            ! $declared => 'exported',
+            ! $confirmed => 'declared',
+            default => 'confirmed',
+        };
+
+        return ['status' => $status, 'declared_date' => $declared,
+            'confirmation' => $confirmed ? array_intersect_key($confirmed, array_flip(['reference', 'debited_on', 'at'])) : null];
     }
 
     public function version(Employee $e, string $kind, int $documentId): GeneratedDocument
@@ -262,6 +311,7 @@ final class ExitDocumentService
             'validated_at' => $row?->validated_at?->toIso8601String(), 'handover' => $row?->handover,
             'history' => array_map(fn ($h) => array_intersect_key($h, array_flip(['action', 'at', 'version', 'field', 'date', 'method'])), (array) ($row?->history ?? [])),
             'legal' => $data['legal'],
+            'payment' => $kind === 'settlement_receipt' && ! $restricted ? self::payment($row, $data) : null,
         ];
     }
 
@@ -276,7 +326,8 @@ final class ExitDocumentService
             ->orderBy('start_date')->get();
         $last = $contracts->last();
         $rule = CountingRules::read($company, $last, $date ?: now()->toDateString(), 'exit_documents');
-        $missing = $rule['usable'] ? [] : ['rule:exit_documents'];
+        $ruleValue = $rule['usable'] ? (array) $rule['value'] : []; // ADR-944 : an unvalidated rule's value is never read into a document
+        $missing = []; // ADR-944 : no validated rule → prepared under « manual verification required » (legal.manual_check), never blocked
         $lang = substr((string) (\App\Core\Markets\Market::query()->where('key', $company->market_key)->value('locale') ?: 'fr'), 0, 2); // the document speaks the Market's language
         $f = fn (?string $d) => $d ? CarbonImmutable::parse($d)->locale($lang)->translatedFormat('j F Y') : '';
         $tr = fn (string $k, array $p = []) => __($k, $p, $lang);
@@ -308,6 +359,7 @@ final class ExitDocumentService
         $money = fn (?int $c) => $c === null ? '' : number_format($c / 100, 2, ',', ' ').' €';
         if ($kind === 'settlement_receipt') {
             $total = 0;
+            $exported = true;
             if (! $settlement) {
                 $missing[] = 'settlement';
             }
@@ -315,17 +367,20 @@ final class ExitDocumentService
                 $i = $items->firstWhere('item_key', $k);
                 $paid = null;
                 if ($i && $i->state === 'in_payroll') {
-                    $runs->get($i->justification['run_id'] ?? 0) === PayrollRun::STATUS_EXPORTED ? $paid = (int) $i->gross_cents : $missing[] = 'payroll_not_exported';
+                    $runs->get($i->justification['run_id'] ?? 0) === PayrollRun::STATUS_EXPORTED ? $paid = (int) $i->gross_cents : [$missing[] = 'payroll_not_exported', $exported = false];
                 } elseif ($i && $i->state === 'validated' && (int) $i->gross_cents !== 0) { // a validated zero (not due) pays nothing
                     if (! $i->payroll_run_id) {
                         $missing[] = 'settlement_not_transmitted';
+                        $exported = false;
                     } elseif ($runs->get($i->payroll_run_id) !== PayrollRun::STATUS_EXPORTED) {
                         $missing[] = 'payroll_not_exported';
+                        $exported = false;
                     } else {
                         $paid = (int) $i->gross_cents;
                     }
                 } elseif ($i && in_array($i->state, ['computed', 'to_check', 'not_computable'], true)) {
                     $missing[] = 'settlement_not_validated';
+                    $exported = false;
                 }
                 $v["exit.sum.{$k}"] = $paid ? $money($paid) : '';
                 $total += (int) $paid;
@@ -334,14 +389,14 @@ final class ExitDocumentService
                 $missing[] = 'payment_date';
             }
             $v += ['exit.sum_total' => $money($total), 'exit.payment_date_formatted' => $f($corr('payment_date')), 'exit.net_paid' => $corr('net_paid') !== null ? $money((int) $corr('net_paid')) : '',
-                'exit.denunciation_months' => (string) ($rule['value']['settlement_receipt']['denunciation_months'] ?? '')];
+                'exit.denunciation_months' => (string) ($ruleValue['settlement_receipt']['denunciation_months'] ?? '')];
         }
         if ($kind === 'unemployment_certificate') {
             $history = PayrollLine::withoutGlobalScopes()->where('workforce_payroll_lines.company_id', $e->company_id)->where('employee_id', $e->id)
                 ->join('workforce_payroll_runs as r', 'r.id', '=', 'workforce_payroll_lines.payroll_run_id')->whereIn('r.status', [PayrollRun::STATUS_VALIDATED, PayrollRun::STATUS_EXPORTED])
                 ->whereDate('r.period_start', '<=', $date ?: now()->toDateString())->orderByDesc('r.period_start')->limit(12)->get(['r.period_start', 'workforce_payroll_lines.gross_basis_cents']);
             $headcount = Employee::withoutGlobalScopes()->where('company_id', $e->company_id)->whereIn('status', [Employee::STATUS_ACTIVE, Employee::STATUS_ON_LEAVE])->count();
-            $from = (int) ($rule['value']['unemployment_certificate']['electronic_from_headcount'] ?? 0);
+            $from = (int) ($ruleValue['unemployment_certificate']['electronic_from_headcount'] ?? 0);
             $indemnities = $items->where('state', 'validated')->whereNotIn('item_key', ['final_pay', 'exit_month_proration'])->where('gross_cents', '!=', 0)
                 ->map(fn ($i) => $tr('exit_documents.sum.'.$i->item_key).' : '.$money((int) $i->gross_cents));
             $v += ['exit.salaries_text' => $history->isEmpty() ? $tr('exit_documents.to_complete') : $history->map(fn ($l) => substr((string) $l->period_start, 0, 7).' : '.$money((int) $l->gross_basis_cents))->implode(' ; '),
@@ -356,7 +411,9 @@ final class ExitDocumentService
         ksort($stable);
 
         return ['variables' => $v, 'missing' => array_values(array_unique($missing)), 'requires' => $requires, 'fingerprint' => hash('sha256', json_encode([$kind, $stable])),
-            'legal' => ['reference' => $rule['reference'] ?? null, 'status' => $rule['status'], 'demo' => ($rule['source'] ?? null) === \App\Modules\Workforce\Departures\Settlement\ExitSettlementEngine::RECIPE_FIXTURE_SOURCE]];
+            'paid_exported' => $kind === 'settlement_receipt' && $settlement && ($exported ?? false),
+            'legal' => ['reference' => $rule['usable'] ? ($rule['reference'] ?? null) : null, 'status' => $rule['status'], 'manual_check' => ! $rule['usable'],
+                'demo' => $rule['usable'] && ($rule['source'] ?? null) === \App\Modules\Workforce\Departures\Settlement\ExitSettlementEngine::RECIPE_FIXTURE_SOURCE]];
     }
 
     private function rows(Employee $e, string $date)

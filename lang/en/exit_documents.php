@@ -4,6 +4,8 @@
 return [
     'missing_info' => 'Information is missing to prepare this document.',
     'not_ready' => 'This document cannot be validated: generate the up-to-date version and complete what is missing.',
+    'manual_check_required' => 'Manual verification required: no validated legal rule covers this document. Confirm you checked it before validating.',
+    'payment_not_declared' => 'State the declared payment date first.',
     'validate_first' => 'Validate the document before recording its hand-over.',
     'correct_first' => 'This document is validated: correct a piece of information to prepare a new version.',
     'field_not_allowed' => 'This information cannot be corrected here.',

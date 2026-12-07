@@ -90,7 +90,37 @@ final class ExitSettlementEngine
             $items[] = self::item('other_element', (int) $inputs['other_element']['value'], 'to_check', ['label' => $inputs['other_element']['label'] ?? null, 'input' => self::trace($inputs['other_element'])], ['data' => 'manual']);
         }
 
-        return $items;
+        return self::manualChecks($items);
+    }
+
+    /**
+     * ADR-944 — no text of the Labour Code sets the pro rata method of an incomplete month : a method only the employer
+     * stated (no validated convention / market rule) never yields an amount presented as compliant. The item stays
+     * « to check » with `manual_check`, and so do the amounts derived from it (leave on the exit month, leave on notice,
+     * end of fixed term) ; validating it needs an explicit manual verification (ExitSettlementService::validate).
+     */
+    private static function manualChecks(array $items): array
+    {
+        $by = collect($items)->keyBy('key');
+        $manual = fn (string $k) => ! empty($by[$k]['justification']['manual_check'] ?? null);
+        $derived = [];
+        if ($manual('exit_month_proration')) {
+            $derived += ['paid_leave_indemnity' => 'exit_month_proration', 'end_of_fixed_term_indemnity' => 'exit_month_proration'];
+        }
+        if ($manual('notice_indemnity')) {
+            $derived['notice_paid_leave'] = 'notice_indemnity';
+        }
+
+        return array_map(function (array $i) use ($derived) {
+            if (isset($derived[$i['key']]) && $i['gross_cents'] !== null && empty($i['justification']['manual_check'])) {
+                $i['justification']['manual_check'] = ['derived_from' => $derived[$i['key']]];
+            }
+            if (! empty($i['justification']['manual_check']) && $i['state'] === 'computed') {
+                $i['state'] = 'to_check';
+            }
+
+            return $i;
+        }, $items);
     }
 
     // ── salary, overtime, variables : the regular pre-payroll of the exit month (never counted twice) ──
@@ -118,6 +148,9 @@ final class ExitSettlementEngine
         $hire = $c['e']->hire_date?->toDateString();
         $from = $hire && $hire > $period[0] ? $hire : $period[0];
         $pj = ['period' => $period, 'paid_from' => $from, 'paid_to' => $c['date'], 'base_cents' => $base, 'method' => $m['method'], 'method_source' => $m['source'], 'method_input' => $m['input'], 'method_rule' => $m['rule']];
+        if ($m['source'] === 'manual') {
+            $pj['manual_check'] = ['reason' => 'method_not_set_by_rule'];
+        }
         if (! $m['method'] || $base <= 0) {
             return [$final, self::item('exit_month_proration', null, 'not_computable', $pj, ['data' => 'payroll_line', 'run_id' => $run->id], [! $m['method'] ? 'proration_method' : 'pay_basis'])];
         }
@@ -421,6 +454,9 @@ final class ExitSettlementEngine
         }
         $m = self::prorationMethod($c);
         $j += ['monthly_cents' => $base, 'method' => $m['method'], 'method_source' => $m['source'], 'method_input' => $m['input'], 'method_rule' => $m['rule']];
+        if ($m['source'] === 'manual') {
+            $j['manual_check'] = ['reason' => 'method_not_set_by_rule'];
+        }
         if (! $m['method']) {
             return self::item('notice_indemnity', null, 'not_computable', $j, self::origin($rule, 'pay_plan'), ['proration_method']);
         }

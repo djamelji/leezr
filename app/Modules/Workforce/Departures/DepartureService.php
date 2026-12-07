@@ -120,10 +120,12 @@ final class DepartureService
     /** Something is still to apply : the exit itself, or the account closure once its date has passed. */
     private static function pendingWork(Employee $e, string $today): bool
     {
-        if ($e->status !== Employee::STATUS_TERMINATED) {
-            return ! \App\Core\Workforce\EmploymentSituation::awaitsFormalities((array) ($e->metadata['departure'] ?? []));
-        }
         $dep = (array) ($e->metadata['departure'] ?? []);
+        if ($e->status !== Employee::STATUS_TERMINATED) {
+            // ADR-944 : only a departure SCHEDULED by the dated departure flow (ADR-940) is applied — an end date on a file
+            // that never went through it (legacy data, an import) is never turned into an exit on a read
+            return ($dep['termination_date'] ?? null) === $e->termination_date?->toDateString() && ! \App\Core\Workforce\EmploymentSituation::awaitsFormalities($dep);
+        }
 
         return ($dep['status'] ?? null) === 'applied' && empty($dep['access_closed_at']) && self::accessEndsOn($e) < $today;
     }

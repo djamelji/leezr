@@ -128,6 +128,14 @@ class Adr940DepartureLifecycleTest extends TestCase
         $this->assertTrue($this->membership()->isSuspended());
     }
 
+    /** ADR-944 — an end date never scheduled through the departure flow (legacy data, an import) is never applied on a read */
+    public function test_a_legacy_end_date_without_a_scheduled_departure_is_never_applied(): void
+    {
+        $this->e->forceFill(['termination_date' => '2026-11-30', 'metadata' => []])->save();
+        $this->assertSame(['applied' => 0, 'access_closed' => 0], app(\App\Modules\Workforce\Departures\DepartureService::class)->applyDue((int) $this->co->id));
+        $this->assertSame('active', $this->e->fresh()->status);
+    }
+
     public function test_absence_or_suspension_is_never_an_exit(): void
     {
         $this->e->update(['status' => 'on_leave']);

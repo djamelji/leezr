@@ -13,7 +13,7 @@ class ExitDocument extends Model
     protected $table = 'workforce_exit_documents';
 
     protected $fillable = ['company_id', 'employee_id', 'termination_date', 'kind', 'status', 'corrections', 'versions', 'official_member_document_id',
-        'validated_by', 'validated_at', 'handover', 'history'];
+        'validated_by', 'validated_at', 'handover', 'payment_confirmation', 'history'];
 
-    protected $casts = ['termination_date' => 'date', 'corrections' => 'array', 'versions' => 'array', 'handover' => 'array', 'history' => 'array', 'validated_at' => 'datetime'];
+    protected $casts = ['termination_date' => 'date', 'corrections' => 'array', 'versions' => 'array', 'handover' => 'array', 'payment_confirmation' => 'array', 'history' => 'array', 'validated_at' => 'datetime'];
 }

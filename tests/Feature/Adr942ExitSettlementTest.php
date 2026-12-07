@@ -184,7 +184,7 @@ class Adr942ExitSettlementTest extends TestCase
         $this->assertSame(['not_computable', ['proration_method']], [($n = $this->item($this->e, 'notice_indemnity'))['state'], $n['missing']]);
         // ADR-943 : calendar days stated by the employer → 01/01 → 30/01 = 30 of 31 days : 3 000 × 30/31 = 2 903,23 €
         $this->input($this->e, 'proration_method', 'calendar_days', 'Méthode des jours calendaires appliquée par la société')->assertOk();
-        $this->assertSame([290323, 'computed'], [($n = $this->item($this->e, 'notice_indemnity'))['gross_cents'], $n['state']]);
+        $this->assertSame([290323, 'to_check'], [($n = $this->item($this->e, 'notice_indemnity'))['gross_cents'], $n['state']], 'ADR-944 : a method no rule sets → manual verification');
         $g = $this->employee('Gael', '2018-01-01', 'cdi', 250000);
         $this->depart($g, ['end_kind' => 'dismissal', 'termination_date' => '2026-12-12', 'interview_at' => '2026-11-20', 'notified_at' => '2026-12-01', 'notice_decision' => 'gross_misconduct'])->assertOk();
         $this->assertSame(['not_due', 'gross_misconduct'], [($i = $this->item($g, 'notice_indemnity'))['state'], $i['justification']['reason']]);
@@ -277,7 +277,7 @@ class Adr942ExitSettlementTest extends TestCase
         $this->assertSame(['not_computable', ['proration_method']], [($p = $this->item($this->e, 'exit_month_proration'))['state'], $p['missing']]);
         // ADR-943 : calendar days → 15 of 31 paid : 3 000 × 15/31 = 1 451,61 € → correction −1 548,39 € (overtime stays in the line)
         $this->input($this->e, 'proration_method', 'calendar_days', 'Méthode des jours calendaires appliquée par la société')->assertOk();
-        $this->assertSame([-154839, 'computed', 15, 31], [($p = $this->item($this->e, 'exit_month_proration'))['gross_cents'], $p['state'], $p['justification']['days_paid'], $p['justification']['days_period']]);
+        $this->assertSame([-154839, 'to_check', 15, 31], [($p = $this->item($this->e, 'exit_month_proration'))['gross_cents'], $p['state'], $p['justification']['days_paid'], $p['justification']['days_period']]);
     }
 
     public function test_items_go_to_the_next_open_period_when_the_exit_period_is_already_validated(): void
