@@ -31,6 +31,30 @@ class PlatformSmtpConnectionTestEndpointTest extends TestCase
         $this->admin->roles()->attach(PlatformRole::where('key', 'super_admin')->first());
     }
 
+    public function test_stored_passwords_are_never_returned_and_a_save_without_a_new_password_keeps_them(): void
+    {
+        $s = PlatformSetting::firstOrCreate([]);
+        $s->update(['email' => ['smtp_host' => 'mail.example.com', 'smtp_username' => 'sender@example.com', 'smtp_password' => 'stored-smtp-secret',
+            'imap_host' => 'mail.example.com', 'imap_username' => 'sender@example.com', 'imap_password' => 'stored-imap-secret']]);
+        $api = $this->actingAs($this->admin, 'platform');
+
+        $show = $api->getJson('/api/platform/email/settings')->assertOk();
+        $this->assertStringNotContainsString('stored-smtp-secret', $show->getContent());
+        $this->assertStringNotContainsString('stored-imap-secret', $show->getContent());
+        $show->assertJsonPath('settings.smtp_password_set', true)->assertJsonPath('imap.imap_password_set', true);
+
+        foreach (['********', '', null] as $empty) {
+            $api->putJson('/api/platform/email/settings', ['smtp_host' => 'mail.example.com', 'smtp_password' => $empty, 'imap_password' => $empty])->assertOk();
+        }
+        $api->putJson('/api/platform/email/settings', ['smtp_port' => 587])->assertOk(); // field absent
+        $e = PlatformSetting::first()->email;
+        $this->assertSame('stored-smtp-secret', $e['smtp_password'], 'masked / empty / null / absent keeps the SMTP password');
+        $this->assertSame('stored-imap-secret', $e['imap_password'], 'masked / empty / null / absent keeps the IMAP password');
+
+        $api->putJson('/api/platform/email/settings', ['smtp_password' => 'a-new-password'])->assertOk();
+        $this->assertSame('a-new-password', PlatformSetting::first()->email['smtp_password'], 'a real new password is saved');
+    }
+
     public function test_a_refused_connection_is_a_422_with_an_explicit_message_and_nothing_is_sent(): void
     {
         config(['mail.recipient_allowlist' => ['allowed@example.com']]); // DEV protection active

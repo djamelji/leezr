@@ -79,12 +79,12 @@ class EmailSettingsController
         $instance = PlatformSetting::instance();
         $current = $instance->email ?? [];
 
-        // If password is '********' (masked), keep the current one
-        if (($validated['smtp_password'] ?? '') === '********') {
-            $validated['smtp_password'] = $current['smtp_password'] ?? null;
-        }
-        if (($validated['imap_password'] ?? '') === '********') {
-            $validated['imap_password'] = $current['imap_password'] ?? null;
+        // Masked ('********'), empty or null password = keep the stored one (ADR-946.4 : a save without a new
+        // password never wipes it — '' reaches here as null through ConvertEmptyStringsToNull).
+        foreach (['smtp_password', 'imap_password'] as $key) {
+            if (array_key_exists($key, $validated) && in_array($validated[$key], [null, '', '********'], true)) {
+                unset($validated[$key]);
+            }
         }
 
         // Preserve existing fields
