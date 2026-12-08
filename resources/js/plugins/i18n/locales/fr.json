@@ -16045,7 +16045,8 @@
       "unverified": "saisie libre — non vérifiée",
       "proposedFromPlace": "déduit du lieu — à confirmer",
       "proposedPrimary": "établissement principal — à confirmer",
-      "noEstablishment": "aucun établissement"
+      "noEstablishment": "aucun établissement",
+      "deducedFromHours": "déduit des heures du contrat"
     },
     "origin": {
       "contract": "contrat du {date}",

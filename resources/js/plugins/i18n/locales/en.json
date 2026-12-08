@@ -16024,7 +16024,8 @@
       "unverified": "free entry — not verified",
       "proposedFromPlace": "deduced from the place — to confirm",
       "proposedPrimary": "primary establishment — to confirm",
-      "noEstablishment": "no establishment"
+      "noEstablishment": "no establishment",
+      "deducedFromHours": "deduced from the contract hours"
     },
     "origin": {
       "contract": "contract of {date}",

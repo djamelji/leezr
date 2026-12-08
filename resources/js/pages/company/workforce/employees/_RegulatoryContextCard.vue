@@ -56,7 +56,7 @@ const regimeText = computed(() => {
 
   return parts.join(' · ')
 })
-const BASIS = { confirmed: ['success', 'c2.status.confirmed'], proposed: ['warning', 'c2.status.proposed'], to_complete: ['warning', 'c2.status.toComplete'] }
+const BASIS = { confirmed: ['success', 'c2.status.confirmed'], deduced: ['info', 'c2.status.deducedFromHours'], proposed: ['warning', 'c2.status.proposed'], to_complete: ['warning', 'c2.status.toComplete'] }
 const EST = { confirmed: ['success', 'c2.status.confirmed'], proposed_from_place: ['warning', 'c2.status.proposedFromPlace'], proposed_primary: ['warning', 'c2.status.proposedPrimary'], none: ['error', 'c2.status.noEstablishment'] }
 const ruleStatus = r => (r?.review_status === 'validated' ? ['success', 'c2.rule.validated'] : r?.review_status === 'to_review' ? ['warning', 'c2.rule.toReview'] : ['secondary', 'c2.rule.inherited'])
 
@@ -187,9 +187,9 @@ const valueText = v => (v && typeof v === 'object' ? (v.amount ?? Object.entries
             :label="t(BASIS[ctx.regime.time_basis_status][1])"
           />
           <VBtn
-            v-if="ctx.regime.time_basis_status === 'proposed' && canConfirm"
+            v-if="['proposed', 'deduced'].includes(ctx.regime.time_basis_status) && canConfirm"
             size="small"
-            variant="tonal"
+            :variant="ctx.regime.time_basis_status === 'deduced' ? 'text' : 'tonal'"
             :loading="busy"
             data-test="rc-confirm-regime"
             @click="confirm({ time_basis: ctx.regime.time_basis })"

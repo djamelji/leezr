@@ -138,10 +138,13 @@ final class RegulatoryContext
         if ($v['work_model_key'] === 'horaire' && $basis === null) {
             $basisStatus = 'to_complete';
             if ($reference !== null && $v['weekly_hours'] !== null) {
+                // ADR-954.2 (A) — the contract's hours against the resolved reference DEDUCE the regime (what the counting
+                // engine already does, TimeCountingEngine) : information, not a task ; HR may still record it explicitly
                 $basis = $v['weekly_hours'] < $reference ? 'part_time' : 'full_time';
-                $basisStatus = 'proposed';
+                $basisStatus = 'deduced';
+            } else {
+                $warnings[] = 'regime_to_confirm'; // hours unknown : the only case left to complete
             }
-            $warnings[] = 'regime_to_confirm';
         }
         if ($v['work_model_key'] === 'forfait_jours' && $v['forfait_days'] === null) {
             $warnings[] = 'forfait_days_missing';

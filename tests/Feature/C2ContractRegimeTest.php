@@ -140,9 +140,9 @@ class C2ContractRegimeTest extends TestCase
         $c = EmploymentContract::withoutGlobalScopes()->where('employee_id', $e->id)->first();
         $this->assertNull($c->time_basis);
         $ctx = $this->context($e, '2026-11-25');
-        $this->assertSame(['full_time', 'proposed'], [$ctx['regime']['time_basis'], $ctx['regime']['time_basis_status']], '35 h against the resolved reference');
+        $this->assertSame(['full_time', 'deduced'], [$ctx['regime']['time_basis'], $ctx['regime']['time_basis_status']], 'ADR-954.2 : 35 h against the resolved reference DEDUCES the regime');
         $this->assertSame(['Siège Paris', 'proposed_primary'], [$ctx['establishment']['name'], $ctx['establishment']['status']]);
-        $this->assertContains('regime_to_confirm', $ctx['warnings']);
+        $this->assertNotContains('regime_to_confirm', $ctx['warnings'], 'a deduced regime is not a task');
 
         $url = "/api/workforce/employees/{$e->id}/contracts/{$c->id}/confirm-terms";
         $this->api()->postJson($url, ['time_basis' => 'full_time', 'establishment_id' => $this->paris->id])->assertOk();
