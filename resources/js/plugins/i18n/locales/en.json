@@ -16025,7 +16025,8 @@
       "proposedFromPlace": "deduced from the place — to confirm",
       "proposedPrimary": "primary establishment — to confirm",
       "noEstablishment": "no establishment",
-      "deducedFromHours": "deduced from the contract hours"
+      "deducedFromHours": "deduced from the contract hours",
+      "deducedSingle": "the company's only establishment"
     },
     "origin": {
       "contract": "contract of {date}",

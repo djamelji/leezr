@@ -75,7 +75,13 @@ final class RegulatoryContext
             $fromPlace = $v['work_location_id'] ? DB::table('workforce_work_locations')->where('company_id', $company->id)->where('id', $v['work_location_id'])->value('establishment_id') : null;
             $estId = $fromPlace ?: Establishment::withoutGlobalScopes()->where('company_id', $company->id)->whereNull('archived_at')->where('is_primary', true)->value('id');
             $estStatus = $estId ? ($fromPlace ? 'proposed_from_place' : 'proposed_primary') : 'none';
-            $warnings[] = $estId ? 'establishment_to_confirm' : 'no_establishment';
+            // ADR-954.4 (A) — a Company with ONE establishment : the person belongs to it (the engines already read it,
+            // WorkforceRuleResolver::subdivisionFor) — said as deduced, not a task ; several establishments stay a question
+            if ($estId && ! $fromPlace && Establishment::withoutGlobalScopes()->where('company_id', $company->id)->whereNull('archived_at')->count() === 1) {
+                $estStatus = 'deduced_single';
+            } else {
+                $warnings[] = $estId ? 'establishment_to_confirm' : 'no_establishment';
+            }
         }
         $est = $estId ? Establishment::withoutGlobalScopes()->where('company_id', $company->id)->whereKey($estId)->first() : null;
         $dated->establishment_id = $estId;

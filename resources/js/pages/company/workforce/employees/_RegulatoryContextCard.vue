@@ -57,7 +57,7 @@ const regimeText = computed(() => {
   return parts.join(' · ')
 })
 const BASIS = { confirmed: ['success', 'c2.status.confirmed'], deduced: ['info', 'c2.status.deducedFromHours'], proposed: ['warning', 'c2.status.proposed'], to_complete: ['warning', 'c2.status.toComplete'] }
-const EST = { confirmed: ['success', 'c2.status.confirmed'], proposed_from_place: ['warning', 'c2.status.proposedFromPlace'], proposed_primary: ['warning', 'c2.status.proposedPrimary'], none: ['error', 'c2.status.noEstablishment'] }
+const EST = { confirmed: ['success', 'c2.status.confirmed'], deduced_single: ['info', 'c2.status.deducedSingle'], proposed_from_place: ['warning', 'c2.status.proposedFromPlace'], proposed_primary: ['warning', 'c2.status.proposedPrimary'], none: ['error', 'c2.status.noEstablishment'] }
 const ruleStatus = r => (r?.review_status === 'validated' ? ['success', 'c2.rule.validated'] : r?.review_status === 'to_review' ? ['warning', 'c2.rule.toReview'] : ['secondary', 'c2.rule.inherited'])
 
 const busy = ref(false)

@@ -172,4 +172,17 @@ class C2ContractRegimeTest extends TestCase
         $this->assertSame('logistique', $ca['trade']['key'], 'one JobDomain for the whole company');
         $this->assertSame(0, $ca['convention']['rules']['validated']);
     }
+
+    /** ADR-954.4 — one establishment : the person belongs to it (deduced, not a task) ; two : still a question */
+    public function test_a_single_establishment_is_deduced_not_asked(): void
+    {
+        $this->setUpCompany();
+        $e = $this->presenceEmployee('Seul');
+        $ctx = $this->context($e, '2026-11-25');
+        $this->assertSame('proposed_primary', $ctx['establishment']['status'], 'two establishments : a question');
+        $this->lyon->forceFill(['archived_at' => now()])->save();
+        $ctx = $this->context($e, '2026-11-25');
+        $this->assertSame(['Siège Paris', 'deduced_single'], [$ctx['establishment']['name'], $ctx['establishment']['status']]);
+        $this->assertNotContains('establishment_to_confirm', $ctx['warnings']);
+    }
 }

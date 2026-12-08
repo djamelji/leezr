@@ -16046,7 +16046,8 @@
       "proposedFromPlace": "déduit du lieu — à confirmer",
       "proposedPrimary": "établissement principal — à confirmer",
       "noEstablishment": "aucun établissement",
-      "deducedFromHours": "déduit des heures du contrat"
+      "deducedFromHours": "déduit des heures du contrat",
+      "deducedSingle": "seul établissement de l'entreprise"
     },
     "origin": {
       "contract": "contrat du {date}",
