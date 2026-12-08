@@ -370,6 +370,13 @@ async function reload() {
 
   // ADR-778 : lien direct vers une action (`?do=deposit|request|sign`) — fonctionne après rechargement ;
   // l'action n'est exécutée que si elle figure dans le menu (capacités serveur), puis retirée de l'adresse.
+  // ADR-950.1 (B) : `?do=add-contract` (a refused shift, the integration step) opens the contract entry
+  if (route.query.do === 'add-contract') {
+    const { do: _, ...query } = route.query
+
+    router.replace({ query })
+    nextTick(() => openContractEntry())
+  }
   const wanted = { deposit: 'add-document', request: 'request-document', sign: 'sign' }[route.query.do]
   if (wanted) {
     const { do: _, ...query } = route.query
@@ -433,6 +440,10 @@ const historyOpened = ref([])
 watch(historyOpened, v => { if (v.length && !store.history.length) store.loadHistory(personRef.value) })
 
 const hrEditableCodes = ref([]) // ADR-823 : champs modifiables dans l'éditeur RH (fiche salarié)
+
+// ADR-950.1 (B) — the contract ENTRY (not the document generation) : the Documents & contracts section, drawer open
+const contractEntryOpen = ref(false)
+const openContractEntry = () => { openSection('contract'); contractEntryOpen.value = true }
 
 const go = target => {
   if (target === 'create-hr') openHrLink('create')
@@ -818,6 +829,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                 :account-meta="accountMeta"
                 @go="go"
                 @generate-contract="contractDialogOpen = true"
+                @add-contract="openContractEntry"
                 @manage-access="accessDialogOpen = true"
               />
               <VExpansionPanels
@@ -982,6 +994,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   </h6>
                   <EmployeeContract
                     v-if="employee"
+                    v-model:add-open="contractEntryOpen"
                     :employee="employee"
                     @updated="reload"
                   />

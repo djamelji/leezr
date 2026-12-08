@@ -64,7 +64,7 @@ class CreateShiftUseCase
             // I4: Contrat actif
             $contract = $employee->currentContract;
             if (! $contract || $contract->status !== EmploymentContract::STATUS_ACTIVE) {
-                throw new \DomainException(__('workforce_errors.employee_must_have_an_active_contract'));
+                throw new \App\Modules\Workforce\Exceptions\ActiveContractRequired((int) $employee->id); // ADR-950.1
             }
 
             // I1: Pas de shift sur congé approved/consumed

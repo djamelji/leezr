@@ -7,4 +7,6 @@ return [
     'compatibility_in_use' => '« :module » est encore actif dans des sociétés de ce métier : il reste compatible.',
     // RC — Workforce activation guarded by the Market's validated referentials
     'workforce_market_not_ready' => 'Workforce n\'est pas encore disponible pour le marché :market : ses référentiels (règles de temps de travail, types de congés) ne sont pas validés.',
+    // ADR-950.1 — a refused call on an inactive module, said in the person's language (never a raw key)
+    'inactive_for_company' => 'Cette fonctionnalité n\'est pas activée pour votre entreprise : activez-la dans Réglages › Fonctionnalités.',
 ];

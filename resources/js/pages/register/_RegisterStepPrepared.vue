@@ -171,8 +171,9 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
           <VCardText class="text-body-2">
             <div>{{ t('register.intelligent.documents', { n: preview.documents.length }) }}</div>
             <div>{{ t('register.intelligent.fields', { n: preview.fields.length }) }}</div>
+            <!-- ADR-950.1 (B) : contract templates are only usable with the Contracts option — never announced as ready otherwise -->
             <div v-if="preview.contracts.length">
-              {{ t('register.intelligent.contracts', { list: preview.contracts.join(', ') }) }}
+              {{ t(selectedAddons.includes('workforce_contract') ? 'register.intelligent.contracts' : 'register.intelligent.contractsWithOption', { list: preview.contracts.join(', ') }) }}
             </div>
             <div
               v-for="(w, k) in preview.work"

@@ -52,7 +52,7 @@ class EnsureModuleActive
 
         if (!ModuleGate::isActive($company, $moduleKey)) {
             return response()->json([
-                'message' => 'Module is not active for this company.',
+                'message' => __('modules.inactive_for_company'), // ADR-950.1
                 'module' => $moduleKey,
             ], 403);
         }

@@ -144,6 +144,7 @@ class DocumentRequestController
             'message' => "Batch complete: {$result['created']} created, {$result['skipped']} skipped.",
             'created' => $result['created'],
             'skipped' => $result['skipped'],
+            'recorded' => $result['recorded'] ?? 0, // ADR-950.1 : employees without account, in their file, not notified
         ]);
     }
 

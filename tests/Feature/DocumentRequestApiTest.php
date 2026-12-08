@@ -321,4 +321,32 @@ class DocumentRequestApiTest extends TestCase
         $this->assertArrayHasKey('document_type', $queue[0]);
         $this->assertArrayHasKey('requested_at', $queue[0]);
     }
+
+    // ─── ADR-950.1 (A) : « Tous » reaches the employees without an account, never as a sent notification ─────
+    public function test_batch_all_records_the_request_in_the_file_of_employees_without_account(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $without = \App\Core\Workforce\Employee::create(['company_id' => $this->company->id, 'user_id' => null, 'employee_number' => 'E-950', 'first_name' => 'Lucas', 'last_name' => 'Chauffeur', 'status' => 'active', 'hire_date' => '2026-12-01']);
+        $linked = \App\Core\Workforce\Employee::create(['company_id' => $this->company->id, 'user_id' => $this->member->id, 'employee_number' => 'E-951', 'first_name' => 'Linked', 'last_name' => 'Account', 'status' => 'active', 'hire_date' => '2026-12-01']);
+        \App\Core\Workforce\Employee::create(['company_id' => $this->company->id, 'user_id' => null, 'employee_number' => 'E-952', 'first_name' => 'Gone', 'last_name' => 'Left', 'status' => 'inactive', 'hire_date' => '2020-01-01']);
+
+        $this->actAsOwner()->postJson('/api/company/document-requests/batch', ['scope' => 'all', 'document_type_code' => 'id_card'])
+            ->assertOk()->assertJsonPath('created', 3)->assertJsonPath('recorded', 1)->assertJsonPath('skipped', 0);
+
+        $forEmployee = DocumentRequest::where('company_id', $this->company->id)->where('document_subject_type', 'employee')->get();
+        $this->assertSame([$without->id], $forEmployee->pluck('document_subject_id')->map(fn ($v) => (int) $v)->all(), 'only the active employee WITHOUT account, once');
+        $this->assertNull($forEmployee->first()->user_id, 'no account is created or guessed');
+        $this->assertSame(0, DocumentRequest::where('document_subject_type', 'employee')->where('document_subject_id', $linked->id)->count(), 'an employee with an account is served through the account only');
+
+        // a second run : already open in the file → skipped, never duplicated
+        $this->actAsOwner()->postJson('/api/company/document-requests/batch', ['scope' => 'all', 'document_type_code' => 'id_card'])
+            ->assertOk()->assertJsonPath('recorded', 0)->assertJsonPath('created', 0)->assertJsonPath('skipped', 4);
+    }
+
+    public function test_batch_by_role_does_not_reach_employees_without_account(): void
+    {
+        \App\Core\Workforce\Employee::create(['company_id' => $this->company->id, 'user_id' => null, 'employee_number' => 'E-953', 'first_name' => 'No', 'last_name' => 'Role', 'status' => 'active', 'hire_date' => '2026-12-01']);
+        $this->actAsOwner()->postJson('/api/company/document-requests/batch', ['scope' => 'role', 'company_role_ids' => [$this->driverRole->id], 'document_type_code' => 'id_card'])
+            ->assertOk()->assertJsonPath('recorded', 0)->assertJsonPath('created', 2);
+    }
 }

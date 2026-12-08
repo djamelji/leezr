@@ -14,6 +14,12 @@ const props = defineProps({
 
 const emit = defineEmits(['updated'])
 
+// ADR-950.1 (B) — opened from outside (integration step, refused shift `?do=add-contract`) ; after activation, back to
+// the page that asked for it (`?return=`, an internal path only)
+const addOpen = defineModel('addOpen', { type: Boolean, default: false })
+const route = useRoute()
+const router = useRouter()
+
 const { t, locale } = useI18n()
 const { can } = useCan()
 const store = useEmployeesStore()
@@ -86,6 +92,9 @@ watch(isDrawerOpen, v => {
   if (v)
     loadOptions()
 })
+// ADR-950.1 (B) — declared AFTER the prefill watcher : opening from outside also prefills the start date and loads the options
+watch(isDrawerOpen, v => { if (!v) addOpen.value = false })
+watch(addOpen, v => { if (v) isDrawerOpen.value = true }, { immediate: true })
 
 const allCompensationTypes = [
   { title: t('employees.compensationTypes.monthly'), value: 'monthly' },
@@ -124,15 +133,28 @@ const workModelOptions = [
 onMounted(() => store.fetchConventions())
 
 const contractForm = ref()
-const submitContract = async () => {
+const submitContract = async (activate = true) => {
   const { valid } = await contractForm.value.validate() // C2.1 : nothing is sent while a required reason is missing
   if (!valid)
     return
   formLoading.value = true
   try {
-    await store.createContract(props.employee.id, formData.value)
+    const created = await store.createContract(props.employee.id, formData.value)
       .catch(e => { toast(e?.data?.message || t('common.error'), 'error'); throw e })
     isDrawerOpen.value = false
+    // ADR-950.1 (B) : « Créer et activer » — the server keeps every activation control ; a refused activation leaves a
+    // DRAFT, said as such with its reason (never announced as a full success)
+    if (activate && created?.id) {
+      try {
+        await store.activateContract(props.employee.id, created.id)
+        toast(t('employees.contract.createdActive'), 'success')
+        const back = typeof route.query.return === 'string' && route.query.return.startsWith('/') && !route.query.return.startsWith('//') ? route.query.return : null
+        if (back) router.push(back)
+      }
+      catch (e) {
+        toast(t('employees.contract.createdDraft', { reason: e?.data?.message || t('common.error') }), 'warning')
+      }
+    }
     // Reset form
     formData.value = { contract_type: 'cdi', work_model_key: 'horaire', weekly_hours: 35, start_date: '', convention_collective_id: null, compensation_type: 'monthly', base_salary_cents: null, hourly_rate_cents: null, daily_rate_cents: null, time_basis: 'full_time', forfait_days: null, forfait_reference_start: '', forfait_hours_volume: null, forfait_hours_period: null, professional_category: '', classification_coefficient: '', classification: '', establishment_id: null, category_ref_id: null, convention_exception_reason: '', part_time_derogation: '' }
     emit('updated')
@@ -452,7 +474,7 @@ const formatSalary = (cents, currency) => {
       <div>
         <VForm
           ref="contractForm"
-          @submit.prevent="submitContract"
+          @submit.prevent="submitContract(true)"
         >
           <VRow>
             <VCol cols="12">
@@ -724,12 +746,20 @@ const formatSalary = (cents, currency) => {
                   {{ $t('common.cancel') }}
                 </VBtn>
                 <VBtn
+                  variant="tonal"
+                  data-test="contract-submit-draft"
+                  :disabled="formLoading"
+                  @click="submitContract(false)"
+                >
+                  {{ $t('employees.contract.saveDraft') }}
+                </VBtn>
+                <VBtn
                   type="submit"
                   color="primary"
                   data-test="contract-submit"
                   :loading="formLoading"
                 >
-                  {{ $t('common.create') }}
+                  {{ $t('employees.contract.createAndActivate') }}
                 </VBtn>
               </div>
             </VCol>

@@ -2768,7 +2768,8 @@
       "status_validated": "Validated",
       "sectionToReview": "To review",
       "sectionPending": "Awaiting submission",
-      "bulkApprovePartial": "{count} approved, {skipped} not approved: file missing or already processed — open the request to ask for it again."
+      "bulkApprovePartial": "{count} approved, {skipped} not approved: file missing or already processed — open the request to ask for it again.",
+      "batchSuccessWithFile": "{created} request(s) sent with a notification · {recorded} recorded in the file of employees without an account (not notified) · {skipped} already open."
     },
     "compliance": {
       "title": "Document Compliance",
@@ -5774,7 +5775,8 @@
       },
       "toVerify": "{n} item(s) of your agreement are under legal review: they are not applied for now, with no assumed calculation.",
       "needsOptions": "Your functions, leaves and working-time rules are used with: {list}. These options are not ticked: choose them below if you wish, or later.",
-      "unverified": "not legally verified yet"
+      "unverified": "not legally verified yet",
+      "contractsWithOption": "Contract templates available with the « Employment contracts » option: {list}"
     }
   },
   "onboarding": {
@@ -8962,7 +8964,11 @@
         "forfait_jours": "Tracked in days, without overtime; payroll preparation needs a locked timesheet and refuses overtime."
       },
       "otherContracts": "Other contracts (drafts and previous)",
-      "draftContract": "Contract in preparation"
+      "draftContract": "Contract in preparation",
+      "createAndActivate": "Create and activate",
+      "saveDraft": "Save as draft",
+      "createdActive": "Contract created and activated.",
+      "createdDraft": "Contract created, still a draft: {reason}"
     },
     "contractTypes": {
       "cdi": "Permanent (CDI)",
@@ -10442,6 +10448,11 @@
       "referential": "Publication impossible: the essential working-time referential of the country « {market} » is incomplete. A confirmation is not enough.",
       "referentialTitle": "Referential of « {market} » incomplete",
       "referentialHint": "Only Leezr can complete it. Tell your Leezr contact."
+    },
+    "contractNeeded": {
+      "title": "An active contract is needed",
+      "text": "This employee has no active contract yet: a shift can be assigned once the contract is entered and activated. You will then come back to the planning with this shift ready to create.",
+      "action": "Add the contract"
     }
   },
   "leaves": {

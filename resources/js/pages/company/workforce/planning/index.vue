@@ -1228,11 +1228,34 @@ const performWrite = async (writeFn, successMsg, label = null) => {
 
       return false
     }
+    // ADR-950.1 (B) — rule I4 : the refusal offers the fix (enter / activate the contract), the shift is kept for the return
+    if ((e?.data?.code || e?.response?._data?.code) === 'active_contract_required') {
+      contractNeeded.value = { employeeId: overstaffingPayload(e).employee_id, form: { ...shiftFormData.value } }
+
+      return false
+    }
     toast((e?.data?.message || e?.response?._data?.message) || t('common.error'), 'error')
 
     return false
   }
 }
+const contractNeeded = ref(null)
+const contractNeededRouter = useRouter()
+const goEnterContract = () => {
+  const c = contractNeeded.value
+  const f = c.form
+  const back = `/company/workforce/planning?ns_emp=${encodeURIComponent(f.employee_id)}&ns_date=${encodeURIComponent(f.date || '')}&ns_start=${encodeURIComponent(f.start_at || '')}&ns_end=${encodeURIComponent(f.end_at || '')}`
+  contractNeeded.value = null
+  contractNeededRouter.push({ path: `/company/people/employee-${c.employeeId}/documents`, query: { do: 'add-contract', return: back } })
+}
+// back from the contract entry : the shift drawer reopens with what was typed (nothing is saved without « Créer »)
+onMounted(() => {
+  const q = replaceRoute.query
+  if (!q.ns_emp) return
+  const { ns_emp: emp, ns_date: d, ns_start: st, ns_end: en, ...rest } = q
+  // opened once the address is cleaned : the route change closes the page's drawers
+  contractNeededRouter.replace({ query: rest }).then(() => nextTick(() => openCreateShift(Number(emp), d || null, st || null, en || null)))
+})
 const confirmOverstaffing = async () => {
   if (!overstaffingRetry) return
   overstaffingBusy.value = true
@@ -2178,6 +2201,12 @@ const submitShift = async () => {
           rows: [{ key: 'time', label: t('planning.conflict.time'), theirs: `${timeOfDay(body409.current.start_at)} – ${timeOfDay(body409.current.end_at)}`, mine: `${timeOfDay(payload.start_at)} – ${timeOfDay(payload.end_at)}` }],
         }
         conflictOpen.value = true
+
+        return
+      }
+      // ADR-950.1 (B) : no active contract → the fix is offered, the typed shift is kept for the return
+      if ((e?.data?.code || e?.response?._data?.code) === 'active_contract_required') {
+        contractNeeded.value = { employeeId: overstaffingPayload(e).employee_id, form: { ...shiftFormData.value } }
 
         return
       }
@@ -3611,6 +3640,36 @@ provide(PLANNING_CTX, {
     <TouchMoves />
 
     <PlanningDialogs />
+
+    <!-- ADR-950.1 (B) : a shift needs an active contract — the fix is one click away, the shift is kept -->
+    <VDialog
+      :model-value="!!contractNeeded"
+      max-width="480"
+      @update:model-value="v => { if (!v) contractNeeded = null }"
+    >
+      <VCard
+        :title="t('planning.contractNeeded.title')"
+        data-test="planning-contract-needed"
+      >
+        <VCardText>{{ t('planning.contractNeeded.text') }}</VCardText>
+        <VCardActions class="justify-end">
+          <VBtn
+            variant="text"
+            @click="contractNeeded = null"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            variant="elevated"
+            data-test="planning-contract-needed-go"
+            @click="goEnterContract"
+          >
+            {{ t('planning.contractNeeded.action') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
 
     <CoverageDrawer />
 

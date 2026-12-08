@@ -52,7 +52,7 @@ class EnsureCompanyAccess
         if (!CompanyAccess::can($user, $company, $ability, $context)) {
             $message = match ($ability) {
                 'access-surface' => 'Access restricted to management roles.',
-                'use-module' => "Module '{$key}' is not active for this company.",
+                'use-module' => __('modules.inactive_for_company'), // ADR-950.1 (was a raw English text with the module key)
                 'use-permission' => "Permission required: {$key}",
                 'use-any-permission' => "One of these permissions is required: {$key}",
                 'manage-structure' => 'Administrative role required.',

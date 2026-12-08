@@ -47,7 +47,7 @@ class UpdateShiftUseCase
 
                 $contract = $employee->currentContract;
                 if (! $contract || $contract->status !== EmploymentContract::STATUS_ACTIVE) {
-                    throw new \DomainException(__('workforce_errors.employee_must_have_an_active_contract'));
+                    throw new \App\Modules\Workforce\Exceptions\ActiveContractRequired((int) $employee->id); // ADR-950.1
                 }
             }
 

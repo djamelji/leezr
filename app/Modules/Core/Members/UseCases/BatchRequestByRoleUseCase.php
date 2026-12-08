@@ -52,8 +52,13 @@ class BatchRequestByRoleUseCase
 
         $memberUserIds = $memberQuery->pluck('user_id');
 
+        // ADR-950.1 (A) — « Tous » also covers the active employees WITHOUT an account : the request is recorded in their
+        // file (employee subject, no notification — nobody to notify) and is found again when they get an account
+        // (PersonDocumentContinuity, ADR-770). An employee linked to an account is served once, through the account.
+        $recorded = $companyRoleIds === null ? $this->recordForEmployeesWithoutAccount($companyId, $documentTypeCode) : ['recorded' => 0, 'skipped' => 0];
+
         if ($memberUserIds->isEmpty()) {
-            return ['created' => 0, 'skipped' => 0];
+            return ['created' => 0, 'skipped' => $recorded['skipped'], 'recorded' => $recorded['recorded']];
         }
 
         // Find user_ids that already have an active request
@@ -125,7 +130,29 @@ class BatchRequestByRoleUseCase
 
         return [
             'created' => $created,
-            'skipped' => count($existingActiveUserIds),
+            'skipped' => count($existingActiveUserIds) + $recorded['skipped'],
+            'recorded' => $recorded['recorded'],
         ];
+    }
+
+    /** @return array{recorded: int, skipped: int} — skipped = a request already open in the file */
+    private function recordForEmployeesWithoutAccount(int $companyId, string $documentTypeCode): array
+    {
+        $ids = \App\Core\Workforce\Employee::query()->where('company_id', $companyId)
+            ->where('status', \App\Core\Workforce\Employee::STATUS_ACTIVE)->whereNull('user_id')->pluck('id');
+        $single = app(RequestDocumentUseCase::class);
+        $out = ['recorded' => 0, 'skipped' => 0];
+        foreach ($ids as $id) {
+            try {
+                $single->execute($companyId, \App\Core\Documents\DocumentSubject::employee((int) $id), $documentTypeCode);
+                $out['recorded']++;
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+                throw $e; // type not activated : the whole batch is refused, as for the members
+            } catch (\Throwable) {
+                $out['skipped']++; // already open for this person
+            }
+        }
+
+        return $out;
     }
 }

@@ -57,7 +57,7 @@ class ShiftController extends Controller
             );
 
             return response()->json($shift->toArray() + ['operation_id' => $op->id, 'compliance' => \App\Modules\Workforce\Planning\Compliance\PlanningComplianceEngine::alertsForShift($shift)], 201); // C2.2 : anticipated alerts
-        } catch (\App\Modules\Workforce\Exceptions\OverstaffingConfirmationRequired $e) {
+        } catch (\App\Modules\Workforce\Exceptions\OverstaffingConfirmationRequired|\App\Modules\Workforce\Exceptions\ActiveContractRequired $e) { // ADR-950.1 : coded refusal
             return response()->json($e->toPayload(), 422);
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);

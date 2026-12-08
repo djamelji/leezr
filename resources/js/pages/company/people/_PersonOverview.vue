@@ -15,7 +15,7 @@ defineProps({
   accountMeta: { type: Object, required: true },
 })
 
-const emit = defineEmits(['go', 'generate-contract', 'manage-access'])
+const emit = defineEmits(['go', 'generate-contract', 'add-contract', 'manage-access'])
 
 const { t, te, locale } = useI18n()
 const store = usePersonStore()
@@ -63,7 +63,9 @@ const steps = computed(() => {
 
   const list = [
     { key: 'info', done: !!o.info, can: store.can.edit_hr, action: () => emit('go', 'employment') },
-    { key: 'contract', done: !!o.contract, can: store.can.generate_contract, action: () => emit('generate-contract') },
+    // ADR-950.1 (B) : the step opens the contract ENTRY (always available with the contracts right) ; generating the
+    // document stays in the file's actions when the Contracts module is active
+    { key: 'contract', done: !!o.contract, can: store.can.manage_contracts, action: () => emit('add-contract') },
   ]
 
   if (o.signature_module)

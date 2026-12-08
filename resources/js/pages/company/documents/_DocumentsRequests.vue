@@ -610,7 +610,10 @@ const submitRequest = async () => {
       body: requestForm.value,
     })
 
-    toast(t('companyDocuments.requests.batchSuccess', { created: result.created, skipped: result.skipped }), 'success')
+    // ADR-950.1 : a request recorded in the file of an employee without account is never presented as sent
+    toast(result.recorded
+      ? t('companyDocuments.requests.batchSuccessWithFile', { created: result.created, recorded: result.recorded, skipped: result.skipped })
+      : t('companyDocuments.requests.batchSuccess', { created: result.created, skipped: result.skipped }), 'success')
     isRequestDialogVisible.value = false
     await store.fetchRequests()
   }

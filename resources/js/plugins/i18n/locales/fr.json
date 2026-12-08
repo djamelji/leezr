@@ -2768,7 +2768,8 @@
       "bulkRejectSuccess": "{count} document(s) rejeté(s).",
       "bulkRejectTitle": "Rejeter les documents sélectionnés",
       "bulkRejectConfirm": "Rejeter",
-      "bulkApprovePartial": "{count} approuvé(s), {skipped} non approuvé(s) : pièce absente ou déjà traitée — ouvrez la demande pour la redemander."
+      "bulkApprovePartial": "{count} approuvé(s), {skipped} non approuvé(s) : pièce absente ou déjà traitée — ouvrez la demande pour la redemander.",
+      "batchSuccessWithFile": "{created} demande(s) envoyée(s) avec notification · {recorded} enregistrée(s) dans le dossier de salariés sans compte (non notifiés) · {skipped} déjà en cours."
     },
     "compliance": {
       "title": "Conformité documentaire",
@@ -5774,7 +5775,8 @@
       },
       "toVerify": "{n} point(s) de votre convention sont en cours de vérification juridique : ils ne sont pas appliqués pour l'instant, sans aucun calcul supposé.",
       "needsOptions": "Vos fonctions, congés et règles de temps de travail seront utilisés avec : {list}. Ces options ne sont pas cochées : choisissez-les ci-dessous si vous le souhaitez, ou plus tard.",
-      "unverified": "non encore vérifiée juridiquement"
+      "unverified": "non encore vérifiée juridiquement",
+      "contractsWithOption": "Modèles de contrat disponibles avec l'option « Contrats de travail » : {list}"
     }
   },
   "onboarding": {
@@ -8966,7 +8968,11 @@
         "forfait_jours": "Suivi en jours, sans heures supplémentaires ; la préparation de paie exige une feuille verrouillée et refuse les heures supplémentaires."
       },
       "otherContracts": "Autres contrats (brouillons et précédents)",
-      "draftContract": "Contrat en préparation"
+      "draftContract": "Contrat en préparation",
+      "createAndActivate": "Créer et activer",
+      "saveDraft": "Enregistrer en brouillon",
+      "createdActive": "Contrat créé et activé.",
+      "createdDraft": "Contrat créé, resté en brouillon : {reason}"
     },
     "contractTypes": {
       "cdi": "CDI",
@@ -10446,6 +10452,11 @@
       "referential": "Publication impossible : le référentiel essentiel du temps de travail du pays « {market} » est incomplet. Une confirmation ne suffit pas.",
       "referentialTitle": "Référentiel du pays « {market} » incomplet",
       "referentialHint": "Seul Leezr peut le compléter. Prévenez votre interlocuteur Leezr."
+    },
+    "contractNeeded": {
+      "title": "Un contrat actif est nécessaire",
+      "text": "Ce collaborateur n'a pas encore de contrat actif : un créneau ne peut lui être attribué qu'une fois son contrat saisi et activé. Vous reviendrez ensuite au planning avec ce créneau prêt à créer.",
+      "action": "Ajouter le contrat"
     }
   },
   "leaves": {
