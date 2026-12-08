@@ -18232,6 +18232,7 @@
     "marketRules": "Règles du pays · {market}",
     "marketRulesHint": "Règles légales datées du marché et leur validation (Paramètres › International › Marchés).",
     "tradeConventions": "Conventions collectives par métier",
-    "tradeConventionsHint": "Les conventions se lisent et se valident dans le contexte de chaque métier (Catalogue › Métiers › Conventions)."
+    "tradeConventionsHint": "Les conventions se lisent et se valident dans le contexte de chaque métier (Catalogue › Métiers › Conventions).",
+    "outsideTrade": "Cette convention est affichée pour consultation : elle ne fait pas partie des conventions de ce métier et n'est pas proposée à ses entreprises."
   }
 }

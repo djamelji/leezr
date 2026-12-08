@@ -69,6 +69,7 @@ const shownConventions = computed(() => {
     .sort((a, b) => b.companies - a.companies)
 })
 
+const outsideFocus = computed(() => !!(props.focus?.conventionId && props.ids && !props.ids.includes(props.focus.conventionId)))
 // ADR-949 — opened from the global search (?convention=) : the list is narrowed to that agreement, already unfolded
 watch([() => props.focus?.conventionId, () => conventions.value], ([cid, list]) => {
   const c = cid && (list?.conventions || []).find(x => x.id === cid)
@@ -126,6 +127,17 @@ async function submitReview() {
         density="compact"
       >
         {{ t('marketRules.noReviewer') }}
+      </VAlert>
+    </VCardText>
+    <!-- ADR-949 — an agreement opened from the search outside this trade's conventions : readable, never suggested as applicable -->
+    <VCardText v-if="outsideFocus">
+      <VAlert
+        type="info"
+        variant="tonal"
+        density="compact"
+        data-test="ref-cc-outside-trade"
+      >
+        {{ t('regulatoryNav.outsideTrade') }}
       </VAlert>
     </VCardText>
     <VSkeletonLoader

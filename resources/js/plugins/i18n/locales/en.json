@@ -18211,6 +18211,7 @@
     "marketRules": "Country rules · {market}",
     "marketRulesHint": "Dated legal rules of the market and their validation (Settings › International › Markets).",
     "tradeConventions": "Collective agreements by trade",
-    "tradeConventionsHint": "Agreements are read and reviewed in each trade's context (Catalogue › Trades › Conventions)."
+    "tradeConventionsHint": "Agreements are read and reviewed in each trade's context (Catalogue › Trades › Conventions).",
+    "outsideTrade": "This agreement is shown for reference: it is not one of this trade's agreements and is not offered to its companies."
   }
 }

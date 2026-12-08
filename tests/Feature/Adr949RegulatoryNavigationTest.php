@@ -101,6 +101,7 @@ class Adr949RegulatoryNavigationTest extends TestCase
         $this->assertStringContainsString('query: route.query, hash: route.hash }) // ADR-949', $trade, 'the canonical rewrite keeps ?convention=');
         $legal = file_get_contents(resource_path('js/pages/platform/jobdomains/_ConventionLegal.vue'));
         $this->assertStringContainsString('c.id === props.focus?.conventionId', $legal, 'the searched agreement is listed even outside the trade');
+        $this->assertStringContainsString('data-test="ref-cc-outside-trade"', $legal, 'and then flagged as readable, not applicable');
 
         $market = file_get_contents(resource_path('js/pages/platform/markets/[key].vue'));
         $this->assertStringContainsString("['manage_jobdomains', 'view_jobdomains', 'review_market_rules_legal'].some(", $market);
