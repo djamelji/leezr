@@ -5488,7 +5488,8 @@
       "shipments_late": "Expéditions en retard",
       "shipments_unassigned": "Expéditions à affecter",
       "access_to_confirm": "Accès à confirmer",
-      "finishSetup": "Terminer la mise en service"
+      "finishSetup": "Terminer la mise en service",
+      "contract_deadlines": "Échéances de contrat"
     },
     "situation": {
       "activeEmployees": "Collaborateurs actifs",
@@ -5555,7 +5556,7 @@
     "total": "total",
     "documentsNotUploaded": "Documents non déposés",
     "documentsExpired": "Documents expirés",
-    "noData": "Aucun document requis configuré",
+    "noData": "Aucune pièce exigée pour l'instant : définissez-les par poste (Équipe › Postes).",
     "noRole": "Aucun rôle",
     "rolesWithIssues": "rôles avec écarts",
     "typesWithIssues": "types avec écarts",
@@ -8794,7 +8795,7 @@
       "hoursPanelSub": "7 derniers jours",
       "hoursTotal": "Total sur la période",
       "hoursAvg": "Moyenne / jour actif",
-      "hoursPeak": "Meilleur jour",
+      "hoursPeak": "Jour le plus chargé",
       "hoursEmpty": "Aucune heure saisie sur la période",
       "loadError": "Erreur de chargement",
       "planningAllAssigned": "Tous les créneaux assignés",
@@ -14754,9 +14755,9 @@
       "reject": "Demande refusée"
     },
     "widget": {
-      "label": "À valider",
+      "label": "Décisions en attente",
       "description": "Les demandes qui attendent votre décision (congés, feuilles de temps, échanges, avenants), en direct.",
-      "caption": "{n} demande(s) en attente",
+      "caption": "{n} décision(s) à prendre, tous types confondus",
       "none": "Rien à valider",
       "open": "Ouvrir les demandes"
     },

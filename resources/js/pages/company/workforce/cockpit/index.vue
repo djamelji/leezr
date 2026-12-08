@@ -32,6 +32,15 @@ const route = useRoute()
 if (['expected', 'present', 'late', 'presumed_absence', 'absent', 'anomalies'].includes(route.query.focus)) focus.value = route.query.focus
 onMounted(() => { load(); loadAssistant() })
 
+// ADR-953.2 (P1-8) — opened from the home « Échéances de contrat » row (#cockpit-watch) : once the day is loaded, the
+// deadlines section is brought into view (it does not exist yet when the router scrolls)
+const stopWatchScroll = watch(data, d => {
+  if (!d || route.hash !== '#cockpit-watch')
+    return
+  stopWatchScroll()
+  nextTick(() => document.getElementById('cockpit-watch')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+})
+
 // C3.1 (ADR-907) — the detection health warning : <PresenceDetectionAlert /> (shared with Temps & pointages and Absences)
 
 const todayLabel = computed(() => new Date(now.value).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' }))

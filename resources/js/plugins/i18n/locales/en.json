@@ -5488,7 +5488,8 @@
       "shipments_late": "Late shipments",
       "shipments_unassigned": "Shipments to assign",
       "access_to_confirm": "Access to confirm",
-      "finishSetup": "Finish the setup"
+      "finishSetup": "Finish the setup",
+      "contract_deadlines": "Contract deadlines"
     },
     "situation": {
       "activeEmployees": "Active employees",
@@ -5555,7 +5556,7 @@
     "total": "total",
     "documentsNotUploaded": "Documents not uploaded",
     "documentsExpired": "Documents expired",
-    "noData": "No required documents configured",
+    "noData": "No document required yet: set them per position (Team › Positions).",
     "noRole": "No role",
     "rolesWithIssues": "roles with gaps",
     "typesWithIssues": "types with gaps",
@@ -8790,7 +8791,7 @@
       "hoursPanelSub": "Last 7 days",
       "hoursTotal": "Total over period",
       "hoursAvg": "Average / active day",
-      "hoursPeak": "Best day",
+      "hoursPeak": "Busiest day",
       "hoursEmpty": "No hours recorded in the period",
       "loadError": "Loading error",
       "planningAllAssigned": "All shifts assigned",
@@ -14733,9 +14734,9 @@
       "reject": "Request rejected"
     },
     "widget": {
-      "label": "To approve",
+      "label": "Pending decisions",
       "description": "Requests waiting for your decision (leave, timesheets, swaps, amendments), live.",
-      "caption": "{n} request(s) pending",
+      "caption": "{n} decision(s) to take, all kinds",
       "none": "Nothing to approve",
       "open": "Open requests"
     },

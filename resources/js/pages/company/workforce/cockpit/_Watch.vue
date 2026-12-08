@@ -38,7 +38,10 @@ const askAssistant = async () => {
 </script>
 
 <template>
-  <div data-test="cockpit-watch">
+  <div
+    id="cockpit-watch"
+    data-test="cockpit-watch"
+  >
     <h6 class="text-h6 mb-3">
       {{ t('hrCockpitV2.watch.title') }}
     </h6>

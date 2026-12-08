@@ -119,4 +119,25 @@ class CompanyHomePrioritiesTest extends TestCase
         // Owner sees the gross.
         $this->apiGet($this->owner(), '/workforce/dashboard/statistics')->assertOk()->assertSee('total_gross_cents');
     }
+
+    /** ADR-953.2 (P1-8) — contract deadlines reach the home with the HR cockpit's windows (end ≤ 30 d, probation ≤ 14 d) */
+    public function test_contract_deadlines_reach_the_home(): void
+    {
+        \Carbon\Carbon::setTestNow('2026-12-09 09:00:00');
+        Model::unguard();
+        $mk = function (string $n, array $c) {
+            $e = Employee::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'first_name' => $n, 'last_name' => 'D', 'employee_number' => 'E-'.$n, 'hire_date' => '2026-01-01', 'status' => Employee::STATUS_ACTIVE]);
+            \App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->create($c + ['company_id' => $this->company->id, 'employee_id' => $e->id, 'contract_type' => 'cdd', 'work_model_key' => 'horaire',
+                'weekly_hours' => 35, 'start_date' => '2026-06-01', 'status' => 'active', 'is_current' => true]);
+        };
+        $mk('Cdd', ['end_date' => '2026-12-18']);                                    // in 9 days : counted
+        $mk('Essai', ['contract_type' => 'cdi', 'probation_end_date' => '2026-12-15']); // in 6 days : counted
+        $mk('Loin', ['end_date' => '2027-03-01']);                                   // too far : not counted
+        Model::reguard();
+
+        $p = collect($this->apiGet($this->owner(), '/workforce/dashboard/priorities')->assertOk()->json('priorities'))->firstWhere('key', 'contract_deadlines');
+        $this->assertSame(2, $p['count']);
+        $this->assertSame('#cockpit-watch', $p['to']['hash'], 'opens the deadlines of the HR cockpit');
+        \Carbon\Carbon::setTestNow();
+    }
 }

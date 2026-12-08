@@ -110,6 +110,20 @@ class HomePrioritiesReadModel
             ]);
         }
 
+        // 7. ADR-953.2 (P1-8) — contract deadlines to anticipate : end of a fixed-term contract within 30 days, end of a
+        // probation within 14 days — the SAME windows and perimeter as the HR cockpit « À surveiller » (HrCockpitReadModel)
+        if ($can('workforce.view')) {
+            $day = $today->toDateString();
+            $count = EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'active')
+                ->when($employeeScope !== null, fn ($q) => $q->whereIn('employee_id', $employeeScope ?: [-1]))
+                ->where(fn ($q) => $q->whereBetween('end_date', [$day, $today->copy()->addDays(30)->toDateString()])
+                    ->orWhereBetween('probation_end_date', [$day, $today->copy()->addDays(14)->toDateString()]))
+                ->count();
+            $priorities[] = self::item('contract_deadlines', $count, 'info', 'tabler-calendar-due', [
+                'name' => 'company-workforce-cockpit', 'hash' => '#cockpit-watch',
+            ]);
+        }
+
         // Keep only actionable priorities (count > 0).
         $active = array_values(array_filter($priorities, fn ($p) => $p['count'] > 0));
 
