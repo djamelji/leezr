@@ -44,7 +44,8 @@ onMounted(() => { decisions.ensure(useAuthStore().currentCompanyId); decisions.l
 // decide, an incompatible convention, a punch to correct, the modules' errors) → the day's decisions → deadlines and
 // signals → the one-off setup (absence policies, access to confirm), grouped in ONE « finish the setup » row, last.
 const URGENT = ['presence_incident', 'payroll_hours_to_decide', 'convention_incompatible', 'time_correction']
-const SETUP = ['absence_policy', 'access', 'documents_requirements']
+const SETUP = ['absence_policy', 'access']
+const SETUP_PRIORITIES = ['documents_requirements'] // ADR-955 : a setup line with its own screen, ranked last beside the setup row
 
 const decisionRows = computed(() => Object.entries(decisions.counts || {}).filter(([, n]) => n > 0).map(([type, n]) => ({
   key: `decide-${type}`, type, count: n, icon: REQUEST_ICON[type] || 'tabler-inbox', tone: REQUEST_TONE[type] || 'primary',
@@ -58,7 +59,7 @@ const rows = computed(() => {
   const list = [
     ...decisionRows.value.filter(d => !SETUP.includes(d.type)),
     ...priorities.value.map(p => ({ key: p.key, count: p.count, icon: p.icon, tone: color(p.severity), to: p.to, title: label(p.key),
-      test: `home-priority-${p.key}`, rank: p.severity === 'error' ? 0 : 2 })),
+      test: `home-priority-${p.key}`, rank: SETUP_PRIORITIES.includes(p.key) ? 3 : p.severity === 'error' ? 0 : 2 })),
   ]
 
   if (setup.length)

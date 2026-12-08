@@ -18312,5 +18312,16 @@
     "reason": "Reason (required)",
     "granted": "Deferred payment authorised.",
     "withdrawn": "Deferred payment withdrawn."
+  },
+  "recommendedRequirements": {
+    "title": "Documents recommended for your business",
+    "description": "What your business recommends requiring, position by position. Nothing is required until you adopt it.",
+    "allPositions": "all positions",
+    "suggested": "Recommended",
+    "alreadyRequired": "already required",
+    "adopt": "Choose the documents to require | Require the chosen document | Require the {n} chosen documents",
+    "note": "Documents already uploaded are kept; missing or expired ones show in compliance.",
+    "adopted": "Requirements saved: your teams' compliance is up to date.",
+    "needsPosition": "These documents are required per position: switch the requirement computation to « by position » first (above)."
   }
 }

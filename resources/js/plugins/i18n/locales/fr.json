@@ -18333,5 +18333,16 @@
     "reason": "Motif (obligatoire)",
     "granted": "Paiement différé autorisé.",
     "withdrawn": "Paiement différé retiré."
+  },
+  "recommendedRequirements": {
+    "title": "Pièces recommandées pour votre métier",
+    "description": "Ce que votre métier recommande d'exiger, poste par poste. Rien n'est exigé tant que vous ne l'adoptez pas.",
+    "allPositions": "tous les postes",
+    "suggested": "Recommandé",
+    "alreadyRequired": "déjà exigé",
+    "adopt": "Choisissez les pièces à exiger | Exiger la pièce choisie | Exiger les {n} pièces choisies",
+    "note": "Les pièces déjà déposées sont reprises ; celles qui manquent ou ont expiré apparaissent dans la conformité.",
+    "adopted": "Exigences enregistrées : la conformité de vos équipes est à jour.",
+    "needsPosition": "Ces pièces sont exigées par poste : passez d'abord le calcul des exigences « par poste » (ci-dessus)."
   }
 }

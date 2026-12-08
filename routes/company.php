@@ -645,6 +645,9 @@ Route::prefix('workforce/requirements')->middleware(['company.access:use-module,
     Route::get('/modules', [$m, 'index']);
     Route::post('/modules/{module}/preview', [$m, 'preview'])->where('module', '[a-z0-9_]+');
     Route::post('/modules/{module}/decisions', [$m, 'decide'])->where('module', '[a-z0-9_]+');
+    // ADR-955 (lot C) : pièces recommandées par le métier, par poste — aperçu puis adoption explicite (moteur des presets)
+    Route::get('/recommended', [\App\Modules\Workforce\Requirements\Http\RecommendedRequirementsController::class, 'index']);
+    Route::post('/recommended/adopt', [\App\Modules\Workforce\Requirements\Http\RecommendedRequirementsController::class, 'adopt']);
 });
 
 // ── Workforce Self-Service (P0 security: auto-resolve employee from auth) ──
