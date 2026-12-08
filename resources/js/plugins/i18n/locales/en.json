@@ -11314,10 +11314,10 @@
     "showAdvanced": "Show advanced settings ({n})",
     "sectionHints": {
       "company": "Identity, contact details and legal information.",
-      "organization": "Sites, departments and positions, working time, absences, HR settings, requested documents and templates.",
+      "organization": "Sites, departments and positions, working time, absences, HR settings and referrals.",
       "access": "Who can see and do what.",
       "work": "Working time, absences and HR settings.",
-      "documents": "Requested documents, obligations and templates.",
+      "documents": "What you collect and produce for your people: catalogues, requested documents, reminders, templates and signature.",
       "billing": "Your plan, payments and invoices.",
       "automation": "Automatic tasks and connected services.",
       "features": "What your company uses: activate, configure, see what depends on it."

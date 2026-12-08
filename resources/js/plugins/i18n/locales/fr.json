@@ -11318,10 +11318,10 @@
     "showAdvanced": "Afficher les réglages avancés ({n})",
     "sectionHints": {
       "company": "Identité, coordonnées et informations légales.",
-      "organization": "Sites, services et postes, temps de travail, absences, paramètres RH, documents demandés et modèles.",
+      "organization": "Sites, services et postes, temps de travail, absences, paramètres RH et parrainage.",
       "access": "Qui peut voir et faire quoi.",
       "work": "Temps de travail, absences et paramètres RH.",
-      "documents": "Pièces demandées, obligations et modèles.",
+      "documents": "Ce que vous collectez et produisez pour vos équipes : catalogues, pièces demandées, relances, modèles et signature.",
       "billing": "Votre formule, vos paiements et vos factures.",
       "automation": "Tâches automatiques et services connectés.",
       "features": "Ce que votre entreprise utilise : activer, régler, voir ce qui en dépend."
