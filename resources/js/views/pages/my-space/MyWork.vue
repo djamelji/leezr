@@ -3,14 +3,14 @@ import { instantHm } from '@/utils/datetime'
 import { timeOfDay, wallDate } from '@/modules/company/workforce/planningVisuals'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
-import MyShiftSwaps from './_MyShiftSwaps.vue'
-import MyTimeMode from './_MyTimeMode.vue'
-import MyActs from './_MyActs.vue'
-import MyAbsences from './_MyAbsences.vue'
+import MyShiftSwaps from '@/pages/company/workforce/_MyShiftSwaps.vue'
+import MyTimeMode from '@/pages/company/workforce/_MyTimeMode.vue'
+import MyActs from '@/pages/company/workforce/_MyActs.vue'
+import MyAbsences from '@/pages/company/workforce/_MyAbsences.vue'
 import AssistantPanel from '@/components/app/AssistantPanel.vue'
-import MyExpensesAndNews from './_MyExpensesAndNews.vue'
-import MyToday from './_MyToday.vue'
-import MyPresenceIncidents from './_MyPresenceIncidents.vue'
+import MyExpensesAndNews from '@/pages/company/workforce/_MyExpensesAndNews.vue'
+import MyToday from '@/pages/company/workforce/_MyToday.vue'
+import MyPresenceIncidents from '@/pages/company/workforce/_MyPresenceIncidents.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
 import { useDisplay } from 'vuetify'
@@ -19,11 +19,18 @@ import TimeSpaceHeader from '@/components/workforce/TimeSpaceHeader.vue'
 import { useCompanyPermissionContext } from '@/composables/useCompanyPermissionContext'
 import { useModuleStore } from '@/core/stores/module'
 
-definePage({ meta: { module: 'workforce' } })
+// ADR-947 — the former « Mon activité » page, rendered by part inside « Mon espace » :
+// today (clock, day, hours, planning) · absences (justifications, leave) · received (issued documents) · contract.
+const props = defineProps({
+  part: { type: String, default: 'today' }, // today | absences | received | contract
+})
+
+const is = p => props.part === p
 
 const { t, locale } = useI18n()
 const { width: viewportWidth } = useDisplay()
 const router = useRouter()
+
 // ADR-786 : la carte « Mes bulletins » liste déjà MES bulletins. Le raccourci vers la paie COLLECTIVE
 // n'est proposé qu'à qui peut l'ouvrir (même règle que la page : module + workforce.payroll_prepare).
 const { can, moduleActive } = useCompanyPermissionContext()
@@ -39,14 +46,19 @@ const clockActionLoading = ref(false)
 const shifts = ref([])
 const shiftsLoading = ref(false)
 const swapsRef = ref(null) // ADR-869 — échanges / cessions de créneaux
-// ADR-877 — shortcuts of « Mon aujourd'hui » (only to sections that exist on this page)
+// ADR-877 — shortcuts of « Mon aujourd'hui » ; ADR-947 : on this page they scroll, the other sections of
+// « Mon espace » are reached by their address (same destinations as before the split).
+const mySpaceTab = tab => ({ name: 'company-my-space-tab', params: { tab } })
+
 const todaySections = computed(() => [
   { id: 'me-planning', icon: 'tabler-calendar', label: t('myToday.links.planning') },
-  ...(hasLeaveModule.value ? [{ id: 'me-leave', icon: 'tabler-beach', label: t('myToday.links.leave') }] : []),
+  ...(hasLeaveModule.value ? [{ id: 'me-leave', icon: 'tabler-beach', label: t('myToday.links.leave'), to: mySpaceTab('absences') }] : []),
   { id: 'my-expenses', icon: 'tabler-receipt', label: t('myToday.links.expenses') },
-  { id: 'me-documents', icon: 'tabler-files', label: t('myToday.links.documents') },
-  { id: 'me-contract', icon: 'tabler-file-text', label: t('myToday.links.contract') },
+  { id: 'me-documents', icon: 'tabler-files', label: t('myToday.links.documents'), to: mySpaceTab('received') },
+  { id: 'me-contract', icon: 'tabler-file-text', label: t('myToday.links.contract'), to: mySpaceTab('overview') },
 ])
+
+
 // ADR-787 : MES heures (semaine, période de paie ou mois, à valider, validées) — lues côté serveur.
 const hours = ref(null)
 
@@ -54,10 +66,16 @@ const hours = ref(null)
 onMounted(async () => {
   try {
     await clockStore.fetchProfile()
+
     // ADR-786 : sans fiche salarié, il n'y a ni documents ni créneaux personnels — pas d'appel (404 évités).
-    if (employee.value) await Promise.all([fetchDocuments(), fetchShifts(), fetchHours()])
+    // ADR-947 : only what the shown part needs.
+    if (employee.value) {
+      if (is('today')) await Promise.all([fetchShifts(), fetchHours()])
+      if (is('received')) await fetchDocuments()
+    }
+
     // ADR-935 — opened from the global search (« Déclarer une absence ») : shows the request form, never submits it
-    if (router.currentRoute.value.query.action === 'request-leave') {
+    if (is('absences') && router.currentRoute.value.query.action === 'request-leave') {
       if (hasLeaveModule.value && employee.value) openLeaveDrawer()
       router.replace({ query: {}, hash: '#me-leave' })
     }
@@ -96,7 +114,7 @@ async function fetchDocuments() {
   try {
     const data = await $api('/workforce/me/documents')
 
-    documents.value = (data.documents || []).slice(0, 5)
+    documents.value = data.documents || [] // ADR-947 : « Reçus » is the full list (was the 5 latest)
   }
   catch {
     // Silently fail — documents are secondary
@@ -139,6 +157,7 @@ const payslipDocs = computed(() => documents.value.filter(d => d.template?.code?
 const isLeaveDrawerOpen = ref(false)
 const leaveSubmitting = ref(false)
 const leaveForm = ref({ leave_type_id: null, date_from: '', date_to: '', days: 1, reason: '' })
+
 const leaveTypeOptions = computed(() =>
   leaveBalances.value.map(b => ({ title: b.leave_type_name, value: b.leave_type_id })))
 
@@ -152,8 +171,10 @@ function openLeaveDrawer() {
 // (modifiable par demi-journée) ; le solde du type choisi est affiché ; le serveur reste juge.
 const leaveComputed = ref(null)
 const leaveBalanceOf = computed(() => leaveBalances.value.find(b => b.leave_type_id === leaveForm.value.leave_type_id) || null)
+
 const leaveShort = computed(() => leaveBalanceOf.value && leaveForm.value.days
   && leaveBalanceOf.value.available < daysToHundredths(leaveForm.value.days))
+
 const leaveHasWeekend = computed(() => {
   const { date_from: a, date_to: b } = leaveForm.value
   if (!a || !b || a === b) return false
@@ -162,10 +183,14 @@ const leaveHasWeekend = computed(() => {
 
   return false
 })
+
 let leavePreviewSeq = 0 // seule la DERNIÈRE période demandée fait foi (réponses tardives ignorées)
 watch(() => [leaveForm.value.date_from, leaveForm.value.date_to], async ([from, to]) => {
-  if (from && !to) { leaveForm.value.date_to = from; return }
+  if (from && !to) { leaveForm.value.date_to = from 
+
+    return }
   const seq = ++leavePreviewSeq
+
   leaveComputed.value = null
   if (!from || !to || to < from) return
   try {
@@ -229,6 +254,7 @@ function fmtClock(s) {
 
   return `${m}:${String(sec).padStart(2, '0')}`
 }
+
 const meBreakResumeLabel = computed(() => {
   const d = clockStore.breakResumeAt
   if (!d) return null
@@ -258,6 +284,7 @@ const todayStats = computed(() => [
 const dayRows = computed(() => {
   const rows = []
   const inter = clockStore.day?.interruptions || []
+
   clockStore.periods.forEach((p, i) => {
     if (i > 0 && inter[i - 1]) rows.push({ kind: 'gap', key: `g${i}`, from: inter[i - 1].from, to: inter[i - 1].to, minutes: inter[i - 1].minutes })
     rows.push({ kind: 'period', key: `p${p.id}`, ...p })
@@ -269,6 +296,7 @@ const dayRows = computed(() => {
 // ADR-787 — bande « Mes heures ». La période vient de la paie quand un cycle couvre aujourd'hui,
 // sinon elle est explicitement « Ce mois ». Jamais présentées comme des heures payées.
 const shortDate = d => new Date(`${d}T12:00:00`).toLocaleDateString(locale.value, { day: 'numeric', month: 'short' })
+
 const hoursStats = computed(() => {
   const h = hours.value
   if (!h) return []
@@ -281,6 +309,7 @@ const hoursStats = computed(() => {
     { key: 'hours-validated', label: t('workforceMe.hours.validated'), value: formatMinutes(h.period.validated_minutes), icon: 'tabler-circle-check', tone: h.period.validated_minutes ? 'success' : 'muted' },
   ]
 })
+
 const hoursCaption = computed(() => {
   const h = hours.value
   if (!h) return ''
@@ -362,14 +391,18 @@ useLiveRefresh(['leave'], () => clockStore.fetchProfile({ force: true }))
 useLiveRefresh(['shift', 'shift_swap'], () => fetchShifts())
 useLiveRefresh(['time.'], () => { clockStore.fetchProfile({ force: true }); fetchHours() })
 useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetchProfile({ force: true }))
-
 </script>
 
 <template>
   <div>
-    <!-- ADR-779 (UX4) — « Mon temps » dans l'espace Planning & temps ; le pointage reste l'action principale. -->
+    <!--
+      ADR-779 (UX4) — le pointage reste l'action principale ; ADR-947 : monté dans « Mon espace » (en-tête porté
+      par la page), seules les actions s'affichent, et seulement dans la section Aujourd'hui. 
+    -->
     <TimeSpaceHeader
+      v-if="is('today')"
       active="me"
+      bare
       :subtitle="employee ? t('workforceMe.welcome', { name: employeeName }) : ''"
     >
       <template #actions>
@@ -439,7 +472,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
           :aria-label="t('workforceMe.refresh')"
           :title="t('workforceMe.refresh')"
           data-test="me-refresh"
-          @click="clockStore.fetchProfile({ force: true }); fetchDocuments()"
+          @click="clockStore.fetchProfile({ force: true }); fetchHours(); fetchShifts()"
         >
           <VIcon icon="tabler-refresh" />
         </VBtn>
@@ -447,23 +480,25 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
     </TimeSpaceHeader>
 
     <!-- ADR-904 : ce qui est à régulariser (retard, absence présumée, oubli) passe en premier, avec l'action « Justifier » -->
-    <MyPresenceIncidents v-if="employee" />
-    <!-- ADR-877 : « Mon aujourd'hui » d'abord (créneau du jour, état, raccourcis), puis le mode de suivi -->
-    <MyToday
-      v-if="employee"
-      :shifts="shifts"
-      :sections="todaySections"
-    />
-    <!-- ADR-870 : « Mon temps » selon la politique effective (B : confirmer ma journée · C : pas de pointage) -->
-    <MyTimeMode v-if="employee" />
-    <MyActs v-if="employee" />
-    <MyAbsences v-if="employee" />
-    <!-- ADR-872 : assistant RH, seulement s'il est configuré et activé -->
-    <AssistantPanel />
+    <template v-if="is('today')">
+      <MyPresenceIncidents v-if="employee" />
+      <!-- ADR-877 : « Mon aujourd'hui » d'abord (créneau du jour, état, raccourcis), puis le mode de suivi -->
+      <MyToday
+        v-if="employee"
+        :shifts="shifts"
+        :sections="todaySections"
+      />
+      <!-- ADR-870 : « Mon temps » selon la politique effective (B : confirmer ma journée · C : pas de pointage) -->
+      <MyTimeMode v-if="employee" />
+      <MyActs v-if="employee" />
+      <!-- ADR-872 : assistant RH, seulement s'il est configuré et activé -->
+      <AssistantPanel />
+    </template>
+    <MyAbsences v-if="is('absences') && employee" />
 
     <!-- ADR-779 (UX4) — pointage resté ouvert un autre jour : on explique au lieu d'un « Commencer » refusé. -->
     <VAlert
-      v-if="clockStore.openEntry && clockStore.clockStatus === 'not_started'"
+      v-if="is('today') && clockStore.openEntry && clockStore.clockStatus === 'not_started'"
       type="warning"
       variant="tonal"
       class="mb-6"
@@ -500,14 +535,14 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
       <!-- ADR-782 (UX6.1) : une bande d'indicateurs au lieu de quatre cartes -->
       <!-- ADR-870 : clock indicators only for employees who clock (mode A) -->
       <AppStatStrip
-        v-if="clockStore.canClock"
+        v-if="is('today') && clockStore.canClock"
         class="mb-6"
         :items="todayStats"
       />
 
       <!-- ADR-896 — detail of the day when it has several periods -->
       <VCard
-        v-if="clockStore.canClock && clockStore.periods.length > 1"
+        v-if="is('today') && clockStore.canClock && clockStore.periods.length > 1"
         class="mb-6"
         :title="t('workforceMe.dayPeriods.title')"
         :subtitle="t('workforceMe.dayPeriods.subtitle', { n: clockStore.periods.length, worked: formatMinutes(clockStore.workedMinutesToday) })"
@@ -548,7 +583,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
       </VCard>
 
       <!-- Break countdown panel (driven by the server-resolved break rules) -->
-      <VRow v-if="clockStore.isOnBreak">
+      <VRow v-if="is('today') && clockStore.isOnBreak">
         <VCol cols="12">
           <VCard
             :color="clockStore.breakTargetReached ? 'warning' : undefined"
@@ -558,7 +593,10 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
             <VCardText>
               <div class="d-flex align-center justify-space-between mb-2">
                 <div class="d-flex align-center gap-2">
-                  <VIcon icon="tabler-coffee" color="warning" />
+                  <VIcon
+                    icon="tabler-coffee"
+                    color="warning"
+                  />
                   <span class="text-h6">{{ t('workforceClock.onBreak') }}</span>
                 </div>
                 <VChip
@@ -572,15 +610,37 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
               </div>
 
               <VRow>
-                <VCol cols="6" sm="3">
-                  <div class="text-body-2 text-medium-emphasis">{{ t('workforceClock.breakElapsed') }}</div>
-                  <div class="text-h5 font-weight-bold" data-test="me-break-elapsed">{{ fmtClock(clockStore.currentBreakSeconds) }}</div>
+                <VCol
+                  cols="6"
+                  sm="3"
+                >
+                  <div class="text-body-2 text-medium-emphasis">
+                    {{ t('workforceClock.breakElapsed') }}
+                  </div>
+                  <div
+                    class="text-h5 font-weight-bold"
+                    data-test="me-break-elapsed"
+                  >
+                    {{ fmtClock(clockStore.currentBreakSeconds) }}
+                  </div>
                 </VCol>
-                <VCol v-if="clockStore.hasBreakTarget" cols="6" sm="3">
-                  <div class="text-body-2 text-medium-emphasis">{{ t('workforceClock.breakTarget') }}</div>
-                  <div class="text-h5 font-weight-bold">{{ fmtClock(clockStore.breakTargetSeconds) }}</div>
+                <VCol
+                  v-if="clockStore.hasBreakTarget"
+                  cols="6"
+                  sm="3"
+                >
+                  <div class="text-body-2 text-medium-emphasis">
+                    {{ t('workforceClock.breakTarget') }}
+                  </div>
+                  <div class="text-h5 font-weight-bold">
+                    {{ fmtClock(clockStore.breakTargetSeconds) }}
+                  </div>
                 </VCol>
-                <VCol v-if="clockStore.hasBreakTarget" cols="6" sm="3">
+                <VCol
+                  v-if="clockStore.hasBreakTarget"
+                  cols="6"
+                  sm="3"
+                >
                   <div class="text-body-2 text-medium-emphasis">
                     {{ clockStore.breakTargetReached ? t('workforceClock.breakOvertime') : t('workforceClock.breakRemaining') }}
                   </div>
@@ -592,9 +652,17 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
                     {{ clockStore.breakTargetReached ? '+' + fmtClock(clockStore.breakOvershootSeconds) : fmtClock(clockStore.breakRemainingSeconds) }}
                   </div>
                 </VCol>
-                <VCol v-if="meBreakResumeLabel" cols="6" sm="3">
-                  <div class="text-body-2 text-medium-emphasis">{{ t('workforceClock.resumeAt') }}</div>
-                  <div class="text-h5 font-weight-bold">{{ meBreakResumeLabel }}</div>
+                <VCol
+                  v-if="meBreakResumeLabel"
+                  cols="6"
+                  sm="3"
+                >
+                  <div class="text-body-2 text-medium-emphasis">
+                    {{ t('workforceClock.resumeAt') }}
+                  </div>
+                  <div class="text-h5 font-weight-bold">
+                    {{ meBreakResumeLabel }}
+                  </div>
                 </VCol>
               </VRow>
 
@@ -606,7 +674,10 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
                 rounded
                 class="mt-3"
               />
-              <div v-else class="text-body-2 text-medium-emphasis mt-2">
+              <div
+                v-else
+                class="text-body-2 text-medium-emphasis mt-2"
+              >
                 {{ t('workforceClock.noBreakTarget') }}
               </div>
 
@@ -626,7 +697,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
 
       <!-- ADR-787 — Mes heures : bande d'indicateurs + explication honnête -->
       <section
-        v-if="hoursStats.length"
+        v-if="is('today') && hoursStats.length"
         class="me-section"
         data-test="me-hours"
       >
@@ -642,9 +713,9 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
         </p>
       </section>
 
-      <!-- ADR-787 — composition en deux colonnes : activité (planning, documents) | dossier (congés, contrat) -->
-      <div class="me-grid">
-        <div class="me-col">
+      <!-- ADR-947 — one column per part (was two columns activity | file on the single page) -->
+      <div class="me-stack">
+        <template v-if="is('today')">
           <!-- Mon planning (créneaux publiés, lecture seule) — W-HR-UX-4 §6 -->
           <VCard
             id="me-planning"
@@ -716,210 +787,201 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
 
           <!-- ADR-873 / ADR-877 : annonces (accusé technique) et notes de frais, dans la colonne activité -->
           <MyExpensesAndNews v-if="employee" />
+        </template>
 
-          <!-- Mes documents : bulletins + documents générés, une seule surface -->
-          <VCard
-            id="me-documents"
-            variant="outlined"
-            class="me-block"
-          >
-            <div class="me-block__head">
-              <h6 class="me-block__title">
-                {{ t('workforceMe.hours.documentsTitle') }}
-              </h6>
-              <div class="d-flex gap-2">
-                <VBtn
-                  v-if="canOpenPayroll"
-                  variant="text"
-                  size="small"
-                  data-test="me-open-payroll"
-                  @click="router.push({ name: 'company-workforce-payroll' })"
-                >
-                  {{ t('workforceMe.viewPayroll') }}
-                </VBtn>
-                <VBtn
-                  variant="text"
-                  size="small"
-                  append-icon="tabler-chevron-right"
-                  data-test="me-all-documents"
-                  :aria-label="t('workforceMe.viewAllDocuments')"
-                  @click="router.push({ name: 'company-my-space-tab', params: { tab: 'documents' } })"
-                >
-                  {{ t('workforceMe.hours.seeAll') }}
-                </VBtn>
-              </div>
-            </div>
-            <div
-              v-if="documentsLoading"
-              class="me-block__body"
-            >
-              <VProgressLinear
-                indeterminate
-                color="primary"
-              />
-            </div>
-            <p
-              v-else-if="!documents.length"
-              class="me-empty"
-              data-test="me-documents-empty"
-            >
-              {{ t('workforceMe.hours.noDocuments') }}
-            </p>
-            <div
-              v-for="doc in documents"
-              v-else
-              :key="doc.id"
-              class="me-row"
-            >
-              <VIcon
-                :icon="doc.template?.code?.startsWith('payslip_') ? 'tabler-receipt' : 'tabler-file-text'"
-                size="18"
-                class="me-row__icon"
-              />
-              <div class="me-row__main">
-                <div class="me-row__title">
-                  {{ doc.template?.name || doc.subject_type }}
-                </div>
-                <div class="me-row__sub">
-                  {{ formatDate(doc.generated_at) }}<template v-if="doc.template?.code?.startsWith('payslip_')">
-                    · {{ doc.template?.code?.includes('official') ? t('workforceMe.payslipOfficial') : t('workforceMe.payslipDraft') }}
-                  </template>
-                </div>
-              </div>
-              <!-- ADR-782 : « Version signée » dit déjà l'état ; une seule mention sinon -->
-              <AppStatusText
-                v-if="doc.signature_status && doc.signature_status !== 'signed' && doc.signature_status !== 'none'"
-                :tone="signatureChipProps(doc.signature_status).color === 'success' ? 'success' : 'warning'"
-                :text="signatureChipProps(doc.signature_status).text"
-                class="d-none d-sm-flex"
-              />
-              <!-- ADR-771 : la personne télécharge SON document (original, et version signée une fois finalisée) -->
+        <!-- ADR-947 « Reçus » — documents ÉMIS par l'entreprise (générés), jamais mêlés aux pièces demandées -->
+        <VCard
+          v-if="is('received')"
+          id="me-documents"
+          variant="outlined"
+          class="me-block"
+          data-test="my-received-documents"
+        >
+          <div class="me-block__head">
+            <h6 class="me-block__title">
+              {{ t('workforceMe.hours.documentsTitle') }}
+            </h6>
+            <div class="d-flex gap-2">
               <VBtn
-                v-if="doc.signature_status === 'signed'"
-                size="small"
-                variant="tonal"
-                color="success"
-                data-test="me-document-signed"
-                @click="downloadOwnDocument(doc, true)"
-              >
-                {{ t('workforceMe.downloadSigned') }}
-              </VBtn>
-              <IconBtn
-                size="small"
-                :aria-label="t('workforceMe.downloadMine')"
-                :title="t('workforceMe.downloadMine')"
-                data-test="me-document-download"
-                @click="downloadOwnDocument(doc, false)"
-              >
-                <VIcon icon="tabler-download" />
-              </IconBtn>
-            </div>
-          </VCard>
-        </div>
-
-        <div class="me-col">
-          <!-- Mes congés : une ligne par type, l'action dans l'en-tête (ADR-804 : seulement si le module Congés est actif) -->
-          <VCard
-            v-if="hasLeaveModule"
-            id="me-leave"
-            variant="outlined"
-            class="me-block"
-          >
-            <div class="me-block__head">
-              <h6 class="me-block__title">
-                {{ t('workforceMe.leaveBalances') }}
-              </h6>
-              <VBtn
+                v-if="canOpenPayroll"
                 variant="text"
                 size="small"
-                prepend-icon="tabler-plus"
-                data-test="me-request-leave"
-                @click="openLeaveDrawer"
+                data-test="me-open-payroll"
+                @click="router.push({ name: 'company-workforce-payroll' })"
               >
-                {{ t('workforceMe.requestLeave') }}
+                {{ t('workforceMe.viewPayroll') }}
               </VBtn>
             </div>
-            <p
-              v-if="!leaveBalances.length"
-              class="me-empty"
-            >
-              {{ t('workforceMe.noLeaveBalances') }}
-            </p>
-            <div
-              v-for="balance in leaveBalances"
-              v-else
-              :key="balance.leave_type_id"
-              class="me-row"
-            >
-              <div class="me-row__main">
-                <div class="me-row__title">
-                  {{ balance.leave_type_name }}
-                </div>
-                <div class="me-row__sub">
-                  {{ t('workforceMe.hours.leaveDetail', { consumed: t('workforceMe.daysUnit', { count: toDays(balance.consumed) }), accrued: t('workforceMe.daysUnit', { count: toDays(balance.accrued) }) }) }}
-                </div>
-                <!-- ADR-897 — this year's rights vs what is left from previous years ; the value is what a request uses -->
-                <div
-                  v-if="balance.carried_over"
-                  class="me-row__sub"
-                  :data-test="`me-leave-carried-${balance.leave_type_id}`"
-                >
-                  {{ t('workforceMe.leaveSplit', { year: balance.period_year, yearDays: t('workforceMe.daysUnit', { count: toDays(balance.available) }), carried: t('workforceMe.daysUnit', { count: toDays(balance.carried_over) }) }) }}
-                </div>
-                <div
-                  v-if="balance.being_acquired"
-                  class="text-caption text-medium-emphasis"
-                  :data-test="`me-leave-being-acquired-${balance.leave_type_id}`"
-                >
-                  {{ t('workforceMe.beingAcquired', { days: t('workforceMe.daysUnit', { count: toDays(balance.being_acquired) }) }) }}
-                </div>
-              </div>
-              <div
-                class="me-row__value"
-                :class="(balance.usable ?? balance.available) > 0 ? 'text-success' : 'text-error'"
-                :title="t('workforceMe.usableHint')"
-                :data-test="`me-leave-usable-${balance.leave_type_id}`"
-              >
-                {{ t('workforceMe.daysUnit', { count: toDays(balance.usable ?? balance.available) }) }}
-                <div class="text-caption text-medium-emphasis">
-                  {{ t('workforceMe.usable') }}
-                </div>
-              </div>
-            </div>
-          </VCard>
-
-          <!-- Mon contrat : faits en une colonne (libellé / valeur) -->
-          <VCard
-            id="me-contract"
-            variant="outlined"
-            class="me-block"
+          </div>
+          <div
+            v-if="documentsLoading"
+            class="me-block__body"
           >
-            <div class="me-block__head">
-              <h6 class="me-block__title">
-                {{ t('workforceMe.myContract') }}
-              </h6>
-            </div>
-            <p
-              v-if="!currentContract"
-              class="me-empty"
-            >
-              {{ t('workforceMe.noContract') }}
-            </p>
-            <dl
-              v-else
-              class="me-facts-list"
-            >
-              <div
-                v-for="f in contractFacts"
-                :key="f.label"
-                class="me-facts-list__item"
-              >
-                <dt>{{ f.label }}</dt>
-                <dd>{{ f.value || '—' }}</dd>
+            <VProgressLinear
+              indeterminate
+              color="primary"
+            />
+          </div>
+          <p
+            v-else-if="!documents.length"
+            class="me-empty"
+            data-test="me-documents-empty"
+          >
+            {{ t('workforceMe.hours.noDocuments') }}
+          </p>
+          <div
+            v-for="doc in documents"
+            v-else
+            :key="doc.id"
+            class="me-row"
+          >
+            <VIcon
+              :icon="doc.template?.code?.startsWith('payslip_') ? 'tabler-receipt' : 'tabler-file-text'"
+              size="18"
+              class="me-row__icon"
+            />
+            <div class="me-row__main">
+              <div class="me-row__title">
+                {{ doc.template?.name || doc.subject_type }}
               </div>
-            </dl>
-          </VCard>
-        </div>
+              <div class="me-row__sub">
+                {{ formatDate(doc.generated_at) }}<template v-if="doc.template?.code?.startsWith('payslip_')">
+                  · {{ doc.template?.code?.includes('official') ? t('workforceMe.payslipOfficial') : t('workforceMe.payslipDraft') }}
+                </template>
+              </div>
+            </div>
+            <!-- ADR-782 : « Version signée » dit déjà l'état ; une seule mention sinon -->
+            <AppStatusText
+              v-if="doc.signature_status && doc.signature_status !== 'signed' && doc.signature_status !== 'none'"
+              :tone="signatureChipProps(doc.signature_status).color === 'success' ? 'success' : 'warning'"
+              :text="signatureChipProps(doc.signature_status).text"
+              class="d-none d-sm-flex"
+            />
+            <!-- ADR-771 : la personne télécharge SON document (original, et version signée une fois finalisée) -->
+            <VBtn
+              v-if="doc.signature_status === 'signed'"
+              size="small"
+              variant="tonal"
+              color="success"
+              data-test="me-document-signed"
+              @click="downloadOwnDocument(doc, true)"
+            >
+              {{ t('workforceMe.downloadSigned') }}
+            </VBtn>
+            <IconBtn
+              size="small"
+              :aria-label="t('workforceMe.downloadMine')"
+              :title="t('workforceMe.downloadMine')"
+              data-test="me-document-download"
+              @click="downloadOwnDocument(doc, false)"
+            >
+              <VIcon icon="tabler-download" />
+            </IconBtn>
+          </div>
+        </VCard>
+
+        <!-- Mes congés : une ligne par type, l'action dans l'en-tête (ADR-804 : seulement si le module Congés est actif) -->
+        <VCard
+          v-if="is('absences') && hasLeaveModule"
+          id="me-leave"
+          variant="outlined"
+          class="me-block"
+        >
+          <div class="me-block__head">
+            <h6 class="me-block__title">
+              {{ t('workforceMe.leaveBalances') }}
+            </h6>
+            <VBtn
+              variant="text"
+              size="small"
+              prepend-icon="tabler-plus"
+              data-test="me-request-leave"
+              @click="openLeaveDrawer"
+            >
+              {{ t('workforceMe.requestLeave') }}
+            </VBtn>
+          </div>
+          <p
+            v-if="!leaveBalances.length"
+            class="me-empty"
+          >
+            {{ t('workforceMe.noLeaveBalances') }}
+          </p>
+          <div
+            v-for="balance in leaveBalances"
+            v-else
+            :key="balance.leave_type_id"
+            class="me-row"
+          >
+            <div class="me-row__main">
+              <div class="me-row__title">
+                {{ balance.leave_type_name }}
+              </div>
+              <div class="me-row__sub">
+                {{ t('workforceMe.hours.leaveDetail', { consumed: t('workforceMe.daysUnit', { count: toDays(balance.consumed) }), accrued: t('workforceMe.daysUnit', { count: toDays(balance.accrued) }) }) }}
+              </div>
+              <!-- ADR-897 — this year's rights vs what is left from previous years ; the value is what a request uses -->
+              <div
+                v-if="balance.carried_over"
+                class="me-row__sub"
+                :data-test="`me-leave-carried-${balance.leave_type_id}`"
+              >
+                {{ t('workforceMe.leaveSplit', { year: balance.period_year, yearDays: t('workforceMe.daysUnit', { count: toDays(balance.available) }), carried: t('workforceMe.daysUnit', { count: toDays(balance.carried_over) }) }) }}
+              </div>
+              <div
+                v-if="balance.being_acquired"
+                class="text-caption text-medium-emphasis"
+                :data-test="`me-leave-being-acquired-${balance.leave_type_id}`"
+              >
+                {{ t('workforceMe.beingAcquired', { days: t('workforceMe.daysUnit', { count: toDays(balance.being_acquired) }) }) }}
+              </div>
+            </div>
+            <div
+              class="me-row__value"
+              :class="(balance.usable ?? balance.available) > 0 ? 'text-success' : 'text-error'"
+              :title="t('workforceMe.usableHint')"
+              :data-test="`me-leave-usable-${balance.leave_type_id}`"
+            >
+              {{ t('workforceMe.daysUnit', { count: toDays(balance.usable ?? balance.available) }) }}
+              <div class="text-caption text-medium-emphasis">
+                {{ t('workforceMe.usable') }}
+              </div>
+            </div>
+          </div>
+        </VCard>
+
+        <!-- Mon contrat : faits en une colonne (libellé / valeur) -->
+        <VCard
+          v-if="is('contract')"
+          id="me-contract"
+          variant="outlined"
+          class="me-block"
+        >
+          <div class="me-block__head">
+            <h6 class="me-block__title">
+              {{ t('workforceMe.myContract') }}
+            </h6>
+          </div>
+          <p
+            v-if="!currentContract"
+            class="me-empty"
+          >
+            {{ t('workforceMe.noContract') }}
+          </p>
+          <dl
+            v-else
+            class="me-facts-list"
+          >
+            <div
+              v-for="f in contractFacts"
+              :key="f.label"
+              class="me-facts-list__item"
+            >
+              <dt>{{ f.label }}</dt>
+              <dd>{{ f.value || '—' }}</dd>
+            </div>
+          </dl>
+        </VCard>
       </div>
     </template>
 
@@ -928,90 +990,90 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
       v-model="isLeaveDrawerOpen"
       :title="t('workforceMe.requestLeave')"
     >
-        <VForm @submit.prevent="submitSelfLeave">
-          <!-- ADR-812 (ADR-811 D4) : sans solde ouvert (contrat non actif), aucun type n'est proposé — on l'explique. -->
-          <VAlert
-            v-if="!leaveTypeOptions.length"
-            type="info"
+      <VForm @submit.prevent="submitSelfLeave">
+        <!-- ADR-812 (ADR-811 D4) : sans solde ouvert (contrat non actif), aucun type n'est proposé — on l'explique. -->
+        <VAlert
+          v-if="!leaveTypeOptions.length"
+          type="info"
+          variant="tonal"
+          density="compact"
+          class="mb-4"
+          data-test="me-leave-no-balance"
+        >
+          {{ t('workforceMe.noLeaveBalance') }}
+        </VAlert>
+        <AppSelect
+          v-model="leaveForm.leave_type_id"
+          :items="leaveTypeOptions"
+          :label="t('workforceMe.leaveType')"
+          data-test="me-leave-type"
+          class="mb-4"
+        />
+        <AppTextField
+          v-model="leaveForm.date_from"
+          type="date"
+          :label="t('leaves.dateFrom')"
+          data-test="me-leave-from"
+          class="mb-4"
+        />
+        <AppTextField
+          v-model="leaveForm.date_to"
+          type="date"
+          :label="t('leaves.dateTo')"
+          data-test="me-leave-to"
+          class="mb-4"
+        />
+        <AppTextField
+          v-model.number="leaveForm.days"
+          type="number"
+          min="0.5"
+          step="0.5"
+          :label="t('leaves.fields.duration')"
+          :suffix="t('timeSpace.leave.daysSuffix')"
+          :hint="leaveComputed ? t('timeSpace.leave.computed', { days: formatDays(leaveComputed.days_count_hundredths, t, locale), hours: formatMinutes(Math.round(leaveComputed.hours_count_hundredths * 0.6)) }) : t('timeSpace.leave.pickDates')"
+          persistent-hint
+          data-test="me-leave-days"
+          class="mb-2"
+        />
+        <div
+          v-if="leaveHasWeekend"
+          class="text-caption text-warning mb-2"
+        >
+          {{ t('timeSpace.leave.weekendNote') }}
+        </div>
+        <div
+          v-if="leaveBalanceOf"
+          class="text-body-2 mb-4"
+          :class="leaveShort ? 'text-error' : 'text-medium-emphasis'"
+          data-test="me-leave-balance"
+        >
+          {{ leaveShort ? t('timeSpace.leave.insufficient', { days: formatDays(leaveBalanceOf.available, t, locale) }) : t('timeSpace.leave.available', { days: formatDays(leaveBalanceOf.available, t, locale) }) }}
+        </div>
+        <AppTextarea
+          v-model="leaveForm.reason"
+          data-test="me-leave-reason"
+          :label="t('timeSpace.leave.comment')"
+          rows="2"
+          class="mb-4"
+        />
+        <div class="app-drawer-actions">
+          <VBtn
             variant="tonal"
-            density="compact"
-            class="mb-4"
-            data-test="me-leave-no-balance"
+            color="secondary"
+            @click="isLeaveDrawerOpen = false"
           >
-            {{ t('workforceMe.noLeaveBalance') }}
-          </VAlert>
-          <AppSelect
-            v-model="leaveForm.leave_type_id"
-            :items="leaveTypeOptions"
-            :label="t('workforceMe.leaveType')"
-            data-test="me-leave-type"
-            class="mb-4"
-          />
-          <AppTextField
-            v-model="leaveForm.date_from"
-            type="date"
-            :label="t('leaves.dateFrom')"
-            data-test="me-leave-from"
-            class="mb-4"
-          />
-          <AppTextField
-            v-model="leaveForm.date_to"
-            type="date"
-            :label="t('leaves.dateTo')"
-            data-test="me-leave-to"
-            class="mb-4"
-          />
-          <AppTextField
-            v-model.number="leaveForm.days"
-            type="number"
-            min="0.5"
-            step="0.5"
-            :label="t('leaves.fields.duration')"
-            :suffix="t('timeSpace.leave.daysSuffix')"
-            :hint="leaveComputed ? t('timeSpace.leave.computed', { days: formatDays(leaveComputed.days_count_hundredths, t, locale), hours: formatMinutes(Math.round(leaveComputed.hours_count_hundredths * 0.6)) }) : t('timeSpace.leave.pickDates')"
-            persistent-hint
-            data-test="me-leave-days"
-            class="mb-2"
-          />
-          <div
-            v-if="leaveHasWeekend"
-            class="text-caption text-warning mb-2"
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            type="submit"
+            :loading="leaveSubmitting"
+            :disabled="!leaveTypeOptions.length"
+            data-test="me-leave-submit"
           >
-            {{ t('timeSpace.leave.weekendNote') }}
-          </div>
-          <div
-            v-if="leaveBalanceOf"
-            class="text-body-2 mb-4"
-            :class="leaveShort ? 'text-error' : 'text-medium-emphasis'"
-            data-test="me-leave-balance"
-          >
-            {{ leaveShort ? t('timeSpace.leave.insufficient', { days: formatDays(leaveBalanceOf.available, t, locale) }) : t('timeSpace.leave.available', { days: formatDays(leaveBalanceOf.available, t, locale) }) }}
-          </div>
-          <AppTextarea
-            v-model="leaveForm.reason"
-            data-test="me-leave-reason"
-            :label="t('timeSpace.leave.comment')"
-            rows="2"
-            class="mb-4"
-          />
-          <div class="app-drawer-actions">
-            <VBtn
-              variant="tonal"
-              color="secondary"
-              @click="isLeaveDrawerOpen = false"
-            >
-              {{ t('common.cancel') }}
-            </VBtn>
-            <VBtn
-              type="submit"
-              :loading="leaveSubmitting"
-              :disabled="!leaveTypeOptions.length"
-              data-test="me-leave-submit"
-            >
-              {{ t('timeSpace.leave.send') }}
-            </VBtn>
-          </div>
-        </VForm>
+            {{ t('timeSpace.leave.send') }}
+          </VBtn>
+        </div>
+      </VForm>
     </AppDrawer>
   </div>
 </template>
@@ -1025,8 +1087,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
 .me-section__meta { font-size: 0.8125rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
 .me-note { margin: 8px 2px 0; font-size: 0.8125rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
 
-.me-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
-.me-col { display: grid; gap: 24px; min-inline-size: 0; }
+.me-stack { display: grid; gap: 24px; min-inline-size: 0; }
 .me-block__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 52px; padding: 8px 12px 8px 20px; border-block-end: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
 .me-block__body { padding: 16px 20px; }
 .me-empty { margin: 0; padding: 16px 20px; font-size: 0.875rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
@@ -1046,8 +1107,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
 .me-facts-list__item dd { margin: 0; font-size: 0.875rem; font-weight: 500; text-align: end; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
 
 @media (max-width: 959px) {
-  .me-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .me-col { gap: 16px; }
+  .me-stack { gap: 16px; }
 }
 @media (max-width: 599px) {
   .me-block__head, .me-row { padding-inline-start: 16px; }

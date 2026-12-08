@@ -87,7 +87,7 @@ class Ux0IntentNavigationTest extends TestCase
         $this->assertSame(['workforce-cockpit', 'workforce-planning', 'workforce-time', 'workforce-leave'], array_column(collect($groups)->firstWhere('key', 'time')['items'][0]['children'], 'key'));
         $this->assertSame('nav.groups.settings', collect($groups)->firstWhere('key', 'settings')['items'][0]['labelKey']);
         // A manager's personal entries live in the avatar menu — all of them, none lost.
-        $this->assertSame(['my-space', 'workforce-me', 'my-referrals', 'account-settings'], $this->menuKeys($groups));
+        $this->assertSame(['my-space', 'my-referrals', 'account-settings'], $this->menuKeys($groups));
     }
 
     public function test_presentation_never_adds_or_loses_a_reachable_entry(): void
@@ -139,13 +139,13 @@ class Ux0IntentNavigationTest extends TestCase
 
         // Employee without management entry : « Mon espace » stays a visible entry.
         $employee = NavBuilder::forCompany($company, ['shipments.view_own'], 'operational');
-        $this->assertSame(['dashboard', 'my-deliveries', 'my-space', 'workforce-me'], $this->entries($employee));
+        $this->assertSame(['dashboard', 'my-deliveries', 'my-space'], $this->entries($employee));
         $this->assertSame(['account-settings'], $this->menuKeys($employee));
 
         // Manager (any management entry) : personal entries move to the avatar menu, none is lost.
         $manager = NavBuilder::forCompany($company, ['members.view'], 'management');
         $this->assertNotContains('my-space', $this->entries($manager));
-        $this->assertSame(['my-space', 'workforce-me', 'account-settings'], $this->menuKeys($manager));
+        $this->assertSame(['my-space', 'account-settings'], $this->menuKeys($manager));
     }
 
     public function test_business_modules_join_activity_without_naming_a_jobdomain(): void
@@ -195,14 +195,14 @@ class Ux0IntentNavigationTest extends TestCase
 
         // An employee holding only his own timesheet capability is NOT a manager : « Mon espace » stays visible.
         $employee = NavBuilder::forCompany($company, ['workforce.timesheet_view', 'workforce.timesheet_submit', 'workforce.leave_request'], 'operational', ['employment' => true]);
-        $this->assertSame(['dashboard', 'workforce-time', 'my-space', 'workforce-me'], $this->entries($employee));
+        $this->assertSame(['dashboard', 'workforce-time', 'my-space'], $this->entries($employee));
 
         // « Mon activité » needs an employee record : never offered to a manager who has none…
         $noRecord = NavBuilder::forCompany($company, ['members.view', 'workforce.view'], 'management', ['employment' => false]);
         $this->assertSame(['my-space', 'account-settings'], $this->menuKeys($noRecord));
         // …and kept for an administrator who is ALSO an employee.
         $adminEmployee = NavBuilder::forCompany($company, null, 'management', ['employment' => true]);
-        $this->assertSame(['my-space', 'workforce-me', 'my-referrals', 'account-settings'], $this->menuKeys($adminEmployee)); // ADR-819 : + Parrainage (salarié)
+        $this->assertSame(['my-space', 'my-referrals', 'account-settings'], $this->menuKeys($adminEmployee)); // ADR-819 : + Parrainage (salarié)
 
         // HR settings is a structure page (refused to operational profiles by its own guard) : the
         // entry follows the page — no entry leading to a refusal.

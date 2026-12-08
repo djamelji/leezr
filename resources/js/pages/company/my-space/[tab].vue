@@ -1,16 +1,20 @@
 <script setup>
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
+
 // ADR-769 (M7 LOT 3) — « Mon espace » : point d'entrée UNIQUE du self-service de la personne
 // connectée, indépendant de son rôle administratif et des modules de l'entreprise. Chaque rubrique
 // n'apparaît que si sa capacité existe réellement (réponse serveur `/profile/space`) ; aucun
-// formulaire n'est dupliqué : documents, bulletins et signatures réutilisent les moteurs existants,
-// l'activité Workforce reste sur sa page dédiée, l'identité et la sécurité sur les paramètres du compte.
+// formulaire n'est dupliqué : documents, bulletins et signatures réutilisent les moteurs existants.
+// ADR-947 — l'ancienne page « Mon activité » est fusionnée ici : quatre sections (Aujourd'hui · Mes absences ·
+// Mes documents · Mon profil). Les deux natures de documents restent séparées : « À fournir » (pièces DEMANDÉES)
+// et « Reçus » (documents ÉMIS par l'entreprise). Les anciennes adresses d'onglet restent valides.
 import { useRoute, useRouter } from 'vue-router'
 import AppSectionNavigation from '@/core/components/AppSectionNavigation.vue'
 import AccountSettingsDocuments from '@/views/pages/account-settings/AccountSettingsDocuments.vue'
 import MyPayslips from '@/views/pages/my-space/MyPayslips.vue'
 import MySignatures from '@/views/pages/my-space/MySignatures.vue'
 import MyExitDocuments from '@/views/pages/my-space/MyExitDocuments.vue'
+import MyWork from '@/views/pages/my-space/MyWork.vue'
 import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
 import { useAuthStore } from '@/core/stores/auth'
 import { $api } from '@/utils/api'
@@ -23,37 +27,62 @@ const router = useRouter()
 const space = usePersonalSpaceStore()
 const auth = useAuthStore()
 
-const TABS = [
-  { value: 'overview', icon: 'tabler-layout-dashboard', cap: 'profile' },
-  { value: 'documents', icon: 'tabler-file-text', cap: 'documents' },
+// ── Sous-onglets de « Mes documents » (chacun par sa capacité ; adresses historiques conservées) ──
+const DOC_TABS = [
+  { value: 'documents', icon: 'tabler-upload', cap: 'documents' }, // À fournir — pièces demandées
+  { value: 'received', icon: 'tabler-file-download', cap: 'hr_documents' }, // Reçus — documents émis
   { value: 'payslips', icon: 'tabler-receipt', cap: 'payslips' },
   { value: 'signatures', icon: 'tabler-writing-sign', cap: 'signatures' },
-  { value: 'exit-documents', icon: 'tabler-file-certificate', cap: 'exit_documents' }, // ADR-943 : a former employee's HR documents
+  { value: 'exit-documents', icon: 'tabler-file-certificate', cap: 'exit_documents' }, // ADR-943
 ]
-const sections = computed(() => TABS.filter(x => space.can(x.cap)).map(x => ({ value: x.value, icon: x.icon, label: t(`mySpace.tabs.${x.value}`), short: t(`mySpace.tabsShort.${x.value}`) }))) // ADR-862 (A2) : whole phone labels
-const currentTab = computed({
+
+const docTabs = computed(() => DOC_TABS.filter(x => space.can(x.cap)))
+const docBadge = v => ({ documents: space.counts.document_requests, signatures: space.counts.signatures_to_sign }[v] || 0)
+
+// ── Sections (ordre ADR-947 ; la première disponible est la section par défaut) ──
+const SECTIONS = [
+  { value: 'today', icon: 'tabler-clock-play', available: () => space.can('employment') },
+  { value: 'absences', icon: 'tabler-beach', available: () => space.can('employment') },
+  { value: 'documents', icon: 'tabler-files', available: () => docTabs.value.length > 0 },
+  { value: 'overview', icon: 'tabler-user', available: () => space.can('profile') }, // « Mon profil »
+]
+
+const sections = computed(() => SECTIONS.filter(s => s.available())
+  .map(s => ({ value: s.value, icon: s.icon, label: t(`mySpace.sections.${s.value}`), short: t(`mySpace.sectionsShort.${s.value}`) })))
+
+const sectionOf = tab => (DOC_TABS.some(d => d.value === tab) ? 'documents' : tab)
+const isAvailable = tab => (sectionOf(tab) === 'documents' ? docTabs.value.some(d => d.value === tab) : sections.value.some(s => s.value === tab))
+const firstTabOf = section => (section === 'documents' ? docTabs.value[0]?.value : section)
+
+const currentSection = computed({
+  get: () => sectionOf(route.params.tab),
+  set: section => router.push({ name: 'company-my-space-tab', params: { tab: firstTabOf(section) } }),
+})
+
+const currentDocTab = computed({
   get: () => route.params.tab,
   set: tab => router.push({ name: 'company-my-space-tab', params: { tab } }),
 })
 
-// ── Mes documents : même composant et mêmes endpoints que l'ancien onglet des paramètres du compte ──
+// Une rubrique n'est RENDUE que si sa capacité existe : en accès direct par URL à une rubrique
+// indisponible, rien ne se monte (donc aucun appel API) avant le retour à la première section disponible.
+const activeTab = computed(() => (isAvailable(route.params.tab) ? route.params.tab : null))
+
+const ensureTab = () => {
+  if (!isAvailable(route.params.tab) && sections.value.length)
+    router.replace({ name: 'company-my-space-tab', params: { tab: firstTabOf(sections.value[0].value) }, query: route.query, hash: route.hash })
+}
+
+// ── À fournir : même composant et mêmes endpoints que l'ancien onglet des paramètres du compte ──
 const documents = ref([])
 const documentsLoading = ref(false)
+
 const loadDocuments = async () => {
   if (!space.can('documents')) return
   documentsLoading.value = true
   try { documents.value = (await $api('/profile/documents')).documents || [] }
   catch { documents.value = [] }
   finally { documentsLoading.value = false }
-}
-
-// Une rubrique n'est RENDUE que si sa capacité existe : en accès direct par URL à une rubrique
-// indisponible, rien ne se monte (donc aucun appel API) avant le retour à l'aperçu.
-const activeTab = computed(() => (sections.value.some(x => x.value === route.params.tab) ? route.params.tab : null))
-
-const ensureTab = () => {
-  if (!sections.value.some(s => s.value === route.params.tab))
-    router.replace({ name: 'company-my-space-tab', params: { tab: 'overview' } })
 }
 
 onMounted(async () => {
@@ -67,31 +96,13 @@ watch(() => route.params.tab, tab => {
   if (tab === 'documents' && !documents.value.length) loadDocuments()
 })
 
-// ── Rubriques de l'aperçu : uniquement les capacités réelles ──
+// ── Mon profil : identité et sécurité dans « Mon compte », contrat si une fiche salarié existe ──
 const firstName = computed(() => auth.user?.first_name || '')
-const toTab = tab => ({ name: 'company-my-space-tab', params: { tab } })
-const entries = computed(() => {
-  const c = space.counts
-  const all = [
-    { key: 'documents', cap: 'documents', icon: 'tabler-file-text', color: 'warning', to: toTab('documents'), badge: c.document_requests },
-    { key: 'payslips', cap: 'payslips', icon: 'tabler-receipt', color: 'primary', to: toTab('payslips'), badge: 0, info: c.payslips },
-    { key: 'signatures', cap: 'signatures', icon: 'tabler-writing-sign', color: 'info', to: toTab('signatures'), badge: c.signatures_to_sign },
-    { key: 'activity', cap: 'employment', icon: 'tabler-calendar-time', color: 'success', to: { name: 'company-workforce-me' } },
-    { key: 'exitDocuments', cap: 'exit_documents', icon: 'tabler-file-certificate', color: 'success', to: toTab('exit-documents') }, // ADR-943
-    { key: 'profile', cap: 'profile', icon: 'tabler-user', color: 'secondary', to: { name: 'account-settings-tab', params: { tab: 'account' } } },
-    { key: 'security', cap: 'profile', icon: 'tabler-lock', color: 'secondary', to: { name: 'account-settings-tab', params: { tab: 'security' } } },
-  ]
 
-  return all.filter(e => space.can(e.cap))
-})
-const activityHint = computed(() => {
-  const parts = [t('mySpace.entries.activityParts.time')]
-  if (space.can('planning')) parts.unshift(t('mySpace.entries.activityParts.planning'))
-  if (space.can('leave')) parts.push(t('mySpace.entries.activityParts.leave'))
-  if (space.can('hr_documents')) parts.push(t('mySpace.entries.activityParts.documents'))
-
-  return parts.join(' · ')
-})
+const profileLinks = [
+  { key: 'profile', icon: 'tabler-user', to: { name: 'account-settings-tab', params: { tab: 'account' } } },
+  { key: 'security', icon: 'tabler-lock', to: { name: 'account-settings-tab', params: { tab: 'security' } } },
+]
 </script>
 
 <template>
@@ -126,111 +137,149 @@ const activityHint = computed(() => {
     <template v-else-if="space.ready">
       <AppSectionNavigation
         v-if="sections.length > 1"
-        v-model="currentTab"
+        v-model="currentSection"
         :sections="sections"
         class="mb-5"
       />
 
-      <!-- ═══ Aperçu : rubriques personnelles réellement disponibles ═══ -->
-      <VCard v-if="activeTab === 'overview'">
-        <VList
-          lines="two"
-          class="py-2"
-          role="navigation"
-          :aria-label="t('mySpace.title')"
-        >
-          <VListItem
-            v-for="e in entries"
-            :key="e.key"
-            :to="e.to"
-            :data-test="`my-space-entry-${e.key}`"
-          >
-            <template #prepend>
-              <VAvatar
-                :color="e.color"
-                variant="tonal"
-                rounded
-              >
-                <VIcon :icon="e.icon" />
-              </VAvatar>
-            </template>
-            <VListItemTitle class="font-weight-medium">
-              {{ t(`mySpace.entries.${e.key}.title`) }}
-            </VListItemTitle>
-            <VListItemSubtitle>
-              {{ e.key === 'activity' ? activityHint : t(`mySpace.entries.${e.key}.hint`) }}
-            </VListItemSubtitle>
-            <template #append>
-              <VChip
-                v-if="e.badge"
-                color="warning"
-                size="small"
-                label
-                class="me-2"
-                :data-test="`my-space-badge-${e.key}`"
-              >
-                {{ t(`mySpace.entries.${e.key}.badge`, { n: e.badge }, e.badge) }}
-              </VChip>
-              <span
-                v-else-if="e.info"
-                class="text-body-2 text-medium-emphasis me-2"
-              >{{ e.info }}</span>
-              <VIcon
-                icon="tabler-chevron-right"
-                size="18"
-                class="text-disabled"
-              />
-            </template>
-          </VListItem>
-        </VList>
-        <VCardText
-          v-if="!space.hasEmployee && firstName"
-          class="text-body-2 text-medium-emphasis pt-0"
-          data-test="my-space-no-employee"
-        >
-          {{ t('mySpace.noEmployee') }}
-        </VCardText>
-      </VCard>
+      <!-- ═══ Aujourd'hui · Mes absences : l'ancienne page « Mon activité », par partie ═══ -->
+      <MyWork
+        v-if="activeTab === 'today'"
+        part="today"
+        data-test="my-space-today"
+      />
+      <MyWork
+        v-else-if="activeTab === 'absences'"
+        part="absences"
+        data-test="my-space-absences"
+      />
 
-      <!-- ═══ Mes documents (DMS existant) ═══ -->
-      <template v-else-if="activeTab === 'documents'">
-        <VSkeletonLoader
-          v-if="documentsLoading && !documents.length"
-          type="table-row@4"
+      <!-- ═══ Mes documents : À fournir · Reçus · Bulletins · Signatures · Fin de contrat ═══ -->
+      <template v-else-if="sectionOf(activeTab) === 'documents'">
+        <VTabs
+          v-if="docTabs.length > 1"
+          v-model="currentDocTab"
+          show-arrows
+          class="mb-4"
+          data-test="my-space-doc-tabs"
+        >
+          <VTab
+            v-for="d in docTabs"
+            :key="d.value"
+            :value="d.value"
+            :prepend-icon="d.icon"
+            :data-test="`my-space-doc-tab-${d.value}`"
+          >
+            {{ t(`mySpace.docTabs.${d.value}`) }}
+            <VChip
+              v-if="docBadge(d.value)"
+              color="warning"
+              size="x-small"
+              label
+              class="ms-2"
+            >
+              {{ docBadge(d.value) }}
+            </VChip>
+          </VTab>
+        </VTabs>
+
+        <template v-if="activeTab === 'documents'">
+          <VSkeletonLoader
+            v-if="documentsLoading && !documents.length"
+            type="table-row@4"
+          />
+          <VCard v-else-if="!documents.length">
+            <VCardText class="text-center text-medium-emphasis py-10">
+              <VIcon
+                icon="tabler-file-off"
+                size="44"
+                class="text-disabled mb-3"
+              />
+              <div class="text-body-1 mb-1">
+                {{ t('mySpace.documents.emptyTitle') }}
+              </div>
+              <div class="text-body-2">
+                {{ t('mySpace.documents.emptyHint') }}
+              </div>
+            </VCardText>
+          </VCard>
+          <AccountSettingsDocuments
+            v-else
+            :documents="documents"
+            @refresh="loadDocuments(); space.load(true)"
+          />
+        </template>
+        <MyWork
+          v-else-if="activeTab === 'received'"
+          part="received"
         />
-        <VCard v-else-if="!documents.length">
-          <VCardText class="text-center text-medium-emphasis py-10">
-            <VIcon
-              icon="tabler-file-off"
-              size="44"
-              class="text-disabled mb-3"
-            />
-            <div class="text-body-1 mb-1">
-              {{ t('mySpace.documents.emptyTitle') }}
-            </div>
-            <div class="text-body-2">
-              {{ t('mySpace.documents.emptyHint') }}
-            </div>
-          </VCardText>
+        <VCard v-else-if="activeTab === 'payslips'">
+          <VCardText><MyPayslips /></VCardText>
         </VCard>
-        <AccountSettingsDocuments
-          v-else
-          :documents="documents"
-          @refresh="loadDocuments(); space.load(true)"
-        />
+        <VCard v-else-if="activeTab === 'signatures'">
+          <VCardText><MySignatures /></VCardText>
+        </VCard>
+        <VCard v-else-if="activeTab === 'exit-documents'">
+          <VCardText><MyExitDocuments /></VCardText>
+        </VCard>
       </template>
 
-      <VCard v-else-if="activeTab === 'payslips'">
-        <VCardText><MyPayslips /></VCardText>
-      </VCard>
-
-      <VCard v-else-if="activeTab === 'signatures'">
-        <VCardText><MySignatures /></VCardText>
-      </VCard>
-
-      <VCard v-else-if="activeTab === 'exit-documents'">
-        <VCardText><MyExitDocuments /></VCardText>
-      </VCard>
+      <!-- ═══ Mon profil ═══ -->
+      <div
+        v-else-if="activeTab === 'overview'"
+        class="d-flex flex-column gap-6"
+        data-test="my-space-profile"
+      >
+        <VCard>
+          <VList
+            lines="two"
+            class="py-2"
+            role="navigation"
+            :aria-label="t('mySpace.sections.overview')"
+          >
+            <VListItem
+              v-for="e in profileLinks"
+              :key="e.key"
+              :to="e.to"
+              :data-test="`my-space-entry-${e.key}`"
+            >
+              <template #prepend>
+                <VAvatar
+                  color="secondary"
+                  variant="tonal"
+                  rounded
+                >
+                  <VIcon :icon="e.icon" />
+                </VAvatar>
+              </template>
+              <VListItemTitle class="font-weight-medium">
+                {{ t(`mySpace.entries.${e.key}.title`) }}
+              </VListItemTitle>
+              <VListItemSubtitle>
+                {{ t(`mySpace.entries.${e.key}.hint`) }}
+              </VListItemSubtitle>
+              <template #append>
+                <VIcon
+                  icon="tabler-chevron-right"
+                  size="18"
+                  class="text-disabled"
+                />
+              </template>
+            </VListItem>
+          </VList>
+          <VCardText
+            v-if="!space.hasEmployee && firstName"
+            class="text-body-2 text-medium-emphasis pt-0"
+            data-test="my-space-no-employee"
+          >
+            {{ t('mySpace.noEmployee') }}
+          </VCardText>
+        </VCard>
+        <MyWork
+          v-if="space.can('employment')"
+          part="contract"
+        />
+      </div>
     </template>
   </div>
 </template>

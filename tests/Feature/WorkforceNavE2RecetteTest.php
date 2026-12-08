@@ -185,7 +185,7 @@ class WorkforceNavE2RecetteTest extends TestCase
         $u = $this->userWith($perms, admin: false, asEmployee: true);
         $this->assertMatrix($u, $perms, ['time']);
         // « Mon espace » (self-service) toujours présent, indépendamment des permissions.
-        $this->assertContains('workforce-me', $this->navItemKeys($perms), 'Mon espace visible pour le salarié');
+        $this->assertNotContains('workforce-me', $this->navItemKeys($perms), 'ADR-947 : no own Workforce personal entry ; the self-service is « Mon espace » (Core module, not registered in this fixture)');
         // Il peut bien créer/consulter SES congés via le portail self-service.
         $this->actingAs($u)->getJson('/api/workforce/me/leaves', ['X-Company-Id' => $this->company->id])->assertOk();
     }
@@ -205,7 +205,7 @@ class WorkforceNavE2RecetteTest extends TestCase
             'workforce.leave_request', 'workforce_documents.view'];
         $u = $this->userWith($perms, admin: true, asEmployee: true);
         $this->assertContains('people', $this->navItemKeys($perms));
-        $this->assertContains('workforce-me', $this->navItemKeys($perms), 'Mon espace accessible même en admin');
+        $this->assertNotContains('workforce-me', $this->navItemKeys($perms), 'ADR-947 : no own Workforce personal entry, even for an admin who is also an employee');
         // Le contexte personnel reste joignable côté serveur.
         $this->actingAs($u)->getJson('/api/workforce/me', ['X-Company-Id' => $this->company->id])->assertOk();
     }

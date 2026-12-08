@@ -11106,6 +11106,25 @@
     "validUntil": " Valid until {date}."
   },
   "mySpace": {
+    "sections": {
+      "today": "Today",
+      "absences": "My absences",
+      "documents": "My documents",
+      "overview": "My profile"
+    },
+    "sectionsShort": {
+      "today": "Today",
+      "absences": "Absences",
+      "documents": "Documents",
+      "overview": "Profile"
+    },
+    "docTabs": {
+      "documents": "To provide",
+      "received": "Received",
+      "payslips": "Payslips",
+      "signatures": "Signatures",
+      "exit-documents": "End of contract"
+    },
     "title": "My space",
     "subtitle": "Your documents, payslips, signatures and personal information in this company.",
     "loadError": "Unable to load this information.",

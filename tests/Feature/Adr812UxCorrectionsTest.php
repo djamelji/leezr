@@ -112,7 +112,7 @@ class Adr812UxCorrectionsTest extends TestCase
                 $this->assertNotEmpty($l[$ns][$k] ?? null, "{$lang}: {$ns}.{$k}");
             }
         }
-        $me = file_get_contents(resource_path('js/pages/company/workforce/me.vue'));
+        $me = file_get_contents(resource_path('js/views/pages/my-space/MyWork.vue') /* ADR-947 : moved from pages/company/workforce/me.vue */);
         $this->assertStringContainsString('data-test="me-leave-no-balance"', $me);
         $this->assertStringContainsString(':disabled="!leaveTypeOptions.length"', $me);
         $file = file_get_contents(resource_path('js/pages/company/people/_PersonFile.vue'));

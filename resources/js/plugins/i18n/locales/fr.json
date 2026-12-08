@@ -11110,6 +11110,25 @@
     "validUntil": " Valable jusqu'au {date}."
   },
   "mySpace": {
+    "sections": {
+      "today": "Aujourd'hui",
+      "absences": "Mes absences",
+      "documents": "Mes documents",
+      "overview": "Mon profil"
+    },
+    "sectionsShort": {
+      "today": "Aujourd'hui",
+      "absences": "Absences",
+      "documents": "Documents",
+      "overview": "Profil"
+    },
+    "docTabs": {
+      "documents": "À fournir",
+      "received": "Reçus",
+      "payslips": "Bulletins",
+      "signatures": "Signatures",
+      "exit-documents": "Fin de contrat"
+    },
     "title": "Mon espace",
     "subtitle": "Vos documents, bulletins, signatures et informations personnelles dans cette entreprise.",
     "loadError": "Impossible de charger ces informations.",

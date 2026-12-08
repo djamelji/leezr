@@ -37,7 +37,7 @@ class WorkforceNavHrGroupTest extends TestCase
         'workforce-organization' => 'settings',
         'workforce-settings' => 'settings',
         // « Mon espace » = self-service personnel, hors management RH.
-        'workforce-me' => 'personal',
+        'my-space' => 'personal',
     ];
 
     protected function setUp(): void
@@ -132,8 +132,8 @@ $this->assertSame(['workforce-cockpit', 'workforce-planning', 'workforce-time', 
         $company = $this->companyWith(self::WORKFORCE_MODULES);
         $groups = NavBuilder::forCompany($company, null, 'management');
 
-        $this->assertSame('personal', $this->groupOf($groups, 'workforce-me'), 'Mon espace = groupe personnel');
-        $this->assertNotContains('workforce-me', array_merge($this->itemKeys($groups, 'time'), $this->itemKeys($groups, 'team'), $this->itemKeys($groups, 'settings')), 'Mon espace n\'est pas mêlé au management');
+        $this->assertSame('personal', $this->groupOf($groups, 'my-space'), 'Mon espace = groupe personnel');
+        $this->assertNotContains('my-space', array_merge($this->itemKeys($groups, 'time'), $this->itemKeys($groups, 'team'), $this->itemKeys($groups, 'settings')), 'Mon espace n\'est pas mêlé au management');
     }
 
     public function test_inactive_module_does_not_contribute(): void
@@ -158,7 +158,7 @@ $this->assertSame(['workforce-cockpit', 'workforce-planning', 'workforce-time', 
         // PAS employés/temps/paie. leave_request SEUL ne suffit pas (vue management = view_all/approve).
         $g = NavBuilder::forCompany($company, ['workforce.leave_request', 'workforce.leave_approve'], 'management');
         $this->assertSame('time', $this->groupOf($g, 'workforce-leave'));
-        $this->assertSame('personal', $this->groupOf($g, 'workforce-me'), 'entrée self-service sans permission visible');
+        $this->assertSame('personal', $this->groupOf($g, 'my-space'), 'entrée self-service sans permission visible');
         $this->assertNull($this->groupOf($g, 'workforce-employees'), 'employés nécessite workforce.view');
         $this->assertNull($this->groupOf($g, 'workforce-time'), 'temps nécessite une capacité temps/planning');
         $this->assertNull($this->groupOf($g, 'workforce-payroll'), 'paie nécessite une capacité paie');

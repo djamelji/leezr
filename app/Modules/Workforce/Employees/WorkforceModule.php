@@ -18,9 +18,8 @@ class WorkforceModule implements ModuleDefinition
             sortOrder: 200,
             capabilities: new Capabilities(
                 navItems: [
-                    // W-HR-UX-7 : « Mon espace » (self-service du membre connecté) rejoint le groupe
-                    // personnel « Compte » — séparé du RH management (ne pas mélanger Company/Employee).
-                    ['key' => 'workforce-me', 'title' => 'My Work', 'to' => ['name' => 'company-workforce-me'], 'icon' => 'tabler-calendar-time', 'surface' => 'hr', 'group' => 'personal', 'sort' => 20, 'requires' => 'employment'],
+                    // ADR-947 : no own personal entry any more — « Mon activité » is the « Aujourd'hui » / « Mes absences »
+                    // sections of « Mon espace » (Core), shown there by the `employment` capability. The old address redirects.
                     // PRODUCT-UX-3 (P3-B) : l'accueil RH « À traiter » est consolidé dans l'accueil
                     // Company unique (/dashboard, section fixe en tête). Plus d'entrée de nav propre ;
                     // la route company-workforce redirige vers /dashboard (deep-link compat).

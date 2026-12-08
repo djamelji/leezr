@@ -249,7 +249,7 @@ class WorkforceAccessProfilesE21Test extends TestCase
         $u = $this->userWith($perms, asEmployee: true);
         // Salarié : « Temps » (pointages scopés à soi). PAS congés management, PAS planning/organisation/paramètres.
         $this->assertMatrix($u, $perms, ['time']);
-        $this->assertContains('workforce-me', $this->navItemKeys($perms), 'Mon espace visible');
+        $this->assertNotContains('workforce-me', $this->navItemKeys($perms), 'ADR-947 : no own Workforce personal entry ; the self-service is « Mon espace » (Core)');
         $this->actingAs($u)->getJson('/api/workforce/me/leaves', ['X-Company-Id' => $this->company->id])->assertOk();
     }
 

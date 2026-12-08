@@ -187,7 +187,7 @@ class M7Lot3SelfServiceTest extends TestCase
 
             $hr = $keys($this->hrCo, [], $level);
             $this->assertContains('my-space', $hr);
-            $this->assertContains('workforce-me', $hr);
+            $this->assertNotContains('workforce-me', $hr, 'ADR-947 : one personal entry, Mon espace');
         }
     }
 

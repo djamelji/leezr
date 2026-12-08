@@ -1,5 +1,6 @@
 <script setup>
 import { timeOfDay, wallDate } from '@/modules/company/workforce/planningVisuals'
+
 // ADR-877 — « Mon aujourd'hui » : ce qui compte pour le salarié en arrivant (mobile d'abord) — le créneau du jour, l'état
 // de son pointage (ou de sa journée selon sa politique), et des raccourcis vers chaque rubrique de son espace. Données
 // réelles (planning publié, pointage du jour), aucun bouton sans action.
@@ -9,21 +10,29 @@ import WorkDayDrawer from '@/components/workforce/WorkDayDrawer.vue'
 
 const props = defineProps({
   shifts: { type: Array, default: () => [] },
-  sections: { type: Array, default: () => [] }, // [{ id, icon, label }]
+  sections: { type: Array, default: () => [] }, // [{ id, icon, label, to? }] — `to` : another section of « Mon espace » (ADR-947)
 })
+
 const { t, locale } = useI18n()
+const router = useRouter()
 const clock = useWorkforceClockStore()
 
 const todayIso = localIsoDate() // ADR-893 local day, not UTC
 const todayShifts = computed(() => props.shifts.filter(s => String(s.date).slice(0, 10) === todayIso))
+
 // P0 présence : « now » as wall clock of the workplace, compared with wall-clock shift times (any browser zone)
-const nextShift = computed(() => { const nowWall = wallOf(new Date().toISOString()); return props.shifts.find(s => String(s.start_at).slice(0, 19) > nowWall) })
+const nextShift = computed(() => { const nowWall = wallOf(new Date().toISOString()) 
+
+  return props.shifts.find(s => String(s.start_at).slice(0, 19) > nowWall) })
+
 // ADR-893 — shift times are wall-clock : shown as stored
 const hm = d => timeOfDay(d)
+
 // ADR-896 — a punch is a UTC instant (ADR-893) : shown in local time, never its UTC digits (timeOfDay is for wall-clock shifts)
 // P0 présence : shown in the WORKPLACE zone (company market), not the browser's
 const punchTime = iso => (iso ? instantHm(iso) : '')
 const dayLabel = d => (typeof d === 'string' ? wallDate(d) : new Date(d)).toLocaleDateString(displayLocale(locale.value), { weekday: 'long', day: 'numeric', month: 'long' })
+
 const status = computed(() => {
   if (clock.timePolicy?.mode === 'C') return { color: 'secondary', icon: 'tabler-calendar-check', text: t('myToday.noClock') }
   if (clock.timePolicy?.mode === 'D') return { color: 'warning', icon: 'tabler-receipt', text: t('acts.myTodayActs') } // Lot 1 : acts only (independent)
@@ -34,7 +43,9 @@ const status = computed(() => {
 
   return { color: 'primary', icon: 'tabler-clock', text: t('myToday.notStarted') }
 })
-const go = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+const go = s => (s.to ? router.push(s.to) : document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+
 // C3 (ADR-907) — « Ma journée » : my canonical day (planned, worked, breaks, absences, missing time and the decision)
 const dayOpen = ref(false)
 const dayDate = ref(todayIso)
@@ -116,7 +127,7 @@ const dayDate = ref(todayIso)
           :key="s.id"
           type="button"
           class="my-today-link"
-          @click="go(s.id)"
+          @click="go(s)"
         >
           <VIcon
             :icon="s.icon"

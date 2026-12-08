@@ -23,7 +23,7 @@ class SettingsModule implements ModuleDefinition
                     ['key' => 'company-catalogs', 'title' => 'Catalogues', 'to' => ['name' => 'company-catalogs-tab', 'params' => ['tab' => 'fields']], 'icon' => 'tabler-books', 'anyPermission' => ['settings.manage', 'documents.configure', 'workforce.manage'], 'surface' => 'structure', 'group' => 'settings', 'sort' => 15, 'settings' => ['section' => 'organization', 'level' => 'essential']],
                     // ADR-769 (M7 LOT 3) — « Mon espace » : self-service Core (documents, bulletins, signatures,
                     // profil), présent pour TOUT membre, avec ou sans Workforce, quel que soit son rôle.
-                    ['key' => 'my-space', 'title' => 'My Space', 'to' => ['name' => 'company-my-space-tab', 'params' => ['tab' => 'overview']], 'icon' => 'tabler-user-circle', 'group' => 'personal', 'sort' => 10],
+                    ['key' => 'my-space', 'title' => 'My Space', 'to' => ['name' => 'company-my-space-tab', 'params' => ['tab' => 'today']], 'icon' => 'tabler-user-circle', 'group' => 'personal', 'sort' => 10],
                     ['key' => 'account-settings', 'title' => 'Account Settings', 'to' => ['name' => 'account-settings-tab', 'params' => ['tab' => 'account']], 'icon' => 'tabler-settings', 'group' => 'personal', 'sort' => 900, 'tags' => ['avatar']],
                 ],
                 routeNames: ['company-profile-tab'], // ADR-819 : la page Catalogues se garde par ses propres permissions (definePage)

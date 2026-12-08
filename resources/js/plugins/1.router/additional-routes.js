@@ -9,7 +9,25 @@ export const redirects = [
 
   // ADR-770 (M7 LOT 4) — chemins « nus » des espaces à onglets : sans onglet, ils tombaient sur la
   // page 404. Ils mènent à l'onglet par défaut (la page décide ensuite selon les capacités).
-  { path: '/company/my-space', redirect: '/company/my-space/overview' },
+  // ADR-947 : the default section is « Aujourd'hui » ; the page falls back to the first section the person has.
+  { path: '/company/my-space', redirect: '/company/my-space/today' },
+
+  // ADR-947 — « Mon activité » merged into « Mon espace » : the old address (notifications, site QR code `?site=`,
+  // global search `?action=request-leave`, bookmarks) lands on the EXACT section, query and hash kept.
+  {
+    path: '/company/workforce/me',
+    name: 'company-workforce-me',
+    redirect: to => {
+      const hash = to.hash || ''
+
+      const tab = (to.query.section === 'absences' || to.query.action === 'request-leave' || hash === '#me-leave') ? 'absences'
+        : hash === '#me-documents' ? 'received'
+          : hash === '#me-contract' ? 'overview'
+            : 'today'
+
+      return { path: `/company/my-space/${tab}`, query: to.query, hash }
+    },
+  },
   { path: '/company/documents', redirect: '/company/documents/todo' },
   { path: '/account-settings', redirect: '/account-settings/account' },
   { path: '/profile', redirect: '/account-settings/account' },
