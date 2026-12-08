@@ -90,7 +90,7 @@ const canConfirm = computed(() => can('workforce.contracts') && date.value === t
 const refChoice = ref(null)
 watch(ctx, c => { refChoice.value = c?.classification?.reference_proposal?.id ?? null })
 const refItems = computed(() => (ctx.value?.classification?.choices || []).map(c => ({ value: c.id, title: c.convention ? c.label : `${c.label} · ${t('c21.marketLevel')}` })))
-const REF = { confirmed: ['success', 'c21.ref.confirmed'], proposed: ['warning', 'c21.ref.proposed'], to_map: ['warning', 'c21.ref.toMap'], none_published: ['secondary', 'c21.ref.nonePublished'] }
+const REF = { confirmed: ['success', 'c21.ref.confirmed'], not_needed: ['secondary', 'c21.ref.notNeeded'], proposed: ['warning', 'c21.ref.proposed'], to_map: ['warning', 'c21.ref.toMap'], none_published: ['secondary', 'c21.ref.nonePublished'] }
 
 // C2.1 — each provision of the convention, for THIS person : applied, excluded, unverifiable, conflict, not validated
 const OUTCOME = { applied: 'success', not_validated: 'secondary', not_concerned: 'secondary', conflict: 'error', unverifiable: 'warning' }

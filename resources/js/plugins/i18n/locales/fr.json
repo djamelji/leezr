@@ -16108,7 +16108,8 @@
       "confirmed": "confirmée",
       "proposed": "proposée — à confirmer",
       "toMap": "à faire correspondre",
-      "nonePublished": "aucune catégorie publiée"
+      "nonePublished": "aucune catégorie publiée",
+      "notNeeded": "pas encore nécessaire"
     },
     "provisions": "Dispositions de la convention ({n})",
     "show": "Voir le détail",

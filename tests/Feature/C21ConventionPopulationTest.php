@@ -208,4 +208,18 @@ class C21ConventionPopulationTest extends TestCase
         $this->presenceShift($p, '2026-11-21', '22:00', '05:00', 'Europe/Paris', '2026-11-22');
         $this->assertSame('to_complete', $night()['status'], 'a night in the planning : now asked');
     }
+
+    /** ADR-954.7 (D) — the normalized category is asked only once a validated provision aims at a category */
+    public function test_the_normalized_category_waits_for_a_validated_provision_that_needs_it(): void
+    {
+        $this->setUpCompany();
+        $p = $this->person('Sans', ['work_model_key' => 'horaire', 'weekly_hours' => 35, 'time_basis' => 'full_time', 'professional_category' => 'Agent polyvalent']);
+        $ctx = fn () => $this->api()->getJson("/api/workforce/employees/{$p->id}/regulatory-context?date=2026-11-25")->assertOk()->json();
+        $r = $this->rule('break_min_minutes', 30, ['categories' => ['roulant']], validated: false);
+        $this->assertSame('not_needed', $ctx()['classification']['reference_status'], 'a provision in review needs nothing');
+        $this->assertNotContains('category_not_mapped', $ctx()['warnings']);
+        $r->forceFill(['review_status' => 'validated', 'reviewed_value' => $r->value])->save();
+        $this->assertSame('to_map', $ctx()['classification']['reference_status']);
+        $this->assertContains('category_not_mapped', $ctx()['warnings']);
+    }
 }

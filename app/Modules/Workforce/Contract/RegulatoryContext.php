@@ -164,6 +164,9 @@ final class RegulatoryContext
         ];
         // C2.1 — the free-text category is kept ; its normalized reference is confirmed by HR (proposed when a published
         // category bears the same label — never deduced from the position or the JobDomain)
+        // ADR-954.7 (D) — the normalized category only serves to apply a convention provision aimed at a category : asked
+        // only once such a provision is VALIDATED (before that, nothing would change ; HR may still map it)
+        $categoryNeeded = $ccRules->contains(fn ($r) => $r->isApplicable() && isset(((array) $r->population)['categories']));
         $ref = $v['category_ref_id'] ? \App\Core\Workforce\ConventionCategory::query()->find($v['category_ref_id']) : null;
         $usable = \App\Core\Workforce\ConventionCategory::usable((string) $company->market_key, $cc?->id);
         $proposal = ! $ref && $v['professional_category'] ? $usable->first(fn ($c) => mb_strtolower(trim($c->label)) === mb_strtolower(trim($v['professional_category'])) || mb_strtolower($c->key) === mb_strtolower(trim($v['professional_category']))) : null;
@@ -171,11 +174,11 @@ final class RegulatoryContext
             'status' => ($v['professional_category'] || $v['classification_coefficient'] || $v['classification']) ? 'unverified' : 'empty',
             'origin' => $origin('professional_category'), 'grid' => null, // D01 : no validated grid → free entry, unverified
             'reference' => $ref ? ['id' => $ref->id, 'key' => $ref->key, 'label' => $ref->label, 'source' => $ref->source, 'origin' => $origin('category_ref_id')] : null,
-            'reference_status' => $ref ? 'confirmed' : ($proposal ? 'proposed' : ($usable->isEmpty() ? 'none_published' : 'to_map')),
+            'reference_status' => $ref ? 'confirmed' : ($proposal ? 'proposed' : ($usable->isEmpty() ? 'none_published' : ($categoryNeeded ? 'to_map' : 'not_needed'))),
             'reference_proposal' => $proposal ? ['id' => $proposal->id, 'key' => $proposal->key, 'label' => $proposal->label] : null,
             // the categories of the convention that APPLIES to this person (and the Market's)
             'choices' => $usable->map(fn ($c) => ['id' => $c->id, 'key' => $c->key, 'label' => $c->label, 'convention' => $c->convention_collective_id !== null])->values()];
-        if (! $ref) {
+        if (! $ref && $categoryNeeded) {
             $warnings[] = 'category_not_mapped';
         }
         if ($out['classification']['status'] === 'empty') {

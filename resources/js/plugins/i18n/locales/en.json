@@ -16087,7 +16087,8 @@
       "confirmed": "confirmed",
       "proposed": "proposed — to confirm",
       "toMap": "to map",
-      "nonePublished": "no category published"
+      "nonePublished": "no category published",
+      "notNeeded": "not needed yet"
     },
     "provisions": "Agreement provisions ({n})",
     "show": "Show details",
