@@ -172,4 +172,22 @@ class C21ConventionPopulationTest extends TestCase
         $d = $this->person('Forfait', ['work_model_key' => 'forfait_jours', 'forfait_days' => 218, 'weekly_hours' => 35]);
         $this->assertNull(EmploymentContract::withoutGlobalScopes()->where('employee_id', $d->id)->value('weekly_hours'));
     }
+
+    /** ADR-954 (S) — a provision still in legal review asks the Company nothing ; once validated it may. Coverage is honest. */
+    public function test_a_provision_in_legal_review_asks_the_company_nothing(): void
+    {
+        $this->setUpCompany();
+        $rh = $this->person('Nuit', ['work_model_key' => 'horaire', 'weekly_hours' => 35, 'time_basis' => 'full_time', 'professional_category' => 'Responsable RH']);
+        $rule = $this->rule('night_break_minutes', 20, ['night_work' => ['contractual']], validated: false);
+        $ctx = fn () => $this->api()->getJson("/api/workforce/employees/{$rh->id}/regulatory-context?date=2026-11-25")->assertOk()->json();
+
+        $c = $ctx();
+        $this->assertNotSame('to_complete', collect($c['population'])->firstWhere('key', 'night_work')['status'] ?? null, 'a rule in review is not a task for the Company');
+        $this->assertSame(['market' => $c['coverage']['market'], 'convention' => 'pending'], $c['coverage']);
+
+        $rule->forceFill(['review_status' => 'validated', 'reviewed_value' => $rule->value])->save();
+        $c = $ctx();
+        $this->assertSame('to_complete', collect($c['population'])->firstWhere('key', 'night_work')['status'], 'a validated provision may ask');
+        $this->assertSame('active', $c['coverage']['convention']);
+    }
 }

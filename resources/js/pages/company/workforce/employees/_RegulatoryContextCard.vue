@@ -147,6 +147,26 @@ const valueText = v => (v && typeof v === 'object' ? (v.amount ?? Object.entries
       v-else
       class="d-flex flex-column gap-4"
     >
+      <!-- ADR-954 (S) — one honest coverage state for the frame, never « compliant » (replaces the per-line « no legal check ») -->
+      <VAlert
+        v-if="ctx.coverage && (ctx.coverage.market === 'indicative' || ['pending', 'partial'].includes(ctx.coverage.convention))"
+        type="info"
+        variant="tonal"
+        density="compact"
+        data-test="rc-coverage"
+      >
+        <div class="font-weight-medium">
+          {{ t('c2.coverage.title') }}
+        </div>
+        <div class="text-body-2">
+          {{ t(ctx.coverage.market === 'indicative' ? 'c2.coverage.marketIndicative' : 'c2.coverage.marketValidated') }} <template v-if="ctx.coverage.convention === 'pending'">
+            {{ t('c2.coverage.conventionPendingLong') }}
+          </template><template v-else-if="ctx.coverage.convention === 'partial'">
+            {{ t('c2.coverage.conventionPartial') }}
+          </template>
+          {{ t('c2.coverage.noGuarantee') }}
+        </div>
+      </VAlert>
       <!-- ADR-928 : who the person is for the convention (deduced / confirmed / to complete when needed) -->
       <ConventionPopulationPanel
         :rows="ctx.population || []"
@@ -186,7 +206,6 @@ const valueText = v => (v && typeof v === 'object' ? (v.amount ?? Object.entries
               size="x-small"
             />
           </template>
-          · {{ t('c2.noLegalCheck') }}
         </div>
       </div>
 
@@ -290,7 +309,7 @@ const valueText = v => (v && typeof v === 'object' ? (v.amount ?? Object.entries
           <AppStatusChip
             v-if="ctx.convention.id"
             :tone="ctx.convention.rules.validated ? 'success' : 'secondary'"
-            :label="t('c2.conventionRules', { v: ctx.convention.rules.validated, n: ctx.convention.rules.not_validated })"
+            :label="ctx.convention.validated_rules ? t('c2.conventionRules', { v: ctx.convention.rules.validated, n: ctx.convention.rules.not_validated }) : t('c2.coverage.conventionPending')"
           />
         </div>
         <div class="text-caption text-medium-emphasis">
@@ -304,7 +323,7 @@ const valueText = v => (v && typeof v === 'object' ? (v.amount ?? Object.entries
 
       <!-- C2.1 — the convention's provisions, for this person : why each applies, is excluded or cannot be verified -->
       <div
-        v-if="ctx.provisions?.length"
+        v-if="ctx.provisions?.length && ctx.convention.validated_rules > 0"
         data-test="rc-provisions"
       >
         <div class="d-flex align-center flex-wrap gap-2">

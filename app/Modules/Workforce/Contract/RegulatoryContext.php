@@ -118,6 +118,19 @@ final class RegulatoryContext
             }
         }
 
+        // ADR-954 (S) — ONE honest coverage state for the frame (replaces the fixed « no legal check » line) : the national
+        // rules the engines read are « indicative » until validated ; the convention's provisions are « pending » while none
+        // is validated. Never « compliant ».
+        // the CONVENTION's validated rules at the date (not the ones that happen to apply to this person)
+        $ccRules = $cc ? \App\Core\Workforce\ConventionCollectiveRule::where('convention_collective_id', $cc->id)->activeAt($day)->get() : collect();
+        $ccValidated = $ccRules->filter(fn ($r) => $r->isApplicable())->count();
+        $out['convention']['validated_rules'] = $ccValidated;
+        $marketStatuses = collect($out['rules'] ?? [])->pluck('review_status')->filter();
+        $out['coverage'] = [
+            'market' => $marketStatuses->isEmpty() ? 'none' : ($marketStatuses->every(fn ($st) => $st === \App\Core\Rules\RuleReviewStatus::VALIDATED) ? 'validated' : 'indicative'),
+            'convention' => ! $cc ? 'none' : ($ccValidated === 0 ? 'pending' : ($ccValidated < $ccRules->count() ? 'partial' : 'active')),
+        ];
+
         // regime : the work model + (hourly) base full / part time, or the package
         $reference = isset($out['rules']['weekly_hours_reference']['value']) && is_numeric($out['rules']['weekly_hours_reference']['value']) ? (float) $out['rules']['weekly_hours_reference']['value'] : null;
         $basis = $v['time_basis'];
@@ -139,7 +152,6 @@ final class RegulatoryContext
             'weekly_hours' => $v['weekly_hours'], 'weekly_reference' => $reference,
             'forfait_days' => $v['forfait_days'],
             'origin' => $origin('work_model_key'), 'hours_origin' => $origin('weekly_hours'), 'basis_origin' => $v['time_basis'] !== null ? $origin('time_basis') : null,
-            'legal_checks' => 'not_applied', // no validated rule (C4)
         ];
         // C2.1 — the free-text category is kept ; its normalized reference is confirmed by HR (proposed when a published
         // category bears the same label — never deduced from the position or the JobDomain)

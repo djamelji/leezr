@@ -16058,7 +16058,16 @@
     "confirm": "Confirm",
     "confirmed": "Confirmed.",
     "noContract": "No contract in force on {date}.",
-    "conventionCompanyNone": "The company's: no agreement (confirmed by the company)"
+    "conventionCompanyNone": "The company's: no agreement (confirmed by the company)",
+    "coverage": {
+      "title": "Regulatory checks pending validation",
+      "marketIndicative": "Leezr runs indicative checks from the available national rules; they have not been legally validated yet.",
+      "marketValidated": "The national rules in use have been legally validated.",
+      "conventionPendingLong": "The rules specific to your collective agreement are not activated yet.",
+      "conventionPartial": "Only part of your collective agreement's rules is activated.",
+      "conventionPending": "Rules pending validation",
+      "noGuarantee": "These checks may be incomplete and do not guarantee your company's regulatory compliance."
+    }
   },
   "c21": {
     "marketLevel": "Country legal category",

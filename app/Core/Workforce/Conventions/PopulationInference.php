@@ -105,7 +105,10 @@ final class PopulationInference
         // only the unknown dimensions of provisions that MAY concern the person : a provision another known answer already
         // excludes (e.g. an ambulance rule for a logistics company) asks nothing
         $profile = ConventionPopulation::profile($contract, $company);
-        $dims = $cc ? ConventionCollectiveRule::where('convention_collective_id', $cc)->activeAt($date)->whereNotNull('population')->get(['population'])
+        // ADR-954 (S) — only a VALIDATED provision may ask the Company something : a rule still in legal review applies to
+        // nobody, so it must not turn into « À préciser » tasks (it stays Platform's work)
+        $dims = $cc ? ConventionCollectiveRule::where('convention_collective_id', $cc)->activeAt($date)->whereNotNull('population')->get()
+            ->filter(fn (ConventionCollectiveRule $r) => $r->isApplicable())
             ->flatMap(function ($r) use ($profile) {
                 $unknown = [];
                 foreach ((array) $r->population as $dim => $values) {

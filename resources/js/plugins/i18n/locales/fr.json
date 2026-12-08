@@ -16079,7 +16079,16 @@
     "confirm": "Confirmer",
     "confirmed": "Confirmé.",
     "noContract": "Aucun contrat en vigueur le {date}.",
-    "conventionCompanyNone": "Celle de l'entreprise : aucune convention (confirmé par l'entreprise)"
+    "conventionCompanyNone": "Celle de l'entreprise : aucune convention (confirmé par l'entreprise)",
+    "coverage": {
+      "title": "Vérifications réglementaires en cours de validation",
+      "marketIndicative": "Leezr effectue des vérifications indicatives à partir des règles nationales disponibles ; elles n'ont pas encore été validées juridiquement.",
+      "marketValidated": "Les règles nationales utilisées ont été validées juridiquement.",
+      "conventionPendingLong": "Les règles propres à votre convention collective ne sont pas encore activées.",
+      "conventionPartial": "Une partie seulement des règles de votre convention collective est activée.",
+      "conventionPending": "Règles en attente de validation",
+      "noGuarantee": "Ces vérifications peuvent être incomplètes et ne garantissent pas la conformité réglementaire de votre entreprise."
+    }
   },
   "c21": {
     "marketLevel": "catégorie légale du pays",

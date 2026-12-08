@@ -85,7 +85,7 @@ class C2ContractRegimeTest extends TestCase
         $this->assertSame('unverified', $ctx['classification']['status'], 'no validated grid : free entry, never presented as verified');
         $this->assertFalse($ctx['trade']['regulatory_effect']);
         $this->assertFalse($ctx['access']['regulatory_effect']);
-        $this->assertSame('not_applied', $ctx['regime']['legal_checks'], 'no legal bound invented');
+        $this->assertSame(['market' => 'indicative', 'convention' => 'none'], $ctx['coverage'], 'ADR-954 : national rules in review are indicative, never « compliant »');
         $this->assertNull($ctx['convention']['id'], 'no convention confirmed : none deduced from the JobDomain');
         $this->assertContains('convention_unconfirmed', $ctx['warnings']);
         $this->assertSame('market_law', $ctx['rules']['weekly_hours_reference']['source']);
