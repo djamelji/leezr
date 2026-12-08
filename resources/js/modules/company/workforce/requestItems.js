@@ -12,7 +12,8 @@ export function describeRequest(i, t, locale) {
   if (i.type === 'leave') { // ADR-953.4 — type, days, balance and who else is off : enough to decide on the row
     const parts = [s.leave_type ? t('requests.leaveTyped', { type: s.leave_type, from: fmt(s.start), to: fmt(s.end) }) : t('requests.leave', { from: fmt(s.start), to: fmt(s.end) })]
     if (s.days != null) parts.push(t('requests.leaveDays', { n: s.days }))
-    if (s.available != null) parts.push(t(s.short ? 'requests.leaveShort' : 'requests.leaveBalance', { n: s.available }))
+    if (s.none_acquired) parts.push(t('requests.leaveNoneAcquired'))
+    else if (s.available != null) parts.push(t(s.short ? 'requests.leaveShort' : 'requests.leaveBalance', { n: s.available }))
     if (s.others_off) parts.push(t('requests.leaveOthersOff', { n: s.others_off }, s.others_off))
 
     return parts.join(' · ')

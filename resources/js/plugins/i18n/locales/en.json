@@ -5489,7 +5489,8 @@
       "shipments_unassigned": "Shipments to assign",
       "access_to_confirm": "Access to confirm",
       "finishSetup": "Finish the setup",
-      "contract_deadlines": "Contract deadlines"
+      "contract_deadlines": "Contract deadlines",
+      "documents_requirements": "Required documents to set"
     },
     "situation": {
       "activeEmployees": "Active employees",
@@ -14767,7 +14768,8 @@
     "leaveTyped": "{type} from {from} to {to}",
     "timesheetHours": "{worked} of {planned} planned",
     "timesheetGap": "gap {gap}",
-    "timesheetAnomalies": "{n} anomaly | {n} anomalies"
+    "timesheetAnomalies": "{n} anomaly | {n} anomalies",
+    "leaveNoneAcquired": "no acquired right recorded"
   },
   "swaps": {
     "title": "Give away or swap this shift",

@@ -44,7 +44,7 @@ onMounted(() => { decisions.ensure(useAuthStore().currentCompanyId); decisions.l
 // decide, an incompatible convention, a punch to correct, the modules' errors) → the day's decisions → deadlines and
 // signals → the one-off setup (absence policies, access to confirm), grouped in ONE « finish the setup » row, last.
 const URGENT = ['presence_incident', 'payroll_hours_to_decide', 'convention_incompatible', 'time_correction']
-const SETUP = ['absence_policy', 'access']
+const SETUP = ['absence_policy', 'access', 'documents_requirements']
 
 const decisionRows = computed(() => Object.entries(decisions.counts || {}).filter(([, n]) => n > 0).map(([type, n]) => ({
   key: `decide-${type}`, type, count: n, icon: REQUEST_ICON[type] || 'tabler-inbox', tone: REQUEST_TONE[type] || 'primary',

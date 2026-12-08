@@ -150,6 +150,12 @@ class Adr912DecisionInboxTest extends TestCase
         $row = collect($this->read($this->owner, '/api/decisions')->json('items'))->first(fn ($i) => $i['type'] === 'leave' && $i['employee']['id'] === $omar->id);
         $this->assertSame(['Congés payés', 2, 0, true, 1], [$row['summary']['leave_type'], $row['summary']['days'], $row['summary']['available'], $row['summary']['short'], $row['summary']['others_off']],
             'Omar asks 2 days with no balance ; Wanda is already off on the 8th');
+        $this->assertTrue($row['summary']['none_acquired'], 'nothing ever credited : said as such');
+
+        \App\Core\Workforce\Services\LeaveLedger::credit(companyId: $this->c->id, employeeId: $omar->id, leaveTypeId: $type->id, amount: 100,
+            entryType: \App\Core\Workforce\LeaveLedgerEntry::TYPE_ACCRUAL, periodKey: '2026-11', correlationId: (string) \Illuminate\Support\Str::uuid());
+        $row = collect($this->read($this->owner, '/api/decisions')->json('items'))->first(fn ($i) => $i['type'] === 'leave' && $i['employee']['id'] === $omar->id);
+        $this->assertSame([1, true, false], [$row['summary']['available'], $row['summary']['short'], $row['summary']['none_acquired']], '1 day acquired for 2 asked : short');
     }
 
     /** ADR-953.4 (P1-9) — a timesheet row carries its hours, the planned hours, overtime and anomalies */

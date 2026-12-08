@@ -5489,7 +5489,8 @@
       "shipments_unassigned": "Expéditions à affecter",
       "access_to_confirm": "Accès à confirmer",
       "finishSetup": "Terminer la mise en service",
-      "contract_deadlines": "Échéances de contrat"
+      "contract_deadlines": "Échéances de contrat",
+      "documents_requirements": "Pièces exigées à définir"
     },
     "situation": {
       "activeEmployees": "Collaborateurs actifs",
@@ -14788,7 +14789,8 @@
     "leaveTyped": "{type} du {from} au {to}",
     "timesheetHours": "{worked} sur {planned} prévues",
     "timesheetGap": "écart {gap}",
-    "timesheetAnomalies": "{n} anomalie | {n} anomalies"
+    "timesheetAnomalies": "{n} anomalie | {n} anomalies",
+    "leaveNoneAcquired": "aucun droit acquis enregistré"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",

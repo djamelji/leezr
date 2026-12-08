@@ -29,6 +29,12 @@ class DocumentsHomePriorities implements HomePriorityProvider
         $items[] = HomePriority::make('documents_expired', (int) ($summary['expired'] ?? 0), 'error', 'tabler-file-alert', $tab('compliance', ['status' => 'expired']), 'documents');
         $items[] = HomePriority::make('documents_expiring', (int) ($summary['expiring_soon'] ?? 0), 'warning', 'tabler-file-time', $tab('compliance', ['status' => 'expiring']), 'documents');
 
+        // ADR-953.6 — nothing required yet : ONE setup line (grouped in « Terminer la mise en service ») for who can set
+        // the requirements, instead of empty compliance cards (hidden on the home while nothing is required)
+        if ((int) ($summary['total'] ?? 0) === 0 && ($home->can('settings.manage') || $home->can('documents.configure'))) {
+            $items[] = HomePriority::make('documents_requirements', 1, 'info', 'tabler-file-settings', ['name' => 'company-workforce-requirements'], 'documents');
+        }
+
         return $items;
     }
 }

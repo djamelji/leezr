@@ -125,13 +125,17 @@ const pack = items => {
     return { ...i, x: bestX, y: bestY }
   })
 }
+// ADR-953.6 — while no document is required, the compliance cards have nothing to show : hidden outside customization
+// (the setup line « Pièces exigées à définir » says what to do, once)
+const NO_REQUIREMENT_CARDS = ['compliance.rate', 'compliance.roles', 'compliance.types', 'compliance.pending', 'compliance.overdue', 'documents.detail']
+const noRequirement = computed(() => complianceStore._loaded && !complianceStore.hasData)
 const displayLayout = computed(() => {
-  if (!showTeamBand.value || customizing.value) return dashboardStore.layout
-  const kept = dashboardStore.layout.filter(i => !SUPERSEDED_BY_TEAM_BAND.includes(i.key))
+  if (customizing.value || (!showTeamBand.value && !noRequirement.value)) return dashboardStore.layout
+  const kept = dashboardStore.layout.filter(i => !(showTeamBand.value && SUPERSEDED_BY_TEAM_BAND.includes(i.key)) && !(noRequirement.value && NO_REQUIREMENT_CARDS.includes(i.key)))
 
   return kept.length === dashboardStore.layout.length ? dashboardStore.layout : pack(kept)
 })
-const onLayoutUpdate = layout => { if (customizing.value || !showTeamBand.value) dashboardStore.updateLayout(layout) }
+const onLayoutUpdate = layout => { if (customizing.value || (!showTeamBand.value && !noRequirement.value)) dashboardStore.updateLayout(layout) }
 
 const availableWidgets = computed(() => {
   const layoutKeys = new Set(dashboardStore.layout.map(i => i.key))

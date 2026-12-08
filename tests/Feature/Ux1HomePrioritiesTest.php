@@ -134,7 +134,8 @@ class Ux1HomePrioritiesTest extends TestCase
         // Another company with the module : sees ITS own counts only.
         $b = $this->company();
         $ownerB = $this->owner($b);
-        $this->assertSame([], array_column($this->priorities($ownerB, $b)['priorities'], 'key'));
+        // ADR-953.6 — no document required yet : only the one setup line, never A's counts
+        $this->assertSame(['documents_requirements'], array_column($this->priorities($ownerB, $b)['priorities'], 'key'));
         $this->assertSame(1, collect($this->priorities($ownerA, $a)['priorities'])->firstWhere('key', 'shipments_late')['count']);
 
         // A member of A cannot read B's home.
@@ -202,5 +203,14 @@ class Ux1HomePrioritiesTest extends TestCase
         // ADR-778 : the Signatures view of the Documents space, already filtered.
         $this->assertStringContainsString("'name' => 'company-documents-tab', 'params' => ['tab' => 'signatures'], 'query' => ['status' => 'pending']", $source);
         $this->assertStringNotContainsString("'name' => 'company-workforce-employees'", $source);
+    }
+
+    /** ADR-953.6 — nothing required yet : one setup line for who can set the requirements, none for a reader */
+    public function test_no_requirement_gives_one_setup_line_to_who_can_set_it(): void
+    {
+        $company = $this->company();
+        $this->assertContains('documents_requirements', array_column($this->priorities($this->owner($company), $company)['priorities'], 'key'));
+        $reader = $this->member($company, ['documents.view']);
+        $this->assertNotContains('documents_requirements', array_column($this->priorities($reader, $company)['priorities'], 'key'));
     }
 }
