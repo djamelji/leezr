@@ -1,3 +1,4 @@
+import { START_LOCATION } from 'vue-router'
 import { useRuntimeStore } from '@/core/runtime/runtime'
 import { bootMachine } from '@/core/runtime/bootMachine'
 import { useAuthStore } from '@/core/stores/auth'
@@ -9,18 +10,23 @@ import { useWorldStore } from '@/core/stores/world'
 const SUSPENDED_ROUTES = ['company-billing', 'company-support', 'company403']
 
 export const setupGuards = router => {
-  router.beforeEach(async to => {
+  router.beforeEach(async (to, from) => {
     // Version mismatch check (ADR-045e / ADR-341)
     // Instead of an immediate reload (which loops), show the overlay once.
     const mismatch = sessionStorage.getItem('lzr:version-mismatch')
     if (mismatch) {
       sessionStorage.removeItem('lzr:version-mismatch')
 
-      if (typeof window.__lzrShowVersionOverlay === 'function') {
-        window.__lzrShowVersionOverlay()
-      }
+      // ADR-948.1 — the flag survives a page load (sessionStorage) : on the FIRST navigation the page has just
+      // loaded the server's current build, so there is nothing to refresh. Aborting it left the boot screen
+      // (« Mise à jour en cours… ») up forever, since the boot waits for router.isReady().
+      if (from !== START_LOCATION) {
+        if (typeof window.__lzrShowVersionOverlay === 'function') {
+          window.__lzrShowVersionOverlay()
+        }
 
-      return false
+        return false
+      }
     }
 
     // Logistics Only — laboratoires de conception (ui-lab, dev-lab, presentation-lab) : serveur de
