@@ -151,4 +151,14 @@ class Adr912DecisionInboxTest extends TestCase
         $this->assertSame(['Congés payés', 2, 0, true, 1], [$row['summary']['leave_type'], $row['summary']['days'], $row['summary']['available'], $row['summary']['short'], $row['summary']['others_off']],
             'Omar asks 2 days with no balance ; Wanda is already off on the 8th');
     }
+
+    /** ADR-953.4 (P1-9) — a timesheet row carries its hours, the planned hours, overtime and anomalies */
+    public function test_a_timesheet_row_carries_its_figures(): void
+    {
+        $omar = \App\Core\Workforce\Employee::where('company_id', $this->c->id)->where('first_name', 'Omar')->first();
+        $t = \App\Core\Workforce\TimesheetPeriod::withoutGlobalScopes()->forceCreate(['company_id' => $this->c->id, 'employee_id' => $omar->id, 'period_start' => '2026-11-30', 'period_end' => '2026-12-06',
+            'status' => \App\Core\Workforce\TimesheetPeriod::STATUS_SUBMITTED, 'total_worked_minutes' => 2280, 'total_planned_minutes' => 2100, 'total_overtime_minutes' => 180, 'anomaly_count' => 1]);
+        $row = collect($this->read($this->owner, '/api/decisions')->json('items'))->first(fn ($i) => $i['type'] === 'timesheet' && $i['id'] === $t->id);
+        $this->assertSame([2280, 2100, 180, 1], [$row['summary']['worked_minutes'], $row['summary']['planned_minutes'], $row['summary']['overtime_minutes'], $row['summary']['anomalies']]);
+    }
 }

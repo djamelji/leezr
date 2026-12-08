@@ -14785,7 +14785,10 @@
     "leaveBalance": "solde {n} j",
     "leaveShort": "solde insuffisant : {n} j",
     "leaveOthersOff": "{n} autre absent sur la période | {n} autres absents sur la période",
-    "leaveTyped": "{type} du {from} au {to}"
+    "leaveTyped": "{type} du {from} au {to}",
+    "timesheetHours": "{worked} sur {planned} prévues",
+    "timesheetGap": "écart {gap}",
+    "timesheetAnomalies": "{n} anomalie | {n} anomalies"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",

@@ -17,8 +17,20 @@ export function describeRequest(i, t, locale) {
 
     return parts.join(' · ')
   }
-  if (i.type === 'timesheet') return t('requests.timesheet', { from: fmt(s.start), to: fmt(s.end) })
+  if (i.type === 'timesheet') { // ADR-953.4 — hours worked against planned, overtime, anomalies
+    const h = m => { const a = Math.abs(m); const v = `${Math.floor(a / 60)} h ${String(a % 60).padStart(2, '0')}` 
+
+      return m < 0 ? `−${v}` : v }
+
+    const parts = [t('requests.timesheet', { from: fmt(s.start), to: fmt(s.end) })]
+    if (s.worked_minutes != null) parts.push(s.planned_minutes ? t('requests.timesheetHours', { worked: h(s.worked_minutes), planned: h(s.planned_minutes) }) : h(s.worked_minutes))
+    if (s.planned_minutes && s.worked_minutes != null && s.worked_minutes !== s.planned_minutes) parts.push(t('requests.timesheetGap', { gap: (s.worked_minutes > s.planned_minutes ? '+' : '') + h(s.worked_minutes - s.planned_minutes) }))
+    if (s.anomalies) parts.push(t('requests.timesheetAnomalies', { n: s.anomalies }, s.anomalies))
+
+    return parts.join(' · ')
+  }
   if (i.type === 'shift_swap') return t(s.kind === 'give' ? 'requests.give' : 'requests.swap', { with: s.with, day: fmt(s.date), from: s.start, to: s.end })
+
   // ADR-904 — a presence incident : nature, day, planned times (wall clock of the workplace, as served)
   if (i.type === 'presence_incident') return t('requests.presenceIncident', { kind: t(`presence.type.${s.kind}`), date: fmt(`${s.date}T12:00:00`), start: s.start || '', end: s.end || '' })
     + (s.justified ? ` · ${t('requests.presenceJustified')}` : '')

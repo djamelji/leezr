@@ -70,7 +70,10 @@ class WorkforceDecisions implements DecisionProvider
                 ->filter(fn ($t) => $inScope($visible, (int) $t->employee_id))
                 ->each(function ($t) use (&$items, $name) {
                     $items[] = ['type' => 'timesheet', 'id' => $t->id, 'employee' => ['id' => $t->employee_id, 'name' => $name($t->employee)],
-                        'summary' => ['start' => optional($t->period_start ?? null)->toDateString(), 'end' => optional($t->period_end ?? null)->toDateString()], 'since' => $t->updated_at?->toIso8601String(),
+                        // ADR-953.4 (P1-9) — the figures of the sheet on the row : hours worked, planned, overtime, anomalies
+                        'summary' => ['start' => optional($t->period_start ?? null)->toDateString(), 'end' => optional($t->period_end ?? null)->toDateString(),
+                            'worked_minutes' => $t->total_worked_minutes !== null ? (int) $t->total_worked_minutes : null, 'planned_minutes' => $t->total_planned_minutes !== null ? (int) $t->total_planned_minutes : null,
+                            'overtime_minutes' => (int) ($t->total_overtime_minutes ?? 0), 'anomalies' => (int) ($t->anomaly_count ?? 0)], 'since' => $t->updated_at?->toIso8601String(),
                         'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/timesheets/{$t->id}/approve"], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/timesheets/{$t->id}/reject", 'reason_field' => 'rejection_reason', 'reason_required' => true]]];
                 });
         }

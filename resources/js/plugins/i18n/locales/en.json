@@ -14764,7 +14764,10 @@
     "leaveBalance": "balance {n} d",
     "leaveShort": "insufficient balance: {n} d",
     "leaveOthersOff": "{n} other person off then | {n} other people off then",
-    "leaveTyped": "{type} from {from} to {to}"
+    "leaveTyped": "{type} from {from} to {to}",
+    "timesheetHours": "{worked} of {planned} planned",
+    "timesheetGap": "gap {gap}",
+    "timesheetAnomalies": "{n} anomaly | {n} anomalies"
   },
   "swaps": {
     "title": "Give away or swap this shift",
