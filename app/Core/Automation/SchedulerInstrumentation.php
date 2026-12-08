@@ -106,7 +106,13 @@ class SchedulerInstrumentation
                 ]);
 
                 static::publishRealtimeEvent($task, 'failed', $durationMs);
-                static::dispatchFailureAlert($task, $run);
+
+                // ADR-946.5 — one notification when a task STARTS failing, not one per failed run : a task run every
+                // 15 s otherwise notifies every admin 4 times a minute for the whole outage. The open incident is
+                // followed by the platform alert (alerts:evaluate) ; the next failure after a success notifies again.
+                if (static::previousFinishedRunStatus($task, $run->id) !== 'failed') {
+                    static::dispatchFailureAlert($task, $run);
+                }
             } catch (\Throwable $e) {
                 Log::warning("[Scheduler] onFailure({$task}): {$e->getMessage()}");
             }
@@ -125,6 +131,16 @@ class SchedulerInstrumentation
             ->where('status', 'running')
             ->latest('id')
             ->first();
+    }
+
+    /** Status of the last finished run of the task before this one (null when none). */
+    private static function previousFinishedRunStatus(string $task, int $runId): ?string
+    {
+        return ScheduledTaskRun::where('task', $task)
+            ->where('id', '<', $runId)
+            ->whereIn('status', ['success', 'failed'])
+            ->latest('id')
+            ->value('status');
     }
 
     /**

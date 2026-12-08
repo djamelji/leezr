@@ -236,7 +236,8 @@ Schedule::command('usage:collect-snapshots')->dailyAt('23:55')->withoutOverlappi
 // hung run self-heals and never piles up; IMAP/Redis unavailability degrade gracefully; dedup by
 // Message-ID so re-runs never duplicate or touch history.
 Schedule::command('email:fetch-inbox')->everyFifteenSeconds()->withoutOverlapping(10)
-    ->appendOutputTo(storage_path('logs/scheduler/email-fetch.log'))
+    // ADR-946.5 — the file SchedulerInstrumentation::captureOutput reads, so a failed run keeps its reason
+    ->appendOutputTo(storage_path('logs/scheduler/emailfetch-inbox.log'))
     ->when(SI::enabled('email:fetch-inbox'))
     ->before(SI::before('email:fetch-inbox'))
     ->onSuccess(SI::onSuccess('email:fetch-inbox'))
