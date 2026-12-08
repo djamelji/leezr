@@ -859,6 +859,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // C1 (ADR-907, D07 / D51–D54) — establishments of the company (legal entity, subdivision, time zone)
     Route::get('establishments', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'index'])->middleware($perm('workforce.view'));
     Route::post('establishments', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'store'])->middleware($perm('workforce.manage'));
+    Route::post('establishments/from-head-office', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'fromHeadOffice'])->middleware($perm('workforce.manage')); // ADR-954.6
     Route::put('establishments/{id}', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'update'])->whereNumber('id')->middleware($perm('workforce.manage'));
     Route::post('establishments/{id}/archive', [\App\Modules\Workforce\Organization\Http\EstablishmentController::class, 'archive'])->whereNumber('id')->middleware($perm('workforce.manage'));
 

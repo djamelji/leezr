@@ -72,6 +72,18 @@ async function confirm(terms) {
   catch (e) { toast(Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error'), 'error') }
   finally { busy.value = false }
 }
+async function fromHeadOffice() {
+  busy.value = true
+  try {
+    await $api('/workforce/establishments/from-head-office', { method: 'POST' })
+    toast(t('c2.headOffice.created'), 'success')
+    await load()
+    emit('updated')
+  }
+  catch (e) { toast(Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error'), 'error') }
+  finally { busy.value = false }
+}
+
 const canConfirm = computed(() => can('workforce.contracts') && date.value === today)
 
 // C2.1 — normalized category : the free text is kept, HR confirms its correspondence once
@@ -265,6 +277,35 @@ const valueText = v => (v && typeof v === 'object' ? (v.amount ?? Object.entries
         </div>
       </div>
 
+      <!-- ADR-954.6 — no establishment yet : ONE company-level question (never created silently) -->
+      <VAlert
+        v-if="ctx.establishment.status === 'none' && can('workforce.manage')"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        data-test="rc-head-office-question"
+      >
+        <div class="text-body-2 mb-2">
+          {{ t('c2.headOffice.question') }}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <VBtn
+            size="small"
+            :loading="busy"
+            data-test="rc-head-office-yes"
+            @click="fromHeadOffice"
+          >
+            {{ t('c2.headOffice.yes') }}
+          </VBtn>
+          <VBtn
+            size="small"
+            variant="tonal"
+            to="/company/workforce/organization/establishments"
+          >
+            {{ t('c2.headOffice.no') }}
+          </VBtn>
+        </div>
+      </VAlert>
       <!-- establishment -->
       <div data-test="rc-establishment">
         <div class="text-caption text-medium-emphasis">

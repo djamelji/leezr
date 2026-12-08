@@ -51,6 +51,23 @@ final class EstablishmentService
         return ['establishment' => $e, 'warnings' => $this->warnings($companyId, $data)];
     }
 
+    /**
+     * ADR-954.6 (A) — the answer « yes » to « do your people mainly work at the head office ? » : the first establishment is
+     * the head office (name, registration number, address, the Market's zone), primary. Only when the company has none yet ;
+     * never created without that answer.
+     */
+    public function fromHeadOffice(int $companyId): array
+    {
+        if (Establishment::withoutGlobalScopes()->where('company_id', $companyId)->whereNull('archived_at')->exists()) {
+            throw ValidationException::withMessages(['establishment' => __('establishments.already_has_one')]);
+        }
+        $c = \App\Core\Models\Company::query()->findOrFail($companyId);
+        $address = trim(implode(' ', array_filter([$c->address_street, $c->address_complement, $c->address_postal_code, $c->address_city]))) ?: null;
+
+        return $this->create($companyId, ['name' => $c->name, 'legal_identifier' => $c->siret ?: null, 'address' => $address,
+            'timezone' => CompanyMarket::of($companyId)?->timezone, 'is_primary' => true]);
+    }
+
     public function update(int $companyId, int $id, array $data): array
     {
         $e = Establishment::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);

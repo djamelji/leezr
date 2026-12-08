@@ -22,6 +22,12 @@ class EstablishmentController extends Controller
         return response()->json($this->establishments->create((int) $request->attributes->get('company_id'), $this->validated($request)), 201);
     }
 
+    /** ADR-954.6 — « my people work at the head office » : the first establishment from the head office */
+    public function fromHeadOffice(Request $request): JsonResponse
+    {
+        return response()->json($this->establishments->fromHeadOffice((int) $request->attributes->get('company_id')), 201);
+    }
+
     public function update(Request $request, int $id): JsonResponse
     {
         return response()->json($this->establishments->update((int) $request->attributes->get('company_id'), $id, $this->validated($request)));

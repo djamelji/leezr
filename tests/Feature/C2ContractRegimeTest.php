@@ -185,4 +185,21 @@ class C2ContractRegimeTest extends TestCase
         $this->assertSame(['Siège Paris', 'deduced_single'], [$ctx['establishment']['name'], $ctx['establishment']['status']]);
         $this->assertNotContains('establishment_to_confirm', $ctx['warnings']);
     }
+
+    /** ADR-954.6 — no establishment : one answer « yes, the head office » creates it for the whole team ; never twice */
+    public function test_the_head_office_answer_creates_the_first_establishment_once(): void
+    {
+        $this->setUpCompany();
+        $e = $this->presenceEmployee('Siege');
+        foreach ([$this->paris, $this->lyon] as $x) {
+            $x->forceFill(['archived_at' => now(), 'is_primary' => false])->save();
+        }
+        $this->assertSame('none', $this->context($e, '2026-11-25')['establishment']['status']);
+        $this->co->forceFill(['siret' => '12345678900011', 'address_street' => '1 rue du Test', 'address_postal_code' => '75001', 'address_city' => 'Paris'])->save();
+
+        $made = $this->api()->postJson('/api/workforce/establishments/from-head-office')->assertCreated()->json('establishment');
+        $this->assertSame([$this->co->name, '12345678900011', '1 rue du Test 75001 Paris', true], [$made['name'], $made['legal_identifier'], $made['address'], (bool) $made['is_primary']]);
+        $this->assertSame('deduced_single', $this->context($e, '2026-11-25')['establishment']['status'], 'the whole team belongs to it, nothing to confirm per person');
+        $this->api()->postJson('/api/workforce/establishments/from-head-office')->assertStatus(422);
+    }
 }

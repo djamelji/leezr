@@ -16069,6 +16069,12 @@
       "conventionPartial": "Only part of your collective agreement's rules is activated.",
       "conventionPending": "Rules pending validation",
       "noGuarantee": "These checks may be incomplete and do not guarantee your company's regulatory compliance."
+    },
+    "headOffice": {
+      "question": "Do your people mainly work at the company's head office address? The answer applies to the whole team.",
+      "yes": "Yes, that is where we work",
+      "no": "No, set the real place",
+      "created": "Main establishment created: it applies to the whole team."
     }
   },
   "c21": {

@@ -16090,6 +16090,12 @@
       "conventionPartial": "Une partie seulement des règles de votre convention collective est activée.",
       "conventionPending": "Règles en attente de validation",
       "noGuarantee": "Ces vérifications peuvent être incomplètes et ne garantissent pas la conformité réglementaire de votre entreprise."
+    },
+    "headOffice": {
+      "question": "Vos collaborateurs travaillent-ils principalement à l'adresse du siège de l'entreprise ? La réponse vaut pour toute l'équipe.",
+      "yes": "Oui, c'est notre lieu de travail",
+      "no": "Non, définir le lieu réel",
+      "created": "Établissement principal créé : il s'applique à toute l'équipe."
     }
   },
   "c21": {

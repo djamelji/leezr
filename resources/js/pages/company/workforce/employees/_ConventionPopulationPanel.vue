@@ -8,7 +8,7 @@ const props = defineProps({ rows: { type: Array, default: () => [] }, canConfirm
 const emit = defineEmits(['confirm'])
 const { t } = useI18n()
 const STATUS = { confirmed: ['success', 'popc.status.confirmed'], deduced: ['info', 'popc.status.deduced'], to_complete: ['warning', 'popc.status.toComplete'] }
-const visible = computed(() => props.rows.filter(r => !['not_needed', 'deferred'].includes(r.status)) // ADR-954.5 : a deferred question is not shown)
+const visible = computed(() => props.rows.filter(r => !['not_needed', 'deferred'].includes(r.status))) // ADR-954.5 : a deferred question is not shown
 const editable = computed(() => visible.value.filter(r => r.choices && (r.status === 'to_complete' || editing.value[r.key])))
 const editing = ref({})
 const answers = ref({})
