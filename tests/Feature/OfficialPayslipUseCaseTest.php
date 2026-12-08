@@ -493,7 +493,7 @@ class OfficialPayslipUseCaseTest extends TestCase
             $this->assertStringContainsString('contribution_csg_deductible', $e->getMessage());
         }
 
-        // once the reviewer validates it, the official payslip goes through — nothing to recompute
+        // validated with the SAME value : the official payslip goes through, no recomputation needed
         $this->validatePayrollReferences('contribution_csg_deductible');
         $this->assertNotEmpty(app(GenerateOfficialPayslipsUseCase::class)->execute($this->run, $this->user->id));
     }
@@ -509,5 +509,27 @@ class OfficialPayslipUseCaseTest extends TestCase
         $this->assertSame([], \App\Core\Workforce\PayrollReferenceGate::unvalidatedFor($calc, 'FR', \Carbon\Carbon::parse($this->run->period_end)));
         \App\Core\Markets\MarketRuleSet::where('rule_key', 'contribution_crds')->update(['review_status' => \App\Core\Rules\RuleReviewStatus::TO_REVIEW, 'reviewed_value' => null]);
         $this->assertSame(['contribution_crds'], \App\Core\Workforce\PayrollReferenceGate::unvalidatedFor($calc, 'FR', \Carbon\Carbon::parse($this->run->period_end)));
+    }
+
+    /** @test ADR-957.3 */
+    public function a_rate_corrected_at_validation_demands_a_recomputation(): void
+    {
+        \App\Core\Markets\MarketRuleSet::where('rule_key', 'contribution_crds')->update(['review_status' => \App\Core\Rules\RuleReviewStatus::TO_REVIEW, 'reviewed_value' => null]);
+        $this->computeAndValidate();
+
+        // the reviewer corrects the rate while validating
+        $r = \App\Core\Markets\MarketRuleSet::where('rule_key', 'contribution_crds')->first();
+        $v = $r->value;
+        $v['employee_rate_bps'] = ($v['employee_rate_bps'] ?? 0) + 1;
+        $r->forceFill(['value' => $v, 'reviewed_value' => $v, 'review_status' => \App\Core\Rules\RuleReviewStatus::VALIDATED])->save();
+
+        try {
+            app(GenerateOfficialPayslipsUseCase::class)->execute($this->run, $this->user->id);
+            $this->fail('a calculation made with the old rate cannot become official');
+        } catch (\DomainException $e) {
+            $this->assertStringContainsString('contribution_crds', $e->getMessage());
+            $this->assertStringContainsString(__('workforce_errors.payroll_document.official_payslips'), $e->getMessage());
+        }
+        $this->assertSame(0, \App\Core\Documents\GeneratedDocument::withoutGlobalScopes()->count());
     }
 }

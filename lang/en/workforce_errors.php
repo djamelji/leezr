@@ -173,5 +173,6 @@ return [
     'batch_out_of_scope' => 'Timesheet outside your approval perimeter.',
     // ADR-957.1
     'payroll_references_not_validated' => 'Cannot generate :what: :count regulatory reference(s) used by the calculation are not legally validated yet (:rules). The calculation and the indicative payslip remain available.',
+    'payroll_references_changed' => 'Cannot generate :what: the validated version of :rules is not the one the calculation used. Recompute the payroll before any official issuance.',
     'payroll_document' => ['official_payslips' => 'official payslips', 'dsn' => 'the DSN'],
 ];
