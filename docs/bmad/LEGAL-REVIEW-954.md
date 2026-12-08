@@ -115,7 +115,7 @@ Format : **source · date d'effet · champ d'application · exceptions · valeur
 
 ## 5. Mise en sécurité DEV de la RGDU (ADR-954.9) et rapport d'impact
 
-**Fait sur DEV (aucune valeur réglementaire modifiée, aucun recalcul historique)** : la RGDU n'est plus calculée que si ses trois références sont **validées** : `smic_horaire_cents`, `rgdu_coefficient_t` et `rgdu_eligible_codes`. Sinon, `relief_lines.not_computable = [{code: rgdu, reason, rules}]`, montant 0, et le bulletin indicatif affiche « Non calculable (SMIC de référence en attente de validation) » au lieu de « 0,00 € ». Le reste de la paie **n'est pas bloqué** (pas d'anomalie bloquante). Une règle **absente** reste une anomalie bloquante, comme avant.
+**Fait sur DEV (aucune valeur réglementaire modifiée, aucun recalcul historique)** : la RGDU n'est plus calculée que si ses trois références sont **validées** : `smic_horaire_cents`, `rgdu_coefficient_t` et `rgdu_eligible_codes`. Sinon, `relief_lines.status = not_computable`, `not_computable = [{code: rgdu, reason: rgdu_references_not_validated, rules}]`, montant **null** (jamais un 0 lisible comme « calculé à 0 € »), et le bulletin indicatif affiche « Non calculable (références réglementaires en attente de validation) » au lieu de « 0,00 € ». Le reste de la paie **n'est pas bloqué** (pas d'anomalie bloquante). Une règle **absente** reste une anomalie bloquante, comme avant.
 
 **Qui lit quoi :**
 - `smic_horaire_cents` → `PayrollRuleResolver::resolveSmicHoraire` → `PayrollCalculationEngine` → `RgduCalculator`.

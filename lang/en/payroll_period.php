@@ -11,5 +11,5 @@ return [
     'reopen_not_validated' => 'Only a validated pre-payroll can be reopened.',
     'reopen_dsn' => 'A DSN beyond draft was prepared from this period: correct it by a regularization.',
     // ADR-954.9
-    'relief_not_computable' => 'Not computable (reference minimum wage awaiting validation)',
+    'relief_not_computable' => 'Not computable (regulatory references awaiting validation)',
 ];

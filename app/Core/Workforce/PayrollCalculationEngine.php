@@ -255,7 +255,7 @@ class PayrollCalculationEngine
             ->map(fn ($k) => $this->ruleResolver->payrollMetaRule($marketKey, $periodEnd, $k))
             ->filter(fn ($r) => $r && $r->effectiveReviewStatus() !== \App\Core\Rules\RuleReviewStatus::VALIDATED);
         if ($pending->isNotEmpty()) {
-            return new ReliefResult(0, [], ['code' => 'rgdu', 'reason' => $pending->contains(fn ($r) => $r->rule_key === 'smic_horaire_cents') ? 'smic_not_validated' : 'rules_not_validated',
+            return new ReliefResult(0, [], ['code' => 'rgdu', 'reason' => 'rgdu_references_not_validated',
                 'rules' => $pending->map(fn ($r) => ['rule_key' => $r->rule_key, 'rule_id' => $r->id, 'review_status' => $r->effectiveReviewStatus(), 'effective_from' => $r->effective_from?->toDateString()])->values()->all()]);
         }
 

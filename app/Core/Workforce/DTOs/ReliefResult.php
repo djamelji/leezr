@@ -28,10 +28,11 @@ readonly class ReliefResult
 
     public function toArray(): array
     {
+        // ADR-954.9 — a relief that could not be computed has NO amount (null), never a 0 that reads as « computed at 0 € »
         return [
-            'total_employer_relief_cents' => $this->totalEmployerReliefCents,
+            'total_employer_relief_cents' => $this->notComputable ? null : $this->totalEmployerReliefCents,
             'lines' => $this->lines,
-        ] + ($this->notComputable ? ['not_computable' => [$this->notComputable]] : []);
+        ] + ($this->notComputable ? ['status' => 'not_computable', 'not_computable' => [$this->notComputable]] : []);
     }
 
     /**

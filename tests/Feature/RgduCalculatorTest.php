@@ -751,8 +751,11 @@ class RgduCalculatorTest extends TestCase
         $calc = PayrollCalculation::withoutGlobalScopes()->whereIn('payroll_line_id', $run->lines()->pluck('id'))->first();
 
         $this->assertEmpty($calc->blocking_anomalies, 'the rest of the payroll goes on');
-        $this->assertSame(0, $calc->relief_lines['total_employer_relief_cents']);
+        $this->assertNull($calc->relief_lines['total_employer_relief_cents'], 'no amount, never a 0 that reads as computed');
+        $this->assertSame('not_computable', $calc->relief_lines['status']);
         $this->assertSame([], $calc->relief_lines['lines']);
-        $this->assertSame('smic_not_validated', $calc->relief_lines['not_computable'][0]['reason']);
+        $this->assertSame('rgdu_references_not_validated', $calc->relief_lines['not_computable'][0]['reason']);
+        $this->assertSame(['smic_horaire_cents'], array_column($calc->relief_lines['not_computable'][0]['rules'], 'rule_key'));
+        $this->assertNull($calc->calculation_snapshot['relief_summary']['total_employer_relief_cents']);
     }
 }

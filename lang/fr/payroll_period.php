@@ -11,5 +11,5 @@ return [
     'reopen_not_validated' => 'Seule une pré-paie validée peut être rouverte.',
     'reopen_dsn' => 'Une DSN a été préparée au-delà du brouillon à partir de cette période : corrigez par une régularisation.',
     // ADR-954.9
-    'relief_not_computable' => 'Non calculable (SMIC de référence en attente de validation)',
+    'relief_not_computable' => 'Non calculable (références réglementaires en attente de validation)',
 ];
