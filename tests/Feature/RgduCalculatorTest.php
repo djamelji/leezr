@@ -387,6 +387,8 @@ class RgduCalculatorTest extends TestCase
             'flag_svg' => '',
         ]);
         $this->seed(WorkforcePayrollRuleSeeder::class);
+        // ADR-954.9 — the RGDU is computed only on references that passed the legal review : the fixture validates them
+        MarketRuleSet::whereIn('rule_key', ['smic_horaire_cents', 'rgdu_coefficient_t', 'rgdu_eligible_codes'])->get()->each(fn ($r) => $r->forceFill(['review_status' => \App\Core\Rules\RuleReviewStatus::VALIDATED, 'reviewed_value' => $r->value])->save());
 
         PlatformModule::create([
             'key' => 'workforce_payroll',
@@ -736,5 +738,21 @@ class RgduCalculatorTest extends TestCase
         app()->forgetInstance('company.context');
         Model::reguard();
         parent::tearDown();
+    }
+
+    /** ADR-954.9 — an unvalidated SMIC : the RGDU is « not computable » (no amount), the payroll is NOT blocked */
+    public function test_integration_unvalidated_smic_makes_the_rgdu_not_computable_without_blocking(): void
+    {
+        $this->setupIntegrationFixtures(baseSalaryCents: 173965);
+        MarketRuleSet::where('rule_key', 'smic_horaire_cents')->update(['review_status' => \App\Core\Rules\RuleReviewStatus::TO_REVIEW, 'reviewed_value' => null]);
+
+        $run = $this->createTimesheetAndRun();
+        app(ComputePayrollCalculationsUseCase::class)->execute($run, $this->user->id);
+        $calc = PayrollCalculation::withoutGlobalScopes()->whereIn('payroll_line_id', $run->lines()->pluck('id'))->first();
+
+        $this->assertEmpty($calc->blocking_anomalies, 'the rest of the payroll goes on');
+        $this->assertSame(0, $calc->relief_lines['total_employer_relief_cents']);
+        $this->assertSame([], $calc->relief_lines['lines']);
+        $this->assertSame('smic_not_validated', $calc->relief_lines['not_computable'][0]['reason']);
     }
 }

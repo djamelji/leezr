@@ -531,7 +531,8 @@ class DocumentVariableResolver
 
         // Relief / Allègements (Phase 5.2 — stub)
         $reliefLines = $calc?->relief_lines ?? [];
-        $vars['calculation.relief_total_formatted'] = $fmt($reliefLines['total_employer_relief_cents'] ?? 0);
+        // ADR-954.9 — a relief that could not be computed reliably is SAID, never printed as « 0,00 € »
+        $vars['calculation.relief_total_formatted'] = ! empty($reliefLines['not_computable']) ? __('payroll_period.relief_not_computable') : $fmt($reliefLines['total_employer_relief_cents'] ?? 0);
         $vars['calculation.relief_line_count'] = (string) count($reliefLines['lines'] ?? []);
 
         // Contribution lines (indexed: calculation.contribution_line_1_code, etc.)

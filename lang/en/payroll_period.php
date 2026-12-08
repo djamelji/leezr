@@ -10,4 +10,6 @@ return [
     'reopen_exported' => 'Period already exported: it is not reopened. Correct it by a regularization in a later period.',
     'reopen_not_validated' => 'Only a validated pre-payroll can be reopened.',
     'reopen_dsn' => 'A DSN beyond draft was prepared from this period: correct it by a regularization.',
+    // ADR-954.9
+    'relief_not_computable' => 'Not computable (reference minimum wage awaiting validation)',
 ];

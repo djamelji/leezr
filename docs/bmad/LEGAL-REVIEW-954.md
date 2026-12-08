@@ -112,3 +112,18 @@ Format : **source · date d'effet · champ d'application · exceptions · valeur
 2. Le doublon `annual_leave_days` (I-2).
 3. La validation, fiche par fiche, de R1 à R12, avec le nom de la personne qui valide (`legal_reviewed_by`) et une note.
 4. Les dérogations (transport, accords collectifs) pour R3, R6 et R7 : à modéliser dans les conventions, ou à documenter comme limite.
+
+## 5. Mise en sécurité DEV de la RGDU (ADR-954.9) et rapport d'impact
+
+**Fait sur DEV (aucune valeur réglementaire modifiée, aucun recalcul historique)** : la RGDU n'est plus calculée que si ses trois références sont **validées** : `smic_horaire_cents`, `rgdu_coefficient_t` et `rgdu_eligible_codes`. Sinon, `relief_lines.not_computable = [{code: rgdu, reason, rules}]`, montant 0, et le bulletin indicatif affiche « Non calculable (SMIC de référence en attente de validation) » au lieu de « 0,00 € ». Le reste de la paie **n'est pas bloqué** (pas d'anomalie bloquante). Une règle **absente** reste une anomalie bloquante, comme avant.
+
+**Qui lit quoi :**
+- `smic_horaire_cents` → `PayrollRuleResolver::resolveSmicHoraire` → `PayrollCalculationEngine` → `RgduCalculator`.
+- `min_wage_hourly_cents` → `ContractCompliance`, lu via `CountingRules`, donc seulement si validé.
+- La RGDU apparaît dans le snapshot du calcul (`relief_lines`, `calculation_snapshot.relief_summary`) et dans la variable `calculation.relief_total_formatted` du bulletin **indicatif**. **Elle n'est ni dans l'export DSN ni dans un écran.**
+
+**Références officielles avancées par ChatGPT, non vérifiées par Claude Code et à confirmer sur Légifrance :** SMIC horaire brut 12,02 € au 1ᵉʳ janvier 2026 (référence RGDU 2026 en métropole), puis 12,31 € (juin) et 12,51 € (décembre). **Les deux valeurs de Leezr (11,47 € et 11,78 €) seraient alors fausses toutes les deux.** Ne pas aligner l'une sur l'autre.
+
+**Impact :**
+- Clone de recette : 1 calcul de paie, **sans RGDU**.
+- PROD : **non mesuré**. Il faut une requête en lecture seule (`workforce_payroll_calculations` dont `relief_lines.total_employer_relief_cents > 0`, par Company et par période) : à lancer sur GO du propriétaire. Aucun recalcul automatique.

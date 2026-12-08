@@ -23,6 +23,7 @@ readonly class ReliefResult
     public function __construct(
         public int $totalEmployerReliefCents,
         public array $lines,
+        public ?array $notComputable = null, // ADR-954.9 — {code, reason, …} : the relief could not be computed reliably (never a guessed amount)
     ) {}
 
     public function toArray(): array
@@ -30,7 +31,7 @@ readonly class ReliefResult
         return [
             'total_employer_relief_cents' => $this->totalEmployerReliefCents,
             'lines' => $this->lines,
-        ];
+        ] + ($this->notComputable ? ['not_computable' => [$this->notComputable]] : []);
     }
 
     /**

@@ -108,15 +108,27 @@ class PayrollRuleResolver
      */
     public function resolveSmicHoraire(string $marketKey, Carbon $at): ?int
     {
-        $rule = MarketRuleSet::where('market_key', $marketKey)
+        $rule = $this->smicHoraireRule($marketKey, $at);
+
+        return $rule ? (int) $rule->value['amount'] : null;
+    }
+
+    /** ADR-954.9 — the SMIC reference itself, so its legal review status can be checked before a relief is computed */
+    public function smicHoraireRule(string $marketKey, Carbon $at): ?MarketRuleSet
+    {
+        return $this->payrollMetaRule($marketKey, $at, 'smic_horaire_cents');
+    }
+
+    /** ADR-954.9 — a payroll meta-rule version in force (SMIC, coefficient T, eligible codes), with its review status */
+    public function payrollMetaRule(string $marketKey, Carbon $at, string $ruleKey): ?MarketRuleSet
+    {
+        return MarketRuleSet::where('market_key', $marketKey)
             ->where('domain', 'workforce_payroll')
-            ->where('rule_key', 'smic_horaire_cents')
+            ->where('rule_key', $ruleKey)
             ->where('effective_from', '<=', $at->format('Y-m-d'))
             ->where(fn ($q) => $q->whereNull('effective_until')->orWhere('effective_until', '>=', $at->format('Y-m-d')))
             ->orderByDesc('effective_from')
             ->first();
-
-        return $rule ? (int) $rule->value['amount'] : null;
     }
 
     /**

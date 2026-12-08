@@ -248,6 +248,17 @@ class PayrollCalculationEngine
             return ReliefResult::stub();
         }
 
+        // ADR-954.9 — the RGDU is a financial amount : computed only on references that passed the legal review (the SMIC,
+        // the coefficient T, the eligible contributions). Until then it is « not computable » (explicit, no amount) and the
+        // rest of the payroll goes on — never a relief presented as reliable from an unvalidated (and possibly wrong) value
+        $pending = collect(['smic_horaire_cents', 'rgdu_coefficient_t', 'rgdu_eligible_codes'])
+            ->map(fn ($k) => $this->ruleResolver->payrollMetaRule($marketKey, $periodEnd, $k))
+            ->filter(fn ($r) => $r && $r->effectiveReviewStatus() !== \App\Core\Rules\RuleReviewStatus::VALIDATED);
+        if ($pending->isNotEmpty()) {
+            return new ReliefResult(0, [], ['code' => 'rgdu', 'reason' => $pending->contains(fn ($r) => $r->rule_key === 'smic_horaire_cents') ? 'smic_not_validated' : 'rules_not_validated',
+                'rules' => $pending->map(fn ($r) => ['rule_key' => $r->rule_key, 'rule_id' => $r->id, 'review_status' => $r->effectiveReviewStatus(), 'effective_from' => $r->effective_from?->toDateString()])->values()->all()]);
+        }
+
         // Extract hours from gross_breakdown (Sprint 6.2)
         $grossBreakdown = $line->gross_breakdown ?? [];
         $baseHours = (float) ($grossBreakdown['base_hours'] ?? 0);
