@@ -119,7 +119,7 @@ const statusColor = s => ({ ready: 'success', in_progress: 'info', to_configure:
         </VChip>
       </VCardTitle>
       <VCardSubtitle class="text-wrap">
-        {{ data.status === 'legacy' ? t('moduleSetup.legacyHint') : t('moduleSetup.intro') }}
+        {{ data.status === 'legacy' ? t('moduleSetup.legacyHint') : t(settingSteps.length ? 'moduleSetup.intro' : 'moduleSetup.introShort') }}
       </VCardSubtitle>
       <VAlert
         v-if="data.status === 'needs_review'"

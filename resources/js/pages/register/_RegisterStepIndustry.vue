@@ -1,5 +1,8 @@
 <script setup>
+import { useCatalogText } from '@/composables/useCatalogText'
+
 const { t } = useI18n()
+const { dataText } = useCatalogText() // ADR-950.2 (G) : the activity description administered in English is shown translated
 
 defineProps({
   jobdomains: { type: Array, required: true },
@@ -27,7 +30,7 @@ const selectedJobdomain = defineModel('selectedJobdomain', { type: String })
       v-model:selected-radio="selectedJobdomain"
       :radio-content="jobdomains.map(jd => ({
         title: jd.label,
-        desc: jd.description || '',
+        desc: dataText(jd.description) || '',
         value: jd.key,
         icon: { icon: 'tabler-briefcase', size: '28' },
       }))"

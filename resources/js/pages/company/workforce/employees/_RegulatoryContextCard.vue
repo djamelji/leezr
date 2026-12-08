@@ -84,7 +84,17 @@ const REF = { confirmed: ['success', 'c21.ref.confirmed'], proposed: ['warning',
 const OUTCOME = { applied: 'success', not_validated: 'secondary', not_concerned: 'secondary', conflict: 'error', unverifiable: 'warning' }
 const VERDICT = { concerned: 'success', excluded: 'secondary', unverifiable: 'warning' }
 const showProvisions = ref(false)
-const ruleLabel = k => (te(`c21.ruleKeys.${k}`) ? t(`c21.ruleKeys.${k}`) : k)
+// ADR-950.2 (F) — never an internal key on screen : `salary_minimum.prestations_logistiques.hourly.2` reads
+// « Salaire minimum conventionnel — prestations logistiques · horaire · (2) » ; unknown families say « Disposition »
+const ruleLabel = k => {
+  if (te(`c21.ruleKeys.${k}`))
+    return t(`c21.ruleKeys.${k}`)
+  const [base, ...rest] = String(k).split('.')
+  const name = te(`c21.ruleKeys.${base}`) ? t(`c21.ruleKeys.${base}`) : (te(`complianceConfig.param.${base}`) ? t(`complianceConfig.param.${base}`) : t('c21.ruleParts.other'))
+  const extra = rest.map(x => (/^\d+$/.test(x) ? `(${x})` : (te(`c21.ruleParts.${x}`) ? t(`c21.ruleParts.${x}`) : x.replace(/_/g, ' ')))).join(' · ')
+
+  return extra ? `${name} — ${extra}` : name
+}
 const popText = pop => {
   if (!pop)
     return t('c21.everyone')

@@ -1,4 +1,5 @@
 <script setup>
+import { useCatalogText } from '@/composables/useCatalogText'
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
 
@@ -50,6 +51,7 @@ const auth = useAuthStore()
 const runtime = useRuntimeStore()
 const router = useRouter()
 const { track } = useAnalytics()
+const { moduleName } = useCatalogText()
 const funnel = useRegistrationFunnel() // ADR-849 : measured public registration funnel
 const persistence = useTunnelPersistence()
 
@@ -156,6 +158,8 @@ onMounted(() => {
 
 // ─── Form state ───────────────────────────────────────────
 const selectedJobdomain = ref(null)
+// ADR-950.2 (G) : a single activity offered is selected for the person (still shown, still changeable)
+watch(() => jobdomains.value?.length, n => { if (n === 1 && !selectedJobdomain.value) selectedJobdomain.value = jobdomains.value[0].key })
 const selectedMarket = ref(null)
 const selectedPlan = ref('starter')
 const annualToggle = ref(false)
@@ -304,7 +308,7 @@ const addonsTotalPrice = computed(() => {
 const selectedAddonLabels = computed(() => {
   return addons.value
     .filter(a => selectedAddons.value.includes(a.key))
-    .map(a => a.name)
+    .map(a => moduleName(a.key, a.name)) // ADR-950.2 (G) : the same name as on the previous step
 })
 
 const selectedJobdomainLabel = computed(() => {
@@ -408,6 +412,9 @@ async function runLookup() {
   lookupLoading.value = true
   try {
     const digits = (siret.value || dynamicFieldValues.value.siret || '').replace(/\D/g, '')
+    // ADR-950.2 (G) : the SIRET typed in the search box is the company's SIRET — never typed twice, registry or not
+    if (digits && companyFieldCodes.value.has('siret') && !dynamicFieldValues.value.siret)
+      dynamicFieldValues.value = { ...dynamicFieldValues.value, siret: digits }
     lookup.value = await $api('/register/lookup', { method: 'POST', body: { jobdomain_key: selectedJobdomain.value, market_key: selectedMarket.value, siret: digits || undefined } })
     const id = lookup.value?.identity
     if (id) {

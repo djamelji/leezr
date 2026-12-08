@@ -36,6 +36,17 @@ const LEGAL = { validated: 'success', partially_validated: 'warning', not_valida
             {{ item.title }}
           </h6>
           <VSpacer />
+          <!-- ADR-950.2 (F) : the server's ranking (trade fit) is SAID — a recommendation, never a pre-selected choice -->
+          <VChip
+            v-if="props.candidates.length > 1 && item.value === String(props.candidates[0].id)"
+            size="x-small"
+            label
+            color="primary"
+            variant="tonal"
+            data-test="register-convention-best"
+          >
+            {{ t('register.intelligent.conventionBestFit') }}
+          </VChip>
           <span
             v-if="item.subtitle"
             class="text-disabled text-body-2"

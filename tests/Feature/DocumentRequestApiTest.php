@@ -349,4 +349,25 @@ class DocumentRequestApiTest extends TestCase
         $this->actAsOwner()->postJson('/api/company/document-requests/batch', ['scope' => 'role', 'company_role_ids' => [$this->driverRole->id], 'document_type_code' => 'id_card'])
             ->assertOk()->assertJsonPath('recorded', 0)->assertJsonPath('created', 2);
     }
+
+    // ADR-950.1 (A, follow-up) : once the employee gets an account, the recorded request is found again — moved, not duplicated, same company
+    public function test_a_request_recorded_in_the_file_follows_the_employee_when_an_account_is_linked(): void
+    {
+        $e = \App\Core\Workforce\Employee::create(['company_id' => $this->company->id, 'user_id' => null, 'employee_number' => 'E-954', 'first_name' => 'Later', 'last_name' => 'Invited', 'status' => 'active', 'hire_date' => '2026-12-01']);
+        $this->actAsOwner()->postJson('/api/company/document-requests/batch', ['scope' => 'all', 'document_type_code' => 'id_card'])->assertOk()->assertJsonPath('recorded', 1);
+        $request = DocumentRequest::where('document_subject_type', 'employee')->where('document_subject_id', $e->id)->firstOrFail();
+
+        $invited = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $invited->id, 'role' => 'user', 'company_role_id' => $this->driverRole->id]);
+        $e->update(['user_id' => $invited->id]);
+        \App\Core\Documents\Services\PersonDocumentContinuity::adopt($this->company, $invited);
+
+        $request->refresh();
+        $this->assertSame('user', $request->document_subject_type);
+        $this->assertSame($invited->id, (int) $request->document_subject_id);
+        $this->assertSame($this->company->id, (int) $request->company_id);
+        $this->assertSame(1, DocumentRequest::where('company_id', $this->company->id)->where('document_type_id', $this->docType->id)
+            ->where(fn ($q) => $q->where(fn ($w) => $w->where('document_subject_type', 'user')->where('document_subject_id', $invited->id))
+                ->orWhere(fn ($w) => $w->where('document_subject_type', 'employee')->where('document_subject_id', $e->id)))->count(), 'moved, never duplicated');
+    }
 }

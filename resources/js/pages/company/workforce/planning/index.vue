@@ -2060,6 +2060,9 @@ const openCreateShift = (employeeId = null, date = null, startTime = null, endTi
   if (date) shiftFormData.value.date = date
   if (startTime) shiftFormData.value.start_at = startTime
   if (endTime) shiftFormData.value.end_at = endTime
+  // ADR-950.2 (G) : one person only → chosen for you ; no day given → tomorrow (both editable, nothing saved without « Créer »)
+  if (!shiftFormData.value.employee_id && employeeItems.value.length === 1) shiftFormData.value.employee_id = employeeItems.value[0].value
+  if (!shiftFormData.value.date) shiftFormData.value.date = localIsoDate(new Date(Date.now() + 86400000))
   // Un seul lieu actif : il est appliqué d'office (modifiable).
   if (store.allLocations.length === 1) shiftFormData.value.work_location_id = store.allLocations[0].id
   shiftMoreOpen.value = false

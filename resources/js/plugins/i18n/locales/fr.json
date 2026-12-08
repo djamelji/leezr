@@ -5761,7 +5761,7 @@
       "functions": "{n} fonctions de votre convention",
       "leaveTypes": "{n} congés pour événements familiaux",
       "documentsAndContracts": "Documents et règles",
-      "documents": "{n} documents demandés à vos collaborateurs",
+      "documents": "{n} types de documents prêts à demander à vos collaborateurs (à exiger par poste quand vous le souhaitez)",
       "fields": "{n} informations collaborateur",
       "contracts": "Modèles de contrat : {list}",
       "work": {
@@ -5776,7 +5776,8 @@
       "toVerify": "{n} point(s) de votre convention sont en cours de vérification juridique : ils ne sont pas appliqués pour l'instant, sans aucun calcul supposé.",
       "needsOptions": "Vos fonctions, congés et règles de temps de travail seront utilisés avec : {list}. Ces options ne sont pas cochées : choisissez-les ci-dessous si vous le souhaitez, ou plus tard.",
       "unverified": "non encore vérifiée juridiquement",
-      "contractsWithOption": "Modèles de contrat disponibles avec l'option « Contrats de travail » : {list}"
+      "contractsWithOption": "Modèles de contrat disponibles avec l'option « Contrats de travail » : {list}",
+      "conventionBestFit": "La plus adaptée à votre métier"
     }
   },
   "onboarding": {
@@ -12398,7 +12399,8 @@
     "inertPermissions": "dont {n} sans effet aujourd'hui : {list}",
     "pendingShort": "en attente",
     "pendingNotice": "Ces rôles ont déjà des droits de ce module, préparés à la création de l'entreprise ou attribués avant son activation : {list}. Ils ne sont pas effectifs tant que vous n'avez pas confirmé les accès (cochés = conservés, décochés = retirés).",
-    "pendingConfirmRole": "Confirmer les droits de {role}"
+    "pendingConfirmRole": "Confirmer les droits de {role}",
+    "introShort": "Qui peut utiliser le module, puis la confirmation. Rien n'est appliqué sans votre validation."
   },
   "pendingAccess": {
     "title": "Accès à confirmer pour {n} rôle(s)",
@@ -16116,7 +16118,14 @@
       "break_paid": "Pause rémunérée",
       "daily_hours_max": "Durée quotidienne maximale",
       "weekly_hours_max": "Durée hebdomadaire maximale",
-      "weekly_hours_reference": "Durée hebdomadaire de référence"
+      "weekly_hours_reference": "Durée hebdomadaire de référence",
+      "daily_rest_min_hours": "Repos quotidien minimum",
+      "weekly_rest_min_hours": "Repos hebdomadaire minimum",
+      "classification": "Classification",
+      "exceptional_leave": "Congés pour événements familiaux",
+      "overtime_premium": "Majoration des heures supplémentaires",
+      "salary_minimum": "Salaire minimum conventionnel",
+      "notice_period": "Préavis"
     },
     "rulesNote": "Une disposition ne s'applique qu'à la population qu'elle vise, et seulement une fois validée par le relecteur juridique. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste.",
     "activity": "activité : {a}",
@@ -16141,7 +16150,12 @@
       "reference": "Référence"
     },
     "estScope": "Activité dans cette convention",
-    "estScopeUnknown": "Non précisée"
+    "estScopeUnknown": "Non précisée",
+    "ruleParts": {
+      "hourly": "horaire",
+      "annual": "annuel",
+      "other": "Disposition"
+    }
   },
   "tracking": {
     "title": "Suivi du temps",

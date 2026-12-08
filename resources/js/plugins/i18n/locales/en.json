@@ -5761,7 +5761,7 @@
       "functions": "{n} functions of your agreement",
       "leaveTypes": "{n} family event leaves",
       "documentsAndContracts": "Documents and rules",
-      "documents": "{n} documents asked to your staff",
+      "documents": "{n} document types ready to request from your people (to require per position when you wish)",
       "fields": "{n} staff details",
       "contracts": "Contract templates: {list}",
       "work": {
@@ -5776,7 +5776,8 @@
       "toVerify": "{n} item(s) of your agreement are under legal review: they are not applied for now, with no assumed calculation.",
       "needsOptions": "Your functions, leaves and working-time rules are used with: {list}. These options are not ticked: choose them below if you wish, or later.",
       "unverified": "not legally verified yet",
-      "contractsWithOption": "Contract templates available with the « Employment contracts » option: {list}"
+      "contractsWithOption": "Contract templates available with the « Employment contracts » option: {list}",
+      "conventionBestFit": "Best fit for your trade"
     }
   },
   "onboarding": {
@@ -12394,7 +12395,8 @@
     "inertPermissions": "including {n} with no effect today: {list}",
     "pendingShort": "pending",
     "pendingNotice": "These roles already have rights of this module, prepared when the company was created or granted before it was activated: {list}. They are not effective until you confirm the access (checked = kept, unchecked = removed).",
-    "pendingConfirmRole": "Confirm the rights of {role}"
+    "pendingConfirmRole": "Confirm the rights of {role}",
+    "introShort": "Who can use the module, then confirmation. Nothing is applied without your approval."
   },
   "pendingAccess": {
     "title": "Access to confirm for {n} role(s)",
@@ -16095,7 +16097,14 @@
       "break_paid": "Paid break",
       "daily_hours_max": "Maximum daily duration",
       "weekly_hours_max": "Maximum weekly duration",
-      "weekly_hours_reference": "Reference weekly duration"
+      "weekly_hours_reference": "Reference weekly duration",
+      "daily_rest_min_hours": "Minimum daily rest",
+      "weekly_rest_min_hours": "Minimum weekly rest",
+      "classification": "Classification",
+      "exceptional_leave": "Family-event leave",
+      "overtime_premium": "Overtime premium",
+      "salary_minimum": "Agreement minimum wage",
+      "notice_period": "Notice period"
     },
     "rulesNote": "A provision applies only to the population it targets, and only once validated by the legal reviewer. Nothing is deduced from the company's trade or the position title.",
     "activity": "activity: {a}",
@@ -16120,7 +16129,12 @@
       "reference": "Reference"
     },
     "estScope": "Activity within this agreement",
-    "estScopeUnknown": "Not specified"
+    "estScopeUnknown": "Not specified",
+    "ruleParts": {
+      "hourly": "hourly",
+      "annual": "annual",
+      "other": "Provision"
+    }
   },
   "tracking": {
     "title": "Time tracking",
