@@ -190,4 +190,22 @@ class C21ConventionPopulationTest extends TestCase
         $this->assertSame('to_complete', collect($c['population'])->firstWhere('key', 'night_work')['status'], 'a validated provision may ask');
         $this->assertSame('active', $c['coverage']['convention']);
     }
+
+    /** ADR-954.5 (D) — the night-work question waits for a night in the published planning */
+    public function test_the_night_work_question_waits_for_night_hours_in_the_planning(): void
+    {
+        $this->setUpCompany();
+        $v = ['start' => '21:00', 'end' => '06:00']; // TEST FIXTURE window
+        \App\Core\Markets\MarketRuleSet::query()->create(['market_key' => 'FR', 'domain' => 'workforce', 'rule_key' => 'night_work_window', 'value' => $v,
+            'effective_from' => '2020-01-01', 'source' => 'test', 'reference' => 'fixture', 'review_status' => 'validated', 'reviewed_value' => $v]);
+        $p = $this->person('Veilleur', ['work_model_key' => 'horaire', 'weekly_hours' => 35, 'time_basis' => 'full_time', 'professional_category' => 'Agent']);
+        $this->rule('night_break_minutes', 20, ['night_work' => ['contractual']]);
+        $night = fn () => collect($this->api()->getJson("/api/workforce/employees/{$p->id}/regulatory-context?date=2026-11-25")->assertOk()->json('population'))->firstWhere('key', 'night_work');
+
+        $this->assertSame('deferred', $night()['status'], 'no planning yet : not a task');
+        $this->presenceShift($p, '2026-11-20', '09:00', '17:00');
+        $this->assertSame('deferred', $night()['status'], 'day shifts only : still not a task');
+        $this->presenceShift($p, '2026-11-21', '22:00', '05:00', 'Europe/Paris', '2026-11-22');
+        $this->assertSame('to_complete', $night()['status'], 'a night in the planning : now asked');
+    }
 }

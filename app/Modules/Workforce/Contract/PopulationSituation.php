@@ -32,8 +32,10 @@ final class PopulationSituation
             $row = ['key' => $k, 'value' => $i['value'], 'source' => $i['source'], 'detail' => $i['detail'], 'needed' => $need, 'choices' => self::VALUES[$k],
                 'status' => isset($declared[$k]) ? 'confirmed' : ($i['value'] !== null ? 'deduced' : ($need ? 'to_complete' : 'not_needed'))];
             if ($k === 'night_work' && ! isset($declared[$k]) && $need) {
-                $row['proposal'] = self::nightFromPlanning($company, $contract, $day);
-                $row['status'] = 'to_complete';
+                [$row['proposal'], $anyNight] = self::nightFromPlanning($company, $contract, $day);
+                // ADR-954.5 (D) — asked only once the published planning really holds night hours ; before that (no
+                // planning yet, or no night at all over 8 weeks) it is deferred, not a task
+                $row['status'] = $anyNight ? 'to_complete' : 'deferred';
             }
             $rows[] = $row;
         }
@@ -59,19 +61,23 @@ final class PopulationSituation
         return mb_strtoupper(mb_substr($label, 0, 1)).mb_substr($label, 1);
     }
 
-    /** habitual night work in the published planning of the last 8 weeks (≥ 3 h of night at least twice a week, 4 weeks) */
-    private static function nightFromPlanning(Company $company, EmploymentContract $contract, string $day): ?string
+    /**
+     * habitual night work in the published planning of the last 8 weeks (≥ 3 h of night at least twice a week, 4 weeks)
+     *
+     * @return array{0: ?string, 1: bool} the proposal, and whether any night hour was planned at all
+     */
+    private static function nightFromPlanning(Company $company, EmploymentContract $contract, string $day): array
     {
         $w = app(WorkforceRuleResolver::class)->resolveWorkTimeRules($company, \Illuminate\Support\Carbon::parse($day), $contract);
         [$ns, $ne] = [$w['night_work_start']['value'] ?? null, $w['night_work_end']['value'] ?? null];
         if (! $ns || ! $ne) {
-            return null;
+            return [null, true]; // no night window known : cannot tell, keep the question
         }
         $from = CarbonImmutable::parse($day)->subWeeks(8)->toDateString();
         $shifts = \App\Core\Workforce\Shift::withoutGlobalScopes()->where('company_id', $company->id)->where('employee_id', $contract->employee_id)
             ->whereIn('status', [\App\Core\Workforce\Shift::STATUS_PUBLISHED, \App\Core\Workforce\Shift::STATUS_COMPLETED])->whereBetween('date', [$from, $day])->get(['date', 'start_at', 'end_at']);
         if ($shifts->isEmpty()) {
-            return null;
+            return [null, false];
         }
         $night = function ($s) use ($ns, $ne) {
             $start = CarbonImmutable::parse($s->start_at);
@@ -85,6 +91,8 @@ final class PopulationSituation
         };
         $weeks = $shifts->filter(fn ($s) => $night($s) >= 3)->groupBy(fn ($s) => CarbonImmutable::parse($s->date)->startOfWeek()->toDateString())->filter(fn ($g) => $g->count() >= 2)->count();
 
-        return $weeks >= 4 ? 'contractual' : ($shifts->every(fn ($s) => $night($s) == 0) ? 'none' : null);
+        $none = $shifts->every(fn ($s) => $night($s) == 0);
+
+        return [$weeks >= 4 ? 'contractual' : ($none ? 'none' : null), ! $none];
     }
 }
