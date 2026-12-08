@@ -28,7 +28,7 @@ class WorkforceSignatureModule implements ModuleDefinition
                 // PRODUCT-UX-2 (LOT A) — entrée de nav retirée : les signatures vivent dans l'espace
                 // « Documents » unifié (onglet Signatures). Route active (deep-link + onglet).
                 navItems: [ // ADR-781 — Settings hub entry : the only external provider of the product
-                    ['key' => 'settings-signature', 'title' => 'Electronic signature', 'to' => ['name' => 'company-workforce-settings-tab', 'params' => ['tab' => 'signature']], 'icon' => 'tabler-signature', 'permission' => 'workforce_signature.admin', 'anyPermission' => ['workforce.view'], 'surface' => 'structure', 'group' => 'settings', 'sort' => 70, 'settings' => ['section' => 'organization', 'level' => 'regular', 'status' => 'signature_provider']],
+                    ['key' => 'settings-signature', 'title' => 'Electronic signature', 'to' => ['name' => 'company-workforce-settings-tab', 'params' => ['tab' => 'signature']], 'icon' => 'tabler-signature', 'permission' => 'workforce_signature.admin', 'anyPermission' => ['workforce.view'], 'surface' => 'structure', 'group' => 'settings', 'sort' => 70, 'settings' => ['section' => 'documents', 'level' => 'regular', 'status' => 'signature_provider']], // ADR-948 : « Dossiers & documents » section of Réglages
                 ],
                 routeNames: [],
                 middlewareKey: 'workforce_signature',

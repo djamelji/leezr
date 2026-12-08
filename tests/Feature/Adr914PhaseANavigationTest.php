@@ -98,7 +98,7 @@ class Adr914PhaseANavigationTest extends TestCase
         $this->assertArrayNotHasKey('integrations', $nav, 'DP-16 : integrations not offered');
         foreach ($nav as $key => $item) {
             if (isset($item['settings']['section'])) {
-                $this->assertContains($item['settings']['section'], ['company', 'organization', 'access', 'features', 'billing'], $key);
+                $this->assertContains($item['settings']['section'], ['company', 'organization', 'documents', 'access', 'features', 'billing'], $key);
             }
         }
     }

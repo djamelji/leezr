@@ -32353,3 +32353,16 @@ Presets and contract templates already follow the owner's split (ADR-802) : docu
 - UI : AppSectionNavigation (sections) and VTabs (`resources/ui/presets/molecules/tabs`) for the document sub-tabs ; nothing invented.
 
 **Consequences.** A driver goes from 5 to 4 menu entries, clocking stays one click away (Aujourd'hui is the default section), all documents are in one place under two explicit categories. A person without an employee file sees no Workforce section ; a former employee keeps his limited document access.
+
+---
+
+## ADR-948 — Company › Réglages : « Organisation » split into « Organisation & RH » and « Dossiers & documents » (2026-12-08)
+
+**Context.** Next UX lot after ADR-947 (Employee). On DEV, for an owner, the Réglages hub (ADR-781, five sections of ADR-914 A, DP-2 = a « one structured Settings space ») showed 8 entries in « Organisation » : sites/services/positions, HR settings, absence types, referrals mixed with catalogues, requested information & documents, document types, document templates and electronic signature. The « Types de documents » entry no longer opens document types (they have one place, Réglages › Catalogues, since ADR-919 D-1) : its page relays to the catalogue and to the requirements, and actually holds the automatic renewal / reminder settings and the automatic document reading.
+
+**Decision.** Composition only, no new screen, route, permission or data :
+1. The hub gets a sixth section `documents` « Dossiers & documents » (icon `tabler-files`), placed after « Organisation & RH ». Its entries are re-tagged in their own manifests (`settings.section = documents`) : Catalogues, Informations & documents demandés, Relances & renouvellements, Modèles de documents, Signature électronique. Organisation keeps sites/services/positions, HR settings, absence types, referrals, and is renamed « Organisation & RH ».
+2. `settings-documents` is renamed « Relances & renouvellements » (hint : automatic renewal, reminders, automatic reading) — the label now says what the page does. Its address is unchanged.
+3. The legacy alias `documents → organization` is removed from the hub ; `work` and `automation` stay aliased. Every entry keeps its own module/plan/permission filtering (NavBuilder unchanged) ; a section without entries does not appear (a company without the document entries sees the hub as before).
+
+**Consequences.** `Adr914PhaseANavigationTest` accepts the new section. DP-2 = a unchanged (still one Settings space, « Fonctionnalités » and « Abonnement » unchanged). Nothing in the Documents space itself changes.

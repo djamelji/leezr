@@ -28,7 +28,7 @@ class WorkforceContractModule implements ModuleDefinition
                 // vivent dans l'espace « Documents » unifié (onglet Modèles). La route reste active
                 // (deep-link + onglet). Permission workforce_contract.view inchangée.
                 navItems: [ // ADR-781 — Settings hub entry (same permission as Documents › Templates)
-                    ['key' => 'settings-templates', 'title' => 'Document templates', 'to' => ['name' => 'company-documents-tab', 'params' => ['tab' => 'templates']], 'icon' => 'tabler-template', 'permission' => 'workforce_contract.view', 'surface' => 'structure', 'group' => 'settings', 'sort' => 61, 'settings' => ['section' => 'organization', 'level' => 'regular']],
+                    ['key' => 'settings-templates', 'title' => 'Document templates', 'to' => ['name' => 'company-documents-tab', 'params' => ['tab' => 'templates']], 'icon' => 'tabler-template', 'permission' => 'workforce_contract.view', 'surface' => 'structure', 'group' => 'settings', 'sort' => 61, 'settings' => ['section' => 'documents', 'level' => 'regular']], // ADR-948 : « Dossiers & documents » section of Réglages
                 ],
                 routeNames: [],
                 actions: [ // ADR-775 — action de CONTEXTE (une personne) : l'hôte (fiche) l'ouvre en place

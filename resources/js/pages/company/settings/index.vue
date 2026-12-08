@@ -23,11 +23,13 @@ const { can } = useCompanyPermissionContext()
 
 // ADR-914 A (DP-2 = a) — five sections, by business responsibility : the company, how it organises its work, who
 // accesses what, which features it uses, its subscription. Automations / integrations are not offered (DP-16 = a).
-const SECTIONS = ['company', 'organization', 'access', 'features', 'billing']
+// ADR-948 — « Organisation » split : how the company organises its work (Organisation & RH) vs what it collects, produces
+// and signs about its people (Dossiers & documents).
+const SECTIONS = ['company', 'organization', 'documents', 'access', 'features', 'billing']
 const SECTION_ICONS = {
-  company: 'tabler-building', organization: 'tabler-hierarchy-2', access: 'tabler-shield-lock', features: 'tabler-puzzle', billing: 'tabler-receipt',
+  company: 'tabler-building', organization: 'tabler-hierarchy-2', documents: 'tabler-files', access: 'tabler-shield-lock', features: 'tabler-puzzle', billing: 'tabler-receipt',
 }
-const LEGACY_SECTION = { work: 'organization', documents: 'organization', automation: 'organization' }
+const LEGACY_SECTION = { work: 'organization', automation: 'organization' }
 
 const entries = computed(() => {
   const group = nav.companyGroups.find(g => g.key === 'settings')
