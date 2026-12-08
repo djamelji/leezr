@@ -28,6 +28,7 @@ export const useShipmentStore = defineStore('shipment', {
           per_page: params.per_page || 15,
           status: params.status || undefined,
           search: params.search || undefined,
+          assignment: params.assignment || undefined, // ADR-956
         },
       })
 

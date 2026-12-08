@@ -1,4 +1,5 @@
 <script setup>
+import { instantHm } from '@/utils/datetime'
 // ADR-856 (Leezr 5.0 L4) — « deliveries.next » (shipments.view_own). Real data : { data: { reference, destination,
 // scheduled_at } }. Info family : the next stop, its time and destination ; empty = useful message, not « — ».
 import { computed } from 'vue'
@@ -9,7 +10,8 @@ const { t } = useI18n()
 const d = computed(() => props.data || {})
 const next = computed(() => d.value.data || {})
 const has = computed(() => !!next.value.reference)
-const time = computed(() => (next.value.scheduled_at ? new Date(next.value.scheduled_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''))
+// ADR-956 — the company's wall clock, whatever the viewer's browser zone
+const time = computed(() => (next.value.scheduled_at ? instantHm(next.value.scheduled_at, next.value.timezone) : ''))
 const state = computed(() => (props.loading && !props.data ? 'loading' : d.value.error ? 'error' : !has.value ? 'empty' : 'ready'))
 </script>
 

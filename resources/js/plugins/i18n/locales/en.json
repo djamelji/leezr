@@ -4939,7 +4939,8 @@
       "myIdentifier": "My driver identifier",
       "onShiftToday": "on today's planning",
       "noAccount": "no account"
-    }
+    },
+    "unassignedOnly": "To assign (unassigned, open)"
   },
   "deliveries": {
     "title": "My Deliveries",

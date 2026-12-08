@@ -44,8 +44,9 @@ class LogisticsFleetWidget implements WidgetManifest
 
             return [
                 'drivers_active' => Shipment::distinctDrivers($base()->where('status', 'in_transit')) /* ADR-956 : people */,
-                'completed_today' => $base()->where('status', 'delivered')->whereDate('updated_at', today())->count(),
+                'completed_today' => $base()->deliveredToday($cid)->count(), // ADR-956 : the company's day
                 'scheduled_today' => $base()->scheduledToday((int) $context['company_id'])->count() /* ADR-956 : the company's day */,
+                'timezone' => \App\Core\Workforce\ShiftTime::companyZone($cid), // ADR-956 : times shown in the company's zone
                 'next' => $next ? [
                     'reference' => $next->reference,
                     'destination' => $next->destination_address,

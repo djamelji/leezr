@@ -81,8 +81,7 @@ class DeliveriesCompletedTodayWidget implements WidgetManifest
     {
         $completed = Shipment::where('company_id', $context['company_id'])
             ->forUser((int) auth()->id()) // ADR-956
-            ->where('status', 'delivered')
-            ->whereDate('updated_at', today())
+            ->deliveredToday((int) $context['company_id']) // ADR-956 : the company's day
             ->count();
 
         $total = Shipment::where('company_id', $context['company_id'])

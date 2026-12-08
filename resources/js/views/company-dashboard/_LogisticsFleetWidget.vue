@@ -1,4 +1,5 @@
 <script setup>
+import { displayLocale, workplaceZone } from '@/utils/datetime'
 // ADR-856 (Leezr 5.0 L4) — « Flotte & livraisons » (logistics.fleet, shipments.view). Real data : drivers_active,
 // completed_today, scheduled_today, next. KPI family with progress breakdown ; next delivery shown when large.
 import { computed } from 'vue'
@@ -14,7 +15,7 @@ const scheduled = computed(() => d.value.scheduled_today ?? 0)
 const nextWhen = computed(() => {
   const n = d.value.next
   if (!n?.scheduled_at) return ''
-  try { return new Date(n.scheduled_at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }
+  try { return new Intl.DateTimeFormat(displayLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: workplaceZone(d.value.timezone) }).format(new Date(n.scheduled_at)) } // ADR-956
   catch { return '' }
 })
 

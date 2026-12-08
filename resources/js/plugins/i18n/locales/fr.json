@@ -4939,7 +4939,8 @@
       "myIdentifier": "Mon identifiant chauffeur",
       "onShiftToday": "au planning aujourd'hui",
       "noAccount": "sans compte"
-    }
+    },
+    "unassignedOnly": "À affecter (non assignées, en cours)"
   },
   "deliveries": {
     "title": "Mes livraisons",

@@ -104,6 +104,14 @@ class Shipment extends Model
                 ->where('workforce_employees.user_id', $userId)));
     }
 
+    /** ADR-956 — delivered during the company's CURRENT day (its zone), not the UTC day */
+    public function scopeDeliveredToday($q, int $companyId)
+    {
+        $day = now(\App\Core\Workforce\ShiftTime::companyZone($companyId));
+
+        return $q->where('status', self::STATUS_DELIVERED)->whereBetween('updated_at', [$day->copy()->startOfDay()->utc(), $day->copy()->endOfDay()->utc()]);
+    }
+
     /** Scheduled on the company's CURRENT day, in its zone (stored instants are UTC) */
     public function scopeScheduledToday($q, int $companyId)
     {

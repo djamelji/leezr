@@ -33,7 +33,9 @@ class PlanningShiftsWidget implements WidgetManifest, CollectiveWidget
     {
         $cid = (int) ($context['company_id'] ?? 0);
         try {
-            $from = Carbon::now()->startOfWeek()->toDateString(); $to = Carbon::now()->endOfWeek()->toDateString();
+            // ADR-956 — the company's week (its zone), not the UTC one
+            $now = Carbon::now(\App\Core\Workforce\ShiftTime::companyZone($cid));
+            $from = $now->copy()->startOfWeek()->toDateString(); $to = $now->copy()->endOfWeek()->toDateString();
             $base = \App\Core\Workforce\Shift::withoutGlobalScopes()->where('company_id', $cid)->whereBetween('date', [$from, $to]);
             return [
                 'total' => (clone $base)->whereIn('status', ['draft', 'published', 'completed'])->count(),

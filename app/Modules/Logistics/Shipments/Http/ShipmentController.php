@@ -22,6 +22,7 @@ class ShipmentController
             search: $request->input('search'),
             assignedToUserId: $request->filled('assigned_to') ? (int) $request->input('assigned_to') : null,
             perPage: (int) $request->input('per_page', 15),
+            unassignedOnly: $request->input('assignment') === 'unassigned',
         );
 
         return response()->json($shipments);

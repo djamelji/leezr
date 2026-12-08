@@ -37,10 +37,11 @@ class WorkforceHoursTrendWidget implements WidgetManifest, CollectiveWidget
         $cid = (int) ($context['company_id'] ?? 0);
         try {
             $labels = []; $hours = [];
+            $today = Carbon::now(\App\Core\Workforce\ShiftTime::companyZone($cid)); // ADR-956 : the company's last 7 days
             for ($i = 6; $i >= 0; $i--) {
-                $d = Carbon::now()->subDays($i);
+                $d = $today->copy()->subDays($i);
                 $min = (int) \App\Core\Workforce\TimeEntry::withoutGlobalScopes()->where('company_id', $cid)->whereDate('date', $d->toDateString())->sum('total_worked_minutes');
-                $labels[] = ucfirst($d->locale('fr')->isoFormat('dd'));
+                $labels[] = ucfirst($d->locale(app()->getLocale())->isoFormat('dd'));
                 $hours[] = round($min / 60, 1);
             }
             return ['labels' => $labels, 'hours' => $hours];

@@ -194,4 +194,21 @@ class Adr956ShipmentPersonAndLocalTimeTest extends TestCase
         $this->assertSame('2026-12-09 09:00:17', $instant->fresh()->getRawOriginal('scheduled_at'));
         $this->assertSame(['2026-12-09 09:00:00', '2026-07-09 09:00:00', null], [$winter->fresh()->getRawOriginal('scheduled_at'), $summer->fresh()->getRawOriginal('scheduled_at'), $none->fresh()->getRawOriginal('scheduled_at')], 'round trip exact (winter +1, summer +2)');
     }
+
+    public function test_home_widgets_use_the_company_day_and_the_unassigned_link_matches_the_counter(): void
+    {
+        Carbon::setTestNow('2026-12-09 23:30:00'); // 00:30 on the 10th in Paris
+        $a = $this->shipment(['status' => Shipment::STATUS_DELIVERED]);
+        $b = $this->shipment(['status' => Shipment::STATUS_DELIVERED]);
+        DB::table('shipments')->where('id', $a->id)->update(['updated_at' => '2026-12-09 23:10:00']); // 00:10 Paris, the 10th
+        DB::table('shipments')->where('id', $b->id)->update(['updated_at' => '2026-12-09 22:50:00']); // 23:50 Paris, the 9th
+        $this->assertSame(1, Shipment::where('company_id', $this->c->id)->deliveredToday($this->c->id)->count());
+        Carbon::setTestNow();
+
+        $open = $this->shipment();
+        $this->shipment(['status' => Shipment::STATUS_DELIVERED]);
+        $this->shipment(['assigned_employee_id' => $this->employee('Lina')->id]);
+        $ids = collect($this->api('GET', '/shipments?assignment=unassigned')->assertOk()->json('data'))->pluck('id')->all();
+        $this->assertSame([$open->id], $ids, 'unassigned AND open, like the home counter');
+    }
 }

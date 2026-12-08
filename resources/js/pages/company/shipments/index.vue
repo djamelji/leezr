@@ -15,6 +15,7 @@ const router = useRouter()
 const { smAndDown } = useDisplay() // ADR-862 (A1) : a phone gets a list of shipments, not a squeezed 5-column table
 
 const isLoading = ref(true)
+const unassignedOnly = ref(useRoute().query.assignment === 'unassigned') // ADR-956 : « Expéditions à affecter » (home)
 const statusFilter = ref(typeof useRoute().query.status === 'string' ? useRoute().query.status : '') // ADR-776 : lien filtré depuis l'accueil
 const searchQuery = ref('')
 
@@ -64,6 +65,7 @@ const loadShipments = async (page = 1) => {
     await shipmentStore.fetchShipments({
       page,
       status: statusFilter.value || undefined,
+      assignment: unassignedOnly.value ? 'unassigned' : undefined,
       search: searchQuery.value || undefined,
     })
   }
@@ -74,7 +76,7 @@ const loadShipments = async (page = 1) => {
 
 onMounted(() => loadShipments())
 
-watch([statusFilter, searchQuery], () => loadShipments(1))
+watch([statusFilter, searchQuery, unassignedOnly], () => loadShipments(1))
 
 const initials = name => (name || '?').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase()
 
@@ -131,6 +133,17 @@ const onPageChange = page => {
             {{ o.title }}
           </VChip>
         </VChipGroup>
+        <VChip
+          v-if="unassignedOnly"
+          color="warning"
+          variant="tonal"
+          label
+          closable
+          data-test="shipments-unassigned-filter"
+          @click:close="unassignedOnly = false"
+        >
+          {{ t('shipments.unassignedOnly') }}
+        </VChip>
         <VSpacer />
         <AppTextField
           v-model="searchQuery"

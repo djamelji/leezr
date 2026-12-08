@@ -79,8 +79,7 @@ class DeliveriesNextWidget implements WidgetManifest
 
     public function resolve(array $context): array
     {
-        $shipment = Shipment::forUser((int) auth()->id()) // ADR-956
-           
+        $shipment = Shipment::where('company_id', $context['company_id'])->forUser((int) auth()->id()) // ADR-956
             ->whereIn('status', ['planned', 'in_transit'])
             ->where('scheduled_at', '>=', now())
             ->orderBy('scheduled_at', 'asc')
@@ -93,6 +92,7 @@ class DeliveriesNextWidget implements WidgetManifest
                 'reference' => $shipment?->reference,
                 'destination' => $shipment?->destination_address,
                 'scheduled_at' => $shipment?->scheduled_at?->toIso8601String(),
+                'timezone' => \App\Core\Workforce\ShiftTime::companyZone((int) $context['company_id']), // ADR-956
             ],
         ];
     }

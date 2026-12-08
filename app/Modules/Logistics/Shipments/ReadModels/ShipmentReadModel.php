@@ -17,6 +17,7 @@ class ShipmentReadModel
         ?string $search = null,
         ?int $assignedToUserId = null,
         int $perPage = 15,
+        bool $unassignedOnly = false,
     ): LengthAwarePaginator {
         $query = Shipment::where('company_id', $company->id)
             ->with('createdBy:id,first_name,last_name', 'assignedTo:id,first_name,last_name', 'assignedEmployee')
@@ -28,6 +29,10 @@ class ShipmentReadModel
 
         if ($search) {
             $query->where('reference', 'like', "%{$search}%");
+        }
+
+        if ($unassignedOnly) { // ADR-956 — same definition as the home counter « Expéditions à affecter »
+            $query->unassigned()->whereNotIn('status', [Shipment::STATUS_DELIVERED, Shipment::STATUS_CANCELED]);
         }
 
         if ($assignedToUserId !== null) {
