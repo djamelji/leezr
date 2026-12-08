@@ -75,6 +75,8 @@ class ModuleQuoteController
             'tax_mode' => $policy->tax_mode ?? 'exclusive',
             'already_invoiced' => $alreadyInvoiced,
             'grace_period' => $gracePeriod,
+            // ADR-951 : what must be completed before a PAID activation (said in the purchase dialog, refused by enable)
+            'billing_identity_missing' => $subtotal > 0 && ! $alreadyInvoiced && ! $gracePeriod ? \App\Core\Billing\BillingIdentity::missingFor($company) : [],
         ]));
     }
 }

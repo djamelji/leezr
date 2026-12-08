@@ -4656,7 +4656,15 @@
     "dependentsCascade": "Also switch off {list} (data is kept)",
     "includedLockedShort": "Part of your business",
     "stateMarketNotReady": "Unavailable: country referentials not validated",
-    "marketNotReadyHint": "This module depends on legal rules Leezr has not validated yet for your country. It cannot be activated or bought until Leezr publishes them."
+    "marketNotReadyHint": "This module depends on legal rules Leezr has not validated yet for your country. It cannot be activated or bought until Leezr publishes them.",
+    "quoteBillingIdentity": "Before activating this paid option, complete your company's billing identity: {list}. The invoice must carry it.",
+    "quoteBillingIdentityAction": "Complete the profile",
+    "billingField": {
+      "billing_address": "billing address",
+      "billing_postal_code": "billing postal code",
+      "billing_city": "billing city",
+      "billing_email": "billing e-mail"
+    }
   },
   "contactSales": {
     "title": "Premium module",
@@ -5781,7 +5789,8 @@
       "summaryConventionProposed": "proposed by Leezr, to confirm from your Home",
       "summaryConventionConfirmed": "chosen by you",
       "summaryConventionNone": "Not chosen yet: the country rules apply, you can choose it from your Home."
-    }
+    },
+    "addonSeatPricing": "Free up to {n} employees, then {price} per employee per month"
   },
   "onboarding": {
     "title": "Employee onboarding",

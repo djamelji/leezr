@@ -38,6 +38,11 @@ final class CompanyRegistry
             return null;
         }
         $siege = (array) ($r['siege'] ?? []);
+        // ADR-951 — the public API echoes an empty « ghost » record for an unknown SIREN (no name, no head office) :
+        // that is « not found », never a found company with blank identity
+        if (($r['nom_raison_sociale'] ?? null) === null && ($r['nom_complet'] ?? null) === null && $siege === []) {
+            return null;
+        }
         $headOffice = self::conventions((array) ($siege['liste_idcc'] ?? []));
 
         return ['siren' => $siren, 'declared' => self::conventions(array_merge((array) ($r['complements']['liste_idcc'] ?? []), $headOffice)),

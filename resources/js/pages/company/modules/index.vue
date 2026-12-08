@@ -1315,6 +1315,27 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
               {{ t('companyModules.quoteChargedImmediately') }}
             </VAlert>
 
+            <!-- ADR-951 (owner decision) : a paid activation needs the billing identity the invoice will carry -->
+            <VAlert
+              v-if="quoteData.billing_identity_missing?.length"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mt-4"
+              data-test="quote-billing-identity"
+            >
+              {{ t('companyModules.quoteBillingIdentity', { list: quoteData.billing_identity_missing.map(c => t(`companyModules.billingField.${c}`)).join(', ') }) }}
+              <template #append>
+                <VBtn
+                  size="small"
+                  variant="text"
+                  :to="{ name: 'company-profile-tab', params: { tab: 'overview' } }"
+                >
+                  {{ t('companyModules.quoteBillingIdentityAction') }}
+                </VBtn>
+              </template>
+            </VAlert>
+
             <!-- ADR-340: Included modules (no charge) -->
             <div
               v-if="quoteAlreadyActive.length"
@@ -1369,7 +1390,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             color="primary"
             variant="elevated"
             data-test="module-quote-confirm"
-            :disabled="quoteLoading || !quoteData"
+            :disabled="quoteLoading || !quoteData || !!quoteData.billing_identity_missing?.length"
             @click="confirmQuoteEnable"
           >
             {{ t('companyModules.quoteConfirm') }}

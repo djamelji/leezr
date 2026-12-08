@@ -4656,7 +4656,15 @@
     "dependentsCascade": "Désactiver aussi {list} (les données sont conservées)",
     "includedLockedShort": "Fait partie de votre activité",
     "stateMarketNotReady": "Indisponible : référentiels du pays non validés",
-    "marketNotReadyHint": "Ce module dépend de règles légales que Leezr n'a pas encore validées pour votre pays. Il ne peut pas être activé ni acheté tant que Leezr ne les a pas publiées."
+    "marketNotReadyHint": "Ce module dépend de règles légales que Leezr n'a pas encore validées pour votre pays. Il ne peut pas être activé ni acheté tant que Leezr ne les a pas publiées.",
+    "quoteBillingIdentity": "Avant d'activer cette option payante, complétez l'identité de facturation de votre entreprise : {list}. La facture doit les porter.",
+    "quoteBillingIdentityAction": "Compléter le profil",
+    "billingField": {
+      "billing_address": "adresse de facturation",
+      "billing_postal_code": "code postal de facturation",
+      "billing_city": "ville de facturation",
+      "billing_email": "e-mail de facturation"
+    }
   },
   "contactSales": {
     "title": "Module premium",
@@ -5781,7 +5789,8 @@
       "summaryConventionProposed": "proposée par Leezr, à confirmer depuis votre accueil",
       "summaryConventionConfirmed": "choisie par vous",
       "summaryConventionNone": "Pas encore choisie : les règles du pays s'appliquent, vous pourrez la choisir depuis votre accueil."
-    }
+    },
+    "addonSeatPricing": "Gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois"
   },
   "onboarding": {
     "title": "Intégration du collaborateur",

@@ -441,7 +441,7 @@ async function probeScope() {
 }
 async function loadPreview() {
   previewLoading.value = true
-  try { preview.value = await $api('/register/preview', { method: 'POST', body: previewBody(effectiveScope.value) }) }
+  try { preview.value = await $api('/register/preview', { method: 'POST', body: previewBody(effectiveScope.value) }); preselectNeededFreeOptions() }
   catch { preview.value = null }
   finally { previewLoading.value = false }
 }
@@ -691,7 +691,19 @@ const confirmPayment = async () => {
   }
 }
 
+// ADR-951 (owner decision, revises ADR-918 « never pre-ticked » for FREE options only) : an option the trade's
+// convention needs and that costs nothing today is preselected — with its conditions shown ; never a paid one, and
+// never again once the person touched the options
+const addonsTouched = ref(false)
+const preselectNeededFreeOptions = () => {
+  if (addonsTouched.value) return
+  for (const o of preview.value?.needs_options || []) {
+    const a = addons.value.find(x => x.key === o.key)
+    if (a && !a.price && !selectedAddons.value.includes(a.key)) selectedAddons.value = [...selectedAddons.value, a.key]
+  }
+}
 const onAddonToggled = ({ key, action, price }) => {
+  addonsTouched.value = true
   track('addon_toggled', { addon_key: key, action, price })
 }
 

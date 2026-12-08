@@ -67,7 +67,19 @@ const addonsTotalPrice = computed(() => {
           </p>
         </div>
         <div class="d-flex align-center gap-3">
-          <span class="text-body-1 font-weight-medium">
+          <!-- ADR-951 : 0 € today with a per-employee price is said as such, never shown as plainly free -->
+          <span
+            v-if="addon.seat_pricing && !addon.price"
+            class="text-body-2 font-weight-medium text-end"
+            data-test="register-addon-seat-pricing"
+          >
+            {{ t('register.addonSeatPricing', { n: addon.seat_pricing.included, price: formatMoney(addon.seat_pricing.then_cents) }) }}
+            <span class="text-caption text-disabled ms-1">{{ t('common.exclTax') }}</span>
+          </span>
+          <span
+            v-else
+            class="text-body-1 font-weight-medium"
+          >
             {{ formatMoney(addon.price) }}{{ t('common.perMonth') }}
             <span class="text-caption text-disabled ms-1">{{ t('common.exclTax') }}</span>
           </span>

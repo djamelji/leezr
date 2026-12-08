@@ -88,6 +88,8 @@ class PublicAddonController extends Controller
                 'description' => $manifest->description ?? '',
                 'price' => $amount,
                 'icon' => $manifest->iconRef ?? null,
+                // ADR-951 — a per-employee price is SAID (« gratuit jusqu'à N salariés, puis X € ») : 0 € today is not free forever
+                'seat_pricing' => self::seatPricing((array) $pm->addon_pricing, (string) $planKey),
             ];
         }
 
@@ -99,5 +101,16 @@ class PublicAddonController extends Controller
             'addons' => $addons,
             'currency' => $currency,
         ]);
+    }
+
+    /** @return array{included: int, then_cents: int}|null */
+    private static function seatPricing(array $pricing, string $planKey): ?array
+    {
+        if (($pricing['pricing_model'] ?? null) !== 'per_seat') {
+            return null;
+        }
+        $params = (array) ($pricing['pricing_params'] ?? []);
+
+        return ['included' => (int) ($params['included'][$planKey] ?? 0), 'then_cents' => (int) round(((float) ($params['overage_unit_price'][$planKey] ?? 0)) * 100)];
     }
 }

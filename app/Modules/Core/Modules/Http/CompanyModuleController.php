@@ -70,6 +70,11 @@ class CompanyModuleController
     public function enable(Request $request, string $key): JsonResponse
     {
         $company = $request->attributes->get('company');
+        // ADR-951 (owner decision) : a PAID activation needs a complete billing identity — never an invoice without
+        // address nor e-mail. Free activations are untouched.
+        if (($missing = \App\Core\Billing\BillingIdentity::missingFor($company)) !== [] && \App\Core\Modules\Pricing\ModuleQuoteCalculator::quoteForCompany($company, [$key])->total > 0) {
+            return response()->json(['message' => __('modules.billing_identity_required'), 'code' => 'billing_identity_required', 'missing' => $missing], 422);
+        }
         $result = ModuleActivationEngine::enable($company, $key);
 
         if ($result['success']) {
