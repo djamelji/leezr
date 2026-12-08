@@ -155,6 +155,12 @@ const loadError = ref(null)
 const conv = ref(null) // the trade's conventions (discovered + used by its companies) : read by several sections
 const relevantIds = computed(() => conv.value?.relevant_ids || [])
 
+// ADR-949 — cross links to the existing regulatory screens (ADR-919 : no autonomous referential page) : the dated legal
+// rules of each market this trade works in, shown with the Markets reading rights only ; ?convention= opens that agreement.
+const canReadMarketRules = computed(() => ['manage_markets', 'view_markets', 'publish_market_rules'].some(p => auth.hasPermission(p)))
+const tradeMarkets = computed(() => Object.keys(conv.value?.markets || {}))
+const conventionFocus = computed(() => (route.query.convention ? { conventionId: Number(route.query.convention) } : null))
+
 const relevantConventions = computed(() => {
   const named = Object.values(conv.value?.markets || {}).flat()
 
@@ -1006,9 +1012,31 @@ const advanced = ref(null)
         </VCardActions>
       </VCard>
       <!-- ADR-930 : the activities (NAF) and their conventions live in the configurator (no duplicate here) -->
+      <VCard
+        v-if="canReadMarketRules && tradeMarkets.length"
+        class="mb-6"
+        data-test="jd-market-rules-links"
+      >
+        <VCardItem
+          :title="t('regulatoryNav.title')"
+          :subtitle="t('regulatoryNav.marketRulesHint')"
+        />
+        <VList class="pt-0">
+          <VListItem
+            v-for="m in tradeMarkets"
+            :key="m"
+            :to="{ name: 'platform-markets-key', params: { key: m }, query: { rule: '' } }"
+            prepend-icon="tabler-world"
+            append-icon="tabler-chevron-right"
+            :title="t('regulatoryNav.marketRules', { market: m })"
+            :data-test="`jd-market-rules-${m}`"
+          />
+        </VList>
+      </VCard>
       <ConventionLegal
         v-if="canReadLegal"
         :ids="relevantIds"
+        :focus="conventionFocus"
       />
     </template>
 

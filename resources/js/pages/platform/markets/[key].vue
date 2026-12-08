@@ -26,6 +26,7 @@ const isLoading = ref(true)
 const isSaving = ref(false)
 // ADR-897 — a reader / validator (no manage_markets) only reaches the dated rules of the Market
 const canManage = computed(() => usePlatformAuthStore().hasPermission('manage_markets'))
+const canReadTrades = computed(() => ['manage_jobdomains', 'view_jobdomains', 'review_market_rules_legal'].some(p => usePlatformAuthStore().hasPermission(p))) // ADR-949
 const activeTab = ref(useRoute().query.rule !== undefined ? 'rules' : (canManage.value ? 'general' : 'rules')) // ADR-930 : the reviewer arrives on the rule to verify
 const backTo = computed(() => (canManage.value ? { name: 'platform-settings-tab', params: { tab: 'international' } } : { name: 'platform-workforce-referentials' })) // ADR-919 : read-only profiles come from the agreements page
 
@@ -586,6 +587,23 @@ const legalHeaders = [
           v-if="activeTab === 'rules'"
           :market-key="String(route.params.key)"
         />
+        <!-- ADR-949 — the collective agreements are read and reviewed in each trade's context (ADR-919) -->
+        <VCard
+          v-if="activeTab === 'rules' && canReadTrades"
+          class="mt-6"
+          data-test="market-trade-conventions-link"
+        >
+          <VList>
+            <VListItem
+              :to="{ name: 'platform-catalog-tab', params: { tab: 'jobdomains' } }"
+              prepend-icon="tabler-scale"
+              append-icon="tabler-chevron-right"
+              :title="t('regulatoryNav.tradeConventions')"
+              :subtitle="t('regulatoryNav.tradeConventionsHint')"
+              lines="two"
+            />
+          </VList>
+        </VCard>
       </VWindowItem>
 
       <!-- Tab 4: Companies -->

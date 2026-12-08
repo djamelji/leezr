@@ -106,6 +106,9 @@ const groupTitleMap = {
   Users: 'globalSearch.users',
   Invoices: 'globalSearch.invoices',
   'Support Tickets': 'globalSearch.tickets',
+  Trades: 'globalSearch.trades', // ADR-949
+  'Collective agreements': 'globalSearch.agreements',
+  Markets: 'globalSearch.markets',
 }
 
 const translateGroupTitle = title => {

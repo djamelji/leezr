@@ -122,6 +122,9 @@ class PlatformSearchController extends Controller
             ];
         }
 
+        // 5. ADR-949 — trades, collective agreements, markets (existing regulatory screens, same rights)
+        array_push($results, ...app(\App\Modules\Platform\Dashboard\Search\RegulatorySearch::class)->groups($q, $can));
+
         return response()->json($results);
     }
 }

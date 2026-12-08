@@ -8294,7 +8294,10 @@
       "plan",
       "upload",
       "generate"
-    ]
+    ],
+    "trades": "Trades",
+    "agreements": "Collective agreements",
+    "markets": "Markets"
   },
   "onboardingFunnel": {
     "title": "Registration Funnel",
@@ -18202,5 +18205,12 @@
       "import": "Proposals imported (to review)"
     },
     "select": "Click the rules to import after the simulation."
+  },
+  "regulatoryNav": {
+    "title": "Related regulatory sources",
+    "marketRules": "Country rules · {market}",
+    "marketRulesHint": "Dated legal rules of the market and their validation (Settings › International › Markets).",
+    "tradeConventions": "Collective agreements by trade",
+    "tradeConventionsHint": "Agreements are read and reviewed in each trade's context (Catalogue › Trades › Conventions)."
   }
 }
