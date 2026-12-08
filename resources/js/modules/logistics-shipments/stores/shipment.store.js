@@ -60,10 +60,13 @@ export const useShipmentStore = defineStore('shipment', {
       return data.shipment
     },
 
-    async assignShipment(id, userId) {
+    async assignShipment(id, personKey) {
+      // ADR-956 — « e:<id> » = an employee (with or without an account), « u:<id> » = a member without employee record
+      const [kind, ref] = personKey ? String(personKey).split(':') : [null, null]
+
       const data = await $api(`/shipments/${id}/assign`, {
         method: 'POST',
-        body: { user_id: userId },
+        body: kind === 'e' ? { employee_id: Number(ref) } : { user_id: kind === 'u' ? Number(ref) : null },
       })
 
       this._currentShipment = data.shipment

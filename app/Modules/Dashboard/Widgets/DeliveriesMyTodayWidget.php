@@ -80,8 +80,8 @@ class DeliveriesMyTodayWidget implements WidgetManifest
     public function resolve(array $context): array
     {
         $count = Shipment::where('company_id', $context['company_id'])
-            ->where('assigned_to_user_id', auth()->id())
-            ->whereDate('scheduled_at', today())
+            ->forUser((int) auth()->id()) // ADR-956
+            ->scheduledToday((int) $context['company_id']) // ADR-956 : the company's day
             ->count();
 
         return [

@@ -20,7 +20,7 @@ class CreateShipment
             'status' => Shipment::STATUS_DRAFT,
             'origin_address' => $data['origin_address'] ?? null,
             'destination_address' => $data['destination_address'] ?? null,
-            'scheduled_at' => $data['scheduled_at'] ?? null,
+            'scheduled_at' => Shipment::instantFromInput($data['scheduled_at'] ?? null, $company->id), // ADR-956 : the company's wall clock
             'notes' => $data['notes'] ?? null,
         ]);
 

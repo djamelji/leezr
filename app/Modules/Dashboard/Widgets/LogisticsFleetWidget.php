@@ -43,9 +43,9 @@ class LogisticsFleetWidget implements WidgetManifest
                 ->first();
 
             return [
-                'drivers_active' => $base()->where('status', 'in_transit')->whereNotNull('assigned_to_user_id')->distinct('assigned_to_user_id')->count('assigned_to_user_id'),
+                'drivers_active' => Shipment::distinctDrivers($base()->where('status', 'in_transit')) /* ADR-956 : people */,
                 'completed_today' => $base()->where('status', 'delivered')->whereDate('updated_at', today())->count(),
-                'scheduled_today' => $base()->whereDate('scheduled_at', today())->count(),
+                'scheduled_today' => $base()->scheduledToday((int) $context['company_id'])->count() /* ADR-956 : the company's day */,
                 'next' => $next ? [
                     'reference' => $next->reference,
                     'destination' => $next->destination_address,

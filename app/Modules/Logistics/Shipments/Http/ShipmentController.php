@@ -81,6 +81,7 @@ class ShipmentController
                 company: $request->attributes->get('company'),
                 shipmentId: $id,
                 userId: $request->input('user_id'),
+                employeeId: $request->filled('employee_id') ? (int) $request->input('employee_id') : null,
             );
         } catch (\InvalidArgumentException $e) {
             return response()->json([

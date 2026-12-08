@@ -23,7 +23,7 @@ class ShipmentsHomePriorities implements HomePriorityProvider
             $items[] = HomePriority::make('shipments_late', $late, 'error', 'tabler-truck-return', ['name' => 'company-shipments', 'query' => ['status' => 'in_transit']], 'activity');
         }
         if ($home->can('shipments.view') && $home->can('shipments.assign')) {
-            $unassigned = $base()->whereNull('assigned_to_user_id')->whereNotIn('status', ['delivered', 'canceled'])->count();
+            $unassigned = $base()->unassigned()/* ADR-956 : no person */->whereNotIn('status', ['delivered', 'canceled'])->count();
             $items[] = HomePriority::make('shipments_unassigned', $unassigned, 'warning', 'tabler-user-question', ['name' => 'company-shipments'], 'activity');
         }
 

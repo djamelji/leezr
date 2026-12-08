@@ -386,7 +386,7 @@ class ShipmentWorkflowTest extends TestCase
             ]);
 
         $response->assertStatus(422)
-            ->assertJsonPath('message', 'User is not a member of this company.');
+            ->assertJsonPath('message', __('shipments.assignee_not_in_company')); // ADR-956
     }
 
     // ═══════════════════════════════════════════════════════════

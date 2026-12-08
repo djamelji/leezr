@@ -79,11 +79,8 @@ class DriversActiveWidget implements WidgetManifest
 
     public function resolve(array $context): array
     {
-        $count = Shipment::where('company_id', $context['company_id'])
-            ->where('status', 'in_transit')
-            ->whereNotNull('assigned_to_user_id')
-            ->distinct('assigned_to_user_id')
-            ->count('assigned_to_user_id');
+        // ADR-956 — distinct PEOPLE on the road (employee with or without an account ; else the legacy account)
+        $count = Shipment::distinctDrivers(Shipment::where('company_id', $context['company_id'])->where('status', 'in_transit'));
 
         return [
             'key' => $this->key(),

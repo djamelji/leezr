@@ -1,6 +1,6 @@
 <script setup>
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
-import { formatDate } from '@/utils/datetime'
+import { formatDateTime } from '@/utils/datetime'
 import { useAuthStore } from '@/core/stores/auth'
 import { useDeliveryStore } from '@/modules/logistics-shipments/stores/delivery.store'
 
@@ -179,7 +179,7 @@ watch(statusFilter, () => loadDeliveries(1))
                 icon="tabler-calendar"
                 size="14"
                 class="me-1"
-              />{{ d.scheduled_at ? formatDate(d.scheduled_at) : t('shipments.notScheduled') }}
+              />{{ d.scheduled_at ? formatDateTime(d.scheduled_at, { timeZone: d.timezone }) : t('shipments.notScheduled') }}
             </VCardSubtitle>
           </VCardItem>
           <VCardText class="flex-grow-1">

@@ -14,6 +14,7 @@ class Shipment extends Model
         'company_id',
         'created_by_user_id',
         'assigned_to_user_id',
+        'assigned_employee_id',
         'reference',
         'status',
         'origin_address',
@@ -71,6 +72,54 @@ class Shipment extends Model
     public function assignedTo(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    /** ADR-956 — the PERSON the shipment is assigned to (employee, with or without an account) */
+    public function assignedEmployee(): BelongsTo
+    {
+        return $this->belongsTo(\App\Core\Workforce\Employee::class, 'assigned_employee_id')->withoutGlobalScopes();
+    }
+
+    // --- ADR-956 : person and local time ---
+
+    /** No one assigned : neither a person nor (legacy) an account */
+    public function scopeUnassigned($q)
+    {
+        return $q->whereNull('assigned_employee_id')->whereNull('assigned_to_user_id');
+    }
+
+    /** Assigned to this account : directly, or to the employee record of that account (in the shipment's company) */
+    public function scopeForUser($q, int $userId)
+    {
+        return $q->where(fn ($w) => $w->where('assigned_to_user_id', $userId)
+            ->orWhereIn('assigned_employee_id', \App\Core\Workforce\Employee::withoutGlobalScopes()->where('user_id', $userId)->select('id')));
+    }
+
+    /** Scheduled on the company's CURRENT day, in its zone (stored instants are UTC) */
+    public function scopeScheduledToday($q, int $companyId)
+    {
+        $zone = \App\Core\Workforce\ShiftTime::companyZone($companyId);
+        $day = now($zone);
+
+        return $q->whereBetween('scheduled_at', [$day->copy()->startOfDay()->utc(), $day->copy()->endOfDay()->utc()]);
+    }
+
+    /** Distinct people driving the shipments of the query (person first, else the legacy account) */
+    public static function distinctDrivers($q): int
+    {
+        return (clone $q)->where(fn ($w) => $w->whereNotNull('assigned_employee_id')->orWhereNotNull('assigned_to_user_id'))
+            ->get(['assigned_employee_id', 'assigned_to_user_id'])
+            ->map(fn ($s) => $s->assigned_employee_id ? 'e'.$s->assigned_employee_id : 'u'.$s->assigned_to_user_id)->unique()->count();
+    }
+
+    /** A typed time WITHOUT offset is the company's wall clock (its Market's zone) ; an explicit instant is kept */
+    public static function instantFromInput(?string $value, int $companyId): ?\Carbon\Carbon
+    {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+
+        return (preg_match('/(Z|[+-]\d{2}:?\d{2})$/', trim($value)) ? \Carbon\Carbon::parse($value) : \Carbon\Carbon::parse($value, \App\Core\Workforce\ShiftTime::companyZone($companyId)))->utc();
     }
 
     // --- Domain queries ---

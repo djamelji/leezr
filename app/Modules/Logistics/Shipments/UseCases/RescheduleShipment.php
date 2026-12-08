@@ -24,6 +24,9 @@ final class RescheduleShipment
             if (! in_array($shipment->status, self::EDITABLE, true)) {
                 throw ValidationException::withMessages(['status' => __('shipments.not_editable')]);
             }
+            if (array_key_exists('scheduled_at', $data)) { // ADR-956 : the company's wall clock
+                $data['scheduled_at'] = Shipment::instantFromInput($data['scheduled_at'], $company->id);
+            }
             $before = $shipment->only(array_keys($data));
             $shipment->fill($data)->save();
             app(AuditLogger::class)->logCompany($company->id, 'shipment.rescheduled', 'shipment', (string) $shipment->id, [

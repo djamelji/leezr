@@ -203,12 +203,16 @@ class CompanyDataExportBuilder
 
     private function shipments(): \Generator
     {
-        $rows = DB::table('shipments as s')->leftJoin('users as u', 'u.id', '=', 's.assigned_to_user_id')
+        // ADR-956 : the assigned PERSON (employee, else the legacy account) ; the schedule in the company's wall clock
+        $zone = \App\Core\Workforce\ShiftTime::companyZone($this->company->id);
+        $rows = DB::table('shipments as s')->leftJoin('users as u', 'u.id', '=', 's.assigned_to_user_id')->leftJoin('workforce_employees as e', 'e.id', '=', 's.assigned_employee_id')
             ->where('s.company_id', $this->company->id)
-            ->select('s.reference', 's.status', 's.origin_address', 's.destination_address', 's.scheduled_at', 's.notes', 's.created_at', 'u.first_name', 'u.last_name')
+            ->select('s.reference', 's.status', 's.origin_address', 's.destination_address', 's.scheduled_at', 's.notes', 's.created_at', 'u.first_name', 'u.last_name', 'e.first_name as e_first_name', 'e.last_name as e_last_name')
             ->orderBy('s.created_at')->cursor();
         foreach ($rows as $r) {
-            yield ['assigned_to' => trim(($r->first_name ?? '').' '.($r->last_name ?? '')), 'created_at' => substr((string) $r->created_at, 0, 19)] + (array) $r;
+            $name = $r->e_first_name !== null ? trim($r->e_first_name.' '.$r->e_last_name) : trim(($r->first_name ?? '').' '.($r->last_name ?? ''));
+            yield ['assigned_to' => $name, 'created_at' => substr((string) $r->created_at, 0, 19),
+                'scheduled_at' => $r->scheduled_at ? \Carbon\Carbon::parse($r->scheduled_at, 'UTC')->setTimezone($zone)->format('Y-m-d H:i:s') : null] + (array) $r;
         }
     }
 

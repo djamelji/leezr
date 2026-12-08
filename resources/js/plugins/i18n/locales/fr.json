@@ -4936,7 +4936,9 @@
       "identifierMissing": "identifiant manquant",
       "identifierRule": "Une personne sans « {field} » ne peut pas recevoir d'expédition : complétez sa fiche. Le reste du module reste utilisable.",
       "cancelConfirm": "L'expédition sera annulée et ne pourra plus avancer. Confirmer ?",
-      "myIdentifier": "Mon identifiant chauffeur"
+      "myIdentifier": "Mon identifiant chauffeur",
+      "onShiftToday": "au planning aujourd'hui",
+      "noAccount": "sans compte"
     }
   },
   "deliveries": {

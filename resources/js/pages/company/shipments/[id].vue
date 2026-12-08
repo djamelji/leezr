@@ -1,7 +1,7 @@
 <script setup>
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { shipmentStatusColor } from '@/utils/shipments'
-import { formatDate } from '@/utils/datetime'
+import { formatDate, formatDateTime, wallOf } from '@/utils/datetime'
 import { $api } from '@/utils/api'
 import { useAuthStore } from '@/core/stores/auth'
 import { useShipmentStore } from '@/modules/logistics-shipments/stores/shipment.store'
@@ -17,7 +17,7 @@ const router = useRouter()
 const isLoading = ref(true)
 const isChangingStatus = ref(false)
 const isAssigning = ref(false)
-const selectedUserId = ref(null)
+const selectedUserId = ref(null) // ADR-956 : the chosen PERSON key (« e:<employee> », or « u:<account> » for a member without employee record)
 const errorMessage = ref('')
 const successMessage = ref('')
 
@@ -29,8 +29,8 @@ const canAssign = computed(() => auth.hasPermission('shipments.assign'))
 const assignees = ref({ identifier_required: false, identifier_label: null, people: [] })
 const memberOptions = computed(() => assignees.value.people.map(p => ({
   title: p.name,
-  value: p.user_id,
-  role: p.role,
+  value: p.key,
+  role: [p.role, p.on_shift_today ? t('shipments.detail.onShiftToday') : null, p.has_account ? null : t('shipments.detail.noAccount')].filter(Boolean).join(' · '),
   identifier: p.driver_identifier,
   props: { disabled: assignees.value.identifier_required && !p.driver_identifier },
 })))
@@ -97,13 +97,15 @@ const changeStatus = async newStatus => {
   }
 }
 
+const currentKey = s => (s?.assigned_to ? (s.assigned_to.employee_id ? `e:${s.assigned_to.employee_id}` : `u:${s.assigned_to.user_id}`) : null)
+
 const assignShipment = async () => {
   isAssigning.value = true
   errorMessage.value = ''
   successMessage.value = ''
 
   try {
-    await shipmentStore.assignShipment(shipment.value.id, selectedUserId.value || null)
+    await shipmentStore.assignShipment(shipment.value.id, selectedUserId.value || null) // ADR-956 : a person key
     successMessage.value = selectedUserId.value ? t('shipments.shipmentAssigned') : t('shipments.assignmentRemoved')
   }
   catch (error) {
@@ -122,7 +124,7 @@ onMounted(async () => {
       assignees.value = await $api('/shipments/assignees').catch(() => assignees.value)
 
     // Init selected user from current assignment
-    selectedUserId.value = shipmentStore.currentShipment?.assigned_to_user_id || null
+    selectedUserId.value = currentKey(shipmentStore.currentShipment)
   }
   catch {
     await router.push({ name: 'company-shipments' })
@@ -138,7 +140,7 @@ const planOpen = ref(false)
 const planSaving = ref(false)
 const planForm = ref({})
 const openPlan = () => {
-  planForm.value = { scheduled_at: shipment.value.scheduled_at ? String(shipment.value.scheduled_at).slice(0, 16) : '', origin_address: shipment.value.origin_address || '', destination_address: shipment.value.destination_address || '', notes: shipment.value.notes || '' }
+  planForm.value = { scheduled_at: shipment.value.scheduled_at ? wallOf(shipment.value.scheduled_at, shipment.value.timezone).slice(0, 16) : '', origin_address: shipment.value.origin_address || '', destination_address: shipment.value.destination_address || '', notes: shipment.value.notes || '' }
   planOpen.value = true
 }
 const savePlan = async () => {
@@ -386,7 +388,7 @@ const savePlan = async () => {
             >
               <VListItem prepend-icon="tabler-calendar">
                 <VListItemSubtitle>{{ t('shipments.scheduledDate') }}</VListItemSubtitle>
-                <VListItemTitle>{{ shipment.scheduled_at ? formatDate(shipment.scheduled_at) : t('shipments.notScheduled') }}</VListItemTitle>
+                <VListItemTitle>{{ shipment.scheduled_at ? formatDateTime(shipment.scheduled_at, { timeZone: shipment.timezone }) : t('shipments.notScheduled') }}</VListItemTitle>
               </VListItem>
               <VListItem prepend-icon="tabler-notes">
                 <VListItemSubtitle>{{ t('shipments.notes') }}</VListItemSubtitle>
@@ -474,7 +476,7 @@ const savePlan = async () => {
                   color="primary"
                   prepend-icon="tabler-user-check"
                   :loading="isAssigning"
-                  :disabled="selectedUserId === (shipment.assigned_to_user_id || null)"
+                  :disabled="selectedUserId === currentKey(shipment)"
                   block
                   data-test="shipment-assign"
                   @click="assignShipment"

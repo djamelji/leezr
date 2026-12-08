@@ -1,7 +1,7 @@
 <script setup>
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { shipmentStatusColor } from '@/utils/shipments'
-import { formatDate } from '@/utils/datetime'
+import { formatDateTime } from '@/utils/datetime'
 import { useAuthStore } from '@/core/stores/auth'
 import { useShipmentStore } from '@/modules/logistics-shipments/stores/shipment.store'
 import { useDisplay } from 'vuetify'
@@ -175,7 +175,7 @@ const onPageChange = page => {
                 </VChip>
               </div>
               <div class="text-caption text-medium-emphasis">
-                {{ item.scheduled_at ? formatDate(item.scheduled_at) : t('shipments.notScheduled') }}
+                {{ item.scheduled_at ? formatDateTime(item.scheduled_at, { timeZone: item.timezone }) : t('shipments.notScheduled') }}
               </div>
               <div class="d-flex align-start gap-2 mt-2 text-body-2">
                 <VIcon
@@ -267,7 +267,7 @@ const onPageChange = page => {
               {{ item.reference }}
             </RouterLink>
             <div class="text-caption text-medium-emphasis">
-              {{ item.scheduled_at ? formatDate(item.scheduled_at) : t('shipments.notScheduled') }}
+              {{ item.scheduled_at ? formatDateTime(item.scheduled_at, { timeZone: item.timezone }) : t('shipments.notScheduled') }}
             </div>
           </div>
         </template>

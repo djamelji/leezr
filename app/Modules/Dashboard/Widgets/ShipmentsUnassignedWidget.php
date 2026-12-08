@@ -80,7 +80,7 @@ class ShipmentsUnassignedWidget implements WidgetManifest
     public function resolve(array $context): array
     {
         $count = Shipment::where('company_id', $context['company_id'])
-            ->whereNull('assigned_to_user_id')
+            ->unassigned() // ADR-956 : no person
             ->whereNotIn('status', ['delivered', 'canceled'])
             ->count();
 

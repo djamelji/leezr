@@ -1,6 +1,6 @@
 <script setup>
 import { shipmentStatusColor } from '@/utils/shipments'
-import { formatDate } from '@/utils/datetime'
+import { formatDateTime } from '@/utils/datetime'
 import { useDeliveryStore } from '@/modules/logistics-shipments/stores/delivery.store'
 
 definePage({ meta: { module: 'logistics_shipments', surface: 'operations', permission: 'shipments.view_own' } })
@@ -184,7 +184,7 @@ onMounted(async () => {
         <VList density="compact">
           <VListItem prepend-icon="tabler-calendar">
             <VListItemSubtitle>{{ t('deliveries.scheduledDate') }}</VListItemSubtitle>
-            <VListItemTitle>{{ delivery.scheduled_at ? formatDate(delivery.scheduled_at) : t('shipments.notScheduled') }}</VListItemTitle>
+            <VListItemTitle>{{ delivery.scheduled_at ? formatDateTime(delivery.scheduled_at, { timeZone: delivery.timezone }) : t('shipments.notScheduled') }}</VListItemTitle>
           </VListItem>
           <VListItem prepend-icon="tabler-notes">
             <VListItemSubtitle>{{ t('deliveries.notes') }}</VListItemSubtitle>

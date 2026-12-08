@@ -80,7 +80,7 @@ class ShipmentsTodayWidget implements WidgetManifest
     public function resolve(array $context): array
     {
         $count = Shipment::where('company_id', $context['company_id'])
-            ->whereDate('scheduled_at', now()->toDateString())
+            ->scheduledToday((int) $context['company_id']) // ADR-956 : the company's day
             ->count();
 
         return [

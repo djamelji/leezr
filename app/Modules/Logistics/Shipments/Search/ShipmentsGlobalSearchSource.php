@@ -28,7 +28,7 @@ class ShipmentsGlobalSearchSource implements GlobalSearchSource
         $like = $term->like();
 
         return Shipment::where('company_id', $viewer->company->id)
-            ->when(! $collective, fn ($q) => $q->where('assigned_to_user_id', $viewer->user->id))
+            ->when(! $collective, fn ($q) => $q->forUser((int) $viewer->user->id)) // ADR-956
             ->where(fn ($q) => $q->where('reference', 'like', $like)->orWhere('destination_address', 'like', $like))
             ->latest('id')->limit($limit)->get(['id', 'reference', 'status', 'destination_address'])
             ->map(fn (Shipment $s) => ['id' => 'shipment-'.$s->id, 'title' => (string) $s->reference,

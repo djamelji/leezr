@@ -79,7 +79,8 @@ class DeliveriesNextWidget implements WidgetManifest
 
     public function resolve(array $context): array
     {
-        $shipment = Shipment::where('assigned_to_user_id', auth()->id())
+        $shipment = Shipment::forUser((int) auth()->id()) // ADR-956
+           
             ->whereIn('status', ['planned', 'in_transit'])
             ->where('scheduled_at', '>=', now())
             ->orderBy('scheduled_at', 'asc')

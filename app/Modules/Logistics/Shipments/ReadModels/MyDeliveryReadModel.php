@@ -18,7 +18,7 @@ class MyDeliveryReadModel
         int $perPage = 15,
     ): LengthAwarePaginator {
         $query = Shipment::where('company_id', $company->id)
-            ->where('assigned_to_user_id', $userId)
+            ->forUser($userId) // ADR-956 : assigned to this account or to its person
             ->with('createdBy:id,first_name,last_name')
             ->orderBy('scheduled_at');
 
@@ -35,10 +35,10 @@ class MyDeliveryReadModel
     public static function find(Company $company, int $userId, int $id): Shipment
     {
         $shipment = Shipment::where('company_id', $company->id)
-            ->where('assigned_to_user_id', $userId)
-            ->with('createdBy:id,first_name,last_name')
+            ->forUser($userId) // ADR-956
+            ->with('createdBy:id,first_name,last_name', 'assignedTo:id,first_name,last_name', 'assignedEmployee')
             ->findOrFail($id);
-        ShipmentReadModel::withDriverIdentifier($company, [$shipment]); // ADR-822 : le livreur voit SON identifiant
+        ShipmentReadModel::present($company, [$shipment]); // ADR-822 : le livreur voit SON identifiant
 
         return $shipment;
     }

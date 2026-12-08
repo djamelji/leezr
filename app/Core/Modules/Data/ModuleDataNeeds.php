@@ -211,15 +211,32 @@ final class ModuleDataNeeds
     /** Value of a bound need for one account (null when unbound, missing or not disclosed). */
     public function valueFor(string $moduleKey, string $needKey, int $userId): ?string
     {
+        $employee = $this->mapping($moduleKey, $needKey) ? Employee::withoutGlobalScopes()->where('company_id', $this->company->id)->where('user_id', $userId)->first() : null;
+
+        return $employee ? $this->valueForEmployee($moduleKey, $needKey, $employee) : null;
+    }
+
+    /** ADR-956 — the same value, read for a PERSON (with or without an account) */
+    public function valueForEmployee(string $moduleKey, string $needKey, Employee $employee): ?string
+    {
         $mapping = $this->mapping($moduleKey, $needKey);
         $field = $mapping ? FieldDefinition::find($mapping->field_definition_id) : null;
-        $employee = $field ? Employee::withoutGlobalScopes()->where('company_id', $this->company->id)->where('user_id', $userId)->first() : null;
-        if (! $employee) {
+        if (! $field) {
             return null;
         }
         $v = (new EmployeeFieldStore($this->company))->rawValues([$employee], [$field->code])[$employee->id][$field->code] ?? null;
 
         return $v === null || $v === '' ? null : (string) $v;
+    }
+
+    /** ADR-956 — the same guard for a PERSON (with or without an account) */
+    public function assertAvailableForEmployee(string $moduleKey, string $operation, Employee $employee): void
+    {
+        foreach (self::declared($moduleKey) as $key => $need) {
+            if (($need['blocks'] ?? null) === $operation && $this->mapping($moduleKey, $key) && $this->valueForEmployee($moduleKey, $key, $employee) === null) {
+                throw ValidationException::withMessages(['assigned_employee_id' => __('moduleData.missing_value', ['need' => __('moduleData.need.'.$key)])]);
+            }
+        }
     }
 
     /** Guard of the ONE operation that depends on a need : only when the company bound it. */

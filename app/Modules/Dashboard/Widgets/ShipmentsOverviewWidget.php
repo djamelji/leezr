@@ -44,11 +44,11 @@ class ShipmentsOverviewWidget implements WidgetManifest
             }
 
             return [
-                'today' => $base()->whereDate('scheduled_at', now()->toDateString())->count(),
+                'today' => $base()->scheduledToday((int) $context['company_id'])->count() /* ADR-956 : the company's day */,
                 'in_transit' => (int) ($status['in_transit'] ?? 0),
                 'late' => $base()->where('status', 'in_transit')->where('scheduled_at', '<', now())->count(),
-                'unassigned' => $base()->whereNull('assigned_to_user_id')->whereNotIn('status', ['delivered', 'canceled'])->count(),
-                'drivers_active' => $base()->where('status', 'in_transit')->whereNotNull('assigned_to_user_id')->distinct('assigned_to_user_id')->count('assigned_to_user_id'),
+                'unassigned' => $base()->unassigned()/* ADR-956 : no person */->whereNotIn('status', ['delivered', 'canceled'])->count(),
+                'drivers_active' => Shipment::distinctDrivers($base()->where('status', 'in_transit')) /* ADR-956 : people */,
                 'total' => array_sum($status),
                 'by_status' => $status,
             ];

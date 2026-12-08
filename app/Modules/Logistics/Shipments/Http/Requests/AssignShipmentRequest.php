@@ -15,6 +15,7 @@ class AssignShipmentRequest extends FormRequest
     {
         return [
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'employee_id' => ['nullable', 'integer'], // ADR-956 : the person (checked in the company by the use case)
         ];
     }
 }

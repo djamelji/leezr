@@ -26,7 +26,7 @@ class ChangeShipmentStatus
     private static function apply(Company $company, int $shipmentId, string $newStatus, ?int $assignedToUserId): Shipment
     {
         $shipment = Shipment::where('company_id', $company->id)
-            ->when($assignedToUserId !== null, fn ($q) => $q->where('assigned_to_user_id', $assignedToUserId))
+            ->when($assignedToUserId !== null, fn ($q) => $q->forUser($assignedToUserId)) // ADR-956
             ->lockForUpdate()
             ->findOrFail($shipmentId);
 

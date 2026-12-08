@@ -4936,7 +4936,9 @@
       "identifierMissing": "identifier missing",
       "identifierRule": "A person without “{field}” cannot receive a shipment: complete their file. The rest of the module stays available.",
       "cancelConfirm": "The shipment will be canceled and cannot move forward again. Confirm?",
-      "myIdentifier": "My driver identifier"
+      "myIdentifier": "My driver identifier",
+      "onShiftToday": "on today's planning",
+      "noAccount": "no account"
     }
   },
   "deliveries": {
