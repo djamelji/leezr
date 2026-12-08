@@ -135,3 +135,12 @@ Ordre proposé : **lot A** = P0-1 + P1-4 (chiffres justes, petit et sûr) ; **lo
 - **Prouvé en navigateur et en base** : P0-1, P0-2, P0-3, P1-4 à P1-10, P2-11 à P2-13.
 - **Prouvé dans le code seulement** : P2-14 (UTC), pistes de 403 non reproduites (§3).
 - **Non conclu** : l'absence injustifiée de Julien lundi n'est relevée nulle part sur le clone, parce que la détection lancée à la main ne remonte que d'un jour (08 et 09/12). En PROD, la tâche tourne toutes les 5 minutes et l'aurait relevée le jour même. Il reste à vérifier qu'un incident passé non traité reste visible dans « À traiter ».
+
+## 7. Relecture ChatGPT (2026-12-08) et périmètre du défaut de fuseau
+
+**Arbitrages ChatGPT** : A (fuseaux + absence partielle) en priorité, avec des tests été/hiver, sans altérer les pointages historiques, et sans additionner des catégories qui se chevauchent ; B validé (ordre : urgences opérationnelles → décisions attendues → échéances → mise en service, sans multiplier les cartes ; une action non autorisée est masquée ou présentée comme relevant d'un administrateur habilité) ; C validé sur le principe (exigences rattachées au salarié et à son poste, sans dépendre d'un compte), **mais sans obligation aveugle** : proposées par le preset métier avec leur justification pour les nouvelles sociétés, rattrapage **contrôlé et proposé** pour les existantes ; D : affectation au salarié (Employee sans Membership), jamais un compte automatique, **à présenter au propriétaire** avant tout changement de modèle.
+
+**Périmètre du défaut de fuseau (lecture du code, à traiter en lot A)** :
+- Confirmé : `TimeEntryReadModel.php:74-75` et `:182-183` (heures de pointage formatées en UTC) ; `time/[[tab]].vue:205,227-228` (correction : ISO UTC tronqué, renvoyé sans fuseau).
+- À vérifier dans le même lot : l'ajout manuel de pointage de la même page (`manualData`) ; « Mes incidents de présence » (`_MyPresenceIncidents.vue:48,57`, oubli de pointage déclaré par le salarié : envoie une heure locale, il faut vérifier que le serveur l'interprète dans le fuseau du créneau) ; la planification d'une expédition (`shipments/[id].vue:141,148`, `scheduled_at` UTC tronqué puis renvoyé sans fuseau).
+- Hors défaut : les heures de **créneau** formatées en `H:i` (planning, échanges, publication) sont des heures locales par construction (ADR-893) ; les fenêtres de correction du cockpit (`_TimeCockpit.vue`, `_DayDetailPanel.vue`) et l'incident côté manager (`PresenceIncidentDrawer.vue`) convertissent déjà correctement.
