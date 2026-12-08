@@ -8,6 +8,9 @@ const { t } = useI18n()
 const props = defineProps({
   // Summary data
   selectedJobdomainLabel: { type: String, default: '—' },
+  // ADR-950.2 : the convention chosen or proposed, recalled with its status (never shown as validated)
+  conventionLabel: { type: String, default: null },
+  conventionConfirmed: { type: Boolean, default: false },
   selectedPlanData: { type: Object, default: null },
   annualToggle: { type: Boolean, default: false },
   displayPrice: { type: String, default: '' },
@@ -200,6 +203,23 @@ defineExpose({
         />
         {{ t('register.edit') }}
       </VBtn>
+    </VCardText>
+  </VCard>
+
+  <!-- ADR-950.2 : convention, with its status -->
+  <VCard
+    flat
+    border
+    class="mb-4"
+    data-test="register-summary-convention"
+  >
+    <VCardText>
+      <h6 class="text-h6 mb-1">
+        {{ t('register.intelligent.conventionStep') }}
+      </h6>
+      <p class="text-body-2 mb-0">
+        {{ conventionLabel ? `${conventionLabel} — ${t(conventionConfirmed ? 'register.intelligent.summaryConventionConfirmed' : 'register.intelligent.summaryConventionProposed')}` : t('register.intelligent.summaryConventionNone') }}
+      </p>
     </VCardText>
   </VCard>
 

@@ -5777,7 +5777,10 @@
       "needsOptions": "Vos fonctions, congés et règles de temps de travail seront utilisés avec : {list}. Ces options ne sont pas cochées : choisissez-les ci-dessous si vous le souhaitez, ou plus tard.",
       "unverified": "non encore vérifiée juridiquement",
       "contractsWithOption": "Modèles de contrat disponibles avec l'option « Contrats de travail » : {list}",
-      "conventionBestFit": "La plus adaptée à votre métier"
+      "conventionBestFit": "Meilleure correspondance avec votre activité — à confirmer",
+      "summaryConventionProposed": "proposée par Leezr, à confirmer depuis votre accueil",
+      "summaryConventionConfirmed": "choisie par vous",
+      "summaryConventionNone": "Pas encore choisie : les règles du pays s'appliquent, vous pourrez la choisir depuis votre accueil."
     }
   },
   "onboarding": {

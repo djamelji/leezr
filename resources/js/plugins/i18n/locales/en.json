@@ -5777,7 +5777,10 @@
       "needsOptions": "Your functions, leaves and working-time rules are used with: {list}. These options are not ticked: choose them below if you wish, or later.",
       "unverified": "not legally verified yet",
       "contractsWithOption": "Contract templates available with the « Employment contracts » option: {list}",
-      "conventionBestFit": "Best fit for your trade"
+      "conventionBestFit": "Best match with your activity — to be confirmed",
+      "summaryConventionProposed": "proposed by Leezr, to confirm from your Home",
+      "summaryConventionConfirmed": "chosen by you",
+      "summaryConventionNone": "Not chosen yet: the country rules apply, you can choose it from your Home."
     }
   },
   "onboarding": {

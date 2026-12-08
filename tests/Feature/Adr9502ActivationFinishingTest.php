@@ -20,6 +20,8 @@ class Adr9502ActivationFinishingTest extends TestCase
     {
         $card = file_get_contents(resource_path('js/pages/company/workforce/employees/_RegulatoryContextCard.vue'));
         $this->assertStringContainsString("t('c21.ruleParts.other')", $card, 'an unknown family reads « Disposition », never the key');
+        $this->assertStringContainsString('ctx.value?.scope_labels?.[x]', $card, 'a sub-sector reads as published, never its slug');
+        $this->assertStringContainsString("\$out['scope_labels']", file_get_contents(app_path('Modules/Workforce/Contract/RegulatoryContext.php')));
         $this->assertStringNotContainsString(': k)', $card);
         foreach (['fr', 'en'] as $l) {
             $c21 = $this->locale($l)['c21'];
@@ -42,6 +44,10 @@ class Adr9502ActivationFinishingTest extends TestCase
         $this->assertStringContainsString("dynamicFieldValues.value = { ...dynamicFieldValues.value, siret: digits }", $reg);
         $this->assertStringContainsString('if (n === 1 && !selectedJobdomain.value)', $reg);
         $this->assertStringContainsString('.map(a => moduleName(a.key, a.name))', $reg);
+        $this->assertStringContainsString(':convention-label="summaryConvention"', $reg, 'the convention is recalled in the summary');
+        $this->assertStringContainsString('padding-block: 96px 40px;', $reg, 'the hero never slides under the fixed logo');
+        $this->assertStringContainsString('data-test="register-summary-convention"', file_get_contents(resource_path('js/pages/register/_RegisterStepSummary.vue')));
+        $this->assertStringContainsString('à confirmer', $this->locale('fr')['register']['intelligent']['conventionBestFit'], 'a recommendation, not a validation');
         $this->assertStringContainsString('dataText(jd.description)', file_get_contents(resource_path('js/pages/register/_RegisterStepIndustry.vue')));
 
         $fr = $this->locale('fr');

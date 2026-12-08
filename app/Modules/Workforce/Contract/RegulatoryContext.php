@@ -99,6 +99,9 @@ final class RegulatoryContext
             'rules' => ['validated' => collect($provisions)->where('outcome', 'applied')->count(), 'not_validated' => collect($provisions)->where('outcome', 'not_validated')->count()]];
         $out['population'] = $profile;
         $out['provisions'] = $provisions;
+        // ADR-950.2 — the sub-sector named as published (« Transport de déménagement »), never its slug, in the provision labels
+        $out['scope_labels'] = $cc ? \App\Core\Workforce\ConventionCollectiveRule::where('convention_collective_id', $cc->id)->whereNotNull('annex')->pluck('annex')
+            ->unique()->mapWithKeys(fn ($a) => [\App\Modules\Workforce\Conventions\Extraction\ArticleContext::slugOf((string) $a) => (string) $a])->all() : [];
         if ($applicable['origin'] === 'company_unconfirmed') {
             $warnings[] = 'convention_unconfirmed';
         }

@@ -305,6 +305,12 @@ const addonsTotalPrice = computed(() => {
     .reduce((sum, a) => sum + a.price, 0)
 })
 
+// ADR-950.2 : the convention recalled in the summary (IDCC · name), from the candidates the lookup returned
+const summaryConvention = computed(() => {
+  const c = (lookup.value?.candidates || []).find(x => x.id === effectiveConventionId.value)
+
+  return c ? `IDCC ${String(c.idcc).padStart(4, '0')} · ${c.name}` : null
+})
 const selectedAddonLabels = computed(() => {
   return addons.value
     .filter(a => selectedAddons.value.includes(a.key))
@@ -710,7 +716,7 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
     >
       <div class="position-relative bg-background w-100 me-0">
         <div
-          class="d-flex flex-column align-center justify-center w-100 h-100"
+          class="d-flex flex-column align-center justify-center w-100 h-100 register-hero-col"
           style="padding-inline: 40px;"
         >
           <!-- Hero value proposition -->
@@ -960,6 +966,8 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               :has-trial="hasTrial"
               :selected-addons="selectedAddons"
               :selected-addon-labels="selectedAddonLabels"
+              :convention-label="summaryConvention"
+              :convention-confirmed="effectiveConfirmed"
               :addons-total-price="addonsTotalPrice"
               :form="form"
               :legal-status-key="legalStatusKey"
@@ -1037,6 +1045,11 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
 .auth-logo {
   position: fixed !important;
   z-index: 3;
+}
+
+// ADR-950.2 : the hero never slides under the fixed logo on a short window (it overlapped its title)
+.register-hero-col {
+  padding-block: 96px 40px;
 }
 
 .auth-wrapper--split {

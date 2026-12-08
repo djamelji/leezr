@@ -91,7 +91,7 @@ const ruleLabel = k => {
     return t(`c21.ruleKeys.${k}`)
   const [base, ...rest] = String(k).split('.')
   const name = te(`c21.ruleKeys.${base}`) ? t(`c21.ruleKeys.${base}`) : (te(`complianceConfig.param.${base}`) ? t(`complianceConfig.param.${base}`) : t('c21.ruleParts.other'))
-  const extra = rest.map(x => (/^\d+$/.test(x) ? `(${x})` : (te(`c21.ruleParts.${x}`) ? t(`c21.ruleParts.${x}`) : x.replace(/_/g, ' ')))).join(' · ')
+  const extra = rest.map(x => (/^\d+$/.test(x) ? `(${x})` : (te(`c21.ruleParts.${x}`) ? t(`c21.ruleParts.${x}`) : (ctx.value?.scope_labels?.[x] || x.replace(/_/g, ' '))))).join(' · ')
 
   return extra ? `${name} — ${extra}` : name
 }
