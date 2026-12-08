@@ -119,7 +119,7 @@ const exceptionsOpen = ref(route.params.tab === 'exceptions')
 const previewOpen = ref(false)
 // a former address is replaced by its space (one address per space)
 if (route.params.tab !== space.value)
-  router.replace({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: space.value } })
+  router.replace({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: space.value }, query: route.query, hash: route.hash }) // ADR-949 : ?convention= kept
 
 const profile = ref(null)
 

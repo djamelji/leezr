@@ -31,7 +31,7 @@ class Adr949RegulatoryNavigationTest extends TestCase
         \App\Core\Plans\PlanRegistry::sync();
         $this->trade = Jobdomain::query()->firstOrCreate(['key' => 'logistique'], ['label' => 'Logistique']);
         Jobdomain::query()->firstOrCreate(['key' => 'nettoyage'], ['label' => 'Nettoyage']);
-        $this->cc = ConventionCollective::create(['idcc' => '0016', 'short_name' => 'Transports routiers', 'full_name' => 'Transports routiers et activités auxiliaires', 'market_key' => 'FR', 'is_active' => true]);
+        $this->cc = ConventionCollective::create(['idcc' => '16', 'short_name' => 'Transports routiers', 'full_name' => 'Transports routiers et activités auxiliaires', 'market_key' => 'FR', 'is_active' => true]);
         ConventionCollective::create(['idcc' => '9999', 'short_name' => 'Transports sans convention', 'full_name' => 'Sans convention', 'market_key' => 'FR', 'is_active' => true]);
         Company::create(['name' => 'Acme', 'slug' => 'acme', 'market_key' => 'FR', 'plan_key' => 'starter', 'jobdomain_key' => 'logistique', 'default_convention_collective_id' => $this->cc->id]);
     }
@@ -65,8 +65,9 @@ class Adr949RegulatoryNavigationTest extends TestCase
         $items = $g->get('Collective agreements')['children'];
         $this->assertCount(1, $items, 'IDCC 9999 is not a convention and is never listed');
         $this->assertSame('IDCC 0016 · Transports routiers', $items[0]['title']);
-        $this->assertSame(['name' => 'platform-jobdomains-id-tab', 'params' => ['id' => $this->trade->id, 'tab' => 'references'], 'query' => ['convention' => $this->cc->id]], $items[0]['url']);
+        $this->assertSame(['name' => 'platform-jobdomains-id-tab', 'params' => ['id' => $this->trade->id, 'tab' => 'rules'], 'query' => ['convention' => $this->cc->id]], $items[0]['url']);
 
+        // stored « 16 », typed in the official form « 0016 »
         $byIdcc = $this->searchGroups($this->user(['view_jobdomains'], 'reader'), '0016')->get('Collective agreements')['children'];
         $this->assertSame($this->cc->id, $byIdcc[0]['url']['query']['convention']);
     }
@@ -97,6 +98,9 @@ class Adr949RegulatoryNavigationTest extends TestCase
         $this->assertStringContainsString("['manage_markets', 'view_markets', 'publish_market_rules'].some(", $trade);
         $this->assertStringContainsString("name: 'platform-markets-key', params: { key: m }, query: { rule: '' }", $trade);
         $this->assertStringContainsString(':focus="conventionFocus"', $trade);
+        $this->assertStringContainsString('query: route.query, hash: route.hash }) // ADR-949', $trade, 'the canonical rewrite keeps ?convention=');
+        $legal = file_get_contents(resource_path('js/pages/platform/jobdomains/_ConventionLegal.vue'));
+        $this->assertStringContainsString('c.id === props.focus?.conventionId', $legal, 'the searched agreement is listed even outside the trade');
 
         $market = file_get_contents(resource_path('js/pages/platform/markets/[key].vue'));
         $this->assertStringContainsString("['manage_jobdomains', 'view_jobdomains', 'review_market_rules_legal'].some(", $market);

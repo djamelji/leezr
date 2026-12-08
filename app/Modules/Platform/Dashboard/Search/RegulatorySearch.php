@@ -38,12 +38,14 @@ class RegulatorySearch
             }
 
             $conventions = ConventionCollective::query()
-                ->where(fn ($w) => $w->where('idcc', 'LIKE', $like)->orWhere('short_name', 'LIKE', $like)->orWhere('full_name', 'LIKE', $like))
+                // IDCC are stored without leading zeros (« 16 ») while people type the official form (« 0016 »)
+                ->where(fn ($w) => $w->where('idcc', 'LIKE', $like)->orWhere('short_name', 'LIKE', $like)->orWhere('full_name', 'LIKE', $like)
+                    ->when(ctype_digit($q) && ltrim($q, '0') !== '', fn ($d) => $d->orWhere('idcc', ltrim($q, '0'))))
                 ->orderBy('idcc')->limit(15)->get(['id', 'idcc', 'short_name', 'full_name'])
                 ->filter(fn ($c) => ConventionIdcc::isConvention($c->idcc))->take(5);
             if ($conventions->isNotEmpty()) {
                 $groups[] = ['title' => 'Collective agreements', 'children' => $conventions->map(fn ($c) => [
-                    'title' => 'IDCC '.$c->idcc.' · '.($c->short_name ?: $c->full_name), 'icon' => 'tabler-scale',
+                    'title' => 'IDCC '.(ctype_digit((string) $c->idcc) ? str_pad((string) $c->idcc, 4, '0', STR_PAD_LEFT) : $c->idcc).' · '.($c->short_name ?: $c->full_name), 'icon' => 'tabler-scale',
                     'url' => $this->conventionTarget($c->id),
                 ])->values()->all()];
             }
@@ -75,7 +77,7 @@ class RegulatorySearch
         }
 
         return $tradeId
-            ? ['name' => 'platform-jobdomains-id-tab', 'params' => ['id' => $tradeId, 'tab' => 'references'], 'query' => ['convention' => $conventionId]]
+            ? ['name' => 'platform-jobdomains-id-tab', 'params' => ['id' => $tradeId, 'tab' => 'rules'], 'query' => ['convention' => $conventionId]]
             : ['name' => 'platform-catalog-tab', 'params' => ['tab' => 'jobdomains']];
     }
 }

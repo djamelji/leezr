@@ -61,13 +61,19 @@ const shownConventions = computed(() => {
   const term = q.value.trim().toLowerCase()
 
   return (conventions.value?.conventions || [])
-    .filter(c => !props.ids || props.ids.includes(c.id))
+    .filter(c => !props.ids || props.ids.includes(c.id) || c.id === props.focus?.conventionId) // ADR-949 : the agreement opened from the search
     .filter(c => !term || `${c.idcc} ${c.name}`.toLowerCase().includes(term))
     .filter(c => show.value === 'all'
       || (show.value === 'used' && c.companies > 0)
       || (show.value === 'review' && (c.rules || []).some(r => r.review_status !== 'validated')))
     .sort((a, b) => b.companies - a.companies)
 })
+
+// ADR-949 — opened from the global search (?convention=) : the list is narrowed to that agreement, already unfolded
+watch([() => props.focus?.conventionId, () => conventions.value], ([cid, list]) => {
+  const c = cid && (list?.conventions || []).find(x => x.id === cid)
+  if (c && !q.value) q.value = String(c.idcc)
+}, { immediate: true })
 
 // C2.1 — normalized categories published by the Platform (data with source)
 const catFor = ref(null)
