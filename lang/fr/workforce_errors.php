@@ -174,5 +174,6 @@ return [
     // ADR-957.1
     'payroll_references_not_validated' => 'Génération :what impossible : :count référence(s) réglementaire(s) utilisée(s) par le calcul ne sont pas encore validées juridiquement (:rules). Le calcul et le bulletin indicatif restent disponibles.',
     'payroll_references_changed' => "Génération :what impossible : la version validée de :rules n'est pas celle utilisée par le calcul. Relancez le calcul de la paie avant toute émission officielle.",
-    'payroll_document' => ['official_payslips' => 'des bulletins officiels', 'dsn' => 'de la DSN'],
+    'payroll_document_official_payslips' => 'des bulletins officiels',
+    'payroll_document_dsn' => 'de la DSN',
 ];

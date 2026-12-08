@@ -528,7 +528,7 @@ class OfficialPayslipUseCaseTest extends TestCase
             $this->fail('a calculation made with the old rate cannot become official');
         } catch (\DomainException $e) {
             $this->assertStringContainsString('contribution_crds', $e->getMessage());
-            $this->assertStringContainsString(__('workforce_errors.payroll_document.official_payslips'), $e->getMessage());
+            $this->assertStringContainsString(__('workforce_errors.payroll_document_official_payslips'), $e->getMessage());
         }
         $this->assertSame(0, \App\Core\Documents\GeneratedDocument::withoutGlobalScopes()->count());
     }

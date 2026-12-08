@@ -117,12 +117,12 @@ final class PayrollReferenceGate
         $list = fn (array $k) => implode(', ', array_slice(array_values(array_unique($k)), 0, 6)).(count(array_unique($k)) > 6 ? '…' : '');
         if ($notValidated !== []) {
             throw new \DomainException(__('workforce_errors.payroll_references_not_validated', [
-                'what' => __('workforce_errors.payroll_document.'.$what), 'count' => count(array_unique($notValidated)), 'rules' => $list($notValidated),
+                'what' => __('workforce_errors.payroll_document_'.$what), 'count' => count(array_unique($notValidated)), 'rules' => $list($notValidated),
             ]));
         }
         if ($changed !== []) {
             throw new \DomainException(__('workforce_errors.payroll_references_changed', [
-                'what' => __('workforce_errors.payroll_document.'.$what), 'rules' => $list($changed),
+                'what' => __('workforce_errors.payroll_document_'.$what), 'rules' => $list($changed),
             ]));
         }
     }
