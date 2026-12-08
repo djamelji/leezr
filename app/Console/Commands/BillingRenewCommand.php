@@ -333,7 +333,8 @@ class BillingRenewCommand extends Command implements Isolatable
                         $invoice,
                         'addon',
                         $desc->addon($moduleName),
-                        $addon->amount_cents,
+                        // ADR-952 : the add-on price is monthly — a yearly renewal bills twelve months (it billed one)
+                        \App\Core\Billing\Listeners\AddonBillingListener::periodPrice((int) $addon->amount_cents, $subscription->interval),
                         1,
                         moduleKey: $addon->module_key,
                     );

@@ -7,6 +7,7 @@ import { useAuthStore } from '@/core/stores/auth'
 import { useModuleStore } from '@/core/stores/module'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatMoney } from '@/utils/money'
+import { formatDate } from '@/utils/datetime'
 import { useRouter } from 'vue-router'
 
 const { t, locale } = useI18n()
@@ -1312,7 +1313,22 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
               density="compact"
               class="mt-4"
             >
-              {{ t('companyModules.quoteChargedImmediately') }}
+              <!-- ADR-952 : the amount invoiced now (prorata to the subscription's due date, or full), then the monthly price -->
+              {{ quoteData.charged_until
+                ? t(quoteData.prorated ? 'companyModules.quoteChargedNowProrated' : 'companyModules.quoteChargedNowFull', { amount: formatMoney(quoteData.charged_now_ttc, { currency: quoteData.currency }), date: formatDate(quoteData.charged_until) })
+                : t('companyModules.quoteChargedImmediately') }}
+            </VAlert>
+
+            <!-- ADR-952 (owner decision) : deferred payment is reserved to companies authorised by Leezr -->
+            <VAlert
+              v-if="quoteData.payment_blocked"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mt-4"
+              data-test="quote-payment-blocked"
+            >
+              {{ t('companyModules.quotePaymentBlocked') }}
             </VAlert>
 
             <!-- ADR-951 (owner decision) : a paid activation needs the billing identity the invoice will carry -->
@@ -1390,7 +1406,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             color="primary"
             variant="elevated"
             data-test="module-quote-confirm"
-            :disabled="quoteLoading || !quoteData || !!quoteData.billing_identity_missing?.length"
+            :disabled="quoteLoading || !quoteData || !!quoteData.billing_identity_missing?.length || !!quoteData.payment_blocked"
             @click="confirmQuoteEnable"
           >
             {{ t('companyModules.quoteConfirm') }}

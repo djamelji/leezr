@@ -162,6 +162,13 @@ const creditNoteNextError = computed(() =>
 const hasErrors = computed(() => !!retryIntervalsError.value || !!invoiceNextError.value || !!creditNoteNextError.value)
 
 // ── Select options ──────────────────────────────────────
+// ADR-952 : « au mois » (own monthly cycle per add-on) needs its own renewal engine — not available yet, said here
+const prorationOptions = computed(() => ['day_based', 'none'].map(v => ({ title: t(`platformSettings.billing.proration.${v}`), value: v })))
+const addonIntervalOptions = computed(() => [
+  { title: t('platformSettings.billing.addonInterval.plan_aligned'), value: 'plan_aligned' },
+  { title: t('platformSettings.billing.addonInterval.monthly'), value: 'monthly', props: { disabled: true } },
+])
+
 const upgradeTimingOptions = computed(() => [
   { title: t('platformSettings.billing.immediate'), value: 'immediate' },
   { title: t('platformSettings.billing.endOfPeriod'), value: 'end_of_period' },
@@ -478,6 +485,36 @@ const resetToDefaults = async () => {
                 v-model="form.interval_change_timing"
                 :label="t('platformSettings.billing.intervalChangeTiming')"
                 :items="intervalChangeTimingOptions"
+              />
+            </VCol>
+          </VRow>
+
+          <!-- ADR-952 — the proration settings, now READ by the engines (they existed in data only, without screen) -->
+          <VRow class="mb-2">
+            <VCol
+              cols="12"
+              md="6"
+            >
+              <AppSelect
+                v-model="form.proration_strategy"
+                :label="t('platformSettings.billing.prorationStrategy')"
+                :items="prorationOptions"
+                :hint="t(`platformSettings.billing.prorationHint.${form.proration_strategy}`)"
+                persistent-hint
+                data-test="billing-proration-strategy"
+              />
+            </VCol>
+            <VCol
+              cols="12"
+              md="6"
+            >
+              <AppSelect
+                v-model="form.addon_billing_interval"
+                :label="t('platformSettings.billing.addonBillingInterval')"
+                :items="addonIntervalOptions"
+                :hint="t('platformSettings.billing.addonBillingIntervalHint')"
+                persistent-hint
+                data-test="billing-addon-interval"
               />
             </VCol>
           </VRow>

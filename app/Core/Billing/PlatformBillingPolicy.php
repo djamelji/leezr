@@ -74,6 +74,16 @@ class PlatformBillingPolicy extends Model
      * Creates it with defaults on first call.
      * Cached for 1 hour (ADR-312).
      */
+    /**
+     * ADR-952 — the Platform « Prorata » setting, read by the engines : `day_based` prorates by days, `none` never
+     * prorates (plan change : immediate, no credit nor charge, new price from the next renewal — the industry meaning ;
+     * add-on : full amount for the aligned period, announced in the purchase dialog).
+     */
+    public function prorates(): bool
+    {
+        return ($this->proration_strategy ?? 'day_based') !== 'none';
+    }
+
     public static function instance(): static
     {
         return Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {

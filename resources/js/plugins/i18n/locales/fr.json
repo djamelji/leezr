@@ -2509,7 +2509,8 @@
       "downgradeWarningTitle": "Attention : downgrade",
       "downgradeWarningText": "En passant à un plan inférieur, certaines fonctionnalités pourront être désactivées. Les addons seront recalculés.",
       "walletDeductionAlert": "Votre wallet ({balance}) sera utilisé pour couvrir {amount} de ce changement.",
-      "confirmDowngrade": "Confirmer le downgrade"
+      "confirmDowngrade": "Confirmer le downgrade",
+      "noProration": "Changement immédiat, sans prorata : aucun crédit ni supplément aujourd'hui. Le nouveau prix s'applique à partir du prochain renouvellement."
     },
     "suggestUpgrade": "Passez au plan {plan} pour débloquer le module sélectionné.",
     "suggested": "Suggéré"
@@ -4466,8 +4467,8 @@
       "paymentPoliciesHint": "Configurez les politiques de paiement pour toutes les entreprises.",
       "savePaymentPolicies": "Enregistrer les politiques de paiement",
       "addonSection": "Facturation des addons",
-      "addonBillingInterval": "Intervalle de facturation des addons",
-      "addonBillingIntervalHint": "Intervalle de facturation par défaut appliqué lors de l'achat d'un addon.",
+      "addonBillingInterval": "Rythme de facturation des options",
+      "addonBillingIntervalHint": "Les options suivent l'échéance de l'abonnement : la première facture couvre jusqu'à cette échéance, puis l'option est facturée avec chaque renouvellement. Un cycle propre à chaque option demande un moteur de renouvellement dédié, pas encore disponible.",
       "planAligned": "Aligné sur l'intervalle du plan",
       "monthly": "Toujours mensuel",
       "failedToSave": "Échec de l'enregistrement de la politique de facturation.",
@@ -4480,7 +4481,19 @@
       "paymentMethodExpiryCheckDays": "Vérification expiration CB (jours)",
       "reconciliationLookbackDays": "Fenêtre de réconciliation (jours)",
       "defaultBillingInterval": "Intervalle par défaut",
-      "operationalSection": "Paramètres opérationnels"
+      "operationalSection": "Paramètres opérationnels",
+      "proration": {
+        "day_based": "Au jour près",
+        "none": "Aucun prorata"
+      },
+      "prorationHint": {
+        "day_based": "Option activée en cours de période : facturée au prorata des jours jusqu'à l'échéance de l'abonnement. Changement d'abonnement : crédit de l'ancien plan et facturation du nouveau, au prorata.",
+        "none": "Option activée en cours de période : montant complet jusqu'à l'échéance, annoncé avant confirmation. Changement d'abonnement : immédiat, sans crédit ni supplément ; le nouveau prix s'applique au prochain renouvellement."
+      },
+      "addonInterval": {
+        "plan_aligned": "Aligné sur l'échéance de l'abonnement",
+        "monthly": "Cycle mensuel propre à chaque option (bientôt disponible)"
+      }
     }
   },
   "companyModules": {
@@ -4664,7 +4677,10 @@
       "billing_postal_code": "code postal de facturation",
       "billing_city": "ville de facturation",
       "billing_email": "e-mail de facturation"
-    }
+    },
+    "quotePaymentBlocked": "Le paiement différé n'est pas autorisé pour votre entreprise : cette option ne peut pas encore être activée. Contactez l'administration Leezr (Aide › Support) pour demander l'autorisation, ou utilisez un moyen de paiement disponible.",
+    "quoteChargedNowProrated": "Facturé maintenant : {amount} TTC, au prorata jusqu'au {date} (échéance de votre abonnement). L'option est ensuite facturée avec chaque renouvellement de votre abonnement.",
+    "quoteChargedNowFull": "Facturé maintenant : {amount} TTC pour la période jusqu'au {date} (échéance de votre abonnement), sans prorata. L'option est ensuite facturée avec chaque renouvellement de votre abonnement."
   },
   "contactSales": {
     "title": "Module premium",
@@ -18271,5 +18287,19 @@
     "tradeConventions": "Conventions collectives par métier",
     "tradeConventionsHint": "Les conventions se lisent et se valident dans le contexte de chaque métier (Catalogue › Métiers › Conventions).",
     "outsideTrade": "Cette convention est affichée pour consultation : elle ne fait pas partie des conventions de ce métier et n'est pas proposée à ses entreprises."
+  },
+  "deferredPayment": {
+    "title": "Paiement différé",
+    "hint": "Autorise cette entreprise à activer des options payantes facturées à 30 jours. Réservé aux entreprises autorisées : sinon, elle doit disposer d'un moyen de paiement réel ou d'un solde suffisant.",
+    "allowed": "Autorisé",
+    "notAllowed": "Non autorisé",
+    "identityMissing": "Identité de facturation incomplète ({n} champ(s))",
+    "grantTitle": "Autoriser le paiement différé",
+    "withdrawTitle": "Retirer le paiement différé",
+    "grantText": "L'entreprise pourra activer des options payantes facturées à 30 jours. Ce changement est journalisé avec votre motif.",
+    "withdrawText": "Les nouvelles options payantes ne pourront plus être activées en différé. Les abonnements et factures en cours ne changent pas. Ce changement est journalisé avec votre motif.",
+    "reason": "Motif (obligatoire)",
+    "granted": "Paiement différé autorisé.",
+    "withdrawn": "Paiement différé retiré."
   }
 }

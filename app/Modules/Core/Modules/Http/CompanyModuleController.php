@@ -70,10 +70,19 @@ class CompanyModuleController
     public function enable(Request $request, string $key): JsonResponse
     {
         $company = $request->attributes->get('company');
-        // ADR-951 (owner decision) : a PAID activation needs a complete billing identity — never an invoice without
-        // address nor e-mail. Free activations are untouched.
-        if (($missing = \App\Core\Billing\BillingIdentity::missingFor($company)) !== [] && \App\Core\Modules\Pricing\ModuleQuoteCalculator::quoteForCompany($company, [$key])->total > 0) {
-            return response()->json(['message' => __('modules.billing_identity_required'), 'code' => 'billing_identity_required', 'missing' => $missing], 422);
+
+        // ADR-952 : paid activations of one company run one at a time — the gate and the wallet debit at invoicing can
+        // never be raced by a second purchase (or a double click)
+        return \Illuminate\Support\Facades\Cache::lock("paid-activation:{$company->id}", 30)->block(15, fn () => $this->enableLocked($request, $company, $key));
+    }
+
+    private function enableLocked(Request $request, $company, string $key): JsonResponse
+    {
+        // ADR-951 / ADR-952 (owner decisions) : a PAID activation needs a complete billing identity AND a way to pay
+        // (deferred payment authorised by Platform, prepaid wallet, or a live payment method). Free activations untouched.
+        if (($ht = \App\Core\Modules\Pricing\ModuleQuoteCalculator::quoteForCompany($company, [$key])->total) > 0
+            && ($refusal = \App\Core\Billing\PaidActivationGate::refusal($company, $ht + \App\Core\Billing\TaxResolver::compute($ht, \App\Core\Billing\TaxResolver::resolveRateBps($company)))) !== null) {
+            return response()->json(['message' => __('modules.'.$refusal['code']), ...$refusal], 422);
         }
         $result = ModuleActivationEngine::enable($company, $key);
 

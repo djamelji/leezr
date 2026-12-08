@@ -1067,6 +1067,17 @@ const estimatedInvoice = computed(() => {
           </VAlert>
 
           <!-- Proration breakdown (immediate only) -->
+          <!-- ADR-952 : Platform « Prorata = aucun » — the consequence is said before confirmation -->
+          <VAlert
+            v-if="changePreview.timing === 'immediate' && changePreview.proration_policy === 'none'"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+            data-test="plan-change-no-proration"
+          >
+            {{ t('companyPlan.planChangePreview.noProration') }}
+          </VAlert>
           <template v-if="changePreview.timing === 'immediate' && changePreview.proration">
             <VDivider class="mb-3" />
 

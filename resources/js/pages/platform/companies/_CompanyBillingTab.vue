@@ -4,6 +4,7 @@ import { formatDate } from '@/utils/datetime'
 import { formatMoney } from '@/utils/money'
 import { $platformApi } from '@/utils/platformApi'
 import StatusChip from '@/core/components/StatusChip.vue'
+import CompanyDeferredPaymentCard from './_CompanyDeferredPaymentCard.vue'
 import { usePlatformCompaniesStore } from '@/modules/platform-admin/companies/companies.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -399,6 +400,9 @@ watch(() => props.billing, val => {
     </div>
 
     <template v-else-if="billing">
+      <!-- ADR-952 : deferred payment reserved to authorised companies -->
+      <CompanyDeferredPaymentCard :company-id="companyId" />
+
       <!-- KPI Widgets -->
       <VRow v-if="widgetData" class="mb-4">
         <VCol cols="12" md="4">

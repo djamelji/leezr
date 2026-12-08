@@ -394,7 +394,7 @@ class PlatformBillingPolicyTest extends TestCase
             'invoice_prefix' => 'FAC',
             'tax_mode' => 'inclusive',
             'default_tax_rate_bps' => 2000,
-            'addon_billing_interval' => 'monthly',
+            'addon_billing_interval' => 'plan_aligned', // ADR-952 : « monthly » refused until its renewal engine exists
         ];
 
         $response = $this->actingAs($this->admin, 'platform')

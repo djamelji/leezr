@@ -24,7 +24,8 @@ class PlatformBillingPolicyController
     private const PRORATION_STRATEGY = ['day_based', 'none'];
     private const TAX_MODE = ['none', 'exclusive', 'inclusive'];
     private const FAILURE_ACTION = ['suspend', 'downgrade_to_starter', 'read_only'];
-    private const ADDON_BILLING_INTERVAL = ['monthly', 'plan_aligned'];
+    // ADR-952 : « monthly » (own cycle per add-on) needs a dedicated renewal engine — refused until it exists
+    private const ADDON_BILLING_INTERVAL = ['plan_aligned'];
     private const ADDON_DEACTIVATION_TIMING = ['immediate', 'end_of_period'];
     private const BILLING_INTERVALS = ['monthly', 'yearly'];
     private const TRIAL_PLAN_CHANGE_BEHAVIOR = ['continue_trial', 'end_trial'];

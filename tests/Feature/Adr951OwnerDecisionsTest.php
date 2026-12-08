@@ -32,10 +32,11 @@ class Adr951OwnerDecisionsTest extends TestCase
     {
         $this->assertSame(['billing_address', 'billing_postal_code', 'billing_city', 'billing_email'], BillingIdentity::FIELDS);
         $ctl = file_get_contents(app_path('Modules/Core/Modules/Http/CompanyModuleController.php'));
-        $this->assertStringContainsString("BillingIdentity::missingFor(\$company)) !== [] && \\App\\Core\\Modules\\Pricing\\ModuleQuoteCalculator::quoteForCompany(\$company, [\$key])->total > 0", $ctl, 'free activations are untouched');
-        $this->assertStringContainsString("'code' => 'billing_identity_required'", $ctl);
+        $this->assertStringContainsString("ModuleQuoteCalculator::quoteForCompany(\$company, [\$key])->total) > 0", $ctl, 'free activations are untouched');
+        $this->assertStringContainsString('PaidActivationGate::refusal(', $ctl, 'ADR-952 : identity, then a way to pay');
+        $this->assertStringContainsString("['code' => 'billing_identity_required', 'missing' => \$missing]", file_get_contents(app_path('Core/Billing/PaidActivationGate.php')));
         $quote = file_get_contents(app_path('Modules/Core/Modules/Http/ModuleQuoteController.php'));
-        $this->assertStringContainsString("'billing_identity_missing' => \$subtotal > 0", $quote);
+        $this->assertStringContainsString("'billing_identity_missing' => \$refusal['missing'] ?? []", $quote);
         $page = file_get_contents(resource_path('js/pages/company/modules/index.vue'));
         $this->assertStringContainsString('data-test="quote-billing-identity"', $page);
         $this->assertStringContainsString('!!quoteData.billing_identity_missing?.length', $page, 'the paid confirmation waits for the identity');

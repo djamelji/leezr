@@ -152,8 +152,10 @@ class AddonBillingListener
         // Phase 2: Create addon invoice (outside transaction — InvoiceIssuer has its own)
         // ADR-328 S1: Prefer annexe of the current period's main invoice
         $moduleName = $pm->display_name_override ?? $pm->name;
-        $periodStart = now()->toDateString();
-        $periodEnd = ($interval === 'yearly' ? now()->addYear() : now()->addMonth())->toDateString();
+        // ADR-952 — Platform settings read here. Add-ons follow the subscription's due date (« aligné sur l'abonnement ») :
+        // the activation invoice covers today → end of the CURRENT period (the renewal then bills the add-on with the plan,
+        // no overlap any more) ; its amount is prorated by days, or full when Platform « Prorata = aucun ».
+        [$periodStart, $periodEnd, $amount] = self::alignedPeriod($subscription, $interval, $amount);
 
         $mainInvoice = $subscription
             ? Invoice::where('subscription_id', $subscription->id)
@@ -298,5 +300,36 @@ class AddonBillingListener
         ]);
 
         return true;
+    }
+
+    /**
+     * ADR-952 — the activation invoice of an add-on : today → end of the CURRENT subscription period. The add-on price is
+     * MONTHLY ; a period's price is monthly × months of the subscription interval (12 for yearly — before, a yearly
+     * subscription got one month for twelve). Prorated by days unless Platform « Prorata = aucun ».
+     *
+     * @return array{0: string, 1: string, 2: int} period start, period end, amount (cents HT)
+     */
+    public static function alignedPeriod(?Subscription $subscription, string $interval, int $monthlyAmount): array
+    {
+        $periodPrice = self::periodPrice($monthlyAmount, $interval);
+        $today = \Carbon\CarbonImmutable::now()->startOfDay();
+        $end = $subscription?->current_period_end ? \Carbon\CarbonImmutable::instance($subscription->current_period_end)->startOfDay() : null;
+        $start = $subscription?->current_period_start ? \Carbon\CarbonImmutable::instance($subscription->current_period_start)->startOfDay() : null;
+        if ($end === null || $start === null || $end->lte($today) || $end->lte($start)) {
+            // no current period known : one full period from today (never an invented prorata)
+            return [$today->toDateString(), ($interval === 'yearly' ? $today->addYear() : $today->addMonth())->toDateString(), $periodPrice];
+        }
+        $from = $today->lt($start) ? $start : $today; // a period not started yet is billed in full
+        $charged = PlatformBillingPolicy::instance()->prorates()
+            ? ProrationCalculator::compute(0, $periodPrice, $start, $end, $from)['charge']
+            : $periodPrice;
+
+        return [$from->toDateString(), $end->toDateString(), $charged];
+    }
+
+    /** ADR-952 — price of one subscription period for a MONTHLY add-on price */
+    public static function periodPrice(int $monthlyAmount, ?string $interval): int
+    {
+        return $interval === 'yearly' ? $monthlyAmount * 12 : $monthlyAmount;
     }
 }

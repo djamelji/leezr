@@ -105,7 +105,8 @@ class PlanChangeExecutor
             && PlatformBillingPolicy::instance()->trial_plan_change_behavior === 'continue_trial';
 
         // ADR-324: Use PricingEngine for effective prices (coupon-aware proration)
-        if ($timing === 'immediate' && !$skipProration && $subscription->current_period_start && $subscription->current_period_end) {
+        if ($timing === 'immediate' && !$skipProration && PlatformBillingPolicy::instance()->prorates() // ADR-952
+            && $subscription->current_period_start && $subscription->current_period_end) {
             $oldPrice = PricingEngine::effectivePriceCents($subscription);
             $newPrice = PricingEngine::catalogPriceCents(
                 \App\Core\Plans\Plan::where('key', $toPlanKey)->first(), $toInterval

@@ -2498,7 +2498,8 @@
       "downgradeWarningTitle": "Warning: downgrade",
       "downgradeWarningText": "Switching to a lower plan may disable some features. Addons will be recalculated.",
       "walletDeductionAlert": "Your wallet ({balance}) will be used to cover {amount} of this change.",
-      "confirmDowngrade": "Confirm downgrade"
+      "confirmDowngrade": "Confirm downgrade",
+      "noProration": "Immediate change, no proration: no credit nor charge today. The new price applies from the next renewal."
     },
     "switchToAnnual": "Switch to Annual",
     "switchToMonthly": "Switch to Monthly",
@@ -4466,8 +4467,8 @@
       "paymentPoliciesHint": "Configure payment-related policies for all companies.",
       "savePaymentPolicies": "Save Payment Policies",
       "addonSection": "Addon Billing",
-      "addonBillingInterval": "Addon Billing Interval",
-      "addonBillingIntervalHint": "Default billing interval applied when a company purchases an addon.",
+      "addonBillingInterval": "Option billing rhythm",
+      "addonBillingIntervalHint": "Options follow the subscription's due date: the first invoice covers until that date, then the option is billed with each renewal. An own cycle per option needs a dedicated renewal engine, not available yet.",
       "planAligned": "Align with plan interval",
       "monthly": "Always monthly",
       "failedToSave": "Failed to save billing policy.",
@@ -4480,7 +4481,19 @@
       "paymentMethodExpiryCheckDays": "PM Expiry Check (days)",
       "reconciliationLookbackDays": "Reconciliation Lookback (days)",
       "defaultBillingInterval": "Default Billing Interval",
-      "operationalSection": "Operational Parameters"
+      "operationalSection": "Operational Parameters",
+      "proration": {
+        "day_based": "By the day",
+        "none": "No proration"
+      },
+      "prorationHint": {
+        "day_based": "Option activated mid-period: prorated by days until the subscription due date. Plan change: credit of the old plan and charge of the new one, prorated.",
+        "none": "Option activated mid-period: full amount until the due date, announced before confirmation. Plan change: immediate, no credit nor charge; the new price applies at the next renewal."
+      },
+      "addonInterval": {
+        "plan_aligned": "Aligned on the subscription's due date",
+        "monthly": "Own monthly cycle per option (coming soon)"
+      }
     }
   },
   "companyModules": {
@@ -4664,7 +4677,10 @@
       "billing_postal_code": "billing postal code",
       "billing_city": "billing city",
       "billing_email": "billing e-mail"
-    }
+    },
+    "quotePaymentBlocked": "Deferred payment is not authorised for your company: this option cannot be activated yet. Contact the Leezr administration (Help › Support) to ask for it, or use an available payment method.",
+    "quoteChargedNowProrated": "Invoiced now: {amount} incl. tax, prorated until {date} (your subscription due date). The option is then billed with each renewal of your subscription.",
+    "quoteChargedNowFull": "Invoiced now: {amount} incl. tax for the period until {date} (your subscription due date), without proration. The option is then billed with each renewal of your subscription."
   },
   "contactSales": {
     "title": "Premium module",
@@ -18250,5 +18266,19 @@
     "tradeConventions": "Collective agreements by trade",
     "tradeConventionsHint": "Agreements are read and reviewed in each trade's context (Catalogue › Trades › Conventions).",
     "outsideTrade": "This agreement is shown for reference: it is not one of this trade's agreements and is not offered to its companies."
+  },
+  "deferredPayment": {
+    "title": "Deferred payment",
+    "hint": "Allows this company to activate paid options invoiced at 30 days. Reserved to authorised companies: otherwise it needs a real payment method or a sufficient balance.",
+    "allowed": "Authorised",
+    "notAllowed": "Not authorised",
+    "identityMissing": "Incomplete billing identity ({n} field(s))",
+    "grantTitle": "Authorise deferred payment",
+    "withdrawTitle": "Withdraw deferred payment",
+    "grantText": "The company will be able to activate paid options invoiced at 30 days. This change is logged with your reason.",
+    "withdrawText": "New paid options can no longer be activated on deferred payment. Ongoing subscriptions and invoices do not change. This change is logged with your reason.",
+    "reason": "Reason (required)",
+    "granted": "Deferred payment authorised.",
+    "withdrawn": "Deferred payment withdrawn."
   }
 }

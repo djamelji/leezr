@@ -38,6 +38,7 @@ class Company extends Model
         'slug',
         'status',
         'financial_freeze',
+        'deferred_payment_allowed', // ADR-952 : Platform authorisation to buy paid options billed at 30 days
         'plan_key',
         'market_key',
         'default_convention_collective_id',
@@ -54,6 +55,7 @@ class Company extends Model
     {
         return [
             'financial_freeze' => 'boolean',
+            'deferred_payment_allowed' => 'boolean',
             'onboarding_dismissed_at' => 'datetime',
             'convention_confirmed_at' => 'datetime',
             'convention_basis' => 'array', // ADR-938 : the evidence seen when the company confirmed

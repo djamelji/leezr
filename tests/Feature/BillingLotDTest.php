@@ -107,7 +107,10 @@ class BillingLotDTest extends TestCase
             ->first();
 
         $this->assertNotNull($line, 'Addon invoice line should be created');
-        $this->assertEquals(2900, $line->unit_amount);
+        // ADR-952 : the activation invoice follows the subscription's due date, prorated by days (Platform « Prorata »)
+        $sub = \App\Core\Billing\Subscription::where('company_id', $this->company->id)->where('is_current', 1)->first();
+        $this->assertEquals(\App\Core\Billing\Listeners\AddonBillingListener::alignedPeriod($sub, $sub?->interval ?? 'monthly', 2900)[2], $line->unit_amount);
+        $this->assertLessThanOrEqual(2900, $line->unit_amount);
 
         $invoice = Invoice::find($line->invoice_id);
         $this->assertNotNull($invoice->finalized_at, 'Invoice should be finalized');

@@ -65,7 +65,8 @@ class PricingEngine
             $lines[] = new PriceLine(
                 type: 'addon',
                 description: $desc->addon($addonModuleNames[$addon->module_key] ?? $addon->module_key),
-                unitAmount: $addon->amount_cents,
+                // ADR-952 : monthly add-on price × months of the period (12 in yearly), as the renewal bills it
+                unitAmount: \App\Core\Billing\Listeners\AddonBillingListener::periodPrice((int) $addon->amount_cents, $subscription->interval),
                 moduleKey: $addon->module_key,
             );
         }
@@ -155,8 +156,9 @@ class PricingEngine
         $proration = null;
         $prorationDetails = null;
 
-        $skipProration = $subscription->status === 'trialing'
-            && $policy->trial_plan_change_behavior === 'continue_trial';
+        $skipProration = ($subscription->status === 'trialing'
+            && $policy->trial_plan_change_behavior === 'continue_trial')
+            || ! $policy->prorates(); // ADR-952 : Platform « Prorata = aucun »
 
         if ($timing === 'immediate'
             && ! $skipProration
@@ -252,7 +254,7 @@ class PricingEngine
         $addonLinesData = [];
         foreach ($activeAddons as $addon) {
             $module = PlatformModule::where('key', $addon->module_key)->first();
-            $currentAmount = $addon->amount_cents;
+            $currentAmount = \App\Core\Billing\Listeners\AddonBillingListener::periodPrice((int) $addon->amount_cents, $subscription->interval); // ADR-952
             $newMonthly = $module ? ModuleQuoteCalculator::computeAmount($module, $toPlanKey) : $currentAmount;
             $newAmount = $toInterval === 'yearly' ? $newMonthly * 12 : $newMonthly;
 

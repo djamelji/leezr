@@ -120,7 +120,8 @@ class CompanyBillingController
             return response()->json(['message' => 'No active subscription or invalid plan.'], 422);
         }
 
-        return response()->json(['preview' => $preview]);
+        // ADR-952 : the Platform proration rule in force, so the screen announces « no proration » before confirmation
+        return response()->json(['preview' => (is_array($preview) ? $preview : (array) $preview) + ['proration_policy' => \App\Core\Billing\PlatformBillingPolicy::instance()->prorates() ? 'day_based' : 'none']]);
     }
 
     public function invoicePdf(Request $request, int $id): Response

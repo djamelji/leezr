@@ -350,6 +350,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::get('/billing/forensics/snapshots', [PlatformFinancialController::class, 'forensicsSnapshots']);
         Route::get('/billing/drift-history', [PlatformFinancialController::class, 'driftHistory']);
         Route::get('/billing/companies/{id}/financial-freeze', [PlatformFinancialController::class, 'freezeState']);
+        Route::get('/billing/companies/{id}/deferred-payment', [\App\Modules\Platform\Billing\Http\PlatformDeferredPaymentController::class, 'show'])->whereNumber('id'); // ADR-952
 
         // Billing widgets (ADR-147 D4e)
         Route::get('/billing/widgets', [PlatformBillingWidgetsController::class, 'index']);
@@ -457,6 +458,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         // Financial governance write (ADR-144 D4b)
         Route::post('/billing/financial-periods/close', [PlatformFinancialController::class, 'closePeriod']);
         Route::put('/billing/companies/{id}/financial-freeze', [PlatformFinancialController::class, 'toggleFreeze']);
+        Route::put('/billing/companies/{id}/deferred-payment', [\App\Modules\Platform\Billing\Http\PlatformDeferredPaymentController::class, 'update'])->whereNumber('id'); // ADR-952
         Route::post('/billing/reconcile', [PlatformFinancialController::class, 'reconcile']);
 
         // Audit export (ADR-311)

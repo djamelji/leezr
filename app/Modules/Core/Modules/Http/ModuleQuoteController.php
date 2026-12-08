@@ -67,7 +67,16 @@ class ModuleQuoteController
             }
         }
 
+        // ADR-952 : what is invoiced NOW — the add-on follows the subscription's due date, prorated by days unless
+        // Platform « Prorata = aucun » (then the full amount, said as such) ; the renewal then bills the monthly price
+        $sub = \App\Core\Billing\Subscription::where('company_id', $company->id)->where('is_current', 1)->first();
+        [, $chargedUntil, $chargedNowHt] = \App\Core\Billing\Listeners\AddonBillingListener::alignedPeriod($sub, $sub?->interval ?? ($policy->default_billing_interval ?? 'monthly'), $subtotal);
+        $chargedNowTtc = $policy->tax_mode === 'inclusive' ? $chargedNowHt : $chargedNowHt + TaxResolver::compute($chargedNowHt, $taxRateBps);
+
         return response()->json(array_merge($quote->toArray(), [
+            'charged_now_ttc' => $chargedNowTtc,
+            'charged_until' => $chargedUntil,
+            'prorated' => $chargedNowHt !== $subtotal,
             'subtotal' => $subtotal,
             'tax_rate_bps' => $taxRateBps,
             'tax_amount' => $taxAmount,
@@ -75,8 +84,12 @@ class ModuleQuoteController
             'tax_mode' => $policy->tax_mode ?? 'exclusive',
             'already_invoiced' => $alreadyInvoiced,
             'grace_period' => $gracePeriod,
-            // ADR-951 : what must be completed before a PAID activation (said in the purchase dialog, refused by enable)
-            'billing_identity_missing' => $subtotal > 0 && ! $alreadyInvoiced && ! $gracePeriod ? \App\Core\Billing\BillingIdentity::missingFor($company) : [],
+            // ADR-951 / 952 : what blocks a PAID activation, said in the purchase dialog (the enable call refuses the same)
+            ...(function () use ($company, $subtotal, $totalTtc, $alreadyInvoiced, $gracePeriod) {
+                $refusal = $subtotal > 0 && ! $alreadyInvoiced && ! $gracePeriod ? \App\Core\Billing\PaidActivationGate::refusal($company, $totalTtc) : null;
+
+                return ['billing_identity_missing' => $refusal['missing'] ?? [], 'payment_blocked' => ($refusal['code'] ?? null) === 'deferred_payment_not_allowed'];
+            })(),
         ]));
     }
 }
