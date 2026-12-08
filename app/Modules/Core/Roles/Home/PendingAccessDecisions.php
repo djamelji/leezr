@@ -21,7 +21,9 @@ class PendingAccessDecisions implements DecisionProvider
         // the static per-company cache must never outlive the request (long-running workers, reused ids)
         PendingModuleAccess::flush();
 
-        return collect(PendingModuleAccess::summary($ctx->company, null)['roles'] ?? [])->values()
+        // ADR-953.2 (P1-7) — only the roles THIS viewer may confirm (same delegation rule as the roles screen) : a manager
+        // never meets a decision that ends on « you cannot confirm this role yourself »
+        return collect(PendingModuleAccess::summary($ctx->company, $ctx->user)['roles'] ?? [])->reject(fn ($r) => in_array($r['blocked'] ?? null, ['own_role', 'beyond_your_rights'], true))->values()
             ->map(fn ($r) => ['type' => 'access', 'id' => (int) $r['id'], 'employee' => null,
                 'summary' => ['role' => $r['name']], 'since' => null, 'link' => '/company/people/roles'])
             ->all();

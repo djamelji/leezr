@@ -5487,7 +5487,8 @@
       "documents_expiring": "Documents qui expirent bientôt",
       "shipments_late": "Expéditions en retard",
       "shipments_unassigned": "Expéditions à affecter",
-      "access_to_confirm": "Accès à confirmer"
+      "access_to_confirm": "Accès à confirmer",
+      "finishSetup": "Terminer la mise en service"
     },
     "situation": {
       "activeEmployees": "Collaborateurs actifs",

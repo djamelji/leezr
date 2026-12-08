@@ -5487,7 +5487,8 @@
       "documents_expiring": "Documents expiring soon",
       "shipments_late": "Late shipments",
       "shipments_unassigned": "Shipments to assign",
-      "access_to_confirm": "Access to confirm"
+      "access_to_confirm": "Access to confirm",
+      "finishSetup": "Finish the setup"
     },
     "situation": {
       "activeEmployees": "Active employees",

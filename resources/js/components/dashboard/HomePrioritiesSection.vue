@@ -37,12 +37,38 @@ defineExpose({ load })
 // ADR-913 (visual restore) — the decisions are shown in THIS card, in its original row style (one row per kind, its
 // count, a chevron to « À décider » filtered on it). Same single read-model as the menu badge and the inbox page.
 const decisions = useDecisionsStore()
+
 onMounted(() => { decisions.ensure(useAuthStore().currentCompanyId); decisions.load() }) // fresh on every home visit (SPA)
+
+// ADR-953.2 (lot B, P1-5 / P1-6) — ONE list ranked by what matters first : urgencies (a missing person, hours to
+// decide, an incompatible convention, a punch to correct, the modules' errors) → the day's decisions → deadlines and
+// signals → the one-off setup (absence policies, access to confirm), grouped in ONE « finish the setup » row, last.
+const URGENT = ['presence_incident', 'payroll_hours_to_decide', 'convention_incompatible', 'time_correction']
+const SETUP = ['absence_policy', 'access']
+
 const decisionRows = computed(() => Object.entries(decisions.counts || {}).filter(([, n]) => n > 0).map(([type, n]) => ({
   key: `decide-${type}`, type, count: n, icon: REQUEST_ICON[type] || 'tabler-inbox', tone: REQUEST_TONE[type] || 'primary',
-  to: { name: 'company-workforce-requests', query: { type } },
+  to: { name: 'company-workforce-requests', query: { type } }, title: t(`requests.types.${type}`), test: `home-decision-${type}`,
+  rank: URGENT.includes(type) ? 0 : 1,
 })))
-const topics = computed(() => decisionRows.value.length + priorities.value.length)
+
+const rows = computed(() => {
+  const setup = decisionRows.value.filter(d => SETUP.includes(d.type))
+
+  const list = [
+    ...decisionRows.value.filter(d => !SETUP.includes(d.type)),
+    ...priorities.value.map(p => ({ key: p.key, count: p.count, icon: p.icon, tone: color(p.severity), to: p.to, title: label(p.key),
+      test: `home-priority-${p.key}`, rank: p.severity === 'error' ? 0 : 2 })),
+  ]
+
+  if (setup.length)
+    list.push({ key: 'decide-setup', count: setup.reduce((n, d) => n + d.count, 0), icon: 'tabler-settings-check', tone: 'secondary',
+      to: setup[0].to, title: t('home.priorities.finishSetup'), test: 'home-decision-setup', rank: 3 })
+
+  return list.map((r, i) => ({ ...r, i })).sort((a, b) => a.rank - b.rank || a.i - b.i)
+})
+
+const topics = computed(() => rows.value.length)
 
 const label = key => (te(`home.priorities.${key}`) ? t(`home.priorities.${key}`) : key)
 const color = severity => ({ error: 'error', warning: 'warning', info: 'info' }[severity] ?? 'primary')
@@ -107,62 +133,30 @@ const color = severity => ({ error: 'error', warning: 'warning', info: 'info' }[
         :aria-label="t('home.sections.todo')"
       >
         <VListItem
-          v-for="d in decisionRows"
-          :key="d.key"
-          :to="d.to"
-          :data-test="`home-decision-${d.type}`"
+          v-for="r in rows"
+          :key="r.key"
+          :to="r.to"
+          :data-test="r.test"
         >
           <template #prepend>
             <VAvatar
-              :color="d.tone"
+              :color="r.tone"
               variant="tonal"
               rounded
               size="34"
               class="me-1"
             >
               <VIcon
-                :icon="d.icon"
+                :icon="r.icon"
                 size="20"
               />
             </VAvatar>
           </template>
           <VListItemTitle class="text-body-1">
-            {{ t(`requests.types.${d.type}`) }}
+            {{ r.title }}
           </VListItemTitle>
           <template #append>
-            <span class="text-h6 font-weight-medium me-2">{{ d.count }}</span>
-            <VIcon
-              icon="tabler-chevron-right"
-              size="18"
-              class="text-medium-emphasis"
-            />
-          </template>
-        </VListItem>
-        <VListItem
-          v-for="p in priorities"
-          :key="p.key"
-          :to="p.to"
-          :data-test="`home-priority-${p.key}`"
-        >
-          <template #prepend>
-            <VAvatar
-              :color="color(p.severity)"
-              variant="tonal"
-              rounded
-              size="34"
-              class="me-1"
-            >
-              <VIcon
-                :icon="p.icon"
-                size="20"
-              />
-            </VAvatar>
-          </template>
-          <VListItemTitle class="text-body-1">
-            {{ label(p.key) }}
-          </VListItemTitle>
-          <template #append>
-            <span class="text-h6 font-weight-medium me-2">{{ p.count }}</span>
+            <span class="text-h6 font-weight-medium me-2">{{ r.count }}</span>
             <VIcon
               icon="tabler-chevron-right"
               size="18"
