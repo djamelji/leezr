@@ -215,8 +215,11 @@ const testConnection = async () => {
     }
   }
   catch (e) {
-    testResult.value = { success: false, message: e.message }
-    toast(t('email.testFailed', { error: e.message }), 'error')
+    // 422 = the SMTP server refused : show its explicit message, not the transport error
+    const message = e.data?.message || e.message
+
+    testResult.value = { success: false, message }
+    toast(t('email.testFailed', { error: message }), 'error')
   }
   finally {
     isTesting.value = false
@@ -238,8 +241,10 @@ const testImapConnection = async () => {
     }
   }
   catch (e) {
-    imapTestResult.value = { success: false, message: e.message }
-    toast(t('email.imapTestFailed', { error: e.message }), 'error')
+    const message = e.data?.message || e.message
+
+    imapTestResult.value = { success: false, message }
+    toast(t('email.imapTestFailed', { error: message }), 'error')
   }
   finally {
     isTestingImap.value = false
@@ -337,6 +342,8 @@ onMounted(fetchAll)
                     v-model="smtpForm.smtp_password"
                     :label="t('email.smtpPassword')"
                     type="password"
+                    name="smtp-mailbox-password"
+                    autocomplete="new-password"
                     :placeholder="passwordSet ? '••••••••' : ''"
                     :hint="passwordSet ? t('email.passwordAlreadySet') : ''"
                     persistent-hint
@@ -453,6 +460,8 @@ onMounted(fetchAll)
                     v-model="imapForm.imap_password"
                     :label="t('email.imapPassword')"
                     type="password"
+                    name="imap-mailbox-password"
+                    autocomplete="new-password"
                     :placeholder="imapPasswordSet ? '••••••••' : ''"
                     :hint="imapPasswordSet ? t('email.passwordAlreadySet') : ''"
                     persistent-hint
