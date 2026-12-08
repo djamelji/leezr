@@ -11304,7 +11304,7 @@
       "workflows": "Tasks and notifications triggered automatically.",
       "settings-signature": "Provider and options of electronic signature.",
       "modules": "Turn features on or off.",
-      "workforce-requirements": "Per position: expected information and documents (in preparation).",
+      "workforce-requirements": "Per position: information and documents expected from your people.",
       "company-catalogs": "Company fields and document types, their origin and the positions requiring them.",
       "settings-referrals": "Positions open to referral, modes, reward, retention.",
       "integrations": "Service accounts, webhooks, connections, AI assistant and call journal."
