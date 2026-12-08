@@ -246,4 +246,23 @@ class Adr926PaidLeaveTest extends TestCase
         $row = collect($rows)->first(fn ($r) => $r['from'] === '2026-11-16');
         $this->assertSame('ouvrables', $row['days_basis'], 'the export says the unit of its days');
     }
+
+    /** ADR-954.3 (P0) — inheriting a rule still in legal review would acquire nothing : refused, the current right keeps applying */
+    public function test_a_rule_in_legal_review_cannot_be_inherited_and_the_current_right_keeps_accruing(): void
+    {
+        app(MarketLawSync::class)->run('FR', new SnapshotLabourCodeSource(__DIR__.'/../Fixtures/labour-code/fr-2026-11-28.json')); // imported, NOT validated
+        $e = $this->presenceEmployee('Attente');
+        $type = $this->paidLeaveType(null, 2500); // the seeded shape : its own figure (legacy)
+        $svc = app(PaidLeaveSetupService::class);
+        $this->assertFalse($svc->preview($this->co, $type, 'ouvres', 'inherited')['rule']['usable']);
+        try {
+            $svc->adopt($this->co, $type, 'ouvres', 'inherited', true, $this->owner->id);
+            $this->fail('inheriting a rule in review must be refused');
+        } catch (\DomainException $ex) {
+            $this->assertSame(__('leave.paid_leave_rule_not_validated'), $ex->getMessage());
+        }
+        $this->assertNull(PaidLeaveRules::setup($type->fresh()), 'nothing written');
+        app(AccrueLeaveUseCase::class)->executeForEmployee($this->co->id, $e->id, '2026-11');
+        $this->assertGreaterThan(0, LeaveLedger::computeBalance($this->co->id, $e->id, $type->id)['available'], 'the current right keeps accruing — never a silent zero');
+    }
 }

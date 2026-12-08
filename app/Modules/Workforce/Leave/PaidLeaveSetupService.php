@@ -53,6 +53,11 @@ final class PaidLeaveSetupService
     public function adopt(Company $company, LeaveType $type, string $basis, string $entitlement, bool $confirmConversion, int $actorId): array
     {
         $p = $this->preview($company, $type, $basis, $entitlement);
+        // ADR-954.3 (P0) — following a rule that is not validated yet would acquire NOTHING (a lost month is never written
+        // back) : refused ; the type keeps its current yearly figure (or the company sets its own) until the rule is validated
+        if ($entitlement === 'inherited' && ! $p['rule']['usable']) {
+            throw new \DomainException(__('leave.paid_leave_rule_not_validated'));
+        }
         if ($p['own_below_rule']) {
             throw new \DomainException(__('leave.paid_leave_own_below_rule'));
         }

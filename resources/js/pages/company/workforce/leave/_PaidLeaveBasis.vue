@@ -75,6 +75,7 @@ const adopt = async () => {
         <VRadio
           value="inherited"
           :label="t('paidLeaveBasis.inherited')"
+          :disabled="preview && !preview.rule?.usable && preview.current?.entitlement !== 'inherited'"
         />
         <VRadio
           value="own"
@@ -140,7 +141,7 @@ const adopt = async () => {
         </template>
         <VBtn
           :loading="saving"
-          :disabled="preview.own_below_rule || preview.current_more_favourable || (preview.conversion_needed && !confirm) || (preview.current?.basis === basis && preview.current?.entitlement === entitlement)"
+          :disabled="(entitlement === 'inherited' && !preview.rule?.usable) || preview.own_below_rule || preview.current_more_favourable || (preview.conversion_needed && !confirm) || (preview.current?.basis === basis && preview.current?.entitlement === entitlement)"
           data-test="paid-leave-adopt"
           @click="adopt"
         >

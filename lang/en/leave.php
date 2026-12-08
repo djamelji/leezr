@@ -17,6 +17,7 @@ return [
     'above_convention' => "This leave exceeds your agreement's entitlement: :days day(s) (:reference). Use another absence type for the rest.",
     'convention_seniority' => "The seniority your agreement requires for this leave is not reached (:reference).",
     'paid_leave_only' => 'Only a paid-leave type has a legal counting basis.',
+    'paid_leave_rule_not_validated' => 'The legal paid-leave rule is pending validation: following it would accrue no day. Keep your current right, or set your own yearly right.',
     'paid_leave_own_below_rule' => 'Your yearly right is below the applicable rule: follow the rule, or set a right at least equal.',
     'paid_leave_conversion_required' => 'Changing the basis converts your employees\' balances: confirm the conversion so that no right is lost.',
     'paid_leave_current_more_favourable' => 'Your current right (:current days a year) is more favourable than the rule (:legal): keep it as your own right (« Our yearly right »).',
