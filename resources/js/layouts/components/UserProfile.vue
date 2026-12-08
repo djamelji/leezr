@@ -153,7 +153,7 @@ const userProfileList = computed(() => {
                 append-icon="tabler-logout"
                 @click="logout"
               >
-                Logout
+                {{ t('common.logout') }}
               </VBtn>
             </div>
           </PerfectScrollbar>
