@@ -8301,6 +8301,20 @@
     ]
   },
   "systemHealth": {
+    "presence_detection": "Détection de présence",
+    "presenceInstalled": "Installée",
+    "presenceCompanies": "Entreprises activées",
+    "presenceLastRun": "Dernière détection",
+    "schedulerHeartbeat": "Battement",
+    "schedulerLastHeartbeat": "Dernier battement",
+    "yes": "Oui",
+    "no": "Non",
+    "heartbeat": {
+      "ok": "Actif",
+      "silent": "En retard",
+      "dead": "Arrêté",
+      "unknown": "Inconnu"
+    },
     "title": "Santé du système",
     "subtitle": "Vue consolidée de l'état de santé de l'infrastructure.",
     "refresh": "Rafraîchir",

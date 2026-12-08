@@ -92,7 +92,10 @@ class SystemHealthService
             $r = app(\App\Modules\Workforce\Presence\PresenceDetectionHealth::class)->report();
             $activated = \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_detection_states')
                 ? \Illuminate\Support\Facades\DB::table('workforce_presence_detection_states')->count() : 0;
-            $status = ! $r['installed']['ok'] ? 'critical' : ($r['executed']['ok'] ? 'healthy' : 'warning');
+            // No company has activated detection : the detector has nothing to run — idle, not a warning,
+            // as long as it is installed and the scheduler is alive.
+            $idle = $activated === 0 && $r['executed']['scheduler'] === 'ok';
+            $status = ! $r['installed']['ok'] ? 'critical' : (($r['executed']['ok'] || $idle) ? 'healthy' : 'warning');
 
             return ['key' => 'presence_detection', 'label' => 'Presence detection', 'status' => $status, 'details' => [
                 'installed' => $r['installed']['ok'], 'scheduler' => $r['executed']['scheduler'],

@@ -8333,6 +8333,20 @@
     "noData": "No data for this period"
   },
   "systemHealth": {
+    "presence_detection": "Presence detection",
+    "presenceInstalled": "Installed",
+    "presenceCompanies": "Companies activated",
+    "presenceLastRun": "Last detection",
+    "schedulerHeartbeat": "Heartbeat",
+    "schedulerLastHeartbeat": "Last heartbeat",
+    "yes": "Yes",
+    "no": "No",
+    "heartbeat": {
+      "ok": "Alive",
+      "silent": "Late",
+      "dead": "Stopped",
+      "unknown": "Unknown"
+    },
     "title": "System Health",
     "subtitle": "Aggregated infrastructure health monitoring",
     "refresh": "Refresh",

@@ -5,7 +5,7 @@
  */
 import { $platformApi } from '@/utils/platformApi'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const isLoading = ref(true)
 const healthData = ref(null)
@@ -16,6 +16,7 @@ const sectionIcons = {
   ai: 'tabler-brain',
   queues: 'tabler-stack-2',
   scheduler: 'tabler-clock-play',
+  'presence_detection': 'tabler-user-scan',
   database: 'tabler-database',
   disk: 'tabler-server',
   alerts: 'tabler-alert-triangle',
@@ -62,10 +63,17 @@ const detailKeys = {
     { key: 'default_failed_24h', label: 'systemHealth.queueDefaultFailed' },
     { key: 'ai_failed_24h', label: 'systemHealth.queueAiFailed' },
   ],
+
+  // ADR-749 — the scheduler card reads the heartbeat (the run counters no longer exist)
   scheduler: [
-    { key: 'runs_2h', label: 'systemHealth.schedulerRuns' },
-    { key: 'failed_2h', label: 'systemHealth.schedulerFailed' },
-    { key: 'last_run_at', label: 'systemHealth.schedulerLastRun' },
+    { key: 'heartbeat_status', label: 'systemHealth.schedulerHeartbeat', status: true },
+    { key: 'last_heartbeat_at', label: 'systemHealth.schedulerLastHeartbeat', date: true },
+    { key: 'last_activity_at', label: 'systemHealth.schedulerLastRun', date: true },
+  ],
+  'presence_detection': [
+    { key: 'installed', label: 'systemHealth.presenceInstalled' },
+    { key: 'companies_activated', label: 'systemHealth.presenceCompanies' },
+    { key: 'detector_last_run_at', label: 'systemHealth.presenceLastRun', date: true },
   ],
   database: [
     { key: 'latency_ms', label: 'systemHealth.dbLatency', suffix: 'ms' },
@@ -81,10 +89,13 @@ const detailKeys = {
   ],
 }
 
-const formatDetailValue = (val, suffix) => {
+const formatDetailValue = (val, detail) => {
   if (val === null || val === undefined) return t('systemHealth.never')
+  if (typeof val === 'boolean') return val ? t('systemHealth.yes') : t('systemHealth.no')
+  if (detail.status) return t(`systemHealth.heartbeat.${val}`)
+  if (detail.date) return new Date(val).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
 
-  return `${val}${suffix || ''}`
+  return `${val}${detail.suffix || ''}`
 }
 
 const load = async () => {
@@ -217,7 +228,7 @@ onMounted(load)
                 </template>
                 <template #append>
                   <span class="text-body-2 font-weight-medium">
-                    {{ formatDetailValue(section.details[detail.key], detail.suffix) }}
+                    {{ formatDetailValue(section.details[detail.key], detail) }}
                   </span>
                 </template>
               </VListItem>
