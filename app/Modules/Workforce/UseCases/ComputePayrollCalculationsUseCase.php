@@ -192,6 +192,11 @@ class ComputePayrollCalculationsUseCase
 
         // Phase 5.2: Net social + reliefs summary (bulletin display data)
         $snapshot['net_social_cents'] = $result->netSocialCents;
+        // ADR-957.1 — the preparatory calculation says which Market references it used without legal validation
+        // (it stays computable and indicative ; official payslip and DSN are refused while the list is not empty)
+        $snapshot['references_not_validated'] = \App\Core\Workforce\PayrollReferenceGate::unvalidatedFor(
+            new \App\Core\Workforce\PayrollCalculation(['calculation_snapshot' => $snapshot]),
+            (string) (\App\Core\Markets\CompanyMarket::keyOf($run->company_id) ?? ''), \Carbon\Carbon::parse($run->period_end));
         $snapshot['relief_summary'] = $result->reliefs?->toArray() ?? ['total_employer_relief_cents' => 0, 'lines' => []];
 
         return $snapshot;

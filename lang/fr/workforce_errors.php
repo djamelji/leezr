@@ -171,4 +171,7 @@ return [
     'batch_not_submitted' => 'Cette feuille n\'est plus en attente de validation.',
     'batch_own_timesheet' => 'Vous ne validez pas votre propre feuille de temps.',
     'batch_out_of_scope' => 'Feuille hors de votre périmètre de validation.',
+    // ADR-957.1
+    'payroll_references_not_validated' => 'Génération :what impossible : :count référence(s) réglementaire(s) utilisée(s) par le calcul ne sont pas encore validées juridiquement (:rules). Le calcul et le bulletin indicatif restent disponibles.',
+    'payroll_document' => ['official_payslips' => 'des bulletins officiels', 'dsn' => 'de la DSN'],
 ];

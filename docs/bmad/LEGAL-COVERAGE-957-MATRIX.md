@@ -47,3 +47,17 @@ Trois comportements existent dans le code quand une règle n'est pas validée :
 ## 4. Hors périmètre de ce livrable
 
 Aucune valeur modifiée, aucune règle validée, aucun accès PROD. Les dossiers de preuve (source officielle, date d'effet, valeur lue, écart) suivent, règle critique par règle critique, dans `LEGAL-REVIEW-954.md`.
+
+## 5. Mise à jour 957.1 (DEV)
+
+- **Paie (comportement C → corrigé sur DEV)** : `PayrollReferenceGate` — bulletin officiel et export DSN **refusés côté serveur** tant qu'une référence de marché réellement utilisée par le calcul (`rules_applied[].source_level = market_law`, plus plafond SS et assiette CSG) n'est pas validée ; message listant les références ; le calcul préparatoire porte `references_not_validated` ; aucune valeur zéro de substitution. Les bulletins brouillons/indicatifs restent possibles.
+- **Inventaire PROD à faire (lecture seule, GO propriétaire)** :
+  ```sql
+  -- bulletins officiels déjà produits
+  SELECT company_id, COUNT(*) n, MIN(created_at), MAX(created_at) FROM generated_documents
+  WHERE JSON_EXTRACT(metadata, '$.official') = true GROUP BY company_id;
+  -- DSN déjà exportées
+  SELECT company_id, COUNT(*) n, MIN(created_at), MAX(created_at) FROM workforce_dsn_declarations GROUP BY company_id;
+  ```
+  Aucune modification automatique de ces documents : leur traitement (information des clients, rectification) est une décision du propriétaire.
+- **Transport (E-2)** : le régime du personnel roulant TRM (temps de service, 12 h/jour, 56 h) n'est pas modélisé : les limites du planning sont celles du droit commun. Voir `LEGAL-EVIDENCE-957.md`.

@@ -66,6 +66,9 @@ class ExportPayrollDsnUseCase
             );
         }
 
+        // ADR-957.1 — a DSN rests only on legally VALIDATED Market references (better refuse than correct a filing)
+        \App\Core\Workforce\PayrollReferenceGate::assertOfficial($run, $calculations->values(), 'dsn');
+
         // Idempotency: check if declaration already exists for this run
         $existing = DsnDeclaration::withoutGlobalScopes()
             ->where('company_id', $run->company_id)

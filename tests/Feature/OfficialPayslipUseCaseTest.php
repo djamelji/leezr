@@ -153,6 +153,14 @@ class OfficialPayslipUseCaseTest extends TestCase
         // Seed payroll rules + official template
         $this->seed(\Database\Seeders\WorkforcePayrollRuleSeeder::class);
         $this->seed(\Database\Seeders\PayslipOfficialFrTemplateSeeder::class);
+        // ADR-957.1 — the official payslip needs legally VALIDATED payroll references : this fixture plays the reviewer
+        $this->validatePayrollReferences();
+    }
+
+    private function validatePayrollReferences(?string $only = null): void
+    {
+        \App\Core\Markets\MarketRuleSet::where('domain', 'workforce_payroll')->when($only, fn ($q) => $q->where('rule_key', $only))->get()
+            ->each(fn ($r) => $r->forceFill(['review_status' => \App\Core\Rules\RuleReviewStatus::VALIDATED, 'reviewed_value' => $r->value])->save());
     }
 
     protected function tearDown(): void
@@ -458,5 +466,48 @@ class OfficialPayslipUseCaseTest extends TestCase
         $this->expectExceptionMessage('no calculation');
 
         app(GenerateOfficialPayslipsUseCase::class)->execute($this->run, $this->user->id);
+    }
+
+    /** @test ADR-957.1 */
+    public function official_payslips_and_dsn_are_refused_while_a_used_reference_is_not_validated(): void
+    {
+        \App\Core\Markets\MarketRuleSet::where('rule_key', 'contribution_csg_deductible')->update(['review_status' => \App\Core\Rules\RuleReviewStatus::TO_REVIEW, 'reviewed_value' => null]);
+        $this->computeAndValidate();
+
+        $calc = PayrollCalculation::withoutGlobalScopes()->whereIn('payroll_line_id', $this->run->lines()->pluck('id'))->first();
+        $this->assertSame(['contribution_csg_deductible'], $calc->calculation_snapshot['references_not_validated'], 'the preparatory calculation says it');
+        $this->assertNotNull($calc->calculation_snapshot['result']['net_payable_cents'], 'still computed (indicative)');
+
+        try {
+            app(GenerateOfficialPayslipsUseCase::class)->execute($this->run, $this->user->id);
+            $this->fail('official payslip must be refused');
+        } catch (\DomainException $e) {
+            $this->assertStringContainsString('contribution_csg_deductible', $e->getMessage());
+        }
+        $this->assertSame(0, \App\Core\Documents\GeneratedDocument::withoutGlobalScopes()->count(), 'nothing official produced');
+
+        try {
+            app(\App\Modules\Workforce\UseCases\ExportPayrollDsnUseCase::class)->execute($this->run, $this->user->id);
+            $this->fail('DSN must be refused');
+        } catch (\DomainException $e) {
+            $this->assertStringContainsString('contribution_csg_deductible', $e->getMessage());
+        }
+
+        // once the reviewer validates it, the official payslip goes through — nothing to recompute
+        $this->validatePayrollReferences('contribution_csg_deductible');
+        $this->assertNotEmpty(app(GenerateOfficialPayslipsUseCase::class)->execute($this->run, $this->user->id));
+    }
+
+    /** @test ADR-957.1 */
+    public function a_market_rate_replaced_by_the_company_is_not_needed(): void
+    {
+        $calc = new PayrollCalculation(['calculation_snapshot' => ['rules_applied' => [
+            ['rule_key' => 'contribution_csg_deductible', 'source_level' => 'company_override'],
+            ['rule_key' => 'contribution_crds', 'source_level' => 'market_law'],
+        ]]]);
+        \App\Core\Markets\MarketRuleSet::where('rule_key', 'contribution_csg_deductible')->update(['review_status' => \App\Core\Rules\RuleReviewStatus::TO_REVIEW, 'reviewed_value' => null]);
+        $this->assertSame([], \App\Core\Workforce\PayrollReferenceGate::unvalidatedFor($calc, 'FR', \Carbon\Carbon::parse($this->run->period_end)));
+        \App\Core\Markets\MarketRuleSet::where('rule_key', 'contribution_crds')->update(['review_status' => \App\Core\Rules\RuleReviewStatus::TO_REVIEW, 'reviewed_value' => null]);
+        $this->assertSame(['contribution_crds'], \App\Core\Workforce\PayrollReferenceGate::unvalidatedFor($calc, 'FR', \Carbon\Carbon::parse($this->run->period_end)));
     }
 }

@@ -72,6 +72,9 @@ class GenerateOfficialPayslipsUseCase
             throw new \DomainException(__('workforce_errors.cannot_generate_official_payslips_calculation_s_have', ['p1' => $blockingCount]));
         }
 
+        // ADR-957.1 — an official (non-deletable) payslip rests only on legally VALIDATED Market references
+        \App\Core\Workforce\PayrollReferenceGate::assertOfficial($run, $lines->pluck('calculation'), 'official_payslips');
+
         // Guard 5: template must exist and be active
         DocumentTemplateResolver::resolve($run->company_id, self::TEMPLATE_CODE);
 

@@ -171,4 +171,7 @@ return [
     'batch_not_submitted' => 'This timesheet is no longer waiting for approval.',
     'batch_own_timesheet' => 'You do not approve your own timesheet.',
     'batch_out_of_scope' => 'Timesheet outside your approval perimeter.',
+    // ADR-957.1
+    'payroll_references_not_validated' => 'Cannot generate :what: :count regulatory reference(s) used by the calculation are not legally validated yet (:rules). The calculation and the indicative payslip remain available.',
+    'payroll_document' => ['official_payslips' => 'official payslips', 'dsn' => 'the DSN'],
 ];
