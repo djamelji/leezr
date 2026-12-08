@@ -88,11 +88,20 @@ class Shipment extends Model
         return $q->whereNull('assigned_employee_id')->whereNull('assigned_to_user_id');
     }
 
-    /** Assigned to this account : directly, or to the employee record of that account (in the shipment's company) */
+    /**
+     * ADR-956 — what this account may see as « mine ». The EMPLOYEE is the reference : when a shipment has one, only its
+     * CURRENT link to an account counts (same company) — the `assigned_to_user_id` mirror is a snapshot and never widens
+     * access (link removed or moved = access gone, assignment kept). The mirror is used only for legacy shipments
+     * assigned to a member without employee record.
+     */
     public function scopeForUser($q, int $userId)
     {
-        return $q->where(fn ($w) => $w->where('assigned_to_user_id', $userId)
-            ->orWhereIn('assigned_employee_id', \App\Core\Workforce\Employee::withoutGlobalScopes()->where('user_id', $userId)->select('id')));
+        return $q->where(fn ($w) => $w
+            ->where(fn ($legacy) => $legacy->whereNull('assigned_employee_id')->where('assigned_to_user_id', $userId))
+            ->orWhereExists(fn ($e) => $e->selectRaw('1')->from('workforce_employees')
+                ->whereColumn('workforce_employees.id', 'shipments.assigned_employee_id')
+                ->whereColumn('workforce_employees.company_id', 'shipments.company_id')
+                ->where('workforce_employees.user_id', $userId)));
     }
 
     /** Scheduled on the company's CURRENT day, in its zone (stored instants are UTC) */

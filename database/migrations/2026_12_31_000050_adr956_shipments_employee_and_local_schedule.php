@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Schema;
  * existing assignments linked to the employee of the assigned account when there is one. 2. `scheduled_at` becomes a
  * real instant (UTC) : it was stored AS TYPED (the company's wall clock) and read as UTC. Existing values are converted
  * from the company's zone (its Market's) to UTC ; `down()` converts them back. Reversible, no row deleted.
+ * Only values TYPED in the form are wall clock : the form sends minutes (seconds = 0). A value with seconds came from
+ * code (`now()`, seeders) and is already an instant → left untouched, in both directions (same rule, exact round trip).
+ * See docs/bmad/RUNBOOK-956-SCHEDULED-AT.md (read-only PROD audit, dry-run) before any PROD promotion.
  */
 return new class extends Migration
 {
@@ -45,6 +48,9 @@ return new class extends Migration
     {
         $zones = [];
         DB::table('shipments')->whereNotNull('scheduled_at')->orderBy('id')->each(function ($s) use (&$zones, $to) {
+            if (substr((string) $s->scheduled_at, 17, 2) !== '00') {
+                return; // not typed in the form : already an instant
+            }
             $zone = $zones[$s->company_id] ??= (DB::table('companies')->join('markets', 'markets.key', '=', 'companies.market_key')
                 ->where('companies.id', $s->company_id)->value('markets.timezone') ?: 'UTC');
             if ($zone === 'UTC') {

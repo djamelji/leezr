@@ -20,6 +20,10 @@ abstract class TestCase extends BaseTestCase
     protected function tearDown(): void
     {
         Model::reguard();
+        // ADR-956 — per-process static caches outlive the per-test database rollback : a test that changes a jobdomain
+        // (e.g. its default_modules) leaked into the next ones (order-dependent CreationParity failure, ADR-798).
+        \App\Core\Jobdomains\JobdomainPresetResolver::clearCache();
+        \App\Core\Modules\Setup\PendingModuleAccess::flush();
         parent::tearDown();
     }
 }

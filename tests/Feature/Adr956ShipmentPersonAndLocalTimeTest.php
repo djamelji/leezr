@@ -137,4 +137,61 @@ class Adr956ShipmentPersonAndLocalTimeTest extends TestCase
         $this->assertSame(1, Shipment::where('company_id', $this->c->id)->scheduledToday($this->c->id)->whereNull('notes')->where('scheduled_at', '2026-12-09 22:30:00')->count());
         Carbon::setTestNow();
     }
+
+    public function test_the_employee_link_is_the_access_reference_never_the_snapshot(): void
+    {
+        $u1 = User::factory()->create();
+        $u2 = User::factory()->create();
+        foreach ([$u1, $u2] as $u) {
+            $this->c->memberships()->create(['user_id' => $u->id, 'role' => 'user']);
+        }
+        $amina = $this->employee('Amina', $u1->id);
+        $s = $this->shipment();
+        $this->api('POST', "/shipments/{$s->id}/assign", ['employee_id' => $amina->id])->assertOk();
+        $mine = fn (User $u) => Shipment::where('company_id', $this->c->id)->forUser($u->id)->pluck('id')->all();
+        $this->assertSame([$s->id], $mine($u1));
+
+        // link moved to another account : the old one loses access, the assignment stays with the person
+        $amina->update(['user_id' => $u2->id]);
+        $this->assertSame([], $mine($u1), 'the snapshot never widens access');
+        $this->assertSame([$s->id], $mine($u2));
+        $this->assertSame($amina->id, $s->fresh()->assigned_employee_id);
+
+        // link removed (account revoked) : nobody sees it as « mine », it stays assigned (not counted unassigned)
+        $amina->update(['user_id' => null]);
+        $this->assertSame([], $mine($u2));
+        $this->assertSame(0, Shipment::where('company_id', $this->c->id)->unassigned()->count());
+        $this->assertNotContains($u1->id, \App\Modules\Logistics\Shipments\ShipmentsDrivingEvidence::holders($this->c->id));
+
+        // legacy : a member without employee record keeps its direct assignment
+        $legacy = $this->shipment(['assigned_to_user_id' => $u1->id]);
+        $this->assertSame([$legacy->id], $mine($u1));
+    }
+
+    public function test_an_employee_of_another_company_linked_to_the_same_account_reaches_nothing_here(): void
+    {
+        $u = User::factory()->create();
+        $other = $this->company('iso956');
+        $elsewhere = $this->employee('Ailleurs', $u->id, $other);
+        // a shipment of THIS company wrongly pointing at the other company's employee
+        $s = $this->shipment(['assigned_employee_id' => $elsewhere->id]);
+        $this->assertSame([], Shipment::where('company_id', $this->c->id)->forUser($u->id)->pluck('id')->all());
+        $this->assertNotNull($s->id);
+    }
+
+    public function test_the_migration_converts_wall_clock_to_utc_and_back(): void
+    {
+        $winter = $this->shipment(['scheduled_at' => '2026-12-09 09:00:00']);
+        $summer = $this->shipment(['scheduled_at' => '2026-07-09 09:00:00']);
+        $none = $this->shipment();
+        $instant = $this->shipment(['scheduled_at' => '2026-12-09 09:00:17']); // written by code (now()) : already UTC
+        $m = require database_path('migrations/2026_12_31_000050_adr956_shipments_employee_and_local_schedule.php');
+
+        $m->down(); // back to the legacy wall-clock storage
+        $this->assertSame(['2026-12-09 10:00:00', '2026-07-09 11:00:00', null], [$winter->fresh()->getRawOriginal('scheduled_at'), $summer->fresh()->getRawOriginal('scheduled_at'), $none->fresh()->getRawOriginal('scheduled_at')]);
+        $this->assertSame('2026-12-09 09:00:17', $instant->fresh()->getRawOriginal('scheduled_at'), 'an instant is never shifted');
+        $m->up();
+        $this->assertSame('2026-12-09 09:00:17', $instant->fresh()->getRawOriginal('scheduled_at'));
+        $this->assertSame(['2026-12-09 09:00:00', '2026-07-09 09:00:00', null], [$winter->fresh()->getRawOriginal('scheduled_at'), $summer->fresh()->getRawOriginal('scheduled_at'), $none->fresh()->getRawOriginal('scheduled_at')], 'round trip exact (winter +1, summer +2)');
+    }
 }
