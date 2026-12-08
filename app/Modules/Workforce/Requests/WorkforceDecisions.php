@@ -43,11 +43,22 @@ class WorkforceDecisions implements DecisionProvider
         if ($active('workforce_leave') && $can('workforce.leave_approve')) {
             $visible = $scope('leave');
             LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('status', LeaveRequest::STATUS_PENDING)
-                ->with('employee:id,first_name,last_name')->orderBy('created_at')->limit(100)->get()
+                ->with(['employee:id,first_name,last_name', 'leaveType'])->orderBy('created_at')->limit(100)->get()
                 ->filter(fn ($l) => $inScope($visible, (int) $l->employee_id))
-                ->each(function ($l) use (&$items, $name) {
+                ->each(function ($l) use (&$items, $name, $companyId, $visible) {
+                    // ADR-953.4 (P1-9) — what one needs to decide, on the row : the kind of leave, the days asked, the balance
+                    // left (a type that consumes a counter) and how many OTHER people of the reader's perimeter are already
+                    // off on those days (approved) — read from the existing ledger and requests, nothing recomputed
+                    $type = $l->leaveType;
+                    $balance = $type && $type->consumesBalance() ? (int) \App\Core\Workforce\Services\LeaveLedger::computeBalance($companyId, (int) $l->employee_id, (int) $type->id)['available'] : null;
+                    $overlap = LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('status', LeaveRequest::STATUS_APPROVED)
+                        ->where('employee_id', '!=', $l->employee_id)->when($visible !== null, fn ($q) => $q->whereIn('employee_id', $visible ?: [-1]))
+                        ->whereDate('date_from', '<=', $l->date_to)->whereDate('date_to', '>=', $l->date_from)->distinct()->count('employee_id');
                     $items[] = ['type' => 'leave', 'id' => $l->id, 'employee' => ['id' => $l->employee_id, 'name' => $name($l->employee)],
-                        'summary' => ['start' => optional($l->date_from)->toDateString(), 'end' => optional($l->date_to)->toDateString()], 'since' => $l->created_at?->toIso8601String(),
+                        'summary' => ['start' => optional($l->date_from)->toDateString(), 'end' => optional($l->date_to)->toDateString(),
+                            'leave_type' => $type?->name, 'days' => $l->days_count_hundredths !== null ? $l->days_count_hundredths / 100 : null,
+                            'available' => $balance !== null ? $balance / 100 : null, 'short' => $balance !== null && $l->days_count_hundredths !== null && $balance < (int) $l->days_count_hundredths,
+                            'others_off' => $overlap], 'since' => $l->created_at?->toIso8601String(),
                         'actions' => [['key' => 'approve', 'method' => 'POST', 'url' => "/workforce/leaves/{$l->id}/approve"], ['key' => 'reject', 'method' => 'POST', 'url' => "/workforce/leaves/{$l->id}/reject", 'reason_field' => 'review_note', 'reason_required' => false]]];
                 });
         }

@@ -14780,7 +14780,12 @@
     "absencePolicy": "« {type} » : politique non confirmée — aucun justificatif exigé ni prolongation possible tant qu'elle ne l'est pas",
     "conventionChange": "Votre convention collective change à partir du {date} : votre décision est nécessaire",
     "conventionIncompatible": "Un de vos réglages n'est plus conforme à votre convention depuis le {date}",
-    "payrollHoursToDecide": "Paie {period} : {n} salarié(s) avec des heures sans taux validé — à décider avant l'export"
+    "payrollHoursToDecide": "Paie {period} : {n} salarié(s) avec des heures sans taux validé — à décider avant l'export",
+    "leaveDays": "{n} j demandé(s)",
+    "leaveBalance": "solde {n} j",
+    "leaveShort": "solde insuffisant : {n} j",
+    "leaveOthersOff": "{n} autre absent sur la période | {n} autres absents sur la période",
+    "leaveTyped": "{type} du {from} au {to}"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",

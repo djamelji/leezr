@@ -9,7 +9,14 @@ export function describeRequest(i, t, locale) {
   const loc = displayLocale(typeof locale === 'string' ? locale : locale?.value)
   const fmt = d => (d ? new Date(d).toLocaleDateString(loc, { day: 'numeric', month: 'short' }) : '')
   const s = i.summary || {}
-  if (i.type === 'leave') return t('requests.leave', { from: fmt(s.start), to: fmt(s.end) })
+  if (i.type === 'leave') { // ADR-953.4 — type, days, balance and who else is off : enough to decide on the row
+    const parts = [s.leave_type ? t('requests.leaveTyped', { type: s.leave_type, from: fmt(s.start), to: fmt(s.end) }) : t('requests.leave', { from: fmt(s.start), to: fmt(s.end) })]
+    if (s.days != null) parts.push(t('requests.leaveDays', { n: s.days }))
+    if (s.available != null) parts.push(t(s.short ? 'requests.leaveShort' : 'requests.leaveBalance', { n: s.available }))
+    if (s.others_off) parts.push(t('requests.leaveOthersOff', { n: s.others_off }, s.others_off))
+
+    return parts.join(' · ')
+  }
   if (i.type === 'timesheet') return t('requests.timesheet', { from: fmt(s.start), to: fmt(s.end) })
   if (i.type === 'shift_swap') return t(s.kind === 'give' ? 'requests.give' : 'requests.swap', { with: s.with, day: fmt(s.date), from: s.start, to: s.end })
   // ADR-904 — a presence incident : nature, day, planned times (wall clock of the workplace, as served)

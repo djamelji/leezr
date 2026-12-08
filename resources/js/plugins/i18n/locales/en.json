@@ -14759,7 +14759,12 @@
     "absencePolicy": "« {type} »: policy not confirmed — no supporting document required and no extension possible until it is",
     "conventionChange": "Your collective agreement changes from {date}: your decision is needed",
     "conventionIncompatible": "One of your settings no longer complies with your agreement since {date}",
-    "payrollHoursToDecide": "Payroll {period}: {n} employee(s) with hours without a validated rate — to decide before export"
+    "payrollHoursToDecide": "Payroll {period}: {n} employee(s) with hours without a validated rate — to decide before export",
+    "leaveDays": "{n} d requested",
+    "leaveBalance": "balance {n} d",
+    "leaveShort": "insufficient balance: {n} d",
+    "leaveOthersOff": "{n} other person off then | {n} other people off then",
+    "leaveTyped": "{type} from {from} to {to}"
   },
   "swaps": {
     "title": "Give away or swap this shift",

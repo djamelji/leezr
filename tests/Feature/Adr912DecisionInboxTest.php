@@ -136,4 +136,19 @@ class Adr912DecisionInboxTest extends TestCase
         $this->assertSame(4, $owner['count'], 'the whole company (4 people without an active contract)');
         $this->assertSame(2, $mgr['count'], 'the manager and his report only');
     }
+
+    /** ADR-953.4 (P1-9) — a leave row carries what one needs to decide : kind, days, balance (short or not), others off */
+    public function test_a_leave_row_says_kind_days_balance_and_who_else_is_off(): void
+    {
+        $type = LeaveType::where('company_id', $this->c->id)->where('code', 'CP')->first();
+        $type->forceFill(['accrual_mode' => LeaveType::ACCRUAL_MONTHLY, 'name' => 'Congés payés'])->save();
+        $omar = \App\Core\Workforce\Employee::where('company_id', $this->c->id)->where('first_name', 'Omar')->first();
+        $wanda = \App\Core\Workforce\Employee::where('company_id', $this->c->id)->where('first_name', 'Wanda')->first();
+        LeaveRequest::create(['company_id' => $this->c->id, 'employee_id' => $wanda->id, 'status' => LeaveRequest::STATUS_APPROVED,
+            'date_from' => '2026-12-08', 'date_to' => '2026-12-10', 'leave_type_id' => $type->id, 'days_count_hundredths' => 300]);
+
+        $row = collect($this->read($this->owner, '/api/decisions')->json('items'))->first(fn ($i) => $i['type'] === 'leave' && $i['employee']['id'] === $omar->id);
+        $this->assertSame(['Congés payés', 2, 0, true, 1], [$row['summary']['leave_type'], $row['summary']['days'], $row['summary']['available'], $row['summary']['short'], $row['summary']['others_off']],
+            'Omar asks 2 days with no balance ; Wanda is already off on the 8th');
+    }
 }
