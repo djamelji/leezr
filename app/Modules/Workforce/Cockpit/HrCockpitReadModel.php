@@ -78,7 +78,13 @@ final class HrCockpitReadModel
         $shifts = $scope(Shift::query()->where('company_id', $companyId)->where('status', Shift::STATUS_PUBLISHED)->whereDate('date', $today))
             ->orderBy('start_at')->get(['id', 'employee_id', 'start_at', 'end_at', 'timezone', 'lock_version']);
         $punchedToday = $scope(TimeEntry::query()->where('company_id', $companyId)->whereDate('date', $today))->pluck('employee_id')->unique()->all();
-        $onLeave = $leaves->pluck('employee_id')->all();
+        // ADR-953.1 (A) — an hours-only leave on THIS day (start on its first day, end on its last day) is a PARTIAL
+        // absence : the person is still expected around it, so she is never counted « absent » for the day (she would be
+        // counted present AND absent). A partial leave that covers the whole shift still reads « absent » through the
+        // presence engine (state on_leave). The categories never overlap.
+        [$partialLeaves, $fullLeaves] = $leaves->partition(fn ($l) => ($l->start_time !== null && $l->date_from?->toDateString() === $today)
+            || ($l->end_time !== null && $l->date_to?->toDateString() === $today));
+        $onLeave = $fullLeaves->pluck('employee_id')->all();
         // P0 présence — states and lateness come from THE canonical reading (PresenceEvaluator) : effective tolerance of
         // each employee, instants compared in the shift's zone, never « done » without a punch.
         $presence = \App\Modules\Workforce\Presence\PresenceEvaluator::day($companyId, $today, $visible === null ? null : array_map('intval', $visible));
@@ -148,7 +154,11 @@ final class HrCockpitReadModel
             'scope' => $all ? 'company' : 'team',
             'headcount' => $employees->count(),
             'present' => $present->map(fn ($t) => $person($t->employee_id, ['since' => $t->clock_in?->toIso8601String(), 'on_break' => $t->status === TimeEntry::STATUS_ON_BREAK, 'source' => $t->source]))->values(),
-            'absent' => $leaves->map(fn ($l) => $person($l->employee_id, ['type' => $l->leaveType?->name ?? $l->leaveType?->code, 'until' => $l->date_to?->toDateString()]))->values(),
+            'absent' => $fullLeaves->map(fn ($l) => $person($l->employee_id, ['type' => $l->leaveType?->name ?? $l->leaveType?->code, 'until' => $l->date_to?->toDateString()]))->values(),
+            'partial_absent' => $partialLeaves->map(fn ($l) => $person($l->employee_id, ['type' => $l->leaveType?->name ?? $l->leaveType?->code,
+                'from' => $l->date_from?->toDateString() === $today && $l->start_time ? substr((string) $l->start_time, 0, 5) : null,
+                'to' => $l->date_to?->toDateString() === $today && $l->end_time ? substr((string) $l->end_time, 0, 5) : null,
+                'present' => $present->contains('employee_id', $l->employee_id)]))->values(),
             'late' => $late->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'minutes' => (int) ($shiftState[$s->id]['minutes_late'] ?? 0)]))->values(),
             'presumed_absence' => $presumed->map(fn ($s) => $person($s->employee_id, ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'end' => $wall($s->end_at)]))->values(),
             // P0 présence — one state per person (server-side, the client never recomputes a state from the clock)

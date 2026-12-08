@@ -9,6 +9,7 @@ import AppSectionNavigation from '@/core/components/AppSectionNavigation.vue'
 import AppResponsiveDataView from '@/core/components/AppResponsiveDataView.vue'
 import AppAdaptiveDialog from '@/core/components/AppAdaptiveDialog.vue'
 import TimeCockpit from './_TimeCockpit.vue'
+import { wallOf } from '@/utils/datetime'
 import TimesheetBatchApprove from './_TimesheetBatchApprove.vue' // ADR-912 (U4)
 import TimeSpaceHeader from '@/components/workforce/TimeSpaceHeader.vue'
 import { formatMinutes } from '@/utils/workUnits'
@@ -202,13 +203,15 @@ const correctionData = ref({
   reason: '',
 })
 
-const toLocalInput = v => (v ? String(v).slice(0, 16) : '')
+// ADR-953.1 (A) — the field shows the WORKPLACE wall clock of the punch ; the server reads a time without offset in
+// that same zone (never as UTC).
+const toLocalInput = (v, tz) => (v ? wallOf(v, tz).slice(0, 16) : '')
 
 const openCorrection = entry => {
   correctionEntry.value = entry
   correctionData.value = {
-    clockIn: toLocalInput(entry.clock_in),
-    clockOut: toLocalInput(entry.clock_out),
+    clockIn: toLocalInput(entry.clock_in, entry.timezone),
+    clockOut: toLocalInput(entry.clock_out, entry.timezone),
     reason: '',
   }
   isCorrectionOpen.value = true

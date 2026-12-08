@@ -40,11 +40,15 @@ const TONE = { late: 'warning', presumed_absence: 'error', anomaly: 'error', awa
 const tone = s => TONE[s] || 'secondary'
 
 // P1-4 — an older punch to correct stays visible beside today's state (it no longer replaces it)
-const detail = r => baseDetail(r) + (r.shifts.some(s => s.replaced) ? ` · ${t('hrCockpitV2.detail.replaced')}` : '') + (r.anomaly && r.state !== 'anomaly'
+const partialTxt = p => t('hrCockpitV2.detail.partialAbsence', { type: p.type || '', from: p.from || '…', to: p.to || '…' })
+
+const detail = r => baseDetail(r) + (r.partial && r.state !== 'absent' ? ` · ${partialTxt(r.partial)}` : '') + (r.shifts.some(s => s.replaced) ? ` · ${t('hrCockpitV2.detail.replaced')}` : '') + (r.anomaly && r.state !== 'anomaly'
   ? ` · ${t(`hrCockpitV2.detail.anomaly.${r.anomaly.kind}`, { since: `${dayShort(r.anomaly.since)} ${at(r.anomaly.since)}` })}` : '')
 
 const baseDetail = r => {
-  if (r.state === 'absent') return t('hrCockpitV2.detail.absent', { type: r.absent.type || '', until: dayShort(r.absent.until) })
+  if (r.state === 'absent' && !r.absent && r.partial) return partialTxt(r.partial) // a partial leave covering the whole shift
+
+  if (r.state === 'absent') return t('hrCockpitV2.detail.absent', { type: r.absent?.type || '', until: dayShort(r.absent?.until) })
   if (r.state === 'late') return t('hrCockpitV2.detail.late', { min: r.late.minutes, start: hm(r.late.start) })
   if (r.state === 'presumed_absence') return t('hrCockpitV2.detail.presumed_absence', { start: hm(r.presumed?.start || r.shifts[0]?.start), end: hm(r.presumed?.end || r.shifts[0]?.end) })
   if (r.state === 'awaiting') return t('hrCockpitV2.detail.awaiting', { start: hm(r.shifts[0]?.start) })

@@ -30,7 +30,7 @@ const items = computed(() => {
     { key: 'expected', icon: 'tabler-calendar-user', tone: 'primary', toneValue: false, label: t('hrCockpitV2.kpi.expected'), value: d.expected ?? 0, sub: t('hrCockpitV2.kpi.of', { n: d.headcount }) },
     { key: 'present', icon: 'tabler-player-play', tone: 'success', toneValue: false, label: t('hrCockpitV2.kpi.present'), value: (d.present || []).length },
     { key: 'late', icon: 'tabler-clock-exclamation', tone: late ? 'warning' : 'muted', label: t('hrCockpitV2.kpi.late'), value: late },
-    { key: 'absent', icon: 'tabler-beach', tone: 'info', toneValue: false, label: t('hrCockpitV2.kpi.absent'), value: (d.absent || []).length },
+    { key: 'absent', icon: 'tabler-beach', tone: 'info', toneValue: false, label: t('hrCockpitV2.kpi.absent'), value: (d.absent || []).length, sub: (d.partial_absent || []).length ? t('hrCockpitV2.kpi.partial', { n: d.partial_absent.length }, d.partial_absent.length) : undefined },
     { key: 'anomalies', icon: 'tabler-alert-triangle', tone: anomalies ? 'error' : 'muted', label: t('hrCockpitV2.kpi.anomalies'), value: anomalies },
   ].map(k => ({ ...k, dataTest: `home-team-${k.key}` }))
 })

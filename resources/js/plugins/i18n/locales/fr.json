@@ -15501,7 +15501,8 @@
       "absent": "Absents",
       "anomalies": "Pointages à corriger",
       "inbox": "À décider",
-      "presumed_absence": "Absence présumée"
+      "presumed_absence": "Absence présumée",
+      "partial": "+ {n} absence partielle | + {n} absences partielles"
     },
     "state": {
       "late": "En retard",
@@ -15519,6 +15520,7 @@
     },
     "detail": {
       "absent": "{type} jusqu'au {until}",
+      "partialAbsence": "{type} {from}–{to}",
       "late": "{min} min de retard · prévu à {start}",
       "present": "au travail depuis {since}",
       "break": "en pause · arrivé à {since}",

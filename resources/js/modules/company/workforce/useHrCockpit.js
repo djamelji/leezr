@@ -73,7 +73,7 @@ export function useHrCockpit() {
     if (!d) return []
     const byId = new Map()
     const row = (p) => {
-      if (!byId.has(p.employee_id)) byId.set(p.employee_id, { employee_id: p.employee_id, name: p.name, shifts: [], present: null, late: null, absent: null, anomaly: null, anomalies: [] })
+      if (!byId.has(p.employee_id)) byId.set(p.employee_id, { employee_id: p.employee_id, name: p.name, shifts: [], present: null, late: null, absent: null, partial: null, anomaly: null, anomalies: [] })
 
       return byId.get(p.employee_id)
     }
@@ -81,6 +81,7 @@ export function useHrCockpit() {
     for (const p of d.present || []) row(p).present = p
     for (const l of d.late || []) row(l).late = l
     for (const a of d.absent || []) row(a).absent = a
+    for (const a of d.partial_absent || []) row(a).partial = a // ADR-953.1 — hours-only leave : never « absent » for the day
     for (const a of d.presumed_absence || []) row(a).presumed = a
     for (const a of d.anomalies || []) { const r = row(a); r.anomalies.push(a); if (!r.anomaly || String(a.since) < String(r.anomaly.since)) r.anomaly = a } // oldest first
     // P0 présence — the STATE is the server's (PresenceEvaluator : effective tolerance, shift zone, never « done »

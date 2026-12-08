@@ -15480,7 +15480,8 @@
       "absent": "Absent",
       "anomalies": "Punches to correct",
       "inbox": "To decide",
-      "presumed_absence": "Presumed absence"
+      "presumed_absence": "Presumed absence",
+      "partial": "+ {n} partial absence | + {n} partial absences"
     },
     "state": {
       "late": "Late",
@@ -15498,6 +15499,7 @@
     },
     "detail": {
       "absent": "{type} until {until}",
+      "partialAbsence": "{type} {from}–{to}",
       "late": "{min} min late · due at {start}",
       "present": "at work since {since}",
       "break": "on break · arrived at {since}",

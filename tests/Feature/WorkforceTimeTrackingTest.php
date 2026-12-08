@@ -114,8 +114,9 @@ class WorkforceTimeTrackingTest extends TestCase
             'clock_out' => '2026-05-19 18:00:00',
         ]);
 
-        $this->assertEquals('09:00', $updated->clock_in->format('H:i'));
-        $this->assertEquals('18:00', $updated->clock_out->format('H:i'));
+        // ADR-953.1 — a time without offset is the workplace wall clock (Paris, summer : UTC+2)
+        $this->assertEquals('09:00', $updated->clock_in->copy()->setTimezone('Europe/Paris')->format('H:i'));
+        $this->assertEquals('18:00', $updated->clock_out->copy()->setTimezone('Europe/Paris')->format('H:i'));
         $this->assertEquals(540, $updated->total_worked_minutes);
     }
 
@@ -327,7 +328,7 @@ class WorkforceTimeTrackingTest extends TestCase
 
         $response->assertOk();
         $this->completedEntry->refresh();
-        $this->assertEquals('09:30', $this->completedEntry->clock_in->format('H:i'));
+        $this->assertEquals('09:30', $this->completedEntry->clock_in->copy()->setTimezone('Europe/Paris')->format('H:i')); // ADR-953.1 — workplace wall clock
     }
 
     public function test_delete_endpoint(): void

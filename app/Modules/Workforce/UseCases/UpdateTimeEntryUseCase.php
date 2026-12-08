@@ -21,7 +21,11 @@ class UpdateTimeEntryUseCase
         if (! $closing && ! in_array($entry->status, [TimeEntry::STATUS_COMPLETED, TimeEntry::STATUS_IDLE], true)) {
             throw new \DomainException(__('time.entry_not_correctable'));
         }
-        if ($closing && Carbon::parse($data['clock_out'])->isFuture()) {
+        // ADR-953.1 (A) — a time WITHOUT offset is the wall clock of the person's workplace (same rule as the manual entry,
+        // RecordManualTimeEntryUseCase) : « 15:00 » typed in Paris is 14:00 UTC in winter, 13:00 UTC in summer — never 15:00 UTC.
+        $zone = \App\Core\Workforce\ShiftTime::employeeZone((int) $entry->company_id, (int) $entry->employee_id);
+        $instant = fn (string $v) => (preg_match('/(Z|[+-]\d{2}:?\d{2})$/', trim($v)) ? Carbon::parse($v) : Carbon::parse($v, $zone))->utc();
+        if ($closing && $instant($data['clock_out'])->isFuture()) {
             throw new \DomainException(__('time.clock_out_in_future'));
         }
 
@@ -39,11 +43,11 @@ class UpdateTimeEntryUseCase
         }
 
         if (isset($data['clock_in'])) {
-            $entry->clock_in = Carbon::parse($data['clock_in'])->utc(); // ADR-896 : punches are UTC instants (ADR-893)
+            $entry->clock_in = $instant($data['clock_in']); // ADR-896 : punches are UTC instants (ADR-893)
         }
 
         if (isset($data['clock_out'])) {
-            $entry->clock_out = Carbon::parse($data['clock_out'])->utc();
+            $entry->clock_out = $instant($data['clock_out']);
         }
 
         // Validate clock_in < clock_out

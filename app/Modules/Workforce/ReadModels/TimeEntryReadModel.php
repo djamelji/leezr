@@ -70,9 +70,13 @@ class TimeEntryReadModel
             ->paginate($perPage);
 
         // Format clock times in each entry
-        $paginator->getCollection()->transform(function (TimeEntry $entry) {
-            $entry->setAttribute('clock_in_formatted', $entry->clock_in?->format('H:i'));
-            $entry->setAttribute('clock_out_formatted', $entry->clock_out?->format('H:i'));
+        // ADR-953.1 (A) — punches are UTC instants : they are SHOWN in the person's workplace zone (never raw UTC)
+        $zones = [];
+        $paginator->getCollection()->transform(function (TimeEntry $entry) use (&$zones) {
+            $tz = $zones[$entry->employee_id] ??= \App\Core\Workforce\ShiftTime::employeeZone((int) $entry->company_id, (int) $entry->employee_id);
+            $entry->setAttribute('timezone', $tz);
+            $entry->setAttribute('clock_in_formatted', $entry->clock_in?->copy()->setTimezone($tz)->format('H:i'));
+            $entry->setAttribute('clock_out_formatted', $entry->clock_out?->copy()->setTimezone($tz)->format('H:i'));
             $entry->setAttribute('break_count', $entry->breaks->count());
             $entry->setAttribute('total_break_display', self::formatMinutes($entry->total_break_minutes));
             $entry->setAttribute('total_worked_display', self::formatMinutes($entry->total_worked_minutes));
@@ -179,8 +183,8 @@ class TimeEntryReadModel
             ->map(fn (TimeEntry $e) => [
                 'employee_id' => $e->employee_id,
                 'employee_name' => $e->employee?->full_name,
-                'clock_in' => $e->clock_in?->format('H:i'),
-                'clock_out' => $e->clock_out?->format('H:i'),
+                'clock_in' => $e->clock_in?->copy()->setTimezone($tz = \App\Core\Workforce\ShiftTime::employeeZone($companyId, (int) $e->employee_id))->format('H:i'),
+                'clock_out' => $e->clock_out?->copy()->setTimezone($tz)->format('H:i'),
                 'worked_minutes' => $e->total_worked_minutes,
                 'break_minutes' => $e->total_break_minutes,
             ]);
