@@ -179,8 +179,17 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
               v-for="(w, k) in preview.work"
               :key="k"
             >
-              {{ t('register.intelligent.work.' + k, { v: w.value ?? '—', u: WORK[k] }) }} — {{ t('register.intelligent.from.' + w.from) }}<span
-                v-if="!w.verified"
+              <!-- ADR-959 : a value the convention restates for a precise population (road crew, category…) is NOT applied until
+                   the population is specified — never announced as the company's value -->
+              <span
+                v-if="w.flagged"
+                class="text-warning"
+                data-test="register-work-to-decide"
+              >{{ t('register.intelligent.toDecideLine', { label: t('register.intelligent.workLabel.' + k) }) }}</span>
+              <template v-else>
+                {{ t('register.intelligent.work.' + k, { v: w.value ?? '—', u: WORK[k] }) }} — {{ t('register.intelligent.from.' + w.from) }}
+              </template><span
+                v-if="!w.verified && !w.flagged"
                 class="text-warning"
                 data-test="register-work-unverified"
               > · {{ t('register.intelligent.unverified') }}</span>

@@ -5810,7 +5810,13 @@
       "conventionBestFit": "Best match with your activity — to be confirmed",
       "summaryConventionProposed": "proposed by Leezr, to confirm from your Home",
       "summaryConventionConfirmed": "chosen by you",
-      "summaryConventionNone": "Not chosen yet: the country rules apply, you can choose it from your Home."
+      "summaryConventionNone": "Not chosen yet: the country rules apply, you can choose it from your Home.",
+      "toDecideLine": "{label}: to specify — your agreement sets a rule for a precise population (road crew, category…). Nothing is applied until it is specified.",
+      "workLabel": {
+        "daily_rest_min_hours": "Daily rest",
+        "weekly_hours_max": "Maximum weekly hours",
+        "min_duration_minutes": "Minimum break"
+      }
     },
     "addonSeatPricing": "Free up to {n} employees, then {price} per employee per month"
   },

@@ -5810,7 +5810,13 @@
       "conventionBestFit": "Meilleure correspondance avec votre activité — à confirmer",
       "summaryConventionProposed": "proposée par Leezr, à confirmer depuis votre accueil",
       "summaryConventionConfirmed": "choisie par vous",
-      "summaryConventionNone": "Pas encore choisie : les règles du pays s'appliquent, vous pourrez la choisir depuis votre accueil."
+      "summaryConventionNone": "Pas encore choisie : les règles du pays s'appliquent, vous pourrez la choisir depuis votre accueil.",
+      "toDecideLine": "{label} : à préciser — votre convention prévoit une règle pour une population précise (personnel roulant, catégorie…). Rien n’est appliqué tant que ce n’est pas précisé.",
+      "workLabel": {
+        "daily_rest_min_hours": "Repos quotidien",
+        "weekly_hours_max": "Durée hebdomadaire maximale",
+        "min_duration_minutes": "Pause minimale"
+      }
     },
     "addonSeatPricing": "Gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois"
   },

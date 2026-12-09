@@ -421,7 +421,9 @@ async function runLookup() {
     // ADR-950.2 (G) : the SIRET typed in the search box is the company's SIRET — never typed twice, registry or not
     if (digits && companyFieldCodes.value.has('siret') && !dynamicFieldValues.value.siret)
       dynamicFieldValues.value = { ...dynamicFieldValues.value, siret: digits }
-    lookup.value = await $api('/register/lookup', { method: 'POST', body: { jobdomain_key: selectedJobdomain.value, market_key: selectedMarket.value, siret: digits || undefined } })
+    lookup.value = await $api('/register/lookup', { method: 'POST', body: { jobdomain_key: selectedJobdomain.value, market_key: selectedMarket.value, siret: digits || undefined,
+      // ADR-959 : the activity code typed by hand refines the convention like the one the registry returns
+      activity_code: (dynamicFieldValues.value.naf_code || '').trim() || undefined } })
     const id = lookup.value?.identity
     if (id) {
       if (!form.value.company_name) form.value.company_name = id.name || ''
