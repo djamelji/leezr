@@ -32951,3 +32951,16 @@ Each anomaly carries its reason, the references involved and what to check. Show
 **Recipe.** `tests/e2e/ui962-h5-1.spec.js` 4/4 — super admin desktop + phone (scope switch, company list without log tab, company page → journal filtered on the company, filter removed), menu (Accès in Système), Platform operator with `view_companies` only (temporary account, removed and verified) : activity kept, no journal link, `/api/platform/audit/companies` 403. `audit842-m82` (access/logs) unaffected (default scope = platform). PHP suite : 5 552 passed — the earlier ADR-772 failure did not reproduce in a sequential full run (it had run concurrently with another suite on the same test DB : shared storage, not a regression).
 
 **Next in H5.1** : P-011 (1 407 lines) split by moving the existing `_Company*` parts, invoices pointing to P-007 (with H5.4 for the billing tab), P-036/P-012 checked at target.
+
+### ADR-962.37 — Lot H5.1 (P-010) : the companies list works as it says ; list footers translated (2026-12-09)
+
+**Context (defect found during the H5.1 recipe, screenshot).** On Platform › Entreprises, « Afficher 10 » displayed 20 rows, the footer read « Showing 1 to 10 of 36 entries » (English, false) ; changing page never reloaded (no watcher) — **an operator could not reach the companies beyond the first 20** ; the size selector and the column sort were sent nowhere (server fixed at 20) ; an empty « Slug » column (slug already under the name) pushed the last columns off screen ; status labels raw English.
+
+**Decision (no right, no data, no financial field changed ; `view_companies` as before).**
+1. Server `GET /platform/companies` accepts `per_page` bounded 10–100 (default 20 unchanged) and `sort` / `order` on a whitelist (`name`, `status`, `memberships_count`, `last_activity_at`, `open_tickets_count`, `created_at`) — anything else ignored (default order).
+2. Client : page, size and sort reload the list ; sizes 10 / 20 / 50 / 100 (the unbounded « Tout » removed) ; health not sortable (computed per page) ; « Slug » column removed ; statuses translated.
+3. `utils/paginationMeta.js` (not `@core`) is translated (`common.paginationMeta`) : every paginated list footer reads « 1 à 10 sur 36 ».
+
+**Known limit, documented, not changed** : the health filter applies after pagination (health is computed per company) — the count it shows is the page's. To be arbitrated with H5.3 (supervision) if a server-side health is wanted.
+
+**Tests.** `Adr962H51CompaniesListTest` (size honoured and bounded, sort whitelisted, injection attempt ignored) ; `ui962-h5-1` + « P-010 » (10 rows, « 1 à 10 sur N », page 2 reloads → « 11 à 20 »).

@@ -80,3 +80,22 @@ test('operator without view_audit_logs : company activity kept, no journal link,
 
   expect(status).toBe(403)
 })
+
+test('P-010 : the list shows the chosen size, reloads on page change, speaks French', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page)
+  await page.goto('/platform/companies', { waitUntil: 'load' })
+  const rows = page.locator('.v-data-table tbody tr')
+
+  await page.setViewportSize({ width: 1440, height: 1400 })
+
+  await expect(rows).toHaveCount(10, { timeout: 20000 })
+  await expect(page.getByText(/^1 à 10 sur \d+$/)).toBeVisible()
+  await expect(page.locator('.v-data-table thead').getByText(/^Slug$/i)).toHaveCount(0)
+  const first = await rows.first().locator('td').nth(1).innerText()
+
+  await page.locator('.v-pagination__item button').filter({ hasText: /^\s*2\s*$/ }).first().click()
+  await expect(page.getByText(/^11 à 20 sur \d+$/)).toBeVisible({ timeout: 15000 })
+  await expect(rows.first().locator('td').nth(1)).not.toHaveText(first)
+  await shot(page, '4-companies-page-2')
+})

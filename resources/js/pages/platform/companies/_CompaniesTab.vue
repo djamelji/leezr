@@ -43,9 +43,12 @@ const updateOptions = options => {
   orderBy.value = options.sortBy[0]?.order
 }
 
+// ADR-962.37 — company states in the operator's language (were raw English / raw keys)
+const statusLabel = status => (status === 'active' ? t('companies.statusActive') : status === 'suspended' ? t('companies.suspended') : status)
+
 const statusOptions = [
-  { title: 'Active', value: 'active' },
-  { title: 'Suspended', value: 'suspended' },
+  { title: t('companies.statusActive'), value: 'active' },
+  { title: t('companies.suspended'), value: 'suspended' },
 ]
 
 const healthOptions = [
@@ -69,10 +72,12 @@ const filters = computed(() => {
   return f
 })
 
+const listOptions = () => ({ per_page: itemsPerPage.value, ...(sortBy.value ? { sort: sortBy.value, order: orderBy.value || 'asc' } : {}) })
+
 const fetchWithFilters = async (p = 1) => {
   isLoading.value = true
   try {
-    await companiesStore.fetchCompanies(p, filters.value)
+    await companiesStore.fetchCompanies(p, filters.value, listOptions())
   }
   finally {
     isLoading.value = false
@@ -86,6 +91,15 @@ watch(searchQuery, () => {
     page.value = 1
     fetchWithFilters()
   }, 400)
+})
+
+// ADR-962.37 — changing page, size or sort reloads (none of them did)
+watch(page, p => fetchWithFilters(p))
+watch([itemsPerPage, sortBy, orderBy], () => {
+  if (page.value !== 1)
+    page.value = 1 // the page watcher reloads
+  else
+    fetchWithFilters(1)
 })
 
 watch([statusFilter, planFilter, healthFilter], () => {
@@ -107,7 +121,7 @@ const toggleSegment = segment => {
 onMounted(async () => {
   try {
     await Promise.all([
-      companiesStore.fetchCompanies(1),
+      companiesStore.fetchCompanies(1, {}, listOptions()),
 
       // ADR-841 — the plan catalogue (GET /plans) needs manage_plans : no avoidable 403, names fall back to the key
       platformAuth.hasPermission('manage_plans') ? companiesStore.fetchPlans().catch(() => null) : null,
@@ -121,8 +135,7 @@ onMounted(async () => {
 // Preset pattern: headers — enriched with health, MRR, activity, tickets
 const headers = computed(() => [
   { title: t('common.name'), key: 'name' },
-  { title: t('common.slug'), key: 'slug' },
-  { title: t('companies.health'), key: 'health_score', align: 'center', width: '130px' },
+  { title: t('companies.health'), key: 'health_score', align: 'center', width: '130px', sortable: false }, // computed per page : not sortable server-side
   ...(canSeeFinance.value ? [{ title: t('companies.mrr'), key: 'mrr', align: 'end', width: '130px', sortable: false }] : []),
   { title: t('common.status'), key: 'status', align: 'center', width: '120px' },
   { title: t('Plan'), key: 'plan_key', align: 'center', width: '160px', sortable: false },
@@ -339,7 +352,6 @@ const segmentChips = computed(() => [
               { value: 25, title: '25' },
               { value: 50, title: '50' },
               { value: 100, title: '100' },
-              { value: -1, title: t('common.all') },
             ]"
             style="inline-size: 5.5rem;"
             @update:model-value="itemsPerPage = parseInt($event, 10)"
@@ -401,7 +413,7 @@ const segmentChips = computed(() => [
           { value: 10, title: '10' },
           { value: 20, title: '20' },
           { value: 50, title: '50' },
-          { value: -1, title: '$vuetify.dataFooter.itemsPerPageAll' },
+          { value: 100, title: '100' },
         ]"
         :items="companiesStore.companies"
         :items-length="totalCompanies"
@@ -437,8 +449,6 @@ const segmentChips = computed(() => [
           </div>
         </template>
 
-        <!-- Hide slug column in favor of Name sub-text -->
-        <template #item.slug />
 
         <!-- Health Score column (chip badge) -->
         <template #item.health_score="{ item }">
@@ -474,9 +484,8 @@ const segmentChips = computed(() => [
             :color="resolveStatusVariant(item.status)"
             size="small"
             label
-            class="text-capitalize"
           >
-            {{ item.status }}
+            {{ statusLabel(item.status) }}
           </VChip>
         </template>
 

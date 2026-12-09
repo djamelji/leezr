@@ -347,6 +347,7 @@
     "deactivated": "Code promo désactivé."
   },
   "common": {
+    "paginationMeta": "{start} \u00e0 {end} sur {total}",
     "company": "Entreprise",
     "confirmReset": "Voulez-vous vraiment réinitialiser ?",
     "confirmResetBtn": "Réinitialiser",
@@ -2369,6 +2370,7 @@
     "rejected": "Refusé"
   },
   "companies": {
+    "statusActive": "Active",
     "title": "Entreprises",
     "subtitle": "Gérez toutes les entreprises de la plateforme.",
     "members": "Membres",

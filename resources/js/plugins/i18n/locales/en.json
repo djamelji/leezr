@@ -347,6 +347,7 @@
     "deactivated": "Coupon deactivated."
   },
   "common": {
+    "paginationMeta": "{start} to {end} of {total}",
     "company": "Company",
     "confirmReset": "Are you sure you want to reset?",
     "confirmResetBtn": "Reset",
@@ -2369,6 +2370,7 @@
     "rejected": "Rejected"
   },
   "companies": {
+    "statusActive": "Active",
     "title": "Companies",
     "subtitle": "Manage all companies on the platform.",
     "members": "Members",

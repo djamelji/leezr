@@ -17,8 +17,9 @@ export const usePlatformCompaniesStore = defineStore('platformCompanies', {
   },
 
   actions: {
-    async fetchCompanies(page = 1, filters = {}) {
-      const params = { page, ...filters }
+    async fetchCompanies(page = 1, filters = {}, options = {}) {
+      // ADR-962.37 : page size and sort travel with the request
+      const params = { page, ...filters, ...options }
       const data = await $platformApi('/companies', { params })
 
       this._companies = data.data

@@ -69,7 +69,14 @@ class CompanyController
             };
         }
 
-        $companies = $query->paginate(20);
+        // ADR-962.37 — the list asks for its page size and its sort (were ignored : the client showed 20 rows under
+        // « 10 », never reloaded on page change, never sorted). Bounded size ; sort keys whitelisted (no raw column).
+        $sortable = ['name', 'status', 'memberships_count', 'last_activity_at', 'open_tickets_count', 'created_at'];
+        if (in_array($request->query('sort'), $sortable, true)) {
+            $query->reorder($request->query('sort'), $request->query('order') === 'desc' ? 'desc' : 'asc');
+        }
+        $perPage = max(10, min(100, (int) $request->query('per_page', 20)));
+        $companies = $query->paginate($perPage);
         $calculator = new CompanyHealthScoreCalculator;
         // ADR-841 : THE Billing MRR definition (was : public plan price of every active company) ; financial fields only with view_billing.
         $finance = (bool) $request->user('platform')?->hasPermission('view_billing');
