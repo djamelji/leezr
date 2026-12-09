@@ -13,6 +13,7 @@ import { useAppToast } from '@/composables/useAppToast'
 const props = defineProps({ employee: { type: Object, required: true } })
 const emit = defineEmits(['updated'])
 const { t, te, locale } = useI18n()
+const route = useRoute()
 const { can } = useCan()
 const { toast } = useAppToast()
 
@@ -66,17 +67,6 @@ async function confirm(terms) {
   try {
     await $api(`/workforce/employees/${props.employee.id}/contracts/${ctx.value.contract.id}/confirm-terms`, { method: 'POST', body: terms })
     toast(t('c2.confirmed'), 'success')
-    await load()
-    emit('updated')
-  }
-  catch (e) { toast(Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error'), 'error') }
-  finally { busy.value = false }
-}
-async function fromHeadOffice() {
-  busy.value = true
-  try {
-    await $api('/workforce/establishments/from-head-office', { method: 'POST' })
-    toast(t('c2.headOffice.created'), 'success')
     await load()
     emit('updated')
   }
@@ -277,34 +267,27 @@ const valueText = v => (v && typeof v === 'object' ? (v.amount ?? Object.entries
         </div>
       </div>
 
-      <!-- ADR-954.6 — no establishment yet : ONE company-level question (never created silently) -->
+      <!-- ADR-962.20 (C-024 P5) — no establishment yet : created in Réglages › Organisation (its one form, the head office
+           shortcut lives there), then back here ; only for whoever may create one -->
       <VAlert
-        v-if="ctx.establishment.status === 'none' && can('workforce.manage')"
+        v-if="ctx.establishment.status === 'none'"
         type="warning"
         variant="tonal"
         density="compact"
-        data-test="rc-head-office-question"
+        data-test="rc-no-establishment"
       >
-        <div class="text-body-2 mb-2">
-          {{ t('c2.headOffice.question') }}
+        <div class="text-body-2" :class="{ 'mb-2': can('workforce.manage') }">
+          {{ can('workforce.manage') ? t('c2.hints.firstEstablishment') : t('c2.hints.noEstablishmentAsk') }}
         </div>
-        <div class="d-flex flex-wrap gap-2">
-          <VBtn
-            size="small"
-            :loading="busy"
-            data-test="rc-head-office-yes"
-            @click="fromHeadOffice"
-          >
-            {{ t('c2.headOffice.yes') }}
-          </VBtn>
-          <VBtn
-            size="small"
-            variant="tonal"
-            to="/company/workforce/organization/establishments"
-          >
-            {{ t('c2.headOffice.no') }}
-          </VBtn>
-        </div>
+        <VBtn
+          v-if="can('workforce.manage')"
+          size="small"
+          prepend-icon="tabler-building-plus"
+          data-test="rc-create-establishment"
+          :to="{ path: '/company/workforce/organization/establishments', query: { create: '1', return: route.fullPath } }"
+        >
+          {{ t('c2.actions.createFirstEstablishment') }}
+        </VBtn>
       </VAlert>
       <!-- establishment -->
       <div data-test="rc-establishment">

@@ -45,12 +45,49 @@ const saving = ref(false)
 const openCreate = () => { editingId.value = null; form.value = { name: '', legal_identifier: '', subdivision_key: null, timezone: null, address: '', is_primary: !data.value.establishments.length, convention_collective_id: null, activity_label: '', convention_justification: '', convention_scope: null }; drawer.value = true }
 const openEdit = e => { editingId.value = e.id; form.value = { name: e.name, legal_identifier: e.legal_identifier || '', subdivision_key: e.subdivision_key, timezone: e.timezone, address: e.address || '', is_primary: e.is_primary, convention_collective_id: e.convention_collective_id ?? null, activity_label: e.activity_label || '', convention_justification: e.convention_justification || '', convention_scope: e.convention_scope ?? null }; drawer.value = true }
 const errText = e => Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error')
+// ADR-962.20 (C-024 P5) — the ONE establishment form, opened from elsewhere (a contract, the file's work frame) :
+// `?create=1&return=<internal path>` ; after saving (or cancelling), back to that page with the new establishment.
+const route = useRoute()
+const router = useRouter()
+const returnTo = computed(() => {
+  const r = String(route.query.return || '')
+
+  return r.startsWith('/company/') && !r.startsWith('//') ? r : null
+})
+const goBack = id => {
+  const [path, qs] = returnTo.value.split('?')
+  const query = Object.fromEntries(new URLSearchParams(qs || ''))
+  if (id) { query.establishment = String(id); sessionStorage.setItem('leezr.created-establishment', String(id)) }
+  router.push({ path, query })
+}
+onMounted(async () => {
+  if (route.query.create !== '1' || !canManage.value) return
+  await load()
+  openCreate()
+})
+watch(drawer, open => { if (!open && returnTo.value && route.query.create === '1' && !saving.value) goBack(null) })
+// ADR-954.6 (moved here from the person file) — no establishment yet : the head office address, said once for the team
+const headOfficeBusy = ref(false)
+async function fromHeadOffice() {
+  headOfficeBusy.value = true
+  try {
+    const res = await $api('/workforce/establishments/from-head-office', { method: 'POST' })
+    toast(t('c2.headOffice.created'), 'success')
+    if (returnTo.value) return goBack(res?.establishment?.id)
+    drawer.value = false
+    await load()
+  }
+  catch (e) { toast(errText(e), 'error') }
+  finally { headOfficeBusy.value = false }
+}
+
 async function submit() {
   saving.value = true
   try {
     const res = await $api(editingId.value ? `/workforce/establishments/${editingId.value}` : '/workforce/establishments', { method: editingId.value ? 'PUT' : 'POST', body: form.value })
     toast(t(editingId.value ? 'establishments.updated' : 'establishments.created'), 'success')
     for (const w of res.warnings || []) toast(w, 'warning')
+    if (returnTo.value && !editingId.value) return goBack(res?.establishment?.id)
     drawer.value = false
     await load()
   }
@@ -149,6 +186,27 @@ async function toggleArchive(e) {
       :title="editingId ? t('establishments.edit') : t('establishments.add')"
     >
       <VForm @submit.prevent="submit">
+        <!-- the first establishment : the head office address may be enough (one click, said for the whole team) -->
+        <VAlert
+          v-if="!editingId && !data.establishments.length && !loading"
+          type="info"
+          variant="tonal"
+          density="compact"
+          class="mb-4"
+          data-test="org-est-head-office"
+        >
+          <div class="text-body-2 mb-2">
+            {{ t('c2.headOffice.question') }}
+          </div>
+          <VBtn
+            size="small"
+            :loading="headOfficeBusy"
+            data-test="org-est-head-office-yes"
+            @click="fromHeadOffice"
+          >
+            {{ t('c2.headOffice.yes') }}
+          </VBtn>
+        </VAlert>
         <AppTextField
           v-model="form.name"
           :label="t('establishments.name')"

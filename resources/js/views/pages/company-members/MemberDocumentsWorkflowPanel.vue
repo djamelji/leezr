@@ -10,6 +10,8 @@ import DocumentConstraintsInline from '@/views/shared/documents/DocumentConstrai
 import DocumentViewerDialog from '@/views/shared/documents/DocumentViewerDialog.vue'
 
 const props = defineProps({
+  // ADR-962.20 — creating a document type for the company : the server right `documents.configure`
+  canCreateType: { type: Boolean, default: false },
   memberId: {
     type: [String, Number],
     default: 0,
@@ -334,17 +336,10 @@ defineExpose({ openRequest: () => { if (requestableDocTypes.value.length) reques
     <VCardItem v-if="canEdit && !documentsLoading">
       <template #append>
         <div class="d-flex gap-2 flex-wrap justify-end">
-          <VBtn
-            variant="tonal"
-            color="secondary"
-            size="small"
-            prepend-icon="tabler-file-certificate"
-            @click="emit('createCustomType')"
-          >
-            {{ t('documents.createCustomFromMember') }}
-          </VBtn>
+          <!-- ADR-962.20 (C-024 P5) — a new document TYPE is a company setting : offered last in the request menu, said
+               as such, only with the right the server checks (`documents.configure`), in its one form -->
           <VMenu
-            v-if="requestableDocTypes.length"
+            v-if="requestableDocTypes.length || canCreateType"
             v-model="requestMenuVisible"
           >
             <template #activator="{ props: menuProps }">
@@ -367,6 +362,17 @@ defineExpose({ openRequest: () => { if (requestableDocTypes.value.length) reques
               >
                 <VListItemTitle>{{ t(`documents.type.${doc.code}`, doc.label) }}</VListItemTitle>
               </VListItem>
+              <template v-if="canCreateType">
+                <VDivider v-if="requestableDocTypes.length" />
+                <VListItem
+                  prepend-icon="tabler-file-certificate"
+                  data-test="person-doc-new-type"
+                  @click="emit('createCustomType')"
+                >
+                  <VListItemTitle>{{ t('documents.newTypeForCompany') }}</VListItemTitle>
+                  <VListItemSubtitle>{{ t('documents.newTypeForCompanyHint') }}</VListItemSubtitle>
+                </VListItem>
+              </template>
             </VList>
           </VMenu>
         </div>

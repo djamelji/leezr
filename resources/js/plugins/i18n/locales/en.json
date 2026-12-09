@@ -5157,7 +5157,8 @@
       "invitationQueued": "Invitation is being sent.",
       "linkValidUntil": "Password setup link valid until {date}.",
       "linkExpired": "The password setup link has expired: resend the invitation (the person can also use \"forgot password\").",
-      "setPasswordNotice": "The reset link is recommended: you have no password to share. If you set the password, all the member's sessions are closed and the member is notified by e-mail."
+      "setPasswordNotice": "The reset link is recommended: you have no password to share. If you set the password, all the member's sessions are closed and the member is notified by e-mail.",
+      "distinct": "Employment status: {status}. Access to Leezr is managed separately: a former employee may keep access to their documents, a current one may have no account."
     },
     "fields": {
       "name": "Name",
@@ -7138,7 +7139,9 @@
     "peopleViews": {
       "requests": "Pending requests",
       "generated": "Generated documents"
-    }
+    },
+    "newTypeForCompany": "New document type…",
+    "newTypeForCompanyHint": "For the whole company (Documents › Settings)"
   },
   "billing.tax_exemption.reverse_charge_intra_eu": "EU Intra-Community Reverse Charge",
   "billing.tax_exemption.export_extra_eu": "VAT Exempt — Export outside EU",
@@ -16094,7 +16097,9 @@
       "noEstablishment": "No establishment: create one in Settings › Organization › Establishments.",
       "convention": "By default the contract follows the agreement confirmed by the company. Pick another one only if it differs.",
       "classification": "Free entry: no validated agreement grid exists yet, the value is shown “not verified”.",
-      "forfaitReferenceStart": "Given by the package agreement (e.g. 01-01, 06-01). Without it, no balance is computed."
+      "forfaitReferenceStart": "Given by the package agreement (e.g. 01-01, 06-01). Without it, no balance is computed.",
+      "firstEstablishment": "No establishment yet. Create your first establishment to assign it to this employee.",
+      "noEstablishmentAsk": "No establishment yet: an authorised person can create it in Settings › Organisation."
     },
     "classificationSection": "Classification",
     "labels": {
@@ -16164,6 +16169,10 @@
       "yes": "Yes, that is where we work",
       "no": "No, set the real place",
       "created": "Main establishment created: it applies to the whole team."
+    },
+    "actions": {
+      "createEstablishment": "Create an establishment",
+      "createFirstEstablishment": "Create the first establishment"
     }
   },
   "c21": {

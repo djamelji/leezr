@@ -107,6 +107,33 @@ watch(isDrawerOpen, v => {
 })
 // ADR-950.1 (B) — declared AFTER the prefill watcher : opening from outside also prefills the start date and loads the options
 watch(isDrawerOpen, v => { if (!v) addOpen.value = false })
+
+// ADR-962.20 (C-024 P5) — an establishment is a company setting : created in its ONE form (Réglages › Organisation),
+// never here. The contract being typed is kept for this tab only, and given back on return with the new establishment
+// selected (`?establishment=`). Offered only to whoever may create one (`workforce.manage`, the server rule).
+const canCreateEstablishment = computed(() => can('workforce.manage'))
+const draftKey = () => `leezr.contract-draft.${props.employee.id}`
+function createEstablishment() {
+  sessionStorage.setItem(draftKey(), JSON.stringify({ at: Date.now(), form: formData.value }))
+  const { establishment: _, ...query } = route.query
+  const back = router.resolve({ path: route.path, query: { ...query, do: 'add-contract' } }).fullPath
+  router.push({ path: '/company/workforce/organization/establishments', query: { create: '1', return: back } })
+}
+watch(isDrawerOpen, v => {
+  if (!v) return
+  let draft = null
+  try { draft = JSON.parse(sessionStorage.getItem(draftKey()) || 'null') } catch { draft = null }
+  sessionStorage.removeItem(draftKey())
+  if (draft && Date.now() - draft.at < 3600_000) formData.value = { ...formData.value, ...draft.form }
+  // the establishment just created (the address may have been rewritten while the file opened its section)
+  const created = route.query.establishment || sessionStorage.getItem('leezr.created-establishment')
+  sessionStorage.removeItem('leezr.created-establishment')
+  if (created && (draft || route.query.establishment)) formData.value.establishment_id = Number(created)
+  if (route.query.establishment) {
+    const { establishment: _, ...query } = route.query
+    router.replace({ query })
+  }
+})
 watch(addOpen, v => { if (v) isDrawerOpen.value = true }, { immediate: true })
 
 const allCompensationTypes = [
@@ -624,10 +651,21 @@ const formatSalary = (cents, currency) => {
                 v-model="formData.establishment_id"
                 :items="establishmentItems"
                 :label="$t('c2.fields.establishment')"
-                :hint="options.establishments.length ? $t('c2.hints.establishment') : $t('c2.hints.noEstablishment')"
+                :hint="options.establishments.length ? $t('c2.hints.establishment') : (canCreateEstablishment ? $t('c2.hints.firstEstablishment') : $t('c2.hints.noEstablishmentAsk'))"
                 persistent-hint
                 data-test="contract-establishment"
               />
+              <VBtn
+                v-if="canCreateEstablishment"
+                variant="text"
+                size="small"
+                class="mt-1 px-0"
+                prepend-icon="tabler-building-plus"
+                data-test="contract-create-establishment"
+                @click="createEstablishment"
+              >
+                {{ options.establishments.length ? $t('c2.actions.createEstablishment') : $t('c2.actions.createFirstEstablishment') }}
+              </VBtn>
             </VCol>
             <VCol cols="12">
               <AppSelect

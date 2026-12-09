@@ -169,6 +169,12 @@ const editPerson = async () => {
 // ── Actions (ADR-777) : UNE action principale libellée + un menu « Actions » lisible. Chaque entrée
 // vient d'une capacité calculée par le serveur (`can.*`) ; l'endpoint la revérifie de toute façon.
 const accessIntent = ref(null)
+// ADR-962.20 (C-024 P5) — ONE place for the access lifecycle : the Access section (resend, suspend, restore, remove).
+// The dialog only GRANTS a first access (no account yet), or stands in when the section is not offered to this reader.
+const manageAccess = () => {
+  if (has('access') && store.account?.state && store.account.state !== 'none') openSection('access')
+  else accessDialogOpen.value = true
+}
 const terminateOpen = ref(false)
 const ownerSuccessors = computed(() => store.data?.owner_successors || null) // ADR-940 : the person owns the company
 const departureMode = ref('schedule') // ADR-940 : schedule | correct
@@ -310,7 +316,7 @@ const menuActions = computed(() => [
   canSign.value
     ? { id: 'sign', label: t('people.actions.sign'), icon: 'tabler-signature', handler: sign } : null,
   store.can.manage_access && store.employeeId
-    ? { id: 'manage-access', label: t('people.manageAccess'), icon: 'tabler-key', handler: () => { accessDialogOpen.value = true } } : null,
+    ? { id: 'manage-access', label: t('people.manageAccess'), icon: 'tabler-key', handler: () => manageAccess() } : null,
   store.can.create_hr_record
     ? { id: 'create-hr', label: t('people.hrLink.createTitle'), icon: 'tabler-id-badge-2', handler: () => openHrLink('create') } : null,
   store.can.link_account
@@ -847,7 +853,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                 @go="go"
                 @generate-contract="contractDialogOpen = true"
                 @add-contract="openContractEntry"
-                @manage-access="accessDialogOpen = true"
+                @manage-access="manageAccess()"
               />
               <VExpansionPanels
                 v-if="has('history')"
@@ -1096,6 +1102,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                     :resource-base="`/company/people/${store.personRef}`"
                     :supports-requests="!!store.userId"
                     :can-edit="can('documents.manage')"
+                    :can-create-type="can('documents.configure')"
                     @create-custom-type="docTypeDrawerOpen = true"
                   />
                   <template v-if="store.employeeId && store.employment?.documents && can('workforce_documents.view') && showDocs('generated')">
@@ -1377,7 +1384,10 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
         :mode="hrLinkMode"
         @done="onHrLinked"
       />
-      <CreateDocumentTypeDrawer v-model:is-drawer-open="docTypeDrawerOpen" />
+      <CreateDocumentTypeDrawer
+        v-model:is-drawer-open="docTypeDrawerOpen"
+        @created="documentsPanel?.refresh()"
+      />
       <DocumentDepositDialog
         v-model="depositOpen"
         :subject="store.personRef"

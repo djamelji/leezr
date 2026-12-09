@@ -168,6 +168,14 @@ const savePassword = async () => {
           <div class="text-body-2 text-medium-emphasis">
             {{ t('people.access.stateHint.' + (account.state || 'none')) }}
           </div>
+          <!-- ADR-962.20 — three distinct things, never merged : employment, contract (Situation), access to Leezr -->
+          <div
+            v-if="store.employment?.identity?.status"
+            class="text-caption text-medium-emphasis mt-1"
+            data-test="person-access-distinct"
+          >
+            {{ t('people.access.distinct', { status: t(`people.empStatus.${store.employment.identity.status}`, store.employment.identity.status) }) }}
+          </div>
         </div>
       </div>
       <div class="d-flex flex-wrap gap-2">

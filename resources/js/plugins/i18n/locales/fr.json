@@ -5157,7 +5157,8 @@
       "invitationQueued": "Invitation en cours d'envoi.",
       "linkValidUntil": "Lien de définition du mot de passe valable jusqu'au {date}.",
       "linkExpired": "Le lien de définition du mot de passe a expiré : relancez l'invitation (la personne peut aussi utiliser « mot de passe oublié »).",
-      "setPasswordNotice": "Le lien de réinitialisation est recommandé : vous n'avez aucun mot de passe à communiquer. Si vous définissez le mot de passe, toutes les sessions du membre seront fermées et il sera prévenu par e-mail."
+      "setPasswordNotice": "Le lien de réinitialisation est recommandé : vous n'avez aucun mot de passe à communiquer. Si vous définissez le mot de passe, toutes les sessions du membre seront fermées et il sera prévenu par e-mail.",
+      "distinct": "Statut d'emploi : {status}. L'accès à Leezr se gère à part : une personne sortie peut garder l'accès à ses documents, une personne en poste peut ne pas avoir de compte."
     },
     "fields": {
       "name": "Nom",
@@ -7138,7 +7139,9 @@
     "peopleViews": {
       "requests": "Demandes en cours",
       "generated": "Documents générés"
-    }
+    },
+    "newTypeForCompany": "Nouveau type de document…",
+    "newTypeForCompanyHint": "Pour toute l'entreprise (Documents › Réglages)"
   },
   "billing.tax_exemption.reverse_charge_intra_eu": "Autoliquidation TVA intra-UE (art. 283-2 CGI)",
   "billing.tax_exemption.export_extra_eu": "Exonération TVA — export hors UE",
@@ -16115,7 +16118,9 @@
       "noEstablishment": "Aucun établissement : créez-en un dans Réglages › Organisation › Établissements.",
       "convention": "Par défaut, le contrat suit la convention confirmée par l'entreprise. Choisissez-en une autre seulement si elle diffère.",
       "classification": "Saisie libre : aucune grille conventionnelle validée n'existe encore, la valeur est affichée « non vérifiée ».",
-      "forfaitReferenceStart": "Indiquée par la convention de forfait (ex. 01-01, 06-01). Sans elle, aucun solde n'est calculé."
+      "forfaitReferenceStart": "Indiquée par la convention de forfait (ex. 01-01, 06-01). Sans elle, aucun solde n'est calculé.",
+      "firstEstablishment": "Aucun établissement disponible. Créez votre premier établissement pour pouvoir l'associer à ce collaborateur.",
+      "noEstablishmentAsk": "Aucun établissement disponible : une personne habilitée peut le créer dans Réglages › Organisation."
     },
     "classificationSection": "Classification",
     "labels": {
@@ -16185,6 +16190,10 @@
       "yes": "Oui, c'est notre lieu de travail",
       "no": "Non, définir le lieu réel",
       "created": "Établissement principal créé : il s'applique à toute l'équipe."
+    },
+    "actions": {
+      "createEstablishment": "Créer un établissement",
+      "createFirstEstablishment": "Créer le premier établissement"
     }
   },
   "c21": {

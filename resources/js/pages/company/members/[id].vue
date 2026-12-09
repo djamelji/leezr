@@ -306,6 +306,7 @@ const handleSetPassword = async () => {
           <MemberDocumentsWorkflowPanel
             :member-id="route.params.id"
             :can-edit="canEdit"
+            :can-create-type="auth.hasPermission('documents.configure')"
             @create-custom-type="isCreateDocTypeDrawerOpen = true"
           />
         </VWindowItem>
