@@ -18404,7 +18404,7 @@
     }
   },
   "ruleAuto": {
-    "validated": "Validée automatiquement (preuves)",
+    "validated": "Vérifiée automatiquement (preuves) — non revue par un juriste",
     "exception": "Exception à l’application automatique — la version précédente continue de s’appliquer",
     "check": {
       "official_id": "identifiant officiel absent",

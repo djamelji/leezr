@@ -18383,7 +18383,7 @@
     }
   },
   "ruleAuto": {
-    "validated": "Validated automatically (proofs)",
+    "validated": "Checked automatically (proofs) — not reviewed by a lawyer",
     "exception": "Exception to automatic application — the previous version keeps applying",
     "check": {
       "official_id": "no official identifier",

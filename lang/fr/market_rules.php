@@ -24,7 +24,7 @@ return [
     'category_convention_market' => "Cette convention n'appartient pas à ce Market.",
     'category_exists' => "Cette catégorie existe déjà.",
     // ADR-958 — anomalies shown to the reviewer (read-only, nothing corrected)
-    'auto_validated_note' => 'Validée automatiquement : identifiant officiel, extrait verbatim, date, structure et cohérence vérifiés (ADR-960).',
+    'auto_validated_note' => 'Vérifiée automatiquement (non revue par un juriste) : identifiant officiel, extrait verbatim, date, structure et cohérence vérifiés (ADR-960).',
     'anomaly_traceability' => 'Traçabilité à examiner : aucun identifiant d’article officiel (LEGIARTI, KALIARTI) ou date d’effet générique (:date).',
     'anomaly_traceability_check' => 'Retrouver l’article en vigueur et sa date d’effet réelle à la source officielle. Ce signal ne rend pas la règle invalide.',
     'anomaly_references_disagree' => 'Deux références donnent des valeurs différentes pour la même grandeur (:quantity) au :date.',

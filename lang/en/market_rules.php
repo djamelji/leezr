@@ -24,7 +24,7 @@ return [
     'category_convention_market' => "This agreement does not belong to this Market.",
     'category_exists' => "This category already exists.",
     // ADR-958 — anomalies shown to the reviewer (read-only, nothing corrected)
-    'auto_validated_note' => 'Validated automatically: official identifier, verbatim excerpt, date, structure and consistency checked (ADR-960).',
+    'auto_validated_note' => 'Checked automatically (not reviewed by a lawyer): official identifier, verbatim excerpt, date, structure and consistency checked (ADR-960).',
     'anomaly_traceability' => 'Traceability to examine: no official article identifier (LEGIARTI, KALIARTI) or a generic effective date (:date).',
     'anomaly_traceability_check' => 'Find the article in force and its real effective date at the official source. This signal does not make the rule invalid.',
     'anomaly_references_disagree' => 'Two references give different values for the same quantity (:quantity) on :date.',
