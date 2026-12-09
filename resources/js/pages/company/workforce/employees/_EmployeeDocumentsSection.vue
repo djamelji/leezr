@@ -151,7 +151,7 @@ const download = async (doc, signed = false) => {
         size="small"
         data-test="person-seeall-documents"
         append-icon="tabler-arrow-right"
-        @click="router.push({ path: '/company/documents/hr', query: { employee: employeeId } })"
+        @click="router.push({ path: '/company/documents/people', query: { view: 'generated', employee: employeeId } })"
       >
         {{ t('employeeFile.seeAll') }}
       </VBtn>

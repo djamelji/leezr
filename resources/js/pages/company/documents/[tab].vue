@@ -38,7 +38,7 @@ const moduleStore = useModuleStore() // ADR-805
 // part entière, ouvertes par « Outils ». Chaque vue garde SA permission réelle : ranger deux
 // fonctions dans une vue ne fusionne ni leurs droits ni leurs données.
 const canHr = computed(() => moduleActive('workforce_documents') && can('workforce_documents.view'))
-const peopleView = ref('requests') // ADR-822 : registre affiché dans l'onglet Collaborateurs
+const peopleView = ref(useRoute().query.view === 'generated' ? 'generated' : 'requests') // ADR-822 ; ADR-962.14 : ?view=generated (« Voir tout » of a person file)
 const canSignatures = computed(() => moduleActive('workforce_signature') && can('workforce_signature.view'))
 const canTemplates = computed(() => moduleActive('workforce_contract') && can('workforce_contract.view'))
 // ADR-767 : un importateur (`payslips.import` seul) suit SES lots ; la revue reste gated dans la vue et côté serveur.
