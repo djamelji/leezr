@@ -1074,7 +1074,7 @@ useLiveRefresh(['time.', 'timesheet'], () => { if (canTimesheet.value) { fetchEn
                 <VBtn
                   :aria-label="$t('common.send')"
                   v-if="item.status === 'draft'"
-                  v-can="'workforce.time_manage'"
+                  v-can="'workforce.timesheet_submit'"
                   icon
                   variant="text"
                   size="small"

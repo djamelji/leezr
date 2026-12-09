@@ -69,3 +69,15 @@ test('decisions are said apart from the watch items', () => {
   assert.ok(!keys(buildSituation({ decisions: 2, prioritiesState: 'ready', priorities: [] })).includes('l3.sit.nothingTodo'))
   assert.ok(keys(buildSituation({ decisions: 0, prioritiesState: 'ready', priorities: [] })).includes('l3.sit.nothingTodo'))
 })
+
+// ADR-962.8 (H3) — the person's own requests are said ; « nothing waits » is never said above them
+test('personal requests are said and silence « nothing waits »', () => {
+  const r = buildSituation({ decisions: 0, prioritiesState: 'ready', priorities: [], personal: 1 })
+  assert.deepEqual(r.parts.find(p => p.key === 'l3.personal.todo')?.params, { n: 1 })
+  assert.ok(!keys(r).includes('l3.sit.nothingTodo'))
+})
+
+// ADR-962.7 (H2) — during the start-up, « nothing waits » contradicts the steps listed below
+test('no « nothing waits » during the start-up', () => {
+  assert.ok(!keys(buildSituation({ decisions: 0, prioritiesState: 'ready', priorities: [], setup: { done: 1, total: 6 } })).includes('l3.sit.nothingTodo'))
+})

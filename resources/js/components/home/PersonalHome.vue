@@ -46,15 +46,7 @@ const isEmployee = computed(() => !!clock.employee)
 const firstName = computed(() => auth.user?.first_name || auth.user?.name?.split(' ')?.[0] || '')
 
 // ── Pointage (réutilise le store self-service — serveur = source de vérité) ──
-const busy = ref(false)
 const snack = ref('')
-async function act(fn) {
-  if (busy.value) return
-  busy.value = true
-  try { await fn() }
-  catch (e) { snack.value = e?.data?.message || e?.message || t('employeeHome.actionError') }
-  finally { busy.value = false }
-}
 
 const statusMeta = computed(() => ({
   working: { color: 'success', icon: 'tabler-player-play', label: t('employeeHome.clock.working') },
@@ -91,7 +83,7 @@ const actionCards = computed(() => {
   if (canDocuments.value)
     out.push({ key: 'docs', icon: 'tabler-file-text', color: 'warning', value: space.counts.document_requests ?? 0, label: t('employeeHome.cards.docsToProvide'), to: mySpace('documents'), loading: space.loading })
   if (space.can('leave') && isEmployee.value)
-    out.push({ key: 'leaves', icon: 'tabler-beach', color: 'info', value: emp.pendingLeaves, label: t('employeeHome.cards.leavesPending'), to: '/company/workforce/me', loading: emp.loadingWorkforce })
+    out.push({ key: 'leaves', icon: 'tabler-beach', color: 'info', value: emp.pendingLeaves, label: t('employeeHome.cards.leavesPending'), to: mySpace('absences'), loading: emp.loadingWorkforce })
   if (canDeliveries.value)
     out.push({ key: 'deliveries', icon: 'tabler-truck-delivery', color: 'primary', value: emp.deliveriesCount, label: t('employeeHome.cards.myDeliveries'), to: '/company/my-deliveries', loading: emp.loadingDeliveries })
 
@@ -124,7 +116,7 @@ const heroSentences = computed(() => {
 const heroActions = computed(() => {
   const out = []
   if (canDeliveries.value) out.push({ key: 'my-deliveries', label: t('l3.personal.myDeliveries'), icon: 'tabler-truck-delivery', to: '/company/my-deliveries' })
-  if (canWorkforce.value && isEmployee.value && space.can('planning')) out.push({ key: 'my-planning', label: t('l3.personal.myPlanning'), icon: 'tabler-calendar-week', to: '/company/workforce/me' })
+  if (canWorkforce.value && isEmployee.value && space.can('planning')) out.push({ key: 'my-planning', label: t('l3.personal.myPlanning'), icon: 'tabler-calendar-week', to: { name: 'company-my-space-tab', params: { tab: 'today' } } })
   if (out.length < 2) out.push({ key: 'my-space', label: t('l3.personal.mySpace'), icon: 'tabler-user-circle', to: { name: 'company-my-space-tab', params: { tab: 'overview' } } })
 
   return out.slice(0, 2)
@@ -295,57 +287,10 @@ onMounted(async () => {
             </div>
             <VSpacer />
             <div class="d-flex gap-2 flex-wrap mt-3">
-              <VBtn
-                v-if="clock.clockStatus === 'not_started' || clock.clockStatus === 'idle'"
-                color="success"
-                :loading="busy"
-                prepend-icon="tabler-login-2"
-                @click="act(clock.clockIn)"
-              >
-                {{ t('employeeHome.clock.clockIn') }}
-              </VBtn>
-              <template v-else-if="clock.isWorking">
-                <VBtn
-                  color="warning"
-                  variant="tonal"
-                  :loading="busy"
-                  prepend-icon="tabler-coffee"
-                  @click="act(clock.startBreak)"
-                >
-                  {{ t('employeeHome.clock.break') }}
-                </VBtn>
-                <VBtn
-                  color="error"
-                  variant="tonal"
-                  :loading="busy"
-                  prepend-icon="tabler-logout-2"
-                  @click="act(clock.clockOut)"
-                >
-                  {{ t('employeeHome.clock.clockOut') }}
-                </VBtn>
-              </template>
-              <VBtn
-                v-else-if="clock.isOnBreak"
-                color="success"
-                :loading="busy"
-                prepend-icon="tabler-player-play"
-                @click="act(clock.endBreak)"
-              >
-                {{ t('employeeHome.clock.resume') }}
-              </VBtn>
-              <VBtn
-                v-else-if="clock.isCompleted && clock.canStartPeriod"
-                color="success"
-                variant="tonal"
-                :loading="busy"
-                prepend-icon="tabler-login-2"
-                data-test="home-clock-restart"
-                @click="act(clock.clockIn)"
-              >
-                {{ t('employeeHome.clock.restartPeriod') }}
-              </VBtn>
+              <!-- ADR-962.8 — the same clock actions as « Mon espace › Aujourd'hui » -->
+              <ClockActions test-prefix="home" />
               <span
-                v-else-if="clock.isCompleted"
+                v-if="clock.isCompleted && !clock.canStartPeriod"
                 class="text-body-2 text-medium-emphasis d-flex align-center gap-1"
               ><VIcon
                 icon="tabler-circle-check"

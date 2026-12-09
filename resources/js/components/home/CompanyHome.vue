@@ -7,6 +7,7 @@ import DashboardHostContainer from '@/components/dashboard/DashboardHostContaine
 import OnboardingWidget from '@/pages/company/dashboard/_OnboardingWidget.vue'
 import QuickActionsBar from '@/pages/company/dashboard/_QuickActionsBar.vue'
 import HomePrioritiesSection from '@/components/dashboard/HomePrioritiesSection.vue'
+import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
 import { useDecisionsStore } from '@/core/stores/decisions'
 import { useCan } from '@/composables/useCan'
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
@@ -205,7 +206,12 @@ const setupSteps = computed(() => [
 const setupInCard = computed(() => !!onboarding.value?.shown)
 const setupDecisionCount = computed(() => Object.keys(SETUP_DECISIONS).reduce((n, k) => n + (decisions.counts?.[k] || 0), 0))
 
+// ADR-962.8 — the person's own requests (the « Moi » block below) count in the hero sentence
+const mySpaceStore = usePersonalSpaceStore()
+const personalTodo = computed(() => (mySpaceStore.can('signatures') ? (mySpaceStore.counts.signatures_to_sign ?? 0) : 0)
+  + (mySpaceStore.can('documents') ? (mySpaceStore.counts.document_requests ?? 0) : 0))
 const situation = computed(() => buildSituation({
+  personal: personalTodo.value,
   data: dashboardStore.summary,
   decisions: decisions.state === 'ready' ? decisions.total - (setupInCard.value ? setupDecisionCount.value : 0) : null,
   priorities: setupInCard.value ? prio.value.priorities.filter(p => p.key !== 'documents_requirements') : prio.value.priorities,

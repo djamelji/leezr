@@ -5071,7 +5071,7 @@
     },
     "cards": {
       "leavesPending": "Leave requests pending",
-      "docsToProvide": "Documents to provide",
+      "docsToProvide": "To provide",
       "myDeliveries": "My deliveries",
       "signaturesToSign": "Signatures to complete"
     },
@@ -8919,7 +8919,7 @@
     "payslipGeneratedAt": "Generated on",
     "payslipSignatureStatus": "Signature",
     "payslipOfficial": "Official",
-    "payslipDraft": "Draft",
+    "payslipDraft": "Provisional",
     "viewPayroll": "View payroll",
     "daysUnit": "{count} d",
     "status": {

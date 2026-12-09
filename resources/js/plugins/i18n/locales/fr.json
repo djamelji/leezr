@@ -5071,7 +5071,7 @@
     },
     "cards": {
       "leavesPending": "Congés en attente",
-      "docsToProvide": "Documents à régulariser",
+      "docsToProvide": "À fournir",
       "myDeliveries": "Mes livraisons",
       "signaturesToSign": "Signatures à effectuer"
     },
@@ -8923,7 +8923,7 @@
     "payslipGeneratedAt": "Généré le",
     "payslipSignatureStatus": "Signature",
     "payslipOfficial": "Officiel",
-    "payslipDraft": "Brouillon",
+    "payslipDraft": "Provisoire",
     "viewPayroll": "Voir la paie",
     "daysUnit": "{count} j",
     "status": {

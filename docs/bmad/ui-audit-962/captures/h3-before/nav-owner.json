@@ -1,0 +1,144 @@
+{
+  "profile": "owner",
+  "label": "before",
+  "entries": 13,
+  "deadEnds": 3,
+  "pages": [
+    {
+      "href": "/",
+      "landed": "/",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 335,
+      "forbiddenText": false,
+      "height": 2819
+    },
+    {
+      "href": "/home",
+      "landed": "/home",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 267,
+      "forbiddenText": false,
+      "height": 1818
+    },
+    {
+      "href": "/company/people",
+      "landed": "/company/people",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 142,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/workforce/hiring",
+      "landed": "/company/workforce/hiring",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 73,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/workforce/communications",
+      "landed": "/company/workforce/communications",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 49,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/workforce/contracts",
+      "landed": "/company/workforce/contracts",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 98,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/workforce/cockpit",
+      "landed": "/company/workforce/cockpit",
+      "redirected": false,
+      "denied": [
+        "403 /api/workforce/planning/presence-detection/health"
+      ],
+      "dead": false,
+      "words": 202,
+      "forbiddenText": false,
+      "height": 1134
+    },
+    {
+      "href": "/company/workforce/time",
+      "landed": "/company/workforce/time",
+      "redirected": false,
+      "denied": [
+        "403 /api/workforce/planning/presence-detection/health"
+      ],
+      "dead": false,
+      "words": 112,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/workforce/leave",
+      "landed": "/company/workforce/leave",
+      "redirected": false,
+      "denied": [
+        "403 /api/workforce/planning/presence-detection/health"
+      ],
+      "dead": false,
+      "words": 60,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/documents/todo",
+      "landed": "/company/documents/todo",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 78,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/workforce/payroll",
+      "landed": "/company/workforce/payroll",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 98,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/shipments",
+      "landed": "/company/shipments",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 45,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/settings",
+      "landed": "/company/settings",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 229,
+      "forbiddenText": false,
+      "height": 1858
+    }
+  ]
+}

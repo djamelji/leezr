@@ -1,0 +1,68 @@
+{
+  "profile": "ops",
+  "label": "after",
+  "entries": 6,
+  "deadEnds": 0,
+  "pages": [
+    {
+      "href": "/",
+      "landed": "/",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 335,
+      "forbiddenText": false,
+      "height": 2819
+    },
+    {
+      "href": "/home",
+      "landed": "/home",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 81,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/people",
+      "landed": "/company/people",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 46,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/workforce/cockpit",
+      "landed": "/company/workforce/cockpit",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 268,
+      "forbiddenText": false,
+      "height": 1114
+    },
+    {
+      "href": "/company/workforce/planning",
+      "landed": "/company/workforce/planning",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 502,
+      "forbiddenText": false,
+      "height": 1013
+    },
+    {
+      "href": "/company/workforce/time",
+      "landed": "/company/workforce/time",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 139,
+      "forbiddenText": false,
+      "height": 900
+    }
+  ]
+}

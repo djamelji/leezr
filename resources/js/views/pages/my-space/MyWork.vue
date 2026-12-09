@@ -42,7 +42,6 @@ const { toast } = useAppToast()
 const loading = ref(true)
 const documents = ref([])
 const documentsLoading = ref(false)
-const clockActionLoading = ref(false)
 const shifts = ref([])
 const shiftsLoading = ref(false)
 const swapsRef = ref(null) // ADR-869 — échanges / cessions de créneaux
@@ -336,20 +335,6 @@ function formatDate(dateString) {
 }
 
 // ── Contract type labels ────────────────────────────────────
-async function handleClockAction(actionFn) {
-  clockActionLoading.value = true
-  try {
-    await actionFn()
-    toast(t('workforceMe.clockActionSuccess'), 'success')
-  }
-  catch (error) {
-    toast((error.data?.message || error.response?._data?.message) || t('common.error'), 'error')
-  }
-  finally {
-    clockActionLoading.value = false
-  }
-}
-
 function contractTypeLabel(type) {
   return t(`employees.contractTypes.${type}`, type?.toUpperCase() ?? '-')
 }
@@ -406,62 +391,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
       :subtitle="employee ? t('workforceMe.welcome', { name: employeeName }) : ''"
     >
       <template #actions>
-        <!-- Clock actions -->
-        <VBtn
-          v-if="employee && clockStore.canClock && clockStore.clockStatus === 'not_started' && !clockStore.openEntry"
-          color="success"
-          prepend-icon="tabler-player-play"
-          :loading="clockActionLoading"
-          data-test="me-clock-in"
-          @click="handleClockAction(clockStore.clockIn)"
-        >
-          {{ t('workforceClock.clockIn') }}
-        </VBtn>
-        <template v-else-if="clockStore.isWorking">
-          <VBtn
-            color="warning"
-            variant="tonal"
-            prepend-icon="tabler-coffee"
-            :loading="clockActionLoading"
-            data-test="me-start-break"
-            @click="handleClockAction(clockStore.startBreak)"
-          >
-            {{ t('workforceClock.startBreak') }}
-          </VBtn>
-          <VBtn
-            color="error"
-            variant="tonal"
-            prepend-icon="tabler-player-stop"
-            :loading="clockActionLoading"
-            data-test="me-clock-out"
-            @click="handleClockAction(clockStore.clockOut)"
-          >
-            {{ t('workforceClock.clockOut') }}
-          </VBtn>
-        </template>
-        <VBtn
-          v-else-if="clockStore.isOnBreak"
-          color="success"
-          prepend-icon="tabler-player-play"
-          :loading="clockActionLoading"
-          :disabled="clockStore.breakBelowMinimum && !clockStore.canResumeNow"
-          data-test="me-end-break"
-          @click="handleClockAction(clockStore.endBreak)"
-        >
-          {{ t('workforceClock.endBreak') }}
-        </VBtn>
-        <!-- ADR-896 — several periods a day : a new period once the previous one is closed (hourly mode only) -->
-        <VBtn
-          v-else-if="employee && clockStore.isCompleted && clockStore.canStartPeriod"
-          color="success"
-          variant="tonal"
-          prepend-icon="tabler-player-play"
-          :loading="clockActionLoading"
-          data-test="me-clock-restart"
-          @click="handleClockAction(clockStore.clockIn)"
-        >
-          {{ t('workforceClock.restartPeriod') }}
-        </VBtn>
+        <!-- Clock actions — ADR-962.8 : one implementation, shared with the person's home -->
+        <ClockActions />
 
         <!-- ADR-823 : actualiser = action secondaire (icône), le pointage reste l'action principale -->
         <VBtn
