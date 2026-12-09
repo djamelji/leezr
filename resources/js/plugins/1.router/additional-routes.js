@@ -16,6 +16,7 @@ export const redirects = [
   // ADR-962.2 — tabbed hubs reached without a tab (invoice back button, payment notification) land on their default tab, never a 404
   { path: '/platform/billing', redirect: '/platform/billing/overview' },
   { path: '/platform/settings', redirect: '/platform/settings/general' },
+  { path: '/platform/settings/billing', redirect: '/platform/billing/settings' }, // ADR-962.46 : billing settings moved to Facturation › Configuration
 
   // ADR-770 (M7 LOT 4) — chemins « nus » des espaces à onglets : sans onglet, ils tombaient sur la
   // page 404. Ils mènent à l'onglet par défaut (la page décide ensuite selon les capacités).

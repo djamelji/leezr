@@ -18,12 +18,15 @@ class Adr842PlatformErgonomicsTest extends TestCase
     public function test_every_billing_page_belongs_to_exactly_one_group_and_keeps_its_address(): void
     {
         $src = $this->page('billing/[tab].vue');
-        preg_match_all("/tab: '([a-z-]+)', group: '([a-z]+)'/", $src, $tabs, PREG_SET_ORDER);
+        preg_match_all("/tab: '([a-z-]+)', group: '([a-z_]+)'/", $src, $tabs, PREG_SET_ORDER);
         $pages = array_column($tabs, 2, 1);
-        $this->assertCount(15, $pages, 'the 15 historical pages are all still there');
+        // ADR-962.45/46 : the 15 historical pages + « approvals » (pre-filtered list) + « settings » (from Paramètres)
+        $historical = ['overview', 'subscriptions', 'invoices', 'payments', 'dunning', 'scheduled-debits', 'credit-notes', 'coupons', 'wallets', 'forensics', 'governance', 'ledger', 'recovery', 'reconciliation', 'tariff-review'];
+        $this->assertEmpty(array_diff($historical, array_keys($pages)), 'the 15 historical pages are all still there');
+        $this->assertCount(17, $pages);
 
-        preg_match_all("/\\{ key: '([a-z]+)', icon: '[a-z-]+', order: \\[([^\\]]+)\\] \\}/", $src, $groups, PREG_SET_ORDER);
-        $this->assertSame(['overview', 'subscriptions', 'invoicing', 'offers', 'control'], array_column($groups, 1));
+        preg_match_all("/\\{ key: '([a-z_]+)', icon: '[a-z-]+', order: \\[([^\\]]+)\\] \\}/", $src, $groups, PREG_SET_ORDER);
+        $this->assertSame(['overview', 'to_handle', 'operations', 'control', 'configuration'], array_column($groups, 1)); // ADR-962.45
         $inGroups = [];
         foreach ($groups as [, $key, $order]) {
             foreach (array_map(fn ($x) => trim($x, " '"), explode(',', $order)) as $tab) {
@@ -36,8 +39,9 @@ class Adr842PlatformErgonomicsTest extends TestCase
             $this->assertStringContainsString("<VWindowItem value=\"$tab\">", $src, "/platform/billing/$tab still renders its page");
         }
         // permissions kept per page ; a group is shown only when one of its pages is allowed
-        $this->assertStringContainsString("tab: 'coupons', group: 'offers', permission: 'manage_billing'", $src);
-        $this->assertStringContainsString("tab: 'tariff-review', group: 'subscriptions', permission: 'manage_billing'", $src);
+        $this->assertStringContainsString("tab: 'coupons', group: 'configuration', permission: 'manage_billing'", $src);
+        $this->assertStringContainsString("tab: 'settings', group: 'configuration', permission: 'manage_billing'", $src);
+        $this->assertStringContainsString("tab: 'tariff-review', group: 'to_handle', permission: 'manage_billing'", $src);
         $this->assertStringContainsString('.filter(g => g.pages.length)', $src);
     }
 

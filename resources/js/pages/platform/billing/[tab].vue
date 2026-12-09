@@ -15,6 +15,7 @@ import BillingLedgerTab from './_BillingLedgerTab.vue'
 import BillingRecovery from './_BillingRecovery.vue'
 import BillingReconciliationTab from './_BillingReconciliationTab.vue'
 import BillingTariffReviewTab from './_BillingTariffReviewTab.vue'
+import SettingsBilling from '../settings/_SettingsBilling.vue'
 import AppAccessState from '@/components/app/AppAccessState.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
@@ -43,21 +44,22 @@ const platformAuth = usePlatformAuthStore()
 
 const tabs = computed(() => [
   { title: t('platformBilling.tabs.dashboard'), icon: 'tabler-layout-dashboard', tab: 'overview', group: 'overview' },
-  { title: t('platformBilling.tabs.subscriptions'), icon: 'tabler-receipt', tab: 'subscriptions', group: 'subscriptions' },
+  { title: t('platformBilling.tabs.subscriptions'), icon: 'tabler-receipt', tab: 'subscriptions', group: 'operations' },
   { title: t('platformBilling.tabs.approvals'), icon: 'tabler-user-check', tab: 'approvals', group: 'to_handle' }, // ADR-962.45 : subscriptions awaiting approval
-  { title: t('platformBilling.tabs.invoices'), icon: 'tabler-file-invoice', tab: 'invoices', group: 'invoicing' },
-  { title: t('platformBilling.tabs.payments'), icon: 'tabler-cash', tab: 'payments', group: 'invoicing' },
-  { title: t('platformBilling.tabs.dunning'), icon: 'tabler-alert-triangle', tab: 'dunning', group: 'invoicing' },
-  { title: t('platformBilling.tabs.scheduledDebits'), icon: 'tabler-calendar-event', tab: 'scheduled-debits', group: 'invoicing' },
-  { title: t('platformBilling.tabs.creditNotes'), icon: 'tabler-receipt-refund', tab: 'credit-notes', group: 'invoicing' },
-  { title: t('platformBilling.tabs.coupons'), icon: 'tabler-ticket', tab: 'coupons', group: 'offers', permission: 'manage_billing' },
-  { title: t('platformBilling.tabs.wallets'), icon: 'tabler-wallet', tab: 'wallets', group: 'invoicing' },
+  { title: t('platformBilling.tabs.invoices'), icon: 'tabler-file-invoice', tab: 'invoices', group: 'operations' },
+  { title: t('platformBilling.tabs.payments'), icon: 'tabler-cash', tab: 'payments', group: 'operations' },
+  { title: t('platformBilling.tabs.dunning'), icon: 'tabler-alert-triangle', tab: 'dunning', group: 'to_handle' },
+  { title: t('platformBilling.tabs.scheduledDebits'), icon: 'tabler-calendar-event', tab: 'scheduled-debits', group: 'operations' },
+  { title: t('platformBilling.tabs.creditNotes'), icon: 'tabler-receipt-refund', tab: 'credit-notes', group: 'operations' },
+  { title: t('platformBilling.tabs.coupons'), icon: 'tabler-ticket', tab: 'coupons', group: 'configuration', permission: 'manage_billing' },
+  { title: t('platformBilling.tabs.billingSettings'), icon: 'tabler-receipt-2', tab: 'settings', group: 'configuration', permission: 'manage_billing' }, // ADR-962.46 : from Paramètres › Facturation
+  { title: t('platformBilling.tabs.wallets'), icon: 'tabler-wallet', tab: 'wallets', group: 'operations' },
   { title: t('platformBilling.tabs.forensics'), icon: 'tabler-history', tab: 'forensics', group: 'control' },
   { title: t('platformBilling.tabs.governance'), icon: 'tabler-shield-check', tab: 'governance', group: 'control' },
   { title: t('platformBilling.tabs.ledger'), icon: 'tabler-book', tab: 'ledger', group: 'control' },
-  { title: t('platformBilling.tabs.recovery'), icon: 'tabler-first-aid-kit', tab: 'recovery', group: 'control' },
+  { title: t('platformBilling.tabs.recovery'), icon: 'tabler-first-aid-kit', tab: 'recovery', group: 'to_handle' },
   { title: t('platformBilling.tabs.reconciliation'), icon: 'tabler-scale', tab: 'reconciliation', group: 'control' },
-  { title: t('platformBilling.tabs.tariffReview'), icon: 'tabler-shield-dollar', tab: 'tariff-review', group: 'subscriptions', permission: 'manage_billing' },
+  { title: t('platformBilling.tabs.tariffReview'), icon: 'tabler-shield-dollar', tab: 'tariff-review', group: 'to_handle', permission: 'manage_billing' },
 ].filter(item => !item.permission || platformAuth.hasPermission(item.permission)))
 
 const tabAllowed = computed(() => tabs.value.some(item => item.tab === activeTab.value))
@@ -73,7 +75,7 @@ const GROUPS = [
   { key: 'to_handle', icon: 'tabler-bell-ringing', order: ['dunning', 'recovery', 'approvals', 'tariff-review'] },
   { key: 'operations', icon: 'tabler-file-invoice', order: ['invoices', 'payments', 'subscriptions', 'scheduled-debits', 'credit-notes', 'wallets'] },
   { key: 'control', icon: 'tabler-shield-search', order: ['reconciliation', 'ledger', 'forensics', 'governance'] },
-  { key: 'configuration', icon: 'tabler-adjustments', order: ['coupons'] },
+  { key: 'configuration', icon: 'tabler-adjustments', order: ['settings', 'coupons'] },
 ]
 
 // ADR-962.45 — waiting items, read from /billing/recovery-status (view_billing, already read by the overview)
@@ -115,18 +117,7 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
       :description="pageHint"
       data-test="billing-header"
     >
-      <template #actions>
-        <VBtn
-          v-platform-can="'manage_billing'"
-          variant="tonal"
-          color="secondary"
-          prepend-icon="tabler-settings"
-          :to="{ name: 'platform-settings-tab', params: { tab: 'billing' } }"
-        >
-          {{ t('platformBilling.tabs.settings') }}
-        </VBtn>
-      </template>
-    </AppPageHeader>
+      </AppPageHeader>
 
     <!-- ADR-842 : business groups (primary) → pages of the group (secondary) -->
     <VTabs
@@ -259,6 +250,10 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
 
       <VWindowItem value="credit-notes">
         <BillingCreditNotesTab />
+      </VWindowItem>
+
+      <VWindowItem value="settings">
+        <SettingsBilling />
       </VWindowItem>
 
       <VWindowItem value="coupons">

@@ -42,7 +42,6 @@ test('view_billing only : reads billing, meets no refused action, never a 403', 
   await loginPlatform(page, 'recette-h53-billing@leezr.test', FIXTURE_PASSWORD)
   await page.goto('/platform/billing/overview', { waitUntil: 'load' })
   await expect(page.locator('[data-test="billing-header"]')).toBeVisible({ timeout: 20000 })
-  await expect(page.locator('[data-test="billing-header"] a[href*="settings/billing"]')).toBeHidden()
   for (const tab of ['subscriptions', 'dunning', 'recovery', 'forensics']) {
     await page.goto(`/platform/billing/${tab}`, { waitUntil: 'load' })
     await page.waitForLoadState('networkidle')
@@ -75,7 +74,7 @@ test('super admin : the actions are still there', async ({ page }) => {
   test.setTimeout(150000)
   await loginPlatform(page)
   await page.goto('/platform/billing/overview', { waitUntil: 'load' })
-  await expect(page.locator('[data-test="billing-header"] a[href*="settings/billing"]')).toBeVisible({ timeout: 20000 })
+  await expect(page.getByTestId('billing-group-configuration')).toBeVisible({ timeout: 20000 })
   await page.goto('/platform/billing/recovery', { waitUntil: 'load' })
   await page.waitForLoadState('networkidle')
   await expect(page.getByRole('button', { name: /rejouer|replay/i }).first()).toBeVisible()
@@ -91,7 +90,7 @@ test('view_billing only : direct API reads of manage_billing data refused, deep 
   for (const url of ['/api/platform/billing/dead-letters', '/api/platform/billing/coupons', '/api/platform/billing/billing-policy', '/api/platform/billing/payment-modules', '/api/platform/billing/audit-export?start_date=2026-01-01&end_date=2026-12-31'])
     expect(await status(page, url), url).toBe(403)
   expect(await status(page, '/api/platform/billing/invoices')).toBe(200)
-  for (const path of ['/platform/billing/coupons', '/platform/billing/tariff-review', '/platform/settings/billing']) {
+  for (const path of ['/platform/billing/coupons', '/platform/billing/tariff-review', '/platform/billing/settings', '/platform/settings/billing']) {
     await page.goto(path, { waitUntil: 'load' })
     await page.waitForLoadState('networkidle')
     await expect(page.getByRole('button', { name: /nouveau coupon|créer|enregistrer|confirmer le prix|new coupon|save/i })).toHaveCount(0)
@@ -158,4 +157,23 @@ test('view_billing only : no « Configuration » section', async ({ page }) => {
   expect(await titles(page)).toEqual(["Vue d'ensemble", 'À traiter', 'Opérations', 'Contrôle'])
   await page.getByTestId('billing-group-to_handle').click()
   await expect(page.getByTestId('billing-pages').getByRole('tab')).toHaveCount(3) // tariff review needs manage_billing
+})
+
+// ── ADR-962.46 (H5.3a-3) — billing settings inside Facturation › Configuration ; old address redirected ──
+test('super admin : billing rules in Configuration, old settings address redirected, Paramètres no longer lists billing', async ({ page }) => {
+  test.setTimeout(150000)
+  const hits = forbidden(page)
+  await loginPlatform(page)
+  await page.goto('/platform/settings/billing', { waitUntil: 'load' })
+  await page.waitForURL(/\/platform\/billing\/settings/)
+  await expect(page.getByTestId('billing-group-configuration')).toHaveAttribute('aria-selected', 'true', { timeout: 20000 })
+  await expect(page.getByTestId('billing-page-settings')).toHaveAttribute('aria-selected', 'true')
+  await page.waitForLoadState('networkidle')
+  await expect(page.locator('[data-test="settings-payment-modules"]')).toBeVisible({ timeout: 20000 })
+  await shot(page, 'h53a-5-configuration')
+  await page.goto('/platform/settings/general', { waitUntil: 'load' })
+  await page.waitForLoadState('networkidle')
+  await expect(page.locator('[data-test="settings-group-billing"]')).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: /^Facturation$/ })).toHaveCount(0)
+  expect(hits, hits.join('\n')).toEqual([])
 })

@@ -874,7 +874,8 @@
       "audit": "Audit",
       "coupons": "Coupons",
       "scheduledDebits": "Scheduled Debits",
-      "approvals": "Approvals"
+      "approvals": "Approvals",
+      "billingSettings": "Billing rules"
     },
     "subscriptions": {
       "headerTitle": "Subscriptions",
@@ -14484,7 +14485,8 @@
         "recovery": "Recovery of billing incidents.",
         "reconciliation": "Reconciliation between Leezr and the payment provider.",
         "tariff-review": "Tariff review before publication.",
-        "approvals": "Subscriptions requested by companies, awaiting your decision."
+        "approvals": "Subscriptions requested by companies, awaiting your decision.",
+        "settings": "Billing rules: taxes, due dates, dunning, payment providers and payment rules."
       },
       "family": "Billing"
     },
@@ -14493,9 +14495,9 @@
       "group": {
         "identity": "Identity and appearance",
         "security": "Security and availability",
-        "billing": "Billing and notifications",
         "international": "International",
-        "advanced": "Advanced features"
+        "advanced": "Advanced features",
+        "notifications": "Notifications"
       },
       "hint": {
         "general": "Name, logo and general information of the platform.",

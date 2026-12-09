@@ -874,7 +874,8 @@
       "audit": "Audit",
       "coupons": "Coupons",
       "scheduledDebits": "Prélèvements programmés",
-      "approvals": "Approbations"
+      "approvals": "Approbations",
+      "billingSettings": "Règles de facturation"
     },
     "subscriptions": {
       "headerTitle": "Abonnements",
@@ -14513,7 +14514,8 @@
         "recovery": "Rattrapage des incidents de facturation.",
         "reconciliation": "Rapprochement entre Leezr et le prestataire de paiement.",
         "tariff-review": "Revue des tarifs avant publication.",
-        "approvals": "Abonnements demandés par les entreprises, en attente de votre décision."
+        "approvals": "Abonnements demandés par les entreprises, en attente de votre décision.",
+        "settings": "Règles de facturation : taxes, échéances, relances, prestataires et règles de paiement."
       },
       "family": "Facturation"
     },
@@ -14522,9 +14524,9 @@
       "group": {
         "identity": "Identité et apparence",
         "security": "Sécurité et disponibilité",
-        "billing": "Facturation et notifications",
         "international": "International",
-        "advanced": "Fonctions avancées"
+        "advanced": "Fonctions avancées",
+        "notifications": "Notifications"
       },
       "hint": {
         "general": "Nom, logo et informations générales de la plateforme.",

@@ -1,5 +1,4 @@
 <script setup>
-import SettingsBilling from './_SettingsBilling.vue'
 import SettingsGeneral from './_SettingsGeneral.vue'
 import SettingsMaintenance from './_SettingsMaintenance.vue'
 import SettingsNotifications from './_SettingsNotifications.vue'
@@ -15,7 +14,7 @@ definePage({
     layout: 'platform',
     platform: true,
     module: 'platform.settings',
-    anyPermission: ['manage_theme_settings', 'manage_session_settings', 'manage_maintenance', 'manage_billing', 'manage_notifications', 'manage_markets', 'manage_translations'], // ADR-801
+    anyPermission: ['manage_theme_settings', 'manage_session_settings', 'manage_maintenance', 'manage_notifications', 'manage_markets', 'manage_translations'], // ADR-801
     navActiveLink: 'platform-settings-tab',
   },
 })
@@ -30,7 +29,7 @@ const tabs = computed(() => [
   { title: t('platformSettings.tabs.theme'), icon: 'tabler-palette', tab: 'theme', permission: 'manage_theme_settings' },
   { title: t('platformSettings.tabs.sessions'), icon: 'tabler-clock-shield', tab: 'sessions', permission: 'manage_session_settings' },
   { title: t('platformSettings.tabs.maintenance'), icon: 'tabler-barrier-block', tab: 'maintenance', permission: 'manage_maintenance' },
-  { title: t('platformSettings.tabs.billing'), icon: 'tabler-receipt-2', tab: 'billing', permission: 'manage_billing' },
+  // ADR-962.46 — billing settings live in Facturation › Configuration (/platform/settings/billing redirects there)
   { title: t('platformSettings.tabs.notifications'), icon: 'tabler-bell-cog', tab: 'notifications', permission: 'manage_notifications' },
   { title: t('platformSettings.tabs.international'), icon: 'tabler-world', tab: 'international', permissionAny: ['manage_markets', 'manage_translations'] },
   { title: t('platformSettings.tabs.featureFlags'), icon: 'tabler-flag', tab: 'feature-flags', permission: 'manage_theme_settings' },
@@ -41,7 +40,7 @@ const tabs = computed(() => [
 const GROUPS = [
   { key: 'identity', icon: 'tabler-palette', pages: ['general', 'theme'] },
   { key: 'security', icon: 'tabler-shield-lock', pages: ['sessions', 'maintenance'] },
-  { key: 'billing', icon: 'tabler-receipt-2', pages: ['billing', 'notifications'] },
+  { key: 'notifications', icon: 'tabler-bell-cog', pages: ['notifications'] }, // ADR-962.46 : billing settings moved to Facturation
   { key: 'international', icon: 'tabler-world', pages: ['international'] },
   { key: 'advanced', icon: 'tabler-flag', pages: ['feature-flags'] },
 ]
@@ -140,10 +139,6 @@ watchEffect(() => { if (activePage.value) document.title = `${activePage.value.t
 
       <VWindowItem value="maintenance">
         <SettingsMaintenance />
-      </VWindowItem>
-
-      <VWindowItem value="billing">
-        <SettingsBilling />
       </VWindowItem>
 
       <VWindowItem value="notifications">
