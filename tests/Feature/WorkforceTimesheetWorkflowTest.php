@@ -381,6 +381,19 @@ class WorkforceTimesheetWorkflowTest extends TestCase
         $this->assertNull($this->api('getJson', '/api/workforce/timesheets/statistics?period_start=2026-01-01&period_end=2026-01-31')->json('by_status.draft'));
     }
 
+    public function test_my_space_counts_my_finished_draft_sheets_to_send(): void
+    {
+        // ADR-962.11 : the May draft (period over) is ready to send ; a sheet of the running period is not counted
+        TimesheetPeriod::withoutGlobalScopes()->create([
+            'company_id' => $this->company->id, 'employee_id' => $this->employee->id,
+            'period_start' => now()->startOfWeek()->toDateString(), 'period_end' => now()->endOfWeek()->addDay()->toDateString(),
+            'status' => TimesheetPeriod::STATUS_DRAFT, 'total_worked_minutes' => 0, 'total_break_minutes' => 0, 'total_overtime_minutes' => 0, 'anomaly_count' => 0,
+        ]);
+        \App\Core\Modules\ModuleRegistry::sync();
+        \App\Core\Modules\CompanyModule::updateOrCreate(['company_id' => $this->company->id, 'module_key' => 'core.members'], ['is_enabled_for_company' => true]);
+        $this->assertSame(1, $this->api('getJson', '/api/profile/space')->assertOk()->json('counts.timesheets_to_send'));
+    }
+
     public function test_timesheet_statistics_accepts_explicit_period(): void
     {
         $this->api('getJson', '/api/workforce/timesheets/statistics?period_start=2026-05-01&period_end=2026-05-31')

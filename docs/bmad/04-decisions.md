@@ -32658,3 +32658,13 @@ Each anomaly carries its reason, the references involved and what to check. Show
   The phone adds the drawer opening ; no daily action is impossible on a phone any more.
 - **Tests** : full suite 5 525 passed / 1 failure (controller size, fixed) / 13 skipped ; `ui962-h3-gaps` (desktop + phone), `ui962-h3-journeys` (desktop + phone).
 - **Next** : home shortcuts for the 3-click employee journeys (send the sheet when one is waiting, request an absence) ; C-024 person file target architecture (document first).
+
+### ADR-962.11 — Lot H3 part 2c : home shortcuts for the employee's 3-click journeys (2026-12-09)
+
+- **Context** : the H3.2b measures put « send my timesheet » and « request an absence » at 3 clicks on a desktop and 4 on a phone, through the menu.
+- **Decision** : two cards in the person's « Moi » block (shown alone or inside the manager home) :
+  - « Feuille de temps à envoyer (n) » — only when the person has a draft sheet whose period is over (new count `timesheets_to_send` in `/profile/space`) and holds `workforce.timesheet_submit` ; it opens the list filtered on drafts (`?status=draft`, read by the list).
+  - « Demander une absence » — opens « Mon espace › Mes absences » with the request form already open (existing `?action=request-leave`).
+  - An action card without a count reads as its action.
+- **Measured** (`ui962-h3-journeys`) : send the sheet **2 clicks** desktop and phone (was 3 / 4) ; request an absence **2 clicks** desktop and phone (was 3 / 4). The menu paths remain.
+- **Tests** : `WorkforceTimesheetWorkflowTest` (my finished draft counted, the running period not).

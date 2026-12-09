@@ -5073,7 +5073,8 @@
       "leavesPending": "Leave requests pending",
       "docsToProvide": "To provide",
       "myDeliveries": "My deliveries",
-      "signaturesToSign": "Signatures to complete"
+      "signaturesToSign": "Signatures to complete",
+      "sheetsToSend": "Timesheet to send"
     },
     "empty": {
       "title": "Nothing urgent right now",

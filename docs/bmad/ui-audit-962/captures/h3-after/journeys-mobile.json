@@ -28,6 +28,20 @@
     "outcome": "ok"
   },
   {
+    "profile": "salarie",
+    "journey": "Envoyer sa feuille (raccourci accueil)",
+    "clicks": 2,
+    "screens": 2,
+    "outcome": "ok"
+  },
+  {
+    "profile": "salarie",
+    "journey": "Demander une absence (raccourci)",
+    "clicks": 2,
+    "screens": 2,
+    "outcome": "ok"
+  },
+  {
     "profile": "manager",
     "journey": "Traiter une absence",
     "clicks": 2,
@@ -37,8 +51,8 @@
   {
     "profile": "rh",
     "journey": "Ouvrir un contrat",
-    "clicks": 3,
-    "screens": 2,
-    "outcome": "impossible : aucune donnée dans le périmètre sur le clone"
+    "clicks": 0,
+    "screens": 1,
+    "outcome": "impossible : Company login did not complete for rh-nopay@leezr.test after retries"
   }
 ]

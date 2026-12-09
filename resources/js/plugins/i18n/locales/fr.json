@@ -5073,7 +5073,8 @@
       "leavesPending": "Congés en attente",
       "docsToProvide": "À fournir",
       "myDeliveries": "Mes livraisons",
-      "signaturesToSign": "Signatures à effectuer"
+      "signaturesToSign": "Signatures à effectuer",
+      "sheetsToSend": "Feuille de temps à envoyer"
     },
     "empty": {
       "title": "Rien d'urgent pour l'instant",

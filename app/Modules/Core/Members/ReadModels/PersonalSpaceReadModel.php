@@ -62,6 +62,11 @@ class PersonalSpaceReadModel
                 'document_requests' => $documents ? self::openDocumentRequests($company, $user) : 0,
                 'payslips' => $documents ? self::payslipCount($company, $user, $employee) : 0,
                 'signatures_to_sign' => $signature ? MySignatureReadModel::toSignCount($company, $user) : 0,
+                // ADR-962.11 (H3) — my own draft sheets whose period is over : ready to send (home shortcut)
+                'timesheets_to_send' => $activeEmployee ? \App\Core\Workforce\TimesheetPeriod::withoutGlobalScopes()
+                    ->where('company_id', $company->id)->where('employee_id', $employee->id)
+                    ->where('status', \App\Core\Workforce\TimesheetPeriod::STATUS_DRAFT)
+                    ->whereDate('period_end', '<', now()->toDateString())->count() : 0,
             ],
         ];
     }

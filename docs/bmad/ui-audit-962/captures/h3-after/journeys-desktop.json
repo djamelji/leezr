@@ -28,6 +28,20 @@
     "outcome": "ok"
   },
   {
+    "profile": "salarie",
+    "journey": "Envoyer sa feuille (raccourci accueil)",
+    "clicks": 2,
+    "screens": 2,
+    "outcome": "ok"
+  },
+  {
+    "profile": "salarie",
+    "journey": "Demander une absence (raccourci)",
+    "clicks": 2,
+    "screens": 2,
+    "outcome": "ok"
+  },
+  {
     "profile": "manager",
     "journey": "Traiter une absence",
     "clicks": 2,

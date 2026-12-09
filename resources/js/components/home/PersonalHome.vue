@@ -82,6 +82,12 @@ const actionCards = computed(() => {
     out.push({ key: 'signatures', icon: 'tabler-writing-sign', color: 'info', value: space.counts.signatures_to_sign, label: t('employeeHome.cards.signaturesToSign'), to: mySpace('signatures'), loading: false })
   if (canDocuments.value)
     out.push({ key: 'docs', icon: 'tabler-file-text', color: 'warning', value: space.counts.document_requests ?? 0, label: t('employeeHome.cards.docsToProvide'), to: mySpace('documents'), loading: space.loading })
+  // ADR-962.11 (H3) — a finished period's sheet waiting to be sent : one click to the list where it is sent
+  if ((space.counts.timesheets_to_send ?? 0) > 0 && can('workforce.timesheet_submit'))
+    out.push({ key: 'sheets', icon: 'tabler-send', color: 'warning', value: space.counts.timesheets_to_send, label: t('employeeHome.cards.sheetsToSend'), to: { name: 'company-workforce-time', params: { tab: 'timesheets' }, query: { status: 'draft' } }, loading: space.loading })
+  // ADR-962.11 — requesting an absence opens its form directly (was 3 clicks through the menu)
+  if (space.can('leave') && isEmployee.value)
+    out.push({ key: 'request-leave', icon: 'tabler-plus', color: 'primary', value: null, label: t('workforceMe.requestLeave'), to: { name: 'company-my-space-tab', params: { tab: 'absences' }, query: { action: 'request-leave' } }, loading: false })
   if (space.can('leave') && isEmployee.value)
     out.push({ key: 'leaves', icon: 'tabler-beach', color: 'info', value: emp.pendingLeaves, label: t('employeeHome.cards.leavesPending'), to: mySpace('absences'), loading: emp.loadingWorkforce })
   if (canDeliveries.value)
@@ -320,6 +326,7 @@ onMounted(async () => {
           flat
           :to="c.to"
           class="action-card"
+          :data-test="`home-card-${c.key}`"
         >
           <VCardText class="d-flex align-center gap-4">
             <VAvatar
@@ -334,10 +341,14 @@ onMounted(async () => {
               />
             </VAvatar>
             <div class="flex-grow-1">
-              <div class="text-h5 font-weight-medium text-high-emphasis">
+              <div
+                v-if="c.value !== null"
+                class="text-h5 font-weight-medium text-high-emphasis"
+              >
                 {{ c.loading ? '—' : c.value }}
               </div>
-              <div class="text-body-2 text-medium-emphasis">
+              <!-- ADR-962.11 — an action card (no count) reads as its action -->
+              <div :class="c.value === null ? 'text-body-1 font-weight-medium text-high-emphasis' : 'text-body-2 text-medium-emphasis'">
                 {{ c.label }}
               </div>
             </div>

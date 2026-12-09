@@ -298,7 +298,8 @@ const submitManual = async () => {
 // ══════════════════════════════════════════════════════════════
 // TAB 2 — FEUILLES DE TEMPS (Timesheets) — unchanged logic
 // ══════════════════════════════════════════════════════════════
-const tsStatusFilter = ref(null)
+// ADR-962.11 — the home shortcut « Feuille de temps à envoyer » opens the list on the drafts
+const tsStatusFilter = ref(['draft', 'submitted', 'approved', 'locked'].includes(route.query.status) ? route.query.status : null)
 const tsSearch = ref('') // ADR-910 R7 — one person's sheet among dozens
 const tsPeriodStart = ref(null)
 const tsPeriodEnd = ref(null)
