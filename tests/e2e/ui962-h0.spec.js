@@ -49,3 +49,21 @@ for (const device of ['desktop', 'mobile']) {
     })
   })
 }
+
+// ADR-962.4 — a driver whose delivery rights still await the company's confirmation is told so on his home (never « nothing waits »).
+// Run with UI962_PENDING=1 once the driver's shipments rights are pending on the clone.
+test.describe('h0 pending access', () => {
+  test.skip(!process.env.UI962_PENDING, 'needs pending rights')
+  for (const device of ['desktop', 'mobile']) {
+    test(`home says the access is pending (${device})`, async ({ browser }) => {
+      const page = await browser.newPage(device === 'mobile' ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } })
+      await loginCompany(page, accounts.driver.email, accounts.driver.password)
+      await page.goto('/home', { waitUntil: 'networkidle' })
+      await expect(page.getByText(/Accès aux livraisons en attente/)).toBeVisible()
+      await expect(page.getByText(/Rien ne vous attend/)).toHaveCount(0)
+      await page.waitForTimeout(700)
+      await page.screenshot({ path: path.join(OUT, `5-pending-home-${device}.png`) })
+      await page.close()
+    })
+  }
+})

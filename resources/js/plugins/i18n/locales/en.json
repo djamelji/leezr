@@ -14149,7 +14149,9 @@
       "myDeliveries": "My deliveries",
       "myPlanning": "My planning",
       "mySpace": "My space",
-      "clockIn": "Clock in"
+      "clockIn": "Clock in",
+      "deliveriesPending": "Access to deliveries pending: your company still has to allow your access to this feature.",
+      "accessPending": "Some of your access still awaits your company's approval."
     }
   },
   "l5": {

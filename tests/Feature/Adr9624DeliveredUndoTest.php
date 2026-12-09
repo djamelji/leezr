@@ -95,6 +95,10 @@ class Adr9624DeliveredUndoTest extends TestCase
         $this->as($driver, $c)->postJson("/api/my-deliveries/{$s->id}/undo-delivered")->assertOk()->assertJsonPath('shipment.status', 'in_transit');
         $this->assertSame(Shipment::STATUS_IN_TRANSIT, $s->fresh()->status);
 
+        // the delivered mark and its taking back both stay in the company audit trail
+        $actions = \App\Core\Audit\CompanyAuditLog::where('company_id', $c->id)->where('target_id', (string) $s->id)->orderBy('id')->pluck('action')->all();
+        $this->assertSame(['shipment.status_changed', 'shipment.delivered_undone'], $actions);
+
         // a second undo on a shipment that is no longer delivered is refused
         $this->as($driver, $c)->postJson("/api/my-deliveries/{$s->id}/undo-delivered")->assertStatus(422);
 

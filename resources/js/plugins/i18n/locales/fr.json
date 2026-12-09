@@ -14170,7 +14170,9 @@
       "myDeliveries": "Mes livraisons",
       "myPlanning": "Mon planning",
       "mySpace": "Mon espace",
-      "clockIn": "Pointer l'arrivée"
+      "clockIn": "Pointer l'arrivée",
+      "deliveriesPending": "Accès aux livraisons en attente : votre entreprise doit encore autoriser votre accès à cette fonctionnalité.",
+      "accessPending": "Une partie de vos accès attend encore l'accord de votre entreprise."
     }
   },
   "l5": {

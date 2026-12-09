@@ -37,6 +37,9 @@ const canWorkforce = computed(() => space.can('time_clock'))
 const canDocuments = computed(() => space.can('documents'))
 const canSignatures = computed(() => space.can('signatures'))
 const canDeliveries = computed(() => canModule('logistics_shipments') && can('shipments.view_own'))
+// ADR-962.4 (H0) — rights stored on the role but awaiting the company's confirmation (ADR-808) : say it, never « nothing waits »
+const deliveriesPending = computed(() => canModule('logistics_shipments') && auth.isPermissionPending('shipments.view_own'))
+const accessPending = computed(() => auth.pendingPermissions.some(k => auth.isPermissionPending(k)))
 const isEmployee = computed(() => !!clock.employee)
 
 const firstName = computed(() => auth.user?.first_name || auth.user?.name?.split(' ')?.[0] || '')
@@ -109,8 +112,10 @@ const heroSentences = computed(() => {
     const st = clock.clockStatus === 'idle' ? 'not_started' : clock.clockStatus
     if (['working', 'on_break', 'completed', 'not_started'].includes(st)) out.push(t(`l3.personal.clock.${st}`))
   }
+  if (deliveriesPending.value) out.push(t('l3.personal.deliveriesPending'))
+  else if (accessPending.value) out.push(t('l3.personal.accessPending'))
   if (myTodo.value > 0) out.push(t('l3.personal.todo', { n: myTodo.value }, myTodo.value))
-  else if (space.ready && !(canDeliveries.value && emp.deliveriesCount > 0)) out.push(t('l3.personal.nothing'))
+  else if (space.ready && !accessPending.value && !(canDeliveries.value && emp.deliveriesCount > 0)) out.push(t('l3.personal.nothing'))
 
   return out
 })

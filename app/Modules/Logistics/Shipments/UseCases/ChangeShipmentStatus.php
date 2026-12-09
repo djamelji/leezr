@@ -2,6 +2,7 @@
 
 namespace App\Modules\Logistics\Shipments\UseCases;
 
+use App\Core\Audit\AuditLogger;
 use App\Core\Models\Company;
 use App\Core\Models\Shipment;
 use Illuminate\Support\Facades\DB;
@@ -41,8 +42,14 @@ class ChangeShipmentStatus
                 throw new \InvalidArgumentException('This delivery can no longer be taken back.');
             }
 
+            $deliveredAt = $shipment->updated_at->toIso8601String();
             $shipment->update(['status' => Shipment::STATUS_IN_TRANSIT]);
             $shipment->load('createdBy:id,name');
+            // ADR-962.4 — the « delivered » mark is taken back, never erased : who, when it had been marked, when taken back
+            app(AuditLogger::class)->logCompany($company->id, 'shipment.delivered_undone', 'shipment', (string) $shipment->id, [
+                'actorId' => $assignedToUserId, 'actorType' => 'user',
+                'metadata' => ['from' => Shipment::STATUS_DELIVERED, 'to' => Shipment::STATUS_IN_TRANSIT, 'delivered_marked_at' => $deliveredAt],
+            ]);
             Log::info('shipment.status.delivered_undone', ['shipment_id' => $shipment->id, 'company_id' => $company->id, 'user_id' => $assignedToUserId]);
 
             return $shipment;
@@ -66,6 +73,10 @@ class ChangeShipmentStatus
 
         $shipment->update(['status' => $newStatus]);
         $shipment->load('createdBy:id,name');
+        // ADR-962.4 — every status change is a business trace (the 10-minute undo of « delivered » relies on it)
+        app(AuditLogger::class)->logCompany($company->id, 'shipment.status_changed', 'shipment', (string) $shipment->id, [
+            'metadata' => ['from' => $oldStatus, 'to' => $newStatus, 'assigned_scope' => $assignedToUserId !== null],
+        ]);
 
         Log::info('shipment.status.changed', [
             'shipment_id' => $shipment->id,
