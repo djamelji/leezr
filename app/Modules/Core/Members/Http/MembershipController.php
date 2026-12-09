@@ -47,13 +47,16 @@ class MembershipController extends Controller
         $canReadSensitive = $request->user()->hasCompanyPermission($company, 'members.sensitive_read');
         $profile = CompanyUserProfileReadModel::get($membership->user, $company, $roleKey, $canReadSensitive, viewer: $request->user()); // ADR-787 : annuaire ≠ dossier RH
 
+        // ADR-962.23 (R-1) — same facet rule as the directory list (ADR-816) : account details (login e-mail, account
+        // status, avatar, arrival, completeness) only for access/role administration ; `members.view` alone = who is who
+        // (name, role) + the directory fields of ADR-787 (job_title, phone).
+        $member = ['id' => $membership->id, 'role' => $membership->role, 'company_role' => $membership->companyRole ? $membership->companyRole->only('id', 'key', 'name') : null];
+        if (! \App\Company\RBAC\MembershipSecurityPolicy::canSeeAccountDetails($company, $request->user())) {
+            return response()->json(['member' => $member, 'base_fields' => collect($profile['base_fields'])->only('id', 'first_name', 'last_name', 'display_name')->all(), 'dynamic_fields' => $profile['dynamic_fields']]);
+        }
+
         return response()->json([
-            'member' => [
-                'id' => $membership->id,
-                'role' => $membership->role,
-                'company_role' => $membership->companyRole ? $membership->companyRole->only('id', 'key', 'name') : null,
-                'created_at' => $membership->created_at,
-            ],
+            'member' => $member + ['created_at' => $membership->created_at],
             'base_fields' => $profile['base_fields'],
             'dynamic_fields' => $profile['dynamic_fields'],
             'profile_completeness' => $profile['profile_completeness'],

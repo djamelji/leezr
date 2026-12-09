@@ -107,17 +107,57 @@ class CompanyMemberProfileTest extends TestCase
 
     public function test_member_can_view_member_profile(): void
     {
+        // ADR-962.23 (R-1) — `members.view` alone = who is who (ADR-816) : name, role, directory fields (ADR-787) ; never
+        // the login e-mail, the account status, the avatar, the arrival date or the completeness (access administration).
         $response = $this->actAs($this->member)
             ->getJson("/api/company/members/{$this->adminMembership->id}");
 
         $response->assertOk()
             ->assertJsonStructure([
-                'member' => ['id', 'role', 'created_at'],
-                'base_fields' => ['id', 'first_name', 'last_name', 'display_name', 'email', 'avatar', 'status'],
+                'member' => ['id', 'role', 'company_role'],
+                'base_fields' => ['id', 'first_name', 'last_name', 'display_name'],
                 'dynamic_fields',
             ]);
-
         $this->assertEquals($this->admin->first_name, $response->json('base_fields.first_name'));
+        foreach (['email', 'avatar', 'status'] as $hidden) {
+            $this->assertArrayNotHasKey($hidden, $response->json('base_fields'));
+        }
+        $this->assertArrayNotHasKey('created_at', $response->json('member'));
+        $this->assertArrayNotHasKey('profile_completeness', $response->json());
+        foreach ($response->json('dynamic_fields') as $f) {
+            $this->assertContains($f['code'], \App\Company\Fields\ReadModels\CompanyUserProfileReadModel::DIRECTORY_FIELDS);
+        }
+    }
+
+    public function test_access_administration_reads_the_account_details(): void
+    {
+        $response = $this->actAs($this->admin)->getJson("/api/company/members/{$this->memberMembership->id}");
+
+        $response->assertOk()->assertJsonStructure([
+            'member' => ['id', 'role', 'created_at'],
+            'base_fields' => ['id', 'first_name', 'last_name', 'display_name', 'email', 'avatar', 'status'],
+            'dynamic_fields',
+            'profile_completeness',
+        ]);
+        $this->assertSame($this->member->email, $response->json('base_fields.email'));
+    }
+
+    public function test_member_profile_is_refused_without_directory_right_and_across_companies(): void
+    {
+        // no `members.view` : refused
+        $none = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'none', 'name' => 'None', 'is_administrative' => false]);
+        $outsider = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $outsider->id, 'role' => 'user', 'company_role_id' => $none->id]);
+        $this->actAs($outsider)->getJson("/api/company/members/{$this->adminMembership->id}")->assertForbidden();
+
+        // another company's owner : the membership is not found in their company
+        $other = Company::create(['name' => 'Other Co', 'slug' => 'other-co', 'jobdomain_key' => 'logistique']);
+        $this->activateCompanyModules($other);
+        $this->setUpCompanyRbac($other);
+        $otherOwner = User::factory()->create();
+        $other->memberships()->create(['user_id' => $otherOwner->id, 'role' => 'owner']);
+        $this->actingAs($otherOwner)->withHeaders(['X-Company-Id' => $other->id])
+            ->getJson("/api/company/members/{$this->adminMembership->id}")->assertNotFound();
     }
 
     // ─── 2) Admin can update base fields (Bloc A) ────────

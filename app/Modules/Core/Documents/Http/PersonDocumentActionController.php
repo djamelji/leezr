@@ -13,7 +13,6 @@ use App\Modules\Core\Documents\Support\PersonDocumentSubject;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -34,7 +33,7 @@ class PersonDocumentActionController extends Controller
 
         // ADR-810.1 : the vault row and the request state change TOGETHER ; the file is erased after the commit.
         $filePath = $document->file_path;
-        DB::transaction(function () use ($company, $subject, $type, $document) {
+        $document->getConnection()->transaction(function () use ($company, $subject, $type, $document) {
             $document->delete();
             DocumentRequest::where('company_id', $company->id)
                 ->where('document_subject_type', $subject->type)
