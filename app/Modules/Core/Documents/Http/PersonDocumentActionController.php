@@ -90,7 +90,7 @@ class PersonDocumentActionController extends Controller
         $written = (new PersonFieldWriter(new EmployeeFieldStore($company)))->write(
             $user ? null : $employee, $user, $fields, $request->user(), PersonFieldWriter::CONTEXT_SUGGESTION,
         );
-        $applied = collect($fields)->except($written['ignored'])->map(fn ($v, $f) => ['field' => $f, 'value' => $v])->values();
+        $applied = collect($fields)->except([...$written['ignored'], ...$written['unknown']])->map(fn ($v, $f) => ['field' => $f, 'value' => $v])->values();
 
         return response()->json(['message' => 'Suggestions applied.', 'applied' => $applied]);
     }

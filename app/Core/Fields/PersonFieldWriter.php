@@ -46,7 +46,7 @@ final class PersonFieldWriter
     public function __construct(private EmployeeFieldStore $store) {}
 
     /**
-     * @return array{changed: list<string>, ignored: list<string>}
+     * @return array{changed: list<string>, ignored: list<string>, unknown: list<string>}
      */
     /**
      * @param  array{purpose?: string, legal_basis?: ?string, notice_version?: ?string, invitation_id?: ?int}  $collection
@@ -81,7 +81,7 @@ final class PersonFieldWriter
         $canSensitive = $actor && ($actor->hasCompanyPermission($company, 'workforce.sensitive_read') || $actor->hasCompanyPermission($company, 'members.sensitive_read'));
         $isHr = $actor && $actor->hasCompanyPermission($company, 'workforce.manage');
 
-        return DB::transaction(function () use ($employee, $user, $input, $byCode, $actor, $context, $confirmContractual, $canSensitive, $isHr, $company, $prefix, $collection) {
+        return DB::transaction(function () use ($employee, $user, $input, $byCode, $actor, $context, $confirmContractual, $canSensitive, $isHr, $company, $prefix, $collection, $unknown) {
             // Verrou EN PREMIER (avant toute lecture) : écritures concurrentes sur la même personne sérialisées.
             $user
                 ? User::query()->where('id', $user->id)->lockForUpdate()->first()
@@ -191,7 +191,8 @@ final class PersonFieldWriter
                 throw ValidationException::withMessages($errors); // annule toute la transaction
             }
 
-            return ['changed' => $changed, 'ignored' => $ignored];
+            // `unknown` : codes that are not active fields here (dropped outside the HR screen) — never reported as applied
+            return ['changed' => $changed, 'ignored' => $ignored, 'unknown' => array_values($unknown)];
         });
     }
 

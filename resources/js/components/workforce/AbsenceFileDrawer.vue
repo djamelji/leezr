@@ -6,6 +6,7 @@
 import AppDateField from '@/components/app/AppDateField.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $api } from '@/utils/api'
+import { openApiFile } from '@/utils/pdf'
 import { formatDate } from '@/utils/datetime'
 
 const props = defineProps({ modelValue: { type: Boolean, default: false }, leaveId: { type: [Number, String], default: null } })
@@ -42,7 +43,9 @@ const send = () => act(async () => {
 
   return res.file
 }, t('absenceFile.sent'))
-const view = d => window.open(`/api/workforce/absences/${props.leaveId}/documents/${d.id}`, '_blank')
+
+// ADR-962.25 : through the API client — a plain link had no company context (400)
+const view = d => openApiFile(`/workforce/absences/${props.leaveId}/documents/${d.id}`).catch(() => toast(t('common.error'), 'error'))
 const refuseReason = ref('')
 const review = (d, accept) => {
   if (!accept && refuseReason.value.trim().length < 3) return toast(t('absenceFile.refuseReason'), 'warning')

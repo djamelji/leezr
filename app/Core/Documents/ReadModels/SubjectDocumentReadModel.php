@@ -95,14 +95,7 @@ class SubjectDocumentReadModel
             $request = $type ? ($requestByType[$type->id] ?? null) : null;
 
             if ($upload) {
-                $doc['upload'] = [
-                    'id' => $upload->id,
-                    'file_name' => $upload->file_name,
-                    'file_size_bytes' => $upload->file_size_bytes,
-                    'mime_type' => $upload->mime_type,
-                    'expires_at' => $upload->expires_at?->toIso8601String(),
-                    'uploaded_at' => $upload->created_at?->toIso8601String(),
-                ];
+                $doc['upload'] = self::uploadPayload($upload);
                 $doc['lifecycle_status'] = DocumentLifecycleService::computeStatus(['expires_at' => $upload->expires_at]);
             }
 
@@ -138,6 +131,28 @@ class SubjectDocumentReadModel
         unset($doc);
 
         return ['documents' => $documents, 'subject' => (string) $primary];
+    }
+
+    /**
+     * ADR-962.25 : the same upload payload as an account's documents (DocumentResolverService), AI state included —
+     * without it the viewer of an HR record's piece could neither show the analysis nor its suggestions. A slot the
+     * viewer may not see is redacted as a whole (redact() below), these fields with it.
+     */
+    public static function uploadPayload(MemberDocument $upload): array
+    {
+        return [
+            'id' => $upload->id,
+            'file_name' => $upload->file_name,
+            'file_size_bytes' => $upload->file_size_bytes,
+            'mime_type' => $upload->mime_type,
+            'expires_at' => $upload->expires_at?->toIso8601String(),
+            'uploaded_at' => $upload->created_at?->toIso8601String(),
+            'ocr_text' => $upload->ocr_text,
+            'ai_analysis' => $upload->ai_analysis,
+            'ai_insights' => $upload->ai_insights,
+            'ai_suggestions' => $upload->ai_suggestions,
+            'ai_status' => $upload->ai_status,
+        ];
     }
 
     /** Masque l'upload et l'existence du fichier pour un slot non autorisé. */

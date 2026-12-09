@@ -340,14 +340,22 @@ const handleApplySuggestions = async fields => {
   if (!r?.user?.membership_id || !r?.document_type?.code) return
 
   try {
-    await $api(`/company/members/${r.user.membership_id}/documents/${r.document_type.code}/apply-suggestions`, {
+    const res = await $api(`/company/members/${r.user.membership_id}/documents/${r.document_type.code}/apply-suggestions`, {
       method: 'POST',
       body: { fields },
     })
 
-    viewerRef.value?.markApplied(fields)
+    // Only what the server really wrote is marked applied
+    const applied = (res?.applied || []).map(a => a.field)
 
-    if (fields.length === 1) {
+    viewerRef.value?.markApplied(applied)
+    if (!applied.length) {
+      toast(t('documents.suggestionsNotApplicable'), 'warning')
+
+      return
+    }
+
+    if (applied.length === 1) {
       toast(t('documents.suggestionApplied'), 'success')
     }
     else {

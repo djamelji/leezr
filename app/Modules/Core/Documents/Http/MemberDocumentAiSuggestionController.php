@@ -76,7 +76,7 @@ class MemberDocumentAiSuggestionController extends Controller
         $written = (new \App\Core\Fields\PersonFieldWriter(new \App\Core\Fields\EmployeeFieldStore($company)))->write(
             null, $user, $dynamicFields, $request->user(), \App\Core\Fields\PersonFieldWriter::CONTEXT_SUGGESTION,
         );
-        $appliedFields = array_values(array_filter($appliedFields, fn ($f) => ! in_array($f['field'], $written['ignored'], true)));
+        $appliedFields = array_values(array_filter($appliedFields, fn ($f) => ! in_array($f['field'], [...$written['ignored'], ...$written['unknown']], true)));
 
         return response()->json([
             'message' => 'Suggestions applied.',

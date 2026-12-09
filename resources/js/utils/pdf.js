@@ -86,3 +86,22 @@ export function createViewerUrl(blob) {
 export function revokeObjectUrl(url) {
   if (url) URL.revokeObjectURL(url)
 }
+
+/**
+ * ADR-962.25 — ouvre dans un nouvel onglet un fichier authentifié de l'API (en-têtes de session et de Company
+ * inclus) : un lien direct `/api/...` n'envoie pas X-Company-Id et reçoit 400. L'onglet est ouvert AVANT la
+ * requête (geste utilisateur, pas de blocage de fenêtre) puis reçoit l'Object URL ; refermé si le serveur refuse.
+ */
+export async function openApiFile(path) {
+  const win = window.open('', '_blank')
+  try {
+    const blob = await $api(path, { responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    if (win) win.location.href = url
+    else window.location.href = url
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  } catch (e) {
+    win?.close()
+    throw e
+  }
+}

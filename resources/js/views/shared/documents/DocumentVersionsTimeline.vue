@@ -36,6 +36,21 @@ const load = async () => {
 
 watch(() => props.versionsUrl, () => { if (props.autoload) load() }, { immediate: true })
 
+// ADR-962.25 : through the API client (company context sent) — a plain link had none (400)
+const download = async v => {
+  try {
+    const blob = await $api(`${props.versionsUrl}/${v.id}/download`, { responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+
+    a.href = url
+    a.download = v.file_name || `version-${v.version_no}`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+  catch { /* the server refused (right, confidentiality) : nothing downloaded */ }
+}
+
 const fmtDate = iso => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '')
 </script>
 
@@ -91,8 +106,8 @@ const fmtDate = iso => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '
             <span class="text-caption text-medium-emphasis">{{ t('documents.replacedOn', { date: fmtDate(v.archived_at) }) }}</span>
             <VBtn
               :aria-label="$t('common.download')"
-              :href="`${versionsUrl}/${v.id}/download`"
-              target="_blank"
+              data-test="version-download"
+              @click="download(v)"
               icon
               size="x-small"
               variant="text"

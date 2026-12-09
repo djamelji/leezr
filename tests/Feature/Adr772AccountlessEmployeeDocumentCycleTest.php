@@ -357,4 +357,55 @@ class Adr772AccountlessEmployeeDocumentCycleTest extends TestCase
         Storage::disk('local')->assertMissing($doc->file_path);
         $this->assertSame(DocumentRequest::STATUS_REQUESTED, DocumentRequest::where('company_id', $this->a->id)->where('document_subject_type', 'employee')->where('document_subject_id', $this->employee->id)->value('status'));
     }
+    public function test_adr962_25_person_file_upload_is_analysed_once_per_content_and_old_suggestions_never_survive(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $base = '/api/company/people/employee-'.$this->employee->id.'/documents/id_card';
+        $this->as($this->owner, $this->a)->postJson($base, ['file' => $this->pdf('AI-1'), 'expires_at' => now()->addYear()->toDateString()])->assertOk();
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\Documents\ProcessDocumentAiJob::class, 1);
+        $doc = MemberDocument::where('company_id', $this->a->id)->where('document_subject_type', 'employee')->where('document_subject_id', $this->employee->id)->firstOrFail();
+        $doc->update(['ai_status' => 'completed', 'ai_suggestions' => [['field' => 'address', 'value' => '1 rue Ancienne', 'confidence' => 0.9]]]);
+
+        // the same file again : no new analysis, nothing reset
+        $this->as($this->owner, $this->a)->postJson($base, ['file' => $this->pdf('AI-1'), 'expires_at' => now()->addYear()->toDateString()])->assertOk();
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\Documents\ProcessDocumentAiJob::class, 1);
+        $this->assertNotEmpty($doc->fresh()->ai_suggestions);
+
+        // a new file : analysed, and the previous file's suggestions are gone
+        $this->as($this->owner, $this->a)->postJson($base, ['file' => $this->pdf('AI-2'), 'expires_at' => now()->addYear()->toDateString()])->assertOk();
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\Documents\ProcessDocumentAiJob::class, 2);
+        $this->assertNull($doc->fresh()->ai_suggestions);
+        $this->assertSame('pending', $doc->fresh()->ai_status);
+    }
+
+    public function test_adr962_25_applied_suggestions_report_only_what_was_written(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $def = \App\Core\Fields\FieldDefinition::where('code', 'address')->firstOrFail();
+        \App\Core\Fields\FieldActivation::firstOrCreate(['company_id' => $this->a->id, 'field_definition_id' => $def->id], ['enabled' => true, 'required_override' => false, 'order' => 900]);
+        \App\Core\Fields\FieldActivation::where('company_id', $this->a->id)->where('field_definition_id', $def->id)->update(['enabled' => true]);
+        $base = '/api/company/people/employee-'.$this->employee->id.'/documents/id_card';
+        $this->as($this->owner, $this->a)->postJson($base, ['file' => $this->pdf('SUG'), 'expires_at' => now()->addYear()->toDateString()])->assertOk();
+        $doc = MemberDocument::where('company_id', $this->a->id)->where('document_subject_type', 'employee')->where('document_subject_id', $this->employee->id)->firstOrFail();
+        $doc->update(['ai_status' => 'completed', 'ai_suggestions' => [
+            ['field' => 'address', 'value' => '12 rue des Lilas, 75011 Paris', 'confidence' => 0.92],
+            ['field' => 'document_number', 'value' => 'X123', 'confidence' => 0.88], // not a field of this file
+        ]]);
+
+        // the file's read gives the viewer the analysis state and the suggestions (before : never sent for an HR record)
+        $read = collect($this->as($this->owner, $this->a)->getJson('/api/company/people/employee-'.$this->employee->id.'/documents')->assertOk()->json('documents'))->firstWhere('code', 'id_card');
+        $this->assertSame('completed', $read['upload']['ai_status']);
+        $this->assertCount(2, $read['upload']['ai_suggestions']);
+
+        // read-only : refused
+        $this->as($this->viewer, $this->a)->postJson("{$base}/apply-suggestions", ['fields' => ['address']])->assertForbidden();
+
+        $res = $this->as($this->owner, $this->a)->postJson("{$base}/apply-suggestions", ['fields' => ['address', 'document_number']])->assertOk();
+        $this->assertSame(['address'], collect($res->json('applied'))->pluck('field')->all()); // the dropped code is not claimed
+        $value = \Illuminate\Support\Facades\DB::table('field_values')->where('model_type', 'employee')->where('model_id', $this->employee->id)->where('field_definition_id', $def->id)->value('value');
+        $this->assertSame('12 rue des Lilas, 75011 Paris', json_decode($value, true));
+
+        // only a code that is not a field : nothing claimed
+        $this->as($this->owner, $this->a)->postJson("{$base}/apply-suggestions", ['fields' => ['document_number']])->assertOk()->assertJsonPath('applied', []);
+    }
 }

@@ -97,14 +97,7 @@ class MemberDocumentWorkflowReadModel
 
             // CONTINUITÉ : si aucune pièce user, récupérer celle déposée sous employee:{id}.
             if ($doc['upload'] === null && $typeId && ($empUpload = $employeeUploads->get($typeId))) {
-                $doc['upload'] = [
-                    'id' => $empUpload->id,
-                    'file_name' => $empUpload->file_name,
-                    'file_size_bytes' => $empUpload->file_size_bytes,
-                    'mime_type' => $empUpload->mime_type,
-                    'expires_at' => $empUpload->expires_at?->toIso8601String(),
-                    'uploaded_at' => $empUpload->created_at?->toIso8601String(),
-                ];
+                $doc['upload'] = SubjectDocumentReadModel::uploadPayload($empUpload);
                 $doc['lifecycle_status'] = \App\Core\Documents\DocumentLifecycleService::computeStatus(['expires_at' => $empUpload->expires_at]);
                 $request = $request ?? ($typeId ? $employeeRequests->get($typeId) : null);
             }
@@ -194,14 +187,7 @@ class MemberDocumentWorkflowReadModel
             'accepted_types' => \App\Core\Documents\Services\SubjectDocumentUploadService::acceptedTypes($rules), // ADR-813 : as enforced
             'max_file_size_mb' => $rules['max_file_size_mb'] ?? 10,
             'lifecycle_status' => $lifecycle,
-            'upload' => [
-                'id' => $upload->id,
-                'file_name' => $upload->file_name,
-                'file_size_bytes' => $upload->file_size_bytes,
-                'mime_type' => $upload->mime_type,
-                'expires_at' => $upload->expires_at?->toIso8601String(),
-                'uploaded_at' => $upload->created_at?->toIso8601String(),
-            ],
+            'upload' => SubjectDocumentReadModel::uploadPayload($upload),
             'request_status' => $request?->status,
             'request_review_note' => $request?->review_note,
             'request_message' => $request?->message,

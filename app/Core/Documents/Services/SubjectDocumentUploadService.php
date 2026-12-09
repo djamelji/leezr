@@ -82,6 +82,8 @@ final class SubjectDocumentUploadService
                 'user_id' => $subjectUser?->id, 'file_path' => $path, 'file_name' => $fileName, 'file_size_bytes' => $fileSize,
                 'mime_type' => $mimeType, 'uploaded_by' => $uploadedBy, 'expires_at' => $expiresAt, 'ocr_text' => $ocrText,
                 'ai_status' => 'pending', 'file_sha256' => $newHash, 'published_state' => DocumentComplianceStateService::P_PUBLISHED,
+                // the previous file's analysis never speaks for the new one (its suggestions could be applied to it)
+                'ai_analysis' => null, 'ai_suggestions' => null, 'ai_insights' => null,
             ]);
         }
 

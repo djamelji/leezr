@@ -94,6 +94,10 @@ class PersonDocumentController extends Controller
         // ADR-796 : dépôt extrait dans un service unique (fiche RH + portail d'intégration), comportement inchangé.
         $document = app(\App\Core\Documents\Services\SubjectDocumentUploadService::class)
             ->store($company, $subject, $user, $type, $files, $request->input('expires_at'), $request->user()->id, $request->user());
+        // ADR-962.25 : a new content is analysed, as on the former member file (ADR-413) — an identical file is not
+        if ($document->wasRecentlyCreated || $document->wasChanged('file_path')) {
+            \App\Jobs\Documents\ProcessDocumentAiJob::dispatch(\App\Core\Documents\MemberDocument::class, $document->id, $type->id);
+        }
 
         return response()->json([
             'message' => 'Document uploaded.',

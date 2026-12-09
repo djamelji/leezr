@@ -273,6 +273,22 @@ const handleViewerReject = () => {
   openRejectDialog(viewerDocument.value.code)
 }
 
+// ADR-422 : retry the AI analysis of the viewed document (the viewer only offers it with the management right)
+const handleRetryAi = async () => {
+  const doc = viewerDocument.value
+  if (!doc?.code) return
+
+  try {
+    await $api(`${base.value}/documents/${doc.code}/retry-ai`, { method: 'POST' })
+    toast(t('documents.retryAiSuccess'), 'success')
+    isViewerOpen.value = false
+    await fetchDocuments()
+  }
+  catch {
+    toast(t('common.error'), 'error')
+  }
+}
+
 // ADR-426: Apply AI suggestions
 const memberViewerRef = ref(null)
 
@@ -281,14 +297,22 @@ const handleApplySuggestions = async fields => {
   if (!doc?.code) return
 
   try {
-    await $api(`${base.value}/documents/${doc.code}/apply-suggestions`, {
+    const res = await $api(`${base.value}/documents/${doc.code}/apply-suggestions`, {
       method: 'POST',
       body: { fields },
     })
 
-    memberViewerRef.value?.markApplied(fields)
+    // Only what the server really wrote is marked applied (inactive fields are dropped, sensitive ones may be refused)
+    const applied = (res?.applied || []).map(a => a.field)
 
-    if (fields.length === 1) {
+    memberViewerRef.value?.markApplied(applied)
+    if (!applied.length) {
+      toast(t('documents.suggestionsNotApplicable'), 'warning')
+
+      return
+    }
+
+    if (applied.length === 1) {
       toast(t('documents.suggestionApplied'), 'success')
     }
     else {
@@ -300,12 +324,15 @@ const handleApplySuggestions = async fields => {
   }
 }
 
-const handleViewerDownload = async () => {
-  if (!viewerDocument.value?.upload)
+const handleViewerDownload = () => downloadDocument(viewerDocument.value)
+
+// ADR-962.25 : downloaded through the API client (company context sent) — a plain link had none : 400
+const downloadDocument = async doc => {
+  if (!doc?.upload)
     return
 
-  const code = viewerDocument.value.code
-  const fileName = viewerDocument.value.upload.file_name
+  const code = doc.code
+  const fileName = doc.upload.file_name
 
   try {
     const blob = await $api(`${base.value}/documents/${code}/download`, {
@@ -523,8 +550,8 @@ defineExpose({ openRequest: () => { if (requestableDocTypes.value.length) reques
                       <VListItem
                         v-if="doc.upload && doc.can_download !== false"
                         prepend-icon="tabler-download"
-                        :href="`/api${base}/documents/${doc.code}/download`"
-                        target="_blank"
+                        :data-test="`document-download-${doc.code}`"
+                        @click="downloadDocument(doc)"
                       >
                         <VListItemTitle>{{ t('documents.download') }}</VListItemTitle>
                       </VListItem>
@@ -752,7 +779,9 @@ defineExpose({ openRequest: () => { if (requestableDocTypes.value.length) reques
     @approve="handleViewerApprove"
     @reject="handleViewerReject"
     @download="handleViewerDownload"
+    :can-manage-ai="canEdit"
     @apply-suggestions="handleApplySuggestions"
+    @retry-ai="handleRetryAi"
   />
 
   <ConfirmDialogComponent />

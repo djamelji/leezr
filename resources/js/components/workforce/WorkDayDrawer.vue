@@ -8,6 +8,7 @@ import AppDrawer from '@/components/app/AppDrawer.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import PresenceIncidentDrawer from '@/components/workforce/PresenceIncidentDrawer.vue'
 import { $api } from '@/utils/api'
+import { openApiFile } from '@/utils/pdf'
 import { useAppToast } from '@/composables/useAppToast'
 import AbsenceFileDrawer from '@/components/workforce/AbsenceFileDrawer.vue'
 
@@ -273,8 +274,8 @@ const openIncidents = computed(() => (day.value?.incidents || []).filter(i => i.
             size="x-small"
             variant="text"
             prepend-icon="tabler-paperclip"
-            :href="`/api/workforce/absences/${a.leave_request_id}/justification`"
-            target="_blank"
+            data-test="workday-justification-open"
+            @click="openApiFile(`/workforce/absences/${a.leave_request_id}/justification`).catch(() => toast(t('common.error'), 'error'))"
           >
             {{ t('workday.justificationOpen') }}
           </VBtn>

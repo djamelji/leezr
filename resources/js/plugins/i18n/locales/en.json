@@ -7039,6 +7039,7 @@
     "applyAllSuggestions": "Apply all",
     "suggestionApplied": "Suggestion applied",
     "suggestionsApplied": "Suggestions applied",
+    "suggestionsNotApplicable": "None of these suggestions matches an editable field of this file.",
     "aiAnalysisComplete": "AI analysis complete — {confidence}% confidence",
     "aiAnalysisFailed": "AI analysis failed — you can retry",
     "aiProcessingToast": "AI is analyzing your document...",

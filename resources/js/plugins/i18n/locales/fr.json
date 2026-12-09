@@ -7039,6 +7039,7 @@
     "applyAllSuggestions": "Tout appliquer",
     "suggestionApplied": "Suggestion appliquée",
     "suggestionsApplied": "Suggestions appliquées",
+    "suggestionsNotApplicable": "Aucune de ces suggestions ne correspond à un champ modifiable de cette fiche.",
     "aiAnalysisComplete": "Analyse IA terminée — confiance {confidence}%",
     "aiAnalysisFailed": "Analyse IA échouée — vous pouvez la relancer",
     "aiProcessingToast": "Analyse IA en cours sur votre document...",

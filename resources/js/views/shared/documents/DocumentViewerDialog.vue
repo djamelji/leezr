@@ -26,6 +26,12 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+
+  // AI actions (retry, apply suggestions) need the document management right : hidden when the server would refuse
+  canManageAi: {
+    type: Boolean,
+    default: true,
+  },
   reviewStatus: {
     type: String,
     default: null,
@@ -247,10 +253,12 @@ defineExpose({ markApplied })
             <div class="d-flex align-center justify-space-between">
               <span>{{ t('documents.aiStatus.failed') }}</span>
               <VBtn
+                v-if="canManageAi"
                 size="x-small"
                 variant="tonal"
                 color="primary"
                 prepend-icon="tabler-refresh"
+                data-test="viewer-retry-ai"
                 @click="emit('retry-ai')"
               >
                 {{ t('documents.retryAi') }}
@@ -336,7 +344,7 @@ defineExpose({ markApplied })
         </div>
 
         <!-- AI Suggestions (ALWAYS VISIBLE — no expansion panel) -->
-        <div v-if="aiSuggestions.length" class="mx-4 mt-4">
+        <div v-if="aiSuggestions.length && canManageAi" class="mx-4 mt-4" data-test="viewer-ai-suggestions">
           <div class="d-flex align-center justify-space-between mb-2">
             <div class="d-flex align-center gap-2">
               <VIcon icon="tabler-bulb" size="18" color="primary" />

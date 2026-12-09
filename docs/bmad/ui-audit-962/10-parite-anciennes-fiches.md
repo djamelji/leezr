@@ -12,6 +12,8 @@
 > | Liens vivants (cockpit, documents RH) | **corrigés** : ouvrent la fiche sur Temps / Documents | ADR-962.22 |
 > | Cas 2, 3, 6, 7, 8, 10 (§6.3) | **prouvés** ordinateur (+ téléphone pour 2, 8, 10) | e2e `ui962-c024-p6b-parity.spec.js` ; le cas 7 a trouvé et fait corriger un défaut (formulaire rouvert après brouillon) |
 > | Cas 4, 5, 9 | prouvés ailleurs | G-3 (p5), `adr940-departure-lifecycle.spec.js`, ADR-962.22 |
+> | AM-11, AM-15, AM-19, AE-07, AE-19, AE-21, AE-31 (preuves d'effet réel) | **prouvés** (ADR-962.25) ; 5 défauts trouvés et corrigés (IA jamais transmise ni lancée pour une fiche RH, faux « appliqué », relance inopérante, liens `/api` directs en 400) | e2e `ui962-c024-p6b-proofs.spec.js` ; Feature `Adr772AccountlessEmployeeDocumentCycleTest::test_adr962_25_*` |
+> | Refus des anciennes adresses (autre Company, hors périmètre) | **prouvé** | e2e `ui962-c024-p6b-parity` « old addresses refused… » |
 > | Cas 11 (3 specs `?legacy=1`) | à adapter **au moment** du retrait | — |
 > | Cas 12 (anciens liens en PROD) | **décision propriétaire** (lecture PROD) | — |
 
