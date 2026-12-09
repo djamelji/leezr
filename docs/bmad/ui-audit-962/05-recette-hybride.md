@@ -18,7 +18,7 @@
 | Chauffeur : « Mes livraisons » → « Accès en attente de validation » (droits du rôle à confirmer par le gérant) alors que son accueil dit « Rien ne vous attend pour le moment » | E-002 / E-007 | impasse |
 | Accueil chauffeur : 28 mots, une seule carte « 0 documents à régulariser » | E-007 | écran vide |
 | Planning ouvert par URL quand le module n'est pas activé : page propre « Activer dans Modules » (correct) mais le groupe « Planning & temps » reste au menu | C-038 | — |
-| Adresses sans onglet par défaut → **404** (`/platform/billing`, `/platform/settings`) ; la 404 sort du layout | P-005 / P-030 | — |
+| Adresses sans onglet → **404** (`/platform/billing`, `/platform/settings`), encore utilisées par le bouton retour d'une facture et la notification « paiement reçu » → **corrigé ADR-962.2** (redirection vers l'onglet par défaut, vérifié par la spec) ; la 404 sort du layout (H1) | P-005 / P-030 | corrigé |
 | Aucun débordement horizontal mesuré, aucune erreur JS, aucune clé i18n brute sur les 26 écrans | tous | ✔ |
 
 Limites : données d'une société de recette (peu de volume) ; profils « ancien salarié » et « droits limités » à ajouter au lot H3 ; aucun écran n'a été modifié.
@@ -45,9 +45,14 @@ Fondations du plan A + simplifications de parcours indispensables du plan B, **p
 ## 5. Critères mesurables de réussite (mesurés par la même spec Playwright)
 1. Profondeur ≤ 2 niveaux (menu → onglets) sur 100 % des pages.
 2. Zéro numéro d'ADR, clé i18n brute ou libellé anglais côté Company / salarié / public ; Platform : zéro hors écrans techniques assumés.
-3. Téléphone : aucune page métier > 3 hauteurs d'écran sans repli (C-021 : 7 647 → ≤ 2 500 px ; P-023 : 6 662 → ≤ 2 500 px) ; zéro débordement horizontal.
+3. Téléphone (corrigé après relecture : pas de plafond de hauteur rigide) : action principale visible sans défilement, informations prioritaires dans le premier écran, contenus secondaires repliés ou en onglets ; zéro débordement horizontal, zéro action inaccessible, zéro tableau illisible (liste en cartes). Repères suivis : C-021 7 647 px, P-023 6 662 px.
 4. Une seule entrée « À traiter » et un seul parcours de mise en service ; compteurs identiques partout.
 5. Chauffeur : pointer et ouvrir sa prochaine livraison en ≤ 2 touches depuis l'accueil ; jamais d'impasse sans explication.
 6. Inscription : ≤ 3 étapes, zéro champ redemandé, CGU acceptées.
 7. Chaque réglage d'un objet à un seul endroit (exigences d'une personne, contrats, signature).
 8. 100 % des identifiants de `04-devenir.md` traités et recettés (ordinateur + téléphone, profil limité).
+
+## 6. Qualification des permissions (demandée par la relecture, ADR-962.2)
+- **Salarié avec `workforce.timesheet_view` qui voit « Temps & pointages »** : défaut de **navigation**, pas de fuite. Côté serveur, toutes les lectures sont limitées : `TimeEntryController::companyIndex` refuse la vue entreprise sans « voir tout » (403) ; `cockpitSummary`, `cockpitBoard`, `anomalies`, `active` → soi + rapports directs (`WorkforceAccess::scopeIdsOrNull` / `scopeRows`) ; `TimesheetController::index`, `statistics` → `timeScope` (soi + rapports) ; `show` → `guardEmployee`. Le salarié ne voit donc que ses propres données, dans un écran pensé pour le gérant → **H0** (rediriger vers « Mon espace › Temps » quand il n'a pas « voir tout »), sans urgence de sécurité.
+- **Rôle opérationnel avec droits RH qui ne voit pas l'assistant RH** : sous-exposition (filtre de menu `surface: structure`, ADR-914.3), jamais une sur-exposition → **H1** menus dynamiques.
+- **`/platform/billing`, `/platform/settings`** : adresses encore référencées (facture, notification) → redirection compatible ajoutée (ADR-962.2), même périmètre de droits que l'onglet cible.

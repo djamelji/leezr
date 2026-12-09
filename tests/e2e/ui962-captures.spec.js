@@ -22,7 +22,7 @@ const SCREENS = {
     ['C-054', '/company/settings'], ['C-021', '/company/modules'], ['C-003', '/company/billing'],
   ],
   driver: [['E-007', '/home'], ['E-001', '/company/my-space'], ['E-002', '/company/my-deliveries']],
-  platform: [['P-023', '/platform/jobdomains/1'], ['P-016', '/platform/modules/workforce'], ['P-025', '/platform/markets/FR']], // + every sidebar entry
+  platform: [['P-023', '/platform/jobdomains/1'], ['P-016', '/platform/modules/workforce'], ['P-025', '/platform/markets/FR'], ['P-005', '/platform/billing'], ['P-030', '/platform/settings']], // + every sidebar entry
   public: [['X-019', '/register'], ['X-004', '/login']],
 }
 

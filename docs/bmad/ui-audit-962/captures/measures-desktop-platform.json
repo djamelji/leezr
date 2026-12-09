@@ -208,5 +208,37 @@
   "rawKeys": [],
   "adr": [],
   "errors": []
+ },
+ {
+  "id": "P-005",
+  "url": "/platform/billing",
+  "device": "desktop",
+  "final": "/platform/billing/overview",
+  "overflowX": false,
+  "height": 1418,
+  "tabs": 5,
+  "buttons": 16,
+  "fields": 0,
+  "tables": 0,
+  "words": 163,
+  "rawKeys": [],
+  "adr": [],
+  "errors": []
+ },
+ {
+  "id": "P-030",
+  "url": "/platform/settings",
+  "device": "desktop",
+  "final": "/platform/settings/general",
+  "overflowX": false,
+  "height": 900,
+  "tabs": 7,
+  "buttons": 7,
+  "fields": 0,
+  "tables": 0,
+  "words": 42,
+  "rawKeys": [],
+  "adr": [],
+  "errors": []
  }
 ]
