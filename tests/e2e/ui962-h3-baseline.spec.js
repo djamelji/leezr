@@ -12,9 +12,11 @@ const LABEL = process.env.UI962_H3_LABEL || 'before'
 const OUT = path.resolve(`docs/bmad/ui-audit-962/captures/h3-${LABEL}`)
 fs.mkdirSync(OUT, { recursive: true })
 
-const owner = process.env.UI962_ACCOUNTS
-  ? fs.readFileSync(process.env.UI962_ACCOUNTS, 'utf8').trim().split('\n').map(l => l.split(/\s+/)).find(l => l[0] === 'owner')
-  : null
+const recipe = process.env.UI962_ACCOUNTS
+  ? fs.readFileSync(process.env.UI962_ACCOUNTS, 'utf8').trim().split('\n').map(l => l.split(/\s+/))
+  : []
+const owner = recipe.find(l => l[0] === 'owner')
+const driver = recipe.find(l => l[0] === 'driver') // no employee file : « Mon espace » only with something of their own
 
 const PROFILES = [
   { key: 'owner', email: owner?.[1], secret: owner?.[2] },
@@ -22,6 +24,7 @@ const PROFILES = [
   { key: 'ops', email: 'ops@leezr.test' },
   { key: 'manager', email: 'manager@leezr.test' },
   { key: 'salarie', email: 'salarie@leezr.test' },
+  { key: 'driver', email: driver?.[1], secret: driver?.[2] },
 ]
 
 async function menuLinks(page) {

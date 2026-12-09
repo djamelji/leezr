@@ -79,12 +79,13 @@ class TimesheetPeriodReadModel
             ->paginate($perPage);
     }
 
-    public static function statistics(int $companyId, string $periodStart, string $periodEnd, ?array $visibleIds = null): array
+    public static function statistics(int $companyId, ?string $periodStart, ?string $periodEnd, ?array $visibleIds = null): array
     {
         $timesheets = TimesheetPeriod::withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->when($visibleIds !== null, fn ($q) => $q->whereIn('employee_id', $visibleIds))
-            ->overlapping($periodStart, $periodEnd)
+            // ADR-962.8 — no period = the same sheets as the list (counters said « 0 draft » beside a draft)
+            ->when($periodStart !== null && $periodEnd !== null, fn ($q) => $q->overlapping($periodStart, $periodEnd))
             ->get();
 
         $byStatus = $timesheets->groupBy('status')->map->count();

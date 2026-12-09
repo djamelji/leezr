@@ -11078,7 +11078,8 @@
       "presence": "Présences"
     },
     "returnToPayroll": "Vous préparez la paie — traitez la feuille de temps puis revenez à la période.",
-    "backToPayroll": "Retour à la préparation"
+    "backToPayroll": "Retour à la préparation",
+    "spaceSubtitleSelf": "Vos pointages et vos feuilles de temps, à vérifier puis à envoyer."
   },
   "dayPanel": {
     "plannedDuration": "Durée prévue",

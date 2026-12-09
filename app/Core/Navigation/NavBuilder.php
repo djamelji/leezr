@@ -342,6 +342,8 @@ class NavBuilder
 
         // 6b. Filter: personal facts (ADR-775) — only when the caller knows the person.
         if ($facts !== null) {
+            // ADR-962.8 (H3) — « Mon espace » needs something of the person's own beyond the profile
+            $facts['personal_space'] ??= collect($facts)->except('profile')->contains(true);
             $items = array_filter($items, fn (NavItem $item) => $item->requires === null || ($facts[$item->requires] ?? false) === true);
         }
 

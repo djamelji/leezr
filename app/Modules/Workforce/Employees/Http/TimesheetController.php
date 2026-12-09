@@ -233,8 +233,11 @@ class TimesheetController extends Controller
             'period_end' => 'nullable|date|after_or_equal:period_start',
         ]);
 
-        $periodStart = $validated['period_start'] ?? now()->startOfMonth()->toDateString();
-        $periodEnd = $validated['period_end'] ?? now()->endOfMonth()->toDateString();
+        // ADR-962.8 (H3) — without any period the counters cover the same sheets as the list beside them (they were
+        // limited to the current month : « 0 draft » above last month's draft) ; one bound alone keeps the month default
+        $none = empty($validated['period_start']) && empty($validated['period_end']);
+        $periodStart = $none ? null : ($validated['period_start'] ?? now()->startOfMonth()->toDateString());
+        $periodEnd = $none ? null : ($validated['period_end'] ?? now()->endOfMonth()->toDateString());
 
         $stats = TimesheetPeriodReadModel::statistics(
             companyId: $companyId,

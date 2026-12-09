@@ -117,7 +117,7 @@ const heroActions = computed(() => {
   const out = []
   if (canDeliveries.value) out.push({ key: 'my-deliveries', label: t('l3.personal.myDeliveries'), icon: 'tabler-truck-delivery', to: '/company/my-deliveries' })
   if (canWorkforce.value && isEmployee.value && space.can('planning')) out.push({ key: 'my-planning', label: t('l3.personal.myPlanning'), icon: 'tabler-calendar-week', to: { name: 'company-my-space-tab', params: { tab: 'today' } } })
-  if (out.length < 2) out.push({ key: 'my-space', label: t('l3.personal.mySpace'), icon: 'tabler-user-circle', to: { name: 'company-my-space-tab', params: { tab: 'overview' } } })
+  if (out.length < 2 && space.can('personal_space')) out.push({ key: 'my-space', label: t('l3.personal.mySpace'), icon: 'tabler-user-circle', to: { name: 'company-my-space-tab', params: { tab: 'overview' } } })
 
   return out.slice(0, 2)
 })
@@ -415,6 +415,7 @@ onMounted(async () => {
           {{ t('employeeHome.empty.hint') }}
         </div>
         <VBtn
+          v-if="space.can('personal_space')"
           class="mt-4"
           variant="tonal"
           :to="{ name: 'company-my-space-tab', params: { tab: 'overview' } }"

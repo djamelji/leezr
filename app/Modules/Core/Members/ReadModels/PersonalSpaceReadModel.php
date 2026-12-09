@@ -49,6 +49,10 @@ class PersonalSpaceReadModel
             'exit_documents' => $employee && $employee->status === Employee::STATUS_TERMINATED && ModuleGate::isActive($company, 'workforce_documents'),
         ];
 
+        // ADR-962.8 (H3) — « Mon espace » is offered when it holds something of the person's own beyond the profile
+        // (documents, payslips, signatures, employment, exit documents…) ; the profile alone lives in « Mon compte ».
+        $capabilities['personal_space'] = collect($capabilities)->except('profile')->contains(true);
+
         return [
             'company_id' => $company->id,
             'has_employee' => (bool) $employee,

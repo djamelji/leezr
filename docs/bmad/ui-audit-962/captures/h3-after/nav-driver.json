@@ -1,0 +1,38 @@
+{
+  "profile": "driver",
+  "label": "after",
+  "entries": 3,
+  "deadEnds": 0,
+  "pages": [
+    {
+      "href": "/",
+      "landed": "/",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 335,
+      "forbiddenText": false,
+      "height": 2819
+    },
+    {
+      "href": "/home",
+      "landed": "/home",
+      "redirected": false,
+      "denied": [],
+      "dead": false,
+      "words": 36,
+      "forbiddenText": false,
+      "height": 900
+    },
+    {
+      "href": "/company/my-space/today",
+      "landed": "/company/my-space/documents",
+      "redirected": true,
+      "denied": [],
+      "dead": false,
+      "words": 68,
+      "forbiddenText": false,
+      "height": 900
+    }
+  ]
+}

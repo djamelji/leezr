@@ -198,8 +198,11 @@ class Ux0IntentNavigationTest extends TestCase
         $this->assertSame(['dashboard', 'workforce-time', 'my-space'], $this->entries($employee));
 
         // « Mon activité » needs an employee record : never offered to a manager who has none…
-        $noRecord = NavBuilder::forCompany($company, ['members.view', 'workforce.view'], 'management', ['employment' => false]);
+        $noRecord = NavBuilder::forCompany($company, ['members.view', 'workforce.view'], 'management', ['employment' => false, 'documents' => true]);
         $this->assertSame(['my-space', 'account-settings'], $this->menuKeys($noRecord));
+        // ADR-962.8 : nothing of one's own beyond the profile → no « Mon espace » (its profile lives in « Mon compte »)
+        $profileOnly = NavBuilder::forCompany($company, ['members.view', 'workforce.view'], 'management', ['profile' => true, 'employment' => false, 'documents' => false]);
+        $this->assertSame(['account-settings'], $this->menuKeys($profileOnly));
         // …and kept for an administrator who is ALSO an employee.
         $adminEmployee = NavBuilder::forCompany($company, null, 'management', ['employment' => true]);
         $this->assertSame(['my-space', 'my-referrals', 'account-settings'], $this->menuKeys($adminEmployee)); // ADR-819 : + Parrainage (salarié)

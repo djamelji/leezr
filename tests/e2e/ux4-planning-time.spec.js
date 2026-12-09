@@ -333,6 +333,8 @@ test('UX4 salarié mobile : pointage ouvert expliqué, demander une absence (Bob
     const e = new Date(d); e.setDate(e.getDate() + 2)
     const read = await meter(page)
     net.mark('absence salarié')
+    // ADR-947 : the leave request lives in « Mon espace › Mes absences »
+    await push(page, '/company/my-space/absences')
     await page.locator('[data-test="me-request-leave"]').click()
     await page.locator('[data-test="me-leave-from"] input').fill(iso(d))
     await page.locator('[data-test="me-leave-to"] input').fill(iso(e))

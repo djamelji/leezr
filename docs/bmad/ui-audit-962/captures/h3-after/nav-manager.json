@@ -20,9 +20,9 @@
       "redirected": false,
       "denied": [],
       "dead": false,
-      "words": 105,
+      "words": 129,
       "forbiddenText": false,
-      "height": 900
+      "height": 954
     },
     {
       "href": "/company/people",
@@ -40,7 +40,7 @@
       "redirected": false,
       "denied": [],
       "dead": false,
-      "words": 249,
+      "words": 269,
       "forbiddenText": false,
       "height": 1100
     },
@@ -60,7 +60,7 @@
       "redirected": false,
       "denied": [],
       "dead": false,
-      "words": 139,
+      "words": 175,
       "forbiddenText": false,
       "height": 900
     },

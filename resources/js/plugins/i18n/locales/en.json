@@ -11074,7 +11074,8 @@
       "presence": "Presence"
     },
     "returnToPayroll": "You are preparing payroll — fix the timesheet then return to the period.",
-    "backToPayroll": "Back to preparation"
+    "backToPayroll": "Back to preparation",
+    "spaceSubtitleSelf": "Your clock entries and timesheets, to check then send."
   },
   "dayPanel": {
     "plannedDuration": "Planned duration",

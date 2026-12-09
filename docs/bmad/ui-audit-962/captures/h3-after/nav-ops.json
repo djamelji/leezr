@@ -20,9 +20,9 @@
       "redirected": false,
       "denied": [],
       "dead": false,
-      "words": 81,
+      "words": 107,
       "forbiddenText": false,
-      "height": 900
+      "height": 954
     },
     {
       "href": "/company/people",
@@ -40,9 +40,9 @@
       "redirected": false,
       "denied": [],
       "dead": false,
-      "words": 268,
+      "words": 297,
       "forbiddenText": false,
-      "height": 1114
+      "height": 1212
     },
     {
       "href": "/company/workforce/planning",
@@ -60,7 +60,7 @@
       "redirected": false,
       "denied": [],
       "dead": false,
-      "words": 139,
+      "words": 177,
       "forbiddenText": false,
       "height": 900
     }

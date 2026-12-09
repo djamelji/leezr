@@ -555,7 +555,7 @@ useLiveRefresh(['time.', 'timesheet'], () => { if (canTimesheet.value) { fetchEn
     <!-- ADR-779 (UX4) — en-tête commun « Planning & temps » (vue Temps & pointages) -->
     <TimeSpaceHeader
       active="time"
-      :subtitle="$t('timeWork.spaceSubtitle')"
+      :subtitle="$t(managesTime ? 'timeWork.spaceSubtitle' : 'timeWork.spaceSubtitleSelf')"
     />
 
     <!-- 3 activités : Aujourd'hui · Présences · Feuilles de temps (navigation supérieure) -->
@@ -1004,6 +1004,21 @@ useLiveRefresh(['time.', 'timesheet'], () => { if (canTimesheet.value) { fetchEn
                 <span class="font-weight-medium">{{ ['days', 'unknown'].includes(item.counting) ? $t('tracking.daysValue', { n: Number(item.total_worked_days ?? 0).toLocaleString($i18n.locale) }) : formatHours(item.total_worked_minutes) }}</span>
                 <span v-if="item.anomaly_count > 0" class="text-error"><VIcon icon="tabler-alert-triangle" size="14" class="me-1" />{{ item.anomaly_count }}</span>
               </div>
+              <!-- ADR-962.8 — on a phone too, a draft sheet is sent from the list (the cards had no action) -->
+              <VBtn
+                v-if="item.status === 'draft'"
+                v-can="'workforce.timesheet_submit'"
+                size="small"
+                variant="tonal"
+                color="primary"
+                prepend-icon="tabler-send"
+                class="mt-2"
+                :loading="tsActionLoading"
+                data-test="ts-row-submit"
+                @click.stop="handleTsSubmit(item.id)"
+              >
+                {{ $t('timesheets.actions.submit') }}
+              </VBtn>
             </template>
 
             <!-- Employee -->
@@ -1075,6 +1090,7 @@ useLiveRefresh(['time.', 'timesheet'], () => { if (canTimesheet.value) { fetchEn
                   :aria-label="$t('common.send')"
                   v-if="item.status === 'draft'"
                   v-can="'workforce.timesheet_submit'"
+                  data-test="ts-row-submit"
                   icon
                   variant="text"
                   size="small"

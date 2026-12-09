@@ -374,6 +374,13 @@ class WorkforceTimesheetWorkflowTest extends TestCase
         $this->api('getJson', '/api/workforce/timesheets/statistics')->assertStatus(200);
     }
 
+    public function test_timesheet_statistics_without_period_count_the_sheets_the_list_shows(): void
+    {
+        // ADR-962.8 : the May draft is in the list ; the counters beside it must count it (they said « 0 draft »)
+        $this->assertGreaterThanOrEqual(1, $this->api('getJson', '/api/workforce/timesheets/statistics')->assertOk()->json('by_status.draft'));
+        $this->assertNull($this->api('getJson', '/api/workforce/timesheets/statistics?period_start=2026-01-01&period_end=2026-01-31')->json('by_status.draft'));
+    }
+
     public function test_timesheet_statistics_accepts_explicit_period(): void
     {
         $this->api('getJson', '/api/workforce/timesheets/statistics?period_start=2026-05-01&period_end=2026-05-31')
