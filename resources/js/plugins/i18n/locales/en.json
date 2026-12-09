@@ -5407,7 +5407,9 @@
       "remaining": "Remaining actions",
       "documentsToHand": "{n} exit document(s) to hand over (follow-up)",
       "formerLegacy": "Departure recorded before the exit journey: no settlement nor exit document is followed in Leezr for it. The file and its history stay available."
-    }
+    },
+    "hiringToFinalise": "Contract active since {date} — hiring to finalise. The person is already expected in payroll: the period cannot be validated until the hiring is finalised. Prior formalities (including the DPAE) are not deemed done by activating the contract.",
+    "finaliseHiring": "Finalise the hiring"
   },
   "peopleList": {
     "title": "Team",

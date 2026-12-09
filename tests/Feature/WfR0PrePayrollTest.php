@@ -157,6 +157,20 @@ class WfR0PrePayrollTest extends TestCase
         $this->assertSame('hiring_not_finalized', $row['reasons'][0]['type']);
         $this->assertNull(collect($s['people'])->firstWhere('employee_id', $draftOnly->id), 'a draft contract does not make anyone expected');
         $this->assertFalse($s['complete']);
+
+        // a contract that starts after the period : no anticipated payroll
+        $future = $this->employee('Future', ['hire_date' => '2026-07-06']);
+        EmploymentContract::withoutGlobalScopes()->where('employee_id', $future->id)->update(['start_date' => '2026-07-06']);
+        Employee::withoutGlobalScopes()->whereKey($future->id)->update(['status' => 'inactive']);
+        $this->assertNull(collect(PayrollPopulation::summary($run->fresh())['people'])->firstWhere('employee_id', $future->id));
+
+        // the person file says it : contract active ≠ hiring finalised
+        $this->assertSame('2025-01-01', \App\Core\Workforce\EmploymentSituation::of($hire->fresh())['contract_active_since'] ?? null);
+        // hiring finalised : the reason disappears
+        Employee::withoutGlobalScopes()->whereKey($hire->id)->update(['status' => 'active']);
+        $row = collect(PayrollPopulation::summary($run->fresh())['people'])->firstWhere('employee_id', $hire->id);
+        $this->assertNotContains('hiring_not_finalized', array_column($row['reasons'], 'type'));
+        $this->assertArrayNotHasKey('contract_active_since', \App\Core\Workforce\EmploymentSituation::of($hire->fresh()));
     }
 
     public function test_export_rechecks_the_current_data_and_refuses_a_reopened_sheet(): void

@@ -703,7 +703,23 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
         class="mb-4"
         data-test="person-situation-banner"
       >
-        {{ t(`people.departure.banner.${situation.situation}`, { date: fmtDate(situation.date) }) }}
+        <template v-if="situation.contract_active_since">
+          <!-- ADR-959 : contract active, hiring not finalised — the payroll already expects the person -->
+          <span data-test="person-hiring-to-finalise">{{ t('people.hiringToFinalise', { date: fmtDate(situation.contract_active_since) }) }}</span>
+          <div class="mt-2">
+            <VBtn
+              size="small"
+              variant="tonal"
+              to="/company/workforce/hiring"
+              data-test="person-finalise-hiring"
+            >
+              {{ t('people.finaliseHiring') }}
+            </VBtn>
+          </div>
+        </template>
+        <template v-else>
+          {{ t(`people.departure.banner.${situation.situation}`, { date: fmtDate(situation.date) }) }}
+        </template>
         <span
           v-if="situation.situation === 'departing' && departure?.access_policy === 'keep_until'"
           class="d-block text-body-2"

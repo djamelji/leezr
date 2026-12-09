@@ -5407,7 +5407,9 @@
       "remaining": "Actions restantes",
       "documentsToHand": "{n} document(s) de sortie à remettre (suivi)",
       "formerLegacy": "Départ enregistré avant le parcours de sortie : aucun décompte ni document de sortie n'est suivi dans Leezr pour ce départ. Le dossier et son historique restent consultables."
-    }
+    },
+    "hiringToFinalise": "Contrat actif depuis le {date} — embauche à finaliser. La personne est déjà attendue en paie : la période ne pourra pas être validée tant que son embauche n’est pas finalisée. Les formalités préalables (dont la DPAE) ne sont pas réputées faites par l’activation du contrat.",
+    "finaliseHiring": "Finaliser l’embauche"
   },
   "peopleList": {
     "title": "Équipe",

@@ -43,7 +43,18 @@ final class EmploymentSituation
             default => ['active', null],
         };
 
-        return ['situation' => $situation, 'view' => self::VIEW_OF[$situation], 'date' => $date];
+        $out = ['situation' => $situation, 'view' => self::VIEW_OF[$situation], 'date' => $date];
+        // ADR-959 — contract active ≠ hiring finalised ≠ payroll ready : an arriving person whose contract has already started
+        // is said as such (the payroll already expects them) ; nothing is finalised automatically
+        if ($situation === 'arriving' && $e->id) {
+            $started = EmploymentContract::withoutGlobalScopes()->where('company_id', $e->company_id)->where('employee_id', $e->id)
+                ->where('status', EmploymentContract::STATUS_ACTIVE)->whereDate('start_date', '<=', $today)->min('start_date');
+            if ($started) {
+                $out['contract_active_since'] = \Illuminate\Support\Carbon::parse($started)->toDateString();
+            }
+        }
+
+        return $out;
     }
 
     public static function awaitsFormalities(array $departure): bool
