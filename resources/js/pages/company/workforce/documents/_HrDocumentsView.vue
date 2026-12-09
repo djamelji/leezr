@@ -612,7 +612,7 @@ const activeTab = ref(props.only || 'documents')
       @download="d => downloadDocument(d, { save: true })"
       @request-signature="requestSignatureFor"
       @go-signatures="goToSignatures"
-      @open-fiche="d => router.push(`/company/workforce/employees/${d.employee_id}`)"
+      @open-fiche="d => router.push(`/company/people/employee-${d.employee_id}/documents`)"
     />
   </div>
 </template>

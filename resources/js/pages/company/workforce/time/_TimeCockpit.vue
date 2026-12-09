@@ -465,7 +465,7 @@ useLiveRefresh(['time.'], () => load())
       :can-manage="canCorrect"
       :can-planning-manage="can('workforce.planning_manage')"
       @corrected="load"
-      @open-fiche="r => router.push(`/company/workforce/employees/${r.employee_id}`)"
+      @open-fiche="r => router.push(`/company/people/employee-${r.employee_id}/time`)"
       @go-planning="r => { dayPanelOpen = false; emit('navigate', { tab: 'planning', employeeId: r.employee_id }) }"
       @go-presence="r => { dayPanelOpen = false; emit('navigate', { tab: 'entries', employeeId: r.employee_id }) }"
     />
