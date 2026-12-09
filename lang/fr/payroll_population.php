@@ -4,6 +4,7 @@
 return [
     'not_salaried' => 'Indépendant : ses prestations sont réglées à part, jamais en ligne de paie.',
     'not_prepared' => 'Aucune donnée préparée pour cette personne : recalculez la période.',
+    'hiring_not_finalized' => 'Contrat actif sur la période mais embauche non finalisée : finalisez le dossier d’embauche (ou excluez la personne sur une situation démontrable), puis recalculez.',
     'nobody' => 'Aucun salarié attendu sur cette période : vérifiez les dates d\'embauche et de départ.',
     'incomplete' => ':transition impossible : la période n\'est pas complète (:expected attendus — :calculated calculés, :excluded exclus sur preuve, :missing manquants ou en attente, :blocked bloqués). :detail Une note ne remplace pas ces décisions : complétez les données, qualifiez les heures, ou excluez sur un motif vérifiable.',
     'missing_list' => 'Manquants : :names.',

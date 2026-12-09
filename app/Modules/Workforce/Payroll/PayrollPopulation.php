@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
  * (or by status : an independent invoices services, never a salary line). A free note never replaces that decision.
  *
  *  - expected   : employees whose employment overlaps the period (hire / termination dates ; active, on leave, or
- *                 leaving during the period) ;
+ *                 leaving during the period ; or holding an ACTIVE contract over it while the hiring is not finalised) ;
  *  - calculated : a line without blocking anomaly ;
  *  - blocked    : a line with a blocking anomaly (decide where it lives : presence, absence file, contract…) ;
  *  - excluded   : an exclusion the server can demonstrate NOW (PayrollExclusionPolicy) or the independent status ;
@@ -38,7 +38,12 @@ final class PayrollPopulation
         return Employee::withoutGlobalScopes()->where('company_id', $run->company_id)
             ->where(fn ($q) => $q->whereNull('hire_date')->orWhereDate('hire_date', '<=', $end))
             ->where(fn ($q) => $q->whereIn('status', [Employee::STATUS_ACTIVE, Employee::STATUS_ON_LEAVE, Employee::STATUS_SUSPENDED])
-                ->orWhere(fn ($w) => $w->whereNotNull('termination_date')->whereDate('termination_date', '>=', $start)))
+                ->orWhere(fn ($w) => $w->whereNotNull('termination_date')->whereDate('termination_date', '>=', $start))
+                // ADR-959 — an ACTIVE contract over the period makes the person expected even while the hiring file is not
+                // finalised (status still « inactive ») : never silently absent from a payroll
+                ->orWhereExists(fn ($c) => $c->selectRaw('1')->from('workforce_employment_contracts as ec')->whereColumn('ec.employee_id', 'workforce_employees.id')
+                    ->whereColumn('ec.company_id', 'workforce_employees.company_id')->where('ec.status', \App\Core\Workforce\EmploymentContract::STATUS_ACTIVE)
+                    ->whereDate('ec.start_date', '<=', $end)->where(fn ($d) => $d->whereNull('ec.end_date')->orWhereDate('ec.end_date', '>=', $start))))
             ->where(fn ($q) => $q->whereNull('termination_date')->orWhereDate('termination_date', '>=', $start))
             ->orderBy('last_name')->orderBy('first_name')->get();
     }
@@ -118,6 +123,9 @@ final class PayrollPopulation
                 $row['state'] = 'missing';
                 $row['reasons'] = $own->map(fn ($a) => array_intersect_key($a, array_flip(['type', 'message', 'uncovered', 'pending', 'work_model'])))->values()->all()
                     ?: [['type' => 'not_prepared', 'message' => __('payroll_population.not_prepared')]];
+                if ($e->status === Employee::STATUS_INACTIVE) { // ADR-959 : contract active, hiring file not finalised
+                    array_unshift($row['reasons'], ['type' => 'hiring_not_finalized', 'message' => __('payroll_population.hiring_not_finalized')]);
+                }
                 // hours an earlier period carried forward stay visible even while the person has no line yet
                 if ($carried = PayrollCarriedHours::for((int) $run->company_id, (int) $e->id, $start)) {
                     $row['reasons'][] = ['type' => 'overtime_carried', 'minutes' => $carried['minutes'],

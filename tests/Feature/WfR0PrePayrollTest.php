@@ -140,6 +140,25 @@ class WfR0PrePayrollTest extends TestCase
         $this->assertTrue(PayrollPopulation::summary($run)['complete']);
     }
 
+    /** ADR-959 — a hire with an active contract over the period is expected even while the hiring file is not finalised. */
+    public function test_an_active_contract_makes_a_not_yet_finalised_hire_expected_with_its_reason(): void
+    {
+        $ok = $this->employee('Ok');
+        $this->sheet($ok, '2026-06-01', '2026-06-30');
+        $hire = $this->employee('Hire', ['status' => 'inactive', 'hire_date' => '2026-06-08']);
+        $draftOnly = $this->employee('Draft', ['status' => 'inactive', 'hire_date' => '2026-06-08']);
+        EmploymentContract::withoutGlobalScopes()->where('employee_id', $draftOnly->id)->update(['status' => EmploymentContract::STATUS_DRAFT]);
+        // as in the hiring assistant : the contract is active while the file is not finalised (status kept « inactive »)
+        Employee::withoutGlobalScopes()->whereIn('id', [$hire->id, $draftOnly->id])->update(['status' => 'inactive']);
+        $run = $this->computeJune();
+        $s = PayrollPopulation::summary($run);
+        $row = collect($s['people'])->firstWhere('employee_id', $hire->id);
+        $this->assertSame('missing', $row['state']);
+        $this->assertSame('hiring_not_finalized', $row['reasons'][0]['type']);
+        $this->assertNull(collect($s['people'])->firstWhere('employee_id', $draftOnly->id), 'a draft contract does not make anyone expected');
+        $this->assertFalse($s['complete']);
+    }
+
     public function test_export_rechecks_the_current_data_and_refuses_a_reopened_sheet(): void
     {
         $e = $this->employee('Exp');

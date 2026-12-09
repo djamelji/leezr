@@ -4,6 +4,7 @@
 return [
     'not_salaried' => 'Independent: services are settled separately, never as a payroll line.',
     'not_prepared' => 'Nothing prepared for this person: recompute the period.',
+    'hiring_not_finalized' => 'Active contract over the period but the hiring is not finalised: finalise the hiring file (or exclude the person on a demonstrable situation), then recompute.',
     'nobody' => 'Nobody is expected in this period: check the hire and leaving dates.',
     'incomplete' => ':transition impossible: the period is not complete (:expected expected — :calculated calculated, :excluded excluded on evidence, :missing missing or pending, :blocked blocked). :detail A note never replaces these decisions: complete the data, qualify the hours, or exclude on a verifiable reason.',
     'missing_list' => 'Missing: :names.',
