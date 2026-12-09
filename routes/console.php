@@ -16,6 +16,9 @@ Artisan::command('inspire', function () {
 // (no ScheduledTaskRun bloat), always-on (no enable/disable).
 Schedule::command('scheduler:heartbeat')->everyMinute()->withoutOverlapping();
 Schedule::command('workforce:apply-departures')->dailyAt('00:15')->withoutOverlapping(); // ADR-940 (also applied when people are read)
+// ADR-960.1 — official social parameters (minimum wage, ceiling…) then the automatic validation ; only where automatic
+// application is on (off in production until the owner turns it on)
+Schedule::command('markets:social-model-sync')->dailyAt('05:10')->withoutOverlapping()->when(fn () => (bool) config('regulatory.auto_apply'));
 
 // ── Workforce Smart Planning (ADR-717) ───────────────────
 // Filet de durabilité de l'outbox de notifications : rattrape les intentions non envoyées

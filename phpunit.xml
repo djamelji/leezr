@@ -28,6 +28,7 @@
         <!-- ADR-932 : the local watch flags of .env never leak into the tests -->
         <env name="CONVENTIONS_SYNC_ENABLED" value="false" force="true"/>
         <env name="CONVENTIONS_WATCH_ENABLED" value="false" force="true"/>
+        <env name="REGULATORY_AUTO_APPLY" value="false" force="true"/>
         <env name="CONVENTIONS_KALI_ARCHIVE" value="" force="true"/>
         <env name="CONVENTIONS_KALI_ARCHIVE_EDITION" value="" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

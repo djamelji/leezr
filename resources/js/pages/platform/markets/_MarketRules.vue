@@ -4,6 +4,7 @@
 // simulation de l'impact (entreprises du marché, version remplacée). Les références légales restent alignées sur le code.
 // ADR-897 — la version est PROPOSÉE (manage_markets) puis VALIDÉE par un autre opérateur (publish_market_rules, règle des
 // quatre yeux selon la configuration) ou refusée avec un motif ; l'historique dit qui a proposé et qui a validé.
+import RuleAutoEvidence from './_RuleAutoEvidence.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import AppDrawer from '@/components/app/AppDrawer.vue'
@@ -348,9 +349,10 @@ async function decide(p, action, payload = {}) {
             />
             <AppStatusChip
               :tone="reviewTone(v.review_status)"
-              :label="t(`ruleReview.${v.review_status}`)"
+              :label="v.review_status === 'validated' && v.review_origin === 'automatic' ? t('ruleAuto.validated') : t(`ruleReview.${v.review_status}`)"
               :data-test="`market-rule-review-${v.id}`"
             />
+            <RuleAutoEvidence :evidence="v.review_evidence" />
             <span>{{ show(v.value) }}</span>
             <span class="text-caption text-medium-emphasis">· {{ t('marketRules.mode') }} : {{ artText(v.articulation) }}</span>
             <span

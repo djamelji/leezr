@@ -94,4 +94,20 @@ class Adr945LawImportTest extends TestCase
         $this->actingAs($reviewer, 'platform')->postJson($url, $body)->assertOk();
         $this->assertSame(RuleReviewStatus::VALIDATED, $row->fresh()->effectiveReviewStatus());
     }
+
+    /** ADR-960 — with automatic application on, the imported versions that pass every proof apply by themselves after the import. */
+    public function test_with_automatic_application_the_grounded_imported_versions_apply_by_themselves(): void
+    {
+        Storage::fake('local');
+        $this->presenceCompany();
+        config(['regulatory.auto_apply' => true]);
+        $op = $this->operator(['manage_markets'], 'markets960');
+        $base = '/api/platform/markets/FR/law-import';
+        $sim = $this->actingAs($op, 'platform')->postJson("$base/simulate")->assertOk()->json('run');
+        $run = $this->actingAs($op, 'platform')->postJson($base, ['simulation_run_id' => $sim['id'], 'rules' => ['work_days_week_max']])->assertOk()->json('run');
+        $row = MarketRuleSet::where('market_key', 'FR')->where('rule_key', 'work_days_week_max')->where('source', 'official')->latest('id')->first();
+        $this->assertNotNull($row);
+        $this->assertSame([RuleReviewStatus::VALIDATED, 'automatic'], [$row->effectiveReviewStatus(), $row->review_origin]);
+        $this->assertGreaterThanOrEqual(1, \App\Modules\Workforce\Conventions\ConventionSyncRun::query()->find($run["id"])->stats["auto_validation"]["validated"]);
+    }
 }

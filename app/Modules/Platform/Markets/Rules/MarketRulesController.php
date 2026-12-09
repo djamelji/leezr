@@ -54,6 +54,7 @@ class MarketRulesController
                     'articulation' => $v->articulation, 'review_status' => $v->effectiveReviewStatus(),
                     'legal_reviewed_by_name' => $v->legal_reviewed_by ? ($names[$v->legal_reviewed_by] ?? null) : null,
                     'legal_reviewed_at' => $v->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $v->legal_review_note,
+                    'review_origin' => $v->review_origin, 'review_evidence' => $v->review_evidence, // ADR-960
                     'history' => ($trail[(string) $v->id] ?? collect())->map(fn ($l) => ['by' => $names[$l->actor_id] ?? null, 'at' => $l->created_at?->toIso8601String(),
                         'decision' => $l->metadata['decision'] ?? null, 'note' => $l->diff_after['note'] ?? null, 'source_checked' => (bool) ($l->metadata['source_checked'] ?? false)])->values(),
                     'anomalies' => $anomalies[$v->id] ?? [],

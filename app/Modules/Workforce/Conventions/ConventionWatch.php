@@ -46,6 +46,12 @@ final class ConventionWatch
             });
             $steps['texts'] = $texts === null || ! $texts->available() ? ['status' => 'unavailable', 'reason' => 'no_official_text_archive']
                 : $this->retry(fn () => $this->texts($market, $texts));
+            // ADR-960 — what passes every proof applies by itself (before impacts) ; the rest is an exception, said
+            if (\App\Modules\Platform\Markets\Rules\RuleAutoValidator::enabled()) {
+                $auto = app(\App\Modules\Platform\Markets\Rules\RuleAutoValidator::class)->runAll($market);
+                $steps['auto_validation'] = ['validated' => count($auto['market']['validated']) + collect($auto['conventions'])->sum(fn ($c) => count($c['validated'])),
+                    'exceptions' => count($auto['market']['exceptions']) + collect($auto['conventions'])->sum(fn ($c) => count($c['exceptions']))];
+            }
             $steps['impacts'] = ['prepared' => $this->analyzer->analyseOpen()];
             $steps['propagation'] = $this->propagation->run();
             $failed = collect($steps)->filter(fn ($s) => ($s['status'] ?? null) === 'failed');

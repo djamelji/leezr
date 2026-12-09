@@ -45,7 +45,7 @@ class ConventionCollectiveRule extends Model
         'effective_from' => 'date',
         'effective_until' => 'date',
         'verified_at' => 'datetime', 'population' => 'array', 'derogation' => 'array',
-        'reviewed_value' => 'array', 'legal_reviewed_at' => 'datetime',
+        'reviewed_value' => 'array', 'legal_reviewed_at' => 'datetime', 'review_evidence' => 'array', // ADR-960
     ];
 
     /**

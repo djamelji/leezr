@@ -7655,7 +7655,8 @@
       "escalateRequests": "Request reminders and escalations",
       "detectPresenceIncidents": "Presence incident detection (lateness, presumed absences, forgotten clock-outs)",
       "absenceJustifications": "Absence supporting documents: reminders and late deadlines",
-      "applyDepartures": "Departures: dated exits taking effect"
+      "applyDepartures": "Departures: dated exits taking effect",
+      "socialModelSync": "Official social parameters (minimum wage, ceiling…) then proved automatic validation"
     },
     "categories": {
       "documents": "Documents",
@@ -18379,6 +18380,20 @@
       "exit": "departures",
       "absences": "absences",
       "configuration": "displayed configuration"
+    }
+  },
+  "ruleAuto": {
+    "validated": "Validated automatically (proofs)",
+    "exception": "Exception to automatic application — the previous version keeps applying",
+    "check": {
+      "official_id": "no official identifier",
+      "grounded": "value not found in the official text",
+      "dated": "generic effective date",
+      "known_definition": "undefined rule",
+      "no_anomaly": "anomaly",
+      "confidence": "uncertain extraction",
+      "structure": "incomplete structure",
+      "plausible": "unusual change"
     }
   }
 }

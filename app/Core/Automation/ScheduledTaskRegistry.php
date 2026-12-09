@@ -127,6 +127,14 @@ class ScheduledTaskRegistry
         ],
 
         // ── System ───────────────────────────────────────────
+        'markets:social-model-sync' => [ // ADR-960.1
+            'command' => 'markets:social-model-sync',
+            'description' => 'automations.tasks.socialModelSync',
+            'category' => 'system',
+            'frequency' => 'daily',
+            'cron' => '10 5 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         'fx:rates-sync' => [
             'command' => 'fx:rates-sync',
             'description' => 'automations.tasks.fxRatesSync',

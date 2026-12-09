@@ -120,6 +120,9 @@ final class RuleReviewAnomalies
 
     private static function untraced(?string $reference, $value): bool
     {
+        if (RuleAutoValidator::modelProof($value) !== null) { // ADR-960.1 : read from an official machine-readable model, hashed
+            return false;
+        }
         $haystack = (string) $reference.' '.json_encode(data_get($value, '_legal'));
 
         return ! preg_match('/(LEGI|KALI|JORF)(ARTI|TEXT)\d+/', $haystack);

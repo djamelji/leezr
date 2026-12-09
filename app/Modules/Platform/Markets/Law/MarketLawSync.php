@@ -2,6 +2,7 @@
 
 namespace App\Modules\Platform\Markets\Law;
 
+use App\Modules\Platform\Markets\Rules\RuleAutoValidator;
 use App\Core\Audit\AuditLogger;
 use App\Core\Markets\MarketRuleSet;
 use App\Core\Rules\ArticulationMode;
@@ -48,9 +49,13 @@ final class MarketLawSync
                 }
                 $rules[$def['rule_key']] = $this->one($market, $def, $source, $run, $simulate);
             }
+            if (! $simulate && RuleAutoValidator::enabled()) { // ADR-960 : the new versions that pass every proof apply by themselves
+                $auto = app(RuleAutoValidator::class)->runMarket($market);
+            }
             $counts = collect($rules)->countBy('outcome')->all();
             $run->forceFill(['status' => $simulate ? 'simulated' : 'succeeded', 'finished_at' => now(),
-                'stats' => ['source' => $source->name(), 'counts' => $counts, 'rules' => $rules, 'simulation' => $simulate, 'backup' => $backup, 'actor' => $actorId, 'only' => $only]])->save();
+                'stats' => ['source' => $source->name(), 'counts' => $counts, 'rules' => $rules, 'simulation' => $simulate, 'backup' => $backup, 'actor' => $actorId, 'only' => $only,
+                    'auto_validation' => isset($auto) ? ['validated' => count($auto['validated']), 'exceptions' => count($auto['exceptions'])] : null]])->save();
         } catch (\Throwable $e) {
             $run->forceFill(['status' => 'failed', 'finished_at' => now(), 'error' => mb_substr($e->getMessage(), 0, 500), 'stats' => ['rules' => $rules, 'simulation' => $simulate, 'backup' => $backup, 'actor' => $actorId]])->save();
         } finally {

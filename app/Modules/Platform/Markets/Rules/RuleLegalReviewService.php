@@ -120,6 +120,7 @@ final class RuleLegalReviewService
                 'reference' => $r->reference, 'effective_from' => $r->effective_from?->toDateString(), 'review_status' => $r->effectiveReviewStatus(),
                 'applied' => $r->isApplicable(), 'legal_reviewed_by_name' => $r->legal_reviewed_by ? ($names[$r->legal_reviewed_by] ?? null) : null,
                 'legal_reviewed_at' => $r->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $r->legal_review_note,
+                'review_origin' => $r->review_origin, 'review_evidence' => $r->review_evidence, // ADR-960
                 'anomalies' => $anomalies[$c->id][$r->id] ?? [],
                 'consumers' => $consumers = RuleConsumerRegistry::consumersOf((string) $r->domain, (string) $r->rule_key, true), 'priority' => RuleConsumerRegistry::tier($consumers),
                 'extraction' => $extractions[$r->id] ?? null, 'effective_until' => $r->effective_until?->toDateString(),
@@ -139,6 +140,7 @@ final class RuleLegalReviewService
     {
         $validated = $data['decision'] === 'validated';
         $row->forceFill(['review_status' => $validated ? RuleReviewStatus::VALIDATED : RuleReviewStatus::TO_REVIEW, 'reviewed_value' => $validated ? $row->value : null,
-            'legal_reviewed_by' => $user->id, 'legal_reviewed_at' => now(), 'legal_review_note' => $data['note']])->save();
+            'legal_reviewed_by' => $user->id, 'legal_reviewed_at' => now(), 'legal_review_note' => $data['note']]
+            + (Schema::hasColumn($row->getTable(), 'review_origin') ? ['review_origin' => RuleAutoValidator::ORIGIN_HUMAN] : []))->save(); // ADR-960 : a human review always wins
     }
 }

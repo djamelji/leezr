@@ -5,6 +5,7 @@
 // publish_market_rules), legal review (designated reviewer, review_market_rules_legal). Nothing is copied.
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import RuleAnomalies from '../markets/_RuleAnomalies.vue'
+import RuleAutoEvidence from '../markets/_RuleAutoEvidence.vue'
 import RuleConsumers from '../markets/_RuleConsumers.vue'
 import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
@@ -322,12 +323,13 @@ async function submitReview() {
               :items="r.anomalies"
               :data-test="`ref-cc-anomalies-${r.id}`"
             />
+            <RuleAutoEvidence :evidence="r.review_evidence" />
           </VListItemSubtitle>
           <template #append>
             <div class="d-flex align-center gap-1">
               <AppStatusChip
                 :tone="reviewTone(r.review_status)"
-                :label="t(`ruleReview.${r.review_status}`)"
+                :label="r.review_status === 'validated' && r.review_origin === 'automatic' ? t('ruleAuto.validated') : t(`ruleReview.${r.review_status}`)"
               />
               <AppStatusChip
                 :tone="r.applied ? 'success' : 'secondary'"

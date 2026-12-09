@@ -64,7 +64,7 @@ class MarketRuleSet extends Model
         'effective_from' => 'date',
         'effective_until' => 'date',
         'articulation' => 'array',
-        'reviewed_value' => 'array',
+        'reviewed_value' => 'array', 'review_evidence' => 'array', // ADR-960
         'legal_reviewed_at' => 'datetime',
     ];
 

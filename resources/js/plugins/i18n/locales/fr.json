@@ -7655,7 +7655,8 @@
       "escalateRequests": "Relances et escalades des demandes",
       "detectPresenceIncidents": "Détection des incidents de présence (retards, absences présumées, sorties oubliées)",
       "absenceJustifications": "Justificatifs d'absence : rappels et passages « en retard »",
-      "applyDepartures": "Départs : prise d'effet des sorties datées"
+      "applyDepartures": "Départs : prise d'effet des sorties datées",
+      "socialModelSync": "Paramètres sociaux officiels (SMIC, plafond…) puis validation automatique prouvée"
     },
     "categories": {
       "documents": "Documents",
@@ -18400,6 +18401,20 @@
       "exit": "sorties",
       "absences": "absences",
       "configuration": "configuration affichée"
+    }
+  },
+  "ruleAuto": {
+    "validated": "Validée automatiquement (preuves)",
+    "exception": "Exception à l’application automatique — la version précédente continue de s’appliquer",
+    "check": {
+      "official_id": "identifiant officiel absent",
+      "grounded": "valeur non retrouvée dans le texte officiel",
+      "dated": "date d’effet générique",
+      "known_definition": "règle non définie",
+      "no_anomaly": "anomalie",
+      "confidence": "extraction incertaine",
+      "structure": "structure incomplète",
+      "plausible": "variation inhabituelle"
     }
   }
 }
