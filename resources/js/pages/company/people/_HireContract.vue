@@ -120,6 +120,16 @@ const generate = async () => {
         data-test="hire-contract-none"
       >
         {{ t('hireContract.noTemplate', { f: smart.function.title }) }}
+        <div class="mt-2">
+          <VBtn
+            size="small"
+            color="primary"
+            :to="`/company/people/employee-${employeeId}/contract?addContract=1`"
+            data-test="hire-contract-direct"
+          >
+            {{ t('hireContract.enterDirectly') }}
+          </VBtn>
+        </div>
       </VAlert>
     </template>
 

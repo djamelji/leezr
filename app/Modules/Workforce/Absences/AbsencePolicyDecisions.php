@@ -13,7 +13,7 @@ use App\Core\Workforce\LeaveType;
  *
  * READ ONLY : nothing is proposed as a rule, nothing is written (AbsencePolicyReview::state only reads the type and the
  * validated Market floor) ; the row opens the absence types, where the existing confirmation (author, date, audit) is
- * made. One row per type, tenant-scoped.
+ * made. One row for a single type ; several types = ONE grouped row (ADR-959). Tenant-scoped.
  */
 class AbsencePolicyDecisions implements DecisionProvider
 {
@@ -23,15 +23,22 @@ class AbsencePolicyDecisions implements DecisionProvider
             return [];
         }
 
-        return LeaveType::withoutGlobalScopes()
+        $pending = LeaveType::withoutGlobalScopes()
             ->where('company_id', $ctx->company->id)
             ->where('enabled', true)
             ->whereNull('archived_at')
             ->orderBy('sort_order')->orderBy('id')
             ->get()
-            ->filter(fn (LeaveType $t) => in_array(AbsencePolicyReview::state($t)['state'], ['absent', 'proposed'], true))
-            ->map(fn (LeaveType $t) => ['type' => 'absence_policy', 'id' => (int) $t->id, 'employee' => null,
-                'summary' => ['leave_type' => $t->name], 'since' => null, 'link' => '/company/workforce/leave/config'])
-            ->values()->all();
+            ->filter(fn (LeaveType $t) => in_array(AbsencePolicyReview::state($t)['state'], ['absent', 'proposed'], true))->values();
+        // ADR-959 — several unconfirmed types are ONE configuration step (« set up absences »), not one decision per type ;
+        // the row lists the types and counts as ONE step ; it opens the same screen, where each type
+        // is chosen and confirmed explicitly — nothing adopted here
+        if ($pending->count() > 1) {
+            return [['type' => 'absence_policy', 'id' => 0, 'employee' => null, 'weight' => 1,
+                'summary' => ['count' => $pending->count(), 'types' => $pending->pluck('name')->all()], 'since' => null, 'link' => '/company/workforce/leave/config']];
+        }
+
+        return $pending->map(fn (LeaveType $t) => ['type' => 'absence_policy', 'id' => (int) $t->id, 'employee' => null,
+            'summary' => ['leave_type' => $t->name], 'since' => null, 'link' => '/company/workforce/leave/config'])->all();
     }
 }

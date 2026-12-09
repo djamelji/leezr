@@ -444,6 +444,8 @@ const hrEditableCodes = ref([]) // ADR-823 : champs modifiables dans l'éditeur 
 // ADR-950.1 (B) — the contract ENTRY (not the document generation) : the Documents & contracts section, drawer open
 const contractEntryOpen = ref(false)
 const openContractEntry = () => { openSection('contract'); contractEntryOpen.value = true }
+// ADR-959 — opened from the hiring assistant when no template exists for the function : the contract is entered directly
+watch(() => route.query.addContract, v => { if (v === '1') openContractEntry() }, { immediate: true })
 
 const go = target => {
   if (target === 'create-hr') openHrLink('create')

@@ -14781,7 +14781,8 @@
     "timesheetHours": "{worked} of {planned} planned",
     "timesheetGap": "gap {gap}",
     "timesheetAnomalies": "{n} anomaly | {n} anomalies",
-    "leaveNoneAcquired": "no acquired right recorded"
+    "leaveNoneAcquired": "no acquired right recorded",
+    "absencePolicies": "Set up your absences: {count} proposed types to choose and confirm ({types}). Until a type is confirmed, no supporting document is required and no extension is possible."
   },
   "swaps": {
     "title": "Give away or swap this shift",
@@ -17828,12 +17829,13 @@
     "personalised": "Your template is saved and used; the trade's template is unchanged.",
     "editHint": "You are editing YOUR company's template (a copy of the trade's): it will serve the next contracts of this function.",
     "generated": "Contract generated and filed in the person's file.",
-    "noTemplate": "No smart contract published for the function « {f} »: use a company template from the file, or ask the trade to publish its smart contract.",
+    "noTemplate": "No contract template is available for the « {f} » function. You can enter the contract information directly: the document can be produced later.",
     "replaced": "Replaced in the hiring assistant",
     "step": "4. Contract of the function",
     "createOnly": "Create the record (nothing to ask)",
     "nothingRequired": "Nothing is required for this function: the record is created with no file to complete.",
-    "imposed": "required by the rules"
+    "imposed": "required by the rules",
+    "enterDirectly": "Enter the contract"
   },
   "departureAssistant": {
     "steps": {

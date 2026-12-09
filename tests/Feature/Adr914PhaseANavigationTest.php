@@ -167,4 +167,21 @@ class Adr914PhaseANavigationTest extends TestCase
         $after = LeaveType::withoutGlobalScopes()->where('company_id', $this->c->id)->orderBy('id')->get(['id', 'updated_at', 'justification_policy', 'extendable', 'metadata'])->toArray();
         $this->assertSame($before, $after, 'a read never writes a policy');
     }
+
+    /** ADR-959 — several unconfirmed types are ONE setup step listing them, never adopted by the read. */
+    public function test_several_unconfirmed_absence_policies_are_one_grouped_setup_step(): void
+    {
+        LeaveType::create(['company_id' => $this->c->id, 'code' => 'sick_leave', 'name' => 'Congé maladie', 'enabled' => true]);
+        LeaveType::create(['company_id' => $this->c->id, 'code' => 'unpaid', 'name' => 'Congé sans solde', 'enabled' => true]);
+        $before = LeaveType::withoutGlobalScopes()->where('company_id', $this->c->id)->orderBy('id')->get(['id', 'updated_at', 'justification_policy', 'metadata'])->toArray();
+
+        $res = $this->as($this->owner)->getJson('/api/decisions')->assertOk();
+        $items = collect($res->json('items'))->where('type', 'absence_policy')->values();
+        $this->assertCount(1, $items);
+        $this->assertSame(0, $items[0]['id']);
+        $this->assertSame(2, $items[0]['summary']['count']);
+        $this->assertSame(['Congé maladie', 'Congé sans solde'], $items[0]['summary']['types']);
+        $this->assertSame(1, $res->json('counts.absence_policy'), 'one setup step');
+        $this->assertSame($before, LeaveType::withoutGlobalScopes()->where('company_id', $this->c->id)->orderBy('id')->get(['id', 'updated_at', 'justification_policy', 'metadata'])->toArray());
+    }
 }

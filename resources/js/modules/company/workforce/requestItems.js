@@ -40,6 +40,7 @@ export function describeRequest(i, t, locale) {
   if (i.type === 'expense') return `${t('requests.expense', { amount: new Intl.NumberFormat(loc, { style: 'currency', currency: s.currency || 'EUR' }).format(s.amount), category: t(`expenses.categories.${s.category}`), date: fmt(s.date) })} · ${t(s.receipt ? 'expenses.withReceipt' : 'expenses.withoutReceipt')}` // ADR-898
   if (i.type === 'day_declaration') return t('requestsDay.day', { kind: t(`myTime.kinds.${s.kind}`), date: fmt(s.date) })
   if (i.type === 'access') return t('requests.access', { role: s.role || '' }) // ADR-912 (U1)
+  if (i.type === 'absence_policy' && s.count) return t('requests.absencePolicies', { count: s.count, types: (s.types || []).join(', ') }) // ADR-959 : one setup step
   if (i.type === 'absence_policy') return t('requests.absencePolicy', { type: s.leave_type || '' }) // ADR-914 A (FA-32)
   if (i.type === 'convention_change') return t('requests.conventionChange', { date: s.effective_from || '' }) // ADR-916
   if (i.type === 'convention_incompatible') return t('requests.conventionIncompatible', { date: s.effective_from || '' }) // ADR-921

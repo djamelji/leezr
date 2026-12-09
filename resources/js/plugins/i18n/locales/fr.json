@@ -14802,7 +14802,8 @@
     "timesheetHours": "{worked} sur {planned} prévues",
     "timesheetGap": "écart {gap}",
     "timesheetAnomalies": "{n} anomalie | {n} anomalies",
-    "leaveNoneAcquired": "aucun droit acquis enregistré"
+    "leaveNoneAcquired": "aucun droit acquis enregistré",
+    "absencePolicies": "Configurer vos absences : {count} types proposés à choisir et confirmer ({types}). Tant qu’un type n’est pas confirmé, aucun justificatif n’est exigé ni prolongation possible."
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
@@ -17849,12 +17850,13 @@
     "personalised": "Votre modèle est enregistré et utilisé ; le modèle du métier reste inchangé.",
     "editHint": "Vous modifiez le modèle de VOTRE société (une copie du modèle du métier) : il servira aux prochains contrats de cette fonction.",
     "generated": "Contrat généré et archivé dans le dossier de la personne.",
-    "noTemplate": "Aucun contrat type publié pour la fonction « {f} » : utilisez un modèle de la société depuis la fiche, ou demandez au métier de publier son contrat type.",
+    "noTemplate": "Aucun modèle de contrat disponible pour la fonction « {f} ». Vous pouvez saisir les informations du contrat directement : le document pourra être produit plus tard.",
     "replaced": "Remplacé dans l'assistant d'embauche",
     "step": "4. Contrat de la fonction",
     "createOnly": "Créer la fiche (aucune pièce à demander)",
     "nothingRequired": "Aucune pièce n'est exigée pour cette fonction : la fiche sera créée sans dossier à compléter.",
-    "imposed": "exigé par les règles"
+    "imposed": "exigé par les règles",
+    "enterDirectly": "Saisir le contrat"
   },
   "departureAssistant": {
     "steps": {
