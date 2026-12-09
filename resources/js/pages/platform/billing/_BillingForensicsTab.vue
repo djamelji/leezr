@@ -1,6 +1,7 @@
 <script setup>
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { $platformApi } from '@/utils/platformApi'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { displayLocale, formatDate } from '@/utils/datetime'
 
 const { t } = useI18n()
@@ -53,8 +54,11 @@ const companySearchLoading = ref(false)
 
 let searchTimeout = null
 
+// ADR-962.44 — the company search reads /companies (view_companies) : without that right, said instead of a silent 403
+const canSearchCompanies = computed(() => usePlatformAuthStore().hasPermission('view_companies'))
+
 const searchCompanies = async query => {
-  if (!query || query.length < 2) {
+  if (!canSearchCompanies.value || !query || query.length < 2) {
     companyOptions.value = []
 
     return
@@ -229,6 +233,7 @@ const formatAmount = (amount, currency) => {
     <!-- Export button -->
     <div class="d-flex justify-end mb-4">
       <VBtn
+        v-platform-can="'manage_billing'"
         prepend-icon="tabler-download"
         variant="tonal"
         @click="showExportDialog = true"
@@ -304,7 +309,17 @@ const formatAmount = (amount, currency) => {
             cols="12"
             md="6"
           >
+            <VAlert
+              v-if="!canSearchCompanies"
+              type="info"
+              variant="tonal"
+              density="compact"
+              data-test="forensics-needs-companies"
+            >
+              {{ t('platformBilling.forensics.needsCompaniesRight') }}
+            </VAlert>
             <AppAutocomplete
+              v-else
               v-model="companyId"
               v-model:search="companySearch"
               :items="companyOptions"

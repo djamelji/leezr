@@ -2,6 +2,7 @@
 import EmptyState from '@/core/components/EmptyState.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatDate } from '@/utils/datetime'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 const emit = defineEmits(['switchTab'])
 
@@ -24,9 +25,12 @@ const loadData = async () => {
   }
 }
 
+const canManage = computed(() => usePlatformAuthStore().hasPermission('manage_billing'))
+
 onMounted(async () => {
   await loadData()
-  if (recovery.value?.dead_letters > 0)
+  // ADR-962.44 — the dead-letter list is read with manage_billing only (server) : never a 403 on opening
+  if (recovery.value?.dead_letters > 0 && canManage.value)
     await store.fetchDeadLetters()
 })
 
@@ -251,6 +255,7 @@ const deadLetterHeaders = computed(() => [
                 {{ t('platformBilling.recovery.deadLettersDesc') }}
               </p>
               <VBtn
+                v-platform-can="'manage_billing'"
                 size="small"
                 variant="tonal"
                 color="error"
@@ -292,6 +297,7 @@ const deadLetterHeaders = computed(() => [
                 {{ t('platformBilling.recovery.stuckCheckoutsDesc') }}
               </p>
               <VBtn
+                v-platform-can="'manage_billing'"
                 size="small"
                 variant="tonal"
                 color="warning"
@@ -333,6 +339,7 @@ const deadLetterHeaders = computed(() => [
                 {{ t('platformBilling.recovery.overdueConfirmationsDesc') }}
               </p>
               <VBtn
+                v-platform-can="'manage_billing'"
                 size="small"
                 variant="tonal"
                 color="warning"
@@ -350,7 +357,7 @@ const deadLetterHeaders = computed(() => [
 
       <!-- Dead Letters Table -->
       <VCard
-        v-if="recovery.dead_letters > 0"
+        v-if="recovery.dead_letters > 0 && canManage"
         class="mt-6"
       >
         <VCardTitle>
@@ -428,6 +435,7 @@ const deadLetterHeaders = computed(() => [
                   <VTooltip activator="parent" location="top">{{ t('platformBilling.recovery.dlInspect') }}</VTooltip>
                 </VBtn>
                 <VBtn
+                  v-platform-can="'manage_billing'"
                   size="x-small"
                   color="primary"
                   variant="tonal"
@@ -691,6 +699,7 @@ const deadLetterHeaders = computed(() => [
         <VCardActions class="justify-end">
           <VBtn variant="text" @click="detailDialog = false">{{ t('common.close') }}</VBtn>
           <VBtn
+            v-platform-can="'manage_billing'"
             color="primary"
             variant="elevated"
             prepend-icon="tabler-player-play"

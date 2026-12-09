@@ -342,6 +342,7 @@ onMounted(() => load())
         <template #item.actions="{ item }">
           <div class="d-flex gap-1 justify-center">
             <VBtn
+              v-platform-can="'manage_billing'"
               :aria-label="$t('common.refresh')"
               v-if="item.status === 'overdue'"
               size="x-small"
@@ -353,6 +354,7 @@ onMounted(() => load())
               @click="confirmRetry(item)"
             />
             <VBtn
+              v-platform-can="'manage_billing'"
               :aria-label="$t('l7.a11y.escalate')"
               v-if="item.status === 'overdue'"
               size="x-small"
@@ -364,6 +366,7 @@ onMounted(() => load())
               @click="confirmEscalate(item)"
             />
             <VBtn
+              v-platform-can="'manage_billing'"
               :aria-label="$t('l7.a11y.writeOff')"
               v-if="item.status === 'overdue'"
               size="x-small"

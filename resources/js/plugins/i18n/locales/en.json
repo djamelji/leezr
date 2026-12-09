@@ -1237,7 +1237,8 @@
       "startDate": "Start date",
       "endDate": "End date",
       "searchCompany": "Company",
-      "searchCompanyPlaceholder": "Type a company name…"
+      "searchCompanyPlaceholder": "Type a company name…",
+      "needsCompaniesRight": "Searching for a company also requires the right to view companies."
     },
     "invoiceDetail": {
       "title": "Invoice Detail",

@@ -15,6 +15,8 @@ const props = defineProps({
   companyId: { type: Number, required: true },
 })
 
+// ADR-962.44 — actions follow the server rights : subscription, payment methods and wallet = manage_companies ;
+// invoice actions = manage_billing (this tab opens with view_companies)
 const emit = defineEmits(['adjust-wallet', 'refresh'])
 
 const { t } = useI18n()
@@ -27,6 +29,7 @@ const widgetLoading = ref(false)
 
 // ADR-919 — the KPI widgets read the dashboard engine (view_dashboard) : not asked without that right (no refused call)
 const platformAuth = usePlatformAuthStore()
+
 const loadWidgets = async () => {
   if (!platformAuth.hasPermission('view_dashboard')) return
   widgetLoading.value = true
@@ -119,6 +122,7 @@ const openAddCard = async () => {
 
     if (!data?.publishable_key) {
       addCardError.value = t('platformCompanyDetail.billing.stripeNotConfigured')
+      
       return
     }
 
@@ -153,12 +157,14 @@ const saveCard = async () => {
 
   try {
     const intentData = await companiesStore.createAdminSetupIntent(props.companyId)
+
     const { error, setupIntent } = await stripe.confirmCardSetup(intentData.client_secret, {
       payment_method: { card: cardElement },
     })
 
     if (error) {
       addCardError.value = error.message
+      
       return
     }
 
@@ -211,18 +217,18 @@ const executeInvoiceAction = async (action, invoice) => {
   try {
     let data
     switch (action) {
-      case 'retry':
-        data = await companiesStore.retryInvoicePayment(invoice.id)
-        break
-      case 'mark-paid':
-        data = await companiesStore.markInvoicePaidOffline(invoice.id)
-        break
-      case 'void':
-        data = await companiesStore.voidInvoice(invoice.id)
-        break
-      case 'credit-note':
-        data = await companiesStore.issueCreditNote(invoice.id)
-        break
+    case 'retry':
+      data = await companiesStore.retryInvoicePayment(invoice.id)
+      break
+    case 'mark-paid':
+      data = await companiesStore.markInvoicePaidOffline(invoice.id)
+      break
+    case 'void':
+      data = await companiesStore.voidInvoice(invoice.id)
+      break
+    case 'credit-note':
+      data = await companiesStore.issueCreditNote(invoice.id)
+      break
     }
     toast(data?.message || t('common.success'), 'success')
     emit('refresh')
@@ -395,7 +401,10 @@ watch(() => props.billing, val => {
 <template>
   <div>
     <!-- Loading -->
-    <div v-if="loading" class="text-center pa-8">
+    <div
+      v-if="loading"
+      class="text-center pa-8"
+    >
       <VProgressCircular indeterminate />
     </div>
 
@@ -404,9 +413,19 @@ watch(() => props.billing, val => {
       <CompanyDeferredPaymentCard :company-id="companyId" />
 
       <!-- KPI Widgets -->
-      <VRow v-if="widgetData" class="mb-4">
-        <VCol cols="12" md="4">
-          <VCard flat border class="text-center pa-3">
+      <VRow
+        v-if="widgetData"
+        class="mb-4"
+      >
+        <VCol
+          cols="12"
+          md="4"
+        >
+          <VCard
+            flat
+            border
+            class="text-center pa-3"
+          >
             <div class="text-body-2 text-disabled">
               {{ t('platformCompanyDetail.billing.revenueMtd') }}
             </div>
@@ -415,22 +434,42 @@ watch(() => props.billing, val => {
             </div>
           </VCard>
         </VCol>
-        <VCol cols="12" md="4">
-          <VCard flat border class="text-center pa-3">
+        <VCol
+          cols="12"
+          md="4"
+        >
+          <VCard
+            flat
+            border
+            class="text-center pa-3"
+          >
             <div class="text-body-2 text-disabled">
               {{ t('platformCompanyDetail.billing.arOutstanding') }}
             </div>
-            <div class="text-h5 mt-1" :class="(widgetData['billing.ar_outstanding']?.outstanding ?? 0) > 0 ? 'text-warning' : ''">
+            <div
+              class="text-h5 mt-1"
+              :class="(widgetData['billing.ar_outstanding']?.outstanding ?? 0) > 0 ? 'text-warning' : ''"
+            >
               {{ formatMoney(widgetData['billing.ar_outstanding']?.outstanding ?? 0, { currency: billing.currency }) }}
             </div>
           </VCard>
         </VCol>
-        <VCol cols="12" md="4">
-          <VCard flat border class="text-center pa-3">
+        <VCol
+          cols="12"
+          md="4"
+        >
+          <VCard
+            flat
+            border
+            class="text-center pa-3"
+          >
             <div class="text-body-2 text-disabled">
               {{ t('platformCompanyDetail.billing.failedPayments7d') }}
             </div>
-            <div class="text-h5 mt-1" :class="(widgetData['billing.failed_payments_7d']?.count ?? 0) > 0 ? 'text-error' : ''">
+            <div
+              class="text-h5 mt-1"
+              :class="(widgetData['billing.failed_payments_7d']?.count ?? 0) > 0 ? 'text-error' : ''"
+            >
               {{ widgetData['billing.failed_payments_7d']?.count ?? 0 }}
             </div>
           </VCard>
@@ -438,34 +477,56 @@ watch(() => props.billing, val => {
       </VRow>
 
       <!-- Subscription Card -->
-      <VCard class="mb-4" flat border>
+      <VCard
+        class="mb-4"
+        flat
+        border
+      >
         <VCardTitle class="d-flex align-center">
-          <VIcon icon="tabler-credit-card" class="me-2" />
+          <VIcon
+            icon="tabler-credit-card"
+            class="me-2"
+          />
           {{ t('platformCompanyDetail.billing.subscription') }}
         </VCardTitle>
         <VCardText v-if="billing.subscription">
           <VRow>
-            <VCol cols="6" md="3">
+            <VCol
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('common.status') }}
               </div>
-              <VChip :color="subStatusColor(billing.subscription.status)" size="small">
+              <VChip
+                :color="subStatusColor(billing.subscription.status)"
+                size="small"
+              >
                 {{ billing.subscription.status }}
               </VChip>
             </VCol>
-            <VCol cols="6" md="3">
+            <VCol
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.interval') }}
               </div>
               <span class="text-body-1">{{ billing.subscription.interval }}</span>
             </VCol>
-            <VCol cols="6" md="3">
+            <VCol
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.periodEnd') }}
               </div>
               <span class="text-body-1">{{ formatDate(billing.subscription.current_period_end) }}</span>
             </VCol>
-            <VCol cols="6" md="3">
+            <VCol
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.walletBalance') }}
               </div>
@@ -474,6 +535,7 @@ watch(() => props.billing, val => {
                   {{ formatMoney(billing.wallet_balance ?? 0, { currency: billing.currency }) }}
                 </span>
                 <VBtn
+                  v-platform-can="'manage_companies'"
                   :aria-label="$t('common.add')"
                   icon
                   size="x-small"
@@ -481,7 +543,10 @@ watch(() => props.billing, val => {
                   color="primary"
                   @click="emit('adjust-wallet')"
                 >
-                  <VIcon icon="tabler-plus" size="16" />
+                  <VIcon
+                    icon="tabler-plus"
+                    size="16"
+                  />
                   <VTooltip activator="parent">
                     {{ t('platformCompanyDetail.wallet.title') }}
                   </VTooltip>
@@ -493,31 +558,53 @@ watch(() => props.billing, val => {
           <!-- Provider & Trial Details -->
           <VDivider class="my-3" />
           <VRow class="mb-2">
-            <VCol cols="6" md="3">
+            <VCol
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.planKey') }}
               </div>
-              <VChip size="small" color="primary" variant="tonal">
+              <VChip
+                size="small"
+                color="primary"
+                variant="tonal"
+              >
                 {{ billing.subscription.plan_key }}
               </VChip>
             </VCol>
-            <VCol cols="6" md="3">
+            <VCol
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.periodStart') }}
               </div>
               <span class="text-body-1">{{ formatDate(billing.subscription.current_period_start) }}</span>
             </VCol>
-            <VCol v-if="billing.subscription.trial_ends_at" cols="6" md="3">
+            <VCol
+              v-if="billing.subscription.trial_ends_at"
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.trialEndsAt') }}
               </div>
               <span class="text-body-1">{{ formatDate(billing.subscription.trial_ends_at) }}</span>
             </VCol>
-            <VCol v-if="billing.subscription.coupon" cols="6" md="3">
+            <VCol
+              v-if="billing.subscription.coupon"
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.activeCoupon') }}
               </div>
-              <VChip size="small" color="info" variant="tonal">
+              <VChip
+                size="small"
+                color="info"
+                variant="tonal"
+              >
                 {{ billing.subscription.coupon.code }}
                 <span class="ms-1 text-disabled">
                   ({{ billing.subscription.coupon.type === 'percentage'
@@ -530,19 +617,35 @@ watch(() => props.billing, val => {
           </VRow>
 
           <!-- Provider IDs (provider-agnostic: URLs from backend adapter) -->
-          <VRow v-if="billing.provider_customer_id || billing.subscription.provider_subscription_id" class="mb-2">
-            <VCol v-if="billing.provider_customer_id" cols="12" md="6">
+          <VRow
+            v-if="billing.provider_customer_id || billing.subscription.provider_subscription_id"
+            class="mb-2"
+          >
+            <VCol
+              v-if="billing.provider_customer_id"
+              cols="12"
+              md="6"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.providerCustomerId') }}
               </div>
               <div class="d-flex align-center gap-1">
                 <code class="text-body-2">{{ billing.provider_customer_id }}</code>
-                <VBtn :aria-label="$t('common.copy')" icon size="x-small" variant="text" @click="copyToClipboard(billing.provider_customer_id)">
-                  <VIcon icon="tabler-copy" size="14" />
+                <VBtn
+                  :aria-label="$t('common.copy')"
+                  icon
+                  size="x-small"
+                  variant="text"
+                  @click="copyToClipboard(billing.provider_customer_id)"
+                >
+                  <VIcon
+                    icon="tabler-copy"
+                    size="14"
+                  />
                 </VBtn>
                 <VBtn
-                  :aria-label="$t('common.open')"
                   v-if="billing.provider_links?.customer_url"
+                  :aria-label="$t('common.open')"
                   icon
                   size="x-small"
                   variant="text"
@@ -550,25 +653,41 @@ watch(() => props.billing, val => {
                   target="_blank"
                   tag="a"
                 >
-                  <VIcon icon="tabler-external-link" size="14" />
+                  <VIcon
+                    icon="tabler-external-link"
+                    size="14"
+                  />
                   <VTooltip activator="parent">
                     {{ t('platformCompanyDetail.billing.openInProvider') }}
                   </VTooltip>
                 </VBtn>
               </div>
             </VCol>
-            <VCol v-if="billing.subscription.provider_subscription_id" cols="12" md="6">
+            <VCol
+              v-if="billing.subscription.provider_subscription_id"
+              cols="12"
+              md="6"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.providerSubscriptionId') }}
               </div>
               <div class="d-flex align-center gap-1">
                 <code class="text-body-2">{{ billing.subscription.provider_subscription_id }}</code>
-                <VBtn :aria-label="$t('common.copy')" icon size="x-small" variant="text" @click="copyToClipboard(billing.subscription.provider_subscription_id)">
-                  <VIcon icon="tabler-copy" size="14" />
+                <VBtn
+                  :aria-label="$t('common.copy')"
+                  icon
+                  size="x-small"
+                  variant="text"
+                  @click="copyToClipboard(billing.subscription.provider_subscription_id)"
+                >
+                  <VIcon
+                    icon="tabler-copy"
+                    size="14"
+                  />
                 </VBtn>
                 <VBtn
-                  :aria-label="$t('common.open')"
                   v-if="billing.provider_links?.subscription_url"
+                  :aria-label="$t('common.open')"
                   icon
                   size="x-small"
                   variant="text"
@@ -576,7 +695,10 @@ watch(() => props.billing, val => {
                   target="_blank"
                   tag="a"
                 >
-                  <VIcon icon="tabler-external-link" size="14" />
+                  <VIcon
+                    icon="tabler-external-link"
+                    size="14"
+                  />
                   <VTooltip activator="parent">
                     {{ t('platformCompanyDetail.billing.openInProvider') }}
                   </VTooltip>
@@ -599,6 +721,7 @@ watch(() => props.billing, val => {
             {{ t('platformCompanyDetail.billing.cancellationScheduled') }}
             <template #append>
               <VBtn
+                v-platform-can="'manage_companies'"
                 size="small"
                 variant="text"
                 color="warning"
@@ -636,29 +759,41 @@ watch(() => props.billing, val => {
           <div class="d-flex gap-2 flex-wrap">
             <VBtn
               v-if="['active', 'trialing'].includes(billing.subscription.status) && !billing.subscription.cancel_at_period_end"
+              v-platform-can="'manage_companies'"
               size="small"
               variant="outlined"
               color="warning"
               :loading="subActionLoading"
               @click="openCancelDialog"
             >
-              <VIcon icon="tabler-calendar-off" class="me-1" />
+              <VIcon
+                icon="tabler-calendar-off"
+                class="me-1"
+              />
               {{ t('platformCompanyDetail.billing.scheduleCancellation') }}
             </VBtn>
             <VBtn
               v-if="billing.subscription.status === 'trialing'"
+              v-platform-can="'manage_companies'"
               size="small"
               variant="outlined"
               color="info"
               @click="extendTrialDialog = true"
             >
-              <VIcon icon="tabler-clock-plus" class="me-1" />
+              <VIcon
+                icon="tabler-clock-plus"
+                class="me-1"
+              />
               {{ t('platformCompanyDetail.billing.extendTrial') }}
             </VBtn>
           </div>
         </VCardText>
         <VCardText v-else>
-          <VAlert type="info" variant="tonal" density="compact">
+          <VAlert
+            type="info"
+            variant="tonal"
+            density="compact"
+          >
             {{ t('platformCompanyDetail.billing.noSubscription') }}
           </VAlert>
         </VCardText>
@@ -674,23 +809,41 @@ watch(() => props.billing, val => {
         <VAlertTitle>
           {{ t('platformCompanyDetail.billing.dunningActive', { count: billing.dunning_invoices.length }) }}
         </VAlertTitle>
-        <div v-for="inv in billing.dunning_invoices" :key="inv.id" class="text-body-2 mt-1">
+        <div
+          v-for="inv in billing.dunning_invoices"
+          :key="inv.id"
+          class="text-body-2 mt-1"
+        >
           {{ inv.number }} — {{ formatMoney(inv.amount_due, { currency: billing.currency }) }}
-          <span v-if="inv.next_retry_at" class="text-disabled">
+          <span
+            v-if="inv.next_retry_at"
+            class="text-disabled"
+          >
             ({{ t('platformCompanyDetail.billing.nextRetry') }}: {{ formatDate(inv.next_retry_at) }})
           </span>
         </div>
       </VAlert>
 
       <!-- Last Payment Diagnostics -->
-      <VCard v-if="billing.last_payment" class="mb-4" flat border>
+      <VCard
+        v-if="billing.last_payment"
+        class="mb-4"
+        flat
+        border
+      >
         <VCardTitle class="d-flex align-center">
-          <VIcon icon="tabler-stethoscope" class="me-2" />
+          <VIcon
+            icon="tabler-stethoscope"
+            class="me-2"
+          />
           {{ t('platformCompanyDetail.billing.diagnostics') }}
         </VCardTitle>
         <VCardText>
           <VRow>
-            <VCol cols="6" md="3">
+            <VCol
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.lastPaymentAmount') }}
               </div>
@@ -698,30 +851,56 @@ watch(() => props.billing, val => {
                 {{ formatMoney(billing.last_payment.amount, { currency: billing.last_payment.currency || billing.currency }) }}
               </span>
             </VCol>
-            <VCol cols="6" md="3">
+            <VCol
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.lastPaymentStatus') }}
               </div>
-              <StatusChip :status="billing.last_payment.status" domain="payment" size="small" />
+              <StatusChip
+                :status="billing.last_payment.status"
+                domain="payment"
+                size="small"
+              />
             </VCol>
-            <VCol cols="6" md="3">
+            <VCol
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.lastPaymentDate') }}
               </div>
               <span class="text-body-1">{{ formatDate(billing.last_payment.created_at) }}</span>
             </VCol>
-            <VCol v-if="billing.last_payment.provider_payment_id" cols="6" md="3">
+            <VCol
+              v-if="billing.last_payment.provider_payment_id"
+              cols="6"
+              md="3"
+            >
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('platformCompanyDetail.billing.providerPaymentId') }}
               </div>
               <div class="d-flex align-center gap-1">
-                <code class="text-body-2 text-truncate" style="max-inline-size: 140px;">{{ billing.last_payment.provider_payment_id }}</code>
-                <VBtn :aria-label="$t('common.copy')" icon size="x-small" variant="text" @click="copyToClipboard(billing.last_payment.provider_payment_id)">
-                  <VIcon icon="tabler-copy" size="14" />
+                <code
+                  class="text-body-2 text-truncate"
+                  style="max-inline-size: 140px;"
+                >{{ billing.last_payment.provider_payment_id }}</code>
+                <VBtn
+                  :aria-label="$t('common.copy')"
+                  icon
+                  size="x-small"
+                  variant="text"
+                  @click="copyToClipboard(billing.last_payment.provider_payment_id)"
+                >
+                  <VIcon
+                    icon="tabler-copy"
+                    size="14"
+                  />
                 </VBtn>
                 <VBtn
-                  :aria-label="$t('common.open')"
                   v-if="billing.provider_links?.payment_url"
+                  :aria-label="$t('common.open')"
                   icon
                   size="x-small"
                   variant="text"
@@ -729,7 +908,10 @@ watch(() => props.billing, val => {
                   target="_blank"
                   tag="a"
                 >
-                  <VIcon icon="tabler-external-link" size="14" />
+                  <VIcon
+                    icon="tabler-external-link"
+                    size="14"
+                  />
                 </VBtn>
               </div>
             </VCol>
@@ -738,41 +920,70 @@ watch(() => props.billing, val => {
       </VCard>
 
       <!-- Payment Methods -->
-      <VCard class="mb-4" flat border>
+      <VCard
+        class="mb-4"
+        flat
+        border
+      >
         <VCardTitle class="d-flex align-center">
-          <VIcon icon="tabler-credit-card" class="me-2" />
+          <VIcon
+            icon="tabler-credit-card"
+            class="me-2"
+          />
           {{ t('platformCompanyDetail.billing.paymentMethods') }}
-          <VChip size="x-small" class="ms-2" color="info" variant="tonal">
+          <VChip
+            size="x-small"
+            class="ms-2"
+            color="info"
+            variant="tonal"
+          >
             {{ paymentMethods.length }}
           </VChip>
           <VSpacer />
           <VBtn
-            :aria-label="$t('common.add')"
             v-if="!showAddCard"
+            v-platform-can="'manage_companies'"
+            :aria-label="$t('common.add')"
             icon
             variant="text"
             size="small"
             color="primary"
             @click="openAddCard"
           >
-            <VIcon icon="tabler-plus" size="20" />
+            <VIcon
+              icon="tabler-plus"
+              size="20"
+            />
             <VTooltip activator="parent">
               {{ t('platformCompanyDetail.billing.addPaymentMethod') }}
             </VTooltip>
           </VBtn>
         </VCardTitle>
-        <VCardText v-if="pmLoading" class="text-center">
-          <VProgressCircular indeterminate size="24" />
+        <VCardText
+          v-if="pmLoading"
+          class="text-center"
+        >
+          <VProgressCircular
+            indeterminate
+            size="24"
+          />
         </VCardText>
         <VCardText v-else-if="paymentMethods.length">
-          <VList density="compact" class="pa-0">
+          <VList
+            density="compact"
+            class="pa-0"
+          >
             <VListItem
               v-for="pm in paymentMethods"
               :key="pm.id"
               class="px-0"
             >
               <template #prepend>
-                <VIcon :icon="pmBrandIcon(pm.brand)" size="24" class="me-3" />
+                <VIcon
+                  :icon="pmBrandIcon(pm.brand)"
+                  size="24"
+                  class="me-3"
+                />
               </template>
               <VListItemTitle>
                 {{ pm.label || pm.method_key }}
@@ -793,6 +1004,7 @@ watch(() => props.billing, val => {
                 <VMenu>
                   <template #activator="{ props: menuProps }">
                     <VBtn
+                      v-platform-can="'manage_companies'"
                       :aria-label="$t('common.actions')"
                       icon
                       variant="text"
@@ -800,7 +1012,10 @@ watch(() => props.billing, val => {
                       v-bind="menuProps"
                       :loading="pmActionLoading === pm.id"
                     >
-                      <VIcon icon="tabler-dots-vertical" size="20" />
+                      <VIcon
+                        icon="tabler-dots-vertical"
+                        size="20"
+                      />
                     </VBtn>
                   </template>
                   <VList density="compact">
@@ -809,13 +1024,22 @@ watch(() => props.billing, val => {
                       @click="setDefaultPm(pm)"
                     >
                       <template #prepend>
-                        <VIcon icon="tabler-star" size="18" class="me-2" />
+                        <VIcon
+                          icon="tabler-star"
+                          size="18"
+                          class="me-2"
+                        />
                       </template>
                       <VListItemTitle>{{ t('platformCompanyDetail.billing.setDefault') }}</VListItemTitle>
                     </VListItem>
                     <VListItem @click="deletePm(pm)">
                       <template #prepend>
-                        <VIcon icon="tabler-trash" size="18" class="me-2" color="error" />
+                        <VIcon
+                          icon="tabler-trash"
+                          size="18"
+                          class="me-2"
+                          color="error"
+                        />
                       </template>
                       <VListItemTitle class="text-error">
                         {{ t('common.delete') }}
@@ -833,7 +1057,13 @@ watch(() => props.billing, val => {
 
         <!-- Add Card Form (Stripe Elements) -->
         <VCardText v-if="showAddCard">
-          <VAlert v-if="addCardError" type="error" variant="tonal" density="compact" class="mb-3">
+          <VAlert
+            v-if="addCardError"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-3"
+          >
             {{ addCardError }}
           </VAlert>
           <div
@@ -862,11 +1092,23 @@ watch(() => props.billing, val => {
       </VCard>
 
       <!-- Invoices Table -->
-      <VCard class="mb-4" flat border>
+      <VCard
+        class="mb-4"
+        flat
+        border
+      >
         <VCardTitle class="d-flex align-center">
-          <VIcon icon="tabler-file-invoice" class="me-2" />
+          <VIcon
+            icon="tabler-file-invoice"
+            class="me-2"
+          />
           {{ t('platformCompanyDetail.billing.invoices') }}
-          <VChip size="x-small" class="ms-2" color="info" variant="tonal">
+          <VChip
+            size="x-small"
+            class="ms-2"
+            color="info"
+            variant="tonal"
+          >
             {{ billing.invoices?.length ?? 0 }}
           </VChip>
         </VCardTitle>
@@ -887,12 +1129,23 @@ watch(() => props.billing, val => {
               rel="noopener"
             >
               {{ item.number || '—' }}
-              <VIcon icon="tabler-external-link" size="12" class="ms-1" />
+              <VIcon
+                icon="tabler-external-link"
+                size="12"
+                class="ms-1"
+              />
             </a>
-            <span v-else class="font-weight-medium">{{ item.number || '—' }}</span>
+            <span
+              v-else
+              class="font-weight-medium"
+            >{{ item.number || '—' }}</span>
           </template>
           <template #item.status="{ item }">
-            <StatusChip :status="item.status" domain="invoice" size="x-small" />
+            <StatusChip
+              :status="item.status"
+              domain="invoice"
+              size="x-small"
+            />
           </template>
           <template #item.amount_due="{ item }">
             {{ formatMoney(item.amount_due, { currency: billing.currency }) }}
@@ -904,13 +1157,20 @@ watch(() => props.billing, val => {
             {{ item.due_at ? formatDate(item.due_at) : '—' }}
           </template>
           <template #item.paid_at="{ item }">
-            <span v-if="item.paid_at" class="text-success">{{ formatDate(item.paid_at) }}</span>
-            <span v-else class="text-disabled">—</span>
+            <span
+              v-if="item.paid_at"
+              class="text-success"
+            >{{ formatDate(item.paid_at) }}</span>
+            <span
+              v-else
+              class="text-disabled"
+            >—</span>
           </template>
           <template #item.actions="{ item }">
             <VMenu v-if="['open', 'overdue', 'paid'].includes(item.status)">
               <template #activator="{ props: menuProps }">
                 <VBtn
+                  v-platform-can="'manage_billing'"
                   :aria-label="$t('l7.a11y.invoiceActions')"
                   icon
                   variant="text"
@@ -918,7 +1178,10 @@ watch(() => props.billing, val => {
                   v-bind="menuProps"
                   :loading="invoiceActionLoading === `${item.id}-retry` || invoiceActionLoading === `${item.id}-mark-paid` || invoiceActionLoading === `${item.id}-void` || invoiceActionLoading === `${item.id}-credit-note`"
                 >
-                  <VIcon icon="tabler-dots-vertical" size="18" />
+                  <VIcon
+                    icon="tabler-dots-vertical"
+                    size="18"
+                  />
                 </VBtn>
               </template>
               <VList density="compact">
@@ -927,7 +1190,11 @@ watch(() => props.billing, val => {
                   @click="executeInvoiceAction('retry', item)"
                 >
                   <template #prepend>
-                    <VIcon icon="tabler-refresh" size="18" class="me-2" />
+                    <VIcon
+                      icon="tabler-refresh"
+                      size="18"
+                      class="me-2"
+                    />
                   </template>
                   <VListItemTitle>{{ t('platformCompanyDetail.billing.retryPayment') }}</VListItemTitle>
                 </VListItem>
@@ -936,7 +1203,11 @@ watch(() => props.billing, val => {
                   @click="executeInvoiceAction('mark-paid', item)"
                 >
                   <template #prepend>
-                    <VIcon icon="tabler-check" size="18" class="me-2" />
+                    <VIcon
+                      icon="tabler-check"
+                      size="18"
+                      class="me-2"
+                    />
                   </template>
                   <VListItemTitle>{{ t('platformCompanyDetail.billing.markPaidOffline') }}</VListItemTitle>
                 </VListItem>
@@ -945,7 +1216,12 @@ watch(() => props.billing, val => {
                   @click="openConfirmDialog('void', item, t('platformCompanyDetail.billing.voidInvoice'))"
                 >
                   <template #prepend>
-                    <VIcon icon="tabler-ban" size="18" class="me-2" color="warning" />
+                    <VIcon
+                      icon="tabler-ban"
+                      size="18"
+                      class="me-2"
+                      color="warning"
+                    />
                   </template>
                   <VListItemTitle class="text-warning">
                     {{ t('platformCompanyDetail.billing.voidInvoice') }}
@@ -956,7 +1232,12 @@ watch(() => props.billing, val => {
                   @click="openConfirmDialog('credit-note', item, t('platformCompanyDetail.billing.issueCreditNote'))"
                 >
                   <template #prepend>
-                    <VIcon icon="tabler-receipt-refund" size="18" class="me-2" color="info" />
+                    <VIcon
+                      icon="tabler-receipt-refund"
+                      size="18"
+                      class="me-2"
+                      color="info"
+                    />
                   </template>
                   <VListItemTitle>{{ t('platformCompanyDetail.billing.issueCreditNote') }}</VListItemTitle>
                 </VListItem>
@@ -970,13 +1251,25 @@ watch(() => props.billing, val => {
       </VCard>
 
       <!-- Wallet History -->
-      <VCard flat border>
+      <VCard
+        flat
+        border
+      >
         <VCardTitle class="d-flex align-center">
-          <VIcon icon="tabler-wallet" class="me-2" />
+          <VIcon
+            icon="tabler-wallet"
+            class="me-2"
+          />
           {{ t('platformCompanyDetail.billing.walletHistory') }}
         </VCardTitle>
-        <VCardText v-if="walletHistoryLoading" class="text-center">
-          <VProgressCircular indeterminate size="24" />
+        <VCardText
+          v-if="walletHistoryLoading"
+          class="text-center"
+        >
+          <VProgressCircular
+            indeterminate
+            size="24"
+          />
         </VCardText>
         <VDataTable
           v-else-if="walletHistory.length"
@@ -989,7 +1282,10 @@ watch(() => props.billing, val => {
             {{ formatDate(item.created_at) }}
           </template>
           <template #item.type="{ item }">
-            <VChip :color="walletTxColor(item.type)" size="x-small">
+            <VChip
+              :color="walletTxColor(item.type)"
+              size="x-small"
+            >
               {{ item.type }}
             </VChip>
           </template>
@@ -1009,7 +1305,10 @@ watch(() => props.billing, val => {
     </template>
 
     <!-- Confirm Dialog for destructive invoice actions -->
-    <VDialog v-model="confirmDialog" max-width="400">
+    <VDialog
+      v-model="confirmDialog"
+      max-width="400"
+    >
       <VCard>
         <VCardTitle>{{ confirmActionLabel }}</VCardTitle>
         <VCardText>
@@ -1017,10 +1316,16 @@ watch(() => props.billing, val => {
         </VCardText>
         <VCardActions>
           <VSpacer />
-          <VBtn variant="text" @click="confirmDialog = false">
+          <VBtn
+            variant="text"
+            @click="confirmDialog = false"
+          >
             {{ t('common.cancel') }}
           </VBtn>
-          <VBtn color="primary" @click="executeConfirmedAction">
+          <VBtn
+            color="primary"
+            @click="executeConfirmedAction"
+          >
             {{ t('platformCompanyDetail.billing.confirmAction') }}
           </VBtn>
         </VCardActions>
@@ -1028,10 +1333,16 @@ watch(() => props.billing, val => {
     </VDialog>
 
     <!-- Extend Trial Dialog -->
-    <VDialog v-model="extendTrialDialog" max-width="400">
+    <VDialog
+      v-model="extendTrialDialog"
+      max-width="400"
+    >
       <VCard>
         <VCardTitle>
-          <VIcon icon="tabler-clock-plus" class="me-2" />
+          <VIcon
+            icon="tabler-clock-plus"
+            class="me-2"
+          />
           {{ t('platformCompanyDetail.billing.extendTrial') }}
         </VCardTitle>
         <VCardText>
@@ -1045,7 +1356,10 @@ watch(() => props.billing, val => {
         </VCardText>
         <VCardActions>
           <VSpacer />
-          <VBtn variant="text" @click="extendTrialDialog = false">
+          <VBtn
+            variant="text"
+            @click="extendTrialDialog = false"
+          >
             {{ t('common.cancel') }}
           </VBtn>
           <VBtn
@@ -1068,11 +1382,17 @@ watch(() => props.billing, val => {
     >
       <VCard>
         <VCardTitle class="text-h5 pa-5 d-flex align-center gap-2">
-          <VIcon icon="tabler-calendar-off" color="warning" />
+          <VIcon
+            icon="tabler-calendar-off"
+            color="warning"
+          />
           {{ t('billingActions.adminCancelTitle') }}
         </VCardTitle>
         <VCardText>
-          <VSkeletonLoader v-if="cancelPreviewLoading" type="text, text, text" />
+          <VSkeletonLoader
+            v-if="cancelPreviewLoading"
+            type="text, text, text"
+          />
           <template v-else-if="cancelPreview">
             <div class="mb-3">
               <span class="text-body-2 font-weight-medium">{{ t('billingActions.adminCancelTiming') }}</span>
@@ -1094,17 +1414,28 @@ watch(() => props.billing, val => {
             >
               <strong>{{ t('billingActions.adminCancelAddons') }}</strong>
               <ul class="mt-1">
-                <li v-for="addon in cancelPreview.active_addons" :key="addon">{{ addon }}</li>
+                <li
+                  v-for="addon in cancelPreview.active_addons"
+                  :key="addon"
+                >
+                  {{ addon }}
+                </li>
               </ul>
             </VAlert>
-            <div v-if="cancelPreview.wallet_balance" class="text-body-2 text-medium-emphasis">
+            <div
+              v-if="cancelPreview.wallet_balance"
+              class="text-body-2 text-medium-emphasis"
+            >
               {{ t('billingActions.adminCancelWallet') }} {{ formatMoney(cancelPreview.wallet_balance) }}
             </div>
           </template>
         </VCardText>
         <VCardActions>
           <VSpacer />
-          <VBtn variant="text" @click="isCancelDialogOpen = false">
+          <VBtn
+            variant="text"
+            @click="isCancelDialogOpen = false"
+          >
             {{ t('common.cancel') }}
           </VBtn>
           <VBtn
@@ -1126,18 +1457,29 @@ watch(() => props.billing, val => {
     >
       <VCard>
         <VCardTitle class="text-h5 pa-5 d-flex align-center gap-2">
-          <VIcon icon="tabler-refresh" color="success" />
+          <VIcon
+            icon="tabler-refresh"
+            color="success"
+          />
           {{ t('billingActions.adminUndoCancelTitle') }}
         </VCardTitle>
         <VCardText>
-          <p class="mb-2">{{ t('billingActions.adminUndoCancelMessage') }}</p>
-          <div v-if="billing?.subscription?.plan_key" class="text-body-2 text-medium-emphasis">
+          <p class="mb-2">
+            {{ t('billingActions.adminUndoCancelMessage') }}
+          </p>
+          <div
+            v-if="billing?.subscription?.plan_key"
+            class="text-body-2 text-medium-emphasis"
+          >
             {{ t('billingActions.adminUndoCancelPlan', { plan: billing.subscription.plan_key }) }}
           </div>
         </VCardText>
         <VCardActions>
           <VSpacer />
-          <VBtn variant="text" @click="isUndoCancelDialogOpen = false">
+          <VBtn
+            variant="text"
+            @click="isUndoCancelDialogOpen = false"
+          >
             {{ t('common.cancel') }}
           </VBtn>
           <VBtn

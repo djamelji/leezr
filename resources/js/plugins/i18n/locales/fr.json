@@ -1237,7 +1237,8 @@
       "startDate": "Date début",
       "endDate": "Date fin",
       "searchCompany": "Entreprise",
-      "searchCompanyPlaceholder": "Tapez un nom d'entreprise…"
+      "searchCompanyPlaceholder": "Tapez un nom d'entreprise…",
+      "needsCompaniesRight": "La recherche d'entreprise demande aussi le droit de consulter les entreprises."
     },
     "invoiceDetail": {
       "title": "Détail de la facture",

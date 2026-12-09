@@ -273,6 +273,7 @@ watch(searchQuery, () => {
           <div class="d-flex gap-1 justify-center">
             <template v-if="item.status === 'pending'">
               <VBtn
+                v-platform-can="'manage_billing'"
                 size="small"
                 color="success"
                 variant="tonal"
@@ -283,6 +284,7 @@ watch(searchQuery, () => {
                 {{ t('platformBilling.actionApprove') }}
               </VBtn>
               <VBtn
+                v-platform-can="'manage_billing'"
                 size="small"
                 color="error"
                 variant="tonal"

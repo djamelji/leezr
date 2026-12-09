@@ -97,6 +97,7 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
     >
       <template #actions>
         <VBtn
+          v-platform-can="'manage_billing'"
           variant="tonal"
           color="secondary"
           prepend-icon="tabler-settings"
