@@ -8,7 +8,7 @@ import { useCan } from '@/composables/useCan'
 import { usePayrollStore } from '@/modules/company/workforce/payroll.store'
 import StatusChip from '@/core/components/StatusChip.vue'
 import PayrollDisclaimer from './_PayrollDisclaimer.vue'
-import DsnPage from '../dsn/index.vue'
+import DsnPage from './_PayrollDeclarations.vue' // ADR-962.35 : the DSN's one place
 
 // ADR-820 — onglet dans le chemin (/payroll/declarations), nom historique conservé, ancien `?tab=` réécrit.
 definePage({ name: 'company-workforce-payroll', meta: { module: 'workforce_payroll', permission: 'workforce.payroll_prepare' } })

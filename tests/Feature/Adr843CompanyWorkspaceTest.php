@@ -63,7 +63,8 @@ class Adr843CompanyWorkspaceTest extends TestCase
     public function test_field_journeys_need_fewer_steps(): void
     {
         $deliveries = file_get_contents(resource_path('js/pages/company/my-deliveries/index.vue'));
-        $this->assertStringContainsString("next.status === 'in_transit' && statusFilter.value === 'todo' ? 'in_transit' : null", $deliveries,
+        // ADR-962.34 : « À faire » = planned + in transit (in transit first) — a started delivery stays on screen
+        $this->assertStringContainsString("const FILTER_STATUS = { todo: 'open',", $deliveries,
             'a started delivery stays on screen, its next step one tap away');
         $this->assertStringContainsString("state.value = !token && useCookie('userData').value ? 'reserved' : 'invalid'",
             file_get_contents(resource_path('js/pages/onboarding/index.vue')));

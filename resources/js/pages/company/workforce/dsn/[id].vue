@@ -111,7 +111,7 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
     <!-- A. Back button -->
     <VBtn
       variant="text"
-      :to="{ name: 'company-workforce-dsn' }"
+      :to="{ name: 'company-workforce-payroll', params: { tab: 'declarations' } }"
       prepend-icon="tabler-arrow-left"
       class="mb-4"
     >

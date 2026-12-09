@@ -28,7 +28,7 @@ class WorkforcePayrollModule implements ModuleDefinition
                 ],
                 routeNames: [],
                 searchEntries: [ // ADR-935
-                    ['key' => 'search-dsn', 'kind' => 'page', 'title' => 'DSN', 'to' => ['name' => 'company-workforce-dsn'], 'icon' => 'tabler-file-export', 'permission' => 'workforce.payroll_prepare', 'group' => 'payroll'],
+                    ['key' => 'search-dsn', 'kind' => 'page', 'title' => 'DSN', 'to' => ['name' => 'company-workforce-payroll', 'params' => ['tab' => 'declarations']], 'icon' => 'tabler-file-export', 'permission' => 'workforce.payroll_export', 'group' => 'payroll'], // ADR-962.35 : the DSN's one place, offered to who can read it (every DSN endpoint : payroll_export)
                 ],
                 middlewareKey: 'workforce_payroll',
                 decisionProviders: [\App\Modules\Workforce\Payroll\PayrollDecisions::class], // ADR-926 : hours no validated rule values = priority

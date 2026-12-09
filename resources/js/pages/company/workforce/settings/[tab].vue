@@ -11,6 +11,7 @@ import ContractSettingsSection from './_ContractSettingsSection.vue'
 import SignatureSettingsSection from './_SignatureSettingsSection.vue'
 import TimeTrackingSection from './_TimeTrackingSection.vue'
 import ActsSection from './_ActsSection.vue'
+import CountingMethodSection from './_CountingMethodSection.vue'
 import ConventionChangesSection from './_ConventionChangesSection.vue'
 import ConventionCompliance from './_ConventionCompliance.vue'
 import { $api } from '@/utils/api'
@@ -333,6 +334,8 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
           <VWindowItem value="timetracking">
             <TimeTrackingSection />
             <ActsSection />
+            <!-- ADR-962.35 — the method counting the hours : a company setting (left the payroll period) -->
+            <CountingMethodSection />
           </VWindowItem>
 
           <!-- Contrats de travail (W-CONTRACT-3B) — visible si module Contract actif -->

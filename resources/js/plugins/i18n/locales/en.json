@@ -16646,6 +16646,15 @@
     "outsidePlanning": "Note: this absence covers no planned shift; it removes no planned time. Check the date and the hours."
   },
   "counting": {
+    "methodLink": "Change method (Settings)",
+    "settings": {
+      "title": "Hours counting method",
+      "subtitle": "How Leezr counts normal, overtime and complementary hours. A change applies from a coming date; past and locked periods are never recomputed.",
+      "today": "Method applied today:",
+      "history": "History of changes",
+      "noSimulation": "No recent simulation: a change needs a simulation less than 30 days old.",
+      "simulateLink": "Simulate from a payroll period"
+    },
     "title": "Time counting",
     "subtitle": "Normal, overtime and complementary hours of the period, computed from validated rules only (country regulation, applicable collective texts), with their origin. Simulate the period to compare with the current computation before changing method.",
     "mode": {

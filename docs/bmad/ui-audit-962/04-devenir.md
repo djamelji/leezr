@@ -325,7 +325,13 @@ Correspondance des 11 pages H4 (C-008, C-016, C-031, C-032, C-033, C-044, C-045,
 | C-032 | Simplifié | en-tête et retour, chauffeur facultatif dès la création (même droit), boutons dans l'écran sur téléphone | 962.34 | `ui962-h4-2` |
 | C-033 | Simplifié | nom d'espace déclaré par le module (`spaceLabel`) ; liste vérifiée sur téléphone | 962.34 | `ui962-h4-2`, `NavSpaceLabelTest` |
 | E (Mes livraisons) | Simplifié | « À faire » garde la livraison en cours en tête ; « Annuler la confirmation » | 962.34 | `ui962-h4-2` |
-| C-055, C-056 | Simplifié (partiel) | paie en mots simples, avertissement sur une ligne (suite H4.3 : DSN à une adresse, changement de méthode hors période) | 962.33 | `payroll-c1-prep`, `payroll-c3-dev` |
+| C-055 | Simplifié | paie en mots simples, avertissement sur une ligne ; DSN = onglet Déclarations, seule adresse | 962.33, 962.35 | `ui962-h4-3`, `payroll-c1-prep` |
+| C-056 | Simplifié | vocabulaire moteur retiré ; changement de méthode déplacé dans Réglages (la période lit et simule) | 962.33, 962.35 | `ui962-h4-3` |
+| C-045 | Fusionné | `/company/workforce/dsn` → Paie › Déclarations (export) ou Paie (préparation) — aucun droit modifié | 962.35 | `ui962-h4-3` |
+| C-044 | Conservé | détail DSN : retour vers Paie › Déclarations | 962.35 | `ui962-h4-3` |
+| C-060, C-054, C-008, C-016 | voir plus haut | | 962.32, 962.33 | `ui962-h4-1` |
 
 Réserves H4.1 (relecteur) : confirmation de portée pour « exigé pour toute l'entreprise » — faite (962.33) ; outils Documents utilisables sur téléphone — fait (962.33) ; `audit842-people858`, `audit842-files859`, `ui962-h0`, `audit842-m6` à rejouer avec leurs fixtures / comptes avant la clôture H4.
 
+
+**H4 : 11/11 pages traitées sur DEV** (C-008, C-016, C-031, C-032, C-033, C-044, C-045, C-054, C-055, C-056, C-060). Critère de clôture restant : rejouer `audit842-people858`, `audit842-files859`, `ui962-h0`, `audit842-m6` avec leurs fixtures / comptes. Hors lot, documentés pour arbitrage ultérieur du propriétaire (ADR-962.34) : état « livraison échouée », historique des expéditions (droits).

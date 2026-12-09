@@ -1,9 +1,8 @@
 <script setup>
 // Finalisation Lot 5 (C4, ADR-908) — Préparation de paie › « Décompte du temps » : which counting applies (inherited /
 // new), the COMPARATIVE simulation of the run's period (old overtime vs new overtime + complementary hours, status and
-// reasons per person — read only), and the DATED switch of the Company (never retroactive, never without a simulation).
-import AppDateField from '@/components/app/AppDateField.vue'
-import AppDialog from '@/components/app/AppDialog.vue'
+// reasons per person — read only). ADR-962.35 : the DATED change of method is a company setting — Réglages › Paramètres
+// RH › Suivi du temps (same endpoint, same controls) ; the period only reads the method and links there.
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import { $api } from '@/utils/api'
@@ -25,15 +24,6 @@ const simulate = async () => {
   try { sim.value = await $api('/workforce/counting/simulate', { method: 'POST', body: { from: props.from, to: props.to } }); state.value = sim.value.state }
   catch (e) { toast(errText(e), 'error') }
   finally { busy.value = false }
-}
-const sw = ref({ open: false, engine: 'c4', from: new Date().toISOString().slice(0, 10), reason: '' })
-const doSwitch = async () => {
-  try {
-    state.value = await $api('/workforce/counting/switch', { method: 'POST', body: { engine: sw.value.engine, from: sw.value.from, reason: sw.value.reason } })
-    sw.value.open = false
-    toast(t('counting.switched'), 'success')
-  }
-  catch (e) { toast(errText(e), 'error') }
 }
 const tone = s => ({ computed: 'success', partial: 'warning', unverifiable: 'warning', not_applicable: 'secondary' })[s] || 'secondary'
 </script>
@@ -82,12 +72,12 @@ const tone = s => ({ computed: 'success', partial: 'warning', unverifiable: 'war
         <VBtn
           v-if="can('workforce.manage')"
           size="small"
-          variant="outlined"
-          prepend-icon="tabler-switch-horizontal"
-          data-test="counting-switch"
-          @click="sw.open = true"
+          variant="text"
+          append-icon="tabler-arrow-right"
+          :to="{ name: 'company-workforce-settings-tab', params: { tab: 'timetracking' } }"
+          data-test="counting-method-link"
         >
-          {{ t('counting.switch') }}
+          {{ t('counting.methodLink') }}
         </VBtn>
       </div>
       <template v-if="sim">
@@ -138,44 +128,5 @@ const tone = s => ({ computed: 'success', partial: 'warning', unverifiable: 'war
       </template>
     </VCardText>
 
-    <AppDialog
-      v-model="sw.open"
-      :title="t('counting.switch')"
-      :subtitle="t('counting.switchHint')"
-    >
-      <AppSelect
-        v-model="sw.engine"
-        :items="['c4', 'legacy'].map(e => ({ value: e, title: t(`counting.mode.${e}`) }))"
-        :label="t('counting.engine')"
-        class="mb-3"
-      />
-      <AppDateField
-        v-model="sw.from"
-        :min="new Date().toISOString().slice(0, 10)"
-        :label="t('counting.from')"
-        class="mb-3"
-        data-test="counting-switch-from"
-      />
-      <AppTextField
-        v-model="sw.reason"
-        :label="t('counting.reason')"
-        data-test="counting-switch-reason"
-      />
-      <div class="d-flex justify-end gap-2 mt-4">
-        <VBtn
-          variant="outlined"
-          @click="sw.open = false"
-        >
-          {{ t('common.cancel') }}
-        </VBtn>
-        <VBtn
-          color="primary"
-          data-test="counting-switch-confirm"
-          @click="doSwitch"
-        >
-          {{ t('common.confirm') }}
-        </VBtn>
-      </div>
-    </AppDialog>
   </VCard>
 </template>

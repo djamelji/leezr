@@ -16675,6 +16675,15 @@
     "outsidePlanning": "Attention : cette absence ne recouvre aucun créneau planifié ; elle ne retire aucun temps prévu. Vérifiez la date et les heures."
   },
   "counting": {
+    "methodLink": "Changer de méthode (Réglages)",
+    "settings": {
+      "title": "Méthode de décompte des heures",
+      "subtitle": "Comment Leezr compte les heures normales, supplémentaires et complémentaires. Un changement s'applique à partir d'une date à venir ; les périodes passées et verrouillées ne sont jamais recalculées.",
+      "today": "Méthode appliquée aujourd'hui :",
+      "history": "Historique des changements",
+      "noSimulation": "Aucune simulation récente : un changement demande une simulation de moins de 30 jours.",
+      "simulateLink": "Simuler depuis une période de paie"
+    },
     "title": "Décompte du temps",
     "subtitle": "Heures normales, supplémentaires et complémentaires de la période, calculées uniquement à partir des règles validées (réglementation du pays, textes conventionnels applicables), avec leur origine. Simulez la période pour comparer avec le calcul actuel avant de changer de méthode.",
     "mode": {
