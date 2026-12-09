@@ -291,27 +291,21 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
           >
             {{ t('amendments.noContractAtDate') }}
           </div>
-          <VTable
+          <!-- ADR-962.21 (C-024 P6-A) — label above its value on a phone ; origin kept -->
+          <div
             v-else
-            density="compact"
+            data-test="amendments-situation-list"
           >
-            <tbody>
-              <tr
-                v-for="r in situationRows"
-                :key="r.key"
-              >
-                <td class="text-medium-emphasis">
-                  {{ fieldLabel(r.key) }}
-                </td>
-                <td class="font-weight-medium">
-                  {{ r.value }}
-                </td>
-                <td class="text-caption text-medium-emphasis text-end">
-                  {{ originLabel(r.origin) }}
-                </td>
-              </tr>
-            </tbody>
-          </VTable>
+            <div
+              v-for="r in situationRows"
+              :key="r.key"
+              class="d-flex flex-wrap align-baseline column-gap-3 py-1 border-b"
+            >
+              <span class="text-medium-emphasis text-body-2">{{ fieldLabel(r.key) }}</span>
+              <span class="font-weight-medium">{{ r.value }}</span>
+              <span class="text-caption text-medium-emphasis ms-auto">{{ originLabel(r.origin) }}</span>
+            </div>
+          </div>
         </VCardText>
 
         <VDivider />

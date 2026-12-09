@@ -60,29 +60,26 @@ const download = async (doc, signed = false) => {
       type="table-row@3"
     />
     <template v-else>
-      <VTable
+      <!-- ADR-962.21 (C-024 P6-A) — rows that wrap on a phone : the actions stay reachable (no sideways scroll) -->
+      <div
         v-if="docs.length"
-        density="compact"
+        data-test="generated-documents-list"
       >
-        <thead>
-          <tr>
-            <th>{{ t('employeeFile.document') }}</th>
-            <th>{{ t('employeeFile.date') }}</th>
-            <th>{{ t('employeeFile.signature') }}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="d in (showAll ? docs : docs.slice(0, 8))"
-            :key="d.id"
-            :data-test="`generated-document-${d.id}`"
+        <div
+          v-for="d in (showAll ? docs : docs.slice(0, 8))"
+          :key="d.id"
+          class="d-flex flex-wrap align-center gap-2 py-2 border-b"
+          :data-test="`generated-document-${d.id}`"
+        >
+          <div
+            class="flex-grow-1"
+            style="min-inline-size: 0;"
           >
-            <td class="font-weight-medium">
+            <div class="font-weight-medium text-body-1">
               {{ d.label }}
-            </td>
-            <td>{{ formatDate(d.generated_at) }}</td>
-            <td>
+            </div>
+            <div class="d-flex align-center flex-wrap gap-2 text-caption text-medium-emphasis">
+              <span>{{ formatDate(d.generated_at) }}</span>
               <VChip
                 v-if="SIGNATURE[d.signature_status]"
                 :color="SIGNATURE[d.signature_status].color"
@@ -92,44 +89,39 @@ const download = async (doc, signed = false) => {
               >
                 {{ t('employeeFile.' + SIGNATURE[d.signature_status].key) }}
               </VChip>
-              <span
-                v-else
-                class="text-disabled"
-              >—</span>
-            </td>
-            <td class="text-end text-no-wrap">
-              <template v-if="d.can_download">
-                <VBtn
-                  v-if="d.signed.available"
-                  size="small"
-                  variant="tonal"
-                  color="success"
-                  prepend-icon="tabler-certificate"
-                  class="me-2"
-                  :loading="busy === `${d.id}-true`"
-                  data-test="generated-document-signed"
-                  @click="download(d, true)"
-                >
-                  {{ t('employeeFile.signedVersion') }}
-                </VBtn>
-                <IconBtn
-                  size="small"
-                  :aria-label="t('employeeFile.downloadOriginal')"
-                  :title="t('employeeFile.downloadOriginal')"
-                  :loading="busy === `${d.id}-false`"
-                  @click="download(d)"
-                >
-                  <VIcon icon="tabler-download" />
-                </IconBtn>
-              </template>
-              <span
-                v-else
-                class="text-caption text-medium-emphasis"
-              >{{ t('employeeFile.restricted') }}</span>
-            </td>
-          </tr>
-        </tbody>
-      </VTable>
+            </div>
+          </div>
+          <div class="d-flex align-center gap-1 ms-auto">
+            <template v-if="d.can_download">
+              <VBtn
+                v-if="d.signed.available"
+                size="small"
+                variant="tonal"
+                color="success"
+                prepend-icon="tabler-certificate"
+                :loading="busy === `${d.id}-true`"
+                data-test="generated-document-signed"
+                @click="download(d, true)"
+              >
+                {{ t('employeeFile.signedVersion') }}
+              </VBtn>
+              <IconBtn
+                size="small"
+                :aria-label="t('employeeFile.downloadOriginal')"
+                :title="t('employeeFile.downloadOriginal')"
+                :loading="busy === `${d.id}-false`"
+                @click="download(d)"
+              >
+                <VIcon icon="tabler-download" />
+              </IconBtn>
+            </template>
+            <span
+              v-else
+              class="text-caption text-medium-emphasis"
+            >{{ t('employeeFile.restricted') }}</span>
+          </div>
+        </div>
+      </div>
       <div
         v-else
         class="text-center text-disabled py-4"

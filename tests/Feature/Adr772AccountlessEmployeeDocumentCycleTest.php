@@ -336,4 +336,25 @@ class Adr772AccountlessEmployeeDocumentCycleTest extends TestCase
         $this->assertStringContainsString('CYCLE[DL]', $bytes);
         $this->as($this->ownerB, $this->b)->get('/api'.$row['download'])->assertStatus(404);
     }
+
+    /** ADR-962.22 (C-024 P6-B, G-1/G-2) — the person file's « Supprimer » / suggestions / retry answer by personRef. */
+    public function test_a_person_document_is_deleted_by_person_ref_with_the_request_back_to_requested(): void
+    {
+        $ref = 'employee-'.$this->employee->id;
+        $base = "/api/company/people/{$ref}/documents/id_card";
+        $this->as($this->owner, $this->a)->postJson('/api/company/document-requests', ['person_ref' => $ref, 'document_type_code' => 'id_card', 'message' => 'Merci'])->assertCreated();
+        $this->as($this->owner, $this->a)->postJson($base, ['file' => $this->pdf('DEL'), 'expires_at' => now()->addYear()->toDateString()])->assertOk();
+        $doc = MemberDocument::where('company_id', $this->a->id)->where('document_subject_type', 'employee')->where('document_subject_id', $this->employee->id)->firstOrFail();
+
+        // read-only, another company : refused, nothing removed
+        $this->as($this->viewer, $this->a)->deleteJson($base)->assertForbidden();
+        $this->as($this->ownerB, $this->b)->deleteJson($base)->assertNotFound();
+        $this->assertDatabaseHas('member_documents', ['id' => $doc->id]);
+
+        $this->as($this->owner, $this->a)->postJson("{$base}/apply-suggestions", ['fields' => ['x']])->assertStatus(422); // no suggestion : said, nothing written
+        $this->as($this->owner, $this->a)->deleteJson($base)->assertOk();
+        $this->assertDatabaseMissing('member_documents', ['id' => $doc->id]);
+        Storage::disk('local')->assertMissing($doc->file_path);
+        $this->assertSame(DocumentRequest::STATUS_REQUESTED, DocumentRequest::where('company_id', $this->a->id)->where('document_subject_type', 'employee')->where('document_subject_id', $this->employee->id)->value('status'));
+    }
 }

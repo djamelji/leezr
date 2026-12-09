@@ -158,39 +158,10 @@ class PersonDocumentController extends Controller
         return Storage::disk('local')->download($version->file_path, $version->file_name);
     }
 
-    /**
-     * Résout un personRef en SUJET canonique + User/Employee, en vérifiant le tenant.
-     * Invariant : un Employee garde le sujet `user:{id}` dès qu'un compte existe ; un Employee
-     * SANS compte → sujet `employee:{id}` (aucun compte artificiel).
-     *
-     * @return array{0:DocumentSubject,1:?User,2:?Employee}
-     */
+    /** @return array{0:DocumentSubject,1:?User,2:?Employee} */
     private function resolve($company, string $personRef): array
     {
-        $ref = PersonRef::parse($personRef);
-        if ($ref === null) {
-            abort(422, 'Invalid person reference.');
-        }
-
-        $user = null;
-        $employee = null;
-
-        if ($ref->isUser()) {
-            // Tenant : l'utilisateur doit être membre de la société.
-            $company->memberships()->where('user_id', $ref->id)->firstOrFail();
-            $user = User::findOrFail($ref->id);
-            $employee = Employee::withoutGlobalScopes()->where('company_id', $company->id)->where('user_id', $user->id)->first();
-        } else {
-            $employee = Employee::withoutGlobalScopes()->where('company_id', $company->id)->findOrFail($ref->id);
-            $user = $employee->user_id ? User::find($employee->user_id) : null;
-        }
-
-        // ADR-770 : transition de sujet AVANT toute lecture/écriture adressée par personRef.
-        \App\Core\Documents\Services\PersonDocumentContinuity::settle($company, $user, $employee);
-
-        $subject = $user !== null ? DocumentSubject::user($user->id) : DocumentSubject::employee($employee->id);
-
-        return [$subject, $user, $employee];
+        return \App\Modules\Core\Documents\Support\PersonDocumentSubject::resolve($company, $personRef);
     }
 
     private function findDocument($company, DocumentSubject $subject, DocumentType $type): MemberDocument

@@ -399,6 +399,14 @@ Route::middleware('company.access:use-module,core.documents')->group(function ()
     Route::get('/company/people/{personRef}/documents/{code}/versions/{versionId}/download', [PersonDocumentController::class, 'downloadVersion'])
         ->middleware('company.access:use-permission,documents.view');
 
+    // ADR-962.22 — delete / retry analysis / apply suggestions by personRef (they existed only on the member address)
+    Route::delete('/company/people/{personRef}/documents/{code}', [\App\Modules\Core\Documents\Http\PersonDocumentActionController::class, 'destroy'])
+        ->middleware('company.access:use-permission,documents.manage');
+    Route::post('/company/people/{personRef}/documents/{code}/retry-ai', [\App\Modules\Core\Documents\Http\PersonDocumentActionController::class, 'retryAi'])
+        ->middleware('company.access:use-permission,documents.manage');
+    Route::post('/company/people/{personRef}/documents/{code}/apply-suggestions', [\App\Modules\Core\Documents\Http\PersonDocumentActionController::class, 'applySuggestions'])
+        ->middleware('company.access:use-permission,documents.manage');
+
     // ADR-772 : validation / refus par personRef — membre OU salarié sans compte (même use case).
     Route::put('/company/people/{personRef}/documents/{code}/review', [\App\Modules\Core\Documents\Http\PersonDocumentReviewController::class, 'review'])
         ->middleware('company.access:use-permission,documents.manage');

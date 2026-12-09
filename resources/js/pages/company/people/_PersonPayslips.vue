@@ -41,24 +41,21 @@ const download = async p => {
       indeterminate
       color="primary"
     />
-    <VTable
+    <!-- ADR-962.21 (C-024 P6-A) — rows that wrap on a phone, download always reachable -->
+    <div
       v-else-if="store.payslips.length"
-      density="comfortable"
+      data-test="person-payslips-list"
     >
-      <thead>
-        <tr>
-          <th>{{ t('documents.payslip.period') }}</th>
-          <th>{{ t('documents.payslip.source') }}</th>
-          <th>{{ t('documents.payslip.statusCol') }}</th>
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="p in store.payslips"
-          :key="p.id"
+      <div
+        v-for="p in store.payslips"
+        :key="p.id"
+        class="d-flex flex-wrap align-center gap-2 py-2 border-b"
+      >
+        <div
+          class="flex-grow-1"
+          style="min-inline-size: 0;"
         >
-          <td class="font-weight-medium">
+          <div class="font-weight-medium text-body-1">
             {{ p.period }}
             <VChip
               v-if="p.version_no > 1"
@@ -68,32 +65,31 @@ const download = async p => {
             >
               v{{ p.version_no }}
             </VChip>
-          </td>
-          <td>{{ p.source === 'external_import' ? t('documents.payslip.external') : t('documents.payslip.generated') }}</td>
-          <td>
+          </div>
+          <div class="d-flex align-center flex-wrap gap-2 text-caption text-medium-emphasis">
+            <span>{{ p.source === 'external_import' ? t('documents.payslip.external') : t('documents.payslip.generated') }}</span>
             <VChip
-              size="small"
+              size="x-small"
               variant="tonal"
               label
               :color="p.status === 'revoked' ? 'error' : 'success'"
             >
               {{ p.status === 'revoked' ? t('documents.payslip.revoked') : t('documents.payslip.available') }}
             </VChip>
-          </td>
-          <td class="text-end">
-            <VBtn
-              v-if="p.can_download"
-              size="small"
-              variant="text"
-              icon="tabler-download"
-              :loading="downloading === p.id"
-              :aria-label="t('common.download')"
-              @click="download(p)"
-            />
-          </td>
-        </tr>
-      </tbody>
-    </VTable>
+          </div>
+        </div>
+        <VBtn
+          v-if="p.can_download"
+          size="small"
+          variant="text"
+          icon="tabler-download"
+          class="ms-auto"
+          :loading="downloading === p.id"
+          :aria-label="t('common.download')"
+          @click="download(p)"
+        />
+      </div>
+    </div>
     <div
       v-else
       class="text-center text-medium-emphasis py-8"
