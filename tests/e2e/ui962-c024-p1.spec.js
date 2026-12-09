@@ -9,8 +9,8 @@ for (const device of ['desktop', 'mobile']) {
   test(`person file « Voir tout » keeps the person — ${device}`, async ({ page }) => {
     test.setTimeout(180000)
     if (device === 'mobile') await page.setViewportSize({ width: 390, height: 844 })
-    // the company's owner : the fixture HR role has no employee in its perimeter on the recipe clone
-    await loginCompany(page, process.env.UI962_FILE_USER || 'admin@leezr.test', FIXTURE_PASSWORD)
+    // the HR profile of the recipe clone (company-wide since its role holds workforce.view + workforce.manage)
+    await loginCompany(page, process.env.UI962_FILE_USER || 'rh-nopay@leezr.test', FIXTURE_PASSWORD)
     const seen = {}
     for (const [key, expectUrl] of [['time', /\/company\/workforce\/time\/entries\?employee=/], ['leave', /\/company\/workforce\/leave.*employee=/]]) {
       await page.goto(`/company/people/${PERSON}/time`, { waitUntil: 'load' })

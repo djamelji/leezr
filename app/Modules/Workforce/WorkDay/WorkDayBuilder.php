@@ -43,7 +43,7 @@ final class WorkDayBuilder
         $employee = Employee::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($employeeId);
 
         $shifts = Shift::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
-            ->whereDate('date', $date)->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED])->orderBy('start_at')->get();
+            ->whereDate('date', $date)->whereIn('status', [Shift::STATUS_PUBLISHED, Shift::STATUS_COMPLETED])->with('workLocation:id,name')->orderBy('start_at')->get();
         $zone = ShiftTime::zone($shifts->first()?->timezone ?: ShiftTime::employeeZone($companyId, $employeeId));
         $dayStart = CarbonImmutable::parse($date.' 00:00:00', $zone)->utc();
         $dayEnd = $dayStart->addDay();
@@ -177,7 +177,7 @@ final class WorkDayBuilder
         return [
             'employee' => ['id' => $employee->id, 'name' => trim($employee->first_name.' '.$employee->last_name)],
             'date' => $date, 'timezone' => $zone,
-            'planned' => array_map(fn ($p) => $this->seg('planned', [$p['from'], $p['to']], $zone, ['shift_id' => $p['shift']->id, 'work_location_id' => $p['shift']->work_location_id,
+            'planned' => array_map(fn ($p) => $this->seg('planned', [$p['from'], $p['to']], $zone, ['shift_id' => $p['shift']->id, 'work_location_id' => $p['shift']->work_location_id, 'work_location_name' => $p['shift']->workLocation?->name, // ADR-962.16 : « where » of the day
                 'replaced_by' => ($replacements[$p['shift']->id] ?? collect())->map(fn ($r) => ['shift_id' => $r->id, 'employee_id' => $r->employee_id,
                     'name' => trim(($r->employee?->first_name ?? '').' '.($r->employee?->last_name ?? '')), 'from' => ShiftTime::startInstant($r)->setTimezone($zone)->format('H:i'),
                     'to' => ShiftTime::endInstant($r)->setTimezone($zone)->format('H:i')])->values()->all(),

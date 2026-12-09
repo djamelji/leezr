@@ -18462,5 +18462,28 @@
       "structure": "structure incomplète",
       "plausible": "variation inhabituelle"
     }
+  },
+  "personToday": {
+    "title": "Aujourd'hui",
+    "noShift": "Pas de créneau publié aujourd'hui",
+    "next": "Prochain : {date} · {from} – {to}",
+    "noPlace": "Lieu non précisé",
+    "replacedBy": "remplacé par {name}",
+    "allDay": "Toute la journée",
+    "working": "En service",
+    "onBreak": "En pause",
+    "since": "depuis {time}",
+    "done": "Service terminé",
+    "notClocked": "Pas encore de pointage",
+    "absenceState": {
+      "justified": "justifiée",
+      "confirmed": "constatée",
+      "reported": "signalée",
+      "leave": "congé validé",
+      "leave_request": "congé demandé"
+    }
+  },
+  "personToTreat": {
+    "title": "À traiter"
   }
 }

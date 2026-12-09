@@ -10,6 +10,8 @@ import { useCan } from '@/composables/useCan'
 import { displayLocale, formatDate } from '@/utils/datetime'
 import { $api } from '@/utils/api'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
+import PersonToday from './_PersonToday.vue'
+import PersonToTreat from './_PersonToTreat.vue'
 
 defineProps({
   accountMeta: { type: Object, required: true },
@@ -32,6 +34,7 @@ const pendingAmendments = ref([])
 const loadExtras = async id => {
   policy.value = null
   pendingAmendments.value = []
+
   // ADR-962.14 — both reads need the HR view of THIS person (right + perimeter) : no call, no « permission required » toast
   if (!id || !store.can.view_hr) return
 
@@ -64,6 +67,7 @@ const steps = computed(() => {
 
   const list = [
     { key: 'info', done: !!o.info, can: store.can.edit_hr, action: () => emit('go', 'employment') },
+
     // ADR-950.1 (B) : the step opens the contract ENTRY (always available with the contracts right) ; generating the
     // document stays in the file's actions when the Contracts module is active
     { key: 'contract', done: !!o.contract, can: store.can.manage_contracts, action: () => emit('add-contract') },
@@ -113,6 +117,9 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
 
 <template>
   <div>
+    <!-- ADR-962.16 (C-024 P2) — the two first questions : today, and what waits for me -->
+    <PersonToday />
+    <PersonToTreat />
     <VAlert
       v-for="(a, i) in emp?.alerts || []"
       :key="i"

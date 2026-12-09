@@ -18441,5 +18441,28 @@
       "structure": "incomplete structure",
       "plausible": "unusual change"
     }
+  },
+  "personToday": {
+    "title": "Today",
+    "noShift": "No published shift today",
+    "next": "Next: {date} · {from} – {to}",
+    "noPlace": "Place not set",
+    "replacedBy": "replaced by {name}",
+    "allDay": "All day",
+    "working": "On duty",
+    "onBreak": "On break",
+    "since": "since {time}",
+    "done": "Shift over",
+    "notClocked": "No clock-in yet",
+    "absenceState": {
+      "justified": "justified",
+      "confirmed": "confirmed",
+      "reported": "reported",
+      "leave": "approved leave",
+      "leave_request": "leave requested"
+    }
+  },
+  "personToTreat": {
+    "title": "To handle"
   }
 }

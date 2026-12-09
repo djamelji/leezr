@@ -55,6 +55,11 @@ class PersonController extends Controller
         if ($data === null) {
             return response()->json(['message' => 'Person not found in this company.'], 404);
         }
+        // ADR-962.16 (C-024 P2) — « Aujourd'hui » reads the person's day (`workday`) : offered only when that read is allowed
+        if ($id = (int) ($data['employee_id'] ?? 0)) {
+            $data['can']['view_day'] = \App\Core\Modules\ModuleGate::isActive($company, 'workforce')
+                && (\App\Modules\Workforce\Security\WorkforceAccess::canViewEmployeeData($request, $id, 'time') || \App\Modules\Workforce\Security\WorkforceAccess::canQualifyPresence($request, $id));
+        }
 
         return response()->json($data);
     }

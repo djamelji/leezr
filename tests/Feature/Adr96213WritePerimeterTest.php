@@ -254,6 +254,22 @@ class Adr96213WritePerimeterTest extends TestCase
         $this->assertSame(1, Shift::withoutGlobalScopes()->where('employee_id', $this->report->id)->whereDate('date', '2026-06-10')->count());
     }
 
+    /** ADR-962.16 (C-024 P2) — « Aujourd'hui » is offered exactly when the person's day may be read. */
+    public function test_person_file_offers_the_day_only_when_its_read_is_allowed(): void
+    {
+        $file = fn (User $u, Employee $e) => $this->as($u, 'GET', "/api/company/people/employee-{$e->id}");
+        $mona = $this->userWith(['workforce.view', 'workforce.timesheet_approve'], $this->manager);
+        $this->assertTrue($file($mona, $this->report)->assertOk()->json('can.view_day'), 'a team manager reads the day of his report');
+
+        $hrNoTime = $this->userWith(['workforce.view', 'workforce.manage']);
+        $this->assertFalse($file($hrNoTime, $this->outsider)->assertOk()->json('can.view_day'), 'time data need a time right');
+        $this->as($hrNoTime, 'GET', "/api/workforce/employees/{$this->outsider->id}/workday?date=2026-06-02")->assertForbidden();
+
+        $hrTime = $this->userWith(['workforce.view', 'workforce.manage', 'workforce.time_manage']);
+        $this->assertTrue($file($hrTime, $this->outsider)->assertOk()->json('can.view_day'));
+        $this->as($hrTime, 'GET', "/api/workforce/employees/{$this->outsider->id}/workday?date=2026-06-02")->assertOk();
+    }
+
     public function test_reads_of_one_person_stay_in_the_perimeter_even_without_the_route_middleware(): void
     {
         // coordinator follow-up : `time-policy` (and its siblings) carry only `workforce.view` on the route ; the
