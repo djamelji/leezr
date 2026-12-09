@@ -893,5 +893,38 @@
   },
   "a11y": {
     "skipToContent": "انتقل إلى المحتوى"
+  },
+  "platformCompanyModules": {
+    "intro": "ما تراه الشركة لكل ميزة، ولماذا. التنبيهات للعلم فقط: لا يتم تفعيل أو فوترة أو إلغاء أي شيء من هذا الجدول.",
+    "colModule": "الميزة",
+    "colCompanySees": "ما تراه الشركة",
+    "colWhy": "السبب",
+    "colInService": "قيد الخدمة",
+    "native": "مضمنة دائمًا",
+    "filterAll": "الكل",
+    "filterAttention": "تحتاج متابعة ({count})",
+    "filterActive": "قيد الخدمة ({count})",
+    "filterNative": "مضمنة دائمًا",
+    "basis": {
+      "native": "ميزة أساسية في كل العروض",
+      "activity": "مضمنة بحسب نشاطها",
+      "historical": "خيار مدفوع محتفظ به مجانًا: قيد الخدمة مسبقًا (حق سابق)",
+      "dependency": "لازمة لوحدة يتضمنها نشاطها",
+      "subscribed": "خيار مشترك فيه",
+      "subscribedAmount": "خيار مشترك فيه — {amount} دون ضريبة / {period}",
+      "granted": "قيد الخدمة دون اشتراك (منح أو حق سابق)",
+      "option": "خيار مدفوع معروض، غير مشترك فيه",
+      "plan_required": "يتطلب عرض {plan}",
+      "incompatible": "غير مخصص لنشاطها",
+      "option_ended": "خيار ملغى: الحق مقطوع",
+      "not_available": "غير معروض لها"
+    },
+    "alert": {
+      "paid_not_in_service": "مشترك فيه لكن غير مفعّل",
+      "included_but_billed": "معروض «مضمن» لكنه مفوتر",
+      "never_decided": "مضمن، لم يُفعّل قط",
+      "requested_not_effective": "مطلوب، غير فعّال",
+      "not_sellable": "قيد التحضير: غير قابل للبيع"
+    }
   }
 }

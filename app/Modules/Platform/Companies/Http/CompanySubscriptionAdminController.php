@@ -65,6 +65,7 @@ class CompanySubscriptionAdminController
         } catch (\Throwable $e) {
             Log::warning('[billing:admin] Stripe set default PM failed', ['profile_id' => $profile->id, 'error' => $e->getMessage()]);
         }
+
         return response()->json(['message' => 'Default payment method updated.']);
     }
 

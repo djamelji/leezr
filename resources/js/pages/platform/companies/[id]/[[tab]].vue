@@ -9,6 +9,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
  */
 import { formatDate } from '@/utils/datetime'
 import { formatMoney } from '@/utils/money'
+import CompanyModulesTab from '../_CompanyModulesTab.vue'
 import { usePlatformCompaniesStore } from '@/modules/platform-admin/companies/companies.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -387,35 +388,6 @@ const reactivate = async () => {
   }
 }
 
-// ─── Module groups ──────────────────────────────────
-const coreModules = computed(() =>
-  modules.value.filter(m => m.type === 'core'),
-)
-
-const includedModules = computed(() =>
-  modules.value.filter(m => m.type !== 'core' && m.entitlement_source === 'jobdomain' && m.is_entitled),
-)
-
-const planGatedModules = computed(() =>
-  modules.value.filter(m => m.type !== 'core' && m.entitlement_reason === 'plan_required'),
-)
-
-const availableModules = computed(() =>
-  modules.value.filter(m => {
-    if (m.type === 'core') return false
-    if (m.entitlement_source === 'jobdomain' && m.is_entitled) return false
-    if (m.entitlement_reason === 'plan_required') return false
-
-    return true
-  }),
-)
-
-const planLabel = planKey => {
-  const labels = { pro: t('platformModules.pro'), business: t('platformModules.business') }
-
-  return labels[planKey] || planKey
-}
-
 // ─── Module toggle ──────────────────────────────────
 const moduleToggleLoading = ref(null)
 
@@ -442,9 +414,6 @@ const toggleModule = async mod => {
   }
 }
 
-const isModuleToggleDisabled = mod => {
-  return mod.type === 'core' || !mod.is_entitled || !mod.is_enabled_globally
-}
 
 // ─── ADR-821 : synthèse ─────────────────────────────
 const { moduleName } = useCatalogText()
@@ -458,7 +427,7 @@ const summaryStats = computed(() => [
   { key: 'plan', icon: 'tabler-crown', color: 'secondary', value: plan.value?.name || '—', label: t('l7.companies.plan') }, // ADR-861 : a full strip
 ])
 // ADR-861 (L7.7) — the header names the company and its context ; one browser-tab title per company and tab
-const headerContext = computed(() => [company.value?.slug, company.value?.jobdomain?.label || company.value?.jobdomain_key, company.value?.market_key].filter(Boolean).join(' · '))
+const headerContext = computed(() => [company.value?.slug, company.value?.jobdomain_label || company.value?.jobdomain_key, company.value?.market_key].filter(Boolean).join(' · '))
 // ADR-842 (M5, UXP-06) — identity (activity, plan, owner, market, creation date) lives in the left panel only ;
 // the overview shows the situation (status, team, modules) and leads to the tab where each thing is handled.
 
@@ -960,178 +929,13 @@ watchEffect(() => {
 
             <!-- ─── Modules ───────────────────────── -->
             <VWindowItem value="modules">
-              <VCard flat border>
-                <VCardTitle class="d-flex align-center">
-                  <VIcon icon="tabler-puzzle" class="me-2" />
-                  {{ t('platformCompanyDetail.companyModules') }}
-                </VCardTitle>
-
-                <!-- Core -->
-                <template v-if="coreModules.length">
-                  <VCardTitle class="text-body-1 mt-2">
-                    <VIcon icon="tabler-shield-check" size="20" class="me-2" color="primary" />
-                    {{ t('platformCompanyDetail.coreModules') }}
-                  </VCardTitle>
-                  <VCardSubtitle class="text-body-2 mb-2">
-                    {{ t('platformCompanyDetail.coreModulesInfo') }}
-                  </VCardSubtitle>
-                  <VTable class="text-no-wrap">
-                    <tbody>
-                      <tr v-for="mod in coreModules" :key="mod.key">
-                        <td class="font-weight-medium">
-                          <RouterLink :to="`/platform/modules/${mod.key}`" class="text-high-emphasis text-decoration-none">
-                            {{ mod.name }}
-                          </RouterLink>
-                          <VChip color="primary" size="x-small" variant="tonal" class="ms-2">
-                            {{ t('platformCompanyDetail.coreChip') }}
-                          </VChip>
-                        </td>
-                        <td class="text-medium-emphasis">
-                          {{ mod.description }}
-                        </td>
-                        <td style="width: 100px;">
-                          <VSwitch :model-value="true" density="compact" hide-details disabled />
-                        </td>
-                      </tr>
-                    </tbody>
-                  </VTable>
-                </template>
-
-                <!-- Included by Jobdomain -->
-                <template v-if="includedModules.length">
-                  <VDivider class="my-2" />
-                  <VCardTitle class="text-body-1">
-                    <VIcon icon="tabler-check" size="20" class="me-2" color="success" />
-                    {{ t('platformCompanyDetail.includedByJobDomain') }}
-                  </VCardTitle>
-                  <VCardSubtitle class="text-body-2 mb-2">
-                    {{ t('platformCompanyDetail.includedByJobDomainInfo') }}
-                  </VCardSubtitle>
-                  <VTable class="text-no-wrap">
-                    <tbody>
-                      <tr v-for="mod in includedModules" :key="mod.key">
-                        <td class="font-weight-medium">
-                          <RouterLink :to="`/platform/modules/${mod.key}`" class="text-high-emphasis text-decoration-none">
-                            {{ mod.name }}
-                          </RouterLink>
-                          <VChip color="success" size="x-small" variant="tonal" class="ms-2">
-                            {{ t('platformCompanyDetail.includedChip') }}
-                          </VChip>
-                        </td>
-                        <td class="text-medium-emphasis">
-                          {{ mod.description }}
-                        </td>
-                        <td style="width: 100px;">
-                          <VSwitch
-                            :model-value="mod.is_enabled_for_company"
-                            density="compact"
-                            hide-details
-                            :loading="moduleToggleLoading === mod.key"
-                            :disabled="!canManage"
-                            @update:model-value="toggleModule(mod)"
-                          />
-                        </td>
-                      </tr>
-                    </tbody>
-                  </VTable>
-                </template>
-
-                <!-- Addons souscrits -->
-                <template v-if="addonSubscriptions.length">
-                  <VDivider class="my-2" />
-                  <VCardTitle class="text-body-1">
-                    <VIcon icon="tabler-shopping-cart-check" size="20" class="me-2" color="info" />
-                    {{ t('platformCompanyDetail.subscribedAddons') }}
-                  </VCardTitle>
-                  <VCardSubtitle class="text-body-2 mb-2">
-                    {{ t('platformCompanyDetail.subscribedAddonsInfo') }}
-                  </VCardSubtitle>
-                  <VTable class="text-no-wrap">
-                    <tbody>
-                      <tr v-for="addon in addonSubscriptions" :key="addon.module_key">
-                        <td class="font-weight-medium">
-                          <RouterLink :to="`/platform/modules/${addon.module_key}`" class="text-high-emphasis text-decoration-none">
-                            {{ addon.name }}
-                          </RouterLink>
-                          <VChip color="info" size="x-small" variant="tonal" class="ms-2">
-                            {{ t('platformCompanyDetail.addonChip') }}
-                          </VChip>
-                        </td>
-                        <td>
-                          {{ formatMoney(addon.amount_cents, { currency: addon.currency || 'EUR' }) }}/{{ addon.interval === 'yearly' ? t('common.year') : t('common.month') }}
-                        </td>
-                        <td class="text-medium-emphasis" style="width: 130px;">
-                          {{ formatDate(addon.activated_at) }}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </VTable>
-                </template>
-
-                <!-- Plan-gated -->
-                <template v-if="planGatedModules.length">
-                  <VDivider class="my-2" />
-                  <VCardTitle class="text-body-1">
-                    <VIcon icon="tabler-lock" size="20" class="me-2" color="warning" />
-                    {{ t('platformCompanyDetail.planGatedModules') }}
-                  </VCardTitle>
-                  <VCardSubtitle class="text-body-2 mb-2">
-                    {{ t('platformCompanyDetail.planGatedInfo') }}
-                  </VCardSubtitle>
-                  <VTable class="text-no-wrap">
-                    <tbody>
-                      <tr v-for="mod in planGatedModules" :key="mod.key" class="text-disabled">
-                        <td class="font-weight-medium">
-                          <RouterLink :to="`/platform/modules/${mod.key}`" class="text-decoration-none">
-                            {{ mod.name }}
-                          </RouterLink>
-                          <VChip color="warning" size="x-small" variant="tonal" class="ms-2">
-                            {{ t('platformCompanyDetail.requiresPlan', { plan: planLabel(mod.min_plan) }) }}
-                          </VChip>
-                        </td>
-                        <td>{{ mod.description }}</td>
-                        <td style="width: 100px;">
-                          <VSwitch :model-value="false" density="compact" hide-details disabled />
-                        </td>
-                      </tr>
-                    </tbody>
-                  </VTable>
-                </template>
-
-                <!-- Other -->
-                <template v-if="availableModules.length">
-                  <VDivider class="my-2" />
-                  <VCardTitle class="text-body-1">
-                    <VIcon icon="tabler-puzzle" size="20" class="me-2" color="secondary" />
-                    {{ t('platformCompanyDetail.otherModules') }}
-                  </VCardTitle>
-                  <VCardSubtitle class="text-body-2 mb-2">
-                    {{ t('platformCompanyDetail.otherModulesInfo') }}
-                  </VCardSubtitle>
-                  <VTable class="text-no-wrap">
-                    <tbody>
-                      <tr v-for="mod in availableModules" :key="mod.key" class="text-disabled">
-                        <td class="font-weight-medium">
-                          <RouterLink :to="`/platform/modules/${mod.key}`" class="text-decoration-none">
-                            {{ mod.name }}
-                          </RouterLink>
-                          <VChip color="secondary" size="x-small" variant="tonal" class="ms-2">
-                            {{ mod.entitlement_reason === 'incompatible_jobdomain' ? t('platformCompanyDetail.incompatible') : t('platformCompanyDetail.notAvailable') }}
-                          </VChip>
-                        </td>
-                        <td>{{ mod.description }}</td>
-                        <td style="width: 100px;">
-                          <VSwitch :model-value="false" density="compact" hide-details disabled />
-                        </td>
-                      </tr>
-                    </tbody>
-                  </VTable>
-                </template>
-
-                <VCardText v-if="!modules.length" class="text-center text-disabled">
-                  {{ t('platformCompanyDetail.noModulesAvailable') }}
-                </VCardText>
-              </VCard>
+              <CompanyModulesTab
+                :modules="modules"
+                :can-manage="canManage"
+                :can-see-amounts="tabAllowed('billing')"
+                :loading-key="moduleToggleLoading"
+                @toggle="toggleModule"
+              />
             </VWindowItem>
 
             <!-- ─── Members ───────────────────────── -->

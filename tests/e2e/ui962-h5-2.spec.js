@@ -1,0 +1,73 @@
+// ADR-962.40 (H5.2a) — company page › Modules : ONE table « what the company sees / why / in service / attention »,
+// read from the server. Clone companies : #6 (paid options not in service), #5 (« Inclus » while billed). Read-only recipe :
+// the test never switches a module. Profiles : super admin ; a view_companies-only operator (temporary, removed after).
+import { execFileSync } from 'node:child_process'
+import { expect, test } from '@playwright/test'
+import { FIXTURE_PASSWORD, loginPlatform } from './helpers.js'
+
+const DB = process.env.E2E_DB_DATABASE
+const tinker = (php, extraEnv = {}) => execFileSync('php', ['artisan', 'tinker', `--execute=${php}`], { env: { ...process.env, DB_DATABASE: DB, ...extraEnv }, encoding: 'utf8' }).trim().split('\n').pop()
+
+test.describe.configure({ mode: 'serial' })
+test.skip(!DB, 'needs the clone database')
+
+const OPERATOR = 'recette-h52-operator@leezr.test'
+test.beforeAll(() => {
+  tinker(`$r = \\App\\Platform\\Models\\PlatformRole::updateOrCreate(['key'=>'recette_h52'],['name'=>'Recette H5.2']); $r->permissions()->sync(\\App\\Platform\\Models\\PlatformPermission::whereIn('key',['view_companies'])->pluck('id')); $u = \\App\\Platform\\Models\\PlatformUser::updateOrCreate(['email'=>'${OPERATOR}'],['first_name'=>'Recette','last_name'=>'H52','password'=>\\Illuminate\\Support\\Facades\\Hash::make(getenv('RECIPE_PW'))]); $u->roles()->sync([$r->id]); echo 1;`, { RECIPE_PW: FIXTURE_PASSWORD })
+})
+test.afterAll(() => {
+  tinker(`$u = \\App\\Platform\\Models\\PlatformUser::where('email','${OPERATOR}')->first(); if ($u) { $u->roles()->detach(); $u->delete(); } $r = \\App\\Platform\\Models\\PlatformRole::where('key','recette_h52')->first(); if ($r) { $r->permissions()->detach(); $r->delete(); } echo 1;`)
+})
+
+const shot = (page, name) => page.screenshot({ path: `docs/bmad/ui962-h5/${name}.png`, fullPage: false })
+const row = (page, key) => page.locator(`[data-test="module-row-${key}"]`)
+
+for (const device of ['desktop', 'mobile']) {
+  test(`#6 : paid options not in service are flagged, nothing switched — ${device}`, async ({ page }) => {
+    test.setTimeout(150000)
+    if (device === 'mobile') await page.setViewportSize({ width: 390, height: 844 })
+    await loginPlatform(page)
+    await page.goto('/platform/companies/6/modules', { waitUntil: 'load' })
+    await expect(page.locator('[data-test="company-modules-explained"]')).toBeVisible({ timeout: 20000 })
+    const r = row(page, 'workforce_leave')
+    await expect(r.locator('[data-test="module-company-sees"]')).toHaveText(/Disponible/)
+    await expect(r.locator('[data-test="module-why"]')).toContainText('Option souscrite')
+    await expect(r.locator('[data-test="module-alert-paid_not_in_service"]')).toBeVisible()
+    await expect(r.locator('input[type="checkbox"]')).toBeDisabled() // a paid option is never switched from here
+    await expect(row(page, 'logistics_shipments').locator('[data-test="module-why"]')).toHaveText('Inclus par son activité')
+    // alerts first
+    const first = await page.locator('[data-test^="module-row-"]').first().getAttribute('data-test')
+    expect(['module-row-workforce_leave', 'module-row-workforce_planning', 'module-row-workforce_documents']).toContain(first)
+    await page.waitForLoadState('networkidle')
+    await page.locator('[data-test="company-modules-explained"]').scrollIntoViewIfNeeded()
+    await shot(page, `h52-1-company6-${device}`)
+
+    // the filter keeps only what needs attention
+    await page.locator('[data-test="company-modules-filter"] .v-field').click()
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: /À surveiller|Needs attention/ }).click()
+    await expect(page.locator('[data-test^="module-row-"]')).toHaveCount(3)
+  })
+}
+
+test('#5 : historical right shown « Inclus » while billed', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page)
+  await page.goto('/platform/companies/5/modules', { waitUntil: 'load' })
+  await expect(page.locator('[data-test="company-modules-explained"]')).toBeVisible({ timeout: 20000 })
+  const r = row(page, 'workforce_planning')
+  await expect(r.locator('[data-test="module-company-sees"]')).toHaveText(/Inclus/)
+  await expect(r.locator('[data-test="module-why"]')).toContainText('droit historique')
+  await expect(r.locator('[data-test="module-alert-included_but_billed"]')).toBeVisible()
+  await expect(row(page, 'workforce_leave').locator('[data-test="module-why"]')).toContainText('Nécessaire à un module')
+  await page.waitForLoadState('networkidle')
+  await shot(page, 'h52-2-company5-desktop')
+})
+
+test('view_companies operator : reads the table, cannot switch', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page, OPERATOR, FIXTURE_PASSWORD)
+  await page.goto('/platform/companies/6/modules', { waitUntil: 'load' })
+  await expect(page.locator('[data-test="company-modules-explained"]')).toBeVisible({ timeout: 20000 })
+  await expect(row(page, 'workforce_leave').locator('[data-test="module-alert-paid_not_in_service"]')).toBeVisible()
+  await expect(row(page, 'logistics_shipments').locator('input[type="checkbox"]')).toBeDisabled()
+})

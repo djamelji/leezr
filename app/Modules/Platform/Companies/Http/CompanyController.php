@@ -18,7 +18,6 @@ use App\Core\Companies\CompanyHealthScoreCalculator;
 use App\Core\Fields\FieldDefinition;
 use App\Core\Fields\FieldResolverService;
 use App\Core\Models\Company;
-use App\Core\Modules\ModuleCatalogReadModel;
 use App\Core\Plans\PlanRegistry;
 use App\Core\Support\SupportTicket;
 use Illuminate\Http\JsonResponse;
@@ -101,6 +100,7 @@ class CompanyController
         $company = Company::with('jobdomains')
             ->withCount('memberships')
             ->findOrFail($id);
+        $company->setAttribute('jobdomain_label', \App\Core\Jobdomains\Jobdomain::where('key', $company->jobdomain_key)->value('label')); // ADR-962.40 : the key is the truth, not the legacy pivot
 
         $ownerMembership = $company->memberships()
             ->where('role', 'owner')->with('user:id,first_name,last_name,email')->first();
@@ -128,7 +128,7 @@ class CompanyController
                 'user_id' => $ownerMembership->user_id,
             ] : null,
             'plan' => PlanRegistry::definitions()[CompanyEntitlements::planKey($company)] ?? null,
-            'modules' => ModuleCatalogReadModel::forCompany($company),
+            'modules' => \App\Modules\Platform\Companies\ReadModels\CompanyModuleExplanation::forCompany($company), // ADR-962.40
             'addon_subscriptions' => $addonSubscriptions->map(fn ($a) => [
                 'id' => $a->id,
                 'module_key' => $a->module_key,

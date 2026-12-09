@@ -6,7 +6,7 @@ use App\Core\Audit\AuditAction;
 use App\Core\Audit\AuditLogger;
 use App\Core\Models\Company;
 use App\Core\Modules\ModuleActivationEngine;
-use App\Core\Modules\ModuleCatalogReadModel;
+use App\Modules\Platform\Companies\ReadModels\CompanyModuleExplanation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -32,7 +32,7 @@ class CompanyModuleController
             );
         }
 
-        return response()->json($result['data'], $result['status']);
+        return response()->json(self::explained($company, $result['data']), $result['status']);
     }
 
     public function disable(Request $request, int $companyId, string $key): JsonResponse
@@ -54,6 +54,16 @@ class CompanyModuleController
             );
         }
 
-        return response()->json($result['data'], $result['status']);
+        return response()->json(self::explained($company, $result['data']), $result['status']);
+    }
+
+    /** ADR-962.40 — Platform receives the explained module list (why, decision, alerts), never the bare company payload */
+    private static function explained(Company $company, array $data): array
+    {
+        if (isset($data['modules'])) {
+            $data['modules'] = CompanyModuleExplanation::forCompany($company);
+        }
+
+        return $data;
     }
 }

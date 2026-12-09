@@ -347,7 +347,7 @@
     "deactivated": "Code promo désactivé."
   },
   "common": {
-    "paginationMeta": "{start} \u00e0 {end} sur {total}",
+    "paginationMeta": "{start} à {end} sur {total}",
     "company": "Entreprise",
     "confirmReset": "Voulez-vous vraiment réinitialiser ?",
     "confirmResetBtn": "Réinitialiser",
@@ -18593,5 +18593,38 @@
   },
   "personToTreat": {
     "title": "À traiter"
+  },
+  "platformCompanyModules": {
+    "intro": "Ce que l'entreprise voit pour chaque fonctionnalité, et pourquoi. Les alertes sont informatives : rien n'est activé, facturé ni résilié depuis ce tableau.",
+    "colModule": "Fonctionnalité",
+    "colCompanySees": "Ce que voit l'entreprise",
+    "colWhy": "Pourquoi",
+    "colInService": "En service",
+    "native": "Toujours inclus",
+    "filterAll": "Toutes",
+    "filterAttention": "À surveiller ({count})",
+    "filterActive": "En service ({count})",
+    "filterNative": "Toujours incluses",
+    "basis": {
+      "native": "Fonction de base, dans toutes les offres",
+      "activity": "Inclus par son activité",
+      "historical": "Option payante conservée gratuitement : déjà en service (droit historique)",
+      "dependency": "Nécessaire à un module inclus par son activité",
+      "subscribed": "Option souscrite",
+      "subscribedAmount": "Option souscrite — {amount} HT / {period}",
+      "granted": "En service sans souscription (accord ou ancien droit)",
+      "option": "Option payante proposée, non souscrite",
+      "plan_required": "Offre {plan} requise",
+      "incompatible": "Non prévu pour son activité",
+      "option_ended": "Option résiliée : droit coupé",
+      "not_available": "Non commercialisé pour elle"
+    },
+    "alert": {
+      "paid_not_in_service": "Souscrit mais pas en service",
+      "included_but_billed": "Affiché « Inclus » mais facturé",
+      "never_decided": "Inclus, jamais mis en service",
+      "requested_not_effective": "Demandé, pas effectif",
+      "not_sellable": "En préparation : non vendable"
+    }
   }
 }

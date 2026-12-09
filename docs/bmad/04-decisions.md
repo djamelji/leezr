@@ -32989,3 +32989,39 @@ Each anomaly carries its reason, the references involved and what to check. Show
 **Tests.** `Adr962H51PlatformRoleEscalationTest` (4 : self-promotion refused, super admin creation refused, roles without `manage_roles` refused while the name still saves, role manager assigns ordinary roles but not super admin, super admin can) ; `ui962-h5-1-users` 2/2 (members only : pages open, no 403 on `/roles`, roles read-only ; members + roles : no « super » option, own roles read-only, direct PUT self → super admin = 403). Temporary profiles removed and verified.
 
 **Addendum — hotfix guarantees (reviewer's four controls).** Every assignment path reviewed (`POST/PUT/DELETE /platform-users`, `POST/PUT /roles` ; other role writes are artisan commands, not exposed ; theme role visibility touches Company roles only). Added : a super admin account's email and deletion only by a super admin (a member manager could change it then take the account over through « forgot password ») ; a role editor neither changes the permissions of a role it holds, nor grants a permission it lacks, nor uses the `super_admin` key ; « last super admin » checked under `lockForUpdate` in the change's transaction (update and delete) ; audit now records roles before / after (members) and permissions before / after (roles). `Adr962H51PlatformRoleEscalationTest` 7 tests. Owner file : `docs/bmad/hotfix-962-39-platform-roles.md` (strict scope, rollback, read-only PROD check). PROD : owner's decision.
+
+**Addendum — concurrency proof and incident fallback.** The PHPUnit suite runs on SQLite, where a row lock does nothing. The proof was therefore made on a scratch MySQL database with `tests/concurrency/last-super-admin-race.sh`: two processes each remove a different super admin at the same moment, out of exactly two. Former logic: 0 super admins left. Hotfix: one 200 and one 409, so 1 left, on 3 races out of 3, and the winner varies. Full suite on `081f0778`: 5,563 passed, 0 failures. If an incident follows deployment, the fallback is to restrict first (temporarily disable the Platform Users and Roles modules), then ship a targeted fix. Reverting to the vulnerable version is a last resort only, by the owner's decision.
+
+### ADR-962.40 — Lot H5.2a : one table explains why a company sees each module ; the company's activity read from its key (2026-12-09)
+
+**Context.** The H5.2 mapping (6 situations) showed that answering « why does this company see / not see module X » took about 6 Platform screens. Three decisive facts appeared on none of them:
+- the source of the right (activity, historical right from ADR-821, subscribed option, or a right kept without any commercial record);
+- whether an activation decision exists at all (no `company_modules` row means never decided);
+- the commercial status from the manifest.
+
+The company page › Modules split modules into 5 sections with its own front-end logic. That logic ignored dependencies and subscribed options: an active paid option was shown as « Non disponible ». It also made a fourth place where « included » was computed.
+
+**Decision.**
+- Platform-only read model `App\Modules\Platform\Companies\ReadModels\CompanyModuleExplanation`. It reads the company's OWN resolution (`ModuleCatalogReadModel::forCompany`) and adds three read-only fields:
+  - `basis`: native / activity / historical / dependency / subscribed / granted / option / plan_required / incompatible / option_ended / not_available;
+  - `has_activation_decision`;
+  - `alerts`: paid_not_in_service / included_but_billed / never_decided / requested_not_effective / not_sellable.
+- `GET /platform/companies/{id}` and the Platform enable / disable answers return it. The company's own payload is unchanged, and the test proves it.
+- `_CompanyModulesTab.vue` shows one table with 4 columns:
+  - Feature;
+  - What the company sees: the same labels as its Features page;
+  - Why: the alerts sit under the reason; the subscribed amount appears only with the billing tab's right;
+  - In service.
+  It has a filter (all / needs attention / in service / always included). Modules with alerts are listed first.
+- No local « included » computation remains.
+- The switch keeps its former scope (modules granted by the activity) and its right (`manage_companies`). A paid option is never switched from this table.
+- Alerts are informative: they never activate, bill or cancel anything.
+- In passing, the company panel and header read the activity from `jobdomain_key` (the source of truth), no longer from the legacy `company_jobdomain` pivot, which is empty for 13 of the 36 clone companies (they showed « — »).
+
+**Consequences.** The commercial anomalies found are submitted to the owner, not corrected: `docs/bmad/decision-commerciale-962-h52.md`.
+- #6 is a test-fixture artefact.
+- #5 follows the real activation path: the screen shows « Inclus » while the module is billed, through the ADR-821 historical right.
+
+Tests:
+- `Adr962H52CompanyModuleExplanationTest`: 4 tests (native / activity / never decided; option → subscribed → paid not in service, nothing activated; historical right → included but billed, nothing cancelled; Platform endpoint explained, activity label, company payload unchanged).
+- `ui962-h5-2`: 4/4 (#6 desktop and mobile, #5, `view_companies`-only operator who cannot switch). Screenshots are in `docs/bmad/ui962-h5/h52-*`.

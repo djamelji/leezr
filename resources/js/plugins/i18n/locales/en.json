@@ -18564,5 +18564,38 @@
   },
   "personToTreat": {
     "title": "To handle"
+  },
+  "platformCompanyModules": {
+    "intro": "What the company sees for each feature, and why. Alerts are informative: nothing is activated, billed or cancelled from this table.",
+    "colModule": "Feature",
+    "colCompanySees": "What the company sees",
+    "colWhy": "Why",
+    "colInService": "In service",
+    "native": "Always included",
+    "filterAll": "All",
+    "filterAttention": "Needs attention ({count})",
+    "filterActive": "In service ({count})",
+    "filterNative": "Always included",
+    "basis": {
+      "native": "Base feature, in every plan",
+      "activity": "Included by its activity",
+      "historical": "Paid option kept free: already in service (historical right)",
+      "dependency": "Required by a module its activity includes",
+      "subscribed": "Subscribed option",
+      "subscribedAmount": "Subscribed option — {amount} excl. tax / {period}",
+      "granted": "In service without a subscription (grant or former right)",
+      "option": "Paid option on offer, not subscribed",
+      "plan_required": "{plan} plan required",
+      "incompatible": "Not intended for its activity",
+      "option_ended": "Option cancelled: right cut",
+      "not_available": "Not offered to it"
+    },
+    "alert": {
+      "paid_not_in_service": "Subscribed but not in service",
+      "included_but_billed": "Shown « Included » but billed",
+      "never_decided": "Included, never put in service",
+      "requested_not_effective": "Requested, not effective",
+      "not_sellable": "In preparation: not sellable"
+    }
   }
 }

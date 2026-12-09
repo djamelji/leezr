@@ -141,18 +141,15 @@ const subscriptionStatus = computed(() => {
             {{ t('platformCompanyDetail.bio.jobdomain') }}
           </VListItemTitle>
           <VListItemSubtitle class="text-body-1">
-            <template v-if="company.jobdomains?.length">
-              <VChip
-                v-for="jd in company.jobdomains"
-                :key="jd.id"
-                size="x-small"
-                color="info"
-                variant="tonal"
-                class="me-1"
-              >
-                {{ jd.label }}
-              </VChip>
-            </template>
+            <!-- ADR-962.40 : the company's activity is its jobdomain_key (the legacy pivot is empty for many companies) -->
+            <VChip
+              v-if="company.jobdomain_label || company.jobdomain_key"
+              size="x-small"
+              color="info"
+              variant="tonal"
+            >
+              {{ company.jobdomain_label || company.jobdomain_key }}
+            </VChip>
             <span v-else>—</span>
           </VListItemSubtitle>
         </VListItem>
