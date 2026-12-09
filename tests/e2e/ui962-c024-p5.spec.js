@@ -118,3 +118,44 @@ for (const device of ['desktop', 'mobile']) {
     expect(seen.forbidden_calls).toEqual([])
   })
 }
+
+// ADR-962.20 review : the kept contract never reaches another account ; `return` stays an internal page even when
+// edited by hand ; rights are checked again when the form opens on return.
+test('kept contract isolated, return internal only, rights checked on return', async ({ page }) => {
+  test.setTimeout(180000)
+  const seen = {}
+  await loginCompany(page, 'owner@leezr.test', FIXTURE_PASSWORD)
+  await page.goto(`/company/people/employee-${NO_ACCOUNT}?do=add-contract`, { waitUntil: 'load' })
+  await expect(page.locator('[data-test="contract-create-establishment"]')).toBeVisible({ timeout: 30000 })
+  const coef = `ISO-${Date.now() % 10000}`
+  await page.locator('[data-test="contract-coefficient"] input').fill(coef)
+  await page.locator('[data-test="contract-create-establishment"]').click()
+  await expect(page).toHaveURL(/organization\/establishments\?create=1/)
+  // another account in the same tab (no logout click : the worst case)
+  await page.context().clearCookies()
+  await loginCompany(page, 'rh-nopay@leezr.test', FIXTURE_PASSWORD)
+  await page.goto(`/company/people/employee-${NO_ACCOUNT}?do=add-contract`, { waitUntil: 'load' })
+  await expect(page.locator('[data-test="contract-coefficient"] input')).toBeVisible({ timeout: 30000 })
+  await page.waitForTimeout(1500)
+  seen.other_account_got_draft = (await page.locator('[data-test="contract-coefficient"] input').inputValue()) === coef
+  // forged returns : cancelling never leaves for them
+  for (const bad of ['https://example.org/x', '//example.org/x', '/company/../../x', '/\\example.org']) {
+    await page.goto(`/company/workforce/organization/establishments?create=1&return=${encodeURIComponent(bad)}`, { waitUntil: 'load' })
+    await expect(page.locator('[data-test="org-est-name"] input:visible').last()).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(800)
+    await page.keyboard.press('Escape')
+    await page.locator('.v-navigation-drawer:visible button:has-text("Annuler")').last().click().catch(() => {})
+    await page.waitForTimeout(1500)
+    seen[`return ${bad}`] = new URL(page.url()).pathname
+  }
+  // a reader without the contract right : the direct address does not open the form
+  await page.context().clearCookies()
+  await loginCompany(page, 'manager@leezr.test', FIXTURE_PASSWORD)
+  await page.goto(`/company/people/employee-${NO_ACCOUNT}?do=add-contract`, { waitUntil: 'load' })
+  await page.waitForTimeout(4000)
+  seen.manager_form = await page.locator('.v-navigation-drawer--active [data-test="contract-coefficient"]').count()
+  console.log('[c024-p5 hardening]', JSON.stringify(seen))
+  expect(seen.other_account_got_draft).toBe(false)
+  for (const k of Object.keys(seen).filter(k => k.startsWith('return '))) expect(seen[k]).toBe('/company/workforce/organization/establishments')
+  expect(seen.manager_form).toBe(0)
+})

@@ -7,6 +7,7 @@ import { useCan } from '@/composables/useCan'
 import AppMoneyField from '@/components/AppMoneyField.vue'
 import RegulatoryContextCard from './_RegulatoryContextCard.vue'
 import { useAppToast } from '@/composables/useAppToast'
+import { useAuthStore } from '@/core/stores/auth'
 
 const props = defineProps({
   employee: { type: Object, required: true },
@@ -112,7 +113,9 @@ watch(isDrawerOpen, v => { if (!v) addOpen.value = false })
 // never here. The contract being typed is kept for this tab only, and given back on return with the new establishment
 // selected (`?establishment=`). Offered only to whoever may create one (`workforce.manage`, the server rule).
 const canCreateEstablishment = computed(() => can('workforce.manage'))
-const draftKey = () => `leezr.contract-draft.${props.employee.id}`
+// isolated per user, company and person : another account, company or file never gets this draft back
+const auth = useAuthStore()
+const draftKey = () => `leezr.contract-draft.${auth.user?.id}.${auth.currentCompanyId}.${props.employee.id}`
 function createEstablishment() {
   sessionStorage.setItem(draftKey(), JSON.stringify({ at: Date.now(), form: formData.value }))
   const { establishment: _, ...query } = route.query
@@ -128,13 +131,14 @@ watch(isDrawerOpen, v => {
   // the establishment just created (the address may have been rewritten while the file opened its section)
   const created = route.query.establishment || sessionStorage.getItem('leezr.created-establishment')
   sessionStorage.removeItem('leezr.created-establishment')
-  if (created && (draft || route.query.establishment)) formData.value.establishment_id = Number(created)
+  if (created && draft) formData.value.establishment_id = Number(created)
   if (route.query.establishment) {
     const { establishment: _, ...query } = route.query
     router.replace({ query })
   }
 })
-watch(addOpen, v => { if (v) isDrawerOpen.value = true }, { immediate: true })
+// rights checked when the form opens (also on return from another page), not only when leaving : no right, no form
+watch(addOpen, v => { if (v && canContracts.value) isDrawerOpen.value = true; else if (v) addOpen.value = false }, { immediate: true })
 
 const allCompensationTypes = [
   { title: t('employees.compensationTypes.monthly'), value: 'monthly' },

@@ -52,7 +52,8 @@ const router = useRouter()
 const returnTo = computed(() => {
   const r = String(route.query.return || '')
 
-  return r.startsWith('/company/') && !r.startsWith('//') ? r : null
+  // an internal company page only, even when edited by hand : no other host, no scheme, no backslash, no climbing
+  return /^\/company\/[\w\-./?=&%]*$/.test(r) && !r.includes('//') && !r.includes('..') ? r : null
 })
 const goBack = id => {
   const [path, qs] = returnTo.value.split('?')

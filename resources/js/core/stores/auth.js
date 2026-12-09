@@ -169,6 +169,8 @@ export const useAuthStore = defineStore('auth', {
       this._persistCompanyId(null)
       this._hydrated = false
       cacheClear() // Prevent stale SWR cache from serving old user's data after re-login
+      // ADR-962.20 — a contract being typed (kept while creating an establishment) never outlives the session
+      try { Object.keys(sessionStorage).filter(k => k.startsWith('leezr.contract-draft.') || k === 'leezr.created-establishment').forEach(k => sessionStorage.removeItem(k)) } catch { /* storage unavailable */ }
       postBroadcast('logout')
     },
 
