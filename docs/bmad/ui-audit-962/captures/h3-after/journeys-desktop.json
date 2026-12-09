@@ -1,0 +1,44 @@
+[
+  {
+    "profile": "salarie",
+    "journey": "Pointer",
+    "clicks": 1,
+    "screens": 0,
+    "outcome": "ok"
+  },
+  {
+    "profile": "salarie",
+    "journey": "Envoyer sa feuille de temps",
+    "clicks": 3,
+    "screens": 3,
+    "outcome": "ok"
+  },
+  {
+    "profile": "salarie",
+    "journey": "Demander une absence",
+    "clicks": 3,
+    "screens": 3,
+    "outcome": "ok"
+  },
+  {
+    "profile": "salarie",
+    "journey": "Retrouver un document",
+    "clicks": 3,
+    "screens": 3,
+    "outcome": "ok"
+  },
+  {
+    "profile": "manager",
+    "journey": "Traiter une absence",
+    "clicks": 2,
+    "screens": 2,
+    "outcome": "ok"
+  },
+  {
+    "profile": "rh",
+    "journey": "Ouvrir un contrat",
+    "clicks": 2,
+    "screens": 2,
+    "outcome": "impossible : aucune donnée dans le périmètre sur le clone"
+  }
+]

@@ -225,16 +225,13 @@ class TimesheetController extends Controller
     {
         $companyId = $request->attributes->get('company_id');
 
-        // ANO-006: the time page loads this before the user picks a period. Make the
-        // period optional and default to the current month so the stats widget loads
-        // (previously 422'd on every initial load). Explicit range still honored.
+        // ANO-006: the period is optional (no 422 on the time page's first load) ; an explicit range is honored.
         $validated = $request->validate([
             'period_start' => 'nullable|date',
             'period_end' => 'nullable|date|after_or_equal:period_start',
         ]);
 
-        // ADR-962.8 (H3) — without any period the counters cover the same sheets as the list beside them (they were
-        // limited to the current month : « 0 draft » above last month's draft) ; one bound alone keeps the month default
+        // ADR-962.9 — no period : the same sheets as the list beside the counters
         $none = empty($validated['period_start']) && empty($validated['period_end']);
         $periodStart = $none ? null : ($validated['period_start'] ?? now()->startOfMonth()->toDateString());
         $periodEnd = $none ? null : ($validated['period_end'] ?? now()->endOfMonth()->toDateString());

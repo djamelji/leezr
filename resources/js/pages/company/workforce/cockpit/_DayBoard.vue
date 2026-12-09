@@ -71,7 +71,8 @@ const shown = computed(() => (expanded.value ? props.rows : props.rows.slice(0, 
 
 const openPerson = r => router.push({ name: 'company-people-person-ref', params: { personRef: `employee-${r.employee_id}`, tab: 'time' } })
 const openPlanning = () => router.push({ name: 'company-workforce-planning' })
-const openCorrection = r => router.push({ name: 'company-workforce-time', query: { date: (r.anomaly?.since || '').slice(0, 10) } })
+// ADR-962.10 (H3) — the cockpit signals, « Temps › Écarts du jour » corrects : the link opens THAT day for THAT person
+const openCorrection = r => router.push({ name: 'company-workforce-time', params: { tab: 'cockpit' }, query: { date: (r.anomaly?.since || '').slice(0, 10) || undefined, employee: r.employee_id || undefined } })
 </script>
 
 <template>

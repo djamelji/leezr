@@ -56,7 +56,7 @@ const TABS = ['cockpit', 'entries', 'timesheets']
 // E3-B (ADR-697) → ADR-729 (M6.A) — 3 activités « Temps & présences » via AppSectionNavigation
 // (icônes seules mobile), filtrées par les capacités réellement accessibles. Deep-link ?tab= conservé.
 const timeSections = computed(() => [
-  { value: 'cockpit', label: t('timeWork.tabs.today'), icon: 'tabler-dashboard', show: tabAccess.value.cockpit },
+  { value: 'cockpit', label: t('timeWork.tabs.gaps'), icon: 'tabler-arrows-diff', show: tabAccess.value.cockpit },
   { value: 'entries', label: t('timeWork.tabs.presence'), icon: 'tabler-clock-record', show: tabAccess.value.entries },
   { value: 'timesheets', label: t('timeTracking.tabs.timesheets'), icon: 'tabler-file-analytics', show: tabAccess.value.timesheets },
 ].filter(s => s.show))

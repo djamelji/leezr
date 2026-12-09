@@ -11071,7 +11071,8 @@
     "tabs": {
       "today": "Today",
       "planning": "Planning",
-      "presence": "Presence"
+      "presence": "Presence",
+      "gaps": "Day's gaps"
     },
     "returnToPayroll": "You are preparing payroll — fix the timesheet then return to the period.",
     "backToPayroll": "Back to preparation",

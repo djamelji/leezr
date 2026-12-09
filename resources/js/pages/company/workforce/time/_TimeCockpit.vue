@@ -21,6 +21,7 @@ const { xs } = useDisplay()
 const { toast } = useAppToast()
 const { can } = useCan()
 const router = useRouter()
+const route = useRoute()
 const store = useTimesheetsStore()
 const employeesStore = useEmployeesStore()
 
@@ -30,9 +31,11 @@ const dayPanelRow = ref(null)
 const openDay = row => { dayPanelRow.value = row; dayPanelOpen.value = true }
 
 const today = localIsoDate()
-const date = ref(today)
+// ADR-962.10 (H3) — opened from the cockpit's « Corriger » : the day and the person come with the link (context kept)
+const qDate = typeof route.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(route.query.date) ? route.query.date : null
+const date = ref(qDate || today)
 const department = ref(null)
-const employee = ref(null)
+const employee = ref(Number(route.query.employee) || null)
 const statusFilter = ref(null)
 const summary = ref(null)
 const board = ref([])

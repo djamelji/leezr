@@ -32635,3 +32635,26 @@ Each anomaly carries its reason, the references involved and what to check. Show
   - **« Mon espace »** : new personal fact `personal_space` = any personal capability beyond the profile (documents, payslips, signatures, employment, exit documents…), derived in `NavBuilder` and served by `/profile/space` ; the menu entry and the home links require it. A person whose space would only hold the profile keeps it in « Mon compte ». The driver (no employee file, documents active) keeps « Mon espace » — it holds their documents.
 - **Measure** : 6 profiles (owner, HR, operations, manager, employee, driver), 43 menu entries, **0 dead end**.
 - **Next (H3.2b)** : one « Aujourd'hui » per journey (manager cockpit vs employee today, no overloaded merge) ; click measures of the daily journeys per profile, desktop + phone, with prepared data.
+
+### ADR-962.10 — Lot H3 part 2b : the cockpit signals, « Temps › Écarts du jour » corrects with its context ; daily journeys measured (2026-12-09)
+
+- **Context** : ChatGPT's arbitration — one « Aujourd'hui » for the manager's steering (the cockpit) ; the planned / actual comparison and its guided correction stay a distinct function in Temps, named « Écarts du jour », reached from the cockpit with the context kept ; nothing lost (comparison, guided correction, history, filters, permissions) ; old addresses keep working. Measures must count clicks, intermediate screens and what is impossible on a phone.
+- **Decision** :
+  - The Temps tab formerly called « Aujourd'hui » is **« Écarts du jour »** (same component, same route `/company/workforce/time/cockpit`, same rights, filters, correction and history) — no second « Aujourd'hui » in the menu.
+  - The cockpit's « Corriger » now opens THAT tab for THAT day and THAT person (`?date=&employee=`) — before, the date went to the Présences filters while the correction tab opened on today without the person (context lost). The tab reads them.
+  - The cockpit already signals the gaps (indicator « Anomalies » filtering the day, « Corriger » on the concerned lines) ; nothing added to fill the screen.
+  - `TimesheetController` kept under the 250-line invariant (comments shortened).
+- **Journeys measured** (`tests/e2e/ui962-h3-journeys.spec.js`, clone, from the home, the action itself counted, nothing submitted) :
+
+| Profile | Journey | Desktop clicks / screens | Phone clicks / screens |
+|---|---|---|---|
+| Employee | Clock in | 1 / 0 | 1 / 0 |
+| Employee | Send their timesheet | 3 / 3 (impossible before H3) | 4 / 3 (impossible before H3) |
+| Employee | Request an absence | 3 / 3 | 4 / 3 |
+| Employee | Find a document | 3 / 3 | 4 / 3 |
+| Manager | Decide a leave | 2 / 2 | 2 / 2 |
+| HR | Open a contract | not measurable : no contract in HR's perimeter on the clone | idem |
+
+  The phone adds the drawer opening ; no daily action is impossible on a phone any more.
+- **Tests** : full suite 5 525 passed / 1 failure (controller size, fixed) / 13 skipped ; `ui962-h3-gaps` (desktop + phone), `ui962-h3-journeys` (desktop + phone).
+- **Next** : home shortcuts for the 3-click employee journeys (send the sheet when one is waiting, request an absence) ; C-024 person file target architecture (document first).

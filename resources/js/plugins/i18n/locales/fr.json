@@ -11075,7 +11075,8 @@
     "tabs": {
       "today": "Aujourd'hui",
       "planning": "Planning",
-      "presence": "Présences"
+      "presence": "Présences",
+      "gaps": "Écarts du jour"
     },
     "returnToPayroll": "Vous préparez la paie — traitez la feuille de temps puis revenez à la période.",
     "backToPayroll": "Retour à la préparation",
