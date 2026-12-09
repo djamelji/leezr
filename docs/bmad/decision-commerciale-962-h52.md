@@ -62,3 +62,24 @@ php artisan tinker --execute='foreach (\App\Core\Billing\CompanyAddonSubscriptio
 1bis. Tarifs par salarié jamais facturés : facturer (nouveau chantier), passer en prix fixe, ou présenter comme inclus ?
 2. Factures ouvertes des cas de type n°5 en PROD (s'il y en a) : maintenir, annuler, ou avoir ?
 3. Jeu de test n°6 : le laisser ou le corriger ?
+
+---
+
+## Accès — données financières visibles avec le seul droit « consulter les entreprises » (H5.3a, 2026-12-09)
+
+**Constat (DEV, code).** L'onglet « Facturation » de la fiche entreprise s'ouvre avec `view_companies` (ADR-834, `companies/[id]/[[tab]].vue` `TAB_PERMISSION.billing`). Ses lectures sont sous `view_companies` côté serveur (`routes/platform.php`, groupe `view_companies`) :
+
+| Endpoint | Données exposées |
+|---|---|
+| `GET /companies/{id}/billing` | abonnement, factures (montants, statuts), factures en relance, solde wallet, identifiant client prestataire, liens prestataire, dernier paiement (montant, statut, identifiant de paiement prestataire) |
+| `GET /companies/{id}/wallet-history` | mouvements du wallet |
+| `GET /companies/{id}/payment-methods` | cartes : marque, 4 derniers chiffres, expiration, pays, identifiant prestataire du moyen de paiement |
+| `GET /companies/{id}/plan-preview` | simulation de changement de plan (montants) |
+
+**Qui est concerné.** Les rôles seedés `super_admin` et `admin` détiennent déjà `view_billing` : pas d'écart pour eux. L'écart touche les rôles personnalisés construits avec les paquets **« Company Read-Only »** (`view_companies`, `view_company_users` ; libellé : « View companies and their users without modifying them ») ou **« Company Supervision »** sans paquet Finance : ils lisent les données ci-dessus sans aucun droit de facturation. Les actions, elles, sont refusées (serveur) et masquées depuis ADR-962.44.
+
+**Orientation proposée (non appliquée).** Identité / activité / état = `view_companies` ; offre active = selon la politique de visibilité des abonnements ; factures, paiements, wallet = `view_billing` ; moyens de paiement = droit financier, données sensibles masquées ; opérations = `manage_billing` / droit existant.
+
+**Risque d'une restriction.** Un opérateur « support » qui consulte aujourd'hui une facture depuis la fiche entreprise perdrait cette vue ; vérifier les rôles PROD réellement construits avec ces paquets (requête lecture seule, par le propriétaire ou avec son autorisation) avant de décider.
+
+**Décision attendue du propriétaire.** Conserver ADR-834 tel quel, ou réserver ces lectures à `view_billing` (changement de droits + endpoints + recette des parcours support).
