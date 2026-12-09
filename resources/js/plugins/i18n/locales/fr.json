@@ -16923,7 +16923,8 @@
       "confirmed": "Confirmée",
       "imposed": "Imposée par la réglementation du pays"
     },
-    "chooseFirst": "Choisissez la catégorie et la règle de justificatif (obligatoire, facultatif ou non requis) avant d'enregistrer."
+    "chooseFirst": "Choisissez la catégorie et la règle de justificatif (obligatoire, facultatif ou non requis) avant d'enregistrer.",
+    "acquisitionToConfigure": "Acquisition à configurer : aucun jour n’est acquis tant que vous n’avez pas confirmé ce type (il dépend de votre accord ou de votre organisation du temps de travail). L’acquisition commence le mois de votre confirmation."
   },
   "a11y": {
     "skipToContent": "Aller au contenu"

@@ -22,7 +22,9 @@ class LeaveTypeSeeder extends Seeder
         $types = self::typesForMarket($marketKey);
 
         foreach ($types as $type) {
-            LeaveType::withoutCompanyScope()->updateOrCreate(
+            $basis = $type['legal_basis'] ?? null;
+            unset($type['legal_basis']);
+            $created = LeaveType::withoutCompanyScope()->updateOrCreate(
                 [
                     'company_id' => $companyId,
                     'code' => $type['code'],
@@ -34,6 +36,16 @@ class LeaveTypeSeeder extends Seeder
                     'enabled' => true,
                 ]),
             );
+            // ADR-959.6 — the legal basis of the right, set at creation only (a re-activation never rewrites a decision) :
+            // a monthly type that is NOT statutory (agreement, company policy) acquires nothing until the Company
+            // configures it — never a right invented by a reference list
+            if ($created->wasRecentlyCreated && $basis) {
+                $meta = (array) ($created->metadata ?? []) + ['legal_basis' => $basis];
+                if ($basis !== 'statutory' && ($type['accrual_mode'] ?? null) === LeaveType::ACCRUAL_MONTHLY) {
+                    $meta['acquisition'] = ['status' => 'to_configure'];
+                }
+                $created->forceFill(['metadata' => $meta])->save();
+            }
         }
     }
 
@@ -73,6 +85,7 @@ class LeaveTypeSeeder extends Seeder
         return [
             [
                 'code' => 'annual_leave',
+                'legal_basis' => 'statutory',
                 'name' => 'Congés payés',
                 'description' => '25 jours ouvrés par an (Code du travail L3141-3)',
                 'accrual_mode' => LeaveType::ACCRUAL_MONTHLY,
@@ -86,8 +99,9 @@ class LeaveTypeSeeder extends Seeder
             ],
             [
                 'code' => 'rtt',
+                'legal_basis' => 'collective_agreement',
                 'name' => 'RTT',
-                'description' => 'Réduction du temps de travail (12 jours/an)',
+                'description' => 'Réduction du temps de travail — selon l’accord ou l’organisation du temps de travail applicable (12 jours/an proposés, à configurer)',
                 'accrual_mode' => LeaveType::ACCRUAL_MONTHLY,
                 'annual_entitlement_hundredths' => 1200,
                 'max_balance_hundredths' => 1200,
@@ -99,6 +113,7 @@ class LeaveTypeSeeder extends Seeder
             ],
             [
                 'code' => 'sick_leave',
+                'legal_basis' => 'statutory',
                 'name' => 'Congé maladie',
                 'description' => 'Arrêt maladie avec justificatif médical',
                 'accrual_mode' => LeaveType::ACCRUAL_NONE,
@@ -112,6 +127,7 @@ class LeaveTypeSeeder extends Seeder
             ],
             [
                 'code' => 'maternity',
+                'legal_basis' => 'statutory',
                 'name' => 'Congé maternité',
                 'description' => 'Congé maternité légal (16 semaines minimum)',
                 'accrual_mode' => LeaveType::ACCRUAL_NONE,
@@ -125,6 +141,7 @@ class LeaveTypeSeeder extends Seeder
             ],
             [
                 'code' => 'paternity',
+                'legal_basis' => 'statutory',
                 'name' => 'Congé paternité',
                 'description' => 'Congé paternité (25 jours calendaires)',
                 'accrual_mode' => LeaveType::ACCRUAL_NONE,
@@ -138,6 +155,7 @@ class LeaveTypeSeeder extends Seeder
             ],
             [
                 'code' => 'unpaid',
+                'legal_basis' => 'company_policy',
                 'name' => 'Congé sans solde',
                 'description' => 'Congé non rémunéré, soumis à approbation',
                 'accrual_mode' => LeaveType::ACCRUAL_NONE,

@@ -39,7 +39,8 @@ final class AbsencePolicyReview
 
         return ['state' => $state, 'confirmed_by' => $meta['policy']['confirmed_by'] ?? null, 'confirmed_at' => $meta['policy']['confirmed_at'] ?? null,
             'proposal' => $state === 'proposed' ? self::PROPOSALS[$t->code] + ['justification_policy' => null] : null,
-            'floor' => $policy['justification_floor'], 'floor_review' => $policy['floor_review']];
+            'floor' => $policy['justification_floor'], 'floor_review' => $policy['floor_review'],
+            'legal_basis' => $meta['legal_basis'] ?? null, 'acquisition' => $meta['acquisition'] ?? null]; // ADR-959.6
     }
 
     /** The Company confirmed the policy in the drawer : who, when (audited) ; the fields themselves are saved by the caller. */
@@ -47,6 +48,10 @@ final class AbsencePolicyReview
     {
         $meta = (array) ($t->metadata ?? []);
         $meta['policy'] = ['status' => 'confirmed', 'confirmed_by' => $actorId, 'confirmed_at' => now()->toIso8601String()];
+        // ADR-959.6 — configuring a non-statutory type opens its acquisition from the month of the decision (never before)
+        if (($meta['acquisition']['status'] ?? null) === 'to_configure') {
+            $meta['acquisition'] = ['status' => 'configured', 'from' => now()->format('Y-m'), 'by' => $actorId];
+        }
         $t->forceFill(['metadata' => $meta])->save();
         app(\App\Core\Audit\AuditLogger::class)->logCompany(companyId: (int) $t->company_id, action: 'leave_type.policy_confirmed', targetType: 'leave_type', targetId: (string) $t->id,
             options: ['actorId' => $actorId, 'metadata' => ['category' => 'workforce.leave', 'policy' => array_intersect_key($t->toArray(), array_flip(['category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'extendable', 'declarable_by', 'validated_by', 'payroll_effect']))]]);

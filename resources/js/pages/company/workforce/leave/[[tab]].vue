@@ -1386,6 +1386,13 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                 >
                   {{ $t(`absencePolicy.categories.${item.category}`) }} · {{ $t(`absencePolicy.justification.${item.justification_policy || 'none'}`) }}
                 </div>
+                <div
+                  v-if="item.policy_review.acquisition?.status === 'to_configure'"
+                  class="text-caption text-warning text-wrap"
+                  :data-test="`acquisition-to-configure-${item.code}`"
+                >
+                  {{ $t('policyReview.acquisitionToConfigure') }}
+                </div>
               </div>
             </template>
             <template #item.is_paid="{ item }">

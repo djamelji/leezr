@@ -219,6 +219,11 @@ class AccrueLeaveUseCase
 
         foreach ($leaveTypes as $leaveType) {
             $idempotencyKey = "accrual:{$employeeId}:{$leaveType->id}:{$periodKey}";
+            // ADR-959.6 — a non-statutory type acquires only once the Company configured it, from that month
+            $acq = (array) (($leaveType->metadata ?? [])['acquisition'] ?? []);
+            if (($acq['status'] ?? null) === 'to_configure' || (($acq['from'] ?? null) && $periodKey < $acq['from'])) {
+                continue;
+            }
 
             // ADR-926 — a paid-leave type with a setup acquires by the RULE at the month's end (inherited : a newly validated
             // rule applies by itself from its date ; own : never below it), in its basis ; reduced-rate days (sickness) acquire

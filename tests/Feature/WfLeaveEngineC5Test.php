@@ -102,6 +102,37 @@ class WfLeaveEngineC5Test extends TestCase
         $this->assertSame(0, $this->acc($gone, $t, '2026-06'), 'a draft contract acquires nothing');
     }
 
+    /** ADR-959.6 — a non-statutory type of the reference list acquires nothing until the Company configures it, then from that month. */
+    public function test_a_non_statutory_type_acquires_only_once_configured_from_its_month(): void
+    {
+        $this->presenceCompany();
+        Carbon::setTestNow('2026-05-20 12:00:00');
+        \Database\Seeders\LeaveTypeSeeder::seedForCompany($this->co->id, 'FR');
+        $cp = LeaveType::query()->where('company_id', $this->co->id)->where('code', 'annual_leave')->first();
+        $rtt = LeaveType::query()->where('company_id', $this->co->id)->where('code', 'rtt')->first();
+        $this->assertSame('statutory', $cp->metadata['legal_basis']);
+        $this->assertArrayNotHasKey('acquisition', $cp->metadata);
+        $this->assertSame('to_configure', \App\Modules\Workforce\Absences\AbsencePolicyReview::state($rtt)['acquisition']['status']);
+        $e = $this->presenceEmployee('Rtt');
+        Carbon::setTestNow('2026-07-01 02:00:00');
+        app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-06');
+        $this->assertGreaterThan(0, $this->acc($e, $cp, '2026-06'), 'statutory paid leave acquires without any confirmation');
+        $this->assertSame(0, $this->acc($e, $rtt, '2026-06'), 'RTT : nothing invented');
+
+        // the Company confirms RTT in July : acquisition from July, June never credited afterwards
+        \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($rtt, 1);
+        $this->assertSame(['status' => 'configured', 'from' => '2026-07', 'by' => 1], $rtt->fresh()->metadata['acquisition']);
+        app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-06');
+        $this->assertSame(0, $this->acc($e, $rtt->fresh(), '2026-06'));
+        Carbon::setTestNow('2026-08-01 02:00:00');
+        app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-07');
+        $this->assertSame(100, $this->acc($e, $rtt, '2026-07'));
+
+        // re-activating the module never rewrites the decision
+        \Database\Seeders\LeaveTypeSeeder::seedForCompany($this->co->id, 'FR');
+        $this->assertSame('configured', $rtt->fresh()->metadata['acquisition']['status']);
+    }
+
     public function test_closing_carry_over_cap_expiry_debt_and_pending_block(): void
     {
         $this->presenceCompany();
