@@ -43,13 +43,15 @@ final class RuleReviewAnomalies
                 [$domain, $key, $path] = $ref;
                 $v = self::inForce($rows->filter(fn ($r) => $r->domain === $domain && $r->rule_key === $key && ($r->scope ?? MarketRuleSet::NATIONAL) === MarketRuleSet::NATIONAL), $date);
 
-                return $v ? ['row' => $v, 'amount' => data_get($v->value, $path)] : null;
+                return $v ? ['row' => $v, 'amount' => data_get($v->value, $path), 'currency' => data_get($v->value, 'currency')] : null;
             })->filter();
-            if ($found->count() > 1 && $found->pluck('amount')->unique()->count() > 1) {
+            // comparable only within one Market, its national scope, the same date AND the same unit (currency) — otherwise silent
+            if ($found->count() > 1 && $found->pluck('currency')->unique()->count() === 1 && $found->pluck('amount')->unique()->count() > 1) {
                 $labels = $found->map(fn ($f) => $f['row']->domain.'.'.$f['row']->rule_key.' = '.$f['amount'].' (#'.$f['row']->id.')')->values()->all();
                 foreach ($found as $f) {
                     $out[$f['row']->id][] = ['type' => 'references_disagree', 'message' => __('market_rules.anomaly_references_disagree', ['date' => $date, 'quantity' => __("market_rules.anomaly_quantity_$quantity")]),
-                        'references' => $labels, 'check' => __('market_rules.anomaly_references_disagree_check')];
+                        'references' => $labels, 'check' => __('market_rules.anomaly_references_disagree_check'),
+                        'links' => $found->filter(fn ($o) => $o['row']->id !== $f['row']->id)->map(fn ($o) => $o['row']->rule_key)->values()->all()];
                 }
             }
         }

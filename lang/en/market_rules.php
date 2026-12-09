@@ -29,7 +29,7 @@ return [
     'anomaly_references_disagree' => 'Two references give different values for the same quantity (:quantity) on :date.',
     'anomaly_references_disagree_check' => 'Check the official value at that date and how each reference is used (the engine that reads it) before validating either.',
     'anomaly_quantity_min_wage_hourly' => 'legal hourly minimum wage',
-    'anomaly_grid_below_minimum' => ':n of :total steps of the grid in force (effective :from) are below the legal minimum in force on :date (:floor €).',
+    'anomaly_grid_below_minimum' => 'Potential gap to examine: :n of :total steps of the grid in force (effective :from) are below the legal minimum recorded on :date (:floor €). That minimum may itself be under review.',
     'anomaly_grid_structure' => 'Grid structure to check: :n of :total rows mix amounts of different magnitudes (annual and monthly read as one series?). These rows are not compared with the legal minimum.',
     'anomaly_grid_structure_check' => 'Re-read the source article table and how it was read (columns, units, seniority).',
     'anomaly_grid_below_minimum_check' => 'A more recent grid is probably missing for this population, or the reference legal minimum itself needs checking. Compare on the same date, for the same population.',

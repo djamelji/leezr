@@ -61,6 +61,13 @@ class Adr958RuleReviewAnomaliesTest extends TestCase
         $this->assertSame([], RuleReviewAnomalies::forMarket(self::M));
     }
 
+    public function test_references_in_different_units_are_never_compared(): void
+    {
+        $a = $this->market('workforce', 'min_wage_hourly_cents', ['amount' => 1178, 'currency' => 'EUR']);
+        $this->market('workforce_payroll', 'smic_horaire_cents', ['label' => 'x', 'amount' => 1147, 'currency' => 'MAD']);
+        $this->assertArrayNotHasKey($a->id, RuleReviewAnomalies::forMarket(self::M));
+    }
+
     public function test_a_rule_without_an_official_identifier_or_with_the_placeholder_date_is_a_traceability_signal(): void
     {
         $untraced = $this->market('workforce', 'daily_hours_max', ['amount' => 10, 'unit' => 'hours'], '2016-08-10', 'Code du travail L3121-18');

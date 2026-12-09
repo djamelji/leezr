@@ -5,6 +5,7 @@
 // publish_market_rules), legal review (designated reviewer, review_market_rules_legal). Nothing is copied.
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import RuleAnomalies from '../markets/_RuleAnomalies.vue'
+import RuleConsumers from '../markets/_RuleConsumers.vue'
 import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -30,7 +31,8 @@ const sortedRules = c => [...(c.rules || [])]
   .filter(r => !ruleQ.value[c.id] || `${r.rule_key} ${r.reference || ''}`.toLowerCase().includes(ruleQ.value[c.id].toLowerCase()))
   .filter(r => show.value !== 'anomalies' || r.anomalies?.length)
   // to review first ; ADR-958 : among them, those carrying an anomaly first
-  .sort((a, b) => ((a.review_status === 'validated') - (b.review_status === 'validated')) || ((b.anomalies?.length ? 1 : 0) - (a.anomalies?.length ? 1 : 0)))
+  .sort((a, b) => ((a.review_status === 'validated') - (b.review_status === 'validated')) || ((a.priority ?? 9) - (b.priority ?? 9))
+    || ((b.anomalies?.length ? 1 : 0) - (a.anomalies?.length ? 1 : 0)))
 
 const shownRules = c => sortedRules(c).slice(0, limit.value[c.id] || 25)
 
@@ -266,6 +268,12 @@ async function submitReview() {
           <VListItemTitle class="text-wrap">
             <span class="font-weight-medium">{{ ruleLabel(r) }}</span> <code class="text-caption">{{ r.rule_key }}</code> · {{ fmtValue(r.value) }}
             <span class="text-caption text-medium-emphasis">· {{ r.population_key ? r.population_key : t('c21.everyone') }}<template v-if="r.annex"> · {{ r.annex }}</template></span>
+            <div>
+              <RuleConsumers
+                :consumers="r.consumers"
+                :priority="r.priority"
+              />
+            </div>
           </VListItemTitle>
           <VListItemSubtitle class="text-wrap">
             {{ r.domain }}<template v-if="r.reference">

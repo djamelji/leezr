@@ -15478,7 +15478,8 @@
       "controls": "Contrôles",
       "unit": "Unité",
       "none": "aucune"
-    }
+    },
+    "priorityOrder": "Ordre de revue : priorité, anomalies d’abord"
   },
   "outbox": {
     "title": "Bus d'événements",
@@ -18360,6 +18361,29 @@
     "check": "À vérifier",
     "onlyFilter": "Anomalies ({n})",
     "none": "Aucune anomalie détectée",
-    "hint": "Signaux en lecture seule pour le relecteur : rien n’est corrigé ni validé automatiquement."
+    "hint": "Signaux en lecture seule pour le relecteur : rien n’est corrigé ni validé automatiquement.",
+    "open": "Voir {key}"
+  },
+  "ruleConsumers": {
+    "priority": {
+      "1": "Priorité 1 · calculs",
+      "2": "Priorité 2 · contrôles",
+      "3": "Priorité 3",
+      "4": "Priorité 4 · documentaire"
+    },
+    "unknown": "Couverture inconnue",
+    "unlocks": "Débloque",
+    "feature": {
+      "leave": "congés",
+      "minimum_wage": "salaires minimum",
+      "payroll_official": "paie officielle et DSN",
+      "planning": "planning",
+      "time_tracking": "pointage",
+      "overtime": "heures supplémentaires et majorations",
+      "contract": "contrats",
+      "exit": "sorties",
+      "absences": "absences",
+      "configuration": "configuration affichée"
+    }
   }
 }

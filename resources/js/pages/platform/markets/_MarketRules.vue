@@ -11,6 +11,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { $platformApi } from '@/utils/platformApi'
 import MarketLawImport from './_MarketLawImport.vue'
 import RuleAnomalies from './_RuleAnomalies.vue'
+import RuleConsumers from './_RuleConsumers.vue'
 
 const props = defineProps({ marketKey: { type: String, required: true } })
 const { t } = useI18n()
@@ -41,7 +42,12 @@ const rules = computed(() => (data.value?.rules || [])
   .filter(r => !domainFilter.value || r.domain === domainFilter.value)
   .filter(r => !q.value || r.rule_key.toLowerCase().includes(q.value.trim().toLowerCase()))
   .filter(r => !toReviewOnly.value || (r.versions || []).some(v => v.review_status !== 'validated'))
-  .filter(r => !anomaliesOnly.value || (r.versions || []).some(v => v.anomalies?.length)))
+  .filter(r => !anomaliesOnly.value || (r.versions || []).some(v => v.anomalies?.length))
+  // ADR-958.1 — in review mode : by priority (unknown coverage last), anomalies first within a priority
+  .sort((a, b) => !toReviewOnly.value ? 0 : ((a.priority ?? 9) - (b.priority ?? 9)) || (hasAnomaly(b) - hasAnomaly(a))))
+
+const hasAnomaly = r => ((r.versions || []).some(v => v.anomalies?.length) ? 1 : 0)
+const focusRule = k => { q.value = k; anomaliesOnly.value = false; domainFilter.value = null }
 
 const inForce = r => r.versions.find(v => v.id === r.in_force_id)
 
@@ -326,6 +332,10 @@ async function decide(p, action, payload = {}) {
             >
               {{ scopeLabel(r.scope) }}
             </VChip>
+            <RuleConsumers
+              :consumers="r.consumers"
+              :priority="r.priority"
+            />
           </VListItemTitle>
           <div
             v-for="v in r.versions"
@@ -362,6 +372,7 @@ async function decide(p, action, payload = {}) {
           <RuleAnomalies
             :items="v.anomalies"
             :data-test="`market-rule-anomalies-${v.id}`"
+            @focus="focusRule"
           />
           <template
             v-if="canPropose"

@@ -15457,7 +15457,8 @@
       "controls": "Controls",
       "unit": "Unit",
       "none": "none"
-    }
+    },
+    "priorityOrder": "Review order: priority, anomalies first"
   },
   "outbox": {
     "title": "Event bus",
@@ -18339,6 +18340,29 @@
     "check": "To check",
     "onlyFilter": "Anomalies ({n})",
     "none": "No anomaly detected",
-    "hint": "Read-only signals for the reviewer: nothing is corrected or validated automatically."
+    "hint": "Read-only signals for the reviewer: nothing is corrected or validated automatically.",
+    "open": "Open {key}"
+  },
+  "ruleConsumers": {
+    "priority": {
+      "1": "Priority 1 · calculations",
+      "2": "Priority 2 · controls",
+      "3": "Priority 3",
+      "4": "Priority 4 · documentary"
+    },
+    "unknown": "Unknown coverage",
+    "unlocks": "Unlocks",
+    "feature": {
+      "leave": "leave",
+      "minimum_wage": "minimum wages",
+      "payroll_official": "official payroll and DSN",
+      "planning": "planning",
+      "time_tracking": "time tracking",
+      "overtime": "overtime and premiums",
+      "contract": "contracts",
+      "exit": "departures",
+      "absences": "absences",
+      "configuration": "displayed configuration"
+    }
   }
 }

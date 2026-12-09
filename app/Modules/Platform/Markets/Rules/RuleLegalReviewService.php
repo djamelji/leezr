@@ -121,6 +121,7 @@ final class RuleLegalReviewService
                 'applied' => $r->isApplicable(), 'legal_reviewed_by_name' => $r->legal_reviewed_by ? ($names[$r->legal_reviewed_by] ?? null) : null,
                 'legal_reviewed_at' => $r->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $r->legal_review_note,
                 'anomalies' => $anomalies[$c->id][$r->id] ?? [],
+                'consumers' => $consumers = RuleConsumerRegistry::consumersOf((string) $r->domain, (string) $r->rule_key, true), 'priority' => RuleConsumerRegistry::tier($consumers),
                 'extraction' => $extractions[$r->id] ?? null, 'effective_until' => $r->effective_until?->toDateString(),
                 'history' => ($trail[(string) $r->id] ?? collect())->map(fn ($l) => ['by' => $actors[$l->actor_id] ?? null, 'at' => $l->created_at?->toIso8601String(),
                     'decision' => $l->metadata['decision'] ?? null, 'note' => $l->diff_after['note'] ?? null, 'source_checked' => (bool) ($l->metadata['source_checked'] ?? false)])->values()])->values()])->values(),

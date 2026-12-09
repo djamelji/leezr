@@ -41,7 +41,10 @@ class MarketRulesController
         return response()->json(['rules' => $rows->groupBy(fn ($r) => $r->domain.'|'.$r->rule_key.'|'.$r->scope)->map(function ($versions) use ($today, $origin, $names, $trail, $imported, $anomalies) {
             $inForce = $versions->first(fn ($v) => $v->effective_from->toDateString() <= $today && (! $v->effective_until || $v->effective_until->toDateString() >= $today));
 
+            $consumers = RuleConsumerRegistry::consumersOf($versions->first()->domain, $versions->first()->rule_key); // ADR-958.1 — what a validation unlocks
+
             return ['domain' => $versions->first()->domain, 'rule_key' => $versions->first()->rule_key, 'scope' => $versions->first()->scope, 'in_force_id' => $inForce?->id,
+                'consumers' => $consumers, 'priority' => RuleConsumerRegistry::tier($consumers),
                 'versions' => $versions->map(fn ($v) => ['id' => $v->id, 'value' => $v->value, 'effective_from' => $v->effective_from->toDateString(),
                     'effective_until' => $v->effective_until?->toDateString(), 'source' => $v->source, 'reference' => $v->reference,
                     'proposed_by' => ($o = $origin->get($v->id))?->proposed_by ?? ($imported[$v->id] ?? null), 'validated_by' => $o?->decided_by,
