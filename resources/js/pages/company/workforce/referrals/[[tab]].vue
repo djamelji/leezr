@@ -2,7 +2,10 @@
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 // ADR-819 (Company 2.0) — ÉQUIPE › PARRAINAGES : candidatures reçues par parrainage (consenties uniquement),
 // examen, doublons, demande de complément, décision, conversion en dossier d'embauche (moteur existant,
-// sans ressaisie, sans compte). Onglet Réglages : modes, postes ouverts, notifications, récompense, rétention.
+// sans ressaisie, sans compte). Réglages (modes, postes ouverts, notifications, récompense, rétention) :
+// ADR-962.31 (C-058) — no longer a tab next to the applications : the programme is configured from Réglages ›
+// Organisation & RH › Parrainage (existing entry, ADR-948, same address /referrals/settings, same right `manage`) ;
+// the applications keep a contextual « Configurer le programme » link for people who hold that right.
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -17,6 +20,7 @@ const { toast } = useAppToast()
 
 const tab = ref((route.params.tab || route.query.tab) === 'settings' && can('workforce_referral.manage') ? 'settings' : 'applications')
 watch(tab, v => router.replace({ name: 'company-workforce-referrals', params: { tab: v === 'settings' ? 'settings' : undefined } }), { immediate: !!route.query.tab })
+watch(() => route.params.tab, v => { tab.value = v === 'settings' && can('workforce_referral.manage') ? 'settings' : 'applications' })
 const queue = ref({ items: [], awaiting_consent: 0 })
 const loading = ref(true)
 const filter = ref('open')
@@ -134,26 +138,32 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
 
 <template>
   <div>
+    <SettingsReturnLink v-if="tab === 'settings'" />
     <AppPageHeader
-      :title="t('referrals.title')"
-      :description="t('referrals.subtitle')"
-    />
-
-    <VTabs
-      v-model="tab"
-      class="mb-4"
+      :title="tab === 'settings' ? t('referrals.settingsTitle') : t('referrals.title')"
+      :description="tab === 'settings' ? t('referrals.settingsSubtitle') : t('referrals.subtitle')"
     >
-      <VTab value="applications">
-        {{ t('referrals.tabs.applications') }}
-      </VTab>
-      <VTab
-        v-if="can('workforce_referral.manage')"
-        value="settings"
-        data-test="referrals-tab-settings"
-      >
-        {{ t('referrals.tabs.settings') }}
-      </VTab>
-    </VTabs>
+      <template #actions>
+        <VBtn
+          v-if="tab === 'settings'"
+          variant="tonal"
+          prepend-icon="tabler-list-check"
+          :to="{ name: 'company-workforce-referrals' }"
+          data-test="referrals-open-applications"
+        >
+          {{ t('referrals.tabs.applications') }}
+        </VBtn>
+        <VBtn
+          v-else-if="can('workforce_referral.manage')"
+          variant="tonal"
+          prepend-icon="tabler-settings"
+          :to="{ name: 'company-workforce-referrals', params: { tab: 'settings' } }"
+          data-test="referrals-tab-settings"
+        >
+          {{ t('referrals.configure') }}
+        </VBtn>
+      </template>
+    </AppPageHeader>
 
     <VWindow v-model="tab">
       <VWindowItem value="applications">

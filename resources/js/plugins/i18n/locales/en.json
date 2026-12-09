@@ -4500,6 +4500,7 @@
     }
   },
   "companyModules": {
+    "putInService": "Put in service",
     "title": "Features",
     "subtitle": "Your business options: what is included, what is active and what you can add. Leezr's core features (roles, documents, notifications, preferences…) are always there and are set in Settings.",
     "coreModules": "Core Modules",
@@ -12859,6 +12860,13 @@
     "error": "Something went wrong. Try again."
   },
   "myReferrals": {
+    "loadError": "Your referrals cannot be shown right now.",
+    "withdrawTitle": "Withdraw this referral?",
+    "withdrawWhat": "Referral: {who} · {position}",
+    "withdrawLink": "The link you sent stops working at once: the person can no longer apply with it.",
+    "withdrawData": "The information you entered will be erased.",
+    "withdrawReward": "No reward can be linked to this referral any more.",
+    "withdrawFinal": "This cannot be undone.",
     "title": "Referral",
     "subtitle": "Recommend a relative for an open position, or share an application link.",
     "notConfigured": "Your company has not opened any position to referral yet.",
@@ -12897,6 +12905,9 @@
     }
   },
   "referrals": {
+    "settingsTitle": "Referral settings",
+    "settingsSubtitle": "Referral modes, open positions, notifications, reward and retention.",
+    "configure": "Configure the programme",
     "title": "Referrals",
     "subtitle": "Applications recommended by your employees. Only applications confirmed by the person themselves appear.",
     "tabs": {

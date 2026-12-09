@@ -285,17 +285,28 @@ Le tableau compte uniquement le lot principal. Quatre pages ont aussi un lot sec
 Identifiants listés : Platform **37** (P-001→P-037) + Company **66** (C-001→C-066) + Salarié **7** (E-001→E-007) + Public **20** (X-001→X-020) = **130 / 130**, chacun une fois ; 128 pages réelles (X-009, X-010 = renvois), 126 fichiers distincts (`home.vue`, `dashboard.vue` inventoriés deux fois). Aucun identifiant non classé.
 
 
-## Suivi H3 (mis à jour 2026-12-09)
+## Suivi H3 — clôture DEV (2026-12-09)
 
-| Page | Statut | Preuve |
-|---|---|---|
-| C-018, C-024, C-046 | **Terminé** — fiche unique, vues historiques retirées, adresses conservées | ADR-962.14 → 962.26 |
-| E-001, E-006 | **Terminé** | ADR-962.8, 962.9, 962.11 |
-| C-064 | **Terminé** (conservé, RAS ; envoi depuis le téléphone côté liste) | ADR-962.9 |
-| C-059 | **Terminé** — file unique, dossiers d'absence inclus, accès alignés sur les fournisseurs | ADR-962.27 |
-| C-051 | **Terminé** — configuration hors des onglets quotidiens, ouverte depuis Réglages | ADR-962.27 |
-| C-038 | **Terminé** — un seul « Aujourd'hui », plus de santé des intégrations | ADR-962.10, 962.27 |
-| C-063 | **Terminé** — cible atteinte (Écarts du jour · Présences · Feuilles), vérifiée | ADR-962.10, 962.27 |
-| C-057, C-061, C-026 | Fait DEV — H3.4 (bibliothèque du planning dans Réglages, réglages RH allégés, « Rôles & autorisations » à `/company/roles`) | ADR-962.28 |
-| C-042, C-039 | Fait DEV — H3.5 (registre des contrats vérifié à la cible ; « Annonces » : deux vues nommées, sans jargon, état vide) | ADR-962.30 |
-| C-058, E-004 | À faire — H3.6 | — |
+Les 17 pages du lot H3, une ligne chacune, après vérification. Nature : **Fusionné** (la page n'existe plus en propre, son adresse mène à sa destination), **Recomposé / Simplifié** (même page, réorganisée), **Conservé** (vérifié à la cible, rien changé).
+
+| Page | Nature | Résultat | ADR | Recette (clone, ordinateur + téléphone) |
+|---|---|---|---|---|
+| C-018 | Fusionné | fiche salarié historique → fiche personne unique (adresse = résolveur) | 962.14 → 962.26 | `ui962-c024-p1…p6b-*.spec.js` |
+| C-024 | Recomposé | fiche personne unique (rubriques, actions, documents, parité prouvée) | 962.14 → 962.26 | `ui962-c024-p1…p6b-proofs.spec.js` |
+| C-046 | Fusionné | ancienne fiche membre → fiche personne (adresse conservée) | 962.26 | `ui962-c024-p6b-parity.spec.js` |
+| E-001 | Simplifié | espace personnel salarié | 962.8, 962.9, 962.11 | `ui962-h3-baseline`, `ui962-h3-submit` |
+| E-006 | Simplifié | demandes salarié (envoi, suivi) | 962.8, 962.9, 962.11 | `ui962-h3-baseline`, `ui962-h3-submit` |
+| C-064 | Conservé | vérifié, RAS (envoi depuis le téléphone côté liste) | 962.9 | `ui962-h3-submit` |
+| C-059 | Recomposé | une seule file « À traiter », dossiers d'absence inclus | 962.27 | `ui962-h3-3` |
+| C-051 | Simplifié | configuration des absences hors des onglets quotidiens (Réglages) | 962.27 | `ui962-h3-3` |
+| C-038 | Recomposé | un seul « Aujourd'hui » (cockpit RH), sans santé des intégrations | 962.10, 962.27 | `ui962-h3-journeys`, `ui962-h3-3` |
+| C-063 | Simplifié | Écarts du jour · Présences · Feuilles de temps (cible vérifiée) | 962.10, 962.27 | `ui962-h3-journeys` |
+| C-057 | Simplifié | planning opérationnel (4 modes) ; bibliothèque dans Réglages, lien contextuel conservé, lecteur sans droit d'écriture servi | 962.28 | `ui962-h3-4` |
+| C-061 | Simplifié | réglages RH sans puces de contexte ; signature réglée depuis Réglages › Dossiers | 962.28 | `ui962-h3-4` |
+| C-026 | Simplifié | « Rôles & autorisations » : une adresse `/company/roles` (Réglages › Accès), anciennes adresses redirigées | 962.28 | `ui962-h3-4` |
+| C-042 | Conservé | registre des contrats vérifié à la cible (statuts, fiche contrat, lien vers la bonne fiche) | 962.30 | `ui962-h3-5` |
+| C-039 | Recomposé | « Annonces » : deux vues nommées (Annonces · Indicateurs RH), sans jargon, état vide | 962.30 | `ui962-h3-5` |
+| C-058 | Simplifié | candidatures de parrainage sans onglet Réglages ; programme réglé depuis Réglages, lien contextuel | 962.31 | `ui962-h3-6` |
+| E-004 | Simplifié | « Mes parrainages » : état d'erreur, retrait confirmé avec ses conséquences, dialogues plein écran sur téléphone | 962.31 | `ui962-h3-6` |
+
+**H3 : 17/17 terminés sur DEV.** Aucun GO PROD : la promotion relève du propriétaire.

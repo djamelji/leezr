@@ -837,7 +837,8 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
                 :data-test="`module-activate-${mod.key}`"
                 @click="activateModule(mod)"
               >
-                {{ t('companyModules.activate') }}
+                <!-- ADR-962.31 — an included feature is put in service, never « bought » -->
+                {{ mod.display_state === 'included' ? t('companyModules.putInService') : t('companyModules.activate') }}
               </VBtn>
               <VBtn
                 v-else-if="mod.display_state === 'locked_plan'"

@@ -4500,6 +4500,7 @@
     }
   },
   "companyModules": {
+    "putInService": "Mettre en service",
     "title": "Fonctionnalités",
     "subtitle": "Les options de votre activité : ce qui est inclus, ce qui est actif et ce que vous pouvez ajouter. Les fonctions de base de Leezr (rôles, documents, notifications, préférences…) sont toujours là et se règlent dans Réglages.",
     "coreModules": "Modules essentiels",
@@ -12863,6 +12864,13 @@
     "error": "Une erreur est survenue. Réessayez."
   },
   "myReferrals": {
+    "loadError": "Impossible d'afficher vos parrainages pour le moment.",
+    "withdrawTitle": "Retirer ce parrainage ?",
+    "withdrawWhat": "Parrainage : {who} · {position}",
+    "withdrawLink": "Le lien envoyé cessera de fonctionner immédiatement : la personne ne pourra plus postuler avec.",
+    "withdrawData": "Les informations que vous avez saisies seront effacées.",
+    "withdrawReward": "Aucune récompense ne pourra plus être liée à ce parrainage.",
+    "withdrawFinal": "Ce retrait est définitif.",
     "title": "Parrainage",
     "subtitle": "Recommandez un proche pour un poste ouvert, ou partagez un lien de candidature.",
     "notConfigured": "Votre entreprise n'a pas encore ouvert de poste au parrainage.",
@@ -12901,6 +12909,9 @@
     }
   },
   "referrals": {
+    "settingsTitle": "Réglages du parrainage",
+    "settingsSubtitle": "Modes de parrainage, postes ouverts, notifications, récompense et durée de conservation.",
+    "configure": "Configurer le programme",
     "title": "Parrainages",
     "subtitle": "Les candidatures recommandées par vos salariés. Seules les candidatures confirmées par la personne elle-même apparaissent.",
     "tabs": {
@@ -13584,6 +13595,14 @@
     }
   },
   "catalogTexts": {
+    "Free plan: base features and those of your industry": "Offre gratuite : les fonctions de base et celles de votre métier",
+    "For growing teams: unlimited members": "Pour les équipes qui grandissent : membres illimités",
+    "For larger organisations: dedicated support and more storage": "Pour les grandes structures : support dédié et plus de stockage",
+    "Base features and the features of your industry": "Les fonctions de base et celles de votre métier",
+    "1 GB storage": "1 Go de stockage",
+    "20 GB storage": "20 Go de stockage",
+    "100 GB storage": "100 Go de stockage",
+    "Options available separately on every plan": "Options proposées séparément, sur tous les plans",
     "Free tier with core features": "Offre gratuite avec les fonctions essentielles",
     "Full access to industry modules": "Accès complet aux modules métier",
     "Premium features and addons": "Fonctions avancées et options premium",

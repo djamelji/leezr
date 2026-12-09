@@ -4,17 +4,24 @@
 // dans les limites de la confidentialité : jamais la décision des RH ni la candidature elle-même.
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
+import { useDisplay } from 'vuetify'
 
+// ADR-962.31 (E-004) — a load failure is said (no blank page) ; withdrawing asks first and says what happens (the link
+// stops working at once, what was typed is erased, final) ; dialogs fill the phone screen ; with no programme
+// configured, the positions are not offered.
 definePage({ meta: { module: 'workforce_referral', permission: 'workforce_referral.refer' } })
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
 
+const { smAndDown } = useDisplay()
 const data = ref(null)
 const loading = ref(true)
+const loadFailed = ref(false)
 const load = async () => {
   loading.value = true
-  try { data.value = await $api('/workforce/referrals/mine') }
+  try { data.value = await $api('/workforce/referrals/mine'); loadFailed.value = false }
+  catch { loadFailed.value = !data.value }
   finally { loading.value = false }
 }
 onMounted(load)
@@ -68,13 +75,18 @@ const nativeShare = async url => {
     copy(url)
 }
 
-const withdraw = async r => {
+const withdrawing = ref(null) // the referral to withdraw, asked first
+const withdrawBusy = ref(false)
+const withdraw = async () => {
+  withdrawBusy.value = true
   try {
-    await $api(`/workforce/referrals/${r.id}/withdraw`, { method: 'POST' })
+    await $api(`/workforce/referrals/${withdrawing.value.id}/withdraw`, { method: 'POST' })
     toast(t('myReferrals.withdrawn'), 'success')
+    withdrawing.value = null
     await load()
   }
   catch (e) { toast(Object.values(e?.data?.errors || {})[0]?.[0] || t('common.error'), 'error') }
+  finally { withdrawBusy.value = false }
 }
 
 const STATUS_TONE = { link_shared: 'info', awaiting_candidate: 'info', received: 'primary', closed: 'secondary', withdrawn: 'secondary', expired: 'secondary' }
@@ -96,6 +108,24 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
       indeterminate
     />
 
+    <VAlert
+      v-else-if="loadFailed"
+      type="error"
+      variant="tonal"
+      data-test="my-referrals-error"
+      :title="t('myReferrals.loadError')"
+    >
+      <template #append>
+        <VBtn
+          variant="tonal"
+          size="small"
+          @click="load"
+        >
+          {{ t('common.retry') }}
+        </VBtn>
+      </template>
+    </VAlert>
+
     <template v-else-if="data">
       <VAlert
         v-if="!data.mode"
@@ -114,10 +144,16 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
         :text="data.reward_note"
       />
 
-      <h5 class="text-h5 mb-3">
+      <h5
+        v-if="data.mode"
+        class="text-h5 mb-3"
+      >
         {{ t('myReferrals.openPositions') }}
       </h5>
-      <VRow class="card-grid card-grid-sm mb-6">
+      <VRow
+        v-if="data.mode"
+        class="card-grid card-grid-sm mb-6"
+      >
         <VCol
           v-for="job in data.opportunities"
           :key="job.id"
@@ -182,9 +218,20 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
             :title="r.name || t('myReferrals.sharedLink')"
             :subtitle="[r.position, fmtDate(r.created_at)].filter(Boolean).join(' · ')"
           >
+            <!-- ADR-962.31 — on a phone the status goes under the name (it was squeezing the name) -->
+            <VChip
+              v-if="smAndDown"
+              size="small"
+              label
+              class="mt-1"
+              :color="STATUS_TONE[r.status]"
+            >
+              {{ t(`myReferrals.status.${r.status}`) }}
+            </VChip>
             <template #append>
               <div class="d-flex align-center gap-2">
                 <VChip
+                  v-if="!smAndDown"
                   size="small"
                   label
                   :color="STATUS_TONE[r.status]"
@@ -196,7 +243,8 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
                   size="small"
                   :aria-label="t('myReferrals.withdraw')"
                   :title="t('myReferrals.withdraw')"
-                  @click="withdraw(r)"
+                  :data-test="`referral-withdraw-${r.id}`"
+                  @click="withdrawing = r"
                 >
                   <VIcon icon="tabler-x" />
                 </IconBtn>
@@ -220,6 +268,7 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
     <VDialog
       v-model="recommendOpen"
       max-width="520"
+      :fullscreen="smAndDown"
     >
       <VCard :title="t('myReferrals.recommendTitle', { position: form.position })">
         <VCardText v-if="!result">
@@ -308,6 +357,7 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
     <VDialog
       v-model="shareOpen"
       max-width="520"
+      :fullscreen="smAndDown"
     >
       <VCard :title="t('myReferrals.shareTitleFor', { position: shared?.position })">
         <VCardText>
@@ -335,6 +385,51 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
             @click="nativeShare(shared.url)"
           >
             {{ t('myReferrals.shareAction') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <!-- Retirer : on dit ce qui va se passer avant de confirmer -->
+    <VDialog
+      :model-value="!!withdrawing"
+      max-width="480"
+      :fullscreen="smAndDown"
+      @update:model-value="v => { if (!v) withdrawing = null }"
+    >
+      <VCard
+        v-if="withdrawing"
+        :title="t('myReferrals.withdrawTitle')"
+        data-test="referral-withdraw-dialog"
+      >
+        <VCardText>
+          <p class="mb-2">
+            {{ t('myReferrals.withdrawWhat', { who: withdrawing.name || t('myReferrals.sharedLink'), position: withdrawing.position || '' }) }}
+          </p>
+          <ul class="ps-4 text-body-2">
+            <li>{{ t('myReferrals.withdrawLink') }}</li>
+            <li>{{ t('myReferrals.withdrawData') }}</li>
+            <li>{{ t('myReferrals.withdrawReward') }}</li>
+          </ul>
+          <p class="mt-2 mb-0 font-weight-medium">
+            {{ t('myReferrals.withdrawFinal') }}
+          </p>
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="text"
+            @click="withdrawing = null"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="error"
+            :loading="withdrawBusy"
+            data-test="referral-withdraw-confirm"
+            @click="withdraw"
+          >
+            {{ t('myReferrals.withdraw') }}
           </VBtn>
         </VCardActions>
       </VCard>

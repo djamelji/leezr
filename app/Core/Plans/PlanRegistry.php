@@ -36,30 +36,34 @@ class PlanRegistry
             'starter' => [
                 'name' => 'Starter',
                 'level' => 0,
-                'description' => 'Free tier with core features',
+                // ADR-962.31 — factual wording (owner to validate) : every plan includes Leezr's base features and the features
+                // of the company's industry ; options are sold separately on every plan. Text only : prices, limits, rights unchanged.
+                'description' => 'Free plan: base features and those of your industry',
                 'price_monthly' => 0,
                 'price_yearly' => 0,
                 'is_popular' => false,
                 'trial_days' => 0,
                 'feature_labels' => [
                     'Up to 5 members',
-                    'Core modules only',
+                    'Base features and the features of your industry',
                     'Community support',
+                    '1 GB storage',
                 ],
                 'limits' => ['members' => 5, 'storage_quota_gb' => 1],
             ],
             'pro' => [
                 'name' => 'Pro',
                 'level' => 10,
-                'description' => 'Full access to industry modules',
+                'description' => 'For growing teams: unlimited members',
                 'price_monthly' => 29,
                 'price_yearly' => 290,
                 'is_popular' => true,
                 'trial_days' => 14,
                 'feature_labels' => [
                     'Unlimited members',
-                    'All industry modules',
+                    'Base features and the features of your industry',
                     'Priority support',
+                    '20 GB storage',
                     // ADR-962.29 (b) — « Custom roles » removed : roles are native for every plan (nothing reserves them to Pro)
                 ],
                 'limits' => ['members' => null, 'storage_quota_gb' => 20],
@@ -67,15 +71,16 @@ class PlanRegistry
             'business' => [
                 'name' => 'Business',
                 'level' => 20,
-                'description' => 'Premium features and addons',
+                'description' => 'For larger organisations: dedicated support and more storage',
                 'price_monthly' => 79,
                 'price_yearly' => 790,
                 'is_popular' => false,
                 'trial_days' => 14,
                 'feature_labels' => [
                     'Everything in Pro',
-                    'Premium addons',
                     'Dedicated support',
+                    '100 GB storage',
+                    'Options available separately on every plan',
                     // ADR-962.29 (b) — « Advanced analytics » removed : the analytics module is a preview, not delivered
                 ],
                 'limits' => ['members' => null, 'storage_quota_gb' => 100],
