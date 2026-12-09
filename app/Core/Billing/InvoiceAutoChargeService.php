@@ -20,14 +20,15 @@ use Illuminate\Support\Facades\Log;
  *   3. Resolve provider adapter from subscription
  *   4. Call adapter->collectInvoice() (Stripe API)
  *   5. On success: record Payment + mark invoice paid (short transaction)
- *   6. On failure: log warning, leave open for dunning
+ *   6. On refusal: one Payment row (PaymentIntent id) + DunningTransitioner::markOverdue (ADR-962.48) ;
+ *      SCA (requires_action), processing and technical errors stay open
  */
 class InvoiceAutoChargeService
 {
     /**
      * Attempt immediate payment for a finalized invoice.
      *
-     * @return string 'paid'|'scheduled'|'failed'|'skipped'
+     * @return string 'paid'|'scheduled'|'failed'|'requires_action'|'processing'|'skipped'
      */
     public static function attempt(Invoice $invoice, ?Subscription $subscription = null): string
     {
@@ -77,11 +78,13 @@ class InvoiceAutoChargeService
 
         try {
             // ADR-336: Use specific PM when resolved from profile, else default customer charge
+            // ADR-962.48 (F2c) — attempt identity « auto » : distinct from every dunning retry (« dunning:N »)
             $result = $paymentMethodId
-                ? $adapter->chargeInvoiceWithPaymentMethod($invoice, $paymentMethodId)
+                ? $adapter->chargeInvoiceWithPaymentMethod($invoice, $paymentMethodId, null, 'auto')
                 : $adapter->collectInvoice($invoice, $company, [
                     'auto_charge' => 'true',
                     'subscription_id' => (string) ($subscription->id ?? ''),
+                    'attempt' => 'auto',
                 ]);
 
             if ($result['status'] === 'succeeded') {
@@ -130,8 +133,24 @@ class InvoiceAutoChargeService
                 return 'paid';
             }
 
-            // ADR-335: Record non-exception failure (provider returned non-succeeded status)
-            static::recordFailedPayment($invoice, $company, $subscription, $provider, $result['status'] ?? 'unknown');
+            $status = $result['status'] ?? 'unknown';
+
+            // ADR-962.48 — still processing (SEPA) : not a failure, the webhook finalizes ; the invoice stays open.
+            if ($status === 'processing') {
+                return 'processing';
+            }
+
+            // ADR-335 / ADR-962.48 (F2b): record the attempt ONCE, under the PaymentIntent id when the provider created one
+            static::recordFailedPayment($invoice, $company, $subscription, $provider, $result['error'] ?? $status, $result['provider_payment_id'] ?? null);
+
+            // ADR-962.48 (F2a) — a refused charge enters dunning through the ONE official transition (lock, open-only
+            // guard, next_retry_at from the policy, subscription active/trialing → past_due). requires_action (SCA)
+            // waits for the customer (no blind retry), a rate limit is retried by the next run : both stay open.
+            if ($status === 'failed') {
+                \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice, PlatformBillingPolicy::instance());
+            }
+
+            return $status === 'requires_action' ? 'requires_action' : 'failed';
         } catch (\Throwable $e) {
             // ADR-335: Record exception failure
             static::recordFailedPayment($invoice, $company, $subscription, $provider, $e->getMessage());
@@ -156,9 +175,10 @@ class InvoiceAutoChargeService
         ?Subscription $subscription,
         string $provider,
         string $reason,
+        ?string $providerPaymentId = null,
     ): void {
         try {
-            Payment::create([
+            $values = [
                 'company_id' => $company->id,
                 'subscription_id' => $subscription?->id,
                 'invoice_id' => $invoice->id,
@@ -166,9 +186,21 @@ class InvoiceAutoChargeService
                 'currency' => $invoice->currency ?? 'EUR',
                 'status' => 'failed',
                 'provider' => $provider,
-                'provider_payment_id' => "failed-{$invoice->id}-" . now()->timestamp,
                 'metadata' => ['error' => mb_substr($reason, 0, 255)],
-            ]);
+            ];
+
+            if ($providerPaymentId) {
+                // ADR-962.48 (F2b) — one row per PaymentIntent ; never downgrade a row the webhook already marked succeeded
+                $existing = Payment::where('provider_payment_id', $providerPaymentId)->first();
+                if ($existing?->status === 'succeeded') {
+                    return;
+                }
+                Payment::updateOrCreate(['provider_payment_id' => $providerPaymentId], $values);
+
+                return;
+            }
+
+            Payment::create($values + ['provider_payment_id' => "failed-{$invoice->id}-".now()->timestamp]);
         } catch (\Throwable $e) {
             Log::warning('[auto-charge] Could not record failed payment', [
                 'invoice_id' => $invoice->id,

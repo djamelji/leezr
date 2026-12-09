@@ -228,7 +228,7 @@ class StripePaymentAdapter implements PaymentProviderAdapter
                     'invoice_id' => (string) $invoice->id,
                     'company_id' => (string) $company->id,
                 ], $metadata),
-                ['idempotency_key' => "collect_invoice_{$invoice->id}"],
+                ['idempotency_key' => static::attemptKey("collect_invoice_{$invoice->id}", $metadata['attempt'] ?? null, $invoice->amount_due)],
             ));
 
             // ADR-228: Track expected webhook confirmation
@@ -246,7 +246,7 @@ class StripePaymentAdapter implements PaymentProviderAdapter
             return [
                 'provider_payment_id' => $intent->id,
                 'amount' => $intent->amount_received ?? $intent->amount,
-                'status' => $intent->status === 'succeeded' ? 'succeeded' : 'failed',
+                'status' => static::intentOutcome($intent->status),
                 'raw_response' => $intent->toArray(),
             ];
         } catch (\Stripe\Exception\RateLimitException $e) {
@@ -293,7 +293,7 @@ class StripePaymentAdapter implements PaymentProviderAdapter
      * Charge an invoice using a specific payment method.
      * Used by DunningEngine for fallback across multiple saved methods.
      */
-    public function chargeInvoiceWithPaymentMethod(Invoice $invoice, string $paymentMethodId, ?int $amount = null): array
+    public function chargeInvoiceWithPaymentMethod(Invoice $invoice, string $paymentMethodId, ?int $amount = null, ?string $attempt = null): array
     {
         $company = $invoice->company;
         $this->enforceRateLimit($company->id);
@@ -321,19 +321,53 @@ class StripePaymentAdapter implements PaymentProviderAdapter
                     'company_id' => (string) $company->id,
                     'fallback' => 'true',
                 ],
-                ['idempotency_key' => "billing:invoice:{$invoice->id}:charge:{$paymentMethodId}"],
+                ['idempotency_key' => static::attemptKey("billing:invoice:{$invoice->id}:charge:{$paymentMethodId}", $attempt, $chargeAmount)],
             ));
 
             return [
                 'provider_payment_id' => $intent->id,
                 'amount' => $intent->amount_received ?? $intent->amount,
-                'status' => $intent->status === 'succeeded' ? 'succeeded' : 'failed',
+                'status' => static::intentOutcome($intent->status),
             ];
         } catch (\Stripe\Exception\RateLimitException $e) {
             return ['status' => 'rate_limited', 'error' => $e->getMessage()];
+        } catch (\Stripe\Exception\CardException $e) {
+            // ADR-962.48 (F2b) — a decline still created a PaymentIntent : return its id so the attempt is recorded ONCE
+            // (the payment_intent.payment_failed webhook updates the same row instead of adding a second one).
+            $err = $e->getError();
+
+            return [
+                'provider_payment_id' => $err->payment_intent->id ?? null,
+                'amount' => $chargeAmount,
+                'status' => ($err->code ?? null) === 'authentication_required' ? 'requires_action' : 'failed',
+                'error' => $e->getMessage(),
+                'decline_code' => $err->decline_code ?? $err->code ?? null,
+            ];
         } catch (\Stripe\Exception\ApiErrorException $e) {
             return ['status' => 'failed', 'error' => $e->getMessage()];
         }
+    }
+
+    /**
+     * ADR-962.48 (F2c) — the Stripe idempotency key identifies ONE attempt. Without an attempt identity the historical key
+     * is kept (registration, manual paths). With one (« auto » at renewal, « dunning:N » for the claimed retry N), a new
+     * attempt is really executed while a technical replay of the same attempt (same N, same amount, same method)
+     * reuses the same key — even after a restart, since N is the retry_count persisted and claimed under lock.
+     */
+    public static function attemptKey(string $base, ?string $attempt, int $amount): string
+    {
+        return $attempt === null || $attempt === '' ? $base : "{$base}:{$attempt}:{$amount}";
+    }
+
+    /** ADR-962.48 — a PaymentIntent still `processing` (SEPA) is not a failure : the webhook finalizes it. */
+    public static function intentOutcome(?string $status): string
+    {
+        return match ($status) {
+            'succeeded' => 'succeeded',
+            'processing' => 'processing',
+            'requires_action' => 'requires_action',
+            default => 'failed',
+        };
     }
 
     public function refund(string $providerPaymentId, int $amount, array $metadata = []): array

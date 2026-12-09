@@ -48,9 +48,11 @@ class DunningRetryStrategy
             }
 
             try {
-                $result = $adapter->collectInvoice($invoice, $invoice->company);
+                // ADR-962.48 (F2c) — attempt identity = the retry claimed under lock (DunningEngine::retryIfDue)
+                $result = $adapter->collectInvoice($invoice, $invoice->company, ['attempt' => static::attemptId($invoice)]);
 
-                return $result['status'] === 'succeeded' ? 'provider_attempted' : null;
+                // processing (SEPA) is not a refusal : the webhook finalizes, like an accepted charge
+                return in_array($result['status'], ['succeeded', 'processing'], true) ? 'provider_attempted' : null;
             } catch (\Throwable) {
                 return null;
             }
@@ -81,9 +83,12 @@ class DunningRetryStrategy
                 $result = $adapter->chargeInvoiceWithPaymentMethod(
                     $invoice,
                     $method->provider_payment_method_id,
+                    null,
+                    static::attemptId($invoice),
                 );
 
-                if ($result['status'] === 'succeeded') {
+                // ADR-962.48 — processing (SEPA) is not a refusal : never charge the next method on top of it
+                if (in_array($result['status'], ['succeeded', 'processing'], true)) {
                     return 'provider_attempted';
                 }
 
@@ -192,6 +197,7 @@ class DunningRetryStrategy
                     $invoice,
                     $method->provider_payment_method_id,
                     $remainder,
+                    static::attemptId($invoice), // the amount is part of the key : a split remainder is its own operation
                 );
 
                 if ($result['status'] === 'succeeded') {
@@ -284,4 +290,10 @@ class DunningRetryStrategy
         return true;
     }
 
+
+    /** ADR-962.48 (F2c) — identity of the dunning attempt : the retry_count claimed (and persisted) for this due date. */
+    public static function attemptId(\App\Core\Billing\Invoice $invoice): string
+    {
+        return 'dunning:'.(int) $invoice->retry_count;
+    }
 }

@@ -66,7 +66,7 @@ class Adr830DunningConcurrencyTest extends TestCase
         {
             public function __construct(private $t) {}
 
-            public function chargeInvoiceWithPaymentMethod(Invoice $invoice, string $paymentMethodId, ?int $amount = null): array
+            public function chargeInvoiceWithPaymentMethod(Invoice $invoice, string $paymentMethodId, ?int $amount = null, ?string $attempt = null): array
             {
                 return $this->t->fakeCharge($invoice, $paymentMethodId);
             }

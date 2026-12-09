@@ -157,7 +157,16 @@ class StripeEventProcessor
                 'status' => 'paid',
                 'paid_at' => now(),
                 'amount_due' => 0,
+                'next_retry_at' => null, // ADR-962.48 — recovery stops
             ]);
+
+            // ADR-962.48 — a payment collected by the provider (renewal retry, dunning attempt finalized by this webhook)
+            // restores the service through the official bounded reactivation, as the wallet path already did :
+            // subscription past_due → active when no overdue invoice remains, suspended company → active when nothing is
+            // outstanding. Without it a recovered subscription stayed past_due and was never renewed again.
+            if ($company = Company::find($companyId)) {
+                \App\Core\Billing\Dunning\DunningTransitioner::checkReactivation($company, $invoice->subscription_id);
+            }
         }
 
         // Ledger: record payment received (ADR-142 D3f)
@@ -213,6 +222,12 @@ class StripeEventProcessor
         $currency = strtoupper($intent['currency'] ?? config('billing.default_currency', 'EUR'));
         $subscriptionId = $this->resolveSubscriptionId($invoice, $companyId);
 
+        // ADR-962.48 — an out-of-order (late) payment_failed never downgrades a payment already succeeded
+        $existingPayment = Payment::where('provider_payment_id', $intentId)->first();
+        if ($existingPayment?->status === 'succeeded') {
+            return new WebhookHandlingResult(handled: true, action: 'payment_failed_ignored_already_succeeded');
+        }
+
         $payment = Payment::updateOrCreate(
             ['provider_payment_id' => $intentId],
             [
@@ -231,9 +246,13 @@ class StripeEventProcessor
             ],
         );
 
-        // Mark invoice overdue (only from open — never regress paid)
-        if ($invoice->status === 'open') {
-            $invoice->update(['status' => 'overdue']);
+        // ADR-962.48 (F2a) — the refusal enters dunning through the ONE official transition (row lock, open-only guard —
+        // never regresses a paid invoice —, next_retry_at from the policy, subscription active/trialing → past_due).
+        // The synchronous path calls the same transition : whichever comes second changes nothing.
+        // A charge that needs the customer's authentication (SCA) stays open : no blind retry, the customer pays it.
+        $failureCode = $intent['last_payment_error']['code'] ?? null;
+        if ($failureCode !== 'authentication_required') {
+            \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice, \App\Core\Billing\PlatformBillingPolicy::instance());
         }
 
         $this->audit->logPlatform(
