@@ -76,7 +76,7 @@ final class PlatformCompanyCreationCatalog
             $sellable = $pm?->addon_pricing === null || in_array(ModuleCommercialPolicy::statusFor($key), ModuleCommercialPolicy::SELLABLE_STATUSES, true);
             $entitlement = EntitlementResolver::check($probe, $key, $pm);
             $class = match (true) {
-                ! ModuleGate::isEnabledGlobally($key), ! $sellable => 'unavailable',
+                ! ModuleGate::isEnabledGlobally($key), ! $sellable, $status === ModuleDependencyResolver::NOT_ON_SALE => 'unavailable', // ADR-962.42
                 $status === 'not_included' => 'plan_required',
                 $m->type === 'core' => 'base',
                 ! $entitlement['entitled'] => 'unavailable', // e.g. not offered to this activity outside its defaults

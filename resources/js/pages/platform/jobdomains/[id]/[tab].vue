@@ -268,7 +268,7 @@ const toggle = (list, k, on) => {
 }
 
 const names = keys => keys.map(k => moduleName(k, byKey.value[k]?.name || k)).join(', ')
-const COMMERCIAL_TONE = { included: 'success', with_dependency: 'info', option: 'warning', not_included: 'secondary' }
+const COMMERCIAL_TONE = { included: 'success', with_dependency: 'info', option: 'warning', not_included: 'secondary', not_on_sale: 'secondary' }
 const startNotIncluded = computed(() => composition.value.modules.filter(m => isStart(m.key) && Object.values(m.commercial).some(s => s !== 'included')))
 
 const MODULE_HEADERS = computed(() => [

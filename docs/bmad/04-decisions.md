@@ -33043,3 +33043,39 @@ No price, right or commercial policy is changed.
 - `Adr962H52CompanyModuleExplanationTest::test_module_page_sale_state_puts_the_declared_status_first` covers preview with every switch on and a price → status_blocks, then sellable, switched off, no price and native.
 - `ui962-h5-2`: 5/5.
 - Screenshot: `h52-3-module-preparing-desktop`.
+
+### ADR-962.42 — Lot H5.2c-1 : no plan offers a module not on sale ; rights without a commercial basis told apart (2026-12-09)
+
+**Context.** `ModuleDependencyResolver::commercialStatus` ignored the manifest status. The plan page, the activity page and the module page therefore called modules « in preparation » (`logistics_tracking` / `fleet` / `analytics`) « En option », even though `ModuleCommercialPolicy` and the activation engine already refuse to sell or activate them. The company table (ADR-962.40) also put every right without a subscription under one heading.
+
+The investigation into company #1 showed:
+- its Workforce modules were activated by the DEV demo seeders without any subscription;
+- per-employee prices (`per_seat`) are never billed: `ModuleQuoteCalculator::computeAmount` only knows `flat` and `plan_flat`.
+
+**Decision.**
+- **Resolver.** It returns a distinct `not_on_sale` status for a module whose manifest status is not sellable, ahead of every other rule.
+  - `ModuleDependencyResolver::offered()` treats `not_on_sale` like `not_included` in plan coherence (`planCoverage`) and in the plan page's gaps.
+  - Company creation shows such a module as unavailable.
+  - Labels « Pas en vente (en préparation) » added on the plan page (with a filter), the activity page and the module page.
+- **Non-regression proof.** A snapshot of every consumer was taken on the 36 clone companies before and after the change:
+  - status per plan × module;
+  - `planCoverage`;
+  - what each company sees: display state, active, entitled, source, purchasable, pricing mode;
+  - company-creation catalogue and start-up classification, per activity × plan;
+  - `modules:activate-included` simulation.
+
+  **Only diff:** the status label of the 3 modules in preparation. Everything else is identical: 0 company views changed, 0 creation changes, 0 coverage changes, 0 activation candidates.
+- **Company table.** It tells apart:
+  - `granted_free`: zero flat price → « Fonctionnalité accordée », information only;
+  - `granted`: paid flat option in service without a subscription → alert « Droit sans base commerciale »;
+  - `unbilled_model`: per-employee or usage price → « tarif par salarié, jamais facturé aujourd'hui »;
+  - `historical` without a subscription → alert « Droit sans base commerciale »; with a subscription → « Facturé et Inclus : à réconcilier »;
+  - `not_on_sale`: not on sale and not used.
+
+  Nothing is billed, switched off or withdrawn. The final classification belongs to the owner (`decision-commerciale-962-h52.md`, which now also covers company #1 and unbilled per-employee prices).
+- **« En service » column.** Placed right after the feature name. Where a module cannot be switched from here, a plain icon (in service / not in service) replaces the disabled switch, whose « on » state could not be told from « off ».
+
+**Tests.**
+- `Adr962H52CompanyModuleExplanationTest`: 7 tests (+ rights without a commercial record told apart; the resolver puts a module not on sale in no plan, never a coverage violation, never offered at creation, modules on sale unchanged).
+- `ui962-h5-2`: 7/7 (+ plan page « Pas en vente », company #1).
+- `OrganizationPresetTest::test_set_profile_validates_against_jobdomain` fails when run alone, with or without this change, and passes in the full suite: an existing isolation issue, noted.

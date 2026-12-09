@@ -33,7 +33,8 @@ for (const device of ['desktop', 'mobile']) {
     await expect(r.locator('[data-test="module-company-sees"]')).toHaveText(/Disponible/)
     await expect(r.locator('[data-test="module-why"]')).toContainText('Option souscrite')
     await expect(r.locator('[data-test="module-alert-paid_not_in_service"]')).toBeVisible()
-    await expect(r.locator('input[type="checkbox"]')).toBeDisabled() // a paid option is never switched from here
+    await expect(r.locator('[data-test="module-switch"]')).toHaveCount(0) // a paid option is never switched from here
+    await expect(r.locator('[data-test="module-in-service"]')).toBeVisible()
     await expect(row(page, 'logistics_shipments').locator('[data-test="module-why"]')).toHaveText('Inclus par son activité')
     // alerts first
     const first = await page.locator('[data-test^="module-row-"]').first().getAttribute('data-test')
@@ -56,7 +57,7 @@ test('#5 : historical right shown « Inclus » while billed', async ({ page }) =
   await expect(page.locator('[data-test="company-modules-explained"]')).toBeVisible({ timeout: 20000 })
   const r = row(page, 'workforce_planning')
   await expect(r.locator('[data-test="module-company-sees"]')).toHaveText(/Inclus/)
-  await expect(r.locator('[data-test="module-why"]')).toContainText('droit historique')
+  await expect(r.locator('[data-test="module-why"]')).toContainText('Droit conservé')
   await expect(r.locator('[data-test="module-alert-included_but_billed"]')).toBeVisible()
   await expect(row(page, 'workforce_leave').locator('[data-test="module-why"]')).toContainText('Nécessaire à un module')
   await page.waitForLoadState('networkidle')
@@ -69,7 +70,7 @@ test('view_companies operator : reads the table, cannot switch', async ({ page }
   await page.goto('/platform/companies/6/modules', { waitUntil: 'load' })
   await expect(page.locator('[data-test="company-modules-explained"]')).toBeVisible({ timeout: 20000 })
   await expect(row(page, 'workforce_leave').locator('[data-test="module-alert-paid_not_in_service"]')).toBeVisible()
-  await expect(row(page, 'logistics_shipments').locator('input[type="checkbox"]')).toBeDisabled()
+  await expect(page.locator('[data-test="module-switch"]')).toHaveCount(0) // without manage_companies : readings only
 })
 
 test('H5.2b : a module « in preparation » shows that it is not sellable, whatever its switches', async ({ page }) => {
@@ -85,5 +86,30 @@ test('H5.2b : a module « in preparation » shows that it is not sellable, whate
   await expect(page.locator('[data-test="pm-delivery-status"]')).toContainText('Commercialisé', { timeout: 20000 })
   await expect(page.locator('[data-test="pm-sale-state"]')).toContainText('Vendable en option')
   await expect(page.locator('[data-test="pm-offer-not-on-sale"]')).toHaveCount(0)
+})
+
+test('H5.2c-1 : the plan page puts a module in preparation in « Pas en vente », never « En option »', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page)
+  await page.goto('/platform/plans/pro', { waitUntil: 'load' })
+  const chip = page.locator('.v-chip').filter({ hasText: /^\s*Pas en vente/ })
+  await expect(chip).toBeVisible({ timeout: 20000 })
+  await chip.click()
+  await expect(page.getByText(/Gestion de flotte/).first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await shot(page, 'h52-4-plan-not-on-sale-desktop')
+})
+
+test('company #1 : demo rights without subscription are told apart', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page)
+  await page.goto('/platform/companies/1/modules', { waitUntil: 'load' })
+  await expect(page.locator('[data-test="company-modules-explained"]')).toBeVisible({ timeout: 20000 })
+  await expect(row(page, 'workforce_leave').locator('[data-test="module-alert-unverified_right"]')).toBeVisible()
+  await expect(row(page, 'workforce').locator('[data-test="module-why"]')).toContainText('jamais facturé')
+  await expect(row(page, 'logistics_fleet').locator('[data-test="module-why"]')).toContainText('Pas en vente')
+  await expect(row(page, 'workforce_signature').locator('[data-test="module-why"]')).toContainText('Fonctionnalité accordée')
+  await page.waitForLoadState('networkidle')
+  await shot(page, 'h52-5-company1-desktop')
 })
 

@@ -47,7 +47,7 @@ const why = m => {
   return t(`platformCompanyModules.basis.${m.basis}`)
 }
 
-const ALERT_COLOR = { 'paid_not_in_service': 'error', 'included_but_billed': 'error', 'never_decided': 'warning', 'requested_not_effective': 'warning', 'not_sellable': 'secondary' }
+const ALERT_COLOR = { 'paid_not_in_service': 'error', 'included_but_billed': 'error', 'unverified_right': 'warning', 'never_decided': 'warning', 'requested_not_effective': 'warning', 'not_sellable': 'secondary' }
 
 // the switch keeps its former scope : modules granted by the activity, entitled and switched on globally
 const switchable = m => props.canManage && ['activity', 'historical', 'dependency'].includes(m.basis) && m.is_entitled && m.is_enabled_globally
@@ -106,9 +106,9 @@ const rows = computed(() => props.modules
       <thead>
         <tr>
           <th>{{ t('platformCompanyModules.colModule') }}</th>
+          <th>{{ t('platformCompanyModules.colInService') }}</th>
           <th>{{ t('platformCompanyModules.colCompanySees') }}</th>
           <th>{{ t('platformCompanyModules.colWhy') }}</th>
-          <th>{{ t('platformCompanyModules.colInService') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -124,6 +124,26 @@ const rows = computed(() => props.modules
             >
               {{ moduleName(mod.key, mod.name) }}
             </RouterLink>
+          </td>
+          <td style="inline-size: 90px;">
+            <VSwitch
+              v-if="switchable(mod)"
+              :model-value="mod.is_active"
+              density="compact"
+              hide-details
+              :loading="loadingKey === mod.key"
+              :aria-label="t('platformCompanyModules.colInService')"
+              data-test="module-switch"
+              @update:model-value="emit('toggle', mod)"
+            />
+            <!-- not switchable from here : a plain reading, so « on » and « off » are never confused -->
+            <VIcon
+              v-else
+              :icon="mod.type === 'core' || mod.is_active ? 'tabler-circle-check-filled' : 'tabler-circle-dashed'"
+              :color="mod.type === 'core' || mod.is_active ? 'success' : 'disabled'"
+              :aria-label="mod.type === 'core' || mod.is_active ? t('platformCompanyModules.inService') : t('platformCompanyModules.notInService')"
+              data-test="module-in-service"
+            />
           </td>
           <td>
             <VChip
@@ -156,17 +176,6 @@ const rows = computed(() => props.modules
               </VChip>
             </div>
           </td>
-          <td style="inline-size: 90px;">
-            <VSwitch
-              :model-value="mod.type === 'core' || mod.is_active"
-              density="compact"
-              hide-details
-              :loading="loadingKey === mod.key"
-              :disabled="!switchable(mod)"
-              :aria-label="t('platformCompanyModules.colInService')"
-              @update:model-value="emit('toggle', mod)"
-            />
-          </td>
         </tr>
       </tbody>
     </VTable>
@@ -185,4 +194,5 @@ const rows = computed(() => props.modules
 .company-modules-table :deep(table) { min-inline-size: 560px; }
 .company-modules-table :deep(th) { white-space: nowrap; }
 .company-modules-table :deep(td) { padding-block: 8px; vertical-align: middle; }
+.company-modules-table :deep(th), .company-modules-table :deep(td) { padding-inline: 12px; }
 </style>

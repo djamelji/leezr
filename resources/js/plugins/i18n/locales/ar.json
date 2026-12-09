@@ -908,24 +908,30 @@
     "basis": {
       "native": "ميزة أساسية في كل العروض",
       "activity": "مضمنة بحسب نشاطها",
-      "historical": "خيار مدفوع محتفظ به مجانًا: قيد الخدمة مسبقًا (حق سابق)",
+      "historical": "حق محتفظ به — دون اشتراك مستقل (خيار مدفوع مفعّل مسبقًا)",
       "dependency": "لازمة لوحدة يتضمنها نشاطها",
       "subscribed": "خيار مشترك فيه",
       "subscribedAmount": "خيار مشترك فيه — {amount} دون ضريبة / {period}",
-      "granted": "قيد الخدمة دون اشتراك (منح أو حق سابق)",
+      "granted": "قيد الخدمة دون اشتراك",
       "option": "خيار مدفوع معروض، غير مشترك فيه",
       "plan_required": "يتطلب عرض {plan}",
       "incompatible": "غير مخصص لنشاطها",
       "option_ended": "خيار ملغى: الحق مقطوع",
-      "not_available": "غير معروض لها"
+      "not_available": "غير معروض لها",
+      "granted_free": "ميزة ممنوحة (سعر صفري لعرضها)",
+      "unbilled_model": "قيد الخدمة — سعر لكل موظف، لا يُفوتر حاليًا",
+      "not_on_sale": "غير معروض للبيع (قيد التحضير)"
     },
     "alert": {
-      "paid_not_in_service": "مشترك فيه لكن غير مفعّل",
-      "included_but_billed": "معروض «مضمن» لكنه مفوتر",
+      "paid_not_in_service": "مدفوع، غير مفعّل",
+      "included_but_billed": "مفوتر و«مضمن»: يجب التوفيق",
       "never_decided": "مضمن، لم يُفعّل قط",
       "requested_not_effective": "مطلوب، غير فعّال",
-      "not_sellable": "قيد التحضير: غير قابل للبيع"
-    }
+      "not_sellable": "قيد التحضير: غير قابل للبيع",
+      "unverified_right": "حق دون أساس تجاري"
+    },
+    "inService": "قيد الخدمة",
+    "notInService": "غير مفعّل"
   },
   "platformModuleSections": {
     "deliveryStatus": "حالة التسليم (كما يعلنها الوحدة):",

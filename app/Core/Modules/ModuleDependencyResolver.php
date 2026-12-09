@@ -84,6 +84,15 @@ final class ModuleDependencyResolver
      *
      * @param  array<string, array>  $all  pending overrides of the other modules (dependencies)
      */
+    /** ADR-962.42 — commercial status of a module the manifest declares not on sale (preview / internal / demo / deprecated) */
+    public const NOT_ON_SALE = 'not_on_sale';
+
+    /** A plan offers the module in some form (included, with a dependency, or as an option). */
+    public static function offered(string $status): bool
+    {
+        return ! in_array($status, ['not_included', self::NOT_ON_SALE], true);
+    }
+
     public static function commercialStatus(string $key, string $planKey, ?array $override = null, array $all = []): string
     {
         $base = self::baseCommercialStatus($key, $planKey, $override);
@@ -107,6 +116,11 @@ final class ModuleDependencyResolver
         }
         if ($m->type === 'core') {
             return 'included';
+        }
+        // ADR-962.42 (H5.2c-1) — the declared status prevails : a module « in preparation » (or out of commerce) is in
+        // no plan, neither included nor optional, whatever its price or switches (ModuleCommercialPolicy decides sales).
+        if (! in_array(ModuleCommercialPolicy::statusFor($key), ModuleCommercialPolicy::SELLABLE_STATUSES, true)) {
+            return self::NOT_ON_SALE;
         }
         $pm = PlatformModule::where('key', $key)->first();
         $minPlan = array_key_exists('min_plan', $override ?? []) ? $override['min_plan'] : ($pm?->min_plan_override ?? $m->minPlan);
@@ -133,14 +147,14 @@ final class ModuleDependencyResolver
         foreach (PlanRegistry::keys() as $plan) {
             foreach ($keys as $key) {
                 $status = self::commercialStatus($key, $plan, $overrides[$key] ?? null, $overrides);
-                if ($status === 'not_included') {
+                if (! self::offered($status)) {
                     continue;
                 }
                 foreach (self::requiresOf($key) as $dep) {
                     $depStatus = self::commercialStatus($dep, $plan, $overrides[$dep] ?? null, $overrides);
                     // ADR-822 : « with_dependency » (sans prix, dépendance payante) reste signalé — corriger demande une
                     // décision tarifaire (prix propre ou dépendance incluse) ; une modification qui en crée un est refusée.
-                    $covered = in_array($status, ['included', 'with_dependency'], true) ? $depStatus === 'included' : $depStatus !== 'not_included';
+                    $covered = in_array($status, ['included', 'with_dependency'], true) ? $depStatus === 'included' : self::offered($depStatus);
                     if (! $covered) {
                         $violations[] = ['plan' => $plan, 'module' => $key, 'status' => $status, 'dependency' => $dep, 'dependency_status' => $depStatus];
                     }

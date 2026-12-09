@@ -1138,7 +1138,7 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
                 :key="p"
                 label
                 variant="tonal"
-                :color="{ included: 'success', with_dependency: 'info', option: 'warning', not_included: 'secondary' }[st]"
+                :color="{ included: 'success', with_dependency: 'info', option: 'warning', not_included: 'secondary', not_on_sale: 'secondary' }[st]"
               >
                 {{ p }} · {{ t(`planModules.status.${st}`) }}
               </VChip>

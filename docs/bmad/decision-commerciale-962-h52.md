@@ -16,6 +16,20 @@
 - **Origine : chemin produit réel.** L'entreprise a été préparée par la commande de recette E2E via le vrai moteur (`ModuleActivationEngine::enable`). Au moment de l'activation, ces modules du métier « beta-services » sont **payants** (ils ne sont pas inclus dans les offres) : le moteur les a facturés comme options. Ensuite, la ligne d'activation existe : le « droit historique » d'ADR-821 (`EntitlementResolver`, porte 4) donne la source « métier », et l'affichage (ADR-962.29 c) montre « Inclus ».
 - **Conséquence réelle** : l'entreprise est facturée pour un module que l'écran lui présente comme inclus. Ce n'est pas une double facturation (une seule facture par module), c'est un **affichage contradictoire avec la facturation** — ou une facturation contradictoire avec le droit, selon la règle que vous retenez.
 
+## Cas n°1 — « Leezr Logistics » (pro, logistique) : 7 modules Workforce en service sans aucune souscription
+- **Origine : données de démonstration DEV.** Les modules sont activés par `DevSeeder` / `DevBootstrapSeeder`, que la PROD n'exécute jamais. Ces seeders passent par le vrai moteur d'activation, le lendemain de la création de l'entreprise, mais aucune souscription n'a été créée. Le droit tient seulement par ADR-734 : en l'absence de tout enregistrement commercial, le droit est conservé.
+- Classement (affiché sur la fiche entreprise › Modules, en lecture seule) :
+  - `workforce_signature` : **fonctionnalité accordée**. Prix nul volontaire de test DEV (ADR-652).
+  - `workforce_planning`, `workforce_leave`, `workforce_documents` : options à **prix fixe**, en service sans souscription → alerte « Activation sans justification commerciale vérifiée ».
+  - `workforce`, `workforce_payroll`, `workforce_contract` : tarif **par salarié** (voir ci-dessous).
+- Rien n'est facturé rétroactivement ni désactivé.
+
+## Tarifs par salarié jamais facturés (constat général, pas seulement n°1)
+- La facturation ne sait calculer que les prix **fixes** (`flat`, `plan_flat`). `ModuleQuoteCalculator::computeAmount` renvoie 0 pour les autres modèles (commentaire « future: per_seat, usage, tiered »). `AddonBillingListener` ne facture donc rien dès que le montant vaut 0.
+- Modules concernés sur le clone : `workforce`, `workforce_payroll`, `workforce_contract`, `logistics_fleet` (ce dernier est en préparation, donc jamais vendu).
+- **Conséquence** : l'entreprise voit un prix par salarié (« N salariés inclus, puis X € par salarié »), mais aucune souscription ni facture n'est créée à l'activation. Ces modules sont donc **gratuits en pratique**.
+- Décision à prendre : (a) implémenter la facturation par salarié (nouveau chantier : comptage, proratisation, factures) ; (b) passer ces modules en prix fixe ; (c) les présenter comme inclus dans l'offre. Platform l'affiche déjà tel quel : « tarif par salarié affiché, jamais facturé aujourd'hui ».
+
 ## Le « droit historique » d'ADR-821
 - Règle actuelle : un module de démarrage payant n'est pas offert, **sauf** si l'entreprise l'a déjà en service ; or la mise en service crée la ligne qui fonde ce droit → il s'auto-entretient.
 - Trois lectures possibles, à trancher par vous :
@@ -35,5 +49,6 @@ php artisan tinker --execute='foreach (\App\Core\Billing\CompanyAddonSubscriptio
 
 ## Décisions demandées
 1. Quelle lecture du « droit historique » retenez-vous (1, 2 ou 3) ?
+1bis. Tarifs par salarié jamais facturés : facturer (nouveau chantier), passer en prix fixe, ou présenter comme inclus ?
 2. Factures ouvertes des cas de type n°5 en PROD (s'il y en a) : maintenir, annuler, ou avoir ?
 3. Jeu de test n°6 : le laisser ou le corriger ?
