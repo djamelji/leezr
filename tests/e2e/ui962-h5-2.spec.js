@@ -71,3 +71,19 @@ test('view_companies operator : reads the table, cannot switch', async ({ page }
   await expect(row(page, 'workforce_leave').locator('[data-test="module-alert-paid_not_in_service"]')).toBeVisible()
   await expect(row(page, 'logistics_shipments').locator('input[type="checkbox"]')).toBeDisabled()
 })
+
+test('H5.2b : a module « in preparation » shows that it is not sellable, whatever its switches', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page)
+  await page.goto('/platform/modules/logistics_fleet/commercial', { waitUntil: 'load' })
+  await expect(page.locator('[data-test="pm-delivery-status"]')).toContainText('En préparation', { timeout: 20000 })
+  await expect(page.locator('[data-test="pm-sale-state"]')).toContainText('Non vendable')
+  await expect(page.locator('[data-test="pm-offer-not-on-sale"]')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await shot(page, 'h52-3-module-preparing-desktop')
+  await page.goto('/platform/modules/workforce_leave/commercial', { waitUntil: 'load' })
+  await expect(page.locator('[data-test="pm-delivery-status"]')).toContainText('Commercialisé', { timeout: 20000 })
+  await expect(page.locator('[data-test="pm-sale-state"]')).toContainText('Vendable en option')
+  await expect(page.locator('[data-test="pm-offer-not-on-sale"]')).toHaveCount(0)
+})
+

@@ -205,6 +205,15 @@ class PlatformModuleReadModel
                     'requirements' => count($manifest->contributions['requirements'] ?? [])],
                 'setup_steps' => $manifest->setup['steps'] ?? [],
                 'commercial_status' => \App\Core\Modules\ModuleCommercialPolicy::statusFor($manifest->key),
+                // ADR-962.40 (H5.2b) — what really happens on sale, the declared status first : a module « in preparation »
+                // is never sold, whatever its listed / sellable switches say (same order as ModuleCommercialPolicy::blockReason)
+                'sale_state' => match (true) {
+                    $manifest->type === 'core' => 'native',
+                    ! in_array(\App\Core\Modules\ModuleCommercialPolicy::statusFor($manifest->key), \App\Core\Modules\ModuleCommercialPolicy::SELLABLE_STATUSES, true) => 'status_blocks',
+                    ! $platformModule->is_listed || ! $platformModule->is_sellable => 'switched_off',
+                    $platformModule->addon_pricing === null => 'no_price',
+                    default => 'sellable',
+                },
                 'offer' => collect(\App\Core\Plans\PlanRegistry::keys())->mapWithKeys(fn ($p) => [$p => \App\Core\Modules\ModuleDependencyResolver::commercialStatus($manifest->key, $p)])->all(),
             ],
             'manifest_defaults' => [

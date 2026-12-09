@@ -33025,3 +33025,21 @@ The company page › Modules split modules into 5 sections with its own front-en
 Tests:
 - `Adr962H52CompanyModuleExplanationTest`: 4 tests (native / activity / never decided; option → subscribed → paid not in service, nothing activated; historical right → included but billed, nothing cancelled; Platform endpoint explained, activity label, company payload unchanged).
 - `ui962-h5-2`: 4/4 (#6 desktop and mobile, #5, `view_companies`-only operator who cannot switch). Screenshots are in `docs/bmad/ui962-h5/h52-*`.
+
+### ADR-962.41 — Lot H5.2b : the module page puts the declared status before the switches (2026-12-09)
+
+**Context.** On the module page › Commercialisation, a module declared « in preparation » in its manifest (`logistics_tracking` / `fleet` / `analytics`) showed « Affiché dans le catalogue » and « Vendable » switched on, with a price. It never said that the manifest status blocks every sale (`ModuleCommercialPolicy`). Its « Dans les offres » card also said « pro · En option ».
+
+**Decision.** The module detail now carries `sale_state`, computed server-side in the same order as `ModuleCommercialPolicy::blockReason`: native / status_blocks / switched_off / no_price / sellable. The page shows:
+- a « Statut de livraison » line that reuses the catalogue labels (Commercialisé, En préparation, Interne, Démonstration, Retiré);
+- an alert explaining what really happens on sale. For a module in preparation, it states that the status prevails over the two switches and cannot be changed from this page;
+- a warning on the « Dans les offres » card: no plan offers the module until it is on sale.
+
+No price, right or commercial policy is changed.
+
+**Remaining (H5.2c).** The plan page and the activity page still compute « option » for a preview module (`ModuleDependencyResolver::commercialStatus` ignores the manifest status). Fixing that resolver also touches `modules:activate-included`, so it needs its own lot and its own proof. Also left for H5.2c: technical keys, the Core / Addon vocabulary, and raw JSON in « Avancé ».
+
+**Tests.**
+- `Adr962H52CompanyModuleExplanationTest::test_module_page_sale_state_puts_the_declared_status_first` covers preview with every switch on and a price → status_blocks, then sellable, switched off, no price and native.
+- `ui962-h5-2`: 5/5.
+- Screenshot: `h52-3-module-preparing-desktop`.

@@ -1122,6 +1122,16 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
                 {{ t('platformModuleSections.offerHint') }}
               </VCardSubtitle>
             </VCardItem>
+            <VAlert
+              v-if="mod.sale_state === 'status_blocks'"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mx-6 mb-2"
+              data-test="pm-offer-not-on-sale"
+            >
+              {{ t('platformModuleSections.offerNotOnSale') }}
+            </VAlert>
             <VCardText class="d-flex flex-wrap gap-2">
               <VChip
                 v-for="(st, p) in mod.offer || {}"
@@ -1140,6 +1150,31 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
             class="mb-6"
           >
             <VCardText>
+              <!-- ADR-962.40 (H5.2b) — the declared status comes first : « in preparation » is never sold, whatever the switches -->
+              <div
+                class="d-flex flex-wrap align-center gap-2 mb-2"
+                data-test="pm-delivery-status"
+              >
+                <span class="text-body-2 text-medium-emphasis">{{ t('platformModuleSections.deliveryStatus') }}</span>
+                <VChip
+                  label
+                  size="small"
+                  variant="tonal"
+                  :color="(mod.commercial_status || 'available') === 'available' ? 'success' : 'secondary'"
+                >
+                  {{ t(`platformModulesCatalog.commercial.${mod.commercial_status || 'available'}`) }}
+                </VChip>
+              </div>
+              <VAlert
+                v-if="mod.sale_state"
+                :type="mod.sale_state === 'sellable' ? 'success' : mod.sale_state === 'status_blocks' ? 'warning' : 'info'"
+                variant="tonal"
+                density="compact"
+                class="mb-4"
+                data-test="pm-sale-state"
+              >
+                {{ t(`platformModuleSections.saleState.${mod.sale_state}`) }}
+              </VAlert>
               <div class="d-flex flex-column gap-y-4">
                 <VSwitch
                   v-platform-can:disable="'manage_modules'"

@@ -13258,7 +13258,16 @@
     "dependenciesTitle": "Dependencies",
     "dependenciesHint": "Declared by the modules; added automatically on activation, checked in plans.",
     "needsAll": "Needs (including indirectly)",
-    "usedByAll": "Needed by"
+    "usedByAll": "Needed by",
+    "deliveryStatus": "Delivery status (declared by the module):",
+    "saleState": {
+      "native": "Base feature: included in every plan, never sold.",
+      "status_blocks": "Not sellable: the module is declared « in preparation » (or out of commerce). This status prevails over the « Listed in catalog » and « Sellable » switches below; it cannot be changed from this page.",
+      "switched_off": "Not sold as an option: « Listed in catalog » or « Sellable » is off.",
+      "no_price": "Not sold as an option: no price set. It stays available where the plan or activity includes it.",
+      "sellable": "Sellable as an option to eligible companies (plan and activity above)."
+    },
+    "offerNotOnSale": "No plan offers it until it is on sale: the mentions below apply from the day it goes on sale."
   },
   "platformCompanyOverview": {
     "interval": "Billing",

@@ -127,4 +127,21 @@ class Adr962H52CompanyModuleExplanationTest extends TestCase
         $this->assertArrayNotHasKey('basis', $company->first());
         $this->assertArrayNotHasKey('alerts', $company->first());
     }
+
+    public function test_module_page_sale_state_puts_the_declared_status_first(): void
+    {
+        $detail = fn (string $k) => \App\Modules\Platform\Modules\ReadModels\PlatformModuleReadModel::detail($k)['module']['sale_state'];
+
+        // « in preparation » with every switch on and a price : still not sellable (H5.2b)
+        PlatformModule::where('key', 'logistics_fleet')->update(['is_listed' => true, 'is_sellable' => true, 'addon_pricing' => self::FLAT]);
+        $this->assertSame('status_blocks', $detail('logistics_fleet'));
+
+        PlatformModule::where('key', 'workforce_leave')->update(['is_listed' => true, 'is_sellable' => true]);
+        $this->assertSame('sellable', $detail('workforce_leave'));
+        PlatformModule::where('key', 'workforce_leave')->update(['is_sellable' => false]);
+        $this->assertSame('switched_off', $detail('workforce_leave'));
+        PlatformModule::where('key', 'workforce_leave')->update(['is_sellable' => true, 'addon_pricing' => null]);
+        $this->assertSame('no_price', $detail('workforce_leave'));
+        $this->assertSame('native', $detail('core.members'));
+    }
 }

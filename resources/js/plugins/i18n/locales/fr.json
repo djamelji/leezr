@@ -13262,7 +13262,16 @@
     "dependenciesTitle": "Dépendances",
     "dependenciesHint": "Déclarées par les modules ; ajoutées automatiquement à l'activation, contrôlées dans les offres.",
     "needsAll": "Nécessite (y compris indirectement)",
-    "usedByAll": "Nécessaire à"
+    "usedByAll": "Nécessaire à",
+    "deliveryStatus": "Statut de livraison (déclaré par le module) :",
+    "saleState": {
+      "native": "Fonction de base : incluse dans toutes les offres, jamais vendue.",
+      "status_blocks": "Non vendable : le module est déclaré « en préparation » (ou hors commerce). Ce statut prime sur les cases « Affiché dans le catalogue » et « Vendable » ci-dessous ; il ne se change pas depuis cette page.",
+      "switched_off": "Non vendu en option : « Affiché dans le catalogue » ou « Vendable » est désactivé.",
+      "no_price": "Non vendu en option : aucun prix défini. Il reste disponible là où l'offre ou l'activité l'inclut.",
+      "sellable": "Vendable en option aux entreprises éligibles (offre et activité ci-dessus)."
+    },
+    "offerNotOnSale": "Aucune offre ne le propose tant qu'il n'est pas commercialisé : les mentions ci-dessous valent pour le jour de sa mise en vente."
   },
   "platformCompanyOverview": {
     "interval": "Facturation",
