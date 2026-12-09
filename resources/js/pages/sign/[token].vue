@@ -115,7 +115,8 @@ const decline = async () => {
           <VProgressCircular indeterminate color="primary" />
         </div>
 
-        <VAlert v-else-if="error" type="error" variant="tonal">
+        <!-- ADR-962.4 (B2) — only a LOAD failure replaces the page ; an action error (wrong code…) keeps the document and the buttons -->
+        <VAlert v-else-if="error && !data" type="error" variant="tonal">
           {{ error }}
         </VAlert>
 
@@ -163,6 +164,17 @@ const decline = async () => {
           </VBtn>
 
           <template v-if="data.can_act">
+            <VAlert
+              v-if="error"
+              type="error"
+              variant="tonal"
+              closable
+              class="mb-4"
+              data-test="sign-action-error"
+              @click:close="error = null"
+            >
+              {{ error }}
+            </VAlert>
             <template v-if="!declineMode">
               <VAlert
                 v-if="data.personal_signing"

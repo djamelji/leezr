@@ -2,6 +2,7 @@
 import { shipmentStatusColor } from '@/utils/shipments'
 import { formatDateTime } from '@/utils/datetime'
 import { useDeliveryStore } from '@/modules/logistics-shipments/stores/delivery.store'
+import AppDialog from '@/components/app/AppDialog.vue'
 
 definePage({ meta: { module: 'logistics_shipments', surface: 'operations', permission: 'shipments.view_own' } })
 
@@ -14,6 +15,9 @@ const isLoading = ref(true)
 const isChangingStatus = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
+const confirmOpen = ref(false) // ADR-962.4 (B5) — « delivered » is confirmed
+const canUndo = ref(false) // ADR-962.4 (B5) — … and can be taken back right after
+const loadFailed = ref(false)
 
 const delivery = computed(() => deliveryStore.currentDelivery)
 
@@ -50,6 +54,13 @@ const statusLabel = status => {
 }
 
 const changeStatus = async newStatus => {
+  if (newStatus === 'delivered' && !confirmOpen.value) {
+    confirmOpen.value = true
+
+    return
+  }
+  confirmOpen.value = false
+  canUndo.value = false
   isChangingStatus.value = true
   errorMessage.value = ''
   successMessage.value = ''
@@ -57,9 +68,27 @@ const changeStatus = async newStatus => {
   try {
     await deliveryStore.updateStatus(delivery.value.id, newStatus)
     successMessage.value = t('deliveries.statusChangedTo', { status: statusLabel(newStatus) })
+    canUndo.value = newStatus === 'delivered'
   }
   catch (error) {
     errorMessage.value = error?.data?.message || t('deliveries.failedToChangeStatus')
+  }
+  finally {
+    isChangingStatus.value = false
+  }
+}
+
+const undoDelivered = async () => {
+  isChangingStatus.value = true
+  errorMessage.value = ''
+  try {
+    await deliveryStore.undoDelivered(delivery.value.id)
+    successMessage.value = t('deliveries.deliveredUndone')
+    canUndo.value = false
+  }
+  catch (error) {
+    errorMessage.value = error?.data?.message || t('deliveries.failedToChangeStatus')
+    canUndo.value = false
   }
   finally {
     isChangingStatus.value = false
@@ -71,7 +100,8 @@ onMounted(async () => {
     await deliveryStore.fetchDelivery(route.params.id)
   }
   catch {
-    await router.push({ name: 'company-my-deliveries' })
+    // ADR-962.4 (B5) — say it instead of silently going back to the list
+    loadFailed.value = true
   }
   finally {
     isLoading.value = false
@@ -119,7 +149,45 @@ onMounted(async () => {
         @click:close="successMessage = ''"
       >
         {{ successMessage }}
+        <template
+          v-if="canUndo"
+          #append
+        >
+          <VBtn
+            size="small"
+            variant="text"
+            :loading="isChangingStatus"
+            data-test="undo-delivered"
+            @click="undoDelivered"
+          >
+            {{ t('deliveries.undoDelivered') }}
+          </VBtn>
+        </template>
       </VAlert>
+      <AppDialog
+        v-model="confirmOpen"
+        :title="t('deliveries.confirmDeliveredTitle')"
+        :max-width="420"
+      >
+        {{ t('deliveries.confirmDelivered', { reference: delivery.reference }) }}
+        <template #actions>
+          <VBtn
+            variant="tonal"
+            color="secondary"
+            @click="confirmOpen = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="success"
+            prepend-icon="tabler-check"
+            data-test="confirm-delivered"
+            @click="changeStatus('delivered')"
+          >
+            {{ t('deliveries.markDelivered') }}
+          </VBtn>
+        </template>
+      </AppDialog>
       <VAlert
         v-if="errorMessage"
         type="error"
@@ -209,5 +277,22 @@ onMounted(async () => {
         {{ t('deliveries.noActionsAvailable') }}
       </div>
     </template>
+    <VAlert
+      v-else-if="loadFailed"
+      type="error"
+      variant="tonal"
+      data-test="delivery-load-error"
+    >
+      {{ t('deliveries.loadFailed') }}
+      <template #append>
+        <VBtn
+          size="small"
+          variant="text"
+          :to="{ name: 'company-my-deliveries' }"
+        >
+          {{ t('deliveries.backToList') }}
+        </VBtn>
+      </template>
+    </VAlert>
   </div>
 </template>

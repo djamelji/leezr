@@ -15,19 +15,15 @@ const { t } = useI18n()
 const authThemeMask = useGenerateImageVariant(miscMaskLight, miscMaskDark)
 const route = useRoute()
 
-const loading = ref(true)
-const result = ref(null)
+// ADR-962.4 (B4) — opening the link no longer unsubscribes (mail scanners and link previews open links) : the person
+// confirms with an explicit click. One-click unsubscribe from the mail client (List-Unsubscribe-Post) stays server-side.
+const loading = ref(false)
+const result = ref(route.query.token ? null : { status: 'invalid' })
 
-onMounted(async () => {
+const unsubscribe = async () => {
   const token = route.query.token
 
-  if (!token) {
-    result.value = { status: 'invalid' }
-    loading.value = false
-
-    return
-  }
-
+  loading.value = true
   try {
     const res = await fetch('/api/audience/unsubscribe', {
       method: 'POST',
@@ -46,7 +42,7 @@ onMounted(async () => {
   finally {
     loading.value = false
   }
-})
+}
 </script>
 
 <template>
@@ -60,6 +56,21 @@ onMounted(async () => {
           indeterminate
           class="mt-4"
         />
+      </template>
+
+      <template v-else-if="!result">
+        <h4 class="text-h4 font-weight-medium mb-2">
+          {{ t('audience.confirmUnsubscribeTitle') }}
+        </h4>
+        <p class="text-body-1 mb-6">
+          {{ t('audience.confirmUnsubscribeText') }}
+        </p>
+        <VBtn
+          data-test="confirm-unsubscribe"
+          @click="unsubscribe"
+        >
+          {{ t('audience.confirmUnsubscribe') }}
+        </VBtn>
       </template>
 
       <template v-else-if="result?.status === 'unsubscribed'">

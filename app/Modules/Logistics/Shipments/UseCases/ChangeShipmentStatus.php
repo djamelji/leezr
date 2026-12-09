@@ -23,6 +23,32 @@ class ChangeShipmentStatus
         return DB::transaction(fn () => self::apply($company, $shipmentId, $newStatus, $assignedToUserId));
     }
 
+    /** ADR-962.4 (B5) — minutes during which the driver can take back a « delivered » mark made by mistake */
+    public const UNDO_DELIVERED_MINUTES = 10;
+
+    /**
+     * ADR-962.4 (B5) — a driver who tapped « delivered » by mistake takes it back : delivered → in_transit, only on a
+     * shipment assigned to them, only within UNDO_DELIVERED_MINUTES of the mark. Outside that window the status is final.
+     *
+     * @throws \InvalidArgumentException when the window is over or the shipment is not delivered
+     */
+    public static function undoDelivered(Company $company, int $shipmentId, int $assignedToUserId): Shipment
+    {
+        return DB::transaction(function () use ($company, $shipmentId, $assignedToUserId) {
+            $shipment = Shipment::where('company_id', $company->id)->forUser($assignedToUserId)->lockForUpdate()->findOrFail($shipmentId);
+
+            if ($shipment->status !== Shipment::STATUS_DELIVERED || $shipment->updated_at->lt(now()->subMinutes(self::UNDO_DELIVERED_MINUTES))) {
+                throw new \InvalidArgumentException('This delivery can no longer be taken back.');
+            }
+
+            $shipment->update(['status' => Shipment::STATUS_IN_TRANSIT]);
+            $shipment->load('createdBy:id,name');
+            Log::info('shipment.status.delivered_undone', ['shipment_id' => $shipment->id, 'company_id' => $company->id, 'user_id' => $assignedToUserId]);
+
+            return $shipment;
+        });
+    }
+
     private static function apply(Company $company, int $shipmentId, string $newStatus, ?int $assignedToUserId): Shipment
     {
         $shipment = Shipment::where('company_id', $company->id)

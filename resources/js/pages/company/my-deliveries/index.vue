@@ -3,6 +3,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { formatDateTime } from '@/utils/datetime'
 import { useAuthStore } from '@/core/stores/auth'
 import { useDeliveryStore } from '@/modules/logistics-shipments/stores/delivery.store'
+import AppDialog from '@/components/app/AppDialog.vue'
 
 definePage({ meta: { module: 'logistics_shipments', surface: 'operations', permission: 'shipments.view_own' } })
 
@@ -14,6 +15,7 @@ const loadError = ref(false)
 const statusFilter = ref('todo')
 const busy = ref(null)
 const message = ref(null)
+const toConfirm = ref(null) // ADR-962.4 (B5) — delivery awaiting the « delivered » confirmation
 
 // ADR-822 — un livreur travaille depuis son téléphone : filtres en puces, une carte par livraison,
 // l'étape suivante directement sur la carte (même contrôle serveur : affectée à moi + manage_status).
@@ -39,11 +41,18 @@ const advance = async d => {
   const next = NEXT[d.status]
   if (!next)
     return
+  // ADR-962.4 (B5) — « delivered » closes the delivery : the driver confirms it, then can take it back for a few minutes
+  if (next.status === 'delivered' && toConfirm.value?.id !== d.id) {
+    toConfirm.value = d
+
+    return
+  }
+  toConfirm.value = null
   busy.value = d.id
   message.value = null
   try {
     await deliveryStore.updateStatus(d.id, next.status)
-    message.value = { type: 'success', text: t('deliveries.statusChangedTo', { status: statusLabel(next.status) }) }
+    message.value = { type: 'success', text: t('deliveries.statusChangedTo', { status: statusLabel(next.status) }), undo: next.status === 'delivered' ? d.id : null }
 
     // ADR-843 (M6) — follow the delivery : once started it moves to « En cours », where its next step
     // (« Livrée ») is one tap away, instead of vanishing from « À faire » (the driver had to change filter).
@@ -52,6 +61,17 @@ const advance = async d => {
       statusFilter.value = follow // the watcher reloads
     else
       await loadDeliveries(deliveryStore.pagination.current_page)
+  }
+  catch (e) { message.value = { type: 'error', text: e?.data?.message || t('deliveries.failedToChangeStatus') } }
+  finally { busy.value = null }
+}
+
+const undoDelivered = async id => {
+  busy.value = id
+  try {
+    await deliveryStore.undoDelivered(id)
+    message.value = { type: 'info', text: t('deliveries.deliveredUndone') }
+    await loadDeliveries(deliveryStore.pagination.current_page)
   }
   catch (e) { message.value = { type: 'error', text: e?.data?.message || t('deliveries.failedToChangeStatus') } }
   finally { busy.value = null }
@@ -97,7 +117,46 @@ watch(statusFilter, () => loadDeliveries(1))
       @click:close="message = null"
     >
       {{ message.text }}
+      <template
+        v-if="message.undo"
+        #append
+      >
+        <VBtn
+          size="small"
+          variant="text"
+          :loading="busy === message.undo"
+          data-test="undo-delivered"
+          @click="undoDelivered(message.undo)"
+        >
+          {{ t('deliveries.undoDelivered') }}
+        </VBtn>
+      </template>
     </VAlert>
+    <AppDialog
+      :model-value="!!toConfirm"
+      :title="t('deliveries.confirmDeliveredTitle')"
+      :max-width="420"
+      @update:model-value="v => { if (!v) toConfirm = null }"
+    >
+      {{ toConfirm ? t('deliveries.confirmDelivered', { reference: toConfirm.reference }) : '' }}
+      <template #actions>
+        <VBtn
+          variant="tonal"
+          color="secondary"
+          @click="toConfirm = null"
+        >
+          {{ t('common.cancel') }}
+        </VBtn>
+        <VBtn
+          color="success"
+          prepend-icon="tabler-check"
+          data-test="confirm-delivered"
+          @click="advance(toConfirm)"
+        >
+          {{ t('deliveries.markDelivered') }}
+        </VBtn>
+      </template>
+    </AppDialog>
 
     <VProgressLinear
       v-if="isLoading"

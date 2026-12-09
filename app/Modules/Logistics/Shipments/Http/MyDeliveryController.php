@@ -58,4 +58,16 @@ class MyDeliveryController
             'shipment' => $shipment,
         ]);
     }
+
+    /** ADR-962.4 (B5) — take back a « delivered » mark made by mistake (assigned driver, short window) */
+    public function undoDelivered(Request $request, int $id): JsonResponse
+    {
+        try {
+            $shipment = ChangeShipmentStatus::undoDelivered($request->attributes->get('company'), $id, $request->user()->id);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => __('shipments.undo_window_over')], 422);
+        }
+
+        return response()->json(['message' => 'Delivery taken back.', 'shipment' => $shipment]);
+    }
 }

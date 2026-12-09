@@ -50,6 +50,18 @@ export const useDeliveryStore = defineStore('delivery', {
       return data.shipment
     },
 
+    // ADR-962.4 (B5) — take back a « delivered » mark made by mistake (server window : a few minutes)
+    async undoDelivered(id) {
+      const data = await $api(`/my-deliveries/${id}/undo-delivered`, { method: 'POST' })
+
+      this._currentDelivery = data.shipment
+      const index = this._deliveries.findIndex(s => s.id === id)
+      if (index !== -1)
+        this._deliveries[index] = data.shipment
+
+      return data.shipment
+    },
+
     async updateStatus(id, status) {
       const data = await $api(`/my-deliveries/${id}/status`, {
         method: 'PUT',

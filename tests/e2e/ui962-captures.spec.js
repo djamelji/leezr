@@ -21,7 +21,7 @@ const SCREENS = {
     ['C-008', '/company/documents'], ['C-051', '/company/workforce/payroll'], ['C-052', '/company/workforce/onboarding'],
     ['C-054', '/company/settings'], ['C-021', '/company/modules'], ['C-003', '/company/billing'],
   ],
-  driver: [['E-007', '/home'], ['E-001', '/company/my-space'], ['E-002', '/company/my-deliveries']],
+  driver: [['E-007', '/home'], ['E-001', '/company/my-space'], ['E-002', '/company/my-deliveries'], ['B6-settings', '/company/settings'], ['H0-time', '/company/workforce/time']],
   platform: [['P-023', '/platform/jobdomains/1'], ['P-016', '/platform/modules/workforce'], ['P-025', '/platform/markets/FR'], ['P-005', '/platform/billing'], ['P-030', '/platform/settings']], // + every sidebar entry
   public: [['X-019', '/register'], ['X-004', '/login']],
 }

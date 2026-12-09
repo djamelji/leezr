@@ -50,12 +50,9 @@ const capabilities = computed(() => [
 ])
 
 const industries = computed(() => [
+  // ADR-962.4 (B3) — only the trades Leezr actually serves today (one per published job domain)
   { icon: 'tabler-truck-delivery', label: t('landing.deliveryLogistics') },
-  { icon: 'tabler-scissors', label: t('landing.beautyWellness') },
-  { icon: 'tabler-shopping-bag', label: t('landing.retailCommerce') },
-  { icon: 'tabler-heart-handshake', label: t('landing.associations') },
   { icon: 'tabler-tools', label: t('landing.serviceCompanies') },
-  { icon: 'tabler-building-store', label: t('landing.growingSMEs') },
 ])
 
 const reasons = computed(() => [
@@ -108,7 +105,7 @@ const reasons = computed(() => [
               color="primary"
               to="/dashboard"
             >
-              {{ t('Dashboard') }}
+              {{ t('landing.goToDashboard') }}
             </VBtn>
           </template>
           <template v-else>
@@ -347,9 +344,8 @@ const reasons = computed(() => [
             :to="auth.isLoggedIn ? '/dashboard' : '/login'"
             class="text-primary text-decoration-none"
           >
-            {{ auth.isLoggedIn ? t('Dashboard') : t('landing.signIn') }}
+            {{ auth.isLoggedIn ? t('landing.goToDashboard') : t('landing.signIn') }}
           </RouterLink>
-          <span>{{ t('landing.privacy') }}</span>
         </div>
       </VContainer>
     </footer>

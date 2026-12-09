@@ -574,6 +574,8 @@ Route::middleware('company.access:use-module,logistics_shipments')->group(functi
         ->middleware('company.access:use-permission,shipments.view_own');
     Route::put('/my-deliveries/{id}/status', [MyDeliveryController::class, 'updateStatus'])
         ->middleware(['company.access:use-permission,shipments.view_own', 'company.access:use-permission,shipments.manage_status']);
+    Route::post('/my-deliveries/{id}/undo-delivered', [MyDeliveryController::class, 'undoDelivered']) // ADR-962.4 (B5)
+        ->middleware(['company.access:use-permission,shipments.view_own', 'company.access:use-permission,shipments.manage_status']);
 });
 
 // ── Support Tickets ─────────────────────────────────────────

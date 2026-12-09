@@ -31,7 +31,11 @@ const sending = ref(false)
 let token = null
 
 onMounted(async () => {
-  token = new URLSearchParams(window.location.hash.slice(1)).get('t')
+  // ADR-962.4 (B4) — the token leaves the address bar (not shared, not in history) but stays in THIS tab's session :
+  // reloading the page no longer turns a valid link into « invalid link ». Forgotten after the application is sent.
+  token = new URLSearchParams(window.location.hash.slice(1)).get('t') || sessionStorage.getItem('leezr.referral.t')
+  if (token)
+    sessionStorage.setItem('leezr.referral.t', token)
   history.replaceState(null, '', window.location.pathname)
   if (!token) {
     state.value = 'invalid'
@@ -45,7 +49,10 @@ onMounted(async () => {
       form.value = { ...form.value, ...Object.fromEntries(Object.entries(view.value.prefill).map(([k, v]) => [k, v || ''])) }
     state.value = 'ready'
   }
-  catch { state.value = 'invalid' }
+  catch {
+    sessionStorage.removeItem('leezr.referral.t')
+    state.value = 'invalid'
+  }
 })
 
 const submit = async () => {
@@ -56,6 +63,7 @@ const submit = async () => {
     if (!body.website)
       delete body.website
     await api('/apply', { method: 'POST', body })
+    sessionStorage.removeItem('leezr.referral.t')
     state.value = 'done'
   }
   catch (e) {
