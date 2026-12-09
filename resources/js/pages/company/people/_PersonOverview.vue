@@ -32,7 +32,8 @@ const pendingAmendments = ref([])
 const loadExtras = async id => {
   policy.value = null
   pendingAmendments.value = []
-  if (!id) return
+  // ADR-962.14 — both reads need the HR view of THIS person (right + perimeter) : no call, no « permission required » toast
+  if (!id || !store.can.view_hr) return
 
   const [p, a] = await Promise.all([
     $api(`/workforce/employees/${id}/time-policy`).catch(() => null),
@@ -373,9 +374,11 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
                 />
               </template>
             </VListItem>
+            <!-- ADR-962.14 (C-024 P1) — clickable only when the Access section exists (was : a click that did nothing) -->
             <VListItem
               data-test="person-overview-access"
-              @click="has('access') ? emit('go', 'access') : null"
+              :link="has('access')"
+              v-on="has('access') ? { click: () => emit('go', 'access') } : {}"
             >
               <template #prepend>
                 <VAvatar

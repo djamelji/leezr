@@ -74,7 +74,8 @@ const fTeam = ref(null)      // département / équipe
 const fSite = ref(null)      // lieu de travail (site)
 const fStatus = ref(null)    // statut shift
 const fActivity = ref(null)  // type d'activité (grille)
-const fSearch = ref('')      // recherche texte
+// ADR-962.14 (C-024 P1) — « Voir tout » from a person file opens the planning searched on that person
+const fSearch = ref(typeof useRoute().query.search === 'string' ? useRoute().query.search : '')      // recherche texte
 const fEmployee = ref(null)  // collaborateur ciblé (agenda/jour)
 
 const sharedFilters = computed(() => ({

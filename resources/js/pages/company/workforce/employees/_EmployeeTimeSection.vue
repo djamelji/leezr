@@ -37,7 +37,7 @@ onMounted(async () => {
         </VListItem>
       </VList>
       <div v-else class="text-center text-disabled py-4">{{ t('employeeFile.noTime30') }}</div>
-      <VBtn class="mt-3" variant="text" size="small" append-icon="tabler-arrow-right" @click="router.push('/company/workforce/time')">{{ t('employeeFile.seeAll') }}</VBtn>
+      <VBtn class="mt-3" variant="text" size="small" data-test="person-seeall-time" append-icon="tabler-arrow-right" @click="router.push({ name: 'company-workforce-time', params: { tab: 'entries' }, query: { employee: employeeId } })">{{ t('employeeFile.seeAll') }}</VBtn>
     </template>
   </div>
 </template>

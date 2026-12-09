@@ -317,7 +317,7 @@ const menuActions = computed(() => [
     ? { id: 'link-account', label: t('people.hrLink.linkTitle'), icon: 'tabler-link', handler: () => openHrLink('link') } : null,
   store.can.view_history && has('history')
     ? { id: 'history', label: t('people.tabs.history'), icon: 'tabler-history', handler: () => openSection('overview', 'history') } : null,
-  store.can.suspend_access && store.account.state !== 'suspended'
+  store.can.suspend_access && has('access') && store.account.state !== 'suspended' // ADR-962.14 : the action opens the Access section — offered only when it exists
     ? { id: 'suspend', label: t('people.actions.suspend'), icon: 'tabler-lock', danger: true, divider: true, handler: () => { accessIntent.value = 'suspend'; openSection('access') } } : null,
 
   // ADR-940 : the actions follow the dated situation AND the permission (computed by the server)
@@ -426,13 +426,12 @@ watch(() => route.params.tab || route.query.tab, tab => {
 })
 
 
-// Historique en libellés métier (ADR-778) ; un code inconnu reste lisible (« shift.updated » → « Shift updated »).
+// Historique en libellés métier (ADR-778) ; ADR-962.14 : un code sans libellé dit « Modification enregistrée »
+// (était : le code technique mis en forme, « Shift updated »).
 const historyLabel = action => {
   const key = `people.history.${String(action).replace(/\./g, '__')}`
-  if (te(key)) return t(key)
-  const words = String(action).replace(/[._]/g, ' ')
 
-  return words.charAt(0).toUpperCase() + words.slice(1)
+  return te(key) ? t(key) : t('people.history.unknown')
 }
 
 const historyOpened = ref([])
@@ -946,6 +945,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   <EmployeeProfile
                     v-if="employee"
                     :employee="employee"
+                    :can-edit="!!store.can.edit_hr"
                     :with-identity="!(store.membershipId && store.can.view_access)"
                     :edit-signal="editSignal"
                     @updated="reload().then(() => toast(t('employees.updated'), 'success'))"
@@ -1153,6 +1153,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   v-if="employee"
                   :key="`glance-tm-${employee.id}`"
                   :employee="employee"
+                  :can-edit="!!store.can.edit_hr"
                   :person-ref="personRef"
                   @edit-employment="editPerson"
                 />
@@ -1171,6 +1172,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   <EmployeePlanningSection
                     :employee-id="store.employeeId"
                     :can-manage="can('workforce.planning_manage')"
+                    :employee-name="store.identity.display_name"
                   />
                 </section>
                 <VDivider

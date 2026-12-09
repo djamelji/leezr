@@ -10,6 +10,7 @@ import { useAppToast } from '@/composables/useAppToast'
 const props = defineProps({
   employeeId: { type: [String, Number], required: true },
   canManage: { type: Boolean, default: false },
+  employeeName: { type: String, default: '' },
 })
 const { t } = useI18n()
 const router = useRouter()
@@ -111,7 +112,7 @@ const submit = async () => {
         </VListItem>
       </VList>
       <div v-else class="text-center text-disabled py-4">{{ t('employeeFile.noUpcomingShift') }}</div>
-      <VBtn class="mt-3" variant="text" size="small" append-icon="tabler-arrow-right" @click="router.push('/company/workforce/planning')">{{ t('employeeFile.seeAll') }}</VBtn>
+      <VBtn class="mt-3" variant="text" size="small" data-test="person-seeall-planning" append-icon="tabler-arrow-right" @click="router.push({ path: '/company/workforce/planning', query: employeeName ? { search: employeeName } : {} })">{{ t('employeeFile.seeAll') }}</VBtn>
     </template>
 
     <!-- Dialog : programmer un créneau pour ce collaborateur -->

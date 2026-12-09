@@ -5304,7 +5304,12 @@
       "time_entry__updated": "Time entry corrected",
       "shift__created": "Shift created",
       "shift__updated": "Shift updated",
-      "shift__cancelled": "Shift cancelled"
+      "shift__cancelled": "Shift cancelled",
+      "member__invitation_delivered": "Invitation delivered",
+      "member__password_set": "Password set",
+      "employee__number_assigned": "Employee number assigned",
+      "auth__register": "Account created",
+      "unknown": "Change recorded"
     },
     "historyBy": {
       "user": "by a user",
@@ -10681,7 +10686,8 @@
       "confirm": "Save the adjustment",
       "done": "Balance adjusted"
     },
-    "absenceButton": "Absence"
+    "absenceButton": "Absence",
+    "filterOnePerson": "One person"
   },
   "dsn": {
     "title": "DSN - Social Declarations",
@@ -15338,7 +15344,7 @@
       "work_model": "inherited from the contract regime"
     },
     "countsHours": "Hourly regime: counted in hours.",
-    "policyToReview": "Setting to review: the market does not allow the chosen configuration.",
+    "policyToReview": "Time setting to review: the regulations of the company's country do not allow this choice.",
     "amendments": "Pending amendments"
   },
   "myToday": {
@@ -16291,7 +16297,7 @@
       "days_eligibility_unverifiable": "Days package declared in the contract, but its eligibility is not established by the country's regulation: the work model is kept, nothing is counted in hours, and payroll and planning publication are refused until Leezr publishes this referential.",
       "acts_only_for_salaried": "Services only is for independents: a salaried person keeps a time tracking, punching applies."
     },
-    "schemaPending": "Upgrade pending: declared hours, regime policies and workload reviews will be available after the C2.3 migration.",
+    "schemaPending": "This part of time tracking (hours declaration, rule per regime, workload follow-up) is not available for your company yet.",
     "rights": {
       "declare_for": "Declare for this person",
       "approve": "Approve",

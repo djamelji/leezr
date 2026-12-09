@@ -74,6 +74,16 @@ const leaveTypeItems = computed(() =>
 // ══════════════════════════════════════════════════════════════
 const search = ref('')
 const statusFilter = ref(null)
+// ADR-962.14 (C-024 P1) — « Voir tout » from a person file keeps the person (?employee=), removable chip
+const employeeFilter = ref(Number(useRoute().query.employee) || null)
+const employeeFilterName = ref('')
+watch(employeeFilter, async id => {
+  employeeFilterName.value = ''
+  if (!id) return
+  // the person file read checks the perimeter ; the name never travels in the address
+  try { employeeFilterName.value = (await $api(`/company/people/employee-${id}`))?.identity?.display_name || '' }
+  catch { /* the chip keeps its neutral label */ }
+}, { immediate: true })
 const options = ref({ page: 1, itemsPerPage: 15, sortBy: [{ key: 'date_from', order: 'desc' }] })
 const loading = ref(false)
 
@@ -99,6 +109,7 @@ const fetchData = async () => {
   try {
     await store.fetchLeaveRequests({
       status: statusFilter.value || undefined,
+      employeeId: employeeFilter.value || undefined,
       perPage: options.value.itemsPerPage,
       page: options.value.page,
     })
@@ -107,7 +118,7 @@ const fetchData = async () => {
   }
 }
 
-watchDebounced([search, statusFilter], () => {
+watchDebounced([search, statusFilter, employeeFilter], () => {
   options.value.page = 1
   fetchData()
 }, { debounce: 300 })
@@ -817,6 +828,23 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                   clearable
                   density="compact"
                 />
+              </VCol>
+              <VCol
+                v-if="employeeFilter"
+                cols="12"
+                md="auto"
+                class="d-flex align-center"
+              >
+                <VChip
+                  closable
+                  color="primary"
+                  variant="tonal"
+                  prepend-icon="tabler-user"
+                  data-test="leave-employee-filter"
+                  @click:close="employeeFilter = null"
+                >
+                  {{ employeeFilterName || $t('leaves.filterOnePerson') }}
+                </VChip>
               </VCol>
             </VRow>
           </VCardText>

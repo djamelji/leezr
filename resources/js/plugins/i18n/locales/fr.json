@@ -5304,7 +5304,12 @@
       "time_entry__updated": "Pointage corrigé",
       "shift__created": "Créneau créé",
       "shift__updated": "Créneau modifié",
-      "shift__cancelled": "Créneau annulé"
+      "shift__cancelled": "Créneau annulé",
+      "member__invitation_delivered": "Invitation remise",
+      "member__password_set": "Mot de passe défini",
+      "employee__number_assigned": "Matricule attribué",
+      "auth__register": "Compte créé",
+      "unknown": "Modification enregistrée"
     },
     "historyBy": {
       "user": "par un utilisateur",
@@ -10685,7 +10690,8 @@
       "confirm": "Enregistrer l’ajustement",
       "done": "Solde ajusté"
     },
-    "absenceButton": "Absence"
+    "absenceButton": "Absence",
+    "filterOnePerson": "Une personne"
   },
   "dsn": {
     "title": "DSN — Déclarations sociales",
@@ -10992,7 +10998,7 @@
     "chooseTemplate": "Modèle de contrat",
     "preview": "Aperçu",
     "previewBadge": "Aperçu — document non émis, non signé",
-    "notValidated": "Modèle non validé juridiquement — vérifiez le contenu avant génération.",
+    "notValidated": "Ce modèle n'a pas encore été vérifié juridiquement : relisez le contrat avant de le générer.",
     "generate": "Générer",
     "generated": "Contrat généré et archivé dans le dossier.",
     "missing": "Variables manquantes : {vars}",
@@ -15359,7 +15365,7 @@
       "work_model": "hérité du régime du contrat"
     },
     "countsHours": "Régime horaire : décompte en heures.",
-    "policyToReview": "Réglage à revoir : le marché n'autorise pas la configuration choisie.",
+    "policyToReview": "Réglage du temps à revoir : la réglementation du pays de l'entreprise n'autorise pas ce choix.",
     "amendments": "Avenants en cours"
   },
   "myToday": {
@@ -16142,7 +16148,7 @@
     "coefficient": "coef. {c}",
     "classificationEmpty": "non renseignée",
     "noConvention": "Aucune convention",
-    "conventionRules": "{v} règle(s) validée(s) · {n} à valider",
+    "conventionRules": "{v} règle(s) applicable(s) · {n} en cours de vérification",
     "neverFromTrade": "jamais déduite du métier de l'entreprise",
     "noAccount": "sans compte",
     "noRegulatoryEffect": "sans effet réglementaire",
@@ -16171,7 +16177,7 @@
   "c21": {
     "marketLevel": "catégorie légale du pays",
     "choose": "Choisir…",
-    "reference": "Catégorie normalisée",
+    "reference": "Catégorie de référence",
     "referenceField": "Catégorie normalisée (ce que visent les dispositions conventionnelles)",
     "referenceHint": "Le libellé libre est conservé ; la catégorie normalisée, confirmée par la RH, sert à appliquer les dispositions par population.",
     "ref": {
@@ -16245,7 +16251,7 @@
       "salary_minimum": "Salaire minimum conventionnel",
       "notice_period": "Préavis"
     },
-    "rulesNote": "Une disposition ne s'applique qu'à la population qu'elle vise, et seulement une fois validée par le relecteur juridique. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste.",
+    "rulesNote": "Seules les règles de la convention qui concernent cette personne s'appliquent, et seulement une fois vérifiées juridiquement. Rien n'est déduit du métier de l'entreprise ni de l'intitulé du poste.",
     "activity": "activité : {a}",
     "reasonLabel": "motif : {r}",
     "exceptionReason": "Motif de cette convention propre au contrat",
@@ -16296,7 +16302,7 @@
       "company": "politique de l'entreprise",
       "builtin": "réglage par défaut"
     },
-    "originLine": "Politique « {policy} » — {origin}",
+    "originLine": "Règle « {policy} » — {origin}",
     "regime": "contrat {regime}",
     "builtin": "pointage (par défaut)",
     "workModel": {
@@ -16312,7 +16318,7 @@
       "days_eligibility_unverifiable": "Forfait jours déclaré au contrat, mais son éligibilité n'est pas établie par la réglementation du pays : le régime est conservé, rien n'est décompté en heures, et la paie comme la publication du planning sont refusées tant que Leezr n'a pas publié ce référentiel.",
       "acts_only_for_salaried": "Prestations seules réservées aux indépendants : un salarié garde un suivi du temps, le pointage s'applique."
     },
-    "schemaPending": "Mise à niveau en attente : déclaration des heures, politique par régime et suivi de charge seront disponibles après la migration C2.3.",
+    "schemaPending": "Cette partie du suivi du temps (déclaration des heures, règle par régime, suivi de la charge) n'est pas encore disponible pour votre entreprise.",
     "rights": {
       "declare_for": "Déclarer pour cette personne",
       "approve": "Approuver",
@@ -16520,7 +16526,7 @@
     "contestHint": "Expliquez pourquoi la décision ne correspond pas à ce que vous avez réalisé.",
     "contested": "Contestation envoyée",
     "myTodayActs": "Vous déclarez vos prestations (pas de pointage).",
-    "statusToConfirmHint": "Le contrat ne correspond pas au statut déclaré : ni paie, ni congés, ni export tant que le statut n'est pas confirmé (fiche › Temps & absences › Prestations).",
+    "statusToConfirmHint": "Le contrat ne correspond pas au statut déclaré : ni paie, ni congés, ni export tant que le statut n'est pas confirmé (fiche › Temps & absences › Pointage › Statut, rémunération et prestations).",
     "confirmIncoherence": "Je confirme ce statut malgré le type de contrat (motif obligatoire, enregistré)"
   },
   "functions": {
@@ -16551,7 +16557,7 @@
     "permanentLabel": "Fonction permanente",
     "allowanceLabel": "Prime liée (facultatif, montant mensuel)",
     "amendment": "Avenant qui la formalise (facultatif)",
-    "noAmendment": "Aucun (affectation opérationnelle)",
+    "noAmendment": "Aucun (simple affectation)",
     "added": "Fonction ajoutée",
     "done": {
       "suspend": "Fonction suspendue",

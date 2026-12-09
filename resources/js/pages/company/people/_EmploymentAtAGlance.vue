@@ -10,6 +10,7 @@ import { displayLocale } from '@/utils/datetime'
 const props = defineProps({
   employee: { type: Object, required: true },
   personRef: { type: String, required: true },
+  canEdit: { type: Boolean, default: false }, // ADR-962.14 — server `edit_hr` (right AND perimeter)
 })
 const emit = defineEmits(['edit-employment'])
 const { t, locale } = useI18n()
@@ -23,7 +24,7 @@ const policy = ref(null)
 onMounted(async () => {
   const id = props.employee.id
   const [c, p] = await Promise.all([
-    can('workforce.contracts') || can('workforce.view') ? $api(`/workforce/employees/${id}/amendments`).catch(() => null) : null,
+    can('workforce.view') ? $api(`/workforce/employees/${id}/amendments`).catch(() => null) : null,
     $api(`/workforce/employees/${id}/time-policy`).catch(() => null),
   ])
   contract.value = c?.situation || null
@@ -63,7 +64,7 @@ const originLabel = computed(() => {
           {{ employee.department?.name || '—' }} · {{ t('glance.since', { date: day(employee.hire_date) }) }}
         </div>
         <VBtn
-          v-if="can('workforce.manage')"
+          v-if="canEdit"
           size="x-small"
           variant="text"
           class="px-0 mt-1"

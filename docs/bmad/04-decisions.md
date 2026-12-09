@@ -32701,3 +32701,14 @@ Each anomaly carries its reason, the references involved and what to check. Show
   3. `workforce.time_manage` is company-wide for time entries / timesheets, but `declareFor` (day declarations, acts) bounds the same holder to the employee perimeter — align one way or the other (no gap : the stricter one applies).
   4. `operations/{id}/redo` replays the stored intent with a `null` scope : if the user's perimeter shrank since the operation, the redo is not re-bounded.
 - **Production note** : the gaps exist in production code ; promoting the fix (main / PROD) is the owner's decision.
+
+### ADR-962.14 — C-024 person file, step P1 : safe corrections (2026-12-09)
+
+- **Context** : target architecture `docs/bmad/ui-audit-962/08-fiche-personne-cible.md` (reviewed, P1 GO) ; findings 8, 11, 12, 16 of the inventory `07-fiche-personne-inventaire.md`.
+- **Decision** :
+  - « Voir tout » keeps the person : Temps › Présences `?employee=`, Absences `?employee=` (new removable chip « person », name read through the perimeter-checked person file, never in the address), Documents `?employee=`, Planning searched on the person.
+  - Employment edit buttons of the person file follow the server capability `edit_hr` (right AND perimeter) instead of `workforce.manage` alone ; the legacy page keeps its old rule.
+  - No dead click : the overview « Accès » row is a link only when the Access section exists ; « Suspendre l'accès » is offered only when that section exists.
+  - No call without the right : the overview no longer reads time policy and amendments without `view_hr` (a dispatcher saw a red « Permission required: workforce.view »).
+  - Vocabulary : « migration C2.3 », « le marché n'autorise pas », « relecteur juridique », « Catégorie normalisée », wrong path in the status hint rewritten ; history never shows a technical code (« Modification enregistrée »), 4 missing labels added.
+- **Measured** : `tests/e2e/ui962-c024-p1.spec.js` desktop + phone (owner : time / leave / documents links keep employee 1237) ; 0 forbidden call on the file for a dispatcher (was 2).

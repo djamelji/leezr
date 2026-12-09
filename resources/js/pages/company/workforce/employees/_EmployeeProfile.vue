@@ -10,6 +10,9 @@ const props = defineProps({
   // ADR-818 (chantier B) : dans la fiche personne, l'identité a son propre formulaire (section Identité) ;
   // ne pas la redemander ici (un sujet = un formulaire). Hors fiche, comportement inchangé.
   withIdentity: { type: Boolean, default: true },
+  // ADR-962.14 (C-024 P1) — in the person file the server capability `edit_hr` (right AND perimeter) decides ;
+  // null = legacy page, the right alone as before
+  canEdit: { type: Boolean, default: null },
 })
 
 // Load departments/roles/employees for edit dropdowns
@@ -20,7 +23,7 @@ onMounted(() => {
 })
 
 const { can } = useCan()
-const canManage = computed(() => can('workforce.manage'))
+const canManage = computed(() => props.canEdit ?? can('workforce.manage'))
 
 const emit = defineEmits(['updated'])
 
