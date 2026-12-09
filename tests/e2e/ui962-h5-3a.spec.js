@@ -27,6 +27,8 @@ test.afterAll(() => {
 })
 
 const shot = (page, name) => page.screenshot({ path: `docs/bmad/ui962-h5/${name}.png`, fullPage: false })
+// same-origin fetch from the SPA (Sanctum stateful session), exactly as the app calls the API
+const status = (page, url) => page.evaluate(u => fetch(u, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'include' }).then(r => r.status), url)
 const forbidden = page => {
   const hits = []
   page.on('response', r => { if (r.status() === 403 && r.url().includes('/api/platform/')) hits.push(r.url()) })
@@ -80,4 +82,19 @@ test('super admin : the actions are still there', async ({ page }) => {
   await page.goto('/platform/companies/1/billing', { waitUntil: 'load' })
   await page.waitForLoadState('networkidle')
   await expect(page.getByRole('button', { name: /Ajouter|Add/ }).first()).toBeVisible({ timeout: 20000 })
+})
+
+test('view_billing only : direct API reads of manage_billing data refused, deep links show no forbidden screen', async ({ page }) => {
+  test.setTimeout(150000)
+  await loginPlatform(page, 'recette-h53-billing@leezr.test', FIXTURE_PASSWORD)
+  await page.goto('/platform/billing/overview', { waitUntil: 'load' })
+  for (const url of ['/api/platform/billing/dead-letters', '/api/platform/billing/coupons', '/api/platform/billing/billing-policy', '/api/platform/billing/payment-modules', '/api/platform/billing/audit-export?start_date=2026-01-01&end_date=2026-12-31'])
+    expect(await status(page, url), url).toBe(403)
+  expect(await status(page, '/api/platform/billing/invoices')).toBe(200)
+  for (const path of ['/platform/billing/coupons', '/platform/billing/tariff-review', '/platform/settings/billing']) {
+    await page.goto(path, { waitUntil: 'load' })
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('button', { name: /nouveau coupon|créer|enregistrer|confirmer le prix|new coupon|save/i })).toHaveCount(0)
+  }
+  await shot(page, 'h53a-3-deep-link-settings-billing-only')
 })
