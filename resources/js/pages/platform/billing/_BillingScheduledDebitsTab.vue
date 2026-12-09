@@ -5,7 +5,14 @@ import { formatMoney } from '@/utils/money'
 import { formatDate } from '@/utils/datetime'
 import { $platformApi } from '@/utils/platformApi'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+// ADR-962.47 — never the raw translation key when a status has no label
+const scheduledStatus = status => {
+  const key = `platformBilling.scheduledDebits.status${String(status).charAt(0).toUpperCase() + String(status).slice(1)}`
+
+  return te(key) ? t(key) : String(status).replace(/_/g, ' ')
+}
 const { toast } = useAppToast()
 
 const isLoading = ref(true)
@@ -219,7 +226,7 @@ onMounted(() => load())
             :status="item.status"
             domain="scheduledDebit"
           >
-            {{ t(`platformBilling.scheduledDebits.status${item.status.charAt(0).toUpperCase() + item.status.slice(1)}`) }}
+            {{ scheduledStatus(item.status) }}
           </StatusChip>
         </template>
 

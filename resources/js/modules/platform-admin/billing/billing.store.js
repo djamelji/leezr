@@ -11,7 +11,7 @@ import { usePlatformBillingMetricsStore } from './billing-metrics.store'
  * New code can import sub-stores directly for better tree-shaking.
  *
  * Sub-stores:
- *   - billing-subscriptions: providers, config, policies, subscriptions, payment modules/rules
+ *   - billing-subscriptions: policies, subscriptions, payment modules/rules
  *   - billing-invoices: invoice detail, mutations, read-only data (invoices, payments, etc.)
  *   - billing-financial: ledger, trial balance, periods, timeline, snapshots, drift
  *   - billing-metrics: widgets, metrics, recovery status
@@ -30,9 +30,6 @@ export const usePlatformPaymentsStore = defineStore('platformPayments', () => {
     ...storeToRefs(met),
 
     // ── Actions — subscriptions ──
-    fetchProviders: sub.fetchProviders,
-    fetchConfig: sub.fetchConfig,
-    updateConfig: sub.updateConfig,
     fetchPolicies: sub.fetchPolicies,
     updatePolicies: sub.updatePolicies,
     fetchSubscriptions: sub.fetchSubscriptions,

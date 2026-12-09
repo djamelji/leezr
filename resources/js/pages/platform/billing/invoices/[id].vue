@@ -1,4 +1,5 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 import BrandLogo from '@/components/BrandLogo.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatMoney } from '@/utils/money'
@@ -6,7 +7,8 @@ import { formatDate, formatDateTime } from '@/utils/datetime'
 
 definePage({ meta: { layout: 'platform', platform: true, module: 'platform.billing', permission: 'view_billing', navActiveLink: 'platform-billing-tab' } })
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const route = useRoute()
 const router = useRouter()
 const store = usePlatformPaymentsStore()
@@ -662,7 +664,7 @@ const printInvoice = () => {
                         :color="cn.status === 'applied' ? 'success' : 'warning'"
                         size="small"
                       >
-                        {{ cn.status }}
+                        {{ bl('creditNoteStatus', cn.status) }}
                       </VChip>
                     </td>
                     <td>{{ cn.reason || '—' }}</td>
@@ -716,7 +718,7 @@ const printInvoice = () => {
                         size="x-small"
                         color="secondary"
                       >
-                        {{ e.entry_type }}
+                        {{ bl('entryType', e.entry_type) }}
                       </VChip>
                     </td>
                     <td>

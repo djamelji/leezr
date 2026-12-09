@@ -1,10 +1,12 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDate } from '@/utils/datetime'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const store = usePlatformPaymentsStore()
 const authStore = usePlatformAuthStore()
 const { toast } = useAppToast()
@@ -262,11 +264,27 @@ watch(companyId, val => {
                 size="small"
                 color="error"
               >
-                {{ item.type }}
+                {{ bl('anomaly', item.type) }}
               </VChip>
             </template>
             <template #item.details="{ item }">
-              <code class="text-caption">{{ JSON.stringify(item.details || {}) }}</code>
+              <VMenu location="start">
+                <template #activator="{ props: menuProps }">
+                  <VBtn
+                    v-bind="menuProps"
+                    size="x-small"
+                    variant="text"
+                    prepend-icon="tabler-code"
+                  >
+                    {{ t('platformBilling.labels.technicalDetails') }}
+                  </VBtn>
+                </template>
+                <VCard max-width="520">
+                  <VCardText>
+                    <pre class="text-caption" style="max-height: 300px; overflow: auto;">{{ JSON.stringify(item.details || {}, null, 2) }}</pre>
+                  </VCardText>
+                </VCard>
+              </VMenu>
             </template>
           </VDataTable>
         </template>
@@ -435,11 +453,27 @@ watch(companyId, val => {
                   :color="drift.severity === 'critical' ? 'error' : 'warning'"
                   size="small"
                 >
-                  {{ drift.severity }}
+                  {{ bl('severity', drift.severity) }}
                 </VChip>
               </td>
               <td>
-                <code class="text-caption">{{ JSON.stringify(drift.metadata || {}).slice(0, 120) }}</code>
+                <VMenu location="start">
+                <template #activator="{ props: menuProps }">
+                  <VBtn
+                    v-bind="menuProps"
+                    size="x-small"
+                    variant="text"
+                    prepend-icon="tabler-code"
+                  >
+                    {{ t('platformBilling.labels.technicalDetails') }}
+                  </VBtn>
+                </template>
+                <VCard max-width="520">
+                  <VCardText>
+                    <pre class="text-caption" style="max-height: 300px; overflow: auto;">{{ JSON.stringify(drift.metadata || {}, null, 2) }}</pre>
+                  </VCardText>
+                </VCard>
+              </VMenu>
               </td>
             </tr>
           </tbody>

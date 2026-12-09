@@ -1,9 +1,11 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { useAppToast } from '@/composables/useAppToast'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const store = usePlatformPaymentsStore()
 const { toast } = useAppToast()
 
@@ -406,8 +408,8 @@ const runPreview = async () => {
                 v-for="method in store.previewMethods"
                 :key="method.method_key"
               >
-                <td>{{ method.method_key }}</td>
-                <td>{{ method.provider_key }}</td>
+                <td>{{ bl('method', method.method_key) }}</td>
+                <td>{{ bl('provider', method.provider_key) }}</td>
                 <td>{{ method.priority }}</td>
                 <td>{{ method.specificity }}</td>
               </tr>

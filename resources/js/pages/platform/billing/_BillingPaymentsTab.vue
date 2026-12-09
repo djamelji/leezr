@@ -1,11 +1,13 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 import StatusChip from '@/core/components/StatusChip.vue'
 import EmptyState from '@/core/components/EmptyState.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatMoney } from '@/utils/money'
 import { formatDate } from '@/utils/datetime'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const store = usePlatformPaymentsStore()
 const { toast } = useAppToast()
 
@@ -141,7 +143,7 @@ watch(statusFilter, () => load(1))
         </template>
 
         <template #item.provider="{ item }">
-          {{ item.provider || '—' }}
+          {{ bl('provider', item.provider) }}
         </template>
 
         <template #item.method="{ item }">

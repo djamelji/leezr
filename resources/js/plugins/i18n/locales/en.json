@@ -965,7 +965,7 @@
       "stuckCheckoutDetail": "{count} stuck checkout(s)",
       "overdueConfirmationDetail": "{count} overdue confirmation(s)",
       "deadLetterDetail": "{count} dead letter(s)",
-      "heartbeatsExplain": "Heartbeats appear after billing cron tasks run for the first time (billing:renew, billing:process-dunning, etc.).",
+      "heartbeatsExplain": "Heartbeats appear once the automatic billing tasks (renewals, dunning, etc.) have run for the first time.",
       "lastCheckedAt": "Last checked: {time}",
       "viewDunning": "View dunning",
       "recoverCheckouts": "Recover",
@@ -1477,6 +1477,101 @@
         "title": "Configuration",
         "hint": "Coupons and billing settings, for authorised people only.",
         "plansLink": "Manage plans in the Catalogue"
+      }
+    },
+    "labels": {
+      "interval": {
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "annual": "Annual"
+      },
+      "provider": {
+        "stripe": "Stripe",
+        "internal": "Leezr (internal)",
+        "offline": "Offline",
+        "null": "None",
+        "manual": "Manual"
+      },
+      "entryType": {
+        "invoice_issued": "Invoice issued",
+        "payment_received": "Payment received",
+        "refund_issued": "Refund",
+        "writeoff": "Write-off",
+        "adjustment": "Adjustment"
+      },
+      "entityType": {
+        "invoice": "Invoice",
+        "payment": "Payment",
+        "credit_note": "Credit note",
+        "snapshot": "Snapshot",
+        "wallet_transaction": "Wallet movement"
+      },
+      "anomaly": {
+        "ar_ledger_vs_invoices_mismatch": "Receivables: ledger ≠ invoices",
+        "cash_ledger_vs_payments_mismatch": "Cash: ledger ≠ payments",
+        "invoice_not_paid": "Invoice not paid at the provider",
+        "invoice_open_without_balance": "Open invoice with nothing due",
+        "invoice_paid_with_balance": "Paid invoice with a remaining balance",
+        "missing_local_payment": "Payment missing in Leezr",
+        "missing_stripe_payment": "Payment missing at Stripe",
+        "payment_not_reconciled": "Payment not reconciled",
+        "refund_mismatch": "Refund mismatch",
+        "revenue_booked_without_vat_split": "Revenue booked without VAT split",
+        "status_mismatch": "Status differs between Leezr and the provider"
+      },
+      "severity": {
+        "critical": "Critical",
+        "error": "Error",
+        "warning": "Warning"
+      },
+      "job": {
+        "billing_check_dlq": "Failed events watch",
+        "billing_check_expiring_cards": "Expiring cards",
+        "billing_check_trial_expiring": "Trials ending",
+        "billing_collect_scheduled": "Scheduled collections",
+        "billing_expire_trials": "Trial expiry",
+        "billing_process_dunning": "Dunning",
+        "billing_reconcile": "Reconciliation",
+        "billing_recover_checkouts": "Checkout recovery",
+        "billing_recover_webhooks": "Provider notification recovery",
+        "billing_renew": "Renewals"
+      },
+      "jobStatus": {
+        "ok": "OK",
+        "alert": "Alert",
+        "dispatched": "Dispatched",
+        "failed": "Failed",
+        "error": "Error",
+        "running": "Running"
+      },
+      "creditNoteStatus": {
+        "draft": "Draft",
+        "issued": "Issued",
+        "applied": "Applied"
+      },
+      "invoiceStatus": {
+        "draft": "Draft",
+        "open": "Open",
+        "overdue": "Overdue",
+        "paid": "Paid",
+        "void": "Voided",
+        "uncollectible": "Uncollectible"
+      },
+      "company": "Company",
+      "technicalDetails": "Technical details",
+      "countDunning": "{n} overdue invoice(s)",
+      "countRecovery": "{n} technical incident(s): failed events, stuck checkouts, late confirmations — one payment may count twice",
+      "countApprovals": "{n} request(s) to approve",
+      "countGroup": "{n} waiting item(s) — invoices, incidents and requests counted separately",
+      "method": {
+        "card": "Card",
+        "sepa_debit": "SEPA direct debit",
+        "manual": "Manual payment",
+        "bank_transfer": "Bank transfer"
+      },
+      "walletTx": {
+        "credit": "Credit",
+        "debit": "Debit"
       }
     }
   },

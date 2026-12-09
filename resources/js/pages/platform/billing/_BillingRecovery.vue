@@ -1,4 +1,5 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 import EmptyState from '@/core/components/EmptyState.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatDate } from '@/utils/datetime'
@@ -6,7 +7,8 @@ import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 const emit = defineEmits(['switchTab'])
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const { toast } = useAppToast()
 const store = usePlatformPaymentsStore()
 
@@ -505,17 +507,17 @@ const deadLetterHeaders = computed(() => [
             >
               <template #prepend>
                 <VAvatar
-                  :color="hb.last_status === 'ok' ? 'success' : 'error'"
+                  :color="['ok', 'dispatched'].includes(hb.last_status) ? 'success' : (hb.last_status ? 'error' : 'info')"
                   variant="tonal"
                   size="40"
                   class="me-3"
                 >
-                  <VIcon :icon="hb.last_status === 'ok' ? 'tabler-circle-check' : 'tabler-circle-x'" />
+                  <VIcon :icon="['ok', 'dispatched'].includes(hb.last_status) ? 'tabler-circle-check' : (hb.last_status ? 'tabler-circle-x' : 'tabler-loader')" />
                 </VAvatar>
               </template>
 
               <VListItemTitle class="font-weight-medium">
-                {{ hb.job_key }}
+                {{ bl('job', hb.job_key) }}
               </VListItemTitle>
               <VListItemSubtitle>
                 {{ t('platformBilling.recovery.lastRun') }}: {{ formatDate(hb.last_finished_at) }}
@@ -523,10 +525,10 @@ const deadLetterHeaders = computed(() => [
 
               <template #append>
                 <VChip
-                  :color="hb.last_status === 'ok' ? 'success' : 'error'"
+                  :color="['ok', 'dispatched'].includes(hb.last_status) ? 'success' : (hb.last_status ? 'error' : 'info')"
                   size="small"
                 >
-                  {{ hb.last_status || 'unknown' }}
+                  {{ bl('jobStatus', hb.last_status || 'running') }}
                 </VChip>
               </template>
             </VListItem>

@@ -1,4 +1,5 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 /**
  * Platform billing — Anomalies & reconciliation (ADR-583/586). Read-only detection & investigation:
  * ledger↔documents reconciliation, anomalies (gaps, write-offs, VAT split, unreconciled payments),
@@ -7,7 +8,8 @@
 import { $api } from '@/utils/api'
 import { formatMoney } from '@/utils/money'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 
 const loading = ref(true)
 const recon = ref(null)
@@ -89,8 +91,8 @@ onMounted(load)
           </thead>
           <tbody>
             <tr v-for="(a, i) in recon.anomalies" :key="i" :data-test="`anomaly-${a.type}`">
-              <td><VChip size="x-small" :color="severityColor(a.severity)" variant="tonal">{{ a.severity }}</VChip></td>
-              <td><code>{{ a.type }}</code></td>
+              <td><VChip size="x-small" :color="severityColor(a.severity)" variant="tonal">{{ bl('severity', a.severity) }}</VChip></td>
+              <td :title="a.type">{{ bl('anomaly', a.type) }}</td>
               <td>{{ a.currency || '—' }}</td>
               <td class="text-end">{{ a.gap_cents != null ? money(a.gap_cents, a.currency) : (a.amount_cents != null ? money(a.amount_cents, a.currency) : (a.amount_due_cents != null ? money(a.amount_due_cents, a.currency) : '—')) }}</td>
               <td class="text-caption">

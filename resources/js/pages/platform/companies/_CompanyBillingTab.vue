@@ -8,6 +8,7 @@ import CompanyDeferredPaymentCard from './_CompanyDeferredPaymentCard.vue'
 import { usePlatformCompaniesStore } from '@/modules/platform-admin/companies/companies.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
+import { billingLabel } from '@/utils/billingLabels' // ADR-962.47
 
 const props = defineProps({
   billing: { type: Object, default: null },
@@ -19,7 +20,7 @@ const props = defineProps({
 // invoice actions = manage_billing (this tab opens with view_companies)
 const emit = defineEmits(['adjust-wallet', 'refresh'])
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const companiesStore = usePlatformCompaniesStore()
 const { toast } = useAppToast()
 
@@ -986,7 +987,7 @@ watch(() => props.billing, val => {
                 />
               </template>
               <VListItemTitle>
-                {{ pm.label || pm.method_key }}
+                {{ pm.label || billingLabel(t, te, 'method', pm.method_key) }}
                 <VChip
                   v-if="pm.is_default"
                   size="x-small"
@@ -1286,7 +1287,7 @@ watch(() => props.billing, val => {
               :color="walletTxColor(item.type)"
               size="x-small"
             >
-              {{ item.type }}
+              {{ billingLabel(t, te, 'walletTx', item.type) }}
             </VChip>
           </template>
           <template #item.amount="{ item }">

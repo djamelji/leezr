@@ -1,11 +1,13 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 import StatusChip from '@/core/components/StatusChip.vue'
 import EmptyState from '@/core/components/EmptyState.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatMoney } from '@/utils/money'
 import { formatDate } from '@/utils/datetime'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const store = usePlatformPaymentsStore()
 
 const isLoading = ref(true)
@@ -127,6 +129,7 @@ watch(searchQuery, () => {
 
 <template>
   <VAlert
+    v-if="!initialStatus"
     type="info"
     variant="tonal"
     density="compact"
@@ -217,12 +220,12 @@ watch(searchQuery, () => {
             variant="tonal"
             color="primary"
           >
-            {{ item.plan_key }}
+            {{ bl('plan', item.plan_key) }}
           </VChip>
         </template>
 
         <template #item.interval="{ item }">
-          {{ item.interval || '—' }}
+          {{ bl('interval', item.interval) }}
         </template>
 
         <template #item.status="{ item }">

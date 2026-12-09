@@ -91,6 +91,8 @@ const pendingCount = computed(() => {
     'approvals': r.pending_approvals || 0,
   }
 })
+// ADR-962.47 — each count says what it counts (distinct records ; one payment may appear as two technical incidents)
+const COUNT_LABEL = { 'dunning': 'platformBilling.labels.countDunning', 'recovery': 'platformBilling.labels.countRecovery', 'approvals': 'platformBilling.labels.countApprovals' }
 const groupCount = g => g.order.reduce((n, k) => n + (g.pages.some(p => p.tab === k) ? (pendingCount.value[k] || 0) : 0), 0)
 
 const groups = computed(() => GROUPS
@@ -147,6 +149,8 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
           variant="flat"
           class="ms-2"
           :data-testid="`billing-group-count-${g.key}`"
+          :title="t('platformBilling.labels.countGroup', { n: groupCount(g) })"
+          :aria-label="t('platformBilling.labels.countGroup', { n: groupCount(g) })"
         >
           {{ groupCount(g) }}
         </VChip>
@@ -186,6 +190,8 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
             variant="tonal"
             class="ms-2"
             :data-testid="`billing-page-count-${item.tab}`"
+            :title="t(COUNT_LABEL[item.tab], { n: pendingCount[item.tab] })"
+            :aria-label="t(COUNT_LABEL[item.tab], { n: pendingCount[item.tab] })"
           >
             {{ pendingCount[item.tab] }}
           </VChip>

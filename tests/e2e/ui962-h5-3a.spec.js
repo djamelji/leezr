@@ -177,3 +177,32 @@ test('super admin : billing rules in Configuration, old settings address redirec
   await expect(page.getByRole('tab', { name: /^Facturation$/ })).toHaveCount(0)
   expect(hits, hits.join('\n')).toEqual([])
 })
+
+// ── ADR-962.47 (H5.3a-c) — no raw technical value on the billing pages ; counts say what they count ──
+test('super admin : every billing page reads in words (no raw key, code or interval), approvals without the repeated banner', async ({ page }) => {
+  test.setTimeout(240000)
+  const hits = forbidden(page)
+  await loginPlatform(page)
+  const RAW = /platformBilling\.|billing:[a-z]|\b(invoice_issued|payment_received|refund_issued|wallet_transaction|credit_note|status_mismatch|missing_local_payment|missing_stripe_payment|monthly|yearly|unknown)\b/
+  const tabs = ['overview', 'dunning', 'recovery', 'approvals', 'tariff-review', 'invoices', 'payments', 'subscriptions', 'scheduled-debits', 'credit-notes', 'wallets', 'reconciliation', 'ledger', 'forensics', 'governance', 'settings', 'coupons']
+  const found = []
+  for (const tab of tabs) {
+    await page.goto(`/platform/billing/${tab}`, { waitUntil: 'load' })
+    await page.waitForLoadState('networkidle')
+    const text = await page.locator('.layout-page-content, main').first().innerText()
+    const m = text.match(new RegExp(`.{0,40}(${RAW.source}).{0,40}`))
+    if (m)
+      found.push(`${tab}: ${m[0]}`)
+  }
+  expect(found, found.join('\n')).toEqual([])
+  await page.goto('/platform/billing/approvals', { waitUntil: 'load' })
+  await page.waitForLoadState('networkidle')
+  await expect(page.locator('.v-window-item--active .v-alert')).toHaveCount(0)
+  const chip = page.getByTestId('billing-page-count-recovery')
+  if (await chip.count())
+    await expect(chip).toHaveAttribute('title', /incident/)
+  await page.goto('/platform/billing/recovery', { waitUntil: 'load' })
+  await page.waitForLoadState('networkidle')
+  await shot(page, 'h53a-6-recovery-words')
+  expect(hits, hits.join('\n')).toEqual([])
+})

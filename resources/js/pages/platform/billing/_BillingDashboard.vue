@@ -1,11 +1,13 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 import AppMetricHelp from '@/components/app/AppMetricHelp.vue'
 import ApexChartRevenueTrend from '../../../../ui/presets/charts/apex-chart/ApexChartRevenueTrend.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatMoney } from '@/utils/money'
 import { $api } from '@/utils/api'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const route = useRoute()
 const router = useRouter()
 const store = usePlatformPaymentsStore()
@@ -269,7 +271,7 @@ const refreshLabel = computed(() => {
                   <td>{{ inv.number }}</td>
                   <td>
                     <VChip size="x-small" :color="inv.written_off ? 'warning' : 'default'" variant="tonal">
-                      {{ inv.status }}<template v-if="inv.written_off"> · {{ t('platformBilling.drilldown.writeOffTag') }}</template>
+                      {{ bl('invoiceStatus', inv.status) }}<template v-if="inv.written_off"> · {{ t('platformBilling.drilldown.writeOffTag') }}</template>
                     </VChip>
                   </td>
                   <td class="text-end">{{ formatMoney(inv.amount_due_cents, { currency: cur.currency }) }}</td>

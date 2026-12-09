@@ -1,4 +1,5 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 /**
  * ADR-594 — "Subscriptions to verify" (tariff review). Lists subscriptions whose contracted price is
  * not reliably verified (provisional/missing) and whose renewal is therefore held. An administrator
@@ -9,7 +10,8 @@ import { usePlatformPlansStore } from '@/modules/platform-admin/plans/plans.stor
 import { formatMoney } from '@/utils/money'
 import { useAppToast } from '@/composables/useAppToast'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const { toast } = useAppToast()
 const store = usePlatformPlansStore()
 
@@ -108,7 +110,7 @@ onMounted(load)
       <VTable v-else density="comfortable" data-test="tr-table">
         <thead>
           <tr>
-            <th>Company</th>
+            <th>{{ t('platformBilling.labels.company') }}</th>
             <th>{{ t('platformBilling.tariffReview.plan') }}</th>
             <th class="text-end">{{ t('platformBilling.tariffReview.contracted') }}</th>
             <th class="text-end">{{ t('platformBilling.tariffReview.public') }}</th>
@@ -121,7 +123,7 @@ onMounted(load)
         <tbody>
           <tr v-for="r in filtered" :key="r.subscription_id" :data-test="`tr-row-${r.subscription_id}`">
             <td>{{ r.company }}</td>
-            <td>{{ r.plan_key }} · {{ r.interval }}</td>
+            <td>{{ bl('plan', r.plan_key) }} · {{ bl('interval', r.interval) }}</td>
             <td class="text-end">{{ fmt(r.contracted_cents, r.currency) }}</td>
             <td class="text-end text-medium-emphasis">{{ fmt(r.public_cents, r.currency) }}</td>
             <td>
@@ -147,7 +149,7 @@ onMounted(load)
         </VCardItem>
         <VDivider />
         <VCardText>
-          <div class="mb-2 text-body-2 text-medium-emphasis">{{ target.company }} · {{ target.plan_key }} · {{ target.interval }}</div>
+          <div class="mb-2 text-body-2 text-medium-emphasis">{{ target.company }} · {{ bl('plan', target.plan_key) }} · {{ bl('interval', target.interval) }}</div>
           <div class="d-flex gap-4 mb-3">
             <div><div class="text-caption text-medium-emphasis">{{ t('platformBilling.tariffReview.contracted') }}</div><div class="text-h6">{{ fmt(target.contracted_cents, target.currency) }}</div></div>
             <div><div class="text-caption text-medium-emphasis">{{ t('platformBilling.tariffReview.public') }}</div><div class="text-h6 text-medium-emphasis">{{ fmt(target.public_cents, target.currency) }}</div></div>

@@ -991,6 +991,101 @@
         "hint": "القسائم وإعدادات الفوترة، للأشخاص المخوّلين فقط.",
         "plansLink": "إدارة الخطط في الكتالوج"
       }
+    },
+    "labels": {
+      "interval": {
+        "monthly": "شهري",
+        "yearly": "سنوي",
+        "annual": "سنوي"
+      },
+      "provider": {
+        "stripe": "Stripe",
+        "internal": "Leezr (داخلي)",
+        "offline": "خارج الإنترنت",
+        "null": "لا شيء",
+        "manual": "يدوي"
+      },
+      "entryType": {
+        "invoice_issued": "فاتورة صادرة",
+        "payment_received": "دفعة مستلمة",
+        "refund_issued": "استرداد",
+        "writeoff": "شطب",
+        "adjustment": "تسوية"
+      },
+      "entityType": {
+        "invoice": "فاتورة",
+        "payment": "دفعة",
+        "credit_note": "إشعار دائن",
+        "snapshot": "لقطة",
+        "wallet_transaction": "حركة المحفظة"
+      },
+      "anomaly": {
+        "ar_ledger_vs_invoices_mismatch": "الذمم: الدفتر ≠ الفواتير",
+        "cash_ledger_vs_payments_mismatch": "النقد: الدفتر ≠ المدفوعات",
+        "invoice_not_paid": "فاتورة غير مدفوعة لدى المزود",
+        "invoice_open_without_balance": "فاتورة مفتوحة دون رصيد مستحق",
+        "invoice_paid_with_balance": "فاتورة مدفوعة مع رصيد متبقٍ",
+        "missing_local_payment": "دفعة غير موجودة في Leezr",
+        "missing_stripe_payment": "دفعة غير موجودة لدى Stripe",
+        "payment_not_reconciled": "دفعة غير مطابقة",
+        "refund_mismatch": "عدم تطابق الاسترداد",
+        "revenue_booked_without_vat_split": "إيراد مسجل دون تقسيم الضريبة",
+        "status_mismatch": "حالة مختلفة بين Leezr والمزود"
+      },
+      "severity": {
+        "critical": "حرج",
+        "error": "خطأ",
+        "warning": "تحذير"
+      },
+      "job": {
+        "billing_check_dlq": "مراقبة الأحداث الفاشلة",
+        "billing_check_expiring_cards": "بطاقات قاربت على الانتهاء",
+        "billing_check_trial_expiring": "فترات تجريبية تنتهي",
+        "billing_collect_scheduled": "الاقتطاعات المجدولة",
+        "billing_expire_trials": "انتهاء الفترات التجريبية",
+        "billing_process_dunning": "التحصيل",
+        "billing_reconcile": "المطابقة",
+        "billing_recover_checkouts": "استرجاع عمليات الدفع",
+        "billing_recover_webhooks": "استرجاع إشعارات المزود",
+        "billing_renew": "التجديدات"
+      },
+      "jobStatus": {
+        "ok": "سليم",
+        "alert": "تنبيه",
+        "dispatched": "أُطلق",
+        "failed": "فشل",
+        "error": "خطأ",
+        "running": "قيد التشغيل"
+      },
+      "creditNoteStatus": {
+        "draft": "مسودة",
+        "issued": "صادر",
+        "applied": "مُطبّق"
+      },
+      "invoiceStatus": {
+        "draft": "مسودة",
+        "open": "مفتوحة",
+        "overdue": "متأخرة",
+        "paid": "مدفوعة",
+        "void": "ملغاة",
+        "uncollectible": "غير قابلة للتحصيل"
+      },
+      "company": "الشركة",
+      "technicalDetails": "تفاصيل تقنية",
+      "countDunning": "{n} فاتورة متأخرة",
+      "countRecovery": "{n} حادث تقني",
+      "countApprovals": "{n} طلب للموافقة",
+      "countGroup": "{n} عنصر في الانتظار",
+      "method": {
+        "card": "بطاقة",
+        "sepa_debit": "اقتطاع SEPA",
+        "manual": "دفع يدوي",
+        "bank_transfer": "تحويل بنكي"
+      },
+      "walletTx": {
+        "credit": "دائن",
+        "debit": "مدين"
+      }
     }
   },
   "l7": {

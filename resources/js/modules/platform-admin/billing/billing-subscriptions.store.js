@@ -3,8 +3,6 @@ import { $platformApi } from '@/utils/platformApi'
 
 export const usePlatformBillingSubscriptionsStore = defineStore('platformBillingSubscriptions', {
   state: () => ({
-    _providers: [],
-    _config: { driver: 'null', config: {} },
     _policies: {
       payment_required: false,
       annual_only: false,
@@ -20,8 +18,6 @@ export const usePlatformBillingSubscriptionsStore = defineStore('platformBilling
   }),
 
   getters: {
-    providers: state => state._providers,
-    config: state => state._config,
     policies: state => state._policies,
     subscriptions: state => state._subscriptions,
     subscriptionsPagination: state => state._subscriptionsPagination,
@@ -31,29 +27,6 @@ export const usePlatformBillingSubscriptionsStore = defineStore('platformBilling
   },
 
   actions: {
-    async fetchProviders() {
-      const data = await $platformApi('/billing/providers')
-
-      this._providers = data.providers
-    },
-
-    async fetchConfig() {
-      const data = await $platformApi('/billing/config')
-
-      this._config = data.billing
-    },
-
-    async updateConfig(payload) {
-      const data = await $platformApi('/billing/config', {
-        method: 'PUT',
-        body: payload,
-      })
-
-      this._config = data.billing
-
-      return data
-    },
-
     async fetchPolicies() {
       const data = await $platformApi('/billing/policies')
 

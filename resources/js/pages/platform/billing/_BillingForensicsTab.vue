@@ -1,10 +1,12 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { $platformApi } from '@/utils/platformApi'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { displayLocale, formatDate } from '@/utils/datetime'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const store = usePlatformPaymentsStore()
 
 // ── Audit export ────────────────────────────────────────
@@ -529,7 +531,7 @@ const formatAmount = (amount, currency) => {
                 size="small"
                 variant="outlined"
               >
-                {{ item.drift_type }}
+                {{ bl('anomaly', item.drift_type) }}
               </VChip>
               <span
                 v-else
@@ -541,7 +543,7 @@ const formatAmount = (amount, currency) => {
                 :color="eventColor(item.entity_type)"
                 size="small"
               >
-                {{ item.entity_type }}
+                {{ bl('entityType', item.entity_type) }}
               </VChip>
             </template>
             <template #expanded-row="{ columns, item }">
@@ -549,7 +551,7 @@ const formatAmount = (amount, currency) => {
                 <td :colspan="columns.length">
                   <div class="pa-4">
                     <h6 class="text-subtitle-2 mb-2">
-                      {{ t('platformBilling.forensics.snapshotData') }}
+                      {{ t('platformBilling.labels.technicalDetails') }} · {{ item.entity_type }}
                     </h6>
                     <pre class="text-caption bg-surface pa-3 rounded" style="max-height: 200px; overflow: auto;">{{ JSON.stringify(item.snapshot_data || {}, null, 2) }}</pre>
                     <div

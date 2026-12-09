@@ -965,7 +965,7 @@
       "stuckCheckoutDetail": "{count} checkout(s) bloqué(s)",
       "overdueConfirmationDetail": "{count} confirmation(s) en retard",
       "deadLetterDetail": "{count} lettre(s) morte(s)",
-      "heartbeatsExplain": "Les battements de cœur apparaissent après la première exécution des tâches cron de facturation (billing:renew, billing:process-dunning, etc.).",
+      "heartbeatsExplain": "Les battements de cœur apparaissent après la première exécution des tâches automatiques de facturation (renouvellements, relances, etc.).",
       "lastCheckedAt": "Dernière vérification : {time}",
       "viewDunning": "Voir les relances",
       "recoverCheckouts": "Récupérer",
@@ -1477,6 +1477,101 @@
         "title": "Configuration",
         "hint": "Coupons et réglages de la facturation, réservés aux personnes habilitées.",
         "plansLink": "Gérer les plans dans le Catalogue"
+      }
+    },
+    "labels": {
+      "interval": {
+        "monthly": "Mensuel",
+        "yearly": "Annuel",
+        "annual": "Annuel"
+      },
+      "provider": {
+        "stripe": "Stripe",
+        "internal": "Leezr (interne)",
+        "offline": "Hors ligne",
+        "null": "Aucun",
+        "manual": "Manuel"
+      },
+      "entryType": {
+        "invoice_issued": "Facture émise",
+        "payment_received": "Paiement reçu",
+        "refund_issued": "Remboursement",
+        "writeoff": "Passage en perte",
+        "adjustment": "Ajustement"
+      },
+      "entityType": {
+        "invoice": "Facture",
+        "payment": "Paiement",
+        "credit_note": "Avoir",
+        "snapshot": "Instantané",
+        "wallet_transaction": "Mouvement de wallet"
+      },
+      "anomaly": {
+        "ar_ledger_vs_invoices_mismatch": "Créances : grand livre ≠ factures",
+        "cash_ledger_vs_payments_mismatch": "Trésorerie : grand livre ≠ paiements",
+        "invoice_not_paid": "Facture non payée chez le prestataire",
+        "invoice_open_without_balance": "Facture ouverte sans solde dû",
+        "invoice_paid_with_balance": "Facture payée avec un solde restant",
+        "missing_local_payment": "Paiement absent de Leezr",
+        "missing_stripe_payment": "Paiement absent chez Stripe",
+        "payment_not_reconciled": "Paiement non rapproché",
+        "refund_mismatch": "Remboursement incohérent",
+        "revenue_booked_without_vat_split": "Revenu comptabilisé sans ventilation TVA",
+        "status_mismatch": "Statut différent entre Leezr et le prestataire"
+      },
+      "severity": {
+        "critical": "Critique",
+        "error": "Erreur",
+        "warning": "Avertissement"
+      },
+      "job": {
+        "billing_check_dlq": "Surveillance des événements en échec",
+        "billing_check_expiring_cards": "Cartes arrivant à expiration",
+        "billing_check_trial_expiring": "Essais arrivant à échéance",
+        "billing_collect_scheduled": "Prélèvements programmés",
+        "billing_expire_trials": "Fin des essais",
+        "billing_process_dunning": "Relances",
+        "billing_reconcile": "Rapprochement",
+        "billing_recover_checkouts": "Reprise des paiements en cours",
+        "billing_recover_webhooks": "Reprise des notifications du prestataire",
+        "billing_renew": "Renouvellements"
+      },
+      "jobStatus": {
+        "ok": "OK",
+        "alert": "Alerte",
+        "dispatched": "Lancé",
+        "failed": "Échec",
+        "error": "Erreur",
+        "running": "En cours"
+      },
+      "creditNoteStatus": {
+        "draft": "Brouillon",
+        "issued": "Émis",
+        "applied": "Imputé"
+      },
+      "invoiceStatus": {
+        "draft": "Brouillon",
+        "open": "Ouverte",
+        "overdue": "En retard",
+        "paid": "Payée",
+        "void": "Annulée",
+        "uncollectible": "Irrécouvrable"
+      },
+      "company": "Entreprise",
+      "technicalDetails": "Détails techniques",
+      "countDunning": "{n} facture(s) en retard",
+      "countRecovery": "{n} incident(s) technique(s) : événements en échec, paiements bloqués, confirmations en retard — un même paiement peut en compter deux",
+      "countApprovals": "{n} demande(s) à approuver",
+      "countGroup": "{n} élément(s) en attente — factures, incidents et demandes comptés séparément",
+      "method": {
+        "card": "Carte bancaire",
+        "sepa_debit": "Prélèvement SEPA",
+        "manual": "Paiement manuel",
+        "bank_transfer": "Virement"
+      },
+      "walletTx": {
+        "credit": "Crédit",
+        "debit": "Débit"
       }
     }
   },

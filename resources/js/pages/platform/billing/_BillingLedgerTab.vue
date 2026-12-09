@@ -1,8 +1,10 @@
 <script setup>
+import { billingLabel } from '@/utils/billingLabels'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatDate } from '@/utils/datetime'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const store = usePlatformPaymentsStore()
 
 // ── Company selector ───────────────────────────────────
@@ -331,7 +333,7 @@ const entryTypeColor = type => {
                 :color="entryTypeColor(item.entry_type)"
                 size="small"
               >
-                {{ item.entry_type }}
+                {{ bl('entryType', item.entry_type) }}
               </VChip>
             </template>
             <template #item.debit="{ item }">
@@ -373,7 +375,7 @@ const entryTypeColor = type => {
                 <td :colspan="columns.length">
                   <div class="pa-4">
                     <h6 class="text-subtitle-2 mb-2">
-                      {{ t('platformBilling.ledger.metadata') }}
+                      {{ t('platformBilling.labels.technicalDetails') }} · {{ item.entry_type }}
                     </h6>
                     <pre class="text-caption bg-surface pa-3 rounded" style="max-height: 200px; overflow: auto;">{{ JSON.stringify(item.metadata || {}, null, 2) }}</pre>
                     <div
