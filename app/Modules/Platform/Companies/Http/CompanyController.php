@@ -69,23 +69,8 @@ class CompanyController
             };
         }
 
-        // ADR-962.37 — the list asks for its page size and its sort (were ignored : the client showed 20 rows under
-        // « 10 », never reloaded on page change, never sorted). Bounded size ; sort keys whitelisted (no raw column).
-        $sortable = ['name', 'status', 'memberships_count', 'last_activity_at', 'open_tickets_count', 'created_at'];
-        if (in_array($request->query('sort'), $sortable, true)) {
-            $query->reorder($request->query('sort'), $request->query('order') === 'desc' ? 'desc' : 'asc');
-        }
-        $perPage = max(10, min(100, (int) $request->query('per_page', 20)));
         $calculator = new CompanyHealthScoreCalculator;
-        if (in_array($health = $request->query('health'), ['healthy', 'attention', 'at-risk'], true)) {
-            // ADR-962.38 — health is computed per company : filter the WHOLE filtered set, then paginate (was : filtered
-            // inside one page → an empty first page while matching companies sat on the next one, and a false total).
-            $matching = $query->get()->filter(fn ($c) => CompanyHealthScoreCalculator::label($calculator->calculate($c)) === $health)->values();
-            $page = max(1, (int) $request->query('page', 1));
-            $companies = new \Illuminate\Pagination\LengthAwarePaginator($matching->forPage($page, $perPage)->values(), $matching->count(), $perPage, $page);
-        } else {
-            $companies = $query->paginate($perPage);
-        }
+        $companies = \App\Modules\Platform\Companies\ReadModels\CompanyListPage::paginate($query, $request, $calculator); // ADR-962.37/38
         // ADR-841 : THE Billing MRR definition (was : public plan price of every active company) ; financial fields only with view_billing.
         $finance = (bool) $request->user('platform')?->hasPermission('view_billing');
         $portfolio = $finance ? app(\App\Core\Billing\BillingMetricsCalculationService::class)->recurringPortfolio() : null;

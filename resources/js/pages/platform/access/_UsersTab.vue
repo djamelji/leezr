@@ -50,17 +50,23 @@ const roleFilterOptions = computed(() =>
   rolesStore.roles.map(r => ({ title: r.name, value: r.id })),
 )
 
+// ADR-962.39 — roles are given at creation only by who may (server rule) ; the super admin role only by a super admin
+const canAssignRoles = computed(() => platformAuthStore.isSuperAdmin || platformAuthStore.hasPermission('manage_roles'))
+const assignableRoleOptions = computed(() =>
+  rolesStore.roles.filter(r => platformAuthStore.isSuperAdmin || r.key !== 'super_admin').map(r => ({ title: r.name, value: r.id })),
+)
+
 // Status filter options
 const statusOptions = [
-  { title: 'Active', value: 'active' },
-  { title: 'Invited', value: 'invited' },
+  { title: t('platformUsers.statusActive'), value: 'active' },
+  { title: t('platformUsers.statusInvited'), value: 'invited' },
 ]
 
 onMounted(async () => {
   try {
     await Promise.all([
       usersStore.fetchPlatformUsers(),
-      rolesStore.fetchRoles(),
+      canAssignRoles.value ? rolesStore.fetchRoles().catch(() => null) : null, // GET /roles = manage_roles
     ])
   }
   finally {
@@ -133,7 +139,7 @@ const handleDrawerSubmit = async () => {
       first_name: drawerForm.value.first_name,
       last_name: drawerForm.value.last_name,
       email: drawerForm.value.email,
-      roles: drawerForm.value.roles,
+      ...(canAssignRoles.value ? { roles: drawerForm.value.roles } : {}),
     }
 
     if (canManageCredentials.value && drawerForm.value.credentialMode === 'password') {
@@ -412,11 +418,14 @@ const deleteUser = async member => {
                   :placeholder="t('platformUsers.emailPlaceholder')"
                 />
               </VCol>
-              <VCol cols="12">
+              <VCol
+                v-if="canAssignRoles"
+                cols="12"
+              >
                 <AppSelect
                   v-model="drawerForm.roles"
                   data-test="platform-user-roles"
-                  :items="roleFilterOptions"
+                  :items="assignableRoleOptions"
                   :label="t('platformUsers.role')"
                   :placeholder="t('platformUsers.selectRoles')"
                   multiple

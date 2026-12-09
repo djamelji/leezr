@@ -3488,6 +3488,10 @@
     "immutableNotice": "Your industry profile is locked and cannot be changed. Contact support or create a new company if you need a different profile."
   },
   "platformUsers": {
+    "statusActive": "Active",
+    "statusInvited": "Invited",
+    "rolesOwnHint": "You cannot change your own roles.",
+    "rolesReadonlyHint": "Changing roles requires the role management permission (and, for the super administrator role, being a super administrator).",
     "title": "Platform Users",
     "subtitle": "Manage platform employees and their roles.",
     "addUser": "Add User",
@@ -13410,7 +13414,7 @@
     "activity": {
       "heading": "What is this company's activity?",
       "description": "A company has a single activity. It determines the included modules, the roles and the starting configuration. A group with different activities creates one company per activity.",
-      "notOfferedForSignup": "Not offered in online sign-up",
+      "notOfferedForSignup": "Created by the Leezr team only",
       "includedWithActivity": "Included with this activity",
       "noActivities": "No activity is available.",
       "changeWarning": "Changing the activity resets the selected modules."

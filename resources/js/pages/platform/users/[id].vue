@@ -65,16 +65,26 @@ const showCredentials = computed(() =>
   canManageCredentials.value && !isSuperAdmin.value && !isSelf.value,
 )
 
+// ADR-962.39 — roles are changed only by who may (same rule as the server) : `manage_roles` or super admin, never one's
+// own roles (except super admin), the super admin role only by a super admin. Others read the roles, as chips.
+const actorIsSuper = computed(() => platformAuthStore.isSuperAdmin)
+const canChangeRoles = computed(() =>
+  (actorIsSuper.value || platformAuthStore.hasPermission('manage_roles'))
+  && (actorIsSuper.value || !isSelf.value)
+  && (actorIsSuper.value || !isSuperAdmin.value),
+)
+
 // Roles options
 const roleOptions = computed(() =>
-  rolesStore.roles.map(r => ({ title: r.name, value: r.id })),
+  rolesStore.roles.filter(r => actorIsSuper.value || r.key !== 'super_admin').map(r => ({ title: r.name, value: r.id })),
 )
 
 onMounted(async () => {
   try {
     const [profile] = await Promise.all([
       usersStore.fetchPlatformUserProfile(route.params.id),
-      rolesStore.fetchRoles(),
+      // GET /roles = manage_roles : no avoidable 403 (it used to fail the whole page for a member manager)
+      platformAuthStore.hasPermission('manage_roles') ? rolesStore.fetchRoles().catch(() => null) : null,
     ])
 
     applyProfile(profile)
@@ -112,7 +122,7 @@ const handleOverviewSave = async () => {
       first_name: form.value.first_name,
       last_name: form.value.last_name,
       email: form.value.email,
-      roles: form.value.roles,
+      ...(canChangeRoles.value ? { roles: form.value.roles } : {}),
     })
 
     toast(data.message, 'success')
@@ -324,6 +334,7 @@ watchEffect(() => { if (baseFields.value?.display_name) document.title = `${base
                     md="6"
                   >
                     <AppSelect
+                      v-if="canChangeRoles"
                       v-model="form.roles"
                       :items="roleOptions"
                       :label="t('Roles')"
@@ -331,7 +342,29 @@ watchEffect(() => { if (baseFields.value?.display_name) document.title = `${base
                       multiple
                       chips
                       closable-chips
+                      data-test="user-roles-select"
                     />
+                    <div
+                      v-else
+                      data-test="user-roles-readonly"
+                    >
+                      <div class="text-body-2 mb-2">
+                        {{ t('Roles') }}
+                      </div>
+                      <div class="d-flex flex-wrap gap-2 mb-1">
+                        <VChip
+                          v-for="role in baseFields.roles"
+                          :key="role.id"
+                          size="small"
+                          label
+                        >
+                          {{ role.name }}
+                        </VChip>
+                      </div>
+                      <div class="text-caption text-medium-emphasis">
+                        {{ t(isSelf ? 'platformUsers.rolesOwnHint' : 'platformUsers.rolesReadonlyHint') }}
+                      </div>
+                    </div>
                   </VCol>
                   <VCol cols="12">
                     <VBtn

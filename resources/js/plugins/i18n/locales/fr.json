@@ -3488,6 +3488,10 @@
     "immutableNotice": "Votre profil sectoriel est verrouillé et ne peut pas être modifié. Contactez le support ou créez une nouvelle entreprise si vous avez besoin d'un profil différent."
   },
   "platformUsers": {
+    "statusActive": "Actif",
+    "statusInvited": "Invité",
+    "rolesOwnHint": "Vous ne pouvez pas modifier vos propres rôles.",
+    "rolesReadonlyHint": "Modifier les rôles demande le droit de gestion des rôles (et, pour le super administrateur, d'être super administrateur).",
     "title": "Utilisateurs plateforme",
     "subtitle": "Gérez les employés de la plateforme et leurs rôles.",
     "addUser": "Ajouter un utilisateur",
@@ -13414,7 +13418,7 @@
     "activity": {
       "heading": "Quelle est l'activité de cette société ?",
       "description": "Une société exerce une seule activité. Elle détermine les modules inclus, les rôles et la configuration de départ. Un groupe aux activités différentes crée une société par activité.",
-      "notOfferedForSignup": "Non proposée à l'inscription en ligne",
+      "notOfferedForSignup": "Création par l'équipe Leezr uniquement",
       "includedWithActivity": "Inclus avec cette activité",
       "noActivities": "Aucune activité n'est disponible.",
       "changeWarning": "Changer d'activité réinitialise les modules choisis."

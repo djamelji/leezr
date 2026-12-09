@@ -40,11 +40,15 @@ class UserController
             'roles.*' => 'integer|exists:platform_roles,id',
         ];
 
-        if (!$invite) {
+        if (! $invite) {
             $rules['password'] = ['required', 'confirmed', PasswordPolicy::rules()];
         }
 
         $validated = $request->validate($rules);
+
+        if (isset($validated['roles']) && ($refusal = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::refusal($request->user('platform'), null, [], $validated['roles']))) {
+            return $refusal;
+        }
 
         $user = PlatformUser::create([
             'first_name' => $validated['first_name'],
@@ -92,7 +96,7 @@ class UserController
         $fixedRules = [
             'first_name' => 'sometimes|string|max:255',
             'last_name' => 'sometimes|string|max:255',
-            'email' => 'sometimes|email|unique:platform_users,email,' . $user->id,
+            'email' => 'sometimes|email|unique:platform_users,email,'.$user->id,
             'roles' => 'sometimes|array',
             'roles.*' => 'integer|exists:platform_roles,id',
         ];
@@ -100,8 +104,15 @@ class UserController
         $dynamicRules = FieldValidationService::rules(FieldDefinition::SCOPE_PLATFORM_USER);
         $validated = $request->validate(array_merge($fixedRules, $dynamicRules));
 
+        if (array_key_exists('roles', $validated)) {
+            $current = $user->roles()->pluck('platform_roles.id')->map(fn ($v) => (int) $v)->all();
+            if ($refusal = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::refusal($request->user('platform'), $user, $current, $validated['roles'])) {
+                return $refusal;
+            }
+        }
+
         $fields = array_intersect_key($validated, array_flip(['first_name', 'last_name', 'email']));
-        if (!empty($fields)) {
+        if (! empty($fields)) {
             $user->update($fields);
         }
 
@@ -112,7 +123,7 @@ class UserController
                 $hadSuperAdmin = $user->roles()->where('platform_roles.id', $superAdminRole->id)->exists();
                 $willHaveSuperAdmin = in_array($superAdminRole->id, $validated['roles']);
 
-                if ($hadSuperAdmin && !$willHaveSuperAdmin) {
+                if ($hadSuperAdmin && ! $willHaveSuperAdmin) {
                     $superAdminCount = $superAdminRole->users()->count();
                     if ($superAdminCount <= 1) {
                         return response()->json([
@@ -173,7 +184,7 @@ class UserController
         AccountSecurity::notify($user, 'password_set_by_admin', 'Leezr Platform');
 
         return response()->json([
-            'message' => 'Password set for ' . $user->display_name . '.',
+            'message' => 'Password set for '.$user->display_name.'.',
             'user' => $user->load('roles'),
         ]);
     }
