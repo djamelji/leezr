@@ -1,4 +1,7 @@
 <script setup>
+import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import { $api } from '@/utils/api'
+import { useAuthStore } from '@/core/stores/auth'
 import { useShipmentStore } from '@/modules/logistics-shipments/stores/shipment.store'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 
@@ -6,6 +9,21 @@ definePage({ meta: { module: 'logistics_shipments', surface: 'operations', permi
 
 const { t } = useI18n()
 const shipmentStore = useShipmentStore()
+const auth = useAuthStore()
+
+// ADR-962.34 (H4.2, C-032) — the driver can be chosen while creating (optional) : the shipment is created, then assigned
+// through the SAME assignment endpoint and right (`shipments.assign`) as on its page ; nothing is assigned without it.
+const canAssign = computed(() => auth.hasPermission('shipments.assign'))
+const assignees = ref({ identifier_required: false, identifier_label: null, people: [] })
+const driver = ref(null)
+const driverOptions = computed(() => assignees.value.people.map(p => ({
+  title: p.name,
+  value: p.key,
+  subtitle: [p.role, p.on_shift_today ? t('shipments.detail.onShiftToday') : null, p.has_account ? null : t('shipments.detail.noAccount'),
+    p.driver_identifier || (assignees.value.identifier_required ? t('shipments.detail.identifierMissing') : null)].filter(Boolean).join(' · '),
+  props: { disabled: assignees.value.identifier_required && !p.driver_identifier },
+})))
+onMounted(async () => { if (canAssign.value) assignees.value = await $api('/shipments/assignees').catch(() => assignees.value) })
 const router = useRouter()
 const { toast } = useAppToast()
 
@@ -33,6 +51,10 @@ const { isLoading: isSubmitting, execute: submitForm } = useAsyncAction(async ()
   })
 
   markClean()
+  if (driver.value) {
+    try { await shipmentStore.assignShipment(shipment.id, driver.value) }
+    catch (e) { toast(e?.data?.message || t('shipments.failedToAssign'), 'error') } // created anyway : assign it from its page
+  }
   toast(t('shipments.created'), 'success')
   await router.push({ name: 'company-shipments-id', params: { id: shipment.id } })
 
@@ -48,11 +70,12 @@ const handleSubmit = async () => {
 
 <template>
   <div>
-    <PageBreadcrumbs
-      :items="[
-        { title: t('shipments.title'), to: { name: 'company-shipments' } },
-        { title: t('shipments.newShipment') },
-      ]"
+    <!-- ADR-962.34 — the page says what it is and where it returns (the breadcrumb rendered nothing) -->
+    <AppPageHeader
+      :back="{ to: { name: 'company-shipments' }, label: t('shipments.title') }"
+      :title="t('shipments.newShipment')"
+      :description="t('shipments.createHint')"
+      data-test="shipment-create-header"
     />
 
     <VCard>
@@ -101,6 +124,27 @@ const handleSubmit = async () => {
               </div>
             </VCol>
 
+            <VCol
+              v-if="canAssign"
+              cols="12"
+              md="6"
+            >
+              <AppSelect
+                v-model="driver"
+                :items="driverOptions"
+                :label="t('shipments.createDriver')"
+                :placeholder="t('shipments.createDriverHint')"
+                clearable
+                data-test="shipment-create-driver"
+              >
+                <template #item="{ props: itemProps, item }">
+                  <VListItem
+                    v-bind="itemProps"
+                    :subtitle="item.raw.subtitle"
+                  />
+                </template>
+              </AppSelect>
+            </VCol>
             <VCol cols="12">
               <AppTextField
                 v-model="form.notes"
@@ -110,9 +154,10 @@ const handleSubmit = async () => {
             </VCol>
 
             <VCol cols="12">
-              <div class="d-flex gap-4">
+              <div class="d-flex flex-wrap gap-4">
                 <VBtn
                   type="submit"
+                  data-test="shipment-create-submit"
                   :loading="isSubmitting"
                   :disabled="isSubmitting"
                 >

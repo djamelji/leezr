@@ -38,6 +38,12 @@ final class NavItem
         public readonly ?array $settings = null,
         /** ADR-781 — extra permissions that must ALL be held (mirrors a target page's guards). */
         public readonly ?array $allPermissions = null,
+        /**
+         * ADR-962.34 (H4.2) — the name a module gives to the intent space it joins (a translation key, e.g.
+         * `nav.groups.logistics`). Used only when SEVERAL entries share the space and they all declare the same name ;
+         * otherwise the generic space label stays. The Core reads a key, it knows no business.
+         */
+        public readonly ?string $spaceLabel = null,
     ) {}
 
     public static function fromManifestArray(array $data, int $moduleSortOrder = 0): self
@@ -61,6 +67,7 @@ final class NavItem
             requires: $data['requires'] ?? null,
             settings: $data['settings'] ?? null,
             allPermissions: $data['allPermissions'] ?? null,
+            spaceLabel: $data['spaceLabel'] ?? null,
         );
     }
 

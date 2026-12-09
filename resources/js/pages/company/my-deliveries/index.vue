@@ -20,7 +20,9 @@ const toConfirm = ref(null) // ADR-962.4 (B5) — delivery awaiting the « deliv
 // ADR-822 — un livreur travaille depuis son téléphone : filtres en puces, une carte par livraison,
 // l'étape suivante directement sur la carte (même contrôle serveur : affectée à moi + manage_status).
 const FILTERS = ['todo', 'in_transit', 'delivered', 'all']
-const FILTER_STATUS = { todo: 'planned', in_transit: 'in_transit', delivered: 'delivered', all: undefined }
+// ADR-962.34 (H4.2) — « À faire » = everything still to finish (the delivery under way first) : a delivery in transit no
+// longer disappears from the default view
+const FILTER_STATUS = { todo: 'open', in_transit: 'in_transit', delivered: 'delivered', all: undefined }
 const NEXT = { planned: { status: 'in_transit', icon: 'tabler-truck', color: 'warning', key: 'deliveries.startTransit' }, in_transit: { status: 'delivered', icon: 'tabler-check', color: 'success', key: 'deliveries.markDelivered' } }
 const canAct = computed(() => auth.hasPermission('shipments.manage_status'))
 const STATUS_COLOR = { draft: 'secondary', planned: 'info', in_transit: 'warning', delivered: 'success', canceled: 'error' }
@@ -54,13 +56,8 @@ const advance = async d => {
     await deliveryStore.updateStatus(d.id, next.status)
     message.value = { type: 'success', text: t('deliveries.statusChangedTo', { status: statusLabel(next.status) }), undo: next.status === 'delivered' ? d.id : null }
 
-    // ADR-843 (M6) — follow the delivery : once started it moves to « En cours », where its next step
-    // (« Livrée ») is one tap away, instead of vanishing from « À faire » (the driver had to change filter).
-    const follow = next.status === 'in_transit' && statusFilter.value === 'todo' ? 'in_transit' : null
-    if (follow)
-      statusFilter.value = follow // the watcher reloads
-    else
-      await loadDeliveries(deliveryStore.pagination.current_page)
+    // ADR-843 (M6) → ADR-962.34 : a started delivery stays in « À faire » (first), its next step one tap away
+    await loadDeliveries(deliveryStore.pagination.current_page)
   }
   catch (e) { message.value = { type: 'error', text: e?.data?.message || t('deliveries.failedToChangeStatus') } }
   finally { busy.value = null }

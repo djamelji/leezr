@@ -161,7 +161,7 @@ const savePlan = async () => {
   <div>
     <!-- ADR-861 (L7.10) : shared page header — way back, reference as title, status chip, plan as page action -->
     <AppPageHeader
-      :back="{ to: { name: 'company-shipments' }, label: t('l7.family.logistics') }"
+      :back="{ to: { name: 'company-shipments' }, label: t('shipments.title') }"
       :eyebrow="t('shipments.shipment')"
       :title="shipment?.reference || t('shipments.shipment')"
       data-test="shipment-header"

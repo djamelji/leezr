@@ -113,7 +113,7 @@ test('Dispatcher → Chauffeur (Logistique) — créer, affecter, planifier ; le
   await expect(card).toBeVisible()
   await noHorizontalScroll(phone)
   await phone.screenshot({ path: `${OUT}/apres-B2-chauffeur-mobile.jpg`, type: 'jpeg', quality: 60 })
-  // start, then deliver — without changing filter (the screen follows the delivery to « En cours »)
+  // start, then deliver — without changing filter (ADR-962.34 : « À faire » keeps the delivery under way, first)
   await card.locator('[data-test^="delivery-advance-"]').click()
   await phone.waitForTimeout(1500)
   await expect(phone.locator('.v-alert').first()).toContainText('En transit')

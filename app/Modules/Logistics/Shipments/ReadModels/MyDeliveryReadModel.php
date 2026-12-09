@@ -19,12 +19,17 @@ class MyDeliveryReadModel
     ): LengthAwarePaginator {
         $query = Shipment::where('company_id', $company->id)
             ->forUser($userId) // ADR-956 : assigned to this account or to its person
-            ->with('createdBy:id,first_name,last_name')
-            ->orderBy('scheduled_at');
+            ->with('createdBy:id,first_name,last_name');
 
-        if ($status) {
+        // ADR-962.34 (H4.2) — « open » = what the driver still has to finish : the delivery under way first, then the
+        // planned ones by date (read filter only : the same assignment scope, no rule changed)
+        if ($status === 'open') {
+            $query->whereIn('status', [Shipment::STATUS_IN_TRANSIT, Shipment::STATUS_PLANNED])
+                ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [Shipment::STATUS_IN_TRANSIT]);
+        } elseif ($status) {
             $query->where('status', $status);
         }
+        $query->orderBy('scheduled_at');
 
         return $query->paginate($perPage);
     }

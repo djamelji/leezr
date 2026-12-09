@@ -132,6 +132,11 @@ class NavBuilder
                     'hub' => true, 'children' => self::flattenItems($items),
                 ]];
             } elseif (count($items) > 1) {
+                // ADR-962.34 — the modules' own name for the space when every entry declares the same one
+                $declared = array_map(fn (array $i) => $i['spaceLabel'] ?? null, $items);
+                if (! in_array(null, $declared, true) && count(array_unique($declared)) === 1) {
+                    $labelKey = $declared[0];
+                }
                 $items = [[
                     'key' => "space-{$group['key']}", 'title' => $group['key'], 'labelKey' => $labelKey,
                     'to' => [], 'icon' => $space['icon'], 'permission' => null, 'tags' => [], 'children' => $items,
@@ -631,6 +636,7 @@ class NavBuilder
             'permission' => $node['permission'],
             'tags' => isset($node['_item']) ? ($node['_item']->tags ?? []) : [],
             'children' => $children,
-        ] + (isset($node['_item']) && $node['_item']->settings ? ['settings' => $node['_item']->settings] : []);
+        ] + (isset($node['_item']) && $node['_item']->settings ? ['settings' => $node['_item']->settings] : [])
+          + (isset($node['_item']) && $node['_item']->spaceLabel ? ['spaceLabel' => $node['_item']->spaceLabel] : []);
     }
 }

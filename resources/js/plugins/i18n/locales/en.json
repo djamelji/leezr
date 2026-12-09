@@ -83,6 +83,7 @@
       "management": "Management",
       "company": "Company",
       "operations": "Operations",
+      "logistics": "Logistics",
       "account": "Account",
       "governance": "Governance",
       "cockpit": "Cockpit",
@@ -4841,6 +4842,9 @@
     "failedToLoad": "Failed to load theme visibility settings."
   },
   "shipments": {
+    "createDriverHint": "Choose now or later",
+    "createDriver": "Driver (optional)",
+    "createHint": "The route and, if you already know them, the driver. Date and route can be changed until the shipment leaves.",
     "title": "Shipments",
     "newShipment": "New Shipment",
     "createShipment": "Create Shipment",
@@ -4926,10 +4930,10 @@
       "canceled": "Canceled",
       "draft": "Draft"
     },
-    "plan": "Plan",
+    "plan": "Date & route",
     "planned": "Planning saved.",
     "route": "Route",
-    "notScheduled": "Not scheduled",
+    "notScheduled": "No date set",
     "listSubtitle": "Follow your shipments from planning to delivery.",
     "detail": {
       "canceled": "This shipment was canceled.",
@@ -4982,7 +4986,7 @@
     "open": "Details",
     "confirmDeliveredTitle": "Confirm delivery",
     "confirmDelivered": "Was delivery {reference} handed over? You can undo it for 10 minutes.",
-    "undoDelivered": "Undo",
+    "undoDelivered": "Undo confirmation",
     "deliveredUndone": "Delivery taken back: it is in progress again.",
     "loadFailed": "This delivery is not available: it may have been reassigned or canceled.",
     "backToList": "My deliveries"

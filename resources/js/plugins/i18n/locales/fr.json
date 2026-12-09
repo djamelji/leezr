@@ -83,6 +83,7 @@
       "management": "Gestion",
       "company": "Entreprise",
       "operations": "Opérations",
+      "logistics": "Logistique",
       "account": "Compte",
       "governance": "Gouvernance",
       "cockpit": "Cockpit",
@@ -4841,6 +4842,9 @@
     "failedToLoad": "Échec du chargement des paramètres de visibilité du thème."
   },
   "shipments": {
+    "createDriverHint": "Choisir maintenant ou plus tard",
+    "createDriver": "Chauffeur (facultatif)",
+    "createHint": "Le trajet et, si vous le connaissez déjà, le chauffeur. La date et le trajet restent modifiables tant que l'expédition n'est pas partie.",
     "title": "Expéditions",
     "newShipment": "Nouvelle expédition",
     "createShipment": "Créer une expédition",
@@ -4926,10 +4930,10 @@
       "canceled": "Annulées",
       "draft": "Brouillon"
     },
-    "plan": "Planifier",
+    "plan": "Date et trajet",
     "planned": "Planification enregistrée.",
     "route": "Trajet",
-    "notScheduled": "Non planifiée",
+    "notScheduled": "Aucune date fixée",
     "listSubtitle": "Suivez vos expéditions, de la planification à la livraison.",
     "detail": {
       "canceled": "Cette expédition a été annulée.",
@@ -4982,7 +4986,7 @@
     "open": "Détail",
     "confirmDeliveredTitle": "Confirmer la livraison",
     "confirmDelivered": "La livraison {reference} a bien été remise ? Vous pourrez annuler pendant 10 minutes.",
-    "undoDelivered": "Annuler",
+    "undoDelivered": "Annuler la confirmation",
     "deliveredUndone": "Livraison reprise : elle est de nouveau en cours.",
     "loadFailed": "Cette livraison n'est pas disponible : elle a peut-être été réattribuée ou annulée.",
     "backToList": "Mes livraisons"
