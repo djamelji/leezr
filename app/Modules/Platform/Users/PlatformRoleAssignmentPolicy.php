@@ -40,4 +40,69 @@ final class PlatformRoleAssignmentPolicy
 
         return $message ? response()->json(['message' => $message], 403) : null;
     }
+
+    /**
+     * A super admin account is touched (email, deletion) only by a super admin : otherwise a member manager could
+     * change its email then take it over through « forgot password », or delete it.
+     */
+    public static function protectedTargetRefusal(?PlatformUser $actor, PlatformUser $target, bool $changesSensitive): ?JsonResponse
+    {
+        if (! $changesSensitive || ! $target->hasRole('super_admin') || $actor?->hasRole('super_admin')) {
+            return null;
+        }
+
+        return response()->json(['message' => __('Only a super administrator can change or delete a super administrator account.')], 403);
+    }
+
+    /**
+     * Role editing (`manage_roles`) never raises one's own privileges : a non super admin neither changes the
+     * permissions of a role they hold, nor grants a permission they do not hold, nor uses the reserved key.
+     */
+    public static function roleEditRefusal(?PlatformUser $actor, ?PlatformRole $role, array $validated): ?string
+    {
+        if ($actor?->hasRole('super_admin')) {
+            return null;
+        }
+        if (($validated['key'] ?? null) === 'super_admin' || ($role?->key === 'super_admin' && isset($validated['key']) && $validated['key'] !== 'super_admin')) {
+            return __('The super administrator role key is reserved.');
+        }
+        if (! array_key_exists('permissions', $validated)) {
+            return null;
+        }
+        if ($role && $actor && $actor->roles()->where('platform_roles.id', $role->id)->exists()) {
+            return __('You cannot change the permissions of a role you hold.');
+        }
+        $held = $actor ? $actor->roles()->with('permissions:id')->get()->flatMap->permissions->pluck('id')->map(fn ($v) => (int) $v)->all() : [];
+        $before = $role ? $role->permissions()->pluck('platform_permissions.id')->map(fn ($v) => (int) $v)->all() : [];
+        $added = array_diff(array_map('intval', $validated['permissions']), $before);
+
+        return array_diff($added, $held) ? __('You cannot grant a permission you do not hold.') : null;
+    }
+
+    /**
+     * Removes the super admin role (or deletes a super admin) only if another super admin remains — under a lock on
+     * the super admins, so two simultaneous removals cannot both pass. Runs $apply inside the same transaction.
+     */
+    public static function whileKeepingOneSuperAdmin(PlatformUser $target, bool $removesSuper, callable $apply): ?JsonResponse
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($target, $removesSuper, $apply) {
+            if ($removesSuper) {
+                $superId = (int) PlatformRole::where('key', 'super_admin')->value('id');
+                $others = \Illuminate\Support\Facades\DB::table('platform_role_user')->where('platform_role_id', $superId)
+                    ->lockForUpdate()->pluck('platform_user_id')->reject(fn ($id) => (int) $id === $target->id)->count();
+                if ($others < 1) {
+                    return response()->json(['message' => __('This is the last super administrator.')], 409);
+                }
+            }
+            $apply();
+
+            return null;
+        });
+    }
+
+    /** Role keys, for the audit trail. */
+    public static function roleKeys(PlatformUser $user): array
+    {
+        return $user->roles()->pluck('key')->sort()->values()->all();
+    }
 }

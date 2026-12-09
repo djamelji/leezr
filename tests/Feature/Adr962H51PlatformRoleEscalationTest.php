@@ -87,4 +87,59 @@ class Adr962H51PlatformRoleEscalationTest extends TestCase
             ->putJson("/api/platform/platform-users/{$target->id}", ['roles' => [$this->superAdminRoleId()]])
             ->assertOk();
     }
+
+    private function superAdmin(): PlatformUser
+    {
+        $u = $this->userWith([]);
+        $u->roles()->attach($this->superAdminRoleId());
+
+        return $u->fresh();
+    }
+
+    public function test_member_manager_cannot_take_over_or_delete_a_super_admin_account(): void
+    {
+        $actor = $this->userWith(['manage_platform_users']);
+        $super = $this->superAdmin();
+        $this->superAdmin(); // not the last one : the refusal is about rights, not the last-super rule
+        $this->actingAs($actor, 'platform')->putJson("/api/platform/platform-users/{$super->id}", ['email' => 'mine'.uniqid().'@t.com'])->assertForbidden();
+        $this->actingAs($actor, 'platform')->deleteJson("/api/platform/platform-users/{$super->id}")->assertForbidden();
+        $this->assertNotNull($super->fresh());
+
+        $member = $this->userWith([]);
+        $this->actingAs($actor, 'platform')->putJson("/api/platform/platform-users/{$member->id}", ['email' => 'new'.uniqid().'@t.com'])->assertOk();
+    }
+
+    public function test_role_editor_never_raises_its_own_privileges(): void
+    {
+        $actor = $this->userWith(['manage_roles', 'view_companies']);
+        $own = $actor->roles()->first();
+        $billing = PlatformPermission::where('key', 'manage_billing')->value('id');
+        $viewCompanies = PlatformPermission::where('key', 'view_companies')->value('id');
+
+        $this->actingAs($actor, 'platform')->putJson("/api/platform/roles/{$own->id}", ['permissions' => [$billing]])->assertForbidden();
+        $other = PlatformRole::create(['key' => 'other_'.uniqid(), 'name' => 'Other']);
+        $this->actingAs($actor, 'platform')->putJson("/api/platform/roles/{$other->id}", ['permissions' => [$billing]])->assertForbidden();
+        $this->actingAs($actor, 'platform')->putJson("/api/platform/roles/{$other->id}", ['permissions' => [$viewCompanies]])->assertOk();
+        $this->actingAs($actor, 'platform')->postJson('/api/platform/roles', ['key' => 'super_admin', 'name' => 'X'])->assertStatus(422); // key unique anyway
+        $this->actingAs($actor, 'platform')->putJson("/api/platform/roles/{$this->superAdminRoleId()}", ['key' => 'renamed'])->assertForbidden();
+        $this->assertFalse($actor->fresh()->hasPermission('manage_billing'));
+    }
+
+    public function test_the_last_super_admin_stays_and_role_changes_are_audited(): void
+    {
+        $super = $this->superAdmin();
+        foreach (PlatformUser::whereKeyNot($super->id)->get() as $u) {
+            $u->roles()->detach($this->superAdminRoleId());
+        }
+        $other = PlatformRole::create(['key' => 'other_'.uniqid(), 'name' => 'Other']);
+        $this->actingAs($super, 'platform')->putJson("/api/platform/platform-users/{$super->id}", ['roles' => [$other->id]])->assertStatus(409);
+        $this->actingAs($super, 'platform')->deleteJson("/api/platform/platform-users/{$super->id}")->assertStatus(409);
+        $this->assertTrue($super->fresh()->hasRole('super_admin'));
+
+        $target = $this->userWith([]);
+        $this->actingAs($super, 'platform')->putJson("/api/platform/platform-users/{$target->id}", ['roles' => [$other->id]])->assertOk();
+        $log = \App\Core\Audit\PlatformAuditLog::where('target_type', 'platform_user')->where('target_id', (string) $target->id)->latest('id')->first();
+        $this->assertNotNull($log);
+        $this->assertStringContainsString($other->key, json_encode($log->getAttributes()));
+    }
 }

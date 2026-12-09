@@ -16,6 +16,14 @@ class UpsertPlatformRoleUseCase
 
     public function execute(?int $id, array $validated): PlatformRole
     {
+        // ADR-962.39 — editing roles never raises one's own privileges (server-side, whatever the screen shows)
+        $refusal = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::roleEditRefusal(
+            auth('platform')->user(), $id === null ? null : PlatformRole::find($id), $validated,
+        );
+        if ($refusal) {
+            throw new \Illuminate\Auth\Access\AuthorizationException($refusal);
+        }
+
         if ($id === null) {
             return $this->create($validated);
         }
@@ -37,7 +45,7 @@ class UpsertPlatformRoleUseCase
 
             $this->audit->logPlatform(
                 AuditAction::ROLE_CREATED, 'platform_role', (string) $role->id,
-                ['diffAfter' => $role->only('key', 'name')],
+                ['diffAfter' => $role->only('key', 'name') + ['permissions' => $role->permissions()->pluck('key')->sort()->values()->all()]],
             );
 
             return $role->loadCount('users')->load('permissions');
@@ -55,7 +63,7 @@ class UpsertPlatformRoleUseCase
         }
 
         return DB::transaction(function () use ($role, $validated) {
-            $before = $role->only('key', 'name');
+            $before = $role->only('key', 'name') + ['permissions' => $role->permissions()->pluck('key')->sort()->values()->all()];
 
             $fields = array_intersect_key($validated, array_flip(['key', 'name']));
             if (! empty($fields)) {
@@ -68,7 +76,7 @@ class UpsertPlatformRoleUseCase
 
             $this->audit->logPlatform(
                 AuditAction::ROLE_UPDATED, 'platform_role', (string) $role->id,
-                ['diffBefore' => $before, 'diffAfter' => $role->only('key', 'name')],
+                ['diffBefore' => $before, 'diffAfter' => $role->only('key', 'name') + ['permissions' => $role->permissions()->pluck('key')->sort()->values()->all()]],
             );
 
             return $role->loadCount('users')->load('permissions');

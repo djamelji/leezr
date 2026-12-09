@@ -72,7 +72,7 @@ class UserController
 
         app(AuditLogger::class)->logPlatform(
             AuditAction::PLATFORM_USER_CREATED, 'platform_user', (string) $user->id,
-            ['diffAfter' => $user->only('first_name', 'last_name', 'email')],
+            ['diffAfter' => $user->only('first_name', 'last_name', 'email') + ['roles' => \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::roleKeys($user)]], // ADR-962.39
         );
 
         return response()->json([
@@ -111,29 +111,24 @@ class UserController
             }
         }
 
+        $actor = $request->user('platform');
+        if ($refusal = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::protectedTargetRefusal($actor, $user, isset($validated['email']) && $validated['email'] !== $user->email)) {
+            return $refusal;
+        }
+        $rolesBefore = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::roleKeys($user);
+
         $fields = array_intersect_key($validated, array_flip(['first_name', 'last_name', 'email']));
         if (! empty($fields)) {
             $user->update($fields);
         }
 
         if (array_key_exists('roles', $validated)) {
-            // Prevent removing super_admin from the last super_admin user
-            $superAdminRole = PlatformRole::where('key', 'super_admin')->first();
-            if ($superAdminRole) {
-                $hadSuperAdmin = $user->roles()->where('platform_roles.id', $superAdminRole->id)->exists();
-                $willHaveSuperAdmin = in_array($superAdminRole->id, $validated['roles']);
-
-                if ($hadSuperAdmin && ! $willHaveSuperAdmin) {
-                    $superAdminCount = $superAdminRole->users()->count();
-                    if ($superAdminCount <= 1) {
-                        return response()->json([
-                            'message' => 'Cannot remove super_admin role — this is the last super_admin.',
-                        ], 409);
-                    }
-                }
+            // ADR-962.39 — « last super admin » checked under a lock, in the same transaction as the change
+            $superId = (int) PlatformRole::where('key', 'super_admin')->value('id');
+            $removesSuper = $superId && in_array($superId, $current, true) && ! in_array($superId, array_map('intval', $validated['roles']), true);
+            if ($refusal = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::whileKeepingOneSuperAdmin($user, $removesSuper, fn () => $user->roles()->sync($validated['roles']))) {
+                return $refusal;
             }
-
-            $user->roles()->sync($validated['roles']);
         }
 
         if (isset($validated['dynamic_fields'])) {
@@ -146,7 +141,7 @@ class UserController
 
         app(AuditLogger::class)->logPlatform(
             AuditAction::PLATFORM_USER_UPDATED, 'platform_user', (string) $user->id,
-            ['diffBefore' => $before, 'diffAfter' => $user->only('first_name', 'last_name', 'email')],
+            ['diffBefore' => $before + ['roles' => $rolesBefore], 'diffAfter' => $user->only('first_name', 'last_name', 'email') + ['roles' => \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::roleKeys($user)]], // ADR-962.39
         );
 
         return response()->json([
@@ -193,22 +188,19 @@ class UserController
     {
         $user = PlatformUser::with('roles')->findOrFail($id);
 
-        // Prevent deleting the last super_admin
-        if ($user->hasRole('super_admin')) {
-            $superAdminRole = PlatformRole::where('key', 'super_admin')->first();
-            if ($superAdminRole && $superAdminRole->users()->count() <= 1) {
-                return response()->json([
-                    'message' => 'Cannot delete the last super_admin user.',
-                ], 409);
-            }
+        if ($refusal = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::protectedTargetRefusal(request()->user('platform'), $user, true)) {
+            return $refusal;
         }
 
         app(AuditLogger::class)->logPlatform(
             AuditAction::PLATFORM_USER_DELETED, 'platform_user', (string) $user->id,
-            ['diffBefore' => $user->only('first_name', 'last_name', 'email')],
+            ['diffBefore' => $user->only('first_name', 'last_name', 'email') + ['roles' => \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::roleKeys($user)]],
         );
 
-        $user->delete();
+        // ADR-962.39 — never the last super admin, checked under a lock
+        if ($refusal = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::whileKeepingOneSuperAdmin($user, $user->hasRole('super_admin'), fn () => $user->delete())) {
+            return $refusal;
+        }
 
         return response()->json([
             'message' => 'Platform user deleted.',
