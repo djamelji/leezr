@@ -25,7 +25,8 @@ function watch(page) {
   return problems
 }
 const open = async (page, path) => { await page.goto(path, { waitUntil: 'networkidle' }); await page.waitForTimeout(900) }
-const groupTitles = page => page.getByTestId('billing-groups').getByRole('tab').allInnerTexts()
+// ADR-962.45 : a section may carry the count of its waiting items — compared without it
+const groupTitles = async page => (await page.getByTestId('billing-groups').getByRole('tab').allInnerTexts()).map(s => s.replace(/\s*\d+\s*$/, ''))
 
 
 // ADR-850 (M10) : the recipe prepares itself — no order, no state inherited from another recipe
@@ -42,22 +43,22 @@ test('Super-admin — Facturation en 5 groupes, adresses conservées, clavier, m
   await page.getByRole('link', { name: 'Facturation' }).first().click()
   await page.waitForURL(/\/platform\/billing\/overview/)
   await page.waitForTimeout(1200)
-  expect((await groupTitles(page)).map(s => s.trim())).toEqual(["Vue d'ensemble", 'Abonnements', 'Factures et paiements', 'Offres commerciales', 'Contrôle et suivi'])
+  expect((await groupTitles(page)).map(s => s.trim())).toEqual(["Vue d'ensemble", 'À traiter', 'Opérations', 'Contrôle', 'Configuration']) // ADR-962.45
   await shot(page, 'A1-facturation-groupes')
 
   // a group opens its first page ; its pages are listed below ; the group explains itself
-  await page.getByTestId('billing-group-invoicing').click()
+  await page.getByTestId('billing-group-operations').click()
   await page.waitForURL(/\/platform\/billing\/invoices/)
   // ADR-860 (L7) : the page explains itself in its header (eyebrow « Facturation › group », page title, one sentence)
   await expect(page.locator('[data-test="billing-header"]')).toContainText('Factures émises')
-  await expect(page.locator('[data-test="page-eyebrow"]')).toContainText('Factures et paiements')
+  await expect(page.locator('[data-test="page-eyebrow"]')).toContainText('Opérations')
   await expect(page.getByTestId('billing-pages').getByRole('tab')).toHaveCount(6)
-  await page.getByTestId('billing-page-dunning').click()
-  await page.waitForURL(/\/platform\/billing\/dunning/)
+  await page.getByTestId('billing-page-payments').click()
+  await page.waitForURL(/\/platform\/billing\/payments/)
   await shot(page, 'A2-factures-et-paiements')
 
   // every historical address still opens the same page, inside the right group
-  for (const [tab, group] of [['ledger', 'control'], ['tariff-review', 'subscriptions'], ['coupons', 'offers'], ['wallets', 'invoicing'], ['scheduled-debits', 'invoicing'], ['reconciliation', 'control']]) {
+  for (const [tab, group] of [['ledger', 'control'], ['tariff-review', 'to_handle'], ['coupons', 'configuration'], ['wallets', 'operations'], ['scheduled-debits', 'operations'], ['reconciliation', 'control']]) {
     await open(page, `/platform/billing/${tab}`)
     await expect(page.getByTestId(`billing-group-${group}`)).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('platform-tab-forbidden')).toHaveCount(0)
@@ -70,9 +71,9 @@ test('Super-admin — Facturation en 5 groupes, adresses conservées, clavier, m
   await page.waitForURL(/\/platform\/billing\/scheduled-debits/)
 
   // keyboard : focus a group tab and activate it with Enter
-  await page.getByTestId('billing-group-subscriptions').focus()
+  await page.getByTestId('billing-group-operations').focus()
   await page.keyboard.press('Enter')
-  await page.waitForURL(/\/platform\/billing\/subscriptions/)
+  await page.waitForURL(/\/platform\/billing\/invoices/)
 
   // mobile : no horizontal page scroll, groups still reachable
   await page.setViewportSize({ width: 390, height: 844 })
@@ -142,8 +143,8 @@ test('Finance — groupes réduits à ses droits, sans personnalisateur de thèm
   await loginPlatform(page, 'finance-reader@leezr.com', PASSWORD)
   await open(page, '/platform/billing/overview')
   const groups = (await groupTitles(page)).map(s => s.trim())
-  expect(groups).not.toContain('Offres commerciales') // coupons need manage_billing
-  await page.getByTestId('billing-group-subscriptions').click()
+  expect(groups).not.toContain('Configuration') // coupons need manage_billing (ADR-962.45)
+  await page.getByTestId('billing-group-overview').click()
   await expect(page.getByTestId('billing-pages')).toHaveCount(0) // a single page : no secondary row
   await shot(page, 'D-finance-facturation')
   await expect(page.getByRole('button', { name: 'Personnaliser' })).toHaveCount(0)

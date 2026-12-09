@@ -3,7 +3,7 @@ import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billi
 import { formatDate } from '@/utils/datetime'
 import { formatMoney } from '@/utils/money'
 
-definePage({ meta: { layout: 'platform', platform: true, module: 'platform.billing', permission: 'view_billing' } })
+definePage({ meta: { layout: 'platform', platform: true, module: 'platform.billing', permission: 'view_billing', navActiveLink: 'platform-billing-tab' } })
 
 const { t } = useI18n()
 const route = useRoute()
@@ -25,10 +25,22 @@ const rowPeriod = row => row.period_known
   : t('companyBilling.consolidatedPreview.periodToConfirm')
 
 const openInvoice = id => router.push(`/platform/billing/invoices/${id}`)
+
+// ADR-962.45 — the preview had no way back : return where the operator came from, else the invoices list
+const goBack = () => window.history.state?.back ? router.back() : router.push({ name: 'platform-billing-tab', params: { tab: 'invoices' } })
 </script>
 
 <template>
   <div>
+    <VBtn
+      variant="text"
+      prepend-icon="tabler-arrow-left"
+      class="mb-4"
+      data-test="preview-back"
+      @click="goBack"
+    >
+      {{ t('platformBilling.invoiceDetail.backToList') }}
+    </VBtn>
     <VSkeletonLoader
       v-if="isLoading"
       type="card, table"

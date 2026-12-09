@@ -873,7 +873,8 @@
       "settings": "Paramètres",
       "audit": "Audit",
       "coupons": "Coupons",
-      "scheduledDebits": "Prélèvements programmés"
+      "scheduledDebits": "Prélèvements programmés",
+      "approvals": "Approbations"
     },
     "subscriptions": {
       "headerTitle": "Abonnements",
@@ -1459,22 +1460,22 @@
         "title": "Vue d'ensemble",
         "hint": "Indicateurs, alertes et activité récente de la facturation."
       },
-      "subscriptions": {
-        "title": "Abonnements",
-        "hint": "Contrats des entreprises, renouvellements et abonnements dont le tarif doit être vérifié."
+      "to_handle": {
+        "title": "À traiter",
+        "hint": "Ce qui attend une intervention : factures en relance, incidents de traitement, demandes à approuver, tarifs à confirmer."
       },
-      "invoicing": {
-        "title": "Factures et paiements",
-        "hint": "Factures émises, encaissements, prélèvements, relances, avoirs et portefeuilles."
-      },
-      "offers": {
-        "title": "Offres commerciales",
-        "hint": "Promotions et coupons. Les plans se gèrent dans le Catalogue.",
-        "plansLink": "Gérer les plans dans le Catalogue"
+      "operations": {
+        "title": "Opérations",
+        "hint": "Retrouver une facture, un paiement, un abonnement, un prélèvement, un avoir ou un portefeuille."
       },
       "control": {
-        "title": "Contrôle et suivi",
-        "hint": "Anomalies, rapprochements, santé technique de la facturation et comptabilité (lecture et diagnostic)."
+        "title": "Contrôle",
+        "hint": "Vérifier que tout est juste : rapprochement, écritures comptables, historique d'audit et gouvernance financière."
+      },
+      "configuration": {
+        "title": "Configuration",
+        "hint": "Coupons et réglages de la facturation, réservés aux personnes habilitées.",
+        "plansLink": "Gérer les plans dans le Catalogue"
       }
     }
   },
@@ -14511,7 +14512,8 @@
         "ledger": "Grand livre comptable des écritures de facturation.",
         "recovery": "Rattrapage des incidents de facturation.",
         "reconciliation": "Rapprochement entre Leezr et le prestataire de paiement.",
-        "tariff-review": "Revue des tarifs avant publication."
+        "tariff-review": "Revue des tarifs avant publication.",
+        "approvals": "Abonnements demandés par les entreprises, en attente de votre décision."
       },
       "family": "Facturation"
     },

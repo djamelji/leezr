@@ -873,7 +873,8 @@
       "settings": "Settings",
       "audit": "Audit",
       "coupons": "Coupons",
-      "scheduledDebits": "Scheduled Debits"
+      "scheduledDebits": "Scheduled Debits",
+      "approvals": "Approvals"
     },
     "subscriptions": {
       "headerTitle": "Subscriptions",
@@ -1459,22 +1460,22 @@
         "title": "Overview",
         "hint": "Billing indicators, alerts and recent activity."
       },
-      "subscriptions": {
-        "title": "Subscriptions",
-        "hint": "Company contracts, renewals and subscriptions whose price must be checked."
+      "to_handle": {
+        "title": "To handle",
+        "hint": "What needs an intervention: invoices in dunning, processing incidents, requests to approve, prices to confirm."
       },
-      "invoicing": {
-        "title": "Invoices & payments",
-        "hint": "Issued invoices, collections, direct debits, dunning, credit notes and wallets."
-      },
-      "offers": {
-        "title": "Commercial offers",
-        "hint": "Promotions and coupons. Plans are managed in the Catalogue.",
-        "plansLink": "Manage plans in the Catalogue"
+      "operations": {
+        "title": "Operations",
+        "hint": "Find an invoice, a payment, a subscription, a direct debit, a credit note or a wallet."
       },
       "control": {
-        "title": "Control & monitoring",
-        "hint": "Anomalies, reconciliation, technical health of billing and accounting (read and diagnosis)."
+        "title": "Control",
+        "hint": "Check that everything is right: reconciliation, ledger entries, audit history and financial governance."
+      },
+      "configuration": {
+        "title": "Configuration",
+        "hint": "Coupons and billing settings, for authorised people only.",
+        "plansLink": "Manage plans in the Catalogue"
       }
     }
   },
@@ -14482,7 +14483,8 @@
         "ledger": "Accounting ledger of billing entries.",
         "recovery": "Recovery of billing incidents.",
         "reconciliation": "Reconciliation between Leezr and the payment provider.",
-        "tariff-review": "Tariff review before publication."
+        "tariff-review": "Tariff review before publication.",
+        "approvals": "Subscriptions requested by companies, awaiting your decision."
       },
       "family": "Billing"
     },

@@ -17,6 +17,7 @@ import BillingReconciliationTab from './_BillingReconciliationTab.vue'
 import BillingTariffReviewTab from './_BillingTariffReviewTab.vue'
 import AppAccessState from '@/components/app/AppAccessState.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
+import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 
 definePage({
   meta: {
@@ -43,6 +44,7 @@ const platformAuth = usePlatformAuthStore()
 const tabs = computed(() => [
   { title: t('platformBilling.tabs.dashboard'), icon: 'tabler-layout-dashboard', tab: 'overview', group: 'overview' },
   { title: t('platformBilling.tabs.subscriptions'), icon: 'tabler-receipt', tab: 'subscriptions', group: 'subscriptions' },
+  { title: t('platformBilling.tabs.approvals'), icon: 'tabler-user-check', tab: 'approvals', group: 'to_handle' }, // ADR-962.45 : subscriptions awaiting approval
   { title: t('platformBilling.tabs.invoices'), icon: 'tabler-file-invoice', tab: 'invoices', group: 'invoicing' },
   { title: t('platformBilling.tabs.payments'), icon: 'tabler-cash', tab: 'payments', group: 'invoicing' },
   { title: t('platformBilling.tabs.dunning'), icon: 'tabler-alert-triangle', tab: 'dunning', group: 'invoicing' },
@@ -60,16 +62,34 @@ const tabs = computed(() => [
 
 const tabAllowed = computed(() => tabs.value.some(item => item.tab === activeTab.value))
 
-// ADR-842 (Leezr 4.2 M5, UXP-05) — 15 tabs at one level → 5 business groups. Same pages, same addresses
+// ADR-842 (Leezr 4.2 M5, UXP-05) — 15 tabs at one level → business groups. Same pages, same addresses
 // (/platform/billing/{tab}), same permissions : a group shows only if one of its pages is allowed, and opens its
 // first allowed page. The secondary row lists the pages of the current group.
+// ADR-962.45 (H5.3a-2) — five sections answering the operator's questions : what happens (overview), what needs me
+// (to handle — with the counts of the waiting items), where is an operation (operations), is it right (control),
+// how is it set (configuration, manage_billing). Addresses unchanged ; only the visual grouping moves.
 const GROUPS = [
   { key: 'overview', icon: 'tabler-layout-dashboard', order: ['overview'] },
-  { key: 'subscriptions', icon: 'tabler-receipt', order: ['subscriptions', 'tariff-review'] },
-  { key: 'invoicing', icon: 'tabler-file-invoice', order: ['invoices', 'payments', 'scheduled-debits', 'dunning', 'credit-notes', 'wallets'] },
-  { key: 'offers', icon: 'tabler-ticket', order: ['coupons'] },
-  { key: 'control', icon: 'tabler-shield-search', order: ['reconciliation', 'recovery', 'forensics', 'governance', 'ledger'] },
+  { key: 'to_handle', icon: 'tabler-bell-ringing', order: ['dunning', 'recovery', 'approvals', 'tariff-review'] },
+  { key: 'operations', icon: 'tabler-file-invoice', order: ['invoices', 'payments', 'subscriptions', 'scheduled-debits', 'credit-notes', 'wallets'] },
+  { key: 'control', icon: 'tabler-shield-search', order: ['reconciliation', 'ledger', 'forensics', 'governance'] },
+  { key: 'configuration', icon: 'tabler-adjustments', order: ['coupons'] },
 ]
+
+// ADR-962.45 — waiting items, read from /billing/recovery-status (view_billing, already read by the overview)
+const paymentsStore = usePlatformPaymentsStore()
+onMounted(() => { paymentsStore.fetchRecoveryStatus().catch(() => {}) })
+
+const pendingCount = computed(() => {
+  const r = paymentsStore.recoveryStatus || {}
+
+  return {
+    'dunning': r.overdue_invoices || 0,
+    'recovery': (r.dead_letters || 0) + (r.stuck_checkouts || 0) + (r.overdue_confirmations || 0),
+    'approvals': r.pending_approvals || 0,
+  }
+})
+const groupCount = g => g.order.reduce((n, k) => n + (g.pages.some(p => p.tab === k) ? (pendingCount.value[k] || 0) : 0), 0)
 
 const groups = computed(() => GROUPS
   .map(g => ({ ...g, title: t(`platformBilling.groups.${g.key}.title`), hint: t(`platformBilling.groups.${g.key}.hint`), pages: g.order.map(k => tabs.value.find(item => item.tab === k)).filter(Boolean) }))
@@ -129,6 +149,16 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
           :icon="g.icon"
         />
         {{ g.title }}
+        <VChip
+          v-if="groupCount(g) > 0"
+          size="x-small"
+          color="error"
+          variant="flat"
+          class="ms-2"
+          :data-testid="`billing-group-count-${g.key}`"
+        >
+          {{ groupCount(g) }}
+        </VChip>
       </VTab>
     </VTabs>
 
@@ -158,17 +188,27 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
             :icon="item.icon"
           />
           {{ item.title }}
+          <VChip
+            v-if="pendingCount[item.tab] > 0"
+            size="x-small"
+            color="error"
+            variant="tonal"
+            class="ms-2"
+            :data-testid="`billing-page-count-${item.tab}`"
+          >
+            {{ pendingCount[item.tab] }}
+          </VChip>
         </VTab>
       </VTabs>
       <VBtn
-        v-if="activeGroup.key === 'offers' && platformAuth.hasPermission('manage_plans')"
+        v-if="activeGroup.key === 'configuration' && platformAuth.hasPermission('manage_plans')"
         variant="text"
         size="small"
         prepend-icon="tabler-arrow-right"
         :to="{ name: 'platform-catalog-tab', params: { tab: 'plans' } }"
         data-testid="billing-offers-plans-link"
       >
-        {{ t('platformBilling.groups.offers.plansLink') }}
+        {{ t('platformBilling.groups.configuration.plansLink') }}
       </VBtn>
     </div>
 
@@ -195,6 +235,10 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
 
       <VWindowItem value="subscriptions">
         <BillingSubscriptionsTab />
+      </VWindowItem>
+
+      <VWindowItem value="approvals">
+        <BillingSubscriptionsTab initial-status="pending" />
       </VWindowItem>
 
       <VWindowItem value="invoices">

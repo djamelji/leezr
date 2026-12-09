@@ -98,3 +98,64 @@ test('view_billing only : direct API reads of manage_billing data refused, deep 
   }
   await shot(page, 'h53a-3-deep-link-settings-billing-only')
 })
+
+// ── ADR-962.45 (H5.3a-2) — five sections, waiting counts, list state kept across detail and refresh ──
+const titles = async page => (await page.getByTestId('billing-groups').getByRole('tab').allInnerTexts()).map(s => s.replace(/\s*\d+\s*$/, '').trim())
+
+test('super admin : five sections, « À traiter » counts the waiting items, approvals pre-filtered', async ({ page }) => {
+  test.setTimeout(150000)
+  await loginPlatform(page)
+  await page.goto('/platform/billing/overview', { waitUntil: 'load' })
+  await expect(page.getByTestId('billing-groups')).toBeVisible({ timeout: 20000 })
+  expect(await titles(page)).toEqual(["Vue d'ensemble", 'À traiter', 'Opérations', 'Contrôle', 'Configuration'])
+  const r = await page.evaluate(() => fetch('/api/platform/billing/recovery-status', { headers: { Accept: 'application/json' } }).then(x => x.json()))
+  const waiting = (r.overdue_invoices || 0) + (r.dead_letters || 0) + (r.stuck_checkouts || 0) + (r.overdue_confirmations || 0) + (r.pending_approvals || 0)
+  if (waiting > 0)
+    await expect(page.getByTestId('billing-group-count-to_handle')).toHaveText(String(waiting))
+  else
+    await expect(page.getByTestId('billing-group-count-to_handle')).toHaveCount(0)
+  await page.getByTestId('billing-group-to_handle').click()
+  await page.waitForURL(/\/platform\/billing\/dunning/)
+  await expect(page.getByTestId('billing-pages').getByRole('tab')).toHaveCount(4) // relances, reprise, approbations, revue tarifaire
+  await page.getByTestId('billing-page-approvals').click()
+  await page.waitForURL(/\/platform\/billing\/approvals/)
+  await page.waitForLoadState('networkidle')
+  const rows = page.locator('.v-window-item--active tbody tr')
+  if (r.pending_approvals > 0)
+    await expect(rows).toHaveCount(r.pending_approvals)
+  await shot(page, 'h53a-4-a-traiter-approbations')
+  await page.reload({ waitUntil: 'load' }) // a refresh keeps the section and the page
+  await expect(page.getByTestId('billing-group-to_handle')).toHaveAttribute('aria-selected', 'true', { timeout: 20000 })
+  await expect(page.getByTestId('billing-page-approvals')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('super admin : invoice list state survives opening an invoice, going back and refreshing ; detail keeps the menu', async ({ page }) => {
+  test.setTimeout(150000)
+  await loginPlatform(page)
+  await page.goto('/platform/billing/invoices?status=open', { waitUntil: 'load' })
+  await page.waitForLoadState('networkidle')
+  const link = page.locator('a[href^="/platform/billing/invoices/"]').first()
+  await expect(link).toBeVisible({ timeout: 20000 })
+  await link.click()
+  await page.waitForURL(/\/platform\/billing\/invoices\/\d+/)
+  await expect(page.locator('a.router-link-active, .nav-link .router-link-active, .active').filter({ hasText: 'Facturation' }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Retour aux factures' }).first().click()
+  await page.waitForURL(/\/platform\/billing\/invoices\?status=open/)
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForLoadState('networkidle')
+  expect(new URL(page.url()).searchParams.get('status')).toBe('open')
+  await expect(page.locator('.v-window-item--active').getByText('Ouverte').first()).toBeVisible()
+  await page.goto('/platform/billing/invoices/999999999', { waitUntil: 'load' }) // opened directly : back goes to the list
+  await page.getByRole('button', { name: 'Retour aux factures' }).first().click()
+  await page.waitForURL(/\/platform\/billing\/invoices$/)
+})
+
+test('view_billing only : no « Configuration » section', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page, 'recette-h53-billing@leezr.test', FIXTURE_PASSWORD)
+  await page.goto('/platform/billing/overview', { waitUntil: 'load' })
+  await expect(page.getByTestId('billing-groups')).toBeVisible({ timeout: 20000 })
+  expect(await titles(page)).toEqual(["Vue d'ensemble", 'À traiter', 'Opérations', 'Contrôle'])
+  await page.getByTestId('billing-group-to_handle').click()
+  await expect(page.getByTestId('billing-pages').getByRole('tab')).toHaveCount(3) // tariff review needs manage_billing
+})

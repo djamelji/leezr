@@ -4,12 +4,16 @@ import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billi
 import { formatMoney } from '@/utils/money'
 import { formatDate, formatDateTime } from '@/utils/datetime'
 
-definePage({ meta: { layout: 'platform', platform: true, module: 'platform.billing', permission: 'view_billing' } })
+definePage({ meta: { layout: 'platform', platform: true, module: 'platform.billing', permission: 'view_billing', navActiveLink: 'platform-billing-tab' } })
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = usePlatformPaymentsStore()
+
+// ADR-962.45 — back to where the operator came from (list with its filters and page, company, preview) ;
+// opened directly → the invoices list
+const goBack = () => window.history.state?.back ? router.back() : router.push({ name: 'platform-billing-tab', params: { tab: 'invoices' } })
 
 const isLoading = ref(true)
 const error = ref(false)
@@ -149,7 +153,7 @@ const printInvoice = () => {
       <VBtn
         variant="tonal"
         color="primary"
-        @click="router.push('/platform/billing')"
+        @click="goBack"
       >
         {{ t('platformBilling.invoiceDetail.backToList') }}
       </VBtn>
@@ -746,7 +750,7 @@ const printInvoice = () => {
                 color="secondary"
                 prepend-icon="tabler-arrow-left"
                 class="mb-4"
-                @click="router.push('/platform/billing')"
+                @click="goBack"
               >
                 {{ t('platformBilling.invoiceDetail.backToList') }}
               </VBtn>

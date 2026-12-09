@@ -13,10 +13,14 @@ const { toast } = useAppToast()
 
 const isLoading = ref(true)
 const loadError = ref(false)
-const statusFilter = ref('')
-const searchQuery = ref('')
-const dateFrom = ref(null)
-const dateTo = ref(null)
+// ADR-962.45 — the list state lives in the address : opening an invoice then coming back (or refreshing) keeps the
+// filters, the search and the page
+const route = useRoute()
+const router = useRouter()
+const statusFilter = ref(route.query.status || '')
+const searchQuery = ref(route.query.q || '')
+const dateFrom = ref(route.query.from || null)
+const dateTo = ref(route.query.to || null)
 const selectedInvoices = ref([])
 const bulkLoading = ref(false)
 
@@ -112,6 +116,9 @@ const load = async (page = 1) => {
       from: dateFrom.value || undefined,
       to: dateTo.value || undefined,
     })
+    const query = { status: statusFilter.value || undefined, q: searchQuery.value || undefined, from: dateFrom.value || undefined, to: dateTo.value || undefined, page: page > 1 ? String(page) : undefined }
+    if (route.name === 'platform-billing-tab' && JSON.stringify(Object.fromEntries(Object.entries(query).filter(([, v]) => v))) !== JSON.stringify(Object.fromEntries(Object.entries(route.query).filter(([, v]) => v))))
+      router.replace({ query: Object.fromEntries(Object.entries(query).filter(([, v]) => v)) })
   }
   catch {
     loadError.value = true
@@ -121,7 +128,7 @@ const load = async (page = 1) => {
   }
 }
 
-onMounted(() => load())
+onMounted(() => load(Number(route.query.page) || 1))
 watch(statusFilter, () => load(1))
 watch(dateFrom, () => load(1))
 watch(dateTo, () => load(1))

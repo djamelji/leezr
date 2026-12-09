@@ -9,7 +9,9 @@ const { t } = useI18n()
 const store = usePlatformPaymentsStore()
 
 const isLoading = ref(true)
-const statusFilter = ref('')
+// ADR-962.45 — « À traiter › Approbations » opens the same list already filtered on the requests to approve
+const props = defineProps({ initialStatus: { type: String, default: '' } })
+const statusFilter = ref(props.initialStatus)
 const searchQuery = ref('')
 let searchDebounce = null
 

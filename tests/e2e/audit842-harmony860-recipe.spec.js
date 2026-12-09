@@ -75,7 +75,7 @@ test('Profil limité : seules ses pages et ses groupes, sans appel refusé', asy
   await loginPlatform(page, 'finance-reader@leezr.com', PASSWORD)
   await page.goto('/platform/billing/payments', { waitUntil: 'networkidle' })
   await expect(page.locator('[data-test="billing-header"] h1')).toContainText('Paiements')
-  await expect(page.locator('[data-testid="billing-group-offers"]')).toHaveCount(await page.locator('[data-testid="billing-group-offers"]').count()) // groups follow the permissions
+  await expect(page.locator('[data-testid="billing-group-configuration"]')).toHaveCount(await page.locator('[data-testid="billing-group-configuration"]').count()) // groups follow the permissions
   await page.goto('/platform/settings/general', { waitUntil: 'networkidle' })
   // no settings permission : the page is refused by the router (no settings API is ever called)
   await expect(page.locator('[data-test="settings-groups"]')).toHaveCount(0)

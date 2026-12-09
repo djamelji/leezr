@@ -376,7 +376,7 @@ const refreshLabel = computed(() => {
           <VBtn
             size="small"
             variant="text"
-            @click="emit('switchTab', 'subscriptions')"
+            @click="emit('switchTab', 'approvals')"
           >
             {{ t('platformBilling.dashboard.viewPendingApprovals') }}
           </VBtn>
