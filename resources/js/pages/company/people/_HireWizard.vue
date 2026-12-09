@@ -61,6 +61,32 @@ const prepare = async () => {
     jobs.value = Array.isArray(res) ? res : Object.values(res || {}).filter(r => r && typeof r === 'object' && r.id)
   }
   catch { jobs.value = [] }
+  await loadTradePositions()
+}
+
+// ADR-959 — a new company has no position yet : the positions its trade proposes are offered right here (explicit decision,
+// same apply as Organisation › « Organisation proposée »), instead of sending it to build them by hand
+const tradePositions = ref([])
+const adopting = ref(false)
+const loadTradePositions = async () => {
+  tradePositions.value = []
+  if (jobs.value.length) return
+  const p = await $api('/workforce/organization/preset/preview').catch(() => null)
+
+  tradePositions.value = p?.has_preset ? (p.job_roles || []).filter(r => r.status === 'new').map(r => r.title) : []
+}
+const adoptTradePositions = async () => {
+  adopting.value = true
+  try {
+    await $api('/workforce/organization/preset/apply', { method: 'POST', body: {} })
+    const res = await $api('/workforce/job-roles')
+
+    jobs.value = Array.isArray(res) ? res : Object.values(res || {}).filter(r => r && typeof r === 'object' && r.id)
+    tradePositions.value = []
+    toast(t('hiring.tradePositionsAdopted', { n: jobs.value.length }), 'success')
+  }
+  catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
+  finally { adopting.value = false }
 }
 watch(() => props.isDialogVisible, v => { if (v) prepare() })
 
@@ -211,8 +237,31 @@ if (props.isDialogVisible) prepare()
         density="compact"
         class="mt-3"
       >
-        {{ t('hiring.noPosition') }}
-        <RouterLink to="/company/workforce/organization/positions">{{ t('hiring.createPosition') }}</RouterLink>
+        <template v-if="tradePositions.length">
+          {{ t('hiring.tradePositions', { n: tradePositions.length, list: tradePositions.join(', ') }) }}
+          <div class="d-flex gap-2 mt-2">
+            <VBtn
+              size="small"
+              color="primary"
+              :loading="adopting"
+              data-test="hire-adopt-trade-positions"
+              @click="adoptTradePositions"
+            >
+              {{ t('hiring.adoptTradePositions') }}
+            </VBtn>
+            <VBtn
+              size="small"
+              variant="text"
+              to="/company/workforce/organization/positions"
+            >
+              {{ t('hiring.createPosition') }}
+            </VBtn>
+          </div>
+        </template>
+        <template v-else>
+          {{ t('hiring.noPosition') }}
+          <RouterLink to="/company/workforce/organization/positions">{{ t('hiring.createPosition') }}</RouterLink>
+        </template>
       </VAlert>
     </template>
 

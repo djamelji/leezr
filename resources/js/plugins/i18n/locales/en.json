@@ -12603,7 +12603,10 @@
       "to_finalize": "To finalise",
       "done": "Done",
       "abandoned": "Abandoned"
-    }
+    },
+    "tradePositions": "No position is defined yet. Your trade proposes {n}: {list}.",
+    "adoptTradePositions": "Create these positions",
+    "tradePositionsAdopted": "{n} position(s) created: choose the person’s one."
   },
   "requirementAuthority": {
     "title": "Requirement computation",

@@ -64,6 +64,16 @@ async function loadOptions() {
     options.value = (await $api(`/workforce/employees/${props.employee.id}/regulatory-context`)).options
     if (!formData.value.establishment_id)
       formData.value.establishment_id = options.value.establishments.find(e => e.is_primary)?.id ?? options.value.establishments[0]?.id ?? null
+    // ADR-959 — never re-ask what the position already says : its category (and coefficient) are proposed, the person keeps the choice
+    const prof = options.value.position_profile || {}
+    const catRef = prof.category ? (options.value.category_refs || []).find(c => c.key === prof.category) : null
+    if (catRef && !formData.value.category_ref_id) {
+      formData.value.category_ref_id = catRef.id
+      if (!formData.value.professional_category)
+        formData.value.professional_category = catRef.label
+    }
+    if (prof.coefficient && !formData.value.classification_coefficient)
+      formData.value.classification_coefficient = String(prof.coefficient)
   }
   catch { /* the form still works without proposals */ }
 }

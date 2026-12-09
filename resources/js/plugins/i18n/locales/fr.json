@@ -12607,7 +12607,10 @@
       "to_finalize": "À finaliser",
       "done": "Terminé",
       "abandoned": "Abandonné"
-    }
+    },
+    "tradePositions": "Aucun poste n’est encore défini. Votre métier en propose {n} : {list}.",
+    "adoptTradePositions": "Créer ces postes",
+    "tradePositionsAdopted": "{n} poste(s) créé(s) : choisissez celui de la personne."
   },
   "requirementAuthority": {
     "title": "Mode de calcul des exigences",

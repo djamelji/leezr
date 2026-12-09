@@ -18,7 +18,12 @@ class RegulatoryContextController extends Controller
         $data = $request->validate(['date' => 'nullable|date']);
         $employee = Employee::withoutGlobalScopes()->where('company_id', $request->attributes->get('company_id'))->findOrFail($employeeId);
         $ctx = $context->at($employee, $data['date'] ?? now()->toDateString());
-        return response()->json($ctx + ['options' => $context->companyOptions((int) $employee->company_id)]);
+        // ADR-959 — the function profile of the person's position (category, coefficient, road crew…) : proposed in the contract form, never imposed
+        $profile = $employee->job_role_id ? \App\Core\Workforce\JobRole::withoutGlobalScopes()->where('company_id', $employee->company_id)->whereKey($employee->job_role_id)->value('metadata') : null;
+        $profile = is_string($profile) ? json_decode($profile, true) : $profile;
+
+        return response()->json($ctx + ['options' => $context->companyOptions((int) $employee->company_id)
+            + ['position_profile' => array_intersect_key((array) $profile, array_flip(['category', 'coefficient', 'sub_sector', 'staff_group']))]]);
     }
 
     public function confirm(Request $request, int $employeeId, int $contractId, ContractTermsConfirmation $service): JsonResponse
