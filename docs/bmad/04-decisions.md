@@ -32937,6 +32937,8 @@ Each anomaly carries its reason, the references involved and what to check. Show
 
 **Recipe.** `tests/e2e/ui962-h4-3.spec.js` 7/7 — full payroll profile (old address → Déclarations, desktop + phone), preparer without export (temporary role on the clone, restored and verified : lands on periods, no Déclarations tab, `/api/workforce/dsn` still 403), HR without payroll right, owner (period without the change, link → Réglages, reason required), payroll profile without `workforce.manage` (no link, simulation kept). Old recipes opening `/company/workforce/dsn` (smoke, nav-e2, wg1, adr785) remain valid : the address resolves.
 
+**Addendum (reviewer's precaution, verified).** The only information a preparer without export could read on the former page was the gateway capability (`DsnDeclarationController::capability` : simulated / file / sandbox / real transmission to Net-entreprises). It concerns *filing*, an act reserved to `payroll_export` ; preparing a period does not depend on it. No operational information for preparation is lost ; nothing added to the periods screen (no noise for every payroll user).
+
 ### ADR-962.36 — Lot H5.1 (P-003, P-010, P-011, menu) : one audit journal ; Accès under Système (2026-12-09)
 
 **Context.** H4.3 validated by the reviewer ; H5 order retained : H5.1 Companies & Platform users, H5.2 catalogue / modules / JobDomains / offers, H5.3 system & supervision, H5.4 subscriptions & finance (no accounting logic touched), H5.5 Platform recipe. Constraint : not every Platform user is super admin — navigation, actions and data follow the real permissions ; no new dashboard when an existing page answers. Mapping of the 29 H5 pages against `ui-audit-962/04-devenir.md` done read-only before coding.
