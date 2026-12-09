@@ -220,6 +220,40 @@ class Adr96213WritePerimeterTest extends TestCase
 
     // ═══ Reads of one person without `$employeeScope` on the route : the controller applies the same perimeter ═══
 
+    // ═══ ADR-962.15 — undo / redo re-check the CURRENT perimeter (it may have shrunk since the operation) ═══
+
+    private function operation(User $u, string $status, array $intent, array $created = []): \App\Core\Workforce\PlanningOperation
+    {
+        return \App\Core\Workforce\PlanningOperation::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'user_id' => $u->id,
+            'type' => 'create_shift', 'intent' => $intent, 'created_shift_ids' => $created, 'status' => $status]);
+    }
+
+    public function test_undo_and_redo_are_refused_once_the_person_left_the_planner_perimeter(): void
+    {
+        $mona = $this->teamPlanner();
+        $intent = ['employee_id' => $this->report->id, 'date' => '2026-06-10', 'start_at' => '2026-06-10 08:00:00', 'end_at' => '2026-06-10 12:00:00', 'timezone' => 'Europe/Paris'];
+        $toRedo = $this->operation($mona, \App\Core\Workforce\PlanningOperation::STATUS_UNDONE, $intent);
+        $shift = $this->shift($this->report, '2026-06-11');
+        $toUndo = $this->operation($mona, \App\Core\Workforce\PlanningOperation::STATUS_ACTIVE, $intent, [$shift->id]);
+
+        // the access is withdrawn between the operation and its undo / redo : Remy no longer reports to Mona
+        $this->report->update(['manager_id' => null]);
+
+        $this->as($mona, 'POST', "/api/workforce/planning/operations/{$toRedo->id}/redo")->assertStatus(403);
+        $this->as($mona, 'POST', "/api/workforce/planning/operations/{$toUndo->id}/undo")->assertStatus(403);
+        $this->assertSame(0, Shift::withoutGlobalScopes()->whereDate('date', '2026-06-10')->count(), 'nothing re-created');
+        $this->assertNotNull($shift->fresh(), 'nothing undone');
+    }
+
+    public function test_redo_still_works_inside_the_perimeter(): void
+    {
+        $mona = $this->teamPlanner();
+        $op = $this->operation($mona, \App\Core\Workforce\PlanningOperation::STATUS_UNDONE, ['employee_id' => $this->report->id, 'date' => '2026-06-10',
+            'start_at' => '2026-06-10 08:00:00', 'end_at' => '2026-06-10 12:00:00', 'timezone' => 'Europe/Paris']);
+        $this->as($mona, 'POST', "/api/workforce/planning/operations/{$op->id}/redo")->assertOk();
+        $this->assertSame(1, Shift::withoutGlobalScopes()->where('employee_id', $this->report->id)->whereDate('date', '2026-06-10')->count());
+    }
+
     public function test_reads_of_one_person_stay_in_the_perimeter_even_without_the_route_middleware(): void
     {
         // coordinator follow-up : `time-policy` (and its siblings) carry only `workforce.view` on the route ; the

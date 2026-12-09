@@ -38,4 +38,34 @@ class PlanningOperation extends Model
     {
         return in_array($this->type, self::CREATED_TYPES, true);
     }
+
+    /**
+     * ADR-962.15 — every person the operation touches (source AND target) : the people named by its intent and its
+     * move (any `…employee_id` key), the owners of the shifts it names (`…shift_id`) and of the shifts it created.
+     * Undo / redo re-check the CURRENT planning perimeter on them (a perimeter may have shrunk since).
+     *
+     * @return list<int>
+     */
+    public function affectedEmployeeIds(): array
+    {
+        $people = [];
+        $shifts = (array) ($this->created_shift_ids ?? []);
+        $walk = function ($node) use (&$walk, &$people, &$shifts): void {
+            foreach ((array) $node as $key => $value) {
+                if (is_array($value)) {
+                    $walk($value);
+                } elseif (is_numeric($value) && is_string($key) && str_ends_with($key, 'employee_id')) {
+                    $people[] = (int) $value;
+                } elseif (is_numeric($value) && is_string($key) && str_ends_with($key, 'shift_id')) {
+                    $shifts[] = (int) $value;
+                }
+            }
+        };
+        $walk([$this->intent ?? [], $this->move_payload ?? []]);
+        if ($shifts !== []) {
+            $people = array_merge($people, Shift::withoutGlobalScopes()->where('company_id', $this->company_id)->whereIn('id', $shifts)->pluck('employee_id')->map(fn ($id) => (int) $id)->all());
+        }
+
+        return array_values(array_unique($people));
+    }
 }

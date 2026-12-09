@@ -34,12 +34,17 @@ class ShiftOperationController extends Controller
         ]);
         $op = \App\Core\Workforce\PlanningOperation::withoutGlobalScopes()
             ->where('company_id', $request->attributes->get('company_id'))->findOrFail($id);
+        // ADR-962.15 — the CURRENT perimeter is re-checked on every person the operation touches (source and target)
+        $scope = $this->planningScope($request);
+        if ($scope !== null && array_diff($op->affectedEmployeeIds(), $scope) !== []) {
+            return response()->json(['message' => 'Collaborateur hors de votre périmètre de gestion.'], 403);
+        }
         $uc = app(\App\Modules\Workforce\UseCases\PlanningUndoRedoUseCase::class);
 
         try {
             $res = $mode === 'undo'
                 ? $uc->undo($op, (int) $request->user()->id, $validated['overstaffing_ack'] ?? null, $validated['overstaffing_reason'] ?? null)
-                : $uc->redo($op, (int) $request->user()->id, $validated['overstaffing_ack'] ?? null, $validated['overstaffing_reason'] ?? null);
+                : $uc->redo($op, (int) $request->user()->id, $validated['overstaffing_ack'] ?? null, $validated['overstaffing_reason'] ?? null, $scope);
 
             return response()->json($res);
         } catch (\App\Modules\Workforce\Exceptions\OverstaffingConfirmationRequired $e) {

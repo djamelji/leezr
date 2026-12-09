@@ -46,16 +46,17 @@ class PlanningUndoRedoUseCase
     }
 
     /** @return array<string,mixed> */
-    public function redo(PlanningOperation $op, int $userId, ?string $ack = null, ?string $reason = null): array
+    /** @param  list<int>|null  $scope  ADR-962.15 — the actor's current planning perimeter, re-applied by the re-executed bulk commits */
+    public function redo(PlanningOperation $op, int $userId, ?string $ack = null, ?string $reason = null, ?array $scope = null): array
     {
         $this->guardOwnership($op, $userId);
         if ($op->status !== PlanningOperation::STATUS_UNDONE) {
             throw new \DomainException(__('workforce_errors.operation_is_not_undone'));
         }
 
-        return DB::transaction(function () use ($op, $ack, $reason) {
+        return DB::transaction(function () use ($op, $ack, $reason, $scope) {
             if ($op->isCreateType()) {
-                $created = $this->reexecuteCreate($op, $ack, $reason);
+                $created = $this->reexecuteCreate($op, $ack, $reason, $scope);
                 $op->created_shift_ids = $created; // nouveaux IDs (jamais l'ancien)
             } else {
                 $this->moveForward($op, $ack, $reason);
@@ -147,7 +148,7 @@ class PlanningUndoRedoUseCase
     }
 
     /** Réexécute l'intention métier (create/duplicate/copy/copy_week/bulk) avec les contrôles ACTUELS. */
-    private function reexecuteCreate(PlanningOperation $op, ?string $ack, ?string $reason): array
+    private function reexecuteCreate(PlanningOperation $op, ?string $ack, ?string $reason, ?array $scope = null): array
     {
         $i = $op->intent;
         $companyId = $op->company_id;
@@ -163,12 +164,12 @@ class PlanningUndoRedoUseCase
                 Shift::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($i['source_shift_id']),
                 $i['target_date'] ?? null, $i['target_employee_id'] ?? null,
             )->id],
-            'copy' => app(CopyShiftsUseCase::class)->commit($companyId, $i['operations'], null, $ack, $reason, $op->user_id)['created'],
-            'bulk_template' => app(BulkApplyTemplateUseCase::class)->commit($companyId, $i['schedule_template_id'], $i['cells'], null, $ack, $reason, $op->user_id)['created'],
+            'copy' => app(CopyShiftsUseCase::class)->commit($companyId, $i['operations'], $scope, $ack, $reason, $op->user_id)['created'],
+            'bulk_template' => app(BulkApplyTemplateUseCase::class)->commit($companyId, $i['schedule_template_id'], $i['cells'], $scope, $ack, $reason, $op->user_id)['created'],
             // M3 (ADR-726) — réexécute l'application de la semaine type avec les contrôles actuels.
-            'apply_week_template' => app(ApplyWeekTemplateUseCase::class)->commit($companyId, $i['week_template_id'], $i['target_date'], $i['assignments'] ?? [], null, $ack, $reason, $op->user_id)['created'],
+            'apply_week_template' => app(ApplyWeekTemplateUseCase::class)->commit($companyId, $i['week_template_id'], $i['target_date'], $i['assignments'] ?? [], $scope, $ack, $reason, $op->user_id)['created'],
             // M4 (ADR-727) — réexécute la répétition multi-semaines (contrôles actuels, idempotent).
-            'repeat_week_template' => app(RepeatWeekTemplateUseCase::class)->commit($companyId, $i['week_template_id'], $i['first_week_date'], $i['horizon'], $i['assignments'] ?? [], null, $ack, $reason, $op->user_id)['created'],
+            'repeat_week_template' => app(RepeatWeekTemplateUseCase::class)->commit($companyId, $i['week_template_id'], $i['first_week_date'], $i['horizon'], $i['assignments'] ?? [], $scope, $ack, $reason, $op->user_id)['created'],
             default => throw new \DomainException('Redo not supported for type '.$op->type),
         };
     }
