@@ -104,6 +104,12 @@ const formatDate = d => d ? new Date(d).toLocaleDateString(locale.value) : '—'
       >
         {{ $t('common.edit') }}
       </VBtn>
+      <!-- ADR-962.19 — read-only reader : one discreet line, no disabled button, no alert -->
+      <span
+        v-else-if="!isEditing && canEdit === false"
+        class="text-caption text-medium-emphasis"
+        data-test="employment-read-only"
+      >{{ $t('employees.profile.readOnlyNote') }}</span>
     </div>
 
     <!-- Display mode -->

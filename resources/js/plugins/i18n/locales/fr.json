@@ -1997,7 +1997,8 @@
       "full": "Absent",
       "partial": "Absence partielle"
     },
-    "formerNoContract": "Contrat terminé (ancien collaborateur)"
+    "formerNoContract": "Contrat terminé (ancien collaborateur)",
+    "leaveToDecide": "À décider"
   },
   "companyBilling": {
     "title": "Facturation",
@@ -5422,7 +5423,11 @@
       "formerLegacy": "Départ enregistré avant le parcours de sortie : aucun décompte ni document de sortie n'est suivi dans Leezr pour ce départ. Le dossier et son historique restent consultables."
     },
     "hiringToFinalise": "Contrat actif depuis le {date} — embauche à finaliser. La personne est déjà attendue en paie : la période ne pourra pas être validée tant que son embauche n’est pas finalisée. Les formalités préalables (dont la DPAE) ne sont pas réputées faites par l’activation du contrat.",
-    "finaliseHiring": "Finaliser l’embauche"
+    "finaliseHiring": "Finaliser l’embauche",
+    "zones": {
+      "punches": "Pointages",
+      "workTime": "Temps de travail"
+    }
   },
   "peopleList": {
     "title": "Équipe",
@@ -9016,7 +9021,8 @@
     "profile": {
       "title": "Informations personnelles",
       "personalInfo": "Informations personnelles",
-      "employmentInfo": "Informations d'emploi"
+      "employmentInfo": "Informations d'emploi",
+      "readOnlyNote": "Les modifications administratives de cette fiche sont réservées aux personnes habilitées."
     },
     "contract": {
       "title": "Contrats",
@@ -16533,7 +16539,7 @@
     "contestHint": "Expliquez pourquoi la décision ne correspond pas à ce que vous avez réalisé.",
     "contested": "Contestation envoyée",
     "myTodayActs": "Vous déclarez vos prestations (pas de pointage).",
-    "statusToConfirmHint": "Le contrat ne correspond pas au statut déclaré : ni paie, ni congés, ni export tant que le statut n'est pas confirmé (fiche › Temps & absences › Pointage › Statut, rémunération et prestations).",
+    "statusToConfirmHint": "Le contrat ne correspond pas au statut déclaré : ni paie, ni congés, ni export tant que le statut n'est pas confirmé (fiche › Temps & absences › Temps de travail › Statut, rémunération et prestations).",
     "confirmIncoherence": "Je confirme ce statut malgré le type de contrat (motif obligatoire, enregistré)"
   },
   "functions": {

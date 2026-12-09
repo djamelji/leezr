@@ -1149,62 +1149,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
 
             <!-- ── Temps & absences (planning · pointage · congés), chargés à l'affichage ── -->
             <VWindowItem value="time">
+              <!-- ADR-962.19 (C-024 P4) — what a manager comes for first : absences, then planning, punches, working time -->
               <template v-if="currentTab === 'time' && store.employeeId">
-                <EmploymentAtAGlance
-                  v-if="employee"
-                  :key="`glance-tm-${employee.id}`"
-                  :employee="employee"
-                  :person-ref="personRef"
-                />
-
-                <section
-                  v-if="has('planning')"
-                  data-test="person-section-planning"
-                >
-                  <h6
-                    v-if="titled"
-                    id="person-section-planning"
-                    class="text-h6 mb-4 person-section-title"
-                  >
-                    {{ t('people.tabs.planning') }}
-                  </h6>
-                  <EmployeePlanningSection
-                    :employee-id="store.employeeId"
-                    :can-manage="can('workforce.planning_manage')"
-                    :employee-name="store.identity.display_name"
-                  />
-                </section>
-                <VDivider
-                  v-if="has('planning') && has('time')"
-                  class="my-6"
-                />
-                <section
-                  v-if="has('time')"
-                  data-test="person-section-time"
-                >
-                  <h6
-                    v-if="titled"
-                    id="person-section-time"
-                    class="text-h6 mb-4 person-section-title"
-                  >
-                    {{ t('people.tabs.time') }}
-                  </h6>
-                  <VLazy
-                    :min-height="80"
-                    transition="none"
-                  >
-                    <!-- ONE root : VLazy's transition renders a single child (two panels hid the punches since C2.3) -->
-                    <div>
-                      <EmployeeActsPanel :employee-id="store.employeeId" />
-                      <EmployeeTrackingPanel :employee-id="store.employeeId" />
-                      <EmployeeTimeSection :employee-id="store.employeeId" />
-                    </div>
-                  </VLazy>
-                </section>
-                <VDivider
-                  v-if="has('leave') && (has('planning') || has('time'))"
-                  class="my-6"
-                />
                 <section
                   v-if="has('leave')"
                   data-test="person-section-leave"
@@ -1216,13 +1162,80 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   >
                     {{ t('people.tabs.leave') }}
                   </h6>
+                  <EmployeeLeaveSection :employee-id="store.employeeId" />
+                </section>
+                <VDivider
+                  v-if="has('leave') && (has('planning') || has('time'))"
+                  class="my-6"
+                />
+                <section
+                  v-if="has('planning')"
+                  data-test="person-section-planning"
+                >
+                  <h6
+                    v-if="titled"
+                    id="person-section-planning"
+                    class="text-h6 mb-4 person-section-title"
+                  >
+                    {{ t('people.tabs.planning') }}
+                  </h6>
                   <VLazy
                     :min-height="80"
                     transition="none"
                   >
-                    <EmployeeLeaveSection :employee-id="store.employeeId" />
+                    <EmployeePlanningSection
+                      :employee-id="store.employeeId"
+                      :can-manage="can('workforce.planning_manage')"
+                      :employee-name="store.identity.display_name"
+                    />
                   </VLazy>
                 </section>
+                <template v-if="has('time')">
+                  <VDivider
+                    v-if="has('leave') || has('planning')"
+                    class="my-6"
+                  />
+                  <section data-test="person-section-time">
+                    <h6
+                      v-if="titled"
+                      id="person-section-time"
+                      class="text-h6 mb-4 person-section-title"
+                    >
+                      {{ t('people.zones.punches') }}
+                    </h6>
+                    <VLazy
+                      :min-height="80"
+                      transition="none"
+                    >
+                      <EmployeeTimeSection :employee-id="store.employeeId" />
+                    </VLazy>
+                  </section>
+                  <VDivider class="my-6" />
+                  <section data-test="person-section-work-time">
+                    <h6
+                      id="person-section-work-time"
+                      class="text-h6 mb-4 person-section-title"
+                    >
+                      {{ t('people.zones.workTime') }}
+                    </h6>
+                    <VLazy
+                      :min-height="80"
+                      transition="none"
+                    >
+                      <!-- ONE root : VLazy's transition renders a single child -->
+                      <div>
+                        <EmploymentAtAGlance
+                          v-if="employee"
+                          :key="`glance-tm-${employee.id}`"
+                          :employee="employee"
+                          :person-ref="personRef"
+                        />
+                        <EmployeeTrackingPanel :employee-id="store.employeeId" />
+                        <EmployeeActsPanel :employee-id="store.employeeId" />
+                      </div>
+                    </VLazy>
+                  </section>
+                </template>
               </template>
             </VWindowItem>
 

@@ -5,6 +5,10 @@ import { displayLocale, formatDate } from '@/utils/datetime'
 import StatusChip from '@/core/components/StatusChip.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
 import { useCan } from '@/composables/useCan'
+import DecisionList from '@/components/workforce/DecisionList.vue'
+import { useDecisionsStore } from '@/core/stores/decisions'
+import { useAuthStore } from '@/core/stores/auth'
+import { formatDays } from '@/utils/workUnits'
 const props = defineProps({ employeeId: { type: [String, Number], required: true } })
 const { t } = useI18n()
 const router = useRouter()
@@ -26,6 +30,24 @@ const reload = async () => {
   } catch { /* scope / module handled */ } finally { loading.value = false }
 }
 onMounted(reload)
+
+// ADR-962.19 (C-024 P4) — the requests waiting for a decision on THIS person, decided here : the rows of « À décider »
+// (same endpoints, same rules, same perimeter) ; nothing shown without the right to decide.
+const decisions = useDecisionsStore()
+const { locale } = useI18n()
+onMounted(() => decisions.ensure(useAuthStore().currentCompanyId))
+const toDecide = computed(() => decisions.items.filter(i => i.type === 'leave' && Number(i.employee?.id) === Number(props.employeeId)))
+watch(() => decisions.items.length, () => reload()) // a decision taken here : the history follows
+
+// a partial absence says its hours ; a day count says the real duration
+const hm = v => (v ? String(v).slice(0, 5) : '')
+const when = r => {
+  const same = String(r.date_from).slice(0, 10) === String(r.date_to).slice(0, 10)
+  const dates = same ? formatDate(r.date_from) : `${formatDate(r.date_from)} – ${formatDate(r.date_to)}`
+
+  return r.start_time ? `${dates} · ${hm(r.start_time)}–${hm(r.end_time)}` : dates
+}
+const duration = r => (r.days_count_hundredths ? formatDays(r.days_count_hundredths, t, locale.value) : '')
 </script>
 <template>
   <div>
@@ -57,16 +79,46 @@ onMounted(reload)
           </div>
         </VCol>
       </VRow>
-      <VTable v-if="requests.length" density="compact">
-        <thead><tr><th>{{ t('employeeFile.period') }}</th><th>{{ t('employeeFile.type') }}</th><th>{{ t('employeeFile.status') }}</th></tr></thead>
-        <tbody>
-          <tr v-for="r in requests" :key="r.id">
-            <td>{{ formatDate(r.date_from) }} – {{ formatDate(r.date_to) }}</td>
-            <td>{{ r.leave_type?.name || r.leave_type_name || '—' }}</td>
-            <td><StatusChip domain="leave" :status="r.status" size="x-small" /></td>
-          </tr>
-        </tbody>
-      </VTable>
+      <!-- ADR-962.19 — to decide first (when the reader may decide), then the history ; a list that reads on a phone -->
+      <div
+        v-if="toDecide.length"
+        class="mb-3"
+        data-test="person-leave-to-decide"
+      >
+        <div class="text-overline text-medium-emphasis">
+          {{ t('employeeFile.leaveToDecide') }}
+        </div>
+        <DecisionList
+          :items="toDecide"
+          test-id="person-leave-decisions"
+        />
+      </div>
+      <VList
+        v-if="requests.length"
+        density="compact"
+        class="pa-0"
+        data-test="person-leave-history"
+      >
+        <VListItem
+          v-for="r in requests"
+          :key="r.id"
+          class="px-0"
+        >
+          <VListItemTitle class="text-body-1">
+            {{ r.leave_type?.name || r.leave_type_name || '—' }}
+          </VListItemTitle>
+          <VListItemSubtitle>
+            {{ when(r) }}<span v-if="duration(r)"> · {{ duration(r) }}</span>
+          </VListItemSubtitle>
+          <template #append>
+            <StatusChip
+              domain="leave"
+              :status="r.status"
+              size="x-small"
+            />
+          </template>
+        </VListItem>
+      </VList>
       <div v-else class="text-center text-disabled py-4">{{ t('employeeFile.noLeave') }}</div>
       <div class="d-flex gap-2 mt-3 flex-wrap">
         <VBtn variant="text" size="small" data-test="person-seeall-leave" append-icon="tabler-arrow-right" @click="router.push({ path: '/company/workforce/leave', query: { employee: employeeId } })">{{ t('employeeFile.seeAll') }}</VBtn>
