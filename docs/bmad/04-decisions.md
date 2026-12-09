@@ -32668,3 +32668,10 @@ Each anomaly carries its reason, the references involved and what to check. Show
   - An action card without a count reads as its action.
 - **Measured** (`ui962-h3-journeys`) : send the sheet **2 clicks** desktop and phone (was 3 / 4) ; request an absence **2 clicks** desktop and phone (was 3 / 4). The menu paths remain.
 - **Tests** : `WorkforceTimesheetWorkflowTest` (my finished draft counted, the running period not).
+
+### ADR-962.12 — Perimeter on the write routes of one employee (security, found by the C-024 inventory) (2026-12-09)
+
+- **Context** : the C-024 inventory (`docs/bmad/ui-audit-962/07-fiche-personne-inventaire.md`) noted that `PUT /workforce/employees/{id}` and the contract routes `POST …/contracts`, `…/{contractId}/activate`, `…/{contractId}/cancel` only checked the ACTION right (`workforce.manage` / `workforce.contracts`), while the reads of the same employee and the amendment routes also check the PERIMETER (`EnsureEmployeeInScope`, ADR-767). The controllers only check the company. Proven : a team manager holding `workforce.view` + `workforce.contracts` created a contract (201) for an employee outside their team.
+- **Decision** : the four routes carry `$employeeScope` like their siblings. Company-wide HR profiles (`workforce.view` + `workforce.manage`, owner) are unchanged ; a team-scoped role acts on itself and its direct reports only. No data change, no migration. Tenant isolation was never at stake (company checked) — the gap was inside a company.
+- **Test** : `Adr767SecurityHardeningTest::test_team_manager_writes_stay_in_the_team` (fails without the fix : 201 instead of 403 ; passes with it) ; the 20 existing hardening tests stay green.
+- **Production** : the gap exists in production code ; promoting the fix is the owner's decision (main / PROD).

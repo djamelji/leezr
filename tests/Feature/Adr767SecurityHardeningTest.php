@@ -256,6 +256,25 @@ class Adr767SecurityHardeningTest extends TestCase
         $this->assertNotSame("employee-{$linked->id}", $row['person_ref']);
     }
 
+    public function test_team_manager_writes_stay_in_the_team(): void
+    {
+        // ADR-962.12 : the write routes of ONE employee carry the same perimeter as its reads — a team manager holding
+        // the contract (or edit) right acts on their reports, never on the rest of the company.
+        $role = $this->role('team-contracts', ['workforce.view', 'workforce.contracts'], true);
+        $this->manager->memberships()->where('company_id', $this->company->id)->update(['company_role_id' => $role->id]);
+        $managerUser = $this->manager->fresh();
+
+        $this->as($managerUser)->postJson("/api/workforce/employees/{$this->outsider->id}/contracts", $this->contractPayload())->assertStatus(403);
+        $this->as($managerUser)->postJson("/api/workforce/employees/{$this->outsider->id}/contracts/999999/activate")->assertStatus(403);
+        $this->as($managerUser)->postJson("/api/workforce/employees/{$this->outsider->id}/contracts/999999/cancel")->assertStatus(403);
+        $this->assertSame(0, \App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('employee_id', $this->outsider->id)->count());
+        $this->assertNotSame(403, $this->as($managerUser)->postJson("/api/workforce/employees/{$this->report->id}/contracts", $this->contractPayload())->status());
+
+        $editor = $this->member('team-editor', $this->role('team-editor', ['workforce.manage'], true));
+        $this->as($editor)->putJson("/api/workforce/employees/{$this->outsider->id}", ['first_name' => 'Hacked'])->assertStatus(403);
+        $this->assertSame('Oscar', $this->outsider->fresh()->first_name);
+    }
+
     // ═══ 4. Compensation / contracts / tenant ownership of HR references ════
 
     private function contractPayload(array $extra = []): array

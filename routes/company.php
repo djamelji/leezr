@@ -889,7 +889,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // ADR-640 (W-C) — fiche unifiée : autorisation de scope (soi/rapport/RH) dans le contrôleur
     Route::get('employees/{id}/file', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'file']);
     Route::get('employees/{id}', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'show'])->middleware([$perm('workforce.view'), $employeeScope]);
-    Route::put('employees/{id}', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'update'])->middleware($perm('workforce.manage'));
+    Route::put('employees/{id}', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'update'])->middleware([$perm('workforce.manage'), $employeeScope]); // ADR-962.12 : perimeter too
     // ADR-796 (L6) : dossiers d'intégration (RH) — workforce.manage ; préfixe distinct de l'assistant `onboarding` existant
     $onb = \App\Modules\Workforce\Onboarding\Http\OnboardingController::class;
     Route::get('onboarding-files', [$onb, 'index'])->middleware($perm('workforce.manage'));
@@ -969,10 +969,10 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('employees/{employeeId}/amendments/{amendmentId}/document', [$am, 'document'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $perm('workforce_contract.generate'), $employeeScope]);
     Route::post('employees/{employeeId}/amendments/{amendmentId}/request-signature', [$am, 'requestSignature'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $perm('workforce_signature.request'), $employeeScope]);
     Route::post('employees/{employeeId}/amendments/{amendmentId}/cancel', [$am, 'cancel'])->whereNumber(['employeeId', 'amendmentId'])->middleware([$perm('workforce.contracts'), $employeeScope]);
-    Route::post('employees/{employeeId}/contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'store'])->middleware($perm('workforce.contracts'));
-    Route::post('employees/{employeeId}/contracts/{contractId}/activate', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'activate'])->middleware($perm('workforce.contracts'));
+    Route::post('employees/{employeeId}/contracts', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'store'])->middleware([$perm('workforce.contracts'), $employeeScope]); // ADR-962.12
+    Route::post('employees/{employeeId}/contracts/{contractId}/activate', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'activate'])->middleware([$perm('workforce.contracts'), $employeeScope]); // ADR-962.12
 
-    Route::post('employees/{employeeId}/contracts/{contractId}/cancel', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'cancel'])->middleware($perm('workforce.contracts')); // ADR-773
+    Route::post('employees/{employeeId}/contracts/{contractId}/cancel', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'cancel'])->middleware([$perm('workforce.contracts'), $employeeScope]); // ADR-773 ; ADR-962.12
     Route::get('conventions', [\App\Modules\Workforce\Employees\Http\ContractController::class, 'conventions'])->middleware($perm('workforce.view'));
 
     // Timesheets — view to read, time_manage to generate, submit/approve per action, time_approve to lock
