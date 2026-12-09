@@ -201,3 +201,34 @@ for (const device of ['desktop', 'mobile']) {
     expect(seen.forbidden).toEqual([])
   })
 }
+
+// review — an old address never opens more than the file itself : another company, or a person outside the perimeter
+test('old addresses refused across companies and outside the perimeter', async ({ page }) => {
+  test.setTimeout(150000)
+  const OTHER_EMPLOYEE = process.env.UI962_OTHER_EMPLOYEE || '13' // company 5
+  const OTHER_MEMBERSHIP = process.env.UI962_OTHER_MEMBERSHIP || '2' // company 2
+  const OUTSIDE_TEAM = process.env.UI962_OUTSIDE_TEAM || '2' // not in the manager's team
+  const seen = {}
+  const data = []
+  page.on('response', async r => {
+    if (!/\/api\/company\/people\/(employee|user)-/.test(r.url()) || r.request().method() !== 'GET' || /\/(documents|workday|leave|time)/.test(r.url())) return
+    data.push({ url: r.url().replace(/^https?:\/\/[^/]+/, ''), status: r.status() })
+  })
+  await loginCompany(page, 'owner@leezr.test', FIXTURE_PASSWORD)
+  for (const from of [`/company/workforce/employees/${OTHER_EMPLOYEE}?tab=contract`, `/company/members/${OTHER_MEMBERSHIP}`]) {
+    await page.goto(from, { waitUntil: 'load' })
+    await page.waitForTimeout(3500)
+    seen[from] = { path: new URL(page.url()).pathname, unavailable: await page.getByText('Fiche indisponible').count(), contract_shown: await page.locator('[data-test="contract-add"]').count() }
+  }
+  await page.context().clearCookies()
+  await loginCompany(page, 'manager@leezr.test', FIXTURE_PASSWORD)
+  const from = `/company/workforce/employees/${OUTSIDE_TEAM}?tab=contract`
+  await page.goto(from, { waitUntil: 'load' })
+  await page.waitForTimeout(3500)
+  seen[`manager ${from}`] = { path: new URL(page.url()).pathname, unavailable: await page.getByText('Fiche indisponible').count(), contract_shown: await page.locator('[data-test="contract-add"]').count() }
+  seen.person_reads = data
+  console.log('[p6b refusals]', JSON.stringify(seen))
+  for (const k of Object.keys(seen).filter(k => k !== 'person_reads')) expect(seen[k].contract_shown, k).toBe(0)
+  // the person read of a foreign / out-of-perimeter person is never served
+  expect(data.filter(d => d.status === 200 && (d.url.includes(`employee-${OTHER_EMPLOYEE}`) || d.url.includes(`employee-${OUTSIDE_TEAM}`)))).toEqual([])
+})
