@@ -38,14 +38,14 @@ class PlanRegistry
                 'level' => 0,
                 // ADR-962.31 — factual wording (owner to validate) : every plan includes Leezr's base features and the features
                 // of the company's industry ; options are sold separately on every plan. Text only : prices, limits, rights unchanged.
-                'description' => 'Free plan: base features and those of your industry',
+                'description' => 'Free plan: essential features and the business tools included',
                 'price_monthly' => 0,
                 'price_yearly' => 0,
                 'is_popular' => false,
                 'trial_days' => 0,
                 'feature_labels' => [
                     'Up to 5 members',
-                    'Base features and the features of your industry',
+                    'Essential features and the business tools included in your plan',
                     'Community support',
                     '1 GB storage',
                 ],
@@ -61,7 +61,7 @@ class PlanRegistry
                 'trial_days' => 14,
                 'feature_labels' => [
                     'Unlimited members',
-                    'Base features and the features of your industry',
+                    'Essential features and the business tools included in your plan',
                     'Priority support',
                     '20 GB storage',
                     // ADR-962.29 (b) — « Custom roles » removed : roles are native for every plan (nothing reserves them to Pro)
@@ -80,7 +80,7 @@ class PlanRegistry
                     'Everything in Pro',
                     'Dedicated support',
                     '100 GB storage',
-                    'Options available separately on every plan',
+                    'Additional options available depending on your plan, billed separately',
                     // ADR-962.29 (b) — « Advanced analytics » removed : the analytics module is a preview, not delivered
                 ],
                 'limits' => ['members' => null, 'storage_quota_gb' => 100],

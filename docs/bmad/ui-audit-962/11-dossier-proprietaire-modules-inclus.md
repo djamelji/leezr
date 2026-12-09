@@ -36,8 +36,8 @@ L'activation passe par le moteur habituel (`ModuleActivationEngine::enable`) : m
 
 | Plan | Avant | Après |
 |---|---|---|
-| Starter | « Core modules only » | « Les fonctions de base et celles de votre métier » + « 1 Go de stockage » |
-| Pro | « All industry modules », « Custom roles » | « Les fonctions de base et celles de votre métier » + « 20 Go de stockage » |
-| Business | « Premium addons », « Advanced analytics » | « Options proposées séparément, sur tous les plans » + « 100 Go de stockage » |
+| Starter | « Core modules only » | « Les fonctionnalités essentielles et les outils métier inclus dans votre formule » + « 1 Go de stockage » |
+| Pro | « All industry modules », « Custom roles » | « Les fonctionnalités essentielles et les outils métier inclus dans votre formule » + « 20 Go de stockage » |
+| Business | « Premium addons », « Advanced analytics » | « Options supplémentaires disponibles selon votre formule, facturées séparément » + « 100 Go de stockage » |
 
 Ce changement ne touche que le texte. Prix, limites et droits sont inchangés. Le code n'applique ces libellés que sur les plans que Platform n'a pas modifiés (ADR-832).

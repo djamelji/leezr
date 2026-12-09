@@ -53,13 +53,17 @@ const recommend = async () => {
 // ── Partager un lien ──
 const shareOpen = ref(false)
 const shared = ref(null)
+const sharing = ref(null) // ADR-962.31 — one link per click : a double click no longer creates two links
 const share = async job => {
+  if (sharing.value) return
+  sharing.value = job.id
   try {
     shared.value = { ...(await $api('/workforce/referrals/share', { method: 'POST', body: { job_role_id: job.id } })), position: job.title }
     shareOpen.value = true
     await load()
   }
   catch (e) { toast(Object.values(e?.data?.errors || {})[0]?.[0] || e?.data?.message || t('common.error'), 'error') }
+  finally { sharing.value = null }
 }
 const copy = async url => {
   try {
@@ -187,6 +191,8 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
                 variant="text"
                 prepend-icon="tabler-share"
                 :data-test="`referral-share-${job.id}`"
+                :loading="sharing === job.id"
+                :disabled="!!sharing"
                 @click="share(job)"
               >
                 {{ t('myReferrals.share') }}
