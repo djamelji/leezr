@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -91,9 +92,10 @@ const toggleVisibility = async (role, newValue) => {
       </template>
 
       <template #no-data>
-        <div class="text-center pa-4 text-disabled">
-          {{ t('common.noData') }}
-        </div>
+        <AppEmptyState
+          compact
+          :title="t('common.noData')"
+        />
       </template>
     </VDataTable>
   </VCard>

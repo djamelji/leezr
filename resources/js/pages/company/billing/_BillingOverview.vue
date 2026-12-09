@@ -317,7 +317,7 @@ const cancelSubscription = async () => {
         :title="t('companyBilling.noSubscription')"
         :description="t('companyBilling.overview.choosePlan')"
         :cta-label="t('companyBilling.overview.browsePlans')"
-        :cta-to="{ name: 'company-plan' }"
+        :cta-to="{ name: 'company-billing-tab', params: { tab: 'plan' } }"
       />
     </VCard>
 

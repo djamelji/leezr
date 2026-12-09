@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -220,9 +221,10 @@ const runPreview = async () => {
       </template>
 
       <template #no-data>
-        <div class="text-center pa-6 text-disabled">
-          {{ t('payments.noRules') }}
-        </div>
+        <AppEmptyState
+          compact
+          :title="t('payments.noRules')"
+        />
       </template>
     </VDataTable>
 

@@ -1,3 +1,10 @@
+// ADR-864 — the former HR list filters understood by Personnes (q, status, dept, role, manager, contract)
+const PEOPLE_FILTERS = ['q', 'status', 'dept', 'role', 'manager', 'contract']
+
+const keepPeopleFilters = query => Object.fromEntries(
+  PEOPLE_FILTERS.filter(k => query[k] != null && query[k] !== '').map(k => [k, query[k]]),
+)
+
 // 👉 Redirects
 export const redirects = [
   { path: '/platform/users', redirect: '/platform/access/users' },
@@ -32,6 +39,36 @@ export const redirects = [
     },
   },
   { path: '/company/documents', redirect: '/company/documents/todo' },
+
+  // ADR-962 (H1) — legacy addresses whose page only redirected (C-005, C-019, C-025, C-028, C-040, C-041, C-043,
+  // C-047, C-050, C-062, C-065 / E-007) : the stub files are gone, the address stays valid (links, bookmarks,
+  // emails already sent) and lands in ONE hop on the canonical page, which applies its own module / permission guard.
+  {
+    path: '/company/billing',
+    redirect: to => {
+      const { tab, ...query } = to.query
+
+      return { name: 'company-billing-tab', params: { tab: typeof tab === 'string' && tab ? tab : 'overview' }, query, hash: to.hash }
+    },
+  },
+  { path: '/company/plan', redirect: to => ({ name: 'company-billing-tab', params: { tab: 'plan' }, query: to.query }) },
+  { path: '/company/members', redirect: '/company/people' },
+  { path: '/company/people/hr', redirect: to => ({ name: 'company-people', query: keepPeopleFilters(to.query) }) },
+  { path: '/company/workforce/employees', redirect: to => ({ name: 'company-people', query: keepPeopleFilters(to.query) }) },
+  { path: '/company/workforce/configuration', redirect: '/company/workforce/settings/worktime' },
+  { path: '/company/workforce/contract/templates', redirect: '/company/documents/templates' },
+  {
+    // name kept : declared by the workforce_documents module manifest (absorbed into the Documents space)
+    path: '/company/workforce/documents',
+    name: 'company-workforce-documents',
+    redirect: to => ({ path: `/company/documents/${['templates', 'signatures'].includes(to.query.tab) ? to.query.tab : 'people'}` }),
+  },
+  {
+    path: '/company/workforce/signature',
+    redirect: to => ({ path: '/company/documents/signatures', query: to.query.status ? { status: to.query.status } : {} }),
+  },
+  { path: '/company/workforce', redirect: '/home' },
+  { path: '/dashboard', redirect: '/home' },
   { path: '/account-settings', redirect: '/account-settings/account' },
   { path: '/profile', redirect: '/account-settings/account' },
 ]

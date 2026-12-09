@@ -241,7 +241,7 @@ const runGenerate = async () => {
     >
       {{ smart?.function?.title ? t('generateContract.noneForFunction', { f: smart.function.title }) : t('generateContract.none') }}
       <RouterLink
-        :to="{ name: 'company-workforce-contract-templates' }"
+        :to="{ name: 'company-documents-tab', params: { tab: 'templates' } }"
         class="d-block mt-1"
       >
         {{ t('generateContract.openTemplates') }}

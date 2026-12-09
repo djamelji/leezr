@@ -70,7 +70,7 @@ const { t } = useI18n()
               variant="tonal"
               color="primary"
               size="small"
-              :to="{ name: 'company-plan' }"
+              :to="{ name: 'company-billing-tab', params: { tab: 'plan' } }"
             >
               {{ t('companyBilling.overview.changePlan') }}
             </VBtn>

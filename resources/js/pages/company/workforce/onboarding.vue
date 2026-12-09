@@ -286,7 +286,7 @@ onMounted(load)
             <div class="d-flex gap-2 justify-center flex-wrap">
               <VBtn
                 color="primary"
-                @click="go('/company/workforce')"
+                @click="go('/home')"
               >
                 {{ t('workforceOnboarding.goHr') }}
               </VBtn>

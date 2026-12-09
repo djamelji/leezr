@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 // ADR-797 (L7) — administration des presets versionnés (RBAC, Exigences, Planning ; l'Organisation garde son
 // éditeur dédié). Consulter, filtrer par famille, versions, contenu (aperçu par élément), comparer deux
 // versions, publier un brouillon, créer une nouvelle version, archiver, prévisualiser sur une société
@@ -223,9 +224,10 @@ const runPreview = async () => {
           {{ item.jobdomain_key || '—' }}
         </template>
         <template #no-data>
-          <div class="pa-6 text-body-2 text-medium-emphasis">
-            {{ t('presetAdmin.empty') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('presetAdmin.empty')"
+          />
         </template>
       </VDataTable>
     </VCard>

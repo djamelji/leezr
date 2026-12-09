@@ -19,7 +19,8 @@ class WorkforceDocumentsModule implements ModuleDefinition
             capabilities: new Capabilities(
                 // ADR-766 (M7) — ESPACE DOCUMENTS UNIFIÉ : plus d'entrée de nav « Documents » RH distincte.
                 // Le registre RH (docs générés + modèles + signatures) est un ONGLET de `/company/documents`.
-                // La route `company-workforce-documents` reste enregistrée comme ALIAS (redirige vers l'onglet RH).
+                // La route `company-workforce-documents` reste enregistrée comme ALIAS (redirige vers l'onglet RH) — ADR-962 (H1) :
+                // un enregistrement de redirection nommé dans `additional-routes.js`, plus de fichier page.
                 navItems: [],
                 documentSearchSources: [\App\Modules\Workforce\Documents\Search\GeneratedDocumentsSearchSource::class], // ADR-778
                 routeNames: ['company-workforce-documents'],

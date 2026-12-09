@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { usePlatformMarketsStore } from '@/modules/platform-admin/markets/markets.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDateTime } from '@/utils/datetime'
@@ -103,9 +104,10 @@ const handleRefreshFx = async () => {
       </template>
 
       <template #no-data>
-        <div class="text-center pa-4 text-medium-emphasis">
-          {{ t('fxRates.noRates') }}
-        </div>
+        <AppEmptyState
+          compact
+          :title="t('fxRates.noRates')"
+        />
       </template>
     </VDataTable>
   </VCard>

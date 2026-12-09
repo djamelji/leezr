@@ -87,7 +87,7 @@ const view = computed(() => {
     :hint="view.hint"
     :details="view.details || []"
     :details-title="view.detailsTitle"
-    :actions="[...(view.actions || []), { label: t('accessState.home'), to: auth.workspace === 'home' ? '/home' : '/dashboard', variant: 'text', testid: 'access-state-home' }]"
+    :actions="[...(view.actions || []), { label: t('accessState.home'), to: '/home', variant: 'text', testid: 'access-state-home' }]"
     :testid="`module-unavailable-${state}`"
   />
 </template>

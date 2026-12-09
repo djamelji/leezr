@@ -103,7 +103,7 @@ const reasons = computed(() => [
           <template v-if="auth.isLoggedIn">
             <VBtn
               color="primary"
-              to="/dashboard"
+              to="/home"
             >
               {{ t('landing.goToDashboard') }}
             </VBtn>
@@ -143,7 +143,7 @@ const reasons = computed(() => [
               <VBtn
                 color="primary"
                 size="large"
-                to="/dashboard"
+                to="/home"
               >
                 {{ t('landing.goToDashboard') }}
               </VBtn>
@@ -341,7 +341,7 @@ const reasons = computed(() => [
         <div class="d-flex flex-wrap justify-center align-center gap-4 text-body-2 text-medium-emphasis">
           <span>&copy; {{ new Date().getFullYear() }} {{ appName }}. {{ t('landing.allRightsReserved') }}</span>
           <RouterLink
-            :to="auth.isLoggedIn ? '/dashboard' : '/login'"
+            :to="auth.isLoggedIn ? '/home' : '/login'"
             class="text-primary text-decoration-none"
           >
             {{ auth.isLoggedIn ? t('landing.goToDashboard') : t('landing.signIn') }}

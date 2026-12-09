@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { usePlatformJobdomainsStore } from '@/modules/platform-admin/jobdomains/jobdomains.store'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -164,9 +165,10 @@ onMounted(async () => {
         </template>
 
         <template #no-data>
-          <div class="text-center pa-4 text-disabled">
-            {{ t('platformJobdomains.noJobDomains') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('platformJobdomains.noJobDomains')"
+          />
         </template>
       </VDataTable>
     </VCard>

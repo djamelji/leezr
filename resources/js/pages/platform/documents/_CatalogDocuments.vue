@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -322,9 +323,10 @@ const formatSuggestions = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'doc', 'docx']
         </template>
 
         <template #no-data>
-          <div class="text-center pa-4 text-disabled">
-            {{ t('platformDocumentTypes.noDocumentTypes') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('platformDocumentTypes.noDocumentTypes')"
+          />
         </template>
       </VDataTable>
     </VCard>

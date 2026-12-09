@@ -1,4 +1,5 @@
 <script setup>
+import AppAccessState from '@/components/app/AppAccessState.vue'
 import { displayLocale } from '@/utils/datetime'
 import DOMPurify from 'dompurify'
 import { useHelpCenter } from '@/composables/useHelpCenter'
@@ -16,7 +17,7 @@ definePage({
 
 const { t } = useI18n()
 const route = useRoute()
-const { article, loading, fetchArticle, submitFeedback, canContactSupport } = useHelpCenter()
+const { article, loading, fetchArticle, submitFeedback, canContactSupport, loadError } = useHelpCenter()
 const { isAuthenticated } = useReturnNavigation()
 
 onMounted(() => fetchArticle(route.params.topicSlug, route.params.articleSlug))
@@ -345,6 +346,15 @@ onMounted(() => {
           color="primary"
         />
       </div>
+    <AppAccessState
+      v-else-if="loadError"
+      :icon="loadError === 'not_found' ? 'tabler-file-unknown' : 'tabler-cloud-off'"
+      color="secondary"
+      :title="t(loadError === 'not_found' ? 'helpCenter.notFoundTitle' : 'helpCenter.errorTitle')"
+      :message="t(loadError === 'not_found' ? 'helpCenter.notFoundMessage' : 'helpCenter.errorMessage')"
+      :actions="[{ label: t('helpCenter.backToHelp'), to: '/help-center', testid: 'help-back' }]"
+      testid="help-load-error"
+    />
     </VContainer>
 
     <HelpCenterFooter />

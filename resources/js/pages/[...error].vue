@@ -1,6 +1,7 @@
 <script setup>
 import { useGenerateImageVariant } from '@core/composable/useGenerateImageVariant'
 import misc404 from '@images/pages/404.png'
+import { useAuthStore } from '@/core/stores/auth'
 import miscMaskDark from '@images/pages/misc-mask-dark.png'
 import miscMaskLight from '@images/pages/misc-mask-light.png'
 
@@ -15,6 +16,10 @@ definePage({
 })
 
 const { t } = useI18n()
+
+// ADR-962.6 (X-007) — a signed-in person goes back to their own home, a visitor to the public page
+const auth = useAuthStore()
+const homeTo = computed(() => (auth.isLoggedIn ? '/home' : '/'))
 </script>
 
 <template>
@@ -26,7 +31,7 @@ const { t } = useI18n()
     />
 
     <VBtn
-      to="/"
+      :to="homeTo"
       class="mb-11"
     >
       {{ t('errorPage.backToHome') }}

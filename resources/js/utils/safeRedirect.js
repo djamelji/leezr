@@ -6,7 +6,7 @@
  * @param {string} fallback — safe default if redirect is invalid
  * @returns {string} — safe redirect path
  */
-export function safeRedirect(redirect, fallback = '/dashboard') {
+export function safeRedirect(redirect, fallback = '/home') {
   if (!redirect || typeof redirect !== 'string')
     return fallback
 
@@ -40,8 +40,9 @@ export function resolvePostLoginRedirect(workspace = 'dashboard') {
   sessionStorage.removeItem('auth_redirect')
 
   if (savedRedirect) {
-    return safeRedirect(savedRedirect, workspace === 'home' ? '/home' : '/dashboard')
+    return safeRedirect(savedRedirect, '/home')
   }
 
-  return workspace === 'home' ? '/home' : '/dashboard'
+  // ADR-818 : one home for every workspace (`/dashboard` is only a redirect to it)
+  return '/home'
 }

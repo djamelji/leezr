@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { usePlatformSecurityStore } from '@/modules/platform-admin/security/security.store'
 import { formatDateTime } from '@/utils/datetime'
 
@@ -209,9 +210,10 @@ const onFalsePositive = async id => {
       </template>
 
       <template #no-data>
-        <div class="text-center pa-4 text-disabled">
-          {{ t('security.noAlerts') }}
-        </div>
+        <AppEmptyState
+          compact
+          :title="t('security.noAlerts')"
+        />
       </template>
     </VDataTable>
 

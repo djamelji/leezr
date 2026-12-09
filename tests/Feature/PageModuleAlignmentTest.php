@@ -229,7 +229,6 @@ class PageModuleAlignmentTest extends TestCase
             'company-shipments-id' => $base . '/company/shipments/[id].vue',
             'company-my-deliveries' => $base . '/company/my-deliveries/index.vue',
             'company-my-deliveries-id' => $base . '/company/my-deliveries/[id].vue',
-            'company-members' => $base . '/company/members/index.vue',
             'company-members-id' => $base . '/company/members/[id].vue',
             'company-modules' => $base . '/company/modules/index.vue',
             'platform-billing-tab' => $base . '/platform/billing/[tab].vue',
@@ -274,6 +273,8 @@ class PageModuleAlignmentTest extends TestCase
             'platform-documentation' => '__absorbed__',
             'platform-security' => '__absorbed__',
             'platform-plans' => '__absorbed__',
+            // ADR-962 (H1) — legacy address kept as a NAMED redirect record (additional-routes.js) into the Documents space
+            'company-workforce-documents' => '__absorbed__',
         ];
 
         if (array_key_exists($routeName, $overrides)) {

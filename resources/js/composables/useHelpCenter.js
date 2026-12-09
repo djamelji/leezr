@@ -18,15 +18,22 @@ export function useHelpCenter() {
   const canContactSupport = ref(false)
   const isAuthenticated = ref(false)
   const loading = ref(false)
+  // ADR-962.6 (X-014/X-015) — 'not_found' | 'error' | null : a failed load is said, never a blank page
+  const loadError = ref(null)
+  const failed = e => { loadError.value = e?.response?.status === 404 ? 'not_found' : 'error' }
 
   async function fetchLanding() {
     loading.value = true
+    loadError.value = null
     try {
       const { data: res } = await axios.get('/api/help-center', companyHeaders())
 
       data.value = res
       isAuthenticated.value = res.audience !== 'public'
       canContactSupport.value = !!res.can_contact_support
+    }
+    catch (e) {
+      failed(e)
     }
     finally {
       loading.value = false
@@ -35,11 +42,16 @@ export function useHelpCenter() {
 
   async function fetchTopic(slug) {
     loading.value = true
+    loadError.value = null
     try {
       const { data: res } = await axios.get(`/api/help-center/topic/${slug}`, companyHeaders())
 
       topic.value = res
       canContactSupport.value = !!res.can_contact_support
+    }
+    catch (e) {
+      topic.value = null
+      failed(e)
     }
     finally {
       loading.value = false
@@ -48,12 +60,17 @@ export function useHelpCenter() {
 
   async function fetchArticle(topicSlug, articleSlug) {
     loading.value = true
+    loadError.value = null
     try {
       const { data: res } = await axios.get(`/api/help-center/article/${topicSlug}/${articleSlug}`, companyHeaders())
 
       article.value = res
       canContactSupport.value = !!res.can_contact_support
       isAuthenticated.value = !!res.feedback?.user_feedback !== undefined
+    }
+    catch (e) {
+      article.value = null
+      failed(e)
     }
     finally {
       loading.value = false
@@ -107,6 +124,7 @@ export function useHelpCenter() {
     canContactSupport,
     isAuthenticated,
     loading,
+    loadError,
     fetchLanding,
     fetchTopic,
     fetchArticle,

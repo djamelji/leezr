@@ -11,7 +11,7 @@
         <span class="amount">{{ number_format($invoice->total_amount / 100, 2) }} {{ $invoice->currency }}</span>
     </div>
 
-    <a href="{{ url('/company/billing') }}" class="btn">
+    <a href="{{ url('/company/billing/overview') }}" class="btn">
         {{ __('email.billing.addon_activated.action') }}
     </a>
 

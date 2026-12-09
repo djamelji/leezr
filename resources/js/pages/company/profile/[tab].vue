@@ -40,7 +40,7 @@ onMounted(async () => {
     <SettingsReturnLink /> <!-- ADR-781 -->
     <PageBreadcrumbs
       :items="[
-        { title: t('breadcrumbs.dashboard'), to: { name: 'dashboard' } },
+        { title: t('breadcrumbs.dashboard'), to: { name: 'home' } },
         { title: t('breadcrumbs.profile'), to: { name: 'company-profile-tab', params: { tab: 'overview' } } },
         { title: currentTabTitle },
       ]"

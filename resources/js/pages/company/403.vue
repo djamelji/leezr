@@ -41,7 +41,7 @@ const { firstAccessibleRoute } = useCompanyNav()
 const home = computed(() =>
   firstAccessibleRoute.value !== '/'
     ? firstAccessibleRoute.value
-    : auth.workspace === 'home' ? '/home' : '/dashboard',
+    : '/home', // ADR-818 : one home (`/dashboard` is a redirect)
 )
 </script>
 

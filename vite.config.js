@@ -14,7 +14,14 @@ import svgLoader from 'vite-svg-loader'
 
 // https://vitejs.dev/config/
 // ADR-848 (M9, TEC-02) — design laboratories (dev only, `meta.devOnly`) are not compiled into the production build.
-const DEV_ONLY_PAGES = ['**/ui-lab.vue', '**/company/dev-lab.vue', '**/platform/presentation-lab.vue']
+// ADR-962 (H1) — the 13 dev-only pages of the fate table (P-015→P-018, P-032, C-009→C-015, X-008) : both design-lab trees too.
+const DEV_ONLY_PAGES = [
+  '**/ui-lab.vue',
+  '**/company/dev-lab.vue',
+  '**/platform/presentation-lab.vue',
+  '**/platform/design-lab/**',
+  '**/company/design-lab/**',
+]
 
 export default defineConfig(({ command }) => ({
   plugins: [// Docs: https://github.com/posva/unplugin-vue-router

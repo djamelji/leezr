@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 // ADR-819 (Company 2.0) — ÉQUIPE › PARRAINAGES : candidatures reçues par parrainage (consenties uniquement),
 // examen, doublons, demande de complément, décision, conversion en dossier d'embauche (moteur existant,
 // sans ressaisie, sans compte). Onglet Réglages : modes, postes ouverts, notifications, récompense, rétention.
@@ -204,9 +205,10 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
               </VChip>
             </template>
             <template #no-data>
-              <div class="text-center py-8 text-medium-emphasis">
-                {{ t('referrals.empty') }}
-              </div>
+              <AppEmptyState
+                compact
+                :title="t('referrals.empty')"
+              />
             </template>
           </VDataTable>
         </VCard>

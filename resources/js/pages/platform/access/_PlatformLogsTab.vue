@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { auditSeverityColor } from '@/utils/auditSeverity'
 /**
  * Platform Logs Tab — Extracted from audit/index.vue (platform tab)
@@ -180,9 +181,10 @@ const actionOptions = computed(() => [
         </template>
 
         <template #no-data>
-          <div class="text-center pa-4 text-disabled">
-            {{ t('audit.noLogs') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('audit.noLogs')"
+          />
         </template>
       </VDataTable>
 

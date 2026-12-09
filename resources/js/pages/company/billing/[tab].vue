@@ -45,7 +45,7 @@ const currentTabTitle = computed(() => {
     <SettingsReturnLink /> <!-- ADR-781 -->
     <PageBreadcrumbs
       :items="[
-        { title: t('breadcrumbs.dashboard'), to: { name: 'dashboard' } },
+        { title: t('breadcrumbs.dashboard'), to: { name: 'home' } },
         { title: t('breadcrumbs.billing'), to: { name: 'company-billing-tab', params: { tab: 'overview' } } },
         { title: currentTabTitle },
       ]"

@@ -451,7 +451,7 @@ class FinalizeSignatureRequestUseCase
         $this->notifier->sendSignedCopy($employeeSigner->email, new SignedCopyNotification(
             recipientName: $employeeSigner->name,
             documentLabel: $request->document?->template?->name ?? 'Document RH',
-            downloadUrl: rtrim(config('app.url'), '/') . '/company/workforce/signature',
+            downloadUrl: rtrim(config('app.url'), '/') . '/company/documents/signatures', // ADR-962 (H1) : canonical address (the former one only redirected)
             companyName: $company?->name,
         ));
     }

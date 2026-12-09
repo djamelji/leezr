@@ -1,6 +1,7 @@
 <script setup>
 import AccountSettingsAccount from '@/views/pages/account-settings/AccountSettingsAccount.vue'
 import AccountSettingsSecurity from '@/views/pages/account-settings/AccountSettingsSecurity.vue'
+import NotificationPreferences from '@/components/notifications/NotificationPreferences.vue'
 
 const { t } = useI18n()
 const route = useRoute('account-settings-tab')
@@ -33,6 +34,12 @@ const tabs = computed(() => {
       title: t('accountSettings.security'),
       icon: 'tabler-lock',
       tab: 'security',
+    },
+    // ADR-962.6 (C-023 → X-011) — what the person receives : set in their account, next to identity and security
+    {
+      title: t('notifications.preferences'),
+      icon: 'tabler-bell-cog',
+      tab: 'notifications',
     },
   ]
 
@@ -74,6 +81,10 @@ definePage({ meta: { navActiveLink: 'account-settings-tab' } })
 
       <VWindowItem value="security">
         <AccountSettingsSecurity />
+      </VWindowItem>
+
+      <VWindowItem value="notifications">
+        <NotificationPreferences />
       </VWindowItem>
 
     </VWindow>

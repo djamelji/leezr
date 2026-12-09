@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 // PRODUCT-UX-3 / P2-C (ADR-685) — Work locations managed in the ORGANISATION space
 // (moved from Planning, overlap H). A WorkLocation is a shift EXECUTION place
 // (internal/client site/remote/mobile) — NOT an administrative establishment (that
@@ -149,7 +150,10 @@ const doDelete = async () => {
           <VBtn :aria-label="$t('common.delete')" :title="$t('common.delete')" icon variant="text" size="small" color="error" @click="askDelete(item)"><VIcon icon="tabler-trash" size="18" /></VBtn>
         </template>
         <template #no-data>
-          <div class="text-center py-8 text-medium-emphasis">{{ $t('organization.locations.empty') }}</div>
+          <AppEmptyState
+            compact
+            :title="$t('organization.locations.empty')"
+          />
         </template>
       </VDataTable>
     </VCard>

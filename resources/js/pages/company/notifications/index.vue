@@ -1,6 +1,5 @@
 <script setup>
 import { useNotificationStore } from '@/core/stores/notification'
-import NotificationPreferences from './_NotificationPreferences.vue'
 
 definePage({ meta: { module: 'core.notifications' } })
 
@@ -92,30 +91,6 @@ function timeAgo(dateStr) {
 
 <template>
   <div>
-    <VTabs v-model="currentTab">
-      <VTab value="inbox">
-        <VIcon
-          icon="tabler-bell"
-          class="me-2"
-        />
-        {{ t('notifications.inbox') }}
-        <VChip
-          v-if="store.unreadCount > 0"
-          color="error"
-          size="x-small"
-          class="ms-2"
-        >
-          {{ store.unreadCount }}
-        </VChip>
-      </VTab>
-      <VTab value="preferences">
-        <VIcon
-          icon="tabler-settings"
-          class="me-2"
-        />
-        {{ t('notifications.preferences') }}
-      </VTab>
-    </VTabs>
 
     <VWindow v-model="currentTab">
       <!-- 👉 Tab: Inbox -->
@@ -136,6 +111,17 @@ function timeAgo(dateStr) {
             <VCardSubtitle>{{ t('notifications.notificationCenterDesc') }}</VCardSubtitle>
 
             <template #append>
+              <!-- ADR-962.6 (C-023) — what I receive is set in MY account (one place), the inbox only reads -->
+              <VBtn
+                variant="text"
+                size="small"
+                class="me-2"
+                prepend-icon="tabler-settings"
+                :to="{ name: 'account-settings-tab', params: { tab: 'notifications' } }"
+                data-test="notification-preferences-link"
+              >
+                {{ t('notifications.preferences') }}
+              </VBtn>
               <VBtn
                 v-if="store.unreadCount > 0"
                 variant="tonal"
@@ -346,9 +332,6 @@ function timeAgo(dateStr) {
       </VWindowItem>
 
       <!-- 👉 Tab: Preferences -->
-      <VWindowItem value="preferences">
-        <NotificationPreferences class="mt-4" />
-      </VWindowItem>
     </VWindow>
   </div>
 </template>

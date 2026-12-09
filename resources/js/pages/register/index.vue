@@ -510,7 +510,7 @@ const handleRegister = async () => {
     runtime.teardown()
     await runtime.boot('company')
     toast(t('register.registrationSuccess'), 'success')
-    await router.replace('/dashboard')
+    await router.replace('/home')
   }
   catch (error) {
     if (error?.data?.errors) {
@@ -682,7 +682,7 @@ const confirmPayment = async () => {
     runtime.teardown()
     await runtime.boot('company')
     toast(t('register.registrationSuccess'), 'success')
-    await router.replace('/dashboard')
+    await router.replace('/home')
   }
   catch (e) {
     cardError.value = e?.data?.message || e?.message || t('register.paymentFailed')

@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { auditSeverityColor } from '@/utils/auditSeverity'
 import { useCompanyAuditStore } from '@/modules/company/audit/audit.store'
 import { formatDateTime } from '@/utils/datetime'
@@ -179,9 +180,10 @@ onMounted(() => loadData())
         </template>
 
         <template #no-data>
-          <div class="text-center pa-4 text-disabled">
-            {{ t('audit.noLogs') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('audit.noLogs')"
+          />
         </template>
       </VDataTable>
 

@@ -442,7 +442,7 @@ const confirmReactivation = async () => {
 }
 
 const navigateToPlanUpgrade = mod => {
-  router.push({ path: '/company/plan', query: { suggest: mod.upgrade_target_plan } })
+  router.push({ name: 'company-billing-tab', params: { tab: 'plan' }, query: { suggest: mod.upgrade_target_plan } })
 }
 
 const requestDeactivation = async module => {
@@ -1724,7 +1724,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             v-if="!contactSent"
             color="info"
             variant="tonal"
-            @click="router.push({ name: 'company-plan' }); showContactDialog = false"
+            @click="router.push({ name: 'company-billing-tab', params: { tab: 'plan' } }); showContactDialog = false"
           >
             <template #prepend>
               <VIcon icon="tabler-credit-card" />

@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 // C1 (ADR-907, D07 / D51–D54) — établissements de l'entreprise : entité légale, identifiant légal (format propre au
 // Market, texte libre), subdivision du Market (règles et jours fériés régionaux) et fuseau horaire. Un fuseau hors des
 // fuseaux admis par le Market est accepté mais signalé. Archivage, jamais de suppression. Même stock UI que les lieux
@@ -135,9 +136,10 @@ async function toggleArchive(e) {
           </IconBtn>
         </template>
         <template #no-data>
-          <div class="text-center py-8 text-medium-emphasis">
-            {{ t('establishments.empty') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('establishments.empty')"
+          />
         </template>
       </VDataTable>
     </VCard>

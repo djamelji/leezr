@@ -2014,7 +2014,7 @@
     },
     "renewalReview": {
       "title": "Renouvellement en cours de revue",
-      "desc": "Votre prochaine facture n'est pas encore confirmée : elle fait l'objet d'une revue. Aucun prélèvement rétroactif automatique n'est déclenché (ADR-575)."
+      "desc": "Votre prochaine facture n'est pas encore confirmée : elle fait l'objet d'une revue. Aucun prélèvement rétroactif automatique n'est déclenché."
     },
     "tabs": {
       "plan": "Abonnement",
@@ -2082,7 +2082,7 @@
     "nextInvoice": {
       "title": "Prochaine facture estimée",
       "planLabel": "Abonnement",
-      "addonLabel": "Module addon",
+      "addonLabel": "Option",
       "couponLabel": "Coupon",
       "subtotal": "Sous-total",
       "tax": "Taxe",
@@ -5920,7 +5920,8 @@
   "errorPage": {
     "pageNotFound": "Page introuvable",
     "description": "Nous n'avons pas pu trouver la page que vous recherchez.",
-    "backToHome": "Retour à l'accueil"
+    "backToHome": "Retour à l'accueil",
+    "inAppDescription": "Cette adresse ne correspond à aucune page. Le lien est peut-être ancien ou incomplet."
   },
   "featureFlags": {
     "title": "Feature Flags",
@@ -5936,7 +5937,11 @@
   },
   "maintenancePage": {
     "enterYourEmail": "Saisissez votre adresse e-mail",
-    "onTheList": "Vous êtes inscrit. Nous vous notifierons lorsque nous serons de retour en ligne."
+    "onTheList": "Vous êtes inscrit. Nous vous notifierons lorsque nous serons de retour en ligne.",
+    "headline": "Nous revenons très vite !",
+    "subheadline": "Nous améliorons le service pour vous.",
+    "description": "Une maintenance planifiée est en cours.",
+    "cta": "Me prévenir"
   },
   "accountSettings": {
     "account": "Compte",
@@ -6631,6 +6636,11 @@
         "exceptional_approved": "Export exceptionnel approuvé",
         "exceptional_rejected": "Export exceptionnel refusé",
         "exceptional_blocked": "Export exceptionnel bloqué (exécution désactivée)"
+      },
+      "shipment": {
+        "status_changed": "Statut d'expédition modifié",
+        "delivered_undone": "Livraison reprise par le chauffeur",
+        "rescheduled": "Expédition replanifiée"
       }
     },
     "actionCode": "Code technique"
@@ -7201,7 +7211,7 @@
     "markUnread": "Marquer comme non lu",
     "topicManagement": "Sujets de notification",
     "topicManagementDesc": "Configurez les sujets, les canaux et les paramètres de livraison des notifications.",
-    "channelInApp": "In-App",
+    "channelInApp": "Dans l'application",
     "channelEmail": "E-mail",
     "editTopic": "Modifier le sujet",
     "topic": "Sujet",
@@ -7227,7 +7237,7 @@
     "categoryBilling": "Facturation",
     "categoryDocuments": "Documents",
     "categoryMembers": "Membres",
-    "categoryModules": "Modules",
+    "categoryModules": "Fonctionnalités",
     "categorySecurity": "Sécurité",
     "categorySupport": "Support",
     "categorySystem": "Système",
@@ -7245,8 +7255,8 @@
         "description": "Invitations, arrivées, départs et changements de rôle"
       },
       "modules": {
-        "label": "Modules",
-        "description": "Activation et désactivation de modules"
+        "label": "Fonctionnalités",
+        "description": "Activation et désactivation des fonctionnalités"
       },
       "security": {
         "label": "Sécurité",
@@ -7255,6 +7265,10 @@
       "support": {
         "label": "Support",
         "description": "Réponses et résolutions de vos tickets"
+      },
+      "workforce": {
+        "label": "Ressources humaines",
+        "description": "Plannings, absences, pointages, contrats et demandes de votre équipe"
       }
     },
     "lockedNotice": "Les notifications de sécurité en application ne peuvent pas être désactivées.",
@@ -7538,7 +7552,12 @@
       "moduleNotWorking": "Un module ne fonctionne pas",
       "clockLeftOpen": "Mon pointage est resté ouvert",
       "profileLocked": "Je ne peux pas modifier mon profil"
-    }
+    },
+    "notFoundTitle": "Sujet introuvable",
+    "notFoundMessage": "Cet article ou ce sujet n'existe pas, ou n'est pas disponible pour vous.",
+    "errorTitle": "L'aide n'a pas pu être chargée",
+    "errorMessage": "Vérifiez votre connexion puis réessayez dans un instant.",
+    "backToHelp": "Retour au centre d'aide"
   },
   "session": {
     "expiredTitle": "Session expirée",
@@ -8498,7 +8517,7 @@
     "subtitleFull": "Bulletins de paie, contrats, et documents générés",
     "generateDocument": "Générer un document",
     "stats": {
-      "totalDocuments": "Total documents",
+      "totalDocuments": "Documents au total",
       "payslipDrafts": "Brouillons bulletins",
       "officialPayslips": "Bulletins officiels"
     },
@@ -11150,7 +11169,7 @@
       },
       "activeSubsShort": "abonnement(s) actif(s)",
       "signups": "Inscriptions",
-      "signupsDesc": "Parcours d'inscription mesuré sur 30 jours (ADR-849).",
+      "signupsDesc": "Parcours d'inscription mesuré sur 30 jours.",
       "trialsEnding": "Essais qui se terminent",
       "trialsEndingDesc": "Essais en cours, du plus proche au plus lointain.",
       "recentActivity": "Activité récente",
@@ -13562,28 +13581,28 @@
       "business": "Business"
     },
     "inactive": {
-      "title": "Le module « {name} » n'est pas activé",
-      "message": "Ce module est disponible pour votre entreprise mais il n'a pas encore été activé.",
+      "title": "La fonctionnalité « {name} » n'est pas activée",
+      "message": "Elle est disponible pour votre entreprise mais n'a pas encore été activée.",
       "requires": "Il s'appuie sur :",
-      "adminHint": "Vous pouvez l'activer depuis la page Modules. Ses éventuels prérequis sont activés avec lui.",
-      "action": "Activer dans Modules"
+      "adminHint": "Vous pouvez l'activer depuis Réglages › Fonctionnalités. Ce dont elle dépend est activé avec elle.",
+      "action": "Activer la fonctionnalité"
     },
     "plan": {
-      "title": "Le module « {name} » n'est pas inclus dans votre offre",
+      "title": "La fonctionnalité « {name} » n'est pas incluse dans votre offre",
       "message": "Cette fonctionnalité est disponible à partir de l'offre {plan}.",
       "messageGeneric": "Cette fonctionnalité nécessite une autre offre.",
       "adminHint": "Vous pouvez comparer les offres et voir le prix avant toute confirmation.",
       "action": "Voir les offres"
     },
     "option": {
-      "title": "Le module « {name} » est une option",
+      "title": "La fonctionnalité « {name} » est une option",
       "message": "Cette fonctionnalité s'ajoute en option à votre abonnement.",
-      "contactSales": "Cette fonctionnalité est proposée sur demande : contactez notre équipe commerciale depuis la page Modules.",
+      "contactSales": "Cette fonctionnalité est proposée sur demande : contactez notre équipe commerciale depuis Réglages › Fonctionnalités.",
       "action": "Voir l'option"
     },
     "active": {
-      "title": "Le module « {name} » est disponible",
-      "message": "Ce module est actif pour votre entreprise.",
+      "title": "La fonctionnalité « {name} » est disponible",
+      "message": "Elle est active pour votre entreprise.",
       "action": "Ouvrir la page"
     },
     "unavailable": {

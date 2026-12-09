@@ -58,7 +58,7 @@ const showUpgrade = computed(() => planKey.value !== 'business')
         size="small"
         variant="flat"
         class="lzr-cta"
-        :to="{ name: 'company-plan' }"
+        :to="{ name: 'company-billing-tab', params: { tab: 'plan' } }"
       >
         {{ t('dashboard.upgrade') }}
       </VBtn>

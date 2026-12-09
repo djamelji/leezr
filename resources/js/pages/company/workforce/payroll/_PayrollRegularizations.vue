@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 // C3.1 (ADR-907) — corrections made AFTER validation, as payroll preparation sees them : the corrected day (its locked
 // period stays untouched), the correction, who and why, and its PROCESSING status : to process → included in ONE later
 // open period as a distinct adjustment, or dismissed with a reason (reopenable while that period is open). No amount
@@ -164,9 +165,10 @@ async function submit() {
           </VBtn>
         </template>
         <template #no-data>
-          <div class="text-center py-6 text-medium-emphasis">
-            {{ t('payrollReg.empty') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('payrollReg.empty')"
+          />
         </template>
       </VDataTable>
     </VCard>

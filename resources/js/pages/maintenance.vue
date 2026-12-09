@@ -29,11 +29,12 @@ const arrowPlayer = ref(null)
 bindPlayer(ucPlayer, 'under-construction')
 bindPlayer(arrowPlayer, 'arrow')
 
+// ADR-962.6 (X-006) — defaults in the visitor's language (the Platform's own texts still win when set)
 const pageData = reactive({
-  headline: "We'll be back soon!",
-  subheadline: "We're working hard to improve the experience.",
-  description: 'Our website is currently undergoing scheduled maintenance.',
-  cta_text: 'Notify Me',
+  headline: t('maintenancePage.headline'),
+  subheadline: t('maintenancePage.subheadline'),
+  description: t('maintenancePage.description'),
+  cta_text: t('maintenancePage.cta'),
   list_slug: 'maintenance',
 })
 

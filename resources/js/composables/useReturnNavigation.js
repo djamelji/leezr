@@ -22,7 +22,7 @@ const SPACES = [
   {
     key: 'company',
     cookie: 'userData',
-    url: '/dashboard',
+    url: '/home',
     labelKey: 'documentation.returnToSpace',
     icon: 'tabler-building',
   },

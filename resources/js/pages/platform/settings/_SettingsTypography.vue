@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { usePlatformSettingsStore } from '@/modules/platform-admin/settings/settings.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { previewTypography, resetTypography } from '@/composables/useApplyTypography'
@@ -386,7 +387,10 @@ const deleteFont = async (familyId, fontId) => {
                       </IconBtn>
                     </template>
                     <template #no-data>
-                      <span class="text-medium-emphasis">{{ t('platformSettings.typography.noVariantsUploaded') }}</span>
+                      <AppEmptyState
+                        compact
+                        :title="t('platformSettings.typography.noVariantsUploaded')"
+                      />
                     </template>
                   </VDataTable>
                 </VExpansionPanelText>

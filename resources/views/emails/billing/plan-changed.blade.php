@@ -11,7 +11,7 @@
         <strong>{{ $newPlanName }}</strong>
     </div>
 
-    <a href="{{ url('/company/plan') }}" class="btn">
+    <a href="{{ url('/company/billing/plan') }}" class="btn">
         {{ __('email.billing.plan_changed.action') }}
     </a>
 

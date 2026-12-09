@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { usePlatformSettingsStore } from '@/modules/platform-admin/settings/settings.store'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -374,9 +375,10 @@ const onPlatformRowClick = (_event, { item }) => {
               />
             </template>
             <template #no-data>
-              <div class="text-center pa-6 text-medium-emphasis">
-                {{ t('platformModulesCatalog.empty') }}
-              </div>
+              <AppEmptyState
+                compact
+                :title="t('platformModulesCatalog.empty')"
+              />
             </template>
           </VDataTable>
         </VWindowItem>
@@ -483,9 +485,10 @@ const onPlatformRowClick = (_event, { item }) => {
 
             <!-- Empty state -->
             <template #no-data>
-              <div class="text-center pa-4 text-disabled">
-                {{ t('platformModules.noModules') }}
-              </div>
+              <AppEmptyState
+                compact
+                :title="t('platformModules.noModules')"
+              />
             </template>
           </VDataTable>
 

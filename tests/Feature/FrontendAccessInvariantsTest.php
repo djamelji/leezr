@@ -9,25 +9,29 @@ use Tests\TestCase;
  * ADR-370: Frontend structural invariants for access pipeline.
  *
  * These tests verify frontend code properties that must hold:
- * - No hardcoded widget imports in dashboard.vue
+ * - No hardcoded widget imports in the company home widget grid (CompanyHome.vue ; `/dashboard` is a redirect, ADR-962)
  * - No hardcoded nav items in useCompanyNav.js
  * - Billing sub-routes have proper definePage with surface
  */
 class FrontendAccessInvariantsTest extends TestCase
 {
     /**
-     * INV-FE-001: No hardcoded widget import in dashboard.vue.
+     * INV-FE-001: No hardcoded widget import in the company home grid.
      * All widgets should come from the pipeline-driven catalog.
+     * ADR-962 (H1) : the former `pages/dashboard.vue` stub is gone (`/dashboard` → `/home` redirect record) ;
+     * the widget grid lives in `components/home/CompanyHome.vue`, mounted by `pages/home.vue`.
      */
     public function test_inv_fe_001_no_hardcoded_widget_import_in_dashboard(): void
     {
-        $content = file_get_contents(resource_path('js/pages/dashboard.vue'));
+        $this->assertFileDoesNotExist(resource_path('js/pages/dashboard.vue'));
 
-        $this->assertStringNotContainsString(
-            'import PlanBadgeWidget',
-            $content,
-            'dashboard.vue should not import PlanBadgeWidget statically — use pipeline catalog instead.'
-        );
+        foreach (['js/pages/home.vue', 'js/components/home/CompanyHome.vue'] as $file) {
+            $this->assertStringNotContainsString(
+                'import PlanBadgeWidget',
+                file_get_contents(resource_path($file)),
+                "{$file} should not import PlanBadgeWidget statically — use pipeline catalog instead."
+            );
+        }
 
         // OnboardingWidget is intentionally imported statically (ADR-383: rendered outside grid)
     }

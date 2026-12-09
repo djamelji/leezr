@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { usePlatformAiStore } from '@/modules/platform-admin/ai/ai.store'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -150,9 +151,10 @@ onMounted(() => load())
         </template>
 
         <template #no-data>
-          <div class="text-center pa-6 text-medium-emphasis">
-            {{ t('platformAi.noRequests') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('platformAi.noRequests')"
+          />
         </template>
       </VDataTable>
     </VCard>

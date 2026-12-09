@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 // ADR-638 (W-E2) — catalogue Platform des presets organisationnels. Liste réelle (DB), filtres, cycle
 // de vie (créer brouillon, publier, dupliquer, archiver). Édition visuelle sur la page [id].
@@ -187,9 +188,10 @@ onMounted(load)
           </div>
         </template>
         <template #no-data>
-          <div class="text-center text-disabled py-6">
-            {{ t('orgPresetAdmin.empty') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('orgPresetAdmin.empty')"
+          />
         </template>
       </VDataTable>
     </VCard>

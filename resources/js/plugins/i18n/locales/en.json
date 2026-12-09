@@ -5920,7 +5920,8 @@
   "errorPage": {
     "pageNotFound": "Page Not Found",
     "description": "We couldn't find the page you are looking for.",
-    "backToHome": "Back to Home"
+    "backToHome": "Back to Home",
+    "inAppDescription": "This address does not match any page. The link may be old or incomplete."
   },
   "featureFlags": {
     "title": "Feature Flags",
@@ -5936,7 +5937,11 @@
   },
   "maintenancePage": {
     "enterYourEmail": "Enter your email",
-    "onTheList": "You're on the list. We'll notify you when we're back online."
+    "onTheList": "You're on the list. We'll notify you when we're back online.",
+    "headline": "We'll be back soon!",
+    "subheadline": "We're working hard to improve the experience.",
+    "description": "Our website is currently undergoing scheduled maintenance.",
+    "cta": "Notify me"
   },
   "accountSettings": {
     "account": "Account",
@@ -6631,6 +6636,11 @@
         "exceptional_approved": "Exceptional export approved",
         "exceptional_rejected": "Exceptional export rejected",
         "exceptional_blocked": "Exceptional export blocked (execution disabled)"
+      },
+      "shipment": {
+        "status_changed": "Shipment status changed",
+        "delivered_undone": "Delivery taken back by the driver",
+        "rescheduled": "Shipment rescheduled"
       }
     },
     "actionCode": "Technical code"
@@ -7201,7 +7211,7 @@
     "markUnread": "Mark as unread",
     "topicManagement": "Notification Topics",
     "topicManagementDesc": "Configure notification topics, channels, and delivery settings.",
-    "channelInApp": "In-App",
+    "channelInApp": "In the app",
     "channelEmail": "Email",
     "editTopic": "Edit Topic",
     "topic": "Topic",
@@ -7255,6 +7265,10 @@
       "support": {
         "label": "Support",
         "description": "Replies and resolutions for your tickets"
+      },
+      "workforce": {
+        "label": "Human resources",
+        "description": "Schedules, leave, time tracking, contracts and requests of your team"
       }
     },
     "lockedNotice": "Security in-app notifications cannot be disabled.",
@@ -7538,7 +7552,12 @@
       "moduleNotWorking": "A module isn't working",
       "clockLeftOpen": "My clock-in was left open",
       "profileLocked": "I can't edit my profile"
-    }
+    },
+    "notFoundTitle": "Topic not found",
+    "notFoundMessage": "This article or topic does not exist, or is not available to you.",
+    "errorTitle": "Help could not be loaded",
+    "errorMessage": "Check your connection and try again in a moment.",
+    "backToHelp": "Back to the help center"
   },
   "session": {
     "expiredTitle": "Session Expired",

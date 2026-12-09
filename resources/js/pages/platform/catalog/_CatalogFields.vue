@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import { usePlatformFieldsStore } from '@/modules/platform-admin/fields/fields.store'
 import { usePlatformMarketsStore } from '@/modules/platform-admin/markets/markets.store'
 import { useAppToast } from '@/composables/useAppToast'
@@ -412,9 +413,10 @@ const scopeColor = scope => {
             </template>
 
             <template #no-data>
-              <div class="text-center pa-4 text-disabled">
-                {{ t('platformFields.noDefinitions') }}
-              </div>
+              <AppEmptyState
+                compact
+                :title="t('platformFields.noDefinitions')"
+              />
             </template>
           </VDataTable>
         </VCard>

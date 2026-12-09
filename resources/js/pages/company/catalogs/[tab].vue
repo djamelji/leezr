@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 // ADR-819 (Company 2.0) — CATALOGUES de la société : ce qu'elle PEUT collecter (champs de la fiche, types de
 // documents), avec l'origine de chaque élément (standard, recommandé par le métier, apporté par un module,
 // créé par la société) et les postes qui l'exigent. Disponible ≠ obligatoire : rien ne devient obligatoire
@@ -598,9 +599,10 @@ const saveEdit = async () => {
           </div>
         </template>
         <template #no-data>
-          <div class="text-medium-emphasis py-6">
-            {{ t('catalogs.empty') }}
-          </div>
+          <AppEmptyState
+            compact
+            :title="t('catalogs.empty')"
+          />
         </template>
       </VDataTable>
     </VCard>

@@ -1,4 +1,5 @@
 <script setup>
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import OperationsOutbox from './_OperationsOutbox.vue'
 import { usePlatformRealtimeStore } from '@/modules/platform-admin/realtime/realtime.store'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -282,9 +283,10 @@ onMounted(fetchAll)
               </span>
             </template>
             <template #no-data>
-              <div class="text-center pa-4 text-disabled">
-                {{ t('realtime.noMetrics') }}
-              </div>
+              <AppEmptyState
+                compact
+                :title="t('realtime.noMetrics')"
+              />
             </template>
           </VDataTable>
         </VCard>
@@ -343,9 +345,10 @@ onMounted(fetchAll)
             hide-default-footer
           >
             <template #no-data>
-              <div class="text-center pa-4 text-disabled">
-                {{ t('realtime.noConnections') }}
-              </div>
+              <AppEmptyState
+                compact
+                :title="t('realtime.noConnections')"
+              />
             </template>
           </VDataTable>
         </VCard>

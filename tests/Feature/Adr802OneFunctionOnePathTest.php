@@ -26,42 +26,52 @@ class Adr802OneFunctionOnePathTest extends TestCase
         return file_get_contents(base_path('resources/js/pages/'.$rel));
     }
 
-    /** @return array<string, array{0:string,1:string,2:string}> old page => [meta that must be kept, redirect target] */
+    private function additionalRoutes(): string
+    {
+        return file_get_contents(base_path('resources/js/plugins/1.router/additional-routes.js'));
+    }
+
+    /**
+     * ADR-962 (H1) — the old addresses are no longer stub pages but redirect RECORDS (additional-routes.js) : one hop
+     * to the canonical page, whose own definePage guard (module + permission) is the one applied by the router.
+     *
+     * @return array<string, array{0:string,1:string,2:string,3:string}> old page file => [old path, redirect target, canonical page, guard the canonical page applies]
+     */
     public static function redirects(): array
     {
+        $docs = "anyPermission: ['documents.view', 'workforce_documents.view', 'workforce_signature.view']";
+
         return [
-            'liste RH' => ['company/workforce/employees/index.vue', "definePage({ meta: { module: 'workforce', permission: 'workforce.view' } })", "name: 'company-people'"], // ADR-864
-            'liste membres' => ['company/members/index.vue', "definePage({ meta: { module: 'core.members', surface: 'structure', permission: 'members.view' } })", "path: '/company/people'"],
-            'signatures' => ['company/workforce/signature/index.vue', "permission: 'workforce_signature.view'", "'/company/documents/signatures'"],
-            'modèles de contrat' => ['company/workforce/contract/templates.vue', "definePage({ meta: { module: 'workforce_contract', permission: 'workforce_contract.view' } })", "'/company/documents/templates'"],
-            'documents RH' => ['company/workforce/documents/index.vue', "definePage({ meta: { module: 'workforce_documents', permission: 'workforce_documents.view' } })", '/company/documents/${view}'],
+            'liste RH' => ['company/workforce/employees/index.vue', "'/company/workforce/employees'", "name: 'company-people'", 'company/people/index.vue', "anyPermission: ['members.view', 'workforce.view', 'roles.view']"], // ADR-864
+            'liste membres' => ['company/members/index.vue', "'/company/members'", "'/company/people'", 'company/people/index.vue', "anyPermission: ['members.view', 'workforce.view', 'roles.view']"],
+            'signatures' => ['company/workforce/signature/index.vue', "'/company/workforce/signature'", "'/company/documents/signatures'", 'company/documents/[tab].vue', $docs],
+            'modèles de contrat' => ['company/workforce/contract/templates.vue', "'/company/workforce/contract/templates'", "'/company/documents/templates'", 'company/documents/[tab].vue', $docs],
+            'documents RH' => ['company/workforce/documents/index.vue', "'/company/workforce/documents'", '/company/documents/${', 'company/documents/[tab].vue', $docs],
         ];
     }
 
     /** @dataProvider redirects */
-    public function test_old_page_is_a_guarded_redirect(string $file, string $meta, string $target): void
+    public function test_old_page_is_a_guarded_redirect(string $file, string $oldPath, string $target, string $canonical, string $guard): void
     {
-        $src = $this->page($file);
-        $this->assertStringContainsString($meta, $src, 'same guard as before : an old URL never bypasses permissions');
-        $this->assertStringContainsString('router.replace', $src);
-        $this->assertStringContainsString($target, $src);
-        $this->assertLessThan(40, substr_count($src, "\n"), 'a redirect, not a second page');
+        $this->assertFileDoesNotExist(base_path('resources/js/pages/'.$file), 'a redirect, not a second page');
+        $routes = $this->additionalRoutes();
+        $this->assertMatchesRegularExpression('/path: '.preg_quote($oldPath, '/').',(?:[^\n]*\n){0,2}[^\n]*redirect/', $routes, "{$oldPath} still redirects");
+        $this->assertStringContainsString($target, $routes);
+        // an old URL never bypasses permissions : the only page reached is the canonical one, guarded by its own definePage
+        $this->assertStringContainsString($guard, $this->page($canonical));
     }
 
     public function test_hr_list_filters_survive_the_redirect(): void
     {
-        $src = $this->page('company/workforce/employees/index.vue');
-        foreach (['q', 'status', 'dept', 'role', 'manager', 'contract'] as $k) {
-            $this->assertStringContainsString("'{$k}'", $src);
+        $routes = $this->additionalRoutes();
+        $this->assertStringContainsString("const PEOPLE_FILTERS = ['q', 'status', 'dept', 'role', 'manager', 'contract']", $routes);
+        // ADR-864 — /company/people/hr and /company/workforce/employees land on Personnes, filters kept
+        foreach (['/company/people/hr', '/company/workforce/employees'] as $old) {
+            $this->assertStringContainsString("{ path: '{$old}', redirect: to => ({ name: 'company-people', query: keepPeopleFilters(to.query) }) }", $routes);
         }
-        $this->assertStringContainsString("name: 'company-people'", $src); // ADR-864 : une seule interface Personnes
-        // ADR-864 — /company/people/hr is itself a redirect to Personnes, filters kept, same guard as the page
-        $hr = $this->page('company/people/hr.vue');
-        foreach (['q', 'status', 'dept', 'role', 'manager', 'contract'] as $k) {
-            $this->assertStringContainsString("'{$k}'", $hr);
-        }
-        $this->assertStringContainsString("router.replace({ name: 'company-people', query })", $hr);
-        $this->assertStringNotContainsString('PeopleSpace', $hr, 'a redirect, not a second view');
+        $this->assertFileDoesNotExist(base_path('resources/js/pages/company/people/hr.vue'));
+        // the documents alias keeps the route name declared by the workforce_documents manifest
+        $this->assertStringContainsString("name: 'company-workforce-documents'", $routes);
     }
 
     public function test_former_pages_are_views_without_route_metadata(): void
