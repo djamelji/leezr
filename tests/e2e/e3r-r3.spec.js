@@ -5,35 +5,21 @@
 import { expect, test } from '@playwright/test'
 import { loginCompany } from './helpers'
 
-test('SmartActionBar : adaptatif sur la fiche (mobile = principale + overflow ; desktop = tout visible)', async ({ page }) => {
+// ADR-962.26 (C-024 P6-B) : the historic employee page (the only business user of SmartActionBar) is retired ;
+// its old address, even with `?legacy=1`, opens the unified file, whose actions stay reachable at every width.
+test('Old employee address (even ?legacy=1) opens the unified file ; actions reachable on phone and desktop', async ({ page }) => {
   await loginCompany(page, 'owner@leezr.test')
-
-  const directBtns = () => page.locator('.smart-action-bar > .v-btn[data-test]:not([data-test="sab-overflow"])')
-
-  // Mobile (conteneur header étroit) : action principale visible + overflow pour le reste.
-  // ADR-825 : /company/workforce/employees/:id redirige vers la fiche unifiée (ADR-768) ; la barre d'actions
-  // adaptative vit dans l'interface historique, conservée sur demande (?legacy=1).
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/company/workforce/employees/1?legacy=1', { waitUntil: 'domcontentloaded' })
-  await page.locator('[data-test="emp-edit"]').waitFor({ timeout: 60000 })
-  await page.waitForTimeout(1500)
-  await expect(page.locator('[data-test="emp-edit"]')).toBeVisible()
-  await expect(page.locator('[data-test="sab-overflow"]')).toBeVisible()
-  const narrowCount = await directBtns().count()
-  // Ouvrir l'overflow → une action secondaire devient accessible (menu clavier).
-  await page.locator('[data-test="sab-overflow"]').click()
-  await page.waitForTimeout(400)
-  await expect(page.locator('[data-test="emp-manage-access"]')).toBeVisible()
-  await page.keyboard.press('Escape')
-
-  // Desktop large : davantage d'actions tiennent en boutons directs qu'en mobile (adaptation réelle).
-  await page.setViewportSize({ width: 1600, height: 900 })
-  await page.goto('/company/workforce/employees/1?legacy=1', { waitUntil: 'domcontentloaded' })
-  await page.locator('[data-test="emp-edit"]').waitFor({ timeout: 60000 })
-  await page.waitForTimeout(1500)
-  await expect(page.locator('[data-test="emp-edit"]')).toBeVisible()
-  const wideCount = await directBtns().count()
-  expect(wideCount, `desktop ${wideCount} ≥ mobile ${narrowCount} actions directes`).toBeGreaterThanOrEqual(narrowCount)
+  for (const [width, height] of [[390, 844], [1600, 900]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/company/workforce/employees/1?legacy=1', { waitUntil: 'domcontentloaded' })
+    await page.waitForURL(/\/company\/people\/employee-1(\/|\?|$)/, { timeout: 60000 })
+    expect(page.url(), 'legacy flag dropped').not.toContain('legacy')
+    const menu = page.locator('[data-test="person-actions-menu"]:visible')
+    await menu.waitFor({ timeout: 60000 })
+    await menu.click()
+    await expect(page.locator('.v-overlay--active .v-list-item').first(), `actions at ${width}px`).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
 })
 
 test('AppSectionNavigation : icônes seules sans scroll sur mobile, onglets icône+libellé sur desktop', async ({ page }) => {

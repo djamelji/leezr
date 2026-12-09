@@ -193,9 +193,10 @@ test('salarié : créer sans compte → éditer RH → contrat → chevauchement
   await page.goto(`/company/workforce/employees/${employeeId}?tab=contract`, { waitUntil: 'networkidle' })
   await page.waitForURL(new RegExp(`/company/people/${ref}/contract`), { timeout: 15000 }) // ADR-820 : rubrique dans le chemin
   await expect(page.locator('[data-test="contract-add"]'), 'onglet demandé conservé').toBeVisible({ timeout: 10000 })
+  // ADR-962.26 : the historic page is retired — `?legacy=1` no longer opens it, the address still leads to the file
   await page.goto(`/company/workforce/employees/${employeeId}?legacy=1`, { waitUntil: 'networkidle' })
-  await settle(page)
-  expect(page.url(), 'interface historique conservée sur demande').toContain(`/company/workforce/employees/${employeeId}`)
+  await page.waitForURL(new RegExp(`/company/people/${ref}(/|\\?|$)`), { timeout: 15000 })
+  expect(page.url(), 'legacy flag dropped, no loop').not.toContain('legacy')
 
   const members = await apiRequest(page, { path: '/api/company/members' })
   const someone = members.json.members.find(m => m.role !== 'owner')

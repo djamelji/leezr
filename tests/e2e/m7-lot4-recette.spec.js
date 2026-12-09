@@ -60,19 +60,19 @@ test('routes : anciennes routes, chemins nus, deep-links et historique (proprié
     [`/company/workforce/employees/${linked.employee_id}?tab=contract`, new RegExp(`/company/people/employee-${linked.employee_id}/contract$`), 'fiche salarié → fiche unifiée, onglet conservé'],
     ['/account-settings/documents', /\/company\/my-space\/documents$/, 'mes documents → Mon espace'],
     // Chemins nus.
-    ['/company/my-space', /\/company\/my-space\/overview$/, 'Mon espace sans onglet'],
+    ['/company/my-space', /\/company\/my-space\/(today|overview)$/, 'Mon espace sans onglet'], // ADR-947 : « Aujourd'hui » first for an employee
     ['/company/documents', /\/company\/documents\/todo$/, 'Documents sans onglet'], // UX3 (ADR-778) : « À faire » est la vue par défaut
     ['/account-settings', /\/account-settings\/account$/, 'paramètres du compte sans onglet'],
     // Surfaces historiques CONSERVÉES (fonctions sans équivalent).
     ['/company/members', /\/company\/people$/, 'liste membres → Équipe'], // ADR-802 : une fonction, un chemin
     ['/company/workforce/employees', /\/company\/people$/, 'liste salariés → Personnes (outils RH inclus)'], // ADR-802 + ADR-864 : une seule interface
     ['/company/people/hr', /\/company\/people$/, 'ancienne vue Gestion RH → Personnes'], // ADR-864
-    [`/company/members/${someone.id}?legacy=1`, new RegExp(`/company/members/${someone.id}\\?legacy=1$`), 'ancienne fiche membre sur demande'],
+    [`/company/members/${someone.id}?legacy=1`, /\/company\/people\/(user|employee)-\d+(\/[a-z-]+)?$/, 'ancienne fiche membre retirée (ADR-962.26) → fiche unifiée, sans legacy'],
     // Surfaces cibles.
     ['/company/people', /\/company\/people$/, 'Collaborateurs'],
     ['/company/documents/hr', /\/company\/documents\/people$/, 'Documents RH'], // ADR-802 : registre RH = /documents/people
     ['/home', /\/home$/, 'accueil'],
-    ['/company/workforce/me', /\/company\/workforce\/me$/, 'Mon activité'],
+    ['/company/workforce/me', /\/company\/my-space\/today$/, 'Mon activité → Mon espace › Aujourd\'hui'], // ADR-947 : merged
   ]
 
   for (const [path, expected, label] of cases) {

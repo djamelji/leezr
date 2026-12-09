@@ -1,6 +1,6 @@
 # 10 — Parité des anciennes fiches personne avant retrait (C-024, étape P6-B)
 
-> **Mise à jour 2026-12-09 (après l'audit) — état des écarts et preuves.** Rien n'a été retiré.
+> **Mise à jour 2026-12-09 (après l'audit) — état des écarts et preuves.** Vues `?legacy=1` retirées sur DEV après relecture (ADR-962.26) ; adresses et API conservées.
 >
 > | Écart | État | Preuve |
 > |---|---|---|
@@ -14,7 +14,7 @@
 > | Cas 4, 5, 9 | prouvés ailleurs | G-3 (p5), `adr940-departure-lifecycle.spec.js`, ADR-962.22 |
 > | AM-11, AM-15, AM-19, AE-07, AE-19, AE-21, AE-31 (preuves d'effet réel) | **prouvés** (ADR-962.25) ; 5 défauts trouvés et corrigés (IA jamais transmise ni lancée pour une fiche RH, faux « appliqué », relance inopérante, liens `/api` directs en 400) | e2e `ui962-c024-p6b-proofs.spec.js` ; Feature `Adr772AccountlessEmployeeDocumentCycleTest::test_adr962_25_*` |
 > | Refus des anciennes adresses (autre Company, hors périmètre) | **prouvé** | e2e `ui962-c024-p6b-parity` « old addresses refused… » |
-> | Cas 11 (3 specs `?legacy=1`) | à adapter **au moment** du retrait | — |
+> | Cas 11 (3 specs `?legacy=1`) | **adaptés** ; vues historiques **retirées** sur DEV, adresses conservées (ADR-962.26) | `e3r-r3`, `m7-lot2-people`, `m7-lot4-recette` ; recette de clôture |
 > | Cas 12 (anciens liens en PROD) | **décision propriétaire** (lecture PROD) | — |
 
 
