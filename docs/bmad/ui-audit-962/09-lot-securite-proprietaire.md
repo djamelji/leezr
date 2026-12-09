@@ -36,3 +36,8 @@ Risque de la promotion : un profil d'équipe qui agissait hors de son équipe re
 
 ### C — `time_manage` (pour mémoire, pas de changement proposé)
 Il couvre toute l'entreprise pour les pointages, mais seulement l'équipe pour les déclarations de journée et les prestations. Ce n'est pas un trou : la règle stricte s'applique. L'harmoniser serait un changement fonctionnel. **Recommandation : conserver.**
+
+### D — Le paquet de droits « Gestion RH » ne voit personne (constaté en recette C-024 P2)
+- **Constat :** le paquet `workforce.hr_management`, présenté comme « Full HR access: employees, contracts, compensation, sensitive data », donne `workforce.view`, les contrats, la rémunération et les données sensibles. Il ne donne ni `workforce.manage` ni `workforce.view_all`. Or la règle de périmètre (ADR-767/817) ne rend un profil « entreprise entière » qu'avec `view` + `manage` ou `view_all`. Un rôle construit avec ce seul paquet voit donc son équipe seulement, souvent vide pour un RH, alors qu'il peut gérer contrats et salaires. Le rôle RH de recette était exactement dans ce cas ; je l'ai complété sur le clone uniquement.
+- **Proposition :** ajouter `workforce.view_all` (lecture de tous les dossiers) au paquet « Gestion RH ». Ajouter aussi `workforce.manage` si l'intention « Full HR access » inclut la modification des fiches (recommandé, sinon le paquet gère des contrats de salariés dont il ne peut pas modifier la fiche).
+- **Effet :** élargissement d'accès pour les nouvelles attributions du paquet. Les rôles déjà configurés ne changent pas (règle des paquets). **Décision du propriétaire.**
