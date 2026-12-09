@@ -296,7 +296,9 @@ class PageLayoutMetaTest extends TestCase
         $this->assertStringContainsString("show: can('documents.manage') }", $content, 'campaigns tool gated by documents.manage');
         $this->assertStringContainsString('<DocumentsRequests v-if="can(\'documents.manage\') && (peopleView === \'requests\' || !canHr)" />', $content, 'requests queue gated by documents.manage (ADR-418 ; ADR-822 : vue Demandes / Documents générés)');
         $this->assertStringContainsString("show: can('documents.view') }", $content, 'company vault and compliance gated by documents.view');
-        $this->assertStringContainsString('const allowed = [...mainViews.value, ...toolViews.value].some(v => v.tab === target)', $content, 'a hidden view is never reachable by URL');
+        // ADR-962.32 : models and reminders are configuration views (reached from Réglages), gated the same way
+        $this->assertStringContainsString('const allowed = [...mainViews.value, ...toolViews.value, ...configViews.value].some(v => v.tab === target)', $content, 'a hidden view is never reachable by URL');
+        $this->assertStringContainsString("{ tab: 'templates', title: t('documents.tools.templates'), show: canTemplates.value }", $content, 'contract models gated by the contract module and its view right');
     }
 
     /**
