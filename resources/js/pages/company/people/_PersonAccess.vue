@@ -116,15 +116,13 @@ const suspend = async () => {
   suspendReason.value = ''
 }
 
-const remove = async () => {
-  const ok = await confirm({
-    question: t('people.access.removeConfirm', { name: store.identity.display_name }),
-    confirmTitle: t('common.actionConfirmed'),
-    confirmMsg: t('people.access.removed'),
-    cancelTitle: t('common.actionCancelled'),
-    cancelMsg: t('common.operationCancelled'),
-  })
-  if (ok) run('remove', () => store.removeAccess(), 'people.access.removed', 'removed')
+// ADR-962.22 (G-3) — remove : the optional reason is kept in the audit (former « Révoquer » dialog) ; the HR file stays
+const removeDialog = ref(false)
+const removeReason = ref('')
+const remove = () => { removeReason.value = ''; removeDialog.value = true }
+const confirmRemove = async () => {
+  removeDialog.value = false
+  await run('remove', () => store.removeAccess(removeReason.value), 'people.access.removed', 'removed')
 }
 
 // ── Identifiants ──
@@ -513,6 +511,43 @@ const savePassword = async () => {
             @click="suspend"
           >
             {{ t('people.access.suspend') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <!-- Retrait de l'accès : motif facultatif, consigné dans l'audit ; la fiche RH reste -->
+    <VDialog
+      v-model="removeDialog"
+      max-width="480"
+    >
+      <VCard :title="t('people.access.removeTitle')">
+        <VCardText>
+          <p class="text-body-2 text-medium-emphasis">
+            {{ t('people.access.removeConfirm', { name: store.identity.display_name }) }}
+          </p>
+          <AppTextField
+            v-model="removeReason"
+            :label="t('people.access.removeReason')"
+            data-test="person-remove-reason"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="tonal"
+            color="secondary"
+            @click="removeDialog = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="error"
+            variant="elevated"
+            data-test="person-remove-confirm"
+            @click="confirmRemove"
+          >
+            {{ t('people.access.remove') }}
           </VBtn>
         </VCardActions>
       </VCard>

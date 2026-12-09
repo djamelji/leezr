@@ -480,7 +480,10 @@ const togglePersonActivity = async (key, on) => {
 watchEffect(() => { if (store.data) document.title = `${store.identity.display_name} · ${t(`people.groups.${currentTab.value}`, '')} · ${t('peopleList.title')} · Leezr`.replace(' ·  ·', ' ·') }) // ADR-862
 
 const goBack = () => (window.history.state?.back ? router.back() : router.push({ name: 'company-people' }))
-const onRemoved = () => router.push({ name: 'company-people' })
+// ADR-962.22 (G-3) — removing an access never removes the person : with an HR record still readable, stay on it
+const onRemoved = () => (store.employeeId && store.can.view_hr
+  ? router.replace(`/company/people/employee-${store.employeeId}/access`).then(() => reload())
+  : router.push({ name: 'company-people' }))
 const onHrLinked = newRef => { if (newRef) router.replace({ name: route.name, params: { ...route.params, personRef: newRef } }); else reload() }
 const initials = computed(() => `${(store.identity.first_name || '?').charAt(0)}${(store.identity.last_name || '').charAt(0)}`.toUpperCase())
 

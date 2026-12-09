@@ -5158,7 +5158,10 @@
       "linkValidUntil": "Password setup link valid until {date}.",
       "linkExpired": "The password setup link has expired: resend the invitation (the person can also use \"forgot password\").",
       "setPasswordNotice": "The reset link is recommended: you have no password to share. If you set the password, all the member's sessions are closed and the member is notified by e-mail.",
-      "distinct": "Employment status: {status}. Access to Leezr is managed separately: a former employee may keep access to their documents, a current one may have no account."
+      "distinct": "Employment status: {status}. Access to Leezr is managed separately: a former employee may keep access to their documents, a current one may have no account.",
+      "removeTitle": "Remove access to Leezr",
+      "removeKeepsFile": "Their file, history and documents are kept.",
+      "removeReason": "Reason (optional, kept in the history)"
     },
     "fields": {
       "name": "Name",

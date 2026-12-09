@@ -5158,7 +5158,10 @@
       "linkValidUntil": "Lien de définition du mot de passe valable jusqu'au {date}.",
       "linkExpired": "Le lien de définition du mot de passe a expiré : relancez l'invitation (la personne peut aussi utiliser « mot de passe oublié »).",
       "setPasswordNotice": "Le lien de réinitialisation est recommandé : vous n'avez aucun mot de passe à communiquer. Si vous définissez le mot de passe, toutes les sessions du membre seront fermées et il sera prévenu par e-mail.",
-      "distinct": "Statut d'emploi : {status}. L'accès à Leezr se gère à part : une personne sortie peut garder l'accès à ses documents, une personne en poste peut ne pas avoir de compte."
+      "distinct": "Statut d'emploi : {status}. L'accès à Leezr se gère à part : une personne sortie peut garder l'accès à ses documents, une personne en poste peut ne pas avoir de compte.",
+      "removeTitle": "Retirer l'accès à Leezr",
+      "removeKeepsFile": "Sa fiche, son historique et ses documents sont conservés.",
+      "removeReason": "Motif (facultatif, consigné dans l'historique)"
     },
     "fields": {
       "name": "Nom",

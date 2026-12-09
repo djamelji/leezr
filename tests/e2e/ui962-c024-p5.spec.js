@@ -159,3 +159,25 @@ test('kept contract isolated, return internal only, rights checked on return', a
   for (const k of Object.keys(seen).filter(k => k.startsWith('return '))) expect(seen[k]).toBe('/company/workforce/organization/establishments')
   expect(seen.manager_form).toBe(0)
 })
+
+// ADR-962.22 (G-3) — removing an access : optional reason kept in the audit, the HR file stays and we stay on it.
+// Needs a disposable person linked to an account (UI962_G3_PERSON) : the access IS removed.
+test('remove access with a reason, stay on the HR file', async ({ page }) => {
+  test.skip(!process.env.UI962_G3_PERSON, 'needs a disposable linked person')
+  test.setTimeout(180000)
+  const person = process.env.UI962_G3_PERSON
+  const forbidden = forbiddenWatch(page)
+  await loginCompany(page, 'owner@leezr.test', FIXTURE_PASSWORD)
+  await page.goto(`/company/people/employee-${person}/access`, { waitUntil: 'load' })
+  await page.locator('[data-test="person-access"]').waitFor({ timeout: 30000 })
+  await page.waitForTimeout(1500)
+  await page.locator('[data-test="person-access"] button:has-text("Retirer l\'accès")').first().click()
+  await page.locator('[data-test="person-remove-reason"] input').fill('Recette G-3 : fin de mission')
+  await page.locator('[data-test="person-remove-confirm"]').click()
+  await expect(page).toHaveURL(new RegExp(`/company/people/employee-${person}/access`), { timeout: 20000 })
+  await page.waitForTimeout(2500)
+  const seen = { url: new URL(page.url()).pathname, grant_offered: await page.locator('[data-test="person-grant-access"]').count(), forbidden }
+  console.log('[c024-p5 g3]', JSON.stringify(seen))
+  expect(seen.grant_offered).toBe(1)
+  expect(forbidden.filter(u => !u.includes('/company/people/'))).toEqual([])
+})

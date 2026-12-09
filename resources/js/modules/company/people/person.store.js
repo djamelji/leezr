@@ -61,7 +61,11 @@ export const usePersonStore = defineStore('company-person', () => {
 
   const suspendAccess = reason => $api(memberUrl('/suspend'), { method: 'POST', body: { reason: reason || null } })
   const restoreAccess = () => $api(memberUrl('/restore'), { method: 'POST' })
-  const removeAccess = () => $api(memberUrl(''), { method: 'DELETE' })
+  // ADR-962.22 (G-3) — a person with an HR record : the access is revoked (HR data kept, record unlinked) with the
+  // optional reason audited, as the former dialog did ; an account without HR record : the membership is removed.
+  const removeAccess = reason => (data.value?.employee_id
+    ? $api(`/workforce/employees/${data.value.employee_id}/access/revoke`, { method: 'POST', body: { reason: reason || null } })
+    : $api(memberUrl(''), { method: 'DELETE' }))
   const resendInvitation = () => (data.value?.employee_id
     ? $api(`/workforce/employees/${data.value.employee_id}/access/resend`, { method: 'POST' })
     : $api(memberUrl('/resend-invitation'), { method: 'POST' }))
