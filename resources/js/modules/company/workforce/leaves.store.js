@@ -208,10 +208,11 @@ export const useLeavesStore = defineStore('workforceLeaves', {
     },
 
     // ── Statistics ───────────────────────────────────────────
-    async fetchStatistics({ year } = {}) {
+    async fetchStatistics({ year, employeeId } = {}) {
       const params = new URLSearchParams()
 
       if (year) params.set('year', year)
+      if (employeeId) params.set('employee_id', employeeId) // ADR-962.14 — counters follow the person filter
 
       const qs = params.toString()
       const data = await $api(`/workforce/leaves/statistics${qs ? `?${qs}` : ''}`)

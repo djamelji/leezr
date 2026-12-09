@@ -232,6 +232,20 @@ class Ux41LeaveBalanceScopeTest extends TestCase
         $this->stats($this->userWith(['workforce.view']))->assertForbidden();
     }
 
+    /** ADR-962.14 — the counters of a list filtered on ONE person count that person only, never outside the perimeter. */
+    public function test_statistics_follow_the_person_filter_inside_the_perimeter(): void
+    {
+        $this->seedRequests();
+        $q = fn (User $u, Employee $e) => $this->actingAs($u)->getJson("/api/workforce/leaves/statistics?year=2026&employee_id={$e->id}", ['X-Company-Id' => $this->company->id]);
+        $hr = $this->userWith(['workforce.leave_request', 'workforce.leave_view_all']);
+        $q($hr, $this->stranger)->assertOk()->assertJsonPath('pending.count', 1)->assertJsonPath('approved.count', 1);
+
+        $mgr = $this->userWith(['workforce.leave_request'], $this->manager);
+        $q($mgr, $this->report)->assertOk()->assertJsonPath('pending.count', 1);
+        $this->assertSame([], $q($mgr, $this->stranger)->assertOk()->json(), 'an outsider gives no figure');
+        $this->assertSame([], $q($hr, $this->foreign)->assertOk()->json(), 'another company gives no figure');
+    }
+
     /** ADR-822 — « en attente » = file de travail : une demande déposée pour une année future est comptée. */
     public function test_pending_counter_includes_requests_of_a_future_year(): void
     {

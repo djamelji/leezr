@@ -99,9 +99,13 @@ class LeaveRequestReadModel
     }
 
     /** @param  int[]|null  $employeeIds  null = whole company (view-all) ; otherwise the requester's perimeter */
-    public static function statistics(int $companyId, ?int $year = null, ?array $employeeIds = null): array
+    public static function statistics(int $companyId, ?int $year = null, ?array $employeeIds = null, ?int $employeeId = null): array
     {
         $year ??= (int) now()->format('Y');
+        // ADR-962.14 — one person asked : only inside the perimeter (an outsider gives empty counters, never a figure)
+        if ($employeeId !== null) {
+            $employeeIds = $employeeIds === null || in_array($employeeId, $employeeIds, true) ? [$employeeId] : [];
+        }
 
         $requests = LeaveRequest::withoutCompanyScope()
             ->where('company_id', $companyId)

@@ -244,7 +244,7 @@ class LeaveController extends Controller
         return response()->json(LeaveRequestReadModel::statistics(
             $request->attributes->get('company_id'),
             $request->query('year') ? (int) $request->query('year') : null,
-            WorkforceAccess::scopeIdsOrNull($request, 'leave'), // ADR-781
+            WorkforceAccess::scopeIdsOrNull($request, 'leave'), (int) $request->query('employee_id') ?: null, // ADR-781 ; ADR-962.14 person filter
         ));
     }
 }

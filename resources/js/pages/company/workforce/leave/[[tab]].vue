@@ -118,6 +118,7 @@ const fetchData = async () => {
   }
 }
 
+watch(employeeFilter, () => store.fetchStatistics({ employeeId: employeeFilter.value || undefined }))
 watchDebounced([search, statusFilter, employeeFilter], () => {
   options.value.page = 1
   fetchData()
@@ -225,7 +226,7 @@ const submitLeaveRequest = async () => {
     isDrawerOpen.value = false
     resetForm()
     fetchData()
-    store.fetchStatistics()
+    store.fetchStatistics({ employeeId: employeeFilter.value || undefined })
   } catch (error) {
     toast((error.data?.message || error.response?._data?.message) || t('common.error'), 'error')
   } finally {
@@ -278,7 +279,7 @@ const executeConfirmAction = async () => {
     }
     confirmDialog.value = false
     fetchData()
-    store.fetchStatistics()
+    store.fetchStatistics({ employeeId: employeeFilter.value || undefined })
   } catch (error) {
     toast((error.data?.message || error.response?._data?.message) || t('common.error'), 'error')
     confirmDialog.value = false
@@ -608,7 +609,7 @@ onMounted(async () => {
   await Promise.all([
     fetchData(),
     store.fetchLeaveTypes(),
-    store.fetchStatistics(),
+    store.fetchStatistics({ employeeId: employeeFilter.value || undefined }),
     employeesStore.fetchEmployees({ perPage: 200 }),
   ])
 })
