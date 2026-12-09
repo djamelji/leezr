@@ -1,5 +1,21 @@
 # 10 — Parité des anciennes fiches personne avant retrait (C-024, étape P6-B)
 
+> **Mise à jour 2026-12-09 (après l'audit) — état des écarts et preuves.** Rien n'a été retiré.
+>
+> | Écart | État | Preuve |
+> |---|---|---|
+> | G-1 suppression d'une pièce depuis la fiche | **corrigé** (ADR-962.22 : routes par personRef) | `Adr772AccountlessEmployeeDocumentCycleTest::test_a_person_document_is_deleted_by_person_ref…` ; e2e `ui962-c024-p6b-parity` cas 1 (DELETE → 200) |
+> | G-2 « Appliquer les suggestions » | **corrigé** (même contrôleur, écrivain canonique) | même test (sans suggestion → 422) — un cas e2e avec suggestions réelles reste **à prouver** (nécessite une analyse IA) |
+> | G-3 motif du retrait d'accès, retour à la liste | **corrigé** : motif facultatif (comme l'ancien) consigné dans l'audit, on reste sur la fiche RH | e2e `ui962-c024-p5` « remove access with a reason » + ligne d'audit vérifiée |
+> | G-4 « compte sans rattachement » | **inatteignable par l'application** (3 retraits délient, FK `SET NULL`, rattachement exige l'appartenance ; 0 ligne DEV/clone) | ADR-962.22 addendum |
+> | R-1 `GET /company/members/{id}` | **corrigé** : projection « qui est qui » pour `members.view` seul (ADR-816/787) | `CompanyMemberProfileTest` (négatifs + positif) ; e2e parité cas 2 |
+> | Liens vivants (cockpit, documents RH) | **corrigés** : ouvrent la fiche sur Temps / Documents | ADR-962.22 |
+> | Cas 2, 3, 6, 7, 8, 10 (§6.3) | **prouvés** ordinateur (+ téléphone pour 2, 8, 10) | e2e `ui962-c024-p6b-parity.spec.js` ; le cas 7 a trouvé et fait corriger un défaut (formulaire rouvert après brouillon) |
+> | Cas 4, 5, 9 | prouvés ailleurs | G-3 (p5), `adr940-departure-lifecycle.spec.js`, ADR-962.22 |
+> | Cas 11 (3 specs `?legacy=1`) | à adapter **au moment** du retrait | — |
+> | Cas 12 (anciens liens en PROD) | **décision propriétaire** (lecture PROD) | — |
+
+
 > Audit UI 962 · C-024 · étape **P6-B**. Nature : **AUDIT UNIQUEMENT** — aucun code modifié, rien supprimé.
 > But : démontrer, action par action, que chaque fonction des **anciennes fiches** (fiche membre `/company/members/:id`, fiche RH `/company/workforce/employees/:id`, accessibles aujourd'hui par `?legacy=1`) a une destination dans la **fiche personne** `/company/people/{personRef}`, ou dire précisément pourquoi elle est abandonnée. **La décision de retrait n'appartient pas à cet audit** (cible `08-fiche-personne-cible.md:78,89` : « `?legacy=1` retiré après vérification qu'aucune fonction n'y est seule »).
 > Sources : branche `dev`, dernier commit `887f1805` (ADR-962.20 addendum), 2026-12-09. Chaque affirmation cite `fichier:ligne`. En cas de doute : « à vérifier ».
