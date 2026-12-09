@@ -9596,7 +9596,12 @@
     },
     "closeEntry": "Close the time entry (forgotten clock-out)",
     "clockOutRequired": "Enter the clock-out time to close this entry.",
-    "closeEntryHint": "This entry was left open: enter the actual clock-out time and the reason."
+    "closeEntryHint": "This entry was left open: enter the actual clock-out time and the reason.",
+    "focus": {
+      "planning": "Their planning",
+      "gaps": "Their gaps today",
+      "clear": "Everyone"
+    }
   },
   "timesheets": {
     "generateTimesheet": "Generate Timesheet",

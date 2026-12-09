@@ -32742,3 +32742,9 @@ Each anomaly carries its reason, the references involved and what to check. Show
   - Distinct business data untouched : contract, amendments, dated functions, establishment and history keep their own sections and flows.
 - **Measured** (`tests/e2e/ui962-c024-p3.spec.js`, owner / HR / manager / operations × desktop + phone) : owner and HR « Modifier l'emploi » → form open in one click ; manager no edit, no contract creation (no right) ; operations : file out of perimeter ; position rows in the overview 0 ; employment edit in the Time tab 0 ; 0 forbidden call. P1 and P2 recipes still green. `Adr96213WritePerimeterTest` asserts the section rule.
 - **Old entries → destination** : Time-tab « Modifier dans Emploi » → header « Modifier l'emploi » ; overview position/team rows → header.
+
+### ADR-962.18 — Operations follow one person from Temps › Présences (no new file, no new right) (2026-12-09)
+
+- **Context** : C-024 P2 recipe — an operations profile (`workforce.view` + `time_manage`, no `manage`) reads time company-wide but opens no person file (team perimeter, no team). Review : give a limited operational view from the EXISTING Time screens and rights ; never turn a time right into access to the HR file ; any effective widening goes to the owner.
+- **Decision** : in Temps › Présences a person's name (desktop and phone) focuses the list on that person (existing `?employee=` filter) ; a focus banner names them and links to « Son planning » (planning searched on the person, shown with `planning_view` and the planning module) and « Ses écarts du jour » (cockpit with date + person, shown with the cockpit access), and « Toutes les personnes » to leave. No HR data, no new endpoint, no right changed.
+- **Measured** (`tests/e2e/ui962-ops-focus.spec.js`, desktop + phone) : operations reach the person's punches in 1 click from the list, then planning or gaps in 1 more ; 0 forbidden call.

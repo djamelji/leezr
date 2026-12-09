@@ -9600,7 +9600,12 @@
     },
     "closeEntry": "Clôturer le pointage (oubli de sortie)",
     "clockOutRequired": "Indiquez l'heure de sortie pour clôturer ce pointage.",
-    "closeEntryHint": "Ce pointage est resté ouvert : indiquez l'heure de sortie réelle et le motif."
+    "closeEntryHint": "Ce pointage est resté ouvert : indiquez l'heure de sortie réelle et le motif.",
+    "focus": {
+      "planning": "Son planning",
+      "gaps": "Ses écarts du jour",
+      "clear": "Toutes les personnes"
+    }
   },
   "timesheets": {
     "generateTimesheet": "Générer une feuille de temps",

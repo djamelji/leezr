@@ -10,6 +10,7 @@ import AppResponsiveDataView from '@/core/components/AppResponsiveDataView.vue'
 import AppAdaptiveDialog from '@/core/components/AppAdaptiveDialog.vue'
 import TimeCockpit from './_TimeCockpit.vue'
 import { wallOf } from '@/utils/datetime'
+import { useModuleStore } from '@/core/stores/module'
 import TimesheetBatchApprove from './_TimesheetBatchApprove.vue' // ADR-912 (U4)
 import TimeSpaceHeader from '@/components/workforce/TimeSpaceHeader.vue'
 import { formatMinutes } from '@/utils/workUnits'
@@ -505,6 +506,14 @@ const employeeItems = computed(() => {
 
 const stats = computed(() => store.statistics)
 
+// ADR-962.18 (C-024, operations view) — a person in focus : the punches of THAT person, with links to their planning and
+// their day's gaps. Built from the screens this reader already has (same rights, same perimeter) — never the HR file.
+const focusedName = computed(() => employeeItems.value.find(e => e.value === entriesEmployeeFilter.value)?.title
+  || [store.companyEntries[0]?.employee?.first_name, store.companyEntries[0]?.employee?.last_name].filter(Boolean).join(' ') || '')
+const focusPerson = item => { if (item?.employee_id) entriesEmployeeFilter.value = Number(item.employee_id) }
+const planningActive = computed(() => useModuleStore().isActive('workforce_planning'))
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
 // E3-B/B3 — KPI DÉCISIONNELS (pas décoratifs) : combien à contrôler / à approuver / approuvées /
 // verrouillées. Cliquables → filtrent la liste par statut (aide à prioriser sans ouvrir chaque feuille).
 const tsKpis = computed(() => {
@@ -592,6 +601,49 @@ useLiveRefresh(['time.', 'timesheet'], () => { if (canTimesheet.value) { fetchEn
         </div>
 
         <VCard>
+          <!-- ADR-962.18 — the person in focus and their other operational views -->
+          <VAlert
+            v-if="entriesEmployeeFilter"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="ma-4 mb-0"
+            icon="tabler-user"
+            data-test="entries-person-focus"
+          >
+            <div class="d-flex align-center flex-wrap gap-2">
+              <span class="font-weight-medium me-2">{{ focusedName }}</span>
+              <VBtn
+                v-if="canPlanning && planningActive && focusedName"
+                size="small"
+                variant="text"
+                prepend-icon="tabler-calendar-event"
+                data-test="entries-person-planning"
+                :to="{ path: '/company/workforce/planning', query: { search: focusedName } }"
+              >
+                {{ $t('timeTracking.focus.planning') }}
+              </VBtn>
+              <VBtn
+                v-if="tabAccess.cockpit"
+                size="small"
+                variant="text"
+                prepend-icon="tabler-arrows-diff"
+                data-test="entries-person-gaps"
+                :to="{ name: 'company-workforce-time', params: { tab: 'cockpit' }, query: { date: todayIso(), employee: entriesEmployeeFilter } }"
+              >
+                {{ $t('timeTracking.focus.gaps') }}
+              </VBtn>
+              <VBtn
+                size="small"
+                variant="text"
+                prepend-icon="tabler-x"
+                data-test="entries-person-clear"
+                @click="entriesEmployeeFilter = null"
+              >
+                {{ $t('timeTracking.focus.clear') }}
+              </VBtn>
+            </div>
+          </VAlert>
           <!-- Filters -->
           <VCardText>
             <VRow>
@@ -656,7 +708,12 @@ useLiveRefresh(['time.', 'timesheet'], () => { if (canTimesheet.value) { fetchEn
             <!-- Mobile : nom + statut, date, pointage, total, indicateur anomalie -->
             <template #mobile-item="{ item }">
               <div class="d-flex align-center justify-space-between gap-2">
-                <span class="font-weight-medium text-truncate">{{ item.employee?.first_name }} {{ item.employee?.last_name }}</span>
+                <a
+                  href="#"
+                  class="font-weight-medium text-truncate"
+                  :data-test="`entries-person-${item.employee_id}`"
+                  @click.prevent.stop="focusPerson(item)"
+                >{{ item.employee?.first_name }} {{ item.employee?.last_name }}</a>
                 <VChip :color="statusColor(item.status)" size="x-small" variant="tonal">
                   {{ $t(`timeTracking.statuses.${item.status}`) }}
                 </VChip>
@@ -711,9 +768,14 @@ useLiveRefresh(['time.', 'timesheet'], () => { if (canTimesheet.value) { fetchEn
                     {{ (item.employee?.first_name?.[0] || '') + (item.employee?.last_name?.[0] || '') }}
                   </span>
                 </VAvatar>
-                <span class="font-weight-medium">
+                <a
+                  href="#"
+                  class="font-weight-medium"
+                  :data-test="`entries-person-${item.employee_id}`"
+                  @click.prevent.stop="focusPerson(item)"
+                >
                   {{ item.employee?.first_name }} {{ item.employee?.last_name }}
-                </span>
+                </a>
               </div>
             </template>
 
