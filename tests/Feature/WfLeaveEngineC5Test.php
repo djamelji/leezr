@@ -80,6 +80,28 @@ class WfLeaveEngineC5Test extends TestCase
         $this->assertSame((int) round(200 * 21 / 31), $this->acc($sick, $t, '2026-07'));
     }
 
+    /** ADR-959.5 — acquisition follows the active contract : an unfinalised hire and a person on leave acquire, once. */
+    public function test_an_unfinalised_hire_and_a_person_on_leave_acquire_their_days_once(): void
+    {
+        $this->presenceCompany();
+        Carbon::setTestNow('2026-05-20 12:00:00');
+        $t = $this->cp();
+        $hire = $this->presenceEmployee('Embauche');
+        $hire->update(['hire_date' => '2026-06-16', 'status' => 'inactive']); // contract active, hiring file not finalised
+        $away = $this->presenceEmployee('EnConge');
+        $away->update(['status' => 'on_leave']);
+        $gone = $this->presenceEmployee('Brouillon');
+        $gone->update(['status' => 'inactive']);
+        EmploymentContract::withoutGlobalScopes()->where('employee_id', $gone->id)->update(['status' => 'draft']);
+        Carbon::setTestNow('2026-07-01 02:00:00');
+
+        app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-06');
+        app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-06'); // replay
+        $this->assertSame(100, $this->acc($hire, $t, '2026-06'), 'entry on the 16th : 15 of 30 days, credited once');
+        $this->assertSame(200, $this->acc($away, $t, '2026-06'));
+        $this->assertSame(0, $this->acc($gone, $t, '2026-06'), 'a draft contract acquires nothing');
+    }
+
     public function test_closing_carry_over_cap_expiry_debt_and_pending_block(): void
     {
         $this->presenceCompany();

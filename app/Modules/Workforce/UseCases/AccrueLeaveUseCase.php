@@ -53,7 +53,9 @@ class AccrueLeaveUseCase
         // Get all active employees with active current contracts
         $employees = Employee::withoutCompanyScope()
             ->where('company_id', $companyId)
-            ->active()
+            // ADR-959.5 — acquisition follows the ACTIVE contract, not the administrative file : a hire whose file is not
+            // finalised (« inactive ») and a person on leave acquire their days ; the month factor (entry date) applies
+            ->whereIn('status', [Employee::STATUS_ACTIVE, Employee::STATUS_ON_LEAVE, Employee::STATUS_INACTIVE])
             ->whereHas('currentContract', function ($q) {
                 $q->where('status', EmploymentContract::STATUS_ACTIVE);
             })
