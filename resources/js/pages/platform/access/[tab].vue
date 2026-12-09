@@ -6,6 +6,7 @@ import AppTabFamily from '@/components/app/AppTabFamily.vue'
  * ADR-380
  */
 import PlatformLogsTab from './_PlatformLogsTab.vue'
+import CompanyLogsTab from '../companies/_CompanyLogsTab.vue'
 import RolesTab from './_RolesTab.vue'
 import UsersTab from './_UsersTab.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -28,7 +29,7 @@ const auth = usePlatformAuthStore()
 const tabs = computed(() => [
   { title: t('platformUsers.title'), icon: 'tabler-user-shield', tab: 'users', permission: 'manage_platform_users' },
   { title: t('platformRoles.title'), icon: 'tabler-shield-lock', tab: 'roles', permission: 'manage_roles' },
-  { title: t('audit.platformTab'), icon: 'tabler-file-search', tab: 'logs', permission: 'view_audit_logs' },
+  { title: t('audit.journalTab'), icon: 'tabler-file-search', tab: 'logs', permission: 'view_audit_logs' },
 ].filter(item => !item.permission || auth.hasPermission(item.permission)))
 
 const activeTab = computed({
@@ -39,6 +40,15 @@ const activeTab = computed({
   },
   set: () => route.params.tab,
 })
+
+// ADR-962.36 (H5.1, P-003 / P-010) — ONE audit journal : what the Platform team did, or what happened in the companies
+// (same right `view_audit_logs`, same endpoints) ; `?scope=companies&company=<id>` opens it on a company.
+const router = useRouter()
+const logScope = computed({
+  get: () => (route.query.scope === 'companies' ? 'companies' : 'platform'),
+  set: v => router.replace({ query: { ...route.query, scope: v === 'companies' ? 'companies' : undefined, company: v === 'companies' ? route.query.company : undefined } }),
+})
+const logCompany = computed(() => (/^\d+$/.test(String(route.query.company || '')) ? Number(route.query.company) : null))
 
 // ADR-861 (L7.7) — one family « Accès Platform » : who, with which rights, and the trace of what they did
 const groups = computed(() => [{ key: 'access', icon: 'tabler-user-shield', title: t('l7.access.family'), items: tabs.value }])
@@ -69,7 +79,20 @@ const groups = computed(() => [{ key: 'access', icon: 'tabler-user-shield', titl
       </VWindowItem>
 
       <VWindowItem value="logs">
-        <PlatformLogsTab />
+        <AppSelect
+          v-model="logScope"
+          :items="[{ title: t('audit.scopePlatform'), value: 'platform' }, { title: t('audit.scopeCompanies'), value: 'companies' }]"
+          :label="t('audit.scope')"
+          class="mb-4"
+          style="max-inline-size: 280px;"
+          data-test="audit-scope"
+        />
+        <PlatformLogsTab v-if="logScope === 'platform'" />
+        <CompanyLogsTab
+          v-else
+          :key="logCompany || 'all'"
+          :company-id="logCompany"
+        />
       </VWindowItem>
     </VWindow>
   </div>

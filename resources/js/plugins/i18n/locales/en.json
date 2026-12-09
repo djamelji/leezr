@@ -6329,6 +6329,12 @@
     "transportLabel": "Transport"
   },
   "audit": {
+    "scope": "Scope",
+    "journalTab": "Audit log",
+    "scopePlatform": "Leezr team",
+    "scopeCompanies": "Companies",
+    "companyFilter": "Company #{id}",
+    "companyJournalLink": "Full audit log of this company",
     "title": "Audit Logs",
     "subtitle": "Platform-level activity tracking and compliance",
     "companySubtitle": "Activity trail for this company",
@@ -14508,7 +14514,7 @@
       "hint": {
         "users": "Members of the Leezr team and their role.",
         "roles": "What each Platform role can see and do.",
-        "logs": "Who did what on the Platform, and when."
+        "logs": "Who did what, in the Leezr team or in the companies, and when."
       }
     },
     "messaging": {

@@ -1016,6 +1016,21 @@ watchEffect(() => {
 
             <!-- ─── Activity ──────────────────────── -->
             <VWindowItem value="activity">
+              <!-- ADR-962.36 — the full audit trail of this company lives in the ONE journal (view_audit_logs) -->
+              <div
+                v-if="platformAuth.hasPermission('view_audit_logs')"
+                class="d-flex justify-end mb-2"
+              >
+                <VBtn
+                  variant="text"
+                  size="small"
+                  append-icon="tabler-arrow-right"
+                  :to="{ name: 'platform-access-tab', params: { tab: 'logs' }, query: { scope: 'companies', company: String(route.params.id) } }"
+                  data-test="company-audit-link"
+                >
+                  {{ t('audit.companyJournalLink') }}
+                </VBtn>
+              </div>
               <CompanyActivityTab
                 :logs="activityData"
                 :loading="activityLoading"

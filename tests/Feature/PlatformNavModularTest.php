@@ -46,9 +46,9 @@ class PlatformNavModularTest extends TestCase
         $this->assertSame(['dashboard', 'platform-messaging'], $t['cockpit']);
         $this->assertSame(['platform-companies', 'communications'], $t['clients']);
         $this->assertSame(['platform-billing'], $t['finance']);
-        $this->assertSame(['catalog', 'platform-access', 'contract-templates'], $t['governance']); // ADR-638 (W-E2) + ADR-650 (W-CONTRACT-3B) ; ADR-802 : presets d'organisation via le JobDomain
+        $this->assertSame(['catalog', 'contract-templates'], $t['governance']); // ADR-638 (W-E2) + ADR-650 (W-CONTRACT-3B) ; ADR-802 : presets d'organisation via le JobDomain
         $this->assertSame(['settings'], $t['configuration']); // ADR-919 : conventions are read in JobDomain › Conventions (no autonomous referentials entry)
-        $this->assertSame(['operations'], $t['system']);
+        $this->assertSame(['platform-access', 'operations'], $t['system']); // ADR-962.36 : Système › Accès
     }
 
     public function test_no_internal_hub_tab_is_rendered_as_a_sidebar_item(): void

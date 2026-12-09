@@ -1,0 +1,82 @@
+// ADR-962.36 (H5.1 : P-003, P-010, P-011, menu) — ONE audit journal (Accès › Journal, scopes « Équipe Leezr » /
+// « Entreprises », `?company=` from a company page), Accès under Système ; rights unchanged (`view_audit_logs`). Profiles :
+// super admin, and a Platform operator with `view_companies` only (temporary account on the clone, removed after).
+import { execFileSync } from 'node:child_process'
+import { expect, test } from '@playwright/test'
+import { FIXTURE_PASSWORD, loginPlatform } from './helpers.js'
+
+const DB = process.env.E2E_DB_DATABASE
+const tinker = (php, extraEnv = {}) => execFileSync('php', ['artisan', 'tinker', `--execute=${php}`], { env: { ...process.env, DB_DATABASE: DB, ...extraEnv }, encoding: 'utf8' }).trim().split('\n').pop()
+
+test.describe.configure({ mode: 'serial' })
+test.skip(!DB, 'needs the clone database')
+
+const OPERATOR = 'recette-h51-operator@leezr.test'
+let companyId = 1
+test.beforeAll(() => {
+  // the password is the fixture one, passed through the environment (never printed)
+  tinker(`$r = \\App\\Platform\\Models\\PlatformRole::updateOrCreate(['key'=>'recette_h51'],['name'=>'Recette H5.1']); $r->permissions()->sync(\\App\\Platform\\Models\\PlatformPermission::whereIn('key',['view_companies'])->pluck('id')); $u = \\App\\Platform\\Models\\PlatformUser::updateOrCreate(['email'=>'${OPERATOR}'],['first_name'=>'Recette','last_name'=>'H51','password'=>\\Illuminate\\Support\\Facades\\Hash::make(getenv('RECIPE_PW'))]); $u->roles()->sync([$r->id]); echo 1;`, { RECIPE_PW: FIXTURE_PASSWORD })
+  companyId = Number(tinker(`echo \\App\\Core\\Models\\Company::orderBy('id')->value('id');`))
+})
+test.afterAll(() => {
+  tinker(`$u = \\App\\Platform\\Models\\PlatformUser::where('email','${OPERATOR}')->first(); if ($u) { $u->roles()->detach(); $u->delete(); } $r = \\App\\Platform\\Models\\PlatformRole::where('key','recette_h51')->first(); if ($r) { $r->permissions()->detach(); $r->delete(); } echo 1;`)
+})
+
+const shot = (page, name) => page.screenshot({ path: `docs/bmad/ui962-h5/${name}.png`, fullPage: false })
+
+for (const device of ['desktop', 'mobile']) {
+  test(`P-003 : one journal, two scopes ; a company page opens it filtered — ${device}`, async ({ page }) => {
+    test.setTimeout(150000)
+    if (device === 'mobile') await page.setViewportSize({ width: 390, height: 844 })
+    await loginPlatform(page)
+    await page.goto('/platform/access/logs', { waitUntil: 'load' })
+    await expect(page.locator('[data-test="audit-scope"]')).toBeVisible({ timeout: 20000 })
+    await page.locator('[data-test="audit-scope"] .v-field').click()
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: /Entreprises|Companies/ }).click()
+    await page.waitForURL(/scope=companies/)
+    await expect(page.locator('[data-test="audit-company-filter"]')).toHaveCount(0)
+    if (device === 'desktop') await shot(page, '1-journal-companies')
+
+    // the companies list no longer carries its own log tab
+    await page.goto('/platform/companies', { waitUntil: 'load' })
+    await expect(page.locator('[data-test="companies-header"]')).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('.v-tab').filter({ hasText: /Logs|Journal/i })).toHaveCount(0)
+
+    await page.goto(`/platform/companies/${companyId}/activity`, { waitUntil: 'load' })
+    await page.locator('[data-test="company-audit-link"]').click()
+    await page.waitForURL(new RegExp(`/platform/access/logs\\?scope=companies&company=${companyId}`))
+    await expect(page.locator('[data-test="audit-company-filter"]')).toContainText(String(companyId))
+    await expect(page.getByText(/Chargement des éléments|Loading items/)).toHaveCount(0, { timeout: 20000 })
+    if (device === 'desktop') await shot(page, '2-journal-one-company')
+    await page.locator('[data-test="audit-company-filter"] .v-chip__close').click()
+    await expect(page.locator('[data-test="audit-company-filter"]')).toHaveCount(0)
+    await expect(page).not.toHaveURL(/company=/)
+  })
+}
+
+test('menu : Accès sits under Système', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page)
+  const nav = await page.evaluate(async () => {
+    const r = await fetch('/api/platform/nav', { credentials: 'include', headers: { Accept: 'application/json' } })
+
+    return r.ok ? r.json() : null
+  })
+
+  const groups = (nav?.groups || nav || [])
+  const system = (Array.isArray(groups) ? groups : []).find(g => g.key === 'system')
+
+  expect(system?.items?.map(i => i.key)).toContain('platform-access')
+})
+
+test('operator without view_audit_logs : company activity kept, no journal link, journal refused', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page, OPERATOR, FIXTURE_PASSWORD)
+  await page.goto(`/platform/companies/${companyId}/activity`, { waitUntil: 'load' })
+  await page.waitForTimeout(2500)
+  await expect(page.locator('[data-test="company-audit-link"]')).toHaveCount(0)
+  await shot(page, '3-operator-company-activity')
+  const status = await page.evaluate(async () => (await fetch('/api/platform/audit/companies', { credentials: 'include', headers: { Accept: 'application/json' } })).status)
+
+  expect(status).toBe(403)
+})

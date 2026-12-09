@@ -10,6 +10,11 @@ import { auditSeverityColor } from '@/utils/auditSeverity'
 import { usePlatformAuditStore } from '@/modules/platform-admin/audit/audit.store'
 import { formatDateTime } from '@/utils/datetime'
 
+// ADR-962.36 — opened on one company from its page (`company-id`) ; the filter can be cleared
+const props = defineProps({ companyId: { type: Number, default: null } })
+const router = useRouter()
+const route = useRoute()
+const clearCompany = () => router.replace({ query: { ...route.query, company: undefined } })
 const { t } = useI18n()
 const auditStore = usePlatformAuditStore()
 const isLoading = ref(true)
@@ -44,6 +49,7 @@ const buildParams = (page = 1) => {
 
   if (filterAction.value) params.action = filterAction.value
   if (filterSeverity.value) params.severity = filterSeverity.value
+  if (props.companyId) params.company_id = props.companyId
 
   return params
 }
@@ -75,6 +81,17 @@ const actionOptions = computed(() => [
 
 <template>
   <section>
+    <VChip
+      v-if="companyId"
+      closable
+      color="primary"
+      variant="tonal"
+      class="mb-4"
+      data-test="audit-company-filter"
+      @click:close="clearCompany"
+    >
+      {{ t('audit.companyFilter', { id: companyId }) }}
+    </VChip>
     <VCard>
       <!-- Filters -->
       <VCardText class="d-flex gap-4">

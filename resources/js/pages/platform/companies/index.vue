@@ -1,13 +1,13 @@
 <script setup>
 /**
- * Platform Companies — Tabbed master page (Companies + Members + Company Logs)
+ * Platform Companies — Tabbed master page (Companies + Members). ADR-962.36 : the companies' audit log moved to the ONE
+ * journal (Accès › Journal, scope « Entreprises »).
  * ADR-446: Replaces supervision/[tab].vue — single entry point for companies management.
  * ADR-834 : each tab only for the permission its API requires ; a creation operator (`create_companies`
  * without `view_companies`) sees the companies he created and their start of service, nothing else.
  */
 import CompaniesTab from './_CompaniesTab.vue'
 import MembersTab from './_MembersTab.vue'
-import CompanyLogsTab from './_CompanyLogsTab.vue'
 import MyCreatedCompanies from './_MyCreatedCompanies.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
@@ -32,7 +32,6 @@ const currentTab = ref('companies')
 const tabs = computed(() => [
   { title: t('companies.title'), icon: 'tabler-building', value: 'companies', permission: 'view_companies' },
   { title: t('platformCompanyUsers.title'), icon: 'tabler-users-group', value: 'members', permission: 'view_company_users' },
-  { title: t('audit.companyTab'), icon: 'tabler-file-search', value: 'logs', permission: 'view_audit_logs' },
 ].filter(tab => platformAuth.hasPermission(tab.permission)))
 
 // ADR-861 (L7.7) — the page says where the user is and what each view answers ; the main action (create) sits in the header
@@ -104,12 +103,6 @@ watchEffect(() => {
         <MembersTab />
       </VWindowItem>
 
-      <VWindowItem
-        v-if="tabs.some(tab => tab.value === 'logs')"
-        value="logs"
-      >
-        <CompanyLogsTab />
-      </VWindowItem>
     </VWindow>
   </div>
 </template>
