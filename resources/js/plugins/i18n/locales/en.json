@@ -5230,7 +5230,8 @@
         "waived_by_employer": "Waived by the employer (notice paid)",
         "agreed_by_both": "Agreed by both parties"
       },
-      "noticeDecisionHint": "Only when the end date is before the end of the notice."
+      "noticeDecisionHint": "Only when the end date is before the end of the notice.",
+      "editEmployment": "Edit employment"
     },
     "add": {
       "title": "Add a person",
@@ -13243,7 +13244,8 @@
     "pending": "{count} pending request(s)",
     "noLeave": "No balance or request",
     "documents": "HR documents",
-    "docCount": "{count} document(s)"
+    "docCount": "{count} document(s)",
+    "situation": "Situation"
   },
   "contractsRegister": {
     "title": "Employment contracts",

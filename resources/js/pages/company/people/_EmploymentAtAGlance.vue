@@ -10,9 +10,7 @@ import { displayLocale } from '@/utils/datetime'
 const props = defineProps({
   employee: { type: Object, required: true },
   personRef: { type: String, required: true },
-  canEdit: { type: Boolean, default: false }, // ADR-962.14 — server `edit_hr` (right AND perimeter)
 })
-const emit = defineEmits(['edit-employment'])
 const { t, locale } = useI18n()
 const { can } = useCan()
 const router = useRouter()
@@ -52,30 +50,7 @@ const originLabel = computed(() => {
     data-test="employment-glance"
   >
     <div class="glance">
-      <!-- Employment -->
-      <div class="glance-cell">
-        <div class="text-overline text-medium-emphasis">
-          {{ t('glance.employment') }}
-        </div>
-        <div class="text-body-1 font-weight-medium">
-          {{ employee.job_role?.title || employee.job_title || t('glance.noRole') }}
-        </div>
-        <div class="text-body-2 text-medium-emphasis">
-          {{ employee.department?.name || '—' }} · {{ t('glance.since', { date: day(employee.hire_date) }) }}
-        </div>
-        <VBtn
-          v-if="canEdit"
-          size="x-small"
-          variant="text"
-          class="px-0 mt-1"
-          prepend-icon="tabler-pencil"
-          data-test="glance-edit-employment"
-          @click="emit('edit-employment')"
-        >
-          {{ t('glance.editIn', { where: t('glance.employment') }) }}
-        </VBtn>
-      </div>
-
+      <!-- ADR-962.17 (C-024 P3) — the employment is said once (file header) and edited in Infos › Emploi -->
       <!-- Contract -->
       <div class="glance-cell">
         <div class="text-overline text-medium-emphasis">

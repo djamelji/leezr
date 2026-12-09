@@ -5230,7 +5230,8 @@
         "waived_by_employer": "Dispensé par l'employeur (préavis payé)",
         "agreed_by_both": "Accord des deux parties"
       },
-      "noticeDecisionHint": "À indiquer seulement si la date de fin est antérieure à la fin du préavis."
+      "noticeDecisionHint": "À indiquer seulement si la date de fin est antérieure à la fin du préavis.",
+      "editEmployment": "Modifier l'emploi"
     },
     "add": {
       "title": "Ajouter une personne",
@@ -13247,7 +13248,8 @@
     "pending": "{count} demande(s) en attente",
     "noLeave": "Aucun solde ni demande",
     "documents": "Documents RH",
-    "docCount": "{count} document(s)"
+    "docCount": "{count} document(s)",
+    "situation": "Situation"
   },
   "contractsRegister": {
     "title": "Contrats de travail",

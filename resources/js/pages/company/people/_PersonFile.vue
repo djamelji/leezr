@@ -261,7 +261,7 @@ const rehire = async () => {
 const canDocuments = computed(() => has('documents') && can('documents.view'))
 
 const primaryAction = computed(() => ((store.can.edit_hr && store.employeeId) || store.can.edit_identity
-  ? { id: 'edit', label: t('common.edit'), icon: 'tabler-edit', handler: editPerson } : null))
+  ? { id: 'edit', label: store.can.edit_hr && store.employeeId ? t('people.actions.editEmployment') : t('common.edit'), icon: 'tabler-edit', handler: editPerson } : null)) // ADR-962.17
 
 // ── Actions DIRECTES (ADR-778 / UX3) : l'action ouvre son formulaire, la personne déjà renseignée. ──
 const depositOpen = ref(false)
@@ -1014,6 +1014,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                     v-if="employee"
                     v-model:add-open="contractEntryOpen"
                     :employee="employee"
+                    :can-manage="!!store.can.manage_contracts"
                     @updated="reload"
                   />
                   <!-- ADR-867 : avenants du contrat principal + situation à une date -->
@@ -1153,9 +1154,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   v-if="employee"
                   :key="`glance-tm-${employee.id}`"
                   :employee="employee"
-                  :can-edit="!!store.can.edit_hr"
                   :person-ref="personRef"
-                  @edit-employment="editPerson"
                 />
 
                 <section

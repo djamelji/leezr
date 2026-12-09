@@ -201,7 +201,7 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
           data-test="person-overview-employment"
         >
           <VCardItem>
-            <VCardTitle>{{ t('personOverview.employment') }}</VCardTitle>
+            <VCardTitle>{{ t('personOverview.situation') }}</VCardTitle>
             <template #append>
               <VBtn
                 v-if="has('employment')"
@@ -217,19 +217,7 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
             density="compact"
             class="pt-0"
           >
-            <VListItem prepend-icon="tabler-briefcase">
-              <VListItemSubtitle>{{ t('personOverview.position') }}</VListItemSubtitle>
-              <VListItemTitle>{{ emp.position?.job_role || t('personOverview.notSet') }}</VListItemTitle>
-            </VListItem>
-            <VListItem prepend-icon="tabler-sitemap">
-              <VListItemSubtitle>{{ t('personOverview.department') }}</VListItemSubtitle>
-              <VListItemTitle>
-                {{ emp.position?.department || t('personOverview.notSet') }}<span
-                  v-if="emp.position?.manager"
-                  class="text-medium-emphasis"
-                > · {{ t('personOverview.manager', { name: emp.position.manager }) }}</span>
-              </VListItemTitle>
-            </VListItem>
+            <!-- ADR-962.17 (C-024 P3) — position, team and manager are in the file header : not repeated here -->
             <VListItem prepend-icon="tabler-file-text">
               <VListItemSubtitle>{{ t('employeeFile.tabs.contract') }}</VListItemSubtitle>
               <VListItemTitle v-if="contract">

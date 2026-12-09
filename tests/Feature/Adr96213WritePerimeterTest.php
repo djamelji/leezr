@@ -262,7 +262,9 @@ class Adr96213WritePerimeterTest extends TestCase
         $this->assertTrue($file($mona, $this->report)->assertOk()->json('can.view_day'), 'a team manager reads the day of his report');
 
         $hrNoTime = $this->userWith(['workforce.view', 'workforce.manage']);
-        $this->assertFalse($file($hrNoTime, $this->outsider)->assertOk()->json('can.view_day'), 'time data need a time right');
+        $noTime = $file($hrNoTime, $this->outsider)->assertOk();
+        $this->assertFalse($noTime->json('can.view_day'), 'time data need a time right');
+        $this->assertNotContains('time', $noTime->json('available_sections'), 'ADR-962.17 : no « Pointage » section that would only answer 403');
         $this->as($hrNoTime, 'GET', "/api/workforce/employees/{$this->outsider->id}/workday?date=2026-06-02")->assertForbidden();
 
         $hrTime = $this->userWith(['workforce.view', 'workforce.manage', 'workforce.time_manage']);

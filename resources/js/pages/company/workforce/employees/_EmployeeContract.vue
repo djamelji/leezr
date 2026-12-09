@@ -10,6 +10,8 @@ import { useAppToast } from '@/composables/useAppToast'
 
 const props = defineProps({
   employee: { type: Object, required: true },
+  // ADR-962.17 — in the person file the server capability `manage_contracts` (right AND perimeter) ; null = the right alone
+  canManage: { type: Boolean, default: null },
 })
 
 const emit = defineEmits(['updated'])
@@ -22,6 +24,7 @@ const router = useRouter()
 
 const { t, locale } = useI18n()
 const { can } = useCan()
+const canContracts = computed(() => props.canManage ?? can('workforce.contracts'))
 const store = useEmployeesStore()
 const { toast } = useAppToast()
 
@@ -227,7 +230,7 @@ const formatSalary = (cents, currency) => {
       class="d-flex justify-end mb-2"
     >
       <VBtn
-        v-can="'workforce.contracts'"
+        v-if="canContracts"
         color="primary"
         data-test="contract-add"
         prepend-icon="tabler-file-plus"
@@ -257,7 +260,7 @@ const formatSalary = (cents, currency) => {
         <!-- ADR-894 — a draft is « in preparation », not « in force » ; it is activated or abandoned right here -->
         {{ currentContract.status === 'draft' ? $t('employees.contract.draftContract') : $t('employees.contract.currentContract') }}
         <VSpacer />
-        <template v-if="currentContract.status === 'draft' && can('workforce.contracts')">
+        <template v-if="currentContract.status === 'draft' && canContracts">
           <VBtn
             size="small"
             color="primary"
@@ -279,7 +282,7 @@ const formatSalary = (cents, currency) => {
           </VBtn>
         </template>
         <VBtn
-          v-can="'workforce.contracts'"
+          v-if="canContracts"
           variant="text"
           size="small"
           data-test="contract-add"
@@ -446,7 +449,7 @@ const formatSalary = (cents, currency) => {
               </VChip>
               <VSpacer />
               <VBtn
-                v-if="contract.status === 'draft' && can('workforce.contracts')"
+                v-if="contract.status === 'draft' && canContracts"
                 data-test="contract-activate"
                 color="success"
                 size="x-small"
@@ -458,7 +461,7 @@ const formatSalary = (cents, currency) => {
                 {{ $t('employees.contract.activate') }}
               </VBtn>
               <VBtn
-                v-if="contract.status === 'draft' && can('workforce.contracts')"
+                v-if="contract.status === 'draft' && canContracts"
                 data-test="contract-cancel"
                 color="secondary"
                 size="x-small"
