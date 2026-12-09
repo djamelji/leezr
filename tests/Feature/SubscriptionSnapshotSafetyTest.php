@@ -65,7 +65,7 @@ class SubscriptionSnapshotSafetyTest extends TestCase
         $this->assertSame($invoicesBefore, Invoice::withoutGlobalScopes()->count(), 'no invoice issued for an unverified price');
         $meta = Subscription::find($id)->metadata ?? [];
         $this->assertTrue($meta['pricing_review_required'] ?? false, 'classified for tariff review');
-        $this->assertSame('unverified_snapshot', $meta['pricing_review_reason']);
+        $this->assertSame('no_billing_history', $meta['pricing_review_reason'], 'ADR-962.49 : the exact reason — no invoice proves the price');
         $this->assertDatabaseHas('platform_audit_logs', ['action' => 'subscription.renewal_deferred_pricing_review', 'target_id' => (string) $id]);
     }
 

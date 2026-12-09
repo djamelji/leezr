@@ -853,7 +853,10 @@
       },
       "reasons": {
         "missing_snapshot": "No recorded tariff",
-        "unverified_snapshot": "Unverified tariff (catalog)"
+        "unverified_snapshot": "Unverified tariff (catalog)",
+        "no_billing_history": "No invoice to prove it",
+        "no_full_period_invoice": "Only partial periods billed",
+        "history_mismatch": "History inconsistent with the price"
       }
     },
     "tabs": {

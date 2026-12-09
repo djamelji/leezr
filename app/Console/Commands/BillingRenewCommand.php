@@ -183,10 +183,18 @@ class BillingRenewCommand extends Command implements Isolatable
         // snapshot has a reliable provenance (subscribed / plan_change / migrated / reconstructed /
         // admin_confirmed). Otherwise (provisional or missing) classify the subscription for tariff
         // review and DEFER — no invoice, no blind billing. Administrative confirmation re-enables it.
+        // ADR-962.49 (F1) — except when the subscription's OWN billing history proves the snapshot (full-period
+        // finalized invoices, one plan line each, all equal to it) : then it is promoted to `reconstructed`, audited
+        // with its evidence, and billed normally — no human approval for an established, unchanged contract.
+        if (! $subscription->hasReliableContractedPrice()
+            && \App\Core\Billing\ContractedPriceEvidence::promote($subscription, 'billing:renew')) {
+            $subscription->refresh();
+        }
+
         if (! $subscription->hasReliableContractedPrice()) {
             $meta = $subscription->metadata ?? [];
             $meta['pricing_review_required'] = true;
-            $meta['pricing_review_reason'] = $subscription->plan_price_cents === null ? 'missing_snapshot' : 'unverified_snapshot';
+            $meta['pricing_review_reason'] = \App\Core\Billing\ContractedPriceEvidence::evaluate($subscription)['reason'];
             $meta['pricing_review_at'] = now()->toIso8601String();
             $subscription->update(['metadata' => $meta]);
             \Illuminate\Support\Facades\Log::channel('billing')->warning('[billing:renew] deferred — contracted price not reliably verified', [

@@ -33160,3 +33160,17 @@ No price, right or commercial policy is changed.
 - Impact : `InvoiceAutoChargeService` also serves plan-change and add-on invoices — a refused card there enters the same dunning. No retroactive change to existing DEV/PROD invoices or subscriptions.
 
 **Conséquences.** `Adr96248PaymentRefusalRecoveryTest` 12/12 (sync, webhook, sync+webhook, replay, late failure, SCA, processing, per-attempt keys, replay of the same attempt, wallet+card split, success → reactivation incl. suspended company, exhaustion → final action) ; billing suites green. Real Stripe TEST replay on a fresh clone (RECETTE.md « Après F2 ») : J0 refusal → overdue + retry J+1 + past_due, one row ; J+1 new PaymentIntent (new key) ; card replaced → paid, retries stop, subscription active, period renewed ; card still refused → J+4, J+11 → uncollectible, subscription and company suspended, notifications sent ; replayed events change nothing. Open : definitive declines (expired / lost card) still use the normal retry count ; SEPA `processing` in `collect-scheduled` and webhook-only SEPA mandates (separate recipes) ; F1 (contracted price evidence) and F3 (next due date visibility) next.
+
+### ADR-962.49 — Lot F1 : an established contract renews without a human ; tariff review keeps only what is not proven, with its reason (2026-12-09)
+
+**Contexte.** Owner : « pourquoi devoir valider le nouveau tarif … alors que ça devrait être automatique ». ADR-593 holds every `provisional` / null price at renewal, and nothing ever promoted one automatically : the 2026-10-22 backfill marked all earlier subscriptions `provisional`, the reconstruction command left a snapshot CONFIRMED by its invoice `provisional` (`already_correct`), approval did not check the price, DevSeeder wrote prices without provenance. On dev.leezr.com Leezr Logistics (#1) is deferred every day since 30/11.
+
+**Décision.**
+- `ContractedPriceEvidence` : proof = the subscription's OWN finalized, non-void invoices covering a FULL period of its interval, one `plan` line each, all the same amount, equal to the snapshot. Never the catalog (ADR-593 kept), never a prorated period, never the first invoice alone. Reasons otherwise : `missing_snapshot`, `no_billing_history`, `no_full_period_invoice`, `history_mismatch`.
+- `billing:renew` : a proven snapshot is promoted to `reconstructed` (amount unchanged, review hold lifted, audited `subscription.contracted_price_reconstructed` with the evidence invoice ids and the trigger) and billed normally ; otherwise deferred as before with the exact reason. `billing:reconstruct-contracted-price --apply` promotes the same way.
+- Approval of a request without a contracted price is refused with an explanation (no invented price) ; such requests are listed in Revue tarifaire, where the existing confirmation (`admin_confirmed`, proof, audit) applies.
+- Revue tarifaire shows the current reason (evaluated now) ; labels fr/en.
+- DevSeeder writes `subscribed` with the seeded catalog price.
+- No existing subscription is confirmed by hand : DEV demo data (Leezr Logistics with 9,90 € `subscription` lines, Trial Logistics without invoices, Pending Approval Co without price) stay in review, each with its reason.
+
+**Conséquences.** `Adr96249ContractedPriceEvidenceTest` 7/7 ; `SubscriptionSnapshotSafetyTest` now expects the exact reason (`no_billing_history`) ; billing / tariff / renewal suites green. Clone check : the 5 DEV subscriptions in review keep their reasons, none promoted.

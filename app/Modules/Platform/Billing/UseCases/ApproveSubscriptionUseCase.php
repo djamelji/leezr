@@ -31,6 +31,14 @@ class ApproveSubscriptionUseCase
                 ]);
             }
 
+            // ADR-962.49 (F1) — an approved subscription must carry its contracted price (snapshot taken at request time
+            // by the creating hook). Legacy requests without one cannot be approved blindly : explain, never invent it.
+            if ($subscription->plan_price_cents === null) {
+                throw ValidationException::withMessages([
+                    'subscription' => [__('platformBilling.approval.missingContractedPrice')],
+                ]);
+            }
+
             $company = $subscription->company;
 
             // Enforce one active subscription: expire any existing active

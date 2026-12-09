@@ -416,9 +416,12 @@ class DevSeeder extends Seeder
         // ADR-592: guarantee every seeded subscription carries a contracted-price snapshot. The
         // creating hook (ADR-587) covers fresh rows, but idempotent re-seeds via updateOrCreate on
         // PRE-EXISTING rows don't fire it — so backfill any null snapshot from the catalog here.
+        // ADR-962.49 (F1) — with its provenance : a seeded subscription IS subscribed at the catalog price of the seed,
+        // so it is not left `null` (which every re-seed turned into a renewal held for tariff review).
         Subscription::whereNull('plan_price_cents')->get()->each(function (Subscription $sub) {
-            $sub->update(['plan_price_cents' => $sub->contractedPlanPriceCents()]);
+            $sub->update(['plan_price_cents' => $sub->contractedPlanPriceCents(), 'plan_price_source' => 'subscribed']);
         });
+        Subscription::whereNull('plan_price_source')->whereNotNull('plan_price_cents')->update(['plan_price_source' => 'subscribed']);
 
         JobdomainGate::assignToCompany($pendingCompany, 'logistique');
 

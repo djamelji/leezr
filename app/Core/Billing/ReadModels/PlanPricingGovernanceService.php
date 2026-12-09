@@ -62,7 +62,8 @@ class PlanPricingGovernanceService
     public static function reviewSubscriptions(): array
     {
         $subs = Subscription::query()
-            ->whereIn('status', ['active', 'trialing', 'past_due'])->where('is_current', 1)
+            // ADR-962.49 — pending requests too : one without a contracted price cannot be approved until it is confirmed here
+            ->where(fn ($q) => $q->where(fn ($c) => $c->whereIn('status', ['active', 'trialing', 'past_due'])->where('is_current', 1))->orWhere('status', 'pending'))
             ->where(function ($q) {
                 $q->whereNull('plan_price_source')
                     ->orWhere('plan_price_source', 'provisional')
@@ -88,7 +89,11 @@ class PlanPricingGovernanceService
                 'contracted_cents' => $s->plan_price_cents,
                 'public_cents' => $public,
                 'price_source' => $s->plan_price_source,
-                'review_reason' => $meta['pricing_review_reason'] ?? ($s->plan_price_source === 'provisional' ? 'unverified_snapshot' : 'missing_snapshot'),
+                // ADR-962.49 — the exact, current reason (evidence evaluated now), not the one stored at the last renewal
+                'review_reason' => $s->hasReliableContractedPrice()
+                    ? ($meta['pricing_review_reason'] ?? 'unverified_snapshot')
+                    : \App\Core\Billing\ContractedPriceEvidence::evaluate($s)['reason'],
+                'status' => $s->status,
                 'pricing_review_required' => (bool) ($meta['pricing_review_required'] ?? false),
                 'last_invoice' => $lastInvoice ? ['id' => $lastInvoice->id, 'number' => $lastInvoice->number, 'subtotal_cents' => (int) $lastInvoice->subtotal, 'finalized_at' => optional($lastInvoice->finalized_at)->toDateString()] : null,
                 'next_due' => optional($s->current_period_end)->toDateString(),

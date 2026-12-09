@@ -853,7 +853,10 @@
       },
       "reasons": {
         "missing_snapshot": "Aucun tarif enregistré",
-        "unverified_snapshot": "Tarif non vérifié (catalogue)"
+        "unverified_snapshot": "Tarif non vérifié (catalogue)",
+        "no_billing_history": "Aucune facture pour le prouver",
+        "no_full_period_invoice": "Seulement des périodes partielles",
+        "history_mismatch": "Historique incohérent avec le tarif"
       }
     },
     "tabs": {

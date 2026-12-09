@@ -52,6 +52,15 @@ class ReconstructContractedPriceCommand extends Command
 
             if ((int) ($sub->plan_price_cents ?? -1) === $historical) {
                 $stats['already_correct']++;
+                // ADR-962.49 (F1) — the amount already matches : promote the provenance only when the whole billing
+                // history proves it (ContractedPriceEvidence), never on the first invoice alone.
+                if (! $sub->hasReliableContractedPrice()) {
+                    $evidence = \App\Core\Billing\ContractedPriceEvidence::evaluate($sub);
+                    $this->line(sprintf('  sub #%d (company %d): snapshot %d matches — %s', $sub->id, $sub->company_id, $historical, $evidence['reason']));
+                    if ($apply && \App\Core\Billing\ContractedPriceEvidence::promote($sub, 'billing:reconstruct-contracted-price')) {
+                        $stats['promoted'] = ($stats['promoted'] ?? 0) + 1;
+                    }
+                }
 
                 continue;
             }
@@ -73,7 +82,7 @@ class ReconstructContractedPriceCommand extends Command
         }
 
         $mode = $apply ? 'APPLIED' : 'DRY-RUN';
-        $this->info("[{$mode}] reconstructed={$stats['reconstructed']} corrected={$stats['corrected']} already_correct={$stats['already_correct']} ambiguous_no_history={$stats['ambiguous_no_history']}");
+        $this->info("[{$mode}] reconstructed={$stats['reconstructed']} corrected={$stats['corrected']} already_correct={$stats['already_correct']} promoted=".($stats['promoted'] ?? 0)." ambiguous_no_history={$stats['ambiguous_no_history']}");
         if (! empty($ambiguous)) {
             $this->warn('Ambiguous (no invoice history — migration should be blocked until reviewed): '.implode(',', $ambiguous));
         }
