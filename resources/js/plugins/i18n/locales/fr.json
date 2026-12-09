@@ -15661,7 +15661,8 @@
     "show": {
       "all": "Toutes les conventions",
       "used": "Utilisées par des entreprises",
-      "review": "Avec dispositions à revoir"
+      "review": "Avec dispositions à revoir",
+      "anomalies": "Avec anomalies"
     },
     "searchRule": "Rechercher une disposition",
     "moreRules": "Afficher plus ({n} restantes)"
@@ -18347,5 +18348,18 @@
     "note": "Les pièces déjà déposées sont reprises ; celles qui manquent ou ont expiré apparaissent dans la conformité.",
     "adopted": "Exigences enregistrées : la conformité de vos équipes est à jour.",
     "needsPosition": "Ces pièces sont exigées par poste : passez d'abord le calcul des exigences « par poste » (ci-dessus)."
+  },
+  "ruleAnomaly": {
+    "type": {
+      "traceability": "Traçabilité",
+      "references_disagree": "Références divergentes",
+      "grid_below_minimum": "Grille sous le minimum légal",
+      "grid_structure": "Structure de grille"
+    },
+    "references": "Références",
+    "check": "À vérifier",
+    "onlyFilter": "Anomalies ({n})",
+    "none": "Aucune anomalie détectée",
+    "hint": "Signaux en lecture seule pour le relecteur : rien n’est corrigé ni validé automatiquement."
   }
 }

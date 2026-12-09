@@ -15640,7 +15640,8 @@
     "show": {
       "all": "All agreements",
       "used": "Used by companies",
-      "review": "With provisions to review"
+      "review": "With provisions to review",
+      "anomalies": "With anomalies"
     },
     "searchRule": "Search a provision",
     "moreRules": "Show more ({n} left)"
@@ -18326,5 +18327,18 @@
     "note": "Documents already uploaded are kept; missing or expired ones show in compliance.",
     "adopted": "Requirements saved: your teams' compliance is up to date.",
     "needsPosition": "These documents are required per position: switch the requirement computation to « by position » first (above)."
+  },
+  "ruleAnomaly": {
+    "type": {
+      "traceability": "Traceability",
+      "references_disagree": "Diverging references",
+      "grid_below_minimum": "Grid below the legal minimum",
+      "grid_structure": "Grid structure"
+    },
+    "references": "References",
+    "check": "To check",
+    "onlyFilter": "Anomalies ({n})",
+    "none": "No anomaly detected",
+    "hint": "Read-only signals for the reviewer: nothing is corrected or validated automatically."
   }
 }

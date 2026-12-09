@@ -4,6 +4,7 @@
 // Same data, same endpoints, same rights as before : texts import (manage_markets), categories (manage_markets |
 // publish_market_rules), legal review (designated reviewer, review_market_rules_legal). Nothing is copied.
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
+import RuleAnomalies from '../markets/_RuleAnomalies.vue'
 import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -27,7 +28,9 @@ const limit = ref({})
 
 const sortedRules = c => [...(c.rules || [])]
   .filter(r => !ruleQ.value[c.id] || `${r.rule_key} ${r.reference || ''}`.toLowerCase().includes(ruleQ.value[c.id].toLowerCase()))
-  .sort((a, b) => (a.review_status === 'validated') - (b.review_status === 'validated'))
+  .filter(r => show.value !== 'anomalies' || r.anomalies?.length)
+  // to review first ; ADR-958 : among them, those carrying an anomaly first
+  .sort((a, b) => ((a.review_status === 'validated') - (b.review_status === 'validated')) || ((b.anomalies?.length ? 1 : 0) - (a.anomalies?.length ? 1 : 0)))
 
 const shownRules = c => sortedRules(c).slice(0, limit.value[c.id] || 25)
 
@@ -65,7 +68,8 @@ const shownConventions = computed(() => {
     .filter(c => !term || `${c.idcc} ${c.name}`.toLowerCase().includes(term))
     .filter(c => show.value === 'all'
       || (show.value === 'used' && c.companies > 0)
-      || (show.value === 'review' && (c.rules || []).some(r => r.review_status !== 'validated')))
+      || (show.value === 'review' && (c.rules || []).some(r => r.review_status !== 'validated'))
+      || (show.value === 'anomalies' && (c.rules || []).some(r => r.anomalies?.length)))
     .sort((a, b) => b.companies - a.companies)
 })
 
@@ -164,7 +168,7 @@ async function submitReview() {
       />
       <AppSelect
         v-model="show"
-        :items="['all', 'used', 'review'].map(v => ({ value: v, title: t(`workforceRef.show.${v}`) }))"
+        :items="['all', 'used', 'review', 'anomalies'].map(v => ({ value: v, title: t(`workforceRef.show.${v}`) }))"
         style="max-inline-size: 260px;"
         data-test="ref-cc-filter"
       />
@@ -306,6 +310,10 @@ async function submitReview() {
                 {{ t('legalReview.trail', { at: (h.at || '').slice(0, 10), by: h.by || '—', d: t(`marketRules.decision.${h.decision}`), note: h.note || '' }) }}{{ h.source_checked ? ` · ${t('legalReview.checked')}` : '' }}
               </div>
             </div>
+            <RuleAnomalies
+              :items="r.anomalies"
+              :data-test="`ref-cc-anomalies-${r.id}`"
+            />
           </VListItemSubtitle>
           <template #append>
             <div class="d-flex align-center gap-1">
@@ -431,6 +439,7 @@ async function submitReview() {
             <div class="font-weight-medium">
               {{ ruleLabel(reviewFor.rule) }} · {{ fmtValue(reviewFor.rule.value) }}
             </div>
+            <RuleAnomalies :items="reviewFor.rule.anomalies || []" />
             <div
               v-if="reviewFor.rule.extraction?.article"
               class="text-caption"

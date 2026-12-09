@@ -23,4 +23,14 @@ return [
     'legal_review_not_author' => 'Le relecteur ne peut être ni l’auteur ni le validateur de cette version.',
     'category_convention_market' => "Cette convention n'appartient pas à ce Market.",
     'category_exists' => "Cette catégorie existe déjà.",
+    // ADR-958 — anomalies shown to the reviewer (read-only, nothing corrected)
+    'anomaly_traceability' => 'Traçabilité à examiner : aucun identifiant d’article officiel (LEGIARTI, KALIARTI) ou date d’effet générique (:date).',
+    'anomaly_traceability_check' => 'Retrouver l’article en vigueur et sa date d’effet réelle à la source officielle. Ce signal ne rend pas la règle invalide.',
+    'anomaly_references_disagree' => 'Deux références donnent des valeurs différentes pour la même grandeur (:quantity) au :date.',
+    'anomaly_references_disagree_check' => 'Vérifier la valeur officielle à cette date et l’usage de chaque référence (moteur qui la lit) avant de valider l’une ou l’autre.',
+    'anomaly_quantity_min_wage_hourly' => 'salaire minimum horaire légal',
+    'anomaly_grid_below_minimum' => ':n échelon(s) sur :total de la grille en vigueur (effet :from) sont sous le minimum légal en vigueur au :date (:floor €).',
+    'anomaly_grid_structure' => 'Structure de la grille à vérifier : :n ligne(s) sur :total mêlent des montants d’ordres différents (annuel et mensuel lus comme une seule série ?). Ces lignes ne sont pas comparées au minimum légal.',
+    'anomaly_grid_structure_check' => 'Relire le tableau de l’article source et la lecture qui en a été faite (colonnes, unités, ancienneté).',
+    'anomaly_grid_below_minimum_check' => 'Une grille plus récente manque probablement pour cette population, ou le minimum légal de référence est lui-même à vérifier. Comparer à la même date, pour la même population.',
 ];

@@ -10,6 +10,7 @@ import AppDrawer from '@/components/app/AppDrawer.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { $platformApi } from '@/utils/platformApi'
 import MarketLawImport from './_MarketLawImport.vue'
+import RuleAnomalies from './_RuleAnomalies.vue'
 
 const props = defineProps({ marketKey: { type: String, required: true } })
 const { t } = useI18n()
@@ -33,11 +34,14 @@ const domains = computed(() => [...new Set((data.value?.rules || []).map(r => r.
 // ADR-919 — search and « to review » filter : the country rules are read on demand, not as one long list
 const q = ref(String(useRoute().query.rule || '')) // ADR-930 : opened on the rule to verify
 const toReviewOnly = ref(false)
+const anomaliesOnly = ref(false) // ADR-958
+const anomalyCount = computed(() => (data.value?.rules || []).filter(r => (r.versions || []).some(v => v.anomalies?.length)).length)
 
 const rules = computed(() => (data.value?.rules || [])
   .filter(r => !domainFilter.value || r.domain === domainFilter.value)
   .filter(r => !q.value || r.rule_key.toLowerCase().includes(q.value.trim().toLowerCase()))
-  .filter(r => !toReviewOnly.value || (r.versions || []).some(v => v.review_status !== 'validated')))
+  .filter(r => !toReviewOnly.value || (r.versions || []).some(v => v.review_status !== 'validated'))
+  .filter(r => !anomaliesOnly.value || (r.versions || []).some(v => v.anomalies?.length)))
 
 const inForce = r => r.versions.find(v => v.id === r.in_force_id)
 
@@ -172,6 +176,16 @@ async function decide(p, action, payload = {}) {
           @click="toReviewOnly = !toReviewOnly"
         >
           {{ t('marketRules.toReviewOnly') }}
+        </VChip>
+        <VChip
+          v-if="anomalyCount"
+          :color="anomaliesOnly ? 'warning' : undefined"
+          size="small"
+          prepend-icon="tabler-alert-triangle"
+          data-test="market-rule-filter-anomalies"
+          @click="anomaliesOnly = !anomaliesOnly"
+        >
+          {{ t('ruleAnomaly.onlyFilter', { n: anomalyCount }) }}
         </VChip>
         <AppTextField
           v-model="q"
@@ -345,6 +359,10 @@ async function decide(p, action, payload = {}) {
             </VBtn>
             <span class="text-medium-emphasis">· {{ t('marketRules.from', { date: v.effective_from }) }}<span v-if="v.effective_until"> → {{ v.effective_until }}</span> · {{ v.source }}<span v-if="v.reference"> · {{ v.reference }}</span><span v-if="v.proposed_by_name"> · {{ t('marketRules.byWho', { author: v.proposed_by_name, validator: v.validated_by_name || '—' }) }}</span></span>
           </div>
+          <RuleAnomalies
+            :items="v.anomalies"
+            :data-test="`market-rule-anomalies-${v.id}`"
+          />
           <template
             v-if="canPropose"
             #append
@@ -423,6 +441,7 @@ async function decide(p, action, payload = {}) {
           <div class="text-body-2">
             <code>{{ reviewFor?.id }}</code> · {{ show(reviewFor?.value) }} · {{ reviewFor?.reference }}
           </div>
+          <RuleAnomalies :items="reviewFor?.anomalies || []" />
           <div
             class="text-body-2 text-medium-emphasis"
             data-test="market-rule-review-context"

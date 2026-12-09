@@ -110,6 +110,8 @@ final class RuleLegalReviewService
         $names = PlatformUser::query()->whereIn('id', $rules->flatten()->pluck('legal_reviewed_by')->filter()->unique())->get(['id', 'first_name', 'last_name'])
             ->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
 
+        $anomalies = $cc->mapWithKeys(fn ($c) => [$c->id => RuleReviewAnomalies::forConvention($c->id, (string) $c->market_key)]); // ADR-958
+
         return ['conventions' => $cc->map(fn ($c) => ['id' => $c->id, 'idcc' => $c->idcc, 'name' => $c->short_name, 'market_key' => $c->market_key,
             'companies' => Company::query()->where('default_convention_collective_id', $c->id)->count(),
             'categories' => \App\Core\Workforce\ConventionCategory::query()->where('convention_collective_id', $c->id)->orderBy('label')->get(['id', 'key', 'label', 'source', 'archived_at']),
@@ -118,6 +120,7 @@ final class RuleLegalReviewService
                 'reference' => $r->reference, 'effective_from' => $r->effective_from?->toDateString(), 'review_status' => $r->effectiveReviewStatus(),
                 'applied' => $r->isApplicable(), 'legal_reviewed_by_name' => $r->legal_reviewed_by ? ($names[$r->legal_reviewed_by] ?? null) : null,
                 'legal_reviewed_at' => $r->legal_reviewed_at?->toIso8601String(), 'legal_review_note' => $r->legal_review_note,
+                'anomalies' => $anomalies[$c->id][$r->id] ?? [],
                 'extraction' => $extractions[$r->id] ?? null, 'effective_until' => $r->effective_until?->toDateString(),
                 'history' => ($trail[(string) $r->id] ?? collect())->map(fn ($l) => ['by' => $actors[$l->actor_id] ?? null, 'at' => $l->created_at?->toIso8601String(),
                     'decision' => $l->metadata['decision'] ?? null, 'note' => $l->diff_after['note'] ?? null, 'source_checked' => (bool) ($l->metadata['source_checked'] ?? false)])->values()])->values()])->values(),
