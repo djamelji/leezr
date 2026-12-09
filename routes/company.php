@@ -885,7 +885,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // requises : RH (`workforce.manage`) ET comptes (`members.view` pour choisir, `members.manage` pour lier).
     Route::get('employees/link-candidates', [\App\Modules\Workforce\Employees\Http\EmployeeAccountLinkController::class, 'candidates'])->middleware([$perm('workforce.manage'), $perm('members.view')]);
     Route::post('employees/from-member', [\App\Modules\Workforce\Employees\Http\EmployeeAccountLinkController::class, 'createForMember'])->middleware([$perm('workforce.manage'), $perm('members.view')]);
-    Route::post('employees/{id}/link-account', [\App\Modules\Workforce\Employees\Http\EmployeeAccountLinkController::class, 'linkAccount'])->whereNumber('id')->middleware([$perm('workforce.manage'), $perm('members.manage')]);
+    Route::post('employees/{id}/link-account', [\App\Modules\Workforce\Employees\Http\EmployeeAccountLinkController::class, 'linkAccount'])->whereNumber('id')->middleware([$perm('workforce.manage'), $perm('members.manage'), $employeeScope]); // ADR-962.13
     // ADR-640 (W-C) — fiche unifiée : autorisation de scope (soi/rapport/RH) dans le contrôleur
     Route::get('employees/{id}/file', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'file']);
     Route::get('employees/{id}', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'show'])->middleware([$perm('workforce.view'), $employeeScope]);
@@ -912,8 +912,8 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
 
     // ADR-795 (L5) : champs dynamiques de la fiche salarié, avec ou sans compte (facette RH)
     Route::get('employees/{id}/fields', [\App\Modules\Workforce\Employees\Http\EmployeeFieldController::class, 'show'])->whereNumber('id')->middleware([$perm('workforce.view'), $employeeScope]);
-    Route::put('employees/{id}/fields', [\App\Modules\Workforce\Employees\Http\EmployeeFieldController::class, 'update'])->whereNumber('id')->middleware($perm('workforce.manage'));
-    Route::post('employees/{id}/terminate', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'terminate'])->middleware($perm('workforce.manage'));
+    Route::put('employees/{id}/fields', [\App\Modules\Workforce\Employees\Http\EmployeeFieldController::class, 'update'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]); // ADR-962.13
+    Route::post('employees/{id}/terminate', [\App\Modules\Workforce\Employees\Http\EmployeeController::class, 'terminate'])->middleware([$perm('workforce.manage'), $employeeScope]); // ADR-962.13
     // ADR-940 (ADR-937 P1-B) — dated departure (schedule / correct / cancel), its impacts, rehire on the same file
     $dc = \App\Modules\Workforce\Departures\Http\DepartureController::class;
     Route::post('employees/{id}/departure', [$dc, 'store'])->whereNumber('id')->middleware([$perm('workforce.manage'), $employeeScope]);
@@ -1038,6 +1038,8 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
 Route::prefix('workforce/planning')->middleware('company.access:use-module,workforce_planning')->group(function () {
     // ANO-014: management endpoints also enforce the granular permission (mirrors v-can).
     $perm = fn (string $key) => 'company.access:use-permission,'.$key;
+    // ADR-962.13 : the planning WRITE perimeter (current owner of the shift + target people) on the shift writes
+    $planningWriteScope = \App\Modules\Workforce\Security\EnsurePlanningWriteInScope::class;
 
     // Work Locations
     Route::get('locations', [\App\Modules\Workforce\Planning\Http\WorkLocationController::class, 'index'])->middleware($perm('workforce.planning_view'));
@@ -1120,15 +1122,15 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::post('shifts/copy-week/preview', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeekPreview'])->middleware($perm('workforce.planning_view'));
     Route::post('shifts/copy-week/apply', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeekApply'])->middleware($perm('workforce.planning_manage'));
     Route::get('shifts', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'index'])->middleware($perm('workforce.planning_view'));
-    Route::post('shifts', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'store'])->middleware($perm('workforce.planning_manage'));
+    Route::post('shifts', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'store'])->middleware([$perm('workforce.planning_manage'), $planningWriteScope]); // ADR-962.13
     Route::get('employees/{employeeId}/functions-held', [\App\Modules\Workforce\Functions\EmployeeFunctionController::class, 'heldAt'])->whereNumber('employeeId')->middleware($perm('workforce.planning_view')); // Lot 2
     Route::post('shifts/publish', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'publish'])->middleware('company.access:use-any-permission,workforce.planning_publish|workforce.planning_publish_team');
     // C2.2 (ADR-907) — prospective compliance : alerts of the planned weeks + preview of a publication (read only)
     Route::post('shifts/publish/preview', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'publishPreview'])->middleware($perm('workforce.planning_view'));
     Route::get('compliance', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'board'])->middleware($perm('workforce.planning_view'));
-    Route::post('shifts/bulk', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'bulkCreate'])->middleware($perm('workforce.planning_manage'));
+    Route::post('shifts/bulk', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'bulkCreate'])->middleware([$perm('workforce.planning_manage'), $planningWriteScope]); // ADR-962.13
     Route::post('shifts/copy-week', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeek'])->middleware($perm('workforce.planning_manage'));
-    Route::post('shifts/{id}/duplicate', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'duplicate'])->middleware($perm('workforce.planning_manage'));
+    Route::post('shifts/{id}/duplicate', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'duplicate'])->whereNumber('id')->middleware([$perm('workforce.planning_manage'), $planningWriteScope]); // ADR-962.13 : source too
     // ADR-904 — presence incidents (time perimeter) : list, detail, request a justification, decide
     Route::get('presence-incidents', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify');
     Route::get('presence-incidents/{id}', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify');
@@ -1143,9 +1145,9 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     // ADR-869 — validation des échanges de créneaux (périmètre planning des DEUX collaborateurs contrôlé au contrôleur)
     Route::get('shift-swaps', [\App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class, 'pending'])->middleware($perm('workforce.planning_view'));
     Route::post('shift-swaps/{id}/decide', [\App\Modules\Workforce\Planning\Swaps\ShiftSwapController::class, 'decide'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.planning_publish|workforce.planning_publish_team');
-    Route::put('shifts/{id}', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'update'])->whereNumber('id')->middleware($perm('workforce.planning_manage')); // ADR-822 : id non numérique = 404, plus 500
-    Route::delete('shifts/{id}', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'destroy'])->whereNumber('id')->middleware($perm('workforce.planning_manage'));
-    Route::post('shifts/{id}/cancel', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'cancel'])->middleware($perm('workforce.planning_manage'));
+    Route::put('shifts/{id}', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'update'])->whereNumber('id')->middleware([$perm('workforce.planning_manage'), $planningWriteScope]); // ADR-962.13 : current owner too // ADR-822 : id non numérique = 404, plus 500
+    Route::delete('shifts/{id}', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'destroy'])->whereNumber('id')->middleware([$perm('workforce.planning_manage'), $planningWriteScope]); // ADR-962.13
+    Route::post('shifts/{id}/cancel', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'cancel'])->whereNumber('id')->middleware([$perm('workforce.planning_manage'), $planningWriteScope]); // ADR-962.13
 });
 
 // ── Workforce Payroll ────────────────────────────────────────

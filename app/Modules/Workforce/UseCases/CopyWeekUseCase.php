@@ -20,7 +20,8 @@ class CopyWeekUseCase
 {
     public function __construct(private CreateShiftUseCase $create) {}
 
-    public function execute(int $companyId, string $sourceWeekStart, string $targetWeekStart): array
+    /** @param  list<int>|null  $scope  ADR-962.13 — the planning write perimeter (null = whole company) : only these people's shifts are copied */
+    public function execute(int $companyId, string $sourceWeekStart, string $targetWeekStart, ?array $scope = null): array
     {
         $source = Carbon::parse($sourceWeekStart)->startOfDay();
         $target = Carbon::parse($targetWeekStart)->startOfDay();
@@ -30,7 +31,7 @@ class CopyWeekUseCase
             throw new \DomainException(__('workforce_errors.source_and_target_weeks_must_differ'));
         }
 
-        $shifts = ShiftReadModel::forWeek($companyId, $source);
+        $shifts = ShiftReadModel::forWeek($companyId, $source, $scope);
 
         $created = 0;
         $skipped = 0;

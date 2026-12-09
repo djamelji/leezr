@@ -194,7 +194,7 @@ class ShiftOperationController extends Controller
         ]);
 
         return $this->domain(fn () => app(\App\Modules\Workforce\UseCases\CopyWeekUseCase::class)->execute(
-            $request->attributes->get('company_id'), $validated['from_week_start'], $validated['to_week_start'],
+            $request->attributes->get('company_id'), $validated['from_week_start'], $validated['to_week_start'], $this->planningScope($request), // ADR-962.13
         ));
     }
 
