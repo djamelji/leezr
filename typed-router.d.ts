@@ -70,6 +70,7 @@ declare module 'vue-router/auto-routes' {
     'company-workforce-payroll': RouteRecordInfo<'company-workforce-payroll', '/company/workforce/payroll/:tab?', { tab?: ParamValueZeroOrOne<true> }, { tab?: ParamValueZeroOrOne<false> }>,
     'company-workforce-payroll-id': RouteRecordInfo<'company-workforce-payroll-id', '/company/workforce/payroll/:id(\d+)', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'company-workforce-planning': RouteRecordInfo<'company-workforce-planning', '/company/workforce/planning', Record<never, never>, Record<never, never>>,
+    'company-workforce-planning-library': RouteRecordInfo<'company-workforce-planning-library', '/company/workforce/planning/library', Record<never, never>, Record<never, never>>,
     'company-workforce-referrals': RouteRecordInfo<'company-workforce-referrals', '/company/workforce/referrals/:tab?', { tab?: ParamValueZeroOrOne<true> }, { tab?: ParamValueZeroOrOne<false> }>,
     'company-workforce-requests': RouteRecordInfo<'company-workforce-requests', '/company/workforce/requests', Record<never, never>, Record<never, never>>,
     'company-workforce-requirements': RouteRecordInfo<'company-workforce-requirements', '/company/workforce/requirements', Record<never, never>, Record<never, never>>,

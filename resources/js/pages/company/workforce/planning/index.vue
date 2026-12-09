@@ -38,6 +38,7 @@ import TouchMoves from './_TouchMoves.vue'
 import { PLANNING_CTX } from './planningContext'
 import ConflictResolver from '@/components/app/ConflictResolver.vue'
 import AppQrCode from '@/core/components/AppQrCode.vue'
+import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { $api } from '@/utils/api'
 import { useWorldStore } from '@/core/stores/world'
 
@@ -45,7 +46,10 @@ definePage({ meta: { module: 'workforce_planning', permission: 'workforce.planni
 
 // PRODUCT-UX-2 (LOT B1) — `embedded` : masque l'en-tête de page quand monté comme onglet « Planning »
 // de l'espace « Temps de travail » (évite le doublon de titre). Logique 100 % réutilisée.
-defineProps({ embedded: { type: Boolean, default: false } })
+// ADR-962.28 (C-057) — `library` : mounted by Réglages › Organisation & RH › Bibliothèque du planning
+// (`planning/library.vue`) : the SAME templates view (templates, week templates, task types, import), its header only ;
+// the planning itself keeps its four operational modes and APPLIES templates (palette, « Préparer la semaine »).
+const props = defineProps({ embedded: { type: Boolean, default: false }, library: { type: Boolean, default: false } })
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
@@ -66,6 +70,8 @@ const drawerWidth = computed(() => Math.min(400, viewportWidth.value || 400))
 // les modes Semaine / Jour / Postes / Mois. Changer de mode NE réinitialise PAS
 // le travail du manager : date, site, équipe, recherche, statut sont conservés.
 const viewMode = useCookie('planningViewMode', { default: () => 'week' }) // week|day|posts|month|templates
+if (props.library) viewMode.value = 'templates'
+else if (viewMode.value === 'templates') viewMode.value = 'week' // the library left the planning (ADR-962.28)
 const planningAnchor = ref(new Date())
 const dayStyle = useCookie('planningDayStyle', { default: () => 'timeline' }) // ADR-893 : timeline | agenda
 
@@ -3365,7 +3371,61 @@ provide(PLANNING_CTX, {
 <template>
   <div>
     <!-- ADR-779 (UX4) — en-tête commun de l'espace « Planning & temps » : vues + action principale. -->
+    <template v-if="library">
+      <SettingsReturnLink />
+      <AppPageHeader
+        :title="$t('planning.library.title')"
+        :description="$t('planning.library.subtitle')"
+        data-test="planning-library-header"
+      >
+        <template #actions>
+          <VBtn
+            v-can="'workforce.planning_view'"
+            variant="tonal"
+            color="success"
+            prepend-icon="tabler-sparkles"
+            data-test="preset-import-open"
+            class="me-2"
+            @click="openImport"
+          >
+            {{ $t('planning.import.title') }}
+          </VBtn>
+          <VBtn
+            v-can="'workforce.planning_view'"
+            variant="tonal"
+            color="primary"
+            prepend-icon="tabler-calendar-repeat"
+            data-test="week-library-open"
+            class="me-2"
+            @click="openWeekLibrary"
+          >
+            {{ $t('planning.week.title') }}
+          </VBtn>
+          <VBtn
+            v-can="'workforce.planning_view'"
+            variant="tonal"
+            color="primary"
+            prepend-icon="tabler-bookmarks"
+            data-test="preset-library-open"
+            class="me-2"
+            @click="openPresetLibrary"
+          >
+            {{ $t('planning.presets.title') }}
+          </VBtn>
+          <VBtn
+            v-can="'workforce.planning_manage'"
+            color="primary"
+            prepend-icon="tabler-plus"
+            data-test="template-new"
+            @click="openCreateTemplate"
+          >
+            {{ $t('planning.templates.newTemplate') }}
+          </VBtn>
+        </template>
+      </AppPageHeader>
+    </template>
     <TimeSpaceHeader
+      v-else
       active="planning"
       :subtitle="$t('planning.subtitle')"
       :bare="embedded"
@@ -3428,58 +3488,12 @@ provide(PLANNING_CTX, {
               />
               <VListItem
                 prepend-icon="tabler-template"
-                data-test="plan-view-templates"
-                :title="$t('planning.modes.templates', 'Modèles')"
-                @click="viewMode = 'templates'"
+                data-test="plan-open-library"
+                :title="$t('planning.library.open')"
+                :to="{ name: 'company-workforce-planning-library' }"
               />
             </VList>
           </VMenu>
-        </VBtn>
-        <VBtn
-          v-if="activeTab === 'templates'"
-          v-can="'workforce.planning_view'"
-          variant="tonal"
-          color="success"
-          prepend-icon="tabler-sparkles"
-          data-test="preset-import-open"
-          class="me-2"
-          @click="openImport"
-        >
-          {{ $t('planning.import.title') }}
-        </VBtn>
-        <VBtn
-          v-if="activeTab === 'templates'"
-          v-can="'workforce.planning_view'"
-          variant="tonal"
-          color="primary"
-          prepend-icon="tabler-calendar-repeat"
-          data-test="week-library-open"
-          class="me-2"
-          @click="openWeekLibrary"
-        >
-          {{ $t('planning.week.title') }}
-        </VBtn>
-        <VBtn
-          v-if="activeTab === 'templates'"
-          v-can="'workforce.planning_view'"
-          variant="tonal"
-          color="primary"
-          prepend-icon="tabler-bookmarks"
-          data-test="preset-library-open"
-          class="me-2"
-          @click="openPresetLibrary"
-        >
-          {{ $t('planning.presets.title') }}
-        </VBtn>
-        <VBtn
-          v-if="activeTab === 'templates'"
-          v-can="'workforce.planning_manage'"
-          color="primary"
-          prepend-icon="tabler-plus"
-          data-test="template-new"
-          @click="openCreateTemplate"
-        >
-          {{ $t('planning.templates.newTemplate') }}
         </VBtn>
       </template>
       <!-- ADR-862 — secondary actions folded with the export and the preferences in ONE « ⋯ » menu (desktop) -->
@@ -3496,17 +3510,19 @@ provide(PLANNING_CTX, {
         />
         <VListItem
           prepend-icon="tabler-template"
-          :active="viewMode === 'templates'"
-          data-test="plan-view-templates"
-          :title="$t('planning.modes.templates', 'Modèles')"
-          @click="viewMode = 'templates'"
+          data-test="plan-open-library"
+          :title="$t('planning.library.open')"
+          :to="{ name: 'company-workforce-planning-library' }"
         />
       </template>
     </TimeSpaceHeader>
 
     <!-- M6.D — SOUS-NAVIGATION UNIQUE : 4 modes opérationnels partageant date + filtres + contexte.
          « Modèles » = entrée secondaire (gestion contextuelle). Pas de « Planning → Planning ». -->
-    <div class="d-flex align-center flex-wrap gap-3 mb-5">
+    <div
+      v-if="!library"
+      class="d-flex align-center flex-wrap gap-3 mb-5"
+    >
       <div class="d-inline-flex rounded-lg border pa-1 planning-view-switch" :class="{ 'w-100 justify-space-between': smAndDown }">
         <VBtn
           v-for="s in planningModes"
@@ -3547,15 +3563,15 @@ provide(PLANNING_CTX, {
 
       <VBtn
         v-if="smAndDown && !canEditShifts"
-        :variant="viewMode === 'templates' ? 'flat' : 'tonal'"
-        :color="viewMode === 'templates' ? 'primary' : 'secondary'"
+        variant="tonal"
+        color="secondary"
         size="small"
         class="text-none"
         prepend-icon="tabler-template"
-        data-test="plan-view-templates"
-        @click="viewMode = 'templates'"
+        data-test="plan-open-library"
+        :to="{ name: 'company-workforce-planning-library' }"
       >
-        {{ $t('planning.modes.templates', 'Modèles') }}
+        {{ $t('planning.library.open') }}
       </VBtn>
     </div>
 

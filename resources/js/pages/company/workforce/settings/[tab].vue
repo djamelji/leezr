@@ -109,20 +109,17 @@ const go = p => router.push(p)
 // ADR-886 — état réel de chaque réglage (lectures existantes, aucune donnée dupliquée)
 const overviewData = ref({ policies: null, signature: null })
 async function loadOverview() {
-  // ADR-914 A — read only what the viewer may read : the signature state needs its own right (was a 403 for 6 profiles)
-  const [tp, sig] = await Promise.allSettled([$api('/workforce/time-policies'), can('workforce_signature.view') && sections.value.some(x => x.key === 'signature') ? $api('/workforce/signature/options') : Promise.reject(new Error('no right'))])
-  overviewData.value = { policies: tp.status === 'fulfilled' ? tp.value : null, signature: sig.status === 'fulfilled' ? sig.value : null }
+  // ADR-962.28 : the signature state is shown where it is configured (Réglages › Dossiers), no longer read here
+  const [tp] = await Promise.allSettled([$api('/workforce/time-policies')])
+  overviewData.value = { policies: tp.status === 'fulfilled' ? tp.value : null, signature: null }
 }
-const contextChips = computed(() => [
-  { key: 'company', icon: 'tabler-building', value: ctx.value.company_name },
-  { key: 'market', icon: 'tabler-world', value: ctx.value.market_label || ctx.value.market_key },
-  { key: 'jobdomain', icon: 'tabler-briefcase', value: ctx.value.jobdomain_label || ctx.value.jobdomain_key },
-  { key: 'profile', icon: 'tabler-hierarchy-2', value: ctx.value.org_profile_label || t('hrSettings.noProfile') },
-].filter(c => c.value))
+// ADR-962.28 (C-061) — the « company / country / sector / profile » chips are gone (context the company knows, not a
+// setting) ; electronic signature is configured from Réglages › Dossiers & documents › Signature électronique (ADR-948) :
+// that entry opens THIS tab, so it is listed in the bar only when opened from there.
+const tabSections = computed(() => sections.value.filter(s => s.key !== 'signature' || currentTab.value === 'signature'))
 const overview = computed(() => {
   const keys = sections.value.map(x => x.key)
   const tp = overviewData.value.policies
-  const sig = overviewData.value.signature
   const missing = ctx.value.employer_identity?.missing || []
   const def = tp?.policies?.find(p => p.is_default)
   const own = (tp?.positions || []).filter(r => (r.assignments || []).length).length
@@ -130,7 +127,6 @@ const overview = computed(() => {
     { key: 'worktime', tone: 'primary', status: t('hrSettings.overview.worktime'), hint: t('hrSettings.overview.worktimeHint') },
     { key: 'timetracking', tone: 'info', status: tp ? (def?.name || t('timePolicy.builtinName')) : '—', hint: tp ? t('hrSettings.overview.timetrackingHint', { own, total: (tp.positions || []).length, ex: (tp.exceptions || []).length }) : '' },
     { key: 'contract', tone: missing.length ? 'warning' : 'success', status: missing.length ? t('hrSettings.overview.identityMissing', { n: missing.length }) : t('hrSettings.overview.identityOk'), hint: t('hrSettings.overview.contractHint') },
-    { key: 'signature', tone: sig && !sig.provider_dev_only ? 'success' : 'warning', status: sig ? (sig.provider_dev_only ? t('hrSettings.overview.signatureTest') : t('hrSettings.overview.signatureReady', { p: sig.provider })) : '—', hint: sig ? t(sig.provider_certified ? 'hrSettings.overview.certified' : 'hrSettings.overview.notCertified') : '' },
   ]
 
   return rows.filter(r => keys.includes(r.key))
@@ -170,7 +166,7 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
         show-arrows
       >
         <VTab
-          v-for="s in sections"
+          v-for="s in tabSections"
           :key="s.key"
           :value="s.key"
         >
@@ -186,17 +182,7 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
         <VWindow v-model="currentTab">
           <!-- Général -->
           <VWindowItem value="general">
-            <!-- ADR-886 — Général = synthèse : le contexte en une ligne, puis l'état réel de chaque réglage -->
-            <div class="d-flex flex-wrap gap-2 mb-5">
-              <VChip
-                v-for="c in contextChips"
-                :key="c.key"
-                label
-                :prepend-icon="c.icon"
-              >
-                {{ c.value }}
-              </VChip>
-            </div>
+            <!-- ADR-886 — Général = synthèse : l'état réel de chaque réglage (ADR-962.28 : plus de puces de contexte) -->
             <!-- ADR-891 — standard Leezr cards (card-grid + lzr-card--flat), no page-specific card style -->
             <VRow
               class="card-grid card-grid-xs mb-4"

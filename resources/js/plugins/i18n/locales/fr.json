@@ -208,7 +208,8 @@
       "workforce-home": "Accueil",
       "my-space": "Mon espace",
       "personal-home": "Accueil personnel",
-      "settings-roles": "Rôles & permissions",
+      "settings-roles": "Rôles & autorisations",
+      "planning-library": "Bibliothèque du planning",
       "settings-documents": "Relances & renouvellements",
       "settings-templates": "Modèles de documents",
       "settings-signature": "Signature électronique",
@@ -229,6 +230,7 @@
     }
   },
   "roles": {
+    "pageSubtitle": "Qui peut faire quoi dans votre entreprise : par capacité pour aller vite, par rôle pour le détail.",
     "owner": "Propriétaire",
     "employee": "Employé",
     "title": "Rôles de l'entreprise",
@@ -4499,7 +4501,7 @@
   },
   "companyModules": {
     "title": "Fonctionnalités",
-    "subtitle": "Découvrez les produits Leezr, activez ceux inclus dans votre formule et ajoutez-en de nouveaux.",
+    "subtitle": "Les options de votre activité : ce qui est inclus, ce qui est actif et ce que vous pouvez ajouter. Les fonctions de base de Leezr (rôles, documents, notifications, préférences…) sont toujours là et se règlent dans Réglages.",
     "coreModules": "Modules essentiels",
     "coreModulesInfo": "Toujours actifs. Ne peuvent pas être désactivés.",
     "activeModules": "Modules actifs",
@@ -4568,7 +4570,7 @@
     "advancedSettings": "Paramètres avancés",
     "advancedSettingsHint": "Configuration JSON brute pour utilisateurs avancés.",
     "tabAddons": "À découvrir",
-    "tabIncluded": "Inclus dans votre formule",
+    "tabIncluded": "Inclus",
     "tabActive": "Activés",
     "tabAll": "Tous",
     "upgradeTo": "Passer au plan {plan}",
@@ -4645,7 +4647,7 @@
     "catalogFilter": {
       "all": "Tous",
       "active": "Actifs",
-      "included": "Inclus dans votre offre",
+      "included": "Inclus",
       "options": "Options",
       "unavailable": "Hors offre"
     },
@@ -4704,7 +4706,7 @@
     "alreadyActive": "Module actif",
     "upgradeRequired": "Upgrade requis",
     "contactSales": "Contacter le commercial",
-    "included": "Inclus dans votre plan",
+    "included": "Inclus",
     "addon": "Module complémentaire",
     "viewDetails": "Voir les détails",
     "core.members": {
@@ -9816,6 +9818,11 @@
     }
   },
   "planning": {
+    "library": {
+      "open": "Bibliothèque (modèles)",
+      "title": "Bibliothèque du planning",
+      "subtitle": "Les modèles de créneaux, les semaines types et les tâches types que le planning applique."
+    },
     "title": "Planning",
     "subtitle": "Organisez les journées : créneaux, modèles et lieux d'intervention",
     "today": "Aujourd'hui",
@@ -11417,6 +11424,7 @@
     "backToSettings": "Réglages",
     "adminInfo": "Informations administratives",
     "hints": {
+      "planning-library": "Modèles de créneaux, semaines types et tâches types appliqués par le planning.",
       "company-profile": "Nom, coordonnées, adresses et informations légales.",
       "workforce-organization": "Sites et lieux d'intervention, services, postes.",
       "settings-roles": "Ce que chaque rôle peut voir et faire.",

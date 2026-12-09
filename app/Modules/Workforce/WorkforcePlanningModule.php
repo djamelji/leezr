@@ -31,6 +31,10 @@ class WorkforcePlanningModule implements ModuleDefinition
                         'surface' => 'hr',
                         'group' => 'time', 'sort' => 10,
                     ],
+                    // ADR-962.28 (C-057) — the planning's library is configured from Réglages › Organisation & RH (same view
+                    // and rights as the former « Modèles » mode ; the planning keeps a link to it and applies templates)
+                    ['key' => 'planning-library', 'title' => 'Planning library', 'to' => ['name' => 'company-workforce-planning-library'], 'icon' => 'tabler-template',
+                        'permission' => 'workforce.planning_manage', 'surface' => 'hr', 'group' => 'settings', 'sort' => 22, 'settings' => ['section' => 'organization', 'level' => 'regular']],
                 ],
                 routeNames: [],
                 actions: [ // ADR-775

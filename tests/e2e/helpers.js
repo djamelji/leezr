@@ -273,30 +273,12 @@ export async function createEmployeeViaTeam(page, { firstName, lastName, email =
   return resp
 }
 
-// ADR-830 (D-21) — the planning « Modèles » view lives in the « Plus » menu since ADR-824 (the legacy
-// /company/workforce/time?tab=planning entry no longer lands on the planning page).
-export async function openPlanningTemplates(page, { navigate = true } = {}) {
-  if (navigate) await page.goto('/company/workforce/planning', { waitUntil: 'domcontentloaded' })
-  // desktop : « Plus » of the header ; mobile : the dedicated header menu (ADR-824)
-  const more = page.locator('[data-test="planning-actions-more"]:visible, [data-test="planning-more"]:visible').first()
-  // ADR-831 — the view mode is remembered (cookie `planningViewMode`) : the page may reopen ON the templates view,
-  // where the header « Plus » is hidden. Already there → nothing to open.
-  const templatesView = page.locator('[data-test="template-new"]:visible').first()
-  await more.or(templatesView).first().waitFor({ state: 'visible', timeout: 30000 })
-  if (await templatesView.isVisible()) return
-  // C1 campaign : opened right after `domcontentloaded`, the « Plus » menu could be closed by a re-render of the
-  // header while the page finishes loading (item detached, then never back : 90 s timeout, 1 run in 5). Let the page
-  // settle, then reopen the menu if its item disappears ; the view reached is asserted by the callers, unchanged.
+// ADR-830 (D-21) → ADR-962.28 (C-057) — the planning library (templates, week templates, task types, import) is its own
+// page, configured from Réglages › Organisation & RH : `/company/workforce/planning/library` (same view and rights).
+export async function openPlanningTemplates(page) {
+  await page.goto('/company/workforce/planning/library', { waitUntil: 'domcontentloaded' })
+  await page.locator('[data-test="planning-library-header"]').waitFor({ state: 'visible', timeout: 30000 })
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {})
-  const item = page.locator('[data-test="plan-view-templates"]')
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (await templatesView.isVisible()) return
-    await more.click({ timeout: 10000 }).catch(() => {})
-    const clicked = await item.click({ timeout: 8000 }).then(() => true).catch(() => false)
-    if (clicked) break
-    await page.keyboard.press('Escape').catch(() => {})
-  }
-  await page.waitForTimeout(500)
 }
 
 // ADR-831 (D-21 bis) — the person file (ADR-777/820) groups the former employee-file tabs into rubrics ; the

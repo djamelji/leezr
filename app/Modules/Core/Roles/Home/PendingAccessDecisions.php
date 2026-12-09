@@ -25,7 +25,7 @@ class PendingAccessDecisions implements DecisionProvider
         // never meets a decision that ends on « you cannot confirm this role yourself »
         return collect(PendingModuleAccess::summary($ctx->company, $ctx->user)['roles'] ?? [])->reject(fn ($r) => in_array($r['blocked'] ?? null, ['own_role', 'beyond_your_rights'], true))->values()
             ->map(fn ($r) => ['type' => 'access', 'id' => (int) $r['id'], 'employee' => null,
-                'summary' => ['role' => $r['name']], 'since' => null, 'link' => '/company/people/roles'])
+                'summary' => ['role' => $r['name']], 'since' => null, 'link' => '/company/roles'])
             ->all();
     }
 }

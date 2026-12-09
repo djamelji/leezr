@@ -1,32 +1,25 @@
 <script setup>
 // ADR-754/755 (P2+P3) — « Collaborateurs » : espace CENTRAL de gestion des personnes, rôles et
-// accès. Onglets selon les FACETTES : « Personnes » (liste unifiée, members.view|workforce.view)
-// et « Rôles & autorisations » (définitions RBAC, roles.view — RÉUTILISE /company/roles sans
-// duplication). Un utilisateur roles.view-seul voit l'onglet Rôles sans la liste des personnes.
+// accès. « Personnes » (liste unifiée, members.view|workforce.view). Les rôles ont leur destination unique
+// `/company/roles` (ADR-962.28).
 import { useRoute, useRouter } from 'vue-router'
 import { usePeopleListStore } from '@/modules/company/people/people-list.store'
 import { useCan } from '@/composables/useCan'
-import RolesManager from '@/pages/company/roles.vue'
 import PersonAddDrawer from './_PersonAddDrawer.vue'
 import PeopleDirectory from './_PeopleDirectory.vue'
 import MemberHealth from './_MemberHealth.vue'
-import RoleCapabilities from './_RoleCapabilities.vue'
-import PendingAccessReview from './_PendingAccessReview.vue'
 import { useCompanySettingsStore } from '@/modules/company/settings/settings.store'
 import { useAppToast } from '@/composables/useAppToast'
-import { useDisplay } from 'vuetify'
-import AppSectionNavigation from '@/core/components/AppSectionNavigation.vue'
 
 // ADR-767 : plus de `surface: 'structure'` — un manager/RH NON administratif détenant la facette RH
 // (`workforce.view`) doit atteindre ses collaborateurs. L'accès reste décidé par permission (facettes)
 // et le périmètre de données par le serveur (WorkforceAccess).
-// ADR-820 — sous-composant (sans definePage) monté par les pages /company/people, /people/hr, /people/roles :
+// ADR-820 — sous-composant (sans definePage) monté par les pages /company/people, /people/hr :
 // l'onglet est dans le CHEMIN (ADR-475), plus dans `?tab=`.
 const props = defineProps({ section: { type: String, default: 'people' } })
 
 const { t } = useI18n()
 const route = useRoute()
-const accessRevision = ref(0) // ADR-809 : rafraîchit les vues après confirmation groupée
 const router = useRouter()
 const store = usePeopleListStore()
 const { can, canModule } = useCan()
@@ -50,24 +43,17 @@ const canPeople = computed(() => can('members.view') || can('workforce.view'))
 const canRoles = computed(() => can('roles.view'))
 
 // ADR-864 — the former « Gestion RH » list (ADR-802) now lives inside Personnes (HR facet, same rights).
-const rolesView = ref('capabilities') // ADR-803.1
 // ADR-820 — la vue vient du chemin ; repli selon les facettes si elle n'est pas permise.
 // ADR-864 — two views only : Personnes (its HR tools included, the former « Gestion RH » list) and Rôles.
-const ROUTE = { people: 'company-people', roles: 'company-people-roles' }
+// ADR-962.28 (C-026/C-029) : roles left this space for their ONE destination `/company/roles` (Réglages › Accès) ;
+// someone who only manages roles is taken there (no empty directory).
+const ROUTE = { people: 'company-people' }
+if (!canPeople.value && canRoles.value) router.replace({ name: 'company-roles' })
 
-const initialTab = (props.section === 'roles' && canRoles.value) ? 'roles'
-    : (canPeople.value ? 'people' : 'roles')
+const initialTab = 'people'
 
 const tab = ref(initialTab)
 
-// ADR-862 (A4) — on a phone the three views are whole buttons spread over the width (same navigation as Documents) :
-// « Rôles & autorisations » is never half hidden at the edge of a scroll strip.
-const { smAndDown } = useDisplay()
-
-const peopleSections = computed(() => [
-  canPeople.value && { value: 'people', icon: 'tabler-users', label: t('peopleList.tabPeople'), short: t('peopleList.tabShort.people') },
-  canRoles.value && { value: 'roles', icon: 'tabler-shield-lock', label: t('peopleList.tabRoles'), short: t('peopleList.tabShort.roles') },
-].filter(Boolean))
 
 watch(tab, v => {
   // Changer de vue repart d'une URL propre (les filtres de la vue Gestion RH ne fuient pas ailleurs).
@@ -167,104 +153,11 @@ onMounted(() => {
     </header>
     <!-- ADR-818 : les embauches vivent dans l'espace « Embauches » (une seule liste, un seul assistant) -->
     <MemberHealth v-if="tab === 'people' && can('members.view')" />
-    <AppSectionNavigation
-      v-if="smAndDown"
-      v-model="tab"
-      class="mb-5"
-      :sections="peopleSections"
-      data-test="people-tabs-mobile"
-    />
-    <VTabs
-      v-else
-      v-model="tab"
-      class="v-tabs-pill mb-5"
-      show-arrows
-      data-test="people-tabs"
-    >
-      <VTab
-        v-if="canPeople"
-        value="people"
-      >
-        <VIcon
-          icon="tabler-users"
-          start
-          size="18"
-        />{{ t('peopleList.tabPeople') }}
-      </VTab>
-      <VTab
-        v-if="canRoles"
-        value="roles"
-      >
-        <VIcon
-          icon="tabler-shield-lock"
-          start
-          size="18"
-        />{{ t('peopleList.tabRoles') }}
-      </VTab>
-    </VTabs>
     <!-- ═══ PERSONNES (ADR-858 : annuaire V22) ═══ -->
     <PeopleDirectory
       v-if="tab === 'people' && canPeople"
       ref="directory"
     />
-    <VCard
-      v-else
-      flat
-      border
-    >
-      <VWindow
-        v-model="tab"
-        class="disable-tab-transition"
-      >
-        <!-- ═══ RÔLES & AUTORISATIONS (réutilise /company/roles) ═══ -->
-        <VWindowItem value="roles">
-          <!-- ADR-803.1 : vue simple « par capacité » (même moteur que l'assistant de module) ; « par rôle » = vue avancée -->
-          <div
-            v-if="tab === 'roles' && canRoles"
-            class="pa-4 pb-0"
-          >
-            <!--
-              ADR-806 : onglets « pill » (preset DemoTabsBasicPill) — le VBtnToggle Vuexy est réservé aux icônes
-              (largeur forcée à 36 px) : les deux libellés se chevauchaient. 
-            -->
-            <VTabs
-              v-model="rolesView"
-              class="v-tabs-pill"
-              density="compact"
-              data-test="roles-view"
-            >
-              <VTab
-                value="capabilities"
-                data-test="roles-view-capabilities"
-              >
-                {{ t('moduleSetup.byCapability') }}
-              </VTab>
-              <VTab
-                value="roles"
-                data-test="roles-view-roles"
-              >
-                {{ t('moduleSetup.byRole') }}
-              </VTab>
-            </VTabs>
-          </div>
-          <!-- ADR-809 : revue groupée des accès en attente (une seule décision) -->
-          <div
-            v-if="tab === 'roles' && canRoles"
-            class="px-4 pt-4"
-          >
-            <PendingAccessReview @confirmed="accessRevision++" />
-          </div>
-          <VCardText v-if="tab === 'roles' && canRoles && rolesView === 'capabilities'">
-            <RoleCapabilities :key="`caps-${accessRevision}`" />
-          </VCardText>
-          <RolesManager
-            v-if="tab === 'roles' && canRoles && rolesView === 'roles'"
-            :key="`roles-${accessRevision}`"
-            embedded
-          />
-        </VWindowItem>
-      </VWindow>
-    </VCard>
 
     <PersonAddDrawer
       v-if="canAdd"

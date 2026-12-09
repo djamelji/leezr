@@ -107,6 +107,8 @@ test('M1.b — éditeur visuel : création composée, reload, application, modif
   await expect(page.locator('.v-navigation-drawer__scrim')).toHaveCount(0)
 
   // 7) Appliquer à un salarié via l'UI (palette armée + clic cellule libre). Base DEV → probe résiliente.
+  // ADR-962.28 (C-057) — the library is its own page : back to the planning (week view) to apply the template
+  await page.goto('/company/workforce/planning', { waitUntil: 'domcontentloaded' })
   await page.locator('[data-test="plan-view-planning"]').click()
   await page.waitForTimeout(900)
   // Ouvrir la palette si repliée, puis armer le modèle.

@@ -94,6 +94,8 @@ test('M2 — tâche type : créer, insérer dans un modèle, appliquer, modifier
   expect(compAct.activity_type).toBe('prep')
 
   // 7) Appliquer au planning (palette armée + cellule libre, probe résiliente).
+  // ADR-962.28 (C-057) — the library is its own page : back to the planning (week view) to apply the template
+  await page.goto('/company/workforce/planning', { waitUntil: 'domcontentloaded' })
   await page.locator('[data-test="plan-view-planning"]').click()
   await page.waitForTimeout(900)
   // ADR-831 (D-21 bis) — the palette is folded by default (ADR-779) : it was taken for « unavailable » and the

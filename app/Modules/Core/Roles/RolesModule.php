@@ -17,12 +17,11 @@ class RolesModule implements ModuleDefinition
             surface: 'structure',
             sortOrder: 15,
             capabilities: new Capabilities(
-                // ADR-766 (M7) — Roles consolidé dans « Collaborateurs » (People expose l'onglet Rôles via
-                // son `anyPermission` incluant `roles.view`). Plus d'entrée de nav dédiée ; la route reste
-                // enregistrée comme ALIAS (redirige côté front vers People, onglet Rôles).
+                // ADR-962.28 (C-026/C-029) — « Rôles & autorisations » : ONE destination, `/company/roles`, reached from
+                // Réglages › Accès (no menu entry, no tab of the people space any more ; `/company/people/roles` redirects).
                 // ADR-781 (UX5) — contributed to the Settings hub only (the Settings space never lists it in the menu).
                 navItems: [
-                    ['key' => 'settings-roles', 'title' => 'Roles & permissions', 'to' => ['name' => 'company-people-roles'], 'icon' => 'tabler-shield-lock', 'permission' => 'roles.view', 'surface' => 'structure', 'group' => 'settings', 'sort' => 40, 'settings' => ['section' => 'access', 'level' => 'regular']],
+                    ['key' => 'settings-roles', 'title' => 'Roles & permissions', 'to' => ['name' => 'company-roles'], 'icon' => 'tabler-shield-lock', 'permission' => 'roles.view', 'surface' => 'structure', 'group' => 'settings', 'sort' => 40, 'settings' => ['section' => 'access', 'level' => 'regular']],
                 ],
                 routeNames: ['company-roles'],
                 decisionProviders: [\App\Modules\Core\Roles\Home\PendingAccessDecisions::class], // ADR-809 → ADR-912 (U1) : a decision, no longer a home priority

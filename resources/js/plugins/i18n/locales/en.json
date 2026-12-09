@@ -208,7 +208,8 @@
       "workforce-home": "Home",
       "my-space": "My space",
       "personal-home": "Personal home",
-      "settings-roles": "Roles & permissions",
+      "settings-roles": "Roles & authorizations",
+      "planning-library": "Planning library",
       "settings-documents": "Reminders & renewals",
       "settings-templates": "Document templates",
       "settings-signature": "Electronic signature",
@@ -229,6 +230,7 @@
     }
   },
   "roles": {
+    "pageSubtitle": "Who can do what in your company: by capability to go fast, by role for the detail.",
     "owner": "Owner",
     "employee": "Employee",
     "title": "Company Roles",
@@ -4499,7 +4501,7 @@
   },
   "companyModules": {
     "title": "Features",
-    "subtitle": "Discover Leezr products, turn on those included in your plan and add new ones.",
+    "subtitle": "Your business options: what is included, what is active and what you can add. Leezr's core features (roles, documents, notifications, preferences…) are always there and are set in Settings.",
     "coreModules": "Core Modules",
     "coreModulesInfo": "Always active. Cannot be disabled.",
     "activeModules": "Active Modules",
@@ -4568,7 +4570,7 @@
     "advancedSettings": "Advanced Settings",
     "advancedSettingsHint": "Raw JSON configuration for advanced users.",
     "tabAddons": "Discover",
-    "tabIncluded": "Included in your plan",
+    "tabIncluded": "Included",
     "tabActive": "Active",
     "tabAll": "All",
     "upgradeTo": "Upgrade to {plan}",
@@ -4645,7 +4647,7 @@
     "catalogFilter": {
       "all": "All",
       "active": "Active",
-      "included": "Included in your plan",
+      "included": "Included",
       "options": "Options",
       "unavailable": "Not in your plan"
     },
@@ -4704,7 +4706,7 @@
     "alreadyActive": "Module active",
     "upgradeRequired": "Upgrade required",
     "contactSales": "Contact sales",
-    "included": "Included in your plan",
+    "included": "Included",
     "addon": "Add-on module",
     "viewDetails": "View details",
     "core.members": {
@@ -9812,6 +9814,11 @@
     }
   },
   "planning": {
+    "library": {
+      "open": "Library (templates)",
+      "title": "Planning library",
+      "subtitle": "The shift templates, week templates and task types the planning applies."
+    },
     "title": "Planning",
     "subtitle": "Organise the days: time slots, templates and work locations",
     "today": "Today",
@@ -11413,6 +11420,7 @@
     "backToSettings": "Settings",
     "adminInfo": "Administrative information",
     "hints": {
+      "planning-library": "Shift templates, week templates and task types applied by the planning.",
       "company-profile": "Name, contact details, addresses and legal information.",
       "workforce-organization": "Sites and work locations, departments, positions.",
       "settings-roles": "What each role can see and do.",

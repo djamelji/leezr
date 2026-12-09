@@ -14,13 +14,14 @@ test('planning « ⋯ » comes back on the week view after the Modèles view', a
   const more = page.locator('[data-test="planning-actions-more"]')
   await expect(more, '« ⋯ » on the week view').toBeVisible({ timeout: 15000 })
   await more.click()
-  await page.locator('[data-test="plan-view-templates"]').click()
+  // ADR-962.28 (C-057) — the library left the planning : the menu links to its Réglages page, back returns with « ⋯ »
+  await page.locator('[data-test="plan-open-library"]').click()
   await expect(page.locator('[data-test="template-new"]')).toBeVisible({ timeout: 10000 })
-  await expect(more, 'no « ⋯ » on the Modèles view (its own header)').toHaveCount(0)
-  await page.locator('[data-test="plan-view-planning"]').click()
+  await expect(more, 'no « ⋯ » on the library page (its own header)').toHaveCount(0)
+  await page.goBack()
   await expect(more, '« ⋯ » is back on the week view').toBeVisible({ timeout: 10000 })
   await more.click()
-  await expect(page.locator('[data-test="plan-view-templates"]'), 'secondary actions reachable again').toBeVisible()
+  await expect(page.locator('[data-test="plan-open-library"]'), 'secondary actions reachable again').toBeVisible()
   await page.screenshot({ path: `${SHOTS}/905-2-menu-retour-semaine.png` })
 })
 

@@ -72,8 +72,8 @@ test('M6.C F — navigation clarifiée : Agenda/Semaine/Modèles + bibliothèque
   // M6.D — sous-nav unifiée (Semaine/Jour/Postes/Mois) : le hook legacy plan-view-calendar = mode « Jour ».
   await expect(page.locator('[data-test="plan-view-calendar"]')).toContainText(/Jour/i)
   await expect(page.locator('[data-test="plan-view-planning"]')).toContainText(/Semaine/i)
-  await page.locator('[data-test="planning-actions-more"]').click() // ADR-824 : « Modèles » in the « Plus » menu
-  await expect(page.locator('[data-test="plan-view-templates"]')).toContainText(/Modèles|Templates/i)
+  await page.locator('[data-test="planning-actions-more"]').click() // ADR-962.28 : the library is a link to Réglages' page
+  await expect(page.locator('[data-test="plan-open-library"]')).toContainText(/Bibliothèque|Library/i)
   await page.keyboard.press('Escape')
   // L'action principale de construction est visible.
   await expect(page.locator('[data-test="prepare-week-open"]')).toBeVisible()

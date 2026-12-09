@@ -28,12 +28,17 @@ const CATALOG_FILTERS = ['all', 'active', 'included', 'options', 'unavailable']
 const catalogFilter = ref('all')
 const FILTER_STATES = { active: ['active'], included: ['included'], options: ['available', 'locked_addon'], unavailable: ['locked_plan', 'contact_sales', 'market_not_ready'] }
 const matchesFilter = (m, f) => f === 'all' || (FILTER_STATES[f] || []).includes(m.display_state)
-const filterCount = f => (moduleStore.modules || []).filter(m => matchesFilter(m, f)).length
+
+// ADR-962.29 — native capabilities (`type: core` : roles, members, documents, notifications, theme, settings…) are part of
+// Leezr itself, never an offer : they are not cards of this catalogue (configured from Réglages). Display only — the
+// payload, entitlements and engines are unchanged ; lookups (requirements, names) still read the full list.
+const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core'))
+const filterCount = f => offerModules.value.filter(m => matchesFilter(m, f)).length
 const catalogModules = computed(() => {
   const q = (searchQuery.value || '').toLowerCase()
   const rank = { active: 0, included: 1, available: 2, locked_addon: 3, locked_plan: 4, contact_sales: 5, market_not_ready: 6 }
 
-  return (moduleStore.modules || []).filter(m => matchesFilter(m, catalogFilter.value) && (!q || modName(m).toLowerCase().includes(q) || modDesc(m).toLowerCase().includes(q)))
+  return offerModules.value.filter(m => matchesFilter(m, catalogFilter.value) && (!q || modName(m).toLowerCase().includes(q) || modDesc(m).toLowerCase().includes(q)))
     .sort((a, b) => (Number(isPreview(a)) - Number(isPreview(b))) || ((rank[a.display_state] ?? 9) - (rank[b.display_state] ?? 9)) || modName(a).localeCompare(modName(b)))
 })
 
@@ -115,16 +120,17 @@ const previewContent = computed(() => {
   if (!selectedModule.value) return null
   const key = selectedModule.value.key
 
-  return {
-    tagline: t(`modulePreview.${key}.tagline`),
-    benefits: [
-      t(`modulePreview.${key}.benefits[0]`),
-      t(`modulePreview.${key}.benefits[1]`),
-      t(`modulePreview.${key}.benefits[2]`),
-    ],
-    example: t(`modulePreview.${key}.example`),
-    valueProposition: t(`modulePreview.${key}.valueProposition`),
+  // ADR-962.29 — only the texts that exist (a module without them showed raw translation keys)
+  const tx = k => (te(`modulePreview.${key}.${k}`) ? t(`modulePreview.${key}.${k}`) : '')
+
+  const content = {
+    tagline: tx('tagline'),
+    benefits: [tx('benefits[0]'), tx('benefits[1]'), tx('benefits[2]')].filter(Boolean),
+    example: tx('example'),
+    valueProposition: tx('valueProposition'),
   }
+
+  return content.benefits.length || content.example || content.valueProposition ? content : null
 })
 
 const previewStatusChip = computed(() => {
@@ -156,7 +162,7 @@ onMounted(async () => {
 // --- Tab-based module filtering (ADR-163) ---
 
 const addonModulesAll = computed(() =>
-  moduleStore.modules.filter(m =>
+  offerModules.value.filter(m =>
     ['available', 'locked_plan', 'locked_addon', 'contact_sales'].includes(m.display_state),
   ),
 )
@@ -171,18 +177,18 @@ const addonModules = computed(() => {
 })
 
 const includedModules = computed(() =>
-  moduleStore.modules.filter(m => m.display_state === 'included'),
+  offerModules.value.filter(m => m.display_state === 'included'),
 )
 
 // ADR-782 (UX6.1) — produits payants réellement souscrits (vérité Billing, ADR-621), lecture seule.
 const subscribedCount = computed(() => moduleStore.modules.filter(m => m.is_subscribed).length)
 
 const activeModules = computed(() =>
-  moduleStore.modules.filter(m => m.display_state === 'active'),
+  offerModules.value.filter(m => m.display_state === 'active'),
 )
 
 const allFilteredModules = computed(() => {
-  return moduleStore.modules.filter(m => {
+  return offerModules.value.filter(m => {
     if (categoryFilter.value !== 'all' && m.category !== categoryFilter.value)
       return false
     if (searchQuery.value && !modName(m).toLowerCase().includes(searchQuery.value.toLowerCase()))
@@ -194,7 +200,6 @@ const allFilteredModules = computed(() => {
 
 const categoryItems = computed(() => [
   { title: t('companyModules.allCategories'), value: 'all' },
-  { title: t('companyModules.categoryCore'), value: 'core' },
   { title: t('companyModules.categoryAddon'), value: 'addon' },
   { title: t('companyModules.categoryPremium'), value: 'premium' },
   { title: t('companyModules.categoryIndustry'), value: 'industry' },
@@ -1441,7 +1446,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
                 {{ modName(selectedModule) }}
               </h5>
               <p
-                v-if="previewContent"
+                v-if="previewContent?.tagline"
                 class="text-body-2 text-medium-emphasis mb-0"
               >
                 {{ previewContent.tagline }}
@@ -1479,7 +1484,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
 
         <!-- Benefits -->
         <div
-          v-if="previewContent"
+          v-if="previewContent?.benefits.length"
           class="pa-6 pb-2"
         >
           <h6 class="text-h6 mb-3">
@@ -1508,7 +1513,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
 
         <!-- Usage example -->
         <div
-          v-if="previewContent"
+          v-if="previewContent?.example"
           class="px-6 pb-4"
         >
           <h6 class="text-h6 mb-3">
@@ -1531,7 +1536,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
 
         <!-- Value proposition (ROI) -->
         <div
-          v-if="previewContent"
+          v-if="previewContent?.valueProposition"
           class="px-6 pb-4"
         >
           <h6 class="text-h6 mb-3">
