@@ -225,7 +225,7 @@
       "suspendedSupport": "Support",
       "workforce-requests": "À décider",
       "integrations": "API & intégrations",
-      "workforce-communications": "Communication & reporting",
+      "workforce-communications": "Annonces",
       "workforce-cockpit": "Aujourd'hui"
     }
   },
@@ -15315,35 +15315,35 @@
     "openReceipt": "Voir le justificatif"
   },
   "communications": {
-    "title": "Communication & reporting",
+    "title": "Annonces",
     "eyebrow": "Équipe",
-    "subtitle": "Annonces à vos équipes et indicateurs RH réels.",
+    "subtitle": "Informez vos équipes et voyez qui a lu.",
     "tabs": {
       "announcements": "Annonces",
-      "reporting": "Reporting RH"
+      "reporting": "Indicateurs RH"
     },
     "listTitle": "Annonces",
-    "levels": "Communication ordinaire : notification et accusé technique de lecture — jamais présentés comme certifiés.",
+    "levels": "Chaque annonce va aux destinataires choisis ; vous pouvez demander une confirmation de lecture.",
     "new": "Nouvelle annonce",
-    "none": "Aucune annonce",
+    "noneHint": "Publiez une annonce pour informer toute l’équipe, un service ou un poste.",
+    "none": "Aucune annonce pour le moment",
     "audiences": {
       "all": "Tous les collaborateurs",
       "department": "Un service",
       "job_role": "Un poste"
     },
-    "acks": "{n} / {total} accusés de lecture",
+    "acks": "{n} / {total} ont confirmé la lecture",
     "targeted": "{total} destinataire(s)",
-    "qualifiedUnavailable": "Recommandé électronique qualifié (eIDAS) : indisponible — vérification juridique par marché et prestataire qualifié requis.",
     "titleField": "Titre",
     "body": "Message",
     "audience": "Destinataires",
     "ackRequired": "Demander un accusé de lecture",
-    "ackHint": "Accusé technique horodaté dans Leezr, sans valeur de recommandé.",
+    "ackHint": "La personne confirme qu’elle a lu ; Leezr garde la date. Ce n’est pas une lettre recommandée.",
     "publish": "Publier",
     "published": "Annonce publiée",
     "myTitle": "Annonces de l'entreprise",
     "ack": "J'ai lu",
-    "ackDone": "Accusé technique du {date}",
+    "ackDone": "Lu le {date}",
     "audienceTarget": {
       "department": "Service",
       "job_role": "Poste"

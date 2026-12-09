@@ -63,9 +63,9 @@ class PlatformModule extends Model
             return 'internal';
         }
 
-        $defaults = $company->jobdomain->default_modules ?? [];
-
-        if (in_array($this->key, $defaults, true)) {
+        // ADR-962.29 (c) — « included » only when the entitlement comes from the jobdomain (ADR-821 : a priced default
+        // stays an option unless the company already holds it) — same reference as the display state
+        if (in_array(EntitlementResolver::check($company, $this->key, $this)['source'], ['jobdomain', 'jobdomain_dependency'], true)) {
             return 'included';
         }
 

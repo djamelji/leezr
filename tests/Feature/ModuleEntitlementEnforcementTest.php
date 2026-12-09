@@ -197,11 +197,13 @@ class ModuleEntitlementEnforcementTest extends TestCase
         PlatformModule::where('key', 'logistics_shipments')
             ->update(['addon_pricing' => json_encode(['pricing_model' => 'flat', 'pricing_params' => ['price_monthly' => 50]])]);
 
-        // Catalog should show shipments as INCLUDED (it's in defaults)
+        // ADR-962.29 (c) — a priced module listed in the defaults is an OPTION (ADR-821 : not given away) : the catalogue says
+        // what the entitlement says (available as an option), never « Inclus »
         $catalog = ModuleCatalogReadModel::forCompany($this->company);
         $shipments = collect($catalog)->firstWhere('key', 'logistics_shipments');
         $this->assertNotNull($shipments);
-        $this->assertEquals(ModuleDisplayState::INCLUDED->value, $shipments['display_state']);
+        $this->assertEquals('addon', $shipments['entitlement_source']);
+        $this->assertEquals(ModuleDisplayState::AVAILABLE->value, $shipments['display_state']);
 
         // Remove ALL logistics from defaults
         $this->jobdomain->update([
@@ -305,8 +307,8 @@ class ModuleEntitlementEnforcementTest extends TestCase
         // Module with addon_pricing → 'addon'
         $trackingPm = PlatformModule::where('key', 'logistics_tracking')->first();
         $trackingPm->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_params' => ['price_monthly' => 10]]]);
-        // Tracking is in defaults AND has addon_pricing → defaults wins (included)
-        $this->assertEquals('included', $trackingPm->effectivePricingModeFor($this->company));
+        // ADR-962.29 (c) — tracking is in defaults AND priced, not held by the company → an option (ADR-821), not included
+        $this->assertEquals('addon', $trackingPm->effectivePricingModeFor($this->company));
 
         // Remove tracking from defaults, keep addon_pricing
         $this->jobdomain->update([

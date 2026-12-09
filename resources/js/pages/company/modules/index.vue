@@ -32,7 +32,10 @@ const matchesFilter = (m, f) => f === 'all' || (FILTER_STATES[f] || []).includes
 // ADR-962.29 — native capabilities (`type: core` : roles, members, documents, notifications, theme, settings…) are part of
 // Leezr itself, never an offer : they are not cards of this catalogue (configured from Réglages). Display only — the
 // payload, entitlements and engines are unchanged ; lookups (requirements, names) still read the full list.
-const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core'))
+// Same for a business feature INCLUDED in the offer and in service (e.g. Expéditions for a transport company) : it is used
+// from its own tools, never presented as a product (owner's rule relayed by the reviewer, ADR-962.29 bis). An included
+// module that is not in service stays listed so it can be put back in service.
+const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core' && !(m.display_state === 'included' && m.is_active)))
 const filterCount = f => offerModules.value.filter(m => matchesFilter(m, f)).length
 const catalogModules = computed(() => {
   const q = (searchQuery.value || '').toLowerCase()
@@ -561,6 +564,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             {{ t('companyModules.summaryActive', { n: activeModules.length }) }}
           </VChip>
           <VChip
+            v-if="includedModules.length"
             color="primary"
             variant="tonal"
             label
@@ -618,7 +622,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
           data-test="modules-filter"
         >
           <VChip
-            v-for="f in CATALOG_FILTERS"
+            v-for="f in CATALOG_FILTERS.filter(x => x === 'all' || filterCount(x))"
             :key="f"
             :value="f"
             variant="tonal"

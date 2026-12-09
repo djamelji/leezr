@@ -13,9 +13,10 @@ use App\Core\Plans\PlanRegistry;
  * Resolution pipeline (strict ordering — first match wins):
  *   1. Hidden manifest       → SYSTEM
  *   2. Globally disabled      → SYSTEM
- *   3. Plan requirement       → LOCKED_PLAN
- *   4. Core module            → INCLUDED
- *   5. Jobdomain default      → INCLUDED
+ *   3. Core module            → INCLUDED (ADR-962.29 : before the plan lock — a core module is entitled for every plan)
+ *   4. Plan requirement       → LOCKED_PLAN
+ *   5. Included by the jobdomain → INCLUDED — only when the ENTITLEMENT says so (source jobdomain / jobdomain_dependency) :
+ *      a paid option listed in the defaults is not given away (ADR-821), the display never says « Inclus » for it
  *   6. Active + entitled      → ACTIVE
  *   7. Entitled               → AVAILABLE
  *   8. addon_pricing ≠ null   → LOCKED_ADDON
@@ -46,19 +47,19 @@ class ModuleDisplayStateResolver
             return ModuleDisplayState::SYSTEM;
         }
 
-        // 3. Plan lock takes priority over activation
-        if ($minPlan !== null && ! PlanRegistry::meetsRequirement($companyPlan, $minPlan)) {
-            return ModuleDisplayState::LOCKED_PLAN;
-        }
-
-        // 4. Core modules are always included
+        // 3. Core modules are always included (EntitlementResolver gate 1 : before any plan check)
         if ($manifest->type === 'core') {
             return ModuleDisplayState::INCLUDED;
         }
 
-        // 5. Module in jobdomain defaults is included
-        // ADR-167a: jobdomain is always present
-        if (in_array($manifest->key, $jobdomain->default_modules ?? [], true)) {
+        // 4. Plan lock takes priority over activation
+        if ($minPlan !== null && ! PlanRegistry::meetsRequirement($companyPlan, $minPlan)) {
+            return ModuleDisplayState::LOCKED_PLAN;
+        }
+
+        // 5. ADR-962.29 (c) — included by the jobdomain ONLY when the entitlement grants it from that source (EntitlementResolver
+        // is the reference ; ADR-821 : a priced default is an option, never « Inclus » unless the company already holds it)
+        if (in_array($entitlement['source'] ?? null, ['jobdomain', 'jobdomain_dependency'], true)) {
             return ModuleDisplayState::INCLUDED;
         }
 

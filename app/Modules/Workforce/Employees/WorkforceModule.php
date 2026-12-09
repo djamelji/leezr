@@ -48,7 +48,7 @@ class WorkforceModule implements ModuleDefinition
                     // the Home widget, which links to the detailed list (company-workforce-requests, route and guard unchanged).
                     // ADR-873 — communication & reporting RH. ADR-914 A (FA-06) : opened by its own rights (announcements or the
                     // company-wide view), never by the general consultation right alone.
-                    ['key' => 'workforce-communications', 'title' => 'Communication & reporting', 'to' => ['name' => 'company-workforce-communications'], 'icon' => 'tabler-speakerphone', 'permission' => 'workforce.view',
+                    ['key' => 'workforce-communications', 'title' => 'Announcements', 'to' => ['name' => 'company-workforce-communications'], 'icon' => 'tabler-speakerphone', 'permission' => 'workforce.view',
                         'anyPermission' => ['workforce.announcements_manage', 'workforce.view_all'], 'surface' => 'hr', 'group' => 'team', 'sort' => 15],
                     // ADR-914 A (FA-06) — the contract register needs the contract right.
                     ['key' => 'workforce-contracts', 'title' => 'Employment contracts', 'to' => ['name' => 'company-workforce-contracts'], 'icon' => 'tabler-file-text', 'permission' => 'workforce.contracts', 'allPermissions' => ['workforce.view'], 'surface' => 'hr', 'group' => 'team', 'sort' => 16],

@@ -60,7 +60,7 @@ class PlanRegistry
                     'Unlimited members',
                     'All industry modules',
                     'Priority support',
-                    'Custom roles',
+                    // ADR-962.29 (b) — « Custom roles » removed : roles are native for every plan (nothing reserves them to Pro)
                 ],
                 'limits' => ['members' => null, 'storage_quota_gb' => 20],
             ],
@@ -76,7 +76,7 @@ class PlanRegistry
                     'Everything in Pro',
                     'Premium addons',
                     'Dedicated support',
-                    'Advanced analytics',
+                    // ADR-962.29 (b) — « Advanced analytics » removed : the analytics module is a preview, not delivered
                 ],
                 'limits' => ['members' => null, 'storage_quota_gb' => 100],
             ],

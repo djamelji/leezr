@@ -1,10 +1,12 @@
 <script setup>
-// ADR-873 — Communication & reporting RH. Annonces : publication à une audience (tous, service, poste), suivi des
-// accusés TECHNIQUES de lecture (jamais « certifié » ; le recommandé électronique qualifié est indisponible tant que la
-// vérification juridique par marché et un prestataire qualifié n'existent pas). Reporting : chiffres réels, CSV.
+// ADR-873 → ADR-962.30 (C-039) — « Annonces » : two named views of the same screen — Annonces (publish to everyone, a
+// department or a position ; read confirmations, never presented as certified) and Indicateurs RH (real figures, CSV,
+// for people who see the whole company). Plain words : the qualified e-registered-mail notice (eIDAS) is gone — nothing
+// here claims a legal value. Same functions, rights and history.
 definePage({ meta: { surface: 'hr', module: 'workforce', permission: 'workforce.view', anyPermission: ['workforce.announcements_manage', 'workforce.view_all'] } }) // ADR-914 A (FA-06)
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppDrawer from '@/components/app/AppDrawer.vue'
+import EmptyState from '@/core/components/EmptyState.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import { $api } from '@/utils/api'
@@ -101,11 +103,17 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
               </VBtn>
             </template>
           </VCardItem>
-          <VList lines="two">
-            <VListItem
-              v-if="!list.length"
-              :title="t('communications.none')"
-            />
+          <EmptyState
+            v-if="!list.length"
+            icon="tabler-speakerphone"
+            :title="t('communications.none')"
+            :description="t('communications.noneHint')"
+            data-test="announcements-empty"
+          />
+          <VList
+            v-else
+            lines="two"
+          >
             <VListItem
               v-for="a in list"
               :key="a.id"
@@ -125,14 +133,6 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
               </template>
             </VListItem>
           </VList>
-          <VAlert
-            type="info"
-            variant="tonal"
-            class="ma-4"
-            density="compact"
-          >
-            {{ t('communications.qualifiedUnavailable') }}
-          </VAlert>
         </VCard>
       </VWindowItem>
 

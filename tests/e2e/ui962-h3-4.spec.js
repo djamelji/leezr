@@ -154,3 +154,37 @@ for (const device of ['desktop', 'mobile']) {
     expect(seen.plan_wording).toBe(false)
   })
 }
+
+for (const device of ['desktop', 'mobile']) {
+  test(`C-057 a planning reader (planning_view, no planning_manage) still finds the templates — ${device}`, async ({ page }) => {
+    test.setTimeout(150000)
+    if (device === 'mobile') await page.setViewportSize({ width: 390, height: 844 })
+    await asUser(page, 'rh-nopay')
+    await page.goto('/company/workforce/planning', { waitUntil: 'load' })
+    await page.locator('[data-test="plan-view-planning"]').waitFor({ timeout: 30000 })
+    const menu = page.locator('[data-test="planning-actions-more"]:visible, [data-test="planning-more"]:visible').first()
+    if (await menu.count()) await menu.click()
+    const link = page.locator('[data-test="plan-open-library"]:visible').first()
+    await link.waitFor({ timeout: 15000 })
+    await link.click()
+    await page.waitForURL(/\/company\/workforce\/planning\/library/, { timeout: 30000 })
+    await page.locator('[data-test="planning-library-header"]').waitFor({ timeout: 30000 })
+    await page.waitForTimeout(1500)
+    const seen = { new_btn: await page.locator('[data-test="template-new"]:visible').count(), libraries: await page.locator('[data-test="week-library-open"]:visible, [data-test="preset-library-open"]:visible').count() }
+    console.log(`[h3.4 reader ${device}]`, JSON.stringify(seen))
+    expect(seen.new_btn, 'reading only : no creation').toBe(0)
+    expect(seen.libraries).toBeGreaterThan(0)
+  })
+}
+
+test('ADR-962.29 included business features in service are not catalogue cards', async ({ page }) => {
+  test.setTimeout(120000)
+  await asUser(page, 'owner')
+  await page.goto('/company/modules', { waitUntil: 'load' })
+  await page.locator('[data-test^="module-card-"]').first().waitFor({ timeout: 30000 })
+  const shipments = await page.locator('[data-test="module-card-logistics_shipments"]').count()
+  const includedFilter = await page.locator('[data-test="modules-filter-included"]').count()
+  console.log('[962.29 included]', JSON.stringify({ shipments, includedFilter }))
+  expect(shipments, 'Expéditions is included and in service : used from its tools, not sold').toBe(0)
+  expect(includedFilter).toBe(0)
+})

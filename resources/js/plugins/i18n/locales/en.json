@@ -225,7 +225,7 @@
       "suspendedSupport": "Support",
       "workforce-requests": "To decide",
       "integrations": "API & integrations",
-      "workforce-communications": "Communication & reporting",
+      "workforce-communications": "Announcements",
       "workforce-cockpit": "Today"
     }
   },
@@ -15294,35 +15294,35 @@
     "openReceipt": "Open the receipt"
   },
   "communications": {
-    "title": "Communication & reporting",
+    "title": "Announcements",
     "eyebrow": "Team",
-    "subtitle": "Announcements to your teams and real HR indicators.",
+    "subtitle": "Inform your teams and see who has read.",
     "tabs": {
       "announcements": "Announcements",
-      "reporting": "HR reporting"
+      "reporting": "HR indicators"
     },
     "listTitle": "Announcements",
-    "levels": "Ordinary communication: notification and technical read acknowledgement — never presented as certified.",
+    "levels": "Each announcement goes to the chosen recipients; you can ask for a read confirmation.",
     "new": "New announcement",
-    "none": "No announcement",
+    "noneHint": "Publish an announcement to inform the whole team, a department or a position.",
+    "none": "No announcement yet",
     "audiences": {
       "all": "All employees",
       "department": "A department",
       "job_role": "A position"
     },
-    "acks": "{n} / {total} read acknowledgements",
+    "acks": "{n} / {total} confirmed reading",
     "targeted": "{total} recipient(s)",
-    "qualifiedUnavailable": "Qualified registered e-mail (eIDAS): unavailable — legal check per market and qualified provider required.",
     "titleField": "Title",
     "body": "Message",
     "audience": "Recipients",
     "ackRequired": "Ask for a read acknowledgement",
-    "ackHint": "Timestamped technical acknowledgement in Leezr, no registered-mail value.",
+    "ackHint": "The person confirms they have read it; Leezr keeps the date. It is not registered mail.",
     "publish": "Publish",
     "published": "Announcement published",
     "myTitle": "Company announcements",
     "ack": "I have read it",
-    "ackDone": "Technical acknowledgement on {date}",
+    "ackDone": "Read on {date}",
     "audienceTarget": {
       "department": "Department",
       "job_role": "Position"

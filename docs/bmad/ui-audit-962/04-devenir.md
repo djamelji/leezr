@@ -297,5 +297,5 @@ Identifiants listés : Platform **37** (P-001→P-037) + Company **66** (C-001�
 | C-038 | **Terminé** — un seul « Aujourd'hui », plus de santé des intégrations | ADR-962.10, 962.27 |
 | C-063 | **Terminé** — cible atteinte (Écarts du jour · Présences · Feuilles), vérifiée | ADR-962.10, 962.27 |
 | C-057, C-061, C-026 | Fait DEV — H3.4 (bibliothèque du planning dans Réglages, réglages RH allégés, « Rôles & autorisations » à `/company/roles`) | ADR-962.28 |
-| C-042, C-039 | À faire — H3.5 | — |
+| C-042, C-039 | Fait DEV — H3.5 (registre des contrats vérifié à la cible ; « Annonces » : deux vues nommées, sans jargon, état vide) | ADR-962.30 |
 | C-058, E-004 | À faire — H3.6 | — |

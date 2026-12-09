@@ -191,11 +191,18 @@ class ModuleDisplayStateResolverTest extends TestCase
             'default_modules' => ['logistics.fleet'],
         ]);
 
+        // ADR-962.29 (c) — « Inclus » follows the ENTITLEMENT (source jobdomain), never the bare defaults list
         $state = ModuleDisplayStateResolver::resolve(
-            $manifest, $pm, $this->entitlement(), false, $jobdomain, 'starter',
+            $manifest, $pm, ['entitled' => true, 'source' => 'jobdomain', 'reason' => null], false, $jobdomain, 'starter',
         );
 
         $this->assertSame(ModuleDisplayState::INCLUDED, $state);
+
+        // listed in the defaults but granted as a paid option (ADR-821) → never « Inclus »
+        $state = ModuleDisplayStateResolver::resolve(
+            $manifest, $pm, ['entitled' => true, 'source' => 'addon', 'reason' => null], false, $jobdomain, 'starter',
+        );
+        $this->assertSame(ModuleDisplayState::AVAILABLE, $state);
     }
 
     // ═══════════════════════════════════════════════════════
