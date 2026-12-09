@@ -351,6 +351,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::get('/billing/drift-history', [PlatformFinancialController::class, 'driftHistory']);
         Route::get('/billing/companies/{id}/financial-freeze', [PlatformFinancialController::class, 'freezeState']);
         Route::get('/billing/companies/{id}/deferred-payment', [\App\Modules\Platform\Billing\Http\PlatformDeferredPaymentController::class, 'show'])->whereNumber('id'); // ADR-952
+        Route::get('/billing/companies/{id}/next-due', [PlatformBillingController::class, 'nextDue'])->whereNumber('id'); // ADR-962.50 (F3) — read-only, view_billing
 
         // Billing widgets (ADR-147 D4e)
         Route::get('/billing/widgets', [PlatformBillingWidgetsController::class, 'index']);

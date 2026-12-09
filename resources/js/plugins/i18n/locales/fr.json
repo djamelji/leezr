@@ -18754,5 +18754,83 @@
     },
     "inService": "En service",
     "notInService": "Pas en service"
+  },
+  "nextDue": {
+    "title": "Prochaine échéance",
+    "hint": "Ce que Leezr fera à la prochaine échéance, d'après les données de l'abonnement.",
+    "amount": "Montant contractuel",
+    "exclTax": "HT",
+    "noPrice": "Aucun prix enregistré",
+    "includingOptions": "dont options : {amount}",
+    "priceNotProven": "Prix non prouvé : renouvellement en revue tarifaire",
+    "settlementLabel": "Règlement prévu",
+    "nextActionLabel": "Prochaine action",
+    "lastAttempt": "Dernière tentative :",
+    "reference": "Référence de l'opération chez le prestataire de paiement",
+    "settlement": {
+      "wallet": "Wallet ({amount})",
+      "then": ", puis ",
+      "sepaOn": "Prélèvement SEPA programmé le {date}",
+      "none": "Aucun moyen de paiement enregistré"
+    },
+    "kind": {
+      "renewal": "Renouvellement",
+      "trial_conversion": "Fin d'essai (1re facture)",
+      "ends": "Fin d'abonnement",
+      "awaiting_approval": "Demande en attente"
+    },
+    "interval": {
+      "monthly": "mois",
+      "yearly": "an"
+    },
+    "method": {
+      "card": "Carte",
+      "sepa_debit": "Prélèvement SEPA"
+    },
+    "state": {
+      "ok": "Aucun blocage",
+      "debit_scheduled": "Prélèvement programmé",
+      "awaiting_payment": "Facture à régler",
+      "awaiting_approval": "En attente d'approbation",
+      "retry_planned": "Nouvelle tentative prévue",
+      "awaiting_customer": "Action du client requise",
+      "no_payment_method": "Sans moyen de paiement",
+      "blocked": "Bloqué",
+      "suspended": "Suspendu"
+    },
+    "reason": {
+      "payment_refused": "Le dernier paiement a été refusé : une nouvelle tentative automatique est prévue.",
+      "overdue_without_retry": "Facture en retard sans nouvelle tentative programmée : à examiner.",
+      "authentication_required": "La banque demande une authentification du client : aucun prélèvement automatique tant qu'il ne l'a pas faite.",
+      "sepa_debit_planned": "Le prélèvement SEPA est programmé ; la facture sera réglée à cette date.",
+      "missing_snapshot": "Aucun prix contractuel enregistré : à confirmer en revue tarifaire.",
+      "no_billing_history": "Aucune facture ne prouve le prix contractuel : renouvellement en revue tarifaire.",
+      "no_full_period_invoice": "Seules des périodes partielles ont été facturées : prix non prouvé, revue tarifaire.",
+      "history_mismatch": "Les factures passées ne correspondent pas au prix enregistré : revue tarifaire.",
+      "unverified_snapshot": "Prix non vérifié : revue tarifaire.",
+      "renewal_review_required": "Plusieurs périodes de retard : renouvellement en examen, sans facturation rétroactive.",
+      "invoice_open": "Une facture est émise et en attente de règlement.",
+      "no_payment_method": "Aucun moyen de paiement ni crédit wallet : la facture sera émise mais devra être réglée par le client.",
+      "unpaid_after_recovery": "Les tentatives de recouvrement ont échoué : le service est suspendu jusqu'au règlement.",
+      "awaiting_approval": "La demande d'abonnement attend une approbation."
+    },
+    "action": {
+      "none": "Aucune",
+      "automatic_retry": "Nouvelle tentative automatique",
+      "automatic_debit": "Prélèvement automatique",
+      "automatic_charge": "Paiement automatique sur le moyen enregistré",
+      "customer_payment": "Règlement par le client",
+      "customer_authentication": "Authentification par le client",
+      "confirm_price": "Confirmer le prix (revue tarifaire)",
+      "platform_review": "Examen par l'équipe Leezr",
+      "platform_approval": "Approbation de la demande",
+      "add_payment_method": "Enregistrer un moyen de paiement"
+    },
+    "payment": {
+      "succeeded": "Réussi",
+      "failed": "Refusé",
+      "pending": "En cours",
+      "refunded": "Remboursé"
+    }
   }
 }

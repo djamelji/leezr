@@ -33174,3 +33174,14 @@ No price, right or commercial policy is changed.
 - No existing subscription is confirmed by hand : DEV demo data (Leezr Logistics with 9,90 € `subscription` lines, Trial Logistics without invoices, Pending Approval Co without price) stay in review, each with its reason.
 
 **Conséquences.** `Adr96249ContractedPriceEvidenceTest` 7/7 ; `SubscriptionSnapshotSafetyTest` now expects the exact reason (`no_billing_history`) ; billing / tariff / renewal suites green. Clone check : the 5 DEV subscriptions in review keep their reasons, none promoted.
+
+### ADR-962.50 — Lot F3 : « Prochaine échéance » — billing made predictable on the company page (2026-12-09)
+
+**Contexte.** Owner : « aucun prélèvement prévu … je veux voir comment ça se passe ». Leezr drives the due dates and charges the card ON the due date : `scheduled_debits` only holds SEPA debits with a debit day, so « no planned debit » said nothing about what would happen. ChatGPT (validated) : a read-only block from existing data, no new table, never present a due date as a planned charge, financial details reserved to Billing rights (no widening of view_companies, ADR-834 pending).
+
+**Décision.**
+- `NextDueReadService::forCompany` + `GET /platform/billing/companies/{id}/next-due` (view_billing group) : due date and its kind (renewal / trial end / end / pending request), contracted amount excl. tax + active options and whether the price is proven, planned settlement (wallet first when the policy applies it, then the default method ; a SEPA date only when a scheduled_debit exists), state + exact reason (ok, debit scheduled, invoice to settle, new attempt planned, customer authentication, no payment method, blocked: price not proven / overdue without retry / several periods late, suspended), next action and its date, last attempt (date, result, amount, invoice, provider reference). Suspended / ended subscriptions still shown.
+- `_CompanyNextDueCard.vue` on Entreprise › Abonnement et facturation (VCard / VCardItem / VRow / VChip / VAlert, same composition as the deferred-payment card) ; without view_billing the request is refused and the card stays hidden.
+- `billing:renew` output now says how a paid invoice was settled (`payment` / `wallet`).
+
+**Conséquences.** `Adr96250NextDueTest` 6/6 (states, last attempt, suspended, view_companies → 403, view_billing → 200) ; invariants green. Browser recipe `ui962-f3-nextdue` 2/2 on the Stripe TEST clone : renewed company (Aucun blocage, 29,00 € HT / mois, Visa 4242, last attempt Réussi `pi_…`), suspended company (Suspendu, recovery reason, last refused attempt), held company (Bloqué, tariff-review reason, « Confirmer le prix »), no raw key ; companies-only profile : no card, 403. Screenshots `docs/bmad/billing-stripe-recipe-962/f3-*.png`.

@@ -18725,5 +18725,83 @@
     },
     "inService": "In service",
     "notInService": "Not in service"
+  },
+  "nextDue": {
+    "title": "Next due date",
+    "hint": "What Leezr will do at the next due date, from the subscription data.",
+    "amount": "Contracted amount",
+    "exclTax": "excl. tax",
+    "noPrice": "No recorded price",
+    "includingOptions": "including options: {amount}",
+    "priceNotProven": "Price not proven: renewal held in tariff review",
+    "settlementLabel": "Planned settlement",
+    "nextActionLabel": "Next action",
+    "lastAttempt": "Last attempt:",
+    "reference": "Operation reference at the payment provider",
+    "settlement": {
+      "wallet": "Wallet ({amount})",
+      "then": ", then ",
+      "sepaOn": "SEPA debit scheduled on {date}",
+      "none": "No payment method recorded"
+    },
+    "kind": {
+      "renewal": "Renewal",
+      "trial_conversion": "Trial end (first invoice)",
+      "ends": "Subscription end",
+      "awaiting_approval": "Pending request"
+    },
+    "interval": {
+      "monthly": "month",
+      "yearly": "year"
+    },
+    "method": {
+      "card": "Card",
+      "sepa_debit": "SEPA debit"
+    },
+    "state": {
+      "ok": "No blocking",
+      "debit_scheduled": "Debit scheduled",
+      "awaiting_payment": "Invoice to settle",
+      "awaiting_approval": "Awaiting approval",
+      "retry_planned": "New attempt planned",
+      "awaiting_customer": "Customer action required",
+      "no_payment_method": "No payment method",
+      "blocked": "Blocked",
+      "suspended": "Suspended"
+    },
+    "reason": {
+      "payment_refused": "The last payment was refused: a new automatic attempt is planned.",
+      "overdue_without_retry": "Overdue invoice without a planned attempt: to review.",
+      "authentication_required": "The bank requires the customer's authentication: no automatic charge until done.",
+      "sepa_debit_planned": "The SEPA debit is scheduled; the invoice will be settled on that date.",
+      "missing_snapshot": "No contracted price recorded: confirm it in tariff review.",
+      "no_billing_history": "No invoice proves the contracted price: renewal held in tariff review.",
+      "no_full_period_invoice": "Only partial periods were billed: price not proven, tariff review.",
+      "history_mismatch": "Past invoices do not match the recorded price: tariff review.",
+      "unverified_snapshot": "Price not verified: tariff review.",
+      "renewal_review_required": "Several periods late: renewal under review, no retroactive billing.",
+      "invoice_open": "An invoice is issued and awaiting settlement.",
+      "no_payment_method": "No payment method nor wallet credit: the invoice will be issued and must be settled by the customer.",
+      "unpaid_after_recovery": "Recovery attempts failed: the service is suspended until settlement.",
+      "awaiting_approval": "The subscription request awaits approval."
+    },
+    "action": {
+      "none": "None",
+      "automatic_retry": "Automatic new attempt",
+      "automatic_debit": "Automatic debit",
+      "automatic_charge": "Automatic charge on the recorded method",
+      "customer_payment": "Settlement by the customer",
+      "customer_authentication": "Authentication by the customer",
+      "confirm_price": "Confirm the price (tariff review)",
+      "platform_review": "Review by the Leezr team",
+      "platform_approval": "Approve the request",
+      "add_payment_method": "Record a payment method"
+    },
+    "payment": {
+      "succeeded": "Succeeded",
+      "failed": "Refused",
+      "pending": "Pending",
+      "refunded": "Refunded"
+    }
   }
 }

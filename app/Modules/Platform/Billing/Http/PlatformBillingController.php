@@ -56,6 +56,17 @@ class PlatformBillingController
         return response()->json(ConsolidatedPreviewReadService::forCompany($company));
     }
 
+    /** ADR-962.50 (F3) — next due date, contracted amount, planned settlement, state and last attempt (read-only). */
+    public function nextDue(int $id): JsonResponse
+    {
+        $company = Company::find($id);
+        if (! $company) {
+            return response()->json(['message' => 'Company not found.'], 404);
+        }
+
+        return response()->json(\App\Core\Billing\ReadModels\NextDueReadService::forCompany($company));
+    }
+
     public function payments(Request $request): JsonResponse
     {
         $filters = $this->sanitizeFilters($request, ['company_id', 'status']);

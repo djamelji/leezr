@@ -376,7 +376,9 @@ class BillingRenewCommand extends Command implements Isolatable
         // If invoice was already paid (wallet credit covered it), extend period
         if ($invoice->status === 'paid') {
             $this->extendPeriod($subscription, $newPeriodStart, $newPeriodEnd);
-            $this->line("  Renewed (wallet): company #{$company->id} — {$subscription->plan_key}");
+            // ADR-962.50 — say how it was actually settled : a payment (e.g. collected by a recovery retry) or the wallet
+            $paidBy = \App\Core\Billing\Payment::where('invoice_id', $invoice->id)->where('status', 'succeeded')->exists() ? 'payment' : 'wallet';
+            $this->line("  Renewed ({$paidBy}): company #{$company->id} — {$subscription->plan_key}");
 
             return 'renewed';
         }

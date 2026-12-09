@@ -5,6 +5,7 @@ import { formatMoney } from '@/utils/money'
 import { $platformApi } from '@/utils/platformApi'
 import StatusChip from '@/core/components/StatusChip.vue'
 import CompanyDeferredPaymentCard from './_CompanyDeferredPaymentCard.vue'
+import CompanyNextDueCard from './_CompanyNextDueCard.vue' // ADR-962.50 (F3)
 import { usePlatformCompaniesStore } from '@/modules/platform-admin/companies/companies.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -410,6 +411,9 @@ watch(() => props.billing, val => {
     </div>
 
     <template v-else-if="billing">
+      <!-- ADR-962.50 (F3) : next due date, amount, settlement, state, last attempt (view_billing) -->
+      <CompanyNextDueCard :company-id="companyId" />
+
       <!-- ADR-952 : deferred payment reserved to authorised companies -->
       <CompanyDeferredPaymentCard :company-id="companyId" />
 
