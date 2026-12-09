@@ -8,6 +8,8 @@ import { useDecisionsStore } from '@/core/stores/decisions'
 import { useAuthStore } from '@/core/stores/auth'
 import { REQUEST_ICON, REQUEST_TONE } from '@/modules/company/workforce/requestItems'
 
+// ADR-962.7 (H2) — while the owner's start-up card is shown, the one-off setup lives THERE (one list, one count)
+const props = defineProps({ setupElsewhere: { type: Boolean, default: false } })
 const emit = defineEmits(['loaded']) // ADR-857 : the workspace hero reads the SAME answer (no second call)
 const { t, te } = useI18n()
 
@@ -58,11 +60,11 @@ const rows = computed(() => {
 
   const list = [
     ...decisionRows.value.filter(d => !SETUP.includes(d.type)),
-    ...priorities.value.map(p => ({ key: p.key, count: p.count, icon: p.icon, tone: color(p.severity), to: p.to, title: label(p.key),
+    ...priorities.value.filter(p => !(props.setupElsewhere && SETUP_PRIORITIES.includes(p.key))).map(p => ({ key: p.key, count: p.count, icon: p.icon, tone: color(p.severity), to: p.to, title: label(p.key),
       test: `home-priority-${p.key}`, rank: SETUP_PRIORITIES.includes(p.key) ? 3 : p.severity === 'error' ? 0 : 2 })),
   ]
 
-  if (setup.length)
+  if (setup.length && !props.setupElsewhere)
     list.push({ key: 'decide-setup', count: setup.reduce((n, d) => n + d.count, 0), icon: 'tabler-settings-check', tone: 'secondary',
       to: setup[0].to, title: t('home.priorities.finishSetup'), test: 'home-decision-setup', rank: 3 })
 

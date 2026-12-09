@@ -23,11 +23,19 @@ use App\Core\Modules\CompanyModule;
  */
 final class CompanyOnboardingChecklist
 {
-    /** @return list<array{key: string, completed: bool}> */
+    /**
+     * ADR-962.7 (H2) — the owner's ONE start-up list, ending on real work : the company's details, its convention when
+     * it applies, the online payment method when the provider takes cards, then the FIRST USE of each active module as
+     * the module declares it (manifest `setup['first_use']` : « your first person », « your first shipment »…). Gone :
+     * « account created » (always done, it only padded the progress) and « activate a module » (it pushed to buy ;
+     * the useful modules are prepared at sign-up, ADR-566). « Invite a member » and « first document » remain only for
+     * a company whose modules declare no first use.
+     *
+     * @return list<array{key: string, completed: bool, to?: array}>
+     */
     public static function ownerSteps(Company $company): array
     {
         $steps = [
-            ['key' => 'account_created', 'completed' => true],
             ['key' => 'company_profile', 'completed' => FieldValue::where('model_type', $company->getMorphClass())
                 ->where('model_id', $company->id)
                 ->whereHas('definition', fn ($q) => $q->where('scope', FieldDefinition::SCOPE_COMPANY))
@@ -36,16 +44,41 @@ final class CompanyOnboardingChecklist
         ];
         // The « payment method » step only applies when the provider can register a card online (Stripe) —
         // with provider null/internal it is impossible, so it is excluded instead of blocking the checklist.
-        if (Subscription::where('company_id', $company->id)->where('is_current', true)->value('provider') === 'stripe') {
+        // ADR-962.7 — and only when something is actually charged : a free plan is never asked for a card
+        $current = Subscription::where('company_id', $company->id)->where('is_current', true)->first(['provider', 'plan_price_cents']);
+        if ($current?->provider === 'stripe' && (int) $current->plan_price_cents > 0) {
             $steps[] = ['key' => 'payment_method', 'completed' => CompanyPaymentProfile::where('company_id', $company->id)->exists()];
         }
         array_push($steps, ...self::conventionSteps($company)); // ADR-918 (O6)
-        $steps[] = ['key' => 'invite_member', 'completed' => $company->memberships()->count() > 1];
-        $steps[] = ['key' => 'activate_module', 'completed' => CompanyModule::where('company_id', $company->id)->where('is_enabled_for_company', true)->exists()];
-        $steps[] = ['key' => 'first_document', 'completed' => CompanyDocument::where('company_id', $company->id)->exists()
-            || MemberDocument::where('company_id', $company->id)->exists()];
 
-        return $steps;
+        $firstUses = self::firstUseSteps($company);
+        if ($firstUses === []) {
+            $steps[] = ['key' => 'invite_member', 'completed' => $company->memberships()->count() > 1];
+            $steps[] = ['key' => 'first_document', 'completed' => CompanyDocument::where('company_id', $company->id)->exists()
+                || MemberDocument::where('company_id', $company->id)->exists()];
+        }
+
+        return [...$steps, ...$firstUses];
+    }
+
+    /** ADR-962.7 — first use declared by each ACTIVE module, in the modules' order ; the Core never names a trade. */
+    private static function firstUseSteps(Company $company): array
+    {
+        $out = [];
+        // people before the operations they carry out (the driver exists before the first shipment is assigned)
+        $defs = collect(\App\Core\Modules\ModuleRegistry::definitions())
+            ->sortBy(fn ($m) => [$m->surface === 'operations' ? 1 : 0, $m->sortOrder]);
+        foreach ($defs as $key => $manifest) {
+            $class = $manifest->setup['first_use'] ?? null;
+            if (! $class || ! \App\Core\Modules\ModuleGate::isActive($company, $key)) {
+                continue;
+            }
+            /** @var \App\Core\Modules\Setup\ModuleFirstUse $use */
+            $use = app($class);
+            $out[] = ['key' => $use->key(), 'completed' => $use->done($company), 'to' => $use->to()];
+        }
+
+        return $out;
     }
 
     /**

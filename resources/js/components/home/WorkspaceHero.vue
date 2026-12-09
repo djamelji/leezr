@@ -60,3 +60,9 @@ const subtitle = computed(() => (props.loading && !props.sentences.length ? t('l
     </template>
   </AppPageHero>
 </template>
+
+<style scoped>
+/* ADR-962.7 — a long action (« Confirmer votre convention collective ») wraps on a phone instead of leaving the screen */
+:deep(.v-btn) { max-inline-size: 100%; block-size: auto !important; min-block-size: 40px; padding-block: 8px; }
+:deep(.v-btn .v-btn__content) { white-space: normal; text-align: start; }
+</style>

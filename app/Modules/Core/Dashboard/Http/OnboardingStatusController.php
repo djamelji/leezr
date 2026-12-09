@@ -33,10 +33,11 @@ class OnboardingStatusController
             // Return dismissed + steps so frontend can show reopen banner when not all completed
             $steps = $this->stepDefinitions($company);
 
-            $output = array_map(fn (array $s) => [
+            $output = array_map(fn (array $s) => array_filter([
                 'key' => $s['key'],
                 'completed' => $s['completed'],
-            ], $steps);
+                'to' => $s['to'] ?? null, // ADR-962.7 — a module's first use says where it is done
+            ], fn ($v) => $v !== null), $steps);
 
             $completedCount = collect($output)->where('completed', true)->count();
 
@@ -50,10 +51,11 @@ class OnboardingStatusController
 
         $steps = $this->stepDefinitions($company);
 
-        $output = array_map(fn (array $s) => [
+        $output = array_map(fn (array $s) => array_filter([
             'key' => $s['key'],
             'completed' => $s['completed'],
-        ], $steps);
+            'to' => $s['to'] ?? null, // ADR-962.7 — a module's first use says where it is done
+        ], fn ($v) => $v !== null), $steps);
 
         $completedCount = collect($output)->where('completed', true)->count();
 

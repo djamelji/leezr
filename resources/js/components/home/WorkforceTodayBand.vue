@@ -34,6 +34,7 @@ const items = computed(() => {
     { key: 'anomalies', icon: 'tabler-alert-triangle', tone: anomalies ? 'error' : 'muted', label: t('hrCockpitV2.kpi.anomalies'), value: anomalies },
   ].map(k => ({ ...k, dataTest: `home-team-${k.key}` }))
 })
+
 const open = key => router.push({ name: 'company-workforce-cockpit', query: key ? { focus: key } : {} })
 </script>
 

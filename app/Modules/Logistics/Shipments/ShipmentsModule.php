@@ -65,7 +65,8 @@ class ShipmentsModule implements ModuleDefinition
             type: 'addon',
             compatibleJobdomains: ['logistique'],
             // ADR-806 — common module assistant : access only (the module executes no setting).
-            setup: ['steps' => ['access', 'data'], 'readiness' => \App\Modules\Logistics\Shipments\Setup\ShipmentsSetupReadiness::class],
+            setup: ['steps' => ['access', 'data'], 'readiness' => \App\Modules\Logistics\Shipments\Setup\ShipmentsSetupReadiness::class,
+                'first_use' => \App\Modules\Logistics\Shipments\Setup\FirstShipmentFirstUse::class], // ADR-962.7
             // ADR-820 — l'exploitation identifie chaque chauffeur par l'identifiant que lui donne le client
             // donneur d'ordre (ex. un identifiant transporteur). Le module ne présume aucun nom de champ.
             dataNeeds: [[

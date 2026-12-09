@@ -37,6 +37,7 @@ const canWorkforce = computed(() => space.can('time_clock'))
 const canDocuments = computed(() => space.can('documents'))
 const canSignatures = computed(() => space.can('signatures'))
 const canDeliveries = computed(() => canModule('logistics_shipments') && can('shipments.view_own'))
+
 // ADR-962.4 (H0) — rights stored on the role but awaiting the company's confirmation (ADR-808) : say it, never « nothing waits »
 const deliveriesPending = computed(() => canModule('logistics_shipments') && auth.isPermissionPending('shipments.view_own'))
 const accessPending = computed(() => auth.pendingPermissions.some(k => auth.isPermissionPending(k)))

@@ -13,6 +13,7 @@ const props = defineProps({ limit: { type: Number, default: 4 } })
 const { t } = useI18n()
 const decisions = useDecisionsStore()
 const { moduleName } = useCatalogText()
+
 onMounted(() => decisions.ensure(useAuthStore().currentCompanyId))
 
 const { canModule } = useCan()

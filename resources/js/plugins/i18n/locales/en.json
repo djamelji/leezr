@@ -5658,8 +5658,8 @@
   },
   "register": {
     "sepaFieldsRequired": "Please fill in all SEPA fields.",
-    "industryStep": "Industry",
-    "industryStepSubtitle": "Your sector",
+    "industryStep": "Trade",
+    "industryStepSubtitle": "What your company does",
     "planStep": "Plan",
     "planStepSubtitle": "Choose plan",
     "accountStep": "Account",
@@ -5681,9 +5681,9 @@
     "next": "Next",
     "skip": "Skip",
     "companyStep": "Company",
-    "companyStepSubtitle": "Your business",
+    "companyStepSubtitle": "Trade, identity and address",
     "summaryStep": "Summary",
-    "summaryStepSubtitle": "Review & pay",
+    "summaryStepSubtitle": "Check and confirm",
     "companyDetails": "Tell us about your company",
     "companyDetailsDesc": "These details will appear on your invoices and documents.",
     "legalStatus": "Legal Status",
@@ -5763,7 +5763,7 @@
     "intelligent": {
       "conventionStep": "Agreement",
       "conventionStepSubtitle": "Your collective agreement",
-      "scopeStep": "Activity",
+      "scopeStep": "Specialty",
       "scopeStepSubtitle": "Within your agreement",
       "preparedStep": "Your setup",
       "preparedStepSubtitle": "What Leezr prepared",
@@ -5826,7 +5826,8 @@
         "min_duration_minutes": "Minimum break"
       }
     },
-    "addonSeatPricing": "Free up to {n} employees, then {price} per employee per month"
+    "addonSeatPricing": "Free up to {n} employees, then {price} per employee per month",
+    "addonsFolded": "{n} paid options available — {selected} chosen"
   },
   "onboarding": {
     "title": "Employee onboarding",
@@ -5864,6 +5865,12 @@
       },
       "establishmentConventions": {
         "label": "Assign the agreement of your other establishments"
+      },
+      "firstPerson": {
+        "label": "Add your first employee"
+      },
+      "firstShipment": {
+        "label": "Create your first shipment"
       }
     },
     "welcome": "Welcome to Leezr",

@@ -222,7 +222,7 @@ class Adr834FinalizationTest extends TestCase
         $this->assertContains($id, collect($companies['companies'] ?? $companies)->pluck('id')->all());
         $this->assertTrue($admin->fresh()->isOwnerOf(Company::find($id)));
         $steps = $this->withHeader('X-Company-Id', (string) $id)->getJson('/api/dashboard/onboarding')->assertOk()->json('steps');
-        $this->assertSame('account_created', $steps[0]['key']);
+        $this->assertSame('company_profile', $steps[0]['key']); // ADR-962.7 : no « account created » padding
 
         $this->actingAs($operator, 'platform')->getJson("/api/platform/companies/{$id}/onboarding")->assertOk()
             ->assertJsonPath('in_service', true)->assertJsonPath('stage', 'operational');

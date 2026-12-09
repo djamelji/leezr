@@ -1,0 +1,40 @@
+{
+ "device": "mobile",
+ "label": "after",
+ "landed": "/home",
+ "screens": 5,
+ "typed": 14,
+ "clicks": 9,
+ "steps": [
+  {
+   "n": 1,
+   "title": "Quel est votre secteur d'activité ?",
+   "fields": 15,
+   "height": 2534
+  },
+  {
+   "n": 2,
+   "title": "Quelle est votre activité principale ?",
+   "fields": 3,
+   "height": 1153
+  },
+  {
+   "n": 3,
+   "title": "Ce que Leezr a préparé pour vous",
+   "fields": 2,
+   "height": 4535
+  },
+  {
+   "n": 4,
+   "title": "Créez votre compte",
+   "fields": 4,
+   "height": 1163
+  },
+  {
+   "n": 5,
+   "title": "Vérifiez vos informations",
+   "fields": 0,
+   "height": 1856
+  }
+ ]
+}

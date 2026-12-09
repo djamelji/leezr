@@ -9,7 +9,7 @@ const ROOT = new URL('../../', import.meta.url).pathname
 const BAD = /\b(?:Market|Markets|Marchés?|JobDomain|Jobdomain|jobdomain|Preset|Platform)\b/
 
 // namespaces rendered only in the Platform console (or the Platform login)
-const PLATFORM_NS = new Set(['Platform Users', 'jobdomainConventions', 'conventionSupervision', /* ADR-918 : Platform screens */ 'jobdomainStart', 'jobdomainFunctions', /* ADR-920 : JobDomain › Démarrage, Fonctions */ 'jobdomainAuto', /* ADR-921 */
+const PLATFORM_NS = new Set(['Platform Users', 'regulatoryNav', /* ADR-949 : Platform regulatory navigation */ 'jobdomainConventions', 'conventionSupervision', /* ADR-918 : Platform screens */ 'jobdomainStart', 'jobdomainFunctions', /* ADR-920 : JobDomain › Démarrage, Fonctions */ 'jobdomainAuto', /* ADR-921 */
   'documentation',
   'activity',
   'alerts',
@@ -35,6 +35,7 @@ const PLATFORM_NS = new Set(['Platform Users', 'jobdomainConventions', 'conventi
 
 const isCompany = path => !PLATFORM_NS.has(path[0]) && !path[0].startsWith('platform') && !path.at(-1).toLowerCase().includes('platform')
   && !(path[0] === 'nav' && path[1] === 'platform') && !(path[0] === 'l7' && ['settings', 'access'].includes(path[1]))
+  && !(path[0] === 'globalSearch' && path[1] === 'markets') // ADR-949 : the Platform « Markets » page in the shared search
   && !(path[0] === 'audit' && (path[1] === 'subtitle' || (path[1] === 'actions' && path[2]?.startsWith('platform'))))
   && !(path[0] === 'roles' && path[1] === 'platformModules')
 

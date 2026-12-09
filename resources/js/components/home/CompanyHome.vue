@@ -108,6 +108,8 @@ const hasDashboardWidgets = computed(() => dashboardStore.layout.length > 0)
 // layout unchanged (nothing is removed from it).
 const showTeamBand = computed(() => canModule('workforce') && can('workforce.view'))
 const SUPERSEDED_BY_TEAM_BAND = ['workforce.headcount', 'workforce.clock_live', 'workforce.anomalies']
+
+
 // display-only compaction (12 columns, saved order) so hidden widgets leave no hole ; the saved layout is untouched
 const pack = items => {
   const heights = Array(12).fill(0)
@@ -125,16 +127,20 @@ const pack = items => {
     return { ...i, x: bestX, y: bestY }
   })
 }
+
+
 // ADR-953.6 — while no document is required, the compliance cards have nothing to show : hidden outside customization
 // (the setup line « Pièces exigées à définir » says what to do, once)
 const NO_REQUIREMENT_CARDS = ['compliance.rate', 'compliance.roles', 'compliance.types', 'compliance.pending', 'compliance.overdue', 'documents.detail']
 const noRequirement = computed(() => complianceStore._loaded && !complianceStore.hasData)
+
 const displayLayout = computed(() => {
   if (customizing.value || (!showTeamBand.value && !noRequirement.value)) return dashboardStore.layout
   const kept = dashboardStore.layout.filter(i => !(showTeamBand.value && SUPERSEDED_BY_TEAM_BAND.includes(i.key)) && !(noRequirement.value && NO_REQUIREMENT_CARDS.includes(i.key)))
 
   return kept.length === dashboardStore.layout.length ? dashboardStore.layout : pack(kept)
 })
+
 const onLayoutUpdate = layout => { if (customizing.value || (!showTeamBand.value && !noRequirement.value)) dashboardStore.updateLayout(layout) }
 
 const availableWidgets = computed(() => {
@@ -182,10 +188,27 @@ const quiet = computed(() => dashboardStore.summaryReady && isQuiet(dashboardSto
 // the hero sentence counts THE decisions total (no more sum of heterogeneous figures).
 const decisions = useDecisionsStore()
 
+// ADR-962.7 (H2) — the one-off setup decisions become steps of the owner's start-up card (same targets as « À traiter »)
+const SETUP_DECISIONS = { absence_policy: 'tabler-beach', access: 'tabler-key' }
+
+const setupSteps = computed(() => [
+  ...Object.entries(SETUP_DECISIONS).filter(([type]) => (decisions.counts?.[type] || 0) > 0).map(([type, icon]) => ({
+    key: `decide-${type}`, title: t(`requests.types.${type}`), count: decisions.counts[type], icon,
+    to: { name: 'company-workforce-requests', query: { type } },
+  })),
+  ...(prio.value.priorities || []).filter(p => p.key === 'documents_requirements').map(p => ({
+    key: p.key, title: priorityLabel(p.key), count: p.count, icon: p.icon || 'tabler-file-certificate', to: p.to,
+  })),
+])
+
+// ADR-962.7 — what the start-up card already counts is not counted a second time in the hero sentence
+const setupInCard = computed(() => !!onboarding.value?.shown)
+const setupDecisionCount = computed(() => Object.keys(SETUP_DECISIONS).reduce((n, k) => n + (decisions.counts?.[k] || 0), 0))
+
 const situation = computed(() => buildSituation({
   data: dashboardStore.summary,
-  decisions: decisions.state === 'ready' ? decisions.total : null,
-  priorities: prio.value.priorities,
+  decisions: decisions.state === 'ready' ? decisions.total - (setupInCard.value ? setupDecisionCount.value : 0) : null,
+  priorities: setupInCard.value ? prio.value.priorities.filter(p => p.key !== 'documents_requirements') : prio.value.priorities,
   prioritiesState: prio.value.state,
   prioritiesPartial: prio.value.partial,
   setup: quiet.value ? setup.value : null,
@@ -199,7 +222,13 @@ const priorityLabel = key => (te(`home.priorities.${key}`) ? t(`home.priorities.
 
 // 1–2 actions : the most urgent priority first (it opens the treatment), then the first everyday action of the role
 const heroActions = computed(() => {
-  const out = topPriorities(prio.value.priorities, 1).map(p => ({ key: `prio-${p.key}`, label: priorityLabel(p.key), icon: p.icon || 'tabler-alert-circle', to: p.to }))
+  // ADR-962.7 — during the start-up, the hero's first action is the card's NEXT step (same list, same order)
+  const next = setupInCard.value ? onboarding.value?.next : null
+
+  const out = next
+    ? [{ key: `setup-${next.key}`, label: next.label, icon: next.icon, to: next.to, test: 'home-setup-next' }]
+    : topPriorities(prio.value.priorities, 1).map(p => ({ key: `prio-${p.key}`, label: priorityLabel(p.key), icon: p.icon || 'tabler-alert-circle', to: p.to }))
+
   for (const a of homeActions.value) {
     if (out.length >= 2) break
     out.push({ key: a.key, label: t(a.label), icon: a.icon, to: a.to, test: `home-action-${a.key}` }) // ADR-775 contract : one home-action-<key> per served action
@@ -243,13 +272,17 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
       >
         <HomePrioritiesSection
           ref="prioritiesRef"
+          :setup-elsewhere="!!onboarding?.shown"
           @loaded="prio = $event"
         />
       </VCol>
     </VRow>
 
     <!-- ═══ Onboarding (ADR-383 — the ONE checklist ; self-hides once done or dismissed) ═══ -->
-    <OnboardingWidget @state="onboarding = $event" />
+    <OnboardingWidget
+      :extra-steps="setupSteps"
+      @state="onboarding = $event"
+    />
 
     <!-- ═══ Actions rapides (server-filtered, V22 tiles) ═══ -->
     <QuickActionsBar
@@ -362,7 +395,7 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
         />
         <div class="d-flex flex-wrap justify-center gap-2 pb-4">
           <VBtn
-            v-for="a in homeActions"
+            v-for="a in (setupInCard ? [] : homeActions)"
             :key="a.key"
             :to="a.to"
             variant="tonal"

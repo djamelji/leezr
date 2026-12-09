@@ -1,5 +1,6 @@
 <script setup>
 import { useCatalogText } from '@/composables/useCatalogText'
+
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
 
@@ -45,6 +46,7 @@ definePage({
 })
 
 usePublicTheme()
+
 const appName = useAppName()
 
 const auth = useAuthStore()
@@ -73,6 +75,7 @@ const previewLoading = ref(false)
 const effectiveConventionId = computed(() => lookup.value?.needs_choice
   ? (conventionChoice.value && conventionChoice.value !== 'none' ? Number(conventionChoice.value) : null)
   : (lookup.value?.suggested ?? null))
+
 const effectiveConfirmed = computed(() => lookup.value?.needs_choice ? !!effectiveConventionId.value : (!!effectiveConventionId.value && conventionConfirmed.value))
 const effectiveScope = computed(() => scopeChoice.value && scopeChoice.value !== 'other' ? scopeChoice.value : null)
 const scopeNeeded = computed(() => !!effectiveConventionId.value && !!scopeProbe.value?.scope?.required && (scopeProbe.value?.scope?.options || []).length > 0)
@@ -87,7 +90,10 @@ const STEP_META = {
   account: { title: 'register.accountStep', subtitle: 'register.accountStepSubtitle', icon: 'tabler-user' },
   summary: { title: 'register.summaryStep', subtitle: 'register.summaryStepSubtitle', icon: 'tabler-check' },
 }
-const stepKeys = computed(() => ['industry', 'company', ...(lookup.value?.needs_choice ? ['convention'] : []), ...(scopeNeeded.value ? ['scope'] : []), 'prepared', 'account', 'summary'])
+
+
+// ADR-962.7 (H2) — the trade is chosen on the company screen (one screen less ; nothing removed, nothing moved after)
+const stepKeys = computed(() => ['company', ...(lookup.value?.needs_choice ? ['convention'] : []), ...(scopeNeeded.value ? ['scope'] : []), 'prepared', 'account', 'summary'])
 const currentKey = computed(() => stepKeys.value[Math.min(currentStep.value, stepKeys.value.length - 1)])
 const stepItems = computed(() => stepKeys.value.map(k => ({ title: t(STEP_META[k].title), subtitle: t(STEP_META[k].subtitle), icon: STEP_META[k].icon })))
 const goToKey = key => { const i = stepKeys.value.indexOf(key); if (i >= 0) currentStep.value = i }
@@ -139,7 +145,7 @@ onMounted(() => {
   const saved = persistence.load()
   if (saved) {
     // ADR-918 : the official lookup is not persisted — resume at most on the Company step, where it is re-run
-    if (saved.currentStep != null) currentStep.value = Math.min(saved.currentStep, 1)
+    if (saved.currentStep != null) currentStep.value = 0 // the draft resumes on the first screen (trade + company)
     if (saved.siret) siret.value = saved.siret
     if (saved.selectedJobdomain) selectedJobdomain.value = saved.selectedJobdomain
     if (saved.selectedPlan) selectedPlan.value = saved.selectedPlan
@@ -158,13 +164,27 @@ onMounted(() => {
 
 // ─── Form state ───────────────────────────────────────────
 const selectedJobdomain = ref(null)
+
+
 // ADR-950.2 (G) : a single activity offered is selected for the person (still shown, still changeable)
 watch(() => jobdomains.value?.length, n => { if (n === 1 && !selectedJobdomain.value) selectedJobdomain.value = jobdomains.value[0].key })
+
 const selectedMarket = ref(null)
 const selectedPlan = ref('starter')
 const annualToggle = ref(false)
 const legalStatusKey = ref(null)
 const dynamicFieldValues = ref({})
+
+
+// ADR-962.7 (H2) — the SIRET is asked ONCE (the lookup field) : it feeds the company's SIRET field, hidden below
+watch(siret, v => {
+  const digits = (v || '').replace(/\s/g, '') || null
+  if (dynamicFieldValues.value.siret !== digits) dynamicFieldValues.value = { ...dynamicFieldValues.value, siret: digits }
+})
+
+// a restored draft (or a lookup) that already holds the SIRET shows it in the one visible field
+watch(() => dynamicFieldValues.value.siret, v => { if (v && !(siret.value || '').trim()) siret.value = v })
+
 const selectedAddons = ref([])
 const billingIsSameAsCompany = ref(true)
 
@@ -252,6 +272,7 @@ watch([selectedJobdomain, selectedMarket], async ([jd, mk]) => {
       if (newCodes.has(k))
         pruned[k] = v
     }
+
     // ADR-835 : default values configured in Platform (catalog or JobDomain) pre-filled, never over a typed value
     dynamicFieldValues.value = applyFieldDefaults(companyFields.value, pruned)
   }
@@ -311,6 +332,7 @@ const summaryConvention = computed(() => {
 
   return c ? `IDCC ${String(c.idcc).padStart(4, '0')} · ${c.name}` : null
 })
+
 const selectedAddonLabels = computed(() => {
   return addons.value
     .filter(a => selectedAddons.value.includes(a.key))
@@ -374,6 +396,7 @@ const trialChargeImmediate = computed(() =>
 const immediatePaymentAmount = computed(() => {
   if (!hasTrial.value || trialChargeImmediate.value)
     return totalMonthlyPrice.value
+  
   return 0
 })
 
@@ -401,13 +424,12 @@ const serverFieldErrors = computed(() => Object.entries(errors.value || {})
 
 const canAdvance = computed(() => {
   switch (currentKey.value) {
-    case 'industry': return !!selectedJobdomain.value
-    case 'company': return !!form.value.company_name && !!selectedMarket.value && !fieldsLoading.value && companyFieldMessages.value.length === 0 && !lookupLoading.value
-    case 'convention': return !!conventionChoice.value
-    case 'scope': return !!scopeChoice.value
-    case 'prepared': return !!selectedPlan.value && !previewLoading.value
-    case 'account': return !!(form.value.first_name && form.value.last_name && form.value.email && form.value.password)
-    default: return true
+  case 'company': return !!selectedJobdomain.value && !!form.value.company_name && !!selectedMarket.value && !fieldsLoading.value && companyFieldMessages.value.length === 0 && !lookupLoading.value
+  case 'convention': return !!conventionChoice.value
+  case 'scope': return !!scopeChoice.value
+  case 'prepared': return !!selectedPlan.value && !previewLoading.value
+  case 'account': return !!(form.value.first_name && form.value.last_name && form.value.email && form.value.password)
+  default: return true
   }
 })
 
@@ -418,12 +440,14 @@ async function runLookup() {
   lookupLoading.value = true
   try {
     const digits = (siret.value || dynamicFieldValues.value.siret || '').replace(/\D/g, '')
+
     // ADR-950.2 (G) : the SIRET typed in the search box is the company's SIRET — never typed twice, registry or not
     if (digits && companyFieldCodes.value.has('siret') && !dynamicFieldValues.value.siret)
       dynamicFieldValues.value = { ...dynamicFieldValues.value, siret: digits }
     lookup.value = await $api('/register/lookup', { method: 'POST', body: { jobdomain_key: selectedJobdomain.value, market_key: selectedMarket.value, siret: digits || undefined,
       // ADR-959 : the activity code typed by hand refines the convention like the one the registry returns
       activity_code: (dynamicFieldValues.value.naf_code || '').trim() || undefined } })
+
     const id = lookup.value?.identity
     if (id) {
       if (!form.value.company_name) form.value.company_name = id.name || ''
@@ -436,8 +460,10 @@ async function runLookup() {
   catch { lookup.value = { registry: 'unavailable', candidates: [], suggested: null, needs_choice: false, establishments: [] } }
   finally { lookupLoading.value = false }
 }
+
 const previewBody = scope => ({ jobdomain_key: selectedJobdomain.value, market_key: selectedMarket.value, plan_key: selectedPlan.value || 'starter',
   convention_collective_id: effectiveConventionId.value || undefined, convention_scope: scope || undefined })
+
 async function probeScope() {
   scopeProbe.value = effectiveConventionId.value ? await $api('/register/preview', { method: 'POST', body: previewBody(null) }).catch(() => null) : null
 }
@@ -471,6 +497,7 @@ const handleRegister = async () => {
       company_name: form.value.company_name,
       jobdomain_key: selectedJobdomain.value || undefined,
       plan_key: selectedPlan.value || undefined,
+
       // ADR-918 : only a CONFIRMED convention is recorded ; its sub-sector with it
       convention_collective_id: effectiveConventionId.value || undefined,
       convention_confirmed: effectiveConfirmed.value,
@@ -697,6 +724,7 @@ const confirmPayment = async () => {
 // convention needs and that costs nothing today is preselected — with its conditions shown ; never a paid one, and
 // never again once the person touched the options
 const addonsTouched = ref(false)
+
 const preselectNeededFreeOptions = () => {
   if (addonsTouched.value) return
   for (const o of preview.value?.needs_options || []) {
@@ -704,6 +732,7 @@ const preselectNeededFreeOptions = () => {
     if (a && !a.price && !selectedAddons.value.includes(a.key)) selectedAddons.value = [...selectedAddons.value, a.key]
   }
 }
+
 const onAddonToggled = ({ key, action, price }) => {
   addonsTouched.value = true
   track('addon_toggled', { addon_key: key, action, price })
@@ -734,7 +763,10 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
           style="padding-inline: 40px;"
         >
           <!-- Hero value proposition -->
-          <div class="register-hero text-center mb-6" style="max-inline-size: 360px;">
+          <div
+            class="register-hero text-center mb-6"
+            style="max-inline-size: 360px;"
+          >
             <h4 class="text-h4 font-weight-bold mb-2">
               {{ t('register.hero.title') }}
             </h4>
@@ -808,16 +840,14 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
           class="disable-tab-transition"
         >
           <!-- Activity -->
-          <VWindowItem value="industry">
+          <!-- Trade + company (ADR-962.7 : one screen ; + ADR-918 official lookup by SIRET) -->
+          <VWindowItem value="company">
             <RegisterStepIndustry
               v-model:selected-jobdomain="selectedJobdomain"
               :jobdomains="jobdomains"
               :loading="plansLoading"
             />
-          </VWindowItem>
-
-          <!-- Company (+ ADR-918 official lookup by SIRET) -->
-          <VWindowItem value="company">
+            <VDivider class="my-6" />
             <VCard
               variant="tonal"
               color="primary"
@@ -887,6 +917,7 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               :fields-loading="fieldsLoading"
               :market-dial-code="marketDialCode"
               :errors="errors"
+              :hidden-codes="['siret']"
             />
             <VAlert
               v-if="selectedJobdomain && !fieldsLoading && (companyFieldMessages.length || serverFieldErrors.length)"
@@ -1004,7 +1035,7 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               :selected-payment-method="selectedPaymentMethod"
               :sepa-name="sepaName"
               :sepa-email="sepaEmail"
-              @go-to-step="goToKey(['industry', 'prepared', 'prepared', 'company', 'account'][$event] || 'industry')"
+              @go-to-step="goToKey(['company', 'prepared', 'prepared', 'company', 'account'][$event] || 'company')"
               @submit="handleRegister"
               @confirm-payment="confirmPayment"
               @clear-error="errorMessage = ''"
@@ -1018,7 +1049,7 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
         </VWindow>
 
         <!-- Navigation buttons -->
-        <div class="d-flex flex-wrap justify-space-between gap-x-4 mt-6">
+        <div class="d-flex flex-wrap justify-space-between gap-x-4 mt-6 register-nav">
           <VBtn
             color="secondary"
             :disabled="currentStep === 0"
@@ -1059,6 +1090,30 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
 .auth-logo {
   position: fixed !important;
   z-index: 3;
+}
+
+// ADR-962.7 (H2) — on a phone the next step stays in reach at the bottom of long screens (« prepared » : 4 500 px)
+@media (max-width: 599px) {
+  .v-card:has(> .register-nav) {
+    overflow: visible;
+  }
+
+  .register-nav {
+    position: sticky;
+    z-index: 2;
+    padding-block: 12px;
+    background: rgb(var(--v-theme-surface));
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 6%);
+    inset-block-end: 0;
+  }
+}
+
+// ADR-962.7 (H2) — on a phone / tablet the fixed logo covered the stepper : it scrolls with the page instead
+@media (max-width: 959px) {
+  .auth-logo {
+    position: static !important;
+    padding: 1.25rem 1.5rem 0;
+  }
 }
 
 // ADR-950.2 : the hero never slides under the fixed logo on a short window (it overlapped its title)

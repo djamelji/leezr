@@ -219,6 +219,7 @@ class WorkforceModule implements ModuleDefinition
             setup: [
                 'steps' => ['access', 'working_time'],
                 'readiness' => \App\Modules\Workforce\Settings\WorkforceSetupReadiness::class,
+                'first_use' => \App\Modules\Workforce\Employees\Setup\FirstPersonFirstUse::class, // ADR-962.7
             ],
             contributions: [
                 'version' => 1,

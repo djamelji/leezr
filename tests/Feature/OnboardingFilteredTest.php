@@ -71,23 +71,20 @@ class OnboardingFilteredTest extends TestCase
         return $this->actingAs($user)->withHeaders(['X-Company-Id' => $this->company->id]);
     }
 
-    public function test_owner_sees_5_steps_without_card_capable_provider(): void
+    public function test_owner_steps_end_on_real_work_without_padding(): void
     {
         // No Stripe subscription → adding a card is impossible → payment_method step is EXCLUDED
-        // (audit post-prod: never leave the owner stuck at an unreachable 6th step).
+        // (audit post-prod: never leave the owner stuck at an unreachable step).
+        // ADR-962.7 : no « account created » padding, no « activate a module » push to buy.
         $response = $this->actAs($this->owner)->getJson('/api/dashboard/onboarding');
 
         $response->assertOk();
-        $this->assertCount(5, $response->json('steps'));
-        $this->assertEquals(5, $response->json('total_count'));
-
         $keys = collect($response->json('steps'))->pluck('key')->all();
+        $this->assertSame(count($keys), $response->json('total_count'));
         $this->assertNotContains('payment_method', $keys, 'payment_method not applicable without a card-capable provider');
-        $this->assertContains('account_created', $keys);
-        $this->assertContains('company_profile', $keys);
-        $this->assertContains('invite_member', $keys);
-        $this->assertContains('activate_module', $keys);
-        $this->assertContains('first_document', $keys);
+        $this->assertNotContains('account_created', $keys);
+        $this->assertNotContains('activate_module', $keys);
+        $this->assertSame('company_profile', $keys[0]);
     }
 
     public function test_payment_method_step_appears_with_stripe_provider(): void
@@ -101,9 +98,21 @@ class OnboardingFilteredTest extends TestCase
         $response = $this->actAs($this->owner)->getJson('/api/dashboard/onboarding');
 
         $response->assertOk();
-        $this->assertCount(6, $response->json('steps'));
         $keys = collect($response->json('steps'))->pluck('key')->all();
         $this->assertContains('payment_method', $keys, 'payment_method applicable with Stripe provider');
+    }
+
+    public function test_free_plan_is_never_asked_for_a_card_even_with_stripe(): void
+    {
+        // ADR-962.7 : the card step only when something is actually charged
+        \App\Core\Billing\Subscription::create([
+            'company_id' => $this->company->id, 'plan_key' => 'starter', 'interval' => 'monthly',
+            'status' => 'active', 'provider' => 'stripe', 'is_current' => true, 'plan_price_cents' => 0,
+            'plan_price_source' => 'subscribed', 'current_period_start' => now(), 'current_period_end' => now()->addMonth(),
+        ]);
+
+        $keys = collect($this->actAs($this->owner)->getJson('/api/dashboard/onboarding')->assertOk()->json('steps'))->pluck('key')->all();
+        $this->assertNotContains('payment_method', $keys);
     }
 
     public function test_non_owner_gets_403(): void
@@ -156,7 +165,7 @@ class OnboardingFilteredTest extends TestCase
         $response->assertOk();
         $this->assertNull($this->company->fresh()->onboarding_dismissed_at);
         $this->assertArrayHasKey('steps', $response->json());
-        $this->assertCount(5, $response->json('steps')); // no card-capable provider → 5 steps
+        $this->assertNotContains('payment_method', collect($response->json('steps'))->pluck('key')->all()); // no card-capable provider
         $this->assertArrayNotHasKey('dismissed', $response->json());
     }
 

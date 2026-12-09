@@ -5658,8 +5658,8 @@
   },
   "register": {
     "sepaFieldsRequired": "Veuillez renseigner tous les champs SEPA.",
-    "industryStep": "Secteur d'activité",
-    "industryStepSubtitle": "Votre secteur",
+    "industryStep": "Métier",
+    "industryStepSubtitle": "Ce que fait votre entreprise",
     "planStep": "Abonnement",
     "planStepSubtitle": "Choisissez votre abonnement",
     "accountStep": "Compte",
@@ -5681,9 +5681,9 @@
     "next": "Suivant",
     "skip": "Passer",
     "companyStep": "Entreprise",
-    "companyStepSubtitle": "Votre activité",
+    "companyStepSubtitle": "Métier, identité et adresse",
     "summaryStep": "Récapitulatif",
-    "summaryStepSubtitle": "Vérifier & payer",
+    "summaryStepSubtitle": "Vérifier et valider",
     "companyDetails": "Parlez-nous de votre entreprise",
     "companyDetailsDesc": "Ces informations apparaîtront sur vos factures et documents.",
     "legalStatus": "Statut juridique",
@@ -5763,7 +5763,7 @@
     "intelligent": {
       "conventionStep": "Convention",
       "conventionStepSubtitle": "Votre convention collective",
-      "scopeStep": "Activité",
+      "scopeStep": "Spécialité",
       "scopeStepSubtitle": "Dans votre convention",
       "preparedStep": "Votre configuration",
       "preparedStepSubtitle": "Ce que Leezr a préparé",
@@ -5826,7 +5826,8 @@
         "min_duration_minutes": "Pause minimale"
       }
     },
-    "addonSeatPricing": "Gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois"
+    "addonSeatPricing": "Gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois",
+    "addonsFolded": "{n} options payantes disponibles — {selected} choisie(s)"
   },
   "onboarding": {
     "title": "Intégration du collaborateur",
@@ -5864,6 +5865,12 @@
       },
       "establishmentConventions": {
         "label": "Attribuer la convention de vos autres établissements"
+      },
+      "firstPerson": {
+        "label": "Ajouter votre premier collaborateur"
+      },
+      "firstShipment": {
+        "label": "Créer votre première expédition"
       }
     },
     "welcome": "Bienvenue sur Leezr",
@@ -14150,7 +14157,7 @@
       "loading": "Nous préparons votre journée…"
     },
     "sit": {
-      "setup": "Mise en service : {done} étapes terminées sur {total}.",
+      "setup": "Mise en service : {done} étape terminée sur {total}. | Mise en service : {done} étape terminée sur {total}. | Mise en service : {done} étapes terminées sur {total}.",
       "setupStart": "Bienvenue sur Leezr. Quelques étapes, et votre espace travaille pour vous.",
       "deliveries": "{done} livraisons terminées sur {total} prévues aujourd'hui.",
       "shipToday": "{n} expédition prévue aujourd'hui. | {n} expéditions prévues aujourd'hui.",

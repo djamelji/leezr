@@ -14,6 +14,8 @@ const props = defineProps({
   errors: { type: Object, default: () => ({}) },
   // ADR-834 : the Platform wizard reuses this step with operator wording (default = public sign-up wording)
   i18nPrefix: { type: String, default: 'register' },
+  // ADR-962.7 (H2) — fields already asked elsewhere on the same screen (the public sign-up asks the SIRET once, in its lookup)
+  hiddenCodes: { type: Array, default: () => [] },
 })
 
 const companyName = defineModel('companyName', { type: String })
@@ -23,7 +25,7 @@ const dynamicFieldValues = defineModel('dynamicFieldValues', { type: Object })
 const billingIsSameAsCompany = defineModel('billingIsSameAsCompany', { type: Boolean })
 
 const generalFields = computed(() =>
-  props.companyFields.filter(f => f.group === 'general').map(({ group, ...rest }) => rest),
+  props.companyFields.filter(f => f.group === 'general' && !props.hiddenCodes.includes(f.code)).map(({ group, ...rest }) => rest),
 )
 
 const addressFields = computed(() =>

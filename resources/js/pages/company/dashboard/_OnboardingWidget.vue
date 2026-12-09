@@ -8,16 +8,29 @@ import congoImg from '@images/illustrations/congo-illustration.png'
 import { useAuthStore } from '@/core/stores/auth'
 import { $api } from '@/utils/api'
 
-const emit = defineEmits(['state']) // ADR-857 : the workspace reads THIS checklist (never a second one)
+// ADR-962.7 (H2) — the setup decisions (absence policies, access to confirm, required documents) join THIS list : one
+// start-up, one count. Each kind is one step ; it disappears from « À traiter » while this card is shown.
+const props = defineProps({ extraSteps: { type: Array, default: () => [] } }) ;const emit = defineEmits(['state']) // ADR-857 : the workspace reads THIS checklist (never a second one)
 const { t } = useI18n()
 const auth = useAuthStore()
 
 const steps = ref(null)
+
+// ADR-962.7 — the next step to do is the hero's first action (the start-up and the hero never disagree)
+const nextStep = () => {
+  const s = allSteps.value.find(x => !x.completed && metaOf(x).to)
+  
+  return s ? { key: s.key, label: s.title || t(metaOf(s).label), icon: metaOf(s).icon, to: metaOf(s).to } : null
+}
+
+const emitState = () => emit('state', { done: completedCount.value, total: steps.value ? allSteps.value.length : 0, dismissed: dismissed.value, shown: showFull.value, next: nextStep() })
+
+const allSteps = computed(() => [...(steps.value || []), ...props.extraSteps.map(x => ({ ...x, completed: false }))])
 const loading = ref(true)
 const dismissed = ref(false)
 
-const completedCount = computed(() => steps.value?.filter(s => s.completed).length || 0)
-const totalCount = computed(() => steps.value?.length || 6)
+const completedCount = computed(() => allSteps.value.filter(s => s.completed).length)
+const totalCount = computed(() => allSteps.value.length || 1)
 const progress = computed(() => Math.round((completedCount.value / totalCount.value) * 100))
 const allCompleted = computed(() => steps.value && completedCount.value === totalCount.value)
 
@@ -28,14 +41,32 @@ const stepMeta = {
   invite_member: { icon: 'tabler-users-plus', label: 'onboarding.steps.inviteMember.label', to: '/company/people?action=invite' },
   activate_module: { icon: 'tabler-puzzle', label: 'onboarding.steps.activateModule.label', to: '/company/modules' },
   first_document: { icon: 'tabler-file-upload', label: 'onboarding.steps.firstDocument.label', to: { name: 'company-documents-tab', params: { tab: 'overview' } } },
+
   // ADR-918 (O6) — what the collective agreement still needs, only when it applies
   confirm_convention: { icon: 'tabler-scale', label: 'onboarding.steps.confirmConvention.label', to: '/company/workforce/settings/convention' },
   convention_scope: { icon: 'tabler-category', label: 'onboarding.steps.conventionScope.label', to: '/company/workforce/settings/convention' },
   establishment_conventions: { icon: 'tabler-building-factory-2', label: 'onboarding.steps.establishmentConventions.label', to: '/company/workforce/organization/establishments' },
+
+  // ADR-962.7 (H2) — first real use declared by each active module ; the server sends where it is done
+  first_person: { icon: 'tabler-user-plus', label: 'onboarding.steps.firstPerson.label' },
+  first_shipment: { icon: 'tabler-truck-delivery', label: 'onboarding.steps.firstShipment.label' },
 }
+
+// a step the server knows better (a module's first use) brings its own destination ; an unknown key still reads well
+const camel = k => k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())
+
+const metaOf = step => ({
+  icon: 'tabler-rocket',
+  label: `onboarding.steps.${camel(step.key)}.label`,
+  ...(stepMeta[step.key] || {}),
+  ...(step.icon ? { icon: step.icon } : {}),
+  ...(step.to ? { to: step.to } : {}),
+})
 
 // Show full widget when not dismissed and not all completed
 const showFull = computed(() => auth.isOwner && !loading.value && !dismissed.value && !allCompleted.value)
+
+watch(() => [completedCount.value, allSteps.value.length, dismissed.value, showFull.value], () => { if (steps.value) emitState() })
 
 // Show reopen banner when dismissed but not all completed
 const showReopenBanner = computed(() => auth.isOwner && !loading.value && dismissed.value && !allCompleted.value)
@@ -65,7 +96,7 @@ onMounted(async () => {
   }
   finally {
     loading.value = false
-    emit('state', { done: completedCount.value, total: steps.value?.length || 0, dismissed: dismissed.value })
+    emitState()
   }
 })
 
@@ -152,7 +183,10 @@ const reopen = async () => {
     </VBtn>
 
     <VRow no-gutters>
-      <VCol cols="8">
+      <VCol
+        cols="12"
+        sm="8"
+      >
         <VCardText>
           <h5 class="text-h5 mb-1">
             {{ t('onboarding.welcome', { name: auth.user?.first_name || auth.user?.display_name }) }}
@@ -183,16 +217,16 @@ const reopen = async () => {
             class="pa-0"
           >
             <VListItem
-              v-for="step in steps"
+              v-for="step in allSteps"
               :key="step.key"
-              :to="!step.completed && stepMeta[step.key]?.to ? stepMeta[step.key].to : undefined"
+              :to="!step.completed && metaOf(step).to ? metaOf(step).to : undefined"
               :class="step.completed ? 'text-medium-emphasis' : ''"
               density="compact"
               class="px-0"
             >
               <template #prepend>
                 <VIcon
-                  :icon="step.completed ? 'tabler-circle-check-filled' : (stepMeta[step.key]?.icon || 'tabler-circle')"
+                  :icon="step.completed ? 'tabler-circle-check-filled' : metaOf(step).icon"
                   :color="step.completed ? 'success' : 'default'"
                   size="18"
                   class="me-2"
@@ -202,10 +236,10 @@ const reopen = async () => {
                 class="text-body-2"
                 :class="step.completed ? 'text-decoration-line-through' : 'font-weight-medium'"
               >
-                {{ t(stepMeta[step.key]?.label || step.key) }}
+                {{ step.title ? (step.count > 1 ? `${step.title} (${step.count})` : step.title) : t(metaOf(step).label) }}
               </VListItemTitle>
               <template
-                v-if="!step.completed && stepMeta[step.key]?.to"
+                v-if="!step.completed && metaOf(step).to"
                 #append
               >
                 <VIcon
@@ -218,7 +252,11 @@ const reopen = async () => {
         </VCardText>
       </VCol>
 
-      <VCol cols="4">
+      <!-- ADR-962.7 — on a phone the illustration gives its width back to the steps (they were cut off) -->
+      <VCol
+        cols="4"
+        class="d-none d-sm-flex"
+      >
         <VCardText class="pb-0 px-0 position-relative h-100">
           <VImg
             :src="congoImg"

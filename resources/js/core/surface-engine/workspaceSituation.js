@@ -48,7 +48,7 @@ export function buildSituation({ data = {}, priorities = [], prioritiesState = '
   let live = null
 
   if (setup && setup.total > 0) {
-    parts.push({ key: 'l3.sit.setup', params: { done: setup.done, total: setup.total, left: setup.total - setup.done } })
+    parts.push({ key: 'l3.sit.setup', params: { n: setup.done, done: setup.done, total: setup.total, left: setup.total - setup.done } })
     progress = { value: Math.round((setup.done / setup.total) * 100), key: 'l3.progress.setup' }
   }
 
@@ -79,7 +79,8 @@ export function buildSituation({ data = {}, priorities = [], prioritiesState = '
   if (prioritiesState === 'ready') {
     const n = priorities.reduce((s, p) => s + num(p.count), 0)
     if (n > 0) parts.push({ key: 'l3.sit.todo', params: { n, topics: priorities.length } })
-    else if (!prioritiesPartial && !(decisions > 0)) parts.push({ key: 'l3.sit.nothingTodo' })
+    // ADR-962.7 — during the start-up « nothing waits for you » contradicts the steps listed below : not said
+    else if (!prioritiesPartial && !(decisions > 0) && !(setup && setup.total > 0)) parts.push({ key: 'l3.sit.nothingTodo' })
   }
 
   if (!parts.length) parts.push({ key: setup ? 'l3.sit.setupStart' : 'l3.sit.noActivity' })
