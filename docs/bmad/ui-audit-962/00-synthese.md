@@ -13,7 +13,7 @@
 | Platform | 37 (P-001→P-037) | 137 (dont 17 orphelins, 2 659 l. mortes) | [01-platform-inventory.md](01-platform-inventory.md) |
 | Company (gestion) | 66 (C-001→C-066) | 141 (+7 `_My*` servant le salarié, 1 orphelin) | [02-company-inventory.md](02-company-inventory.md) |
 | Salarié + public | 25 (E-001→E-007, X-001→X-020) | 17 (+7 `_My*` en annexe, 1 orphelin) | [03-employee-public-inventory.md](03-employee-public-inventory.md) |
-| **Total** | **128** | **≈ 295** | contrôle d'exhaustivité en fin de chaque fichier |
+| **Total** | **130 identifiants = 128 pages = 126 fichiers** (X-009/X-010 renvois ; `/home` et `/dashboard` vus gérant + salarié) | **≈ 295** | contrôle d'exhaustivité en fin de chaque fichier ; devenir de chaque identifiant : [04-devenir.md](04-devenir.md) |
 
 Conformité BMAD-UI-001 (layouts) : respectée partout.
 
@@ -37,7 +37,7 @@ Conformité BMAD-UI-001 (layouts) : respectée partout.
 - **B5** « Marquer comme livrée » sans confirmation ni annulation (E-002/E-003).
 - **B6** Hub Réglages Company sans garde de permission.
 
-## 3. Architecture UX cible (Livrable 2)
+## 3. Architecture UX cible (Livrable 2) — **première version, corrigée** : Platform sans entrée « Réglementaire » (ADR-919), salarié = « Mon espace » ADR-947, menu Company dynamique → voir [04-devenir.md](04-devenir.md) §3 et [05-recette-hybride.md](05-recette-hybride.md)
 
 Principes : un menu par **domaine de travail** (pas par module technique) ; **travail quotidien** séparé de la **configuration** ; une **file unique « À traiter »** ; le réglementaire **intégré discrètement** (alertes et valeurs proposées dans l'outil, sources et versions côté Platform) ; profondeur max **2 niveaux** (menu → onglets) ; vocabulaire métier uniquement ; presets Vuexy existants seulement.
 
