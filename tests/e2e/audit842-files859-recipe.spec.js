@@ -276,7 +276,7 @@ test('Droits RH limités, règles par rôle, isolation, anciennes interfaces et 
 
   // legacy per-role rules : still visible where they live, with their scope explained
   await page.goto('/company/catalogs/fields', { waitUntil: 'networkidle' })
-  await expect(page.locator('[data-test="catalog-inheritance"]')).toContainText('règles historiques'.slice(0, 0) || 'Comment')
+  await expect(page.locator('[data-test="catalog-inheritance"]')).toHaveCount(0) // ADR-962.32 : teaching block removed
   await expect(page.locator('[data-test="catalog-obligation-phone"]')).toContainText('historique')
 
   // two « everyone » settings, each explained

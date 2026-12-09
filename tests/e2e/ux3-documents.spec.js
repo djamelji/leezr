@@ -138,7 +138,7 @@ test('UX3 parcours exécutés (propriétaire, registre d\'exécution)', async ({
     net.mark('générer un contrat')
     await page.locator('[data-test="person-actions-menu"]').click()
     await page.locator('[data-test="person-action-generate-contract"]').click()
-    const dialog = page.locator('.v-overlay--active .v-card').last()
+    const dialog = page.locator('.v-dialog.v-overlay--active').last() // the dialog holds an inner card (ADR-934)
     await expect(dialog.locator('.v-select, .v-autocomplete').first()).toBeVisible()
     await page.waitForTimeout(600)
     const generate = dialog.getByRole('button', { name: /^Générer$/ })
@@ -199,7 +199,7 @@ test('UX3 parcours exécutés (propriétaire, registre d\'exécution)', async ({
     // Le résultat ouvre l'endroit où vit le document.
     await page.locator('[data-test="documents-search-row-generated"]').click()
     await page.waitForURL(u => u.pathname === `/company/people/${ref}` || u.pathname === `/company/people/${ref}/documents`) // ADR-830 : opens ON the Documents tab
-    await expect(page.locator('[data-test="employee-generated-documents"] tbody tr').first(), 'contrat retrouvé dans le dossier').toBeVisible()
+    await expect(page.locator('[data-test="employee-generated-documents"] [data-test^="generated-document-"]').first(), 'contrat retrouvé dans le dossier').toBeVisible()
 
     // ── 8. Suivre une expiration ────────────────────────────────────────────────────────
     await push(page, '/company/documents/todo')

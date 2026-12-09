@@ -31,9 +31,11 @@ const fixLink = computed(() => identityError.value?.fix
   ? { ...identityError.value.fix, query: { ...(identityError.value.fix.query || {}), back: route.fullPath } }
   : null)
 
+// ADR-962.32 : the parameter is `tpl`, never `t` — `t` is the translation function (shadowing it emptied the list and
+// showed the raw template id)
 const templateItems = computed(() => templates.value
-  .filter(t => t.status === 'published')
-  .map(t => ({ title: `${t.name} (${t.source === 'company' ? t('contractTpl.source.company') : t('contractTpl.source.platform')})`, value: t.id, raw: t })))
+  .filter(tpl => tpl.status === 'published')
+  .map(tpl => ({ title: `${tpl.name} (${tpl.source === 'company' ? t('contractTpl.source.company') : t('contractTpl.source.platform')})`, value: tpl.id, raw: tpl })))
 
 const revokePreview = () => { if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value); previewUrl.value = '' } }
 

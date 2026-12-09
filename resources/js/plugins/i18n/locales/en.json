@@ -12580,9 +12580,9 @@
       "subtitle": "What is actually asked of people in this position.",
       "fields": "Required fields ({n})",
       "documents": "Requested documents ({n})",
-      "configure": "Configure",
+      "configure": "Edit",
       "none": "No requirement",
-      "roleAuthority": "Your company still applies the requirements of access roles. Position requirements apply after the switch (Settings › Requirements); the “History and takeover” tab shows what roles ask today."
+      "roleAuthority": "For now, your company asks for documents according to each person's access role. What this position asks will apply once you move to the per-position calculation, in Settings › Requested information and documents. The “History and takeover” tab shows what roles ask today."
     },
     "status": {
       "active": "Active",
@@ -12747,7 +12747,7 @@
     "deactivate": "Stop offering",
     "activated": "Item offered in forms.",
     "deactivated": "Item removed from forms. Values and documents already collected are kept.",
-    "requireForPosition": "Require for a position",
+    "requireForPosition": "Require for a position…",
     "requireHint": "“{name}” will be required from people in this position. Requests are only created at hiring or when you ask, never automatically for people already in place.",
     "position": "Position",
     "noPosition": "No position: create one in Organisation › Positions.",

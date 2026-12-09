@@ -10,7 +10,8 @@ import ModuleProposals from './_ModuleProposals.vue'
 // ADR-817 (L1) — éditeur partagé : page « Informations & documents demandés » (tous les postes) ET fiche
 // d'un poste (Organisation › Postes › [poste] › Exigences). Une seule source : le registre des exigences.
 // ADR-819 : `only` restreint l'éditeur à une section (onglets Champs / Documents de la fiche poste).
-const props = defineProps({ positionId: { type: Number, default: null }, only: { type: String, default: null } })
+// ADR-962.32 (C-060) — `initialScope` : the page opens on a given position (`?scope=job_role:<id>`, link from the position file)
+const props = defineProps({ positionId: { type: Number, default: null }, only: { type: String, default: null }, initialScope: { type: String, default: null } })
 const emit = defineEmits(['saved'])
 const embedded = computed(() => props.positionId !== null)
 
@@ -19,7 +20,7 @@ const { t, te } = useI18n()
 const docLabel = (code, fallback) => (te(`documents.type.${code}`) ? t(`documents.type.${code}`) : fallback)
 const { toast } = useAppToast()
 
-const scope = ref(props.positionId ? `job_role:${props.positionId}` : 'all')
+const scope = ref(props.positionId ? `job_role:${props.positionId}` : (props.initialScope || 'all'))
 const data = ref(null)
 const catalog = ref({ fields: [], documents: [] })
 const loading = ref(true)

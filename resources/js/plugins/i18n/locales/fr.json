@@ -12584,9 +12584,9 @@
       "subtitle": "Ce qui est réellement demandé aux personnes de ce poste.",
       "fields": "Champs exigés ({n})",
       "documents": "Documents demandés ({n})",
-      "configure": "Configurer",
+      "configure": "Modifier",
       "none": "Aucune exigence",
-      "roleAuthority": "Votre société applique encore les exigences des rôles d’accès. Celles du poste s’appliqueront après la bascule (Réglages › Exigences) ; l’onglet « Historique et reprise » montre ce que les rôles demandent aujourd’hui."
+      "roleAuthority": "Pour l’instant, votre société demande les pièces selon le rôle d’accès de chaque personne. Ce que ce poste demande s’appliquera quand vous passerez au calcul par poste, dans Réglages › Informations et documents demandés. L’onglet « Historique et reprise » montre ce que les rôles demandent aujourd’hui."
     },
     "status": {
       "active": "Actif",
@@ -12751,7 +12751,7 @@
     "deactivate": "Ne plus proposer",
     "activated": "Élément proposé dans les formulaires.",
     "deactivated": "Élément retiré des formulaires. Les valeurs et pièces déjà collectées sont conservées.",
-    "requireForPosition": "Exiger pour un poste",
+    "requireForPosition": "Exiger pour un poste…",
     "requireHint": "« {name} » sera exigé des personnes de ce poste. Les demandes ne sont créées que lors d'une embauche ou à votre demande, jamais d'office pour les personnes en place.",
     "position": "Poste",
     "noPosition": "Aucun poste : créez-en un dans Organisation › Postes.",

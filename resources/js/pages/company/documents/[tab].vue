@@ -22,7 +22,6 @@ import SignatureWizard from '@/pages/company/workforce/signature/_SignatureWizar
 import CreateDocumentTypeDrawer from '@/company/views/CreateDocumentTypeDrawer.vue'
 import DocumentDepositDialog from '@/company/views/DocumentDepositDialog.vue'
 import { useCompanyDocumentsStore } from '@/modules/company/documents/documents.store'
-import { useModuleStore } from '@/core/stores/module'
 import { useCompanyPermissionContext } from '@/composables/useCompanyPermissionContext'
 
 const { t } = useI18n()
@@ -30,7 +29,6 @@ const route = useRoute('company-documents-tab')
 const router = useRouter()
 const store = useCompanyDocumentsStore()
 const { can, moduleActive } = useCompanyPermissionContext()
-const moduleStore = useModuleStore() // ADR-805
 
 // ── ADR-778 (Company Experience 2.0 / UX3) — Documents par INTENTION ────────────────────────────────
 // Quatre vues : À traiter · Entreprise · Collaborateurs · Signatures. Les fonctions avancées
@@ -55,15 +53,16 @@ const toolViews = computed(() => [
   { tab: 'campaigns', title: t('documents.campaign.tab'), hint: t('documents.tools.campaignsHint'), icon: 'tabler-send', show: can('documents.manage') },
   { tab: 'payslips', title: t('documents.payslip.tab'), hint: t('documents.tools.payslipsHint'), icon: 'tabler-cash', show: canPayslips.value },
   { tab: 'compliance', title: t('companyDocuments.tabs.compliance'), hint: t('documents.tools.complianceHint'), icon: 'tabler-shield-check', show: can('documents.view') },
-  { tab: 'templates', title: t('documents.tools.templates'), hint: t('documents.tools.templatesHint'), icon: 'tabler-file-text', show: canTemplates.value },
-  { tab: 'settings', title: t('documents.tools.settings'), hint: t('documents.tools.settingsHint'), icon: 'tabler-settings', show: can('documents.configure') },
 ].filter(v => v.show))
 
-// ADR-805 — retrouver la configuration des modules documentaires depuis l'espace Documents (même assistant,
-// aucune nouvelle page) : seulement les modules actifs avec un assistant, pour qui gère les modules.
-const configModules = computed(() => !can('modules.manage') ? [] : ['workforce_documents', 'workforce_contract', 'workforce_signature']
-  .map(k => moduleStore.modules.find(m => m.key === k))
-  .filter(m => m && m.is_active && m.setup_status))
+// ADR-962.32 (C-016) — configuration leaves the daily screen : models and reminders keep their addresses
+// (Réglages › Dossiers & documents links there) but are no longer offered in « Outils », and the module set-up
+// assistants are reached from Réglages / Modules, not from here (ADR-805's « Configurer » list is withdrawn).
+// Opened from Réglages, these views carry the return to Réglages, not a return to Documents.
+const configViews = computed(() => [
+  { tab: 'templates', title: t('documents.tools.templates'), show: canTemplates.value },
+  { tab: 'settings', title: t('documents.tools.settings'), show: can('documents.configure') },
+].filter(v => v.show))
 
 // Anciens onglets : leurs liens restent valides et ouvrent la vue qui les contient désormais.
 const resolveLegacy = (tab, query) => ({
@@ -78,10 +77,11 @@ const { smAndDown } = useDisplay()
 const mobileViews = computed(() => mainViews.value.map(v => ({ value: v.tab, label: v.title, icon: v.icon,
   short: `${t(`l7.docs.short.${v.tab}`, v.title)}${v.badge ? ` · ${v.badge}` : ''}` })))
 const currentTool = computed(() => toolViews.value.find(v => v.tab === activeTab.value) || null)
+const currentConfig = computed(() => configViews.value.find(v => v.tab === activeTab.value) || null)
 
 watch(() => route.params.tab, tab => {
   const target = resolveLegacy(tab, route.query)
-  const allowed = [...mainViews.value, ...toolViews.value].some(v => v.tab === target)
+  const allowed = [...mainViews.value, ...toolViews.value, ...configViews.value].some(v => v.tab === target)
   const next = allowed ? target : (mainViews.value[0]?.tab || toolViews.value[0]?.tab || 'todo')
 
   if (next !== tab) {
@@ -215,7 +215,7 @@ const { isLoading: pageLoading, isError: pageError, error: pageErrorMsg, retry: 
           </VMenu>
         </VBtn>
         <VBtn
-          v-if="toolViews.length || configModules.length"
+          v-if="toolViews.length"
           variant="tonal"
           color="secondary"
           prepend-icon="tabler-tool"
@@ -237,20 +237,6 @@ const { isLoading: pageLoading, isError: pageError, error: pageErrorMsg, retry: 
                 <VListItemTitle>{{ v.title }}</VListItemTitle>
                 <VListItemSubtitle>{{ v.hint }}</VListItemSubtitle>
               </VListItem>
-              <template v-if="configModules.length">
-                <VDivider class="my-1" />
-                <VListSubheader>{{ t('documents.tools.configure') }}</VListSubheader>
-                <VListItem
-                  v-for="m in configModules"
-                  :key="m.key"
-                  prepend-icon="tabler-adjustments"
-                  :to="`/company/modules/${m.key}`"
-                  :data-test="`documents-configure-${m.key}`"
-                >
-                  <VListItemTitle>{{ m.name }}</VListItemTitle>
-                  <VListItemSubtitle>{{ t(`moduleSetup.status.${m.setup_status}`) }}</VListItemSubtitle>
-                </VListItem>
-              </template>
             </VList>
           </VMenu>
         </VBtn>
@@ -278,9 +264,17 @@ const { isLoading: pageLoading, isError: pageError, error: pageErrorMsg, retry: 
 
     <!-- Content -->
     <template v-else>
+      <!-- ADR-962.32 — configuration opened from Réglages : its own title, no return to Documents (the return to Réglages is above) -->
+      <div
+        v-if="currentConfig"
+        class="mb-4"
+        data-test="documents-config-header"
+      >
+        <span class="text-h6">{{ currentConfig.title }}</span>
+      </div>
       <!-- Vue avancée : un titre et un retour, pas un cinquième onglet -->
       <div
-        v-if="currentTool"
+        v-else-if="currentTool"
         class="d-flex align-center gap-2 mb-4"
       >
         <VBtn

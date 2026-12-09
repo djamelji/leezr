@@ -6,7 +6,7 @@
 // catalogue ; limited profiles never see more ; no JS error, no refused request, no horizontal overflow.
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { loginCompany } from './helpers.js'
+import { apiRequest, loginCompany } from './helpers.js'
 import { prepare } from './recipe-fixtures'
 
 test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 5.0 people recipe only (AUDIT_PASSWORD_FILE)')
@@ -122,11 +122,14 @@ test('4-6 Ajout sans accès, avec invitation, poste et ses exigences', async ({ 
   // 6. a position requirement set from the catalogue (real clicks) — idempotent on re-runs
   await page.goto('/company/catalogs/fields', { waitUntil: 'networkidle' })
   await page.locator('[data-test="catalog-actions-nationality"]').click()
+  // ADR-962.32 (C-008 → C-060) — the catalogue links to the ONE place where a position's requirements are edited ;
+  // the requirement itself is written through the same endpoint that place uses
   await page.locator('[data-test="catalog-require-nationality"]').click()
-  await page.locator('.v-dialog .v-select').click()
-  await page.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Livreur' }).first().click()
-  await page.locator('.v-dialog .v-btn').filter({ hasText: /Exiger|Confirmer/ }).last().click()
-  await page.waitForLoadState('networkidle')
+  await page.waitForURL(/\/company\/workforce\/requirements/)
+  const roles = (await apiRequest(page, { path: '/api/workforce/job-roles' })).json
+  const livreur = (Array.isArray(roles) ? roles : Object.values(roles || {})).find(r => r?.title === 'Livreur')
+  await apiRequest(page, { method: 'POST', path: '/api/workforce/requirements', body: { scope: `job_role:${livreur.id}`, items: [{ kind: 'field', code: 'nationality', state: 'required' }] } })
+  await page.goto('/company/catalogs/fields', { waitUntil: 'networkidle' })
   await expect(page.locator('[data-test="catalog-obligation-nationality"]')).toContainText('Livreur')
 
   // 4. without access, with the position : the drawer shows what the position requires, nothing more is asked
@@ -175,7 +178,7 @@ test('7-8 Héritage expliqué et ancienne configuration (société fictive 101)'
   await loginCompany(page, 'e2e.8091.owner.433828@leezr.invalid', PASSWORD)
   await page.goto('/company/catalogs/fields', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
-  await expect(page.locator('[data-test="catalog-inheritance"]')).toContainText('Comment un champ devient obligatoire')
+  await expect(page.locator('[data-test="catalog-inheritance"]')).toHaveCount(0) // ADR-962.32 : teaching block removed
 
   // the old drawer's global obligation is shown with its origin, the redundant one shows both origins
   await expect(page.locator('[data-test="catalog-obligation-nationality"]')).toContainText('Saisie obligatoire (tous)')

@@ -6,7 +6,6 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 // Aucun détail RBAC n'est éditable ici : les rôles n'apparaissent que comme ORIGINE d'une règle historique.
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
-import RequirementsEditor from '../../../requirements/_RequirementsEditor.vue'
 
 // ADR-820 — onglet dans le chemin (/positions/{id}/{fields|documents|people|history}), nom historique conservé.
 definePage({ name: 'company-workforce-organization-positions-id', meta: { module: 'workforce', permission: 'workforce.view' } })
@@ -22,11 +21,15 @@ const id = computed(() => Number(route.params.id))
 const position = ref(null)
 const notFound = ref(false)
 const askedTab = route.params.tab || route.query.tab
-const tab = ref(askedTab === 'requirements' ? 'documents' : (askedTab || 'overview')) // ADR-819 : ancien onglet « Exigences »
+// ADR-962.32 (C-054) — what the position asks is EDITED in one place (Réglages › Informations & documents demandés,
+// C-060) ; here it is read (overview card) with a link there. The former tabs fields / documents / requirements open
+// the overview.
+const tab = ref(['requirements', 'fields', 'documents'].includes(askedTab) ? 'overview' : (askedTab || 'overview'))
+const requirementsLink = computed(() => ({ name: 'company-workforce-requirements', query: { scope: `job_role:${id.value}` } }))
 watch(tab, v => {
   const { tab: _, ...query } = route.query
   router.replace({ name: 'company-workforce-organization-positions-id', params: { id: route.params.id, tab: v === 'overview' ? undefined : v }, query })
-}, { immediate: !!route.query.tab || route.params.tab === 'requirements' })
+}, { immediate: !!route.query.tab || ['requirements', 'fields', 'documents'].includes(route.params.tab) })
 const canEditInfo = computed(() => can('workforce.manage'))
 const canConfigure = computed(() => can('settings.manage') || can('documents.configure'))
 
@@ -266,20 +269,6 @@ const STATUS_TONE = { new: 'primary', partial: 'warning', configured: 'success',
           {{ t('positions.tabs.overview') }}
         </VTab>
         <VTab
-          v-if="canConfigure"
-          value="fields"
-          data-test="position-tab-fields"
-        >
-          {{ t('positions.tabs.fields') }}
-        </VTab>
-        <VTab
-          v-if="canConfigure"
-          value="documents"
-          data-test="position-tab-documents"
-        >
-          {{ t('positions.tabs.documents') }}
-        </VTab>
-        <VTab
           value="people"
           data-test="position-tab-people"
         >
@@ -390,8 +379,9 @@ const STATUS_TONE = { new: 'primary', partial: 'warning', configured: 'success',
                       <VBtn
                         variant="text"
                         size="small"
+                        append-icon="tabler-arrow-right"
                         :data-test="`position-effective-edit-${kind}`"
-                        @click="tab = kind"
+                        :to="requirementsLink"
                       >
                         {{ t('positions.effective.configure') }}
                       </VBtn>
@@ -536,27 +526,6 @@ const STATUS_TONE = { new: 'primary', partial: 'warning', configured: 'success',
           </VCard>
         </VWindowItem>
 
-        <!-- Champs / Documents : exigences du poste (registre des exigences), calcul effectif affiché -->
-        <VWindowItem
-          v-for="section in (canConfigure ? ['fields', 'documents'] : [])"
-          :key="section"
-          :value="section"
-        >
-          <VAlert
-            :type="authorityIsPosition ? 'success' : 'info'"
-            variant="tonal"
-            density="compact"
-            class="mb-4"
-            data-test="position-requirements-status"
-          >
-            {{ authorityIsPosition ? t('positions.effective.position') : t('positions.effective.role') }}
-          </VAlert>
-          <RequirementsEditor
-            :key="`${section}-${editorKey}`"
-            :position-id="id"
-            :only="section === 'fields' ? 'field' : 'document'"
-          />
-        </VWindowItem>
 
         <!-- Personnes -->
         <VWindowItem value="people">

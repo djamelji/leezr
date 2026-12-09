@@ -310,3 +310,16 @@ Les 17 pages du lot H3, une ligne chacune, après vérification. Nature : **Fusi
 | E-004 | Simplifié | « Mes parrainages » : état d'erreur, retrait confirmé avec ses conséquences, dialogues plein écran sur téléphone | 962.31 | `ui962-h3-6` |
 
 **H3 : 17/17 terminés sur DEV.** Aucun GO PROD : la promotion relève du propriétaire.
+
+## Suivi H4 — en cours (2026-12-09)
+
+Correspondance des 11 pages H4 (C-008, C-016, C-031, C-032, C-033, C-044, C-045, C-054, C-055, C-056, C-060) faite sur le code ; ordre de travail : H4.1 Documents → H4.2 Opérations métier → H4.3 Paie → H4.4 recette transversale.
+
+| Page | Nature | Ce qui a changé | ADR | Recette |
+|---|---|---|---|---|
+| C-060 | Recomposé | lieu unique d'édition de ce qui est demandé ; ouverture sur un poste (`?scope=job_role:<id>`) | 962.32 | `ui962-h4-1` |
+| C-054 | Simplifié | fiche poste : lecture des exigences + lien vers C-060 (onglets d'édition retirés, anciennes adresses servies) | 962.32 | `ui962-h4-1` |
+| C-008 | Simplifié | catalogue sans bloc pédagogique ; « Exiger pour un poste… » mène à C-060 ; « exigé pour toute l'entreprise » conservé (règle de définition) | 962.32 | `ui962-h4-1` |
+| C-016 | Simplifié | « Outils » = outils quotidiens ; modèles et relances ouverts depuis Réglages (retour Réglages) ; assistants de modules retirés | 962.32 | `ui962-h4-1` |
+| C-031, C-032 | Conservé | vérifiés à la cible (mobile : H6) | — | — |
+

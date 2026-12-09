@@ -2,8 +2,10 @@
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 // ADR-819 (Company 2.0) — CATALOGUES de la société : ce qu'elle PEUT collecter (champs de la fiche, types de
 // documents), avec l'origine de chaque élément (standard, recommandé par le métier, apporté par un module,
-// créé par la société) et les postes qui l'exigent. Disponible ≠ obligatoire : rien ne devient obligatoire
-// ici, l'obligation se règle par poste (Organisation › Postes). Tout vient du serveur (/company/catalogs).
+// créé par la société) et les postes qui l'exigent. Disponible ≠ obligatoire. ADR-962.32 (C-008) : ce qu'un poste
+// demande se règle dans UN lieu, Réglages › Informations et documents demandés (C-060) — le catalogue y renvoie
+// (plus de dialogue « Exiger pour un poste », plus de bloc pédagogique). La règle « exigé pour toute l'entreprise »
+// (field_activations / document-activations, appliquée par le moteur des formulaires) reste une règle de définition ici.
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { useConfirm } from '@/composables/useConfirm'
@@ -126,38 +128,6 @@ const deleteDoc = async row => {
   await docAction(row, () => $api(`/company/document-types/custom/${row.code}`, { method: 'DELETE' }), t('catalogs.docs.deleted'))
 }
 
-// ── Exiger pour un poste (registre des exigences, même chemin que la fiche du poste) ──
-const positions = ref([])
-const requireDialog = ref(false)
-const requireTarget = ref(null)
-const requirePosition = ref(null)
-const requiring = ref(false)
-
-const openRequire = async row => {
-  requireTarget.value = row
-  requirePosition.value = null
-  if (!positions.value.length) {
-    const list = await $api('/workforce/job-roles').catch(() => [])
-    const arr = Array.isArray(list) ? list : Object.values(list || {}).filter(r => r && typeof r === 'object' && r.id)
-
-    positions.value = arr.map(p => ({ title: p.title, value: p.id }))
-  }
-  requireDialog.value = true
-}
-
-const confirmRequire = async () => {
-  requiring.value = true
-  try {
-    const kind = tab.value === 'fields' ? 'field' : 'document'
-
-    await $api('/workforce/requirements', { method: 'POST', body: { scope: `job_role:${requirePosition.value}`, items: [{ kind, code: requireTarget.value.code, state: 'required' }] } })
-    toast(t('catalogs.required'), 'success')
-    requireDialog.value = false
-    await load()
-  }
-  catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
-  finally { requiring.value = false }
-}
 
 // ── Création d'un champ ou d'un type de document propre à la société ──
 const createDialog = ref(false)
@@ -200,7 +170,6 @@ const typeItems = computed(() => (data.value?.field_types || []).map(v => ({ val
 // Obligation = where it comes from (Platform catalogue, module, JobDomain, the whole company, positions, historical
 // role overlay). « Required for the whole company » is a distinct company-wide rule (field_activations.required_override,
 // the same storage the form engine already enforces) — never confused with a position requirement.
-const authority = computed(() => data.value?.requirements_authority || 'role')
 
 const obligationChips = item => {
   const o = item.obligation || {}
@@ -291,41 +260,7 @@ const saveEdit = async () => {
       </VTab>
     </VTabs>
 
-    <!-- ADR-858 : one place per rule — how a field becomes required, from the widest to the narrowest -->
-    <VCard
-      v-if="tab === 'fields'"
-      variant="flat"
-      class="lz-inherit mb-4"
-      data-test="catalog-inheritance"
-    >
-      <div class="lz-inherit__title">
-        <VIcon
-          icon="tabler-hierarchy-3"
-          size="20"
-          class="me-2"
-        />{{ t('l5.catalog.inherit.title') }}
-      </div>
-      <ol class="lz-inherit__steps">
-        <li
-          v-for="k in ['platform', 'jobdomain', 'company', 'position']"
-          :key="k"
-        >
-          <span class="lz-inherit__n">{{ ['platform', 'jobdomain', 'company', 'position'].indexOf(k) + 1 }}</span>
-          <span>
-            <strong>{{ t(`l5.catalog.inherit.${k}`) }}</strong>
-            <span class="d-block text-caption text-medium-emphasis">{{ t(`l5.catalog.inherit.${k}Hint`) }}</span>
-          </span>
-        </li>
-      </ol>
-      <div class="text-caption text-medium-emphasis mt-2">
-        {{ t('catalogs.availabilityHint') }}
-        <template v-if="authority === 'role'">
-          {{ t('l5.catalog.inherit.rolesNote') }}
-        </template>
-      </div>
-    </VCard>
     <VAlert
-      v-else
       type="info"
       variant="tonal"
       density="compact"
@@ -592,7 +527,7 @@ const saveEdit = async () => {
                   prepend-icon="tabler-briefcase"
                   :title="t('catalogs.requireForPosition')"
                   :data-test="`catalog-require-${item.code}`"
-                  @click="openRequire(item)"
+                  :to="{ name: 'company-workforce-requirements' }"
                 />
               </VList>
             </VMenu>
@@ -647,44 +582,6 @@ const saveEdit = async () => {
             @click="saveEdit"
           >
             {{ t('common.save') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </VDialog>
-    <!-- Exiger pour un poste -->
-    <VDialog
-      v-model="requireDialog"
-      max-width="480"
-    >
-      <VCard :title="t('catalogs.requireForPosition')">
-        <VCardText>
-          <p class="text-body-2 mb-4">
-            {{ t('catalogs.requireHint', { name: requireTarget?.label }) }}
-          </p>
-          <AppSelect
-            v-model="requirePosition"
-            :items="positions"
-            :label="t('catalogs.position')"
-            :no-data-text="t('catalogs.noPosition')"
-            data-test="catalog-require-position"
-          />
-        </VCardText>
-        <VCardActions>
-          <VSpacer />
-          <VBtn
-            variant="text"
-            @click="requireDialog = false"
-          >
-            {{ t('common.cancel') }}
-          </VBtn>
-          <VBtn
-            color="primary"
-            :disabled="!requirePosition"
-            :loading="requiring"
-            data-test="catalog-require-confirm"
-            @click="confirmRequire"
-          >
-            {{ t('catalogs.requireConfirm') }}
           </VBtn>
         </VCardActions>
       </VCard>
@@ -777,11 +674,3 @@ const saveEdit = async () => {
   </div>
 </template>
 
-<style scoped>
-/* ADR-858 — inheritance of a field obligation, widest to narrowest */
-.lz-inherit { padding: 1rem 1.25rem; border: 1px solid rgba(var(--v-theme-primary), .2); background: rgba(var(--v-theme-primary), .04); border-radius: 14px; }
-.lz-inherit__title { display: flex; align-items: center; font-weight: 600; margin-block-end: .75rem; }
-.lz-inherit__steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; }
-.lz-inherit__steps li { display: flex; gap: .625rem; align-items: flex-start; font-size: .875rem; }
-.lz-inherit__n { flex: 0 0 auto; inline-size: 24px; block-size: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: #fff; background: rgb(var(--v-theme-primary)); }
-</style>
