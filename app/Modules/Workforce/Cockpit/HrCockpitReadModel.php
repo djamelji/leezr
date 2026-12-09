@@ -10,8 +10,6 @@ use App\Core\Workforce\LeaveRequest;
 use App\Core\Workforce\Shift;
 use App\Core\Workforce\TimeEntry;
 use App\Core\Workforce\TimeEntryPosition;
-use App\Modules\Integrations\Models\IntegrationSyncRun;
-use App\Modules\Integrations\Models\WebhookDelivery;
 use App\Modules\Workforce\Security\WorkforceAccess;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -20,8 +18,8 @@ use Illuminate\Http\Request;
  * ADR-874 — « Vue RH », the operational HR cockpit: what is happening NOW in the reader's perimeter, from real records
  * only (never an estimate or a decorative counter): present (working / on break), absent today (approved leave), late
  * (published shift started beyond the effective tolerance without a punch), anomalies (punch to correct — PunchAnomalies —, punch out of zone / without
- * position), today's planning (published shifts), documents to review, payslips published this month, integration
- * health. Perimeter = the domain « see all » authority, otherwise one's own team (same rule as every other screen).
+ * position), today's planning (published shifts), documents to review, payslips published this month (integration health
+ * left the HR cockpit, ADR-962.27 : integrations are not offered to companies, ADR-914 DP-16). Perimeter = the domain « see all » authority, otherwise one's own team (same rule as every other screen).
  */
 final class HrCockpitReadModel
 {
@@ -114,13 +112,6 @@ final class HrCockpitReadModel
         $amendmentsToSign = $scope(EmploymentContractAmendment::query()->where('company_id', $companyId)->where('status', EmploymentContractAmendment::STATUS_TO_SIGN))->count();
         $payslips = PublishedPayslip::query()->where('company_id', $companyId)->where('created_at', '>=', $now->copy()->startOfMonth())->whereNull('revoked_at')->count();
 
-        $integrations = null;
-        if ($request->user()->hasCompanyPermission($company, 'integrations.manage')) {
-            $integrations = [
-                'failed_runs_7d' => IntegrationSyncRun::query()->where('company_id', $companyId)->whereIn('status', ['failed', 'partial'])->where('created_at', '>=', $now->copy()->subDays(7))->count(),
-                'webhooks_failing' => WebhookDelivery::query()->where('company_id', $companyId)->whereIn('status', ['dead', 'blocked'])->count(),
-            ];
-        }
 
         // ADR-892 — what needs watching (dated, from real records, inside the same set) and pending signatures
         $deadlines = collect()
@@ -176,7 +167,6 @@ final class HrCockpitReadModel
             'documents_to_review' => $docs,
             'amendments_to_sign' => $amendmentsToSign,
             'payslips_this_month' => $payslips,
-            'integrations' => $integrations,
         ];
     }
 

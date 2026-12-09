@@ -115,4 +115,42 @@ class WfR3AbsenceFilesTest extends TestCase
         $own = collect($this->api()->getJson("/api/workforce/employees/{$e->id}/leave-balances?year=2026")->assertOk()->json());
         $this->assertNull($own->firstWhere('leave_type_id', $sick->id), 'never « −1 j disponibles » on the file');
     }
+
+    /** ADR-962.27 (C-059) — the absence files to decide reach the ONE queue « À traiter », same perimeter as their queue. */
+    public function test_absence_files_to_decide_reach_the_single_decision_queue_within_the_queue_perimeter(): void
+    {
+        $this->setUpAbsences();
+        $e = $this->presenceEmployee('Ana');
+        $this->presenceShift($e, '2026-12-08', '08:00', '16:00');
+        $sick = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'MAL', 'name' => 'Arrêt maladie', 'accrual_mode' => 'none', 'enabled' => true,
+            'category' => 'sickness', 'justification_policy' => 'required', 'justification_delay_hours' => 48]);
+        $id = $this->api()->postJson("/api/workforce/employees/{$e->id}/workday/absence", ['date' => '2026-12-08', 'leave_type_id' => $sick->id, 'reason' => 'Prévenu'])->assertCreated()->json('leave_request_id');
+
+        $types = fn ($r) => collect($r->json('items'))->pluck('type')->all();
+        $this->assertNotContains('absence_justification', $types($this->api()->getJson('/api/decisions')->assertOk()), 'only expected : nothing to decide yet');
+
+        \App\Core\Workforce\LeaveRequest::withoutGlobalScopes()->whereKey($id)->update(['status' => 'approved', 'justification_status' => 'submitted', 'authorization_status' => 'to_review']);
+        $res = $this->api()->getJson('/api/decisions')->assertOk();
+        $row = collect($res->json('items'))->firstWhere('type', 'absence_justification');
+        $this->assertSame(1, $row['weight']);
+        $this->assertSame('/company/workforce/leave/files?state=to_review', $row['link']);
+        $this->assertSame('/company/workforce/leave/files?state=undecided', collect($res->json('items'))->firstWhere('type', 'absence_authorization')['link']);
+        $this->assertNull($row['employee'], 'grouped : no name, no nature in the queue');
+
+        // a reader without the absence rights : nothing
+        $other = \App\Core\Models\User::factory()->create();
+        $role = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->co->id, 'key' => 'ro', 'name' => 'RO', 'is_system' => false, 'is_administrative' => true]);
+        $role->permissions()->sync(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view', 'workforce.timesheet_approve'])->pluck('id'));
+        $this->co->memberships()->create(['user_id' => $other->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        $this->assertEmpty(array_intersect(['absence_justification', 'absence_authorization'],
+            $types($this->actingAs($other)->withHeaders(['X-Company-Id' => $this->co->id])->getJson('/api/decisions')->assertOk())));
+
+        // a manager outside the person's team : nothing either (same perimeter as the absence files queue)
+        $manager = \App\Core\Models\User::factory()->create();
+        $mrole = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->co->id, 'key' => 'mgr2', 'name' => 'Mgr', 'is_system' => false, 'is_administrative' => true]);
+        $mrole->permissions()->sync(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view', 'workforce.leave_approve'])->pluck('id'));
+        $this->co->memberships()->create(['user_id' => $manager->id, 'role' => 'member', 'company_role_id' => $mrole->id]);
+        $this->presenceEmployee('Boss', null, true, $manager);
+        $this->assertNotContains('absence_justification', $types($this->actingAs($manager)->withHeaders(['X-Company-Id' => $this->co->id])->getJson('/api/decisions')->assertOk()));
+    }
 }

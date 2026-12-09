@@ -8,7 +8,9 @@ import { $api } from '@/utils/api'
 const { t, locale } = useI18n()
 const STATES = ['to_review', 'late', 'expected', 'refused', 'undecided']
 const COLORS = { to_review: 'primary', late: 'error', expected: 'warning', refused: 'error', undecided: 'secondary' }
-const state = ref(null)
+const route = useRoute()
+// ADR-962.27 : a row of « À traiter » opens the queue on its state (`?state=to_review|undecided`)
+const state = ref(STATES.includes(route.query.state) ? route.query.state : null)
 const data = ref(null)
 const loading = ref(false)
 const fileOpen = ref(false)

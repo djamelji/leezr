@@ -651,7 +651,9 @@ const leaveSections = computed(() => [
   ...(can('workforce.leave_approve') || can('workforce.leave_manage') ? [{ value: 'files', label: t('absenceQueue.tab'), icon: 'tabler-file-certificate' }] : []),
   { value: 'calendar', label: t('leaves.tabs.calendar'), icon: 'tabler-calendar' },
   { value: 'balances', label: t('leaves.tabs.balances'), icon: 'tabler-chart-bar' },
-  { value: 'config', label: t('leaves.tabs.config'), icon: 'tabler-settings' },
+  // ADR-962.27 (C-051) : absence types, acquisition and closing are CONFIGURED from Réglages › Organisation & RH ›
+  // Types d'absence (that entry opens this tab) — not offered among the daily tabs ; shown only when opened from there
+  ...(activeTab.value === 'config' ? [{ value: 'config', label: t('leaves.tabs.config'), icon: 'tabler-settings' }] : []),
 ])
 // ADR-861 (L7.8) — the actions a row offers on a phone (same rules as the desktop buttons : approve/reject need the right)
 const rowActions = item => [

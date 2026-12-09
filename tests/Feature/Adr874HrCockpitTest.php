@@ -77,7 +77,7 @@ class Adr874HrCockpitTest extends TestCase
         $team = $this->actingAs($managerUser)->withHeaders(['X-Company-Id' => $c->id])->getJson('/api/workforce/cockpit')->assertOk()->json();
         $this->assertSame('team', $team['scope']);
         $this->assertNotContains($zoe->id, array_column($team['late'], 'employee_id'), 'Zoe is outside the manager perimeter');
-        $this->assertNull($team['integrations'], 'integration health only for integrations.manage');
+        $this->assertArrayNotHasKey('integrations', $team, 'ADR-962.27 : integration health left the HR cockpit (integrations not offered to companies)');
         Carbon::setTestNow();
     }
 }

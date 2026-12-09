@@ -4,7 +4,7 @@
 // confirm). The list, the menu badge and the home block read the SAME store (GET /decisions) : one number everywhere.
 // ADR-912 (U1) — reachable by address only with a decision right (the same set as the menu entry) : someone who
 // decides nothing gets the 403 page, never an empty inbox ; the server still filters every row.
-definePage({ meta: { module: 'workforce', anyPermission: ['workforce.leave_approve', 'workforce.timesheet_approve', 'workforce.timesheet_approve_team', 'workforce.time_manage', 'workforce.expenses_approve', 'workforce.planning_publish', 'workforce.planning_publish_team', 'workforce.contracts', 'documents.manage', 'roles.manage'] } })
+definePage({ meta: { module: 'workforce', anyPermission: ['workforce.leave_approve', 'workforce.timesheet_approve', 'workforce.timesheet_approve_team', 'workforce.time_manage', 'workforce.expenses_approve', 'workforce.planning_publish', 'workforce.planning_publish_team', 'workforce.contracts', 'documents.manage', 'roles.manage', 'workforce.leave_manage', 'workforce.manage', 'workforce.payroll_validate'] } })
 
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppEmptyState from '@/components/app/AppEmptyState.vue'

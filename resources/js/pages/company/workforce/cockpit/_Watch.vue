@@ -1,6 +1,6 @@
 <script setup>
 // ADR-892 — « À surveiller » : what does not need a decision now but must not be missed — dated deadlines (contract end,
-// probation end, amendment taking effect), signatures waiting, documents to review, integration failures, and the AI
+// probation end, amendment taking effect), signatures waiting, documents to review, and the AI
 // assistant ONLY when a provider is really configured (no fictitious assistant). Every card leads to its own screen.
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import { useAppToast } from '@/composables/useAppToast'
@@ -25,7 +25,6 @@ const dayShort = d => (d ? new Date(d).toLocaleDateString(displayLocale(locale.v
 const daysFrom = d => Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 86400000))
 const KIND = { contract_end: { icon: 'tabler-file-x', tone: 'error' }, probation_end: { icon: 'tabler-user-search', tone: 'warning' }, amendment_effective: { icon: 'tabler-file-diff', tone: 'info' } }
 const deadlines = computed(() => (props.data.deadlines || []).slice(0, 6))
-const integrationIssues = computed(() => props.data.integrations ? (props.data.integrations.failed_runs_7d || 0) + (props.data.integrations.webhooks_failing || 0) : null)
 const aiReady = computed(() => props.assistant?.state === 'ready')
 
 const openPerson = id => router.push({ name: 'company-people-person-ref', params: { personRef: `employee-${id}`, tab: 'documents' } })
@@ -159,19 +158,6 @@ const askAssistant = async () => {
             >
               <VListItemTitle class="text-body-2">
                 {{ t('hrCockpitV2.watch.documents', { n: data.documents_to_review }) }}
-              </VListItemTitle>
-            </VListItem>
-            <VListItem
-              v-if="integrationIssues !== null"
-              prepend-icon="tabler-plug-connected"
-              :to="{ name: 'company-integrations' }"
-              data-test="cockpit-integrations"
-            >
-              <VListItemTitle
-                class="text-body-2"
-                :class="{ 'text-error': integrationIssues }"
-              >
-                {{ integrationIssues ? t('hrCockpitV2.watch.integrationIssues', { n: integrationIssues }) : t('hrCockpitV2.watch.integrationsOk') }}
               </VListItemTitle>
             </VListItem>
             <VListItem prepend-icon="tabler-file-invoice">

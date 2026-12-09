@@ -283,3 +283,19 @@ Le tableau compte uniquement le lot principal. Quatre pages ont aussi un lot sec
 ## 6. Contrôle final
 
 Identifiants listés : Platform **37** (P-001→P-037) + Company **66** (C-001→C-066) + Salarié **7** (E-001→E-007) + Public **20** (X-001→X-020) = **130 / 130**, chacun une fois ; 128 pages réelles (X-009, X-010 = renvois), 126 fichiers distincts (`home.vue`, `dashboard.vue` inventoriés deux fois). Aucun identifiant non classé.
+
+
+## Suivi H3 (mis à jour 2026-12-09)
+
+| Page | Statut | Preuve |
+|---|---|---|
+| C-018, C-024, C-046 | **Terminé** — fiche unique, vues historiques retirées, adresses conservées | ADR-962.14 → 962.26 |
+| E-001, E-006 | **Terminé** | ADR-962.8, 962.9, 962.11 |
+| C-064 | **Terminé** (conservé, RAS ; envoi depuis le téléphone côté liste) | ADR-962.9 |
+| C-059 | **Terminé** — file unique, dossiers d'absence inclus, accès alignés sur les fournisseurs | ADR-962.27 |
+| C-051 | **Terminé** — configuration hors des onglets quotidiens, ouverte depuis Réglages | ADR-962.27 |
+| C-038 | **Terminé** — un seul « Aujourd'hui », plus de santé des intégrations | ADR-962.10, 962.27 |
+| C-063 | **Terminé** — cible atteinte (Écarts du jour · Présences · Feuilles), vérifiée | ADR-962.10, 962.27 |
+| C-057, C-061, C-026 | À faire — H3.4 | — |
+| C-042, C-039 | À faire — H3.5 | — |
+| C-058, E-004 | À faire — H3.6 | — |

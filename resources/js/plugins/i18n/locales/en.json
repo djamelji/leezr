@@ -14804,7 +14804,9 @@
       "absence_policy": "Absence policies to confirm",
       "convention_change": "Agreement changes to decide",
       "convention_incompatible": "Settings to fix (agreement)",
-      "payroll_hours_to_decide": "Hours and premiums to decide (payroll)"
+      "payroll_hours_to_decide": "Hours and premiums to decide (payroll)",
+      "absence_justification": "Absence documents to review",
+      "absence_authorization": "Absence authorizations to decide"
     },
     "actions": {
       "approve": "Approve",
@@ -14851,7 +14853,9 @@
     "timesheetGap": "gap {gap}",
     "timesheetAnomalies": "{n} anomaly | {n} anomalies",
     "leaveNoneAcquired": "no acquired right recorded",
-    "absencePolicies": "Set up your absences: {count} proposed types to choose and confirm ({types}). Until a type is confirmed, no supporting document is required and no extension is possible."
+    "absencePolicies": "Set up your absences: {count} proposed types to choose and confirm ({types}). Until a type is confirmed, no supporting document is required and no extension is possible.",
+    "absenceJustification": "{count} absence document(s) sent for review",
+    "absenceAuthorization": "{count} absence(s) awaiting an authorization decision"
   },
   "swaps": {
     "title": "Give away or swap this shift",

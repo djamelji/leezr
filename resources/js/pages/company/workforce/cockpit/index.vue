@@ -4,7 +4,7 @@ import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAler
 // ADR-874 → ADR-892 (Lot 2) — « Vue RH » : the operational HR workspace, from real records only, in the reader's
 // perimeter. Header (date, freshness, team / site filters, primary actions) → one AppStatStrip that filters the day →
 // « Planning du jour » (one line per person) beside the « Centre de travail » (the requests inbox, decided in place) →
-// « À surveiller » (deadlines, paperwork, integrations, AI only when really configured).
+// « À surveiller » (deadlines, paperwork, AI only when really configured).
 // Data : useHrCockpit (live bus — polling today, Reverb later — plus one reload a minute while visible).
 definePage({ meta: { surface: 'hr', module: 'workforce', permission: 'workforce.view' } })
 

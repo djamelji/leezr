@@ -14825,7 +14825,9 @@
       "absence_policy": "Politiques d'absence à confirmer",
       "convention_change": "Changements de convention à décider",
       "convention_incompatible": "Réglages à corriger (convention)",
-      "payroll_hours_to_decide": "Heures et majorations à décider (paie)"
+      "payroll_hours_to_decide": "Heures et majorations à décider (paie)",
+      "absence_justification": "Justificatifs d'absence à examiner",
+      "absence_authorization": "Autorisations d'absence à décider"
     },
     "actions": {
       "approve": "Valider",
@@ -14872,7 +14874,9 @@
     "timesheetGap": "écart {gap}",
     "timesheetAnomalies": "{n} anomalie | {n} anomalies",
     "leaveNoneAcquired": "aucun droit acquis enregistré",
-    "absencePolicies": "Configurer vos absences : {count} types proposés à choisir et confirmer ({types}). Tant qu’un type n’est pas confirmé, aucun justificatif n’est exigé ni prolongation possible."
+    "absencePolicies": "Configurer vos absences : {count} types proposés à choisir et confirmer ({types}). Tant qu’un type n’est pas confirmé, aucun justificatif n’est exigé ni prolongation possible.",
+    "absenceJustification": "{count} justificatif(s) d'absence remis à examiner",
+    "absenceAuthorization": "{count} absence(s) dont l'autorisation est à décider"
   },
   "swaps": {
     "title": "Céder ou échanger ce créneau",
