@@ -34,7 +34,8 @@ test('C1 — période de préparation paie (DEV réel)', async ({ page }) => {
   await page.goto('/company/workforce/payroll', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(2500)
   await expect(page.getByText('Paie & déclarations').first()).toBeVisible()
-  await expect(page.getByText(/espace de préparation de la paie/i).first()).toBeVisible()
+  // ADR-962.33 : the warning is one line — indicative amounts, nothing transmitted
+  await expect(page.locator('[data-test="payroll-disclaimer"]').first()).toContainText(/indicatifs.*aucune déclaration/i)
   await shot(page, '01-landing-reframe')
 
   // 2. Création d'une période (draft, réversible) ---------------------------

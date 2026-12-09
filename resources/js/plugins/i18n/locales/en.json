@@ -9332,7 +9332,7 @@
       "view": "View details",
       "generateDrafts": "Generate draft payslips",
       "generateOfficial": "Generate official payslips",
-      "exportHint": "Marks the period as exported (internal snapshot) — no bank/accounting file is generated.",
+      "exportHint": "Marks the period as exported in Leezr — no bank or accounting file is generated.",
       "generateOfficialHint": "Official-format payslip — indicative amounts, to be validated by a chartered accountant; not certified regulatory payroll."
     },
     "workflow": {
@@ -9367,7 +9367,7 @@
         "acts_currency_mismatch": "Services in another currency (not included)",
         "piece_minimum_unverifiable": "Pay per act: applicable minimum not checked",
         "counting_unknown": "Days package without eligibility set by the country's regulation: line refused",
-        "overtime_unqualified": "Hours beyond an inherited threshold: to qualify",
+        "overtime_unqualified": "Hours beyond the daily threshold: to qualify",
         "zero_worked_days": "No worked day (counted in days)",
         "counting_changed": "Counting changed during the period",
         "presence_unjustified_absence": "Unjustified absence (no deduction computed)",
@@ -9481,7 +9481,8 @@
     },
     "disclaimer": {
       "title": "Payroll preparation workspace",
-      "body": "Amounts are indicative estimates (non-exhaustive scales) to be validated by a chartered accountant. Leezr files no declaration with any authority."
+      "body": "Amounts are indicative estimates (non-exhaustive scales) to be validated by a chartered accountant. Leezr files no declaration with any authority.",
+      "short": "Indicative amounts, to be validated by an accountant — Leezr transmits no declaration to the social bodies."
     },
     "prep": {
       "label": "Next action",
@@ -9506,7 +9507,7 @@
       "compHidden": "Amounts hidden — requires salary-read permission.",
       "estimateNote": "Indicative estimate — chartered-accountant validation required.",
       "sectionVariables": "Payroll variables",
-      "variablesAbsent": "No variables (bonuses, advances, garnishments): not modelled in the current engine.",
+      "variablesAbsent": "No variables (bonuses, advances, garnishments): Leezr does not handle them yet.",
       "sectionProvenance": "Data provenance",
       "sectionActions": "Actions",
       "actFixSource": "Fix at source (timesheet)",
@@ -14342,6 +14343,8 @@
       "requireAllHint": "Blocks saving a person's file while the field is empty",
       "requiredAll": "Entry is now required for everyone.",
       "requiredAllOff": "Entry of this field is no longer required for everyone.",
+      "confirmAllOn": "Make “{name}” required for the whole company? Every person will be asked for it, in every form where it appears (files, hires, requests). Information already provided does not change.",
+      "confirmAllOff": "Stop requiring “{name}” for the whole company? It stays asked wherever a position, a module or your trade requires it.",
       "hiddenFor": "Hidden for {n} role | Hidden for {n} roles",
       "src": {
         "platform": "Leezr (catalogue)",
@@ -16640,25 +16643,25 @@
   },
   "counting": {
     "title": "Time counting",
-    "subtitle": "Normal, overtime and complementary hours computed by the new engine from validated rules only (country regulation, applicable collective texts), with their origin. Compare with the old computation before any switch.",
+    "subtitle": "Normal, overtime and complementary hours of the period, computed from validated rules only (country regulation, applicable collective texts), with their origin. Simulate the period to compare with the current computation before changing method.",
     "mode": {
-      "legacy": "Inherited computation (daily threshold)",
-      "c4": "New counting (validated rules)"
+      "legacy": "Current computation (daily threshold)",
+      "c4": "Computation by validated rules"
     },
     "since": "since",
     "lastSimulation": "last simulation on {date}",
     "simulate": "Simulate on the period",
-    "switch": "Switch",
-    "switchHint": "The switch applies from a coming date, after a simulation less than 30 days old. Past and locked periods are never recomputed.",
+    "switch": "Change method",
+    "switchHint": "The change applies from a coming date, after a simulation less than 30 days old. Past and locked periods are never recomputed.",
     "engine": "Computation",
     "from": "From",
     "reason": "Reason",
-    "switched": "Switch recorded",
+    "switched": "Method change recorded",
     "summary": "{people} person(s) · {computed} computed · {unverifiable} not verifiable · {differences} difference(s)",
     "cols": {
       "name": "Employee",
-      "old": "Old (inherited threshold)",
-      "new": "New: overtime",
+      "old": "Current computation: overtime",
+      "new": "Validated rules: overtime",
       "complementary": "Complementary hours",
       "status": "Status"
     },

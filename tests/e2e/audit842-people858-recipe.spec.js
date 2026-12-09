@@ -189,10 +189,14 @@ test('7-8 Héritage expliqué et ancienne configuration (société fictive 101)'
   // the company-wide rule can be withdrawn and set back from the ONE place it lives now
   await page.locator('[data-test="catalog-actions-nationality"]').click()
   await page.locator('[data-test="catalog-require-all-nationality"]').click()
+  await page.locator('.v-overlay--active .v-btn').filter({ hasText: 'Confirmer' }).first().click() // ADR-962.32 : scope confirmed first
+  await page.locator('.v-overlay--active .v-btn').filter({ hasText: /^\s*Ok\s*$/i }).first().click().catch(() => {})
   await page.waitForLoadState('networkidle')
   await expect(page.locator('[data-test="catalog-obligation-nationality"]')).not.toContainText('Saisie obligatoire (tous)')
   await page.locator('[data-test="catalog-actions-nationality"]').click()
   await page.locator('[data-test="catalog-require-all-nationality"]').click()
+  await page.locator('.v-overlay--active .v-btn').filter({ hasText: 'Confirmer' }).first().click() // ADR-962.32 : scope confirmed first
+  await page.locator('.v-overlay--active .v-btn').filter({ hasText: /^\s*Ok\s*$/i }).first().click().catch(() => {})
   await page.waitForLoadState('networkidle')
   await expect(page.locator('[data-test="catalog-obligation-nationality"]')).toContainText('Saisie obligatoire (tous)')
 

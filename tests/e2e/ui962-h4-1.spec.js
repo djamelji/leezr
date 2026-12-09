@@ -80,6 +80,28 @@ for (const device of ['desktop', 'mobile']) {
     await expect(page.locator('[data-test="catalog-require-position"]')).toHaveCount(0)
   })
 
+  test(`C-008 : « exigé pour toute l'entreprise » states its scope and asks first ; cancelling changes nothing — ${device}`, async ({ page }) => {
+    test.setTimeout(150000)
+    if (device === 'mobile') await page.setViewportSize({ width: 390, height: 844 })
+    const before = tinker(`echo json_encode(\\Illuminate\\Support\\Facades\\DB::table('field_activations')->where('company_id',1)->orderBy('id')->pluck('required_override','id'));`)
+
+    await asUser(page, 'owner')
+    await page.goto('/company/catalogs/fields', { waitUntil: 'load' })
+    await expect(page.locator('[data-test="catalog-search"]')).toBeVisible({ timeout: 20000 })
+    await page.locator('[data-test="catalog-actions-phone"]').click()
+    await page.locator('[data-test="catalog-require-all-phone"]').click()
+
+    const dialog = page.locator('.v-dialog.v-overlay--active').last()
+
+    await expect(dialog).toContainText("toute l'entreprise")
+    await expect(dialog).toContainText('Les informations déjà fournies ne changent pas')
+    if (device === 'desktop') await shot(page, '6-catalog-confirm-scope')
+    await dialog.locator('.v-btn').filter({ hasText: 'Annuler' }).click()
+    await page.locator('.v-overlay--active .v-btn').filter({ hasText: /^\s*Ok\s*$/i }).first().click().catch(() => {})
+    await page.waitForTimeout(800)
+    expect(tinker(`echo json_encode(\\Illuminate\\Support\\Facades\\DB::table('field_activations')->where('company_id',1)->orderBy('id')->pluck('required_override','id'));`)).toBe(before)
+  })
+
   test(`C-016 : Documents « Outils » holds daily tools only ; models and reminders return to Réglages — ${device}`, async ({ page }) => {
     test.setTimeout(150000)
     if (device === 'mobile') await page.setViewportSize({ width: 390, height: 844 })
@@ -92,6 +114,24 @@ for (const device of ['desktop', 'mobile']) {
     await expect(page.locator('[data-test^="documents-configure-"]')).toHaveCount(0)
     if (device === 'desktop') await shot(page, '4-documents-tools')
     await page.keyboard.press('Escape')
+
+    // reviewer's reserve : campaigns, payslips and compliance stay easy to reach and usable on a phone (in the screen)
+    for (const tool of ['campaigns', 'payslips', 'compliance']) {
+      await page.goto('/company/documents/todo', { waitUntil: 'load' })
+      const tools = page.locator('[data-test="documents-tools"]')
+
+      await expect(tools).toBeVisible({ timeout: 20000 })
+      const box = await tools.boundingBox()
+
+      expect(box.x >= 0 && box.x + box.width <= (device === 'mobile' ? 390 : 1440)).toBe(true)
+      await tools.click()
+      await page.locator(`[data-test="documents-tool-${tool}"]`).click()
+      await page.waitForURL(new RegExp(`/company/documents/${tool}`))
+      await expect(page.locator('[data-test="documents-tool-back"]')).toBeVisible({ timeout: 20000 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${tool} without sideways scroll`).toBe(true)
+      await page.waitForTimeout(700) // the menu's closing transition
+      if (device === 'mobile') await shot(page, `7-mobile-${tool}`)
+    }
 
     for (const tab of ['settings', 'templates']) {
       await page.goto(`/company/documents/${tab}?from=settings`, { waitUntil: 'load' })

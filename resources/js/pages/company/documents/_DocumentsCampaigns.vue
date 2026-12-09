@@ -111,9 +111,14 @@ watch(drawer, open => { if (!open) campaignOpenRequested = 0 })
 
 <template>
   <VCard>
-    <VCardItem>
-      <VCardTitle>{{ t('documents.campaign.title') }}</VCardTitle>
-      <VCardSubtitle>{{ t('documents.campaign.subtitle') }}</VCardSubtitle>
+    <VCardItem class="lz-card-head">
+      <!-- ADR-962.32 : title and hint wrap on a phone (they were cut) -->
+      <VCardTitle class="text-wrap">
+        {{ t('documents.campaign.title') }}
+      </VCardTitle>
+      <VCardSubtitle class="text-wrap">
+        {{ t('documents.campaign.subtitle') }}
+      </VCardSubtitle>
       <template #append>
         <VBtn
           color="primary"
@@ -290,8 +295,10 @@ watch(drawer, open => { if (!open) campaignOpenRequested = 0 })
     >
       <VCard v-if="tracking">
         <VCardItem>
-          <VCardTitle>{{ tracking.campaign.name }}</VCardTitle>
-          <VCardSubtitle>{{ tracking.campaign.document_label }} · {{ tracking.campaign.recipients_total }} {{ t('documents.campaign.recipients') }}</VCardSubtitle>
+          <VCardTitle class="text-wrap">
+            {{ tracking.campaign.name }}
+          </VCardTitle>
+          <VCardSubtitle class="text-wrap">{{ tracking.campaign.document_label }} · {{ tracking.campaign.recipients_total }} {{ t('documents.campaign.recipients') }}</VCardSubtitle>
         </VCardItem>
         <VCardText>
           <VProgressLinear
@@ -361,3 +368,11 @@ watch(drawer, open => { if (!open) campaignOpenRequested = 0 })
     </VDialog>
   </VCard>
 </template>
+
+<style scoped>
+/* ADR-962.32 — on a phone the header action goes under the title (the title column was squeezed to a few letters) */
+@media (max-width: 599px) {
+  .lz-card-head { grid-template-areas: "content" "append"; grid-template-columns: 1fr; row-gap: .75rem; }
+  .lz-card-head :deep(.v-card-item__append) { padding-inline-start: 0; justify-self: start; }
+}
+</style>

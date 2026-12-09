@@ -242,7 +242,7 @@ const goToRun = id => {
     </AppPageHeader>
 
     <!-- Honest capability disclaimer (preparation, not certified payroll / no filing) -->
-    <PayrollDisclaimer />
+    <PayrollDisclaimer dense />
 
     <!-- Period-centric cycle: Périodes (préparation) + Déclarations (DSN) -->
     <VTabs

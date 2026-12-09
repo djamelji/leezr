@@ -107,8 +107,18 @@ const docAction = async (row, fn, ok) => {
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
   finally { savingRule.value = null }
 }
-const toggleDocRequired = row => docAction(row, () => activation(row, { enabled: true, required_override: !row.required_for_everyone }),
-  row.required_for_everyone ? t('l5.catalog.requiredAllOff') : t('l5.catalog.requiredAll'))
+// ADR-962.32 (reviewer's reserve) — a company-wide rule changes every form that asks this item : its scope is stated and
+// confirmed first (a mis-click must never change what everyone is asked)
+const confirmScope = async (name, on) => confirm({
+  question: t(on ? 'l5.catalog.confirmAllOn' : 'l5.catalog.confirmAllOff', { name }),
+  confirmTitle: t('common.actionConfirmed'), confirmMsg: t(on ? 'l5.catalog.requiredAll' : 'l5.catalog.requiredAllOff'),
+  cancelTitle: t('common.actionCancelled'), cancelMsg: t('common.operationCancelled'),
+})
+const toggleDocRequired = async row => {
+  if (!(await confirmScope(row.label, !row.required_for_everyone))) return
+  await docAction(row, () => activation(row, { enabled: true, required_override: !row.required_for_everyone }),
+    row.required_for_everyone ? t('l5.catalog.requiredAllOff') : t('l5.catalog.requiredAll'))
+}
 const sameScopeActive = row => rows.value.filter(r => r.scope === row.scope && r.status === 'active')
 const move = (row, dir) => docAction(row, async () => {
   const list = sameScopeActive(row)
@@ -188,9 +198,10 @@ const obligationChips = item => {
 const savingRule = ref(null)
 
 const toggleCompanyRequired = async item => {
+  const required = !item.obligation?.company
+  if (!(await confirmScope(item.label, required))) return
   savingRule.value = item.code
 
-  const required = !item.obligation?.company
   try {
     await $api('/company/field-activations', { method: 'POST', body: { field_definition_id: item.id, enabled: true, required_override: required } })
     toast(required ? t('l5.catalog.requiredAll') : t('l5.catalog.requiredAllOff'), 'success')

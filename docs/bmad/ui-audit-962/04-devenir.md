@@ -322,4 +322,7 @@ Correspondance des 11 pages H4 (C-008, C-016, C-031, C-032, C-033, C-044, C-045,
 | C-008 | Simplifié | catalogue sans bloc pédagogique ; « Exiger pour un poste… » mène à C-060 ; « exigé pour toute l'entreprise » conservé (règle de définition) | 962.32 | `ui962-h4-1` |
 | C-016 | Simplifié | « Outils » = outils quotidiens ; modèles et relances ouverts depuis Réglages (retour Réglages) ; assistants de modules retirés | 962.32 | `ui962-h4-1` |
 | C-031, C-032 | Conservé | vérifiés à la cible (mobile : H6) | — | — |
+| C-055, C-056 | Simplifié (partiel) | paie en mots simples, avertissement sur une ligne (suite H4.3 : DSN à une adresse, changement de méthode hors période) | 962.33 | `payroll-c1-prep`, `payroll-c3-dev` |
+
+Réserves H4.1 (relecteur) : confirmation de portée pour « exigé pour toute l'entreprise » — faite (962.33) ; outils Documents utilisables sur téléphone — fait (962.33) ; `audit842-people858` et `audit842-files859` à rejouer avec leurs fixtures avant la clôture H4.
 

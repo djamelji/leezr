@@ -9336,7 +9336,7 @@
       "view": "Voir le détail",
       "generateDrafts": "Générer les brouillons de bulletins",
       "generateOfficial": "Générer les bulletins officiels",
-      "exportHint": "Marque la période comme exportée (snapshot interne) — aucun fichier bancaire/comptable n'est généré.",
+      "exportHint": "Marque la période comme exportée dans Leezr — aucun fichier bancaire ou comptable n'est généré.",
       "generateOfficialHint": "Bulletin au format officiel — montants indicatifs, à valider par un expert-comptable ; pas une paie réglementaire certifiée."
     },
     "workflow": {
@@ -9371,7 +9371,7 @@
         "acts_currency_mismatch": "Prestations dans une autre devise (non intégrées)",
         "piece_minimum_unverifiable": "Rémunération à l'acte : minimum applicable non vérifié",
         "counting_unknown": "Forfait jours sans éligibilité prévue par la réglementation du pays : ligne refusée",
-        "overtime_unqualified": "Heures au-delà d'un seuil hérité : à qualifier",
+        "overtime_unqualified": "Heures au-delà du seuil quotidien : à qualifier",
         "zero_worked_days": "Aucune journée travaillée (décompte en jours)",
         "counting_changed": "Décompte changé pendant la période",
         "presence_unjustified_absence": "Absence non justifiée (aucune retenue calculée)",
@@ -9485,7 +9485,8 @@
     },
     "disclaimer": {
       "title": "Espace de préparation de la paie",
-      "body": "Les montants sont des estimations indicatives (barèmes non exhaustifs), à faire valider par un expert-comptable. Leezr ne transmet aucune déclaration aux organismes sociaux."
+      "body": "Les montants sont des estimations indicatives (barèmes non exhaustifs), à faire valider par un expert-comptable. Leezr ne transmet aucune déclaration aux organismes sociaux.",
+      "short": "Montants indicatifs, à faire valider par un expert-comptable — Leezr ne transmet aucune déclaration aux organismes sociaux."
     },
     "prep": {
       "label": "Prochaine action",
@@ -9510,7 +9511,7 @@
       "compHidden": "Montants masqués — nécessite la permission de lecture des salaires.",
       "estimateNote": "Estimation indicative — validation expert-comptable requise.",
       "sectionVariables": "Variables de paie",
-      "variablesAbsent": "Aucune variable (primes, acomptes, saisies) : non modélisées dans le moteur actuel.",
+      "variablesAbsent": "Aucune variable (primes, acomptes, saisies) : Leezr ne les gère pas encore.",
       "sectionProvenance": "Provenance des éléments",
       "sectionActions": "Actions",
       "actFixSource": "Traiter à la source (feuille de temps)",
@@ -14371,6 +14372,8 @@
       "requireAllHint": "Bloque l'enregistrement d'une fiche tant que le champ est vide",
       "requiredAll": "Saisie désormais obligatoire pour tout le monde.",
       "requiredAllOff": "La saisie de ce champ n'est plus obligatoire pour tout le monde.",
+      "confirmAllOn": "Rendre « {name} » obligatoire pour toute l'entreprise ? Il sera demandé à chaque personne, dans tous les formulaires où il apparaît (fiches, embauches, demandes). Les informations déjà fournies ne changent pas.",
+      "confirmAllOff": "Ne plus exiger « {name} » pour toute l'entreprise ? Il restera demandé là où un poste, un module ou votre métier l'exige.",
       "hiddenFor": "Masqué pour {n} rôle | Masqué pour {n} rôles",
       "src": {
         "platform": "Leezr (catalogue)",
@@ -16669,25 +16672,25 @@
   },
   "counting": {
     "title": "Décompte du temps",
-    "subtitle": "Heures normales, supplémentaires et complémentaires calculées par le nouveau moteur à partir des seules règles validées (réglementation du pays, textes conventionnels applicables), avec leur origine. Comparez avec l'ancien calcul avant toute bascule.",
+    "subtitle": "Heures normales, supplémentaires et complémentaires de la période, calculées uniquement à partir des règles validées (réglementation du pays, textes conventionnels applicables), avec leur origine. Simulez la période pour comparer avec le calcul actuel avant de changer de méthode.",
     "mode": {
-      "legacy": "Calcul hérité (seuil quotidien)",
-      "c4": "Nouveau décompte (règles validées)"
+      "legacy": "Calcul actuel (seuil quotidien)",
+      "c4": "Calcul par règles validées"
     },
     "since": "depuis le",
     "lastSimulation": "dernière simulation le {date}",
     "simulate": "Simuler sur la période",
-    "switch": "Basculer",
-    "switchHint": "La bascule s'applique à partir d'une date à venir, après une simulation de moins de 30 jours. Les périodes passées et verrouillées ne sont jamais recalculées.",
+    "switch": "Changer de méthode",
+    "switchHint": "Le changement s'applique à partir d'une date à venir, après une simulation de moins de 30 jours. Les périodes passées et verrouillées ne sont jamais recalculées.",
     "engine": "Calcul",
     "from": "À partir du",
     "reason": "Motif",
-    "switched": "Bascule enregistrée",
+    "switched": "Changement de méthode enregistré",
     "summary": "{people} personne(s) · {computed} calculée(s) · {unverifiable} non vérifiable(s) · {differences} écart(s)",
     "cols": {
       "name": "Collaborateur",
-      "old": "Ancien (seuil hérité)",
-      "new": "Nouveau : heures sup.",
+      "old": "Calcul actuel : heures sup.",
+      "new": "Règles validées : heures sup.",
       "complementary": "Heures complémentaires",
       "status": "Statut"
     },

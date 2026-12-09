@@ -357,7 +357,7 @@ onBeforeUnmount(() => store.clearCurrentRun())
     </AppPageHeader>
 
     <!-- Honest capability disclaimer -->
-    <PayrollDisclaimer />
+    <PayrollDisclaimer dense />
     <!-- ADR-912 (U5, UX-21) — figures older than a change of their sources : recompute before validating -->
     <VAlert
       v-if="store.currentRunSummary?.staleness?.stale"

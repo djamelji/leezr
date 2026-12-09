@@ -16,16 +16,24 @@ defineProps({
   <VAlert
     type="info"
     variant="tonal"
-    density="comfortable"
+    :density="dense ? 'compact' : 'comfortable'"
     class="mb-6"
     border="start"
   >
     <template #prepend>
       <VIcon icon="tabler-info-circle" />
     </template>
-    <div class="text-body-2">
-      <strong>{{ $t('payroll.disclaimer.title') }}</strong>
-      <span v-if="!dense"> — {{ $t('payroll.disclaimer.body') }}</span>
+    <!-- ADR-962.33 (C-055, C-056) — one line : the two facts that matter (indicative amounts, nothing transmitted) -->
+    <div
+      class="text-body-2"
+      data-test="payroll-disclaimer"
+    >
+      <template v-if="dense">
+        {{ $t('payroll.disclaimer.short') }}
+      </template>
+      <template v-else>
+        <strong>{{ $t('payroll.disclaimer.title') }}</strong> — {{ $t('payroll.disclaimer.body') }}
+      </template>
     </div>
   </VAlert>
 </template>
