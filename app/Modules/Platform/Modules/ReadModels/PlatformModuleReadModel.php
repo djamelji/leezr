@@ -66,6 +66,8 @@ class PlatformModuleReadModel
                 $arr['requires'] = $manifest?->requires ?? [];
                 $arr['requires_all'] = \App\Core\Modules\ModuleDependencyResolver::requiresOf($module->key); // ADR-821
                 $arr['commercial_status'] = \App\Core\Modules\ModuleCommercialPolicy::statusFor($module->key);
+                // ADR-962.43 (H5.2c-2) — the offer per plan comes from the resolver (no front-end « included » any more)
+                $arr['offer'] = collect(\App\Core\Plans\PlanRegistry::keys())->mapWithKeys(fn ($p) => [$p => \App\Core\Modules\ModuleDependencyResolver::commercialStatus($module->key, $p)])->all();
 
                 $arr['icon_type'] = $module->icon_type ?? $manifest?->iconType ?? 'tabler';
                 $arr['icon_name'] = $module->icon_name ?? $manifest?->iconRef ?? 'tabler-puzzle';

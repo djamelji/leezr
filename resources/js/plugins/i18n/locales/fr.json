@@ -3609,7 +3609,7 @@
     "module": "Module",
     "minPlan": "Abonnement min.",
     "jobdomains": "Domaines d'activité",
-    "global": "Global",
+    "global": "Disponible dans Leezr",
     "globalStatus": "Statut global",
     "core": "Essentiel",
     "addon": "Extension",
@@ -3749,7 +3749,12 @@
     "syncSuccess": "Registre des modules synchronisé avec succès.",
     "syncFailed": "Échec de la synchronisation du registre.",
     "paymentModules": "Modules de paiement",
-    "paymentRules": "Règles de routage"
+    "paymentRules": "Règles de routage",
+    "typeAlways": "Toujours inclus",
+    "typeModule": "Module à activer",
+    "technicalKey": "Clé technique (diagnostic)",
+    "advancedHint": "Le prix se règle dans « Commercialisation » ; le mode expert en montre seulement la forme technique brute. Le schéma de réglages n'a pas de formulaire : il ne se modifie qu'ici, en mode expert, à réserver au diagnostic.",
+    "pricingModelNotBilled": "Ce modèle de prix est affiché aux entreprises mais n'est pas facturé aujourd'hui : la facturation ne calcule que le prix fixe et le prix par offre. Voir la note de décision commerciale."
   },
   "billingSettings": {
     "title": "Paramètres de facturation",
@@ -13218,8 +13223,8 @@
   },
   "platformModulesCatalog": {
     "kind": {
-      "extensions": "Extensions",
-      "core": "Essentiels",
+      "extensions": "Modules à activer",
+      "core": "Toujours inclus",
       "all": "Tous"
     },
     "commercialFilter": "Commercialisation",
@@ -18642,7 +18647,7 @@
       "never_decided": "Inclus, jamais mis en service",
       "requested_not_effective": "Demandé, pas effectif",
       "not_sellable": "En préparation : non vendable",
-      "unverified_right": "Droit sans base commerciale"
+      "unverified_right": "À vérifier : aucune souscription trouvée"
     },
     "inService": "En service",
     "notInService": "Pas en service"

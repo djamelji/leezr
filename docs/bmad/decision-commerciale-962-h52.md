@@ -28,7 +28,17 @@
 - La facturation ne sait calculer que les prix **fixes** (`flat`, `plan_flat`). `ModuleQuoteCalculator::computeAmount` renvoie 0 pour les autres modèles (commentaire « future: per_seat, usage, tiered »). `AddonBillingListener` ne facture donc rien dès que le montant vaut 0.
 - Modules concernés sur le clone : `workforce`, `workforce_payroll`, `workforce_contract`, `logistics_fleet` (ce dernier est en préparation, donc jamais vendu).
 - **Conséquence** : l'entreprise voit un prix par salarié (« N salariés inclus, puis X € par salarié »), mais aucune souscription ni facture n'est créée à l'activation. Ces modules sont donc **gratuits en pratique**.
-- Décision à prendre : (a) implémenter la facturation par salarié (nouveau chantier : comptage, proratisation, factures) ; (b) passer ces modules en prix fixe ; (c) les présenter comme inclus dans l'offre. Platform l'affiche déjà tel quel : « tarif par salarié affiché, jamais facturé aujourd'hui ».
+- **Investigation (code, lecture seule) — priorité P1** (le hotfix sécurité reste P0) :
+  - **Configuration PROD** : `ModuleProductConfigSeeder` (exécuté en PROD) déclare `workforce` (5 / 15 / 50 salariés inclus selon l'offre, puis 3 / 2 / 1 € par salarié) et `workforce_payroll` (5 / 15 / 50 inclus, puis 5 / 3 / 2 €) comme **listés et vendables**, au prix par salarié. `logistics_fleet` aussi, mais il est en préparation, donc jamais vendu. Ce prix est en place depuis au moins le 15/05/2026 (`047c5aa8`).
+  - **Ce qui est affiché** : la page Fonctionnalités de l'entreprise (« N salariés inclus, puis X € par salarié ») et la page publique des options (`PublicAddonController::seatPricing`).
+  - **Ce qui est généré** : rien. `ModuleQuoteCalculator::computeAmount` renvoie 0 pour `per_seat` ; `AddonBillingListener` s'arrête dès que le montant vaut 0 ; `PricingEngine` (changement d'offre, renouvellement) utilise le même calcul. **Aucun autre mécanisme ne prend le relais** : rien ne compte les sièges dans `BillingRun` ni dans la couverture de facturation.
+  - **Montant contractuellement attendu** : il dépend de l'effectif de chaque entreprise au-delà du quota inclus ; il ne peut s'établir qu'avec les données PROD et les conditions contractuelles. Ce n'est **pas une créance certaine**.
+  - **Vérification PROD en lecture seule, à lancer par vous ou avec votre autorisation** — entreprises où ces modules sont en service, avec leur offre et leur effectif :
+    ```
+    php artisan tinker --execute='foreach (["workforce","workforce_payroll"] as $k) foreach (\App\Core\Modules\CompanyModule::withoutGlobalScopes()->where("module_key",$k)->where("is_enabled_for_company",true)->get() as $cm) { $c=\App\Core\Models\Company::find($cm->company_id); echo $k," #",$c->id," plan=",$c->plan_key," members=",$c->memberships()->count()," since=",$cm->created_at,"\n"; }'
+    ```
+  - **Interdits sans votre arbitrage** : facturation rétroactive, prélèvement de régularisation, modification silencieuse des prix, changement d'abonnement. Si des offres PROD se vendent avec ce prix non fonctionnel, la suspension temporaire des nouvelles souscriptions vous est soumise.
+- Décision à prendre (recommandation ChatGPT : a, si la facturation par salarié fait bien partie de l'offre voulue) : (a) implémenter la facturation par salarié (nouveau chantier : comptage, proratisation, factures) ; (b) passer ces modules en prix fixe ; (c) les présenter comme inclus dans l'offre. Platform l'affiche déjà tel quel : « tarif par salarié affiché, jamais facturé aujourd'hui ».
 
 ## Le « droit historique » d'ADR-821
 - Règle actuelle : un module de démarrage payant n'est pas offert, **sauf** si l'entreprise l'a déjà en service ; or la mise en service crée la ligne qui fonde ce droit → il s'auto-entretient.

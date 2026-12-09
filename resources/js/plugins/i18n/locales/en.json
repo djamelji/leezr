@@ -3609,7 +3609,7 @@
     "module": "Module",
     "minPlan": "Min Plan",
     "jobdomains": "Jobdomains",
-    "global": "Global",
+    "global": "Available in Leezr",
     "globalStatus": "Global Status",
     "core": "Core",
     "addon": "Addon",
@@ -3749,7 +3749,12 @@
     "syncSuccess": "Module registry synchronized successfully.",
     "syncFailed": "Failed to sync module registry.",
     "paymentModules": "Payment Modules",
-    "paymentRules": "Payment Rules"
+    "paymentRules": "Payment Rules",
+    "typeAlways": "Always included",
+    "typeModule": "Module to activate",
+    "technicalKey": "Technical key (diagnosis)",
+    "advancedHint": "The price is set in « Commercialisation »; expert mode only shows its raw technical form. The settings schema has no form: it is edited only here, in expert mode, for diagnosis.",
+    "pricingModelNotBilled": "This pricing model is shown to companies but not billed today: billing only computes fixed and per-plan prices. See the commercial decision note."
   },
   "billingSettings": {
     "title": "Billing Settings",
@@ -13214,8 +13219,8 @@
   },
   "platformModulesCatalog": {
     "kind": {
-      "extensions": "Extensions",
-      "core": "Core",
+      "extensions": "Modules to activate",
+      "core": "Always included",
       "all": "All"
     },
     "commercialFilter": "Commercial status",
@@ -18613,7 +18618,7 @@
       "never_decided": "Included, never put in service",
       "requested_not_effective": "Requested, not effective",
       "not_sellable": "In preparation: not sellable",
-      "unverified_right": "Right with no commercial basis"
+      "unverified_right": "To check: no subscription found"
     },
     "inService": "In service",
     "notInService": "Not in service"

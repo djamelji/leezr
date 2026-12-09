@@ -33079,3 +33079,26 @@ The investigation into company #1 showed:
 - `Adr962H52CompanyModuleExplanationTest`: 7 tests (+ rights without a commercial record told apart; the resolver puts a module not on sale in no plan, never a coverage violation, never offered at creation, modules on sale unchanged).
 - `ui962-h5-2`: 7/7 (+ plan page « Pas en vente », company #1).
 - `OrganizationPresetTest::test_set_profile_validates_against_jobdomain` fails when run alone, with or without this change, and passes in the full suite: an existing isolation issue, noted.
+
+### ADR-962.43 — Lot H5.2c-2 : module wording an administrator understands ; the catalogue reads the offer from the server ; unbilled pricing models said where they are configured (2026-12-09)
+
+**Context.** The Platform catalogue and module page still had four problems:
+- the « Core / Addon » vocabulary, shown in French as « Essentiels / Extensions »;
+- the technical key under every module name;
+- a « Global » switch with no explanation;
+- an « Offre » column computed in the front end from `addon_pricing` and `min_plan`. This was the 4th place that computed « included » (H5.2 mapping), and it called the modules in preparation « Option payante ».
+
+The JSON in « Avancé » is already behind an expert switch, off by default. The price has a structured editor. The settings schema has no form, and no module uses it today.
+
+**Decision.**
+- **Wording.** « Toujours inclus » / « Module à activer » replace Core / Addon (header, filters, catalogue tabs). « Global » becomes « Disponible dans Leezr ».
+- **Technical key.** Removed from the catalogue list. On the module page it stays discreet (caption, « Clé technique (diagnostic) »).
+- **« Offre » column.** Now comes from the server resolver (`offer` per plan in the catalogue read model): one chip when every plan says the same, otherwise one per plan. A module in preparation shows « Pas en vente ». The dead `companyHeaders` code is removed.
+- **« Avancé ».** A hint states that the price is set in « Commercialisation », and that the settings schema has no form and is edited only there, in expert mode, for diagnosis.
+- **Price editor.** Choosing a model billing does not compute (per employee, usage, tiered) shows a warning: « affiché aux entreprises mais pas facturé aujourd'hui ». It refers to the commercial note (P1, owner's decision).
+
+No price, right or commercial policy is changed.
+
+**Tests.** `ui962-h5-2` 8/8 (+ wording, discreet key, expert mode explained, catalogue offer « Pas en vente », not-billed warning on a per-employee price and absent on a fixed price). Screenshot `h52-6-catalog-desktop`.
+
+**Remaining for P-027.** Split the module page (1,700 lines, no sub-component) into section components. This is a pure refactor, planned in H5.3 with the other monoliths (P-011, P-023).

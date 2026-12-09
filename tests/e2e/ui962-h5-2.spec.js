@@ -113,3 +113,31 @@ test('company #1 : demo rights without subscription are told apart', async ({ pa
   await shot(page, 'h52-5-company1-desktop')
 })
 
+test('H5.2c-2 : understandable vocabulary, technical key kept discreet, expert mode explained', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page)
+  await page.goto('/platform/modules/workforce_leave/general', { waitUntil: 'load' })
+  const header = page.locator('[data-test="pm-header"]')
+  await expect(header).toContainText('Module à activer', { timeout: 20000 })
+  await expect(header).not.toContainText(/Addon|Extension/)
+  await expect(header).toContainText('Disponible dans Leezr')
+  await page.goto('/platform/modules/workforce_leave/advanced', { waitUntil: 'load' })
+  await expect(page.locator('[data-test="pm-advanced-hint"]')).toContainText('Commercialisation', { timeout: 20000 })
+  await expect(page.locator('textarea')).toHaveCount(0) // raw JSON only behind the expert switch
+  // a per-employee price is said to be not billed today, right in the price editor
+  await page.goto('/platform/modules/workforce_payroll/commercial', { waitUntil: 'load' })
+  await expect(page.locator('[data-test="pm-pricing-not-billed"]')).toBeVisible({ timeout: 20000 })
+  await page.goto('/platform/modules/workforce_leave/commercial', { waitUntil: 'load' })
+  await expect(page.locator('[data-test="pm-sale-state"]')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('[data-test="pm-pricing-not-billed"]')).toHaveCount(0)
+  await page.goto('/platform/catalog/modules', { waitUntil: 'load' })
+  await expect(page.getByText('Absences et congés').first()).toBeVisible({ timeout: 20000 })
+  await expect(page.getByText('workforce_leave', { exact: true })).toHaveCount(0) // no technical key in the list
+  // the offer column reads the server resolver : a module in preparation is never « Option payante »
+  const fleet = page.locator('tr').filter({ hasText: 'Gestion de flotte' })
+  await expect(fleet.locator('[data-test="pm-offer-cell"]')).toContainText('Pas en vente')
+  await expect(page.locator('[data-test="pm-kind-filter"]')).toContainText('Modules à activer')
+  await page.waitForLoadState('networkidle')
+  await shot(page, 'h52-6-catalog-desktop')
+})
+

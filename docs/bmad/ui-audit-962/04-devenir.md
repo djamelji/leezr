@@ -335,3 +335,50 @@ Réserves H4.1 (relecteur) : confirmation de portée pour « exigé pour toute l
 
 
 **H4 : 11/11 pages traitées sur DEV** (C-008, C-016, C-031, C-032, C-033, C-044, C-045, C-054, C-055, C-056, C-060). Critère de clôture restant : rejouer `audit842-people858`, `audit842-files859`, `ui962-h0`, `audit842-m6` avec leurs fixtures / comptes. Hors lot, documentés pour arbitrage ultérieur du propriétaire (ADR-962.34) : état « livraison échouée », historique des expéditions (droits).
+
+## Suivi H5 — en cours (2026-12-09)
+
+### H5.1 — accès, entreprises, journal unique (ADR-962.36 → 962.39)
+
+| Page | Nature | Ce qui a changé | ADR | Recette |
+|---|---|---|---|---|
+| P-003 | Recomposé | journal d'audit unique (périmètres Équipe Leezr / Entreprises, filtre `?company=`) | 962.36 | `ui962-h5-1` |
+| P-010 | Simplifié | onglet journal retiré ; taille, page et tri honorés ; filtre santé avant pagination ; pieds de liste traduits | 962.36 → 962.38 | `ui962-h5-1`, `Adr962H51CompaniesListTest` |
+| P-011 | Recomposé (synthèse) | « À surveiller » + abonnement (lecture, même droit que la facturation) ; lien vers le journal filtré | 962.36, 962.38 | `ui962-h5-1` |
+| P-012 | Conservé | libellé « Création par l'équipe Leezr uniquement » | 962.39 | `ui962-h5-1-users` |
+| P-036 | Déplacé | fiche membre ouverte aux profils limités ; rôles en lecture sans `manage_roles` ; **correctif d'escalade de privilèges** (dossier `hotfix-962-39-platform-roles.md`, PROD = décision du propriétaire) | 962.39 | `ui962-h5-1-users`, `Adr962H51PlatformRoleEscalationTest`, `tests/concurrency/last-super-admin-race.sh` |
+| Menu | Recomposé | Accès sous Système | 962.36 | `ui962-h5-1` |
+
+### H5.2 — catalogue, modules, offres (ADR-962.40 → 962.43)
+
+| Page | Nature | Ce qui a changé | ADR | Recette |
+|---|---|---|---|---|
+| P-011 (Modules) | Recomposé | un tableau unique « en service / vu par l'entreprise / pourquoi / alertes », lu du serveur (`CompanyModuleExplanation`) ; activité lue de `jobdomain_key` | 962.40, 962.42 | `ui962-h5-2`, `Adr962H52CompanyModuleExplanationTest` |
+| P-027 | Recomposé (partiel) | statut de livraison et état de vente réel ; vocabulaire ; clé discrète ; mode expert expliqué ; alerte « modèle de prix non facturé » | 962.41, 962.43 | `ui962-h5-2` |
+| P-008 (Modules) | Simplifié | colonne Offre lue du résolveur ; « Pas en vente » ; vocabulaire ; sans clé technique | 962.43 | `ui962-h5-2` |
+| P-031 | Conservé (+) | filtre et statut « Pas en vente » | 962.42 | `ui962-h5-2` |
+| P-023 (Modules) | Conservé (+) | statut « Pas en vente » dans la composition du métier | 962.42 | `Adr962H52…` (résolveur) |
+
+**Couverture H5.2** : les 6 situations de correspondance Platform / Company sont visibles depuis un seul écran (fiche entreprise › Modules) :
+- module natif ;
+- inclus et en service ;
+- inclus jamais décidé ;
+- option souscrite ou non ;
+- en préparation ;
+- déclaré dans le métier sans être inclus (droit historique).
+
+« Inclus » n'est plus calculé dans le front. Les 4 calculs antérieurs sont remplacés par le résolveur serveur. La preuve de non-régression du résolveur est une photo avant / après de tous ses consommateurs : seul le libellé des 3 modules en préparation change.
+
+**Reste pour H5.3** :
+- découpage des monolithes P-027, P-011 et P-023 (refactorisation pure) ;
+- onglets Pays / Presets du catalogue (P-008, P-029) ;
+- facturation (P-005), communications (P-009, P-026), paramètres (P-034), opérations (P-028).
+
+**Dossiers séparés, décisions du propriétaire** (`decision-commerciale-962-h52.md`) :
+- tarifs par salarié jamais facturés (**P1**) ;
+- n°5, affiché « Inclus » et facturé ;
+- lecture du droit historique d'ADR-821 ;
+- jeu de test n°6.
+
+Le hotfix sécurité ADR-962.39 est **P0**.
+

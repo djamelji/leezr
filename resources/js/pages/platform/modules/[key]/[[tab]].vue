@@ -599,12 +599,16 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
         data-test="pm-header"
       >
         <template #meta>
-          <code class="text-body-2 me-1">{{ mod.key }}</code>
+          <!-- ADR-962.43 : the technical key stays for diagnosis, in a discreet form -->
+          <code
+            class="text-caption text-disabled me-1"
+            :title="t('platformModules.technicalKey')"
+          >{{ mod.key }}</code>
           <VChip
             :color="mod.type === 'core' ? 'primary' : 'info'"
             size="x-small"
           >
-            {{ mod.type === 'core' ? t('platformModules.core') : t('platformModules.addon') }}
+            {{ mod.type === 'core' ? t('platformModules.typeAlways') : t('platformModules.typeModule') }}
           </VChip>
           <VChip
             v-if="mod.min_plan"
@@ -1293,6 +1297,18 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
                   {{ t('platformModules.pricesAreExclTax') }}
                 </div>
 
+                <!-- ADR-962.43 — billing only computes fixed prices (flat / plan_flat) today : said when another model is chosen -->
+                <VAlert
+                  v-if="pricingModel && !['flat', 'plan_flat'].includes(pricingModel)"
+                  type="warning"
+                  variant="tonal"
+                  density="compact"
+                  class="mb-4"
+                  data-test="pm-pricing-not-billed"
+                >
+                  {{ t('platformModules.pricingModelNotBilled') }}
+                </VAlert>
+
                 <!-- Flat -->
                 <template v-if="pricingModel === 'flat'">
                   <div class="text-body-2 font-weight-medium mb-3">
@@ -1672,6 +1688,15 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
             />
             <span class="text-body-2 text-medium-emphasis">{{ t('platformModules.editRawJson') }}</span>
           </div>
+          <VAlert
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+            data-test="pm-advanced-hint"
+          >
+            {{ t('platformModules.advancedHint') }}
+          </VAlert>
 
           <!-- Expert mode card -->
           <VCard

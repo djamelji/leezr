@@ -41,18 +41,9 @@ const filteredModules = computed(() => {
   })
 })
 
-const companyHeaders = computed(() => [
-  { title: t('platformModules.module'), key: 'name' },
-  { title: t('platformModules.key'), key: 'key', width: '180px' },
-  { title: t('common.type'), key: 'type', align: 'center', width: '100px', sortable: false },
-  { title: t('platformModules.minPlan'), key: 'min_plan', align: 'center', width: '120px', sortable: false },
-  { title: t('platformModules.jobdomains'), key: 'compatible_jobdomains', align: 'center', width: '140px', sortable: false },
-  { title: t('platformModules.global'), key: 'status', align: 'center', width: '100px', sortable: false },
-])
-
 const filterTypeItems = computed(() => [
-  { title: t('platformModules.core'), value: 'core' },
-  { title: t('platformModules.addon'), value: 'addon' },
+  { title: t('platformModules.typeAlways'), value: 'core' },
+  { title: t('platformModules.typeModule'), value: 'addon' },
 ])
 
 const filterPlanItems = computed(() => [
@@ -72,8 +63,11 @@ const kindFilter = ref('extensions')
 const moduleSearch = ref('')
 const filterCommercial = ref(null)
 const commercialItems = computed(() => ['available', 'preview', 'internal', 'deprecated'].map(v => ({ value: v, title: t(`platformModulesCatalog.commercial.${v}`) })))
+const OFFER_TONE = { 'included': 'success', 'with_dependency': 'info', 'option': 'warning', 'not_included': 'secondary', 'not_on_sale': 'secondary' }
+
 const kindMatch = (m, f) => f === 'all' || (f === 'core' ? m.type === 'core' : m.type !== 'core')
 const kindCount = f => settingsStore.modules.filter(m => kindMatch(m, f)).length
+
 const catalogRows = computed(() => {
   const q = (moduleSearch.value || '').toLowerCase()
 
@@ -81,6 +75,7 @@ const catalogRows = computed(() => {
     && (!filterCommercial.value || (m.commercial_status || 'available') === filterCommercial.value)
     && (!q || `${moduleName(m.key, m.name)} ${m.key}`.toLowerCase().includes(q)))
 })
+
 const catalogHeaders = computed(() => [
   { title: t('platformModules.module'), key: 'name' },
   { title: t('platformModulesCatalog.dependencies'), key: 'requires', sortable: false },
@@ -305,9 +300,6 @@ const onPlatformRowClick = (_event, { item }) => {
                   <div class="font-weight-medium text-high-emphasis">
                     {{ moduleName(item.key, item.name) }}
                   </div>
-                  <div class="text-caption text-disabled">
-                    {{ item.key }}
-                  </div>
                 </div>
               </div>
             </template>
@@ -328,14 +320,34 @@ const onPlatformRowClick = (_event, { item }) => {
               </VChip>
             </template>
             <template #item.offer="{ item }">
+              <!-- ADR-962.43 — read from the server resolver ; one chip when every plan says the same, else one per plan -->
               <VChip
+                v-if="new Set(Object.values(item.offer || {})).size === 1"
                 size="small"
                 label
                 variant="tonal"
-                :color="item.addon_pricing ? 'warning' : (item.min_plan ? 'info' : 'success')"
+                :color="OFFER_TONE[Object.values(item.offer)[0]]"
+                data-test="pm-offer-cell"
               >
-                {{ item.type === 'core' ? t('platformModulesCatalog.offer.core') : (item.addon_pricing ? t('platformModulesCatalog.offer.option') : (item.min_plan ? t('platformModulesCatalog.offer.fromPlan', { plan: item.min_plan }) : t('platformModulesCatalog.offer.all'))) }}
+                {{ Object.values(item.offer)[0] === 'not_on_sale' ? t('planModules.filter.not_on_sale') : t(`jobdomainSimple.commercialAll.${Object.values(item.offer)[0]}`) }}
               </VChip>
+              <div
+                v-else
+                class="d-flex flex-wrap gap-1"
+                data-test="pm-offer-cell"
+              >
+                <VChip
+                  v-for="(st, plan) in item.offer || {}"
+                  :key="plan"
+                  size="x-small"
+                  label
+                  variant="tonal"
+                  :color="OFFER_TONE[st]"
+                  :title="t(`jobdomainSimple.commercial.${st}`)"
+                >
+                  {{ plan }} · {{ t(`jobdomainSimple.commercialShort.${st}`) }}
+                </VChip>
+              </div>
             </template>
             <template #item.commercial="{ item }">
               <VChip
