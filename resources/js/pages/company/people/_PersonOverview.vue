@@ -179,6 +179,7 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
                 v-else-if="step.can"
                 size="small"
                 variant="tonal"
+                :data-test="`onboarding-do-${step.key}`"
                 @click="step.action"
               >
                 {{ t('onboarding.do') }}

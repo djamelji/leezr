@@ -32797,3 +32797,16 @@ Each anomaly carries its reason, the references involved and what to check. Show
 - **Tests** : `CompanyMemberProfileTest` — the former assertion that a `members.view` reader receives the e-mail and status (it encoded the leak) is replaced : negative (`members.view` only : no e-mail / avatar / status / arrival / completeness, dynamic fields ⊂ directory fields), no right → 403, another company → 404 ; positive (access administration reads the details).
 - **PROD** : part of the security lot submitted to the owner (with 962.12 / 13 / 15) ; no promotion without their GO.
 - Also : `PersonDocumentActionController` uses the model connection for its transaction (controllers never use the DB facade — invariant).
+
+### ADR-962.24 — C-024 P6-B : parity recipe before any removal (2026-12-09)
+
+- **Context** : review order — (1) live links (done, 962.22), (2) G-3 / G-4 (done), (3) R-1 (done, 962.23), (4) the 12 parity cases on the clone, desktop + phone, (5) the 57-action table and proofs to the reviewer, (6) removal of `?legacy=1` and unneeded views ONLY after validation. Nothing removed in this lot.
+- **Recipe** `tests/e2e/ui962-c024-p6b-parity.spec.js` (clone ; writes only on a disposable person) :
+  - case 2, directory reader (`members.view` only) × desktop + phone : `user-N` and `employee-N` open, no Access section, no login e-mail, 0 refused call ;
+  - case 10, old addresses × desktop + phone : `/company/members/{id}` with and without HR record → `employee-1237` / `user-53` ; `/company/workforce/employees/7?tab=` × the 8 former tabs → the matching section path ;
+  - case 3, account without HR record : sections, actions (document, request, create HR record, history, suspend), role, password reset, document rows ;
+  - case 6, onboarding steps (person without account / contract) : signature → Documents, account → grant dialog, planning → Temps ;
+  - case 7, draft contract saved then abandoned with a reason — it FOUND a defect, fixed : the section change rewrote the address with the one-shot `?do=add-contract` (before its removal had landed), so the next reload after saving reopened an empty form ; `do` is now never written back ;
+  - case 1, a document deposited then deleted FROM THE FILE (G-1) : `DELETE …/people/employee-N/documents/{code}` → 200 ;
+  - case 8, a manager declares an absence from the file × desktop + phone (dialog opened, nothing sent).
+  - Already proven elsewhere : case 4 (G-3 recipe, ADR-962.22), case 5 (former employee, `adr940-departure-lifecycle.spec.js`), case 9 (links, 962.22). Remaining : case 11 (3 legacy specs to adapt — only when `?legacy=1` is removed), case 12 (PROD count of old links in notifications — read-only, owner decision).

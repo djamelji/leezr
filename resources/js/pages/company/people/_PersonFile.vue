@@ -418,7 +418,9 @@ onBeforeUnmount(() => employeesStore.clearCurrentEmployee())
 const tabRoute = tab => ({ name: 'company-people-person-ref', params: { personRef: personRef.value, tab: tab === 'overview' ? undefined : tab } })
 
 watch(currentTab, tab => {
-  const { tab: _, ...query } = route.query
+  // `do` is a one-shot action (already being handled) : never written back, or the next reload would run it again
+  // (a saved draft contract reopened the form — parity recipe, case 7)
+  const { tab: _, do: __, ...query } = route.query
 
   // Une SECTION de la rubrique affichée (`/contract`, `/payslips`…) reste dans l'adresse : lien partagé intact.
   if (route.query.tab === undefined && groups.value.find(g => g.key === tab)?.sections.includes(route.params.tab)) return
