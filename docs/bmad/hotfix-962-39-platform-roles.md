@@ -28,8 +28,23 @@ Les changements de rôles et de permissions n'étaient pas tracés dans le journ
 - `tests/Feature/Adr962H51PlatformRoleEscalationTest.php` (7 tests)
 Les écrans (`access/_UsersTab.vue`, `users/[id].vue`) ne sont pas nécessaires à la sécurité ; ils évitent seulement de proposer une action refusée.
 
-## Retour arrière
-Aucune migration, aucune donnée modifiée. Retour = revenir à la version précédente de ces 3 fichiers PHP (revert du commit). Effet du retour : le défaut réapparaît.
+## Preuve de concurrence (MySQL, comme en PROD)
+La suite PHPUnit tourne sur SQLite en mémoire, où un verrou de ligne n'a aucun effet : la preuve est donc faite à part, sur une base MySQL jetable.
+`RACE_DB=<base jetable migrée + PlatformSeeder> tests/concurrency/last-super-admin-race.sh` — deux processus retirent **chacun un super admin différent, au même instant**, sur exactement deux.
+- Ancienne logique (sans verrou) : les deux passent → **0 super admin**.
+- Hotfix : un passe, l'autre reçoit 409 → **1 super admin**, sur 3 courses sur 3 (l'ordre du gagnant varie : les deux requêtes sont bien simultanées).
+
+## Prérequis avant mise en PROD
+1. Suite PHP complète verte sur le commit exact proposé, avec un build propre : **faite** — commit `081f0778`, 5 563 tests réussis, 0 échec (le commit suivant n'ajoute que ce dossier et les scripts de preuve, aucun code applicatif).
+2. Preuve de concurrence ci-dessus : faite.
+3. Décision du propriétaire.
+
+## En cas d'incident après déploiement (pas de retour à la version vulnérable)
+Revenir aux 3 fichiers précédents rouvrirait les failles : ce n'est **pas** le recours normal.
+1. Restreindre d'abord : désactiver temporairement les modules Platform « Utilisateurs » et « Rôles » (routes `module.active:platform.users` / `platform.roles`) ferme toute administration des membres et des rôles, super admins compris, sans rien rouvrir ; les comptes et les connexions continuent de fonctionner.
+2. Corriger vite : correctif ciblé sur la règle en cause, avec son test, puis réactivation.
+3. Le revert du commit n'est envisagé qu'en dernier recours, sur décision du propriétaire, en sachant qu'il rouvre les failles.
+Aucune migration, aucune donnée modifiée par le hotfix.
 
 ## Vérification PROD recommandée (lecture seule, à lancer par le propriétaire)
 ```
