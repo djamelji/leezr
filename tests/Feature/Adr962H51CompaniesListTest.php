@@ -60,4 +60,36 @@ class Adr962H51CompaniesListTest extends TestCase
         $this->list(['sort' => 'password', 'order' => 'desc']);
         $this->assertSame(25, Company::count());
     }
+
+    public function test_search_status_sort_and_pages_combine_with_a_consistent_total(): void
+    {
+        Company::where('name', 'like', 'Co 1%')->update(['status' => 'suspended']); // Co 10..19
+        $r = $this->list(['search' => 'Co 1', 'status' => 'suspended', 'sort' => 'name', 'order' => 'desc', 'per_page' => 10, 'page' => 1]);
+        $this->assertSame(10, $r->json('total'));
+        $this->assertSame('Co 19', $r->json('data.0.name'));
+        $this->assertSame(1, $r->json('last_page'));
+        $r2 = $this->list(['status' => 'active', 'per_page' => 10, 'page' => 2]);
+        $this->assertSame(15, $r2->json('total'));
+        $this->assertCount(5, $r2->json('data'));
+    }
+
+    // ADR-962.38 — the health filter applies to the whole filtered set BEFORE pagination : total = every matching company
+    public function test_health_filter_counts_every_matching_company_across_pages(): void
+    {
+        $calc = new \App\Core\Companies\CompanyHealthScoreCalculator;
+        $label = \App\Core\Companies\CompanyHealthScoreCalculator::label($calc->calculate(Company::first()));
+        $expected = Company::all()->filter(fn ($c) => \App\Core\Companies\CompanyHealthScoreCalculator::label($calc->calculate($c)) === $label)->count();
+        $this->assertGreaterThan(10, $expected, 'fixture : more matches than one page');
+
+        $p1 = $this->list(['health' => $label, 'per_page' => 10, 'page' => 1]);
+        $this->assertSame($expected, $p1->json('total'));
+        $this->assertCount(10, $p1->json('data'));
+        $p2 = $this->list(['health' => $label, 'per_page' => 10, 'page' => 2]);
+        $this->assertCount(min(10, $expected - 10), $p2->json('data'));
+        $this->assertEmpty(array_intersect(collect($p1->json('data'))->pluck('id')->all(), collect($p2->json('data'))->pluck('id')->all()));
+        foreach ($p1->json('data') as $row) {
+            $this->assertSame($label, $row['health_label']);
+        }
+        $this->assertIsInt($this->list(['health' => $label === 'healthy' ? 'at-risk' : 'healthy'])->json('total'), 'total always present');
+    }
 }

@@ -135,8 +135,8 @@ onMounted(async () => {
 
     // ADR-820 : arrivée directe sur /billing (ou ancien ?tab=billing) → données de facturation chargées
     if (route.query.tab) router.replace({ name: 'platform-companies-id', params: { id: route.params.id, tab: activeTab.value === 'overview' ? undefined : activeTab.value } })
-    if (activeTab.value === 'billing')
-      loadBilling()
+    if (activeTab.value === 'billing' || (activeTab.value === 'overview' && tabAllowed('billing')))
+      loadBilling() // ADR-962.38 : the overview reads the subscription (same endpoint, same right as the billing tab)
   }
   catch (err) {
     const status = err?.status ?? err?.response?.status
@@ -246,7 +246,7 @@ const refreshActivity = () => {
 watch(activeTab, tab => {
   const { tab: _, ...query } = route.query
   router.replace({ name: 'platform-companies-id', params: { id: route.params.id, tab: tab === 'overview' ? undefined : tab }, query })
-  if (tab === 'billing') loadBilling()
+  if (tab === 'billing' || (tab === 'overview' && tabAllowed('billing'))) loadBilling()
   else if (tab === 'members') loadMembers()
   else if (tab === 'activity') loadActivity()
 })
@@ -462,6 +462,39 @@ const headerContext = computed(() => [company.value?.slug, company.value?.jobdom
 // ADR-842 (M5, UXP-06) — identity (activity, plan, owner, market, creation date) lives in the left panel only ;
 // the overview shows the situation (status, team, modules) and leads to the tab where each thing is handled.
 
+// ADR-962.38 (H5.1, P-011) — the overview answers : who is this client, where do its account and subscription stand,
+// what does it really use, what needs an intervention. Read-only ; no amount ; every action stays in its tab and right.
+const canSeeSubscription = computed(() => tabAllowed('billing')) // = GET /companies/{id}/billing (view_companies), as the billing tab
+const subscription = computed(() => billingData.value?.subscription || null)
+const daysUntil = d => (d ? Math.ceil((new Date(d) - new Date()) / 86400000) : null)
+const subscriptionRows = computed(() => {
+  const s = subscription.value
+  if (!s) return []
+  const rows = [
+    { key: 'plan', label: t('l7.companies.plan'), value: plan.value?.name || s.plan_key || '—' },
+    { key: 'status', label: t('common.status'), value: t(`billingStatus.${s.status}`, s.status), tone: { active: 'success', trialing: 'info', past_due: 'error', suspended: 'warning' }[s.status] },
+  ]
+  if (s.interval) rows.push({ key: 'interval', label: t('platformCompanyOverview.interval'), value: t(`platformCompanyOverview.intervals.${s.interval}`, s.interval) })
+  if (s.status === 'trialing' && s.trial_ends_at) rows.push({ key: 'trial', label: t('platformCompanyOverview.trialEnds'), value: formatDate(s.trial_ends_at) })
+  else if (s.current_period_end) rows.push({ key: 'renewal', label: s.cancel_at_period_end ? t('platformCompanyOverview.endsOn') : t('platformCompanyOverview.renewsOn'), value: formatDate(s.current_period_end) })
+
+  return rows
+})
+const attentionItems = computed(() => {
+  const items = []
+  const s = subscription.value
+  if (company.value?.status === 'suspended') items.push({ key: 'suspended', icon: 'tabler-player-pause', color: 'warning', text: t('platformCompanyOverview.attention.suspended') })
+  if (s?.status === 'past_due') items.push({ key: 'past_due', icon: 'tabler-alert-triangle', color: 'error', text: t('platformCompanyOverview.attention.pastDue'), tab: 'billing' })
+  if (billingData.value?.dunning_invoices?.length) items.push({ key: 'dunning', icon: 'tabler-receipt-off', color: 'error', text: t('platformCompanyOverview.attention.dunning', { n: billingData.value.dunning_invoices.length }), tab: 'billing' })
+  if (s?.cancel_at_period_end) items.push({ key: 'ending', icon: 'tabler-calendar-x', color: 'warning', text: t('platformCompanyOverview.attention.ending', { date: formatDate(s.current_period_end) }), tab: 'billing' })
+  const trialDays = s?.status === 'trialing' ? daysUntil(s.trial_ends_at) : null
+  if (trialDays !== null && trialDays <= 7) items.push({ key: 'trial', icon: 'tabler-hourglass', color: 'info', text: t('platformCompanyOverview.attention.trial', { n: Math.max(trialDays, 0) }), tab: 'billing' })
+  if (incompleteProfilesCount.value > 0) items.push({ key: 'profiles', icon: 'tabler-user-exclamation', color: 'warning', text: t('platformCompanyDetail.incompleteProfiles', { count: incompleteProfilesCount.value }), tab: tabAllowed('members') ? 'members' : null })
+  if (!activeModulesList.value.length) items.push({ key: 'modules', icon: 'tabler-puzzle-off', color: 'warning', text: t('platformCompanyOverview.attention.noModule'), tab: tabAllowed('modules') ? 'modules' : null })
+
+  return items
+})
+
 // ─── Tabs definition ────────────────────────────────
 const tabs = computed(() => [
   { value: 'overview', icon: 'tabler-layout-dashboard', title: t('platformCompanyDetail.overview') },
@@ -548,6 +581,111 @@ watchEffect(() => {
                 class="mb-6"
                 data-test="pc-stats"
               />
+              <VRow class="mb-2">
+                <VCol
+                  cols="12"
+                  :md="canSeeSubscription ? 6 : 12"
+                >
+                  <VCard
+                    class="h-100"
+                    data-test="pc-attention"
+                  >
+                    <VCardItem>
+                      <VCardTitle>{{ t('platformCompanyOverview.attention.title') }}</VCardTitle>
+                    </VCardItem>
+                    <VCardText
+                      v-if="billingLoading && canSeeSubscription"
+                      class="text-disabled"
+                    >
+                      {{ t('common.loading') }}
+                    </VCardText>
+                    <VCardText
+                      v-else-if="!attentionItems.length"
+                      class="d-flex align-center gap-2 text-success"
+                      data-test="pc-attention-none"
+                    >
+                      <VIcon icon="tabler-circle-check" />
+                      {{ t('platformCompanyOverview.attention.none') }}
+                    </VCardText>
+                    <VList
+                      v-else
+                      density="compact"
+                    >
+                      <VListItem
+                        v-for="item in attentionItems"
+                        :key="item.key"
+                        :data-test="`pc-attention-${item.key}`"
+                        @click="item.tab ? activeTab = item.tab : null"
+                      >
+                        <template #prepend>
+                          <VIcon
+                            :icon="item.icon"
+                            :color="item.color"
+                            size="20"
+                          />
+                        </template>
+                        <VListItemTitle class="text-wrap">
+                          {{ item.text }}
+                        </VListItemTitle>
+                        <template
+                          v-if="item.tab"
+                          #append
+                        >
+                          <VIcon
+                            icon="tabler-chevron-right"
+                            size="18"
+                          />
+                        </template>
+                      </VListItem>
+                    </VList>
+                  </VCard>
+                </VCol>
+                <VCol
+                  v-if="canSeeSubscription"
+                  cols="12"
+                  md="6"
+                >
+                  <VCard
+                    class="h-100"
+                    data-test="pc-subscription"
+                  >
+                    <VCardItem>
+                      <VCardTitle>{{ t('platformCompanySummary.subscription') }}</VCardTitle>
+                      <template #append>
+                        <VBtn
+                          size="small"
+                          variant="text"
+                          data-test="pc-subscription-open"
+                          @click="activeTab = 'billing'"
+                        >
+                          {{ t('platformCompanySummary.open') }}
+                        </VBtn>
+                      </template>
+                    </VCardItem>
+                    <VCardText
+                      v-if="!subscription"
+                      class="text-disabled"
+                    >
+                      {{ billingLoading ? t('common.loading') : t('platformCompanyOverview.noSubscription') }}
+                    </VCardText>
+                    <VList
+                      v-else
+                      density="compact"
+                    >
+                      <VListItem
+                        v-for="row in subscriptionRows"
+                        :key="row.key"
+                        :data-test="`pc-subscription-${row.key}`"
+                      >
+                        <VListItemSubtitle>{{ row.label }}</VListItemSubtitle>
+                        <VListItemTitle :class="row.tone ? `text-${row.tone}` : ''">
+                          {{ row.value }}
+                        </VListItemTitle>
+                      </VListItem>
+                    </VList>
+                  </VCard>
+                </VCol>
+              </VRow>
               <VCard data-test="pc-active-modules">
                 <VCardItem>
                   <VCardTitle>{{ t('platformCompanySummary.activeModules', { n: activeModulesList.length }) }}</VCardTitle>

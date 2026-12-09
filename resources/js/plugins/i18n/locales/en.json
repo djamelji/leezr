@@ -13256,6 +13256,29 @@
     "needsAll": "Needs (including indirectly)",
     "usedByAll": "Needed by"
   },
+  "platformCompanyOverview": {
+    "interval": "Billing",
+    "intervals": {
+      "month": "Monthly",
+      "monthly": "Monthly",
+      "year": "Yearly",
+      "yearly": "Yearly"
+    },
+    "trialEnds": "Trial ends",
+    "renewsOn": "Next renewal",
+    "endsOn": "Ends on",
+    "noSubscription": "No current subscription.",
+    "attention": {
+      "title": "Needs attention",
+      "none": "Nothing to report.",
+      "suspended": "Account suspended: members have no access.",
+      "pastDue": "Subscription payment overdue.",
+      "dunning": "{n} invoice(s) in dunning.",
+      "ending": "Cancellation scheduled on {date}.",
+      "trial": "Trial ends in {n} day(s).",
+      "noModule": "No business tool active."
+    }
+  },
   "platformCompanySummary": {
     "configuration": "Identity & addresses",
     "identityTitle": "The company",

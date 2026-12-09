@@ -76,8 +76,16 @@ class CompanyController
             $query->reorder($request->query('sort'), $request->query('order') === 'desc' ? 'desc' : 'asc');
         }
         $perPage = max(10, min(100, (int) $request->query('per_page', 20)));
-        $companies = $query->paginate($perPage);
         $calculator = new CompanyHealthScoreCalculator;
+        if (in_array($health = $request->query('health'), ['healthy', 'attention', 'at-risk'], true)) {
+            // ADR-962.38 — health is computed per company : filter the WHOLE filtered set, then paginate (was : filtered
+            // inside one page → an empty first page while matching companies sat on the next one, and a false total).
+            $matching = $query->get()->filter(fn ($c) => CompanyHealthScoreCalculator::label($calculator->calculate($c)) === $health)->values();
+            $page = max(1, (int) $request->query('page', 1));
+            $companies = new \Illuminate\Pagination\LengthAwarePaginator($matching->forPage($page, $perPage)->values(), $matching->count(), $perPage, $page);
+        } else {
+            $companies = $query->paginate($perPage);
+        }
         // ADR-841 : THE Billing MRR definition (was : public plan price of every active company) ; financial fields only with view_billing.
         $finance = (bool) $request->user('platform')?->hasPermission('view_billing');
         $portfolio = $finance ? app(\App\Core\Billing\BillingMetricsCalculationService::class)->recurringPortfolio() : null;
@@ -92,10 +100,6 @@ class CompanyController
 
             return $company;
         });
-
-        if ($health = $request->query('health')) {
-            $items = $items->filter(fn ($c) => $c->health_label === $health)->values();
-        }
 
         $totalActive = Company::where('status', 'active')->count();
         $totalSuspended = Company::where('status', 'suspended')->count();

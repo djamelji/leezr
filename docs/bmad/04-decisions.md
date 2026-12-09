@@ -32964,3 +32964,13 @@ Each anomaly carries its reason, the references involved and what to check. Show
 **Known limit, documented, not changed** : the health filter applies after pagination (health is computed per company) — the count it shows is the page's. To be arbitrated with H5.3 (supervision) if a server-side health is wanted.
 
 **Tests.** `Adr962H51CompaniesListTest` (size honoured and bounded, sort whitelisted, injection attempt ignored) ; `ui962-h5-1` + « P-010 » (10 rows, « 1 à 10 sur N », page 2 reloads → « 11 à 20 »).
+
+### ADR-962.38 — Lot H5.1 (P-010, P-011) : health filter before pagination ; the company overview answers four questions (2026-12-09)
+
+**Context.** Reviewer's validation of ADR-962.36/37 with two controls : (A) search, filters, sort and pagination combined must give the total of the real scope ; (B) the health filter applied after pagination is a real defect (empty first page while matches sit on page 2) — no misleading presentation meanwhile. GO for P-011 : the overview must answer *who is this client, where do its account and subscription stand, what does it really use, what needs an intervention* — subscription read-only, existing rights only (no implicit widening).
+
+**Decision.**
+1. **Health filter** : computed on the whole filtered set, then paginated (`LengthAwarePaginator`) — total = every matching company ; only when the filter is used (no cost otherwise) ; value whitelisted (`healthy`, `attention`, `at-risk`). The H5.3 deferral of ADR-962.37 is withdrawn : fixed now.
+2. **P-011 overview** (existing components : `AppStatStrip`, `VCard`, `VList`) : « À surveiller » (suspended account, payment overdue, invoices in dunning, scheduled cancellation, trial ending ≤ 7 days, incomplete profiles, no business tool active — each leads to the tab where it is handled, only if that tab is allowed) and « Abonnement » (offer, status, billing interval, next renewal / end / trial end ; **no amount, no action** ; « Ouvrir » → billing tab). The subscription card reads `GET /companies/{id}/billing` and is shown with **exactly the right of the billing tab** (`view_companies`, TAB_PERMISSION) — same data, same right, nothing widened. Company status, subscription status and modules stay three distinct readings.
+
+**Tests.** `Adr962H51CompaniesListTest` 4 tests (+ combined search/status/sort/page with consistent total ; health across pages, disjoint pages, total = all matches) ; `ui962-h5-1` 8/8 (+ overview desktop/phone : no amount, no financial button, « Ouvrir » → billing ; `view_companies` operator : same summary, no « Identité et adresses » tab).

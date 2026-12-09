@@ -13260,6 +13260,29 @@
     "needsAll": "Nécessite (y compris indirectement)",
     "usedByAll": "Nécessaire à"
   },
+  "platformCompanyOverview": {
+    "interval": "Facturation",
+    "intervals": {
+      "month": "Mensuelle",
+      "monthly": "Mensuelle",
+      "year": "Annuelle",
+      "yearly": "Annuelle"
+    },
+    "trialEnds": "Fin de l'essai",
+    "renewsOn": "Prochain renouvellement",
+    "endsOn": "Se termine le",
+    "noSubscription": "Aucun abonnement en cours.",
+    "attention": {
+      "title": "À surveiller",
+      "none": "Rien à signaler.",
+      "suspended": "Compte suspendu : les membres n'ont plus accès.",
+      "pastDue": "Paiement de l'abonnement en retard.",
+      "dunning": "{n} facture(s) en relance.",
+      "ending": "Résiliation prévue le {date}.",
+      "trial": "L'essai se termine dans {n} jour(s).",
+      "noModule": "Aucun outil métier actif."
+    }
+  },
   "platformCompanySummary": {
     "configuration": "Identité et adresses",
     "identityTitle": "L'entreprise",

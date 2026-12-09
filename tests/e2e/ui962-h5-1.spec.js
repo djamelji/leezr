@@ -99,3 +99,31 @@ test('P-010 : the list shows the chosen size, reloads on page change, speaks Fre
   await expect(rows.first().locator('td').nth(1)).not.toHaveText(first)
   await shot(page, '4-companies-page-2')
 })
+
+for (const device of ['desktop', 'mobile']) {
+  test(`P-011 : the overview says where the account and subscription stand and what needs attention — ${device}`, async ({ page }) => {
+    test.setTimeout(120000)
+    if (device === 'mobile') await page.setViewportSize({ width: 390, height: 844 })
+    await loginPlatform(page)
+    await page.goto(`/platform/companies/${companyId}`, { waitUntil: 'load' })
+    await expect(page.locator('[data-test="pc-stats"]')).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('[data-test="pc-attention"]')).toBeVisible()
+    await expect(page.locator('[data-test="pc-subscription"]')).toBeVisible()
+    await expect(page.locator('[data-test="pc-subscription-status"], [data-test="pc-subscription"] .text-disabled').first()).toBeVisible({ timeout: 15000 })
+    // read-only : no amount, no financial action on the overview
+    await expect(page.locator('[data-test="pc-subscription"]')).not.toContainText(/€|\$/)
+    await expect(page.locator('[data-test="pc-subscription"] button').filter({ hasText: /Annuler|Résilier|Prolonger|Rembourser/ })).toHaveCount(0)
+    await page.screenshot({ path: `docs/bmad/ui962-h5/5-company-overview-${device}.png`, fullPage: true })
+    await page.locator('[data-test="pc-subscription-open"]').click()
+    await page.waitForURL(new RegExp(`/platform/companies/${companyId}/billing`))
+  })
+}
+
+test('P-011 : operator with view_companies reads the same subscription summary as the billing tab, nothing more', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginPlatform(page, OPERATOR, FIXTURE_PASSWORD)
+  await page.goto(`/platform/companies/${companyId}`, { waitUntil: 'load' })
+  await expect(page.locator('[data-test="pc-subscription"]')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('[data-test="pc-subscription"]')).not.toContainText(/€|\$/)
+  await expect(page.locator('.v-tab').filter({ hasText: /Identité et adresses/ })).toHaveCount(0) // configuration = manage_companies
+})
