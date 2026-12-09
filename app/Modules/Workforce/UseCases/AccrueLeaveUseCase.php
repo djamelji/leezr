@@ -23,7 +23,7 @@ class AccrueLeaveUseCase
      *
      * @return int Number of employees processed
      */
-    public function execute(int $companyId, string $periodKey): int
+    public function execute(int $companyId, string $periodKey, ?int $onlyTypeId = null): int
     {
         // Parse period_key to determine month number
         $parts = explode('-', $periodKey);
@@ -44,6 +44,7 @@ class AccrueLeaveUseCase
             ->where('company_id', $companyId)
             ->enabled()
             ->where('accrual_mode', LeaveType::ACCRUAL_MONTHLY)
+            ->when($onlyTypeId, fn ($q) => $q->whereKey($onlyTypeId))
             ->get();
 
         if ($leaveTypes->isEmpty()) {
@@ -95,6 +96,24 @@ class AccrueLeaveUseCase
         );
 
         return $processedCount;
+    }
+
+    /**
+     * ADR-959.7 — a type just configured with a start month in the past : its OWN over months are credited, month by month,
+     * with the same idempotent keys (no double, no other type touched) ; the running month stays a projection.
+     */
+    public function catchUpType(LeaveType $type): int
+    {
+        $from = $type->metadata['acquisition']['from'] ?? null;
+        if (($type->metadata['acquisition']['status'] ?? null) !== 'configured' || ! $from) {
+            return 0;
+        }
+        $n = 0;
+        for ($m = \Carbon\Carbon::parse($from.'-01'); $m->format('Y-m') < now()->format('Y-m'); $m->addMonthNoOverflow()) {
+            $n += $this->execute((int) $type->company_id, $m->format('Y-m'), (int) $type->id);
+        }
+
+        return $n;
     }
 
     /**

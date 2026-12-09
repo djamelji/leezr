@@ -88,7 +88,13 @@ class LeaveTypeController extends Controller
         $this->assertFloor((int) $type->company_id, $data + ['category' => $type->category]);
         $type->update($data);
         if (\App\Core\System\SchemaGate::ready('absences') && array_intersect_key($data, array_flip(['category', 'justification_policy'])) !== []) {
-            \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($type, (int) $request->user()->id); // ADR-910 R3 (GA-10) : a decision, traced
+            // ADR-959.7 — the month the right applies from (the Company's statement), never after the confirmation month
+            $from = $request->validate(['acquisition_from' => ['nullable', 'date_format:Y-m', 'before_or_equal:'.now()->format('Y-m'), 'after_or_equal:'.now()->subMonths(23)->format('Y-m')]])['acquisition_from'] ?? null;
+            $opened = ($type->metadata['acquisition']['status'] ?? null) === 'to_configure';
+            \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($type, (int) $request->user()->id, $from); // ADR-910 R3 (GA-10) : a decision, traced
+            if ($opened) {
+                app(\App\Modules\Workforce\UseCases\AccrueLeaveUseCase::class)->catchUpType($type->fresh());
+            }
         }
 
         return response()->json($type->fresh());

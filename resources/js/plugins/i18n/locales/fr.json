@@ -16924,7 +16924,9 @@
       "imposed": "Imposée par la réglementation du pays"
     },
     "chooseFirst": "Choisissez la catégorie et la règle de justificatif (obligatoire, facultatif ou non requis) avant d'enregistrer.",
-    "acquisitionToConfigure": "Acquisition à configurer : aucun jour n’est acquis tant que vous n’avez pas confirmé ce type (il dépend de votre accord ou de votre organisation du temps de travail). L’acquisition commence le mois de votre confirmation."
+    "acquisitionToConfigure": "Acquisition à configurer : aucun jour n’est acquis tant que vous n’avez pas confirmé ce type et le mois depuis lequel il s’applique (il dépend de votre accord ou de votre organisation du temps de travail).",
+    "acquisitionFrom": "Droit applicable depuis",
+    "acquisitionFromHint": "Le mois depuis lequel votre accord ou votre organisation ouvre ce droit (peut précéder aujourd’hui) : les mois écoulés depuis cette date sont crédités une seule fois."
   },
   "a11y": {
     "skipToContent": "Aller au contenu"

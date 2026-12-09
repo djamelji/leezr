@@ -182,4 +182,24 @@ class WfAbsencePoliciesTest extends TestCase
         $this->assertSame('done', $file['stoppage']['data']['formalities']['accident_declaration']['status']);
         $this->assertNull($this->api($mgr)->getJson("/api/workforce/absences/{$w->id}")->json('stoppage'), 'the stoppage file is HR only');
     }
+
+    /** ADR-959.7 — configuring a non-statutory type through the drawer : its stated start month, a bounded catch-up of that type only. */
+    public function test_configuring_a_non_statutory_type_states_its_start_month_and_catches_up_once(): void
+    {
+        $this->company();
+        Carbon::setTestNow('2026-05-20 12:00:00');
+        [$e] = $this->person('Rtt');
+        $t = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'RTTX', 'name' => 'RTT', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 1200,
+            'enabled' => true, 'metadata' => ['legal_basis' => 'collective_agreement', 'acquisition' => ['status' => 'to_configure']]]);
+        Carbon::setTestNow('2026-08-10 12:00:00');
+        $body = ['category' => 'authorized', 'justification_policy' => 'none', 'durations' => ['full'], 'counting_unit' => 'days'];
+        $this->api()->putJson("/api/workforce/leaves/types/{$t->id}", $body + ['acquisition_from' => '2026-09'])->assertUnprocessable();
+        $this->api()->putJson("/api/workforce/leaves/types/{$t->id}", $body + ['acquisition_from' => '2026-06'])->assertOk();
+        $this->assertSame('2026-06', $t->fresh()->metadata['acquisition']['from']);
+        $credits = fn () => \App\Core\Workforce\LeaveLedgerEntry::where('employee_id', $e->id)->where('leave_type_id', $t->id)->where('entry_type', 'accrual')->orderBy('period_key')->pluck('period_key')->all();
+        $this->assertSame(['2026-06', '2026-07'], $credits(), 'June and July (over) ; August is the running month');
+        $this->api()->putJson("/api/workforce/leaves/types/{$t->id}", $body + ['acquisition_from' => '2026-01'])->assertOk(); // a later edit
+        $this->assertSame('2026-06', $t->fresh()->metadata['acquisition']['from'], 'the configured start is not rewritten by a policy edit');
+        $this->assertSame(['2026-06', '2026-07'], $credits());
+    }
 }

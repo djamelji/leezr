@@ -452,6 +452,19 @@ const typeFormData = ref({
 })
 
 const isEditMode = computed(() => !!editingType.value)
+// ADR-959.7 — a non-statutory type is configured with the month its right applies from (may precede the confirmation)
+const acquisitionToConfigure = computed(() => editingType.value?.policy_review?.acquisition?.status === 'to_configure')
+const acquisitionFrom = ref(new Date().toISOString().slice(0, 7))
+const acquisitionMonths = computed(() => {
+  const out = []
+  const d = new Date()
+  d.setDate(1)
+  for (let i = 0; i < 24; i++) {
+    out.push({ value: d.toISOString().slice(0, 7), title: d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) })
+    d.setMonth(d.getMonth() - 1)
+  }
+  return out
+})
 
 const resetTypeForm = () => {
   editingType.value = null
@@ -523,6 +536,7 @@ const submitLeaveType = async () => {
       is_paid: typeFormData.value.is_paid,
       sort_order: typeFormData.value.sort_order,
       ...typeFormData.value.policy, // Finalisation 2 : the Company's policy of the type
+      ...(acquisitionToConfigure.value ? { acquisition_from: acquisitionFrom.value } : {}), // ADR-959.7
     }
 
     if (isEditMode.value) {
@@ -1707,6 +1721,16 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
             </VCol>
             <VCol cols="12">
               <AbsencePolicyFields v-model="typeFormData.policy" />
+              <AppSelect
+                v-if="acquisitionToConfigure"
+                v-model="acquisitionFrom"
+                class="mt-4"
+                :items="acquisitionMonths"
+                :label="$t('policyReview.acquisitionFrom')"
+                :hint="$t('policyReview.acquisitionFromHint')"
+                persistent-hint
+                data-test="acquisition-from"
+              />
               <!-- ADR-926 : the paid-leave counting basis (ouvrables / ouvrés), preview then explicit adoption -->
               <PaidLeaveBasis
                 v-if="isEditMode && (editingType?.code === 'annual_leave' || editingType?.category === 'paid_leave')"

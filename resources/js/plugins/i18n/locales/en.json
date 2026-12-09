@@ -16903,7 +16903,9 @@
       "imposed": "Imposed by the country's regulation"
     },
     "chooseFirst": "Choose the category and the document rule (required, optional or not required) before saving.",
-    "acquisitionToConfigure": "Acquisition to configure: no day is acquired until you confirm this type (it depends on your agreement or working-time organisation). Acquisition starts the month you confirm."
+    "acquisitionToConfigure": "Acquisition to configure: no day is acquired until you confirm this type and the month it applies from (it depends on your agreement or working-time organisation).",
+    "acquisitionFrom": "Right applicable since",
+    "acquisitionFromHint": "The month your agreement or organisation opens this right from (may precede today): the months elapsed since then are credited once."
   },
   "a11y": {
     "skipToContent": "Skip to content"

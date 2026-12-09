@@ -121,12 +121,27 @@ class WfLeaveEngineC5Test extends TestCase
 
         // the Company confirms RTT in July : acquisition from July, June never credited afterwards
         \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($rtt, 1);
-        $this->assertSame(['status' => 'configured', 'from' => '2026-07', 'by' => 1], $rtt->fresh()->metadata['acquisition']);
+        $this->assertSame(['configured', '2026-07'], [$rtt->fresh()->metadata['acquisition']['status'], $rtt->fresh()->metadata['acquisition']['from']]);
         app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-06');
         $this->assertSame(0, $this->acc($e, $rtt->fresh(), '2026-06'));
         Carbon::setTestNow('2026-08-01 02:00:00');
         app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-07');
         $this->assertSame(100, $this->acc($e, $rtt, '2026-07'));
+
+        // ADR-959.7 — another type stated applicable since March, confirmed in August : March..July credited once, nothing else touched
+        $other = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'ACC', 'name' => 'Accord', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 1200,
+            'enabled' => true, 'metadata' => ['legal_basis' => 'collective_agreement', 'acquisition' => ['status' => 'to_configure']]]);
+        $cpBefore = LeaveLedgerEntry::where('leave_type_id', $cp->id)->count();
+        \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($other, 1, '2026-03');
+        $uc = app(AccrueLeaveUseCase::class);
+        $uc->catchUpType($other->fresh());
+        $uc->catchUpType($other->fresh()); // replay
+        $this->assertSame([100, 100, 100, 100, 100, 0], array_map(fn ($p) => $this->acc($e, $other, $p), ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08']));
+        $this->assertSame(0, $this->acc($e, $other, '2026-02'));
+        $this->assertSame($cpBefore, LeaveLedgerEntry::where('leave_type_id', $cp->id)->count(), 'the catch-up touches only that type');
+        \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($o2 = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'FUT', 'name' => 'Futur', 'accrual_mode' => 'monthly',
+            'annual_entitlement_hundredths' => 1200, 'enabled' => true, 'metadata' => ['acquisition' => ['status' => 'to_configure']]]), 1, '2027-01');
+        $this->assertSame('2026-08', $o2->fresh()->metadata['acquisition']['from'], 'never after today');
 
         // re-activating the module never rewrites the decision
         \Database\Seeders\LeaveTypeSeeder::seedForCompany($this->co->id, 'FR');

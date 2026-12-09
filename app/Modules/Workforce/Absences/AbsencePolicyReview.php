@@ -44,13 +44,15 @@ final class AbsencePolicyReview
     }
 
     /** The Company confirmed the policy in the drawer : who, when (audited) ; the fields themselves are saved by the caller. */
-    public static function confirm(LeaveType $t, int $actorId): void
+    public static function confirm(LeaveType $t, int $actorId, ?string $acquisitionFrom = null): void
     {
         $meta = (array) ($t->metadata ?? []);
         $meta['policy'] = ['status' => 'confirmed', 'confirmed_by' => $actorId, 'confirmed_at' => now()->toIso8601String()];
-        // ADR-959.6 — configuring a non-statutory type opens its acquisition from the month of the decision (never before)
+        // ADR-959.6 — configuring a non-statutory type opens its acquisition from the month the Company states
         if (($meta['acquisition']['status'] ?? null) === 'to_configure') {
-            $meta['acquisition'] = ['status' => 'configured', 'from' => now()->format('Y-m'), 'by' => $actorId];
+            // ADR-959.7 — confirmed_at ≠ effective_from : the right may apply before Leezr was configured (never after today)
+            $from = $acquisitionFrom && $acquisitionFrom <= now()->format('Y-m') ? $acquisitionFrom : now()->format('Y-m');
+            $meta['acquisition'] = ['status' => 'configured', 'from' => $from, 'by' => $actorId, 'confirmed_at' => now()->toIso8601String()];
         }
         $t->forceFill(['metadata' => $meta])->save();
         app(\App\Core\Audit\AuditLogger::class)->logCompany(companyId: (int) $t->company_id, action: 'leave_type.policy_confirmed', targetType: 'leave_type', targetId: (string) $t->id,
