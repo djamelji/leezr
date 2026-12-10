@@ -95,8 +95,7 @@ class WfAbsencePoliciesTest extends TestCase
         $this->api()->deleteJson("/api/workforce/leaves/types/{$t->id}")->assertOk()->assertJsonPath('archived', true);
         $this->assertNotNull($t->fresh()->archived_at, 'a used type is archived, never deleted');
         $this->declare($e->id, ['date' => '2026-11-24', 'from' => '10:00', 'to' => '10:15', 'leave_type_id' => $t->id])->assertStatus(422);
-        $tpl = $this->api()->getJson('/api/workforce/leaves/type-templates')->assertOk()->json('templates');
-        $this->assertContains('Accident de trajet', array_column($tpl, 'name'));
+        $this->api()->getJson('/api/workforce/leaves/type-templates')->assertNotFound(); // ADR-962.69 (C4) : unused endpoint removed (no consumer)
     }
 
     /** Recipe G — the drawer sends an EMPTY annual entitlement for a type without accrual : it was a 500 (NOT NULL column). */

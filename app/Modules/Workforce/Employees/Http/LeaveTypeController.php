@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 class LeaveTypeController extends Controller
 {
     private const TYPE_RULES = [
-        'code' => 'required|string|max:20',
+        'code' => 'required|string|max:50', // ADR-962.69 (C4) : as the column and the convention codes (conv_*)
         'name' => 'required|string|max:100',
         'description' => 'nullable|string|max:500',
         'accrual_mode' => 'required|string|in:monthly,annual,none,custom',
@@ -23,7 +23,7 @@ class LeaveTypeController extends Controller
         'is_paid' => 'nullable|boolean',
         'sort_order' => 'nullable|integer',
         // Finalisation 2 (ADR-908) — the Company's policy of the type
-        'category' => 'nullable|in:paid_leave,sickness,work_accident,commute_accident,authorized,personal,unauthorized,medical_appointment,family_event,training,other',
+        // ADR-962.69 (C4) : the category list lives once, in AbsenceFileService::CATEGORIES (see typeRules())
         'durations' => 'nullable|array', 'durations.*' => 'in:full,partial,multi',
         'counting_unit' => 'nullable|in:minutes,hours,days,half_days',
         'justification_policy' => 'nullable|in:required,optional,none',
@@ -33,7 +33,6 @@ class LeaveTypeController extends Controller
         'declarable_by' => 'nullable|array', 'declarable_by.*' => 'in:employee,manager,hr',
         'validated_by' => 'nullable|array', 'validated_by.*' => 'in:manager,hr',
         'payroll_effect' => 'nullable|in:paid,unpaid,variable',
-        'template_key' => 'nullable|string|max:40',
     ];
 
     /** the policy fields a Company may set even on a Market (system) type : never its code nor its accrual */
@@ -54,7 +53,7 @@ class LeaveTypeController extends Controller
     public function store(Request $request): JsonResponse
     {
         $companyId = $request->attributes->get('company_id');
-        $validated = $this->policyOnly($request->validate(self::TYPE_RULES));
+        $validated = $this->policyOnly($request->validate(self::typeRules()));
         $this->assertFloor($companyId, $validated);
 
         $type = LeaveType::create(array_merge($validated, [
@@ -62,6 +61,11 @@ class LeaveTypeController extends Controller
             'is_system' => false,
             'enabled' => true,
         ]));
+        // ADR-962.69 (C3) — an administrator who creates a type WITH its category and its document rule decides its policy :
+        // the save is the confirmation (audited) ; without them the type stays to confirm
+        if (\App\Core\System\SchemaGate::ready('absences') && ! empty($validated['category']) && ! empty($validated['justification_policy'])) {
+            \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($type, (int) $request->user()->id);
+        }
 
         return response()->json($type->fresh(), 201);
     }
@@ -72,7 +76,7 @@ class LeaveTypeController extends Controller
             ->where('company_id', $request->attributes->get('company_id'))
             ->findOrFail($id);
 
-        $rules = collect(self::TYPE_RULES)
+        $rules = collect(self::typeRules())
             ->map(fn ($rule) => is_string($rule) ? str_replace('required|', 'nullable|', $rule) : $rule)
             ->merge(['enabled' => 'nullable|boolean'])
             ->toArray();
@@ -87,8 +91,13 @@ class LeaveTypeController extends Controller
             $data = array_intersect_key($data, array_flip(array_merge(self::POLICY_FIELDS, ['enabled'])));
         }
         $this->assertFloor((int) $type->company_id, $data + ['category' => $type->category]);
+        $policyBefore = $type->only(array_diff(self::POLICY_FIELDS, ['description', 'sort_order']));
+        $wasConfirmed = ($type->metadata['policy']['status'] ?? null) === 'confirmed';
         $type->update($data);
-        if (\App\Core\System\SchemaGate::ready('absences') && array_intersect_key($data, array_flip(['category', 'justification_policy'])) !== []) {
+        // ADR-962.69 (C3) — the policy is (re)confirmed by a decision on it : a type not yet confirmed saved with its policy
+        // (the drawer requires category + document rule), or a CHANGE of a policy value ; a rename / reorder confirms nothing
+        $policyChanged = $type->fresh()->only(array_keys($policyBefore)) != $policyBefore;
+        if (\App\Core\System\SchemaGate::ready('absences') && array_intersect_key($data, array_flip(['category', 'justification_policy'])) !== [] && (! $wasConfirmed || $policyChanged)) {
             // ADR-959.7 — the month the right applies from (the Company's statement), never after the confirmation month
             $from = $request->validate(['acquisition_from' => ['nullable', 'date_format:Y-m', 'before_or_equal:'.now()->format('Y-m'), 'after_or_equal:'.now()->subMonths(23)->format('Y-m')]])['acquisition_from'] ?? null;
             $opened = ($type->metadata['acquisition']['status'] ?? null) === 'to_configure';
@@ -135,13 +144,10 @@ class LeaveTypeController extends Controller
         return response()->json($type->fresh());
     }
 
-    public function templates(Request $request): JsonResponse
+    /** ADR-962.69 (C4) — the validation rules, the category list taken from its single source */
+    private static function typeRules(): array
     {
-        $cid = (int) $request->attributes->get('company_id');
-        $existing = LeaveType::withoutCompanyScope()->where('company_id', $cid)->pluck('category')->filter()->all();
-
-        return response()->json(['templates' => array_values(array_map(fn ($k) => ['key' => $k, 'name' => __('absences.categories.'.$k), 'exists' => in_array($k, $existing, true)],
-            \App\Modules\Workforce\Absences\AbsenceFileService::CATEGORIES))]);
+        return self::TYPE_RULES + ['category' => ['nullable', \Illuminate\Validation\Rule::in(\App\Modules\Workforce\Absences\AbsenceFileService::CATEGORIES)]];
     }
 
     private function policyOnly(array $d): array
@@ -154,7 +160,7 @@ class LeaveTypeController extends Controller
             }
         }
         if (! \App\Core\System\SchemaGate::ready('absences')) {
-            return array_diff_key($d, array_flip(['category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'extendable', 'declarable_by', 'validated_by', 'payroll_effect', 'template_key']));
+            return array_diff_key($d, array_flip(['category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'extendable', 'declarable_by', 'validated_by', 'payroll_effect', 'min_notice_days']));
         }
 
         return $d;

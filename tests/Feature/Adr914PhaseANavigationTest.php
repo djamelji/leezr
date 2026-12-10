@@ -154,7 +154,8 @@ class Adr914PhaseANavigationTest extends TestCase
     public function test_unconfirmed_absence_policies_are_a_read_only_decision_of_whoever_configures_absences(): void
     {
         $unconfirmed = LeaveType::create(['company_id' => $this->c->id, 'code' => 'sick_leave', 'name' => 'Congé maladie', 'enabled' => true]);
-        LeaveType::create(['company_id' => $this->c->id, 'code' => 'CONF', 'name' => 'Confirmé', 'enabled' => true, 'category' => 'authorized']);
+        LeaveType::create(['company_id' => $this->c->id, 'code' => 'CONF', 'name' => 'Confirmé', 'enabled' => true, 'category' => 'authorized',
+            'metadata' => ['policy' => ['status' => 'confirmed', 'confirmed_by' => $this->owner->id]]]); // ADR-962.69 (C3) : confirmed = a recorded decision, not a category alone
         $before = LeaveType::withoutGlobalScopes()->where('company_id', $this->c->id)->orderBy('id')->get(['id', 'updated_at', 'justification_policy', 'extendable', 'metadata'])->toArray();
 
         $items = collect($this->as($this->owner)->getJson('/api/decisions')->assertOk()->json('items'))->where('type', 'absence_policy');

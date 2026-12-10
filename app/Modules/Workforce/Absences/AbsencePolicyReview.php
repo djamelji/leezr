@@ -31,16 +31,22 @@ final class AbsencePolicyReview
         $meta = (array) ($t->metadata ?? []);
         $policy = app(AbsenceFileService::class)->policy($t);
         $imposed = $policy['justification_floor'] !== null;
-        if (($meta['policy']['status'] ?? null) === 'confirmed' || ($t->category !== null && ! isset($meta['policy']))) {
+        // ADR-962.69 (C3) — CONFIRMED only by a recorded decision (an explicit save by an administrator, audited) ; a type
+        // carrying a category without one (convention copy conv_*, historical configuration of unknown provenance) is
+        // PROPOSED, its own values as the proposal. No effect on rights : confirmation only opens a non-statutory acquisition.
+        $own = $t->category !== null ? array_filter(['category' => $t->category, 'counting_unit' => $t->counting_unit, 'durations' => $t->durations,
+            'extendable' => $t->extendable ?: null], fn ($v) => $v !== null) : null;
+        if (($meta['policy']['status'] ?? null) === 'confirmed') {
             $state = $imposed ? 'imposed' : 'confirmed';
         } else {
-            $state = isset(self::PROPOSALS[$t->code]) ? 'proposed' : 'absent';
+            $state = isset(self::PROPOSALS[$t->code]) || $own ? 'proposed' : 'absent';
         }
+        $base = self::PROPOSALS[$t->code] ?? $own;
 
         return ['state' => $state, 'confirmed_by' => $meta['policy']['confirmed_by'] ?? null, 'confirmed_at' => $meta['policy']['confirmed_at'] ?? null,
             // ADR-962.68 (P2) — an ordinary paid leave needs no supporting document : proposed « none » (or the Market floor
             // when a validated one exists) ; the other natures stay a decision
-            'proposal' => $state === 'proposed' ? self::PROPOSALS[$t->code] + ['justification_policy' => self::PROPOSALS[$t->code]['category'] === 'paid_leave' ? ($policy['justification_floor'] ?? 'none') : null] : null,
+            'proposal' => $state === 'proposed' ? $base + ['justification_policy' => ($base['category'] ?? null) === 'paid_leave' ? ($policy['justification_floor'] ?? 'none') : ($t->justification_policy ?? null)] : null,
             'floor' => $policy['justification_floor'], 'floor_review' => $policy['floor_review'],
             'legal_basis' => $meta['legal_basis'] ?? null, 'acquisition' => $meta['acquisition'] ?? null]; // ADR-959.6
     }

@@ -43,7 +43,7 @@ class LeaveType extends Model
         'metadata',
         // Finalisation 2 (ADR-908) — the Company's policy of the type
         'category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'min_notice_days', 'extendable',
-        'declarable_by', 'validated_by', 'payroll_effect', 'template_key', 'archived_at',
+        'declarable_by', 'validated_by', 'payroll_effect', 'archived_at', // ADR-962.69 : template_key (column kept, never read) no longer fillable
     ];
 
     protected $casts = [

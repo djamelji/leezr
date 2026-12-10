@@ -33456,3 +33456,13 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
   - La Company est prévenue sur la ligne du type (« aucun jour n'est acquis tant que vous n'avez pas confirmé ce type et le mois depuis lequel il s'applique ») ; la confirmation fixe le mois de départ.
   - Le plafonnement du rattrapage (jusqu'à 23 mois) n'a pas été retenu.
   - Test : `Adr96269LeaveTypeProvisioningTest` 2/2. Capture : `docs/bmad/ui962-h5/adr96269-rtt-to-configure.png`. Suite complète : 5658 OK.
+- **C3 (2026-12-10).** « Confirmé » signifie désormais uniquement une décision enregistrée (`metadata.policy.status = confirmed`, avec qui et quand, auditée).
+  - Une catégorie seule ne vaut plus confirmation : copie de convention `conv_*`, configuration historique de provenance inconnue ou type créé par API sans politique. Ces types restent « proposés », avec leurs propres valeurs comme proposition ; le justificatif reste à décider, sauf pour un congé payé ordinaire (« aucun »).
+  - La création explicite par un administrateur, avec catégorie et règle de justificatif, vaut confirmation (auditée). Une modification sans rapport avec la politique (nom, ordre) sur un type déjà confirmé ne le reconfirme pas ; seul un changement de valeur de la politique la reconfirme.
+  - Aucun effet sur les droits : la confirmation n'ouvre que l'acquisition d'un type non statutaire. Clone : aucun type concerné (0 catégorie sans politique).
+  - `Adr914PhaseANavigationTest` : jeu d'essai adapté (le type « Confirmé » porte une confirmation).
+- **C4 (2026-12-10).**
+  - Une seule liste des catégories (`AbsenceFileService::CATEGORIES`), reprise par la validation de `LeaveTypeController` (`typeRules()`).
+  - Code mort retiré après audit : l'endpoint `GET leaves/type-templates` (aucun consommateur front, un seul test), la validation et le fillable de `template_key`. La colonne est conservée (jamais lue, NULL partout) : la supprimer serait un DROP, donc une décision du propriétaire.
+  - Code de type limité à 50 caractères, comme la colonne et les `conv_*` (max en base : 12).
+  - La liste de repli de `policyOnly` inclut `min_notice_days`.

@@ -16,7 +16,7 @@ use Tests\TestCase;
  */
 class Adr96269LeaveTypeProvisioningTest extends TestCase
 {
-    use ActivatesCompanyModules, RefreshDatabase;
+    use ActivatesCompanyModules, RefreshDatabase, \Tests\Support\SetsUpCompanyRbac;
     use \Tests\Support\EnsuresDefaultMarket;
 
     private Company $company;
@@ -27,8 +27,12 @@ class Adr96269LeaveTypeProvisioningTest extends TestCase
         $this->ensureDefaultMarket();
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         \App\Core\Markets\Market::firstOrCreate(['key' => 'FR'], ['name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
+        \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_leave']]);
         $this->company = Company::create(['name' => 'A', 'slug' => 'c-a-'.uniqid(), 'jobdomain_key' => 'logistique', 'plan_key' => 'business', 'market_key' => 'FR']);
         $this->activateCompanyModules($this->company);
+        foreach (['workforce', 'workforce_leave'] as $m) {
+            \App\Core\Modules\CompanyModuleActivationReason::firstOrCreate(['company_id' => $this->company->id, 'module_key' => $m], ['reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT]);
+        }
     }
 
     private function types()
@@ -89,5 +93,38 @@ class Adr96269LeaveTypeProvisioningTest extends TestCase
         $migration->down();
         $this->assertArrayNotHasKey('acquisition', (array) $rtt->fresh()->metadata, 'reversible : only its own marks');
         $this->assertSame('configured', $configured->fresh()->metadata['acquisition']['status']);
+    }
+
+    public function test_confirmed_means_a_recorded_decision_and_an_explicit_creation_is_one(): void
+    {
+        $review = fn (LeaveType $t) => \App\Modules\Workforce\Absences\AbsencePolicyReview::state($t->fresh());
+        // a convention copy (category set by the applier, no decision) : proposed, its own values as the proposal
+        $conv = LeaveType::create(['company_id' => $this->company->id, 'code' => 'conv_mariage', 'name' => 'Mariage', 'category' => 'family_event',
+            'counting_unit' => 'days', 'durations' => ['full', 'multi'], 'accrual_mode' => 'none', 'enabled' => true, 'metadata' => ['origin' => 'convention']]);
+        $s = $review($conv);
+        $this->assertSame('proposed', $s['state']);
+        $this->assertSame(['family_event', 'days', null], [$s['proposal']['category'], $s['proposal']['counting_unit'], $s['proposal']['justification_policy']], 'the document rule stays to decide');
+
+        // an administrator creates a type with its category and document rule : the save is the confirmation, audited
+        $this->setUpCompanyRbac($this->company);
+        $owner = \App\Core\Models\User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $owner->id, 'role' => 'owner']);
+        $api = $this->actingAs($owner)->withHeaders(['X-Company-Id' => $this->company->id]);
+        $id = $api->postJson('/api/workforce/leaves/types', ['code' => 'FORM', 'name' => 'Formation', 'accrual_mode' => 'none', 'category' => 'training', 'justification_policy' => 'optional'])
+            ->assertCreated()->json('id');
+        $this->assertSame('confirmed', $review(LeaveType::withoutGlobalScopes()->find($id))['state']);
+        $this->assertTrue(\App\Core\Audit\CompanyAuditLog::where('company_id', $this->company->id)->where('action', 'leave_type.policy_confirmed')->where('target_id', (string) $id)->exists());
+
+        // a rename of a confirmed type resent with its unchanged policy confirms nothing again ; a policy change does
+        $confirmedAt = LeaveType::withoutGlobalScopes()->find($id)->metadata['policy']['confirmed_at'];
+        $this->travel(2)->minutes();
+        $api->putJson("/api/workforce/leaves/types/{$id}", ['name' => 'Formation pro', 'category' => 'training', 'justification_policy' => 'optional'])->assertOk();
+        $this->assertSame($confirmedAt, LeaveType::withoutGlobalScopes()->find($id)->metadata['policy']['confirmed_at']);
+        $api->putJson("/api/workforce/leaves/types/{$id}", ['category' => 'training', 'justification_policy' => 'required'])->assertOk();
+        $this->assertNotSame($confirmedAt, LeaveType::withoutGlobalScopes()->find($id)->metadata['policy']['confirmed_at']);
+
+        // created without its policy : stays to confirm
+        $id2 = $api->postJson('/api/workforce/leaves/types', ['code' => 'LIBRE', 'name' => 'Libre', 'accrual_mode' => 'none'])->assertCreated()->json('id');
+        $this->assertSame('absent', $review(LeaveType::withoutGlobalScopes()->find($id2))['state']);
     }
 }
