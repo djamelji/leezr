@@ -2459,6 +2459,13 @@
       "sepaNameRequired": "Account holder name is required for SEPA payment.",
       "processingTitle": "Payment Processing",
       "processingMessage": "Your direct debit payment is being processed. You'll receive a confirmation when it's finalized (usually 2–5 business days)."
+    },
+    "settlement": {
+      "owed": "You have {amount} to settle ({count} invoice(s)).",
+      "consent": "Settle {amount} now with this card",
+      "queued": "Card saved. Settlement of {amount} is in progress.",
+      "amountChanged": "Card saved. The amount due changed since it was shown: nothing was charged, check your invoices.",
+      "cardReplaced": "Card updated."
     }
   },
   "subscriptionStatus": {
@@ -18783,7 +18790,8 @@
       "invoice_open": "An invoice is issued and awaiting settlement.",
       "no_payment_method": "No payment method nor wallet credit: the invoice will be issued and must be settled by the customer.",
       "unpaid_after_recovery": "Recovery attempts failed: the service is suspended until settlement.",
-      "awaiting_approval": "The subscription request awaits approval."
+      "awaiting_approval": "The subscription request awaits approval.",
+      "payment_method_unusable": "The recorded payment method can no longer be charged (expired, lost card or definitive refusal): the customer must record a new one."
     },
     "action": {
       "none": "None",
@@ -18795,7 +18803,8 @@
       "confirm_price": "Confirm the price (tariff review)",
       "platform_review": "Review by the Leezr team",
       "platform_approval": "Approve the request",
-      "add_payment_method": "Record a payment method"
+      "add_payment_method": "Record a payment method",
+      "customer_new_payment_method": "New payment method by the customer"
     },
     "payment": {
       "succeeded": "Succeeded",

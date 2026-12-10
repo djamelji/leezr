@@ -278,6 +278,10 @@ class StripePaymentAdapter implements PaymentProviderAdapter
                 'amount' => $invoice->amount_due,
                 'status' => $authRequired ? 'requires_action' : 'failed',
                 'raw_response' => ['error' => $e->getMessage(), 'code' => $err->code ?? null],
+                'code' => $err->code ?? null,
+                'decline_code' => $err->decline_code ?? null,
+                'advice_code' => $err->advice_code ?? null,
+                'payment_method_id' => $paymentMethodId,
             ];
         } catch (\Stripe\Exception\ApiErrorException $e) {
             return [
@@ -341,7 +345,10 @@ class StripePaymentAdapter implements PaymentProviderAdapter
                 'amount' => $chargeAmount,
                 'status' => ($err->code ?? null) === 'authentication_required' ? 'requires_action' : 'failed',
                 'error' => $e->getMessage(),
-                'decline_code' => $err->decline_code ?? $err->code ?? null,
+                // ADR-962.51 (F2e) — what the refusal says about the method (DeclineClassifier)
+                'code' => $err->code ?? null,
+                'decline_code' => $err->decline_code ?? null,
+                'advice_code' => $err->advice_code ?? null,
             ];
         } catch (\Stripe\Exception\ApiErrorException $e) {
             return ['status' => 'failed', 'error' => $e->getMessage()];

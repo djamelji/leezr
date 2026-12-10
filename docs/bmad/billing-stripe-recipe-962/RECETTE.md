@@ -86,3 +86,9 @@ Notifications B2 : `billing.invoice_created` (24/12), `billing.payment_failed` (
 Rejeu Stripe (`stripe events resend`) du succès B3 et du premier refus B2 : aucun paiement, écriture ni dead letter supplémentaire.
 Une ligne de paiement par tentative, sous l'identifiant `pi_` réel. Mineur relevé : le renouvellement d'une facture déjà payée par la relance
 s'affiche « Renewed (wallet) » dans la sortie de commande.
+
+## F2e (ADR-962.51) — refus puis remplacement de carte avec règlement immédiat consenti ✅ (clone `leezr_recipe_billing2`, opérations bornées aux entreprises de recette)
+- Stripe TEST refuse d'**enregistrer** une carte déjà expirée (`pm_card_chargeDeclinedExpiredCard` : SetupIntent « Your card has expired ») : le classement « carte expirée → inutilisable » est prouvé par les tests (Adr96251), pas par une transaction réelle.
+- E1 #108 / E2 #109 : carte `pm_card_chargeCustomerFail` (Visa 0341, `seti_1Ukul1…`, `seti_1Ukul4…`), renouvellement au 26/12 → `pi_3Ukul6…` et `pi_3Ukul7…` refusés (refus générique → **non** marqué inutilisable), overdue, reprise 27/12, past_due.
+- E1 : le client enregistre Visa 4242 (`seti_1UkulO…`) ; avant consentement il voit **34,80 € — INV-2026-000054** ; consentement → job unique → **nouveau** `pi_3UkulQDI550p59Yn1IKxL5J7` succeeded → facture payée, abonnement **active** ; la reprise planifiée du 27/12 sur cette facture → « not_due » (aucun double débit).
+- E2 : reprise bornée du 27/12 → **nouvelle** tentative réelle `pi_3UkulZ…` refusée → prochaine le 30/12 (politique normale).

@@ -68,6 +68,14 @@ class InvoiceAutoChargeService
 
             $provider = $defaultProfile->provider_key;
             $paymentMethodId = $defaultProfile->provider_payment_method_id;
+
+            // ADR-962.51 (F2e) — a method known unusable (expired, lost…) or barred for this invoice is never charged :
+            // no bank attempt, the invoice enters recovery and the customer is asked for a new method.
+            if (! \App\Core\Billing\Dunning\PaymentMethodHealth::usableFor($defaultProfile, $invoice->id)) {
+                \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice, PlatformBillingPolicy::instance());
+
+                return 'failed';
+            }
         }
 
         $adapter = PaymentGatewayManager::adapterFor($provider);
@@ -88,6 +96,7 @@ class InvoiceAutoChargeService
                 ]);
 
             if ($result['status'] === 'succeeded') {
+                \App\Core\Billing\Dunning\PaymentMethodHealth::clearByMethodId($company->id, $paymentMethodId ?? ($result['payment_method_id'] ?? null), 'payment_succeeded');
                 DB::transaction(function () use ($invoice, $company, $subscription, $result, $provider) {
                     Payment::updateOrCreate(
                         ['provider_payment_id' => $result['provider_payment_id']],
@@ -139,6 +148,10 @@ class InvoiceAutoChargeService
             if ($status === 'processing') {
                 return 'processing';
             }
+
+            // ADR-962.51 (F2e) — what the refusal says about the method (unusable / do not retry for this invoice)
+            \App\Core\Billing\Dunning\PaymentMethodHealth::recordDecline($company->id, $paymentMethodId ?? ($result['payment_method_id'] ?? null), $invoice->id,
+                $result['code'] ?? null, $result['decline_code'] ?? null, $result['advice_code'] ?? null);
 
             // ADR-335 / ADR-962.48 (F2b): record the attempt ONCE, under the PaymentIntent id when the provider created one
             static::recordFailedPayment($invoice, $company, $subscription, $provider, $result['error'] ?? $status, $result['provider_payment_id'] ?? null);

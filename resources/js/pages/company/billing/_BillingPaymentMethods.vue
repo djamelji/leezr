@@ -5,6 +5,7 @@ import { useCompanyBillingStore } from '@/modules/company/billing/billing.store'
 import { useAuthStore } from '@/core/stores/auth'
 import EmptyState from '@/core/components/EmptyState.vue'
 import TrustBadges from '@/core/components/TrustBadges.vue'
+import { formatMoney } from '@/utils/money'
 
 const { t } = useI18n()
 const store = useCompanyBillingStore()
@@ -23,6 +24,17 @@ const showSepaForm = ref(false)
 const selectedMethod = ref('card')
 const cardError = ref('')
 const isSaving = ref(false)
+
+// ADR-962.51 (F2e) — amount owed shown before saving a card ; settled immediately ONLY if the customer ticks it
+const outstanding = ref(null)
+const settleNow = ref(false)
+
+const loadOutstanding = async () => {
+  settleNow.value = false
+  try { outstanding.value = await store.fetchOutstanding() }
+  catch { outstanding.value = null }
+}
+
 const actionLoading = ref(null)
 const sepaStep = ref(1)
 
@@ -182,6 +194,7 @@ const openForm = async method => {
     else {
       showCardForm.value = true
       showSepaForm.value = false
+      loadOutstanding()
       await nextTick()
       cardElement = elements.create('card', {
         hidePostalCode: true,
@@ -236,14 +249,22 @@ const saveCard = async () => {
     }
 
     // Confirm synchronously — creates profile without waiting for webhook
-    const result = await store.confirmSetupIntent(setupIntent.payment_method)
+    const settle = settleNow.value && outstanding.value?.total_cents > 0
+      ? { settle_outstanding: true, expected_outstanding_cents: outstanding.value.total_cents }
+      : null
+
+    const result = await store.confirmSetupIntent(setupIntent.payment_method, settle)
 
     closeForm()
 
     if (result.duplicate)
       toast(t('companyBilling.cardAlreadyExists'), 'info')
+    else if (result.settlement?.status === 'queued')
+      toast(t('companyBilling.settlement.queued', { amount: formatMoney(result.settlement.outstanding.total_cents, { currency: result.settlement.outstanding.currency }) }), 'success')
+    else if (result.settlement?.status === 'amount_changed')
+      toast(t('companyBilling.settlement.amountChanged'), 'warning')
     else
-      toast(t('companyBilling.cardSaved'), 'success')
+      toast(t(result.replaced ? 'companyBilling.settlement.cardReplaced' : 'companyBilling.cardSaved'), 'success')
   }
   catch (e) {
     cardError.value = e?.data?.message || e?.message || t('companyBilling.setupIntentFailed')
@@ -259,6 +280,7 @@ const saveCard = async () => {
 const goToSepaStep2 = () => {
   if (!sepaName.value.trim()) {
     cardError.value = t('companyBilling.sepaNameRequired')
+    
     return
   }
   cardError.value = ''
@@ -301,6 +323,7 @@ const saveSepa = async () => {
 
     if (error) {
       cardError.value = error.message
+
       // Setup intent is consumed after error — clear so next attempt creates a new one
       store._setupIntent = null
 
@@ -730,6 +753,27 @@ const executeDelete = async () => {
                 class="pa-3 rounded border"
                 style="min-block-size: 38px;"
               />
+
+              <VAlert
+                v-if="outstanding?.total_cents > 0"
+                type="warning"
+                variant="tonal"
+                density="compact"
+                class="mt-3"
+                data-test="billing-outstanding-consent"
+              >
+                <div class="text-body-2">
+                  {{ t('companyBilling.settlement.owed', { amount: formatMoney(outstanding.total_cents, { currency: outstanding.currency }), count: outstanding.invoices.length }) }}
+                  <span class="text-medium-emphasis">({{ outstanding.invoices.map(i => i.number || `#${i.id}`).join(', ') }})</span>
+                </div>
+                <VCheckbox
+                  v-model="settleNow"
+                  density="compact"
+                  hide-details
+                  data-test="billing-outstanding-settle"
+                  :label="t('companyBilling.settlement.consent', { amount: formatMoney(outstanding.total_cents, { currency: outstanding.currency }) })"
+                />
+              </VAlert>
 
               <div class="d-flex gap-2 mt-3">
                 <VBtn

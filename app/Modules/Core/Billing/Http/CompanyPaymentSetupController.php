@@ -115,13 +115,39 @@ class CompanyPaymentSetupController
                 ->get()
                 ->first(fn ($p) => ($p->metadata['fingerprint'] ?? null) === $fingerprint);
 
-            if ($existing) {
+            // ADR-962.51 (F2e) — the same card number comes back renewed (new expiry) or after being flagged unusable :
+            // the saved profile is REPLACED by the new payment method (marks cleared, audited), never left as a dead
+            // duplicate. Otherwise it is a true duplicate, as before.
+            $renewed = $existing && (! empty($existing->metadata['unusable_at'])
+                || ($existing->metadata['exp_month'] ?? null) != ($profileMetadata['exp_month'] ?? null)
+                || ($existing->metadata['exp_year'] ?? null) != ($profileMetadata['exp_year'] ?? null));
+
+            if ($existing && ! $renewed) {
                 try { $adapter->detachPaymentMethod($paymentMethodId); } catch (\Throwable) {}
 
                 return response()->json([
                     'message' => 'Payment method already saved.',
                     'card' => $existing->toCardArray(),
                     'duplicate' => true,
+                ]);
+            }
+
+            if ($existing && $renewed) {
+                $oldPm = $existing->provider_payment_method_id;
+                CompanyPaymentProfile::where('company_id', $company->id)->where('id', '!=', $existing->id)->where('is_default', true)->update(['is_default' => false]);
+                $meta = array_merge($existing->metadata ?? [], $profileMetadata);
+                unset($meta['unusable_at'], $meta['unusable_reason'], $meta['blocked_invoice_ids'], $meta['blocked_reason']);
+                $existing->update(['provider_payment_method_id' => $paymentMethodId, 'label' => $label, 'method_key' => $methodKey, 'is_default' => true, 'metadata' => $meta]);
+                try { $adapter->detachPaymentMethod($oldPm); } catch (\Throwable) {}
+                app(\App\Core\Audit\AuditLogger::class)->logPlatform('billing.payment_method_cleared', 'payment_profile', (string) $existing->id, [
+                    'severity' => 'info', 'actorType' => 'system', 'metadata' => ['company_id' => $company->id, 'trigger' => 'replaced_by_customer'],
+                ]);
+
+                return response()->json([
+                    'message' => 'Payment method updated.',
+                    'card' => $existing->fresh()->toCardArray(),
+                    'replaced' => true,
+                    'settlement' => $this->settleOutstandingIfAsked($request, $company),
                 ]);
             }
         }
@@ -161,7 +187,28 @@ class CompanyPaymentSetupController
         return response()->json([
             'message' => 'Payment method saved.',
             'card' => $profile->toCardArray(),
+            'settlement' => $this->settleOutstandingIfAsked($request, $company),
         ]);
+    }
+
+    /**
+     * ADR-962.51 (F2e) — immediate settlement after the customer saved a method, ONLY when the customer asked for it
+     * after seeing the exact amount and scope (settle_outstanding + expected_outstanding_cents = what the screen showed).
+     * A changed outstanding (new invoice, payment meanwhile) is refused : nothing is charged that was not announced.
+     * Queued once per company (unique job) ; each invoice goes through the existing engine under its claim lock.
+     */
+    private function settleOutstandingIfAsked(Request $request, $company): ?array
+    {
+        if (! $request->boolean('settle_outstanding')) {
+            return null;
+        }
+        $outstanding = \App\Core\Billing\OutstandingSettlement::forCompany($company);
+        if ((int) $request->input('expected_outstanding_cents', -1) !== $outstanding['total_cents'] || $outstanding['total_cents'] <= 0) {
+            return ['status' => 'amount_changed', 'outstanding' => $outstanding];
+        }
+        \App\Jobs\Billing\SettleOutstandingJob::dispatch($company->id, array_column($outstanding['invoices'], 'id'), $outstanding['total_cents']);
+
+        return ['status' => 'queued', 'outstanding' => $outstanding];
     }
 
 }

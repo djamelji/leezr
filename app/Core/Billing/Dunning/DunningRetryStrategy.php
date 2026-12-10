@@ -47,9 +47,19 @@ class DunningRetryStrategy
                 return null;
             }
 
+            // ADR-962.51 (F2e) — the default method is known unusable / barred for this invoice : no bank attempt
+            $default = \App\Core\Billing\CompanyPaymentProfile::where('company_id', $invoice->company_id)->where('is_default', true)->first();
+            if ($default && ! PaymentMethodHealth::usableFor($default, $invoice->id)) {
+                return null;
+            }
+
             try {
                 // ADR-962.48 (F2c) — attempt identity = the retry claimed under lock (DunningEngine::retryIfDue)
                 $result = $adapter->collectInvoice($invoice, $invoice->company, ['attempt' => static::attemptId($invoice)]);
+                if (($result['status'] ?? null) === 'failed') {
+                    PaymentMethodHealth::recordDecline($invoice->company_id, $result['payment_method_id'] ?? $default?->provider_payment_method_id, $invoice->id,
+                        $result['code'] ?? null, $result['decline_code'] ?? null, $result['advice_code'] ?? null);
+                }
 
                 // processing (SEPA) is not a refusal : the webhook finalizes, like an accepted charge
                 return in_array($result['status'], ['succeeded', 'processing'], true) ? 'provider_attempted' : null;
@@ -61,6 +71,13 @@ class DunningRetryStrategy
         // Try each payment method in order (default first), resolve adapter per profile provider_key
         foreach ($methods as $method) {
             if (! $method->provider_payment_method_id) {
+                continue;
+            }
+
+            // ADR-962.51 (F2e) — skipped, not attempted : no bank call on a method known unusable / barred for this invoice
+            if (! PaymentMethodHealth::usableFor($method, $invoice->id)) {
+                Log::channel('billing')->info('[billing] payment method skipped — flagged', ['invoice_id' => $invoice->id, 'payment_method_id' => $method->provider_payment_method_id]);
+
                 continue;
             }
 
@@ -98,6 +115,8 @@ class DunningRetryStrategy
                     'method_key' => $method->method_key,
                     'error' => $result['error'] ?? 'unknown',
                 ]);
+                PaymentMethodHealth::recordDecline($invoice->company_id, $method->provider_payment_method_id, $invoice->id,
+                    $result['code'] ?? null, $result['decline_code'] ?? null, $result['advice_code'] ?? null);
             } catch (\Throwable $e) {
                 Log::channel('billing')->info('[billing] payment attempt failed', [
                     'invoice_id' => $invoice->id,
@@ -173,8 +192,8 @@ class DunningRetryStrategy
         $methods = PaymentMethodResolver::resolveForCompany($company);
 
         foreach ($methods as $method) {
-            if (! $method->provider_payment_method_id) {
-                continue;
+            if (! $method->provider_payment_method_id || ! PaymentMethodHealth::usableFor($method, $invoice->id)) {
+                continue; // ADR-962.51 (F2e) — never a flagged method
             }
 
             $adapter = PaymentGatewayManager::adapterFor($method->provider_key);

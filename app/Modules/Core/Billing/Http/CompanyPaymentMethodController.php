@@ -107,6 +107,12 @@ class CompanyPaymentMethodController
         return response()->json(['message' => 'Default card updated.']);
     }
 
+    /** ADR-962.51 (F2e) — what an immediate settlement would charge (shown to the customer before consent). */
+    public function outstanding(Request $request): JsonResponse
+    {
+        return response()->json(\App\Core\Billing\OutstandingSettlement::forCompany($request->attributes->get('company')));
+    }
+
     public function retryInvoice(Request $request, int $id): JsonResponse
     {
         $company = $request->attributes->get('company');

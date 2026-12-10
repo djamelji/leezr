@@ -65,6 +65,8 @@ final class NextDueReadService
 
         [$state, $reason, $nextAction, $nextActionAt] = match (true) {
             $sub->status === 'suspended' || $company->status === 'suspended' => ['suspended', 'unpaid_after_recovery', 'customer_payment', null],
+            // ADR-962.51 (F2e) — the default method is flagged : the schedule goes on but no bank attempt until replaced
+            $overdue !== null && $profile && ! \App\Core\Billing\Dunning\PaymentMethodHealth::usableFor($profile, $overdue->id) => ['awaiting_customer', 'payment_method_unusable', 'customer_new_payment_method', $overdue->next_retry_at],
             $overdue !== null && $overdue->next_retry_at !== null => ['retry_planned', 'payment_refused', 'automatic_retry', $overdue->next_retry_at],
             $overdue !== null => ['blocked', 'overdue_without_retry', 'platform_review', null],
             $lastSca => ['awaiting_customer', 'authentication_required', 'customer_authentication', null],
@@ -94,7 +96,8 @@ final class NextDueReadService
             'settlement' => [
                 'wallet_first' => $walletApplies,
                 'wallet_balance_cents' => $walletBalance,
-                'method' => $profile ? ['method_key' => $profile->method_key, 'label' => $profile->label, 'provider_key' => $profile->provider_key] : null,
+                'method' => $profile ? ['method_key' => $profile->method_key, 'label' => $profile->label, 'provider_key' => $profile->provider_key,
+                    'unusable_reason' => $profile->metadata['unusable_reason'] ?? null] : null,
                 'scheduled_debit_date' => optional($scheduled?->debit_date)->toDateString(),
             ],
             'state' => $state,

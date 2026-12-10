@@ -167,6 +167,7 @@ class StripeEventProcessor
             if ($company = Company::find($companyId)) {
                 \App\Core\Billing\Dunning\DunningTransitioner::checkReactivation($company, $invoice->subscription_id);
             }
+            \App\Core\Billing\Dunning\PaymentMethodHealth::clearByMethodId($companyId, $intent['payment_method'] ?? null, 'payment_succeeded'); // ADR-962.51
         }
 
         // Ledger: record payment received (ADR-142 D3f)
@@ -251,6 +252,9 @@ class StripeEventProcessor
         // The synchronous path calls the same transition : whichever comes second changes nothing.
         // A charge that needs the customer's authentication (SCA) stays open : no blind retry, the customer pays it.
         $failureCode = $intent['last_payment_error']['code'] ?? null;
+        // ADR-962.51 (F2e) — what the refusal says about the method (idempotent with the synchronous path)
+        \App\Core\Billing\Dunning\PaymentMethodHealth::recordDecline($companyId, $intent['payment_method'] ?? ($intent['last_payment_error']['payment_method']['id'] ?? null), $invoice->id,
+            $failureCode, $intent['last_payment_error']['decline_code'] ?? null, $intent['last_payment_error']['advice_code'] ?? null);
         if ($failureCode !== 'authentication_required') {
             \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice, \App\Core\Billing\PlatformBillingPolicy::instance());
         }

@@ -117,16 +117,21 @@ export const useCompanyBillingStore = defineStore('companyBilling', {
       return data
     },
 
-    async confirmSetupIntent(paymentMethodId) {
+    // ADR-962.51 (F2e) — settle : { settle_outstanding, expected_outstanding_cents } only when the customer consented
+    async confirmSetupIntent(paymentMethodId, settle = null) {
       const data = await $api('/billing/confirm-setup-intent', {
         method: 'POST',
-        body: { payment_method_id: paymentMethodId },
+        body: { payment_method_id: paymentMethodId, ...(settle || {}) },
       })
 
       // Add card to local list (or update if duplicate)
       if (data.card) {
         if (data.duplicate) {
           // Already exists — don't add
+        }
+        else if (data.replaced) {
+          // same card renewed / unusable one replaced : the saved entry is updated in place
+          this._savedCards = this._savedCards.map(c => c.id === data.card.id ? data.card : { ...c, is_default: false })
         }
         else {
           // Unset old defaults locally, then add
@@ -155,10 +160,12 @@ export const useCompanyBillingStore = defineStore('companyBilling', {
       this._savedCards = this._savedCards.map(c => ({ ...c, is_default: c.id === id }))
     },
 
-    async retryInvoice(id) {
-      const data = await $api(`/billing/invoices/${id}/retry`, { method: 'POST' })
+    async fetchOutstanding() {
+      return await $api('/billing/outstanding')
+    },
 
-      return data
+    async retryInvoice(id) {
+      return await $api(`/billing/invoices/${id}/retry`, { method: 'POST' })
     },
 
     async setDebitDay(profileId, day) {
@@ -228,6 +235,7 @@ export const useCompanyBillingStore = defineStore('companyBilling', {
 
     async cancelSubscription() {
       const idempotencyKey = `cancel-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+
       const data = await $api('/billing/subscription/cancel', {
         method: 'PUT',
         body: { idempotency_key: idempotencyKey },

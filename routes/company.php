@@ -147,6 +147,7 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
     Route::post('/billing/confirm-setup-intent', [CompanyPaymentSetupController::class, 'confirmSetupIntent'])
         ->middleware('company.access:manage-structure');
     Route::get('/billing/saved-cards', [CompanyPaymentMethodController::class, 'savedCards']);
+    Route::get('/billing/outstanding', [CompanyPaymentMethodController::class, 'outstanding']); // ADR-962.51 (F2e) — shown before consent
     Route::post('/billing/invoices/{id}/retry', [CompanyPaymentMethodController::class, 'retryInvoice'])
         ->middleware('company.access:manage-structure');
     Route::delete('/billing/saved-cards/{id}', [CompanyPaymentMethodController::class, 'deleteCard'])
