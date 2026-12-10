@@ -151,6 +151,19 @@ class StripeEventProcessor
             ],
         );
 
+        // ADR-962.53 — the SEPA debit in flight for this invoice is settled
+        \App\Core\Billing\ScheduledDebit::where('invoice_id', $invoice->id)->where('status', 'processing')
+            ->update(['status' => 'collected', 'processed_at' => now(), 'updated_at' => now()]);
+
+        // ADR-962.53 — a late confirmation on an invoice another payment already settled : never silent (a human refunds
+        // or credits ; the in-flight guard is there so that it should not happen)
+        if ($invoice->status === 'paid' && Payment::where('invoice_id', $invoice->id)->where('status', 'succeeded')->where('provider_payment_id', '!=', $intentId)->exists()) {
+            $this->audit->logPlatform('billing.payment_after_settlement', 'invoice', (string) $invoice->id, [
+                'actorType' => 'system', 'severity' => 'critical',
+                'metadata' => ['company_id' => $companyId, 'provider_payment_id' => $intentId, 'amount' => $amount],
+            ]);
+        }
+
         // Mark invoice paid (only from open/overdue)
         if (in_array($invoice->status, ['open', 'overdue'], true)) {
             $invoice->update([
@@ -252,6 +265,9 @@ class StripeEventProcessor
         // The synchronous path calls the same transition : whichever comes second changes nothing.
         // A charge that needs the customer's authentication (SCA) stays open : no blind retry, the customer pays it.
         $failureCode = $intent['last_payment_error']['code'] ?? null;
+        // ADR-962.53 — the SEPA debit in flight for this invoice ends as failed (the invoice enters recovery below)
+        \App\Core\Billing\ScheduledDebit::where('invoice_id', $invoice->id)->where('status', 'processing')
+            ->update(['status' => 'failed', 'failure_reason' => mb_substr((string) ($intent['last_payment_error']['message'] ?? $failureCode ?? 'payment_failed'), 0, 255), 'updated_at' => now()]);
         // ADR-962.51 (F2e) — what the refusal says about the method (idempotent with the synchronous path)
         \App\Core\Billing\Dunning\PaymentMethodHealth::recordDecline($companyId, $intent['payment_method'] ?? ($intent['last_payment_error']['payment_method']['id'] ?? null), $invoice->id,
             $failureCode, $intent['last_payment_error']['decline_code'] ?? null, $intent['last_payment_error']['advice_code'] ?? null);
@@ -461,6 +477,24 @@ class StripeEventProcessor
         CompanyPaymentProfile::where('company_id', $companyId)
             ->where('is_default', true)
             ->update(['is_default' => false]);
+
+        // ADR-962.53 — never overwrite what the synchronous confirmation recorded (mandate acceptance, debit-day data…) :
+        // merge. The Stripe mandate is the proof of the customer's online acceptance (SetupIntent succeeded with
+        // mandate_data) : it is kept as stripe_mandate_id and, when Leezr had not recorded the acceptance yet (profile
+        // created by this webhook only), the acceptance date is recorded now — without it every SEPA collection was
+        // refused (« SEPA mandate not accepted ») although the mandate was valid.
+        $existingProfile = CompanyPaymentProfile::where('company_id', $companyId)->where('provider_key', 'stripe')->where('provider_payment_method_id', $paymentMethodId)->first();
+        $prior = $existingProfile?->metadata ?? [];
+        if ($type === 'sepa_debit') {
+            $stripeMandate = $profileMetadata['mandate_reference'];
+            unset($profileMetadata['mandate_reference']);
+            $profileMetadata['stripe_mandate_id'] = $stripeMandate;
+            $profileMetadata['mandate_reference'] = $prior['mandate_reference'] ?? $stripeMandate;
+            if ($stripeMandate && empty($prior['mandate_accepted_at'])) {
+                $profileMetadata['mandate_accepted_at'] = now()->toIso8601String();
+            }
+        }
+        $profileMetadata = array_merge($prior, array_filter($profileMetadata, fn ($v) => $v !== null));
 
         // Upsert the new payment profile
         CompanyPaymentProfile::updateOrCreate(

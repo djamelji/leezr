@@ -140,6 +140,7 @@ class CompanyPaymentMethodController
 
             $messages = [
                 'failed' => 'Payment refused. Automatic recovery continues as scheduled.',
+                'in_flight' => 'A bank debit of this invoice is being processed. No new payment until it completes.',
                 'rate_limited' => 'Too many attempts on this invoice today. Please try again tomorrow or contact support.',
                 'claimed_elsewhere' => 'A payment of this invoice is already in progress.',
                 'paid' => 'Payment successful.',

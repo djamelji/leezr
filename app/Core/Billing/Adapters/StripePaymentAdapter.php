@@ -604,11 +604,22 @@ class StripePaymentAdapter implements PaymentProviderAdapter
             'amount' => $amount,
             'currency' => strtolower($currency),
             'customer' => $customerId,
+            // ADR-962.53 — the PaymentIntent must allow the saved method's type : without it Stripe falls back to the
+            // account's automatic methods (card…) and REFUSES every SEPA debit (« sepa_debit is not allowed »).
+            'payment_method_types' => [static::methodTypeOf($paymentMethodId)],
             'payment_method' => $paymentMethodId,
             'confirm' => true,
             'off_session' => true,
             'metadata' => $metadata,
         ], $opts);
+    }
+
+    /** ADR-962.53 — Stripe payment method type of a saved method (local profile ; card by default). */
+    public static function methodTypeOf(string $paymentMethodId): string
+    {
+        $key = CompanyPaymentProfile::where('provider_key', 'stripe')->where('provider_payment_method_id', $paymentMethodId)->value('method_key');
+
+        return $key === 'sepa_debit' ? 'sepa_debit' : 'card';
     }
 
     protected function callStripeCreateOnSessionPaymentIntent(int $amount, string $currency, string $customerId, array $metadata, array $opts = [], array $allowedMethods = ['card'])

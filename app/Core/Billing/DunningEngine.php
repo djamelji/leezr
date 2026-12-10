@@ -165,6 +165,9 @@ class DunningEngine
             if (! $current || ! in_array($current->status, ['open', 'overdue'], true) || $current->amount_due <= 0) {
                 return 'skipped';
             }
+            if (PaymentInFlight::forInvoice($current->id)) {
+                return 'in_flight'; // ADR-962.53
+            }
             \Illuminate\Support\Facades\RateLimiter::hit($key, 86400);
 
             $meta = $current->metadata ?? [];
@@ -275,6 +278,11 @@ class DunningEngine
      */
     private static function attemptRetry(Invoice $invoice, PlatformBillingPolicy $policy, ?int $claimedRetryCount = null): string
     {
+        // ADR-962.53 — a SEPA payment of this invoice is in flight : no attempt, nothing counted
+        if (PaymentInFlight::forInvoice($invoice->id)) {
+            return 'in_flight';
+        }
+
         Log::channel('billing')->info('Dunning retry attempt', [
             'invoice_id' => $invoice->id,
             'company_id' => $invoice->company_id,

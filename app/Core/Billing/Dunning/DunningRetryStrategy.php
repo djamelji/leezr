@@ -63,6 +63,10 @@ class DunningRetryStrategy
                 }
 
                 // processing (SEPA) is not a refusal : the webhook finalizes, like an accepted charge
+                if (($result['status'] ?? null) === 'processing') { // ADR-962.53 — in flight : blocks any other collection
+                    \App\Core\Billing\PaymentInFlight::record($invoice, $invoice->subscription_id, $subscription->provider, $result['provider_payment_id'] ?? null, (int) ($result['amount'] ?? $invoice->amount_due));
+                }
+
                 return in_array($result['status'], ['succeeded', 'processing'], true) ? 'provider_attempted' : null;
             } catch (\Throwable) {
                 return null;
@@ -106,6 +110,9 @@ class DunningRetryStrategy
                 );
 
                 // ADR-962.48 — processing (SEPA) is not a refusal : never charge the next method on top of it
+                if ($result['status'] === 'processing') { // ADR-962.53 — in flight : blocks any other collection
+                    \App\Core\Billing\PaymentInFlight::record($invoice, $invoice->subscription_id, $method->provider_key, $result['provider_payment_id'] ?? null, (int) ($result['amount'] ?? $invoice->amount_due));
+                }
                 if (in_array($result['status'], ['succeeded', 'processing'], true)) {
                     return 'provider_attempted';
                 }

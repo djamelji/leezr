@@ -37,6 +37,11 @@ class InvoiceAutoChargeService
             return 'skipped';
         }
 
+        // ADR-962.53 — a SEPA payment is already in flight : never a second collection
+        if (PaymentInFlight::forInvoice($invoice->id)) {
+            return 'processing';
+        }
+
         // Guard: skip if SEPA debit was already scheduled
         $hasScheduledDebit = ScheduledDebit::where('invoice_id', $invoice->id)
             ->pending()
@@ -146,6 +151,8 @@ class InvoiceAutoChargeService
 
             // ADR-962.48 — still processing (SEPA) : not a failure, the webhook finalizes ; the invoice stays open.
             if ($status === 'processing') {
+                PaymentInFlight::record($invoice, $subscription?->id, $provider, $result['provider_payment_id'] ?? null, (int) ($result['amount'] ?? $invoice->amount_due));
+
                 return 'processing';
             }
 

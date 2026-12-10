@@ -59,45 +59,43 @@ class BillingCollectScheduledCommand extends Command implements Isolatable
                 continue;
             }
 
+            // ADR-962.53 — another payment of this invoice is already in flight : never a second collection
+            if (\App\Core\Billing\PaymentInFlight::forInvoice($invoice->id)) {
+                $stats['skipped']++;
+
+                continue;
+            }
+
             $debit->update(['status' => 'processing']);
 
             try {
                 $adapter = app(PaymentGatewayManager::class)->driver();
-                $result = $adapter->collectInvoice($invoice, $invoice->company);
+                // ADR-962.53 — its own attempt identity : a later recovery attempt never reuses this PaymentIntent key
+                $result = $adapter->collectInvoice($invoice, $invoice->company, ['attempt' => "scheduled:{$debit->id}"]);
+                $status = $result['status'] ?? '';
 
-                if (($result['status'] ?? '') === 'succeeded') {
-                    $debit->update([
-                        'status' => 'collected',
-                        'processed_at' => now(),
-                    ]);
+                if ($status === 'succeeded') {
+                    $debit->update(['status' => 'collected', 'processed_at' => now()]);
                     $stats['collected']++;
-
-                    Log::channel('billing')->info('Scheduled debit collected', [
-                        'debit_id' => $debit->id,
-                        'invoice_id' => $invoice->id,
-                        'amount' => $debit->amount,
-                    ]);
+                    Log::channel('billing')->info('Scheduled debit collected', ['debit_id' => $debit->id, 'invoice_id' => $invoice->id, 'amount' => $debit->amount]);
+                } elseif ($status === 'processing') {
+                    // SEPA : accepted by the bank network, settled in a few business days — the webhook finalizes.
+                    // The debit STAYS processing (it is not a failure) and blocks every other collection meanwhile.
+                    \App\Core\Billing\PaymentInFlight::record($invoice, $invoice->subscription_id, 'stripe', $result['provider_payment_id'] ?? null, (int) ($result['amount'] ?? $debit->amount));
+                    $debit->update(['processed_at' => now()]);
+                    $stats['processing'] = ($stats['processing'] ?? 0) + 1;
+                    Log::channel('billing')->info('Scheduled debit submitted — processing', ['debit_id' => $debit->id, 'invoice_id' => $invoice->id, 'payment_intent' => $result['provider_payment_id'] ?? null]);
                 } else {
-                    $failureReason = $result['failure_reason'] ?? $result['error'] ?? 'unknown';
-                    $debit->update([
-                        'status' => 'failed',
-                        'processed_at' => now(),
-                        'failure_reason' => $failureReason,
-                    ]);
+                    $failureReason = $result['failure_reason'] ?? $result['error'] ?? ($result['raw_response']['error'] ?? 'unknown');
+                    $debit->update(['status' => 'failed', 'processed_at' => now(), 'failure_reason' => mb_substr((string) $failureReason, 0, 255)]);
                     $stats['failed']++;
-
-                    Log::channel('billing')->warning('Scheduled debit failed — entering dunning', [
-                        'debit_id' => $debit->id,
-                        'invoice_id' => $invoice->id,
-                        'failure_reason' => $failureReason,
-                    ]);
+                    // ADR-962.48 — a refused debit always enters recovery (it used to only be logged)
+                    \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice, \App\Core\Billing\PlatformBillingPolicy::instance());
+                    Log::channel('billing')->warning('Scheduled debit failed — entering dunning', ['debit_id' => $debit->id, 'invoice_id' => $invoice->id, 'failure_reason' => $failureReason]);
                 }
             } catch (\Throwable $e) {
-                $debit->update([
-                    'status' => 'failed',
-                    'processed_at' => now(),
-                    'failure_reason' => $e->getMessage(),
-                ]);
+                // technical error : back to pending, retried at the next run with the SAME attempt key (no double debit)
+                $debit->update(['status' => 'pending', 'failure_reason' => mb_substr($e->getMessage(), 0, 255)]);
                 $stats['failed']++;
 
                 Log::error('[billing:collect-scheduled] Exception processing debit', [
