@@ -103,6 +103,16 @@ class Adr96272CatalogProvisioningTest extends TestCase
         $this->assertArrayNotHasKey('acquisition', $t->metadata);
     }
 
+    /** a company of another Market never receives the French list for lack of a local validated catalog */
+    public function test_the_fallback_is_limited_to_its_market(): void
+    {
+        \App\Core\Markets\Market::firstOrCreate(['key' => 'GB'], ['name' => 'United Kingdom', 'currency' => 'GBP', 'locale' => 'en-GB', 'timezone' => 'Europe/London', 'vat_rate_bps' => 2000, 'dial_code' => '+44', 'flag_code' => 'gb', 'flag_svg' => '']);
+        $gb = Company::create(['name' => 'B', 'slug' => 'c-b-'.uniqid(), 'jobdomain_key' => 'logistique', 'plan_key' => 'business', 'market_key' => 'GB']);
+        $out = app(ReferenceLeaveTypeProvisioner::class)->provision($gb->id, 'GB');
+        $this->assertSame([], $out['created']);
+        $this->assertSame(0, LeaveType::withoutGlobalScopes()->where('company_id', $gb->id)->count());
+    }
+
     public function test_a_validated_empty_catalog_creates_nothing(): void
     {
         $this->catalog([]);

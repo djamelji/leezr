@@ -74,6 +74,8 @@ final class ReferenceCatalogReview
     public function decide(Company $company, string $code, int $versionId, string $decision, int $actorId): array
     {
         return DB::transaction(function () use ($company, $code, $versionId, $decision, $actorId) {
+            // serialise the decisions of a company FIRST : a concurrent second decision waits, then finds this one recorded
+            $cm = CompanyModule::query()->where('company_id', $company->id)->where('module_key', 'workforce_leave')->lockForUpdate()->first();
             $row = collect($this->rows($company))->firstWhere('code', $code);
             if (! $row || $row['version_id'] !== $versionId) {
                 throw new \DomainException(__('leave_reference.obsolete'));
@@ -84,7 +86,6 @@ final class ReferenceCatalogReview
                 }
                 $this->adopt($company, $row);
             }
-            $cm = CompanyModule::query()->where('company_id', $company->id)->where('module_key', 'workforce_leave')->lockForUpdate()->first();
             if ($cm) {
                 $cfg = (array) ($cm->config_json ?? []);
                 $cfg['reference_review'][$code] = ['version_id' => $versionId, 'decision' => $decision === 'adopt' ? 'adopted' : 'kept', 'by' => $actorId, 'at' => now()->toIso8601String()];
