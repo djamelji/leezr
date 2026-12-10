@@ -110,6 +110,16 @@ async function send() {
           :data-test="`me-convocation-${cv.id}`"
         >
           {{ t('discipline.mine.convocationLine', { sent: day(cv.sent_on), mode: cv.mode_label, interview: day(cv.interview_on) }) }}
+          <VBtn
+            v-if="cv.letter"
+            size="small"
+            variant="text"
+            prepend-icon="tabler-file-text"
+            :data-test="`me-convocation-letter-${cv.id}`"
+            @click="openApiFile(`/workforce/me/discipline-convocations/${cv.id}/letter`).catch(() => {})"
+          >
+            {{ t('discipline.mine.convocationLetter') }}
+          </VBtn>
         </div>
       </div>
       <div v-if="sanctions.length">

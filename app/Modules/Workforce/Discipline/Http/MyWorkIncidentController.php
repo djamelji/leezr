@@ -32,7 +32,8 @@ class MyWorkIncidentController
         $convocations = ! $active ? collect() : \App\Modules\Workforce\Discipline\DisciplineCase::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)
             ->whereNotNull('convocation_sent_on')->orderByDesc('convocation_sent_on')->limit(20)->get()
             ->map(fn ($c) => ['id' => $c->id, 'sent_on' => $c->convocation_sent_on->toDateString(), 'mode_label' => __('discipline.notification_mode.'.$c->convocation_mode),
-                'interview_on' => $c->interview_on?->toDateString(), 'interview_held_on' => $c->interview_held_on?->toDateString()])->values();
+                'interview_on' => $c->interview_on?->toDateString(), 'interview_held_on' => $c->interview_held_on?->toDateString(),
+                'letter' => \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $c->id)->where('kind', 'convocation_letter')->exists()])->values();
         $sanctions = ! $active ? collect() : \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)
             ->whereNotNull('notified_on')->orderByDesc('notified_on')->limit(20)->get() // notified, or cancelled after it was notified ; never the internal category nor explanation
             ->map(fn ($s) => ['id' => $s->id, 'label' => $s->label, 'notified_on' => $s->notified_on->toDateString(), 'mode_label' => __('discipline.notification_mode.'.$s->notification_mode),
@@ -58,6 +59,17 @@ class MyWorkIncidentController
             ->whereNotNull('notified_on')->findOrFail($sanctionId);
         $kind = $request->query('kind') === 'cancellation_letter' ? 'cancellation_letter' : 'letter'; // ADR-962.83 : the cancellation letter is communicable too
         $d = \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $s->case_id)->where('kind', $kind)->firstOrFail();
+
+        return DisciplineSanctionController::file($d);
+    }
+
+    /** ADR-962.83 — the letter of MY convocation, nothing else. */
+    public function convocationLetter(Request $request, int $caseId)
+    {
+        abort_unless(DisciplineAccess::disciplineActive($request), 404);
+        $me = $this->me($request);
+        $c = \App\Modules\Workforce\Discipline\DisciplineCase::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)->whereNotNull('convocation_sent_on')->findOrFail($caseId);
+        $d = \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $c->id)->where('kind', 'convocation_letter')->firstOrFail();
 
         return DisciplineSanctionController::file($d);
     }

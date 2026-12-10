@@ -86,8 +86,9 @@ class DisciplineCaseController
     {
         $c = $this->conducted($request, $id);
         $data = $request->validate(['sent_on' => ['required', 'date', 'before_or_equal:today'], 'mode' => ['required', Rule::in(DisciplineCase::CONVOCATION_MODES)],
-            'interview_on' => ['required', 'date'], 'expected_version' => ['nullable', 'integer']]);
-        $c = $this->domain(fn () => $this->service->convoke($c, $data['sent_on'], $data['mode'], $data['interview_on'], $request->user()->id, $data['expected_version'] ?? null));
+            'interview_on' => ['required', 'date'], 'expected_version' => ['nullable', 'integer'], 'prepared_letter_id' => ['nullable', 'integer']]);
+        $c = $this->domain(fn () => $this->service->convoke($c, $data['sent_on'], $data['mode'], $data['interview_on'], $request->user()->id, $data['expected_version'] ?? null,
+            isset($data['prepared_letter_id']) ? (int) $data['prepared_letter_id'] : null));
 
         return $this->after($c, 'workforce.discipline_case_convoked');
     }

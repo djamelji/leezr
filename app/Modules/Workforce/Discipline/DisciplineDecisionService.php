@@ -137,7 +137,7 @@ final class DisciplineDecisionService
      */
     public function pronounce(DisciplineCase $case, Company $company, string $pronouncedOn, int $actorId, ?array $notification = null): DisciplineSanction
     {
-        $stored = $notification ? $this->scan(array_filter(['letter' => $notification['letter'], 'send_proof' => $notification['send_proof'] ?? null])) : [];
+        $stored = $notification ? $this->scan(array_filter(['letter' => $notification['letter'] ?? null, 'send_proof' => $notification['send_proof'] ?? null])) : [];
         try {
             $sanction = DB::transaction(function () use ($case, $company, $pronouncedOn, $actorId, $notification, $stored) {
                 $c = DisciplineCase::query()->lockForUpdate()->findOrFail($case->id);
@@ -161,7 +161,7 @@ final class DisciplineDecisionService
                 $c->forceFill(['status' => DisciplineCase::STATUS_PRONOUNCED, 'lock_version' => $c->lock_version + 1])->save();
                 DisciplineCaseEvent::record($c, 'pronounced', $actorId, ['sanction' => $s->code, 'on' => $pronouncedOn]);
                 if ($notification) {
-                    $this->recordNotification($c, $s, $company, $notification['mode'], $notification['sent_on'], $stored, $actorId);
+                    $this->recordNotification($c, $s, $company, $notification['mode'], $notification['sent_on'], $stored, $actorId, $notification['prepared_letter_id'] ?? null);
                 }
 
                 return $s;
@@ -179,14 +179,14 @@ final class DisciplineDecisionService
     }
 
     /** @param  array{letter: UploadedFile, send_proof?: ?UploadedFile}  $files */
-    public function notify(DisciplineSanction $sanction, Company $company, string $mode, string $sentOn, array $files, int $actorId): DisciplineSanction
+    public function notify(DisciplineSanction $sanction, Company $company, string $mode, string $sentOn, array $files, int $actorId, ?int $preparedId = null): DisciplineSanction
     {
         $stored = $this->scan(array_filter($files));
         try {
-            $s = DB::transaction(function () use ($sanction, $company, $mode, $sentOn, $stored, $actorId) {
+            $s = DB::transaction(function () use ($sanction, $company, $mode, $sentOn, $stored, $actorId, $preparedId) {
                 $s = DisciplineSanction::query()->lockForUpdate()->findOrFail($sanction->id);
                 $c = DisciplineCase::query()->findOrFail($s->case_id);
-                $this->recordNotification($c, $s, $company, $mode, $sentOn, $stored, $actorId);
+                $this->recordNotification($c, $s, $company, $mode, $sentOn, $stored, $actorId, $preparedId);
 
                 return $s->fresh();
             });
@@ -247,7 +247,7 @@ final class DisciplineDecisionService
             ->values()->all();
     }
 
-    private function recordNotification(DisciplineCase $c, DisciplineSanction $s, Company $company, string $mode, string $sentOn, array $stored, int $actorId): void
+    private function recordNotification(DisciplineCase $c, DisciplineSanction $s, Company $company, string $mode, string $sentOn, array $stored, int $actorId, ?int $preparedId = null): void
     {
         if ($s->status !== DisciplineSanction::STATUS_PRONOUNCED) {
             throw new \DomainException(__('discipline.errors.already_notified'));
@@ -262,8 +262,11 @@ final class DisciplineDecisionService
         if (($s->regulatory['latest'] ?? null) && $sentOn > $s->regulatory['latest']) {
             throw ValidationException::withMessages(['sent_on' => __('discipline.blocking.too_late')]);
         }
-        if (! collect($stored)->contains('kind', 'letter')) {
+        if (! collect($stored)->contains('kind', 'letter') && ! $preparedId) {
             throw ValidationException::withMessages(['letter' => __('discipline.errors.letter_required')]);
+        }
+        if ($preparedId && ! collect($stored)->contains('kind', 'letter')) { // ADR-962.83 : the letter prepared for THIS decision version becomes the notified one
+            DisciplineLetterService::useAs($c, $preparedId, 'sanction', 'letter', $actorId);
         }
         $this->attach($c, $stored, $actorId);
         $s->forceFill(['status' => DisciplineSanction::STATUS_NOTIFIED, 'notification_mode' => $mode, 'notified_on' => $sentOn, 'notified_by' => $actorId,

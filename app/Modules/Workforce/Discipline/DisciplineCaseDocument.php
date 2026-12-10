@@ -11,7 +11,7 @@ class DisciplineCaseDocument extends Model
 
     public const UPDATED_AT = null;
 
-    public const KINDS = ['letter', 'send_proof', 'receipt_proof', 'cancellation_letter'];
+    public const KINDS = ['letter', 'send_proof', 'receipt_proof', 'cancellation_letter', 'prepared_letter', 'convocation_letter'];
 
-    protected $fillable = ['company_id', 'case_id', 'kind', 'origin', 'path', 'name', 'mime', 'size', 'sha256', 'scan_engine', 'uploaded_by', 'created_at'];
+    protected $fillable = ['company_id', 'case_id', 'kind', 'purpose', 'origin', 'generated_document_id', 'template_code', 'template_version', 'decision_version', 'path', 'name', 'mime', 'size', 'sha256', 'scan_engine', 'uploaded_by', 'created_at'];
 }

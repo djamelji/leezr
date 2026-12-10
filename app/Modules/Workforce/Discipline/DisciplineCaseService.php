@@ -44,14 +44,23 @@ final class DisciplineCaseService
         });
     }
 
-    public function convoke(DisciplineCase $case, string $sentOn, string $mode, string $interviewOn, int $actorId, ?int $expected = null): DisciplineCase
+    public function convoke(DisciplineCase $case, string $sentOn, string $mode, string $interviewOn, int $actorId, ?int $expected = null, ?int $preparedId = null): DisciplineCase
     {
-        $c = $this->mutate($case, $expected, function (DisciplineCase $c) use ($sentOn, $mode, $interviewOn, $actorId) {
+        $c = $this->mutate($case, $expected, function (DisciplineCase $c) use ($sentOn, $mode, $interviewOn, $actorId, $preparedId) {
             if ($c->path !== 'interview') {
                 throw new \DomainException(__('discipline.errors.not_interview_path'));
             }
             if ($interviewOn < $sentOn) {
                 throw ValidationException::withMessages(['interview_on' => __('discipline.errors.interview_before_convocation')]);
+            }
+            if ($preparedId) { // ADR-962.83 : the prepared convocation becomes the sent one — for the SAME interview date
+                $p = DisciplineLetterService::usable($c, 'convocation');
+                $said = $p ? (\App\Core\Documents\GeneratedDocument::withoutGlobalScopes()->where('company_id', $c->company_id)->where('id', $p->generated_document_id)->value('generation_snapshot') ?? []) : [];
+                $said = is_string($said) ? (array) json_decode($said, true) : (array) $said;
+                if (($said['discipline.interview_date_formatted'] ?? null) !== \Carbon\CarbonImmutable::parse($interviewOn)->locale('fr')->translatedFormat('j F Y')) {
+                    throw ValidationException::withMessages(['interview_on' => __('discipline.errors.letter_interview_mismatch')]);
+                }
+                DisciplineLetterService::useAs($c, $preparedId, 'convocation', 'convocation_letter', $actorId);
             }
             $c->forceFill(['convocation_sent_on' => $sentOn, 'convocation_mode' => $mode, 'interview_on' => $interviewOn])->save();
             DisciplineCaseEvent::record($c, 'convoked', $actorId, ['sent_on' => $sentOn, 'mode' => $mode, 'interview_on' => $interviewOn]);

@@ -33850,3 +33850,16 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
 - **Conséquences** :
   - D6 (automatisations) réutilisera le registre des faits, la réservation atomique, `DisciplineCaseService::open`, les règles Market et ces modèles. Aucun prononcé automatique.
   - Backlog : isoler le stockage des tests par processus. L'interdiction de lancer deux suites en même temps reste provisoire.
+- **Réalisation (2026-12-10)** :
+  - **D5b2a** (commit `0fca4682`) : annulation et file « À traiter ».
+    - La file est une carte en tête de l'onglet Dossiers : pas de nouveau menu.
+    - Le suivi de réception ne concerne que la lettre recommandée avec AR (`RECEIPT_TRACKED`). La remise en main propre est signée sur place.
+    - Aucune entreprise n'a de fuseau horaire propre dans Leezr. Les alertes suivent donc l'horloge de l'application, comme les contrôles avant prononcé.
+  - **D5b2b** : courriers préparés.
+    - Quatre modèles Platform FR (`DisciplineLetterTemplateSeeder`, `legal_status: model_to_review`) via `GenerateDocumentUseCase`, sur le modèle des documents de sortie (ADR-943). Sujet `employee`, variables `discipline.*`.
+    - Pièce `prepared_letter`, avec la version du modèle, l'empreinte et la version de décision. Un courrier de sanction préparé devient inutilisable dès que la décision change. Cet état est calculé, jamais stocké sous forme de drapeau.
+    - Au moment de l'utilisation, une nouvelle pièce est créée (`letter`, `convocation_letter`, `cancellation_letter`). La pièce préparée est conservée.
+    - Une convocation préparée n'est acceptée que pour la même date d'entretien.
+    - Prévisualisation : boîte de dialogue avec une iframe sandboxée, comme pour les documents de sortie. Le lieu et le signataire sont mémorisés sur le poste pour ne pas être redemandés.
+    - **La personnalisation des modèles par l'entreprise est reportée.** Aucun éditeur générique de modèles n'existe aujourd'hui (l'éditeur des contrats est câblé sur `subject_type=contract`). Le généraliser est un chantier distinct. Le dépôt d'un courrier externe reste possible.
+  - Tests : la mémoire statique de `PublicHolidays` est vidée dans `TestCase::tearDown`, comme celle de `RequirementAuthority` (cause d'un échec dépendant de l'ordre des tests).

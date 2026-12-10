@@ -48,6 +48,8 @@ const actions = computed(() => {
   const x = c.value
   if (!x) return []
   const out = []
+  const letters = (x.letters?.available || []).filter(p => (p === 'convocation' ? can.value.conduct : can.value.decide))
+  if (letters.length) out.push('prepareLetter')
   if (x.status === 'draft') {
     const heard = x.path === 'simplified' || !!x.interview_held_on
     if (can.value.conduct && x.path === 'interview' && !x.convocation_sent_on) out.push('convoke')
@@ -70,13 +72,51 @@ const actions = computed(() => {
 const together = computed(() => action.value === 'pronounce' && c.value?.path === 'simplified')
 const FILES = ['letter', 'send_proof', 'proof']
 
+// ADR-962.83 — letters prepared from the document engine (proposals to review) : fields per purpose, preview, then
+// usable at convocation / notification / cancellation instead of an uploaded file
+const LETTER_FIELDS = { convocation: ['place', 'signatory_name', 'signatory_title', 'interview_on', 'interview_time', 'interview_place'],
+  sanction: ['place', 'signatory_name', 'signatory_title', 'motivation'], cancellation: ['place', 'signatory_name', 'signatory_title', 'motivation'] }
+
+const SIGNATURE_KEY = 'leezr.discipline.letter.signature' // place and signatory are remembered : never asked twice
+const letterPurposes = computed(() => (c.value?.letters?.available || []).filter(p => (p === 'convocation' ? can.value.conduct : can.value.decide)))
+const PURPOSE_OF = { convoke: 'convocation', notify: 'sanction', cancelSanction: 'cancellation' }
+
+const prepared = computed(() => {
+  const p = action.value === 'pronounce' ? (together.value ? 'sanction' : null) : PURPOSE_OF[action.value]
+
+  return p ? c.value?.letters?.usable?.[p] || null : null
+})
+
+const usePrepared = computed(() => !!prepared.value && form.value.use_prepared)
+const previewHtml = ref('')
+async function preview() {
+  const purpose = form.value.purpose
+  const missing = Object.fromEntries(LETTER_FIELDS[purpose].filter(k => !String(form.value[k] ?? '').trim()).map(k => [k, [t('discipline.errors.required')]]))
+
+  errors.value = missing
+  if (Object.keys(missing).length) return
+  busy.value = true
+  try {
+    previewHtml.value = (await $api(`/workforce/discipline-cases/${c.value.id}/letters/preview`, { method: 'POST', body: Object.fromEntries(['purpose', ...LETTER_FIELDS[purpose]].map(k => [k, form.value[k]])) })).html
+  }
+  catch (e) {
+    errors.value = e?.data?.errors || {}
+    toast(e?.data?.message || t('common.error'), 'error')
+  }
+  finally { busy.value = false }
+}
+
 function choose(a) {
   action.value = a
   errors.value = {}
   form.value = { sent_on: today, mode: c.value?.notification_modes?.[0] || 'hand_delivery_receipt', interview_on: '', held_on: today, report: '', reason: '',
     sanction: c.value?.decision?.sanction || c.value?.planned_sanction || null, decision_text: c.value?.decision?.text || '', pronounced_on: today,
-    received_on: today, letter: null, send_proof: null, proof: null, category: null, explanation: '' }
+    received_on: today, letter: null, send_proof: null, proof: null, category: null, explanation: '',
+    purpose: letterPurposes.value[0] || null, place: '', signatory_name: '', signatory_title: '', interview_time: '', interview_place: '', motivation: '', use_prepared: true,
+    ...JSON.parse(localStorage.getItem(SIGNATURE_KEY) || '{}') }
+  previewHtml.value = ''
 }
+watch(() => form.value.purpose, () => { previewHtml.value = '' })
 
 // an error leaves as soon as its field is corrected
 watch(form, v => {
@@ -87,15 +127,18 @@ const REQUIRED = { convoke: ['sent_on', 'mode', 'interview_on'], interview: ['he
   decide: ['sanction', 'decision_text'], approve: [], notify: ['mode', 'sent_on', 'letter'], receipt: ['received_on'], cancelSanction: ['category', 'explanation'] }
 
 const OPTIONAL = { notify: ['send_proof'], receipt: ['proof'], cancelSanction: ['letter'] }
-const URL = { cancelSanction: 'cancel-sanction' }
+const URL = { cancelSanction: 'cancel-sanction', prepareLetter: 'letters' }
 async function send() {
   const a = action.value
-  const keys = a === 'pronounce' ? (together.value ? ['pronounced_on', 'mode', 'sent_on', 'letter'] : ['pronounced_on']) : REQUIRED[a]
+  let keys = a === 'pronounce' ? (together.value ? ['pronounced_on', 'mode', 'sent_on', 'letter'] : ['pronounced_on'])
+    : a === 'prepareLetter' ? ['purpose', ...LETTER_FIELDS[form.value.purpose] || []] : REQUIRED[a]
+  if (usePrepared.value) keys = keys.filter(k => k !== 'letter')
   const missing = Object.fromEntries(keys.filter(k => (FILES.includes(k) ? !form.value[k] : !String(form.value[k] ?? '').trim())).map(k => [k, [t('discipline.errors.required')]]))
 
   errors.value = missing
   if (Object.keys(missing).length) return
-  const all = [...keys, ...(OPTIONAL[a] || []), ...(together.value ? ['send_proof'] : [])]
+  const all = [...keys, ...(OPTIONAL[a] || []).filter(k => !(usePrepared.value && k === 'letter')), ...(together.value ? ['send_proof'] : [])]
+  const extra = usePrepared.value ? { prepared_letter_id: prepared.value.id } : {}
   let body
   if (all.some(k => FILES.includes(k))) { // pieces : multipart
     body = new FormData()
@@ -103,11 +146,12 @@ async function send() {
       const v = Array.isArray(form.value[k]) ? form.value[k][0] : form.value[k]
       if (v) body.append(k, v)
     }
+    for (const [k, v] of Object.entries(extra)) body.append(k, v)
   }
   else {
     const version = a === 'approve' ? { decision_version: c.value.decision.version } : { expected_version: a === 'cancelSanction' ? c.value.sanction.lock_version : c.value.lock_version }
 
-    body = { ...Object.fromEntries(all.filter(k => form.value[k] !== null).map(k => [k, form.value[k]])), ...version }
+    body = { ...Object.fromEntries(all.filter(k => form.value[k] !== null).map(k => [k, form.value[k]])), ...(a === 'prepareLetter' ? {} : version), ...extra }
   }
 
   busy.value = true
@@ -115,6 +159,7 @@ async function send() {
     const r = await $api(`/workforce/discipline-cases/${c.value.id}/${URL[a] || a}`, { method: 'POST', body })
 
     c.value = r.case
+    if (a === 'prepareLetter') localStorage.setItem(SIGNATURE_KEY, JSON.stringify({ place: form.value.place, signatory_name: form.value.signatory_name, signatory_title: form.value.signatory_title }))
     action.value = null
     toast(t(`discipline.cases.done.${a}`), 'success')
     emit('changed')
@@ -301,7 +346,82 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
         class="d-flex flex-column gap-3"
         data-test="dc-form"
       >
-        <template v-if="action === 'convoke'">
+        <template v-if="action === 'prepareLetter'">
+          <AppSelect
+            v-model="form.purpose"
+            :items="letterPurposes.map(v => ({ value: v, title: t(`discipline.cases.letterPurpose.${v}`) }))"
+            :label="t('discipline.cases.letterPurposeLabel')"
+            :error-messages="errors.purpose"
+            data-test="dc-letter-purpose"
+          />
+          <VAlert
+            type="info"
+            variant="tonal"
+            density="compact"
+            :text="t('discipline.cases.letterModelNotice')"
+          />
+          <template v-if="form.purpose === 'convocation'">
+            <AppTextField
+              v-model="form.interview_on"
+              type="date"
+              :min="today"
+              :label="t('discipline.cases.interviewOn')"
+              :error-messages="errors.interview_on"
+              data-test="dc-letter-interview-on"
+            />
+            <AppTextField
+              v-model="form.interview_time"
+              type="time"
+              :label="t('discipline.cases.interviewTime')"
+              :error-messages="errors.interview_time"
+              data-test="dc-letter-interview-time"
+            />
+            <AppTextField
+              v-model="form.interview_place"
+              :label="t('discipline.cases.interviewPlace')"
+              :error-messages="errors.interview_place"
+              data-test="dc-letter-interview-place"
+            />
+          </template>
+          <AppTextarea
+            v-else
+            v-model="form.motivation"
+            rows="4"
+            :label="t('discipline.cases.letterMotivation')"
+            :hint="t('discipline.cases.letterMotivationHint')"
+            persistent-hint
+            :error-messages="errors.motivation"
+            data-test="dc-letter-motivation"
+          />
+          <AppTextField
+            v-model="form.place"
+            :label="t('discipline.cases.letterPlace')"
+            :error-messages="errors.place"
+            data-test="dc-letter-place"
+          />
+          <AppTextField
+            v-model="form.signatory_name"
+            :label="t('discipline.cases.signatoryName')"
+            :error-messages="errors.signatory_name"
+            data-test="dc-letter-signatory-name"
+          />
+          <AppTextField
+            v-model="form.signatory_title"
+            :label="t('discipline.cases.signatoryTitle')"
+            :error-messages="errors.signatory_title"
+            data-test="dc-letter-signatory-title"
+          />
+          <VBtn
+            variant="tonal"
+            :loading="busy"
+            prepend-icon="tabler-eye"
+            data-test="dc-letter-preview"
+            @click="preview"
+          >
+            {{ t('discipline.cases.letterPreview') }}
+          </VBtn>
+        </template>
+        <template v-else-if="action === 'convoke'">
           <AppTextField
             v-model="form.sent_on"
             type="date"
@@ -324,6 +444,14 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
             :label="t('discipline.cases.interviewOn')"
             :error-messages="errors.interview_on"
             data-test="dc-interview-on"
+          />
+          <VCheckbox
+            v-if="prepared"
+            v-model="form.use_prepared"
+            :label="t('discipline.cases.usePrepared', { name: prepared.name })"
+            density="compact"
+            hide-details
+            data-test="dc-use-prepared"
           />
         </template>
         <template v-else-if="action === 'interview'">
@@ -386,7 +514,16 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
             :error-messages="errors.explanation"
             data-test="dc-cancel-explanation"
           />
+          <VCheckbox
+            v-if="prepared"
+            v-model="form.use_prepared"
+            :label="t('discipline.cases.usePrepared', { name: prepared.name })"
+            density="compact"
+            hide-details
+            data-test="dc-use-prepared"
+          />
           <VFileInput
+            v-if="!usePrepared"
             v-model="form.letter"
             accept="application/pdf"
             :label="t('discipline.cases.cancelLetter')"
@@ -428,7 +565,16 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
               :error-messages="errors.sent_on"
               data-test="dc-notify-sent-on"
             />
+            <VCheckbox
+              v-if="prepared"
+              v-model="form.use_prepared"
+              :label="t('discipline.cases.usePrepared', { name: prepared.name })"
+              density="compact"
+              hide-details
+              data-test="dc-use-prepared"
+            />
             <VFileInput
+              v-if="!usePrepared"
               v-model="form.letter"
               accept="application/pdf"
               :label="t('discipline.cases.letter')"
@@ -569,5 +715,30 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
         </VTimeline>
       </div>
     </div>
+    <!-- the letter preview : the exact HTML the engine renders, sandboxed (no script) — as the exit documents -->
+    <VDialog
+      :model-value="!!previewHtml"
+      max-width="860"
+      @update:model-value="v => { if (!v) previewHtml = '' }"
+    >
+      <VCard :title="t('discipline.cases.letterPreview')">
+        <VCardText>
+          <iframe
+            :srcdoc="previewHtml"
+            sandbox=""
+            :title="t('discipline.cases.letterPreview')"
+            class="w-100 border rounded"
+            style="block-size: 65vh;"
+            data-test="dc-letter-frame"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn @click="previewHtml = ''">
+            {{ t('common.close') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
   </AppDrawer>
 </template>

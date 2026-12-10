@@ -19193,7 +19193,8 @@
       "sanctionLine": "{label} — notified on {date} ({mode})",
       "letter": "Read the letter",
       "cancelledOn": "Cancelled on {date}",
-      "cancellationLetter": "Cancellation letter"
+      "cancellationLetter": "Cancellation letter",
+      "convocationLetter": "Read the convocation"
     },
     "witnessesTitle": "Witnesses (confidential)",
     "notificationMode": {
@@ -19221,7 +19222,8 @@
         "pronounce": "Pronounce",
         "notify": "Record the notification",
         "receipt": "Record the receipt",
-        "cancelSanction": "Cancel the sanction"
+        "cancelSanction": "Cancel the sanction",
+        "prepareLetter": "Prepare a letter"
       },
       "reason": {
         "abandon": "Reason for abandoning",
@@ -19247,7 +19249,8 @@
         "pronounce": "Sanction pronounced.",
         "notify": "Notification recorded.",
         "receipt": "Receipt recorded.",
-        "cancelSanction": "Sanction cancelled."
+        "cancelSanction": "Sanction cancelled.",
+        "prepareLetter": "Letter prepared."
       },
       "openTitle": "Open a disciplinary case",
       "openSubtitle": "{n} fact(s) chosen",
@@ -19320,7 +19323,9 @@
         "letter": "Notified letter",
         "send_proof": "Proof of sending",
         "receipt_proof": "Proof of receipt",
-        "cancellation_letter": "Cancellation letter"
+        "cancellation_letter": "Cancellation letter",
+        "prepared_letter": "Prepared letter",
+        "convocation_letter": "Convocation letter"
       },
       "antecedents": "Earlier sanctions",
       "noAntecedent": "No earlier sanction.",
@@ -19331,7 +19336,23 @@
       "cancelCategory": "Reason for cancellation",
       "cancelExplanation": "Explanation",
       "cancelLetter": "Cancellation letter (optional, PDF)",
-      "cancelNotice": "Nothing is erased. The facts become « invalidated » (not established, contest upheld) or « dismissed »; they never become sanctionable again automatically. The sanction leaves the antecedents."
+      "cancelNotice": "Nothing is erased. The facts become « invalidated » (not established, contest upheld) or « dismissed »; they never become sanctionable again automatically. The sanction leaves the antecedents.",
+      "usePrepared": "Use the prepared letter: {name}",
+      "letterPurposeLabel": "Letter",
+      "letterPurpose": {
+        "convocation": "Convocation to the prior interview",
+        "sanction": "Notification of the sanction",
+        "cancellation": "Cancellation of the sanction"
+      },
+      "letterModelNotice": "Proposed model, to be reviewed: it is not legally validated. Only information communicable to the employee appears in it.",
+      "interviewTime": "Interview time",
+      "interviewPlace": "Interview place",
+      "letterMotivation": "Motivation communicable to the employee",
+      "letterMotivationHint": "Written for the letter: the internal decision is never copied into it.",
+      "letterPlace": "Place",
+      "signatoryName": "Signatory",
+      "signatoryTitle": "Signatory's title",
+      "letterPreview": "Preview"
     },
     "settings": {
       "title": "Discipline — settings",

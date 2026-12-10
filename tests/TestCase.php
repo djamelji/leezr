@@ -27,6 +27,7 @@ abstract class TestCase extends BaseTestCase
         // ADR-962.81 (Q9) — the requirement authority is memoised per company id ; ids repeat after each rollback : a memo
         // from a previous test answered « position » for a new company (order-dependent Adr820PresetEngine failure).
         \App\Core\Requirements\RequirementAuthority::flush();
+        \App\Core\Markets\PublicHolidays::flush(); // static calendar memo : a test reading « no calendar » must not leak into the next
         parent::tearDown();
     }
 }

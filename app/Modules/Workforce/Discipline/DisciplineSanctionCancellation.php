@@ -20,14 +20,14 @@ final class DisciplineSanctionCancellation
 
     public function __construct(private DisciplineDecisionService $decisions) {}
 
-    public function cancel(DisciplineSanction $sanction, Company $company, string $category, string $explanation, ?UploadedFile $letter, int $actorId, ?int $expected = null): DisciplineSanction
+    public function cancel(DisciplineSanction $sanction, Company $company, string $category, string $explanation, ?UploadedFile $letter, int $actorId, ?int $expected = null, ?int $preparedId = null): DisciplineSanction
     {
         if (! in_array($category, DisciplineSanction::CANCEL_CATEGORIES, true)) {
             throw ValidationException::withMessages(['category' => __('discipline.errors.cancel_category')]);
         }
         $stored = $letter ? $this->scan(['cancellation_letter' => $letter]) : [];
         try {
-            $s = DB::transaction(function () use ($sanction, $category, $explanation, $stored, $actorId, $expected) {
+            $s = DB::transaction(function () use ($sanction, $category, $explanation, $stored, $actorId, $expected, $preparedId) {
                 $s = DisciplineSanction::query()->lockForUpdate()->findOrFail($sanction->id);
                 if ($s->status === DisciplineSanction::STATUS_CANCELLED) {
                     throw new \DomainException(__('discipline.errors.already_cancelled'));
@@ -44,6 +44,9 @@ final class DisciplineSanctionCancellation
                     DisciplineFactEvent::record($f, 'state_changed', $actorId, ['from' => $from, 'to' => $to, 'sanction_id' => $s->id, 'cancel_category' => $category]);
                 }
                 $this->attach($c, $stored, $actorId);
+                if ($preparedId && $stored === []) {
+                    DisciplineLetterService::useAs($c, $preparedId, 'cancellation', 'cancellation_letter', $actorId);
+                }
                 $s->forceFill(['status' => DisciplineSanction::STATUS_CANCELLED, 'cancelled_at' => now(), 'cancelled_by' => $actorId, 'cancel_category' => $category,
                     'cancel_reason' => $explanation, 'lock_version' => $s->lock_version + 1])->save();
                 $c->forceFill(['lock_version' => $c->lock_version + 1])->save();

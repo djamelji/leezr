@@ -80,6 +80,7 @@ class SystemSeeder extends Seeder
         $this->call(PayslipOfficialFrTemplateSeeder::class);
         $this->call(ContractTemplateSeeder::class); // ADR-647 (W-CONTRACT-1) : modèle de contrat démo
         $this->call(ExitDocumentTemplateSeeder::class); // ADR-943 : documents de sortie
+        $this->call(DisciplineLetterTemplateSeeder::class); // ADR-962.83 : courriers disciplinaires (propositions à relire)
 
         // ─── Cleanup stale permissions ───────────────────────────
         $this->cleanupStalePermissions();

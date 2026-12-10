@@ -21,6 +21,13 @@ return [
         'work_incident' => 'Incident : :what',
     ],
     'errors' => [
+        'letter_no_decision' => "Aucune décision préparée : le courrier de sanction ne peut pas être rédigé.",
+        'letter_purpose' => "Courrier inconnu.",
+        'letter_not_now' => "Ce courrier ne peut pas être préparé à cette étape du dossier.",
+        'letter_no_template' => "Aucun modèle de courrier n'est disponible pour ce marché.",
+        'letter_outdated' => "Ce courrier préparé ne correspond plus au dossier (la décision a changé) : préparez-le à nouveau.",
+        'letter_interview_mismatch' => "La date d'entretien diffère de celle du courrier préparé.",
+
         'already_cancelled' => "Cette sanction est déjà annulée.",
         'cancel_category' => "Choisissez le motif d'annulation.",
 
@@ -67,7 +74,7 @@ return [
     ],
     'case_status' => ['draft' => 'En préparation', 'abandoned' => 'Abandonné', 'closed_without_sanction' => 'Classé sans sanction', 'pronounced' => 'Sanction prononcée'],
     'case_path' => ['simplified' => 'Parcours simplifié (sans entretien)', 'interview' => 'Parcours avec entretien préalable'],
-    'case_event' => ['sanction_cancelled' => 'Annulation de la sanction', 'decision_drafted' => 'Décision préparée', 'decision_approved' => 'Visa du second valideur', 'pronounced' => 'Prononcé', 'notified' => 'Notification', 'received' => 'Réception', 'opened' => 'Ouverture du dossier', 'convoked' => 'Convocation', 'interview_held' => 'Entretien tenu', 'abandoned' => 'Abandon', 'closed_without_sanction' => 'Classement sans sanction'],
+    'case_event' => ['letter_prepared' => 'Courrier préparé', 'sanction_cancelled' => 'Annulation de la sanction', 'decision_drafted' => 'Décision préparée', 'decision_approved' => 'Visa du second valideur', 'pronounced' => 'Prononcé', 'notified' => 'Notification', 'received' => 'Réception', 'opened' => 'Ouverture du dossier', 'convoked' => 'Convocation', 'interview_held' => 'Entretien tenu', 'abandoned' => 'Abandon', 'closed_without_sanction' => 'Classement sans sanction'],
     'notification_mode' => ['hand_delivery_receipt' => 'Remise en main propre contre décharge', 'registered_mail' => 'Lettre recommandée avec AR'],
     'blocking' => [
         'catalog_unavailable' => 'Catalogue des sanctions non validé.',
@@ -88,4 +95,5 @@ return [
     'sanction_status' => ['pronounced' => 'Prononcée', 'notified' => 'Notifiée', 'cancelled' => 'Annulée'],
     'cancel_category' => ['facts_not_established' => "Faits non établis ou erronés", 'contest_upheld' => "Contestation retenue", 'procedural_defect' => "Vice de procédure", 'disproportionate' => "Sanction disproportionnée", 'external_decision' => "Décision externe (juridiction, inspection…)", 'other' => "Autre motif documenté"],
     'queue' => ['fact' => ':nature du :date', 'sent_on' => 'Envoyée le :date', 'kind' => ['blocked' => 'Dossier bloqué', 'deadline' => 'Date limite de prononcé proche', 'prescription' => 'Prescription proche', 'contest' => 'Contestation ouverte', 'requalified' => 'Fait requalifié par sa source', 'receipt' => 'Réception non enregistrée']],
+    'letter_name' => ['convocation' => "Convocation", 'sanction' => "Courrier de sanction", 'cancellation' => "Courrier d'annulation"],
 ];

@@ -52,7 +52,12 @@ final class DisciplineCasePresenter
                 'cancel_categories' => collect(\App\Modules\Workforce\Discipline\DisciplineSanction::CANCEL_CATEGORIES)->map(fn ($k) => ['value' => $k, 'title' => __('discipline.cancel_category.'.$k)])->values(),
                 'notification_modes' => collect(DisciplineSanctions::catalog($market)['sanctions'] ?? [])->firstWhere('code', $s->code ?? $c->decision_sanction)['notification_modes'] ?? [],
                 'documents' => \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $c->id)->orderBy('id')->get()
-                    ->map(fn ($d) => ['id' => $d->id, 'kind' => $d->kind, 'name' => $d->name, 'size' => (int) $d->size])->values(),
+                    ->map(fn ($d) => ['id' => $d->id, 'kind' => $d->kind, 'purpose' => $d->purpose, 'name' => $d->name, 'size' => (int) $d->size, 'origin' => $d->origin,
+                        'template' => $d->template_code ? ['code' => $d->template_code, 'version' => (int) $d->template_version] : null, 'sha256' => $d->sha256,
+                        'outdated' => $d->kind === 'prepared_letter' && $d->purpose === 'sanction' && (int) $d->decision_version !== (int) $c->decision_version])->values(),
+                // ADR-962.83 — letters that can be prepared now, and the prepared one usable per purpose
+                'letters' => ['available' => app(\App\Modules\Workforce\Discipline\DisciplineLetterService::class)->available($c),
+                    'usable' => collect(\App\Modules\Workforce\Discipline\DisciplineLetterService::PURPOSES)->mapWithKeys(fn ($p) => [$p => ($u = \App\Modules\Workforce\Discipline\DisciplineLetterService::usable($c, $p)) ? ['id' => $u->id, 'name' => $u->name] : null])],
                 'antecedents' => \App\Modules\Workforce\Discipline\DisciplineDecisionService::antecedents($company, (int) $c->employee_id, (int) $c->id,
                     $c->convocation_sent_on?->toDateString() ?? $today)];
         }
