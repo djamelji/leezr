@@ -249,4 +249,8 @@ return [
         'title' => "Sanction notifiée",
         'body' => "Une sanction disciplinaire vous a été notifiée. Le courrier est dans Mon espace › Aujourd'hui.",
     ],
+    'workforce_discipline_sanction_cancelled' => [
+        'title' => "Sanction annulée",
+        'body' => "Une sanction disciplinaire qui vous avait été notifiée a été annulée. Le détail est dans Mon espace › Aujourd'hui.",
+    ],
 ];

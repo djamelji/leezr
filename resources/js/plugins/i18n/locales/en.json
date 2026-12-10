@@ -19012,7 +19012,8 @@
     "workforce_work_incident_to_review": "Professional incident to examine",
     "workforce_work_incident_observation": "Observations received",
     "workforce_discipline_convocation": "Convocation to a prior interview",
-    "workforce_discipline_sanction_notified": "Sanction notified"
+    "workforce_discipline_sanction_notified": "Sanction notified",
+    "workforce_discipline_sanction_cancelled": "Sanction cancelled"
   },
   "positionChange": {
     "lockedHint": "A contract is in force: the position changes through a dated amendment.",
@@ -19190,7 +19191,9 @@
       "convocationLine": "Sent on {sent} ({mode}) — interview on {interview}",
       "sanctionTitle": "Notified sanctions",
       "sanctionLine": "{label} — notified on {date} ({mode})",
-      "letter": "Read the letter"
+      "letter": "Read the letter",
+      "cancelledOn": "Cancelled on {date}",
+      "cancellationLetter": "Cancellation letter"
     },
     "witnessesTitle": "Witnesses (confidential)",
     "notificationMode": {
@@ -19217,7 +19220,8 @@
         "approve": "Approve the decision",
         "pronounce": "Pronounce",
         "notify": "Record the notification",
-        "receipt": "Record the receipt"
+        "receipt": "Record the receipt",
+        "cancelSanction": "Cancel the sanction"
       },
       "reason": {
         "abandon": "Reason for abandoning",
@@ -19242,7 +19246,8 @@
         "approve": "Decision approved.",
         "pronounce": "Sanction pronounced.",
         "notify": "Notification recorded.",
-        "receipt": "Receipt recorded."
+        "receipt": "Receipt recorded.",
+        "cancelSanction": "Sanction cancelled."
       },
       "openTitle": "Open a disciplinary case",
       "openSubtitle": "{n} fact(s) chosen",
@@ -19314,13 +19319,19 @@
       "pieceKind": {
         "letter": "Notified letter",
         "send_proof": "Proof of sending",
-        "receipt_proof": "Proof of receipt"
+        "receipt_proof": "Proof of receipt",
+        "cancellation_letter": "Cancellation letter"
       },
       "antecedents": "Earlier sanctions",
       "noAntecedent": "No earlier sanction.",
       "invocable": "invocable",
       "notInvocable": "no longer invocable",
-      "invocableUncertified": "invocability not certified (rule not validated)"
+      "invocableUncertified": "invocability not certified (rule not validated)",
+      "cancelledOn": "Cancelled on {date} — {category}",
+      "cancelCategory": "Reason for cancellation",
+      "cancelExplanation": "Explanation",
+      "cancelLetter": "Cancellation letter (optional, PDF)",
+      "cancelNotice": "Nothing is erased. The facts become « invalidated » (not established, contest upheld) or « dismissed »; they never become sanctionable again automatically. The sanction leaves the antecedents."
     },
     "settings": {
       "title": "Discipline — settings",
@@ -19348,6 +19359,11 @@
       "confirm": "Confirm the scale",
       "saved": "Settings saved.",
       "atLeastOne": "Enable at least one measure."
+    },
+    "queue": {
+      "title": "To handle",
+      "subtitle": "Follow-up alerts — they never change a regulatory delay.",
+      "due": "due on {date}"
     }
   }
 }

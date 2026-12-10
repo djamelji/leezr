@@ -28,6 +28,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class DisciplineDecisionService
 {
+    use StoresDisciplineDocuments;
+
     public function draft(DisciplineCase $case, Company $company, string $code, string $text, int $actorId, ?int $expected = null): DisciplineCase
     {
         if (trim($text) === '') {
@@ -306,44 +308,6 @@ final class DisciplineDecisionService
 
             return $c;
         });
-    }
-
-    /** @param  array<string, UploadedFile>  $files  kind => file */
-    private function scan(array $files): array
-    {
-        if ($files === []) {
-            return [];
-        }
-        if (! AbsenceJustificationService::available()) {
-            throw ValidationException::withMessages(['letter' => __('absences.justification_unavailable')]);
-        }
-        $stored = [];
-        try {
-            foreach ($files as $kind => $file) {
-                $stored[] = app(QuarantinedUpload::class)->store($file, 'discipline') + ['kind' => $kind];
-            }
-        } catch (QuarantineRefused $e) {
-            $this->forget($stored);
-            throw ValidationException::withMessages(['letter' => __($e->reason === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed')]);
-        }
-
-        return $stored;
-    }
-
-    private function attach(DisciplineCase $c, array $stored, int $actorId): void
-    {
-        foreach ($stored as $doc) {
-            DisciplineCaseDocument::create(['company_id' => $c->company_id, 'case_id' => $c->id, 'kind' => $doc['kind'], 'origin' => 'external', 'path' => $doc['path'],
-                'name' => $doc['name'], 'mime' => $doc['mime'], 'size' => $doc['size'], 'sha256' => hash('sha256', (string) Storage::disk('local')->get($doc['path'])),
-                'scan_engine' => $doc['engine'], 'uploaded_by' => $actorId, 'created_at' => now()]);
-        }
-    }
-
-    private function forget(array $stored): void
-    {
-        foreach ($stored as $doc) {
-            Storage::disk('local')->delete($doc['path']);
-        }
     }
 
     public function tellEmployee(Company $company, DisciplineCase $c, string $topic): void

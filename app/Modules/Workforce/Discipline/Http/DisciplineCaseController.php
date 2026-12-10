@@ -43,6 +43,16 @@ class DisciplineCaseController
             ->map(fn ($c) => DisciplineCasePresenter::present($c, false))->values()]);
     }
 
+    /** ADR-962.83 — the « to handle » queue (operational alerts, never one's own file). */
+    public function queue(Request $request): JsonResponse
+    {
+        $self = \App\Modules\Workforce\Security\WorkforceAccess::requesterEmployee($request)?->id;
+        $today = now()->toDateString(); // the application clock, as the checks before pronouncing (no company time zone exists)
+
+        return response()->json(['items' => app(\App\Modules\Workforce\Discipline\DisciplineQueue::class)->for($request->attributes->get('company'), $today, $self),
+            'thresholds' => ['days' => \App\Modules\Workforce\Discipline\DisciplineQueue::THRESHOLD_DAYS, 'receipt_days' => \App\Modules\Workforce\Discipline\DisciplineQueue::RECEIPT_DAYS]]);
+    }
+
     public function show(Request $request, int $id): JsonResponse
     {
         $c = $this->case($request, $id);

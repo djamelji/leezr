@@ -34,9 +34,11 @@ class MyWorkIncidentController
             ->map(fn ($c) => ['id' => $c->id, 'sent_on' => $c->convocation_sent_on->toDateString(), 'mode_label' => __('discipline.notification_mode.'.$c->convocation_mode),
                 'interview_on' => $c->interview_on?->toDateString(), 'interview_held_on' => $c->interview_held_on?->toDateString()])->values();
         $sanctions = ! $active ? collect() : \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)
-            ->where('status', \App\Modules\Workforce\Discipline\DisciplineSanction::STATUS_NOTIFIED)->orderByDesc('notified_on')->limit(20)->get()
+            ->whereNotNull('notified_on')->orderByDesc('notified_on')->limit(20)->get() // notified, or cancelled after it was notified ; never the internal category nor explanation
             ->map(fn ($s) => ['id' => $s->id, 'label' => $s->label, 'notified_on' => $s->notified_on->toDateString(), 'mode_label' => __('discipline.notification_mode.'.$s->notification_mode),
-                'letter_id' => \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $s->case_id)->where('kind', 'letter')->value('id')])->values();
+                'cancelled' => $s->status === \App\Modules\Workforce\Discipline\DisciplineSanction::STATUS_CANCELLED, 'cancelled_on' => $s->cancelled_at?->toDateString(),
+                'letter_id' => \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $s->case_id)->where('kind', 'letter')->value('id'),
+                'cancellation_letter_id' => \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $s->case_id)->where('kind', 'cancellation_letter')->value('id')])->values();
 
         return response()->json([
             'convocations' => $convocations,
@@ -53,8 +55,9 @@ class MyWorkIncidentController
         abort_unless(DisciplineAccess::disciplineActive($request), 404);
         $me = $this->me($request);
         $s = \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)
-            ->where('status', \App\Modules\Workforce\Discipline\DisciplineSanction::STATUS_NOTIFIED)->findOrFail($sanctionId);
-        $d = \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $s->case_id)->where('kind', 'letter')->firstOrFail();
+            ->whereNotNull('notified_on')->findOrFail($sanctionId);
+        $kind = $request->query('kind') === 'cancellation_letter' ? 'cancellation_letter' : 'letter'; // ADR-962.83 : the cancellation letter is communicable too
+        $d = \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $s->case_id)->where('kind', $kind)->firstOrFail();
 
         return DisciplineSanctionController::file($d);
     }

@@ -33822,3 +33822,31 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
      Notification in-app sans contenu.
   7. **Une seule capacité de création de dossier** (`DisciplineCaseService::open`), qui servira à D6.
 - **Conséquences** : aucune intégration postale (LRAR) ni de signature ; rien sur la paie, le temps ou le contrat (une mise à pied n'est pas prise en charge).
+
+## ADR-962.83 — D5b2 : annulation motivée d'une sanction, file « À traiter », courriers générés depuis le moteur documentaire (2026-12-10)
+
+- **Contexte** : D5b1 (ADR-962.82) livré sur dev. Restent la correction d'une sanction, le suivi des échéances, et les courriers. Arbitrages produit discutés avec ChatGPT et confrontés au code. Les modèles FR et les seuils légaux restent **à relire par le propriétaire** (validation juridique réservée).
+- **Décision** :
+  1. **Annulation d'une sanction** (permission `workforce_discipline.decide`, jamais sur soi), motif **obligatoire**, choisi dans une liste fermée : `facts_not_established`, `contest_upheld`, `procedural_defect`, `disproportionate`, `external_decision`, `other`, avec une explication écrite.
+     - La sanction passe à `cancelled`, avec l'auteur, la date et le motif. Rien n'est effacé : décisions, courriers et preuves sont conservés.
+     - Faits : `facts_not_established` ou `contest_upheld` → `invalidated` ; sinon → `dismissed`. **Jamais `eligible`** : une nouvelle procédure sur les mêmes faits relève d'une appréciation juridique et n'est pas automatisée.
+     - Une sanction annulée sort des antécédents. Le salarié est informé par une notification in-app, et un éventuel courrier d'annulation lui est communicable.
+  2. **File « À traiter »** (onglet de la page Discipline, pas de nouveau menu) :
+     - alertes opérationnelles, distinctes des contrôles réglementaires ;
+     - les entrées :
+       - prescription d'un fait éligible ou réservé à J-5 ;
+       - date maximale de prononcé à J-5 ;
+       - dossier **bloqué** (trop tard, fait prescrit, contrôle indisponible), affiché comme bloqué et non comme proche de l'échéance ;
+       - contestation ouverte ;
+       - fait réservé ou sanctionné dont la source a été requalifiée ;
+       - notification sans réception à J+15, seulement pour les modes qui prévoient un suivi de réception. Ce n'est pas un délai légal ;
+     - chaque entrée mène au dossier ;
+     - les seuils ont des valeurs par défaut et ne sont pas réglables dans ce MVP. Ils ne modifient jamais un délai réglementaire. Un délai incalculable affiche « contrôle indisponible ».
+  3. **Courriers générés** depuis le **moteur documentaire existant**, sans nouveau moteur. Quatre usages : convocation, avertissement, blâme, annulation.
+     - Les variables sont typées, en liste fermée, et limitées aux données communicables : entreprise, salarié, signataire, faits datés retenus, mesure, motivation communicable, entretien, date du courrier. Jamais de description interne ni de témoin.
+     - Le courrier est prévisualisé, puis figé en PDF, avec la version du modèle et son empreinte SHA-256. L'empreinte garantit l'intégrité du fichier : ce n'est ni une signature ni une preuve de réception.
+     - Il est rattaché au dossier et à la version de la décision. Une modification de la décision l'invalide. Un courrier notifié n'est jamais écrasé.
+     - Les modèles FR sont des **propositions à relire**, présentées comme telles. Le dépôt d'un courrier externe reste possible.
+- **Conséquences** :
+  - D6 (automatisations) réutilisera le registre des faits, la réservation atomique, `DisciplineCaseService::open`, les règles Market et ces modèles. Aucun prononcé automatique.
+  - Backlog : isoler le stockage des tests par processus. L'interdiction de lancer deux suites en même temps reste provisoire.

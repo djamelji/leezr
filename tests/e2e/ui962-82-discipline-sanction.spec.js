@@ -14,7 +14,7 @@ test.skip(!DB || !/^leezr_(audit|clone|recipe)/.test(DB) || !EMPLOYEE || !EMPLOY
 const SHOTS = 'docs/bmad/ui962-h5'
 const PDF = { name: 'avertissement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n') }
 
-test('written warning : decided, pronounced and notified together, read by the employee', async ({ page, browser }) => {
+test('written warning : decided, pronounced and notified together, cancelled, read by the employee', async ({ page, browser }) => {
   await loginCompany(page)
 
   // the scale
@@ -76,6 +76,18 @@ test('written warning : decided, pronounced and notified together, read by the e
   await expect(c.locator('[data-test="dc-doc-letter"]')).toBeVisible()
   await c.screenshot({ path: `${SHOTS}/adr96282-sanction.png` })
 
+  // ADR-962.83 — cancelled for a procedural defect : the reason is said after an attempt, then the facts are dismissed
+  await c.locator('[data-test="dc-action-cancelSanction"]').click()
+  await c.locator('[data-test="dc-send"]').click()
+  await expect(c.getByText(/obligatoire|required/i).first()).toBeVisible()
+  await c.locator('[data-test="dc-cancel-category"]').click()
+  await page.getByRole('option', { name: /Vice de procédure|Procedural defect/ }).click()
+  await c.locator('[data-test="dc-cancel-explanation"] textarea').first().fill('Recette INTERNE : annulation pour vice de procédure.')
+  await c.screenshot({ path: `${SHOTS}/adr96283-cancel.png` })
+  await c.locator('[data-test="dc-send"]').click()
+  await expect(c.locator('[data-test="dc-cancelled"]')).toBeVisible({ timeout: 15000 })
+  await expect(c.locator('[data-test="dc-sanction"]')).toContainText(/Annulée|Cancelled/)
+
   // the employee
   const ctx = await browser.newContext()
   const me = await ctx.newPage()
@@ -87,6 +99,7 @@ test('written warning : decided, pronounced and notified together, read by the e
   await expect(mine).toContainText(/Avertissement|Warning/)
   await expect(me.getByText(/INTERNE/)).toHaveCount(0) // never the internal decision text
   await expect(mine.locator('[data-test^="me-sanction-letter-"]')).toBeVisible()
+  await expect(mine.locator('[data-test^="me-sanction-cancelled-"]')).toBeVisible()
   await mine.screenshot({ path: `${SHOTS}/adr96282-employee.png` })
   await ctx.close()
 })

@@ -3,6 +3,8 @@
 // pronounced before D5b) ; and, from Réglages (same address /discipline/settings, right `settings`), the module
 // settings : the company scale confirmed from the VALIDATED Market catalogue (only warning and blame are carried by
 // the engine), advanced : four-eyes validation. Without a validated catalogue, said — nothing confirmable.
+// ADR-962.83 — above the cases, the « to handle » queue : operational alerts (blocked, deadlines, contests, requalified
+// facts, receipts to follow), each leading to its case — never a legal delay, never a new menu.
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import DisciplineCaseDrawer from '@/components/workforce/DisciplineCaseDrawer.vue'
@@ -24,7 +26,18 @@ const loading = ref(true)
 const filter = ref('open')
 const caseOpen = ref(false)
 const caseId = ref(null)
-const STATUS_TONE = { draft: 'info', abandoned: 'secondary', closed_without_sanction: 'secondary' }
+const STATUS_TONE = { draft: 'info', abandoned: 'secondary', closed_without_sanction: 'secondary', pronounced: 'error' }
+const queue = ref([])
+const QUEUE_TONE = { blocked: 'error', requalified: 'error', contest: 'warning', deadline: 'warning', prescription: 'warning', receipt: 'info' }
+async function loadQueue() {
+  try { queue.value = (await $api('/workforce/discipline/queue')).items || [] }
+  catch { queue.value = [] }
+}
+const router = useRouter()
+function openItem(i) {
+  if (i.case_id) { caseId.value = i.case_id; caseOpen.value = true }
+  else router.push(`/company/people/employee-${i.employee_id}/profile`)
+}
 
 const headers = computed(() => [
   { title: t('discipline.cases.col.employee'), key: 'employee' },
@@ -39,6 +52,7 @@ async function loadCases() {
   try { cases.value = (await $api('/workforce/discipline-cases', { query: { status: filter.value } })).cases || [] }
   catch { cases.value = [] }
   finally { loading.value = false }
+  loadQueue()
 }
 watch(filter, loadCases)
 
@@ -97,6 +111,42 @@ const day = d => formatDate(d, { timeZone: 'UTC' })
     </AppPageHeader>
 
     <template v-if="tab === 'cases'">
+      <VCard
+        v-if="queue.length"
+        class="mb-4"
+        data-test="discipline-queue"
+      >
+        <VCardItem>
+          <VCardTitle>{{ t('discipline.queue.title') }}</VCardTitle>
+          <VCardSubtitle>{{ t('discipline.queue.subtitle') }}</VCardSubtitle>
+        </VCardItem>
+        <VList
+          lines="two"
+          density="compact"
+        >
+          <VListItem
+            v-for="(i, n) in queue"
+            :key="n"
+            :data-test="`discipline-queue-${i.kind}`"
+            @click="openItem(i)"
+          >
+            <VListItemTitle class="d-flex flex-wrap align-center gap-2">
+              <AppStatusChip
+                :tone="QUEUE_TONE[i.kind]"
+                :label="i.label"
+              />
+              <span class="font-weight-medium">{{ i.employee }}</span>
+              <span
+                v-if="i.due"
+                class="text-body-2"
+              >{{ t('discipline.queue.due', { date: day(i.due) }) }}</span>
+            </VListItemTitle>
+            <VListItemSubtitle v-if="i.details.length">
+              {{ i.details.join(' · ') }}
+            </VListItemSubtitle>
+          </VListItem>
+        </VList>
+      </VCard>
       <VChipGroup
         v-model="filter"
         mandatory

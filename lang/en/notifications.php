@@ -249,4 +249,8 @@ return [
         'title' => "Sanction notified",
         'body' => "A disciplinary sanction was notified to you. The letter is in My space › Today.",
     ],
+    'workforce_discipline_sanction_cancelled' => [
+        'title' => "Sanction cancelled",
+        'body' => "A disciplinary sanction notified to you was cancelled. The details are in My space › Today.",
+    ],
 ];

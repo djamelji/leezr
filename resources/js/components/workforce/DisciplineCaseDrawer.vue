@@ -62,6 +62,7 @@ const actions = computed(() => {
     if (x.sanction.status === 'pronounced') out.push('notify')
     if (x.sanction.status === 'notified' && !x.sanction.received_on) out.push('receipt')
   }
+  if (x.sanction && x.sanction.status !== 'cancelled' && can.value.decide) out.push('cancelSanction')
 
   return out
 })
@@ -74,7 +75,7 @@ function choose(a) {
   errors.value = {}
   form.value = { sent_on: today, mode: c.value?.notification_modes?.[0] || 'hand_delivery_receipt', interview_on: '', held_on: today, report: '', reason: '',
     sanction: c.value?.decision?.sanction || c.value?.planned_sanction || null, decision_text: c.value?.decision?.text || '', pronounced_on: today,
-    received_on: today, letter: null, send_proof: null, proof: null }
+    received_on: today, letter: null, send_proof: null, proof: null, category: null, explanation: '' }
 }
 
 // an error leaves as soon as its field is corrected
@@ -83,9 +84,10 @@ watch(form, v => {
 }, { deep: true })
 
 const REQUIRED = { convoke: ['sent_on', 'mode', 'interview_on'], interview: ['held_on', 'report'], abandon: ['reason'], close: ['reason'],
-  decide: ['sanction', 'decision_text'], approve: [], notify: ['mode', 'sent_on', 'letter'], receipt: ['received_on'] }
+  decide: ['sanction', 'decision_text'], approve: [], notify: ['mode', 'sent_on', 'letter'], receipt: ['received_on'], cancelSanction: ['category', 'explanation'] }
 
-const OPTIONAL = { notify: ['send_proof'], receipt: ['proof'] }
+const OPTIONAL = { notify: ['send_proof'], receipt: ['proof'], cancelSanction: ['letter'] }
+const URL = { cancelSanction: 'cancel-sanction' }
 async function send() {
   const a = action.value
   const keys = a === 'pronounce' ? (together.value ? ['pronounced_on', 'mode', 'sent_on', 'letter'] : ['pronounced_on']) : REQUIRED[a]
@@ -103,12 +105,14 @@ async function send() {
     }
   }
   else {
-    body = { ...Object.fromEntries(all.map(k => [k, form.value[k]])), ...(a === 'approve' ? { decision_version: c.value.decision.version } : { expected_version: c.value.lock_version }) }
+    const version = a === 'approve' ? { decision_version: c.value.decision.version } : { expected_version: a === 'cancelSanction' ? c.value.sanction.lock_version : c.value.lock_version }
+
+    body = { ...Object.fromEntries(all.filter(k => form.value[k] !== null).map(k => [k, form.value[k]])), ...version }
   }
 
   busy.value = true
   try {
-    const r = await $api(`/workforce/discipline-cases/${c.value.id}/${a}`, { method: 'POST', body })
+    const r = await $api(`/workforce/discipline-cases/${c.value.id}/${URL[a] || a}`, { method: 'POST', body })
 
     c.value = r.case
     action.value = null
@@ -164,6 +168,16 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
         </div>
         <div v-if="c.sanction.received_on">
           {{ t('discipline.cases.receivedOn', { date: day(c.sanction.received_on) }) }}
+        </div>
+        <div
+          v-if="c.sanction.status === 'cancelled'"
+          class="mt-1"
+          data-test="dc-cancelled"
+        >
+          {{ t('discipline.cases.cancelledOn', { date: formatDateTime(c.sanction.cancelled_at), category: c.sanction.cancel_category_label }) }}
+          <div class="text-body-2">
+            {{ c.sanction.cancel_reason }}
+          </div>
         </div>
       </VAlert>
       <!-- what blocks pronouncing today : validated rules only, said in words -->
@@ -357,6 +371,37 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
         >
           {{ t('discipline.cases.approveText', { label: c.decision.label }) }}
         </div>
+        <template v-else-if="action === 'cancelSanction'">
+          <AppSelect
+            v-model="form.category"
+            :items="c.cancel_categories || []"
+            :label="t('discipline.cases.cancelCategory')"
+            :error-messages="errors.category"
+            data-test="dc-cancel-category"
+          />
+          <AppTextarea
+            v-model="form.explanation"
+            rows="3"
+            :label="t('discipline.cases.cancelExplanation')"
+            :error-messages="errors.explanation"
+            data-test="dc-cancel-explanation"
+          />
+          <VFileInput
+            v-model="form.letter"
+            accept="application/pdf"
+            :label="t('discipline.cases.cancelLetter')"
+            :error-messages="errors.letter"
+            prepend-icon=""
+            prepend-inner-icon="tabler-file-text"
+            data-test="dc-cancel-letter"
+          />
+          <VAlert
+            type="warning"
+            variant="tonal"
+            density="compact"
+            :text="t('discipline.cases.cancelNotice')"
+          />
+        </template>
         <template v-else-if="['pronounce', 'notify', 'receipt'].includes(action)">
           <AppTextField
             v-if="action === 'pronounce'"

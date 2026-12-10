@@ -73,6 +73,19 @@ class DisciplineSanctionController
         return $this->after($c->fresh(), 'workforce.discipline_receipt_recorded');
     }
 
+    /** ADR-962.83 — cancel a pronounced or notified sanction : closed category + explanation, optional cancellation letter. */
+    public function cancel(Request $request, int $id): JsonResponse
+    {
+        $c = $this->decided($request, $id);
+        $s = \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('case_id', $c->id)->firstOrFail();
+        $data = $request->validate(['category' => ['required', Rule::in(\App\Modules\Workforce\Discipline\DisciplineSanction::CANCEL_CATEGORIES)],
+            'explanation' => ['required', 'string', 'max:5000'], 'letter' => ['nullable', 'file', 'max:10240', 'mimes:pdf'], 'expected_version' => ['nullable', 'integer']]);
+        $this->domain(fn () => app(\App\Modules\Workforce\Discipline\DisciplineSanctionCancellation::class)->cancel($s, $request->attributes->get('company'), $data['category'],
+            $data['explanation'], $request->file('letter'), $request->user()->id, isset($data['expected_version']) ? (int) $data['expected_version'] : null));
+
+        return $this->after($c->fresh(), 'workforce.discipline_sanction_cancelled');
+    }
+
     public function document(Request $request, int $id, int $documentId)
     {
         $c = $this->case($request, $id);

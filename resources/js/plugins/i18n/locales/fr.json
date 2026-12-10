@@ -19061,7 +19061,8 @@
     "workforce_work_incident_to_review": "Incident professionnel à examiner",
     "workforce_work_incident_observation": "Observations reçues",
     "workforce_discipline_convocation": "Convocation à un entretien préalable",
-    "workforce_discipline_sanction_notified": "Sanction notifiée"
+    "workforce_discipline_sanction_notified": "Sanction notifiée",
+    "workforce_discipline_sanction_cancelled": "Sanction annulée"
   },
   "positionChange": {
     "lockedHint": "Un contrat est en cours : le poste change par avenant daté.",
@@ -19239,7 +19240,9 @@
       "convocationLine": "Envoyée le {sent} ({mode}) — entretien le {interview}",
       "sanctionTitle": "Sanctions notifiées",
       "sanctionLine": "{label} — notifiée le {date} ({mode})",
-      "letter": "Lire le courrier"
+      "letter": "Lire le courrier",
+      "cancelledOn": "Annulée le {date}",
+      "cancellationLetter": "Courrier d'annulation"
     },
     "witnessesTitle": "Témoins (confidentiel)",
     "notificationMode": {
@@ -19266,7 +19269,8 @@
         "approve": "Viser la décision",
         "pronounce": "Prononcer",
         "notify": "Enregistrer la notification",
-        "receipt": "Enregistrer la réception"
+        "receipt": "Enregistrer la réception",
+        "cancelSanction": "Annuler la sanction"
       },
       "reason": {
         "abandon": "Motif de l'abandon",
@@ -19291,7 +19295,8 @@
         "approve": "Décision visée.",
         "pronounce": "Sanction prononcée.",
         "notify": "Notification enregistrée.",
-        "receipt": "Réception enregistrée."
+        "receipt": "Réception enregistrée.",
+        "cancelSanction": "Sanction annulée."
       },
       "openTitle": "Ouvrir un dossier disciplinaire",
       "openSubtitle": "{n} fait(s) choisi(s)",
@@ -19363,13 +19368,19 @@
       "pieceKind": {
         "letter": "Courrier notifié",
         "send_proof": "Preuve d'envoi",
-        "receipt_proof": "Preuve de réception"
+        "receipt_proof": "Preuve de réception",
+        "cancellation_letter": "Courrier d'annulation"
       },
       "antecedents": "Sanctions antérieures",
       "noAntecedent": "Aucune sanction antérieure.",
       "invocable": "invocable",
       "notInvocable": "plus invocable",
-      "invocableUncertified": "invocabilité non certifiée (règle non validée)"
+      "invocableUncertified": "invocabilité non certifiée (règle non validée)",
+      "cancelledOn": "Annulée le {date} — {category}",
+      "cancelCategory": "Motif d'annulation",
+      "cancelExplanation": "Explication",
+      "cancelLetter": "Courrier d'annulation (facultatif, PDF)",
+      "cancelNotice": "Rien n'est effacé. Les faits deviennent « invalidés » (faits non établis, contestation retenue) ou « écartés » ; ils ne redeviennent jamais sanctionnables automatiquement. La sanction sort des antécédents."
     },
     "settings": {
       "title": "Discipline — paramètres",
@@ -19397,6 +19408,11 @@
       "confirm": "Confirmer l'échelle",
       "saved": "Paramètres enregistrés.",
       "atLeastOne": "Activez au moins une mesure."
+    },
+    "queue": {
+      "title": "À traiter",
+      "subtitle": "Alertes de suivi — elles ne modifient aucun délai réglementaire.",
+      "due": "échéance le {date}"
     }
   }
 }

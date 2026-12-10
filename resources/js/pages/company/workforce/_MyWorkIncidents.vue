@@ -123,6 +123,14 @@ async function send() {
           :data-test="`me-sanction-${s.id}`"
         >
           {{ t('discipline.mine.sanctionLine', { label: s.label, date: day(s.notified_on), mode: s.mode_label }) }}
+          <VChip
+            v-if="s.cancelled"
+            size="small"
+            color="secondary"
+            :data-test="`me-sanction-cancelled-${s.id}`"
+          >
+            {{ t('discipline.mine.cancelledOn', { date: day(s.cancelled_on) }) }}
+          </VChip>
           <VBtn
             v-if="s.letter_id"
             size="small"
@@ -132,6 +140,16 @@ async function send() {
             @click="openApiFile(`/workforce/me/discipline-sanctions/${s.id}/letter`).catch(() => {})"
           >
             {{ t('discipline.mine.letter') }}
+          </VBtn>
+          <VBtn
+            v-if="s.cancellation_letter_id"
+            size="small"
+            variant="text"
+            prepend-icon="tabler-file-x"
+            :data-test="`me-sanction-cancellation-letter-${s.id}`"
+            @click="openApiFile(`/workforce/me/discipline-sanctions/${s.id}/letter?kind=cancellation_letter`).catch(() => {})"
+          >
+            {{ t('discipline.mine.cancellationLetter') }}
           </VBtn>
         </div>
       </div>

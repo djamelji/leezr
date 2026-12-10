@@ -46,7 +46,10 @@ final class DisciplineCasePresenter
                     'earliest' => $ready['regulatory']['earliest'] ?? null, 'latest' => $ready['regulatory']['latest'] ?? null] : null,
                 'sanction' => $s ? ['id' => $s->id, 'label' => $s->label, 'status' => $s->status, 'status_label' => __('discipline.sanction_status.'.$s->status),
                     'pronounced_on' => $s->pronounced_on->toDateString(), 'notification_mode' => $s->notification_mode, 'notified_on' => $s->notified_on?->toDateString(),
-                    'received_on' => $s->received_on?->toDateString(), 'regulatory' => $s->regulatory] : null,
+                    'received_on' => $s->received_on?->toDateString(), 'regulatory' => $s->regulatory, 'lock_version' => (int) $s->lock_version,
+                    'cancelled_at' => $s->cancelled_at?->toIso8601String(), 'cancel_category' => $s->cancel_category,
+                    'cancel_category_label' => $s->cancel_category ? __('discipline.cancel_category.'.$s->cancel_category) : null, 'cancel_reason' => $s->cancel_reason] : null,
+                'cancel_categories' => collect(\App\Modules\Workforce\Discipline\DisciplineSanction::CANCEL_CATEGORIES)->map(fn ($k) => ['value' => $k, 'title' => __('discipline.cancel_category.'.$k)])->values(),
                 'notification_modes' => collect(DisciplineSanctions::catalog($market)['sanctions'] ?? [])->firstWhere('code', $s->code ?? $c->decision_sanction)['notification_modes'] ?? [],
                 'documents' => \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $c->id)->orderBy('id')->get()
                     ->map(fn ($d) => ['id' => $d->id, 'kind' => $d->kind, 'name' => $d->name, 'size' => (int) $d->size])->values(),
