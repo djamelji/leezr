@@ -382,3 +382,56 @@ Réserves H4.1 (relecteur) : confirmation de portée pour « exigé pour toute l
 
 Le hotfix sécurité ADR-962.39 est **P0**.
 
+
+## Bilan H5 Platform (2026-12-10, sans nouvel audit — registre ADR-962.36 → 962.65 et code réel)
+
+Légende : **Traité** = changé et recetté ; **Conservé vérifié** = inchangé, vérifié en H5 (code + recette) ; **Ouvert** = cible du registre non atteinte ; **Abandonné** = cible retirée par décision.
+
+| Page | État réel | Preuve (ADR / recette) | Écart restant |
+|---|---|---|---|
+| P-001 `/platform` | Conservé vérifié | toutes les recettes H5 y entrent | — |
+| P-002 `/platform/403` | Conservé vérifié | recettes « jamais de 403 » (h5-3a, 3c, 3d) | déclaration `module` non faite (sans effet) |
+| P-003 Accès | Traité | 962.36, 962.39 · `ui962-h5-1`, `h5-1-users` | hotfix escalade : PROD = propriétaire |
+| P-004 Mon compte | Traité | 962.61 (Mes notifications) · `ui962-h5-3b` | — |
+| P-005 Facturation | Traité | 962.44 → 962.47, 962.57 ; F1–F3, 962.48 → 962.60 · `ui962-h5-3a`, `ui962-59` | — |
+| P-006 Aperçu consolidé | Conservé, non revérifié | — | lien depuis P-011 non contrôlé |
+| P-007 Facture | Traité | 962.36, 962.45 · `ui962-h5-3a` | — |
+| P-008 Catalogue | Traité (Modules) / Abandonné (onglet Pays) | 962.43 ; 962.63 (Marchés restent dans Paramètres) | — |
+| P-009 Communications | Traité | 962.64 · `ui962-h5-3d` | — |
+| P-010 Entreprises | Traité | 962.36 → 962.38 · `ui962-h5-1` | — |
+| P-011 Fiche entreprise | Traité | 962.36, 962.38, 962.40, 962.42 · `ui962-h5-1`, `h5-2` | découpage du monolithe (refactorisation pure) |
+| P-012 Création | Conservé vérifié | 962.39 | — |
+| P-013 Modèles de contrat | Conservé | reste sous Gouvernance | renommage du groupe « Offre » non fait |
+| P-014 Tableau de bord | **Ouvert** | — | l'onglet Activité reste une 4ᵉ vue d'audit (cible : journal unique) |
+| P-015 → P-018, P-032 | Traité (dev-only) | `devOnly` vérifié dans le code | — |
+| P-019 Documentation (article) | Ouvert (mineur) | — | lien actif / état vide non vérifiés |
+| P-020 Document (fiche) | Ouvert (mineur) | — | vocabulaire / sections |
+| P-021, P-024 | Conservé vérifié | connexions des recettes | — |
+| P-022, P-037 | Traité | souches → alias (962.6 / ADR-919) | — |
+| P-023 Métier | Traité (statut vente) | 962.42 | découpage du monolithe |
+| P-025 Fiche marché | Traité | 962.62 (lecteurs, préréglages), 962.63 · `ui962-h5-3c` | — |
+| P-026 Messagerie | Conservé vérifié | 962.61 (notifications sorties), 962.64 S4 | regroupement « Communication » abandonné (pas de déplacement de menu) |
+| P-027 Module | Traité (partiel) | 962.41, 962.43 · `ui962-h5-2` | éditeurs JSON → formulaires ; découpage |
+| P-028 Opérations | **Ouvert** | — | IA à 2 niveaux, clé i18n brute (cible du registre) |
+| P-029 Liste presets d'organisation | **Ouvert** | — | encore une page séparée (cible : filtre du catalogue) |
+| P-030 Éditeur preset | Ouvert (mineur) | — | en-tête standard |
+| P-031 Plan | Traité | 962.42 | — |
+| P-033 Réinitialisation | Ouvert (H6) | — | `unauthenticatedOnly` absent |
+| P-034 Paramètres | Traité | 962.46, 962.61, 962.63 · `ui962-h5-3b`, `h5-3c` | — |
+| P-035 Ticket | Traité | 962.64 (assign_support reste répartition seule, ADR-801.1) · `ui962-h5-3d` | — |
+| P-036 Utilisateur | Traité | 962.39 · `h5-1-users` | — |
+
+**Navigation** : Cockpit (Tableau de bord, Messagerie) · Clients (Entreprises, Communications) · Facturation · Gouvernance (Catalogue, Modèles de contrat) · Configuration (Paramètres) · Système (Accès, Opérations) · avatar › Mon compte (Mes notifications). Changements H5 : Accès sous Système (962.36), Paramètres › Facturation → Facturation › Configuration (962.46), notifications personnelles dans Mon compte (962.61), Communications ouvert aux rédacteurs (962.64). Marchés : essai Gouvernance retiré (962.63). Règle : aucune nouvelle entrée de menu sans utilité démontrée ni accord du propriétaire.
+
+**Recettes rejouées le 2026-12-10 (clone 8955)** :
+- `ui962-h5-1`, `h5-1-users`, `h5-3b`, `h5-3c`, `h5-3d`, `ui962-59`, `ui962-65` : vertes.
+- `h5-3a` : 5/9 ; `h5-2` : #6 échoue. Les deux dépendent des données du clone d'origine : l'horloge simulée a fait passer les factures « open » en retard, et l'entreprise 6 n'a jamais mis les expéditions en service. Le clone 8953 refuse les connexions (419). Elles sont à rejouer sur un clone aux données d'origine.
+- Suite PHP complète : 5643 OK.
+
+**Recettes historiques non rejouées** : `audit842-people858`, `audit842-files859`, `audit842-m6` (exigent `AUDIT_PASSWORD_FILE`) et `ui962-h0` (exige `UI962_ACCOUNTS`). Ces fichiers de comptes appartiennent au propriétaire et ne sont ni lus ni demandés.
+
+**Décisions du propriétaire encore ouvertes** :
+- hotfix sécurité ADR-962.39 en PROD (P0) ;
+- configuration Stripe TEST sur DEV (démo D1) ;
+- `decision-commerciale-962-h52.md` : tarifs par salarié jamais facturés (P1), n°5 inclus et facturé, droit historique ADR-821, jeu n°6 ;
+- annonces globales et messages à une Company (nouveau module).
