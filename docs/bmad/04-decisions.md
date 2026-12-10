@@ -33396,3 +33396,4 @@ Validé par ChatGPT (2026-12-10).
 - Jeux d'essai `EmployeeAccessTest`, `M7Lot2`, `M7Lot3` : le rôle de base est marqué `field_worker`.
 - e2e `ui962-67-role-vs-position.spec.js`, 2/2.
 - Captures `docs/bmad/ui962-h5/adr96267-*.png`.
+- **Complément P4 (2026-12-10).** `defaultAccess()` ne retient un rôle `field_worker` non administratif que si TOUTES ses permissions figurent dans la liste explicite `CompanyRole::PERSONAL_PERMISSIONS` (préférences, aide, support, ses livraisons, ses demandes). Ce n'est pas une exclusion par préfixes. Le preset système « Driver » porte members.view et settings.view : il n'est donc plus prérempli, et le rôle se choisit. Aucune permission n'est retirée à un rôle existant, et le preset reste inchangé (décision du propriétaire). Test : un rôle avec permissions étendues est refusé, un rôle personnel est retenu, la société est respectée.

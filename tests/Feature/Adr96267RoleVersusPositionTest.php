@@ -116,6 +116,27 @@ class Adr96267RoleVersusPositionTest extends TestCase
         $this->assertFalse($roles[$this->staffRole->id]['is_default_access']);
     }
 
+    public function test_a_default_access_role_carries_only_personal_rights_and_stays_in_its_company(): void
+    {
+        $perm = fn (array $keys) => CompanyPermission::whereIn('key', $keys)->pluck('id')->all();
+        // the system « Driver » preset as shipped : members.view and settings.view are not personal → never preselected
+        $driver = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'driver', 'name' => 'Driver', 'is_administrative' => false, 'is_system' => true, 'archetype' => 'field_worker']);
+        $driver->syncPermissionsSafe($perm(['shipments.view_own', 'shipments.manage_status', 'members.view', 'settings.view', 'theme.view', 'theme.manage']));
+        $this->assertNull(CompanyRole::defaultAccess($this->company->id), 'a role seeing the team or the settings is chosen, never given by default');
+
+        // a field role with personal rights only is the default ; its rights are never changed
+        $field = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'field', 'name' => 'Terrain', 'is_administrative' => false, 'archetype' => 'field_worker']);
+        $field->syncPermissionsSafe($perm(['shipments.view_own', 'theme.manage', 'workforce.leave_request']));
+        $this->assertSame($field->id, CompanyRole::defaultAccess($this->company->id)->id);
+        $this->assertSame(6, $driver->fresh()->permissions()->count(), 'existing roles keep their rights');
+
+        // tenancy : another company's safe role is never this company's default
+        $other = Company::create(['name' => 'B', 'slug' => 'c-b-'.uniqid(), 'jobdomain_key' => 'logistique', 'plan_key' => 'business', 'market_key' => 'FR']);
+        $field->update(['company_id' => $other->id]);
+        $this->assertNull(CompanyRole::defaultAccess($this->company->id));
+        $this->assertSame($field->id, CompanyRole::defaultAccess($other->id)->id);
+    }
+
     public function test_under_an_active_contract_the_position_is_only_corrected_with_the_contracts_right_and_a_reason(): void
     {
         $url = "/api/workforce/employees/{$this->employee->id}";
