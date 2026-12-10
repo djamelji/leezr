@@ -39,6 +39,12 @@ const mine = i => (i.events || []).filter(e => e.event === 'observation')
 function observe(i) { current.value = i; mode.value = 'observe'; form.value = { text: '', files: [] }; errors.value = {}; open.value = true }
 function contest(f) { current.value = f; mode.value = 'contest'; form.value = { text: '', files: [] }; errors.value = {}; open.value = true }
 
+// Modern Web Guidance : an error appears only after a send attempt and leaves as soon as the field is corrected
+watch(() => form.value.text, v => {
+  if (v?.trim() && (errors.value.text || errors.value.reason))
+    errors.value = { ...errors.value, text: undefined, reason: undefined }
+})
+
 async function send() {
   errors.value = {}
   if (!form.value.text.trim()) { errors.value = { text: [t('discipline.errors.required')] }; return }
