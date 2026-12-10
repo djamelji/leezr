@@ -3,7 +3,6 @@
 namespace App\Modules\Workforce\Listeners;
 
 use App\Core\Events\ModuleEnabled;
-use Database\Seeders\LeaveTypeSeeder;
 
 /**
  * W-HR-UX-5 (P3) — initialise les types de congés AUTORISÉS d'une company dès que le module
@@ -28,7 +27,7 @@ class SeedLeaveTypesOnModuleEnabled
         // CU (ADR-907) — the company's Market (or the Market Platform declared as default) ; none → no leave types,
         // never the French list by default
         if ($market = \App\Core\Markets\CompanyMarket::keyOf($event->company->id)) {
-            app(LeaveTypeSeeder::class)->seedForCompany($event->company->id, $market);
+            app(\App\Modules\Workforce\Leave\ReferenceLeaveTypeProvisioner::class)->provision($event->company->id, $market); // ADR-962.72 : validated Market catalog, else the coded list
         }
 
         // ADR-818 (chantier G) — Congés activé APRÈS les contrats : les salariés déjà sous contrat actif

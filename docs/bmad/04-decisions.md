@@ -33524,3 +33524,28 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
 **Conséquences.**
 - Clone : 1 proposition FR en attente (6 types).
 - Tests : `Adr96270AbsenceCategoriesOriginTest::test_the_reference_list_is_proposed_to_review_never_published` et e2e `ui962-71-absence-catalog-proposal.spec.js` (capture `docs/bmad/ui962-h5/adr96271-catalog-proposal.png`).
+
+## ADR-962.72 — Provisioning des types d'absence depuis la référence Market validée (2026-12-10)
+
+**Contexte.**
+- Suite de l'ADR-962.71 : la liste de référence est une proposition Market.
+- Revue ChatGPT (favorable, avec garanties) : ne consommer qu'une version validée, en vigueur et du Market de l'entreprise ; ne jamais fusionner avec la liste codée ; distinguer « aucun catalogue validé » de « catalogue validé vide » ; ne créer que les manquants ; ne pas ouvrir de droits ; ne pas activer un dispositif conventionnel sans vérification ; tracer la version utilisée.
+
+**Décision.**
+- `App\Modules\Workforce\Leave\ReferenceLeaveTypeProvisioner`, appelé à l'activation du module Congés (listener).
+  - Version validée `absence_type_catalog` en vigueur à la date (publiée et relue ; une version « à relire » ou future est ignorée) → elle seule. Un catalogue validé vide ne crée rien.
+  - Sinon → la liste codée (repli autorisé par le propriétaire).
+- Création des codes MANQUANTS uniquement. Un type existant (toute origine, personnalisé, archivé) n'est jamais réécrit ni réactivé.
+- Aucun droit ouvert par le catalogue :
+  - droit initial à 0 ;
+  - un congé payé statutaire hérite du droit de la règle validée `annual_leave_days` (`metadata.paid_leave {basis, entitlement: inherited}`, aucun chiffre codé) ; sans règle utilisable, son acquisition reste « à configurer » ;
+  - un type mensuel non statutaire est « à configurer » ;
+  - un type conditionné à un accord (`if_agreement`) est créé DÉSACTIVÉ.
+- Catégorie inconnue → aucune ; mode d'acquisition inconnu → `none`.
+- Provenance : `origin: market`, `reference_version_id`, `provenance: inherited`, `legal_basis`, `applicability`. La puce d'origine affiche « Référence Marché ».
+- Hors périmètre (lot suivant) : l'évolution d'une version validée vers les types existants. Ce seront des propositions dans la décision `absence_policy` (nouveaux types, changements descriptifs ou à conséquence métier, retraits, conflits), avec comparaison et adoption explicite, auditée et rattachée à la version.
+  - Retrait : proposition d'archivage conditionnelle selon la revue ChatGPT. Contrôles avant archivage : demandes en attente, congés à venir, arrêts en cours, soldes, acquisitions futures. Jamais de suppression d'historique ni de ledger.
+
+**Conséquences.**
+- Comportement inchangé tant qu'aucune version n'est validée.
+- Tests : `Adr96272CatalogProvisioningTest` (4).
