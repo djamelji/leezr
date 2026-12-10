@@ -23,7 +23,7 @@ class PlatformSupportModule implements ModuleDefinition
                         'title' => 'Communications',
                         'to' => ['name' => 'platform-communications-tab', 'params' => ['tab' => 'support']],
                         'icon' => 'tabler-message-circle-cog',
-                        'anyPermission' => ['manage_support', 'assign_support'], // ADR-801.1 : assigners reach their queue
+                        'anyPermission' => ['manage_support', 'assign_support', 'manage_documentation'], // ADR-801.1 : assigners reach their queue ; ADR-962.64 (S3) : the menu follows the page (documentation managers)
                         'group' => 'clients',
                         'sort' => 40,
                     ],

@@ -75,10 +75,21 @@ class PlatformSupportTicketController
             return response()->json(['message' => 'This user cannot take charge of support tickets.', 'code' => 'assignee_not_eligible'], 422);
         }
 
+        $previous = $ticket->assigned_to_platform_user_id;
         $ticket->update([
             'assigned_to_platform_user_id' => $assigneeId,
             'status' => $ticket->status === 'open' ? 'in_progress' : $ticket->status,
         ]);
+
+        // ADR-962.64 (H5.3d S2) — the declared topic was never sent : the assignee is told (not on a re-assignment to
+        // the same person, not when operators take a ticket themselves)
+        if ((int) $previous !== (int) $assigneeId && (int) $assigneeId !== (int) $platformUser->id) {
+            \App\Core\Notifications\NotificationDispatcher::send(
+                'support.ticket_assigned',
+                \App\Platform\Models\PlatformUser::whereKey($assigneeId)->get(),
+                ['ticket_id' => $ticket->id, 'subject' => $ticket->subject, 'company_name' => $ticket->company?->name, 'link' => "/platform/support/{$ticket->id}"],
+            );
+        }
 
         return response()->json($ticket->fresh()->load('assignee:id,first_name,last_name'));
     }

@@ -34,6 +34,14 @@ const activeTab = computed({
   },
   set: val => router.replace({ name: 'platform-communications-tab', params: { tab: val } }),
 })
+
+// ADR-962.64 (H5.3d S3) — the menu opens « support » ; an operator who may only edit the documentation lands on it, and
+// the address follows (no support call, so no 403)
+watchEffect(() => {
+  const allowed = tabs.value.map(tb => tb.tab)
+  if (allowed.length && !allowed.includes(route.params.tab))
+    router.replace({ name: 'platform-communications-tab', params: { tab: allowed[0] } })
+})
 </script>
 
 <template>

@@ -57,8 +57,9 @@ class SupportTicketController
             'body' => $validated['body'],
         ]);
 
-        // Notify platform admins
-        $admins = PlatformUser::all();
+        // ADR-962.64 (H5.3d S1) — only the operators who can take charge of a ticket (manage_support / super_admin) :
+        // a ticket's subject and company were sent to EVERY operator, with a link most of them cannot open
+        $admins = \App\Modules\Platform\Support\SupportAssignees::eligible()->get();
         NotificationDispatcher::send(
             'support.ticket_created',
             $admins,

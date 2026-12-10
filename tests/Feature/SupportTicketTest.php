@@ -582,4 +582,63 @@ class SupportTicketTest extends TestCase
         $this->assertCount(1, $response->json('data'));
         $this->assertEquals('Resolved one', $response->json('data.0.subject'));
     }
+
+    // ── ADR-962.64 (H5.3d) — support notifications reach only the operators who can handle a ticket ──
+
+    private function operator(array $perms, string $key): PlatformUser
+    {
+        $role = PlatformRole::create(['key' => $key, 'name' => ucfirst($key)]);
+        $role->permissions()->sync(\App\Platform\Models\PlatformPermission::whereIn('key', $perms)->pluck('id')->all());
+        $u = PlatformUser::create(['first_name' => $key, 'last_name' => 'Op', 'email' => $key.'@test.com', 'password' => 'P@ssw0rd!Strong']);
+        $u->roles()->attach($role->id);
+
+        return $u;
+    }
+
+    private function received(PlatformUser $u, string $topic): int
+    {
+        return \App\Core\Notifications\NotificationEvent::where('recipient_type', $u->getMorphClass())->where('recipient_id', $u->id)->where('topic_key', $topic)->count();
+    }
+
+    public function test_a_new_ticket_is_notified_to_support_operators_only(): void
+    {
+        $agent = $this->operator(['manage_support'], 'agent964');
+        $billing = $this->operator(['view_billing'], 'billing964');
+        $dispatcher = $this->operator(['assign_support'], 'dispatch964');
+
+        $this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->company->id])
+            ->postJson('/api/support/tickets', ['subject' => 'Confidentiel', 'body' => 'Help', 'category' => 'general', 'priority' => 'normal'])->assertStatus(201);
+
+        $this->assertSame(1, $this->received($agent, 'support.ticket_created'));
+        $this->assertSame(1, $this->received($this->admin, 'support.ticket_created'));
+        $this->assertSame(0, $this->received($billing, 'support.ticket_created'), 'the subject never reaches an operator who cannot open it');
+        $this->assertSame(0, $this->received($dispatcher, 'support.ticket_created'), 'assign_support stays a dispatch-only right');
+    }
+
+    public function test_a_company_reply_on_an_unassigned_ticket_reaches_support_operators_only(): void
+    {
+        $agent = $this->operator(['manage_support'], 'agent964b');
+        $billing = $this->operator(['view_billing'], 'billing964b');
+        $ticket = SupportTicket::create(['company_id' => $this->company->id, 'created_by_user_id' => $this->owner->id, 'subject' => 'S', 'status' => 'open', 'priority' => 'normal', 'category' => 'general']);
+
+        $this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->company->id])
+            ->postJson("/api/support/tickets/{$ticket->id}/messages", ['body' => 'More'])->assertSuccessful();
+
+        $this->assertSame(1, $this->received($agent, 'support.ticket_replied'));
+        $this->assertSame(0, $this->received($billing, 'support.ticket_replied'));
+    }
+
+    public function test_the_assignee_is_told_once_and_not_when_taking_the_ticket_oneself(): void
+    {
+        $agent = $this->operator(['manage_support'], 'agent964c');
+        $ticket = SupportTicket::create(['company_id' => $this->company->id, 'created_by_user_id' => $this->owner->id, 'subject' => 'S', 'status' => 'open', 'priority' => 'normal', 'category' => 'general']);
+
+        $as = $this->actingAs($this->admin, 'platform');
+        $as->putJson("/api/platform/support/tickets/{$ticket->id}/assign", ['platform_user_id' => $agent->id])->assertOk();
+        $as->putJson("/api/platform/support/tickets/{$ticket->id}/assign", ['platform_user_id' => $agent->id])->assertOk();
+        $this->assertSame(1, $this->received($agent, 'support.ticket_assigned'));
+
+        $as->putJson("/api/platform/support/tickets/{$ticket->id}/assign", [])->assertOk(); // the admin takes it
+        $this->assertSame(0, $this->received($this->admin, 'support.ticket_assigned'));
+    }
 }

@@ -53,9 +53,14 @@ class SupportMessageController
         }
 
         // Notify assigned platform admin (or all admins if unassigned)
+        // ADR-962.64 (H5.3d S1) — the assignee if still eligible, else the support operators only (never every operator)
+        $eligible = \App\Modules\Platform\Support\SupportAssignees::eligible();
         $recipients = $ticket->assigned_to_platform_user_id
-            ? PlatformUser::where('id', $ticket->assigned_to_platform_user_id)->get()
-            : PlatformUser::all();
+            ? (clone $eligible)->whereKey($ticket->assigned_to_platform_user_id)->get()
+            : collect();
+        if ($recipients->isEmpty()) {
+            $recipients = $eligible->get();
+        }
 
         NotificationDispatcher::send(
             'support.ticket_replied',
