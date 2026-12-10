@@ -172,8 +172,7 @@
       "comms-documentation": "Documentation",
       "messaging-email": "E-mail",
       "messaging-notifications": "Notifications",
-      "workforceReferentials": "Conventions collectives",
-      "markets": "Marchés"
+      "workforceReferentials": "Conventions collectives"
     },
     "company": {
       "dashboard": "Accueil",
@@ -6292,8 +6291,6 @@
     "created": "Marché créé",
     "deleted": "Marché supprimé",
     "cannotDeactivate": "Impossible de désactiver : des entreprises utilisent ce marché",
-    "governanceEyebrow": "Gouvernance",
-    "governanceHint": "Le cadre territorial et réglementaire de chaque marché : ouvrez un marché pour voir ses statuts juridiques, ses langues, ses règles datées et ses préréglages.",
     "presets": {
       "title": "Préréglages d'organisation",
       "hint": "Configurations initiales proposées aux entreprises de ce marché selon leur activité. Lecture seule : elles se modifient dans Catalogue.",

@@ -19,11 +19,10 @@ class MarketsModule implements ModuleDefinition
             capabilities: new Capabilities(
                 navItems: [
                     // ADR-919 — no autonomous referentials entry : conventions are read and reviewed in JobDomain › Conventions
-                    // ADR-962.62 (H5.3c) — Markets = territorial and regulatory frame : a Governance entry (was Paramètres ›
-                    // International) ; list → market file (general, legal, languages, rules, companies)
-                    ['key' => 'markets', 'title' => 'Markets', 'to' => ['name' => 'platform-markets'], 'icon' => 'tabler-world', 'anyPermission' => ['view_markets', 'manage_markets', 'publish_market_rules'], 'group' => 'governance', 'sort' => 58],
+                    // ADR-962.63 — owner's decision : no Governance entry (ADR-962.62 P2 withdrawn) ; Markets stay in
+                    // Paramètres › International
                 ],
-                routeNames: ['platform-markets', 'platform-international-tab', 'platform-markets-key', 'platform-settings-tab', 'platform-workforce-referentials'],
+                routeNames: ['platform-international-tab', 'platform-markets-key', 'platform-settings-tab', 'platform-workforce-referentials'],
             ),
             permissions: [
                 ['key' => 'manage_markets', 'label' => 'Manage markets, languages, legal statuses & FX rates'],

@@ -53,7 +53,7 @@ test('Facturation : chaque page dit où l’on est ; Paramètres regroupés ; en
   await expect(page.locator('[data-test="settings-pages"]')).toContainText('Maintenance')
   await expect(page.locator('[data-test="page-eyebrow"]')).toContainText('Sécurité et disponibilité')
   await page.locator('[data-test="settings-group-international"]').click()
-  await expect(page).toHaveURL(/\/platform\/settings\/languages/) // ADR-962.62 : Markets moved to Gouvernance
+  await expect(page).toHaveURL(/\/platform\/settings\/markets/) // ADR-962.63 : Markets in Paramètres › International
   await shot(page, 'A2-parametres-groupes')
 
   // the gear lives on Theme only

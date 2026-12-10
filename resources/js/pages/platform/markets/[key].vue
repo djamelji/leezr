@@ -13,7 +13,7 @@ definePage({
     platform: true,
     module: 'platform.markets',
     anyPermission: ['manage_markets', 'view_markets', 'publish_market_rules'], // ADR-801 · ADR-897 : readers and validators see the rules
-    navActiveLink: 'platform-markets', // ADR-962.62 (H5.3c) : Gouvernance › Marchés
+    navActiveLink: 'platform-settings-tab', // ADR-962.63 : Paramètres › International › Marchés
   },
 })
 
@@ -29,7 +29,7 @@ const isSaving = ref(false)
 const canManage = computed(() => usePlatformAuthStore().hasPermission('manage_markets'))
 const canReadTrades = computed(() => ['manage_jobdomains', 'view_jobdomains', 'review_market_rules_legal'].some(p => usePlatformAuthStore().hasPermission(p))) // ADR-949
 const activeTab = ref(useRoute().query.rule !== undefined ? 'rules' : (canManage.value ? 'general' : 'rules')) // ADR-930 : the reviewer arrives on the rule to verify
-const backTo = computed(() => ({ name: 'platform-markets' })) // ADR-962.62 (H5.3c) : back to Gouvernance › Marchés, for every reader
+const backTo = computed(() => ({ name: 'platform-settings-tab', params: { tab: 'markets' } })) // ADR-962.63 : back to Paramètres › International › Marchés, for every reader
 
 // General form
 const form = reactive({

@@ -24,7 +24,7 @@ class PlatformSettingsModule implements ModuleDefinition
                         'to' => ['name' => 'platform-settings-tab', 'params' => ['tab' => 'general']],
                         'icon' => 'tabler-settings',
                         // ADR-897 — the menu entry follows the page (any of its tabs), as the route meta (ADR-801)
-                        'anyPermission' => ['manage_theme_settings', 'manage_session_settings', 'manage_maintenance', 'manage_notifications', 'manage_markets', 'manage_translations'],
+                        'anyPermission' => ['manage_theme_settings', 'manage_session_settings', 'manage_maintenance', 'manage_notifications', 'manage_markets', 'manage_translations', 'view_markets', 'publish_market_rules'], // ADR-962.63 : market readers reach Paramètres › International › Marchés (the only page they see there)
                         'group' => 'configuration',
                         'sort' => 71,
                     ],

@@ -1,4 +1,4 @@
-// ADR-962.62 (H5.3c) — Gouvernance › Marchés : one list → the market file (general, legal, languages, rules, companies) ;
+// ADR-962.62 / 962.63 (H5.3c) — Paramètres › International › Marchés (owner's decision : no Governance entry) → market file ;
 // readers (view_markets) list and read, administer nothing, see no catalogue data ; the market file shows the
 // organisation presets that concern it to jobdomain readers ; old addresses redirected ; phone.
 import { execFileSync } from 'node:child_process'
@@ -29,11 +29,12 @@ const forbidden = page => {
   return hits
 }
 
-test('market reader : Gouvernance › Marchés, list without administration, market file, back to the list, no catalogue', async ({ page }) => {
+test('market reader : Paramètres › International › Marchés, list without administration, market file, back to the list, no catalogue', async ({ page }) => {
   const hits = forbidden(page)
   await loginPlatform(page, READER, FIXTURE_PASSWORD)
-  await page.getByRole('link', { name: /^\s*Marchés\s*$/ }).first().click()
-  await page.waitForURL(/\/platform\/markets$/)
+  await expect(page.getByRole('link', { name: /^\s*Marchés\s*$/ })).toHaveCount(0) // no menu entry of its own
+  await page.getByRole('link', { name: /^\s*Paramètres\s*$/ }).first().click()
+  await page.waitForURL(/\/platform\/settings\/markets/)
   await page.waitForLoadState('networkidle')
   await expect(page.getByRole('row', { name: /France/ })).toBeVisible({ timeout: 20000 })
   await expect(page.locator('[data-test="markets-write-actions"]')).toHaveCount(0)
@@ -46,6 +47,8 @@ test('market reader : Gouvernance › Marchés, list without administration, mar
   await page.reload({ waitUntil: 'load' })
   await page.waitForLoadState('networkidle')
   await expect(page).toHaveURL(/\/platform\/markets\/FR/)
+  await page.getByRole('button', { name: /^(Retour|Back)$/ }).first().click()
+  await page.waitForURL(/\/platform\/settings\/markets/)
   expect(hits, hits.join('\n')).toEqual([])
 })
 
@@ -53,13 +56,13 @@ test('super admin : old addresses redirected, administration kept, presets of th
   test.setTimeout(150000)
   const hits = forbidden(page)
   await loginPlatform(page)
-  await page.goto('/platform/settings/markets', { waitUntil: 'load' })
-  await page.waitForURL(/\/platform\/markets$/)
+  await page.goto('/platform/markets', { waitUntil: 'load' })
+  await page.waitForURL(/\/platform\/settings\/markets/)
   await page.waitForLoadState('networkidle')
   await expect(page.locator('[data-test="markets-write-actions"]')).toBeVisible({ timeout: 20000 })
   await shot(page, '3-admin-list')
   await page.goto('/platform/settings/international', { waitUntil: 'load' })
-  await page.waitForURL(/\/platform\/settings\/languages/)
+  await page.waitForURL(/\/platform\/settings\/markets/)
   await page.goto('/platform/markets/FR?rule', { waitUntil: 'load' })
   await page.waitForLoadState('networkidle')
   await expect(page.locator('[data-test="market-presets"]')).toBeVisible({ timeout: 20000 })
@@ -67,7 +70,7 @@ test('super admin : old addresses redirected, administration kept, presets of th
   await page.locator('[data-test="market-presets"]').scrollIntoViewIfNeeded()
   await shot(page, '4-admin-presets')
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/platform/markets', { waitUntil: 'load' })
+  await page.goto('/platform/settings/markets', { waitUntil: 'load' })
   await page.waitForLoadState('networkidle')
   await expect(page.getByText('France').first()).toBeVisible({ timeout: 20000 })
   await shot(page, '5-phone-list')

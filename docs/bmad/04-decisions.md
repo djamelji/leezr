@@ -33317,3 +33317,11 @@ No price, right or commercial policy is changed.
 - No change to legal values, rule synchronisation or application rules.
 
 **Conséquences.** `Adr96262MarketsGovernanceTest` 3/3 (reader / publisher : list + file OK, export, create, activation, default, import → 403, presets → 403 ; no market right → 403 ; manager keeps export) ; `PlatformNavModularTest` updated (Markets is a Governance entry) ; related suites 1336 green ; e2e `ui962-h5-3c.spec.js` 2/2 (view_markets reader : menu → list without administration → file without presets → refresh ; super admin : redirects, administration, presets in the file, phone). Screens `docs/bmad/ui962-h5/h53c-*.png`.
+
+### ADR-962.63 — Owner's decision : Markets stay in Paramètres › International (ADR-962.62 P2 withdrawn) (2026-12-10)
+
+**Contexte.** The owner rejected the Governance menu entry (told ChatGPT directly) : Markets is a platform configuration, rarely used, not a daily operation ; the goal is fewer menu entries, not more. ChatGPT withdrew its approval of P2 ; a menu move is not an ergonomic improvement by itself.
+
+**Décision.** No « Marchés » menu entry ; the list is again Paramètres › International › Marchés (`/platform/settings/markets`), the market file returns there. P1 (list readable by view_markets / manage_markets / publish_market_rules, writes manage_markets) and P3 (presets in the market file, jobdomain readers only) kept : the existing Paramètres entry now also opens for view_markets / publish_market_rules (they see only Marchés there). `/platform/markets` (the ADR-962.62 address) redirects to `/platform/settings/markets`. Paramètres : when the requested page is not allowed, the address follows the first allowed page (refresh and links stay right). Rule for the next lots : no new main-menu entry without proven use and the owner's agreement.
+
+**Conséquences.** `PlatformNavModularTest` back to no Markets entry ; `Adr96262MarketsGovernanceTest` unchanged (3/3) ; e2e `ui962-h5-3c` (reader : no Marchés entry, Paramètres → Marchés, file, back) + `ui962-h5-3b` 5/5.

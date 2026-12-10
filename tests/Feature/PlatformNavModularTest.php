@@ -46,7 +46,7 @@ class PlatformNavModularTest extends TestCase
         $this->assertSame(['dashboard', 'platform-messaging'], $t['cockpit']);
         $this->assertSame(['platform-companies', 'communications'], $t['clients']);
         $this->assertSame(['platform-billing'], $t['finance']);
-        $this->assertSame(['catalog', 'markets', 'contract-templates'], $t['governance']); // ADR-962.62 (H5.3c) : Marchés = a Governance entry // ADR-638 (W-E2) + ADR-650 (W-CONTRACT-3B) ; ADR-802 : presets d'organisation via le JobDomain
+        $this->assertSame(['catalog', 'contract-templates'], $t['governance']); // ADR-962.63 : no Markets entry (owner's decision) // ADR-638 (W-E2) + ADR-650 (W-CONTRACT-3B) ; ADR-802 : presets d'organisation via le JobDomain
         $this->assertSame(['settings'], $t['configuration']); // ADR-919 : conventions are read in JobDomain › Conventions (no autonomous referentials entry)
         $this->assertSame(['platform-access', 'operations'], $t['system']); // ADR-962.36 : Système › Accès
     }
@@ -56,7 +56,7 @@ class PlatformNavModularTest extends TestCase
         $all = collect($this->tree(null))->flatten()->all();
         // These are hub tabs / pages — they must NEVER appear as sidebar items (the ADR-599 defect).
         foreach ([
-            'plans', 'jobdomains', 'catalog-modules', // ADR-962.62 : « markets » is now a Governance entry (its own page)
+            'plans', 'jobdomains', 'markets', 'catalog-modules',
             'access-users', 'access-roles', 'settings-general', 'settings-international',
             'fin-overview', 'fin-subscriptions', 'fin-invoices', 'fin-payments', 'fin-reconciliation',
             'messaging-email', 'messaging-notifications', 'comms-support', 'comms-documentation',

@@ -172,8 +172,7 @@
       "comms-documentation": "Documentation",
       "messaging-email": "Email",
       "messaging-notifications": "Notifications",
-      "workforceReferentials": "Collective agreements",
-      "markets": "Markets"
+      "workforceReferentials": "Collective agreements"
     },
     "company": {
       "dashboard": "Home",
@@ -6292,8 +6291,6 @@
     "created": "Market created",
     "deleted": "Market deleted",
     "cannotDeactivate": "Cannot deactivate: companies are using this market",
-    "governanceEyebrow": "Governance",
-    "governanceHint": "The territorial and regulatory frame of each market: open a market to see its legal statuses, languages, dated rules and presets.",
     "presets": {
       "title": "Organisation presets",
       "hint": "Initial configurations offered to companies of this market according to their activity. Read only: edited in Catalogue.",

@@ -17,7 +17,7 @@ export const redirects = [
   { path: '/platform/billing', redirect: '/platform/billing/overview' },
   { path: '/platform/settings', redirect: '/platform/settings/general' },
   { path: '/platform/settings/billing', redirect: '/platform/billing/settings' }, // ADR-962.46 : billing settings moved to Facturation › Configuration
-  { path: '/platform/settings/markets', redirect: '/platform/markets' }, // ADR-962.62 (H5.3c) : Markets in Gouvernance
+  { path: '/platform/markets', redirect: '/platform/settings/markets' }, // ADR-962.63 : Markets back in Paramètres (the ADR-962.62 address kept)
   { path: '/platform/messaging/notifications', redirect: '/platform/account/inbox' }, // ADR-962.61 : « Mes notifications » in Mon compte
 
   // ADR-770 (M7 LOT 4) — chemins « nus » des espaces à onglets : sans onglet, ils tombaient sur la
