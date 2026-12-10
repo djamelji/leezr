@@ -33345,3 +33345,5 @@ No price, right or commercial policy is changed.
 - `ErrorState` imported in the 4 pages ; an unknown or other-Company invoice reads « Facture introuvable » with the reason, without « Réessayer ».
 
 **Conséquences.** `Adr96265EmployeeDuplicateTest` 8 (in post, former, member + from-member once, other Company allowed, e-mail change, no e-mail / name never blocks, use-case path, import) ; e2e `ui962-65-duplicates-404.spec.js` 4/4 (duplicate shown and file opened, count unchanged ; Company unknown addresses + missing invoice on a phone ; Platform → `/platform` ; visitor → `/`). Screens `docs/bmad/ui962-h5/adr96265-*.png`. Limit : simultaneity is guaranteed by the row lock on MySQL ; SQLite tests check the sequential second request.
+
+**Complément ADR-962.65 (2026-12-10).** Concurrency proven on MySQL (recipe clone) : 3 runs × 4 processes creating the same e-mail at the same instant through `CreateEmployeeUseCase` → each time 1 created, 3 refused (`active`), 1 row. Former employee : e2e step added — the form's « Ouvrir sa fiche pour réembaucher » opens the file whose « Réembaucher » action (ADR-940) opens the rehire form for the owner (5/5).

@@ -41,6 +41,31 @@ test('a person already on staff : no second record, the form opens their file', 
   await page.waitForURL(new RegExp(`/company/people/employee-${target.id}`))
 })
 
+test('a former employee : the form leads to their file, where the rehire is offered and allowed', async ({ page }) => {
+  await loginCompany(page)
+  const companyId = await page.evaluate(() => document.cookie.match(/currentCompanyId=(\d+)/)?.[1])
+  const id = tinker(`$e=\\App\\Core\\Workforce\\Employee::create(['company_id'=>${companyId},'employee_number'=>'R65-'.uniqid(),'first_name'=>'Ancien','last_name'=>'Recette65','email'=>'ancien.recette65@leezr.test','status'=>'terminated','hire_date'=>'2025-01-01','termination_date'=>'2025-06-30']); echo $e->id;`)
+  try {
+    await openAdd(page)
+    await page.locator('[data-test="person-add-first-name"] input').fill('Ancien')
+    await page.locator('[data-test="person-add-last-name"] input').fill('Recette65')
+    await page.locator('[data-test="person-add-access-no"] input').check()
+    await page.locator('[data-test="person-add-more"]').click()
+    await page.locator('[data-test="person-add-drawer"] input[type="email"]').fill('ancien.recette65@leezr.test')
+    await page.locator('[data-test="person-add-submit"]').click()
+    await expect(page.locator('[data-test="person-add-duplicate"]')).toContainText('ancien collaborateur')
+    await page.locator('[data-test="person-add-duplicate-open"]').click()
+    await page.waitForURL(new RegExp(`/company/people/employee-${id}`))
+    await page.waitForLoadState('networkidle')
+    await page.locator('[data-test="person-rehire-btn"]').click()
+    await expect(page.locator('[data-test="person-rehire-confirm"]')).toBeVisible()
+    await shot(page, '4-former-rehire-offered')
+  }
+  finally {
+    tinker(`\\App\\Core\\Workforce\\Employee::withoutGlobalScopes()->where('email','ancien.recette65@leezr.test')->forceDelete(); echo 1;`)
+  }
+})
+
 test('company user : unknown addresses stay in their space ; a missing invoice says so (phone)', async ({ page }) => {
   await loginCompany(page)
   await page.goto('/une-adresse-inconnue', { waitUntil: 'load' })
