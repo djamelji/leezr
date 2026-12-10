@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Modules\Workforce\Discipline\Http;
+
+use App\Core\Modules\ModuleGate;
+use App\Core\Workforce\Employee;
+use App\Modules\Workforce\Security\WorkforceAccess;
+use Illuminate\Http\Request;
+
+/**
+ * ADR-962.79 / 962.80 — who may do what, never about oneself (ADR-962.78 rev. 3 C8). Two modules :
+ *  - `workforce_incidents` : declare (a manager on his direct reports ; an incidents reviewer or HR on anyone),
+ *    examine (`review`), read every incident (`view`) — a declarer only sees what HE declared ;
+ *  - `workforce_discipline` : the facts registry (`view`, `facts_review`), only while the module is active.
+ */
+final class DisciplineAccess
+{
+    public static function isSelf(Request $request, int $employeeId): bool
+    {
+        return WorkforceAccess::requesterEmployee($request)?->id === $employeeId;
+    }
+
+    public static function canDeclare(Request $request, int $employeeId): bool
+    {
+        if (self::isSelf($request, $employeeId) || ! WorkforceAccess::can($request, 'workforce_incidents.declare')) {
+            return false;
+        }
+        if (WorkforceAccess::hasViewAll($request, 'employee') || WorkforceAccess::can($request, 'workforce_incidents.review')) { // HR : company
+            return true;
+        }
+        $self = WorkforceAccess::requesterEmployee($request);
+
+        return $self && Employee::withoutCompanyScope()->where('company_id', $self->company_id)->where('id', $employeeId)->where('manager_id', $self->id)->exists();
+    }
+
+    public static function canReview(Request $request, int $employeeId): bool
+    {
+        return ! self::isSelf($request, $employeeId) && WorkforceAccess::can($request, 'workforce_incidents.review');
+    }
+
+    public static function canView(Request $request, int $employeeId): bool
+    {
+        return ! self::isSelf($request, $employeeId)
+            && (WorkforceAccess::can($request, 'workforce_incidents.view') || WorkforceAccess::can($request, 'workforce_incidents.review'));
+    }
+
+    public static function disciplineActive(Request $request): bool
+    {
+        $company = $request->attributes->get('company');
+
+        return $company && ModuleGate::isActive($company, 'workforce_discipline');
+    }
+
+    public static function canViewFacts(Request $request, int $employeeId): bool
+    {
+        return self::disciplineActive($request) && ! self::isSelf($request, $employeeId)
+            && (WorkforceAccess::can($request, 'workforce_discipline.view') || WorkforceAccess::can($request, 'workforce_discipline.facts_review'));
+    }
+
+    public static function canReviewFacts(Request $request, int $employeeId): bool
+    {
+        return self::disciplineActive($request) && ! self::isSelf($request, $employeeId) && WorkforceAccess::can($request, 'workforce_discipline.facts_review');
+    }
+}

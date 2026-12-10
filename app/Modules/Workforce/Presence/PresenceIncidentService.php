@@ -138,6 +138,7 @@ final class PresenceIncidentService
                 'decided_by_user_id' => $actor->id, 'decided_at' => now(), 'resolved_at' => now(), 'lock_version' => $i->lock_version + 1])->save();
             $effects = $this->effects($i, $actor, $q, $data);
             PresenceIncidentEvent::record($i, 'decided', 'manager', $actor->id, ['qualification' => $q, 'reason' => trim($data['reason'])] + $effects, $from);
+            app(\App\Modules\Workforce\Discipline\DisciplineFactRegistry::class)->fromPresenceIncident($i, $actor->id); // ADR-962.79 — unjustified → a fact of the registry
             $approved = ! in_array($q, ['unjustified_absence', 'unjustified'], true);
             RequestDecisionNotifier::afterCommit((int) $i->company_id, (int) $i->employee_id, 'presence', $approved, trim($data['reason']),
                 ['date' => $i->local_date?->toDateString(), 'what' => __('presence.type.'.$i->type), 'decision' => __('presence.qualification.'.$q)], "presence:{$i->id}");

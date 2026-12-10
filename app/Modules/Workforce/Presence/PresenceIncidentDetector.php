@@ -238,6 +238,7 @@ final class PresenceIncidentDetector
         }
         $i->save();
         PresenceIncidentEvent::record($i, $closed ? 'closed_by_system' : 'fact_withdrawn', 'system', null, ['reason' => $reason], $fromStatus);
+        app(\App\Modules\Workforce\Discipline\DisciplineFactRegistry::class)->fromPresenceIncident($i); // ADR-962.79 — a vanished fact : invalidated
 
         return $closed;
     }

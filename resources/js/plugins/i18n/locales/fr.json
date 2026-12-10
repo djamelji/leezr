@@ -3259,6 +3259,18 @@
       "workforce.planning_team": {
         "label": "Planning de mon équipe",
         "hint": "Construire et publier le planning de ses rapports directs uniquement."
+      },
+      "workforce_incidents.declarer": {
+        "label": "Incidents professionnels (déclarer)",
+        "hint": "Déclarer des incidents professionnels sur son équipe."
+      },
+      "workforce_incidents.reviewer": {
+        "label": "Incidents professionnels (RH)",
+        "hint": "Déclarer et examiner les incidents professionnels."
+      },
+      "workforce_discipline.hr": {
+        "label": "Discipline (RH)",
+        "hint": "Tenir le registre des faits disciplinaires."
       }
     },
     "permissions": {
@@ -3601,6 +3613,26 @@
       "workforce.time_geo_view": {
         "label": "Voir la position des pointages",
         "hint": "Voir les coordonnées relevées au pointage (sinon seule la zone est visible)."
+      },
+      "workforce_incidents.declare": {
+        "label": "Déclarer des incidents professionnels",
+        "hint": "Déclarer un incident sur un collaborateur de son équipe (examinateurs RH : tout le monde). On ne voit que ce que l'on a déclaré."
+      },
+      "workforce_incidents.review": {
+        "label": "Examiner les incidents professionnels",
+        "hint": "Lire tous les incidents et les observations, décider (fait établi / sans suite) ou annuler une déclaration erronée."
+      },
+      "workforce_incidents.view": {
+        "label": "Consulter les incidents professionnels",
+        "hint": "Lire tous les incidents professionnels de l'entreprise (sans action)."
+      },
+      "workforce_discipline.facts_review": {
+        "label": "Tenir le registre des faits",
+        "hint": "Classer un fait, corriger la date de connaissance, trancher une contestation — toujours motivé."
+      },
+      "workforce_discipline.view": {
+        "label": "Consulter les dossiers disciplinaires",
+        "hint": "Lire le registre des faits disciplinaires de tous les collaborateurs (sans action)."
       }
     }
   },
@@ -11769,6 +11801,14 @@
     "workforce_referral": {
       "name": "Parrainage",
       "description": "Les salariés recommandent un proche ou partagent un lien ; les RH examinent et ouvrent l'embauche."
+    },
+    "workforce_incidents": {
+      "name": "Incidents professionnels",
+      "description": "Déclarer un incident, recueillir les observations du salarié, l'examiner avec une décision motivée."
+    },
+    "workforce_discipline": {
+      "name": "Discipline",
+      "description": "Registre des faits disciplinaires, procédures et sanctions, toujours décidées par une personne."
     }
   },
   "requirementsCfg": {
@@ -18985,7 +19025,11 @@
     "workforce_absence_justification_reminder": "Relance de justificatif",
     "workforce_absence_justification_late": "Justificatif en retard",
     "workforce_absence_justification_received": "Justificatif reçu",
-    "workforce_absence_justification_decided": "Justificatif examiné"
+    "workforce_absence_justification_decided": "Justificatif examiné",
+    "workforce_work_incident_declared": "Incident professionnel déclaré",
+    "workforce_work_incident_qualified": "Incident professionnel examiné",
+    "workforce_work_incident_to_review": "Incident professionnel à examiner",
+    "workforce_work_incident_observation": "Observations reçues"
   },
   "positionChange": {
     "lockedHint": "Un contrat est en cours : le poste change par avenant daté.",
@@ -19036,5 +19080,129 @@
     "open": "Voir",
     "empty": "Aucun incident de présence sur la période.",
     "truncated": "Liste incomplète : seuls les {n} incidents les plus récents de la période sont affichés."
+  },
+  "discipline": {
+    "incident": "Incident professionnel",
+    "category": {
+      "customer": "Relation client",
+      "safety": "Sécurité",
+      "equipment": "Matériel",
+      "conduct": "Comportement",
+      "instruction": "Consigne non respectée",
+      "other": "Autre"
+    },
+    "section": {
+      "title": "Incidents et faits",
+      "subtitle": "Incidents professionnels déclarés et registre des faits établis. Rien n'est automatique : chaque fait est examiné et motivé.",
+      "subtitleDeclarer": "Les incidents que vous avez déclarés pour cette personne.",
+      "empty": "Aucun incident professionnel.",
+      "subtitleIncidents": "Incidents professionnels déclarés. Rien n'est automatique : chaque incident est examiné et motivé."
+    },
+    "registry": {
+      "title": "Registre des faits",
+      "subtitle": "Chaque fait établi y reste, avec son état. Seuls les faits « établis, non traités » pourront fonder une suite ; rien n'est effacé.",
+      "empty": "Aucun fait établi."
+    },
+    "col": {
+      "date": "Date des faits",
+      "category": "Nature",
+      "title": "Objet",
+      "status": "Statut",
+      "nature": "Fait",
+      "state": "État",
+      "regulatory": "Contrôle réglementaire"
+    },
+    "regulatory": {
+      "unavailable": "Contrôle réglementaire non disponible (aucune règle validée)",
+      "within": "Dans le délai (jusqu'au {date})",
+      "past_deadline": "Délai dépassé depuis le {date}"
+    },
+    "contest": {
+      "none": "",
+      "open": "Contesté, à examiner",
+      "upheld": "Contestation retenue",
+      "rejected": "Contestation écartée",
+      "uphold": "Retenir la contestation (le fait est invalidé)",
+      "reject": "Écarter la contestation",
+      "decision": "Décision"
+    },
+    "factAction": {
+      "resolve": "Examiner la contestation",
+      "dismiss": "Classer sans suite",
+      "known_on": "Corriger la date de connaissance"
+    },
+    "factActionLabel": "Action",
+    "knownShort": "connu le {date}",
+    "dates": "Faits du {occurred} · connus le {known}",
+    "toldEmployee": "Ce que le salarié voit",
+    "fromEmployee": "du salarié",
+    "communicable": "communicable",
+    "confidential": "confidentiel",
+    "hasObservations": "Observations reçues",
+    "history": "Historique",
+    "qualifyTitle": "Examen",
+    "noObservationYet": "Le salarié n'a pas encore envoyé d'observations.",
+    "outcome": {
+      "established": "Fait établi",
+      "no_action": "Classer sans suite"
+    },
+    "outcomeLabel": "Issue de l'examen",
+    "reasonLabel": "Motif (obligatoire, conservé dans l'historique)",
+    "cancelTitle": "Annuler une déclaration erronée",
+    "actions": {
+      "declare": "Déclarer un incident",
+      "open": "Ouvrir",
+      "qualify": "Enregistrer l'examen",
+      "cancel": "Annuler la déclaration",
+      "examine": "Examiner"
+    },
+    "declare": {
+      "title": "Déclarer un incident professionnel",
+      "category": "Nature de l'incident",
+      "occurredOn": "Date des faits",
+      "knownOn": "Date de connaissance",
+      "knownOnHint": "La date à laquelle l'employeur a eu connaissance des faits : elle peut être postérieure aux faits et compte pour les délais.",
+      "titleLabel": "Objet",
+      "description": "Description interne",
+      "descriptionHint": "Visible des personnes habilitées seulement.",
+      "employeeSummary": "Ce qui est dit au salarié",
+      "employeeSummaryHint": "Le salarié en est informé aussitôt et peut répondre. Ne citez ni témoin ni élément confidentiel.",
+      "witnesses": "Témoins (un par ligne)",
+      "witnessesHint": "Jamais montrés au salarié.",
+      "files": "Pièces (facultatif)",
+      "filesHint": "PDF, JPG ou PNG · 10 Mo max. par fichier · analysées par l'antivirus.",
+      "communicable": "Le salarié peut consulter ces pièces",
+      "notice": "Une déclaration n'est pas une faute : elle sera examinée, après les observations du salarié. Aucune sanction n'est automatique.",
+      "send": "Déclarer"
+    },
+    "done": {
+      "declared": "Incident déclaré : le salarié en est informé.",
+      "qualify": "Examen enregistré.",
+      "cancel": "Déclaration annulée.",
+      "fact": "Registre mis à jour."
+    },
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "reasonRequired": "Un motif est obligatoire.",
+      "knownBeforeFacts": "La date de connaissance ne peut pas précéder la date des faits."
+    },
+    "mine": {
+      "title": "Incidents professionnels",
+      "subtitle": "Ce qui vous a été signalé. Vous pouvez répondre avant l'examen.",
+      "yourObservation": "Vos observations",
+      "decision": "Décision",
+      "observe": "Envoyer mes observations",
+      "observeTitle": "Mes observations",
+      "observationText": "Vos observations",
+      "files": "Pièces (facultatif)",
+      "send": "Envoyer",
+      "sent": "Observations envoyées.",
+      "factsTitle": "Faits enregistrés vous concernant",
+      "contest": "Contester",
+      "contestTitle": "Contester un fait",
+      "contestText": "Pourquoi contestez-vous ce fait ?",
+      "contested": "Contestation envoyée : elle sera examinée."
+    },
+    "witnessesTitle": "Témoins (confidentiel)"
   }
 }

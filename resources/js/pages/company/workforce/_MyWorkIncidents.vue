@@ -1,0 +1,210 @@
+<script setup>
+// ADR-962.79 (D4) — my professional incidents (owner's decision : told at once). What I am told, its status, the
+// decision with its reason ; I answer with my observations and pieces (antivirus-scanned), before or after the
+// examination ; I may contest a fact recorded against me. Never the witnesses, the internal description, nor an employer
+// piece not marked communicable. Composition of the stock (VCard, VList, AppDrawer, App* fields) — no new component.
+import AppDrawer from '@/components/app/AppDrawer.vue'
+import AppStatusChip from '@/components/app/AppStatusChip.vue'
+import { $api } from '@/utils/api'
+import { openApiFile } from '@/utils/pdf'
+import { useAppToast } from '@/composables/useAppToast'
+import { formatDate } from '@/utils/datetime'
+
+const { t } = useI18n()
+const { toast } = useAppToast()
+const incidents = ref([])
+const facts = ref([])
+const loaded = ref(false)
+const open = ref(false)
+const mode = ref('observe')
+const current = ref(null)
+const form = ref({ text: '', files: [] })
+const errors = ref({})
+const busy = ref(false)
+const STATUS_TONE = { declared: 'warning', established: 'error', no_action: 'success', cancelled: 'secondary' }
+const day = d => formatDate(d, { timeZone: 'UTC' })
+
+async function load() {
+  try {
+    const r = await $api('/workforce/me/work-incidents')
+    incidents.value = r.incidents || []
+    facts.value = r.facts || []
+  }
+  catch { incidents.value = []; facts.value = [] }
+  finally { loaded.value = true }
+}
+onMounted(load)
+
+const mine = i => (i.events || []).filter(e => e.event === 'observation')
+function observe(i) { current.value = i; mode.value = 'observe'; form.value = { text: '', files: [] }; errors.value = {}; open.value = true }
+function contest(f) { current.value = f; mode.value = 'contest'; form.value = { text: '', files: [] }; errors.value = {}; open.value = true }
+
+async function send() {
+  errors.value = {}
+  if (!form.value.text.trim()) { errors.value = { text: [t('discipline.errors.required')] }; return }
+  busy.value = true
+  try {
+    if (mode.value === 'contest') {
+      await $api(`/workforce/me/discipline-facts/${current.value.id}/contest`, { method: 'POST', body: { reason: form.value.text } })
+    }
+    else {
+      const body = new FormData()
+      body.append('text', form.value.text)
+      const files = Array.isArray(form.value.files) ? form.value.files : (form.value.files ? [form.value.files] : [])
+      files.forEach((f, n) => body.append(`documents[${n}][file]`, f))
+      await $api(`/workforce/me/work-incidents/${current.value.id}/observations`, { method: 'POST', body })
+    }
+    toast(t(mode.value === 'contest' ? 'discipline.mine.contested' : 'discipline.mine.sent'), 'success')
+    open.value = false
+    await load()
+  }
+  catch (e) {
+    errors.value = e?.data?.errors || {}
+    toast(e?.data?.message || t('common.error'), 'error')
+  }
+  finally { busy.value = false }
+}
+</script>
+
+<template>
+  <VCard
+    v-if="loaded && (incidents.length || facts.length)"
+    class="lzr-card mb-4"
+    data-test="me-work-incidents"
+  >
+    <VCardItem>
+      <VCardTitle>{{ t('discipline.mine.title') }}</VCardTitle>
+      <VCardSubtitle>{{ t('discipline.mine.subtitle') }}</VCardSubtitle>
+    </VCardItem>
+    <VList lines="three">
+      <VListItem
+        v-for="i in incidents"
+        :key="i.id"
+        :data-test="`me-wi-${i.id}`"
+      >
+        <VListItemTitle class="d-flex flex-wrap align-center gap-2">
+          {{ i.category_label }} · {{ day(i.occurred_on) }}
+          <AppStatusChip
+            :tone="STATUS_TONE[i.status]"
+            :label="i.status_label"
+          />
+        </VListItemTitle>
+        <div class="text-body-2 mt-1 text-pre-wrap">
+          {{ i.employee_summary }}
+        </div>
+        <div
+          v-for="(o, k) in mine(i)"
+          :key="k"
+          class="text-body-2 mt-1 text-medium-emphasis"
+        >
+          {{ t('discipline.mine.yourObservation') }} : « {{ o.text }} »
+        </div>
+        <div
+          v-if="i.qualification_reason"
+          class="text-body-2 mt-1"
+          :data-test="`me-wi-decision-${i.id}`"
+        >
+          {{ t('discipline.mine.decision') }} : {{ i.qualification_reason }}
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <VBtn
+            v-for="d in i.documents || []"
+            :key="d.id"
+            size="small"
+            variant="text"
+            prepend-icon="tabler-paperclip"
+            @click="openApiFile(`/workforce/me/work-incidents/${i.id}/documents/${d.id}`).catch(() => {})"
+          >
+            {{ d.name }}
+          </VBtn>
+          <VBtn
+            v-if="i.status !== 'cancelled'"
+            size="small"
+            color="primary"
+            variant="tonal"
+            :data-test="`me-wi-observe-${i.id}`"
+            @click="observe(i)"
+          >
+            {{ t('discipline.mine.observe') }}
+          </VBtn>
+        </div>
+      </VListItem>
+    </VList>
+    <template v-if="facts.length">
+      <VDivider />
+      <VCardText>
+        <div class="text-subtitle-2 mb-2">
+          {{ t('discipline.mine.factsTitle') }}
+        </div>
+        <div
+          v-for="f in facts"
+          :key="f.id"
+          class="d-flex flex-wrap align-center gap-2 mb-2"
+          :data-test="`me-fact-${f.id}`"
+        >
+          <span class="text-body-2">{{ day(f.occurred_on) }} · {{ f.nature_label }}</span>
+          <AppStatusChip
+            v-if="f.contest.status !== 'none'"
+            :tone="f.contest.status === 'open' ? 'info' : 'secondary'"
+            :label="t(`discipline.contest.${f.contest.status}`)"
+          />
+          <VBtn
+            v-if="f.contest.status !== 'open'"
+            size="x-small"
+            variant="text"
+            :data-test="`me-fact-contest-${f.id}`"
+            @click="contest(f)"
+          >
+            {{ t('discipline.mine.contest') }}
+          </VBtn>
+        </div>
+      </VCardText>
+    </template>
+
+    <AppDrawer
+      v-model="open"
+      :title="t(mode === 'contest' ? 'discipline.mine.contestTitle' : 'discipline.mine.observeTitle')"
+      :subtitle="current ? day(current.occurred_on) : ''"
+      data-test="me-wi-drawer"
+    >
+      <div class="d-flex flex-column gap-3">
+        <AppTextarea
+          v-model="form.text"
+          :label="t(mode === 'contest' ? 'discipline.mine.contestText' : 'discipline.mine.observationText')"
+          rows="4"
+          :error-messages="errors.text || errors.reason"
+          data-test="me-wi-text"
+        />
+        <VFileInput
+          v-if="mode === 'observe'"
+          v-model="form.files"
+          multiple
+          :label="t('discipline.mine.files')"
+          accept="application/pdf,image/jpeg,image/png"
+          prepend-icon="tabler-paperclip"
+          density="compact"
+          :hint="t('discipline.declare.filesHint')"
+          persistent-hint
+          :error-messages="errors.documents"
+          data-test="me-wi-files"
+        />
+        <div class="app-drawer-actions d-flex gap-2">
+          <VBtn
+            variant="text"
+            @click="open = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            :loading="busy"
+            data-test="me-wi-send"
+            @click="send"
+          >
+            {{ t('discipline.mine.send') }}
+          </VBtn>
+        </div>
+      </div>
+    </AppDrawer>
+  </VCard>
+</template>

@@ -122,6 +122,8 @@ declare module 'vue' {
     WidgetMatrix: typeof import('./resources/js/components/design-lab/WidgetMatrix.vue')['default']
     WorkDayDrawer: typeof import('./resources/js/components/workforce/WorkDayDrawer.vue')['default']
     WorkforceTodayBand: typeof import('./resources/js/components/home/WorkforceTodayBand.vue')['default']
+    WorkIncidentDeclareDrawer: typeof import('./resources/js/components/workforce/WorkIncidentDeclareDrawer.vue')['default']
+    WorkIncidentDrawer: typeof import('./resources/js/components/workforce/WorkIncidentDrawer.vue')['default']
     WorkspaceHero: typeof import('./resources/js/components/home/WorkspaceHero.vue')['default']
   }
 }

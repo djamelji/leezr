@@ -286,6 +286,28 @@ class NotificationTopicRegistry
                 'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 10,
                 'description' => 'An employee justified a presence incident: a decision is expected.',
             ],
+            // ADR-962.79 (D4) — professional incidents : the employee is told at once (he may answer) and of the qualification ;
+            // the reviewers of a declaration and of each observation. Never the content in the notification.
+            'workforce.work_incident_declared' => [
+                'label' => 'Professional incident declared', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-file-alert',
+                'severity' => 'warning', 'default_channels' => ['in_app'], 'sort_order' => 11,
+                'description' => 'A professional incident concerning you was declared : you may send your observations.',
+            ],
+            'workforce.work_incident_qualified' => [
+                'label' => 'Professional incident examined', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-file-check',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 12,
+                'description' => 'A professional incident concerning you was examined.',
+            ],
+            'workforce.work_incident_to_review' => [
+                'label' => 'Professional incident to examine', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-file-search',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 13,
+                'description' => 'A professional incident was declared and waits for examination.',
+            ],
+            'workforce.work_incident_observation' => [
+                'label' => 'Observations received', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-message-2',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 14,
+                'description' => 'An employee sent observations on a professional incident.',
+            ],
             // ADR-910 R3 (GA-24/25) — an absence recorded by a manager / HR for the employee : neutral, never the nature
             'workforce.absence_recorded' => [
                 'label' => 'Absence recorded', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-calendar-x',

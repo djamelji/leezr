@@ -33707,3 +33707,53 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
   - faits `sanctioned` dès la sanction prononcée ;
   - permissions séparées (7) ;
   - **pas de contrat Core `LegalDispatch` spéculatif** (la notification manuelle est tracée ; le contrat viendra avec le module horizontal).
+
+## ADR-962.79 — D4 : incidents professionnels et registre des faits disciplinaires (2026-12-10)
+
+- **Contexte** : ADR-962.78 (décision du propriétaire, MVP complet, découpage D4/D5/D6, révision 3 de `docs/bmad/proposals/workforce-incidents-discipline.md`).
+- **Décision** : module `App\Modules\Workforce\Discipline`, migration `000094`, additive et réversible, **sans reprise d'historique**.
+  - **Incident professionnel** (`workforce_work_incidents`) :
+    - nature (client, sécurité, matériel, comportement, consigne, autre) ;
+    - date des faits ≠ date de connaissance, saisie et jamais déduite ;
+    - description interne ≠ « ce qui est dit au salarié » ;
+    - témoins confidentiels ;
+    - pièces scannées (`QuarantinedUpload`), employeur (communicables ou non) ou salarié ;
+    - journal append-only.
+  - **Cycle** : déclaré → le salarié est notifié aussitôt et répond (observations, pièces) → examen humain motivé (fait établi / classé sans suite, nombre d'observations lues tracé) ou annulation d'une déclaration erronée. Verrou optimiste.
+  - **Registre des faits** (`workforce_discipline_facts`) :
+    - projection unique par (company, source_type, source_id) ;
+    - alimenté par les incidents professionnels établis et les incidents de présence qualifiés **non justifiés** ;
+    - fait disparu ou annulé → `invalidated` ; jamais effacé ;
+    - `reserved` / `sanctioned` réservés à D5, intouchés en D4.
+  - **Contestation** : dimension indépendante (none / open / upheld / rejected). Retenue → le fait éligible est invalidé.
+  - **Date de connaissance** : corrigible avec motif et trace (avant / après), jamais avant les faits.
+  - **Lecture réglementaire** : règle Market `workforce.discipline_prescription` `{value, unit: day|month|year}`, définition seulement, calcul en unités calendaires. Sans version validée : « contrôle réglementaire non disponible ». Aucune valeur proposée ni publiée (D5, avec décision).
+  - **Permissions séparées**, jamais sur soi :
+    - `incidents_declare` : manager sur ses rapports directs ; RH examinateur sur tous. Le déclarant ne voit que ses déclarations ;
+    - `discipline_facts_review` : examen, à l'échelle de l'entreprise ;
+    - `discipline_view` : dossier en lecture seule.
+    - Bundles dédiés `incident_declarer` et `discipline_reviewer`, aucun bundle existant modifié.
+  - **Salarié** (« Mon espace › Aujourd'hui ») : voit la nature, la date, le texte qui lui est destiné, ses observations, les pièces communicables et la décision. Jamais les témoins, la description interne ni les pièces confidentielles. Il peut contester un fait.
+  - **Notifications** in-app : déclaration et examen au salarié ; déclaration et observations aux examinateurs. Aucun contenu dans la notification.
+  - Aucun effet sur la paie, le temps ou le contrat. Aucune sanction (D5), aucun déclenchement (D6).
+- **UI** :
+  - composition du stock : AppDrawer, AppStatusChip, App*, VFileInput, VTimeline, VTable, VExpansionPanels ;
+  - section « Incidents et faits » de la fiche (onglet Dossier), séparée de la présence ;
+  - Modern Web Guidance : erreurs après la tentative d'envoi, texte et pas couleur seule, disparition dès correction ; dates natives bornées.
+- **Tests** : `Adr96279WorkIncidentsTest` (6). e2e `ui962-79-work-incidents` sur le clone (données fictives supprimées) ; captures `docs/bmad/ui962-h5/adr96279-*.png`.
+
+## ADR-962.80 — Modularité : modules « Incidents professionnels » et « Discipline » ; catalogue de sanctions en proposition (2026-12-10, propriétaire)
+
+- **Contexte** : le propriétaire veut éviter d'empiler des réglages dans une configuration RH centrale (exigence transmise par ChatGPT, **confirmée par le propriétaire** dans la session). Registre existant : `ModuleDefinition` + `ModuleManifest` (`requires`, permissions préfixées par module, `middlewareKey`, réglages exposés par le bouton Paramètres du module), modèle de `workforce_referral`.
+- **Décision du propriétaire** :
+  1. **Deux modules**, sans refonte des espaces de noms (`App\Modules\Workforce\Discipline` reste le domaine partagé) :
+     - `workforce_incidents` (D4) : requiert `workforce`. Déclaration, observations, examen, pièces. Activable seul ; fonctionne sans Planning ni Pointage.
+     - `workforce_discipline` (D5 + D6) : requiert `workforce` et `workforce_incidents`. Registre des faits (exposition, contestation, date de connaissance, classement), procédures, sanctions, courriers, notifications manuelles, et l'automatisation comme **fonctionnalité configurable de Discipline** (pas un troisième module). Ses réglages vivent dans les Paramètres du module, jamais dans Paramètres RH.
+     - Communication légale : futur module horizontal indépendant.
+  2. Le registre est alimenté **seulement si Discipline est actif**, et seulement par des faits établis après son activation (aucune reprise d'historique). Cela vaut pour un incident établi et pour un incident de présence non justifié (intégration facultative avec le temps). Une désactivation conserve l'historique.
+  3. **Échelle des sanctions** :
+     - catalogue de référence Market versionné, **proposé à relire** (rien publié sans validation juridique) ;
+     - chaque entreprise confirme son échelle effective ;
+     - identifiants stables ;
+     - le MVP ne prononce que **l'avertissement écrit et le blâme** ; les autres mesures restent au référentiel sans être prononçables tant que leurs procédures ne sont pas supportées.
+- **Conséquences** : D4 est réorganisé avant D5 (manifests, permissions renommées `workforce_incidents.*` / `workforce_discipline.*`, routes et écrans gardés par module).

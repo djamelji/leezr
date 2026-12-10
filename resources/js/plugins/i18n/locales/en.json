@@ -3259,6 +3259,18 @@
       "workforce.planning_team": {
         "label": "Team Planning",
         "hint": "Build and publish the planning of your direct reports only."
+      },
+      "workforce_incidents.declarer": {
+        "label": "Professional incidents (declare)",
+        "hint": "Declare professional incidents about your team."
+      },
+      "workforce_incidents.reviewer": {
+        "label": "Professional incidents (HR)",
+        "hint": "Declare and examine professional incidents."
+      },
+      "workforce_discipline.hr": {
+        "label": "Discipline (HR)",
+        "hint": "Keep the disciplinary facts registry."
       }
     },
     "permissions": {
@@ -3601,6 +3613,26 @@
       "workforce.time_geo_view": {
         "label": "View clock-time positions",
         "hint": "See the coordinates captured at clock time (others only see the zone verdict). Each consultation is logged."
+      },
+      "workforce_incidents.declare": {
+        "label": "Declare professional incidents",
+        "hint": "Declare an incident about a member of your team (HR reviewers: anyone). You only see what you declared."
+      },
+      "workforce_incidents.review": {
+        "label": "Examine professional incidents",
+        "hint": "Read every incident and the observations, decide (established / no further action) or cancel a wrong declaration."
+      },
+      "workforce_incidents.view": {
+        "label": "View professional incidents",
+        "hint": "Read every professional incident of the company (no action)."
+      },
+      "workforce_discipline.facts_review": {
+        "label": "Keep the facts registry",
+        "hint": "Dismiss a fact, correct the date of knowledge, decide on a contestation — always motivated."
+      },
+      "workforce_discipline.view": {
+        "label": "View disciplinary files",
+        "hint": "Read the disciplinary facts registry of every employee (no action)."
       }
     }
   },
@@ -11765,6 +11797,14 @@
     "workforce_referral": {
       "name": "Referral",
       "description": "Employees recommend a relative or share a link; HR review and open the hire."
+    },
+    "workforce_incidents": {
+      "name": "Professional incidents",
+      "description": "Declare an incident, hear the employee, examine it with a motivated decision."
+    },
+    "workforce_discipline": {
+      "name": "Discipline",
+      "description": "Disciplinary facts registry, procedures and sanctions, always decided by a person."
     }
   },
   "requirementsCfg": {
@@ -18936,7 +18976,11 @@
     "support_ticket_assigned": "Support request assigned",
     "support_ticket_created": "New support request",
     "support_ticket_replied": "Support request reply",
-    "support_ticket_resolved": "Support request resolved"
+    "support_ticket_resolved": "Support request resolved",
+    "workforce_work_incident_declared": "Professional incident declared",
+    "workforce_work_incident_qualified": "Professional incident examined",
+    "workforce_work_incident_to_review": "Professional incident to examine",
+    "workforce_work_incident_observation": "Observations received"
   },
   "positionChange": {
     "lockedHint": "A contract is in force: the position changes through a dated amendment.",
@@ -18987,5 +19031,129 @@
     "open": "View",
     "empty": "No presence incident over the period.",
     "truncated": "Incomplete list: only the {n} most recent incidents of the period are shown."
+  },
+  "discipline": {
+    "incident": "Professional incident",
+    "category": {
+      "customer": "Customer relations",
+      "safety": "Safety",
+      "equipment": "Equipment",
+      "conduct": "Conduct",
+      "instruction": "Instruction not followed",
+      "other": "Other"
+    },
+    "section": {
+      "title": "Incidents and facts",
+      "subtitle": "Declared professional incidents and the registry of established facts. Nothing is automatic: each fact is examined and motivated.",
+      "subtitleDeclarer": "The incidents you declared for this person.",
+      "empty": "No professional incident.",
+      "subtitleIncidents": "Declared professional incidents. Nothing is automatic: each incident is examined and motivated."
+    },
+    "registry": {
+      "title": "Facts registry",
+      "subtitle": "Every established fact stays here with its state. Only « established, not handled » facts may found a follow-up; nothing is erased.",
+      "empty": "No established fact."
+    },
+    "col": {
+      "date": "Date of facts",
+      "category": "Nature",
+      "title": "Subject",
+      "status": "Status",
+      "nature": "Fact",
+      "state": "State",
+      "regulatory": "Regulatory check"
+    },
+    "regulatory": {
+      "unavailable": "Regulatory check unavailable (no validated rule)",
+      "within": "Within the delay (until {date})",
+      "past_deadline": "Delay exceeded since {date}"
+    },
+    "contest": {
+      "none": "",
+      "open": "Contested, to examine",
+      "upheld": "Contestation upheld",
+      "rejected": "Contestation rejected",
+      "uphold": "Uphold (the fact is invalidated)",
+      "reject": "Reject the contestation",
+      "decision": "Decision"
+    },
+    "factAction": {
+      "resolve": "Examine the contestation",
+      "dismiss": "No further action",
+      "known_on": "Correct the date of knowledge"
+    },
+    "factActionLabel": "Action",
+    "knownShort": "known on {date}",
+    "dates": "Facts of {occurred} · known on {known}",
+    "toldEmployee": "What the employee sees",
+    "fromEmployee": "from the employee",
+    "communicable": "communicable",
+    "confidential": "confidential",
+    "hasObservations": "Observations received",
+    "history": "History",
+    "qualifyTitle": "Examination",
+    "noObservationYet": "The employee has not sent observations yet.",
+    "outcome": {
+      "established": "Established fact",
+      "no_action": "No further action"
+    },
+    "outcomeLabel": "Outcome",
+    "reasonLabel": "Reason (required, kept in the history)",
+    "cancelTitle": "Cancel a wrong declaration",
+    "actions": {
+      "declare": "Declare an incident",
+      "open": "Open",
+      "qualify": "Record the examination",
+      "cancel": "Cancel the declaration",
+      "examine": "Examine"
+    },
+    "declare": {
+      "title": "Declare a professional incident",
+      "category": "Nature of the incident",
+      "occurredOn": "Date of facts",
+      "knownOn": "Date of knowledge",
+      "knownOnHint": "The date the employer learnt of the facts: it may be later than the facts and counts for the delays.",
+      "titleLabel": "Subject",
+      "description": "Internal description",
+      "descriptionHint": "Visible to authorised people only.",
+      "employeeSummary": "What the employee is told",
+      "employeeSummaryHint": "The employee is told at once and may answer. Name no witness and no confidential element.",
+      "witnesses": "Witnesses (one per line)",
+      "witnessesHint": "Never shown to the employee.",
+      "files": "Pieces (optional)",
+      "filesHint": "PDF, JPG or PNG · 10 MB max. each · scanned by the antivirus.",
+      "communicable": "The employee may read these pieces",
+      "notice": "A declaration is not a fault: it will be examined, after the employee's observations. No sanction is automatic.",
+      "send": "Declare"
+    },
+    "done": {
+      "declared": "Incident declared: the employee is told.",
+      "qualify": "Examination recorded.",
+      "cancel": "Declaration cancelled.",
+      "fact": "Registry updated."
+    },
+    "errors": {
+      "required": "This field is required.",
+      "reasonRequired": "A reason is required.",
+      "knownBeforeFacts": "The date of knowledge cannot precede the date of the facts."
+    },
+    "mine": {
+      "title": "Professional incidents",
+      "subtitle": "What was reported about you. You may answer before the examination.",
+      "yourObservation": "Your observations",
+      "decision": "Decision",
+      "observe": "Send my observations",
+      "observeTitle": "My observations",
+      "observationText": "Your observations",
+      "files": "Pieces (optional)",
+      "send": "Send",
+      "sent": "Observations sent.",
+      "factsTitle": "Facts recorded about you",
+      "contest": "Contest",
+      "contestTitle": "Contest a fact",
+      "contestText": "Why do you contest this fact?",
+      "contested": "Contestation sent: it will be examined."
+    },
+    "witnessesTitle": "Witnesses (confidential)"
   }
 }

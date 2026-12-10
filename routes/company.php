@@ -678,6 +678,11 @@ Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')
     Route::get('/workday', [\App\Modules\Workforce\WorkDay\Http\WorkDayController::class, 'mine']);
     Route::post('/presence-incidents/{id}/justify', [\App\Modules\Workforce\Presence\Http\MyPresenceIncidentController::class, 'justify'])->whereNumber('id')->middleware('throttle:30,1');
     Route::get('/presence-incidents/{id}/document', [\App\Modules\Workforce\Presence\Http\MyPresenceIncidentController::class, 'document'])->whereNumber('id'); // ADR-962.76
+    // ADR-962.79 (D4) — my professional incidents : told at once, I answer (observations, pieces), I may contest a fact
+    Route::get('/work-incidents', [\App\Modules\Workforce\Discipline\Http\MyWorkIncidentController::class, 'index'])->middleware('company.access:use-module,workforce_incidents');
+    Route::post('/work-incidents/{id}/observations', [\App\Modules\Workforce\Discipline\Http\MyWorkIncidentController::class, 'observe'])->whereNumber('id')->middleware(['company.access:use-module,workforce_incidents', 'throttle:30,1']);
+    Route::get('/work-incidents/{id}/documents/{documentId}', [\App\Modules\Workforce\Discipline\Http\MyWorkIncidentController::class, 'document'])->whereNumber(['id', 'documentId'])->middleware('company.access:use-module,workforce_incidents');
+    Route::post('/discipline-facts/{factId}/contest', [\App\Modules\Workforce\Discipline\Http\MyWorkIncidentController::class, 'contest'])->whereNumber('factId')->middleware(['company.access:use-module,workforce_discipline', 'throttle:30,1']);
     // ADR-870 — pointage soumis à la politique effective (mode, canal, géolocalisation proportionnée, QR du site)
     Route::post('/clock-in', [\App\Modules\Workforce\Time\Policies\SelfClockController::class, 'clockIn'])->middleware('throttle:30,1');
     Route::post('/clock-out', [\App\Modules\Workforce\Time\Policies\SelfClockController::class, 'clockOut'])->middleware('throttle:30,1');
@@ -731,6 +736,22 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // P2-A (ADR-682): action-oriented home priorities (authorized, manager-scoped, no salary).
     Route::get('dashboard/priorities', [\App\Modules\Workforce\Employees\Http\WorkforceDashboardController::class, 'priorities'])
         ->middleware('company.access:use-permission,workforce.view');
+});
+
+// ── ADR-962.79 / 962.80 : Professional incidents (module workforce_incidents) and Discipline (workforce_discipline) ──
+// the perimeter (declarer : his reports / reviewer : company ; never oneself) is applied by the controller (DisciplineAccess)
+Route::prefix('workforce')->middleware('company.access:use-module,workforce_incidents')->group(function () {
+    Route::get('work-incidents', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce_incidents.declare|workforce_incidents.review|workforce_incidents.view');
+    Route::post('work-incidents', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'store'])->middleware(['company.access:use-permission,workforce_incidents.declare', 'throttle:30,1']);
+    Route::get('work-incidents/{id}', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce_incidents.declare|workforce_incidents.review|workforce_incidents.view');
+    Route::get('work-incidents/{id}/documents/{documentId}', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'document'])->whereNumber(['id', 'documentId'])->middleware('company.access:use-any-permission,workforce_incidents.declare|workforce_incidents.review|workforce_incidents.view');
+    Route::post('work-incidents/{id}/qualify', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'qualify'])->whereNumber('id')->middleware('company.access:use-permission,workforce_incidents.review');
+    Route::post('work-incidents/{id}/cancel', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'cancel'])->whereNumber('id')->middleware('company.access:use-permission,workforce_incidents.review');
+});
+Route::prefix('workforce')->middleware('company.access:use-module,workforce_discipline')->group(function () {
+    Route::post('discipline-facts/{id}/known-on', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'factKnownOn'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.facts_review');
+    Route::post('discipline-facts/{id}/dismiss', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'factDismiss'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.facts_review');
+    Route::post('discipline-facts/{id}/resolve-contest', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'factResolveContest'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.facts_review');
 });
 
 // ── Workforce ──────────────────────────────────────────────────

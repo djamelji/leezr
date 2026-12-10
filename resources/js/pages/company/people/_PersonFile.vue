@@ -29,6 +29,7 @@ import EmploymentAtAGlance from './_EmploymentAtAGlance.vue'
 import EmployeePlanningSection from '@/pages/company/workforce/employees/_EmployeePlanningSection.vue'
 import EmployeeTimeSection from '@/pages/company/workforce/employees/_EmployeeTimeSection.vue'
 import EmployeePresenceHistory from '@/pages/company/workforce/employees/_EmployeePresenceHistory.vue'
+import EmployeeWorkIncidents from '@/pages/company/workforce/employees/_EmployeeWorkIncidents.vue'
 import EmployeeTrackingPanel from '@/pages/company/workforce/employees/_EmployeeTrackingPanel.vue'
 import EmployeeActsPanel from '@/pages/company/workforce/employees/_EmployeeActsPanel.vue'
 import EmployeeFunctionsPanel from '@/pages/company/workforce/employees/_EmployeeFunctionsPanel.vue'
@@ -1007,6 +1008,19 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                     :employee-id="store.employeeId"
                     :can-edit="!!store.can.edit_hr"
                     @editable-codes="codes => (hrEditableCodes = codes)"
+                  />
+                </section>
+                <!-- ADR-962.79 (D4) — professional incidents and the facts registry, apart from presence ; the server
+                     applies the perimeter (declarer : his own declarations, never oneself) -->
+                <section
+                  v-if="store.employeeId && (can('workforce_incidents.declare') || can('workforce_incidents.review') || can('workforce_incidents.view'))"
+                  class="mt-6"
+                  data-test="person-section-work-incidents"
+                >
+                  <VDivider class="mb-6" />
+                  <EmployeeWorkIncidents
+                    :employee-id="store.employeeId"
+                    :employee-name="store.identity?.display_name || ''"
                   />
                 </section>
               </template>

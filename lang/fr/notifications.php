@@ -221,6 +221,22 @@ return [
         'body' => ':what du :date — une décision est attendue.',
     ],
     // ADR-910 R3 — an absence recorded for the employee (neutral : never the nature)
+    'workforce_work_incident_declared' => [
+        'title' => 'Incident professionnel vous concernant',
+        'body' => 'Un incident du :date a été déclaré. Vous pouvez envoyer vos observations depuis Mon espace.',
+    ],
+    'workforce_work_incident_qualified' => [
+        'title' => 'Incident professionnel examiné',
+        'body' => "L'incident du :date a été examiné. Consultez la décision dans Mon espace.",
+    ],
+    'workforce_work_incident_to_review' => [
+        'title' => 'Incident à examiner : :name',
+        'body' => 'Un incident du :date a été déclaré et attend son examen.',
+    ],
+    'workforce_work_incident_observation' => [
+        'title' => 'Observations reçues : :name',
+        'body' => "Des observations ont été envoyées sur l'incident du :date.",
+    ],
     'workforce_absence_recorded' => [
         'title' => 'Absence enregistrée',
         'body' => 'Une absence a été enregistrée pour vous du :from au :to. Le détail est dans Mon activité › Mes absences.',

@@ -221,6 +221,22 @@ return [
         'body' => ':what of :date — a decision is expected.',
     ],
     // ADR-910 R3
+    'workforce_work_incident_declared' => [
+        'title' => 'Professional incident concerning you',
+        'body' => 'An incident of :date was declared. You may send your observations from My space.',
+    ],
+    'workforce_work_incident_qualified' => [
+        'title' => 'Professional incident examined',
+        'body' => 'The incident of :date was examined. See the decision in My space.',
+    ],
+    'workforce_work_incident_to_review' => [
+        'title' => 'Incident to examine: :name',
+        'body' => 'An incident of :date was declared and waits for examination.',
+    ],
+    'workforce_work_incident_observation' => [
+        'title' => 'Observations received: :name',
+        'body' => 'Observations were sent on the incident of :date.',
+    ],
     'workforce_absence_recorded' => [
         'title' => 'Absence recorded',
         'body' => 'An absence was recorded for you from :from to :to. Details in My work › My absences.',

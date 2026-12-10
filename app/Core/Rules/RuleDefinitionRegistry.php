@@ -44,6 +44,9 @@ final class RuleDefinitionRegistry
             // accrual_mode, legal_basis statutory|collective_agreement|company_policy, applicability always|if_agreement|optional,
             // description}] — a definition only ; until a version is VALIDATED the coded reference list keeps provisioning
             'absence_type_catalog' => ['keys' => ['types'], 'numeric' => [], 'validator' => 'App\\Modules\\Workforce\\Leave\\AbsenceTypeCatalogValidator'], // ADR-962.75
+            // ADR-962.79 (D4) — disciplinary delays, in CALENDAR units ({value, unit: day|month|year}), never converted into
+            // days ; definitions only, no value coded : until a version is VALIDATED, the regulatory check says « unavailable »
+            'discipline_prescription' => ['keys' => ['value', 'unit'], 'numeric' => ['value']],
         ],
         'workforce_time' => [
             'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],

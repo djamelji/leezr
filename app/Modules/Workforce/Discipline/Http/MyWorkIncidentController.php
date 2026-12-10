@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Modules\Workforce\Discipline\Http;
+
+use App\Core\Workforce\Employee;
+use App\Modules\Workforce\Discipline\DisciplineFact;
+use App\Modules\Workforce\Discipline\DisciplineFactRegistry;
+use App\Modules\Workforce\Discipline\WorkIncident;
+use App\Modules\Workforce\Discipline\WorkIncidentDocument;
+use App\Modules\Workforce\Discipline\WorkIncidentService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * ADR-962.79 (D4) — my professional incidents : told at once (owner's decision), I answer before the qualification.
+ * Never the witnesses, the internal description, nor an employer piece not marked communicable.
+ */
+class MyWorkIncidentController
+{
+    public function __construct(private WorkIncidentService $service, private DisciplineFactRegistry $registry) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $me = $this->me($request);
+        $incidents = WorkIncident::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)->orderByDesc('occurred_on')->orderByDesc('id')->limit(100)->get();
+        $facts = ! DisciplineAccess::disciplineActive($request) ? collect() : DisciplineFact::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)
+            ->whereIn('state', [DisciplineFact::STATE_ELIGIBLE, DisciplineFact::STATE_RESERVED, DisciplineFact::STATE_SANCTIONED])->orderByDesc('occurred_on')->limit(100)->get();
+
+        return response()->json([
+            'incidents' => $incidents->map(fn ($i) => WorkIncidentController::present($i, false, true))->values(),
+            'facts' => $facts->map(fn ($f) => ['id' => $f->id, 'nature_label' => WorkIncidentController::natureLabel($f->nature), 'occurred_on' => $f->occurred_on->toDateString(),
+                'state' => $f->state, 'state_label' => __('discipline.fact_state.'.$f->state), 'contest' => ['status' => $f->contest_status, 'resolution' => $f->contest_resolution]])->values(),
+        ]);
+    }
+
+    public function observe(Request $request, int $id): JsonResponse
+    {
+        $me = $this->me($request);
+        $i = WorkIncident::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)->findOrFail($id);
+        $data = $request->validate(['text' => ['required', 'string', 'max:5000'], 'documents' => ['nullable', 'array', 'max:5'],
+            'documents.*.file' => ['file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']]);
+        try {
+            $this->service->observe($i, $request->user(), $data['text'], $data['documents'] ?? []);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
+
+        return response()->json(['incident' => WorkIncidentController::present($i->fresh(), false, true)]);
+    }
+
+    public function document(Request $request, int $id, int $documentId)
+    {
+        $me = $this->me($request);
+        $i = WorkIncident::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)->findOrFail($id);
+        $d = WorkIncidentDocument::query()->where('incident_id', $i->id)->where(fn ($q) => $q->where('side', 'employee')->orWhere('communicable', true))->findOrFail($documentId);
+
+        return WorkIncidentController::documentResponse($d);
+    }
+
+    public function contest(Request $request, int $factId): JsonResponse
+    {
+        $me = $this->me($request);
+        abort_unless(DisciplineAccess::disciplineActive($request), 404);
+        $f = DisciplineFact::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)->findOrFail($factId);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
+        try {
+            $f = $this->registry->contest($f, $request->user()->id, $data['reason']);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
+
+        return response()->json(['fact' => ['id' => $f->id, 'contest' => ['status' => $f->contest_status]]]);
+    }
+
+    private function me(Request $request): Employee
+    {
+        return Employee::withoutGlobalScopes()->where('company_id', $request->attributes->get('company_id'))->where('user_id', $request->user()->id)->firstOrFail();
+    }
+}
