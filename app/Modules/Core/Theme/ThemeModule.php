@@ -34,7 +34,7 @@ class ThemeModule implements ModuleDefinition
                         'component' => 'ThemeRoleVisibility',
                         'label' => 'Theme Toggle Visibility',
                         'icon' => 'tabler-moon',
-                        'permission' => 'theme.manage',
+                        'permission' => 'roles.manage', // ADR-962.68 : who sees the toggle per role = role management (as its API) ; theme.manage = own preference only
                         'sortOrder' => 10,
                     ],
                 ],

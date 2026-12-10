@@ -33422,3 +33422,8 @@ Avis favorable de ChatGPT pour P1 et P2. P3 (délais employeur sur l'ordre des d
 - Suites Leave, Absence, Policy et Payroll : 549 OK.
 - e2e `ui962-68-leave-notice.spec.js` 1/1.
 - Capture `docs/bmad/ui962-h5/adr96268-leave-type.png`.
+- **Vérifications demandées après revue (2026-12-10).**
+  - Le délai s'applique aussi à une **prolongation** déposée par la personne elle-même (`AbsenceFileService::extend` sans manager), qui contournait le garde. Une prolongation décidée par un manager n'est pas concernée.
+  - Les autres créations restent légitimes hors délai : déclaration de journée (interdite pour soi), incidents de présence (qualifiés par un manager), API d'intégration.
+  - `theme.manage` ne garde côté serveur que `PUT /theme-preference`, c'est-à-dire la préférence de l'utilisateur. Le panneau « visibilité du thème par rôle » était affiché avec `theme.manage` alors que son API exige la gestion de structure et `roles.manage`. Il est désormais affiché avec `roles.manage`.
+  - Tests : `Adr96268LeaveNoticeTest` 5/5 ; `ModuleMarketplaceTest` mis à jour.

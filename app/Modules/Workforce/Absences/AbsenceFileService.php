@@ -194,6 +194,11 @@ final class AbsenceFileService
             throw new \DomainException(__('absences.bad_extension'));
         }
         $employee = Employee::withoutGlobalScopes()->where('company_id', $l->company_id)->where('id', $l->employee_id)->firstOrFail();
+        // ADR-962.68 — an extension the person files for themself is a request : the Company's notice applies (a manager's is not)
+        if (! $byManager && ($gap = LeaveNotice::gap($employee, (int) $l->leave_type_id, $from))) {
+            throw new \DomainException(__('Ce type de congé se demande au moins :days jours à l\'avance : première date possible le :date.', [
+                'days' => $gap['required'], 'date' => $gap['earliest']->locale('fr')->isoFormat('D MMMM YYYY')]));
+        }
 
         return DB::transaction(function () use ($l, $actor, $dateTo, $reason, $byManager, $from, $employee) {
             $n = app(\App\Modules\Workforce\UseCases\RequestLeaveUseCase::class)->execute(employee: $employee, leaveTypeId: $l->leave_type_id, dateFrom: $from, dateTo: $dateTo,

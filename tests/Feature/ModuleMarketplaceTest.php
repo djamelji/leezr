@@ -82,7 +82,7 @@ class ModuleMarketplaceTest extends TestCase
         $this->assertCount(1, $panels);
         $this->assertSame('theme-role-visibility', $panels[0]['key']);
         $this->assertSame('ThemeRoleVisibility', $panels[0]['component']);
-        $this->assertSame('theme.manage', $panels[0]['permission']);
+        $this->assertSame('roles.manage', $panels[0]['permission']); // ADR-962.68 : as its API ; theme.manage = own preference only
         $this->assertArrayHasKey('sortOrder', $panels[0]);
         $this->assertArrayHasKey('label', $panels[0]);
         $this->assertArrayHasKey('icon', $panels[0]);

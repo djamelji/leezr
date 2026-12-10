@@ -109,6 +109,21 @@ class Adr96268LeaveNoticeTest extends TestCase
         $this->assertSame(2, $log->metadata['given_days']);
     }
 
+    public function test_an_extension_filed_by_the_person_respects_the_notice_a_manager_one_does_not(): void
+    {
+        $this->type->update(['extendable' => true, 'category' => 'personal']);
+        $leave = LeaveRequest::withoutGlobalScopes()->findOrFail($this->as($this->owner)->postJson('/api/workforce/leaves', $this->body('2026-06-16') + ['employee_id' => $this->employee->id])->assertCreated()->json('id'));
+        $svc = app(\App\Modules\Workforce\Absences\AbsenceFileService::class);
+        try {
+            $svc->extend($leave, $this->person, '2026-06-18', 'encore deux jours', false);
+            $this->fail('the person\'s own extension is a late request');
+        } catch (\DomainException $e) {
+            $this->assertStringContainsString('14 jours', $e->getMessage());
+        }
+        $n = $svc->extend($leave, $this->owner, '2026-06-18', 'prolongation décidée', true);
+        $this->assertSame($leave->id, (int) $n->extends_leave_request_id);
+    }
+
     public function test_no_notice_by_default_and_the_setting_is_a_company_policy_field(): void
     {
         $this->type->update(['min_notice_days' => 0]);
