@@ -27,7 +27,7 @@ use Illuminate\Support\Collection;
 final class PresenceEvaluator
 {
     /** Window around a shift inside which a punch is attached to it (minutes). */
-    public const ATTACH_MARGIN_MINUTES = 120;
+    public const ATTACH_MARGIN_MINUTES = ShiftDeviation::ATTACH_MARGIN_MINUTES;
 
     /** An open punch without shift is « forgotten » after this delay (same as the requests inbox, ADR-881). */
     public const OPEN_PUNCH_WITHOUT_SHIFT_HOURS = 12;
@@ -110,8 +110,7 @@ final class PresenceEvaluator
             $row = ['shift_id' => $s->id, 'start' => $s->start_at->format('Y-m-d\TH:i:s'), 'end' => $s->end_at->format('Y-m-d\TH:i:s'),
                 'timezone' => ShiftTime::zone($s->timezone), 'start_at' => $iso($S), 'end_at' => $iso($E), 'work_location_id' => $s->work_location_id,
                 'first_in' => null, 'last_out' => null, 'minutes_late' => null, 'leave' => null, 'replaced' => self::$replaced?->has($s->id) ?? false];
-            $assoc = $entries->filter(fn ($e) => $e->clock_in && $e->clock_in->lt($E->addMinutes(self::ATTACH_MARGIN_MINUTES))
-                && ($e->clock_out ?? $now)->gt($S->subMinutes(self::ATTACH_MARGIN_MINUTES)));
+            $assoc = ShiftDeviation::associated($entries, $S, $E, $now); // ADR-962.77 — the one rule (timesheet alike)
             foreach ($assoc as $e) {
                 $attached[$e->id] = true;
             }
@@ -136,14 +135,7 @@ final class PresenceEvaluator
 
                 continue;
             }
-            foreach ($leaves->where('start_time', '!==', null) as $l) {
-                [$ls, $le] = self::leaveWindow($l, $s);
-                if ($ls && $ls->lte($S) && $le->gt($S)) {
-                    $S = $le;
-                } elseif ($ls && $ls->lt($E) && $le->gte($E)) {
-                    $E = $ls;
-                }
-            }
+            [$S, $E] = ShiftDeviation::expectedWindow($s, $leaves->where('start_time', '!==', null), $date) ?? [$S, $E]; // never null here : a covering absence was handled above
             if ($rules['mode'] !== 'A') {
                 $rows[] = $row + ['state' => 'no_obligation'];
 
@@ -170,8 +162,8 @@ final class PresenceEvaluator
             $firstIn = $assoc->min('clock_in');
             $open = $assoc->first(fn ($e) => $e->clock_out === null);
             $row['first_in'] = $iso($firstIn);
-            if ($firstIn->gt($S->addMinutes($T))) {
-                $row['minutes_late'] = (int) $S->diffInMinutes($firstIn);
+            if (($late = ShiftDeviation::lateMinutes($S, $firstIn, (int) $T)) !== null) {
+                $row['minutes_late'] = $late;
                 $facts[] = self::fact('late_arrival', "arrival:{$s->id}", $s->id, $assoc->sortBy('clock_in')->first()->id, null, $row['minutes_late'], $S, $firstIn);
             }
             if ($open) {
@@ -184,8 +176,8 @@ final class PresenceEvaluator
                 $state = 'completed';
                 $lastOut = $assoc->max('clock_out');
                 $row['last_out'] = $iso($lastOut);
-                if ($lastOut->lt($E->subMinutes($rules['departure_tolerance_minutes']))) {
-                    $facts[] = self::fact('early_departure', "departure:{$s->id}", $s->id, $assoc->sortByDesc('clock_out')->first()->id, null, (int) $lastOut->diffInMinutes($E), $E, $lastOut);
+                if (($early = ShiftDeviation::earlyMinutes($E, $lastOut, (int) $rules['departure_tolerance_minutes'])) !== null) {
+                    $facts[] = self::fact('early_departure', "departure:{$s->id}", $s->id, $assoc->sortByDesc('clock_out')->first()->id, null, $early, $E, $lastOut);
                 }
             }
             $rows[] = $row + ['state' => $state];
@@ -222,13 +214,7 @@ final class PresenceEvaluator
     /** @return array{0: ?CarbonImmutable, 1: ?CarbonImmutable} absence window (instants) of an hours-only leave on the shift's day */
     private static function leaveWindow(LeaveRequest $l, Shift $s): array
     {
-        if ($l->start_time === null || $l->end_time === null) {
-            return [null, null];
-        }
-        // ADR-910 R3 (GA-07) — the real interval (an absence 23:00 → 02:00 crosses midnight with the night shift)
-        $iv = $l->absentInterval(ShiftTime::zone($s->timezone));
-
-        return $iv ? [$iv[0], $iv[1]] : [null, null];
+        return ShiftDeviation::leaveWindow($l, $s);
     }
 
     /** @return array<string, mixed> */

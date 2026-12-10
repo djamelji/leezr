@@ -443,40 +443,55 @@ class GenerateTimesheetUseCase
                     ];
                 }
 
-                // Late arrival / early departure (compare first entry vs first shift)
-                if ($dayShifts->isNotEmpty() && ! empty($dayAllocations)) {
-                    $firstShift = $dayShifts->sortBy('start_at')->first();
-                    $firstEntry = collect($dayAllocations)->map(fn ($a) => $a['entry'])->sortBy('clock_in')->first();
-
-                    if ($firstEntry?->clock_in && $firstShift) {
-                        // ADR-893 — punch = UTC instant, shift = wall clock : compare instants
-                        $delay = $firstEntry->clock_in->diffInMinutes(\App\Core\Workforce\ShiftTime::startInstant($firstShift), false);
-                        if ($delay < -$presenceRules($dateCarbon->toDateString())['arrival_tolerance_minutes']) {
+                // ADR-962.77 (D3) — late arrival / early departure : THE presence engine's rule (ShiftDeviation), per SHIFT
+                // (a late return on the afternoon shift is seen), approved absences at hours move the expected edges, a
+                // covered shift expects nothing, mode A only (B / C are not punched). A snapshot at generation : a locked
+                // sheet is never regenerated.
+                $dayRules = $presenceRules($dateString);
+                if ($dayShifts->isNotEmpty() && ! empty($dayAllocations) && ($dayRules['mode'] ?? null) === 'A') {
+                    $dayEntries = collect($dayAllocations)->map(fn ($a) => $a['entry'])->unique('id')->values();
+                    $nowUtc = \Carbon\CarbonImmutable::now('UTC');
+                    foreach ($dayShifts->sortBy('start_at') as $shift) {
+                        $window = \App\Modules\Workforce\Presence\ShiftDeviation::expectedWindow($shift, $leaveRequests, $dateString);
+                        if ($window === null) {
+                            continue;
+                        }
+                        [$expStart, $expEnd] = $window;
+                        $assoc = \App\Modules\Workforce\Presence\ShiftDeviation::associated($dayEntries,
+                            \App\Core\Workforce\ShiftTime::startInstant($shift), \App\Core\Workforce\ShiftTime::endInstant($shift), $nowUtc);
+                        if ($assoc->isEmpty()) {
+                            continue;
+                        }
+                        $firstIn = $assoc->sortBy('clock_in')->first()->clock_in;
+                        $late = \App\Modules\Workforce\Presence\ShiftDeviation::lateMinutes($expStart, $firstIn, (int) $dayRules['arrival_tolerance_minutes']);
+                        if ($late !== null) {
                             $anomalies[] = [
                                 'type' => TimesheetLine::ANOMALY_LATE_ARRIVAL,
                                 'severity' => TimesheetLine::SEVERITY_INFO,
                                 'details' => [
-                                    'clock_in' => $firstEntry->clock_in->toIso8601String(),
-                                    'shift_start' => $firstShift->start_at->toIso8601String(),
-                                    'delay_minutes' => abs($delay),
+                                    'shift_id' => $shift->id,
+                                    'clock_in' => $firstIn->toIso8601String(),
+                                    'shift_start' => $shift->start_at->toIso8601String(),
+                                    'expected_at' => $expStart->toIso8601String(),
+                                    'delay_minutes' => $late,
                                 ],
                             ];
                         }
-                    }
-
-                    $lastShift = $dayShifts->sortByDesc('end_at')->first();
-                    $lastEntry = collect($dayAllocations)->map(fn ($a) => $a['entry'])->sortByDesc('clock_out')->first();
-
-                    if ($lastEntry?->clock_out && $lastShift) {
-                        $early = \App\Core\Workforce\ShiftTime::endInstant($lastShift)->diffInMinutes($lastEntry->clock_out, false);
-                        if ($early < -$presenceRules($dateCarbon->toDateString())['departure_tolerance_minutes']) {
+                        if ($assoc->contains(fn ($e) => $e->clock_out === null)) {
+                            continue; // still open : no departure yet (the presence engine alike)
+                        }
+                        $lastOut = $assoc->sortByDesc('clock_out')->first()->clock_out;
+                        $early = \App\Modules\Workforce\Presence\ShiftDeviation::earlyMinutes($expEnd, $lastOut, (int) $dayRules['departure_tolerance_minutes']);
+                        if ($early !== null) {
                             $anomalies[] = [
                                 'type' => TimesheetLine::ANOMALY_EARLY_DEPARTURE,
                                 'severity' => TimesheetLine::SEVERITY_INFO,
                                 'details' => [
-                                    'clock_out' => $lastEntry->clock_out->toIso8601String(),
-                                    'shift_end' => $lastShift->end_at->toIso8601String(),
-                                    'early_minutes' => abs($early),
+                                    'shift_id' => $shift->id,
+                                    'clock_out' => $lastOut->toIso8601String(),
+                                    'shift_end' => $shift->end_at->toIso8601String(),
+                                    'expected_at' => $expEnd->toIso8601String(),
+                                    'early_minutes' => $early,
                                 ],
                             ];
                         }

@@ -15624,8 +15624,7 @@
       "absence": "Absences (jours) · {type}",
       "presence_days": "Jours de présence",
       "overtime_hours": "Heures supplémentaires identifiées",
-      "late_arrivals": "Retards (au-delà de la tolérance)",
-      "presence_late": "Retards constatés (incidents)",
+      "late_arrivals": "Retards (au-delà de la tolérance, incidents constatés)",
       "presence_unjustified": "Absences injustifiées (décidées)",
       "presence_justified": "Absences justifiées (décidées)",
       "presence_to_qualify": "Journées à qualifier",
@@ -15636,7 +15635,8 @@
     "months": "{n} mois",
     "sources": "Sources : heures, heures supplémentaires identifiées (pas des heures payées), retards et jours de présence = lignes des feuilles de temps validées ou verrouillées, par jour réel ; absences = demandes approuvées, comptées dans le mois de leur premier jour ; notes de frais = notes validées, par date de dépense. Aucun chiffre estimé.",
     "holidayNoCalendar": "calendrier des jours fériés non configuré pour votre pays",
-    "nightNoWindow": "plage de nuit non définie (Réglages › Temps de travail)"
+    "nightNoWindow": "plage de nuit non définie (Réglages › Temps de travail)",
+    "lateDetail": "{justified} justifié(s) · {unjustified} non justifié(s) · {pending} en attente · {none} sans suite · {minutes} min cumulées"
   },
   "glance": {
     "employment": "Emploi",

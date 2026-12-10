@@ -169,8 +169,33 @@ class Adr898Lot7Test extends TestCase
         $this->assertSame(8.0, (float) $r['worked_hours']['2026-08']);   // the week is split on its real days
         $this->assertSame(8.0, (float) $r['worked_hours']['2026-09']);
         $this->assertSame(1.0, (float) $r['overtime_hours']['2026-08']);
-        $this->assertSame(1, $r['late_arrivals']['2026-08']);
+        $this->assertSame(0, $r['late_arrivals']['2026-08'], 'ADR-962.77 — the timesheet snapshot is no longer a second « late » count');
         $this->assertSame(1, $r['presence_days']['2026-09']);
         $this->assertStringContainsString('heures_supplementaires_identifiees', $this->as($this->owner)->get('/api/workforce/reporting?format=csv&months=3')->getContent());
+
+        // ADR-962.77 — ONE late line, from the incidents, with its detail ; a forgotten punch / a vanished fact is no late arrival
+        $inc = fn (string $key, string $status, ?string $q, int $min, bool $active = true) => \Illuminate\Support\Facades\DB::table('workforce_presence_incidents')->insert([
+            'company_id' => $this->c->id, 'employee_id' => $this->lea->id, 'local_date' => '2026-08-31', 'dedupe_key' => $key, 'type' => 'late_arrival',
+            'status' => $status, 'qualification' => $q, 'minutes' => $min, 'fact_active' => $active, 'detected_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $inc('a', 'confirmed', 'justified', 20);
+        $inc('b', 'confirmed', 'unjustified', 10);
+        $inc('c', 'detected', null, 5);
+        $inc('d', 'regularised', 'forgotten_punch', 40);
+        $inc('e', 'dismissed', null, 30, false);
+        $r = $this->as($this->owner)->getJson('/api/workforce/reporting?months=3')->assertOk()->json();
+        $this->assertSame(3, $r['late_arrivals']['2026-08']);
+        $this->assertSame([1, 1, 1, 0, 35], array_map(fn ($k) => $r['late_detail'][$k]['2026-08'], ['justified', 'unjustified', 'pending', 'no_follow_up', 'minutes']));
+        $this->assertArrayNotHasKey('late_arrivals', $r['presence_incidents']);
+        foreach ($r['period']['months'] as $m) { // invariant : mutually exclusive categories, the total is their sum
+            $this->assertSame($r['late_arrivals'][$m], array_sum(array_map(fn ($k) => $r['late_detail'][$k][$m], ['justified', 'unjustified', 'pending', 'no_follow_up'])));
+        }
+        $csv = $this->as($this->owner)->get('/api/workforce/reporting?format=csv&months=3')->getContent();
+        $this->assertStringContainsString('retards_non_justifies', $csv);
+        $this->assertStringNotContainsString('retards_constates', $csv);
+        $rows = collect(explode("\n", trim($csv)))->map(fn ($l) => str_getcsv($l, str_contains($l, ';') ? ';' : ','))->keyBy(0);
+        foreach (array_keys($rows['indicateur'] ?? []) as $c) { // the CSV keeps the same invariant
+            if ($c === 0) { continue; }
+            $this->assertEquals((int) $rows['retards'][$c], array_sum(array_map(fn ($k) => (int) $rows[$k][$c], ['retards_justifies', 'retards_non_justifies', 'retards_en_attente', 'retards_sans_suite'])));
+        }
     }
 }

@@ -187,7 +187,7 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
               </thead>
               <tbody>
                 <tr
-                  v-for="row in [['hires', report.hires], ['exits', report.exits], ['presence_days', report.presence_days], ['worked_hours', report.worked_hours], ['overtime_hours', report.overtime_hours], ['night_hours', report.night_hours], ['sunday_hours', report.sunday_hours], ['holiday_hours', report.holiday_hours], ['late_arrivals', report.late_arrivals], ['presence_late', report.presence_incidents?.late_arrivals], ['presence_unjustified', report.presence_incidents?.unjustified_absences], ['presence_justified', report.presence_incidents?.justified_absences], ['presence_to_qualify', report.presence_incidents?.to_qualify], ['expenses', report.expenses]].filter(r => r[1])"
+                  v-for="row in [['hires', report.hires], ['exits', report.exits], ['presence_days', report.presence_days], ['worked_hours', report.worked_hours], ['overtime_hours', report.overtime_hours], ['night_hours', report.night_hours], ['sunday_hours', report.sunday_hours], ['holiday_hours', report.holiday_hours], ['late_arrivals', report.late_arrivals], ['presence_unjustified', report.presence_incidents?.unjustified_absences], ['presence_justified', report.presence_incidents?.justified_absences], ['presence_to_qualify', report.presence_incidents?.to_qualify], ['expenses', report.expenses]].filter(r => r[1])"
                   :key="row[0]"
                 >
                   <td>
@@ -209,7 +209,14 @@ const monthLabel = m => new Date(`${m}-01`).toLocaleDateString(displayLocale(loc
                     :key="m"
                     class="text-end"
                   >
-                    {{ row[1][m] || '·' }}
+                    <!-- ADR-962.77 — one late line (the incidents) ; its detail in the cell's tooltip -->
+                    <span v-if="row[0] === 'late_arrivals' && row[1][m] && report.late_detail">
+                      {{ row[1][m] }}
+                      <VTooltip activator="parent">
+                        <span :data-test="`report-late-detail-${m}`">{{ t('reporting.lateDetail', { justified: report.late_detail.justified[m] || 0, unjustified: report.late_detail.unjustified[m] || 0, pending: report.late_detail.pending[m] || 0, none: report.late_detail.no_follow_up[m] || 0, minutes: report.late_detail.minutes[m] || 0 }) }}</span>
+                      </VTooltip>
+                    </span>
+                    <template v-else>{{ row[1][m] || '·' }}</template>
                   </td>
                 </tr>
                 <tr

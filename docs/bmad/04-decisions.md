@@ -33662,3 +33662,48 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
     - téléchargement direct : contrôlé côté serveur, comme depuis l'interface.
   - Catalogue : le provisioning passe chaque entrée au validateur. Une entrée invalide d'une version antérieure n'est pas créée : elle est signalée dans le résultat (`invalid`) et dans le journal (`Log::warning`). Le reste du catalogue est provisionné.
   - Isolation des tests : les e2e écrivent dans le stockage réel du poste. Ils ne sont plus lancés pendant la suite PHP (les 8 échecs observés venaient de là ; le groupe documents passe en entier, 711 tests).
+
+## ADR-962.77 — Une seule règle de retard / départ anticipé (D3), un seul « Retards » dans le rapport RH (2026-12-10)
+
+- **Contexte** : audit D3 (demandé par ChatGPT avant toute refonte). Les anomalies de la feuille de temps (`TimesheetLine.anomalies`) et les incidents de présence (`PresenceIncident`) utilisaient la même tolérance, mais **trois logiques différentes** :
+  1. la feuille ne comparait que le PREMIER pointage au premier créneau et le dernier au dernier : un retard au créneau de l'après-midi était invisible ;
+  2. elle ignorait les absences à l'heure approuvées : faux « retard » quand la matinée était posée ;
+  3. elle signalait des retards en mode B / C (sans pointage horaire).
+
+  Effet : sévérité INFO, aucun blocage, ni paie, ni solde, ni export → **P1, pas P0**. Mais le rapport RH affichait deux lignes « Retards » contradictoires.
+- **Décision** :
+  - Règle pure `App\Modules\Workforce\Presence\ShiftDeviation` (créneau → fenêtre attendue après absences, pointages rattachés, minutes de retard ou de départ anticipé au-delà de la tolérance, mode A seulement). Le moteur de présence ET la génération des feuilles l'appellent : un calcul, deux représentations (l'incident pour traiter, l'anomalie pour l'instantané à la génération).
+  - La tolérance qualifie l'écart, elle ne change jamais le temps travaillé ; les minutes sont l'écart réel.
+  - Aucune feuille approuvée ou verrouillée n'est recalculée.
+  - Rapport RH : une seule ligne « Retards », issue des incidents.
+    - Exclus : fait disparu (`fact_active` faux) et oubli de pointage.
+    - Détail en infobulle et dans le CSV : justifiés (dont absence posée), non justifiés, en attente, sans suite, minutes cumulées.
+    - Un retard justifié reste un retard constaté, jamais un manquement.
+    - L'écran et le CSV ont la même source et les mêmes critères. Les lignes « retards_constates » et « Retards (feuilles de temps) » sont retirées.
+- **Tests** : `Adr96277ShiftDeviationTest` (journée simple, limite de tolérance, retour en retard au 2ᵉ créneau, absence du matin, mode B, nuit à cheval sur minuit : même verdict des deux côtés) ; `Adr898Lot7Test` (détail du rapport et CSV).
+- **Note** : sous SQLite (tests), une feuille d'un seul jour ne retrouve pas ses pointages (`date` stockée avec l'heure). Ce n'est pas le cas en MySQL (colonne DATE) ; les tests utilisent une période de deux jours.
+
+## ADR-962.78 — Incidents professionnels et discipline : extension ciblée de Workforce autorisée (2026-12-10)
+
+- **Contexte** : le propriétaire veut retrouver, dans la fiche collaborateur, les incidents et les avertissements. Workforce est en stabilisation (ADR-561 : étendre est reporté). La note d'architecture `docs/bmad/proposals/workforce-incidents-discipline.md` (sans code) lui a été soumise.
+- **Décision du propriétaire** :
+  - dérogation ciblée à ADR-561 pour le **MVP complet** : incident professionnel, observations du salarié, qualification humaine, sanction minimale avec courrier généré, délais en règles Market, aucune sanction automatique ;
+  - les déclarants sont les managers (dans leur périmètre) et les RH ;
+  - le salarié voit l'incident dès sa déclaration ;
+  - les délais L1332-2, -4 et -5 sont proposés en règles Market à relire (rien n'est publié sans validation juridique).
+- **Conséquences** :
+  - la relecture de l'architecture par ChatGPT précède l'implémentation ;
+  - la procédure complète (convocation, entretien), les mises à pied, le lien avec le départ, les signalements des verticaux et les salariés protégés restent reportés.
+- **Addendum ADR-962.78 (2026-12-10, propriétaire)** :
+  - complément d'automatisation configurable par Company. Le découpage D4 (incidents + registre des faits), D5 (procédures, sanctions, courriers, contrat `LegalDispatch` sans prestataire) et D6 (règles Company → dossier préparatoire, projet d'avertissement en option désactivée par défaut, jamais de sanction automatique) est validé ;
+  - aucun compteur remis à zéro : registre des faits à états (eligible, reserved, sanctioned, time_barred, invalidated, dismissed, contested), non bis in idem, pas de procédures concurrentes ;
+  - voir la révision 2 de la note.
+- **Addendum 2 ADR-962.78** : l'intégration de **D6** (politiques Company, déclenchements préparatoires) est explicitement incluse dans l'arbitrage du propriétaire. Corrections de la relecture (révision 3 de la note) :
+  - contestation en dimension indépendante ;
+  - aucune reprise d'historique ;
+  - `known_on` saisi et tracé ;
+  - délais Market avec leur unité calendaire ;
+  - engagement des poursuites distinct du dossier préparatoire ;
+  - faits `sanctioned` dès la sanction prononcée ;
+  - permissions séparées (7) ;
+  - **pas de contrat Core `LegalDispatch` spéculatif** (la notification manuelle est tracée ; le contrat viendra avec le module horizontal).
