@@ -33427,3 +33427,25 @@ Avis favorable de ChatGPT pour P1 et P2. P3 (délais employeur sur l'ordre des d
   - Les autres créations restent légitimes hors délai : déclaration de journée (interdite pour soi), incidents de présence (qualifiés par un manager), API d'intégration.
   - `theme.manage` ne garde côté serveur que `PUT /theme-preference`, c'est-à-dire la préférence de l'utilisateur. Le panneau « visibilité du thème par rôle » était affiché avec `theme.manage` alors que son API exige la gestion de structure et `roles.manage`. Il est désormais affiché avec `roles.manage`.
   - Tests : `Adr96268LeaveNoticeTest` 5/5 ; `ModuleMarketplaceTest` mis à jour.
+
+### ADR-962.69 — Types d'absence : provisioning non destructif (C1) ; état des lieux « types depuis les presets » (2026-12-10)
+
+**Contexte.** État des lieux (agent en lecture seule, P0 revérifiés dans le code et sur le clone) :
+- les types de référence FR sont codés dans `database/seeders/LeaveTypeSeeder` (6 types) ;
+- aucun preset de types d'absence (`PresetService::KINDS`) ; `template_key` et `type-templates` sont du code mort ;
+- la convention crée des types `conv_*` ;
+- le Market n'impose que des planchers (`absence_category_floor` sans valeur en base).
+
+P0-a : `SeedLeaveTypesOnModuleEnabled` tourne à chaque activation, et `updateOrCreate` réécrivait les types de la Company. Conséquences : entitlement « own » écrasé, approbation, paiement, ordre et nom réécrits, type archivé réactivé.
+
+P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils acquièrent 12 j/an sans décision.
+
+**Décision (C1).** Le provisioning ne crée que les types de référence MANQUANTS (`firstOrCreate` sur company + code, contrainte unique `wlt_company_code_unique`). Un type existant n'est jamais réécrit ni réactivé ; soldes et ledger ne sont pas touchés. Adopter une nouvelle version de la référence est une opération explicite distincte (à concevoir avec C5/C6).
+
+**En attente.**
+- C2 (RTT historiques : gel de l'acquisition future, ou statu quo) : décision du propriétaire.
+- C3 (un enregistrement explicite et audité vaut confirmation ; provenance inconnue = à confirmer).
+- C4 (une seule liste de catégories, nettoyage du code mort).
+- C5/C6 : catégories maternité / paternité / adoption et maladie professionnelle, types obligatoires par Market, référence versionnée. Ce sont des décisions du propriétaire ; aucun import réglementaire.
+
+**Conséquences.** `Adr96269LeaveTypeProvisioningTest` 1/1 : type personnalisé conservé, archivé reste archivé, manquant recréé en `to_configure`, aucun doublon. Suites Leave, Absence, Convention et Seed : 302 OK. Un échec dépend de l'ordre d'exécution (P1WorkforceTest holiday seeder) ; il est antérieur et passe isolément.

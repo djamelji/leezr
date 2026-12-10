@@ -10,7 +10,7 @@ use Database\Seeders\LeaveTypeSeeder;
  * `workforce_leave` est activé (les verticales activent workforce en ADDON, pas au jobdomain :
  * le bon hook est donc l'activation du module, pas la création de la company).
  *
- * Idempotent : `LeaveTypeSeeder::seedForCompany` fait des `updateOrCreate` sur (company_id, code)
+ * Idempotent et non destructif (ADR-962.69) : `LeaveTypeSeeder::seedForCompany` ne crée que les types manquants (firstOrCreate sur (company_id, code))
  * = contrainte unique DB `wlt_company_code_unique`. Ré-activer le module ne duplique rien.
  *
  * Les droits (accrual) ne sont PAS crédités ici : seuls les TYPES configurés par market sont posés.

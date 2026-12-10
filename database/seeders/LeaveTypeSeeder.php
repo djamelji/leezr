@@ -24,7 +24,10 @@ class LeaveTypeSeeder extends Seeder
         foreach ($types as $type) {
             $basis = $type['legal_basis'] ?? null;
             unset($type['legal_basis']);
-            $created = LeaveType::withoutCompanyScope()->updateOrCreate(
+            // ADR-962.69 (C1) — provisioning creates the MISSING reference types only : an existing type (customised,
+            // archived, with an adopted entitlement or a confirmed policy) is never rewritten nor re-enabled, its balances
+            // and ledger untouched. Adopting a newer reference is another, explicit operation.
+            $created = LeaveType::withoutCompanyScope()->firstOrCreate(
                 [
                     'company_id' => $companyId,
                     'code' => $type['code'],
