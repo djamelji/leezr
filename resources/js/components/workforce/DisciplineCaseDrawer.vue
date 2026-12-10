@@ -347,6 +347,7 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
           size="small"
           :variant="action === a ? 'flat' : 'tonal'"
           :color="['abandon', 'close'].includes(a) ? 'secondary' : 'primary'"
+          :disabled="busy"
           :data-test="`dc-action-${a}`"
           @click="choose(a)"
         >
