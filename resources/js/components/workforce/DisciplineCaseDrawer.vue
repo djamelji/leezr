@@ -3,9 +3,13 @@
 // convocation and the interview held (interview path), and its motivated exits (abandon before any engagement →
 // facts released ; close without sanction → facts dismissed). Nothing is pronounced here (D5b). Errors appear only
 // after a send attempt and leave as soon as the field is corrected (Modern Web Guidance).
+// ADR-962.82 (D5b1) — the decision (versioned ; four eyes : another authorised person approves THAT version), what
+// blocks pronouncing today (validated rules only, said in words), the pronouncement (simplified path : with its
+// notification), the notification (admitted mode, letter, proof of sending), the receipt, the pieces, the antecedents.
 import AppDrawer from '@/components/app/AppDrawer.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import { $api } from '@/utils/api'
+import { openApiFile } from '@/utils/pdf'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDate, formatDateTime, localIsoDate } from '@/utils/datetime'
 
@@ -23,7 +27,7 @@ const action = ref(null)
 const form = ref({})
 const errors = ref({})
 const busy = ref(false)
-const STATUS_TONE = { draft: 'info', abandoned: 'secondary', closed_without_sanction: 'secondary' }
+const STATUS_TONE = { draft: 'info', abandoned: 'secondary', closed_without_sanction: 'secondary', pronounced: 'error' }
 const FACT_TONE = { eligible: 'warning', reserved: 'primary', sanctioned: 'error', time_barred: 'secondary', invalidated: 'secondary', dismissed: 'secondary' }
 const day = d => formatDate(d, { timeZone: 'UTC' })
 const today = localIsoDate(new Date())
@@ -41,35 +45,66 @@ async function load() {
 watch(() => [props.modelValue, props.caseId], ([open]) => { if (open) { action.value = null; errors.value = {}; load() } }, { immediate: true })
 
 const actions = computed(() => {
-  if (!c.value || c.value.status !== 'draft' || !can.value.conduct) return []
+  const x = c.value
+  if (!x) return []
   const out = []
-  if (c.value.path === 'interview' && !c.value.convocation_sent_on) out.push('convoke')
-  if (c.value.path === 'interview' && c.value.convocation_sent_on && !c.value.interview_held_on) out.push('interview')
-  if (!c.value.convocation_sent_on) out.push('abandon')
-  out.push('close')
+  if (x.status === 'draft') {
+    const heard = x.path === 'simplified' || !!x.interview_held_on
+    if (can.value.conduct && x.path === 'interview' && !x.convocation_sent_on) out.push('convoke')
+    if (can.value.conduct && x.path === 'interview' && x.convocation_sent_on && !x.interview_held_on) out.push('interview')
+    if (can.value.decide && heard) out.push('decide')
+    if (can.value.decide && x.four_eyes && x.decision && !x.decision.approved && x.decision.decided_by !== can.value.me) out.push('approve')
+    if (can.value.decide && x.decision && (x.path === 'interview' || can.value.notify)) out.push('pronounce')
+    if (can.value.conduct && !x.convocation_sent_on) out.push('abandon')
+    if (can.value.conduct) out.push('close')
+  }
+  if (x.sanction && can.value.notify) {
+    if (x.sanction.status === 'pronounced') out.push('notify')
+    if (x.sanction.status === 'notified' && !x.sanction.received_on) out.push('receipt')
+  }
 
   return out
 })
 
+const together = computed(() => action.value === 'pronounce' && c.value?.path === 'simplified')
+const FILES = ['letter', 'send_proof', 'proof']
+
 function choose(a) {
   action.value = a
   errors.value = {}
-  form.value = { sent_on: today, mode: 'hand_delivery_receipt', interview_on: '', held_on: today, report: '', reason: '' }
+  form.value = { sent_on: today, mode: c.value?.notification_modes?.[0] || 'hand_delivery_receipt', interview_on: '', held_on: today, report: '', reason: '',
+    sanction: c.value?.decision?.sanction || c.value?.planned_sanction || null, decision_text: c.value?.decision?.text || '', pronounced_on: today,
+    received_on: today, letter: null, send_proof: null, proof: null }
 }
 
 // an error leaves as soon as its field is corrected
 watch(form, v => {
-  for (const k of Object.keys(errors.value)) if (String(v[k] ?? '').trim()) errors.value = { ...errors.value, [k]: undefined }
+  for (const k of Object.keys(errors.value)) if (FILES.includes(k) ? v[k] : String(v[k] ?? '').trim()) errors.value = { ...errors.value, [k]: undefined }
 }, { deep: true })
 
-const REQUIRED = { convoke: ['sent_on', 'mode', 'interview_on'], interview: ['held_on', 'report'], abandon: ['reason'], close: ['reason'] }
+const REQUIRED = { convoke: ['sent_on', 'mode', 'interview_on'], interview: ['held_on', 'report'], abandon: ['reason'], close: ['reason'],
+  decide: ['sanction', 'decision_text'], approve: [], notify: ['mode', 'sent_on', 'letter'], receipt: ['received_on'] }
+
+const OPTIONAL = { notify: ['send_proof'], receipt: ['proof'] }
 async function send() {
   const a = action.value
-  const missing = Object.fromEntries(REQUIRED[a].filter(k => !String(form.value[k] ?? '').trim()).map(k => [k, [t('discipline.errors.required')]]))
+  const keys = a === 'pronounce' ? (together.value ? ['pronounced_on', 'mode', 'sent_on', 'letter'] : ['pronounced_on']) : REQUIRED[a]
+  const missing = Object.fromEntries(keys.filter(k => (FILES.includes(k) ? !form.value[k] : !String(form.value[k] ?? '').trim())).map(k => [k, [t('discipline.errors.required')]]))
 
   errors.value = missing
   if (Object.keys(missing).length) return
-  const body = { ...Object.fromEntries(REQUIRED[a].map(k => [k, form.value[k]])), expected_version: c.value.lock_version }
+  const all = [...keys, ...(OPTIONAL[a] || []), ...(together.value ? ['send_proof'] : [])]
+  let body
+  if (all.some(k => FILES.includes(k))) { // pieces : multipart
+    body = new FormData()
+    for (const k of all) {
+      const v = Array.isArray(form.value[k]) ? form.value[k][0] : form.value[k]
+      if (v) body.append(k, v)
+    }
+  }
+  else {
+    body = { ...Object.fromEntries(all.map(k => [k, form.value[k]])), ...(a === 'approve' ? { decision_version: c.value.decision.version } : { expected_version: c.value.lock_version }) }
+  }
 
   busy.value = true
   try {
@@ -115,12 +150,63 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
           class="text-body-2"
         >{{ t('discipline.cases.planned') }} : {{ c.planned_label }}</span>
       </div>
+      <!-- the sanction, once pronounced -->
       <VAlert
-        type="info"
+        v-if="c.sanction"
+        type="error"
         variant="tonal"
-        density="compact"
-        :text="t('discipline.cases.noPronouncement')"
-      />
+        :title="`${c.sanction.label} — ${c.sanction.status_label}`"
+        data-test="dc-sanction"
+      >
+        <div>{{ t('discipline.cases.pronouncedOn', { date: day(c.sanction.pronounced_on) }) }}</div>
+        <div v-if="c.sanction.notified_on">
+          {{ t('discipline.cases.notifiedOn', { date: day(c.sanction.notified_on), mode: t(`discipline.notificationMode.${c.sanction.notification_mode}`) }) }}
+        </div>
+        <div v-if="c.sanction.received_on">
+          {{ t('discipline.cases.receivedOn', { date: day(c.sanction.received_on) }) }}
+        </div>
+      </VAlert>
+      <!-- what blocks pronouncing today : validated rules only, said in words -->
+      <VAlert
+        v-else-if="c.readiness && c.decision"
+        :type="c.readiness.blocking.length ? 'warning' : 'success'"
+        variant="tonal"
+        :title="c.readiness.blocking.length ? t('discipline.cases.blockedTitle') : t('discipline.cases.readyTitle')"
+        data-test="dc-readiness"
+      >
+        <ul
+          v-if="c.readiness.blocking.length"
+          class="ps-4"
+        >
+          <li
+            v-for="(b, n) in c.readiness.blocking_labels"
+            :key="n"
+          >
+            {{ b }}
+          </li>
+        </ul>
+        <div v-if="c.readiness.earliest">
+          {{ t('discipline.cases.window', { from: day(c.readiness.earliest), to: day(c.readiness.latest) }) }}
+        </div>
+      </VAlert>
+      <div
+        v-if="c.decision"
+        data-test="dc-decision"
+      >
+        <div class="text-subtitle-2 mb-1">
+          {{ t('discipline.cases.decisionTitle', { label: c.decision.label }) }}
+        </div>
+        <div class="text-body-2">
+          {{ c.decision.text }}
+        </div>
+        <div
+          v-if="c.four_eyes"
+          class="text-caption text-medium-emphasis mt-1"
+          data-test="dc-approval"
+        >
+          {{ c.decision.approved ? t('discipline.cases.approved') : t('discipline.cases.awaitingApproval') }}
+        </div>
+      </div>
       <div>
         <div class="text-subtitle-2 mb-1">
           {{ t('discipline.cases.summary') }}
@@ -243,6 +329,106 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
             data-test="dc-report"
           />
         </template>
+        <template v-else-if="action === 'decide'">
+          <AppSelect
+            v-model="form.sanction"
+            :items="(c.scale || []).map(s => ({ value: s.code, title: s.label }))"
+            :label="t('discipline.cases.decisionMeasure')"
+            :error-messages="errors.sanction"
+            data-test="dc-decision-sanction"
+          />
+          <AppTextarea
+            v-model="form.decision_text"
+            rows="4"
+            :label="t('discipline.cases.decisionText')"
+            :error-messages="errors.decision_text"
+            data-test="dc-decision-text"
+          />
+          <div
+            v-if="c.four_eyes && c.decision"
+            class="text-caption text-medium-emphasis"
+          >
+            {{ t('discipline.cases.changeVoids') }}
+          </div>
+        </template>
+        <div
+          v-else-if="action === 'approve'"
+          class="text-body-2"
+        >
+          {{ t('discipline.cases.approveText', { label: c.decision.label }) }}
+        </div>
+        <template v-else-if="['pronounce', 'notify', 'receipt'].includes(action)">
+          <AppTextField
+            v-if="action === 'pronounce'"
+            v-model="form.pronounced_on"
+            type="date"
+            :max="today"
+            :label="t('discipline.cases.pronouncedOnLabel')"
+            :error-messages="errors.pronounced_on"
+            data-test="dc-pronounced-on"
+          />
+          <template v-if="action === 'notify' || together">
+            <AppSelect
+              v-model="form.mode"
+              :items="(c.notification_modes || []).map(v => ({ value: v, title: t(`discipline.notificationMode.${v}`) }))"
+              :label="t('discipline.cases.notifyMode')"
+              :error-messages="errors.mode"
+              data-test="dc-notify-mode"
+            />
+            <AppTextField
+              v-model="form.sent_on"
+              type="date"
+              :max="today"
+              :label="t('discipline.cases.notifySentOn')"
+              :error-messages="errors.sent_on"
+              data-test="dc-notify-sent-on"
+            />
+            <VFileInput
+              v-model="form.letter"
+              accept="application/pdf"
+              :label="t('discipline.cases.letter')"
+              :error-messages="errors.letter"
+              prepend-icon=""
+              prepend-inner-icon="tabler-file-text"
+              data-test="dc-letter"
+            />
+            <VFileInput
+              v-model="form.send_proof"
+              accept="application/pdf,image/png,image/jpeg"
+              :label="t('discipline.cases.sendProof')"
+              :error-messages="errors.send_proof"
+              prepend-icon=""
+              prepend-inner-icon="tabler-receipt"
+              data-test="dc-send-proof"
+            />
+          </template>
+          <template v-if="action === 'receipt'">
+            <AppTextField
+              v-model="form.received_on"
+              type="date"
+              :max="today"
+              :label="t('discipline.cases.receivedOnLabel')"
+              :error-messages="errors.received_on"
+              data-test="dc-received-on"
+            />
+            <VFileInput
+              v-model="form.proof"
+              accept="application/pdf,image/png,image/jpeg"
+              :label="t('discipline.cases.receiptProof')"
+              :error-messages="errors.proof"
+              prepend-icon=""
+              prepend-inner-icon="tabler-receipt"
+              data-test="dc-receipt-proof"
+            />
+          </template>
+          <VAlert
+            v-if="action === 'pronounce'"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            :text="t(together ? 'discipline.cases.pronounceTogether' : 'discipline.cases.pronounceNotice')"
+          />
+        </template>
         <AppTextarea
           v-else
           v-model="form.reason"
@@ -268,6 +454,42 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
           >
             {{ t('common.save') }}
           </VBtn>
+        </div>
+      </div>
+
+      <div v-if="c.documents?.length">
+        <div class="text-subtitle-2 mb-1">
+          {{ t('discipline.cases.pieces') }}
+        </div>
+        <div
+          v-for="d in c.documents"
+          :key="d.id"
+          class="text-body-2"
+        >
+          <a
+            href="#"
+            :data-test="`dc-doc-${d.kind}`"
+            @click.prevent="openApiFile(`/workforce/discipline-cases/${c.id}/documents/${d.id}`).catch(() => {})"
+          >{{ t(`discipline.cases.pieceKind.${d.kind}`) }} — {{ d.name }}</a>
+        </div>
+      </div>
+      <div data-test="dc-antecedents">
+        <div class="text-subtitle-2 mb-1">
+          {{ t('discipline.cases.antecedents') }}
+        </div>
+        <div
+          v-if="!c.antecedents?.length"
+          class="text-body-2 text-medium-emphasis"
+        >
+          {{ t('discipline.cases.noAntecedent') }}
+        </div>
+        <div
+          v-for="a in c.antecedents"
+          :key="a.id"
+          class="text-body-2"
+        >
+          {{ a.label }} · {{ day(a.pronounced_on) }} —
+          <span class="text-medium-emphasis">{{ a.invocable === null ? t('discipline.cases.invocableUncertified') : (a.invocable ? t('discipline.cases.invocable') : t('discipline.cases.notInvocable')) }}</span>
         </div>
       </div>
 

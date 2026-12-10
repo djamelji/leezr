@@ -24,13 +24,20 @@ const busy = ref(false)
 const STATUS_TONE = { declared: 'warning', established: 'error', no_action: 'success', cancelled: 'secondary' }
 const day = d => formatDate(d, { timeZone: 'UTC' })
 
+// ADR-962.82 — my convocations and my NOTIFIED sanctions with their letter (shown here : never a legal notification)
+const convocations = ref([])
+const sanctions = ref([])
+
 async function load() {
   try {
     const r = await $api('/workforce/me/work-incidents')
+
     incidents.value = r.incidents || []
     facts.value = r.facts || []
+    convocations.value = r.convocations || []
+    sanctions.value = r.sanctions || []
   }
-  catch { incidents.value = []; facts.value = [] }
+  catch { incidents.value = []; facts.value = []; convocations.value = []; sanctions.value = [] }
   finally { loaded.value = true }
 }
 onMounted(load)
@@ -47,7 +54,9 @@ watch(() => form.value.text, v => {
 
 async function send() {
   errors.value = {}
-  if (!form.value.text.trim()) { errors.value = { text: [t('discipline.errors.required')] }; return }
+  if (!form.value.text.trim()) { errors.value = { text: [t('discipline.errors.required')] } 
+
+    return }
   busy.value = true
   try {
     if (mode.value === 'contest') {
@@ -55,8 +64,11 @@ async function send() {
     }
     else {
       const body = new FormData()
+
       body.append('text', form.value.text)
+
       const files = Array.isArray(form.value.files) ? form.value.files : (form.value.files ? [form.value.files] : [])
+
       files.forEach((f, n) => body.append(`documents[${n}][file]`, f))
       await $api(`/workforce/me/work-incidents/${current.value.id}/observations`, { method: 'POST', body })
     }
@@ -74,7 +86,7 @@ async function send() {
 
 <template>
   <VCard
-    v-if="loaded && (incidents.length || facts.length)"
+    v-if="loaded && (incidents.length || facts.length || convocations.length || sanctions.length)"
     class="lzr-card mb-4"
     data-test="me-work-incidents"
   >
@@ -82,6 +94,48 @@ async function send() {
       <VCardTitle>{{ t('discipline.mine.title') }}</VCardTitle>
       <VCardSubtitle>{{ t('discipline.mine.subtitle') }}</VCardSubtitle>
     </VCardItem>
+    <VCardText
+      v-if="convocations.length || sanctions.length"
+      class="d-flex flex-column gap-3"
+      data-test="me-discipline"
+    >
+      <div v-if="convocations.length">
+        <div class="text-subtitle-2 mb-1">
+          {{ t('discipline.mine.convocationTitle') }}
+        </div>
+        <div
+          v-for="cv in convocations"
+          :key="cv.id"
+          class="text-body-2"
+          :data-test="`me-convocation-${cv.id}`"
+        >
+          {{ t('discipline.mine.convocationLine', { sent: day(cv.sent_on), mode: cv.mode_label, interview: day(cv.interview_on) }) }}
+        </div>
+      </div>
+      <div v-if="sanctions.length">
+        <div class="text-subtitle-2 mb-1">
+          {{ t('discipline.mine.sanctionTitle') }}
+        </div>
+        <div
+          v-for="s in sanctions"
+          :key="s.id"
+          class="d-flex flex-wrap align-center gap-2 text-body-2"
+          :data-test="`me-sanction-${s.id}`"
+        >
+          {{ t('discipline.mine.sanctionLine', { label: s.label, date: day(s.notified_on), mode: s.mode_label }) }}
+          <VBtn
+            v-if="s.letter_id"
+            size="small"
+            variant="text"
+            prepend-icon="tabler-file-text"
+            :data-test="`me-sanction-letter-${s.id}`"
+            @click="openApiFile(`/workforce/me/discipline-sanctions/${s.id}/letter`).catch(() => {})"
+          >
+            {{ t('discipline.mine.letter') }}
+          </VBtn>
+        </div>
+      </div>
+    </VCardText>
     <VList lines="three">
       <VListItem
         v-for="i in incidents"

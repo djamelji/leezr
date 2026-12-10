@@ -33778,3 +33778,47 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
      - Toute sortie est motivée, journalisée, sans recréation automatique.
   5. **D5a ne prononce rien.** Le prononcé, la notification, les courriers, les antécédents et la file des contestations ou requalifications relèvent de D5b. Les permissions `decide` et `notify` arrivent avec D5b ; `workforce_discipline.settings` règle l'échelle.
 - **Conséquences** : aucun effet sur la paie, le temps ou le contrat. Cloisonnement par entreprise. L'UI réutilise les wrappers App*, AppDrawer, AppStatusChip et VDataTable, et suit la Modern Web Guidance (erreurs après tentative, retirées à la correction).
+
+## ADR-962.82 — D5b : prononcé, notification, antécédents (D5b1) ; file « à traiter » et courriers générés (D5b2) (2026-12-10)
+
+- **Contexte** : ChatGPT a rendu ses arbitrages D5b (Q1 à Q9). Ils restent dans le périmètre validé par le propriétaire : MVP complet, catalogue et délais L1332 « en proposition à relire ». Ils sont **adoptés** pour DEV. Le lot est découpé pour rester livrable et recetté :
+  - **D5b1** : délais, décision, prononcé, notification, antécédents, côté salarié ;
+  - **D5b2** : file « à traiter » (maintien ou annulation motivés d'une sanction, retrait d'un fait d'un dossier) et courriers générés depuis des modèles administrables dans les Paramètres du module.
+- **Décisions D5b1** :
+  1. **Règle Market `workforce.discipline_procedure_delays`**, proposée pour FR (en attente, rien publié) et contrôlée par un validateur :
+     - `interview_after_convocation` : `null` = **aucun minimum chiffré**, à distinguer d'une règle inconnue ;
+     - `pronounce_min_after_interview` : {2, `working_day`, base `ouvrables`} ;
+     - `pronounce_max_after_interview` : {1, `month`} à compter du **jour fixé** pour l'entretien ;
+     - `antecedent_invocable` : {3, `year`} (L1332-5).
+     
+     Jours ouvrables : du lundi au samedi, hors jours fériés du **calendrier Market** (`PublicHolidays`). Une année sans calendrier rend le contrôle indisponible. Le premier jour possible est le lendemain du 2ᵉ jour ouvrable qui suit l'entretien, une lecture prudente soumise à relecture. Mois et années restent calendaires.
+  2. **Contrôles avant prononcé**, en transaction, uniquement sur des règles validées :
+     - catalogue validé ; mesure prise en charge par le moteur, présente dans l'échelle et cohérente avec le parcours ;
+     - prescription des faits à la date juridiquement pertinente : convocation pour le parcours avec entretien, prononcé pour le parcours simplifié ;
+     - délais minimal et maximal après l'entretien, sur le parcours avec entretien seulement ;
+     - faits toujours réservés au dossier, sans contestation ouverte ni invalidation.
+     
+     Un contrôle indispensable absent ou non validé **bloque** le prononcé, et le motif est dit. Les versions réglementaires utilisées sont **figées** dans la sanction.
+  3. **Décision** (permission `workforce_discipline.decide`) : un projet de sanction (mesure et décision motivée) daté et versionné.
+     - Avec la double validation active, un **second valideur distinct**, habilité, approuve **cette version**. Toute modification invalide l'approbation.
+     - Ce n'est jamais un prononcé.
+  4. **Prononcé** (`decide`) : crée la **sanction** (`workforce_discipline_sanctions`) ; les faits passent à `sanctioned` dès ce moment, sans attendre la réception. Un second prononcé est refusé.
+     
+     **Notification** (permission `workforce_discipline.notify`) :
+     - mode admis par le catalogue pour cette mesure, date d'envoi ou de remise, courrier notifié (PDF déposé, scanné, figé et immuable), preuve d'envoi facultative ;
+     - date et preuve de remise ou de réception enregistrables ensuite ;
+     - ces pièces ne sont pas interchangeables.
+     
+     Sur le parcours simplifié, une seule action enregistre **le prononcé et la notification ensemble**. Une seconde notification est refusée.
+  5. **Antécédents** :
+     - les sanctions antérieures non annulées, distinctes des faits ;
+     - leur invocabilité est calculée à la date pertinente (convocation, sinon aujourd'hui) depuis la règle validée ; sans règle : « invocabilité non certifiée » ;
+     - un fait sanctionné ne revient jamais dans un compteur.
+  6. **Côté salarié** :
+     - il voit sa convocation (date, mode, date de l'entretien), la sanction notifiée et son courrier, et l'état de ses contestations ;
+     - il ne voit jamais les brouillons, validations, motifs internes, témoins ni pièces non communicables ;
+     - l'affichage n'est pas une notification légale.
+     
+     Notification in-app sans contenu.
+  7. **Une seule capacité de création de dossier** (`DisciplineCaseService::open`), qui servira à D6.
+- **Conséquences** : aucune intégration postale (LRAR) ni de signature ; rien sur la paie, le temps ou le contrat (une mise à pied n'est pas prise en charge).

@@ -26,11 +26,37 @@ class MyWorkIncidentController
         $facts = ! DisciplineAccess::disciplineActive($request) ? collect() : DisciplineFact::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)
             ->whereIn('state', [DisciplineFact::STATE_ELIGIBLE, DisciplineFact::STATE_RESERVED, DisciplineFact::STATE_SANCTIONED])->orderByDesc('occurred_on')->limit(100)->get();
 
+        // ADR-962.82 — his convocations (recorded) and his NOTIFIED sanctions with the letter ; never drafts, approvals,
+        // internal grounds. Showing them here is not a legal notification.
+        $active = DisciplineAccess::disciplineActive($request);
+        $convocations = ! $active ? collect() : \App\Modules\Workforce\Discipline\DisciplineCase::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)
+            ->whereNotNull('convocation_sent_on')->orderByDesc('convocation_sent_on')->limit(20)->get()
+            ->map(fn ($c) => ['id' => $c->id, 'sent_on' => $c->convocation_sent_on->toDateString(), 'mode_label' => __('discipline.notification_mode.'.$c->convocation_mode),
+                'interview_on' => $c->interview_on?->toDateString(), 'interview_held_on' => $c->interview_held_on?->toDateString()])->values();
+        $sanctions = ! $active ? collect() : \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)
+            ->where('status', \App\Modules\Workforce\Discipline\DisciplineSanction::STATUS_NOTIFIED)->orderByDesc('notified_on')->limit(20)->get()
+            ->map(fn ($s) => ['id' => $s->id, 'label' => $s->label, 'notified_on' => $s->notified_on->toDateString(), 'mode_label' => __('discipline.notification_mode.'.$s->notification_mode),
+                'letter_id' => \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $s->case_id)->where('kind', 'letter')->value('id')])->values();
+
         return response()->json([
+            'convocations' => $convocations,
+            'sanctions' => $sanctions,
             'incidents' => $incidents->map(fn ($i) => WorkIncidentController::present($i, false, true))->values(),
             'facts' => $facts->map(fn ($f) => ['id' => $f->id, 'nature_label' => WorkIncidentController::natureLabel($f->nature), 'occurred_on' => $f->occurred_on->toDateString(),
                 'state' => $f->state, 'state_label' => __('discipline.fact_state.'.$f->state), 'contest' => ['status' => $f->contest_status, 'resolution' => $f->contest_resolution]])->values(),
         ]);
+    }
+
+    /** ADR-962.82 — the letter of a sanction NOTIFIED to me, nothing else (no proof, no draft). */
+    public function sanctionLetter(Request $request, int $sanctionId)
+    {
+        abort_unless(DisciplineAccess::disciplineActive($request), 404);
+        $me = $this->me($request);
+        $s = \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)
+            ->where('status', \App\Modules\Workforce\Discipline\DisciplineSanction::STATUS_NOTIFIED)->findOrFail($sanctionId);
+        $d = \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $s->case_id)->where('kind', 'letter')->firstOrFail();
+
+        return DisciplineSanctionController::file($d);
     }
 
     public function observe(Request $request, int $id): JsonResponse

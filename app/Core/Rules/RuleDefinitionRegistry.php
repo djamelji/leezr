@@ -48,6 +48,8 @@ final class RuleDefinitionRegistry
             // days ; definitions only, no value coded : until a version is VALIDATED, the regulatory check says « unavailable »
             'discipline_prescription' => ['keys' => ['value', 'unit'], 'numeric' => ['value']],
             // ADR-962.81 (D5a) — the sanction catalogue (stable codes, nature, interview, notification modes) ; checked entry by entry
+            // ADR-962.82 (D5b1) — the procedure delays (null minimum = none ; working days on the Market calendar ; calendar units)
+            'discipline_procedure_delays' => ['keys' => ['interview_after_convocation', 'pronounce_min_after_interview', 'pronounce_max_after_interview', 'antecedent_invocable'], 'numeric' => [], 'validator' => 'App\\Modules\\Workforce\\Discipline\\DisciplineProcedureDelays'],
             'discipline_sanctions' => ['keys' => ['sanctions'], 'numeric' => [], 'validator' => 'App\\Modules\\Workforce\\Discipline\\DisciplineSanctionCatalogValidator'],
         ],
         'workforce_time' => [

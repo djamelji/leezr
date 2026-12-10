@@ -241,4 +241,12 @@ return [
         'title' => 'Absence recorded',
         'body' => 'An absence was recorded for you from :from to :to. Details in My work › My absences.',
     ],
+    'workforce_discipline_convocation' => [
+        'title' => "Convocation to a prior interview",
+        'body' => "A convocation was recorded for you. The details are in My space › Today.",
+    ],
+    'workforce_discipline_sanction_notified' => [
+        'title' => "Sanction notified",
+        'body' => "A disciplinary sanction was notified to you. The letter is in My space › Today.",
+    ],
 ];

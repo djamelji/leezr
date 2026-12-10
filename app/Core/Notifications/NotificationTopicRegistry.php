@@ -308,6 +308,17 @@ class NotificationTopicRegistry
                 'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 14,
                 'description' => 'An employee sent observations on a professional incident.',
             ],
+            // ADR-962.82 — discipline, content-free (never the grounds) ; displaying it is never a legal notification
+            'workforce.discipline_convocation' => [
+                'label' => 'Disciplinary convocation', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-gavel',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 15,
+                'description' => 'A convocation to a prior interview was recorded for you.',
+            ],
+            'workforce.discipline_sanction_notified' => [
+                'label' => 'Disciplinary sanction notified', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-gavel',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 16,
+                'description' => 'A disciplinary sanction notified to you can be read in your space.',
+            ],
             // ADR-910 R3 (GA-24/25) — an absence recorded by a manager / HR for the employee : neutral, never the nature
             'workforce.absence_recorded' => [
                 'label' => 'Absence recorded', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-calendar-x',

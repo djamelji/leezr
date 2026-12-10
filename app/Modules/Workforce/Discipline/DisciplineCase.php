@@ -20,6 +20,8 @@ class DisciplineCase extends Model
 
     public const STATUS_CLOSED = 'closed_without_sanction';
 
+    public const STATUS_PRONOUNCED = 'pronounced'; // ADR-962.82 : a sanction was pronounced (its notification is the sanction's)
+
     public const OPEN = [self::STATUS_DRAFT];
 
     public const PATHS = ['simplified', 'interview'];
@@ -27,9 +29,11 @@ class DisciplineCase extends Model
     public const CONVOCATION_MODES = ['hand_delivery_receipt', 'registered_mail'];
 
     protected $fillable = ['company_id', 'employee_id', 'status', 'path', 'planned_sanction', 'summary', 'convocation_sent_on', 'convocation_mode',
-        'interview_on', 'interview_held_on', 'interview_report', 'opened_by', 'closed_at', 'closed_by', 'close_reason', 'lock_version'];
+        'interview_on', 'interview_held_on', 'interview_report', 'decision_sanction', 'decision_text', 'decision_version', 'decided_by', 'decided_at',
+        'approved_by', 'approved_at', 'approved_version', 'opened_by', 'closed_at', 'closed_by', 'close_reason', 'lock_version'];
 
-    protected $casts = ['convocation_sent_on' => 'date', 'interview_on' => 'date', 'interview_held_on' => 'date', 'closed_at' => 'datetime'];
+    protected $casts = ['convocation_sent_on' => 'date', 'interview_on' => 'date', 'interview_held_on' => 'date', 'closed_at' => 'datetime',
+        'decided_at' => 'datetime', 'approved_at' => 'datetime'];
 
     public function engaged(): bool
     {

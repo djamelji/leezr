@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Modules\Workforce\Discipline\Http;
+
+use App\Core\Audit\AuditLogger;
+use App\Modules\Workforce\Discipline\DisciplineCase;
+use App\Modules\Workforce\Discipline\DisciplineDecisionService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/** ADR-962.82 (D5b1) — decision (four eyes), pronouncement, notification, receipt and the pieces of a case. */
+class DisciplineSanctionController
+{
+    use ResolvesDisciplineCase;
+
+    public function __construct(private DisciplineDecisionService $decisions) {}
+
+    public function decide(Request $request, int $id): JsonResponse
+    {
+        $c = $this->decided($request, $id);
+        $data = $request->validate(['sanction' => ['required', 'string', 'max:50'], 'decision_text' => ['required', 'string', 'max:5000'], 'expected_version' => ['nullable', 'integer']]);
+        $c = $this->domain(fn () => $this->decisions->draft($c, $request->attributes->get('company'), $data['sanction'], $data['decision_text'], $request->user()->id, $data['expected_version'] ?? null));
+
+        return $this->after($c, 'workforce.discipline_decision_drafted');
+    }
+
+    public function approve(Request $request, int $id): JsonResponse
+    {
+        $c = $this->decided($request, $id);
+        $data = $request->validate(['decision_version' => ['required', 'integer']]);
+        $c = $this->domain(fn () => $this->decisions->approve($c, $request->attributes->get('company'), $request->user()->id, (int) $data['decision_version']));
+
+        return $this->after($c, 'workforce.discipline_decision_approved');
+    }
+
+    public function pronounce(Request $request, int $id): JsonResponse
+    {
+        $c = $this->decided($request, $id);
+        $together = $c->path === 'simplified'; // the simplified path : pronounced and notified together
+        abort_if($together && ! DisciplineAccess::canNotify($request, (int) $c->employee_id), 403);
+        $data = $request->validate(['pronounced_on' => ['required', 'date', 'before_or_equal:today']] + ($together ? [
+            'mode' => ['required', Rule::in(DisciplineCase::CONVOCATION_MODES)], 'sent_on' => ['required', 'date'],
+            'letter' => ['required', 'file', 'max:10240', 'mimes:pdf'], 'send_proof' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'],
+        ] : []));
+        $notification = $together ? ['mode' => $data['mode'], 'sent_on' => $data['sent_on'], 'letter' => $request->file('letter'), 'send_proof' => $request->file('send_proof')] : null;
+        $this->domain(fn () => $this->decisions->pronounce($c, $request->attributes->get('company'), $data['pronounced_on'], $request->user()->id, $notification));
+
+        return $this->after($c->fresh(), 'workforce.discipline_sanction_pronounced');
+    }
+
+    public function notify(Request $request, int $id): JsonResponse
+    {
+        $c = $this->case($request, $id);
+        abort_unless(DisciplineAccess::canNotify($request, (int) $c->employee_id), 403);
+        $s = \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('case_id', $c->id)->firstOrFail();
+        $data = $request->validate(['mode' => ['required', Rule::in(DisciplineCase::CONVOCATION_MODES)], 'sent_on' => ['required', 'date'],
+            'letter' => ['required', 'file', 'max:10240', 'mimes:pdf'], 'send_proof' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']]);
+        $this->domain(fn () => $this->decisions->notify($s, $request->attributes->get('company'), $data['mode'], $data['sent_on'],
+            ['letter' => $request->file('letter'), 'send_proof' => $request->file('send_proof')], $request->user()->id));
+
+        return $this->after($c->fresh(), 'workforce.discipline_sanction_notified');
+    }
+
+    public function receipt(Request $request, int $id): JsonResponse
+    {
+        $c = $this->case($request, $id);
+        abort_unless(DisciplineAccess::canNotify($request, (int) $c->employee_id), 403);
+        $s = \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('case_id', $c->id)->firstOrFail();
+        $data = $request->validate(['received_on' => ['required', 'date', 'before_or_equal:today'], 'proof' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']]);
+        $this->domain(fn () => $this->decisions->receipt($s, $data['received_on'], $request->file('proof'), $request->user()->id));
+
+        return $this->after($c->fresh(), 'workforce.discipline_receipt_recorded');
+    }
+
+    public function document(Request $request, int $id, int $documentId)
+    {
+        $c = $this->case($request, $id);
+        $d = \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $c->id)->findOrFail($documentId);
+        app(AuditLogger::class)->logCompany((int) $c->company_id, 'workforce.discipline_document_viewed', 'discipline_case', (string) $c->id, ['metadata' => ['document_id' => $d->id]]);
+
+        return self::file($d);
+    }
+
+    public static function file(\App\Modules\Workforce\Discipline\DisciplineCaseDocument $d)
+    {
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($d->path), 404);
+
+        return response()->file(\Illuminate\Support\Facades\Storage::disk('local')->path($d->path), ['Content-Type' => $d->mime ?: 'application/octet-stream',
+            'Content-Disposition' => 'inline; filename="'.addslashes($d->name).'"', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    private function decided(Request $request, int $id): DisciplineCase
+    {
+        $c = $this->case($request, $id);
+        abort_unless(DisciplineAccess::canDecide($request, (int) $c->employee_id), 403);
+
+        return $c;
+    }
+
+}

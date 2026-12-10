@@ -3655,6 +3655,14 @@
       "workforce_discipline.settings": {
         "label": "Configurer la discipline",
         "hint": "Confirmer l'échelle des sanctions de l'entreprise à partir du catalogue validé ; options avancées."
+      },
+      "workforce_discipline.decide": {
+        "label": "Décider des sanctions disciplinaires",
+        "hint": "Préparer une décision motivée, viser celle d'une autre personne (double validation), prononcer une sanction — jamais sur soi."
+      },
+      "workforce_discipline.notify": {
+        "label": "Enregistrer les notifications disciplinaires",
+        "hint": "Enregistrer la notification d'une sanction prononcée (mode, date, courrier, preuves) et sa réception."
       }
     }
   },
@@ -19051,7 +19059,9 @@
     "workforce_work_incident_declared": "Incident professionnel déclaré",
     "workforce_work_incident_qualified": "Incident professionnel examiné",
     "workforce_work_incident_to_review": "Incident professionnel à examiner",
-    "workforce_work_incident_observation": "Observations reçues"
+    "workforce_work_incident_observation": "Observations reçues",
+    "workforce_discipline_convocation": "Convocation à un entretien préalable",
+    "workforce_discipline_sanction_notified": "Sanction notifiée"
   },
   "positionChange": {
     "lockedHint": "Un contrat est en cours : le poste change par avenant daté.",
@@ -19224,7 +19234,12 @@
       "contest": "Contester",
       "contestTitle": "Contester un fait",
       "contestText": "Pourquoi contestez-vous ce fait ?",
-      "contested": "Contestation envoyée : elle sera examinée."
+      "contested": "Contestation envoyée : elle sera examinée.",
+      "convocationTitle": "Convocation à un entretien préalable",
+      "convocationLine": "Envoyée le {sent} ({mode}) — entretien le {interview}",
+      "sanctionTitle": "Sanctions notifiées",
+      "sanctionLine": "{label} — notifiée le {date} ({mode})",
+      "letter": "Lire le courrier"
     },
     "witnessesTitle": "Témoins (confidentiel)",
     "notificationMode": {
@@ -19246,7 +19261,12 @@
         "convoke": "Enregistrer la convocation",
         "interview": "Enregistrer l'entretien",
         "abandon": "Abandonner le dossier",
-        "close": "Classer sans sanction"
+        "close": "Classer sans sanction",
+        "decide": "Préparer la décision",
+        "approve": "Viser la décision",
+        "pronounce": "Prononcer",
+        "notify": "Enregistrer la notification",
+        "receipt": "Enregistrer la réception"
       },
       "reason": {
         "abandon": "Motif de l'abandon",
@@ -19266,7 +19286,12 @@
         "convoke": "Convocation enregistrée.",
         "interview": "Entretien enregistré.",
         "abandon": "Dossier abandonné.",
-        "close": "Dossier classé sans sanction."
+        "close": "Dossier classé sans sanction.",
+        "decide": "Décision enregistrée.",
+        "approve": "Décision visée.",
+        "pronounce": "Sanction prononcée.",
+        "notify": "Notification enregistrée.",
+        "receipt": "Réception enregistrée."
       },
       "openTitle": "Ouvrir un dossier disciplinaire",
       "openSubtitle": "{n} fait(s) choisi(s)",
@@ -19311,7 +19336,40 @@
         "all": "Tous"
       },
       "empty": "Aucun dossier",
-      "emptyHint": "Un dossier s'ouvre depuis le registre des faits de la fiche d'un collaborateur."
+      "emptyHint": "Un dossier s'ouvre depuis le registre des faits de la fiche d'un collaborateur.",
+      "pronouncedOn": "Prononcée le {date}",
+      "notifiedOn": "Notifiée le {date} ({mode})",
+      "receivedOn": "Reçue le {date}",
+      "blockedTitle": "Le prononcé n'est pas possible aujourd'hui",
+      "readyTitle": "Les contrôles réglementaires sont satisfaits",
+      "window": "Prononcé possible du {from} au {to}.",
+      "decisionTitle": "Décision préparée : {label}",
+      "approved": "Visée par un second valideur.",
+      "awaitingApproval": "En attente du visa d'un second valideur.",
+      "decisionMeasure": "Mesure décidée",
+      "decisionText": "Décision motivée",
+      "changeVoids": "Modifier la décision annule le visa déjà donné.",
+      "approveText": "Vous visez la décision « {label} » telle qu'elle est rédigée. Toute modification ultérieure annulera votre visa.",
+      "pronouncedOnLabel": "Date du prononcé",
+      "notifyMode": "Mode de notification",
+      "notifySentOn": "Date d'envoi ou de remise",
+      "letter": "Courrier notifié (PDF)",
+      "sendProof": "Preuve d'envoi (facultatif)",
+      "receivedOnLabel": "Date de remise ou de réception",
+      "receiptProof": "Preuve de réception (facultatif)",
+      "pronounceNotice": "Le prononcé protège aussitôt les faits contre une seconde sanction. La notification s'enregistre ensuite.",
+      "pronounceTogether": "Avertissement ou blâme sans entretien : le prononcé et la notification sont enregistrés ensemble.",
+      "pieces": "Pièces",
+      "pieceKind": {
+        "letter": "Courrier notifié",
+        "send_proof": "Preuve d'envoi",
+        "receipt_proof": "Preuve de réception"
+      },
+      "antecedents": "Sanctions antérieures",
+      "noAntecedent": "Aucune sanction antérieure.",
+      "invocable": "invocable",
+      "notInvocable": "plus invocable",
+      "invocableUncertified": "invocabilité non certifiée (règle non validée)"
     },
     "settings": {
       "title": "Discipline — paramètres",

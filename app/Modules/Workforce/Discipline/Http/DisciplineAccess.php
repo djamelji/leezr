@@ -63,6 +63,17 @@ final class DisciplineAccess
         return self::disciplineActive($request) && ! self::isSelf($request, $employeeId) && WorkforceAccess::can($request, 'workforce_discipline.open');
     }
 
+    /** ADR-962.82 — prepare / approve / pronounce a decision ; record its notification (never about oneself). */
+    public static function canDecide(Request $request, int $employeeId): bool
+    {
+        return self::disciplineActive($request) && ! self::isSelf($request, $employeeId) && WorkforceAccess::can($request, 'workforce_discipline.decide');
+    }
+
+    public static function canNotify(Request $request, int $employeeId): bool
+    {
+        return self::disciplineActive($request) && ! self::isSelf($request, $employeeId) && WorkforceAccess::can($request, 'workforce_discipline.notify');
+    }
+
     public static function canSettings(Request $request): bool
     {
         return self::disciplineActive($request) && WorkforceAccess::can($request, 'workforce_discipline.settings');

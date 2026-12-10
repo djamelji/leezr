@@ -34,10 +34,12 @@ class WorkforceDisciplineModule implements ModuleDefinition
                 ['key' => 'workforce_discipline.facts_review', 'label' => 'Keep the facts registry', 'is_admin' => true, 'hint' => 'Dismiss a fact, correct the date of knowledge, decide on a contestation — always motivated.'],
                 ['key' => 'workforce_discipline.view', 'label' => 'View disciplinary files', 'is_admin' => true, 'hint' => 'Read the disciplinary facts registry of every employee (no action).'],
                 ['key' => 'workforce_discipline.open', 'label' => 'Conduct disciplinary cases', 'is_admin' => true, 'hint' => 'Open a case from established facts, record the convocation and the interview, abandon or close it — never about oneself.'],
+                ['key' => 'workforce_discipline.decide', 'label' => 'Decide disciplinary sanctions', 'is_admin' => true, 'hint' => 'Prepare a motivated decision, approve another person\'s decision (four eyes), pronounce a sanction — never about oneself.'],
+                ['key' => 'workforce_discipline.notify', 'label' => 'Record disciplinary notifications', 'is_admin' => true, 'hint' => 'Record the notification of a pronounced sanction (mode, date, letter, proofs) and its receipt.'],
                 ['key' => 'workforce_discipline.settings', 'label' => 'Configure discipline', 'is_admin' => true, 'hint' => 'Confirm the company sanction scale from the validated catalogue ; advanced options.'],
             ],
             bundles: [
-                ['key' => 'workforce_discipline.hr', 'label' => 'Discipline (HR)', 'hint' => 'Keep the disciplinary facts registry and conduct cases.', 'permissions' => ['workforce_discipline.facts_review', 'workforce_discipline.view', 'workforce_discipline.open'], 'is_admin' => true],
+                ['key' => 'workforce_discipline.hr', 'label' => 'Discipline (HR)', 'hint' => 'Keep the disciplinary facts registry and conduct cases.', 'permissions' => ['workforce_discipline.facts_review', 'workforce_discipline.view', 'workforce_discipline.open', 'workforce_discipline.decide', 'workforce_discipline.notify'], 'is_admin' => true],
                 ['key' => 'workforce_discipline.management', 'label' => 'Discipline settings', 'hint' => 'Configure the sanction scale and the advanced options.', 'permissions' => ['workforce_discipline.settings'], 'is_admin' => true],
             ],
             scope: 'company',

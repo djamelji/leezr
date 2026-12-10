@@ -3655,6 +3655,14 @@
       "workforce_discipline.settings": {
         "label": "Configure discipline",
         "hint": "Confirm the company sanction scale from the validated catalogue; advanced options."
+      },
+      "workforce_discipline.decide": {
+        "label": "Decide disciplinary sanctions",
+        "hint": "Prepare a motivated decision, approve another person's decision (four eyes), pronounce a sanction — never about oneself."
+      },
+      "workforce_discipline.notify": {
+        "label": "Record disciplinary notifications",
+        "hint": "Record the notification of a pronounced sanction (mode, date, letter, proofs) and its receipt."
       }
     }
   },
@@ -19002,7 +19010,9 @@
     "workforce_work_incident_declared": "Professional incident declared",
     "workforce_work_incident_qualified": "Professional incident examined",
     "workforce_work_incident_to_review": "Professional incident to examine",
-    "workforce_work_incident_observation": "Observations received"
+    "workforce_work_incident_observation": "Observations received",
+    "workforce_discipline_convocation": "Convocation to a prior interview",
+    "workforce_discipline_sanction_notified": "Sanction notified"
   },
   "positionChange": {
     "lockedHint": "A contract is in force: the position changes through a dated amendment.",
@@ -19175,7 +19185,12 @@
       "contest": "Contest",
       "contestTitle": "Contest a fact",
       "contestText": "Why do you contest this fact?",
-      "contested": "Contestation sent: it will be examined."
+      "contested": "Contestation sent: it will be examined.",
+      "convocationTitle": "Convocation to a prior interview",
+      "convocationLine": "Sent on {sent} ({mode}) — interview on {interview}",
+      "sanctionTitle": "Notified sanctions",
+      "sanctionLine": "{label} — notified on {date} ({mode})",
+      "letter": "Read the letter"
     },
     "witnessesTitle": "Witnesses (confidential)",
     "notificationMode": {
@@ -19197,7 +19212,12 @@
         "convoke": "Record the convocation",
         "interview": "Record the interview",
         "abandon": "Abandon the case",
-        "close": "Close without sanction"
+        "close": "Close without sanction",
+        "decide": "Prepare the decision",
+        "approve": "Approve the decision",
+        "pronounce": "Pronounce",
+        "notify": "Record the notification",
+        "receipt": "Record the receipt"
       },
       "reason": {
         "abandon": "Reason for abandoning",
@@ -19217,7 +19237,12 @@
         "convoke": "Convocation recorded.",
         "interview": "Interview recorded.",
         "abandon": "Case abandoned.",
-        "close": "Case closed without sanction."
+        "close": "Case closed without sanction.",
+        "decide": "Decision recorded.",
+        "approve": "Decision approved.",
+        "pronounce": "Sanction pronounced.",
+        "notify": "Notification recorded.",
+        "receipt": "Receipt recorded."
       },
       "openTitle": "Open a disciplinary case",
       "openSubtitle": "{n} fact(s) chosen",
@@ -19262,7 +19287,40 @@
         "all": "All"
       },
       "empty": "No case",
-      "emptyHint": "A case is opened from the facts registry of an employee's file."
+      "emptyHint": "A case is opened from the facts registry of an employee's file.",
+      "pronouncedOn": "Pronounced on {date}",
+      "notifiedOn": "Notified on {date} ({mode})",
+      "receivedOn": "Received on {date}",
+      "blockedTitle": "Pronouncing is not possible today",
+      "readyTitle": "The regulatory checks are satisfied",
+      "window": "Pronouncement possible from {from} to {to}.",
+      "decisionTitle": "Decision prepared: {label}",
+      "approved": "Approved by a second validator.",
+      "awaitingApproval": "Awaiting a second validator's approval.",
+      "decisionMeasure": "Measure decided",
+      "decisionText": "Motivated decision",
+      "changeVoids": "Changing the decision voids the approval already given.",
+      "approveText": "You approve the decision « {label} » as written. Any later change will void your approval.",
+      "pronouncedOnLabel": "Date of pronouncement",
+      "notifyMode": "Notification mode",
+      "notifySentOn": "Date sent or handed",
+      "letter": "Notified letter (PDF)",
+      "sendProof": "Proof of sending (optional)",
+      "receivedOnLabel": "Date handed or received",
+      "receiptProof": "Proof of receipt (optional)",
+      "pronounceNotice": "Pronouncing protects the facts from a second sanction at once. The notification is recorded next.",
+      "pronounceTogether": "Warning or blame without interview: the pronouncement and the notification are recorded together.",
+      "pieces": "Pieces",
+      "pieceKind": {
+        "letter": "Notified letter",
+        "send_proof": "Proof of sending",
+        "receipt_proof": "Proof of receipt"
+      },
+      "antecedents": "Earlier sanctions",
+      "noAntecedent": "No earlier sanction.",
+      "invocable": "invocable",
+      "notInvocable": "no longer invocable",
+      "invocableUncertified": "invocability not certified (rule not validated)"
     },
     "settings": {
       "title": "Discipline — settings",

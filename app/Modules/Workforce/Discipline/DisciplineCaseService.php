@@ -46,7 +46,7 @@ final class DisciplineCaseService
 
     public function convoke(DisciplineCase $case, string $sentOn, string $mode, string $interviewOn, int $actorId, ?int $expected = null): DisciplineCase
     {
-        return $this->mutate($case, $expected, function (DisciplineCase $c) use ($sentOn, $mode, $interviewOn, $actorId) {
+        $c = $this->mutate($case, $expected, function (DisciplineCase $c) use ($sentOn, $mode, $interviewOn, $actorId) {
             if ($c->path !== 'interview') {
                 throw new \DomainException(__('discipline.errors.not_interview_path'));
             }
@@ -56,6 +56,10 @@ final class DisciplineCaseService
             $c->forceFill(['convocation_sent_on' => $sentOn, 'convocation_mode' => $mode, 'interview_on' => $interviewOn])->save();
             DisciplineCaseEvent::record($c, 'convoked', $actorId, ['sent_on' => $sentOn, 'mode' => $mode, 'interview_on' => $interviewOn]);
         });
+        // ADR-962.82 — once recorded, the employee sees his convocation in his space (in-app, content-free : never a legal notification)
+        DB::afterCommit(fn () => app(DisciplineDecisionService::class)->tellEmployee(\App\Core\Models\Company::findOrFail($c->company_id), $c, 'workforce.discipline_convocation'));
+
+        return $c;
     }
 
     public function recordInterview(DisciplineCase $case, string $heldOn, string $report, int $actorId, ?int $expected = null): DisciplineCase

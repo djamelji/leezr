@@ -241,4 +241,12 @@ return [
         'title' => 'Absence enregistrée',
         'body' => 'Une absence a été enregistrée pour vous du :from au :to. Le détail est dans Mon activité › Mes absences.',
     ],
+    'workforce_discipline_convocation' => [
+        'title' => "Convocation à un entretien préalable",
+        'body' => "Une convocation a été enregistrée pour vous. Le détail est dans Mon espace › Aujourd'hui.",
+    ],
+    'workforce_discipline_sanction_notified' => [
+        'title' => "Sanction notifiée",
+        'body' => "Une sanction disciplinaire vous a été notifiée. Le courrier est dans Mon espace › Aujourd'hui.",
+    ],
 ];

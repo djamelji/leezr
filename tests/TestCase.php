@@ -24,6 +24,9 @@ abstract class TestCase extends BaseTestCase
         // (e.g. its default_modules) leaked into the next ones (order-dependent CreationParity failure, ADR-798).
         \App\Core\Jobdomains\JobdomainPresetResolver::clearCache();
         \App\Core\Modules\Setup\PendingModuleAccess::flush();
+        // ADR-962.81 (Q9) — the requirement authority is memoised per company id ; ids repeat after each rollback : a memo
+        // from a previous test answered « position » for a new company (order-dependent Adr820PresetEngine failure).
+        \App\Core\Requirements\RequirementAuthority::flush();
         parent::tearDown();
     }
 }
