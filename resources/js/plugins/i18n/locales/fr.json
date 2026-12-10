@@ -19499,6 +19499,7 @@
     "saved": "Brouillon enregistré.",
     "published": "Version publiée : elle servira aux prochains documents.",
     "restored": "Référence Leezr rétablie : vos versions sont conservées.",
-    "previewTitle": "Aperçu (données d'exemple)"
+    "previewTitle": "Aperçu (données d'exemple)",
+    "styleLoss": "Le modèle d'origine contient des mises en forme (alignements, styles) que cet éditeur ne conserve pas. Le texte et les variables sont conservés ; vérifiez l'aperçu avant de publier. Le modèle d'origine, lui, reste intact."
   }
 }

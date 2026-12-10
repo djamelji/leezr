@@ -34000,3 +34000,11 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
     - `Adr96285TemplateFamiliesTest` (2) : brouillon, variables fermées, jeton cassé, HTML assaini, publication immuable, version 2 qui archive la version 1, réconciliation Platform sans effet sur la version de l'entreprise, retour à la référence sans suppression, courrier déjà préparé inchangé, permissions, famille inconnue, cloisonnement entre entreprises ;
     - recette navigateur `ui962-85-template-families.spec.js` sur le clone, en desktop et mobile.
   - **Modern Web Guidance** : iframe `sandbox=""` sans droits pour l'aperçu, `role="alert"` sur l'erreur, boutons natifs ; aucun nouveau composant.
+- **Conditions de validation de D7 (2026-12-10), appliquées** :
+  - **Modèle en tableau :** la personnalisation est refusée (422) et l'édition d'un brouillon en tableau aussi (409). Le modèle original reste intact et reste disponible en aperçu (`lossyFeatures`).
+  - **Styles en ligne ou classes du modèle d'origine :** ils ne sont jamais perdus en silence. L'éditeur l'annonce avant toute modification (`layout_warnings`), et l'aperçu permet de vérifier le rendu.
+  - **Backlog :** extension tableau de l'éditeur, conservation des styles et alignements, convergence des contrats vers le cycle commun.
+- **Gel fonctionnel Workforce (2026-12-10)** :
+  - Le périmètre défini est terminé côté DEV ; la recette finale R01 à R13 est ouverte.
+  - Pendant la recette, seules les corrections sont admises : bugs, sécurité, intégrité, cohérence métier, blocages démontrés.
+  - Les améliorations ergonomiques non bloquantes vont à l'audit UI/UX global ultérieur.

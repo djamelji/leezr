@@ -70,6 +70,7 @@ class Adr96285TemplateFamiliesTest extends TestCase
         // a draft copy : the reference still resolves
         $draft = $this->api($this->hr)->postJson("{$base}/customize", ['code' => self::WARNING])->assertOk()->json('template');
         $this->assertSame(['company', 'draft', 1], [$draft['source'], $draft['status'], $draft['version']]);
+        $this->assertContains('inline_style', $draft['layout_warnings'], 'the formatting the editor drops is said, never lost silently');
         $this->assertSame($platform->id, DocumentTemplateResolver::resolve($this->co->id, self::WARNING)->id);
         $this->assertSame($draft['id'], $this->api($this->hr)->postJson("{$base}/customize", ['code' => self::WARNING])->json('template.id'), 'one draft at a time');
 
@@ -120,11 +121,22 @@ class Adr96285TemplateFamiliesTest extends TestCase
         // the exit family : its own permission (workforce.manage) and closed variables (the sums included)
         $this->api($this->hr)->getJson('/api/workforce/template-families/exit')->assertForbidden();
         $this->co->memberships()->where('user_id', $this->hr->id)->update(['company_role_id' => $this->role('rh_manage', ['workforce.view', 'workforce.manage', 'workforce_discipline.settings'], true)->id]);
-        $code = ExitDocumentTemplateSeeder::CODES['settlement_receipt'];
+        $code = ExitDocumentTemplateSeeder::CODES['work_certificate'];
+        $receiptCode = ExitDocumentTemplateSeeder::CODES['settlement_receipt'];
         $draft = $this->api($this->hr)->postJson('/api/workforce/template-families/exit/customize', ['code' => $code])->assertOk()->json('template');
         $this->api($this->hr)->putJson("/api/workforce/template-families/exit/{$draft['id']}", ['body_html' => '<p>{{ exit.sum.final_pay }} {{ exit.net_paid }}</p>'])->assertOk();
         $this->api($this->hr)->putJson("/api/workforce/template-families/exit/{$draft['id']}", ['body_html' => '<p>{{ discipline.motivation }}</p>'])->assertStatus(422);
         $this->api($this->hr)->postJson('/api/workforce/template-families/discipline/customize', ['code' => $code])->assertStatus(422);
+        // a table layout : never edited (preview only), the reference kept whole
+        $receipt = DocumentTemplate::platform()->byCode($receiptCode)->sole();
+        $this->assertFalse(collect($this->api($this->hr)->getJson('/api/workforce/template-families/exit')->json('templates'))->firstWhere('code', $receiptCode)['editable']);
+        $this->api($this->hr)->postJson('/api/workforce/template-families/exit/customize', ['code' => $receiptCode])->assertStatus(422);
+        $this->api($this->hr)->getJson("/api/workforce/template-families/exit/{$receipt->id}/preview")->assertOk();
+        $tableDraft = DocumentTemplate::create(['company_id' => $this->co->id, 'code' => $receiptCode, 'name' => 'x', 'subject_type' => 'employee', 'body_html' => $receipt->body_html,
+            'version' => 9, 'is_active' => false, 'variables_schema' => [], 'metadata' => ['status' => 'draft']]);
+        $this->api($this->hr)->putJson("/api/workforce/template-families/exit/{$tableDraft->id}", ['body_html' => '<p>{{ exit.net_paid }}</p>'])->assertStatus(409);
+        $this->assertSame($receipt->body_html, $tableDraft->fresh()->body_html);
+        $tableDraft->delete();
 
         // another company never reaches this draft
         [$co1, $hr1] = [$this->co, $this->hr];

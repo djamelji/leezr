@@ -7,6 +7,7 @@ return [
         'signed_contract' => 'Contract signed in Leezr',
     ],
     'template_lifecycle' => [
+        'unsupported_layout' => "This template is laid out in a table: it cannot be edited here without damaging its layout. It stays available in preview, unchanged.",
         'immutable' => "A published version is immutable: create a new version to change it.",
         'not_draft' => "Only a draft can be published.",
         'unknown_variables' => "Variables not allowed for this document: :list.",

@@ -32,6 +32,8 @@ class TemplateFamilyController extends Controller
         return response()->json(['template' => ['id' => $t->id, 'code' => $t->code, 'name' => $t->name, 'version' => (int) $t->version,
             'source' => $t->company_id ? 'company' : 'reference', 'status' => CompanyTemplateLifecycle::status($t),
             'legal_status' => ($t->metadata ?? [])['legal_status'] ?? null,
+            // what the editor will not keep, from the template this draft was copied from : said before editing
+            'layout_warnings' => CompanyTemplateLifecycle::lossyFeatures(DocumentTemplate::query()->whereKey(($t->metadata ?? [])['from_template_id'] ?? $t->id)->value('body_html')),
             'body_html' => $t->body_html, 'header_html' => $t->header_html, 'footer_html' => $t->footer_html]]);
     }
 

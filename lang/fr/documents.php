@@ -7,6 +7,7 @@ return [
         'signed_contract' => 'Contrat signé dans Leezr',
     ],
     'template_lifecycle' => [
+        'unsupported_layout' => "Ce modèle est mis en page en tableau : il ne peut pas être modifié ici sans dégrader sa mise en page. Il reste disponible en aperçu, inchangé.",
         'immutable' => "Une version publiée est immuable : créez une nouvelle version pour la modifier.",
         'not_draft' => "Seul un brouillon peut être publié.",
         'unknown_variables' => "Variables non autorisées pour ce document : :list.",

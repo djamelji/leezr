@@ -28,6 +28,7 @@ test('the company customises its letters from the module settings', async ({ pag
   await row.locator(`[data-test="tf-customize-${WARNING}"]`).click()
   const editor = card.locator('[data-test="tf-editor"]')
   await expect(editor).toBeVisible({ timeout: 15000 })
+  await expect(editor.locator('[data-test="tf-style-loss"]')).toBeVisible() // the formatting the editor drops : said, never lost silently
   await editor.locator('.ProseMirror p').filter({ hasText: /Madame, Monsieur/ }).first().click()
   await page.keyboard.press('End')
   await page.keyboard.type(' Courrier maison de la recette.')

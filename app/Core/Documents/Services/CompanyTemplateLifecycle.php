@@ -22,6 +22,22 @@ class CompanyTemplateLifecycle
 
     public const ARCHIVED = 'archived';
 
+    /**
+     * What the rich-text editor cannot keep : a table layout (editing is refused, preview only) ; inline styles or classes
+     * (alignments…) — said explicitly before editing, never lost silently.
+     *
+     * @return list<string>
+     */
+    public static function lossyFeatures(?string $html): array
+    {
+        $html = (string) $html;
+
+        return array_values(array_filter([
+            preg_match('/<table/i', $html) ? 'table' : null,
+            preg_match('/\s(style|class)\s*=/i', $html) ? 'inline_style' : null,
+        ]));
+    }
+
     public static function status(DocumentTemplate $t): string
     {
         return ($t->metadata ?? [])['status'] ?? ($t->is_active ? self::PUBLISHED : self::DRAFT);
@@ -38,7 +54,7 @@ class CompanyTemplateLifecycle
                 'reference' => $ref ? ['id' => $ref->id, 'version' => (int) $ref->version, 'legal_status' => ($ref->metadata ?? [])['legal_status'] ?? 'example_unvalidated'] : null,
                 'in_use' => $own->firstWhere('is_active', true) ? 'company' : ($ref ? 'reference' : null),
                 // a layout in a table is not edited in a rich-text editor (it would be lost) : previewed only
-                'editable' => ! preg_match('/<table/i', (string) ($own->first()?->body_html ?? $ref?->body_html)),
+                'editable' => ! in_array('table', self::lossyFeatures($own->first()?->body_html ?? $ref?->body_html), true),
                 'versions' => $own->map(fn (DocumentTemplate $t) => ['id' => $t->id, 'version' => (int) $t->version, 'status' => self::status($t),
                     'updated_at' => $t->updated_at?->toIso8601String()])->values()->all()];
         }, $codes);
@@ -51,6 +67,9 @@ class CompanyTemplateLifecycle
             $src = $fromId
                 ? DocumentTemplate::query()->where('code', $code)->where(fn ($q) => $q->whereNull('company_id')->orWhere('company_id', $company->id))->findOrFail($fromId)
                 : DocumentTemplate::platform()->byCode($code)->active()->orderByDesc('version')->firstOrFail();
+            if (in_array('table', self::lossyFeatures($src->header_html.$src->body_html.$src->footer_html), true)) { // the original is kept whole
+                throw ValidationException::withMessages(['code' => __('documents.template_lifecycle.unsupported_layout')]);
+            }
             // one draft at a time per code : a second request reuses it
             if ($draft = DocumentTemplate::forCompany($company->id)->byCode($code)->lockForUpdate()->get()->first(fn ($t) => self::status($t) === self::DRAFT)) {
                 return $draft;
@@ -73,6 +92,9 @@ class CompanyTemplateLifecycle
             $t = DocumentTemplate::forCompany($company->id)->lockForUpdate()->findOrFail($id);
             if (self::status($t) !== self::DRAFT) {
                 throw new \DomainException(__('documents.template_lifecycle.immutable'));
+            }
+            if (in_array('table', self::lossyFeatures($t->header_html.$t->body_html.$t->footer_html), true)) {
+                throw new \DomainException(__('documents.template_lifecycle.unsupported_layout'));
             }
             $clean = [];
             foreach (['body_html', 'header_html', 'footer_html'] as $f) {

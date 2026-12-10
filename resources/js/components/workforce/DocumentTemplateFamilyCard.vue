@@ -185,6 +185,14 @@ const insertVar = key => editorRef.value?.insertAtCursor(`{{ ${key} }}`)
             :text="t('documentFamilies.legal')"
           />
           <VAlert
+            v-if="editing.layout_warnings?.includes('inline_style')"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            :text="t('documentFamilies.styleLoss')"
+            data-test="tf-style-loss"
+          />
+          <VAlert
             v-if="tableLayout(body)"
             type="info"
             variant="tonal"

@@ -19450,6 +19450,7 @@
     "saved": "Draft saved.",
     "published": "Version published: it will be used for the next documents.",
     "restored": "Leezr reference restored: your versions are kept.",
-    "previewTitle": "Preview (sample data)"
+    "previewTitle": "Preview (sample data)",
+    "styleLoss": "The original template has formatting (alignments, styles) this editor does not keep. Text and variables are kept; check the preview before publishing. The original template stays intact."
   }
 }
