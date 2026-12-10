@@ -160,6 +160,10 @@ export const useCompanyBillingStore = defineStore('companyBilling', {
       this._savedCards = this._savedCards.map(c => ({ ...c, is_default: c.id === id }))
     },
 
+    async settleOutstanding(expectedCents) {
+      return await $api('/billing/settle-outstanding', { method: 'POST', body: { expected_outstanding_cents: expectedCents } })
+    },
+
     async fetchOutstanding() {
       return await $api('/billing/outstanding')
     },

@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * ADR-962.51 (F2e) — immediate settlement the customer consented to after saving a new payment method.
  * Unique per company (a double click or a redelivered request queues nothing more), bounded to the invoices that were
- * announced. Each invoice goes through the EXISTING engine : overdue → DunningEngine::retrySingleInvoice (per-invoice
- * claim lock + claimed retry_count, so a concurrent scheduled retry and this one never both charge) ; open →
+ * announced. Each invoice goes through the EXISTING engine : overdue → DunningEngine::customerAttempt (per-invoice
+ * claim lock, never consumes the recovery quota — ADR-962.52, so a concurrent scheduled retry and this one never both charge) ; open →
  * InvoiceAutoChargeService::attempt (open-only guard). Paid or changed invoices are left alone. If it fails, recovery
  * simply goes on.
  */
@@ -48,7 +48,7 @@ class SettleOutstandingJob implements ShouldBeUnique, ShouldQueue
                 continue;
             }
             $results[$id] = match ($invoice->status) {
-                'overdue' => DunningEngine::retrySingleInvoice($invoice),
+                'overdue' => DunningEngine::customerAttempt($invoice), // ADR-962.52 — not a recovery attempt
                 'open' => InvoiceAutoChargeService::attempt($invoice),
                 default => 'skipped',
             };

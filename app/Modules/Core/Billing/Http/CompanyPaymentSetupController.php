@@ -197,6 +197,15 @@ class CompanyPaymentSetupController
      * A changed outstanding (new invoice, payment meanwhile) is refused : nothing is charged that was not announced.
      * Queued once per company (unique job) ; each invoice goes through the existing engine under its claim lock.
      */
+    /** ADR-962.52 — the customer re-confirms a settlement after the amount changed (with the default method). */
+    public function settleOutstanding(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $request->validate(['expected_outstanding_cents' => ['required', 'integer', 'min:1']]);
+        $request->merge(['settle_outstanding' => true]);
+
+        return response()->json(['settlement' => $this->settleOutstandingIfAsked($request, $request->attributes->get('company'))]);
+    }
+
     private function settleOutstandingIfAsked(Request $request, $company): ?array
     {
         if (! $request->boolean('settle_outstanding')) {

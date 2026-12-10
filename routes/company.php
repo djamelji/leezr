@@ -146,6 +146,8 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
         ->middleware('company.access:manage-structure');
     Route::post('/billing/confirm-setup-intent', [CompanyPaymentSetupController::class, 'confirmSetupIntent'])
         ->middleware('company.access:manage-structure');
+    Route::post('/billing/settle-outstanding', [CompanyPaymentSetupController::class, 'settleOutstanding'])
+        ->middleware(['company.access:manage-structure', 'throttle:6,1']); // ADR-962.52 — re-confirmation after a changed amount
     Route::get('/billing/saved-cards', [CompanyPaymentMethodController::class, 'savedCards']);
     Route::get('/billing/outstanding', [CompanyPaymentMethodController::class, 'outstanding']); // ADR-962.51 (F2e) — shown before consent
     Route::post('/billing/invoices/{id}/retry', [CompanyPaymentMethodController::class, 'retryInvoice'])

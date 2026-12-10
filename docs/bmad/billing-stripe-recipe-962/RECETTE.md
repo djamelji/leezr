@@ -92,3 +92,8 @@ s'affiche « Renewed (wallet) » dans la sortie de commande.
 - E1 #108 / E2 #109 : carte `pm_card_chargeCustomerFail` (Visa 0341, `seti_1Ukul1…`, `seti_1Ukul4…`), renouvellement au 26/12 → `pi_3Ukul6…` et `pi_3Ukul7…` refusés (refus générique → **non** marqué inutilisable), overdue, reprise 27/12, past_due.
 - E1 : le client enregistre Visa 4242 (`seti_1UkulO…`) ; avant consentement il voit **34,80 € — INV-2026-000054** ; consentement → job unique → **nouveau** `pi_3UkulQDI550p59Yn1IKxL5J7` succeeded → facture payée, abonnement **active** ; la reprise planifiée du 27/12 sur cette facture → « not_due » (aucun double débit).
 - E2 : reprise bornée du 27/12 → **nouvelle** tentative réelle `pi_3UkulZ…` refusée → prochaine le 30/12 (politique normale).
+
+## F2e — recette navigateur du formulaire Company (ADR-962.52) ✅ `tests/e2e/ui962-f2e-consent.spec.js`, clone 2, E2 #109
+- Le formulaire carte n'apparaissait pas : il dépendait du fournisseur de l'abonnement (`internal`) et non du module de paiement. Corrigé (`can_register_payment_method`).
+- 1/2 : le formulaire affiche **34,80 € — INV-2026-000054**, case « Régler maintenant » **décochée** ; Visa 4242 enregistrée sans consentement → **aucun** paiement, montant dû inchangé (`f2e-1-consent-shown.png`).
+- 2/2 : case cochée, puis une facture de 5 € HT est émise entre l'affichage et la confirmation → `amount_changed`, **rien prélevé** ; la page affiche « 46,80 € (3 facture(s)) » avec les numéros (`f2e-2-amount-changed.png`) ; nouvelle confirmation → `pi_3UkvjE…`, `pi_3UkvjF…`, `pi_3UkvjG…` succeeded → les 3 factures payées, abonnement **active** (`f2e-3-settled.png`). La facture en recouvrement garde retry_count = 1 (paiement client hors quota).

@@ -29,6 +29,32 @@ const isSaving = ref(false)
 const outstanding = ref(null)
 const settleNow = ref(false)
 
+// ADR-962.52 — the amount changed between display and confirmation : nothing charged, refreshed, asked again
+const reconfirm = ref(null)
+const isSettling = ref(false)
+const fmtOwed = o => formatMoney(o.total_cents, { currency: o.currency })
+
+const settleReconfirmed = async () => {
+  isSettling.value = true
+  try {
+    const { settlement } = await store.settleOutstanding(reconfirm.value.total_cents)
+    if (settlement?.status === 'queued') {
+      toast(t('companyBilling.settlement.queued', { amount: fmtOwed(settlement.outstanding) }), 'success')
+      reconfirm.value = null
+    }
+    else {
+      reconfirm.value = settlement?.outstanding?.total_cents > 0 ? settlement.outstanding : null
+      toast(t('companyBilling.settlement.amountChanged'), 'warning')
+    }
+  }
+  catch (e) {
+    toast(e?.data?.message || t('common.error'), 'error')
+  }
+  finally {
+    isSettling.value = false
+  }
+}
+
 const loadOutstanding = async () => {
   settleNow.value = false
   try { outstanding.value = await store.fetchOutstanding() }
@@ -84,7 +110,8 @@ const showSepaOption = computed(() => allowedPaymentMethods.value.includes('sepa
 // ADR-623 / audit post-prod: only a provider that can actually collect online (Stripe) supports
 // registering a card. With provider null/internal (can_pay_online=false), we must NOT offer a card
 // form the owner cannot complete — show a professional "unavailable" state instead (no trap button).
-const canRegisterCard = computed(() => store.overview?.can_pay_online === true)
+// ADR-962.52 — depends on the payment module being ready, not on the subscription's provider
+const canRegisterCard = computed(() => store.overview?.can_register_payment_method === true || store.overview?.can_pay_online === true)
 
 // Delete confirmation
 const deletingCard = ref(null)
@@ -261,8 +288,10 @@ const saveCard = async () => {
       toast(t('companyBilling.cardAlreadyExists'), 'info')
     else if (result.settlement?.status === 'queued')
       toast(t('companyBilling.settlement.queued', { amount: formatMoney(result.settlement.outstanding.total_cents, { currency: result.settlement.outstanding.currency }) }), 'success')
-    else if (result.settlement?.status === 'amount_changed')
+    else if (result.settlement?.status === 'amount_changed') {
+      reconfirm.value = result.settlement.outstanding?.total_cents > 0 ? result.settlement.outstanding : null
       toast(t('companyBilling.settlement.amountChanged'), 'warning')
+    }
     else
       toast(t(result.replaced ? 'companyBilling.settlement.cardReplaced' : 'companyBilling.cardSaved'), 'success')
   }
@@ -441,6 +470,39 @@ const executeDelete = async () => {
             {{ t('common.retry') }}
           </VBtn>
         </template>
+      </VAlert>
+
+      <!-- ADR-962.52 — amount changed between display and confirmation : asked again -->
+      <VAlert
+        v-if="reconfirm"
+        type="warning"
+        variant="tonal"
+        class="mb-3"
+        data-test="billing-outstanding-reconfirm"
+      >
+        <div class="text-body-2 mb-2">
+          {{ t('companyBilling.settlement.changed', { amount: fmtOwed(reconfirm), count: reconfirm.invoices.length }) }}
+          <span class="text-medium-emphasis">({{ reconfirm.invoices.map(i => i.number || `#${i.id}`).join(', ') }})</span>
+        </div>
+        <div class="d-flex gap-2">
+          <VBtn
+            v-can="'billing.manage'"
+            color="warning"
+            size="small"
+            :loading="isSettling"
+            data-test="billing-outstanding-reconfirm-btn"
+            @click="settleReconfirmed"
+          >
+            {{ t('companyBilling.settlement.consent', { amount: fmtOwed(reconfirm) }) }}
+          </VBtn>
+          <VBtn
+            variant="tonal"
+            size="small"
+            @click="reconfirm = null"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+        </div>
       </VAlert>
 
       <!-- Online payment UNAVAILABLE (provider null/internal) — professional state, no trap button -->

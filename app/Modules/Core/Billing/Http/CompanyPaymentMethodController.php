@@ -135,9 +135,13 @@ class CompanyPaymentMethodController
 
         // For overdue invoices: use DunningEngine (provider-first + wallet fallback)
         if ($invoice->status === 'overdue') {
-            $result = DunningEngine::retrySingleInvoice($invoice);
+            // ADR-962.52 — a customer payment never consumes the automatic recovery quota
+            $result = DunningEngine::customerAttempt($invoice);
 
             $messages = [
+                'failed' => 'Payment refused. Automatic recovery continues as scheduled.',
+                'rate_limited' => 'Too many attempts on this invoice today. Please try again tomorrow or contact support.',
+                'claimed_elsewhere' => 'A payment of this invoice is already in progress.',
                 'paid' => 'Payment successful.',
                 'provider_attempted' => 'Payment submitted. Processing may take a moment.',
                 'retried' => 'Payment scheduled for retry.',

@@ -2465,7 +2465,8 @@
       "consent": "Settle {amount} now with this card",
       "queued": "Card saved. Settlement of {amount} is in progress.",
       "amountChanged": "Card saved. The amount due changed since it was shown: nothing was charged, check your invoices.",
-      "cardReplaced": "Card updated."
+      "cardReplaced": "Card updated.",
+      "changed": "The amount due changed since it was shown: it is now {amount} ({count} invoice(s)). Nothing was charged — confirm again if you want to settle this amount."
     }
   },
   "subscriptionStatus": {

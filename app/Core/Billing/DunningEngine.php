@@ -142,6 +142,61 @@ class DunningEngine
     }
 
     /**
+     * ADR-962.52 — a payment the CUSTOMER starts (pay button, settlement after a new card). Recorded and audited, it
+     * never consumes the automatic recovery quota : a refusal leaves retry_count and next_retry_at untouched (the
+     * schedule and the suspension date neither move forward nor back) ; a success settles through the webhook as any
+     * payment. Same per-invoice claim as the scheduled retry, so the two never charge concurrently ; its own attempt
+     * identity (customer:{k}) so it never reuses the idempotency key of a scheduled attempt. Limited per invoice
+     * (CUSTOMER_ATTEMPTS_PER_DAY) against abusive repeats.
+     *
+     * @return string 'provider_attempted' | 'paid' | 'failed' | 'skipped' | 'rate_limited' | 'claimed_elsewhere'
+     */
+    public const CUSTOMER_ATTEMPTS_PER_DAY = 3;
+
+    public static function customerAttempt(Invoice $invoice): string
+    {
+        $key = "billing:customer-attempt:{$invoice->id}";
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key, self::CUSTOMER_ATTEMPTS_PER_DAY)) {
+            return 'rate_limited';
+        }
+
+        return static::withInvoiceClaim($invoice->id, 'customer', function () use ($invoice, $key) {
+            $current = Invoice::withoutGlobalScopes()->with(['company', 'subscription'])->find($invoice->id);
+            if (! $current || ! in_array($current->status, ['open', 'overdue'], true) || $current->amount_due <= 0) {
+                return 'skipped';
+            }
+            \Illuminate\Support\Facades\RateLimiter::hit($key, 86400);
+
+            $meta = $current->metadata ?? [];
+            $k = (int) ($meta['customer_attempts'] ?? 0) + 1;
+            $meta['customer_attempts'] = $k;
+            $current->forceFill(['metadata' => $meta])->saveQuietly();
+
+            $result = DunningRetryStrategy::attemptProviderPayment($current, "customer:{$k}");
+            if ($result !== 'provider_attempted') {
+                $result = DB::transaction(function () use ($current) {
+                    $locked = Invoice::withoutGlobalScopes()->where('id', $current->id)->lockForUpdate()->first();
+                    if (! in_array($locked->status, ['open', 'overdue'], true) || ! DunningRetryStrategy::attemptWalletPayment($locked)) {
+                        return 'failed';
+                    }
+                    $locked->update(['status' => 'paid', 'paid_at' => now(), 'amount_due' => 0, 'next_retry_at' => null]);
+                    DunningTransitioner::checkReactivation($locked->company, $locked->subscription_id);
+
+                    return 'paid';
+                });
+            }
+
+            app(\App\Core\Audit\AuditLogger::class)->logPlatform('billing.customer_payment_attempt', 'invoice', (string) $current->id, [
+                'severity' => $result === 'failed' ? 'warning' : 'info',
+                'actorType' => 'system',
+                'metadata' => ['company_id' => $current->company_id, 'attempt' => $k, 'result' => $result, 'retry_count' => $current->retry_count],
+            ]);
+
+            return $result;
+        });
+    }
+
+    /**
      * ADR-830 — the ONLY automatic path to a dunning attempt (scheduled scan and deferred job).
      *
      * An attempt belongs to ONE scheduled due date. It is claimed under an atomic per-invoice lock

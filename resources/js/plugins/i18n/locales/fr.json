@@ -2465,7 +2465,8 @@
       "consent": "Régler maintenant {amount} avec cette carte",
       "queued": "Carte enregistrée. Le règlement de {amount} est en cours.",
       "amountChanged": "Carte enregistrée. Le montant dû a changé depuis l'affichage : aucun prélèvement n'a été fait, vérifiez vos factures.",
-      "cardReplaced": "Carte mise à jour."
+      "cardReplaced": "Carte mise à jour.",
+      "changed": "Le montant dû a changé depuis l'affichage : il est maintenant de {amount} ({count} facture(s)). Rien n'a été prélevé — confirmez de nouveau si vous souhaitez régler ce montant."
     }
   },
   "subscriptionStatus": {

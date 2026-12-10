@@ -171,8 +171,44 @@ class Adr96251DefinitiveDeclineTest extends TestCase
         $this->assertSame('pm_new', end($this->calls)['pm']);
         $this->assertSame($owed, end($this->calls)['amount']);
         $this->assertCount(2, $this->calls, 'exactly one new attempt');
-        // the provider accepted : the payment webhook finalizes ; here the synchronous dunning path recorded the attempt
+        // ADR-962.52 — a customer payment does not consume the automatic recovery quota
+        $this->assertSame(0, $this->invoice->fresh()->retry_count);
+    }
+
+    public function test_a_refused_customer_payment_keeps_the_recovery_schedule_untouched(): void
+    {
+        $this->cards['pm_old'] = fn () => $this->decline('pi_c_'.count($this->calls), 'card_declined', 'insufficient_funds');
+        InvoiceAutoChargeService::attempt($this->invoice, $this->subscription);
+        $before = $this->invoice->fresh();
+
+        $this->assertSame('failed', DunningEngine::customerAttempt($before));
+
+        $after = $this->invoice->fresh();
+        $this->assertSame($before->retry_count, $after->retry_count, 'quota not consumed');
+        $this->assertEquals($before->next_retry_at, $after->next_retry_at, 'suspension date neither advanced nor postponed');
+        $this->assertDatabaseHas('platform_audit_logs', ['action' => 'billing.customer_payment_attempt']);
+        $this->assertStringContainsString(':customer:1:', end($this->calls)['key'], 'own idempotency identity');
+
+        // the scheduled retry then really charges (its key differs from the customer one)
+        $this->travelTo($after->next_retry_at->copy()->addMinute());
+        DunningEngine::retryIfDue($after, 'test');
+        $this->assertCount(3, $this->calls);
+        $this->assertStringContainsString(':dunning:0:', end($this->calls)['key']);
         $this->assertSame(1, $this->invoice->fresh()->retry_count);
+    }
+
+    public function test_customer_payments_are_limited_per_invoice(): void
+    {
+        $this->cards['pm_old'] = fn () => $this->decline('pi_r_'.count($this->calls), 'card_declined', 'insufficient_funds');
+        InvoiceAutoChargeService::attempt($this->invoice, $this->subscription);
+        foreach (range(1, DunningEngine::CUSTOMER_ATTEMPTS_PER_DAY) as $_) {
+            $this->assertSame('failed', DunningEngine::customerAttempt($this->invoice->fresh()));
+        }
+        $n = count($this->calls);
+        $this->assertSame(1 + DunningEngine::CUSTOMER_ATTEMPTS_PER_DAY, $n, 'each customer payment was a real bank call');
+        $this->assertSame(0, $this->invoice->fresh()->retry_count);
+        $this->assertSame('rate_limited', DunningEngine::customerAttempt($this->invoice->fresh()));
+        $this->assertCount($n, $this->calls, 'no bank call once limited');
     }
 
     public function test_without_consent_or_with_a_changed_amount_nothing_is_charged(): void
@@ -188,6 +224,30 @@ class Adr96251DefinitiveDeclineTest extends TestCase
         $r = $this->saveCard(['settle_outstanding' => true, 'expected_outstanding_cents' => 1]);
         $this->assertSame('amount_changed', $r['settlement']['status'] ?? $r['message']);
         $this->assertCount(1, $this->calls, 'an amount other than the announced one is never charged');
+    }
+
+    public function test_a_changed_amount_is_refreshed_and_settled_only_after_a_new_confirmation(): void
+    {
+        $this->cards['pm_old'] = fn () => $this->decline('pi_x_'.count($this->calls), 'card_declined', 'insufficient_funds');
+        InvoiceAutoChargeService::attempt($this->invoice, $this->subscription);
+        $r = $this->saveCard(['settle_outstanding' => true, 'expected_outstanding_cents' => 1]);
+        $this->assertSame('amount_changed', $r['settlement']['status']);
+        $fresh = $r['settlement']['outstanding']['total_cents'];
+        $this->assertSame($this->invoice->fresh()->amount_due, $fresh, 'the refreshed amount is returned');
+        $n = count($this->calls);
+
+        $settle = function (int $expected) {
+            $req = Request::create('/', 'POST', ['expected_outstanding_cents' => $expected]);
+            $req->attributes->set('company', $this->company);
+            $this->app->instance('request', $req);
+
+            return app(CompanyPaymentSetupController::class)->settleOutstanding($req)->getData(true)['settlement'];
+        };
+        $this->assertSame('amount_changed', $settle($fresh + 100)['status']);
+        $this->assertCount($n, $this->calls);
+        $this->assertSame('queued', $settle($fresh)['status']);
+        $this->assertSame('pm_new', end($this->calls)['pm']);
+        $this->assertSame($fresh, end($this->calls)['amount']);
     }
 
     public function test_settlement_never_runs_concurrently_with_a_scheduled_retry(): void

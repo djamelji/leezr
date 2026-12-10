@@ -24,7 +24,8 @@ class DunningRetryStrategy
      * Returns 'provider_attempted' if any method accepted the charge.
      * Returns null if all methods fail → caller falls back to wallet.
      */
-    public static function attemptProviderPayment(Invoice $invoice): ?string
+    /** @param ?string $attempt ADR-962.52 — attempt identity ; null = the scheduled one (dunning:{retry_count}) */
+    public static function attemptProviderPayment(Invoice $invoice, ?string $attempt = null): ?string
     {
         if ($invoice->amount_due <= 0) {
             return null;
@@ -55,7 +56,7 @@ class DunningRetryStrategy
 
             try {
                 // ADR-962.48 (F2c) — attempt identity = the retry claimed under lock (DunningEngine::retryIfDue)
-                $result = $adapter->collectInvoice($invoice, $invoice->company, ['attempt' => static::attemptId($invoice)]);
+                $result = $adapter->collectInvoice($invoice, $invoice->company, ['attempt' => $attempt ?? static::attemptId($invoice)]);
                 if (($result['status'] ?? null) === 'failed') {
                     PaymentMethodHealth::recordDecline($invoice->company_id, $result['payment_method_id'] ?? $default?->provider_payment_method_id, $invoice->id,
                         $result['code'] ?? null, $result['decline_code'] ?? null, $result['advice_code'] ?? null);
@@ -101,7 +102,7 @@ class DunningRetryStrategy
                     $invoice,
                     $method->provider_payment_method_id,
                     null,
-                    static::attemptId($invoice),
+                    $attempt ?? static::attemptId($invoice),
                 );
 
                 // ADR-962.48 — processing (SEPA) is not a refusal : never charge the next method on top of it

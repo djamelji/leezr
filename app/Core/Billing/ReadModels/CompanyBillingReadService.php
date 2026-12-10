@@ -26,6 +26,20 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  */
 class CompanyBillingReadService
 {
+    /** ADR-962.52 — the Stripe payment module is installed, active and has its keys (presence only, never read out). */
+    private static function paymentModuleReady(): bool
+    {
+        try {
+            $m = \App\Core\Billing\PlatformPaymentModule::where('provider_key', 'stripe')->first();
+
+            return (bool) ($m?->is_installed && $m?->is_active
+                && ($m->getStripePublishableKey() ?? config('billing.stripe.key'))
+                && ($m->getStripeSecretKey() ?? config('billing.stripe.secret')));
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     /**
      * Billing overview: subscription + plan + addons + wallet + trial + payment method.
      */
@@ -157,6 +171,11 @@ class CompanyBillingReadService
             // collectInvoice; `internal` throws (manual approval) and `null` is a no-op. A "Pay"
             // action must NOT be offered when the provider cannot actually collect online.
             'can_pay_online' => ($subscription['provider'] ?? null) === 'stripe',
+            // ADR-962.52 — registering a card / IBAN depends on the payment MODULE, not on the subscription's provider :
+            // Leezr drives renewals itself and charges the saved method through Stripe even for an `internal`
+            // subscription (InvoiceAutoChargeService). Gating it on can_pay_online left those customers unable to
+            // record any payment method, so nothing could ever be debited.
+            'can_register_payment_method' => self::paymentModuleReady(),
             // ADR-585: consolidated finance summary sharing the Platform ledger definitions
             // (billed / paid / outstanding = ledger AR / overdue), per currency, in cents.
             'finance_summary' => self::financeSummary($company),
