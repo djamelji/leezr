@@ -7,6 +7,8 @@ const { t, te } = useI18n()
 // (Platform by default) ; a « both » topic appears on either side
 const scopeFilter = ref('platform')
 const shownTopics = computed(() => scopeFilter.value === 'all' ? store.topics : store.topics.filter(x => x.scope === scopeFilter.value || x.scope === 'both'))
+// ADR-962.61 — subject names in the operator's language from the stable key, unless an operator customised the label
+const topicLabel = x => (x.label === x.default_label && te(`notificationTopics.${x.key.replace(/\./g, '_')}`)) ? t(`notificationTopics.${x.key.replace(/\./g, '_')}`) : x.label
 const severityLabel = s => te(`notifications.severityLevels.${s}`) ? t(`notifications.severityLevels.${s}`) : s
 const store = usePlatformNotificationStore()
 const isEditDialogVisible = ref(false)
@@ -169,6 +171,13 @@ const toggleActive = async topic => {
             size="18"
           />
         </VAvatar>
+      </template>
+
+      <template #item.label="{ item }">
+        <span
+          :title="item.key"
+          data-test="notif-topic-label"
+        >{{ topicLabel(item) }}</span>
       </template>
 
       <template #item.category="{ item }">

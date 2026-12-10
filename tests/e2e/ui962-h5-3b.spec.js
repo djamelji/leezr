@@ -91,7 +91,15 @@ test('super admin : International on two levels, notification settings scoped Pl
   await expect(page.locator('[data-test="settings-group-advanced"]')).toHaveAttribute('aria-selected', 'true', { timeout: 20000 })
   await expect(page.locator('[data-test="notif-scope-filter"] .scope-active')).toHaveText(/Équipe Leezr|Leezr team/)
   await expect(page.locator('[data-test="settings-page-feature-flags"]')).toHaveText(/Fonctions expérimentales|Experimental features/)
+  // ADR-962.61 — subject names in French from their key ; the English seed labels no longer show
+  await expect(page.locator('[data-test="notif-topic-label"]', { hasText: 'Nouvel abonnement' })).toBeVisible()
+  await expect(page.locator('[data-test="notif-topic-label"]', { hasText: /^(New Subscription|Security Alert|Plan Changed)/ })).toHaveCount(0)
   await shot(page, '4-notification-settings')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('[data-test="notif-topic-label"]', { hasText: 'Nouvel abonnement' })).toBeVisible()
+  await page.locator('[data-test="notif-topic-label"]').first().scrollIntoViewIfNeeded()
+  await shot(page, '5-notification-settings-phone')
+  await page.setViewportSize({ width: 1440, height: 900 })
   await expect(page.locator('main')).not.toContainText(/billing\.recette_h53b|\bnotifications\.[a-z]/)
 
   await page.goto('/platform/account/inbox', { waitUntil: 'load' })

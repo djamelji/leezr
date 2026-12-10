@@ -21,8 +21,13 @@ class PlatformNotificationTopicController
             ->groupBy('topic_key')
             ->pluck('count', 'topic_key');
 
+        // ADR-962.61 — the code's default label : a row still carrying it is translated on screen from its stable key ;
+        // a label customised by an operator is shown as typed (nothing rewritten in the database)
+        \App\Core\Notifications\NotificationTopicRegistry::boot();
+        $declared = \App\Core\Notifications\NotificationTopicRegistry::all();
         $data = $topics->map(fn ($t) => [
             ...$t->toArray(),
+            'default_label' => $declared[$t->key]['label'] ?? null,
             'delivery_count_7d' => $stats[$t->key] ?? 0,
         ]);
 
