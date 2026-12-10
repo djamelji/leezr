@@ -13,6 +13,7 @@ const loading = ref(false)
 const open = ref(false)
 const current = ref(null)
 const days = ref(90)
+const LIMIT = 300 // the server's page size for presence incidents
 
 const load = async () => {
   loading.value = true
@@ -58,6 +59,17 @@ const show = i => { current.value = i.id; open.value = true }
     >
       {{ t('presenceHistory.summary', summary) }}
     </div>
+    <!-- ChatGPT review : a truncated list is never presented as the whole history -->
+    <VAlert
+      v-if="items.length >= LIMIT"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mb-2"
+      data-test="person-presence-truncated"
+    >
+      {{ t('presenceHistory.truncated', { n: LIMIT }) }}
+    </VAlert>
     <VTable
       v-if="items.length"
       density="compact"

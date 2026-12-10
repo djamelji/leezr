@@ -19034,6 +19034,7 @@
     "status": "Statut",
     "qualification": "Qualification",
     "open": "Voir",
-    "empty": "Aucun incident de présence sur la période."
+    "empty": "Aucun incident de présence sur la période.",
+    "truncated": "Liste incomplète : seuls les {n} incidents les plus récents de la période sont affichés."
   }
 }

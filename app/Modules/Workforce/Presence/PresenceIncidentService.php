@@ -65,6 +65,9 @@ final class PresenceIncidentService
         // ADR-962.76 (D2) — an optional supporting document, scanned BEFORE the transaction (nothing kept if refused)
         $document = null;
         if (($data['document'] ?? null) instanceof \Illuminate\Http\UploadedFile) {
+            if (! \App\Modules\Workforce\Absences\AbsenceJustificationService::available()) { // no antivirus : refused, said
+                throw ValidationException::withMessages(['document' => __('absences.justification_unavailable')]);
+            }
             try {
                 $document = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($data['document'], 'presence/'.$i->company_id.'/'.$i->id)
                     + ['by' => $employeeUser->id, 'at' => now()->toIso8601String()];
@@ -73,13 +76,26 @@ final class PresenceIncidentService
             }
         }
 
+        try {
+            return $this->recordJustification($i, $employeeUser, $data, $document);
+        } catch (\Throwable $e) {
+            if ($document) { // a failed recording never leaves an orphan file behind
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($document['path']);
+            }
+            throw $e;
+        }
+    }
+
+    private function recordJustification(PresenceIncident $i, User $employeeUser, array $data, ?array $document): PresenceIncident
+    {
         return DB::transaction(function () use ($i, $employeeUser, $data, $document) {
             $i = $this->locked($i);
             $this->assertOpen($i);
             $from = $i->status;
             if ($document) {
-                if (! empty($i->justification_document['path'])) {
-                    \Illuminate\Support\Facades\Storage::disk('local')->delete($i->justification_document['path']); // never kept twice
+                if (! empty($i->justification_document['path'])) { // the replaced file is removed once the new one is recorded
+                    $old = $i->justification_document['path'];
+                    DB::afterCommit(fn () => \Illuminate\Support\Facades\Storage::disk('local')->delete($old));
                 }
                 $i->justification_document = $document;
             }

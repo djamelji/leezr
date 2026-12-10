@@ -96,6 +96,26 @@ class P0PresenceResolutionTest extends TestCase
         $this->api($this->salU)->get("/api/workforce/planning/presence-incidents/{$id}/document")->assertForbidden(); // no time right
     }
 
+    /** ADR-962.76 — no antivirus : refused and said ; a recording that fails after the scan leaves no orphan file */
+    public function test_no_antivirus_is_refused_and_a_failed_recording_leaves_no_file(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('quarantine');
+        [$sal] = $this->scene();
+        $id = PresenceIncident::withoutGlobalScopes()->where('employee_id', $sal->id)->value('id');
+        $url = "/api/workforce/me/presence-incidents/{$id}/justify";
+        $doc = fn () => \Illuminate\Http\UploadedFile::fake()->create('a.pdf', 10, 'application/pdf');
+
+        config(['documents.scanner.driver' => 'none']);
+        $this->api($this->salU)->post($url, ['kind' => 'other', 'text' => 'x', 'document' => $doc()], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('document');
+        $this->assertNull(PresenceIncident::withoutGlobalScopes()->find($id)->justified_at);
+
+        config(['documents.scanner.driver' => 'simulated']);
+        PresenceIncident::withoutGlobalScopes()->whereKey($id)->update(['status' => PresenceIncident::STATUS_DISMISSED]); // closed meanwhile
+        $this->api($this->salU)->post($url, ['kind' => 'other', 'text' => 'x', 'document' => $doc()], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('local')->allFiles(), 'no orphan file');
+    }
+
     public function test_forgotten_punch_justified_by_the_employee_then_decided(): void
     {
         [$sal, $other] = $this->scene();

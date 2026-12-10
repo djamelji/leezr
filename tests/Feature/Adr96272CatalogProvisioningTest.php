@@ -69,7 +69,8 @@ class Adr96272CatalogProvisioningTest extends TestCase
 
         $out = app(ReferenceLeaveTypeProvisioner::class)->provision($this->company->id, 'FR');
         $this->assertSame(['market', $v->id], [$out['source'], $out['version_id']]);
-        $this->assertEqualsCanonicalizing(['annual_leave', 'rtt', 'adoption', 'odd'], $out['created']);
+        $this->assertEqualsCanonicalizing(['annual_leave', 'rtt', 'adoption'], $out['created']);
+        $this->assertSame([['index' => 5, 'code' => 'odd']], array_map(fn ($i) => ['index' => $i['index'], 'code' => $i['code']], $out['invalid']), 'an invalid entry is skipped and said (ADR-962.75)');
         $t = $this->types();
         $this->assertFalse($t->has('unpaid'), 'never merged with the coded list');
 
@@ -84,8 +85,7 @@ class Adr96272CatalogProvisioningTest extends TestCase
         $this->assertFalse((bool) $t['rtt']->enabled, 'an agreement-conditioned type waits for the Company');
         $this->assertSame('to_configure', $t['rtt']->metadata['acquisition']['status']);
         $this->assertSame('adoption', $t['adoption']->category);
-        $this->assertNull($t['odd']->category);
-        $this->assertSame('none', $t['odd']->accrual_mode);
+        $this->assertFalse($t->has('odd'));
 
         // idempotent
         $this->assertSame([], app(ReferenceLeaveTypeProvisioner::class)->provision($this->company->id, 'FR')['created']);

@@ -33652,3 +33652,13 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
 **Conséquences.**
 - Tests : `P0PresenceResolutionTest::test_a_justification_may_carry_a_scanned_document` (fichier infecté refusé sans rien enregistrer, chemin jamais exposé, lecture par la personne et le manager d'équipe, 404 hors périmètre, 403 sans droit temps).
 - e2e : `ui962-76-presence-justification-document.spec.js` (incident fictif sur le clone, supprimé après recette). Capture : `docs/bmad/ui962-h5/adr96276-justification-document.png`.
+- **Addendum ADR-962.74 à 962.76 (2026-12-10), vérifications résiduelles demandées par ChatGPT :**
+  - D1 : à la limite serveur de 300 lignes, l'écran dit que la liste est incomplète (seuls les plus récents de la période sont affichés). La pagination serveur est inscrite au backlog.
+  - D2 :
+    - antivirus indisponible → refus 422 explicite, rien n'est enregistré ;
+    - un enregistrement qui échoue après l'analyse supprime le fichier stocké (aucun orphelin, testé) ;
+    - un justificatif remplacé n'est supprimé qu'APRÈS la validation de la transaction (jamais de référence vers un fichier disparu) ;
+    - double soumission : la seconde remplace la première pièce ;
+    - téléchargement direct : contrôlé côté serveur, comme depuis l'interface.
+  - Catalogue : le provisioning passe chaque entrée au validateur. Une entrée invalide d'une version antérieure n'est pas créée : elle est signalée dans le résultat (`invalid`) et dans le journal (`Log::warning`). Le reste du catalogue est provisionné.
+  - Isolation des tests : les e2e écrivent dans le stockage réel du poste. Ils ne sont plus lancés pendant la suite PHP (les 8 échecs observés venaient de là ; le groupe documents passe en entier, 711 tests).

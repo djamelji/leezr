@@ -18985,6 +18985,7 @@
     "status": "Status",
     "qualification": "Qualification",
     "open": "View",
-    "empty": "No presence incident over the period."
+    "empty": "No presence incident over the period.",
+    "truncated": "Incomplete list: only the {n} most recent incidents of the period are shown."
   }
 }

@@ -25,7 +25,7 @@ final class ReferenceLeaveTypeProvisioner
 {
     private const ACCRUAL_MODES = ['monthly', 'annual', 'none', 'custom'];
 
-    /** @return array{source: string, version_id: ?int, created: list<string>} */
+    /** @return array{source: string, version_id: ?int, created: list<string>, invalid?: list<array>} */
     public function provision(int $companyId, string $marketKey): array
     {
         $catalog = self::validatedCatalog($marketKey);
@@ -38,8 +38,18 @@ final class ReferenceLeaveTypeProvisioner
         }
         $company = Company::withoutGlobalScopes()->find($companyId);
         $created = [];
-        foreach ($catalog['types'] as $entry) {
+        $invalid = [];
+        foreach ($catalog['types'] as $n => $entry) {
             $code = (string) ($entry['code'] ?? '');
+            // ADR-962.75 — an entry of a version published before the item validation is never created half-guessed : it is
+            // skipped and SAID (result + log), the rest of the catalog provisions
+            try {
+                app(AbsenceTypeCatalogValidator::class)->validate(['types' => [$entry]]);
+            } catch (\InvalidArgumentException $e) {
+                $invalid[] = ['index' => $n + 1, 'code' => $code ?: null, 'reason' => $e->getMessage()];
+
+                continue;
+            }
             if ($code === '' || mb_strlen($code) > 50 || LeaveType::withoutCompanyScope()->where('company_id', $companyId)->where('code', $code)->exists()) {
                 continue;
             }
@@ -47,7 +57,11 @@ final class ReferenceLeaveTypeProvisioner
             $created[] = $code;
         }
 
-        return ['source' => 'market', 'version_id' => $catalog['version_id'], 'created' => $created];
+        if ($invalid !== []) {
+            \Illuminate\Support\Facades\Log::warning('absence_type_catalog: invalid entries skipped', ['market' => $marketKey, 'version_id' => $catalog['version_id'], 'company_id' => $companyId, 'invalid' => $invalid]);
+        }
+
+        return ['source' => 'market', 'version_id' => $catalog['version_id'], 'created' => $created, 'invalid' => $invalid];
     }
 
     /** ADR-962.73 — also used by an explicit adoption of a new reference type */
