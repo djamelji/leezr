@@ -29,6 +29,7 @@ class InvoiceBatchPayController
         // + an annexe_suffix). They remain INDIVIDUALLY payable (own amount_due, settled by id), so we
         // expose a reliable PRESENTATION contract — display_number + business label — without ever
         // emitting a NULL label. Eager-load lines + parent to avoid N+1. Amounts are NOT recomputed.
+        $processing = \App\Core\Billing\PaymentInFlight::processingIds($company->id);
         $invoices = Invoice::with(['lines:id,invoice_id,description', 'parentInvoice:id,number'])
             ->where('company_id', $company->id)
             ->whereIn('status', ['open', 'overdue', 'uncollectible'])
@@ -51,6 +52,8 @@ class InvoiceBatchPayController
                 'due_at' => $inv->due_at,
                 'period_start' => $inv->period_start,
                 'period_end' => $inv->period_end,
+                // ADR-962.59 — the bank is already paying it : shown, not selectable (the server refuses it anyway)
+                'payment_in_flight' => isset($processing[$inv->id]),
             ]);
 
         $walletBalance = WalletLedger::balance($company);

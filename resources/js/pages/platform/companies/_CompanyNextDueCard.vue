@@ -20,7 +20,7 @@ const load = async () => {
 onMounted(load)
 defineExpose({ reload: load })
 
-const STATE_COLOR = { ok: 'success', debit_scheduled: 'info', awaiting_payment: 'info', awaiting_approval: 'info', retry_planned: 'warning', awaiting_customer: 'warning', no_payment_method: 'warning', blocked: 'error', suspended: 'error' } // eslint-disable-line camelcase -- server state keys
+const STATE_COLOR = { ok: 'success', debit_scheduled: 'info', payment_processing: 'info', awaiting_payment: 'info', awaiting_approval: 'info', retry_planned: 'warning', awaiting_customer: 'warning', no_payment_method: 'warning', blocked: 'error', suspended: 'error' } // eslint-disable-line camelcase -- server state keys
 const PAYMENT_COLOR = { succeeded: 'success', failed: 'error', pending: 'info', refunded: 'secondary' }
 
 const label = (group, key) => (key && te(`nextDue.${group}.${key}`) ? t(`nextDue.${group}.${key}`) : key || '—')

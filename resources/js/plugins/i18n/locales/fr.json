@@ -2470,6 +2470,14 @@
       "amountChanged": "Carte enregistrée. Le montant dû a changé depuis l'affichage : aucun prélèvement n'a été fait, vérifiez vos factures.",
       "cardReplaced": "Carte mise à jour.",
       "changed": "Le montant dû a changé depuis l'affichage : il est maintenant de {amount} ({count} facture(s)). Rien n'a été prélevé — confirmez de nouveau si vous souhaitez régler ce montant."
+    },
+    "inFlight": {
+      "title": "Paiement en cours de traitement",
+      "status": "Paiement en cours",
+      "overviewDesc": "Votre banque traite actuellement un paiement de {amount}. Aucune action n'est nécessaire : ne réglez pas une seconde fois.",
+      "payDesc": "Le paiement de {invoices} est déjà en cours de traitement par votre banque : ces factures ne sont pas proposées ici.",
+      "detail": "Votre banque traite actuellement le paiement de cette facture. Aucune nouvelle tentative n'est nécessaire.",
+      "cardsNote": "dont {amount} en cours de traitement bancaire"
     }
   },
   "subscriptionStatus": {
@@ -18807,7 +18815,8 @@
       "awaiting_customer": "Action du client requise",
       "no_payment_method": "Sans moyen de paiement",
       "blocked": "Bloqué",
-      "suspended": "Suspendu"
+      "suspended": "Suspendu",
+      "payment_processing": "Paiement en cours (banque)"
     },
     "reason": {
       "payment_refused": "Le dernier paiement a été refusé : une nouvelle tentative automatique est prévue.",
@@ -18824,7 +18833,8 @@
       "no_payment_method": "Aucun moyen de paiement ni crédit wallet : la facture sera émise mais devra être réglée par le client.",
       "unpaid_after_recovery": "Les tentatives de recouvrement ont échoué : le service est suspendu jusqu'au règlement.",
       "awaiting_approval": "La demande d'abonnement attend une approbation.",
-      "payment_method_unusable": "Le moyen de paiement enregistré ne peut plus être débité (carte expirée, perdue ou refus définitif) : le client doit en enregistrer un nouveau."
+      "payment_method_unusable": "Le moyen de paiement enregistré ne peut plus être débité (carte expirée, perdue ou refus définitif) : le client doit en enregistrer un nouveau.",
+      "bank_processing": "Un paiement bancaire de cette facture est en cours de traitement : aucun autre encaissement tant qu'il n'est pas terminé."
     },
     "action": {
       "none": "Aucune",

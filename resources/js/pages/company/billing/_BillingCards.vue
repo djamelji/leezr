@@ -17,6 +17,14 @@ const props = defineProps({
 const emit = defineEmits(['open-cancel-dialog'])
 
 const { t } = useI18n()
+
+// ADR-962.59 — what the bank is already paying is not a problem : red only for what is really left to pay
+const invoicesColor = computed(() => {
+  const o = props.overview || {}
+  if (!(o.outstanding_invoices > 0)) return 'secondary'
+
+  return (o.in_flight_amount || 0) >= (o.outstanding_amount || 0) ? 'info' : 'error'
+})
 </script>
 
 <template>
@@ -41,7 +49,9 @@ const { t } = useI18n()
             </VAvatar>
           </template>
 
-          <VCardTitle class="text-wrap">{{ t('companyBilling.overview.currentPlan') }}</VCardTitle>
+          <VCardTitle class="text-wrap">
+            {{ t('companyBilling.overview.currentPlan') }}
+          </VCardTitle>
         </VCardItem>
 
         <VCardText>
@@ -109,7 +119,9 @@ const { t } = useI18n()
             </VAvatar>
           </template>
 
-          <VCardTitle class="text-wrap">{{ t('companyBilling.overview.paymentMethod') }}</VCardTitle>
+          <VCardTitle class="text-wrap">
+            {{ t('companyBilling.overview.paymentMethod') }}
+          </VCardTitle>
         </VCardItem>
 
         <VCardText>
@@ -161,7 +173,9 @@ const { t } = useI18n()
             </VAvatar>
           </template>
 
-          <VCardTitle class="text-wrap">{{ t('companyBilling.walletTitle') }}</VCardTitle>
+          <VCardTitle class="text-wrap">
+            {{ t('companyBilling.walletTitle') }}
+          </VCardTitle>
         </VCardItem>
 
         <VCardText>
@@ -192,7 +206,7 @@ const { t } = useI18n()
         <VCardItem>
           <template #prepend>
             <VAvatar
-              :color="overview.outstanding_invoices > 0 ? 'error' : 'secondary'"
+              :color="invoicesColor"
               variant="tonal"
               size="40"
               rounded
@@ -201,17 +215,24 @@ const { t } = useI18n()
             </VAvatar>
           </template>
 
-          <VCardTitle class="text-wrap">{{ t('companyBilling.invoices') }}</VCardTitle>
+          <VCardTitle class="text-wrap">
+            {{ t('companyBilling.invoices') }}
+          </VCardTitle>
         </VCardItem>
 
         <VCardText>
           <template v-if="overview.outstanding_invoices > 0">
-            <p class="text-body-1 font-weight-medium text-error mb-1">
+            <p :class="`text-body-1 font-weight-medium text-${invoicesColor} mb-1`">
               {{ overview.outstanding_invoices }} {{ t('companyBilling.overview.unpaid') }}
             </p>
             <p class="text-body-2 text-disabled mb-4">
               {{ t('companyBilling.overview.totalDue') }}:
               {{ formatMoney(overview.outstanding_amount, { currency: overview.currency }) }}
+              <span
+                v-if="overview.in_flight_amount > 0"
+                class="d-block text-info"
+                data-test="cards-in-flight"
+              >{{ t('companyBilling.inFlight.cardsNote', { amount: formatMoney(overview.in_flight_amount, { currency: overview.currency }) }) }}</span>
             </p>
           </template>
 
@@ -224,7 +245,7 @@ const { t } = useI18n()
 
           <VBtn
             variant="tonal"
-            :color="overview.outstanding_invoices > 0 ? 'error' : 'secondary'"
+            :color="invoicesColor"
             size="small"
             :to="{ name: 'company-billing-tab', params: { tab: 'invoices' } }"
           >

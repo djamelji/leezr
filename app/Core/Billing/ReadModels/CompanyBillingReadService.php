@@ -69,13 +69,20 @@ class CompanyBillingReadService
         $invoicesNotDue = (clone $parentOutstanding)
             ->where('status', 'open')->where('due_at', '>=', now())->count();
 
+        // ADR-962.59 — an invoice whose bank payment is being processed is « en cours », never « à régulariser » :
+        // the customer is not told to pay what their bank is already paying.
+        $processing = \App\Core\Billing\PaymentInFlight::processingIds($company->id);
+        $inFlight = Invoice::where('company_id', $company->id)->whereIn('status', ['open', 'overdue'])
+            ->whereIn('id', array_keys($processing))->get(['id', 'amount_due', 'parent_invoice_id']);
+
         $invoicesOverdue = (clone $parentOutstanding)
             ->where(fn ($q) => $q->where('status', 'overdue')
                 ->orWhere(fn ($q2) => $q2->where('status', 'open')->where('due_at', '<', now())))
+            ->whereNotIn('id', array_keys($processing))
             ->count();
 
         $openInvoiceIds = Invoice::where('company_id', $company->id)
-            ->whereIn('status', ['open', 'overdue'])->pluck('id');
+            ->whereIn('status', ['open', 'overdue'])->whereNotIn('id', array_keys($processing))->pluck('id');
         $hasFailedPayment = $openInvoiceIds->isNotEmpty() && Payment::where('company_id', $company->id)
             ->where('status', 'failed')->whereIn('invoice_id', $openInvoiceIds)->exists();
 
@@ -166,15 +173,22 @@ class CompanyBillingReadService
             'invoices_overdue' => $invoicesOverdue,
             'has_failed_payment' => $hasFailedPayment,
             'has_payment_issue' => $invoicesOverdue > 0 || $hasFailedPayment
-                || ($subscription['status'] ?? null) === 'past_due',
+                || (($subscription['status'] ?? null) === 'past_due' && $inFlight->isEmpty()),
+            // ADR-962.59 — bank payments being processed : shown as such, no action asked from the customer
+            'invoices_in_flight' => $inFlight->whereNull('parent_invoice_id')->count(),
+            'in_flight_amount' => (int) $inFlight->sum('amount_due'),
             // ADR-623 (LOT 6f): real self-service payability. Only the Stripe provider supports
             // collectInvoice; `internal` throws (manual approval) and `null` is a no-op. A "Pay"
             // action must NOT be offered when the provider cannot actually collect online.
             // ADR-962.54 — the self-service payment page (InvoiceBatchPayService : on-session PaymentIntent, card + SCA
             // in the browser, wallet first) only needs the Stripe module ; an `internal` subscription (Leezr drives the
             // renewals, Stripe only collects) no longer hides it. No subscription → still no online payment.
+            // ADR-962.59 — a SUSPENDED subscription (unpaid after recovery) must be payable online : paying is precisely
+            // what lifts the suspension (DunningEngine::checkReactivation). currentSubscription() leaves it out, so the
+            // customer was told « contact support » for the one action that unblocks them.
             'can_pay_online' => ($subscription['provider'] ?? null) === 'stripe'
-                || ($subscription !== null && self::paymentModuleReady()),
+                || (($subscription !== null || Subscription::where('company_id', $company->id)->where('status', 'suspended')->exists())
+                    && self::paymentModuleReady()),
             // ADR-962.52 — registering a card / IBAN depends on the payment MODULE, not on the subscription's provider :
             // Leezr drives renewals itself and charges the saved method through Stripe even for an `internal`
             // subscription (InvoiceAutoChargeService). Gating it on can_pay_online left those customers unable to
@@ -213,7 +227,11 @@ class CompanyBillingReadService
             $query->where('issued_at', '<=', $filters['to']);
         }
 
-        return $query->paginate(min($perPage, 50));
+        $page = $query->paginate(min($perPage, 50));
+        $processing = \App\Core\Billing\PaymentInFlight::processingIds($company->id);
+        $page->getCollection()->each(fn ($inv) => $inv->setAttribute('payment_in_flight', isset($processing[$inv->id])));
+
+        return $page;
     }
 
     /**
@@ -255,6 +273,7 @@ class CompanyBillingReadService
             'wallet_credit_applied' => $invoice->wallet_credit_applied,
             'wallet_credit_sources' => static::walletCreditSources($invoice),
             'amount_due' => $invoice->amount_due,
+            'payment_in_flight' => isset(\App\Core\Billing\PaymentInFlight::processingIds($company->id)[$invoice->id]), // ADR-962.59
             'currency' => $invoice->currency,
             'period_start' => $invoice->period_start?->toDateString(),
             'period_end' => $invoice->period_end?->toDateString(),

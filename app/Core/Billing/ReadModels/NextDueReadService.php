@@ -50,6 +50,7 @@ final class NextDueReadService
 
         $outstanding = Invoice::withoutGlobalScopes()->where('company_id', $company->id)
             ->whereIn('status', ['open', 'overdue', 'uncollectible'])->orderBy('due_at')->get(['id', 'number', 'status', 'amount_due', 'due_at', 'next_retry_at', 'retry_count']);
+        $processing = \App\Core\Billing\PaymentInFlight::processingIds($company->id); // ADR-962.59
         $overdue = $outstanding->firstWhere('status', 'overdue');
         $open = $outstanding->firstWhere('status', 'open');
         $scheduled = ScheduledDebit::where('company_id', $company->id)->pending()->orderBy('debit_date')->first();
@@ -65,6 +66,8 @@ final class NextDueReadService
 
         [$state, $reason, $nextAction, $nextActionAt] = match (true) {
             $sub->status === 'suspended' || $company->status === 'suspended' => ['suspended', 'unpaid_after_recovery', 'customer_payment', null],
+            // ADR-962.59 — a bank payment is being processed : nobody has to act, no second collection
+            $outstanding->contains(fn ($i) => isset($processing[$i->id])) => ['payment_processing', 'bank_processing', 'none', null],
             // ADR-962.51 (F2e) — the default method is flagged : the schedule goes on but no bank attempt until replaced
             $overdue !== null && $profile && ! \App\Core\Billing\Dunning\PaymentMethodHealth::usableFor($profile, $overdue->id) => ['awaiting_customer', 'payment_method_unusable', 'customer_new_payment_method', $overdue->next_retry_at],
             $overdue !== null && $overdue->next_retry_at !== null => ['retry_planned', 'payment_refused', 'automatic_retry', $overdue->next_retry_at],
@@ -104,7 +107,7 @@ final class NextDueReadService
             'reason' => $reason,
             'next_action' => $nextAction,
             'next_action_at' => $nextActionAt ? \Illuminate\Support\Carbon::parse($nextActionAt)->toIso8601String() : null,
-            'outstanding' => $outstanding->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'status' => $i->status, 'amount_due_cents' => (int) $i->amount_due, 'retry_count' => (int) $i->retry_count])->values()->all(),
+            'outstanding' => $outstanding->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'status' => $i->status, 'amount_due_cents' => (int) $i->amount_due, 'retry_count' => (int) $i->retry_count, 'payment_in_flight' => isset($processing[$i->id])])->values()->all(),
             'last_attempt' => $lastPayment ? [
                 'at' => optional($lastPayment->created_at)->toIso8601String(),
                 'status' => $lastPayment->status,

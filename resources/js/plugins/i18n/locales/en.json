@@ -2470,6 +2470,14 @@
       "amountChanged": "Card saved. The amount due changed since it was shown: nothing was charged, check your invoices.",
       "cardReplaced": "Card updated.",
       "changed": "The amount due changed since it was shown: it is now {amount} ({count} invoice(s)). Nothing was charged — confirm again if you want to settle this amount."
+    },
+    "inFlight": {
+      "title": "Payment being processed",
+      "status": "Payment processing",
+      "overviewDesc": "Your bank is processing a payment of {amount}. No action needed: do not pay a second time.",
+      "payDesc": "The payment of {invoices} is already being processed by your bank: these invoices are not offered here.",
+      "detail": "Your bank is processing the payment of this invoice. No new attempt is needed.",
+      "cardsNote": "including {amount} being processed by the bank"
     }
   },
   "subscriptionStatus": {
@@ -18778,7 +18786,8 @@
       "awaiting_customer": "Customer action required",
       "no_payment_method": "No payment method",
       "blocked": "Blocked",
-      "suspended": "Suspended"
+      "suspended": "Suspended",
+      "payment_processing": "Payment processing (bank)"
     },
     "reason": {
       "payment_refused": "The last payment was refused: a new automatic attempt is planned.",
@@ -18795,7 +18804,8 @@
       "no_payment_method": "No payment method nor wallet credit: the invoice will be issued and must be settled by the customer.",
       "unpaid_after_recovery": "Recovery attempts failed: the service is suspended until settlement.",
       "awaiting_approval": "The subscription request awaits approval.",
-      "payment_method_unusable": "The recorded payment method can no longer be charged (expired, lost card or definitive refusal): the customer must record a new one."
+      "payment_method_unusable": "The recorded payment method can no longer be charged (expired, lost card or definitive refusal): the customer must record a new one.",
+      "bank_processing": "A bank payment of this invoice is being processed: no other collection until it completes."
     },
     "action": {
       "none": "None",

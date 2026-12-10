@@ -25,6 +25,9 @@ const { track } = useAnalytics()
 const isLoading = ref(true)
 const invoices = ref([])
 const selectedIds = ref([])
+
+// ADR-962.59 — invoices the bank is already paying : listed apart, never selectable (no second payment)
+const inFlightInvoices = ref([])
 const walletBalance = ref(0)
 const currency = ref('EUR')
 const useWallet = ref(true)
@@ -87,7 +90,8 @@ const load = async () => {
       store.fetchOverview(),
     ])
 
-    invoices.value = outstanding.invoices || []
+    inFlightInvoices.value = (outstanding.invoices || []).filter(inv => inv.payment_in_flight)
+    invoices.value = (outstanding.invoices || []).filter(inv => !inv.payment_in_flight)
     walletBalance.value = outstanding.wallet_balance || 0
     currency.value = outstanding.currency || 'EUR'
     savedCards.value = store.savedCards || []
@@ -503,6 +507,18 @@ const goToBilling = () => {
 
 <template>
   <div>
+    <VAlert
+      v-if="!isLoading && inFlightInvoices.length > 0"
+      type="info"
+      variant="tonal"
+      icon="tabler-building-bank"
+      class="mb-6"
+      data-test="pay-in-flight"
+    >
+      <VAlertTitle>{{ t('companyBilling.inFlight.title') }}</VAlertTitle>
+      {{ t('companyBilling.inFlight.payDesc', { invoices: inFlightInvoices.map(inv => inv.display_number || inv.number).join(', ') }) }}
+    </VAlert>
+
     <!-- Loading -->
     <VSkeletonLoader
       v-if="isLoading"

@@ -124,7 +124,7 @@ watch(statusFilter, () => loadInvoices(1))
         color="secondary"
         prepend-icon="tabler-layers-intersect"
         class="me-2"
-        :to="'/company/billing/consolidated-preview'"
+        to="/company/billing/consolidated-preview"
       >
         {{ t('companyBilling.consolidatedPreview.accessButton') }}
       </VBtn>
@@ -167,7 +167,17 @@ watch(statusFilter, () => loadInvoices(1))
         </template>
 
         <template #item.status="{ item }">
+          <!-- ADR-962.59 — the bank is paying it : « Paiement en cours », not « à payer » -->
           <StatusChip
+            v-if="item.payment_in_flight"
+            status="processing"
+            domain="scheduledDebit"
+            data-test="invoice-in-flight"
+          >
+            {{ t('companyBilling.inFlight.status') }}
+          </StatusChip>
+          <StatusChip
+            v-else
             :status="item.status"
             domain="invoice"
           >
@@ -192,7 +202,7 @@ watch(statusFilter, () => loadInvoices(1))
         </template>
 
         <template #item.amount_due="{ item }">
-          <span :class="item.amount_due > 0 ? 'text-error' : 'text-success'">
+          <span :class="item.payment_in_flight ? 'text-info' : (item.amount_due > 0 ? 'text-error' : 'text-success')">
             {{ formatMoney(item.amount_due, { currency: item.currency }) }}
           </span>
         </template>
@@ -211,7 +221,7 @@ watch(statusFilter, () => loadInvoices(1))
               <VIcon icon="tabler-download" />
             </IconBtn>
             <VBtn
-              v-if="canPayOnline && ['open', 'overdue'].includes(item.status) && item.amount_due > 0"
+              v-if="canPayOnline && ['open', 'overdue'].includes(item.status) && item.amount_due > 0 && !item.payment_in_flight"
               v-can="'billing.manage'"
               size="small"
               variant="tonal"

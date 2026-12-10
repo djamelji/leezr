@@ -33269,3 +33269,17 @@ No price, right or commercial policy is changed.
 - Payments page labels `processing` (« En cours (banque) ») and `canceled` (« Abandonné »).
 
 **Conséquences.** Adr96256 10/10 (abandoned PI cancelled then retry charges once ; moving PI blocks ; Stripe down blocks ; overpayment visible). Adr842 test adapted to ADR-962.57 (settings reached by the « Paramètres » button).
+
+### ADR-962.59 — Company billing : an invoice the bank is paying reads « Paiement en cours », never « à payer » ; a suspended customer can pay (2026-12-10)
+
+**Contexte.** Last Billing lot agreed with ChatGPT (no new Billing lot after it unless a blocking anomaly or an owner decision) : a customer must never see « à payer » an invoice whose SEPA debit / bank payment is processing — it could make them pay twice. Every Company place showing an amount due checked ; states from the server only.
+
+**Décision.**
+- `PaymentInFlight::processingIds(company)` — read-only (no Stripe call) : invoices with a `processing` Payment or ScheduledDebit.
+- Company overview : such invoices leave `invoices_overdue` / `has_failed_payment` / `has_payment_issue` ; new `invoices_in_flight`, `in_flight_amount`. Invoice list, detail and the payment page's list carry `payment_in_flight`.
+- Screens : info alert « Paiement en cours de traitement — aucune action, ne réglez pas une seconde fois » (overview) ; status « Paiement en cours » and no « Payer » (list, detail) ; the payment page lists them apart, not selectable (the server refuses them anyway, ADR-962.54) ; invoices card blue when all that is due is being paid, « dont X en cours de traitement bancaire ».
+- Platform next due : state `payment_processing`, reason `bank_processing`, action none.
+- Found by the recipe : a SUSPENDED subscription (unpaid after recovery) was told « paiement en ligne indisponible — contactez le support » because `currentSubscription()` leaves it out — the one action that lifts the suspension (DunningEngine::checkReactivation) was hidden. `can_pay_online` now also holds for a suspended subscription when the payment module is ready.
+- No change to billing calendar, amounts, contract terms, permissions.
+
+**Conséquences.** `Adr96259InFlightDisplayTest` 5/5 ; e2e `ui962-59-in-flight.spec.js` 4/4 on the recipe clone — SEPA processing (overview, list, detail, payment page ; desktop + phone), future due, paid, refused, in recovery, suspended, member without financial access (access refused). Screens `docs/bmad/billing-stripe-recipe-962/959-*.png`.

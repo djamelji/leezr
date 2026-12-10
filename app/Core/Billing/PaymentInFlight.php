@@ -18,6 +18,22 @@ final class PaymentInFlight
     }
 
     /**
+     * ADR-962.59 — read-only : the company's invoices whose bank payment is being processed (SEPA debit or payment
+     * `processing`). For the Company / Platform screens : such an invoice is shown « paiement en cours », never « à
+     * payer », and no second payment is offered. No call to Stripe (a read never cancels anything).
+     *
+     * @return array<int, true> invoice id => true
+     */
+    public static function processingIds(int $companyId): array
+    {
+        $ids = Payment::where('company_id', $companyId)->where('status', 'processing')->whereNotNull('invoice_id')->pluck('invoice_id')
+            ->merge(ScheduledDebit::where('company_id', $companyId)->where('status', 'processing')->pluck('invoice_id'))
+            ->filter()->unique();
+
+        return $ids->mapWithKeys(fn ($id) => [(int) $id => true])->all();
+    }
+
+    /**
      * ADR-962.58 — a payment the customer started on the payment page (on-session PaymentIntent, row `pending`
      * « {pi}-inv-{invoice} ») is in flight while the customer may still confirm it. The 15-min hold (ADR-962.56) is only
      * the first barrier : once it expired, the PaymentIntent is asked to Stripe — still confirmable → CANCELLED at Stripe

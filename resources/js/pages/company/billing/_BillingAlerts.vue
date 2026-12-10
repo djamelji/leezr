@@ -18,10 +18,22 @@ const props = defineProps({
 const emit = defineEmits(['cancel-scheduled-change', 'dismiss-rejected'])
 
 const { t } = useI18n()
-
 </script>
 
 <template>
+  <!-- ADR-962.59 — a bank payment is being processed : said plainly, no action asked -->
+  <VAlert
+    v-if="(overview?.invoices_in_flight ?? 0) > 0 || (overview?.in_flight_amount ?? 0) > 0"
+    type="info"
+    variant="tonal"
+    icon="tabler-building-bank"
+    class="mb-6"
+    data-test="billing-in-flight"
+  >
+    <VAlertTitle>{{ t('companyBilling.inFlight.title') }}</VAlertTitle>
+    {{ t('companyBilling.inFlight.overviewDesc', { amount: formatMoney(overview.in_flight_amount, { currency: overview.currency }) }) }}
+  </VAlert>
+
   <!-- Payment Failure Alert -->
   <VAlert
     v-if="hasPaymentIssue"

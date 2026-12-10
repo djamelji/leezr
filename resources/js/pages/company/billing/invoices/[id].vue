@@ -40,6 +40,7 @@ const isPastDue = computed(() => {
 
 const statusColor = computed(() => {
   const status = invoice.value?.status
+  if (invoice.value?.payment_in_flight) return 'info' // ADR-962.59
   if (status === 'open' && isPastDue.value) return 'error'
 
   return invoiceStatusColor(status)
@@ -47,6 +48,7 @@ const statusColor = computed(() => {
 
 const statusLabel = computed(() => {
   const status = invoice.value?.status
+  if (invoice.value?.payment_in_flight) return t('companyBilling.inFlight.status') // ADR-962.59
   if (status === 'open' && isPastDue.value) return t('companyBilling.invoiceDetail.statusPastDue')
   if (status === 'open') return t('companyBilling.invoiceDetail.statusOpen')
 
@@ -64,6 +66,7 @@ const typeLabel = type => {
     addon: 'typeAddon',
     renewal: 'typeRenewal',
   }
+
   const key = map[type]
 
   return key ? t(`companyBilling.invoiceDetail.${key}`) : type
@@ -121,6 +124,7 @@ const canPay = computed(() => {
   if (!invoice.value) return false
 
   return ['open', 'overdue', 'uncollectible'].includes(invoice.value.status) && invoice.value.amount_due > 0
+    && !invoice.value.payment_in_flight // ADR-962.59 — the bank is already paying it
 })
 
 const downloadPdf = async () => {
@@ -717,9 +721,9 @@ const payInvoice = () => {
             class="mt-4"
           >
             {{ t('companyBilling.invoiceDetail.annexeOf') }} :
-            <router-link :to="{ name: '/company/billing/invoices/[id]', params: { id: invoice.parent_invoice_id } }">
+            <RouterLink :to="{ name: '/company/billing/invoices/[id]', params: { id: invoice.parent_invoice_id } }">
               {{ invoice.parent_number }}
-            </router-link>
+            </RouterLink>
           </VAlert>
 
           <!-- Annexes list -->
@@ -749,9 +753,9 @@ const payInvoice = () => {
                     :key="annexe.id"
                   >
                     <td>
-                      <router-link :to="{ name: '/company/billing/invoices/[id]', params: { id: annexe.id } }">
+                      <RouterLink :to="{ name: '/company/billing/invoices/[id]', params: { id: annexe.id } }">
                         {{ annexe.display_number }}
-                      </router-link>
+                      </RouterLink>
                     </td>
                     <td>{{ fmt(annexe.amount) }}</td>
                     <td>
@@ -777,6 +781,16 @@ const payInvoice = () => {
         >
           <VCard>
             <VCardText>
+              <VAlert
+                v-if="invoice.payment_in_flight"
+                type="info"
+                variant="tonal"
+                density="compact"
+                class="mb-4"
+                data-test="invoice-detail-in-flight"
+              >
+                {{ t('companyBilling.inFlight.detail') }}
+              </VAlert>
               <!-- Pay button — open or overdue with amount_due > 0 -->
               <VBtn
                 v-if="canPay"
