@@ -68,6 +68,25 @@ class Adr96277ShiftDeviationTest extends TestCase
         $this->assertSame($engine, $sheet, 'was : only the first and the last shift were compared — the afternoon lateness was invisible');
     }
 
+    public function test_slots_one_hour_apart_each_keep_their_own_punch(): void
+    {
+        // final recipe R03/R07 — slots closer than the attach margin : a punch belongs to ONE slot (it was kept with every
+        // slot within reach : the 2nd and 3rd slots read the 1st punch as their arrival, their lateness was invisible)
+        $this->presenceCompany();
+        $e = $this->presenceEmployee('Creneaux');
+        $this->presenceShift($e, '2026-11-24', '07:00', '09:00'); // 06:00 → 08:00 UTC
+        $this->presenceShift($e, '2026-11-24', '10:00', '12:00'); // 09:00 → 11:00 UTC
+        $this->presenceShift($e, '2026-11-24', '13:00', '15:00'); // 12:00 → 14:00 UTC
+        $this->presencePunch($e, '2026-11-24', '2026-11-24 06:25:00', '2026-11-24 08:00:00');
+        $this->presencePunch($e, '2026-11-24', '2026-11-24 09:30:00', '2026-11-24 11:00:00');
+        $this->presencePunch($e, '2026-11-24', '2026-11-24 12:20:00', '2026-11-24 13:30:00'); // 20 late, 30 early
+        [$engine, $sheet] = $this->both($e->id, '2026-11-24');
+        $this->assertSame([['late_arrival', 25], ['late_arrival', 30], ['late_arrival', 20], ['early_departure', 30]], $engine);
+        $this->assertSame($engine, $sheet, 'same verdict, same minutes');
+        $facts = PresenceEvaluator::day($this->co->id, '2026-11-24', null, CarbonImmutable::parse('2026-11-24 23:00:00', 'UTC'))['employees'][$e->id]['facts'];
+        $this->assertNotContains('unplanned_work', array_column($facts, 'type'), 'every punch stays attached to one slot');
+    }
+
     public function test_a_morning_absence_at_hours_moves_the_expected_start(): void
     {
         $this->presenceCompany();

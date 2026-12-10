@@ -67,11 +67,59 @@ final class ShiftDeviation
         return [$S, $E];
     }
 
-    /** The punches kept with a shift (an open punch runs until $now). */
-    public static function associated(Collection $entries, CarbonImmutable $S, CarbonImmutable $E, CarbonImmutable $now): Collection
+    /**
+     * The punches kept with a shift (an open punch runs until $now). Final recipe R03/R07 — on a day of SEVERAL slots
+     * ($siblings : the [start, end] instants of the employee's other shifts that day), a punch within reach of several
+     * slots only through the margin is kept with the slot it really overlaps, else the nearest one (ties : the earlier
+     * slot) ; a punch really overlapping a slot always stays with it (one punch over a split shift covers both). It
+     * was kept with every slot within the margin : the second slot read the first slot's punch as its arrival, and a
+     * late return on it was never seen.
+     *
+     * @param  list<array{0: CarbonImmutable, 1: CarbonImmutable}>  $siblings
+     */
+    public static function associated(Collection $entries, CarbonImmutable $S, CarbonImmutable $E, CarbonImmutable $now, array $siblings = []): Collection
     {
-        return $entries->filter(fn ($e) => $e->clock_in && $e->clock_in->lt($E->addMinutes(self::ATTACH_MARGIN_MINUTES))
-            && ($e->clock_out ?? $now)->gt($S->subMinutes(self::ATTACH_MARGIN_MINUTES)))->values();
+        $reach = fn ($e, CarbonImmutable $s, CarbonImmutable $end) => $e->clock_in && $e->clock_in->lt($end->addMinutes(self::ATTACH_MARGIN_MINUTES))
+            && ($e->clock_out ?? $now)->gt($s->subMinutes(self::ATTACH_MARGIN_MINUTES));
+        // closeness of a punch to a slot : real overlap in seconds (positive), else minus the gap
+        $score = function ($e, CarbonImmutable $s, CarbonImmutable $end) use ($now): int {
+            $in = CarbonImmutable::instance($e->clock_in);
+            $out = CarbonImmutable::instance($e->clock_out ?? $now);
+            $overlap = min($out->getTimestamp(), $end->getTimestamp()) - max($in->getTimestamp(), $s->getTimestamp());
+
+            return $overlap > 0 ? $overlap : -max($s->getTimestamp() - $out->getTimestamp(), $in->getTimestamp() - $end->getTimestamp(), 0);
+        };
+
+        return $entries->filter(function ($e) use ($reach, $score, $S, $E, $siblings) {
+            if (! $reach($e, $S, $E)) {
+                return false;
+            }
+            $mine = $score($e, $S, $E);
+            if ($mine > 0) {
+                return true; // a punch really inside the slot (one punch may cover a split shift : both parts)
+            }
+            foreach ($siblings as [$s, $end]) {
+                if ($s->eq($S) && $end->eq($E)) {
+                    continue;
+                }
+                if ($reach($e, $s, $end) && (($other = $score($e, $s, $end)) > $mine || ($other === $mine && $s->lt($S)))) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->values();
+    }
+
+    /** @return list<array{0: CarbonImmutable, 1: CarbonImmutable}> the instants of a set of shifts (siblings of associated()) */
+    public static function windows(iterable $shifts): array
+    {
+        $out = [];
+        foreach ($shifts as $s) {
+            $out[] = [\App\Core\Workforce\ShiftTime::startInstant($s), \App\Core\Workforce\ShiftTime::endInstant($s)];
+        }
+
+        return $out;
     }
 
     /** Minutes late beyond the tolerance (the real gap from the expected start), else null. */

@@ -451,6 +451,7 @@ class GenerateTimesheetUseCase
                 if ($dayShifts->isNotEmpty() && ! empty($dayAllocations) && ($dayRules['mode'] ?? null) === 'A') {
                     $dayEntries = collect($dayAllocations)->map(fn ($a) => $a['entry'])->unique('id')->values();
                     $nowUtc = \Carbon\CarbonImmutable::now('UTC');
+                    $siblings = \App\Modules\Workforce\Presence\ShiftDeviation::windows($dayShifts); // one punch, one slot
                     foreach ($dayShifts->sortBy('start_at') as $shift) {
                         $window = \App\Modules\Workforce\Presence\ShiftDeviation::expectedWindow($shift, $leaveRequests, $dateString);
                         if ($window === null) {
@@ -458,7 +459,7 @@ class GenerateTimesheetUseCase
                         }
                         [$expStart, $expEnd] = $window;
                         $assoc = \App\Modules\Workforce\Presence\ShiftDeviation::associated($dayEntries,
-                            \App\Core\Workforce\ShiftTime::startInstant($shift), \App\Core\Workforce\ShiftTime::endInstant($shift), $nowUtc);
+                            \App\Core\Workforce\ShiftTime::startInstant($shift), \App\Core\Workforce\ShiftTime::endInstant($shift), $nowUtc, $siblings);
                         if ($assoc->isEmpty()) {
                             continue;
                         }

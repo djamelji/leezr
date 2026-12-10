@@ -104,13 +104,14 @@ final class PresenceEvaluator
         $attached = [];
         $rows = [];
 
+        $siblings = ShiftDeviation::windows($shifts); // a punch belongs to ONE slot of the day (ShiftDeviation::associated)
         foreach ($shifts as $s) {
             $S = ShiftTime::startInstant($s);
             $E = ShiftTime::endInstant($s);
             $row = ['shift_id' => $s->id, 'start' => $s->start_at->format('Y-m-d\TH:i:s'), 'end' => $s->end_at->format('Y-m-d\TH:i:s'),
                 'timezone' => ShiftTime::zone($s->timezone), 'start_at' => $iso($S), 'end_at' => $iso($E), 'work_location_id' => $s->work_location_id,
                 'first_in' => null, 'last_out' => null, 'minutes_late' => null, 'leave' => null, 'replaced' => self::$replaced?->has($s->id) ?? false];
-            $assoc = ShiftDeviation::associated($entries, $S, $E, $now); // ADR-962.77 — the one rule (timesheet alike)
+            $assoc = ShiftDeviation::associated($entries, $S, $E, $now, $siblings); // ADR-962.77 — the one rule (timesheet alike)
             foreach ($assoc as $e) {
                 $attached[$e->id] = true;
             }
