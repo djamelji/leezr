@@ -33283,3 +33283,11 @@ No price, right or commercial policy is changed.
 - No change to billing calendar, amounts, contract terms, permissions.
 
 **Conséquences.** `Adr96259InFlightDisplayTest` 5/5 ; e2e `ui962-59-in-flight.spec.js` 4/4 on the recipe clone — SEPA processing (overview, list, detail, payment page ; desktop + phone), future due, paid, refused, in recovery, suspended, member without financial access (access refused). Screens `docs/bmad/billing-stripe-recipe-962/959-*.png`.
+
+### ADR-962.60 — A bank payment stuck « processing » is visible to the operator (2026-12-10)
+
+**Contexte.** ChatGPT's precaution on ADR-962.59 : a payment left `processing` forever because its webhook never arrives must be detected and reconciled without allowing a second collection. Verified : PaymentInFlight blocks every collection path while it is `processing` (no double debit) ; but `billing:recover-webhooks` (every 10 min) only polls BillingExpectedConfirmation, which only the customer payment page and checkout register — off-session / SEPA charges (InvoiceAutoChargeService, dunning, collect-scheduled) are not polled, so a lost webhook there stayed invisible.
+
+**Décision.** No new pipeline (no new chantier) : `recovery-status` exposes `stuck_processing_payments` — Payments `processing` created > 10 days ago + ScheduledDebits `processing` untouched > 10 days (SEPA settles in ~5 business days) — counted as an anomaly, shown in À traiter › Reprise with « confirmation probablement perdue, à rapprocher avec Stripe (aucun nouvel encaissement n'est tenté) » and in the « À traiter » count. The invoice stays blocked meanwhile.
+
+**Limite résiduelle (documentée).** Reconciliation stays manual (operator, from the pi_ reference). An automatic poll of off-session PaymentIntents (registering an expected confirmation on `processing`) is the natural extension — to decide in a later lot, not opened now.

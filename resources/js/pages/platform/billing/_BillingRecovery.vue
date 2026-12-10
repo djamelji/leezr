@@ -233,6 +233,11 @@ const deadLetterHeaders = computed(() => [
             class="me-3"
           >{{ t('platformBilling.recovery.deadLetterDetail', { count: recovery.dead_letters }) }}</span>
           <span
+            v-if="recovery.stuck_processing_payments > 0"
+            class="me-3"
+            data-testid="recovery-stuck-processing"
+          >{{ t('platformBilling.recovery.stuckProcessingDetail', { count: recovery.stuck_processing_payments }) }}</span>
+          <span
             v-if="recovery.overpayments_to_review > 0"
             data-testid="recovery-overpayments"
           >{{ t('platformBilling.recovery.overpaymentDetail', { count: recovery.overpayments_to_review }) }}</span>

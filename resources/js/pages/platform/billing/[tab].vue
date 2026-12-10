@@ -88,7 +88,7 @@ const pendingCount = computed(() => {
 
   return {
     'dunning': r.overdue_invoices || 0,
-    'recovery': (r.dead_letters || 0) + (r.stuck_checkouts || 0) + (r.overdue_confirmations || 0) + (r.overpayments_to_review || 0),
+    'recovery': (r.dead_letters || 0) + (r.stuck_checkouts || 0) + (r.overdue_confirmations || 0) + (r.overpayments_to_review || 0) + (r.stuck_processing_payments || 0),
     'approvals': r.pending_approvals || 0,
   }
 })

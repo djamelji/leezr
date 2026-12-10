@@ -991,7 +991,8 @@
       "dlEventId": "Event ID",
       "dlPayload": "Received payload",
       "dlAttempts": "Attempts",
-      "overpaymentDetail": "{count} overpayment(s) credited to a wallet, to decide (refund or keep)"
+      "overpaymentDetail": "{count} overpayment(s) credited to a wallet, to decide (refund or keep)",
+      "stuckProcessingDetail": "{count} bank payment(s) « processing » for over 10 days: confirmation probably lost, to reconcile with Stripe (no new collection is attempted)"
     },
     "advanced": {
       "button": "Surveillance",

@@ -991,7 +991,8 @@
       "dlEventId": "Identifiant d'événement",
       "dlPayload": "Charge utile (payload) reçue",
       "dlAttempts": "Tentatives",
-      "overpaymentDetail": "{count} trop-perçu(s) crédité(s) sur un portefeuille, à arbitrer (remboursement ou conservation)"
+      "overpaymentDetail": "{count} trop-perçu(s) crédité(s) sur un portefeuille, à arbitrer (remboursement ou conservation)",
+      "stuckProcessingDetail": "{count} paiement(s) bancaire(s) « en cours » depuis plus de 10 jours : confirmation probablement perdue, à rapprocher avec Stripe (aucun nouvel encaissement n'est tenté)"
     },
     "advanced": {
       "button": "Surveillance",

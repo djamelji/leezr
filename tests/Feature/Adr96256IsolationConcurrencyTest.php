@@ -217,6 +217,18 @@ class Adr96256IsolationConcurrencyTest extends TestCase
         $this->assertSame('warning', $status['status']);
     }
 
+    public function test_a_bank_payment_stuck_in_processing_is_visible_and_still_blocks(): void
+    {
+        Payment::create(['company_id' => $this->company->id, 'invoice_id' => $this->invoice->id, 'amount' => 1200, 'currency' => 'EUR',
+            'status' => 'processing', 'provider' => 'stripe', 'provider_payment_id' => 'pi_lost_webhook']);
+        $this->travel(11)->days();
+
+        $status = app(\App\Modules\Platform\Billing\Http\PlatformBillingController::class)->recoveryStatus()->getData(true);
+        $this->assertSame(1, $status['stuck_processing_payments']);
+        $this->assertSame('warning', $status['status']);
+        $this->assertTrue(\App\Core\Billing\PaymentInFlight::forInvoice($this->invoice->id), 'never a second collection on doubt');
+    }
+
     public function test_an_invoice_held_by_a_running_attempt_is_not_offered(): void
     {
         $lock = Cache::lock("billing:dunning:invoice:{$this->invoice->id}", 600);

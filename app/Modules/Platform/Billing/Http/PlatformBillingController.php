@@ -138,6 +138,12 @@ class PlatformBillingController
         // regularisation (refund or keep is a financial decision) — visible to the operator until a human decides.
         $overpayments = \App\Core\Billing\CompanyWalletTransaction::where('source_type', 'overpayment')->count();
 
+        // ADR-962.60 — a bank payment still « processing » after 10 days (SEPA settles within ~5 business days) : its
+        // webhook was probably lost. PaymentInFlight keeps blocking any second collection ; this makes it visible so an
+        // operator reconciles it with Stripe (the reference is on the payment).
+        $stuckProcessing = \App\Core\Billing\Payment::where('status', 'processing')->where('created_at', '<=', now()->subDays(10))->count()
+            + \App\Core\Billing\ScheduledDebit::where('status', 'processing')->where('updated_at', '<=', now()->subDays(10))->count();
+
         $heartbeats = BillingJobHeartbeat::all()->map(fn ($hb) => [
             'job_key' => $hb->job_key,
             'last_status' => $hb->last_status,
@@ -148,7 +154,8 @@ class PlatformBillingController
         $anomalies = ($deadLetters > 0 ? 1 : 0)
             + ($stuckCheckouts > 0 ? 1 : 0)
             + ($overdueConfirmations > 0 ? 1 : 0)
-            + ($overpayments > 0 ? 1 : 0);
+            + ($overpayments > 0 ? 1 : 0)
+            + ($stuckProcessing > 0 ? 1 : 0);
 
         return response()->json([
             'dead_letters' => $deadLetters,
@@ -158,6 +165,7 @@ class PlatformBillingController
             'past_due_subscriptions' => $pastDueSubs,
             'pending_approvals' => $pendingApprovals,
             'overpayments_to_review' => $overpayments,
+            'stuck_processing_payments' => $stuckProcessing,
             'heartbeats' => $heartbeats,
             'anomalies' => $anomalies,
             'status' => $anomalies > 0 ? 'warning' : 'ok',
