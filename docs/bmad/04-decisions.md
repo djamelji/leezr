@@ -33549,3 +33549,34 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
 **Conséquences.**
 - Comportement inchangé tant qu'aucune version n'est validée.
 - Tests : `Adr96272CatalogProvisioningTest` (4).
+
+## ADR-962.73 — Évolution de la référence Marché des types d'absence : revue à la lecture, décision par type (2026-12-10)
+
+**Contexte.**
+- Suite de l'ADR-962.72. Revue ChatGPT, favorable :
+  - tout changement, même descriptif, passe par une adoption explicite, mais le diff distingue descriptif et conséquence ;
+  - diff calculé à la lecture et pur ;
+  - décisions persistées et rattachées à la version examinée ; pas de nouvelle table si une structure existe.
+
+**Décision.**
+- `App\Modules\Workforce\Leave\ReferenceCatalogReview` (read model pur) compare la version VALIDÉE en vigueur avec les types de l'entreprise.
+  - `new` : code absent ;
+  - `changed` : nom / description (descriptif) ; catégorie / acquisition / base légale / applicabilité (conséquence) ;
+  - `removed` : type d'origine `market` absent de la version.
+  - Une valeur inconnue d'un type non issu du Market n'est pas un « changement » (la revue de politique la propose). Une valeur proposée nulle n'efface rien.
+- Décision par code : **adopter** (créer / mettre à jour / archiver) ou **conserver ma configuration**.
+  - Elle est conservée dans `company_modules.config_json` du module `workforce_leave` (`reference_review[code] = {version_id, decision, by, at}`), sans nouvelle table. Une décision n'est plus reproposée pour cette version ; une version plus récente qui change quelque chose repropose.
+  - Une version obsolète est refusée (409) et une adoption répétée aussi.
+  - L'adoption est auditée (`leave_type.reference_adopted` / `reference_kept`) et rattachée à la version (`reference_version_id`).
+- Aucun droit ouvert : un type qui devient mensuel est « à configurer ».
+- Archivage proposé seulement pour un type `market` sans demande en attente, à venir ou en cours, ni historique de ledger. Sinon, information seule ; l'historique, les justificatifs, les soldes et le ledger ne sont jamais touchés.
+- Endpoints : `GET` et `POST workforce/leaves/reference-review[/{code}]` (`workforce.leave_manage`, module Congés).
+- La décision d'accueil « absence_policy » existante compte ces changements dans la même étape (ligne groupée).
+- Écran : onglet Types d'absence, carte « Évolution de la référence Marché » (VCard, VTable, VChip, VBtn), affichée seulement s'il y a à décider.
+  - Modern Web Guidance : pas de dialogue ni de focus déplacé ; boutons explicites par ligne.
+
+**Conséquences.**
+- Rien ne s'affiche tant qu'aucune version n'est validée.
+- Tests :
+  - `Adr96273CatalogReviewTest` (3) : pureté, décision conservée après rechargement, nouvelle version après « conserver », version obsolète, adoption répétée, archivage refusé avec historique, personnalisation concurrente non modifiée, ledger préservé, cloisonnement multi-tenant.
+  - e2e `ui962-73-reference-review.spec.js` (version validée temporaire sur le clone, retirée après recette) ; capture `docs/bmad/ui962-h5/adr96273-reference-review.png`.

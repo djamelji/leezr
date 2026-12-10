@@ -18991,5 +18991,33 @@
     "reasonHint": "Réservé à une erreur de saisie. Tracé avec l'ancien et le nouveau poste ; le contrat signé et les accès Leezr ne changent pas.",
     "correctedContractNote": "Poste corrigé. Si le contrat signé mentionne l'ancien poste, vérifiez le document du contrat.",
     "noAccessChange": "Changer de poste ne modifie pas ses accès à Leezr : une personne habilitée les ajuste si besoin."
+  },
+  "leaveReference": {
+    "title": "Évolution de la référence Marché",
+    "subtitle": "Une nouvelle version validée de la liste de référence des types d'absence est disponible. Rien n'est appliqué sans votre décision ; vos personnalisations sont conservées.",
+    "kind": {
+      "new": "Nouveau type",
+      "changed": "Modifié",
+      "removed": "Retiré de la référence"
+    },
+    "adopt": {
+      "new": "Ajouter",
+      "changed": "Adopter",
+      "removed": "Archiver"
+    },
+    "keep": "Conserver ma configuration",
+    "consequence": "change le fonctionnement",
+    "removedKept": "Ce type a des demandes ou un historique de soldes : il est conservé. Vous pouvez simplement en prendre acte.",
+    "adopted": "Référence adoptée.",
+    "kept": "Configuration conservée.",
+    "error": "La décision n'a pas pu être enregistrée.",
+    "fields": {
+      "name": "Libellé",
+      "description": "Description",
+      "category": "Catégorie",
+      "accrual_mode": "Acquisition",
+      "legal_basis": "Base légale",
+      "applicability": "Applicabilité"
+    }
   }
 }

@@ -5,6 +5,7 @@ import AbsenceFileDrawer from '@/components/workforce/AbsenceFileDrawer.vue'
 import AbsencePolicyFields from './_AbsencePolicyFields.vue'
 import PaidLeaveBasis from './_PaidLeaveBasis.vue'
 import LeaveClosingPreview from './_LeaveClosingPreview.vue'
+import LeaveReferenceReview from './_LeaveReferenceReview.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import AppResponsiveDataView from '@/core/components/AppResponsiveDataView.vue'
@@ -1339,6 +1340,10 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
       <!-- TAB: CONFIGURATION                                     -->
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="config">
+        <LeaveReferenceReview
+          v-if="can('workforce.leave_manage')"
+          @decided="store.fetchLeaveTypes({ all: true, force: true })"
+        />
         <VAlert
           v-if="typesToReview > 0"
           type="warning"

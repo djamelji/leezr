@@ -18942,5 +18942,33 @@
     "reasonHint": "Only for an entry error. Logged with the previous and new position; the signed contract and Leezr access are not changed.",
     "correctedContractNote": "Position corrected. If the signed contract names the previous position, review the contract document.",
     "noAccessChange": "Changing position does not change their Leezr access: an authorised person adjusts it if needed."
+  },
+  "leaveReference": {
+    "title": "Market reference update",
+    "subtitle": "A new validated version of the reference absence types is available. Nothing is applied without your decision; your customisations are kept.",
+    "kind": {
+      "new": "New type",
+      "changed": "Changed",
+      "removed": "Removed from the reference"
+    },
+    "adopt": {
+      "new": "Add",
+      "changed": "Adopt",
+      "removed": "Archive"
+    },
+    "keep": "Keep my configuration",
+    "consequence": "changes how it works",
+    "removedKept": "This type has requests or a balance history: it is kept. You can simply acknowledge it.",
+    "adopted": "Reference adopted.",
+    "kept": "Configuration kept.",
+    "error": "The decision could not be saved.",
+    "fields": {
+      "name": "Label",
+      "description": "Description",
+      "category": "Category",
+      "accrual_mode": "Accrual",
+      "legal_basis": "Legal basis",
+      "applicability": "Applicability"
+    }
   }
 }

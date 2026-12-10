@@ -43,11 +43,17 @@ final class ReferenceLeaveTypeProvisioner
             if ($code === '' || mb_strlen($code) > 50 || LeaveType::withoutCompanyScope()->where('company_id', $companyId)->where('code', $code)->exists()) {
                 continue;
             }
-            LeaveType::withoutCompanyScope()->create($this->attributes($entry, $companyId, $marketKey, (int) $catalog['version_id'], $company));
+            $this->createFromEntry($companyId, $marketKey, $entry, (int) $catalog['version_id'], $company);
             $created[] = $code;
         }
 
         return ['source' => 'market', 'version_id' => $catalog['version_id'], 'created' => $created];
+    }
+
+    /** ADR-962.73 — also used by an explicit adoption of a new reference type */
+    public function createFromEntry(int $companyId, string $marketKey, array $entry, int $versionId, ?Company $company = null): LeaveType
+    {
+        return LeaveType::withoutCompanyScope()->create($this->attributes($entry, $companyId, $marketKey, $versionId, $company ?? Company::withoutGlobalScopes()->find($companyId)));
     }
 
     /** The validated version in force today, or null (none, not validated yet, or only a future one). */

@@ -33,9 +33,11 @@ class AbsencePolicyDecisions implements DecisionProvider
         // ADR-959 — several unconfirmed types are ONE configuration step (« set up absences »), not one decision per type ;
         // the row lists the types and counts as ONE step ; it opens the same screen, where each type
         // is chosen and confirmed explicitly — nothing adopted here
-        if ($pending->count() > 1) {
+        // ADR-962.73 — the changes of a validated Market catalog awaiting the Company's decision join the SAME step (read only)
+        $names = $pending->pluck('name')->merge(collect(app(\App\Modules\Workforce\Leave\ReferenceCatalogReview::class)->rows($ctx->company))->pluck('name'))->unique()->values();
+        if ($names->count() > 1 || $names->count() > $pending->count()) {
             return [['type' => 'absence_policy', 'id' => 0, 'employee' => null, 'weight' => 1,
-                'summary' => ['count' => $pending->count(), 'types' => $pending->pluck('name')->all()], 'since' => null, 'link' => '/company/workforce/leave/config']];
+                'summary' => ['count' => $names->count(), 'types' => $names->all()], 'since' => null, 'link' => '/company/workforce/leave/config']];
         }
 
         return $pending->map(fn (LeaveType $t) => ['type' => 'absence_policy', 'id' => (int) $t->id, 'employee' => null,

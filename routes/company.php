@@ -1021,6 +1021,9 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
 
     // Leave — leave_request to view/create, leave_approve to approve/reject/cancel, leave_manage for types
     Route::get('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'index'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    // ADR-962.73 — changes of the validated Market absence catalog : read (pure) and decided one by one
+    Route::get('leaves/reference-review', [\App\Modules\Workforce\Leave\Http\ReferenceReviewController::class, 'index'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
+    Route::post('leaves/reference-review/{code}', [\App\Modules\Workforce\Leave\Http\ReferenceReviewController::class, 'decide'])->where('code', '[A-Za-z0-9_\-]{1,50}')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
     Route::post('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'store'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/types/{id}/archive', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'archive'])->whereNumber('id')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::get('leaves/closing-preview', [\App\Modules\Workforce\Leave\LeaveClosingController::class, 'preview'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // C5 (ADR-909) : consequences only, never applied
