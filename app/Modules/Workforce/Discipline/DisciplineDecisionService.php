@@ -89,11 +89,15 @@ final class DisciplineDecisionService
         if ($c->path === 'interview' && ! $c->interview_held_on) {
             $blocking[] = 'interview_not_held';
         }
-        // the facts : still held by this case, no open contestation
+        // the facts : still held by this case (minus the ones removed, motivated), no open contestation, their source unchanged
         $facts = DisciplineFact::query()->where('procedure_id', $c->id)->get();
         $held = DisciplineCaseEvent::query()->where('case_id', $c->id)->where('event', 'opened')->value('payload')['facts'] ?? [];
-        if ($facts->count() !== count($held) || $facts->contains(fn ($f) => $f->state !== DisciplineFact::STATE_RESERVED || $f->contest_status === 'open')) {
+        $removed = DisciplineCaseEvent::query()->where('case_id', $c->id)->where('event', 'fact_removed')->get()->map(fn ($e) => (int) ($e->payload['fact_id'] ?? 0))->all();
+        $held = array_values(array_diff(array_map('intval', $held), $removed));
+        if ($facts->count() !== count($held) || $facts->contains(fn ($f) => $f->state !== DisciplineFact::STATE_RESERVED || in_array($f->contest_status, ['open', 'upheld'], true))) {
             $blocking[] = 'facts_to_treat';
+        } elseif ($facts->contains(fn ($f) => ! DisciplineFactRegistry::sourceValid($f))) {
+            $blocking[] = 'source_changed';
         }
         // prescription at the legally relevant date : the convocation (interview path) or the pronouncement (simplified)
         $relevant = $c->path === 'interview' ? ($c->convocation_sent_on?->toDateString() ?? $pronouncedOn) : $pronouncedOn;
@@ -116,6 +120,11 @@ final class DisciplineDecisionService
                 $earliest = DisciplineProcedureDelays::earliest($c->interview_on->toDateString(), (int) $rule['value']['pronounce_min_after_interview']['value'], (string) $company->market_key);
                 $latest = DisciplineProcedureDelays::add($c->interview_on->toDateString(), $rule['value']['pronounce_max_after_interview']);
                 $reg += ['earliest' => $earliest, 'latest' => $latest];
+                // ADR-962.83 (review) — the validated delay between convocation and interview (null = no numeric minimum)
+                $min = $rule['value']['interview_after_convocation'] ?? null;
+                if ($min && $c->convocation_sent_on && $c->interview_on->toDateString() < DisciplineProcedureDelays::add($c->convocation_sent_on->toDateString(), $min)) {
+                    $blocking[] = 'interview_too_soon';
+                }
                 if ($earliest === null) {
                     $blocking[] = 'calendar_unavailable';
                 } elseif ($pronouncedOn < $earliest) {
@@ -137,10 +146,16 @@ final class DisciplineDecisionService
      */
     public function pronounce(DisciplineCase $case, Company $company, string $pronouncedOn, int $actorId, ?array $notification = null): DisciplineSanction
     {
+        $pronouncedOn = CarbonImmutable::parse($pronouncedOn)->toDateString();
+        if ($notification) {
+            $notification['sent_on'] = CarbonImmutable::parse($notification['sent_on'])->toDateString();
+        }
         $stored = $notification ? $this->scan(array_filter(['letter' => $notification['letter'] ?? null, 'send_proof' => $notification['send_proof'] ?? null])) : [];
         try {
             $sanction = DB::transaction(function () use ($case, $company, $pronouncedOn, $actorId, $notification, $stored) {
                 $c = DisciplineCase::query()->lockForUpdate()->findOrFail($case->id);
+                // the facts are locked BEFORE the checks : a contestation cannot slip between the check and the sanction
+                DisciplineFact::query()->where('procedure_id', $c->id)->lockForUpdate()->get();
                 if (DisciplineSanction::query()->where('case_id', $c->id)->exists()) {
                     throw new \DomainException(__('discipline.errors.already_pronounced'));
                 }
@@ -181,6 +196,7 @@ final class DisciplineDecisionService
     /** @param  array{letter: UploadedFile, send_proof?: ?UploadedFile}  $files */
     public function notify(DisciplineSanction $sanction, Company $company, string $mode, string $sentOn, array $files, int $actorId, ?int $preparedId = null): DisciplineSanction
     {
+        $sentOn = CarbonImmutable::parse($sentOn)->toDateString();
         $stored = $this->scan(array_filter($files));
         try {
             $s = DB::transaction(function () use ($sanction, $company, $mode, $sentOn, $stored, $actorId, $preparedId) {
@@ -202,6 +218,7 @@ final class DisciplineDecisionService
 
     public function receipt(DisciplineSanction $sanction, string $receivedOn, ?UploadedFile $proof, int $actorId): DisciplineSanction
     {
+        $receivedOn = CarbonImmutable::parse($receivedOn)->toDateString();
         $stored = $proof ? $this->scan(['receipt_proof' => $proof]) : [];
         try {
             return DB::transaction(function () use ($sanction, $receivedOn, $stored, $actorId) {

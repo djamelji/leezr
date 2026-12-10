@@ -33863,3 +33863,14 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
     - Prévisualisation : boîte de dialogue avec une iframe sandboxée, comme pour les documents de sortie. Le lieu et le signataire sont mémorisés sur le poste pour ne pas être redemandés.
     - **La personnalisation des modèles par l'entreprise est reportée.** Aucun éditeur générique de modèles n'existe aujourd'hui (l'éditeur des contrats est câblé sur `subject_type=contract`). Le généraliser est un chantier distinct. Le dépôt d'un courrier externe reste possible.
   - Tests : la mémoire statique de `PublicHolidays` est vidée dans `TestCase::tearDown`, comme celle de `RequirementAuthority` (cause d'un échec dépendant de l'ordre des tests).
+- **Revue ciblée de D5, avant D6 (2026-12-10).** Revue indépendante en lecture seule. Tous les constats ont été vérifiés dans le code puis corrigés, chacun couvert par un test (`Adr96283DisciplineHardeningTest`, `Adr96283DisciplineCancellationQueueTest`) :
+  - **Source d'un fait annulée ou requalifiée :** le fait réservé ou sanctionné reste inchangé (règle D4 : jamais de modification derrière la procédure). Un contrôle calculé (`DisciplineFactRegistry::sourceValid`) bloque le dossier (`source_changed`) et signale le cas dans la file, jusqu'au **retrait motivé du fait** (`remove-fact`). Le fait retiré est écarté, jamais rendu éligible ; une décision préparée change de version, ce qui annule le visa et le courrier préparé.
+  - **Contestation retenue :** elle bloque, comme une contestation ouverte.
+  - **Faits retirés et état « prêt » :** ils sont décomptés des faits tenus à l'ouverture.
+  - **Dates :** format `Y-m-d` strict à tous les points d'entrée Discipline, normalisées dans les services. Une saisie comme « 2026-12-9 » ne contourne plus une comparaison de dates.
+  - **Délai convocation → entretien :** appliqué depuis la règle validée (`interview_too_soon`). Un entretien n'est jamais tenu avant la date fixée.
+  - **Convocation et entretien :** enregistrés une seule fois.
+  - **Fait tenu par une procédure :** sa date de connaissance n'est ni corrigée ni le fait écarté (409).
+  - **Permissions :** un détenteur de la seule permission `decide` ou `notify` accède au dossier.
+  - **Prononcé :** les faits sont verrouillés avant les contrôles, ce qui empêche une course avec une contestation.
+  - **Courrier de sanction :** jamais préparé sur un dossier clos. Le courrier est généré sous verrou du dossier et ne laisse aucun fichier orphelin en cas d'échec.

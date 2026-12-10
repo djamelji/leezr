@@ -139,4 +139,40 @@ class Adr96283DisciplineCancellationQueueTest extends TestCase
         $this->assertNull($blocked['due']);
         $this->assertSame('blocked', $this->queue()[0]['kind'], 'most urgent first');
     }
+    public function test_removing_a_fact_from_a_case(): void
+    {
+        $this->scene();
+        $this->rule('discipline_prescription', ['value' => 2, 'unit' => 'month']);
+        $facts = [];
+        foreach (['2026-12-01', '2026-12-03'] as $d) {
+            $wi = $this->api($this->hr)->post('/api/workforce/work-incidents', ['employee_id' => $this->sal->id, 'category' => 'safety', 'occurred_on' => $d, 'known_on' => $d,
+                'title' => 'Fait', 'description' => 'x', 'employee_summary' => 'Fait du '.$d])->assertCreated()->json('incident.id');
+            $this->api($this->hr)->postJson("/api/workforce/work-incidents/{$wi}/qualify", ['outcome' => 'established', 'reason' => 'Établi'])->assertOk();
+            $facts[] = DisciplineFact::where('source_id', $wi)->sole();
+        }
+        $id = $this->api($this->hr)->postJson('/api/workforce/discipline-cases', ['employee_id' => $this->sal->id, 'fact_ids' => array_map(fn ($f) => $f->id, $facts),
+            'path' => 'simplified', 'planned_sanction' => 'written_warning', 'summary' => 'Deux faits.'])->assertCreated()->json('case.id');
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$id}/decide", ['sanction' => 'written_warning', 'decision_text' => 'Décision.'])->assertOk();
+        $v = DisciplineCase::find($id)->decision_version;
+        $url = "/api/workforce/discipline-cases/{$id}/remove-fact";
+
+        $this->api($this->salU)->postJson($url, ['fact_id' => $facts[0]->id, 'reason' => 'x'])->assertForbidden();
+        $this->api($this->hr)->postJson($url, ['fact_id' => $facts[0]->id])->assertStatus(422)->assertJsonValidationErrors('reason');
+        // the source of a reserved fact is cancelled (wrong declaration) : the case is blocked, the queue says it
+        $wi0 = $facts[0]->source_id;
+        $this->api($this->hr)->postJson("/api/workforce/work-incidents/{$wi0}/cancel", ['reason' => 'Déclaration erronée.'])->assertOk();
+        $this->assertSame('reserved', $facts[0]->fresh()->state, 'D4 : a reserved fact is never changed behind the procedure');
+        $this->assertContains('source_changed', $this->api($this->hr)->getJson("/api/workforce/discipline-cases/{$id}")->json('case.readiness.blocking'));
+        $this->assertSame('requalified', collect($this->api($this->hr)->getJson('/api/workforce/discipline/queue')->json('items'))->firstWhere('case_id', $id)['kind']);
+        $this->api($this->hr)->postJson($url, ['fact_id' => $facts[0]->id, 'reason' => 'Déclaration annulée : fait retiré.'])->assertOk();
+        $blocking = $this->api($this->hr)->getJson("/api/workforce/discipline-cases/{$id}")->json('case.readiness.blocking') ?? [];
+        $this->assertNotContains('facts_to_treat', $blocking, 'a removed fact is no longer expected');
+        $this->assertNotContains('source_changed', $blocking);
+        $this->assertNull(collect($this->api($this->hr)->getJson('/api/workforce/discipline/queue')->json('items'))->firstWhere('kind', 'requalified'));
+        $f0 = $facts[0]->fresh();
+        $this->assertSame(['dismissed', null], [$f0->state, $f0->procedure_id], 'removed : dismissed, never eligible again');
+        $this->assertSame($v + 1, (int) DisciplineCase::find($id)->decision_version, 'a prepared decision must be reviewed');
+        $this->api($this->hr)->postJson($url, ['fact_id' => $facts[1]->id, 'reason' => 'x'])->assertStatus(409); // the last fact : close instead
+        $this->api($this->hr)->postJson($url, ['fact_id' => $facts[0]->id, 'reason' => 'x'])->assertStatus(422); // no longer in the case
+    }
 }

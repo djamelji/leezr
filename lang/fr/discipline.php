@@ -21,6 +21,13 @@ return [
         'work_incident' => 'Incident : :what',
     ],
     'errors' => [
+        'already_convoked' => "La convocation est déjà enregistrée.",
+        'interview_already_held' => "L'entretien est déjà enregistré.",
+        'fact_in_procedure' => "Ce fait est tenu par une procédure : retirez-le du dossier (motivé) plutôt que de le modifier.",
+
+        'fact_not_in_case' => "Ce fait n'appartient pas à ce dossier.",
+        'last_fact' => "C'est le dernier fait du dossier : classez ou abandonnez le dossier plutôt que de le retirer.",
+
         'letter_no_decision' => "Aucune décision préparée : le courrier de sanction ne peut pas être rédigé.",
         'letter_purpose' => "Courrier inconnu.",
         'letter_not_now' => "Ce courrier ne peut pas être préparé à cette étape du dossier.",
@@ -74,7 +81,7 @@ return [
     ],
     'case_status' => ['draft' => 'En préparation', 'abandoned' => 'Abandonné', 'closed_without_sanction' => 'Classé sans sanction', 'pronounced' => 'Sanction prononcée'],
     'case_path' => ['simplified' => 'Parcours simplifié (sans entretien)', 'interview' => 'Parcours avec entretien préalable'],
-    'case_event' => ['letter_prepared' => 'Courrier préparé', 'sanction_cancelled' => 'Annulation de la sanction', 'decision_drafted' => 'Décision préparée', 'decision_approved' => 'Visa du second valideur', 'pronounced' => 'Prononcé', 'notified' => 'Notification', 'received' => 'Réception', 'opened' => 'Ouverture du dossier', 'convoked' => 'Convocation', 'interview_held' => 'Entretien tenu', 'abandoned' => 'Abandon', 'closed_without_sanction' => 'Classement sans sanction'],
+    'case_event' => ['fact_removed' => 'Fait retiré du dossier', 'letter_prepared' => 'Courrier préparé', 'sanction_cancelled' => 'Annulation de la sanction', 'decision_drafted' => 'Décision préparée', 'decision_approved' => 'Visa du second valideur', 'pronounced' => 'Prononcé', 'notified' => 'Notification', 'received' => 'Réception', 'opened' => 'Ouverture du dossier', 'convoked' => 'Convocation', 'interview_held' => 'Entretien tenu', 'abandoned' => 'Abandon', 'closed_without_sanction' => 'Classement sans sanction'],
     'notification_mode' => ['hand_delivery_receipt' => 'Remise en main propre contre décharge', 'registered_mail' => 'Lettre recommandée avec AR'],
     'blocking' => [
         'catalog_unavailable' => 'Catalogue des sanctions non validé.',
@@ -83,6 +90,8 @@ return [
         'interview_required' => 'Cette mesure exige un entretien préalable.',
         'approval_missing' => 'La décision attend le visa d\'un second valideur.',
         'interview_not_held' => 'L\'entretien n\'a pas été tenu.',
+        'source_changed' => 'La source d\'un fait du dossier a été annulée ou requalifiée : retirez ce fait (motivé) avant de poursuivre.',
+        'interview_too_soon' => 'L\'entretien a été fixé avant la fin du délai minimal après la convocation (règle validée).',
         'facts_to_treat' => 'Un fait du dossier est contesté ou a changé : il doit être traité d\'abord.',
         'prescription_unavailable' => 'Délai de prescription non validé : contrôle impossible.',
         'time_barred' => 'Délai de prescription dépassé.',

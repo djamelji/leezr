@@ -124,10 +124,10 @@ watch(form, v => {
 }, { deep: true })
 
 const REQUIRED = { convoke: ['sent_on', 'mode', 'interview_on'], interview: ['held_on', 'report'], abandon: ['reason'], close: ['reason'],
-  decide: ['sanction', 'decision_text'], approve: [], notify: ['mode', 'sent_on', 'letter'], receipt: ['received_on'], cancelSanction: ['category', 'explanation'] }
+  decide: ['sanction', 'decision_text'], approve: [], notify: ['mode', 'sent_on', 'letter'], receipt: ['received_on'], cancelSanction: ['category', 'explanation'], removeFact: ['fact_id', 'reason'] }
 
 const OPTIONAL = { notify: ['send_proof'], receipt: ['proof'], cancelSanction: ['letter'] }
-const URL = { cancelSanction: 'cancel-sanction', prepareLetter: 'letters' }
+const URL = { cancelSanction: 'cancel-sanction', prepareLetter: 'letters', removeFact: 'remove-fact' }
 async function send() {
   const a = action.value
   let keys = a === 'pronounce' ? (together.value ? ['pronounced_on', 'mode', 'sent_on', 'letter'] : ['pronounced_on'])
@@ -293,10 +293,22 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
               {{ t('discipline.knownShort', { date: day(f.known_on) }) }} · {{ regulatory(f) }}
             </div>
           </div>
-          <AppStatusChip
-            :tone="FACT_TONE[f.state]"
-            :label="f.state_label"
-          />
+          <div class="d-flex align-center gap-1">
+            <AppStatusChip
+              :tone="FACT_TONE[f.state]"
+              :label="f.state_label"
+            />
+            <VBtn
+              v-if="c.status === 'draft' && can.conduct && f.case_id === c.id"
+              size="small"
+              variant="text"
+              color="secondary"
+              :data-test="`dc-remove-fact-${f.id}`"
+              @click="choose('removeFact'); form.fact_id = f.id"
+            >
+              {{ t('discipline.cases.removeFact') }}
+            </VBtn>
+          </div>
         </div>
       </div>
 

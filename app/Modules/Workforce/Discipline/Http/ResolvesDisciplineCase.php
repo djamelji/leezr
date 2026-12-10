@@ -20,7 +20,8 @@ trait ResolvesDisciplineCase
     private function case(Request $request, int $id): DisciplineCase
     {
         $c = DisciplineCase::query()->where('company_id', $request->attributes->get('company_id'))->findOrFail($id);
-        abort_unless(DisciplineAccess::canOpen($request, (int) $c->employee_id) || DisciplineAccess::canViewFacts($request, (int) $c->employee_id), 404);
+        $e = (int) $c->employee_id;
+        abort_unless(DisciplineAccess::canOpen($request, $e) || DisciplineAccess::canViewFacts($request, $e) || DisciplineAccess::canDecide($request, $e) || DisciplineAccess::canNotify($request, $e), 404);
 
         return $c;
     }

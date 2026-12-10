@@ -40,6 +40,21 @@ final class DisciplineFactRegistry
         return $fact;
     }
 
+    /**
+     * ADR-962.83 — is the SOURCE of a fact still what founded it ? A reserved or sanctioned fact is never changed behind
+     * the procedure's back (D4) : when its source is cancelled or requalified, this says so, and the procedure blocks
+     * (reserved) or signals (sanctioned) until a human removes the fact or cancels the sanction.
+     */
+    public static function sourceValid(DisciplineFact $f): bool
+    {
+        return match ($f->source_type) {
+            DisciplineFact::SOURCE_WORK => WorkIncident::query()->where('company_id', $f->company_id)->where('id', $f->source_id)->value('status') === WorkIncident::STATUS_ESTABLISHED,
+            DisciplineFact::SOURCE_PRESENCE => (bool) PresenceIncident::query()->where('company_id', $f->company_id)->where('id', $f->source_id)->where('fact_active', true)
+                ->whereIn('qualification', self::UNJUSTIFIED)->where('status', PresenceIncident::STATUS_CONFIRMED)->exists(),
+            default => true,
+        };
+    }
+
     /** A professional incident was qualified or cancelled : project it. */
     public function fromWorkIncident(WorkIncident $w, ?int $actorId = null): ?DisciplineFact
     {
@@ -64,6 +79,9 @@ final class DisciplineFactRegistry
     /** A reviewer decides not to pursue a real fact (motivated, traced). */
     public function dismiss(DisciplineFact $f, int $actorId, string $reason): DisciplineFact
     {
+        if ($f->state !== DisciplineFact::STATE_ELIGIBLE) { // a fact held by a procedure is removed from its case, never dismissed behind it
+            throw new \DomainException(__('discipline.errors.fact_in_procedure'));
+        }
         return $this->transition($f, DisciplineFact::STATE_DISMISSED, trim($reason), $actorId, requireReason: true);
     }
 
@@ -76,6 +94,9 @@ final class DisciplineFactRegistry
 
         return DB::transaction(function () use ($f, $date, $reason, $actorId) {
             $f = DisciplineFact::query()->lockForUpdate()->findOrFail($f->id);
+            if ($f->state !== DisciplineFact::STATE_ELIGIBLE) { // ADR-962.83 (review) : never under a procedure — the prescription would move
+                throw new \DomainException(__('discipline.errors.fact_in_procedure'));
+            }
             $from = $f->known_on->toDateString();
             $to = CarbonImmutable::parse($date)->toDateString();
             if ($to < $f->occurred_on->toDateString()) {

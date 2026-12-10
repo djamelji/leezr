@@ -50,9 +50,9 @@ final class DisciplineQueue
         }
         $facts = DisciplineFact::query()->where('company_id', $company->id)
             ->when($exceptEmployeeId, fn ($q) => $q->where('employee_id', '!=', $exceptEmployeeId))->where(fn ($q) => $q
-                ->whereIn('state', [DisciplineFact::STATE_ELIGIBLE, DisciplineFact::STATE_RESERVED])
+                ->whereIn('state', [DisciplineFact::STATE_ELIGIBLE, DisciplineFact::STATE_RESERVED, DisciplineFact::STATE_SANCTIONED])
                 ->orWhere('contest_status', 'open')
-                ->orWhere(fn ($q) => $q->where('state', DisciplineFact::STATE_INVALIDATED)->whereIn('state_reason', ['source_requalified', 'source_fact_vanished'])
+                ->orWhere(fn ($q) => $q->where('state', DisciplineFact::STATE_INVALIDATED)->whereIn('state_reason', ['source_requalified', 'source_fact_vanished', 'source_cancelled'])
                     ->where(fn ($q) => $q->whereNotNull('procedure_id')->orWhereNotNull('sanction_id'))))
             ->limit(500)->get();
         $market = $company->market_key;
@@ -68,6 +68,16 @@ final class DisciplineQueue
                     $items[] = $this->item('requalified', $f->procedure_id, (int) $f->employee_id, $names, null, [$label]);
                 }
 
+                continue;
+            }
+            // a reserved or sanctioned fact whose source was cancelled / requalified : never changed silently, said here
+            if (in_array($f->state, [DisciplineFact::STATE_RESERVED, DisciplineFact::STATE_SANCTIONED], true) && ! DisciplineFactRegistry::sourceValid($f)
+                && (in_array($f->procedure_id, $openCases, true) || in_array($f->sanction_id, $liveSanctions, true))) {
+                $items[] = $this->item('requalified', $f->procedure_id, (int) $f->employee_id, $names, null, [$label]);
+
+                continue;
+            }
+            if ($f->state === DisciplineFact::STATE_SANCTIONED) {
                 continue;
             }
             if (in_array($f->state, [DisciplineFact::STATE_ELIGIBLE, DisciplineFact::STATE_RESERVED], true)) {

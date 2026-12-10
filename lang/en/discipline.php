@@ -21,6 +21,13 @@ return [
         'work_incident' => 'Incident: :what',
     ],
     'errors' => [
+        'already_convoked' => "The convocation is already recorded.",
+        'interview_already_held' => "The interview is already recorded.",
+        'fact_in_procedure' => "This fact is held by a procedure: remove it from the case (motivated) instead of changing it.",
+
+        'fact_not_in_case' => "This fact is not part of this case.",
+        'last_fact' => "This is the case's last fact: close or abandon the case instead of removing it.",
+
         'letter_no_decision' => "No prepared decision: the sanction letter cannot be written.",
         'letter_purpose' => "Unknown letter.",
         'letter_not_now' => "This letter cannot be prepared at this step of the case.",
@@ -74,7 +81,7 @@ return [
     ],
     'case_status' => ['draft' => 'In preparation', 'abandoned' => 'Abandoned', 'closed_without_sanction' => 'Closed without sanction', 'pronounced' => 'Sanction pronounced'],
     'case_path' => ['simplified' => 'Simplified path (no interview)', 'interview' => 'Path with prior interview'],
-    'case_event' => ['letter_prepared' => 'Letter prepared', 'sanction_cancelled' => 'Sanction cancelled', 'decision_drafted' => 'Decision prepared', 'decision_approved' => 'Second validator approval', 'pronounced' => 'Pronounced', 'notified' => 'Notification', 'received' => 'Receipt', 'opened' => 'Case opened', 'convoked' => 'Convocation', 'interview_held' => 'Interview held', 'abandoned' => 'Abandoned', 'closed_without_sanction' => 'Closed without sanction', 'pronounced' => 'Sanction pronounced'],
+    'case_event' => ['fact_removed' => 'Fact removed from the case', 'letter_prepared' => 'Letter prepared', 'sanction_cancelled' => 'Sanction cancelled', 'decision_drafted' => 'Decision prepared', 'decision_approved' => 'Second validator approval', 'pronounced' => 'Pronounced', 'notified' => 'Notification', 'received' => 'Receipt', 'opened' => 'Case opened', 'convoked' => 'Convocation', 'interview_held' => 'Interview held', 'abandoned' => 'Abandoned', 'closed_without_sanction' => 'Closed without sanction', 'pronounced' => 'Sanction pronounced'],
     'notification_mode' => ['hand_delivery_receipt' => 'Hand delivery against receipt', 'registered_mail' => 'Registered letter with acknowledgement'],
     'blocking' => [
         'catalog_unavailable' => 'Sanction catalogue not validated.',
@@ -83,6 +90,8 @@ return [
         'interview_required' => 'This measure requires a prior interview.',
         'approval_missing' => 'The decision awaits a second validator\'s approval.',
         'interview_not_held' => 'The interview was not held.',
+        'source_changed' => 'The source of a fact in the case was cancelled or requalified: remove that fact (motivated) before going on.',
+        'interview_too_soon' => 'The interview was set before the minimum delay after the convocation (validated rule).',
         'facts_to_treat' => 'A fact of the case is contested or changed: it must be handled first.',
         'prescription_unavailable' => 'Prescription delay not validated: check impossible.',
         'time_barred' => 'Prescription delay passed.',

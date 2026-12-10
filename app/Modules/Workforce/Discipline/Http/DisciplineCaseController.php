@@ -85,18 +85,28 @@ class DisciplineCaseController
     public function convoke(Request $request, int $id): JsonResponse
     {
         $c = $this->conducted($request, $id);
-        $data = $request->validate(['sent_on' => ['required', 'date', 'before_or_equal:today'], 'mode' => ['required', Rule::in(DisciplineCase::CONVOCATION_MODES)],
-            'interview_on' => ['required', 'date'], 'expected_version' => ['nullable', 'integer'], 'prepared_letter_id' => ['nullable', 'integer']]);
+        $data = $request->validate(['sent_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'], 'mode' => ['required', Rule::in(DisciplineCase::CONVOCATION_MODES)],
+            'interview_on' => ['required', 'date_format:Y-m-d'], 'expected_version' => ['nullable', 'integer'], 'prepared_letter_id' => ['nullable', 'integer']]);
         $c = $this->domain(fn () => $this->service->convoke($c, $data['sent_on'], $data['mode'], $data['interview_on'], $request->user()->id, $data['expected_version'] ?? null,
             isset($data['prepared_letter_id']) ? (int) $data['prepared_letter_id'] : null));
 
         return $this->after($c, 'workforce.discipline_case_convoked');
     }
 
+    /** ADR-962.83 — remove one fact from a draft case, motivated. */
+    public function removeFact(Request $request, int $id): JsonResponse
+    {
+        $c = $this->conducted($request, $id);
+        $data = $request->validate(['fact_id' => ['required', 'integer'], 'reason' => ['required', 'string', 'max:2000'], 'expected_version' => ['nullable', 'integer']]);
+        $c = $this->domain(fn () => $this->service->removeFact($c, (int) $data['fact_id'], $data['reason'], $request->user()->id, $data['expected_version'] ?? null));
+
+        return $this->after($c, 'workforce.discipline_case_fact_removed');
+    }
+
     public function interview(Request $request, int $id): JsonResponse
     {
         $c = $this->conducted($request, $id);
-        $data = $request->validate(['held_on' => ['required', 'date', 'before_or_equal:today'], 'report' => ['required', 'string', 'max:5000'], 'expected_version' => ['nullable', 'integer']]);
+        $data = $request->validate(['held_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'], 'report' => ['required', 'string', 'max:5000'], 'expected_version' => ['nullable', 'integer']]);
         $c = $this->domain(fn () => $this->service->recordInterview($c, $data['held_on'], $data['report'], $request->user()->id, $data['expected_version'] ?? null));
 
         return $this->after($c, 'workforce.discipline_case_interview_held');

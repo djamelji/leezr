@@ -46,9 +46,13 @@ final class DisciplineCaseService
 
     public function convoke(DisciplineCase $case, string $sentOn, string $mode, string $interviewOn, int $actorId, ?int $expected = null, ?int $preparedId = null): DisciplineCase
     {
+        [$sentOn, $interviewOn] = [\Carbon\CarbonImmutable::parse($sentOn)->toDateString(), \Carbon\CarbonImmutable::parse($interviewOn)->toDateString()];
         $c = $this->mutate($case, $expected, function (DisciplineCase $c) use ($sentOn, $mode, $interviewOn, $actorId, $preparedId) {
             if ($c->path !== 'interview') {
                 throw new \DomainException(__('discipline.errors.not_interview_path'));
+            }
+            if ($c->convocation_sent_on) { // ADR-962.83 (review) : once ; a new convocation would move the prescription silently
+                throw new \DomainException(__('discipline.errors.already_convoked'));
             }
             if ($interviewOn < $sentOn) {
                 throw ValidationException::withMessages(['interview_on' => __('discipline.errors.interview_before_convocation')]);
@@ -73,11 +77,15 @@ final class DisciplineCaseService
 
     public function recordInterview(DisciplineCase $case, string $heldOn, string $report, int $actorId, ?int $expected = null): DisciplineCase
     {
+        $heldOn = \Carbon\CarbonImmutable::parse($heldOn)->toDateString();
         return $this->mutate($case, $expected, function (DisciplineCase $c) use ($heldOn, $report, $actorId) {
             if (! $c->engaged()) {
                 throw new \DomainException(__('discipline.errors.no_convocation'));
             }
-            if ($heldOn < $c->convocation_sent_on->toDateString()) {
+            if ($c->interview_held_on) { // once : the report under a prepared / approved decision is never rewritten
+                throw new \DomainException(__('discipline.errors.interview_already_held'));
+            }
+            if ($heldOn < $c->convocation_sent_on->toDateString() || ($c->interview_on && $heldOn < $c->interview_on->toDateString())) {
                 throw ValidationException::withMessages(['held_on' => __('discipline.errors.interview_before_convocation')]);
             }
             $c->forceFill(['interview_held_on' => $heldOn, 'interview_report' => trim($report)])->save();
@@ -89,6 +97,37 @@ final class DisciplineCaseService
     public function abandon(DisciplineCase $case, string $reason, int $actorId, ?int $expected = null): DisciplineCase
     {
         return $this->close($case, $reason, $actorId, $expected, DisciplineCase::STATUS_ABANDONED, DisciplineFact::STATE_ELIGIBLE);
+    }
+
+    /**
+     * ADR-962.83 — a motivated removal of ONE fact from a draft case (e.g. requalified by its source, or not pursued) :
+     * a still valid fact is dismissed (never eligible again automatically), an invalidated one is only detached ; the case
+     * keeps at least one valid fact (otherwise : close it) ; a prepared decision gets a new version (approval and prepared
+     * letter no longer valid).
+     */
+    public function removeFact(DisciplineCase $case, int $factId, string $reason, int $actorId, ?int $expected = null): DisciplineCase
+    {
+        if (trim($reason) === '') {
+            throw ValidationException::withMessages(['reason' => __('discipline.errors.reason_required')]);
+        }
+
+        return $this->mutate($case, $expected, function (DisciplineCase $c) use ($factId, $reason, $actorId) {
+            $f = DisciplineFact::query()->where('company_id', $c->company_id)->where('procedure_id', $c->id)->lockForUpdate()->find($factId)
+                ?? throw ValidationException::withMessages(['fact_id' => __('discipline.errors.fact_not_in_case')]);
+            $others = DisciplineFact::query()->where('procedure_id', $c->id)->where('id', '!=', $f->id)->where('state', DisciplineFact::STATE_RESERVED)->count();
+            if ($others === 0) {
+                throw new \DomainException(__('discipline.errors.last_fact'));
+            }
+            $from = $f->state;
+            $to = $from === DisciplineFact::STATE_RESERVED ? DisciplineFact::STATE_DISMISSED : $from;
+            $f->forceFill(['state' => $to, 'state_reason' => 'removed_from_case', 'procedure_id' => null, 'state_changed_at' => now(), 'state_changed_by' => $actorId,
+                'lock_version' => $f->lock_version + 1])->save();
+            DisciplineFactEvent::record($f, 'removed_from_case', $actorId, ['from' => $from, 'to' => $to, 'case_id' => $c->id, 'reason' => trim($reason)]);
+            if ($c->decision_sanction) {
+                $c->forceFill(['decision_version' => (int) $c->decision_version + 1])->save();
+            }
+            DisciplineCaseEvent::record($c, 'fact_removed', $actorId, ['fact_id' => $f->id, 'reason' => trim($reason)]);
+        });
     }
 
     /** Examined and closed without sanction : the facts are dismissed (never founding a new trigger). */

@@ -19227,11 +19227,13 @@
       },
       "reason": {
         "abandon": "Reason for abandoning",
-        "close": "Reason for closing"
+        "close": "Reason for closing",
+        "removeFact": "Remove this fact from the case"
       },
       "effect": {
         "abandon": "The facts become available again; the case is never reopened on its own.",
-        "close": "The facts are dismissed: they will no longer found a case."
+        "close": "The facts are dismissed: they will no longer found a case.",
+        "removeFact": "A still valid fact is dismissed: it never becomes sanctionable again automatically. A prepared decision will have to be reviewed."
       },
       "sentOn": "Date the convocation was sent",
       "mode": "Delivery mode",
@@ -19250,7 +19252,8 @@
         "notify": "Notification recorded.",
         "receipt": "Receipt recorded.",
         "cancelSanction": "Sanction cancelled.",
-        "prepareLetter": "Letter prepared."
+        "prepareLetter": "Letter prepared.",
+        "removeFact": "Fact removed from the case."
       },
       "openTitle": "Open a disciplinary case",
       "openSubtitle": "{n} fact(s) chosen",
@@ -19352,7 +19355,8 @@
       "letterPlace": "Place",
       "signatoryName": "Signatory",
       "signatoryTitle": "Signatory's title",
-      "letterPreview": "Preview"
+      "letterPreview": "Preview",
+      "removeFact": "Remove"
     },
     "settings": {
       "title": "Discipline — settings",

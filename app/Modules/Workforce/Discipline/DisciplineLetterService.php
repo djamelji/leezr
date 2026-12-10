@@ -51,7 +51,8 @@ final class DisciplineLetterService
         if ($c->status === DisciplineCase::STATUS_DRAFT && $c->path === 'interview' && ! $c->convocation_sent_on) {
             $out[] = 'convocation';
         }
-        if ($c->decision_sanction && isset(DisciplineLetterTemplateSeeder::CODES[$c->decision_sanction]) && (! $s || $s->status === DisciplineSanction::STATUS_PRONOUNCED)
+        if ($c->decision_sanction && isset(DisciplineLetterTemplateSeeder::CODES[$c->decision_sanction])
+            && (($c->status === DisciplineCase::STATUS_DRAFT && ! $s) || $s?->status === DisciplineSanction::STATUS_PRONOUNCED)
             && ($c->path === 'simplified' || $c->interview_held_on)) {
             $out[] = 'sanction';
         }
@@ -71,23 +72,32 @@ final class DisciplineLetterService
 
     public function prepare(DisciplineCase $c, Company $company, string $purpose, array $input, int $actorId): DisciplineCaseDocument
     {
-        [$template, $vars, $extra] = $this->resolve($c, $company, $purpose, $input);
-        $n = DisciplineCaseDocument::query()->where('case_id', $c->id)->where('kind', 'prepared_letter')->count() + 1;
-        $doc = app(GenerateDocumentUseCase::class)->execute((int) $company->id, $template->code, 'employee', (int) $c->employee_id, $actorId,
-            extraMetadata: ['discipline_letter' => ['case_id' => $c->id, 'purpose' => $purpose, 'n' => $n]], extraVariables: $extra,
-            versionScope: "disc{$c->id}{$purpose}{$n}", vault: false);
-        $path = $doc->file_path;
+        $generated = null;
+        try {
+            return DB::transaction(function () use ($c, $company, $purpose, $input, $actorId, &$generated) {
+                $c = DisciplineCase::query()->lockForUpdate()->findOrFail($c->id); // a double submit waits : never the same version twice
+                [$template, , $extra] = $this->resolve($c, $company, $purpose, $input);
+                $n = DisciplineCaseDocument::query()->where('case_id', $c->id)->where('kind', 'prepared_letter')->count() + 1;
+                $generated = app(GenerateDocumentUseCase::class)->execute((int) $company->id, $template->code, 'employee', (int) $c->employee_id, $actorId,
+                    extraMetadata: ['discipline_letter' => ['case_id' => $c->id, 'purpose' => $purpose, 'n' => $n]], extraVariables: $extra,
+                    versionScope: "disc{$c->id}{$purpose}{$n}", vault: false);
+                $disk = Storage::disk(config('documents.generated_disk', 'local'));
+                $d = DisciplineCaseDocument::create(['company_id' => $c->company_id, 'case_id' => $c->id, 'kind' => 'prepared_letter', 'purpose' => $purpose, 'origin' => 'generated',
+                    'generated_document_id' => $generated->id, 'path' => $generated->file_path, 'name' => __('discipline.letter_name.'.$purpose).' '.$n.'.pdf', 'mime' => 'application/pdf',
+                    'size' => (int) $generated->file_size_bytes, 'sha256' => hash('sha256', (string) $disk->get($generated->file_path)), 'scan_engine' => null,
+                    'template_code' => $template->code, 'template_version' => (int) $template->version,
+                    'decision_version' => $purpose === 'sanction' ? (int) $c->decision_version : null, 'uploaded_by' => $actorId, 'created_at' => now()]);
+                DisciplineCaseEvent::record($c, 'letter_prepared', $actorId, ['purpose' => $purpose, 'template' => $template->code, 'version' => (int) $template->version]);
 
-        return DB::transaction(function () use ($c, $purpose, $doc, $path, $template, $actorId, $n) {
-            DisciplineCaseDocument::create(['company_id' => $c->company_id, 'case_id' => $c->id, 'kind' => 'prepared_letter', 'purpose' => $purpose, 'origin' => 'generated',
-                'generated_document_id' => $doc->id, 'path' => $path, 'name' => __('discipline.letter_name.'.$purpose).' '.$n.'.pdf', 'mime' => 'application/pdf',
-                'size' => (int) $doc->file_size_bytes, 'sha256' => hash('sha256', (string) Storage::disk(config('documents.generated_disk', 'local'))->get($path)), 'scan_engine' => null,
-                'template_code' => $template->code, 'template_version' => (int) $template->version,
-                'decision_version' => $purpose === 'sanction' ? (int) $c->decision_version : null, 'uploaded_by' => $actorId, 'created_at' => now()]);
-            DisciplineCaseEvent::record($c, 'letter_prepared', $actorId, ['purpose' => $purpose, 'template' => $template->code, 'version' => (int) $template->version]);
+                return $d;
+            });
+        } catch (\Throwable $e) {
+            if ($generated) { // the PDF was written before the failure : never an orphan file
+                Storage::disk(config('documents.generated_disk', 'local'))->delete($generated->file_path);
+            }
 
-            return DisciplineCaseDocument::query()->where('case_id', $c->id)->latest('id')->firstOrFail();
-        });
+            throw $e;
+        }
     }
 
     /** The prepared letter usable now for this purpose (latest ; a sanction letter only for the current decision version). */

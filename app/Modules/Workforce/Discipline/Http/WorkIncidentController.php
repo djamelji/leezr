@@ -52,8 +52,8 @@ class WorkIncidentController
         $data = $request->validate([
             'employee_id' => ['required', 'integer'],
             'category' => ['required', Rule::in(WorkIncident::CATEGORIES)],
-            'occurred_on' => ['required', 'date', 'before_or_equal:today'],
-            'known_on' => ['required', 'date', 'before_or_equal:today'],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'known_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'title' => ['required', 'string', 'max:160'],
             'description' => ['required', 'string', 'max:5000'],
             'employee_summary' => ['required', 'string', 'max:2000'],
@@ -113,8 +113,12 @@ class WorkIncidentController
     public function factKnownOn(Request $request, int $id): JsonResponse
     {
         $f = $this->fact($request, $id);
-        $data = $request->validate(['known_on' => ['required', 'date', 'before_or_equal:today'], 'reason' => ['required', 'string', 'max:2000']]);
-        $f = $this->registry->correctKnownOn($f, $data['known_on'], $data['reason'], $request->user()->id);
+        $data = $request->validate(['known_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'], 'reason' => ['required', 'string', 'max:2000']]);
+        try {
+            $f = $this->registry->correctKnownOn($f, $data['known_on'], $data['reason'], $request->user()->id);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
 
         return response()->json(['fact' => self::presentFact($f, DisciplineFactRegistry::marketKeyOf((int) $f->company_id))]);
     }
@@ -131,7 +135,11 @@ class WorkIncidentController
     {
         $f = $this->fact($request, $id);
         $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
-        $f = $this->registry->dismiss($f, $request->user()->id, $data['reason']);
+        try {
+            $f = $this->registry->dismiss($f, $request->user()->id, $data['reason']);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
 
         return response()->json(['fact' => self::presentFact($f, DisciplineFactRegistry::marketKeyOf((int) $f->company_id))]);
     }

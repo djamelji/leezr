@@ -19276,11 +19276,13 @@
       },
       "reason": {
         "abandon": "Motif de l'abandon",
-        "close": "Motif du classement"
+        "close": "Motif du classement",
+        "removeFact": "Retirer ce fait du dossier"
       },
       "effect": {
         "abandon": "Les faits redeviennent disponibles ; le dossier n'est jamais rouvert tout seul.",
-        "close": "Les faits sont classés : ils ne fonderont plus de dossier."
+        "close": "Les faits sont classés : ils ne fonderont plus de dossier.",
+        "removeFact": "Un fait encore valable est écarté : il ne redeviendra pas sanctionnable automatiquement. Une décision déjà préparée devra être revue."
       },
       "sentOn": "Date d'envoi de la convocation",
       "mode": "Mode de remise",
@@ -19299,7 +19301,8 @@
         "notify": "Notification enregistrée.",
         "receipt": "Réception enregistrée.",
         "cancelSanction": "Sanction annulée.",
-        "prepareLetter": "Courrier préparé."
+        "prepareLetter": "Courrier préparé.",
+        "removeFact": "Fait retiré du dossier."
       },
       "openTitle": "Ouvrir un dossier disciplinaire",
       "openSubtitle": "{n} fait(s) choisi(s)",
@@ -19401,7 +19404,8 @@
       "letterPlace": "Fait à",
       "signatoryName": "Signataire",
       "signatoryTitle": "Qualité du signataire",
-      "letterPreview": "Prévisualiser"
+      "letterPreview": "Prévisualiser",
+      "removeFact": "Retirer"
     },
     "settings": {
       "title": "Discipline — paramètres",

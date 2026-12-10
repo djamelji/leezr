@@ -39,8 +39,8 @@ class DisciplineSanctionController
         $c = $this->decided($request, $id);
         $together = $c->path === 'simplified'; // the simplified path : pronounced and notified together
         abort_if($together && ! DisciplineAccess::canNotify($request, (int) $c->employee_id), 403);
-        $data = $request->validate(['pronounced_on' => ['required', 'date', 'before_or_equal:today']] + ($together ? [
-            'mode' => ['required', Rule::in(DisciplineCase::CONVOCATION_MODES)], 'sent_on' => ['required', 'date'],
+        $data = $request->validate(['pronounced_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today']] + ($together ? [
+            'mode' => ['required', Rule::in(DisciplineCase::CONVOCATION_MODES)], 'sent_on' => ['required', 'date_format:Y-m-d'],
             'letter' => ['required_without:prepared_letter_id', 'file', 'max:10240', 'mimes:pdf'], 'prepared_letter_id' => ['nullable', 'integer'], 'send_proof' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'],
         ] : []));
         $notification = $together ? ['mode' => $data['mode'], 'sent_on' => $data['sent_on'], 'letter' => $request->file('letter'), 'send_proof' => $request->file('send_proof'),
@@ -55,7 +55,7 @@ class DisciplineSanctionController
         $c = $this->case($request, $id);
         abort_unless(DisciplineAccess::canNotify($request, (int) $c->employee_id), 403);
         $s = \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('case_id', $c->id)->firstOrFail();
-        $data = $request->validate(['mode' => ['required', Rule::in(DisciplineCase::CONVOCATION_MODES)], 'sent_on' => ['required', 'date'],
+        $data = $request->validate(['mode' => ['required', Rule::in(DisciplineCase::CONVOCATION_MODES)], 'sent_on' => ['required', 'date_format:Y-m-d'],
             'letter' => ['required_without:prepared_letter_id', 'file', 'max:10240', 'mimes:pdf'], 'prepared_letter_id' => ['nullable', 'integer'], 'send_proof' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']]);
         $this->domain(fn () => $this->decisions->notify($s, $request->attributes->get('company'), $data['mode'], $data['sent_on'],
             ['letter' => $request->file('letter'), 'send_proof' => $request->file('send_proof')], $request->user()->id, isset($data['prepared_letter_id']) ? (int) $data['prepared_letter_id'] : null));
@@ -68,7 +68,7 @@ class DisciplineSanctionController
         $c = $this->case($request, $id);
         abort_unless(DisciplineAccess::canNotify($request, (int) $c->employee_id), 403);
         $s = \App\Modules\Workforce\Discipline\DisciplineSanction::query()->where('case_id', $c->id)->firstOrFail();
-        $data = $request->validate(['received_on' => ['required', 'date', 'before_or_equal:today'], 'proof' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']]);
+        $data = $request->validate(['received_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'], 'proof' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']]);
         $this->domain(fn () => $this->decisions->receipt($s, $data['received_on'], $request->file('proof'), $request->user()->id));
 
         return $this->after($c->fresh(), 'workforce.discipline_receipt_recorded');
@@ -111,7 +111,7 @@ class DisciplineSanctionController
     {
         $data = $request->validate(['purpose' => ['required', Rule::in(\App\Modules\Workforce\Discipline\DisciplineLetterService::PURPOSES)],
             'place' => ['nullable', 'string', 'max:120'], 'signatory_name' => ['nullable', 'string', 'max:120'], 'signatory_title' => ['nullable', 'string', 'max:120'],
-            'interview_on' => ['nullable', 'date'], 'interview_time' => ['nullable', 'string', 'max:20'], 'interview_place' => ['nullable', 'string', 'max:300'],
+            'interview_on' => ['nullable', 'date_format:Y-m-d'], 'interview_time' => ['nullable', 'string', 'max:20'], 'interview_place' => ['nullable', 'string', 'max:300'],
             'motivation' => ['nullable', 'string', 'max:5000']]);
         $c = $this->case($request, $id);
         $allowed = $data['purpose'] === 'convocation' ? DisciplineAccess::canOpen($request, (int) $c->employee_id) : DisciplineAccess::canDecide($request, (int) $c->employee_id);
