@@ -1478,7 +1478,7 @@
       },
       "configuration": {
         "title": "Configuration",
-        "hint": "Coupons et réglages de la facturation, réservés aux personnes habilitées.",
+        "hint": "Coupons de réduction, réservés aux personnes habilitées. Les réglages de facturation sont sous « Paramètres ».",
         "plansLink": "Gérer les plans dans le Catalogue"
       }
     },

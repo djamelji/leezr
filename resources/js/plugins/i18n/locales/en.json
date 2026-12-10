@@ -1478,7 +1478,7 @@
       },
       "configuration": {
         "title": "Configuration",
-        "hint": "Coupons and billing settings, for authorised people only.",
+        "hint": "Discount coupons, for authorised people only. Billing settings are under « Settings ».",
         "plansLink": "Manage plans in the Catalogue"
       }
     },

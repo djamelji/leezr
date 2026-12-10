@@ -75,11 +75,12 @@ const GROUPS = [
   { key: 'to_handle', icon: 'tabler-bell-ringing', order: ['dunning', 'recovery', 'approvals', 'tariff-review'] },
   { key: 'operations', icon: 'tabler-file-invoice', order: ['invoices', 'payments', 'subscriptions', 'scheduled-debits', 'credit-notes', 'wallets'] },
   { key: 'control', icon: 'tabler-shield-search', order: ['reconciliation', 'ledger', 'forensics', 'governance'] },
-  { key: 'configuration', icon: 'tabler-adjustments', order: ['settings', 'coupons'] },
+  { key: 'configuration', icon: 'tabler-adjustments', order: ['coupons'] }, // ADR-962.57 — Coupons directly ; settings via « Paramètres »
 ]
 
 // ADR-962.45 — waiting items, read from /billing/recovery-status (view_billing, already read by the overview)
 const paymentsStore = usePlatformPaymentsStore()
+
 onMounted(() => { paymentsStore.fetchRecoveryStatus().catch(() => {}) })
 
 const pendingCount = computed(() => {
@@ -91,6 +92,8 @@ const pendingCount = computed(() => {
     'approvals': r.pending_approvals || 0,
   }
 })
+
+
 // ADR-962.47 — each count says what it counts (distinct records ; one payment may appear as two technical incidents)
 const COUNT_LABEL = { 'dunning': 'platformBilling.labels.countDunning', 'recovery': 'platformBilling.labels.countRecovery', 'approvals': 'platformBilling.labels.countApprovals' }
 const groupCount = g => g.order.reduce((n, k) => n + (g.pages.some(p => p.tab === k) ? (pendingCount.value[k] || 0) : 0), 0)
@@ -108,6 +111,7 @@ const activePage = computed(() => tabs.value.find(item => item.tab === activeTab
 const pageTitle = computed(() => activePage.value?.title || t('platformBilling.title'))
 const pageEyebrow = computed(() => [t('l7.billing.family'), activeGroup.value?.pages.length > 1 ? activeGroup.value.title : null].filter(Boolean).join(' › '))
 const pageHint = computed(() => (activePage.value && te(`l7.billing.hint.${activePage.value.tab}`)) ? t(`l7.billing.hint.${activePage.value.tab}`) : (activeGroup.value?.hint || t('platformBilling.subtitle')))
+
 watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.family')} · Leezr` }) // distinct browser tab titles
 </script>
 
@@ -119,7 +123,23 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
       :description="pageHint"
       data-test="billing-header"
     >
-      </AppPageHeader>
+      <!--
+        ADR-962.57 — owner's decision : the « Paramètres » button is back, top right, opening the billing settings
+        (same page as /platform/billing/settings, manage_billing) ; Configuration shows the Coupons directly. 
+      -->
+      <template #actions>
+        <VBtn
+          v-platform-can="'manage_billing'"
+          variant="tonal"
+          color="secondary"
+          prepend-icon="tabler-settings"
+          :to="{ name: 'platform-billing-tab', params: { tab: 'settings' } }"
+          data-testid="billing-settings-button"
+        >
+          {{ t('platformBilling.tabs.settings') }}
+        </VBtn>
+      </template>
+    </AppPageHeader>
 
     <!-- ADR-842 : business groups (primary) → pages of the group (secondary) -->
     <VTabs

@@ -33248,3 +33248,11 @@ No price, right or commercial policy is changed.
 - `NextDueReadService` : invoice number lookup scoped to the company (tenant-scope guard ADR-733.2).
 
 **Conséquences.** `Adr96256IsolationConcurrencyTest` 6/6 ; legacy webhook tests now map their Stripe customer (as reality does) ; billing suites green. Then : Stripe TEST module installed on dev.leezr.com through the platform's own services (TEST prefixes enforced, values never displayed), card + SEPA rules, TEST webhook endpoint to dev.leezr.com ; demonstration on a [RECETTE] company only.
+
+### ADR-962.57 — Facturation : the « Paramètres » button is back ; Configuration opens the Coupons (2026-12-10)
+
+**Contexte.** Owner's decision after H5.3a-3 (ADR-962.46), confirmed through ChatGPT with the owner's delegation : « cest nul cetait mieu avant avec le bouton parametres ! et configuration devrait etre l'onglet coupons ».
+
+**Décision.** Header action « Paramètres » (top right, manage_billing, as before ADR-962.46) opening the billing settings page `/platform/billing/settings` (same component, same permission) ; the Configuration section contains the Coupons only and opens them directly (no sub-tab row) ; old addresses unchanged (`/platform/settings/billing` still redirects to the settings page). No financial rule or permission changed.
+
+**Conséquences.** `ui962-h5-3a.spec.js` (redirect, Paramètres button → settings, Configuration → coupons, no sub-tab row) green on the recipe clone ; screen `docs/bmad/ui962-h5/h53b-parametres-coupons.png`.
