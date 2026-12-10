@@ -631,6 +631,13 @@ class StripePaymentAdapter implements PaymentProviderAdapter
         }
     }
 
+    /** ADR-962.58 — cancel a PaymentIntent the customer left open (no more confirmation possible). */
+    public function cancelPaymentIntent(string $paymentIntentId): void
+    {
+        $this->setApiKey();
+        \Stripe\PaymentIntent::retrieve($paymentIntentId)->cancel(['cancellation_reason' => 'abandoned']);
+    }
+
     /** ADR-962.53 — Stripe payment method type of a saved method (local profile ; card by default). */
     public static function methodTypeOf(string $paymentMethodId): string
     {

@@ -117,6 +117,14 @@ class InvoiceBatchPayService
         );
 
         \Illuminate\Support\Facades\Cache::put("billing:batch-pay-holds:{$intent->id}", $holds, self::HOLD_SECONDS);
+        // ADR-962.58 — the open customer payment is recorded per invoice (`pending`) : it survives the hold's expiry,
+        // so no other collection starts while it may still be confirmed (PaymentInFlight::customerIntentOpen)
+        foreach ($invoices as $inv) {
+            Payment::firstOrCreate(['provider_payment_id' => "{$intent->id}-inv-{$inv->id}"], [
+                'invoice_id' => $inv->id, 'company_id' => $company->id, 'subscription_id' => $inv->subscription_id,
+                'amount' => (int) $inv->amount_due, 'currency' => $inv->currency, 'status' => 'pending', 'provider' => 'stripe',
+            ]);
+        }
 
         // Resolve publishable key for frontend
         $module = PlatformPaymentModule::where('provider_key', 'stripe')->first();
@@ -223,6 +231,8 @@ class InvoiceBatchPayService
                     ]);
                 }
 
+                Payment::where('provider_payment_id', 'like', "{$paymentIntentId}-inv-%")->where('status', 'pending')->update(['status' => 'canceled']);
+
                 return ['paid_invoice_ids' => [], 'total_paid' => 0];
             }
 
@@ -306,6 +316,9 @@ class InvoiceBatchPayService
                     $totalPaid += $invoice->amount;
                 }
             }
+
+            // ADR-962.58 — invoices of this payment not settled by it : their pending row is closed
+            Payment::where('provider_payment_id', 'like', "{$paymentIntentId}-inv-%")->where('status', 'pending')->update(['status' => 'canceled']);
 
             // ADR-962.56 — never lose money : what the customer paid beyond what is still due (an invoice settled
             // meanwhile) is credited to the company wallet, idempotently, and audited for a human.

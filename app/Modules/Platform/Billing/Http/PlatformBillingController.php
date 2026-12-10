@@ -134,6 +134,10 @@ class PlatformBillingController
 
         $pendingApprovals = Subscription::where('status', 'pending')->count();
 
+        // ADR-962.58 — money collected beyond what was due, credited to a wallet so it is never lost : NOT a definitive
+        // regularisation (refund or keep is a financial decision) — visible to the operator until a human decides.
+        $overpayments = \App\Core\Billing\CompanyWalletTransaction::where('source_type', 'overpayment')->count();
+
         $heartbeats = BillingJobHeartbeat::all()->map(fn ($hb) => [
             'job_key' => $hb->job_key,
             'last_status' => $hb->last_status,
@@ -143,7 +147,8 @@ class PlatformBillingController
 
         $anomalies = ($deadLetters > 0 ? 1 : 0)
             + ($stuckCheckouts > 0 ? 1 : 0)
-            + ($overdueConfirmations > 0 ? 1 : 0);
+            + ($overdueConfirmations > 0 ? 1 : 0)
+            + ($overpayments > 0 ? 1 : 0);
 
         return response()->json([
             'dead_letters' => $deadLetters,
@@ -152,6 +157,7 @@ class PlatformBillingController
             'overdue_invoices' => $overdueInvoices,
             'past_due_subscriptions' => $pastDueSubs,
             'pending_approvals' => $pendingApprovals,
+            'overpayments_to_review' => $overpayments,
             'heartbeats' => $heartbeats,
             'anomalies' => $anomalies,
             'status' => $anomalies > 0 ? 'warning' : 'ok',

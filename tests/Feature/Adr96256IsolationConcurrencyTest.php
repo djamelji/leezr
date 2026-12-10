@@ -48,6 +48,10 @@ class Adr96256IsolationConcurrencyTest extends TestCase
 
     public array $onSessionMeta = [];
 
+    public array $canceled = [];
+
+    public bool $stripeDown = false;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -89,8 +93,17 @@ class Adr96256IsolationConcurrencyTest extends TestCase
                 return \Stripe\PaymentIntent::constructFrom(['id' => 'pi_on_1', 'object' => 'payment_intent', 'client_secret' => 'pi_on_1_secret_x', 'status' => 'requires_payment_method', 'amount' => $amount]);
             }
 
+            public function cancelPaymentIntent(string $paymentIntentId): void
+            {
+                $this->t->canceled[] = $paymentIntentId;
+                $this->t->onSessionStatus = 'canceled';
+            }
+
             public function retrievePaymentIntent(string $paymentIntentId)
             {
+                if ($this->t->stripeDown) {
+                    throw new \RuntimeException('stripe unreachable');
+                }
                 $m = $this->t->onSessionMeta;
 
                 return \Stripe\PaymentIntent::constructFrom(['id' => $paymentIntentId, 'object' => 'payment_intent', 'status' => $this->t->onSessionStatus,
@@ -155,6 +168,53 @@ class Adr96256IsolationConcurrencyTest extends TestCase
         InvoiceBatchPayService::confirmPayment($this->company, 'pi_on_1');
         $this->assertSame('paid', $this->invoice->fresh()->status);
         $this->assertTrue(Cache::lock("billing:dunning:invoice:{$this->invoice->id}", 1)->get(), 'hold released at confirmation');
+    }
+
+    private function abandonedThenRetry(string $intentStatus): string
+    {
+        DunningTransitioner::markOverdue($this->invoice, PlatformBillingPolicy::instance());
+        InvoiceBatchPayService::createPaymentIntent($this->company, [$this->invoice->id]);
+        $this->onSessionStatus = $intentStatus;
+        // 20 min later : the hold expired, the scheduled retry falls due
+        $this->travel(20)->minutes();
+        Cache::lock("billing:dunning:invoice:{$this->invoice->id}")->forceRelease();
+        Invoice::withoutGlobalScopes()->where('id', $this->invoice->id)->update(['next_retry_at' => now()->subMinute()]);
+
+        return DunningEngine::retryIfDue($this->invoice->fresh(), 'test');
+    }
+
+    public function test_after_the_hold_an_abandoned_customer_payment_is_cancelled_at_stripe_then_the_retry_charges(): void
+    {
+        $this->abandonedThenRetry('requires_payment_method');
+
+        $this->assertSame(['pi_on_1'], $this->canceled, 'the customer can no longer confirm it');
+        $this->assertSame('canceled', Payment::where('provider_payment_id', 'pi_on_1-inv-'.$this->invoice->id)->value('status'));
+        $this->assertCount(1, $this->offSession, 'the retry is then the only collection');
+    }
+
+    public function test_after_the_hold_a_customer_payment_still_moving_at_stripe_blocks_the_retry(): void
+    {
+        $this->assertSame('in_flight', $this->abandonedThenRetry('succeeded'));
+        $this->assertSame([], $this->offSession);
+        $this->assertSame([], $this->canceled);
+    }
+
+    public function test_when_stripe_cannot_be_asked_no_second_charge_is_taken(): void
+    {
+        $this->stripeDown = true;
+        $this->assertSame('in_flight', $this->abandonedThenRetry('requires_payment_method'));
+        $this->assertSame([], $this->offSession);
+    }
+
+    public function test_an_overpayment_is_visible_to_the_operator_until_decided(): void
+    {
+        InvoiceBatchPayService::createPaymentIntent($this->company, [$this->invoice->id]);
+        Invoice::withoutGlobalScopes()->where('id', $this->invoice->id)->update(['status' => 'paid', 'amount_due' => 0, 'paid_at' => now()]);
+        InvoiceBatchPayService::confirmPayment($this->company, 'pi_on_1');
+
+        $status = app(\App\Modules\Platform\Billing\Http\PlatformBillingController::class)->recoveryStatus()->getData(true);
+        $this->assertSame(1, $status['overpayments_to_review']);
+        $this->assertSame('warning', $status['status']);
     }
 
     public function test_an_invoice_held_by_a_running_attempt_is_not_offered(): void

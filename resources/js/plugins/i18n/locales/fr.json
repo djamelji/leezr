@@ -990,7 +990,8 @@
       "dlDetailTitle": "Détail de l'événement en échec",
       "dlEventId": "Identifiant d'événement",
       "dlPayload": "Charge utile (payload) reçue",
-      "dlAttempts": "Tentatives"
+      "dlAttempts": "Tentatives",
+      "overpaymentDetail": "{count} trop-perçu(s) crédité(s) sur un portefeuille, à arbitrer (remboursement ou conservation)"
     },
     "advanced": {
       "button": "Surveillance",
@@ -1576,7 +1577,9 @@
         "credit": "Crédit",
         "debit": "Débit"
       }
-    }
+    },
+    "statusProcessing": "En cours (banque)",
+    "statusCanceled": "Abandonné"
   },
   "orgPreset": {
     "title": "Organisation proposée",

@@ -31,6 +31,7 @@ const canManage = computed(() => usePlatformAuthStore().hasPermission('manage_bi
 
 onMounted(async () => {
   await loadData()
+
   // ADR-962.44 — the dead-letter list is read with manage_billing only (server) : never a 403 on opening
   if (recovery.value?.dead_letters > 0 && canManage.value)
     await store.fetchDeadLetters()
@@ -50,6 +51,7 @@ const handleRecoverCheckouts = async () => {
     const res = await store.recoverCheckouts()
 
     const s = res.stats
+
     toast(t('platformBilling.recovery.toastCheckouts', {
       activated: s.activated,
       expired: s.expired,
@@ -71,6 +73,7 @@ const handleRecoverWebhooks = async () => {
     const res = await store.recoverWebhooks()
 
     const s = res.stats
+
     toast(t('platformBilling.recovery.toastWebhooks', {
       recovered: s.recovered,
       expired: s.expired,
@@ -98,6 +101,7 @@ const handleReplayAll = async () => {
     const res = await store.replayAllDeadLetters()
 
     const s = res.stats
+
     toast(t('platformBilling.recovery.toastReplayAll', {
       replayed: s.replayed,
       failed: s.failed,
@@ -224,7 +228,14 @@ const deadLetterHeaders = computed(() => [
             v-if="recovery.overdue_confirmations > 0"
             class="me-3"
           >{{ t('platformBilling.recovery.overdueConfirmationDetail', { count: recovery.overdue_confirmations }) }}</span>
-          <span v-if="recovery.dead_letters > 0">{{ t('platformBilling.recovery.deadLetterDetail', { count: recovery.dead_letters }) }}</span>
+          <span
+            v-if="recovery.dead_letters > 0"
+            class="me-3"
+          >{{ t('platformBilling.recovery.deadLetterDetail', { count: recovery.dead_letters }) }}</span>
+          <span
+            v-if="recovery.overpayments_to_review > 0"
+            data-testid="recovery-overpayments"
+          >{{ t('platformBilling.recovery.overpaymentDetail', { count: recovery.overpayments_to_review }) }}</span>
         </div>
       </VAlert>
 
@@ -434,7 +445,12 @@ const deadLetterHeaders = computed(() => [
                   @click="openDeadLetterDetail(item)"
                 >
                   <VIcon icon="tabler-eye" />
-                  <VTooltip activator="parent" location="top">{{ t('platformBilling.recovery.dlInspect') }}</VTooltip>
+                  <VTooltip
+                    activator="parent"
+                    location="top"
+                  >
+                    {{ t('platformBilling.recovery.dlInspect') }}
+                  </VTooltip>
                 </VBtn>
                 <VBtn
                   v-platform-can="'manage_billing'"
@@ -448,7 +464,12 @@ const deadLetterHeaders = computed(() => [
                   @click="handleReplayOne(item)"
                 >
                   <VIcon icon="tabler-player-play" />
-                  <VTooltip activator="parent" location="top">{{ t('platformBilling.recovery.dlReplay') }}</VTooltip>
+                  <VTooltip
+                    activator="parent"
+                    location="top"
+                  >
+                    {{ t('platformBilling.recovery.dlReplay') }}
+                  </VTooltip>
                 </VBtn>
               </div>
             </template>
@@ -660,37 +681,78 @@ const deadLetterHeaders = computed(() => [
       <VCard v-if="detailItem">
         <VCardItem>
           <VCardTitle class="d-flex align-center gap-2">
-            <VIcon icon="tabler-search" size="20" />
+            <VIcon
+              icon="tabler-search"
+              size="20"
+            />
             {{ t('platformBilling.recovery.dlDetailTitle') }}
           </VCardTitle>
         </VCardItem>
         <VDivider />
         <VCardText>
           <VRow class="mb-2">
-            <VCol cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis">{{ t('platformBilling.recovery.dlEventType') }}</div>
-              <div class="font-weight-medium">{{ detailItem.event_type }}</div>
+            <VCol
+              cols="12"
+              sm="6"
+            >
+              <div class="text-caption text-medium-emphasis">
+                {{ t('platformBilling.recovery.dlEventType') }}
+              </div>
+              <div class="font-weight-medium">
+                {{ detailItem.event_type }}
+              </div>
             </VCol>
-            <VCol cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis">{{ t('platformBilling.recovery.dlEventId') }}</div>
-              <div class="font-weight-medium"><code>{{ detailItem.event_id || '—' }}</code></div>
+            <VCol
+              cols="12"
+              sm="6"
+            >
+              <div class="text-caption text-medium-emphasis">
+                {{ t('platformBilling.recovery.dlEventId') }}
+              </div>
+              <div class="font-weight-medium">
+                <code>{{ detailItem.event_id || '—' }}</code>
+              </div>
             </VCol>
-            <VCol cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis">{{ t('platformBilling.recovery.dlFailedAt') }}</div>
-              <div class="font-weight-medium">{{ formatDate(detailItem.failed_at) }}</div>
+            <VCol
+              cols="12"
+              sm="6"
+            >
+              <div class="text-caption text-medium-emphasis">
+                {{ t('platformBilling.recovery.dlFailedAt') }}
+              </div>
+              <div class="font-weight-medium">
+                {{ formatDate(detailItem.failed_at) }}
+              </div>
             </VCol>
-            <VCol cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis">{{ t('platformBilling.recovery.dlAttempts') }}</div>
-              <div class="font-weight-medium">{{ detailItem.replay_attempts }}/3</div>
+            <VCol
+              cols="12"
+              sm="6"
+            >
+              <div class="text-caption text-medium-emphasis">
+                {{ t('platformBilling.recovery.dlAttempts') }}
+              </div>
+              <div class="font-weight-medium">
+                {{ detailItem.replay_attempts }}/3
+              </div>
             </VCol>
           </VRow>
 
-          <div class="text-caption text-medium-emphasis mb-1">{{ t('platformBilling.recovery.dlError') }}</div>
-          <VAlert type="error" variant="tonal" density="compact" class="mb-4" data-test="dl-detail-error">
+          <div class="text-caption text-medium-emphasis mb-1">
+            {{ t('platformBilling.recovery.dlError') }}
+          </div>
+          <VAlert
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+            data-test="dl-detail-error"
+          >
             {{ detailItem.error_message || '—' }}
           </VAlert>
 
-          <div class="text-caption text-medium-emphasis mb-1">{{ t('platformBilling.recovery.dlPayload') }}</div>
+          <div class="text-caption text-medium-emphasis mb-1">
+            {{ t('platformBilling.recovery.dlPayload') }}
+          </div>
           <pre
             class="pa-3 rounded text-caption overflow-auto"
             style="background: rgb(var(--v-theme-surface)); max-block-size: 320px;"
@@ -699,7 +761,12 @@ const deadLetterHeaders = computed(() => [
         </VCardText>
         <VDivider />
         <VCardActions class="justify-end">
-          <VBtn variant="text" @click="detailDialog = false">{{ t('common.close') }}</VBtn>
+          <VBtn
+            variant="text"
+            @click="detailDialog = false"
+          >
+            {{ t('common.close') }}
+          </VBtn>
           <VBtn
             v-platform-can="'manage_billing'"
             color="primary"

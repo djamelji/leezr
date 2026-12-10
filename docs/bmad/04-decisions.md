@@ -33256,3 +33256,16 @@ No price, right or commercial policy is changed.
 **Décision.** Header action « Paramètres » (top right, manage_billing, as before ADR-962.46) opening the billing settings page `/platform/billing/settings` (same component, same permission) ; the Configuration section contains the Coupons only and opens them directly (no sub-tab row) ; old addresses unchanged (`/platform/settings/billing` still redirects to the settings page). No financial rule or permission changed.
 
 **Conséquences.** `ui962-h5-3a.spec.js` (redirect, Paramètres button → settings, Configuration → coupons, no sub-tab row) green on the recipe clone ; screen `docs/bmad/ui962-h5/h53b-parametres-coupons.png`.
+
+### ADR-962.58 — A customer payment left open never lets a second collection through ; overpayments stay visible until decided (2026-12-10)
+
+**Contexte.** ChatGPT review of ADR-962.56 (before any PROD promotion) : the 15-min hold is a first barrier only — once it expires, a PaymentIntent still open at Stripe could be confirmed by the customer while the scheduled retry also charges ; and an overpayment credited to the wallet must not be read as a definitive regularisation (refund or keep is a financial decision). The goal is to prevent the double debit, not merely to compensate it.
+
+**Décision.**
+- On the payment page each invoice of the PaymentIntent gets a `pending` Payment row « {pi}-inv-{invoice} » (it survives the hold's expiry).
+- `PaymentInFlight::forInvoice` also answers « customer payment open » : within the hold → in flight ; after it, Stripe is asked : still confirmable (requires_payment_method / confirmation / action) → **cancelled at Stripe** (reason abandoned) and the row closed `canceled`, so the next collection is the only one ; processing / succeeded → in flight (its confirmation settles) ; Stripe unreachable or cancel refused and status unknown → in flight (fail safe, never a second charge on doubt). Every collection path already consults PaymentInFlight (scheduled retry, admin, customer attempt, SEPA scheduled debit, payment page).
+- Confirmation closes the rows of invoices the payment did not settle.
+- `recovery-status` exposes `overpayments_to_review` (wallet credits of source `overpayment`), counted as an anomaly ; Recovery shows « N trop-perçu(s) … à arbitrer (remboursement ou conservation) » and the « À traiter » count includes it. No automatic refund.
+- Payments page labels `processing` (« En cours (banque) ») and `canceled` (« Abandonné »).
+
+**Conséquences.** Adr96256 10/10 (abandoned PI cancelled then retry charges once ; moving PI blocks ; Stripe down blocks ; overpayment visible). Adr842 test adapted to ADR-962.57 (settings reached by the « Paramètres » button).

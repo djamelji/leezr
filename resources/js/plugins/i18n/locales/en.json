@@ -990,7 +990,8 @@
       "dlDetailTitle": "Failed event detail",
       "dlEventId": "Event ID",
       "dlPayload": "Received payload",
-      "dlAttempts": "Attempts"
+      "dlAttempts": "Attempts",
+      "overpaymentDetail": "{count} overpayment(s) credited to a wallet, to decide (refund or keep)"
     },
     "advanced": {
       "button": "Surveillance",
@@ -1576,7 +1577,9 @@
         "credit": "Credit",
         "debit": "Debit"
       }
-    }
+    },
+    "statusProcessing": "Processing (bank)",
+    "statusCanceled": "Abandoned"
   },
   "orgPreset": {
     "title": "Suggested organization",

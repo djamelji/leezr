@@ -28,12 +28,14 @@ const statusOptions = computed(() => [
   { title: t('platformBilling.filterAll'), value: '' },
   { title: t('platformBilling.statusSucceeded'), value: 'succeeded' },
   { title: t('platformBilling.statusPending'), value: 'pending' },
+  { title: t('platformBilling.statusProcessing'), value: 'processing' },
+  { title: t('platformBilling.statusCanceled'), value: 'canceled' },
   { title: t('platformBilling.statusFailed'), value: 'failed' },
   { title: t('platformBilling.statusRefunded'), value: 'refunded' },
 ])
 
 const statusLabel = status => {
-  const map = { succeeded: 'statusSucceeded', pending: 'statusPending', failed: 'statusFailed', refunded: 'statusRefunded' }
+  const map = { succeeded: 'statusSucceeded', pending: 'statusPending', processing: 'statusProcessing', canceled: 'statusCanceled', failed: 'statusFailed', refunded: 'statusRefunded' }
 
   return t(`platformBilling.${map[status] || status}`)
 }

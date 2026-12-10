@@ -34,7 +34,9 @@ class Adr842PlatformErgonomicsTest extends TestCase
                 $inGroups[] = $tab;
             }
         }
-        $this->assertEqualsCanonicalizing(array_keys($pages), $inGroups, 'no orphan, no duplicate');
+        // ADR-962.57 — « settings » is reached by the header « Paramètres » button, not by a sub-tab
+        $this->assertEqualsCanonicalizing(array_values(array_diff(array_keys($pages), ['settings'])), $inGroups, 'no orphan, no duplicate');
+        $this->assertStringContainsString("data-testid=\"billing-settings-button\"", $src);
         foreach (array_keys($pages) as $tab) {
             $this->assertStringContainsString("<VWindowItem value=\"$tab\">", $src, "/platform/billing/$tab still renders its page");
         }
