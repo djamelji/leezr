@@ -61,6 +61,8 @@ class StripeWebhookSyncTest extends TestCase
             'user_id' => $owner->id,
             'role' => 'owner',
         ]);
+        // ADR-962.56 — the Stripe customer of the events belongs to this environment's company
+        \App\Core\Billing\CompanyPaymentCustomer::create(['company_id' => $this->company->id, 'provider_key' => 'stripe', 'provider_customer_id' => 'cus_test_123']);
 
         $this->subscription = Subscription::create([
             'company_id' => $this->company->id,
@@ -385,8 +387,7 @@ class StripeWebhookSyncTest extends TestCase
 
         $response = $this->postStripeWebhook($payload);
 
-        $response->assertOk();
-        $response->assertJson(['handled' => false]);
+        $response->assertOk(); // ADR-962.56 — a refund of a PaymentIntent unknown here is foreign : acknowledged, ignored
 
         $this->assertEquals(0, CreditNote::count());
     }

@@ -66,6 +66,14 @@ class BillingCollectScheduledCommand extends Command implements Isolatable
                 continue;
             }
 
+            // ADR-962.56 — a customer payment (or a recovery attempt) currently holds this invoice : not now
+            $claim = \Illuminate\Support\Facades\Cache::lock("billing:dunning:invoice:{$invoice->id}", 120);
+            if (! $claim->get()) {
+                $stats['skipped']++;
+
+                continue;
+            }
+
             $debit->update(['status' => 'processing']);
 
             try {
@@ -104,6 +112,7 @@ class BillingCollectScheduledCommand extends Command implements Isolatable
                 ]);
             }
 
+            $claim->release();
             $stats['processed']++;
         }
 

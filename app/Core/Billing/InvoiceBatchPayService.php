@@ -26,6 +26,17 @@ class InvoiceBatchPayService
      *
      * @return array{mode: string, ...}
      */
+    /** ADR-962.56 — how long a started customer payment holds its invoices (then the recovery may claim them again). */
+    public const HOLD_SECONDS = 900;
+
+    /** @param array<int,string> $holds invoice id => lock owner */
+    private static function releaseHolds(array $holds): void
+    {
+        foreach ($holds as $invoiceId => $owner) {
+            \Illuminate\Support\Facades\Cache::restoreLock("billing:dunning:invoice:{$invoiceId}", $owner)->release();
+        }
+    }
+
     public static function createPaymentIntent(
         Company $company,
         array $invoiceIds,
@@ -43,6 +54,20 @@ class InvoiceBatchPayService
             // ADR-962.54 — an invoice whose SEPA debit is in flight is not payable again (no double payment)
             ->reject(fn ($inv) => PaymentInFlight::forInvoice($inv->id))
             ->values();
+
+        // ADR-962.56 — the customer's payment HOLDS each invoice's recovery claim (the per-invoice lock of ADR-830) from
+        // now until its confirmation : a scheduled retry, an admin retry or another customer payment finds it held and
+        // charges nothing (they retry at the next scan). An invoice already held by a running attempt is not offered.
+        $holds = [];
+        $invoices = $invoices->filter(function ($inv) use (&$holds) {
+            $lock = \Illuminate\Support\Facades\Cache::lock("billing:dunning:invoice:{$inv->id}", self::HOLD_SECONDS);
+            if (! $lock->get()) {
+                return false;
+            }
+            $holds[$inv->id] = $lock->owner();
+
+            return true;
+        })->values();
 
         if ($invoices->isEmpty()) {
             throw new \RuntimeException('No eligible invoices found. A bank debit may be in progress.');
@@ -62,7 +87,11 @@ class InvoiceBatchPayService
 
         // If wallet covers everything → pay immediately
         if ($remaining <= 0) {
-            $paidIds = static::applyWalletAndMarkPaid($company, $invoices, $walletApplied, $userId);
+            try {
+                $paidIds = static::applyWalletAndMarkPaid($company, $invoices, $walletApplied, $userId);
+            } finally {
+                static::releaseHolds($holds);
+            }
 
             return [
                 'mode' => 'wallet_paid',
@@ -86,6 +115,8 @@ class InvoiceBatchPayService
                 'type' => 'invoice_batch_pay',
             ],
         );
+
+        \Illuminate\Support\Facades\Cache::put("billing:batch-pay-holds:{$intent->id}", $holds, self::HOLD_SECONDS);
 
         // Resolve publishable key for frontend
         $module = PlatformPaymentModule::where('provider_key', 'stripe')->first();
@@ -182,6 +213,16 @@ class InvoiceBatchPayService
                 ->get();
 
             if ($invoices->isEmpty()) {
+                // ADR-962.56 — everything was settled meanwhile : the money collected is credited, never lost
+                if ($providerAmount > 0) {
+                    WalletLedger::credit(company: $company, amount: (int) $providerAmount, sourceType: 'overpayment', sourceId: null,
+                        description: "Overpayment {$paymentIntentId}", actorType: 'system', idempotencyKey: "batch-pay-overpayment-{$paymentIntentId}");
+                    app(\App\Core\Audit\AuditLogger::class)->logPlatform('billing.payment_after_settlement', 'payment', $paymentIntentId, [
+                        'actorType' => 'system', 'severity' => 'critical',
+                        'metadata' => ['company_id' => $company->id, 'credited_to_wallet' => (int) $providerAmount],
+                    ]);
+                }
+
                 return ['paid_invoice_ids' => [], 'total_paid' => 0];
             }
 
@@ -266,6 +307,17 @@ class InvoiceBatchPayService
                 }
             }
 
+            // ADR-962.56 — never lose money : what the customer paid beyond what is still due (an invoice settled
+            // meanwhile) is credited to the company wallet, idempotently, and audited for a human.
+            if ($providerRemaining > 0) {
+                WalletLedger::credit(company: $company, amount: $providerRemaining, sourceType: 'overpayment', sourceId: null,
+                    description: "Overpayment {$paymentIntentId}", actorType: 'system', idempotencyKey: "batch-pay-overpayment-{$paymentIntentId}");
+                app(\App\Core\Audit\AuditLogger::class)->logPlatform('billing.payment_after_settlement', 'payment', $paymentIntentId, [
+                    'actorType' => 'system', 'severity' => 'critical',
+                    'metadata' => ['company_id' => $company->id, 'credited_to_wallet' => $providerRemaining],
+                ]);
+            }
+
             // Phase 3: Reactivation check
             if (! empty($paidInvoiceIds)) {
                 $subscriptionIds = $invoices->pluck('subscription_id')->filter()->unique();
@@ -289,6 +341,8 @@ class InvoiceBatchPayService
                 'total_paid' => $totalPaid,
             ];
         });
+
+        static::releaseHolds(\Illuminate\Support\Facades\Cache::pull("billing:batch-pay-holds:{$paymentIntentId}") ?? []);
 
         // Save payment method if requested (outside transaction — non-critical)
         if ($saveCard && $intent->payment_method) {

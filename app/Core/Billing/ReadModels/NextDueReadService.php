@@ -111,7 +111,7 @@ final class NextDueReadService
                 'amount_cents' => (int) $lastPayment->amount,
                 'reference' => str_starts_with((string) $lastPayment->provider_payment_id, 'failed-') ? null : $lastPayment->provider_payment_id,
                 'invoice_id' => $lastPayment->invoice_id,
-                'invoice_number' => $lastPayment->invoice_id ? Invoice::withoutGlobalScopes()->whereKey($lastPayment->invoice_id)->value('number') : null,
+                'invoice_number' => $lastPayment->invoice_id ? Invoice::withoutGlobalScopes()->where('company_id', $company->id)->whereKey($lastPayment->invoice_id)->value('number') : null,
             ] : null,
         ];
     }

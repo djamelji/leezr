@@ -63,6 +63,15 @@ class StripeEventProcessor
             return new WebhookHandlingResult(handled: false, error: 'Missing data.object in payload.');
         }
 
+        // ADR-962.56 — one Stripe TEST account serves several Leezr environments (DEV, local clones) : an event is applied
+        // only if its Stripe objects belong to THIS environment. Local ids (company_id, invoice_id in metadata) are not
+        // proof — another environment may have the same ones. A foreign event is acknowledged and ignored, no write.
+        if (! $this->ownedHere($eventType, $object)) {
+            Log::channel('billing')->info('Stripe webhook ignored — foreign to this environment', ['type' => $eventType, 'id' => $payload['id'] ?? null]);
+
+            return new WebhookHandlingResult(handled: true, action: 'ignored_foreign_event');
+        }
+
         // ADR-228: Resolve expected confirmation if one matches
         $this->resolveExpectedConfirmation($eventType, $object);
 
@@ -616,6 +625,44 @@ class StripeEventProcessor
     }
 
     // ── Resolvers ────────────────────────────────────────
+
+    /**
+     * ADR-962.56 — does this event's Stripe object belong to this environment ?
+     *  - with a customer (PaymentIntent, SetupIntent, Charge) : the customer must be mapped HERE (CompanyPaymentCustomer),
+     *    and to the company named in metadata when there is one ;
+     *  - checkout.session.completed : its own activator matches the session Leezr created (unchanged) ;
+     *  - refunds / disputes without customer : only act on a PaymentIntent recorded here ;
+     *  - anything else without customer : foreign.
+     */
+    private function ownedHere(string $eventType, array $object): bool
+    {
+        if ($eventType === 'checkout.session.completed') {
+            return true;
+        }
+        // an object this environment created and is waiting for / already recorded is ours
+        $objectId = $object['id'] ?? null;
+        if ($objectId && (\App\Core\Billing\BillingExpectedConfirmation::where('provider_reference', $objectId)->exists()
+            || Payment::where('provider_payment_id', $objectId)->exists())) {
+            return true;
+        }
+        $customer = $object['customer'] ?? null;
+        if (is_array($customer)) {
+            $customer = $customer['id'] ?? null;
+        }
+        if ($customer) {
+            $mapped = CompanyPaymentCustomer::where('provider_key', 'stripe')->where('provider_customer_id', $customer)->value('company_id');
+            $named = isset($object['metadata']['company_id']) ? (int) $object['metadata']['company_id'] : null;
+
+            return $mapped !== null && ($named === null || $named === (int) $mapped);
+        }
+        if (in_array($eventType, ['charge.refunded', 'charge.dispute.created'], true)) {
+            $pi = $object['payment_intent'] ?? null;
+
+            return $pi && Payment::where('provider_payment_id', 'like', $pi.'%')->exists();
+        }
+
+        return false;
+    }
 
     private function resolveCompanyId(array $metadata, ?string $stripeCustomerId): ?int
     {
