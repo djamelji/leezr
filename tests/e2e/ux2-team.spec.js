@@ -120,7 +120,8 @@ test('UX2 parcours exécutés (propriétaire, registre d\'exécution)', async ({
     await page.locator('[data-test="person-actions-menu"]').click()
     await page.screenshot({ path: `${OUT}/file-actions-menu.jpg`, type: 'jpeg', quality: 55 })
     await page.locator('[data-test="person-action-generate-contract"]').click()
-    const dialog = page.locator('.v-overlay--active .v-card').last()
+    // the generation dialog itself (the last active card may be a card nested in it, e.g. the preview)
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Générer un contrat' }).last()
     await expect(dialog).toContainText('Générer un contrat')
     const generate = dialog.getByRole('button', { name: /^Générer$/ })
     await expect(dialog.locator('.v-select, .v-autocomplete').first()).toBeVisible({ timeout: 20000 }) // modèles chargés
@@ -139,7 +140,7 @@ test('UX2 parcours exécutés (propriétaire, registre d\'exécution)', async ({
     // Automatisation existante : le contrat généré est classé dans le dossier, sans geste manuel.
     await page.keyboard.press('Escape')
     await tab(page, 'documents').click()
-    await expect(page.locator('[data-test="employee-generated-documents"] tbody tr').first(), 'contrat classé automatiquement').toBeVisible({ timeout: 20000 })
+    await expect(page.locator('[data-test="employee-generated-documents"] [data-test^="generated-document-"]').first() /* ADR-962.21 : wrapping rows, no table */, 'contrat classé automatiquement').toBeVisible({ timeout: 20000 })
 
     // ── 5. Déposer un document ─────────────────────────────────────────────────────
     await push(page, `/company/people/employee-${employeeId}`)
@@ -223,7 +224,7 @@ test('UX2 parcours exécutés (propriétaire, registre d\'exécution)', async ({
     expect(invited.pending_acceptance, 'compte existant → acceptation explicite').toBe(true)
     m.inviter_compte_existant = await read(4)
     await page.waitForTimeout(1500)
-    await expect(page.locator('[data-test="person-account-state"]')).toContainText(/attente/i, { timeout: 15000 })
+    await expect(page.locator('[data-test="person-account-state"]')).toContainText(/attente|Invitation à accepter/i, /* wording of the pending invitation */ { timeout: 15000 })
     // Le compte n'appartient pas à cette exécution : on retire NOTRE invitation par l'opération de
     // l'application (le démontage, lui, ne touche pas une adhésion dont le compte n'est pas le sien).
     const removed = await apiRequest(page, { method: 'DELETE', path: `/api/company/members/${invited.member.id}` })
