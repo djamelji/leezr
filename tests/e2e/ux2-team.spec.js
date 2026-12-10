@@ -91,7 +91,9 @@ test('UX2 parcours exécutés (propriétaire, registre d\'exécution)', async ({
     const row = page.locator('tr', { hasText: run.name('Sansacces') }).first()
     await expect(row).toBeVisible({ timeout: 15000 })
     await row.click()
-    await page.waitForURL(u => u.pathname === `/company/people/employee-${employeeId}`, { timeout: 15000 })
+    // ADR-939 : a row opens the person's preview first ; the file is one click further
+    await page.locator('[data-test="person-preview-open"]').click()
+    await page.waitForURL(u => u.pathname.startsWith(`/company/people/employee-${employeeId}`), { timeout: 15000 })
     m.trouver = await read(1)
 
     // ── 3. Modifier ses informations ───────────────────────────────────────────────

@@ -59,6 +59,9 @@ class PersonController extends Controller
         if ($id = (int) ($data['employee_id'] ?? 0)) {
             $data['can']['view_day'] = \App\Core\Modules\ModuleGate::isActive($company, 'workforce')
                 && (\App\Modules\Workforce\Security\WorkforceAccess::canViewEmployeeData($request, $id, 'time') || \App\Modules\Workforce\Security\WorkforceAccess::canQualifyPresence($request, $id));
+            // final recipe R12 — one's own day is read from one's own space (`/workforce/me/workday`) : the HR route
+            // requires workforce.view, which a person opening his own file may not have (it answered 403)
+            $data['can']['day_self'] = \App\Modules\Workforce\Security\WorkforceAccess::requesterEmployee($request)?->id === $id;
             // the « Pointage » section only holds time data (acts, tracking, punches) : shown when that read is allowed
             if (! $data['can']['view_day']) {
                 $data['available_sections'] = array_values(array_diff($data['available_sections'], ['time']));

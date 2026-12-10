@@ -15,7 +15,8 @@ const day = ref(null)
 const load = async () => {
   day.value = null
   if (!store.employeeId || !store.can.view_day) return
-  try { day.value = await $api(`/workforce/employees/${store.employeeId}/workday`, { query: { date: localIsoDate() } }) }
+  const url = store.can.day_self ? '/workforce/me/workday' : `/workforce/employees/${store.employeeId}/workday` // one's own day : one's own space
+  try { day.value = await $api(url, { query: { date: localIsoDate() } }) }
   catch { day.value = null }
 }
 
