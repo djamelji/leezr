@@ -1,11 +1,16 @@
 <script setup>
 import { usePlatformMarketsStore } from '@/modules/platform-admin/markets/markets.store'
 import { useAppToast } from '@/composables/useAppToast'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 const { t } = useI18n()
 const router = useRouter()
 const marketsStore = usePlatformMarketsStore()
 const { toast } = useAppToast()
+
+// ADR-962.62 (H5.3c) — readers (view_markets / publish_market_rules) see the list ; writing stays manage_markets
+const platformAuth = usePlatformAuthStore()
+const canManage = computed(() => platformAuth.hasPermission('manage_markets'))
 
 const isLoading = ref(true)
 
@@ -180,7 +185,11 @@ const navigateToMarket = key => {
           {{ t('markets.title') }}
         </h5>
       </div>
-      <div class="d-flex gap-2">
+      <div
+        v-if="canManage"
+        class="d-flex gap-2"
+        data-test="markets-write-actions"
+      >
         <VBtn
           variant="outlined"
           prepend-icon="tabler-download"
@@ -261,7 +270,7 @@ const navigateToMarket = key => {
         </template>
 
         <template #item.actions="{ item }">
-          <VMenu>
+          <VMenu v-if="canManage">
             <template #activator="{ props }">
               <VBtn
                 :aria-label="$t('common.actions')"

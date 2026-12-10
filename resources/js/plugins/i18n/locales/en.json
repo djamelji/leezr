@@ -172,7 +172,8 @@
       "comms-documentation": "Documentation",
       "messaging-email": "Email",
       "messaging-notifications": "Notifications",
-      "workforceReferentials": "Collective agreements"
+      "workforceReferentials": "Collective agreements",
+      "markets": "Markets"
     },
     "company": {
       "dashboard": "Home",
@@ -6290,7 +6291,21 @@
     "saved": "Market saved",
     "created": "Market created",
     "deleted": "Market deleted",
-    "cannotDeactivate": "Cannot deactivate: companies are using this market"
+    "cannotDeactivate": "Cannot deactivate: companies are using this market",
+    "governanceEyebrow": "Governance",
+    "governanceHint": "The territorial and regulatory frame of each market: open a market to see its legal statuses, languages, dated rules and presets.",
+    "presets": {
+      "title": "Organisation presets",
+      "hint": "Initial configurations offered to companies of this market according to their activity. Read only: edited in Catalogue.",
+      "none": "No preset concerns this market.",
+      "line": "Activity: {activity} · Scope: {scope} · Version {version}",
+      "scopeMarket": "this market ({market})",
+      "scopeAll": "every market",
+      "status": {
+        "published": "Published",
+        "draft": "Draft"
+      }
+    }
   },
   "legalStatuses": {
     "title": "Legal Statuses",

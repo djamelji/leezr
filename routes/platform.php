@@ -495,6 +495,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     // Markets governance (ADR-104)
     // ADR-897 — reading a Market and its rules : any of the three Market rights (no HR data here)
     Route::middleware(['module.active:platform.markets', 'platform.permission:view_markets|manage_markets|publish_market_rules'])->group(function () {
+        Route::get('/markets', [MarketCrudController::class, 'index']); // ADR-962.62 (H5.3c) : the list, read like the detail
         Route::get('/markets/{key}', [MarketCrudController::class, 'show'])->where('key', '[A-Z]{2,10}'); // never « export »
         Route::get('/markets/{marketKey}/rules', [\App\Modules\Platform\Markets\Rules\MarketRulesController::class, 'index']);
         // C1 (ADR-907) — geography (admitted zones, subdivisions) and convention rules with their review status
@@ -526,7 +527,6 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::get('/markets/export', [MarketCrudController::class, 'export']);
         Route::post('/markets/import-preview', [MarketCrudController::class, 'importPreview']);
         Route::post('/markets/import-apply', [MarketCrudController::class, 'importApply']);
-        Route::get('/markets', [MarketCrudController::class, 'index']);
         Route::post('/markets', [MarketCrudController::class, 'store']);
         Route::put('/markets/{id}', [MarketCrudController::class, 'update']);
         Route::put('/markets/{id}/toggle-active', [MarketCrudController::class, 'toggleActive']);

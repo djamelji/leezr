@@ -4,7 +4,6 @@ import SettingsMaintenance from './_SettingsMaintenance.vue'
 import SettingsNotifications from './_SettingsNotifications.vue'
 import SettingsSession from './_SettingsSession.vue'
 import SettingsTheme from './_SettingsTheme.vue'
-import TabMarkets from '../international/_TabMarkets.vue'
 import TabLanguages from '../international/_TabLanguages.vue'
 import TabTranslations from '../international/_TabTranslations.vue'
 import TabFxRates from '../international/_TabFxRates.vue'
@@ -35,7 +34,6 @@ const tabs = computed(() => [
   // ADR-962.46 — billing settings live in Facturation › Configuration (/platform/settings/billing redirects there)
   { title: t('platformSettings.tabs.notifications'), icon: 'tabler-bell-cog', tab: 'notifications', permission: 'manage_notifications' },
   // ADR-962.61 — International flattened : its four sub-tabs (local state, no address) become Paramètres pages
-  { title: t('international.tabs.markets'), icon: 'tabler-world', tab: 'markets', permission: 'manage_markets' },
   { title: t('international.tabs.languages'), icon: 'tabler-language', tab: 'languages', permission: 'manage_markets' },
   { title: t('international.tabs.translations'), icon: 'tabler-table', tab: 'translations', permission: 'manage_translations' },
   { title: t('international.tabs.fxRates'), icon: 'tabler-currency-dollar', tab: 'fx-rates', permission: 'manage_markets' },
@@ -47,7 +45,7 @@ const tabs = computed(() => [
 const GROUPS = [
   { key: 'identity', icon: 'tabler-palette', pages: ['general', 'theme'] },
   { key: 'security', icon: 'tabler-shield-lock', pages: ['sessions', 'maintenance'] },
-  { key: 'international', icon: 'tabler-world', pages: ['markets', 'languages', 'translations', 'fx-rates'] },
+  { key: 'international', icon: 'tabler-world', pages: ['languages', 'translations', 'fx-rates'] }, // ADR-962.62 : Markets → Gouvernance
   // ADR-962.61 — the lone « Notifications » group (billing left, ADR-962.46) joins the advanced settings
   { key: 'advanced', icon: 'tabler-adjustments', pages: ['notifications', 'feature-flags'] },
 ]
@@ -55,7 +53,7 @@ const { te } = useI18n()
 
 // ADR-962.61 — the former address /platform/settings/international opens its first allowed page
 const router = useRouter()
-const INTERNATIONAL = ['markets', 'languages', 'translations', 'fx-rates']
+const INTERNATIONAL = ['languages', 'translations', 'fx-rates']
 watchEffect(() => {
   if (route.params.tab !== 'international') return
   const first = INTERNATIONAL.find(k => tabs.value.some(x => x.tab === k))
@@ -159,10 +157,6 @@ watchEffect(() => { if (activePage.value) document.title = `${activePage.value.t
 
       <VWindowItem value="notifications">
         <SettingsNotifications />
-      </VWindowItem>
-
-      <VWindowItem value="markets">
-        <TabMarkets />
       </VWindowItem>
 
       <VWindowItem value="languages">
