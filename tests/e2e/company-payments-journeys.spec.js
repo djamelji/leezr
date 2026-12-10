@@ -1,7 +1,8 @@
 // @ts-check
 // ADR-628 (LOT 6g-C) — Company payment / wallet / cancellation journeys render correctly and gate
-// actions by real provider capability. The owner persona's company uses the `internal` provider
-// (can_pay_online=false) → no misleading self-service payment. No real payment is triggered.
+// actions by real capability. ADR-962.54 : an `internal` subscription (Leezr drives renewals, Stripe collects) can pay
+// online once the Stripe module is ready (can_pay_online) ; without it, no misleading self-service payment. No real
+// payment is triggered.
 import { expect, test } from '@playwright/test'
 import { loginCompany } from './helpers'
 
@@ -28,7 +29,7 @@ test('activity / wallet history tab renders without JS errors', async ({ page })
   expect(errors, errors.join(' | ')).toHaveLength(0)
 })
 
-test('batch pay page renders and does not offer self-service pay for an internal provider', async ({ page }) => {
+test('batch pay page renders for an internal-provider company (offered only when the Stripe module is ready)', async ({ page }) => {
   const errors = await open(page, '/company/billing/pay')
   // Page renders (list of outstanding or empty/info state) without crashing.
   await expect(page.locator('.v-card, .v-alert, .v-empty-state').first()).toBeVisible({ timeout: 10000 })

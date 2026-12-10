@@ -170,7 +170,11 @@ class CompanyBillingReadService
             // ADR-623 (LOT 6f): real self-service payability. Only the Stripe provider supports
             // collectInvoice; `internal` throws (manual approval) and `null` is a no-op. A "Pay"
             // action must NOT be offered when the provider cannot actually collect online.
-            'can_pay_online' => ($subscription['provider'] ?? null) === 'stripe',
+            // ADR-962.54 — the self-service payment page (InvoiceBatchPayService : on-session PaymentIntent, card + SCA
+            // in the browser, wallet first) only needs the Stripe module ; an `internal` subscription (Leezr drives the
+            // renewals, Stripe only collects) no longer hides it. No subscription → still no online payment.
+            'can_pay_online' => ($subscription['provider'] ?? null) === 'stripe'
+                || ($subscription !== null && self::paymentModuleReady()),
             // ADR-962.52 — registering a card / IBAN depends on the payment MODULE, not on the subscription's provider :
             // Leezr drives renewals itself and charges the saved method through Stripe even for an `internal`
             // subscription (InvoiceAutoChargeService). Gating it on can_pay_online left those customers unable to

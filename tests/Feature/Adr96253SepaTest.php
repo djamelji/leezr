@@ -188,6 +188,15 @@ class Adr96253SepaTest extends TestCase
         $this->assertSame(1, Payment::where('invoice_id', $inv->id)->count());
     }
 
+    public function test_the_payment_page_never_offers_an_invoice_whose_debit_is_in_flight(): void
+    {
+        $this->scheduleDue();
+        $this->artisan('billing:collect-scheduled')->assertSuccessful();
+
+        $this->expectException(\RuntimeException::class);
+        \App\Core\Billing\InvoiceBatchPayService::createPaymentIntent($this->company, [$this->invoice->id]);
+    }
+
     public function test_a_synchronous_refusal_of_a_scheduled_debit_enters_recovery(): void
     {
         $this->nextStatus = 'requires_payment_method';

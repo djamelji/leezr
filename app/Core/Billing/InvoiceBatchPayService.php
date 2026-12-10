@@ -39,10 +39,13 @@ class InvoiceBatchPayService
             ->where('amount_due', '>', 0)
             ->whereNotNull('finalized_at')
             ->orderBy('due_at')
-            ->get();
+            ->get()
+            // ADR-962.54 — an invoice whose SEPA debit is in flight is not payable again (no double payment)
+            ->reject(fn ($inv) => PaymentInFlight::forInvoice($inv->id))
+            ->values();
 
         if ($invoices->isEmpty()) {
-            throw new \RuntimeException('No eligible invoices found.');
+            throw new \RuntimeException('No eligible invoices found. A bank debit may be in progress.');
         }
 
         $total = $invoices->sum('amount_due');

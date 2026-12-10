@@ -108,6 +108,13 @@ class BillingFinancialTruthTest extends TestCase
 
         $none = $this->company('No Sub Co');
         $this->assertFalse(CompanyBillingReadService::overview($none)['can_pay_online'], 'no subscription → no online payment');
+
+        // ADR-962.54 — Leezr drives the subscription, Stripe collects : the payment page opens once the module is ready
+        \App\Core\Billing\PlatformPaymentModule::create(['provider_key' => 'stripe', 'name' => 'Stripe', 'is_installed' => true, 'is_active' => true, 'health_status' => 'healthy']);
+        config(['billing.stripe.key' => 'pk_test_fake', 'billing.stripe.secret' => 'sk_test_fake']);
+        $this->assertTrue(CompanyBillingReadService::overview($internal)['can_pay_online'], 'internal subscription + Stripe module ready');
+        $this->assertTrue(CompanyBillingReadService::overview($internal)['can_register_payment_method']);
+        $this->assertFalse(CompanyBillingReadService::overview($none)['can_pay_online'], 'still none without a subscription');
     }
 
     public function test_failed_payment_on_open_invoice_is_a_payment_issue(): void
