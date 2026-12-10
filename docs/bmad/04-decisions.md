@@ -33953,3 +33953,50 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
     - prescription au jour près (comptée le dernier jour, exclue le lendemain) ;
     - date d'effet avancée : les faits antérieurs ne sont jamais repris ;
     - deux lots distincts donnent deux dossiers.
+
+## ADR-962.85 — D7 : personnalisation par l'entreprise des modèles de courriers Discipline et Départs (2026-12-10)
+
+- **Contexte** :
+  - D5 et D6 sont livrés.
+  - Audit de l'existant :
+    - un seul moteur documentaire : `DocumentTemplate`, `DocumentPdfGenerator`, `GenerateDocumentUseCase` ;
+    - le résolveur préfère déjà un modèle actif de l'entreprise au modèle de référence Platform (`DocumentTemplateResolver::resolve`) ;
+    - chaque génération conserve la version du modèle ;
+    - le rendu est une substitution échappée, sans exécution de code.
+  - Seuls les contrats disposent d'un parcours de personnalisation (`ContractTemplateService` et son éditeur). Les courriers disciplinaires et les documents de sortie ne sont pas personnalisables.
+- **Décision** :
+  1. **Pas de second moteur.** Un **cycle de vie générique** des personnalisations entreprise est ajouté au moteur documentaire commun (`CompanyTemplateLifecycle`, sans aucune notion métier) :
+     - personnaliser : copie en brouillon d'un modèle de référence ou d'une version antérieure ;
+     - modifier un brouillon (HTML assaini côté serveur) ;
+     - prévisualiser ;
+     - publier : immuable ensuite, la version précédente est archivée ;
+     - revenir à une version antérieure : nouvelle version, jamais de réécriture ;
+     - restaurer le modèle de référence : les versions de l'entreprise sont archivées et le résolveur retombe sur Platform.
+     - Une personnalisation ne modifie jamais le modèle Platform. Une évolution de Platform n'écrase jamais une version entreprise : la réconciliation ne touche que `company_id = NULL`.
+  2. **Familles déclarées par leur module** (`Workforce\Documents\TemplateFamilies`). Chaque famille a ses propres codes, sa **liste fermée de variables**, sa permission et son module :
+     - Discipline : convocation, avertissement, blâme, annulation ; permission `workforce_discipline.settings` ; module Discipline ;
+     - Départs : documents de sortie ; permission `workforce.manage`.
+     - Une variable hors liste est refusée **à l'enregistrement** (422).
+  3. **Interfaces** : dans les réglages du module propriétaire, avec un même composant réutilisé :
+     - Discipline : réglages du module ;
+     - Départs : Paramètres RH.
+     - Les contrats gardent leur éditeur existant : aucune régression, et son alignement sur le cycle commun est consigné comme dette.
+  4. **Provenance et statut juridique** affichés pour chaque modèle :
+     - « Référence Leezr — modèle à relire, non validé juridiquement » ;
+     - « Version de votre entreprise vN ».
+  5. **Immutabilité** : les documents déjà générés, notifiés ou signés gardent leur version et leur empreinte. Un courrier déjà préparé reste un PDF figé, relu par un humain, avec la version de modèle qui l'a produit (affichée). Une nouvelle publication ne vaut que pour les courriers préparés ensuite.
+- **Hors périmètre** : constructeur de flux, signature électronique, éditeur de code, intégration LRAR, refonte de l'interface documentaire.
+- **Réalisation (2026-12-10)** :
+  - **Back-end** :
+    - `App\Core\Documents\Services\CompanyTemplateLifecycle`, générique : aperçu, personnalisation (un seul brouillon par code), mise à jour, publication, restauration de la référence, prévisualisation avec des libellés d'exemple ;
+    - `App\Modules\Workforce\Documents\TemplateFamilies`, qui déclare les familles discipline et exit ;
+    - `TemplateFamilyController`, routes `workforce/template-families/{discipline|exit}` ; le module et la permission de la famille sont vérifiés côté serveur.
+  - **Contrôle à l'enregistrement et à la publication** : une variable hors de la liste fermée, ou un jeton `{{ … }}` cassé pendant l'édition, est refusé (422). La syntaxe des clauses conditionnelles (`{{#if}}`, `{{else}}`, `{{/if}}`) est admise.
+  - **Interface** : `DocumentTemplateFamilyCard` réutilise l'éditeur des contrats (`_ContractEditor`, Tiptap), la palette de variables et un aperçu en iframe sandbox. La carte est placée dans les réglages Discipline et dans Paramètres RH › Contrats de travail (documents de sortie).
+  - **Mises en page en tableau** (reçu pour solde de tout compte, fiche France Travail) : aperçu seulement, car Tiptap les perdrait. C'est une **dette consignée** : ajouter l'extension de tableau de l'éditeur après validation de la politique UI.
+  - **Mise en forme** : les styles en ligne d'un modèle de référence (alignement) ne sont pas conservés par l'éditeur. Le contenu et les variables le sont.
+  - **Contrats** : inchangés (non-régression assurée par la suite). Leur alignement sur le cycle commun reste une dette.
+  - **Tests** :
+    - `Adr96285TemplateFamiliesTest` (2) : brouillon, variables fermées, jeton cassé, HTML assaini, publication immuable, version 2 qui archive la version 1, réconciliation Platform sans effet sur la version de l'entreprise, retour à la référence sans suppression, courrier déjà préparé inchangé, permissions, famille inconnue, cloisonnement entre entreprises ;
+    - recette navigateur `ui962-85-template-families.spec.js` sur le clone, en desktop et mobile.
+  - **Modern Web Guidance** : iframe `sandbox=""` sans droits pour l'aperçu, `role="alert"` sur l'erreur, boutons natifs ; aucun nouveau composant.

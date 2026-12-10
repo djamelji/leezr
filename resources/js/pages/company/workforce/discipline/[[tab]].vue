@@ -9,6 +9,7 @@ import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import DisciplineAutomationCard from '@/components/workforce/DisciplineAutomationCard.vue'
 import DisciplineCaseDrawer from '@/components/workforce/DisciplineCaseDrawer.vue'
+import DocumentTemplateFamilyCard from '@/components/workforce/DocumentTemplateFamilyCard.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDate, formatDateTime } from '@/utils/datetime'
@@ -322,6 +323,11 @@ const day = d => formatDate(d, { timeZone: 'UTC' })
     </VCard>
     <DisciplineAutomationCard
       v-if="tab === 'settings' && settings"
+      class="mt-6"
+    />
+    <DocumentTemplateFamilyCard
+      v-if="tab === 'settings' && settings"
+      family="discipline"
       class="mt-6"
     />
   </div>

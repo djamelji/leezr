@@ -8,6 +8,7 @@ definePage({
 import WorkforceRulesSection from './_WorkforceRulesSection.vue'
 import WorkingTimeSetup from '../_WorkingTimeSetup.vue'
 import ContractSettingsSection from './_ContractSettingsSection.vue'
+import DocumentTemplateFamilyCard from '@/components/workforce/DocumentTemplateFamilyCard.vue'
 import SignatureSettingsSection from './_SignatureSettingsSection.vue'
 import TimeTrackingSection from './_TimeTrackingSection.vue'
 import ActsSection from './_ActsSection.vue'
@@ -341,6 +342,11 @@ onMounted(() => { load(); loadWeekStart(); loadOverview() })
           <!-- Contrats de travail (W-CONTRACT-3B) — visible si module Contract actif -->
           <VWindowItem value="contract">
             <ContractSettingsSection :employer-identity="ctx.employer_identity || {}" />
+            <DocumentTemplateFamilyCard
+              v-if="canManage"
+              family="exit"
+              class="mt-6"
+            />
           </VWindowItem>
 
           <!-- Signature électronique (W-SIGNATURE-1) — visible si module Signature actif -->

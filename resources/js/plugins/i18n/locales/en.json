@@ -19425,5 +19425,31 @@
       "inactive": "Inactive",
       "cancel": "Cancel"
     }
+  },
+  "documentFamilies": {
+    "title": {
+      "discipline": "Disciplinary letter templates",
+      "exit": "Exit document templates"
+    },
+    "subtitle": "Each document starts from a Leezr reference template. You can customise it: your versions never overwrite the reference, and documents already produced never change.",
+    "referenceInUse": "Leezr reference — template to review, not legally validated",
+    "companyInUse": "Your company's version v{n} in use",
+    "draftPending": "draft v{n} in progress",
+    "preview": "Preview",
+    "customize": "Customise",
+    "newVersion": "New version",
+    "editDraft": "Resume the draft",
+    "restore": "Back to the reference",
+    "draftChip": "Draft v{n}",
+    "legal": "You are responsible for the published content: review it, with your adviser where needed.",
+    "variables": "Variables (click to insert) — only these are accepted",
+    "tableLayout": "This document is laid out in a table: it cannot be edited here without loss. Preview only.",
+    "tableLayoutShort": "Table layout: preview only",
+    "save": "Save the draft",
+    "publish": "Publish",
+    "saved": "Draft saved.",
+    "published": "Version published: it will be used for the next documents.",
+    "restored": "Leezr reference restored: your versions are kept.",
+    "previewTitle": "Preview (sample data)"
   }
 }

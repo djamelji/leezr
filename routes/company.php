@@ -738,6 +738,14 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     // P2-A (ADR-682): action-oriented home priorities (authorized, manager-scoped, no salary).
     Route::get('dashboard/priorities', [\App\Modules\Workforce\Employees\Http\WorkforceDashboardController::class, 'priorities'])
         ->middleware('company.access:use-permission,workforce.view');
+    // ADR-962.85 (D7) — document families customised from their module settings : module + permission of the family checked by the controller
+    Route::get('template-families/{family}', [\App\Modules\Workforce\Documents\Http\TemplateFamilyController::class, 'index'])->where('family', 'discipline|exit');
+    Route::post('template-families/{family}/customize', [\App\Modules\Workforce\Documents\Http\TemplateFamilyController::class, 'customize'])->where('family', 'discipline|exit');
+    Route::post('template-families/{family}/restore', [\App\Modules\Workforce\Documents\Http\TemplateFamilyController::class, 'restore'])->where('family', 'discipline|exit');
+    Route::get('template-families/{family}/{id}', [\App\Modules\Workforce\Documents\Http\TemplateFamilyController::class, 'show'])->where('family', 'discipline|exit')->whereNumber('id');
+    Route::put('template-families/{family}/{id}', [\App\Modules\Workforce\Documents\Http\TemplateFamilyController::class, 'update'])->where('family', 'discipline|exit')->whereNumber('id');
+    Route::post('template-families/{family}/{id}/publish', [\App\Modules\Workforce\Documents\Http\TemplateFamilyController::class, 'publish'])->where('family', 'discipline|exit')->whereNumber('id');
+    Route::get('template-families/{family}/{id}/preview', [\App\Modules\Workforce\Documents\Http\TemplateFamilyController::class, 'preview'])->where('family', 'discipline|exit')->whereNumber('id');
 });
 
 // ── ADR-962.79 / 962.80 : Professional incidents (module workforce_incidents) and Discipline (workforce_discipline) ──

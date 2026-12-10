@@ -19474,5 +19474,31 @@
       "inactive": "Inactive",
       "cancel": "Annuler"
     }
+  },
+  "documentFamilies": {
+    "title": {
+      "discipline": "Modèles de courriers disciplinaires",
+      "exit": "Modèles des documents de sortie"
+    },
+    "subtitle": "Chaque document part d'un modèle de référence Leezr. Vous pouvez le personnaliser : vos versions n'écrasent jamais la référence, et les documents déjà produits ne changent jamais.",
+    "referenceInUse": "Référence Leezr — modèle à relire, non validé juridiquement",
+    "companyInUse": "Version de votre entreprise v{n} en usage",
+    "draftPending": "brouillon v{n} en cours",
+    "preview": "Aperçu",
+    "customize": "Personnaliser",
+    "newVersion": "Nouvelle version",
+    "editDraft": "Reprendre le brouillon",
+    "restore": "Revenir à la référence",
+    "draftChip": "Brouillon v{n}",
+    "legal": "Vous êtes responsable du contenu publié : relisez-le, le cas échéant avec votre conseil.",
+    "variables": "Variables (cliquer pour insérer) — seules celles-ci sont acceptées",
+    "tableLayout": "Ce document est mis en page en tableau : il ne se modifie pas dans cet éditeur sans perte. Aperçu seulement.",
+    "tableLayoutShort": "Mise en page en tableau : aperçu seulement",
+    "save": "Enregistrer le brouillon",
+    "publish": "Publier",
+    "saved": "Brouillon enregistré.",
+    "published": "Version publiée : elle servira aux prochains documents.",
+    "restored": "Référence Leezr rétablie : vos versions sont conservées.",
+    "previewTitle": "Aperçu (données d'exemple)"
   }
 }
