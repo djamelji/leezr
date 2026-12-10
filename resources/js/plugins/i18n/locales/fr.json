@@ -16159,7 +16159,10 @@
       "send": "Envoyer",
       "yourJustification": "Votre justification",
       "decision": "Décision du responsable",
-      "pending": "En attente de la décision de votre responsable"
+      "pending": "En attente de la décision de votre responsable",
+      "document": "Justificatif (facultatif)",
+      "documentHint": "PDF, JPG ou PNG · 10 Mo max.",
+      "documentMedical": "Analysé par l'antivirus. Pas de document médical ici : pour un motif de santé, déclarez une absence."
     },
     "history": "Historique",
     "defaultReason": {
@@ -16173,7 +16176,8 @@
       "leave_confirmed": "L'absence prévue est maintenue.",
       "no_follow_up": "Aucune suite à donner.",
       "partial_absence": "Absence partielle sur la période indiquée."
-    }
+    },
+    "document": "Justificatif"
   },
   "ruleReview": {
     "draft": "Brouillon",
@@ -19019,5 +19023,17 @@
       "legal_basis": "Base légale",
       "applicability": "Applicabilité"
     }
+  },
+  "presenceHistory": {
+    "title": "Incidents de présence",
+    "lastDays": "{n} derniers jours",
+    "summary": "{total} incident(s) · {late} retard(s) pour {lateMinutes} min · {unjustified} qualifié(s) injustifié(s)",
+    "date": "Date",
+    "type": "Type",
+    "minutes": "Minutes",
+    "status": "Statut",
+    "qualification": "Qualification",
+    "open": "Voir",
+    "empty": "Aucun incident de présence sur la période."
   }
 }

@@ -28,6 +28,7 @@ import EmployeeAmendments from '@/pages/company/workforce/employees/_EmployeeAme
 import EmploymentAtAGlance from './_EmploymentAtAGlance.vue'
 import EmployeePlanningSection from '@/pages/company/workforce/employees/_EmployeePlanningSection.vue'
 import EmployeeTimeSection from '@/pages/company/workforce/employees/_EmployeeTimeSection.vue'
+import EmployeePresenceHistory from '@/pages/company/workforce/employees/_EmployeePresenceHistory.vue'
 import EmployeeTrackingPanel from '@/pages/company/workforce/employees/_EmployeeTrackingPanel.vue'
 import EmployeeActsPanel from '@/pages/company/workforce/employees/_EmployeeActsPanel.vue'
 import EmployeeFunctionsPanel from '@/pages/company/workforce/employees/_EmployeeFunctionsPanel.vue'
@@ -1226,6 +1227,15 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                       transition="none"
                     >
                       <EmployeeTimeSection :employee-id="store.employeeId" />
+                    </VLazy>
+                    <!-- ADR-962.74 (D1) — presence incidents, read only, for those who already see them in the time cockpit -->
+                    <VLazy
+                      v-if="can('workforce.time_manage') || can('workforce.timesheet_approve') || can('workforce.timesheet_approve_team') || can('workforce.presence_qualify')"
+                      :min-height="80"
+                      transition="none"
+                      class="mt-6"
+                    >
+                      <EmployeePresenceHistory :employee-id="store.employeeId" />
                     </VLazy>
                   </section>
                   <VDivider class="my-6" />

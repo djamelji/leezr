@@ -49,7 +49,7 @@ return new class extends Migration
             DB::table('market_rule_proposals')->insert([
                 'market_key' => $market, 'domain' => 'workforce', 'rule_key' => 'absence_type_catalog', 'scope' => 'national',
                 'value' => json_encode(['types' => $catalog], JSON_UNESCAPED_UNICODE), 'articulation' => null,
-                'effective_from' => now()->toDateString(), 'reference' => self::REFERENCE, 'status' => 'pending', 'proposed_by' => 0,
+                'effective_from' => now()->addMonthNoOverflow()->startOfMonth()->toDateString(), 'reference' => self::REFERENCE, 'status' => 'pending', 'proposed_by' => 0,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }

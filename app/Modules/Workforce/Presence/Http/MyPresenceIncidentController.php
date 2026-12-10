@@ -38,11 +38,21 @@ class MyPresenceIncidentController extends Controller
     public function justify(Request $request, int $id): JsonResponse
     {
         $data = $request->validate(['kind' => 'required|in:forgotten_punch,absence,other', 'text' => 'required|string|max:2000',
-            'clock_in' => 'nullable|date_format:Y-m-d\TH:i', 'clock_out' => 'nullable|date_format:Y-m-d\TH:i', 'leave_type_id' => 'nullable|integer']);
+            'clock_in' => 'nullable|date_format:Y-m-d\TH:i', 'clock_out' => 'nullable|date_format:Y-m-d\TH:i', 'leave_type_id' => 'nullable|integer',
+            'document' => 'nullable|file|max:10240|mimetypes:'.implode(',', \App\Modules\Workforce\Absences\AbsenceJustificationService::MIMES)]); // ADR-962.76
         $me = $this->me($request);
         $i = PresenceIncident::withoutGlobalScopes()->where('company_id', $me->company_id)->where('employee_id', $me->id)->findOrFail($id);
 
         return $this->domain(fn () => ['incident' => PresenceIncidentController::present(app(PresenceIncidentService::class)->justify($i, $request->user(), $data))]);
+    }
+
+    /** ADR-962.76 — the person's own supporting document */
+    public function document(Request $request, int $id)
+    {
+        $me = $this->me($request);
+        $i = PresenceIncident::withoutGlobalScopes()->where('company_id', $me->company_id)->where('employee_id', $me->id)->findOrFail($id);
+
+        return PresenceIncidentController::documentResponse($i);
     }
 
     private function me(Request $request): Employee

@@ -16130,7 +16130,10 @@
       "send": "Send",
       "yourJustification": "Your justification",
       "decision": "Manager's decision",
-      "pending": "Waiting for your manager's decision"
+      "pending": "Waiting for your manager's decision",
+      "document": "Supporting document (optional)",
+      "documentHint": "PDF, JPG or PNG · 10 MB max.",
+      "documentMedical": "Scanned by the antivirus. No medical document here: for a health reason, declare an absence."
     },
     "history": "History",
     "defaultReason": {
@@ -16144,7 +16147,8 @@
       "leave_confirmed": "The planned absence is kept.",
       "no_follow_up": "No follow-up needed.",
       "partial_absence": "Partial absence over the given period."
-    }
+    },
+    "document": "Supporting document"
   },
   "ruleReview": {
     "draft": "Draft",
@@ -18970,5 +18974,17 @@
       "legal_basis": "Legal basis",
       "applicability": "Applicability"
     }
+  },
+  "presenceHistory": {
+    "title": "Presence incidents",
+    "lastDays": "Last {n} days",
+    "summary": "{total} incident(s) · {late} late arrival(s) for {lateMinutes} min · {unjustified} qualified unjustified",
+    "date": "Date",
+    "type": "Type",
+    "minutes": "Minutes",
+    "status": "Status",
+    "qualification": "Qualification",
+    "open": "View",
+    "empty": "No presence incident over the period."
   }
 }

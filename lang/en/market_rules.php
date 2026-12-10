@@ -34,4 +34,7 @@ return [
     'anomaly_grid_structure' => 'Grid structure to check: :n of :total rows mix amounts of different magnitudes (annual and monthly read as one series?). These rows are not compared with the legal minimum.',
     'anomaly_grid_structure_check' => 'Re-read the source article table and how it was read (columns, units, seniority).',
     'anomaly_grid_below_minimum_check' => 'A more recent grid is probably missing for this population, or the reference legal minimum itself needs checking. Compare on the same date, for the same population.',
+    // ADR-962.75
+    'catalog_not_list' => 'The list of types must be an array of entries.',
+    'catalog_invalid' => 'Invalid catalog entries: :entries.',
 ];

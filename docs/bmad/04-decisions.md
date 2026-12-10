@@ -33580,3 +33580,75 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
 - Tests :
   - `Adr96273CatalogReviewTest` (3) : pureté, décision conservée après rechargement, nouvelle version après « conserver », version obsolète, adoption répétée, archivage refusé avec historique, personnalisation concurrente non modifiée, ledger préservé, cloisonnement multi-tenant.
   - e2e `ui962-73-reference-review.spec.js` (version validée temporaire sur le clone, retirée après recette) ; capture `docs/bmad/ui962-h5/adr96273-reference-review.png`.
+
+## ADR-962.74 — Fiche salarié : historique des incidents de présence (lecture seule) (2026-12-10)
+
+**Contexte.**
+- Audit « retards, incidents, discipline » : le moteur de présence (ADR-903 à 907) est opérationnel (détection, justification, qualification, blocage des feuilles de temps et de la paie), mais la fiche salarié n'affiche aucun incident.
+- Avis ChatGPT : favorable, dans la doctrine de stabilisation (ADR-561), sans nouvel onglet.
+
+**Décision.**
+- Section « Incidents de présence » sous les pointages de l'onglet Temps de la fiche (`_EmployeePresenceHistory.vue`).
+  - Colonnes : date, type, minutes, statut, qualification.
+  - Résumé : nombre d'incidents, retards et minutes, nombre qualifiés injustifiés.
+  - Période au choix : 30, 90 ou 365 jours. Le détail (motif compris) s'ouvre dans le `PresenceIncidentDrawer` existant.
+- Aucun point d'accès nouveau : `GET workforce/planning/presence-incidents?employee_id&status=all&from`. Le périmètre reste celui du serveur : le périmètre temps du lecteur, jamais ses propres incidents.
+  - L'affichage est réservé aux détenteurs d'un droit temps : time_manage, timesheet_approve, timesheet_approve_team ou presence_qualify.
+- Dates : jour local (`localIsoDate`) et date seule affichée en UTC, pour éviter tout décalage d'un jour (ADR-893 ; Modern Web Guidance, dates et fuseaux).
+
+**Conséquences.**
+- Aucune donnée ni règle nouvelle.
+- Tests : `P0PresenceResolutionTest::test_employee_file_history_is_bounded_by_the_time_perimeter` (équipe seulement, jamais soi-même, 403 sans droit) et e2e `ui962-74-person-presence-history.spec.js` (incident fictif sur le clone, supprimé après recette). Capture : `docs/bmad/ui962-h5/adr96274-presence-history.png`.
+
+## ADR-962.75 — Catalogue Market des types d'absence : validation à la publication, proposition approuvable (2026-12-10)
+
+**Contexte.**
+- Revue ChatGPT de l'ADR-962.73 : normaliser silencieusement des entrées invalides au provisioning ne suffit pas, il faut les refuser avant publication.
+- Constat en vérifiant : la proposition système de l'ADR-962.71 était datée du jour d'écriture. Or l'approbation revérifie que la date d'effet est dans le futur : elle n'aurait jamais pu être validée, et seul son auteur (le système) pouvait la retirer.
+
+**Décision.**
+- `App\Core\Rules\RuleValueValidator` (interface Core). Une définition peut porter un `validator`, appelé par `RuleDefinitionRegistry::assertItems` pour CHAQUE version, proposée ou publiée (`MarketRulesController::validated`).
+- `App\Modules\Workforce\Leave\AbsenceTypeCatalogValidator` vérifie chaque entrée :
+  - code : lettres, chiffres, `_` ou `-`, 50 caractères au plus, unique ;
+  - libellé ;
+  - nature connue (`AbsenceCategory`) ;
+  - mode d'acquisition ;
+  - base légale ;
+  - applicabilité.
+  - Refus 422 avec la liste des entrées invalides et la raison de chacune.
+- La proposition système est datée du 1er du mois suivant ; la migration `000092` reporte une proposition système encore en attente et non approuvable.
+- La normalisation défensive du provisioning est conservée (une version déjà publiée avant cette validation reste lisible sans erreur).
+
+**Conséquences.**
+- Clone : la proposition FR prend effet le 2027-01-01. Approbation testée de bout en bout : publiée « à relire », jamais consommée avant la revue juridique.
+- Tests : `Adr96275CatalogPublicationTest` (3).
+
+## ADR-962.76 — Justificatif joint à la justification d'un incident de présence (D2) (2026-12-10)
+
+**Contexte.**
+- Audit : le salarié justifie un incident de présence par un texte et des heures proposées, mais ne peut rien y joindre, alors que les absences acceptent un justificatif.
+- Avis ChatGPT : correction d'incohérence du flux existant, pas une extension. Garanties demandées :
+  - pièce facultative ;
+  - quarantaine et antivirus ;
+  - cloisonnement par entreprise et par salarié ;
+  - droits de consultation ;
+  - traçabilité.
+
+**Décision.**
+- `App\Modules\Workforce\Documents\QuarantinedUpload` : la SEULE implémentation du parcours quarantaine → analyse → stockage privé (ADR-796.1). Un fichier refusé n'est jamais conservé. `AbsenceJustificationService` l'utilise désormais (refactor sans changement de comportement ; tests absences verts).
+- `POST me/presence-incidents/{id}/justify` accepte `document` (facultatif ; PDF, JPG ou PNG ; 10 Mo).
+  - L'analyse a lieu AVANT la transaction : un document refusé donne une erreur 422 et rien n'est enregistré, ni la justification ni le fichier.
+  - Un document remplacé n'est pas conservé deux fois.
+  - L'événement `justified` porte `document: true|false`.
+- Colonne nullable `workforce_presence_incidents.justification_document` (nom, type MIME, taille, moteur d'analyse, auteur, date). L'API n'expose jamais le chemin.
+- Lecture :
+  - le salarié lit son propre justificatif (`GET me/presence-incidents/{id}/document`) ;
+  - côté gestion (`GET planning/presence-incidents/{id}/document`), seul celui qui peut QUALIFIER l'incident y accède (`canQualifyPresence`, dans son périmètre ; jamais un simple lecteur) ;
+  - réponse `inline` avec `nosniff`.
+- Écran :
+  - champ fichier facultatif (VFileInput, comme pour la déclaration d'absence) avec l'avertissement « pas de document médical ici : déclarez une absence » ;
+  - bouton « Justificatif » dans le `PresenceIncidentDrawer` (`openApiFile`, comme pour les absences).
+
+**Conséquences.**
+- Tests : `P0PresenceResolutionTest::test_a_justification_may_carry_a_scanned_document` (fichier infecté refusé sans rien enregistrer, chemin jamais exposé, lecture par la personne et le manager d'équipe, 404 hors périmètre, 403 sans droit temps).
+- e2e : `ui962-76-presence-justification-document.spec.js` (incident fictif sur le clone, supprimé après recette). Capture : `docs/bmad/ui962-h5/adr96276-justification-document.png`.

@@ -4,6 +4,7 @@
 // history, and the actions the reader is allowed : ask a justification, decide with a reason (record the forgotten
 // punch, record an absence without counter, unjustified, no follow-up), find a replacement. Composition of the stock
 // (AppDrawer, AppStatusChip, App* fields, VTimeline) — no new component.
+import { openApiFile } from '@/utils/pdf'
 import AppDrawer from '@/components/app/AppDrawer.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import { $api } from '@/utils/api'
@@ -187,6 +188,18 @@ const eventLabel = e => t(`presence.events.${e.event}`, { qualification: e.paylo
         <div v-if="data.proposed_clock_in">
           {{ t('presence.proposed', { from: hm(data.proposed_clock_in), to: data.proposed_clock_out ? hm(data.proposed_clock_out) : '…' }) }}
         </div>
+        <!-- ADR-962.76 — the supporting document, opened through the API (403 for a reader who may not qualify) -->
+        <VBtn
+          v-if="data.justification_document"
+          size="small"
+          variant="tonal"
+          prepend-icon="tabler-paperclip"
+          class="mt-2"
+          data-test="presence-incident-document"
+          @click="openApiFile(`/workforce/planning/presence-incidents/${data.id}/document`).catch(() => {})"
+        >
+          {{ data.justification_document.name || t('presence.document') }}
+        </VBtn>
       </VAlert>
       <VAlert
         v-if="data.decided_at"

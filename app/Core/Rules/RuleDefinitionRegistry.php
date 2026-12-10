@@ -43,7 +43,7 @@ final class RuleDefinitionRegistry
             // ADR-962.71 — the Market's reference absence types (versioned, legally reviewed) : [{code, name, category,
             // accrual_mode, legal_basis statutory|collective_agreement|company_policy, applicability always|if_agreement|optional,
             // description}] — a definition only ; until a version is VALIDATED the coded reference list keeps provisioning
-            'absence_type_catalog' => ['keys' => ['types'], 'numeric' => []],
+            'absence_type_catalog' => ['keys' => ['types'], 'numeric' => [], 'validator' => 'App\\Modules\\Workforce\\Leave\\AbsenceTypeCatalogValidator'], // ADR-962.75
         ],
         'workforce_time' => [
             'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],
@@ -89,6 +89,15 @@ final class RuleDefinitionRegistry
         }
 
         return $out;
+    }
+
+    /** ADR-962.75 — the item-level check a definition may carry (every version, first or not). */
+    public static function assertItems(string $domain, string $ruleKey, array $value): void
+    {
+        $class = self::get($domain, $ruleKey)['validator'] ?? null;
+        if ($class && class_exists($class) && is_subclass_of($class, RuleValueValidator::class)) {
+            app($class)->validate($value);
+        }
     }
 
     /** A first version must give exactly the defined keys, numeric where numeric. */

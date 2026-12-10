@@ -45,7 +45,7 @@ function justify(i) {
   // P1-5 — the default reason follows the fact : a late arrival / early departure happened (the punch exists) → explain
   // it ; a missing clock-out → the forgotten punch ; no punch at all → forgotten punch (the most frequent), editable
   const kind = ['late_arrival', 'early_departure', 'unplanned_work'].includes(i.type) ? 'other' : 'forgotten_punch'
-  form.value = { kind, text: '', clock_in: (i.start || '').slice(0, 16), clock_out: (i.end || '').slice(0, 16), leave_type_id: null }
+  form.value = { kind, text: '', clock_in: (i.start || '').slice(0, 16), clock_out: (i.end || '').slice(0, 16), leave_type_id: null, document: null }
   open.value = true
 }
 async function send() {
@@ -56,8 +56,16 @@ async function send() {
   const body = { kind: form.value.kind, text: form.value.text }
   if (form.value.kind === 'forgotten_punch') { body.clock_in = form.value.clock_in; body.clock_out = form.value.clock_out || null }
   if (form.value.kind === 'absence' && form.value.leave_type_id) body.leave_type_id = form.value.leave_type_id
+  // ADR-962.76 — with a document the same fields travel as multipart form data
+  const doc = Array.isArray(form.value.document) ? form.value.document[0] : form.value.document
+  let payload = body
+  if (doc) {
+    payload = new FormData()
+    Object.entries(body).forEach(([k, v]) => { if (v !== null && v !== undefined) payload.append(k, v) })
+    payload.append('document', doc)
+  }
   try {
-    await $api(`/workforce/me/presence-incidents/${current.value.id}/justify`, { method: 'POST', body })
+    await $api(`/workforce/me/presence-incidents/${current.value.id}/justify`, { method: 'POST', body: payload })
     toast(t('presence.done.justified'), 'success')
     open.value = false
     await load()
@@ -170,6 +178,24 @@ async function send() {
           :error-messages="errors.text"
           data-test="me-justify-text"
         />
+        <!-- ADR-962.76 (D2) — an optional supporting document (antivirus-scanned) ; never a medical one here -->
+        <VFileInput
+          v-model="form.document"
+          :label="t('presence.mine.document')"
+          accept="application/pdf,image/jpeg,image/png"
+          prepend-icon="tabler-paperclip"
+          density="compact"
+          :hint="t('presence.mine.documentHint')"
+          persistent-hint
+          :error-messages="errors.document"
+          data-test="me-justify-document"
+        />
+        <div
+          class="text-caption text-medium-emphasis mb-3"
+          data-test="me-justify-document-medical"
+        >
+          {{ t('presence.mine.documentMedical') }}
+        </div>
         <div class="app-drawer-actions d-flex gap-2">
           <VBtn
             variant="text"

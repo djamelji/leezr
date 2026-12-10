@@ -7,7 +7,6 @@ use App\Core\Workforce\LeaveRequest;
 use App\Modules\Workforce\Expenses\ExpenseReceiptService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * Lot 3 (ADR-907) — the supporting document of an absence (medical note, convocation…), with the SAME fail-closed
@@ -29,23 +28,18 @@ final class AbsenceJustificationService
         if (! self::available()) {
             throw new \DomainException(__('absences.justification_unavailable'));
         }
-        $quarantine = Storage::disk('quarantine');
-        $qPath = $quarantine->putFileAs('absences/'.$l->company_id, $file, Str::uuid()->toString().'.bin');
-        $result = \App\Core\Documents\Scanning\FileScannerManager::driver()->scan($quarantine->path($qPath));
-        if (! $result->isClean()) {
-            $quarantine->delete($qPath);
-            app(AuditLogger::class)->logCompany((int) $l->company_id, 'workforce.absence_justification_refused', 'leave_request', (string) $l->id, ['metadata' => ['verdict' => $result->verdict, 'engine' => $result->engine]]);
-            throw new \DomainException(__($result->verdict === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed'));
+        try { // ADR-962.76 : the shared quarantine → scan → private storage
+            $stored = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($file, 'absences/'.$l->company_id.'/'.$l->id);
+        } catch (\App\Modules\Workforce\Documents\QuarantineRefused $e) {
+            app(AuditLogger::class)->logCompany((int) $l->company_id, 'workforce.absence_justification_refused', 'leave_request', (string) $l->id, ['metadata' => ['verdict' => $e->verdict, 'engine' => $e->engine]]);
+            throw new \DomainException(__($e->reason === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed'));
         }
-        $final = 'absences/'.$l->company_id.'/'.$l->id.'/'.Str::uuid()->toString().'.'.($file->extension() ?: 'bin');
-        Storage::disk('local')->put($final, $quarantine->get($qPath));
-        $quarantine->delete($qPath);
         $meta = $l->metadata ?? [];
         if (! empty($meta['justification']['path'])) {
             Storage::disk('local')->delete($meta['justification']['path']); // a replaced document is not kept twice
         }
-        $meta['justification'] = ['path' => $final, 'name' => mb_substr($file->getClientOriginalName(), 0, 200), 'mime' => $file->getMimeType(), 'size' => (int) $file->getSize(),
-            'by' => $actorId, 'at' => now()->toIso8601String(), 'engine' => $result->engine];
+        $meta['justification'] = ['path' => $stored['path'], 'name' => $stored['name'], 'mime' => $stored['mime'], 'size' => $stored['size'],
+            'by' => $actorId, 'at' => now()->toIso8601String(), 'engine' => $stored['engine']];
         $meta['absence_state'] = 'justified';
         $l->forceFill(['metadata' => $meta])->save();
         app(AuditLogger::class)->logCompany((int) $l->company_id, 'workforce.absence_justified', 'leave_request', (string) $l->id, ['metadata' => ['size' => (int) $file->getSize()]]);

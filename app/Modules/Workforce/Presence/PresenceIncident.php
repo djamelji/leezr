@@ -52,14 +52,14 @@ class PresenceIncident extends Model
     protected $fillable = [
         'company_id', 'employee_id', 'shift_id', 'time_entry_id', 'leave_request_id', 'local_date', 'dedupe_key', 'type', 'status', 'qualification',
         'severity', 'minutes', 'expected_start', 'expected_end', 'timezone', 'expected_at', 'observed_at', 'fact_active', 'blocks_timesheet',
-        'policy_snapshot', 'detected_at', 'last_evaluated_at', 'resolved_at', 'responsible_user_id', 'justification_kind', 'justification',
+        'policy_snapshot', 'detected_at', 'last_evaluated_at', 'resolved_at', 'responsible_user_id', 'justification_kind', 'justification', 'justification_document',
         'proposed_clock_in', 'proposed_clock_out', 'justified_by_user_id', 'justified_at', 'decision_reason', 'decided_by_user_id', 'decided_at',
         'employee_reminded_at', 'manager_alerted_at', 'absence_alerted_at', 'escalated_at', 'lock_version',
     ];
 
     protected $casts = [
         'local_date' => 'date', 'expected_start' => 'datetime', 'expected_end' => 'datetime', 'expected_at' => 'datetime', 'observed_at' => 'datetime',
-        'fact_active' => 'boolean', 'blocks_timesheet' => 'boolean', 'policy_snapshot' => 'array', 'detected_at' => 'datetime', 'last_evaluated_at' => 'datetime',
+        'fact_active' => 'boolean', 'blocks_timesheet' => 'boolean', 'policy_snapshot' => 'array', 'justification_document' => 'array', 'detected_at' => 'datetime', 'last_evaluated_at' => 'datetime',
         'resolved_at' => 'datetime', 'proposed_clock_in' => 'datetime', 'proposed_clock_out' => 'datetime', 'justified_at' => 'datetime', 'decided_at' => 'datetime',
         'employee_reminded_at' => 'datetime', 'manager_alerted_at' => 'datetime', 'absence_alerted_at' => 'datetime', 'escalated_at' => 'datetime',
     ];

@@ -677,6 +677,7 @@ Route::prefix('workforce/me')->middleware('company.access:use-module,workforce')
     // C3 (ADR-907) — my canonical day (planned, worked, breaks, absences, missing time and its qualification)
     Route::get('/workday', [\App\Modules\Workforce\WorkDay\Http\WorkDayController::class, 'mine']);
     Route::post('/presence-incidents/{id}/justify', [\App\Modules\Workforce\Presence\Http\MyPresenceIncidentController::class, 'justify'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::get('/presence-incidents/{id}/document', [\App\Modules\Workforce\Presence\Http\MyPresenceIncidentController::class, 'document'])->whereNumber('id'); // ADR-962.76
     // ADR-870 — pointage soumis à la politique effective (mode, canal, géolocalisation proportionnée, QR du site)
     Route::post('/clock-in', [\App\Modules\Workforce\Time\Policies\SelfClockController::class, 'clockIn'])->middleware('throttle:30,1');
     Route::post('/clock-out', [\App\Modules\Workforce\Time\Policies\SelfClockController::class, 'clockOut'])->middleware('throttle:30,1');
@@ -1147,6 +1148,7 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     // ADR-904 — presence incidents (time perimeter) : list, detail, request a justification, decide
     Route::get('presence-incidents', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify');
     Route::get('presence-incidents/{id}', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify');
+    Route::get('presence-incidents/{id}/document', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'document'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify'); // ADR-962.76
     // decide : time_manage (whole company) or timesheet_approve_team (own team only — the perimeter is applied by the controller)
     Route::post('presence-incidents/{id}/request-justification', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'requestJustification'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team|workforce.presence_qualify'); // C3.1 : + presence_qualify (perimeter checked by the controller)
     Route::get('presence-detection/health', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'detectionHealth'])

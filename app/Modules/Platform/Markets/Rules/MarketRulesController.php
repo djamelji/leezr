@@ -203,6 +203,7 @@ class MarketRulesController
             } elseif (array_keys($data['value']) !== array_keys((array) $current->value)) {
                 throw ValidationException::withMessages(['value' => 'The new version must keep the structure of the rule ('.implode(', ', array_keys((array) $current->value)).').']);
             }
+            \App\Core\Rules\RuleDefinitionRegistry::assertItems($data['domain'], $data['rule_key'], $data['value']); // ADR-962.75
             $data['articulation'] = \App\Core\Rules\ArticulationMode::normalise($data['articulation'] ?? null, array_keys($data['value']));
         } catch (\InvalidArgumentException $e) {
             throw ValidationException::withMessages(['value' => $e->getMessage()]);

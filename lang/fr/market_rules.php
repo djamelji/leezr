@@ -34,4 +34,7 @@ return [
     'anomaly_grid_structure' => 'Structure de la grille à vérifier : :n ligne(s) sur :total mêlent des montants d’ordres différents (annuel et mensuel lus comme une seule série ?). Ces lignes ne sont pas comparées au minimum légal.',
     'anomaly_grid_structure_check' => 'Relire le tableau de l’article source et la lecture qui en a été faite (colonnes, unités, ancienneté).',
     'anomaly_grid_below_minimum_check' => 'Une grille plus récente manque probablement pour cette population, ou le minimum légal de référence est lui-même à vérifier. Comparer à la même date, pour la même population.',
+    // ADR-962.75
+    'catalog_not_list' => "La liste des types doit être un tableau d'entrées.",
+    'catalog_invalid' => 'Entrées invalides du catalogue : :entries.',
 ];

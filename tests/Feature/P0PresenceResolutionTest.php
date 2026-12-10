@@ -60,6 +60,42 @@ class P0PresenceResolutionTest extends TestCase
         parent::tearDown();
     }
 
+    /** ADR-962.74 (D1) — the employee file reads ONE person's incidents, every status, never beyond the time perimeter */
+    public function test_employee_file_history_is_bounded_by_the_time_perimeter(): void
+    {
+        [$sal, $other] = $this->scene();
+        $url = fn ($e) => "/api/workforce/planning/presence-incidents?employee_id={$e->id}&status=all&from=2026-01-01";
+        $this->assertSame([$sal->id], collect($this->api($this->mgr)->getJson($url($sal))->assertOk()->json('incidents'))->pluck('employee.id')->unique()->values()->all());
+        $this->assertSame([], $this->api($this->mgr)->getJson($url($other))->assertOk()->json('incidents'), 'outside the team : nothing');
+        $boss = \App\Core\Workforce\Employee::withoutGlobalScopes()->where('user_id', $this->mgr->id)->first();
+        $this->assertSame([], $this->api($this->mgr)->getJson($url($boss))->assertOk()->json('incidents'), 'never one\'s own incidents');
+        $this->api($this->salU)->getJson($url($sal))->assertForbidden();
+    }
+
+    /** ADR-962.76 (D2) — an optional supporting document : scanned, kept privately, readable by the person and who may qualify */
+    public function test_a_justification_may_carry_a_scanned_document(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('quarantine');
+        config(['documents.scanner.driver' => 'simulated']);
+        [$sal, $other] = $this->scene();
+        $id = PresenceIncident::withoutGlobalScopes()->where('employee_id', $sal->id)->value('id');
+        $url = "/api/workforce/me/presence-incidents/{$id}/justify";
+        $infected = \Illuminate\Http\UploadedFile::fake()->createWithContent('x.pdf', \App\Core\Documents\Scanning\SimulatedScanner::EICAR);
+        $this->api($this->salU)->post($url, ['kind' => 'other', 'text' => 'Train supprimé', 'document' => $infected], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('document');
+        $this->assertNull(PresenceIncident::withoutGlobalScopes()->find($id)->justified_at, 'nothing recorded when the document is refused');
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('local')->allFiles());
+
+        $ok = \Illuminate\Http\UploadedFile::fake()->create('attestation-sncf.pdf', 20, 'application/pdf');
+        $this->api($this->salU)->post($url, ['kind' => 'other', 'text' => 'Train supprimé', 'document' => $ok], ['Accept' => 'application/json'])->assertOk()
+            ->assertJsonPath('incident.justification_document.name', 'attestation-sncf.pdf')->assertJsonMissingPath('incident.justification_document.path');
+        $this->api($this->salU)->get("/api/workforce/me/presence-incidents/{$id}/document")->assertOk();
+        $this->api($this->mgr)->get("/api/workforce/planning/presence-incidents/{$id}/document")->assertOk(); // the team manager may qualify
+        $otherId = PresenceIncident::withoutGlobalScopes()->where('employee_id', $other->id)->value('id');
+        $this->api($this->mgr)->get("/api/workforce/planning/presence-incidents/{$otherId}/document")->assertNotFound(); // outside the perimeter
+        $this->api($this->salU)->get("/api/workforce/planning/presence-incidents/{$id}/document")->assertForbidden(); // no time right
+    }
+
     public function test_forgotten_punch_justified_by_the_employee_then_decided(): void
     {
         [$sal, $other] = $this->scene();

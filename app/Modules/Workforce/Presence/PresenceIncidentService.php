@@ -62,10 +62,27 @@ final class PresenceIncidentService
             throw ValidationException::withMessages(['clock_in' => __('presence.errors.proposed_times_required')]);
         }
 
-        return DB::transaction(function () use ($i, $employeeUser, $data) {
+        // ADR-962.76 (D2) — an optional supporting document, scanned BEFORE the transaction (nothing kept if refused)
+        $document = null;
+        if (($data['document'] ?? null) instanceof \Illuminate\Http\UploadedFile) {
+            try {
+                $document = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($data['document'], 'presence/'.$i->company_id.'/'.$i->id)
+                    + ['by' => $employeeUser->id, 'at' => now()->toIso8601String()];
+            } catch (\App\Modules\Workforce\Documents\QuarantineRefused $e) {
+                throw ValidationException::withMessages(['document' => __($e->reason === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed')]);
+            }
+        }
+
+        return DB::transaction(function () use ($i, $employeeUser, $data, $document) {
             $i = $this->locked($i);
             $this->assertOpen($i);
             $from = $i->status;
+            if ($document) {
+                if (! empty($i->justification_document['path'])) {
+                    \Illuminate\Support\Facades\Storage::disk('local')->delete($i->justification_document['path']); // never kept twice
+                }
+                $i->justification_document = $document;
+            }
             $zone = $i->timezone ?: ShiftTime::companyZone($i->company_id);
             $i->forceFill([
                 'status' => PresenceIncident::STATUS_AWAITING_DECISION, 'justification_kind' => $data['kind'], 'justification' => trim($data['text']),
@@ -73,7 +90,7 @@ final class PresenceIncidentService
                 'proposed_clock_out' => ! empty($data['clock_out']) ? ShiftTime::instant($data['clock_out'], $zone) : null,
                 'justified_by_user_id' => $employeeUser->id, 'justified_at' => now(), 'lock_version' => $i->lock_version + 1,
             ])->save();
-            PresenceIncidentEvent::record($i, 'justified', 'employee', $employeeUser->id, ['kind' => $data['kind'], 'leave_type_id' => $data['leave_type_id'] ?? null], $from);
+            PresenceIncidentEvent::record($i, 'justified', 'employee', $employeeUser->id, ['kind' => $data['kind'], 'leave_type_id' => $data['leave_type_id'] ?? null, 'document' => $document !== null], $from);
             DB::afterCommit(fn () => $this->tellManagers($i));
 
             return $i;

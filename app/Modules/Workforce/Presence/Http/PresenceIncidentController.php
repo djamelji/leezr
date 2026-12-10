@@ -88,6 +88,24 @@ class PresenceIncidentController extends Controller
             ->when($self, fn ($q) => $q->where('employee_id', '!=', $self));
     }
 
+    /** ADR-962.76 — the supporting document : only who may QUALIFY the incident, in their perimeter (never a mere reader) */
+    public function document(Request $request, int $id)
+    {
+        $i = $this->scoped($request)->findOrFail($id);
+        abort_unless(WorkforceAccess::canQualifyPresence($request, (int) $i->employee_id), 403);
+
+        return self::documentResponse($i);
+    }
+
+    public static function documentResponse(PresenceIncident $i)
+    {
+        $d = $i->justification_document;
+        abort_unless($d && \Illuminate\Support\Facades\Storage::disk('local')->exists($d['path'] ?? ''), 404);
+
+        return response()->file(\Illuminate\Support\Facades\Storage::disk('local')->path($d['path']), ['Content-Type' => $d['mime'] ?? 'application/octet-stream',
+            'Content-Disposition' => 'inline; filename="'.addslashes((string) ($d['name'] ?? 'document')).'"', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
     public static function present(PresenceIncident $i): array
     {
         return ['id' => $i->id, 'employee' => ['id' => $i->employee_id, 'name' => $i->employee ? trim($i->employee->first_name.' '.$i->employee->last_name) : null],
@@ -97,6 +115,7 @@ class PresenceIncidentController extends Controller
             'timezone' => $i->timezone, 'minutes' => $i->minutes, 'observed_at' => $i->observed_at?->toIso8601String(), 'fact_active' => (bool) $i->fact_active,
             'blocks_timesheet' => (bool) $i->blocks_timesheet, 'shift_id' => $i->shift_id, 'time_entry_id' => $i->time_entry_id, 'leave_request_id' => $i->leave_request_id,
             'justification_kind' => $i->justification_kind, 'justification' => $i->justification, 'justified_at' => $i->justified_at?->toIso8601String(),
+            'justification_document' => $i->justification_document ? ['name' => $i->justification_document['name'] ?? null, 'size' => $i->justification_document['size'] ?? null] : null, // ADR-962.76 : never the path
             'proposed_clock_in' => $i->proposed_clock_in?->toIso8601String(), 'proposed_clock_out' => $i->proposed_clock_out?->toIso8601String(),
             'decision_reason' => $i->decision_reason, 'decided_at' => $i->decided_at?->toIso8601String(), 'detected_at' => $i->detected_at?->toIso8601String(),
             'rules' => $i->policy_snapshot, 'version' => (int) $i->lock_version];
