@@ -42,6 +42,8 @@ class Adr96253SepaTest extends TestCase
 
     public string $nextStatus = 'processing';
 
+    public ?string $bankCode = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -85,6 +87,11 @@ class Adr96253SepaTest extends TestCase
             }
 
             public function setDefaultPaymentMethod(string $customerId, string $paymentMethodId): void {}
+
+            public function chargeFailureCode(string $paymentIntentId): ?string
+            {
+                return $this->t->bankCode;
+            }
         });
     }
 
@@ -186,6 +193,27 @@ class Adr96253SepaTest extends TestCase
         $this->assertNotNull($inv->next_retry_at);
         $this->assertFalse(PaymentInFlight::forInvoice($inv->id), 'the flight is over : recovery may charge again');
         $this->assertSame(1, Payment::where('invoice_id', $inv->id)->count());
+    }
+
+    public function test_a_bank_return_on_the_account_details_makes_this_iban_unusable_but_insufficient_funds_does_not(): void
+    {
+        $this->scheduleDue();
+        $this->artisan('billing:collect-scheduled')->assertSuccessful();
+        $this->bankCode = 'incorrect_account_holder_name';
+        $this->intentEvent('payment_intent.payment_failed', 'pi_sepa_1')->assertOk();
+
+        $profile = CompanyPaymentProfile::first();
+        $this->assertSame('incorrect_account_holder_name', $profile->metadata['unusable_reason'], 'new bank details / mandate required');
+        $this->assertSame('incorrect_account_holder_name', Payment::where('provider_payment_id', 'pi_sepa_1')->first()->metadata['bank_failure_code']);
+        $this->travelTo($this->invoice->fresh()->next_retry_at->copy()->addMinute());
+        DunningEngine::retryIfDue($this->invoice->fresh(), 'test');
+        $this->assertCount(1, $this->calls, 'never represented on this mandate');
+
+        // insufficient funds : the normal recovery policy, the IBAN stays usable
+        \Illuminate\Support\Facades\DB::table('company_payment_profiles')->update(['metadata' => json_encode(['mandate_accepted_at' => now()->toIso8601String()])]);
+        $this->bankCode = 'insufficient_funds';
+        $this->intentEvent('payment_intent.payment_failed', 'pi_sepa_x')->assertOk();
+        $this->assertArrayNotHasKey('unusable_at', CompanyPaymentProfile::first()->metadata);
     }
 
     public function test_the_payment_page_never_offers_an_invoice_whose_debit_is_in_flight(): void

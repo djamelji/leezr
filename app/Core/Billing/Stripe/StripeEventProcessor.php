@@ -265,12 +265,20 @@ class StripeEventProcessor
         // The synchronous path calls the same transition : whichever comes second changes nothing.
         // A charge that needs the customer's authentication (SCA) stays open : no blind retry, the customer pays it.
         $failureCode = $intent['last_payment_error']['code'] ?? null;
+        // ADR-962.55 — SEPA : the bank's return reason is on the charge, not in the PaymentIntent error
+        $pmId = $intent['payment_method'] ?? ($intent['last_payment_error']['payment_method']['id'] ?? null);
+        $isSepa = ($intent['last_payment_error']['payment_method']['type'] ?? null) === 'sepa_debit'
+            || ($pmId && \App\Core\Billing\CompanyPaymentProfile::where('provider_payment_method_id', $pmId)->value('method_key') === 'sepa_debit');
+        $bankCode = $isSepa ? app(\App\Core\Billing\Adapters\StripePaymentAdapter::class)->chargeFailureCode($intentId) : null;
+        if ($bankCode) {
+            $payment->update(['metadata' => array_merge($payment->metadata ?? [], ['bank_failure_code' => $bankCode])]);
+        }
         // ADR-962.53 — the SEPA debit in flight for this invoice ends as failed (the invoice enters recovery below)
         \App\Core\Billing\ScheduledDebit::where('invoice_id', $invoice->id)->where('status', 'processing')
             ->update(['status' => 'failed', 'failure_reason' => mb_substr((string) ($intent['last_payment_error']['message'] ?? $failureCode ?? 'payment_failed'), 0, 255), 'updated_at' => now()]);
         // ADR-962.51 (F2e) — what the refusal says about the method (idempotent with the synchronous path)
-        \App\Core\Billing\Dunning\PaymentMethodHealth::recordDecline($companyId, $intent['payment_method'] ?? ($intent['last_payment_error']['payment_method']['id'] ?? null), $invoice->id,
-            $failureCode, $intent['last_payment_error']['decline_code'] ?? null, $intent['last_payment_error']['advice_code'] ?? null);
+        \App\Core\Billing\Dunning\PaymentMethodHealth::recordDecline($companyId, $pmId, $invoice->id,
+            $failureCode, $bankCode ?? ($intent['last_payment_error']['decline_code'] ?? null), $intent['last_payment_error']['advice_code'] ?? null);
         if ($failureCode !== 'authentication_required') {
             \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice, \App\Core\Billing\PlatformBillingPolicy::instance());
         }

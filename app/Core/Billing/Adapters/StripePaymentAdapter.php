@@ -614,6 +614,23 @@ class StripePaymentAdapter implements PaymentProviderAdapter
         ], $opts);
     }
 
+    /**
+     * ADR-962.55 — the bank's precise return code for a failed (SEPA) PaymentIntent : Stripe puts it on the charge
+     * (failure_code, e.g. incorrect_account_holder_name, debit_not_authorized), the PaymentIntent error only says
+     * « payment_intent_payment_attempt_failed / generic_decline ». Null when unknown or unreachable.
+     */
+    public function chargeFailureCode(string $paymentIntentId): ?string
+    {
+        try {
+            $this->setApiKey();
+            $pi = \Stripe\PaymentIntent::retrieve(['id' => $paymentIntentId, 'expand' => ['latest_charge']]);
+
+            return $pi->latest_charge?->failure_code ?? null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     /** ADR-962.53 — Stripe payment method type of a saved method (local profile ; card by default). */
     public static function methodTypeOf(string $paymentMethodId): string
     {
