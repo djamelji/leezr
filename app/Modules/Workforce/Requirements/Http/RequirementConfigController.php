@@ -42,7 +42,18 @@ class RequirementConfigController extends Controller
             'scopes' => $service->scopes(),
             'state' => $service->state($scope),
             'can' => $this->can($request),
+            // ADR-962.66 (S1) — what the trade requires of every member (historical « by role » computation only ; empty
+            // by position) is read HERE, no longer on the company profile ; a field the HR record provides says so
+            'jobdomain_required' => $scope === 'all' ? $this->jobdomainRequired($request->attributes->get('company')) : [],
         ]);
+    }
+
+    private function jobdomainRequired(\App\Core\Models\Company $company): array
+    {
+        $auto = \App\Core\Fields\CanonicalFieldSource::enabledFor($company) ? array_keys(\App\Core\Fields\CanonicalFieldSource::CODES) : [];
+
+        return array_map(fn ($f) => $f + ['filled_automatically' => in_array($f['code'], $auto, true)],
+            \App\Company\Fields\ReadModels\CompanyProfileReadModel::mandatoryFieldsByJobdomain($company));
     }
 
     public function catalog(Request $request): JsonResponse

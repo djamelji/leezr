@@ -40,9 +40,6 @@ const missingLabels = computed(() => missingCodes.value.filter(c => isEmpty(dyna
 
 const dynamicFields = computed(() => settingsStore.company?.dynamic_fields || [])
 
-const jobdomainMandatoryFields = computed(() =>
-  settingsStore.company?.jobdomain_mandatory_fields || [],
-)
 
 
 // ─── Field helpers ──────────────────────────────────
@@ -465,50 +462,7 @@ const confirmReset = () => {
     </div>
   </VForm>
 
-  <!-- ADR-168b: jobdomain mandatory fields -->
-  <VCard
-    v-if="jobdomainMandatoryFields.length"
-    class="mt-6"
-  >
-    <VCardItem>
-      <template #prepend>
-        <VAvatar
-          color="warning"
-          variant="tonal"
-          rounded
-        >
-          <VIcon icon="tabler-clipboard-check" />
-        </VAvatar>
-      </template>
-      <VCardTitle class="text-wrap">{{ t('companySettings.mandatoryByJobdomain') }}</VCardTitle>
-      <VCardSubtitle class="text-wrap">{{ t('companySettings.mandatoryByJobdomainHint') }}</VCardSubtitle>
-    </VCardItem>
-    <VCardText>
-      <VAlert
-        type="info"
-        variant="tonal"
-        density="compact"
-        class="mb-4"
-      >
-        {{ t('companySettings.mandatoryByJobdomainExplainer') }}
-      </VAlert>
-      <VList density="compact">
-        <VListItem
-          v-for="field in jobdomainMandatoryFields"
-          :key="field.code"
-        >
-          <template #prepend>
-            <VIcon
-              icon="tabler-alert-circle"
-              color="warning"
-              size="20"
-            />
-          </template>
-          <VListItemTitle>{{ field.label }}</VListItemTitle>
-        </VListItem>
-      </VList>
-    </VCardText>
-  </VCard>
+  <!-- ADR-962.66 (S1) : the trade's requirements on members are read in Réglages › Informations & documents demandés -->
 
   <!-- ─── Reset Confirmation Dialog ──────────────── -->
   <VDialog

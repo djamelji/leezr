@@ -320,8 +320,31 @@ defineExpose({ load })
             :text="t(STATE_LABEL[row.state])"
           />
         </div>
+        <!-- ADR-962.66 (S1) — required by the trade for every member (historical computation) : read-only, here and no
+             longer on the company profile ; what the HR record provides is never asked again -->
+        <template v-if="kind === 'field'">
+          <div
+            v-for="f in (data?.jobdomain_required || [])"
+            :key="`jd-${f.code}`"
+            class="req-row"
+            :data-test="`requirements-jobdomain-${f.code}`"
+          >
+            <div class="req-row__main">
+              <div class="req-row__title">
+                {{ f.label }}
+              </div>
+              <div class="req-row__sub">
+                {{ t(f.filled_automatically ? 'requirementsCfg.vocabulary.automaticHint' : 'requirementsCfg.vocabulary.byTradeHint') }}
+              </div>
+            </div>
+            <AppStatusText
+              :tone="f.filled_automatically ? 'success' : 'info'"
+              :text="t(f.filled_automatically ? 'requirementsCfg.vocabulary.automatic' : 'requirementsCfg.vocabulary.byTrade')"
+            />
+          </div>
+        </template>
         <p
-          v-if="!(kind === 'field' ? fieldRows : documentRows).length"
+          v-if="!(kind === 'field' ? fieldRows : documentRows).length && !(kind === 'field' && data?.jobdomain_required?.length)"
           class="req-empty"
         >
           {{ t('requirementsCfg.empty') }}

@@ -42,6 +42,7 @@ export const redirects = [
     },
   },
   { path: '/company/documents', redirect: '/company/documents/todo' },
+  { path: '/company/catalogs', redirect: '/company/catalogs/fields' }, // ADR-962.66 (S4) : the hub opens the fields tab
 
   // ADR-962 (H1) — legacy addresses whose page only redirected (C-005, C-019, C-025, C-028, C-040, C-041, C-043,
   // C-047, C-050, C-062, C-065 / E-007) : the stub files are gone, the address stays valid (links, bookmarks,

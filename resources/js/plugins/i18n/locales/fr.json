@@ -11877,13 +11877,20 @@
         "kept": "Votre version conservée",
         "declined": "Écartées",
         "skipped": "Sans changement"
-      }
+      },
+      "alsoProposedBy": "aussi proposé par {modules}"
     },
     "stage": {
       "title": "Moment de collecte",
       "hire": "À l'embauche",
       "onboarding": "Pendant l'intégration",
       "ongoing": "En continu"
+    },
+    "vocabulary": {
+      "automatic": "Renseigné automatiquement",
+      "automaticHint": "Fourni par la fiche, l'emploi ou le contrat : rien à saisir une deuxième fois.",
+      "byTrade": "Exigé par votre métier",
+      "byTradeHint": "Demandé au dossier de chaque collaborateur par votre secteur d'activité."
     }
   },
   "employeeFields": {
@@ -12885,12 +12892,12 @@
   },
   "catalogs": {
     "title": "Catalogues",
-    "subtitle": "Ce que votre société peut collecter : les informations de la fiche et les types de documents. Ce qui est obligatoire se règle par poste.",
+    "subtitle": "Ce que votre société peut collecter : les informations de la fiche et les types de documents. Ce qui est demandé au dossier se règle par poste.",
     "tabs": {
       "fields": "Champs ({n})",
       "documents": "Types de documents ({n})"
     },
-    "availabilityHint": "Disponible ne veut pas dire obligatoire : un élément actif est proposé dans les formulaires. Pour le rendre obligatoire, exigez-le pour un poste.",
+    "availabilityHint": "Disponible : proposé dans les formulaires. Obligatoire à la saisie : se règle ici, élément par élément. Demandé au dossier : se règle par poste dans",
     "search": "Rechercher un champ, un document…",
     "col": {
       "name": "Nom",
@@ -12958,7 +12965,8 @@
         "company_user": "Personnes",
         "company": "Entreprise"
       }
-    }
+    },
+    "availabilityLink": "Informations & documents demandés."
   },
   "hiringFile": {
     "notFound": "Ce dossier d'embauche n'existe pas ou n'est pas accessible.",
@@ -14639,8 +14647,8 @@
       "more": "Plus d'actions pour {module}"
     },
     "everyoneScope": {
-      "text": "« Demandé au dossier » : l'élément compte pour la complétude, l'intégration et les pièces demandées, sans bloquer l'enregistrement d'une fiche. Pour le rendre obligatoire à la saisie dans chaque fiche : ",
-      "link": "Catalogue › Champs (obligatoire à la saisie)."
+      "text": "Demandé au dossier : l'élément compte pour la complétude, l'intégration et les pièces demandées, sans bloquer l'enregistrement d'une fiche. Obligatoire à la saisie : se règle dans ",
+      "link": "Catalogue › Champs."
     },
     "file": {
       "toCollect": "{n} à collecter | {n} à collecter",

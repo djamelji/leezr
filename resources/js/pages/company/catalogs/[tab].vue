@@ -276,8 +276,16 @@ const saveEdit = async () => {
       variant="tonal"
       density="compact"
       class="mb-4"
-      :text="t('catalogs.availabilityHint')"
-    />
+      data-test="catalogs-vocabulary"
+    >
+      {{ t('catalogs.availabilityHint') }}
+      <RouterLink
+        to="/company/workforce/requirements"
+        class="font-weight-medium"
+      >
+        {{ t('catalogs.availabilityLink') }}
+      </RouterLink>
+    </VAlert>
 
     <VCard>
       <VCardText class="d-flex flex-wrap gap-3">

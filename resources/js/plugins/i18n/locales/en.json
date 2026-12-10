@@ -11873,13 +11873,20 @@
         "kept": "Your version kept",
         "declined": "Dismissed",
         "skipped": "No change"
-      }
+      },
+      "alsoProposedBy": "also proposed by {modules}"
     },
     "stage": {
       "title": "When to collect",
       "hire": "At hiring",
       "onboarding": "During onboarding",
       "ongoing": "Ongoing"
+    },
+    "vocabulary": {
+      "automatic": "Filled automatically",
+      "automaticHint": "Provided by the record, the employment or the contract: nothing to enter twice.",
+      "byTrade": "Required by your trade",
+      "byTradeHint": "Requested in every employee's record by your line of business."
     }
   },
   "employeeFields": {
@@ -12881,12 +12888,12 @@
   },
   "catalogs": {
     "title": "Catalogues",
-    "subtitle": "What your company can collect: person file information and document types. What is mandatory is set per position.",
+    "subtitle": "What your company can collect: the record's information and the document types. What is requested in the record is set per position.",
     "tabs": {
       "fields": "Fields ({n})",
       "documents": "Document types ({n})"
     },
-    "availabilityHint": "Available does not mean mandatory: an active item is offered in forms. To make it mandatory, require it for a position.",
+    "availabilityHint": "Available: offered in forms. Mandatory at entry: set here, item by item. Requested in the record: set per position in",
     "search": "Search a field, a document…",
     "col": {
       "name": "Name",
@@ -12954,7 +12961,8 @@
         "company_user": "People",
         "company": "Company"
       }
-    }
+    },
+    "availabilityLink": "Requested information & documents."
   },
   "hiringFile": {
     "notFound": "This hiring file does not exist or is not accessible.",
@@ -14610,8 +14618,8 @@
       "more": "More actions for {module}"
     },
     "everyoneScope": {
-      "text": "« Requested in the file »: the item counts for completeness, onboarding and requested documents, without blocking a file from being saved. To make it required on entry in every file: ",
-      "link": "Catalogue › Fields (required on entry)."
+      "text": "Requested in the record: the item counts for completeness, onboarding and requested documents, without blocking a record from being saved. Mandatory at entry: set in ",
+      "link": "Catalogue › Fields."
     },
     "file": {
       "toCollect": "{n} to collect | {n} to collect",

@@ -40,7 +40,7 @@ class CompanyProfileReadModel
     /**
      * ADR-168b: Return fields that are mandatory for this company's jobdomain.
      */
-    private static function mandatoryFieldsByJobdomain(Company $company): array
+    public static function mandatoryFieldsByJobdomain(Company $company): array // ADR-962.66 : read by C-060 too
     {
         // ADR-820 : au modèle cible, le métier n'exige rien — aucune carte « exigé par votre secteur ».
         if (!$company->jobdomain_key || \App\Core\Requirements\RequirementAuthority::isPosition($company->id)) {

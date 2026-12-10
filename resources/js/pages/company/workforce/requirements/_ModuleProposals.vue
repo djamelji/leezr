@@ -44,6 +44,7 @@ const choose = (m, p, decision) => {
 }
 const chosen = (m, p) => choices.value[`${m.module_key}|${p.ref}`]
 const pendingFor = m => Object.entries(choices.value).filter(([k]) => k.startsWith(`${m.module_key}|`)).map(([k, decision]) => ({ ref: k.slice(m.module_key.length + 1), decision }))
+// ADR-962.66 (S2) — the server lists only what the company has to decide (canonical fields and repeats removed)
 const summary = m => [...m.fields.map(f => label('field', f)), ...m.documents.map(d => label('document', d))].join(' · ')
 
 const openPreview = async m => {
@@ -110,6 +111,10 @@ const refLabel = (m, ref) => {
             · {{ t('requirementsCfg.modules.update', { now: t(`requirementsCfg.modules.level.${p.update.level_now}`), next: t(`requirementsCfg.modules.level.${p.update.level_proposed}`) }) }}
           </template><template v-if="p.previous_decision === 'declined'">
             · {{ t('requirementsCfg.modules.declinedBefore') }}
+          </template><template v-if="p.also_proposed_by?.length">
+            · <span data-test="module-proposal-also">{{ t('requirementsCfg.modules.alsoProposedBy', { modules: p.also_proposed_by.map(o => `${moduleName(o.module_key, o.module)} (${t(`requirementsCfg.modules.level.${o.level}`)})`).join(', ') }) }}</span>
+          </template><template v-if="p.filled_automatically">
+            · <span data-test="module-proposal-auto">{{ t('requirementsCfg.vocabulary.automatic') }}</span>
           </template>
         </div>
       </div>

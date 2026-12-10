@@ -105,7 +105,68 @@ final class CompanyModuleContributions
         }
         usort($out, fn ($a, $b) => strcmp($a['name'], $b['name']));
 
-        return $out;
+        return $this->withoutRedundantProposals($out);
+    }
+
+    /**
+     * ADR-962.66 (S2) — only what the company has to decide is proposed :
+     * - a field the HR record already provides (CanonicalFieldSource : hire date, contract type, position, status) is
+     *   never proposed for adoption while Workforce is active ; one already adopted stays listed, « filled automatically » ;
+     * - the SAME information (same kind AND same code — a bank-details field and a bank-details document stay apart)
+     *   proposed by several modules is listed once : where it is already configured, else where its proposed level is
+     *   the strongest ; the other modules are named on it (`also_proposed_by`). Nothing is written, no rule changes.
+     */
+    private function withoutRedundantProposals(array $modules): array
+    {
+        $canonical = \App\Core\Fields\CanonicalFieldSource::enabledFor($this->company) ? array_keys(\App\Core\Fields\CanonicalFieldSource::CODES) : [];
+        $adoptable = ['new', 'optional', 'proposed_required'];
+        $rank = fn (array $p) => $p['status'] === 'already_configured' ? 3 : ($p['status'] === 'proposed_required' ? 2 : ($p['status'] === 'optional' ? 1 : 0));
+
+        foreach ($modules as &$m) {
+            $m['proposals'] = array_values(array_filter(array_map(function ($p) use ($canonical, $adoptable) {
+                if ($p['kind'] === 'field' && $p['code'] && in_array($p['code'], $canonical, true)) {
+                    return in_array($p['status'], $adoptable, true) ? null : $p + ['filled_automatically' => true];
+                }
+
+                return $p;
+            }, $m['proposals'])));
+        }
+        unset($m);
+
+        // the same target across modules : keep one entry
+        $groups = [];
+        foreach ($modules as $mi => $m) {
+            foreach ($m['proposals'] as $pi => $p) {
+                if ($p['code'] && ($p['status'] === 'already_configured' || in_array($p['status'], $adoptable, true))) {
+                    $groups[$p['kind'].'|'.$p['code']][] = [$mi, $pi];
+                }
+            }
+        }
+        foreach ($groups as $members) {
+            if (count($members) < 2) {
+                continue;
+            }
+            usort($members, fn ($x, $y) => $rank($modules[$y[0]]['proposals'][$y[1]]) <=> $rank($modules[$x[0]]['proposals'][$x[1]]) ?: $x[0] <=> $y[0]);
+            [$keepM, $keepP] = array_shift($members);
+            $others = [];
+            foreach ($members as [$mi, $pi]) {
+                $other = $modules[$mi]['proposals'][$pi];
+                if ($other['status'] === 'already_configured') {
+                    continue; // an existing configuration stays visible where it was made
+                }
+                $others[] = ['module_key' => $modules[$mi]['module_key'], 'module' => $modules[$mi]['name'], 'level' => $other['level']];
+                $modules[$mi]['proposals'][$pi] = null;
+            }
+            if ($others) {
+                $modules[$keepM]['proposals'][$keepP]['also_proposed_by'] = $others;
+            }
+        }
+        foreach ($modules as &$m) {
+            $m['proposals'] = array_values(array_filter($m['proposals']));
+        }
+        unset($m);
+
+        return $modules;
     }
 
     /** What a deactivation keeps and suspends (projection, read-only : the L1 resolver applies it alone). */

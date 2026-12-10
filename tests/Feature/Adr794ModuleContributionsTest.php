@@ -244,7 +244,7 @@ class Adr794ModuleContributionsTest extends TestCase
 
         $m = $this->module('workforce');
         $this->assertSame('active', $m['state']);
-        $this->assertSame('optional', $this->proposal('workforce', 'field:hire_date@all')['status']);
+        $this->assertNull($this->proposal('workforce', 'field:hire_date@all'), 'ADR-962.66 : the HR record provides the hire date, never proposed for adoption');
         $this->assertSame('proposed_required', $this->proposal('workforce', 'document:id_card@all')['status']);
 
         $rows = Requirement::count();
@@ -286,6 +286,46 @@ class Adr794ModuleContributionsTest extends TestCase
         // Multi-company : rien chez B.
         $this->assertSame(0, Requirement::where('company_id', $this->b->id)->count());
         $this->assertSame(0, ModuleContributionDecision::where('company_id', $this->b->id)->count());
+    }
+
+    // ADR-962.66 (S2) — one entry per information : the strongest proposal keeps the others' names ; a field and a
+    // document are never merged ; an existing configuration stays where it was made
+    public function test_the_same_information_from_two_modules_is_listed_once_field_and_document_kept_apart(): void
+    {
+        $this->sync(['workforce' => $this->workforce(), 'workforce_payroll' => $this->payroll()]);
+
+        $this->assertNull($this->proposal('workforce', 'document:rib@all'), 'listed once : where its level is the strongest');
+        $rib = $this->proposal('workforce_payroll', 'document:rib@all');
+        $this->assertSame('proposed_required', $rib['status']);
+        $this->assertSame(['workforce'], array_column($rib['also_proposed_by'], 'module_key'));
+        $this->assertSame('recommended', $rib['also_proposed_by'][0]['level']);
+        $this->assertSame('proposed_required', $this->proposal('workforce_payroll', 'field:iban@all')['status'], 'the bank-details FIELD stays apart from the document');
+
+        // adopted from the weaker module : that configuration stays visible there, the other proposal points to it
+        $this->decide('workforce', ['document:rib@all' => 'adopt'])->assertOk();
+        $this->assertSame('already_configured', $this->proposal('workforce', 'document:rib@all')['status']);
+        $this->assertNull($this->proposal('workforce_payroll', 'document:rib@all'));
+    }
+
+    // ADR-962.66 (S2) — a field the HR record provides is not proposed ; once adopted it stays visible, « filled automatically »
+    public function test_a_canonical_field_is_not_proposed_but_an_adopted_one_stays_visible(): void
+    {
+        $this->sync(['workforce' => $this->workforce()]);
+        $this->assertNull($this->proposal('workforce', 'field:hire_date@all'));
+
+        $this->decide('workforce', ['field:hire_date@all' => 'adopt'])->assertOk(); // e.g. adopted before this lot
+        $p = $this->proposal('workforce', 'field:hire_date@all');
+        $this->assertSame('already_configured', $p['status']);
+        $this->assertTrue($p['filled_automatically']);
+    }
+
+    // ADR-962.66 (S1) — the trade's requirements on members are read in C-060 (scope « all » only), filled automatically
+    public function test_the_trade_requirements_are_read_in_the_requirements_screen(): void
+    {
+        $rows = collect($this->api($this->owner, 'GET', '?scope=all')->assertOk()->json('jobdomain_required'))->keyBy('code');
+        $this->assertTrue($rows['hire_date']['filled_automatically']);
+        $this->assertTrue($rows['employee_status']['filled_automatically']);
+        $this->assertSame([], $this->api($this->owner, 'GET', '?scope=job_role:1')->json('jobdomain_required'), 'a position scope does not repeat them');
     }
 
     // 7 — l'entreprise possède déjà le champ / l'exigence
@@ -456,9 +496,8 @@ class Adr794ModuleContributionsTest extends TestCase
         $rows = Requirement::count();
         $this->decide('workforce', ['document:id_card@all' => 'adopt'])->assertOk()->assertJsonCount(1, 'changes.skipped');
         $this->assertSame($rows, Requirement::count());
-        $this->decide('workforce', ['field:hire_date@all' => 'decline'])->assertOk();
-        $this->assertSame('declined', $this->proposal('workforce', 'field:hire_date@all')['previous_decision']);
-        $this->assertSame('optional', $this->proposal('workforce', 'field:hire_date@all')['status'], 'refus tracé, toujours adoptable plus tard');
+        $this->decide('workforce', ['field:hire_date@all' => 'decline'])->assertOk(); // the engine still records it
+        $this->assertNull($this->proposal('workforce', 'field:hire_date@all'), 'ADR-962.66 : a canonical field is not listed while still adoptable');
     }
 
     // 15, 21, 28 + RBAC — isolation, permissions par section, aucune valeur exposée

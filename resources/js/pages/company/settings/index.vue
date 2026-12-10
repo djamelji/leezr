@@ -68,8 +68,9 @@ onMounted(async () => {
   if (probes.includes('company_profile')) {
     try {
       if (!settingsStore.company) await settingsStore.fetchCompany()
-      const values = Object.fromEntries((settingsStore.company?.dynamic_fields || []).map(f => [f.code, f.value]))
-      const missing = (settingsStore.company?.jobdomain_mandatory_fields || []).filter(f => values[f.code] === null || values[f.code] === undefined || values[f.code] === '')
+      // ADR-962.66 (S1) — the profile is incomplete only when one of ITS required fields is empty (the trade's
+      // requirements on members were compared with the company's own values : « missing » forever)
+      const missing = (settingsStore.company?.dynamic_fields || []).filter(f => f.required && (f.value === null || f.value === undefined || String(f.value).trim() === ''))
       status.value.company_profile = missing.length ? { tone: 'warning', text: t('settingsHub.status.missingFields', { n: missing.length }) } : { tone: 'success', text: t('settingsHub.status.complete') }
     } catch { /* pas d'état plutôt qu'un état faux */ }
   }
