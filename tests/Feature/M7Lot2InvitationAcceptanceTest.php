@@ -51,7 +51,7 @@ class M7Lot2InvitationAcceptanceTest extends TestCase
         }
         $this->adminRole = $this->setUpCompanyRbac($this->company);
         $otherAdmin = $this->setUpCompanyRbac($this->other);
-        $this->memberRole = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'staff', 'name' => 'Staff', 'is_administrative' => false]);
+        $this->memberRole = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'staff', 'name' => 'Staff', 'is_administrative' => false, 'archetype' => 'field_worker'] /* ADR-962.67 */);
 
         $this->owner = User::factory()->create();
         $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);

@@ -1,6 +1,7 @@
 <script setup>
 import { useEmployeesStore } from '@/modules/company/workforce/employees.store'
 import { useCan } from '@/composables/useCan'
+import { useAppToast } from '@/composables/useAppToast'
 
 const props = defineProps({
   employee: { type: Object, required: true },
@@ -13,6 +14,8 @@ const props = defineProps({
   // ADR-962.14 (C-024 P1) — in the person file the server capability `edit_hr` (right AND perimeter) decides ;
   // null = legacy page, the right alone as before
   canEdit: { type: Boolean, default: null },
+  // ADR-962.67 — correcting a wrong position under an active contract (contracts right, reason required)
+  canCorrectPosition: { type: Boolean, default: false },
 })
 
 // Load departments/roles/employees for edit dropdowns
@@ -23,9 +26,18 @@ onMounted(() => {
 })
 
 const { can } = useCan()
+const { toast } = useAppToast()
 const canManage = computed(() => props.canEdit ?? can('workforce.manage'))
 
-const emit = defineEmits(['updated'])
+const emit = defineEmits(['updated', 'change-position'])
+
+// ADR-962.67 — under an active principal contract a promotion is a dated amendment ; the direct edit only corrects
+// a wrong entry (reason, audited ; the signed contract is not changed — said after saving)
+const underContract = computed(() => (props.employee.contracts || []).some(c => c.is_current && c.status === 'active'))
+const correcting = ref(false)
+const correctionReason = ref('')
+const positionErrors = ref([])
+const positionLocked = computed(() => underContract.value && !correcting.value)
 
 const { t, locale } = useI18n()
 const store = useEmployeesStore()
@@ -61,6 +73,9 @@ const startEdit = () => {
     job_role_id: props.employee.job_role_id || null,
     manager_id: props.employee.manager_id || null,
   }
+  correcting.value = false
+  correctionReason.value = ''
+  positionErrors.value = []
   isEditing.value = true
 }
 
@@ -76,9 +91,21 @@ watch(() => props.editSignal, v => { if (v && canManage.value) startEdit() }, { 
 const saveProfile = async () => {
   formLoading.value = true
   try {
-    await store.updateEmployee(props.employee.id, formData.value)
+    const body = { ...formData.value }
+    const positionChanged = (body.job_role_id || null) !== (props.employee.job_role_id || null)
+    if (underContract.value && !positionChanged) delete body.job_role_id
+    if (underContract.value && positionChanged) body.correction_reason = correctionReason.value
+    positionErrors.value = []
+
+    const saved = await store.updateEmployee(props.employee.id, body)
+
     isEditing.value = false
     emit('updated')
+    if (saved?.position_correction?.contract_document_to_review) toast(t('positionChange.correctedContractNote'), 'warning')
+  }
+  catch (e) {
+    positionErrors.value = e?.data?.errors?.correction_reason || (e?.data?.code === 'position_change_needs_amendment' ? [e.data.message] : [])
+    if (!positionErrors.value.length) toast(e?.data?.message || t('common.error'), 'error')
   }
   finally {
     formLoading.value = false
@@ -394,7 +421,44 @@ const formatDate = d => d ? new Date(d).toLocaleDateString(locale.value) : '—'
                 :items="jobRoleItems"
                 :label="$t('employees.fields.jobRole')"
                 clearable
-                :disabled="!canManage"
+                :disabled="!canManage || positionLocked"
+                :hint="positionLocked ? t('positionChange.lockedHint') : ''"
+                persistent-hint
+                :error-messages="correcting ? [] : positionErrors"
+              />
+              <div
+                v-if="underContract && canManage"
+                class="d-flex flex-wrap gap-2 mt-2"
+                data-test="employment-position-actions"
+              >
+                <VBtn
+                  size="small"
+                  variant="tonal"
+                  prepend-icon="tabler-file-pencil"
+                  data-test="employment-change-position"
+                  @click="emit('change-position')"
+                >
+                  {{ t('positionChange.byAmendment') }}
+                </VBtn>
+                <VBtn
+                  v-if="canCorrectPosition && !correcting"
+                  size="small"
+                  variant="text"
+                  data-test="employment-correct-position"
+                  @click="correcting = true"
+                >
+                  {{ t('positionChange.correct') }}
+                </VBtn>
+              </div>
+              <AppTextField
+                v-if="correcting"
+                v-model="correctionReason"
+                class="mt-3"
+                :label="`${t('positionChange.reason')} *`"
+                :hint="t('positionChange.reasonHint')"
+                persistent-hint
+                :error-messages="positionErrors"
+                data-test="employment-correction-reason"
               />
             </VCol>
             <VCol

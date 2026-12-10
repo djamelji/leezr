@@ -451,6 +451,9 @@ const hrEditableCodes = ref([]) // ADR-823 : champs modifiables dans l'éditeur 
 // ADR-950.1 (B) — the contract ENTRY (not the document generation) : the Documents & contracts section, drawer open
 const contractEntryOpen = ref(false)
 const openContractEntry = () => { openSection('contract'); contractEntryOpen.value = true }
+// ADR-962.67 — a promotion under an active contract is a dated amendment : the amendment drawer opens on « position »
+const positionAmendmentSignal = ref(0)
+const openPositionAmendment = async () => { openSection('contract'); await nextTick(); await nextTick(); positionAmendmentSignal.value++ }
 // ADR-959 — opened from the hiring assistant when no template exists for the function : the contract is entered directly
 watch(() => route.query.addContract, v => { if (v === '1') openContractEntry() }, { immediate: true })
 
@@ -959,6 +962,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                     :can-edit="!!store.can.edit_hr"
                     :with-identity="!(store.membershipId && store.can.view_access)"
                     :edit-signal="editSignal"
+                    :can-correct-position="!!store.can.manage_contracts"
+                    @change-position="openPositionAmendment"
                     @updated="reload().then(() => toast(t('employees.updated'), 'success'))"
                   />
                   <VSkeletonLoader
@@ -1032,6 +1037,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   <EmployeeAmendments
                     v-if="employee"
                     :employee="employee"
+                    :position-signal="positionAmendmentSignal"
                     @updated="reload"
                   />
                   <VSkeletonLoader

@@ -32,6 +32,9 @@ class CompanyRoleController extends Controller
             ->each(fn (CompanyRole $r) => $r->setAttribute('pending_permissions', array_values(array_intersect(
                 \App\Core\Modules\Setup\PendingModuleAccess::suspendedFor($r), $r->permissions->pluck('key')->all()))));
 
+        $basic = CompanyRole::defaultAccess($company->id)?->id; // ADR-962.67 : the basic access role, preselected when giving access
+        $roles->each(fn (CompanyRole $r) => $r->setAttribute('is_default_access', $r->id === $basic));
+
         return response()->json(['roles' => $roles]);
     }
 

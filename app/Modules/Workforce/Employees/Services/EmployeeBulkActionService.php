@@ -156,6 +156,11 @@ class EmployeeBulkActionService
         if ($emp->status === Employee::STATUS_TERMINATED) {
             return 'Collaborateur sorti';
         }
+        // ADR-962.67 — under an active contract a change of position is an amendment, never a bulk update
+        if ($action === 'set_job_role' && (int) $emp->job_role_id !== (int) $targetId
+            && EmployeePositionGuard::hasActivePrincipalContract($emp)) {
+            return 'Contrat en cours : changement de poste par avenant';
+        }
         if ($action === 'set_manager') {
             if ($targetId === $id) {
                 return 'Un collaborateur ne peut pas être son propre responsable';

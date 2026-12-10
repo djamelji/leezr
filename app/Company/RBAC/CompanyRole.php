@@ -100,4 +100,15 @@ class CompanyRole extends Model
 
         $this->permissions()->sync($permissionIds);
     }
+
+    /**
+     * ADR-962.67 — the BASIC access role given when someone gets access without a role being chosen : the company's
+     * non-administrative « field worker » role (a system one first). Explicit, never « the first non-admin role » —
+     * which may carry wide rights. None → no default : the role must be chosen.
+     */
+    public static function defaultAccess(int $companyId): ?self
+    {
+        return self::where('company_id', $companyId)->where('is_administrative', false)->where('archetype', 'field_worker')
+            ->orderByDesc('is_system')->orderBy('id')->first();
+    }
 }

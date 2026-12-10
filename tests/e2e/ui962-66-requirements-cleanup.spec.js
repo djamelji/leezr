@@ -25,8 +25,8 @@ test('requirements : the trade\'s requirements read here, filled automatically ;
   await page.waitForLoadState('networkidle')
   const hire = page.locator('[data-test="requirements-jobdomain-hire_date"]')
   await expect(hire).toBeVisible({ timeout: 20000 })
-  await expect(hire).toContainText('Renseigné automatiquement')
-  await expect(page.locator('[data-test="requirements-jobdomain-employee_status"]')).toContainText('Renseigné automatiquement')
+  await expect(hire).toContainText('Source : fiche collaborateur')
+  await expect(page.locator('[data-test="requirements-jobdomain-employee_status"]')).toContainText('Source : fiche collaborateur')
 
   await expect(page.locator('[data-test^="module-proposals-"]').first()).toBeVisible()
   for (const code of ['hire_date', 'contract_type', 'job_title', 'employee_status'])

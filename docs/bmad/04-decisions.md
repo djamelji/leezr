@@ -33360,3 +33360,39 @@ No price, right or commercial policy is changed.
 - Out of scope (owner) : switching « by role » companies to « by position » (a policy change ; the explicit, reversible switch exists per company).
 
 **Conséquences.** `Adr794ModuleContributionsTest` 15 (2 assertions adapted : the hire date is no longer proposed ; +3 : one entry per information with field / document apart and configuration kept where made ; canonical not proposed but adopted one visible ; trade requirements read in C-060) ; e2e `ui962-66-requirements-cleanup.spec.js` 3/3 (profile, C-060 desktop + phone, catalogue alias and linked vocabulary). Screens `docs/bmad/ui962-h5/adr96266-*.png`.
+
+### ADR-962.67 — Rôle dans Leezr ≠ poste professionnel (ajout, promotion, correction, accès)
+
+**Date.** 2026-12-10. **Contexte.** Le propriétaire : « pourquoi, quand j'ajoute une personne, Leezr me demande un rôle dans l'application puis un poste ? ». État des lieux :
+- Le formulaire d'ajout demandait le rôle Leezr (obligatoire), puis le poste (facultatif), sans rien expliquer.
+- Le rôle par défaut côté serveur était « le premier rôle non administratif », qui peut porter des droits étendus.
+- Le poste se changeait de trois façons :
+  - « Modifier l'emploi », en direct, sans date ni trace contractuelle, même sous contrat ;
+  - l'avenant de poste (ADR-867), qui est le vrai parcours de promotion ;
+  - les fonctions complémentaires (ADR-907), qui sont un autre concept.
+- L'action groupée « poste » contournait aussi l'avenant.
+- Aucun couplage poste → droits n'existait (AmendmentService::apply ne touche que `job_role_id`), mais aucun test ne le prouvait.
+
+Validé par ChatGPT (2026-12-10).
+
+**Décision.**
+- R1 :
+  - Le poste est demandé avant l'accès, avec l'aide « le travail exercé… sans effet sur ses accès ».
+  - Le rôle Leezr porte l'aide « ce qu'elle peut voir et faire » ; il est prérempli avec le **rôle d'accès de base explicite** `CompanyRole::defaultAccess()`. Ce rôle est non administratif, d'archétype `field_worker`, système en premier. Il est signalé par `is_default_access` dans `/company/roles`.
+  - S'il n'y a pas de rôle de base, il n'y a pas de défaut : le rôle doit être choisi. Le serveur refuse un accès sans rôle.
+- R2 :
+  - Sous un contrat principal actif (`is_current` + `active`), un changement de poste se fait par **avenant daté**. « Changer de poste (avenant daté) » ouvre l'avenant sur le type « position ».
+  - La modification directe n'est qu'une **correction d'erreur de saisie** : droit `workforce.contracts` (sinon 403 `position_change_needs_amendment`), motif obligatoire, audit `employee.position_corrected` avec avant / après / motif.
+  - La correction ne touche ni le contrat ni les accès. La réponse signale que le document du contrat signé est à vérifier.
+  - L'action groupée ignore ces personnes, avec le motif « changement de poste par avenant ».
+  - Sans contrat actif, rien ne change.
+- R3 :
+  - Un avenant de poste signé et appliqué ne modifie jamais l'appartenance ni le rôle Leezr ; c'est désormais prouvé par un test.
+  - Le tiroir de l'avenant le dit : « Changer de poste ne modifie pas ses accès à Leezr ».
+- Précaution 962.66 : l'étiquette C-060 devient « Source : fiche collaborateur ». Elle indique la source, pas la complétude, qui reste calculée par personne.
+
+**Conséquences.**
+- Nouveau test `Adr96267RoleVersusPositionTest`, 4/4 : rôle de base explicite, correction encadrée, action groupée, avenant sans effet sur les accès.
+- Jeux d'essai `EmployeeAccessTest`, `M7Lot2`, `M7Lot3` : le rôle de base est marqué `field_worker`.
+- e2e `ui962-67-role-vs-position.spec.js`, 2/2.
+- Captures `docs/bmad/ui962-h5/adr96267-*.png`.

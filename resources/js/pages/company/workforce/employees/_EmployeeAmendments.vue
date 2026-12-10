@@ -13,6 +13,7 @@ import { displayLocale, localIsoDate } from '@/utils/datetime'
 
 const props = defineProps({
   employee: { type: Object, required: true },
+  positionSignal: { type: Number, default: 0 }, // ADR-962.67 : « Changer de poste » from the file opens a position amendment
 })
 
 const emit = defineEmits(['updated'])
@@ -163,6 +164,12 @@ const openCreate = () => {
 }
 
 const formErrors = ref({})
+
+watch(() => props.positionSignal, v => {
+  if (!v || !canWrite.value) return
+  openCreate()
+  dispositions.value = ['position']
+})
 
 async function create() {
   formErrors.value = {}
@@ -612,6 +619,13 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
             :label="t('amendments.fields.job_role_id')"
             clearable
           />
+          <div
+            v-if="showField('job_role_id')"
+            class="text-caption text-medium-emphasis"
+            data-test="amendment-position-no-access-change"
+          >
+            {{ t('positionChange.noAccessChange') }}
+          </div>
           <AppTextField
             v-if="showField('end_date')"
             v-model="form.end_date"

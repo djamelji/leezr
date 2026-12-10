@@ -53,8 +53,8 @@ class M7Lot3InvitationStabilizationTest extends TestCase
             );
             $this->setUpCompanyRbac($c);
         }
-        $this->staff = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'staff', 'name' => 'Staff', 'is_administrative' => false]);
-        $this->smallStaff = CompanyRole::create(['company_id' => $this->small->id, 'key' => 'staff', 'name' => 'Staff', 'is_administrative' => false]);
+        $this->staff = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'staff', 'name' => 'Staff', 'is_administrative' => false, 'archetype' => 'field_worker'] /* ADR-962.67 */);
+        $this->smallStaff = CompanyRole::create(['company_id' => $this->small->id, 'key' => 'staff', 'name' => 'Staff', 'is_administrative' => false, 'archetype' => 'field_worker']);
 
         $this->owner = User::factory()->create();
         foreach ([$this->company, $this->small] as $c) {

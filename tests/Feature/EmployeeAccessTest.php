@@ -35,7 +35,7 @@ class EmployeeAccessTest extends TestCase
         Jobdomain::create(['key' => 'logistique', 'label' => 'L', 'default_modules' => ['workforce']]);
         Market::create(['key' => 'FR', 'name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
         $this->company = Company::create(['name' => 'Acc Co', 'slug' => 'acc-co', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
-        $this->driver = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'driver', 'name' => 'Driver', 'is_system' => false, 'is_administrative' => false]);
+        $this->driver = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'driver', 'name' => 'Driver', 'is_system' => false, 'is_administrative' => false, 'archetype' => 'field_worker'] /* ADR-962.67 : the basic access role */);
         $this->admin = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'mgr', 'name' => 'Manager', 'is_system' => false, 'is_administrative' => true]);
     }
 

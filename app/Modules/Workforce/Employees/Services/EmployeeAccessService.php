@@ -218,9 +218,11 @@ class EmployeeAccessService
         // uniformisation aveugle.
         $role = $companyRoleId
             ? CompanyRole::where('company_id', $company->id)->where('id', $companyRoleId)->first()
-            : CompanyRole::where('company_id', $company->id)->where('is_administrative', false)->orderBy('id')->first();
+            : CompanyRole::defaultAccess($company->id); // ADR-962.67 : the explicit basic access role, never the first non-admin one
         if (! $role) {
-            throw ValidationException::withMessages(['role' => 'Aucun rôle collaborateur disponible pour cette entreprise.']);
+            throw ValidationException::withMessages(['role' => $companyRoleId
+                ? 'Rôle introuvable dans cette entreprise.'
+                : 'Choisissez le rôle dans Leezr : aucun rôle d\'accès de base n\'est défini pour cette entreprise.']);
         }
         MembershipSecurityPolicy::assertCanAssignRole($company, $role, User::find($actorId), null);
 

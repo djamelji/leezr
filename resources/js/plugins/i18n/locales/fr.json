@@ -5390,6 +5390,7 @@
       "onlyRecord": "La fiche de cette personne sera créée. Un accès à Leezr pourra lui être donné plus tard.",
       "emailHint": "Si un compte existe déjà avec cette adresse, la personne devra accepter l'invitation.",
       "role": "Rôle dans Leezr",
+      "roleHint": "Ce qu'elle peut voir et faire dans l'application. Accès de base proposé ; sans lien avec son poste.",
       "staff": "Cette personne fait partie du personnel de l'entreprise",
       "hireDate": "Date d'entrée",
       "more": "Plus d'informations",
@@ -11887,7 +11888,7 @@
       "ongoing": "En continu"
     },
     "vocabulary": {
-      "automatic": "Renseigné automatiquement",
+      "automatic": "Source : fiche collaborateur",
       "automaticHint": "Fourni par la fiche, l'emploi ou le contrat : rien à saisir une deuxième fois.",
       "byTrade": "Exigé par votre métier",
       "byTradeHint": "Demandé au dossier de chaque collaborateur par votre secteur d'activité."
@@ -14634,6 +14635,7 @@
     "add": {
       "position": "Poste (facultatif)",
       "positionPlaceholder": "Choisir le poste",
+      "positionHint": "Le travail exercé dans l'entreprise (dossier RH, contrat). Sans effet sur ses accès à Leezr.",
       "positionNeeds": "Ce poste demande :",
       "positionNeedsHint": "Ces informations seront demandées dans son dossier, pas maintenant.",
       "positionNoNeeds": "Ce poste ne demande rien de plus que la société."
@@ -18958,5 +18960,14 @@
     "workforce_absence_justification_late": "Justificatif en retard",
     "workforce_absence_justification_received": "Justificatif reçu",
     "workforce_absence_justification_decided": "Justificatif examiné"
+  },
+  "positionChange": {
+    "lockedHint": "Un contrat est en cours : le poste change par avenant daté.",
+    "byAmendment": "Changer de poste (avenant daté)",
+    "correct": "Corriger une erreur de saisie",
+    "reason": "Motif de la correction",
+    "reasonHint": "Réservé à une erreur de saisie. Tracé avec l'ancien et le nouveau poste ; le contrat signé et les accès Leezr ne changent pas.",
+    "correctedContractNote": "Poste corrigé. Si le contrat signé mentionne l'ancien poste, vérifiez le document du contrat.",
+    "noAccessChange": "Changer de poste ne modifie pas ses accès à Leezr : une personne habilitée les ajuste si besoin."
   }
 }

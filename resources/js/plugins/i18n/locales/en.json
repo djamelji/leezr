@@ -5390,6 +5390,7 @@
       "onlyRecord": "This person's file will be created. Access to Leezr can be granted later.",
       "emailHint": "If an account already exists for this address, the person will have to accept the invitation.",
       "role": "Role in Leezr",
+      "roleHint": "What they can see and do in the app. Basic access suggested; unrelated to their position.",
       "staff": "This person is part of the company staff",
       "hireDate": "Start date",
       "more": "More details",
@@ -11883,7 +11884,7 @@
       "ongoing": "Ongoing"
     },
     "vocabulary": {
-      "automatic": "Filled automatically",
+      "automatic": "Source: employee file",
       "automaticHint": "Provided by the record, the employment or the contract: nothing to enter twice.",
       "byTrade": "Required by your trade",
       "byTradeHint": "Requested in every employee's record by your line of business."
@@ -14605,6 +14606,7 @@
     "add": {
       "position": "Position (optional)",
       "positionPlaceholder": "Choose the position",
+      "positionHint": "The work done in the company (HR file, contract). No effect on their Leezr access.",
       "positionNeeds": "This position requires:",
       "positionNeedsHint": "They will be asked in the person's file, not now.",
       "positionNoNeeds": "This position requires nothing beyond the company's rules."
@@ -18909,5 +18911,14 @@
     "support_ticket_created": "New support request",
     "support_ticket_replied": "Support request reply",
     "support_ticket_resolved": "Support request resolved"
+  },
+  "positionChange": {
+    "lockedHint": "A contract is in force: the position changes through a dated amendment.",
+    "byAmendment": "Change position (dated amendment)",
+    "correct": "Correct an entry error",
+    "reason": "Reason for the correction",
+    "reasonHint": "Only for an entry error. Logged with the previous and new position; the signed contract and Leezr access are not changed.",
+    "correctedContractNote": "Position corrected. If the signed contract names the previous position, review the contract document.",
+    "noAccessChange": "Changing position does not change their Leezr access: an authorised person adjusts it if needed."
   }
 }

@@ -47,6 +47,10 @@ const more = ref(false)
 const withAccess = computed(() => (asksAccess.value ? form.value.access : canInvite.value))
 const withRecord = computed(() => canStaff.value && (withAccess.value === false || form.value.staff))
 const roleOptions = computed(() => (settings.roles || []).map(r => ({ title: r.name, value: r.id })))
+// ADR-962.67 — the work comes first (position), the access second ; the basic access role is preselected (never an admin one)
+const defaultRoleId = computed(() => (settings.roles || []).find(r => r.is_default_access)?.id ?? null)
+const recordPossible = computed(() => canStaff.value && (withAccess.value === null || withRecord.value))
+watch([withAccess, defaultRoleId], ([access, id]) => { if (access && !form.value.company_role_id && id) form.value.company_role_id = id }, { immediate: true })
 
 const ready = computed(() => form.value.first_name.trim() && form.value.last_name.trim()
   && withAccess.value !== null
@@ -76,7 +80,7 @@ watch(() => form.value.job_role_id, async id => {
   }
   catch { positionNeeds.value = null }
 })
-watch(withRecord, v => { if (v) loadPositions() }, { immediate: true })
+watch(recordPossible, v => { if (v) loadPositions() }, { immediate: true })
 watch(() => props.modelValue, async open => {
   if (!open) return
   form.value = { ...blank(), access: asksAccess.value ? props.presetAccess : null }
@@ -239,6 +243,51 @@ const submit = async () => {
                 />
               </VCol>
 
+              <VCol
+                v-if="recordPossible && positions.length"
+                cols="12"
+              >
+                <AppSelect
+                  v-model="form.job_role_id"
+                  :items="positions"
+                  :label="t('l5.add.position')"
+                  :placeholder="t('l5.add.positionPlaceholder')"
+                  :hint="t('l5.add.positionHint')"
+                  persistent-hint
+                  clearable
+                  :error-messages="errors.job_role_id"
+                  data-test="person-add-position"
+                />
+                <div
+                  v-if="positionNeeds && positionNeeds.length"
+                  class="lz-needs mt-2"
+                  data-test="person-add-position-needs"
+                >
+                  <div class="text-caption font-weight-medium mb-1">
+                    {{ t('l5.add.positionNeeds') }}
+                  </div>
+                  <div class="d-flex flex-wrap gap-1">
+                    <VChip
+                      v-for="n in positionNeeds"
+                      :key="n"
+                      size="x-small"
+                      label
+                    >
+                      {{ n }}
+                    </VChip>
+                  </div>
+                  <div class="text-caption text-medium-emphasis mt-1">
+                    {{ t('l5.add.positionNeedsHint') }}
+                  </div>
+                </div>
+                <div
+                  v-else-if="positionNeeds && !positionNeeds.length"
+                  class="text-caption text-medium-emphasis mt-1"
+                >
+                  {{ t('l5.add.positionNoNeeds') }}
+                </div>
+              </VCol>
+
               <!-- La question métier — posée seulement quand les deux réponses sont possibles. -->
               <VCol
                 v-if="asksAccess"
@@ -289,6 +338,8 @@ const submit = async () => {
                   <AppSelect
                     v-model="form.company_role_id"
                     :label="t('people.add.role') + ' *'"
+                    :hint="t('people.add.roleHint')"
+                    persistent-hint
                     :items="roleOptions"
                     :error-messages="errors.company_role_id"
                     data-test="person-add-role"
@@ -319,49 +370,6 @@ const submit = async () => {
                   data-test="person-add-hire-date"
                 />
               </VCol>
-              <VCol
-                v-if="withRecord && withAccess !== null && positions.length"
-                cols="12"
-              >
-                <AppSelect
-                  v-model="form.job_role_id"
-                  :items="positions"
-                  :label="t('l5.add.position')"
-                  :placeholder="t('l5.add.positionPlaceholder')"
-                  clearable
-                  :error-messages="errors.job_role_id"
-                  data-test="person-add-position"
-                />
-                <div
-                  v-if="positionNeeds && positionNeeds.length"
-                  class="lz-needs mt-2"
-                  data-test="person-add-position-needs"
-                >
-                  <div class="text-caption font-weight-medium mb-1">
-                    {{ t('l5.add.positionNeeds') }}
-                  </div>
-                  <div class="d-flex flex-wrap gap-1">
-                    <VChip
-                      v-for="n in positionNeeds"
-                      :key="n"
-                      size="x-small"
-                      label
-                    >
-                      {{ n }}
-                    </VChip>
-                  </div>
-                  <div class="text-caption text-medium-emphasis mt-1">
-                    {{ t('l5.add.positionNeedsHint') }}
-                  </div>
-                </div>
-                <div
-                  v-else-if="positionNeeds && !positionNeeds.length"
-                  class="text-caption text-medium-emphasis mt-1"
-                >
-                  {{ t('l5.add.positionNoNeeds') }}
-                </div>
-              </VCol>
-
               <!-- Informations utiles plus tard : repliées, jamais obligatoires. -->
               <VCol
                 v-if="withAccess !== null && (withRecord || !withAccess)"

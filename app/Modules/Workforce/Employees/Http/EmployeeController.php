@@ -207,7 +207,8 @@ class EmployeeController extends Controller
             'department_id' => ['sometimes', 'nullable', 'integer', \Illuminate\Validation\Rule::exists('workforce_departments', 'id')->where('company_id', $companyId)],
             'job_role_id' => ['sometimes', 'nullable', 'integer', \Illuminate\Validation\Rule::exists('workforce_job_roles', 'id')->where('company_id', $companyId)],
             'manager_id' => ['sometimes', 'nullable', 'integer', \Illuminate\Validation\Rule::exists('workforce_employees', 'id')->where('company_id', $companyId)->where(fn ($q) => $q->where('status', '!=', Employee::STATUS_TERMINATED)->orWhere('id', (int) $employee->manager_id))], // ADR-817 (D17) : non sorti, ou le responsable déjà affecté
-        ] + \App\Modules\Workforce\Employees\Services\PersonActivities::rules()); // ADR-862 : activities declared on the person
+        ] + \App\Modules\Workforce\Employees\Services\PersonActivities::rules() + ['correction_reason' => 'sometimes|nullable|string|min:5|max:500']); // ADR-862 : activities declared on the person
+        $positionCorrection = \App\Modules\Workforce\Employees\Services\EmployeePositionGuard::assertChangeAllowed($request, $employee, $validated);
         // ADR-962.65 — an e-mail change cannot make this record a second file of another person of the Company
         if (array_key_exists('email', $validated) && mb_strtolower(trim((string) $validated['email'])) !== mb_strtolower(trim((string) $employee->email))) {
             \App\Modules\Workforce\Employees\Services\EmployeeDuplicateGuard::assertNone((int) $companyId, $validated['email'], null, $employee->id, $employee->user_id ? (int) $employee->user_id : null);
@@ -220,7 +221,7 @@ class EmployeeController extends Controller
         // éviter la divergence d'identité (nom RH ≠ nom du compte). Email de login non touché.
         \App\Core\Workforce\Services\LinkedIdentityService::employeeToUser($employee);
 
-        return response()->json($employee);
+        return \App\Modules\Workforce\Employees\Services\EmployeePositionGuard::respond($employee, $positionCorrection); // ADR-962.67
     }
 
     public function terminate(Request $request, int $id): JsonResponse
