@@ -283,7 +283,9 @@
       "company-catalogs": "الفهارس",
       "workforce-referrals": "الإحالات",
       "my-referrals": "الإحالة",
-      "settings-referrals": "الإحالة"
+      "settings-referrals": "الإحالة",
+      "workforce-discipline": "الانضباط",
+      "settings-discipline": "الانضباط"
     }
   },
   "workforceDocuments": {
@@ -597,13 +599,25 @@
       },
       "workforce_discipline.hr": {
         "label": "الانضباط (الموارد البشرية)",
-        "hint": "مسك سجل الوقائع التأديبية."
+        "hint": "مسك سجل الوقائع وإدارة الملفات."
+      },
+      "workforce_discipline.management": {
+        "label": "إعدادات الانضباط",
+        "hint": "إعداد سلم العقوبات والخيارات المتقدمة."
       }
     },
     "modules": {
       "workforce_referral": {
         "name": "الإحالة",
         "description": "يوصي الموظفون بأحد معارفهم أو يشاركون رابطًا؛ وتدرس الموارد البشرية الطلبات وتفتح التوظيف."
+      },
+      "workforce_incidents": {
+        "name": "الحوادث المهنية",
+        "description": "الإبلاغ عن حادث والاستماع إلى ملاحظات الموظف وفحصه بقرار معلل."
+      },
+      "workforce_discipline": {
+        "name": "الانضباط",
+        "description": "سجل الوقائع التأديبية والملفات والعقوبات، يقررها دائما شخص."
       }
     },
     "permissions": {
@@ -670,6 +684,14 @@
       "workforce_discipline.view": {
         "label": "الاطلاع على الملفات التأديبية",
         "hint": "قراءة سجل الوقائع التأديبية لجميع الموظفين (دون أي إجراء)."
+      },
+      "workforce_discipline.open": {
+        "label": "إدارة الملفات التأديبية",
+        "hint": "فتح ملف انطلاقا من وقائع ثابتة وتسجيل الاستدعاء والمقابلة والتخلي عنه أو حفظه — ليس على النفس أبدا."
+      },
+      "workforce_discipline.settings": {
+        "label": "إعداد الانضباط",
+        "hint": "تأكيد سلم العقوبات الخاص بالشركة انطلاقا من الفهرس المعتمد؛ خيارات متقدمة."
       }
     }
   },

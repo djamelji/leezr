@@ -227,7 +227,9 @@
       "workforce-requests": "To decide",
       "integrations": "API & integrations",
       "workforce-communications": "Announcements",
-      "workforce-cockpit": "Today"
+      "workforce-cockpit": "Today",
+      "workforce-discipline": "Discipline",
+      "settings-discipline": "Discipline"
     }
   },
   "roles": {
@@ -3045,6 +3047,14 @@
       "workforce_referral": {
         "name": "Referral",
         "description": "Employees recommend a relative or share a link; HR review and open the hire."
+      },
+      "workforce_incidents": {
+        "name": "Professional incidents",
+        "description": "Declare an incident, hear the employee, examine it with a motivated decision."
+      },
+      "workforce_discipline": {
+        "name": "Discipline",
+        "description": "Disciplinary facts registry, cases and sanctions, always decided by a person."
       }
     },
     "bundles": {
@@ -3270,7 +3280,11 @@
       },
       "workforce_discipline.hr": {
         "label": "Discipline (HR)",
-        "hint": "Keep the disciplinary facts registry."
+        "hint": "Keep the facts registry and conduct cases."
+      },
+      "workforce_discipline.management": {
+        "label": "Discipline settings",
+        "hint": "Configure the sanction scale and the advanced options."
       }
     },
     "permissions": {
@@ -3633,6 +3647,14 @@
       "workforce_discipline.view": {
         "label": "View disciplinary files",
         "hint": "Read the disciplinary facts registry of every employee (no action)."
+      },
+      "workforce_discipline.open": {
+        "label": "Conduct disciplinary cases",
+        "hint": "Open a case from established facts, record the convocation and the interview, abandon or close it — never about oneself."
+      },
+      "workforce_discipline.settings": {
+        "label": "Configure discipline",
+        "hint": "Confirm the company sanction scale from the validated catalogue; advanced options."
       }
     }
   },
@@ -19080,7 +19102,8 @@
     "factAction": {
       "resolve": "Examine the contestation",
       "dismiss": "No further action",
-      "known_on": "Correct the date of knowledge"
+      "known_on": "Correct the date of knowledge",
+      "confirm_known_on": "Confirm the date of knowledge"
     },
     "factActionLabel": "Action",
     "knownShort": "known on {date}",
@@ -19154,6 +19177,119 @@
       "contestText": "Why do you contest this fact?",
       "contested": "Contestation sent: it will be examined."
     },
-    "witnessesTitle": "Witnesses (confidential)"
+    "witnessesTitle": "Witnesses (confidential)",
+    "notificationMode": {
+      "hand_delivery_receipt": "Hand delivery against receipt",
+      "registered_mail": "Registered letter with acknowledgement"
+    },
+    "cases": {
+      "pageTitle": "Discipline",
+      "pageSubtitle": "Disciplinary cases in preparation and closed. Nothing is pronounced automatically.",
+      "titleOf": "Case of {name}",
+      "planned": "Planned measure",
+      "summary": "Grounds (internal)",
+      "facts": "Facts of the case",
+      "noPronouncement": "Case preparation: pronouncing and notifying a sanction come in a next step.",
+      "convocation": "Convocation",
+      "convocationLine": "Sent on {sent}, interview planned on {interview}",
+      "interviewHeld": "Interview held on {date}",
+      "action": {
+        "convoke": "Record the convocation",
+        "interview": "Record the interview",
+        "abandon": "Abandon the case",
+        "close": "Close without sanction"
+      },
+      "reason": {
+        "abandon": "Reason for abandoning",
+        "close": "Reason for closing"
+      },
+      "effect": {
+        "abandon": "The facts become available again; the case is never reopened on its own.",
+        "close": "The facts are dismissed: they will no longer found a case."
+      },
+      "sentOn": "Date the convocation was sent",
+      "mode": "Delivery mode",
+      "interviewOn": "Interview date",
+      "heldOn": "Date the interview was held",
+      "report": "Interview report",
+      "done": {
+        "opened": "Case opened: the facts are reserved.",
+        "convoke": "Convocation recorded.",
+        "interview": "Interview recorded.",
+        "abandon": "Case abandoned.",
+        "close": "Case closed without sanction."
+      },
+      "openTitle": "Open a disciplinary case",
+      "openSubtitle": "{n} fact(s) chosen",
+      "openWith": "Open a case ({n})",
+      "openAction": "Open the case",
+      "plannedLabel": "Planned measure (optional)",
+      "pathLabel": "Path",
+      "summaryLabel": "Grounds of the case (internal)",
+      "path": {
+        "simplified": "Simplified: no prior interview",
+        "interview": "With a prior interview"
+      },
+      "interviewNeed": {
+        "optional": "Interview optional",
+        "required": "Interview required",
+        "not_applicable": "Conservatory measure"
+      },
+      "interviewForced": "This measure requires a prior interview.",
+      "simplifiedNeedsSanction": "Choose the planned measure for the simplified path.",
+      "noScale": "The sanction scale is not confirmed yet: you can prepare a case with an interview, without a planned measure.",
+      "reserveNotice": "The chosen facts are reserved for this case: no other case can take them.",
+      "select": "Choose",
+      "selectFact": "Choose the fact {what}",
+      "see": "See the case",
+      "confirmKnownOnText": "You confirm that the employer learnt of the facts on {date}. If not, correct the date with a reason.",
+      "refusal": {
+        "contested": "Contestation to examine first",
+        "known_on_unconfirmed": "Date of knowledge to confirm",
+        "time_barred": "Delay passed",
+        "not_eligible": "Already handled"
+      },
+      "col": {
+        "employee": "Employee",
+        "path": "Path",
+        "planned": "Planned measure",
+        "opened": "Opened on",
+        "status": "Status"
+      },
+      "filter": {
+        "open": "In preparation",
+        "closed": "Closed",
+        "all": "All"
+      },
+      "empty": "No case",
+      "emptyHint": "A case is opened from the facts registry of an employee's file."
+    },
+    "settings": {
+      "title": "Discipline — settings",
+      "subtitle": "Your company's sanction scale, from the catalogue validated for your country.",
+      "configure": "Configure",
+      "noCatalogTitle": "Catalogue not validated",
+      "noCatalog": "Your country's sanction catalogue is under legal review. You can confirm your scale as soon as it is validated.",
+      "toConfirm": "Choose the measures your internal rules provide for, with their wording, then confirm.",
+      "confirmedAt": "Scale confirmed on {date}.",
+      "outdated": "The catalogue changed since your confirmation: review it and confirm again.",
+      "col": {
+        "measure": "Measure",
+        "label": "Wording in your rules",
+        "interview": "Interview",
+        "enabled": "Active"
+      },
+      "supported": "Supported by Leezr",
+      "unsupported": "Not supported yet: visible, never pronounceable",
+      "conservatory": "Conservatory measure, never a sanction",
+      "labelFor": "Wording for {name}",
+      "enable": "Enable {name}",
+      "advanced": "Advanced options",
+      "fourEyes": "Require a second validator before pronouncing",
+      "fourEyesHint": "Off by default. The second validator must be another authorised person.",
+      "confirm": "Confirm the scale",
+      "saved": "Settings saved.",
+      "atLeastOne": "Enable at least one measure."
+    }
   }
 }

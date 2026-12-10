@@ -36,7 +36,7 @@ class Ux0IntentNavigationTest extends TestCase
     private function company(bool $allModules, string $jobdomain = 'logistique'): Company
     {
         $modules = $allModules
-            ? ['workforce', 'workforce_leave', 'workforce_planning', 'workforce_payroll', 'workforce_documents', 'workforce_contract', 'workforce_signature', 'workforce_referral', 'logistics_shipments'] // ADR-819 : + Parrainage
+            ? ['workforce', 'workforce_leave', 'workforce_planning', 'workforce_payroll', 'workforce_documents', 'workforce_contract', 'workforce_signature', 'workforce_referral', 'workforce_incidents', 'workforce_discipline', 'logistics_shipments'] // ADR-819 : + Parrainage ; ADR-962.81 : + Incidents, Discipline
             : [];
         Jobdomain::updateOrCreate(['key' => $jobdomain], ['label' => $jobdomain, 'default_modules' => $modules]);
         $company = Company::create(['name' => 'UX0 '.uniqid(), 'slug' => 'ux0-'.uniqid(), 'plan_key' => 'pro', 'jobdomain_key' => $jobdomain]);
@@ -82,7 +82,7 @@ class Ux0IntentNavigationTest extends TestCase
         // ADR-914 A : no « À décider » entry (DP-1 / DP-10 : the Home widget) ; « Fonctionnalités » is a Réglages section (DP-2)
         $this->assertSame(['dashboard', 'space-team', 'space-time', 'documents', 'workforce-payroll', 'shipments', 'space-settings'], $this->entries($groups)); // ADR-782 ; ADR-912 (U1) : « À décider » right after the home
         // ADR-869 / ADR-873 : « Demandes & validations » and « Communication & reporting » join the Team space.
-        $this->assertSame(['people', 'workforce-hiring', 'workforce-communications', 'workforce-contracts', 'workforce-referrals'], array_column(collect($groups)->firstWhere('key', 'team')['items'][0]['children'], 'key'));
+        $this->assertSame(['people', 'workforce-hiring', 'workforce-communications', 'workforce-contracts', 'workforce-referrals', 'workforce-discipline'], array_column(collect($groups)->firstWhere('key', 'team')['items'][0]['children'], 'key'));
         // ADR-914 A : the live day (« Aujourd'hui ») opens the Planning group
         $this->assertSame(['workforce-cockpit', 'workforce-planning', 'workforce-time', 'workforce-leave'], array_column(collect($groups)->firstWhere('key', 'time')['items'][0]['children'], 'key'));
         $this->assertSame('nav.groups.settings', collect($groups)->firstWhere('key', 'settings')['items'][0]['labelKey']);

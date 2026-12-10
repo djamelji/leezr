@@ -32,9 +32,9 @@ class DisciplineFact extends Model
 
     public const CONTEST_STATUSES = ['none', 'open', 'upheld', 'rejected'];
 
-    protected $fillable = ['company_id', 'employee_id', 'source_type', 'source_id', 'nature', 'occurred_on', 'known_on', 'known_on_origin', 'state', 'state_reason',
+    protected $fillable = ['company_id', 'employee_id', 'source_type', 'source_id', 'nature', 'occurred_on', 'known_on', 'known_on_origin', 'known_on_confirmed_at', 'known_on_confirmed_by', 'state', 'state_reason',
         'state_changed_at', 'state_changed_by', 'procedure_id', 'sanction_id', 'contest_status', 'contested_at', 'contested_by', 'contest_reason',
         'contest_resolution', 'contest_resolved_at', 'contest_resolved_by', 'lock_version'];
 
-    protected $casts = ['occurred_on' => 'date', 'known_on' => 'date', 'state_changed_at' => 'datetime', 'contested_at' => 'datetime', 'contest_resolved_at' => 'datetime'];
+    protected $casts = ['occurred_on' => 'date', 'known_on' => 'date', 'known_on_confirmed_at' => 'datetime', 'state_changed_at' => 'datetime', 'contested_at' => 'datetime', 'contest_resolved_at' => 'datetime'];
 }

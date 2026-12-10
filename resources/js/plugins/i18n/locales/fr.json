@@ -227,7 +227,9 @@
       "workforce-requests": "À décider",
       "integrations": "API & intégrations",
       "workforce-communications": "Annonces",
-      "workforce-cockpit": "Aujourd'hui"
+      "workforce-cockpit": "Aujourd'hui",
+      "workforce-discipline": "Discipline",
+      "settings-discipline": "Discipline"
     }
   },
   "roles": {
@@ -3045,6 +3047,14 @@
       "workforce_referral": {
         "name": "Parrainage",
         "description": "Les salariés recommandent un proche ou partagent un lien ; les RH examinent et ouvrent l'embauche."
+      },
+      "workforce_incidents": {
+        "name": "Incidents professionnels",
+        "description": "Déclarer un incident, recueillir les observations du salarié, l'examiner avec une décision motivée."
+      },
+      "workforce_discipline": {
+        "name": "Discipline",
+        "description": "Registre des faits disciplinaires, dossiers et sanctions, toujours décidés par une personne."
       }
     },
     "bundles": {
@@ -3270,7 +3280,11 @@
       },
       "workforce_discipline.hr": {
         "label": "Discipline (RH)",
-        "hint": "Tenir le registre des faits disciplinaires."
+        "hint": "Tenir le registre des faits et conduire les dossiers."
+      },
+      "workforce_discipline.management": {
+        "label": "Réglages de la discipline",
+        "hint": "Configurer l'échelle des sanctions et les options avancées."
       }
     },
     "permissions": {
@@ -3633,6 +3647,14 @@
       "workforce_discipline.view": {
         "label": "Consulter les dossiers disciplinaires",
         "hint": "Lire le registre des faits disciplinaires de tous les collaborateurs (sans action)."
+      },
+      "workforce_discipline.open": {
+        "label": "Conduire les dossiers disciplinaires",
+        "hint": "Ouvrir un dossier à partir de faits établis, enregistrer la convocation et l'entretien, l'abandonner ou le classer — jamais sur soi."
+      },
+      "workforce_discipline.settings": {
+        "label": "Configurer la discipline",
+        "hint": "Confirmer l'échelle des sanctions de l'entreprise à partir du catalogue validé ; options avancées."
       }
     }
   },
@@ -19129,7 +19151,8 @@
     "factAction": {
       "resolve": "Examiner la contestation",
       "dismiss": "Classer sans suite",
-      "known_on": "Corriger la date de connaissance"
+      "known_on": "Corriger la date de connaissance",
+      "confirm_known_on": "Confirmer la date de connaissance"
     },
     "factActionLabel": "Action",
     "knownShort": "connu le {date}",
@@ -19203,6 +19226,119 @@
       "contestText": "Pourquoi contestez-vous ce fait ?",
       "contested": "Contestation envoyée : elle sera examinée."
     },
-    "witnessesTitle": "Témoins (confidentiel)"
+    "witnessesTitle": "Témoins (confidentiel)",
+    "notificationMode": {
+      "hand_delivery_receipt": "Remise en main propre contre décharge",
+      "registered_mail": "Lettre recommandée avec AR"
+    },
+    "cases": {
+      "pageTitle": "Discipline",
+      "pageSubtitle": "Dossiers disciplinaires en préparation et clos. Rien n'est prononcé automatiquement.",
+      "titleOf": "Dossier de {name}",
+      "planned": "Mesure envisagée",
+      "summary": "Motifs (interne)",
+      "facts": "Faits du dossier",
+      "noPronouncement": "Préparation du dossier : le prononcé et la notification d'une sanction arrivent dans une prochaine étape.",
+      "convocation": "Convocation",
+      "convocationLine": "Envoyée le {sent}, entretien prévu le {interview}",
+      "interviewHeld": "Entretien tenu le {date}",
+      "action": {
+        "convoke": "Enregistrer la convocation",
+        "interview": "Enregistrer l'entretien",
+        "abandon": "Abandonner le dossier",
+        "close": "Classer sans sanction"
+      },
+      "reason": {
+        "abandon": "Motif de l'abandon",
+        "close": "Motif du classement"
+      },
+      "effect": {
+        "abandon": "Les faits redeviennent disponibles ; le dossier n'est jamais rouvert tout seul.",
+        "close": "Les faits sont classés : ils ne fonderont plus de dossier."
+      },
+      "sentOn": "Date d'envoi de la convocation",
+      "mode": "Mode de remise",
+      "interviewOn": "Date de l'entretien",
+      "heldOn": "Date de l'entretien tenu",
+      "report": "Compte rendu de l'entretien",
+      "done": {
+        "opened": "Dossier ouvert : les faits sont réservés.",
+        "convoke": "Convocation enregistrée.",
+        "interview": "Entretien enregistré.",
+        "abandon": "Dossier abandonné.",
+        "close": "Dossier classé sans sanction."
+      },
+      "openTitle": "Ouvrir un dossier disciplinaire",
+      "openSubtitle": "{n} fait(s) choisi(s)",
+      "openWith": "Ouvrir un dossier ({n})",
+      "openAction": "Ouvrir le dossier",
+      "plannedLabel": "Mesure envisagée (facultatif)",
+      "pathLabel": "Parcours",
+      "summaryLabel": "Motifs du dossier (interne)",
+      "path": {
+        "simplified": "Simplifié : sans entretien préalable",
+        "interview": "Avec entretien préalable"
+      },
+      "interviewNeed": {
+        "optional": "Entretien facultatif",
+        "required": "Entretien obligatoire",
+        "not_applicable": "Mesure conservatoire"
+      },
+      "interviewForced": "Cette mesure exige un entretien préalable.",
+      "simplifiedNeedsSanction": "Choisissez la mesure envisagée pour le parcours simplifié.",
+      "noScale": "L'échelle des sanctions n'est pas encore confirmée : vous pouvez préparer un dossier avec entretien, sans mesure envisagée.",
+      "reserveNotice": "Les faits choisis sont réservés à ce dossier : aucun autre dossier ne pourra les reprendre.",
+      "select": "Choisir",
+      "selectFact": "Choisir le fait {what}",
+      "see": "Voir le dossier",
+      "confirmKnownOnText": "Vous confirmez que l'employeur a eu connaissance des faits le {date}. Si ce n'est pas le cas, corrigez la date avec un motif.",
+      "refusal": {
+        "contested": "Contestation à examiner d'abord",
+        "known_on_unconfirmed": "Date de connaissance à confirmer",
+        "time_barred": "Délai dépassé",
+        "not_eligible": "Déjà traité"
+      },
+      "col": {
+        "employee": "Collaborateur",
+        "path": "Parcours",
+        "planned": "Mesure envisagée",
+        "opened": "Ouvert le",
+        "status": "État"
+      },
+      "filter": {
+        "open": "En préparation",
+        "closed": "Clos",
+        "all": "Tous"
+      },
+      "empty": "Aucun dossier",
+      "emptyHint": "Un dossier s'ouvre depuis le registre des faits de la fiche d'un collaborateur."
+    },
+    "settings": {
+      "title": "Discipline — paramètres",
+      "subtitle": "L'échelle des sanctions de votre entreprise, issue du catalogue validé pour votre pays.",
+      "configure": "Configurer",
+      "noCatalogTitle": "Catalogue non validé",
+      "noCatalog": "Le catalogue des sanctions de votre pays est en cours de relecture juridique. Vous pourrez confirmer votre échelle dès qu'il sera validé.",
+      "toConfirm": "Choisissez les mesures prévues par votre règlement intérieur, avec leur libellé, puis confirmez.",
+      "confirmedAt": "Échelle confirmée le {date}.",
+      "outdated": "Le catalogue a changé depuis votre confirmation : relisez puis confirmez à nouveau.",
+      "col": {
+        "measure": "Mesure",
+        "label": "Libellé dans votre règlement",
+        "interview": "Entretien",
+        "enabled": "Active"
+      },
+      "supported": "Prise en charge par Leezr",
+      "unsupported": "Pas encore prise en charge : visible, jamais prononçable",
+      "conservatory": "Mesure conservatoire, jamais une sanction",
+      "labelFor": "Libellé pour {name}",
+      "enable": "Activer {name}",
+      "advanced": "Options avancées",
+      "fourEyes": "Exiger un second valideur avant le prononcé",
+      "fourEyesHint": "Désactivé par défaut. Le second valideur doit être une autre personne habilitée.",
+      "confirm": "Confirmer l'échelle",
+      "saved": "Paramètres enregistrés.",
+      "atLeastOne": "Activez au moins une mesure."
+    }
   }
 }

@@ -35,11 +35,15 @@ class WorkIncidentController
             ->orderByDesc('occurred_on')->limit(300)->get() : collect();
         $market = DisciplineFactRegistry::marketKeyOf((int) $request->attributes->get('company_id'));
 
+        $openCase = DisciplineAccess::canOpen($request, $employeeId);
+
         return response()->json([
+            // ADR-962.81 — the company scale, for whoever may open a case (only measures enabled from the validated catalogue)
+            'scale' => $openCase ? \App\Modules\Workforce\Discipline\DisciplineSanctions::scale($request->attributes->get('company')) : [],
             'incidents' => $q->limit(300)->get()->map(fn ($i) => self::present($i, false))->values(),
             'facts' => $facts->map(fn ($f) => self::presentFact($f, $market))->values(),
             'can' => ['declare' => DisciplineAccess::canDeclare($request, $employeeId), 'review' => DisciplineAccess::canReview($request, $employeeId), 'view' => $full,
-                'facts' => $factsVisible, 'facts_review' => DisciplineAccess::canReviewFacts($request, $employeeId)],
+                'facts' => $factsVisible, 'facts_review' => DisciplineAccess::canReviewFacts($request, $employeeId), 'open_case' => $openCase],
         ]);
     }
 
@@ -115,6 +119,14 @@ class WorkIncidentController
         return response()->json(['fact' => self::presentFact($f, DisciplineFactRegistry::marketKeyOf((int) $f->company_id))]);
     }
 
+    public function factConfirmKnownOn(Request $request, int $id): JsonResponse
+    {
+        $f = $this->fact($request, $id);
+        $f = $this->registry->confirmKnownOn($f, $request->user()->id);
+
+        return response()->json(['fact' => self::presentFact($f, DisciplineFactRegistry::marketKeyOf((int) $f->company_id))]);
+    }
+
     public function factDismiss(Request $request, int $id): JsonResponse
     {
         $f = $this->fact($request, $id);
@@ -163,7 +175,10 @@ class WorkIncidentController
             'occurred_on' => $f->occurred_on->toDateString(), 'known_on' => $f->known_on->toDateString(), 'known_on_origin' => $f->known_on_origin,
             'state' => $f->state, 'state_label' => __('discipline.fact_state.'.$f->state), 'state_reason' => $f->state_reason,
             'contest' => ['status' => $f->contest_status, 'reason' => $f->contest_reason, 'resolution' => $f->contest_resolution, 'at' => $f->contested_at?->toIso8601String()],
-            'regulatory' => DisciplineFactRegistry::regulatory($f, $marketKey), 'lock_version' => (int) $f->lock_version];
+            'regulatory' => DisciplineFactRegistry::regulatory($f, $marketKey), 'lock_version' => (int) $f->lock_version,
+            // ADR-962.81 — the date of knowledge confirmed by a person ; why the fact may not found a case (null : it may)
+            'known_on_confirmed' => $f->known_on_confirmed_at !== null, 'case_id' => $f->procedure_id,
+            'opening_refusal' => DisciplineFactRegistry::openingRefusal($f, $marketKey)];
     }
 
     public static function natureLabel(string $nature): string

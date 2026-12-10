@@ -5,6 +5,8 @@
 // A reviewer may dismiss a fact, correct the date of knowledge (traced) or resolve a contestation, always motivated.
 import AppDrawer from '@/components/app/AppDrawer.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
+import DisciplineCaseDrawer from '@/components/workforce/DisciplineCaseDrawer.vue'
+import DisciplineCaseOpenDrawer from '@/components/workforce/DisciplineCaseOpenDrawer.vue'
 import WorkIncidentDeclareDrawer from '@/components/workforce/WorkIncidentDeclareDrawer.vue'
 import WorkIncidentDrawer from '@/components/workforce/WorkIncidentDrawer.vue'
 import { $api } from '@/utils/api'
@@ -15,6 +17,7 @@ const props = defineProps({
   employeeId: { type: [Number, String], required: true },
   employeeName: { type: String, default: '' },
 })
+
 const { t } = useI18n()
 const { toast } = useAppToast()
 const incidents = ref([])
@@ -30,6 +33,15 @@ const factForm = ref({ action: null, reason: '', known_on: '', upheld: null })
 const factErrors = ref({})
 const busy = ref(false)
 
+// ADR-962.81 (D5a) — choose admissible facts, open a case ; see the case a reserved fact belongs to
+const scale = ref([])
+const selected = ref([])
+const openCaseOpen = ref(false)
+const caseOpen = ref(false)
+const caseId = ref(null)
+const selectedFacts = computed(() => facts.value.filter(f => selected.value.includes(f.id)))
+function showCase(id) { caseId.value = id; caseOpen.value = true }
+
 const STATUS_TONE = { declared: 'warning', established: 'error', no_action: 'secondary', cancelled: 'secondary' }
 const FACT_TONE = { eligible: 'warning', reserved: 'primary', sanctioned: 'error', time_barred: 'secondary', invalidated: 'secondary', dismissed: 'secondary' }
 const day = d => formatDate(d, { timeZone: 'UTC' })
@@ -37,11 +49,14 @@ const day = d => formatDate(d, { timeZone: 'UTC' })
 async function load() {
   try {
     const r = await $api('/workforce/work-incidents', { query: { employee_id: props.employeeId } })
+
     incidents.value = r.incidents || []
     facts.value = r.facts || []
     can.value = r.can || {}
+    scale.value = r.scale || []
+    selected.value = selected.value.filter(id => facts.value.some(f => f.id === id && !f.opening_refusal))
   }
-  catch { incidents.value = []; facts.value = []; can.value = {} }
+  catch { incidents.value = []; facts.value = []; can.value = {}; scale.value = [] }
   finally { loaded.value = true }
 }
 watch(() => props.employeeId, load, { immediate: true })
@@ -56,27 +71,45 @@ function openFact(f) {
   factForm.value = { action: f.contest.status === 'open' ? 'resolve' : null, reason: '', known_on: f.known_on, upheld: null }
   factOpen.value = true
 }
+
 const factActions = computed(() => {
   const f = fact.value
   if (!f) return []
   const out = []
   if (f.contest.status === 'open') out.push('resolve')
   if (f.state === 'eligible') out.push('dismiss')
+  if (!f.known_on_confirmed) out.push('confirm_known_on')
   out.push('known_on')
 
   return out
 })
+
+watch(factForm, v => {
+  if (v.action && factErrors.value.action) factErrors.value = { ...factErrors.value, action: undefined }
+  if (v.reason?.trim() && factErrors.value.reason) factErrors.value = { ...factErrors.value, reason: undefined }
+  if (v.upheld !== null && factErrors.value.upheld) factErrors.value = { ...factErrors.value, upheld: undefined }
+}, { deep: true })
 async function sendFact() {
   factErrors.value = {}
+
   const a = factForm.value.action
-  if (!a) { factErrors.value = { action: [t('discipline.errors.required')] }; return }
-  if (!factForm.value.reason.trim()) { factErrors.value = { reason: [t('discipline.errors.reasonRequired')] }; return }
-  if (a === 'resolve' && factForm.value.upheld === null) { factErrors.value = { upheld: [t('discipline.errors.required')] }; return }
+  if (!a) { factErrors.value = { action: [t('discipline.errors.required')] } 
+
+    return }
+  if (a !== 'confirm_known_on' && !factForm.value.reason.trim()) { factErrors.value = { reason: [t('discipline.errors.reasonRequired')] } 
+
+    return }
+  if (a === 'resolve' && factForm.value.upheld === null) { factErrors.value = { upheld: [t('discipline.errors.required')] } 
+
+    return }
+
   const [url, body] = {
     resolve: ['resolve-contest', { upheld: factForm.value.upheld, resolution: factForm.value.reason }],
     dismiss: ['dismiss', { reason: factForm.value.reason }],
     known_on: ['known-on', { known_on: factForm.value.known_on, reason: factForm.value.reason }],
+    confirm_known_on: ['confirm-known-on', {}],
   }[a]
+
   busy.value = true
   try {
     await $api(`/workforce/discipline-facts/${fact.value.id}/${url}`, { method: 'POST', body })
@@ -186,8 +219,22 @@ async function sendFact() {
       <div class="text-subtitle-2 mt-6 mb-1">
         {{ t('discipline.registry.title') }}
       </div>
-      <div class="text-caption text-medium-emphasis mb-2">
-        {{ t('discipline.registry.subtitle') }}
+      <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-2">
+        <div class="text-caption text-medium-emphasis">
+          {{ t('discipline.registry.subtitle') }}
+        </div>
+        <VBtn
+          v-if="can.open_case"
+          size="small"
+          color="primary"
+          variant="tonal"
+          prepend-icon="tabler-gavel"
+          :disabled="!selected.length"
+          data-test="wi-open-case"
+          @click="openCaseOpen = true"
+        >
+          {{ t('discipline.cases.openWith', { n: selected.length }) }}
+        </VBtn>
       </div>
       <VTable
         v-if="facts.length"
@@ -196,6 +243,12 @@ async function sendFact() {
       >
         <thead>
           <tr>
+            <th
+              v-if="can.open_case"
+              class="pe-0"
+            >
+              <span class="d-sr-only">{{ t('discipline.cases.select') }}</span>
+            </th>
             <th>{{ t('discipline.col.date') }}</th>
             <th>{{ t('discipline.col.nature') }}</th>
             <th>{{ t('discipline.col.state') }}</th>
@@ -209,6 +262,20 @@ async function sendFact() {
             :key="f.id"
             :data-test="`wi-fact-${f.id}`"
           >
+            <td
+              v-if="can.open_case"
+              class="pe-0"
+            >
+              <VCheckbox
+                v-if="!f.opening_refusal"
+                v-model="selected"
+                :value="f.id"
+                density="compact"
+                hide-details
+                :aria-label="t('discipline.cases.selectFact', { what: f.nature_label })"
+                :data-test="`wi-fact-select-${f.id}`"
+              />
+            </td>
             <td class="text-no-wrap">
               {{ day(f.occurred_on) }}
               <div class="text-caption text-medium-emphasis">
@@ -235,6 +302,20 @@ async function sendFact() {
               :data-test="`wi-fact-regulatory-${f.id}`"
             >
               {{ regulatory(f) }}
+              <div
+                v-if="can.open_case && f.opening_refusal && f.state === 'eligible'"
+                class="text-medium-emphasis"
+                :data-test="`wi-fact-refusal-${f.id}`"
+              >
+                {{ t(`discipline.cases.refusal.${f.opening_refusal}`) }}
+              </div>
+              <a
+                v-if="f.case_id"
+                href="#"
+                class="d-block"
+                :data-test="`wi-fact-case-${f.id}`"
+                @click.prevent="showCase(f.case_id)"
+              >{{ t('discipline.cases.see') }}</a>
             </td>
             <td class="text-end">
               <VBtn
@@ -268,6 +349,18 @@ async function sendFact() {
       v-model="detailOpen"
       :incident-id="current"
       :can-review="!!can.review"
+      @changed="load"
+    />
+    <DisciplineCaseOpenDrawer
+      v-model="openCaseOpen"
+      :employee-id="employeeId"
+      :facts="selectedFacts"
+      :scale="scale"
+      @opened="c => { selected = []; load(); showCase(c.id) }"
+    />
+    <DisciplineCaseDrawer
+      v-model="caseOpen"
+      :case-id="caseId"
       @changed="load"
     />
     <AppDrawer
@@ -313,7 +406,14 @@ async function sendFact() {
           :error-messages="factErrors.known_on"
           data-test="wi-fact-known-on"
         />
+        <div
+          v-if="factForm.action === 'confirm_known_on'"
+          class="text-body-2"
+        >
+          {{ t('discipline.cases.confirmKnownOnText', { date: day(fact.known_on) }) }}
+        </div>
         <AppTextarea
+          v-if="factForm.action !== 'confirm_known_on'"
           v-model="factForm.reason"
           :label="t('discipline.reasonLabel')"
           rows="2"

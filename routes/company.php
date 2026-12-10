@@ -750,6 +750,17 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce_inci
 });
 Route::prefix('workforce')->middleware('company.access:use-module,workforce_discipline')->group(function () {
     Route::post('discipline-facts/{id}/known-on', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'factKnownOn'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.facts_review');
+    Route::post('discipline-facts/{id}/confirm-known-on', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'factConfirmKnownOn'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.facts_review');
+    // ADR-962.81 (D5a) — cases (preparation only) and the module settings
+    Route::get('discipline-cases', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'index'])->middleware('company.access:use-any-permission,workforce_discipline.open|workforce_discipline.view|workforce_discipline.facts_review');
+    Route::post('discipline-cases', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'store'])->middleware(['company.access:use-permission,workforce_discipline.open', 'throttle:30,1']);
+    Route::get('discipline-cases/{id}', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce_discipline.open|workforce_discipline.view|workforce_discipline.facts_review');
+    Route::post('discipline-cases/{id}/convoke', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'convoke'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.open');
+    Route::post('discipline-cases/{id}/interview', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'interview'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.open');
+    Route::post('discipline-cases/{id}/abandon', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'abandon'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.open');
+    Route::post('discipline-cases/{id}/close', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'close'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.open');
+    Route::get('discipline/settings', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'settings'])->middleware('company.access:use-permission,workforce_discipline.settings');
+    Route::put('discipline/settings', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'saveSettings'])->middleware('company.access:use-permission,workforce_discipline.settings');
     Route::post('discipline-facts/{id}/dismiss', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'factDismiss'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.facts_review');
     Route::post('discipline-facts/{id}/resolve-contest', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'factResolveContest'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.facts_review');
 });

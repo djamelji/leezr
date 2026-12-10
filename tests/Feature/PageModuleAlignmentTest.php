@@ -211,6 +211,7 @@ class PageModuleAlignmentTest extends TestCase
             'platform-plans-key' => $base . '/platform/plans/[key].vue',
             'platform-companies-id' => $base . '/platform/companies/[id]/[[tab]].vue', // ADR-820 : onglet dans le chemin (nom conservé)
             'company-workforce-referrals' => $base . '/company/workforce/referrals/[[tab]].vue', // ADR-820
+            'company-workforce-discipline' => $base . '/company/workforce/discipline/[[tab]].vue', // ADR-962.81
             'company-workforce-time' => $base . '/company/workforce/time/[[tab]].vue', // ADR-820
             'company-workforce-payroll' => $base . '/company/workforce/payroll/[[tab]].vue', // ADR-820
             'company-workforce-leave' => $base . '/company/workforce/leave/[[tab]].vue', // ADR-820

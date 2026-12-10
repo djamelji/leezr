@@ -23,16 +23,22 @@ class WorkforceDisciplineModule implements ModuleDefinition
             surface: 'hr',
             sortOrder: 267,
             capabilities: new Capabilities(
-                navItems: [],
-                routeNames: [],
+                navItems: [
+                    ['key' => 'workforce-discipline', 'title' => 'Discipline', 'to' => ['name' => 'company-workforce-discipline'], 'icon' => 'tabler-gavel', 'permission' => 'workforce_discipline.open', 'surface' => 'hr', 'group' => 'team', 'sort' => 17],
+                    ['key' => 'settings-discipline', 'title' => 'Discipline', 'to' => ['name' => 'company-workforce-discipline', 'params' => ['tab' => 'settings']], 'icon' => 'tabler-gavel', 'permission' => 'workforce_discipline.settings', 'surface' => 'hr', 'group' => 'settings', 'sort' => 59, 'settings' => ['section' => 'organization', 'level' => 'regular']],
+                ],
+                routeNames: ['company-workforce-discipline'],
                 middlewareKey: 'workforce_discipline',
             ),
             permissions: [
                 ['key' => 'workforce_discipline.facts_review', 'label' => 'Keep the facts registry', 'is_admin' => true, 'hint' => 'Dismiss a fact, correct the date of knowledge, decide on a contestation — always motivated.'],
                 ['key' => 'workforce_discipline.view', 'label' => 'View disciplinary files', 'is_admin' => true, 'hint' => 'Read the disciplinary facts registry of every employee (no action).'],
+                ['key' => 'workforce_discipline.open', 'label' => 'Conduct disciplinary cases', 'is_admin' => true, 'hint' => 'Open a case from established facts, record the convocation and the interview, abandon or close it — never about oneself.'],
+                ['key' => 'workforce_discipline.settings', 'label' => 'Configure discipline', 'is_admin' => true, 'hint' => 'Confirm the company sanction scale from the validated catalogue ; advanced options.'],
             ],
             bundles: [
-                ['key' => 'workforce_discipline.hr', 'label' => 'Discipline (HR)', 'hint' => 'Keep the disciplinary facts registry.', 'permissions' => ['workforce_discipline.facts_review', 'workforce_discipline.view'], 'is_admin' => true],
+                ['key' => 'workforce_discipline.hr', 'label' => 'Discipline (HR)', 'hint' => 'Keep the disciplinary facts registry and conduct cases.', 'permissions' => ['workforce_discipline.facts_review', 'workforce_discipline.view', 'workforce_discipline.open'], 'is_admin' => true],
+                ['key' => 'workforce_discipline.management', 'label' => 'Discipline settings', 'hint' => 'Configure the sanction scale and the advanced options.', 'permissions' => ['workforce_discipline.settings'], 'is_admin' => true],
             ],
             scope: 'company',
             type: 'addon',

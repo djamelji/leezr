@@ -33757,3 +33757,24 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
      - identifiants stables ;
      - le MVP ne prononce que **l'avertissement écrit et le blâme** ; les autres mesures restent au référentiel sans être prononçables tant que leurs procédures ne sont pas supportées.
 - **Conséquences** : D4 est réorganisé avant D5 (manifests, permissions renommées `workforce_incidents.*` / `workforce_discipline.*`, routes et écrans gardés par module).
+
+## ADR-962.81 — D5a : socle disciplinaire (catalogue, échelle, dossiers, réservation) — aucun prononcé (2026-12-10)
+
+- **Contexte** : plan D5 relu par ChatGPT (arbitrages A–J). Ces arbitrages sont des recommandations, confrontées au code et aux décisions du propriétaire : MVP complet, deux modules (ADR-962.80), catalogue des sanctions en proposition à relire. Ils sont **adoptés** pour DEV parce qu'ils restent dans le périmètre déjà validé par le propriétaire. Ils ne changent aucune décision réservée : aucune publication juridique, aucun push main, aucun GO PROD.
+- **Décisions** :
+  1. **Catalogue Market `workforce.discipline_sanctions`**, proposé en attente pour FR par migration, sur le modèle de la 000091 (proposed_by = 0, rien publié) et contrôlé par un validateur (`RuleDefinitionRegistry`).
+     - Entrées : code stable, nature `sanction` ou `conservatory` (la mise à pied conservatoire n'est jamais une sanction définitive), libellé, gravité, entretien `required` ou `optional`, modes de notification admis, base.
+     - La proposition du délai `discipline_prescription` (FR : 2 mois calendaires, L1332-4) suit le même circuit, conformément à la décision du propriétaire (« en proposition à relire »).
+  2. **Capacité technique** : `DisciplineSanctions::SUPPORTED = [written_warning, blame]` est portée par le moteur Workforce. Une publication Market ne rend jamais prononçable une mesure dont le workflow n'existe pas.
+  3. **Échelle de l'entreprise** : confirmée dans les Paramètres du module Discipline. Elle ne reprend que des codes du catalogue validé, avec le libellé du règlement intérieur et un indicateur actif ; la confirmation est datée et signée. Sans catalogue validé, l'écran l'indique et rien n'est confirmable. Paramètre avancé : double validation (désactivée par défaut, utilisée en D5b).
+  4. **Dossier disciplinaire** : ouvert avec la permission `workforce_discipline.open`, jamais sur soi.
+     - Faits admis : uniquement `eligible`, sans contestation ouverte ni retenue, avec la date de connaissance **confirmée**. L'examen d'un incident confirme sa date ; une date de détection se confirme explicitement.
+     - Pas de fait hors délai lorsque la règle est validée.
+     - Réservation **atomique** (`eligible → reserved`, verrou et mise à jour conditionnelle) : un fait n'appartient jamais à deux dossiers.
+     - Parcours : `simplified` (avertissement ou blâme sans entretien, lorsque le catalogue l'admet) ou `interview` (convocation datée, entretien tenu avec sa date et un compte rendu).
+     - Sorties :
+       - brouillon abandonné → faits libérés (`eligible`), motif tracé ;
+       - classé sans sanction → faits `dismissed`.
+     - Toute sortie est motivée, journalisée, sans recréation automatique.
+  5. **D5a ne prononce rien.** Le prononcé, la notification, les courriers, les antécédents et la file des contestations ou requalifications relèvent de D5b. Les permissions `decide` et `notify` arrivent avec D5b ; `workforce_discipline.settings` règle l'échelle.
+- **Conséquences** : aucun effet sur la paie, le temps ou le contrat. Cloisonnement par entreprise. L'UI réutilise les wrappers App*, AppDrawer, AppStatusChip et VDataTable, et suit la Modern Web Guidance (erreurs après tentative, retirées à la correction).

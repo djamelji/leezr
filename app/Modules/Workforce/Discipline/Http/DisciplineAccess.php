@@ -57,6 +57,17 @@ final class DisciplineAccess
             && (WorkforceAccess::can($request, 'workforce_discipline.view') || WorkforceAccess::can($request, 'workforce_discipline.facts_review'));
     }
 
+    /** ADR-962.81 — open and conduct a disciplinary case (never about oneself). */
+    public static function canOpen(Request $request, int $employeeId): bool
+    {
+        return self::disciplineActive($request) && ! self::isSelf($request, $employeeId) && WorkforceAccess::can($request, 'workforce_discipline.open');
+    }
+
+    public static function canSettings(Request $request): bool
+    {
+        return self::disciplineActive($request) && WorkforceAccess::can($request, 'workforce_discipline.settings');
+    }
+
     public static function canReviewFacts(Request $request, int $employeeId): bool
     {
         return self::disciplineActive($request) && ! self::isSelf($request, $employeeId) && WorkforceAccess::can($request, 'workforce_discipline.facts_review');

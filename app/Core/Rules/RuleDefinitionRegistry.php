@@ -47,6 +47,8 @@ final class RuleDefinitionRegistry
             // ADR-962.79 (D4) — disciplinary delays, in CALENDAR units ({value, unit: day|month|year}), never converted into
             // days ; definitions only, no value coded : until a version is VALIDATED, the regulatory check says « unavailable »
             'discipline_prescription' => ['keys' => ['value', 'unit'], 'numeric' => ['value']],
+            // ADR-962.81 (D5a) — the sanction catalogue (stable codes, nature, interview, notification modes) ; checked entry by entry
+            'discipline_sanctions' => ['keys' => ['sanctions'], 'numeric' => [], 'validator' => 'App\\Modules\\Workforce\\Discipline\\DisciplineSanctionCatalogValidator'],
         ],
         'workforce_time' => [
             'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],

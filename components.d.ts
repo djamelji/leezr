@@ -75,6 +75,8 @@ declare module 'vue' {
     DecisionList: typeof import('./resources/js/components/workforce/DecisionList.vue')['default']
     DeclareAbsenceDialog: typeof import('./resources/js/components/workforce/DeclareAbsenceDialog.vue')['default']
     DialogCloseBtn: typeof import('./resources/js/@core/components/DialogCloseBtn.vue')['default']
+    DisciplineCaseDrawer: typeof import('./resources/js/components/workforce/DisciplineCaseDrawer.vue')['default']
+    DisciplineCaseOpenDrawer: typeof import('./resources/js/components/workforce/DisciplineCaseOpenDrawer.vue')['default']
     DocumentTemplatePicker: typeof import('./resources/js/components/workforce/DocumentTemplatePicker.vue')['default']
     DropZone: typeof import('./resources/js/@core/components/DropZone.vue')['default']
     EmployeePicker: typeof import('./resources/js/components/workforce/EmployeePicker.vue')['default']

@@ -58,6 +58,7 @@ declare module 'vue-router/auto-routes' {
     'company-workforce-cockpit': RouteRecordInfo<'company-workforce-cockpit', '/company/workforce/cockpit', Record<never, never>, Record<never, never>>,
     'company-workforce-communications': RouteRecordInfo<'company-workforce-communications', '/company/workforce/communications', Record<never, never>, Record<never, never>>,
     'company-workforce-contracts': RouteRecordInfo<'company-workforce-contracts', '/company/workforce/contracts', Record<never, never>, Record<never, never>>,
+    'company-workforce-discipline': RouteRecordInfo<'company-workforce-discipline', '/company/workforce/discipline/:tab?', { tab?: ParamValueZeroOrOne<true> }, { tab?: ParamValueZeroOrOne<false> }>,
     'company-workforce-dsn': RouteRecordInfo<'company-workforce-dsn', '/company/workforce/dsn', Record<never, never>, Record<never, never>>,
     'company-workforce-dsn-id': RouteRecordInfo<'company-workforce-dsn-id', '/company/workforce/dsn/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'company-workforce-employees-id': RouteRecordInfo<'company-workforce-employees-id', '/company/workforce/employees/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,

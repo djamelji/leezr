@@ -45,8 +45,14 @@ final class DisciplineFactRegistry
     {
         $fact = $this->find((int) $w->company_id, DisciplineFact::SOURCE_WORK, (int) $w->id);
         if ($w->status === WorkIncident::STATUS_ESTABLISHED && ! $fact && self::active((int) $w->company_id)) {
-            return $this->create((int) $w->company_id, (int) $w->employee_id, DisciplineFact::SOURCE_WORK, (int) $w->id,
+            $fact = $this->create((int) $w->company_id, (int) $w->employee_id, DisciplineFact::SOURCE_WORK, (int) $w->id,
                 'work_incident.'.$w->category, $w->occurred_on->toDateString(), $w->known_on->toDateString(), 'declared', $actorId);
+            // ADR-962.81 — the reviewer who established the incident examined its date of knowledge : confirmed by him
+            if ($fact && ! $fact->known_on_confirmed_at && $actorId) {
+                $fact->forceFill(['known_on_confirmed_at' => now(), 'known_on_confirmed_by' => $actorId])->save();
+            }
+
+            return $fact;
         }
         if ($w->status === WorkIncident::STATUS_CANCELLED && $fact) {
             return $this->transition($fact, DisciplineFact::STATE_INVALIDATED, 'source_cancelled', $actorId);
@@ -75,11 +81,74 @@ final class DisciplineFactRegistry
             if ($to < $f->occurred_on->toDateString()) {
                 throw ValidationException::withMessages(['known_on' => __('discipline.errors.known_before_facts')]);
             }
-            $f->forceFill(['known_on' => $to, 'known_on_origin' => 'corrected', 'lock_version' => $f->lock_version + 1])->save();
+            // whoever corrects the date, motivated, confirms it (ADR-962.81)
+            $f->forceFill(['known_on' => $to, 'known_on_origin' => 'corrected', 'known_on_confirmed_at' => now(), 'known_on_confirmed_by' => $actorId,
+                'lock_version' => $f->lock_version + 1])->save();
             DisciplineFactEvent::record($f, 'known_on_corrected', $actorId, ['from' => $from, 'to' => $to, 'reason' => trim($reason)]);
 
             return $f;
         });
+    }
+
+    /**
+     * ADR-962.81 — a person confirms the date the employer learnt of the facts (an automatic detection date is only a
+     * presumption) : required before the fact may found a case. Traced ; idempotent.
+     */
+    public function confirmKnownOn(DisciplineFact $f, int $actorId): DisciplineFact
+    {
+        return DB::transaction(function () use ($f, $actorId) {
+            $f = DisciplineFact::query()->lockForUpdate()->findOrFail($f->id);
+            if (! $f->known_on_confirmed_at) {
+                $f->forceFill(['known_on_confirmed_at' => now(), 'known_on_confirmed_by' => $actorId, 'lock_version' => $f->lock_version + 1])->save();
+                DisciplineFactEvent::record($f, 'known_on_confirmed', $actorId, ['known_on' => $f->known_on->toDateString(), 'origin' => $f->known_on_origin]);
+            }
+
+            return $f;
+        });
+    }
+
+    /**
+     * ADR-962.81 — why a fact may NOT found a case (null : it may). Eligible, no open or upheld contestation, date of
+     * knowledge confirmed, not past the validated prescription delay (an unavailable check does not block preparation).
+     */
+    public static function openingRefusal(DisciplineFact $f, ?string $marketKey): ?string
+    {
+        return match (true) {
+            $f->state !== DisciplineFact::STATE_ELIGIBLE => 'not_eligible',
+            in_array($f->contest_status, ['open', 'upheld'], true) => 'contested',
+            ! $f->known_on_confirmed_at => 'known_on_unconfirmed',
+            self::regulatory($f, $marketKey)['status'] === 'past_deadline' => 'time_barred',
+            default => null,
+        };
+    }
+
+    /**
+     * ADR-962.81 — reserve facts for a case : ATOMIC. Every fact must still be eligible and free at the time of the
+     * conditional update ; otherwise nothing is reserved (a concurrent case gets a conflict, never a shared fact).
+     *
+     * @param  list<int>  $ids
+     */
+    public function reserve(array $ids, int $caseId, int $actorId): void
+    {
+        $n = DisciplineFact::query()->whereIn('id', $ids)->where('state', DisciplineFact::STATE_ELIGIBLE)->whereNull('procedure_id')
+            ->update(['state' => DisciplineFact::STATE_RESERVED, 'procedure_id' => $caseId, 'state_reason' => 'case_opened', 'state_changed_at' => now(),
+                'state_changed_by' => $actorId, 'lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
+        if ($n !== count($ids)) {
+            throw new \DomainException(__('discipline.errors.facts_taken'));
+        }
+        foreach (DisciplineFact::query()->whereIn('id', $ids)->get() as $f) {
+            DisciplineFactEvent::record($f, 'state_changed', $actorId, ['from' => DisciplineFact::STATE_ELIGIBLE, 'to' => DisciplineFact::STATE_RESERVED, 'reason' => 'case_opened', 'case_id' => $caseId]);
+        }
+    }
+
+    /** ADR-962.81 — the facts a case held leave it : released (eligible again) or dismissed ; motivated, traced. */
+    public function leaveCase(int $caseId, string $to, string $reason, int $actorId): void
+    {
+        foreach (DisciplineFact::query()->where('procedure_id', $caseId)->where('state', DisciplineFact::STATE_RESERVED)->lockForUpdate()->get() as $f) {
+            $f->forceFill(['state' => $to, 'state_reason' => $reason, 'procedure_id' => null, 'state_changed_at' => now(), 'state_changed_by' => $actorId,
+                'lock_version' => $f->lock_version + 1])->save();
+            DisciplineFactEvent::record($f, 'state_changed', $actorId, ['from' => DisciplineFact::STATE_RESERVED, 'to' => $to, 'reason' => $reason, 'case_id' => $caseId]);
+        }
     }
 
     /** The employee contests a fact : an independent dimension, the fact keeps its state and its links. */
