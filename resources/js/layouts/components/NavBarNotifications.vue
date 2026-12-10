@@ -111,11 +111,11 @@ const handleRemove = id => {
   store.dismiss(id)
 }
 
-// ADR-801.1 — the Platform has no notification list page (the bell IS the list) : « view all » is
-// Company-only ; the former `platform-notifications` route name never existed.
+// ADR-962.61 — « view all » opens the operator's own list : Company → company-notifications ; Platform → Mon compte ›
+// Mes notifications (ADR-801.1 said the Platform had none : the page lived in Messagerie behind manage_email)
 const viewAll = () => {
   isMenuOpen.value = false
-  router.push({ name: 'company-notifications' })
+  router.push(store._platformMode ? { name: 'platform-account-tab', params: { tab: 'inbox' } } : { name: 'company-notifications' })
 }
 </script>
 
@@ -261,10 +261,7 @@ const viewAll = () => {
         <VDivider />
 
         <!-- Footer -->
-        <VCardText
-          v-if="!store._platformMode"
-          class="pa-4"
-        >
+        <VCardText class="pa-4">
           <VBtn
             block
             size="small"

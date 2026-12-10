@@ -53,7 +53,7 @@ test('Facturation : chaque page dit où l’on est ; Paramètres regroupés ; en
   await expect(page.locator('[data-test="settings-pages"]')).toContainText('Maintenance')
   await expect(page.locator('[data-test="page-eyebrow"]')).toContainText('Sécurité et disponibilité')
   await page.locator('[data-test="settings-group-international"]').click()
-  await expect(page).toHaveURL(/\/platform\/settings\/international/)
+  await expect(page).toHaveURL(/\/platform\/settings\/markets/) // ADR-962.61 : International flattened
   await shot(page, 'A2-parametres-groupes')
 
   // the gear lives on Theme only

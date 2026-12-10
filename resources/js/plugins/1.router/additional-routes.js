@@ -17,6 +17,7 @@ export const redirects = [
   { path: '/platform/billing', redirect: '/platform/billing/overview' },
   { path: '/platform/settings', redirect: '/platform/settings/general' },
   { path: '/platform/settings/billing', redirect: '/platform/billing/settings' }, // ADR-962.46 : billing settings moved to Facturation › Configuration
+  { path: '/platform/messaging/notifications', redirect: '/platform/account/inbox' }, // ADR-962.61 : « Mes notifications » in Mon compte
 
   // ADR-770 (M7 LOT 4) — chemins « nus » des espaces à onglets : sans onglet, ils tombaient sur la
   // page 404. Ils mènent à l'onglet par défaut (la page décide ensuite selon les capacités).

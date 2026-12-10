@@ -151,7 +151,7 @@
       "platform-account": "My Account",
       "system-health": "System Health",
       "onboarding-funnel": "Onboarding Funnel",
-      "feature-flags": "Feature Flags",
+      "feature-flags": "Experimental features",
       "usage-monitoring": "Usage Monitoring",
       "catalog": "Catalog",
       "catalog-modules": "Modules",
@@ -463,14 +463,15 @@
     "myAccount": "My Account",
     "tabAccount": "Account",
     "tabSecurity": "Security",
-    "tabNotifications": "Notifications",
+    "tabNotifications": "Notification preferences",
     "profileInfo": "Profile Information",
     "firstName": "First Name",
     "lastName": "Last Name",
     "email": "Email",
     "profileUpdated": "Profile updated successfully.",
     "failedToUpdateProfile": "Failed to update profile.",
-    "notificationsDesc": "Manage your notification preferences for platform events."
+    "notificationsDesc": "Manage your notification preferences for platform events.",
+    "tabInbox": "My notifications"
   },
   "validation": {
     "required": "This field is required",
@@ -4399,9 +4400,9 @@
       "sessions": "Sessions",
       "maintenance": "Maintenance",
       "billing": "Billing",
-      "notifications": "Notifications",
+      "notifications": "Notification topics",
       "international": "International",
-      "featureFlags": "Feature Flags"
+      "featureFlags": "Experimental features"
     },
     "session": {
       "title": "Session Governance",
@@ -6086,7 +6087,7 @@
     "inAppDescription": "This address does not match any page. The link may be old or incomplete."
   },
   "featureFlags": {
-    "title": "Feature Flags",
+    "title": "Experimental features",
     "subtitle": "Manage feature toggles per company",
     "create": "New Flag",
     "createTitle": "Create Feature Flag",
@@ -7533,6 +7534,20 @@
       "missingHint": "Notifications of these topics are not sent. They are installed by the deployment system sync (system:sync); the deployment stops while they are missing.",
       "ok": "All {n} declared topics are installed.",
       "untranslated": "Untranslated (the label is shown instead): {list}"
+    },
+    "scopeFilter": {
+      "platform": "Leezr team",
+      "company": "Client companies",
+      "all": "All",
+      "hint_platform": "Notifications received by Leezr operators (billing, support, security, system).",
+      "hint_company": "Notifications sent to client companies and their members.",
+      "hint_all": "Every topic, whatever its audience."
+    },
+    "severityLevels": {
+      "info": "Information",
+      "success": "Success",
+      "warning": "Warning",
+      "error": "Incident"
     }
   },
   "support": {
@@ -14614,8 +14629,7 @@
         "identity": "Identity and appearance",
         "security": "Security and availability",
         "international": "International",
-        "advanced": "Advanced features",
-        "notifications": "Notifications"
+        "advanced": "Advanced features"
       },
       "hint": {
         "general": "Name, logo and general information of the platform.",

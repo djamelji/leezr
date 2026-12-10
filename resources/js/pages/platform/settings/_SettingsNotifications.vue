@@ -1,7 +1,13 @@
 <script setup>
 import { usePlatformNotificationStore } from '@/modules/platform-admin/notifications/notifications.store'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+// ADR-962.61 — the Platform / Companies boundary made visible : the operator chooses whose notifications they set
+// (Platform by default) ; a « both » topic appears on either side
+const scopeFilter = ref('platform')
+const shownTopics = computed(() => scopeFilter.value === 'all' ? store.topics : store.topics.filter(x => x.scope === scopeFilter.value || x.scope === 'both'))
+const severityLabel = s => te(`notifications.severityLevels.${s}`) ? t(`notifications.severityLevels.${s}`) : s
 const store = usePlatformNotificationStore()
 const isEditDialogVisible = ref(false)
 const editingTopic = ref(null)
@@ -121,9 +127,32 @@ const toggleActive = async topic => {
       </div>
     </VCardText>
 
+    <VCardText class="pb-0">
+      <!-- same filter chips as « Mes notifications » -->
+      <div
+        class="d-flex gap-2 flex-wrap"
+        data-test="notif-scope-filter"
+      >
+        <VChip
+          v-for="sc in ['platform', 'company', 'all']"
+          :key="sc"
+          :color="scopeFilter === sc ? 'primary' : undefined"
+          :variant="scopeFilter === sc ? 'elevated' : 'outlined'"
+          :class="{ 'scope-active': scopeFilter === sc }"
+          size="small"
+          @click="scopeFilter = sc"
+        >
+          {{ t(`notifications.scopeFilter.${sc}`) }}
+        </VChip>
+      </div>
+      <div class="text-body-2 text-medium-emphasis mt-2">
+        {{ t(`notifications.scopeFilter.hint_${scopeFilter}`) }}
+      </div>
+    </VCardText>
+
     <VDataTable
       :headers="headers"
-      :items="store.topics"
+      :items="shownTopics"
       :loading="store.loading"
       item-value="key"
       class="text-no-wrap"
@@ -165,7 +194,7 @@ const toggleActive = async topic => {
           size="small"
           :color="severityColors[item.severity]"
         >
-          {{ item.severity }}
+          {{ severityLabel(item.severity) }}
         </VChip>
       </template>
 

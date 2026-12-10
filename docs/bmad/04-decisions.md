@@ -33291,3 +33291,15 @@ No price, right or commercial policy is changed.
 **Décision.** No new pipeline (no new chantier) : `recovery-status` exposes `stuck_processing_payments` — Payments `processing` created > 10 days ago + ScheduledDebits `processing` untouched > 10 days (SEPA settles in ~5 business days) — counted as an anomaly, shown in À traiter › Reprise with « confirmation probablement perdue, à rapprocher avec Stripe (aucun nouvel encaissement n'est tenté) » and in the « À traiter » count. The invoice stays blocked meanwhile.
 
 **Limite résiduelle (documentée).** Reconciliation stays manual (operator, from the pi_ reference). An automatic poll of off-session PaymentIntents (registering an expected confirmation on `processing`) is the natural extension — to decide in a later lot, not opened now.
+
+### ADR-962.61 — H5.3b : « Mes notifications » for every operator ; Paramètres regrouped (International on two levels, notification settings by scope, experimental features) (2026-12-10)
+
+**Contexte.** H5.3b agreed with ChatGPT : one personal notification page reachable without manage_email, the Platform / Companies boundary visible in the notification settings, Paramètres without empty or redundant groups. No change to the notification model, triggers, messaging or server permissions.
+
+**Décision.**
+- « Mes notifications » = Mon compte › Mes notifications (`/platform/account/inbox`), for any operator ; the bell's « Voir toutes les notifications » opens it (was Company-only) ; `/platform/messaging/notifications` redirects there ; Messagerie loses its Notifications page. Server unchanged : `/me/notifications*` already reads / marks / deletes only the operator's own events (`forRecipient`) ; filters = the categories the server returns for this operator.
+- Paramètres : International flattened into four addressable pages (Marchés, Langues, Traductions — import/export inside —, Taux de change) with the former `/platform/settings/international` opening the first allowed one ; the lone « Notifications » group joins « Fonctions avancées » next to « Fonctions expérimentales » (formerly Feature flags) ; per-page permissions unchanged.
+- Notification subjects : scope filter chips « Équipe Leezr » (default) / « Entreprises clientes » / « Tous » (a « both » subject shows on either side) ; severities in words ; technical keys kept only in the diagnostic notice.
+- Numbering : the working-tree comments said ADR-962.48 (already used by F2b) → ADR-962.61.
+
+**Conséquences.** e2e `ui962-h5-3b.spec.js` 3/3 on the recipe clone (limited operator view_billing : bell › view all, own notification only, kept on refresh, old address redirected, another operator's notification → 404, phone ; super admin : International redirect + four pages, advanced group, Équipe Leezr by default, experimental features, no 403) ; related PHP suites 668 green. Screens `docs/bmad/ui962-h5/h53b-*.png`. Out of scope (later lots) : Countries / Markets / Presets (H5.3c), Communications & Support (H5.3d).

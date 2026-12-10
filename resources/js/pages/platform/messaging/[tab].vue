@@ -6,7 +6,6 @@ import EmailOrchestrationTab from '../email/_EmailOrchestrationTab.vue'
 import EmailSettingsTab from '../email/_EmailSettingsTab.vue'
 import EmailLogsTab from '../email/_EmailLogsTab.vue'
 import EmailHealthTab from '../email/_EmailHealthTab.vue'
-import MessagingNotifications from './_MessagingNotifications.vue'
 
 definePage({
   meta: {
@@ -34,13 +33,12 @@ const tabs = computed(() => [
   { title: t('platformMessaging.tabs.logs'), icon: 'tabler-list', tab: 'logs' },
   { title: t('platformMessaging.tabs.health'), icon: 'tabler-heartbeat', tab: 'health' },
   { title: t('platformMessaging.tabs.settings'), icon: 'tabler-settings', tab: 'settings' },
-  { title: t('platformMessaging.tabs.notifications'), icon: 'tabler-bell', tab: 'notifications' },
 ])
 
 // ADR-861 (L7.7) — 7 tabs → 3 groups : what arrives, what Leezr sends, whether it is delivered
 const GROUPS = [
   { key: 'inbox', icon: 'tabler-inbox', pages: ['inbox'] },
-  { key: 'content', icon: 'tabler-template', pages: ['templates', 'orchestration', 'notifications'] },
+  { key: 'content', icon: 'tabler-template', pages: ['templates', 'orchestration'] },
   { key: 'delivery', icon: 'tabler-send', pages: ['logs', 'health', 'settings'] },
 ]
 const groups = computed(() => GROUPS.map(g => ({ ...g, title: t(`l7.messaging.group.${g.key}`), items: g.pages.map(k => tabs.value.find(x => x.tab === k)).filter(Boolean) })))
@@ -84,10 +82,6 @@ const groups = computed(() => GROUPS.map(g => ({ ...g, title: t(`l7.messaging.gr
 
       <VWindowItem value="settings">
         <EmailSettingsTab />
-      </VWindowItem>
-
-      <VWindowItem value="notifications">
-        <MessagingNotifications />
       </VWindowItem>
     </VWindow>
   </div>

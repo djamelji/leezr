@@ -1,7 +1,8 @@
 <script setup>
 import { useNotificationStore } from '@/core/stores/notification'
 
-// Sub-component — no definePage — hub: platform/messaging/[tab].vue
+// Sub-component — no definePage — hub: platform/account/[tab].vue (ADR-962.61 « Mes notifications », any operator :
+// /me/notifications is scoped server-side to the signed-in operator)
 
 const { t } = useI18n()
 const router = useRouter()
@@ -25,14 +26,15 @@ const severityIcons = {
   error: 'tabler-alert-circle',
 }
 
-const categories = [
+// ADR-962.61 — the categories this operator really receives (server : Platform topics filtered by their rights),
+// not the Company list (members / modules never reach Platform ; « system » was missing)
+const CATEGORY_ICONS = { billing: 'tabler-receipt-2', security: 'tabler-shield-lock', support: 'tabler-headset', system: 'tabler-server' }
+const { te } = useI18n()
+const categoryTitle = c => { const k = `notifications.category${c.charAt(0).toUpperCase()}${c.slice(1)}`; return te(k) ? t(k) : c }
+const categories = computed(() => [
   { title: t('notifications.categoryAll'), value: null, icon: 'tabler-bell' },
-  { title: t('notifications.categoryBilling'), value: 'billing', icon: 'tabler-receipt-2' },
-  { title: t('notifications.categoryMembers'), value: 'members', icon: 'tabler-users' },
-  { title: t('notifications.categoryModules'), value: 'modules', icon: 'tabler-puzzle' },
-  { title: t('notifications.categorySecurity'), value: 'security', icon: 'tabler-shield-lock' },
-  { title: t('notifications.categorySupport'), value: 'support', icon: 'tabler-headset' },
-]
+  ...store.availableCategories.map(c => ({ title: categoryTitle(c), value: c, icon: CATEGORY_ICONS[c] || 'tabler-bell' })),
+])
 
 const fetchData = () => {
   const filters = {}

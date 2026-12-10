@@ -28,7 +28,7 @@ const isSaving = ref(false)
 const canManage = computed(() => usePlatformAuthStore().hasPermission('manage_markets'))
 const canReadTrades = computed(() => ['manage_jobdomains', 'view_jobdomains', 'review_market_rules_legal'].some(p => usePlatformAuthStore().hasPermission(p))) // ADR-949
 const activeTab = ref(useRoute().query.rule !== undefined ? 'rules' : (canManage.value ? 'general' : 'rules')) // ADR-930 : the reviewer arrives on the rule to verify
-const backTo = computed(() => (canManage.value ? { name: 'platform-settings-tab', params: { tab: 'international' } } : { name: 'platform-workforce-referentials' })) // ADR-919 : read-only profiles come from the agreements page
+const backTo = computed(() => (canManage.value ? { name: 'platform-settings-tab', params: { tab: 'markets' } } : { name: 'platform-workforce-referentials' })) // ADR-919 : read-only profiles come from the agreements page
 
 // General form
 const form = reactive({

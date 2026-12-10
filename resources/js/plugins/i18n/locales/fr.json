@@ -151,7 +151,7 @@
       "platform-account": "Mon compte",
       "system-health": "Santé système",
       "onboarding-funnel": "Parcours d'inscription",
-      "feature-flags": "Feature Flags",
+      "feature-flags": "Fonctions expérimentales",
       "usage-monitoring": "Monitoring utilisation",
       "catalog": "Catalogue",
       "catalog-modules": "Modules",
@@ -463,14 +463,15 @@
     "myAccount": "Mon compte",
     "tabAccount": "Compte",
     "tabSecurity": "Sécurité",
-    "tabNotifications": "Notifications",
+    "tabNotifications": "Préférences de notification",
     "profileInfo": "Informations du profil",
     "firstName": "Prénom",
     "lastName": "Nom",
     "email": "E-mail",
     "profileUpdated": "Profil mis à jour avec succès.",
     "failedToUpdateProfile": "Impossible de mettre à jour le profil.",
-    "notificationsDesc": "Gérez vos préférences de notifications pour les événements platform."
+    "notificationsDesc": "Gérez vos préférences de notifications pour les événements platform.",
+    "tabInbox": "Mes notifications"
   },
   "validation": {
     "required": "Ce champ est requis",
@@ -4399,9 +4400,9 @@
       "sessions": "Sessions",
       "maintenance": "Maintenance",
       "billing": "Facturation",
-      "notifications": "Notifications",
+      "notifications": "Sujets de notification",
       "international": "International",
-      "featureFlags": "Feature Flags"
+      "featureFlags": "Fonctions expérimentales"
     },
     "session": {
       "title": "Gouvernance des sessions",
@@ -6086,7 +6087,7 @@
     "inAppDescription": "Cette adresse ne correspond à aucune page. Le lien est peut-être ancien ou incomplet."
   },
   "featureFlags": {
-    "title": "Feature Flags",
+    "title": "Fonctions expérimentales",
     "subtitle": "Gestion des fonctionnalités activables par entreprise",
     "create": "Nouveau flag",
     "createTitle": "Créer un feature flag",
@@ -7533,6 +7534,20 @@
       "missingHint": "Les notifications de ces sujets ne partent pas. Ils sont installés par la synchronisation système du déploiement (system:sync) ; le déploiement s’arrête tant qu’ils manquent.",
       "ok": "Les {n} sujets déclarés sont installés.",
       "untranslated": "Sans traduction (le libellé est affiché à la place) : {list}"
+    },
+    "scopeFilter": {
+      "platform": "Équipe Leezr",
+      "company": "Entreprises clientes",
+      "all": "Tous",
+      "hint_platform": "Notifications reçues par les opérateurs Leezr (facturation, support, sécurité, système).",
+      "hint_company": "Notifications envoyées aux entreprises clientes et à leurs membres.",
+      "hint_all": "Tous les sujets, quelle que soit leur destination."
+    },
+    "severityLevels": {
+      "info": "Information",
+      "success": "Succès",
+      "warning": "Attention",
+      "error": "Incident"
     }
   },
   "support": {
@@ -14643,8 +14658,7 @@
         "identity": "Identité et apparence",
         "security": "Sécurité et disponibilité",
         "international": "International",
-        "advanced": "Fonctions avancées",
-        "notifications": "Notifications"
+        "advanced": "Fonctions avancées"
       },
       "hint": {
         "general": "Nom, logo et informations générales de la plateforme.",

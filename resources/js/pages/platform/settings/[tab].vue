@@ -4,7 +4,10 @@ import SettingsMaintenance from './_SettingsMaintenance.vue'
 import SettingsNotifications from './_SettingsNotifications.vue'
 import SettingsSession from './_SettingsSession.vue'
 import SettingsTheme from './_SettingsTheme.vue'
-import SettingsInternational from './_SettingsInternational.vue'
+import TabMarkets from '../international/_TabMarkets.vue'
+import TabLanguages from '../international/_TabLanguages.vue'
+import TabTranslations from '../international/_TabTranslations.vue'
+import TabFxRates from '../international/_TabFxRates.vue'
 import SettingsFeatureFlags from './_SettingsFeatureFlags.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
@@ -31,7 +34,11 @@ const tabs = computed(() => [
   { title: t('platformSettings.tabs.maintenance'), icon: 'tabler-barrier-block', tab: 'maintenance', permission: 'manage_maintenance' },
   // ADR-962.46 — billing settings live in Facturation › Configuration (/platform/settings/billing redirects there)
   { title: t('platformSettings.tabs.notifications'), icon: 'tabler-bell-cog', tab: 'notifications', permission: 'manage_notifications' },
-  { title: t('platformSettings.tabs.international'), icon: 'tabler-world', tab: 'international', permissionAny: ['manage_markets', 'manage_translations'] },
+  // ADR-962.61 — International flattened : its four sub-tabs (local state, no address) become Paramètres pages
+  { title: t('international.tabs.markets'), icon: 'tabler-world', tab: 'markets', permission: 'manage_markets' },
+  { title: t('international.tabs.languages'), icon: 'tabler-language', tab: 'languages', permission: 'manage_markets' },
+  { title: t('international.tabs.translations'), icon: 'tabler-table', tab: 'translations', permission: 'manage_translations' },
+  { title: t('international.tabs.fxRates'), icon: 'tabler-currency-dollar', tab: 'fx-rates', permission: 'manage_markets' },
   { title: t('platformSettings.tabs.featureFlags'), icon: 'tabler-flag', tab: 'feature-flags', permission: 'manage_theme_settings' },
 ].filter(item => item.permissionAny ? item.permissionAny.some(p => auth.hasPermission(p)) : auth.hasPermission(item.permission)))
 
@@ -40,11 +47,20 @@ const tabs = computed(() => [
 const GROUPS = [
   { key: 'identity', icon: 'tabler-palette', pages: ['general', 'theme'] },
   { key: 'security', icon: 'tabler-shield-lock', pages: ['sessions', 'maintenance'] },
-  { key: 'notifications', icon: 'tabler-bell-cog', pages: ['notifications'] }, // ADR-962.46 : billing settings moved to Facturation
-  { key: 'international', icon: 'tabler-world', pages: ['international'] },
-  { key: 'advanced', icon: 'tabler-flag', pages: ['feature-flags'] },
+  { key: 'international', icon: 'tabler-world', pages: ['markets', 'languages', 'translations', 'fx-rates'] },
+  // ADR-962.61 — the lone « Notifications » group (billing left, ADR-962.46) joins the advanced settings
+  { key: 'advanced', icon: 'tabler-adjustments', pages: ['notifications', 'feature-flags'] },
 ]
 const { te } = useI18n()
+
+// ADR-962.61 — the former address /platform/settings/international opens its first allowed page
+const router = useRouter()
+const INTERNATIONAL = ['markets', 'languages', 'translations', 'fx-rates']
+watchEffect(() => {
+  if (route.params.tab !== 'international') return
+  const first = INTERNATIONAL.find(k => tabs.value.some(x => x.tab === k))
+  if (first) router.replace({ name: 'platform-settings-tab', params: { tab: first } })
+})
 const groups = computed(() => GROUPS
   .map(g => ({ ...g, title: t(`l7.settings.group.${g.key}`), items: g.pages.map(k => tabs.value.find(x => x.tab === k)).filter(Boolean) }))
   .filter(g => g.items.length))
@@ -145,8 +161,20 @@ watchEffect(() => { if (activePage.value) document.title = `${activePage.value.t
         <SettingsNotifications />
       </VWindowItem>
 
-      <VWindowItem value="international">
-        <SettingsInternational />
+      <VWindowItem value="markets">
+        <TabMarkets />
+      </VWindowItem>
+
+      <VWindowItem value="languages">
+        <TabLanguages />
+      </VWindowItem>
+
+      <VWindowItem value="translations">
+        <TabTranslations />
+      </VWindowItem>
+
+      <VWindowItem value="fx-rates">
+        <TabFxRates />
       </VWindowItem>
 
       <VWindowItem value="feature-flags">

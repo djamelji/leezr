@@ -24,6 +24,7 @@ declare global {
   const autoResetRef: typeof import('@vueuse/core')['autoResetRef']
   const avatarText: typeof import('@core/utils/formatters')['avatarText']
   const betweenValidator: typeof import('@core/utils/validators')['betweenValidator']
+  const billingLabel: typeof import('./resources/js/utils/billingLabels.js')['billingLabel']
   const browserZone: typeof import('./resources/js/utils/datetime.js')['browserZone']
   const canonicalPayload: typeof import('./resources/js/utils/webcryptoSigner.js')['canonicalPayload']
   const centsToInput: typeof import('./resources/js/utils/money.js')['centsToInput']
@@ -132,6 +133,7 @@ declare global {
   const onUnmounted: typeof import('vue')['onUnmounted']
   const onUpdated: typeof import('vue')['onUpdated']
   const onWatcherCleanup: typeof import('vue')['onWatcherCleanup']
+  const openApiFile: typeof import('./resources/js/utils/pdf.js')['openApiFile']
   const paginationMeta: typeof import('./resources/js/utils/paginationMeta.js')['paginationMeta']
   const parseMoneyToCents: typeof import('./resources/js/utils/money.js')['parseMoneyToCents']
   const passedSteps: typeof import('./resources/js/utils/registrationFunnel.js')['passedSteps']
@@ -470,6 +472,7 @@ declare module 'vue' {
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly avatarText: UnwrapRef<typeof import('@core/utils/formatters')['avatarText']>
     readonly betweenValidator: UnwrapRef<typeof import('@core/utils/validators')['betweenValidator']>
+    readonly billingLabel: UnwrapRef<typeof import('./resources/js/utils/billingLabels.js')['billingLabel']>
     readonly browserZone: UnwrapRef<typeof import('./resources/js/utils/datetime.js')['browserZone']>
     readonly canonicalPayload: UnwrapRef<typeof import('./resources/js/utils/webcryptoSigner.js')['canonicalPayload']>
     readonly centsToInput: UnwrapRef<typeof import('./resources/js/utils/money.js')['centsToInput']>
@@ -578,6 +581,7 @@ declare module 'vue' {
     readonly onUnmounted: UnwrapRef<typeof import('vue')['onUnmounted']>
     readonly onUpdated: UnwrapRef<typeof import('vue')['onUpdated']>
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
+    readonly openApiFile: UnwrapRef<typeof import('./resources/js/utils/pdf.js')['openApiFile']>
     readonly paginationMeta: UnwrapRef<typeof import('./resources/js/utils/paginationMeta.js')['paginationMeta']>
     readonly parseMoneyToCents: UnwrapRef<typeof import('./resources/js/utils/money.js')['parseMoneyToCents']>
     readonly passedSteps: UnwrapRef<typeof import('./resources/js/utils/registrationFunnel.js')['passedSteps']>

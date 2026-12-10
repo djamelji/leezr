@@ -1097,8 +1097,34 @@
     },
     "settings": {
       "group": {
-        "notifications": "الإشعارات"
+        "advanced": "إعدادات متقدمة"
       }
+    }
+  },
+  "platformAccount": {
+    "tabInbox": "إشعاراتي",
+    "tabNotifications": "تفضيلات الإشعارات"
+  },
+  "notifications": {
+    "scopeFilter": {
+      "platform": "فريق Leezr",
+      "company": "الشركات العميلة",
+      "all": "الكل",
+      "hint_platform": "إشعارات يتلقاها مشغلو Leezr.",
+      "hint_company": "إشعارات تُرسل إلى الشركات العميلة وأعضائها.",
+      "hint_all": "جميع المواضيع."
+    },
+    "severityLevels": {
+      "info": "معلومة",
+      "success": "نجاح",
+      "warning": "تنبيه",
+      "error": "حادث"
+    }
+  },
+  "platformSettings": {
+    "tabs": {
+      "notifications": "مواضيع الإشعارات",
+      "featureFlags": "ميزات تجريبية"
     }
   }
 }

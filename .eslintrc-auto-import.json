@@ -446,6 +446,8 @@
     "dateFieldConfig": true,
     "isoDateBefore": true,
     "nextMonthlyPeriod": true,
-    "useJobdomainActivities": true
+    "useJobdomainActivities": true,
+    "openApiFile": true,
+    "billingLabel": true
   }
 }
