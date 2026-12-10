@@ -33449,3 +33449,10 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
 - C5/C6 : catégories maternité / paternité / adoption et maladie professionnelle, types obligatoires par Market, référence versionnée. Ce sont des décisions du propriétaire ; aucun import réglementaire.
 
 **Conséquences.** `Adr96269LeaveTypeProvisioningTest` 1/1 : type personnalisé conservé, archivé reste archivé, manquant recréé en `to_configure`, aucun doublon. Suites Leave, Absence, Convention et Seed : 302 OK. Un échec dépend de l'ordre d'exécution (P1WorkforceTest holiday seeder) ; il est antérieur et passe isolément.
+- **C2, décision du propriétaire (2026-12-10) : geler l'acquisition FUTURE des RTT historiques non configurés.**
+  - Une migration de données (`2026_12_31_000080`), idempotente et réversible, marque `acquisition: to_configure` (`frozen_by: adr-962.69`) les types système mensuels NON statutaires de la référence, quand la Company n'a encore rien décidé (pas d'acquisition, pas de politique confirmée).
+  - Aucun solde ni écriture du ledger n'est touché : sur le clone, 7 RTT sont gelés ; ledger (26) et soldes (15) inchangés.
+  - Les congés payés statutaires continuent d'acquérir de plein droit.
+  - La Company est prévenue sur la ligne du type (« aucun jour n'est acquis tant que vous n'avez pas confirmé ce type et le mois depuis lequel il s'applique ») ; la confirmation fixe le mois de départ.
+  - Le plafonnement du rattrapage (jusqu'à 23 mois) n'a pas été retenu.
+  - Test : `Adr96269LeaveTypeProvisioningTest` 2/2. Capture : `docs/bmad/ui962-h5/adr96269-rtt-to-configure.png`. Suite complète : 5658 OK.

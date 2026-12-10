@@ -64,4 +64,30 @@ class Adr96269LeaveTypeProvisioningTest extends TestCase
         $this->assertTrue($this->types()->where('code', 'rtt')->exists(), 'a missing reference type is provisioned');
         $this->assertSame('to_configure', $this->types()->where('code', 'rtt')->first()->metadata['acquisition']['status'], 'provisioned non-statutory : acquires nothing until configured');
     }
+
+    public function test_historical_unconfigured_rtt_is_frozen_for_the_future_only(): void
+    {
+        LeaveTypeSeeder::seedForCompany($this->company->id, 'FR');
+        $rtt = $this->types()->where('code', 'rtt')->first();
+        $rtt->forceFill(['metadata' => null])->save(); // provisioned before ADR-959.6 : no decision recorded
+        $cp = $this->types()->where('code', 'annual_leave')->first();
+        $other = Company::create(['name' => 'B', 'slug' => 'c-b-'.uniqid(), 'jobdomain_key' => 'logistique', 'plan_key' => 'business', 'market_key' => 'FR']);
+        LeaveTypeSeeder::seedForCompany($other->id, 'FR');
+        $configured = LeaveType::withoutGlobalScopes()->where('company_id', $other->id)->where('code', 'rtt')->first();
+        $configured->forceFill(['metadata' => ['legal_basis' => 'collective_agreement', 'acquisition' => ['status' => 'configured', 'from' => '2026-01']]])->save();
+        $ledger = \App\Core\Workforce\LeaveLedgerEntry::count();
+
+        $migration = require database_path('migrations/2026_12_31_000080_adr96269_freeze_unconfigured_historical_accruals.php');
+        $migration->up();
+        $migration->up(); // replay : idempotent
+
+        $this->assertSame(['to_configure', 'adr-962.69', 'collective_agreement'], [$rtt->fresh()->metadata['acquisition']['status'], $rtt->fresh()->metadata['acquisition']['frozen_by'], $rtt->fresh()->metadata['legal_basis']]);
+        $this->assertArrayNotHasKey('acquisition', (array) $cp->fresh()->metadata, 'statutory paid leave keeps acquiring by law');
+        $this->assertSame('configured', $configured->fresh()->metadata['acquisition']['status'], 'a company decision is left alone');
+        $this->assertSame($ledger, \App\Core\Workforce\LeaveLedgerEntry::count(), 'nothing already acquired is touched');
+
+        $migration->down();
+        $this->assertArrayNotHasKey('acquisition', (array) $rtt->fresh()->metadata, 'reversible : only its own marks');
+        $this->assertSame('configured', $configured->fresh()->metadata['acquisition']['status']);
+    }
 }
