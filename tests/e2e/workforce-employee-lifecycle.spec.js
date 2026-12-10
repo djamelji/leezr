@@ -66,10 +66,13 @@ test('manager: create employee → add contract → schedule shift (persisted)',
   // ADR-894 (Lot 4) — a lone draft contract is the CURRENT card, whose Activate action is `contract-activate-current`
   // (`contract-activate` stays on draft rows of the contract history, shown when there are several contracts).
   const activate = page.locator('[data-test="contract-activate-current"], [data-test="contract-activate"]').first()
-  await expect(activate, 'draft contract shows an Activate action').toBeVisible({ timeout: 10000 })
-  await clickAndExpectApi(page,
-    { urlIncludes: `/workforce/employees/${employeeId}/contracts/`, method: 'POST' },
-    () => activate.click())
+  // a contract whose start date has passed is created IN FORCE (no draft step) : activate only when it is still a draft
+  if (await activate.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await clickAndExpectApi(page,
+      { urlIncludes: `/workforce/employees/${employeeId}/contracts/`, method: 'POST' },
+      () => activate.click())
+  }
+  await expect(page.getByText(/Contrat en cours|Current contract/).first(), 'the contract is in force').toBeVisible({ timeout: 10000 })
 
   // ─── Step 3: schedule a shift for the employee in planning ────────────────
   await page.goto('/company/workforce/planning', { waitUntil: 'networkidle' })

@@ -173,7 +173,7 @@ const leaveComputed = ref(null)
 const leaveBalanceOf = computed(() => leaveBalances.value.find(b => b.leave_type_id === leaveForm.value.leave_type_id) || null)
 
 const leaveShort = computed(() => leaveBalanceOf.value && leaveForm.value.days
-  && leaveBalanceOf.value.available < daysToHundredths(leaveForm.value.days))
+  && (leaveBalanceOf.value.usable ?? leaveBalanceOf.value.available) < daysToHundredths(leaveForm.value.days)) // the server checks the usable balance (carried over included)
 
 const leaveHasWeekend = computed(() => {
   const { date_from: a, date_to: b } = leaveForm.value
@@ -981,7 +981,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
           :class="leaveShort ? 'text-error' : 'text-medium-emphasis'"
           data-test="me-leave-balance"
         >
-          {{ leaveShort ? t('timeSpace.leave.insufficient', { days: formatDays(leaveBalanceOf.available, t, locale) }) : t('timeSpace.leave.available', { days: formatDays(leaveBalanceOf.available, t, locale) }) }}
+          {{ leaveShort ? t('timeSpace.leave.insufficient', { days: formatDays(leaveBalanceOf.usable ?? leaveBalanceOf.available, t, locale) }) : t('timeSpace.leave.available', { days: formatDays(leaveBalanceOf.usable ?? leaveBalanceOf.available, t, locale) }) }}
         </div>
         <AppTextarea
           v-model="leaveForm.reason"

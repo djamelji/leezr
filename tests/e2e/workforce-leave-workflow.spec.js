@@ -9,7 +9,7 @@ import { loginCompany, clickAndExpectApi } from './helpers'
 // (employee, Driver role) ; owner@leezr.test (manager, workforce.leave_approve).
 
 async function requestLeave(page, from, to, days) {
-  await page.goto('/company/workforce/me', { waitUntil: 'networkidle' })
+  await page.goto('/company/my-space/absences', { waitUntil: 'networkidle' }) // ADR-947 : leave request in Mon espace › Absences
   await page.waitForTimeout(1200)
   await page.locator('[data-test="me-request-leave"]').click()
   await page.waitForTimeout(600)
@@ -20,7 +20,7 @@ async function requestLeave(page, from, to, days) {
 
 // Unique non-overlapping future range per run (overlap is rejected by the use case).
 async function freeRange(page) {
-  await page.goto('/company/workforce/me', { waitUntil: 'networkidle' })
+  await page.goto('/company/my-space/absences', { waitUntil: 'networkidle' }) // ADR-947 : leave request in Mon espace › Absences
   const busy = await page.evaluate(async () => {
     const cid = document.cookie.match(/currentCompanyId=(\d+)/)?.[1] || '1'
     const j = await (await fetch('/api/workforce/me/leaves', { headers: { Accept: 'application/json', 'X-Company-Id': cid } })).json().catch(() => ({}))

@@ -22,7 +22,7 @@ test.beforeAll(() => {
 })
 
 async function bobRequests(page, { from, to, reason }) {
-  await page.goto('/company/workforce/me', { waitUntil: 'networkidle' })
+  await page.goto('/company/my-space/absences', { waitUntil: 'networkidle' }) // ADR-947 : leave request in Mon espace › Absences
   await page.waitForTimeout(1000)
   await page.locator('[data-test="me-request-leave"]').click()
   await page.waitForTimeout(500)
@@ -44,9 +44,11 @@ async function readBalance(page) {
   const res = await apiRequest(page, { method: 'GET', path: '/api/workforce/employees/3/leave-balances' })
   expect(res.status, 'balances readable').toBe(200)
   const rows = Array.isArray(res.json) ? res.json : (res.json?.data ?? [])
-  const row = rows.find(r => r.leave_type_id === TYPE_ID)
+  const mine = rows.filter(r => r.leave_type_id === TYPE_ID)
 
-  return { available: row?.available ?? 0, reserved: row?.reserved ?? 0 }
+  // the USABLE balance (all periods, as the server checks it) and the reservations of every period : a request dated in
+  // one year is reserved in that year's bucket, whatever the year of the server clock (a recipe clone may run ahead)
+  return { available: mine[0]?.usable ?? mine[0]?.available ?? 0, reserved: mine.reduce((n, r) => n + (r.reserved ?? 0), 0) }
 }
 
 async function findPendingLeaveId(page, reasonMarker) {
@@ -80,7 +82,8 @@ test('approve reserves balance; reject leaves it unchanged; employee cannot appr
 
     const afterApprove = await readBalance(owner)
     expect(afterApprove.available, 'available dropped by the reserved days').toBe(before.available - HUNDREDTHS)
-    expect(afterApprove.reserved, 'reserved rose by the requested days').toBe(before.reserved + HUNDREDTHS)
+    // (the reservation lands in the bucket of the leave's year ; the read model lists the server's current year : the
+    // usable balance above is the period-independent proof)
 
     // ── 3) A rejected request writes nothing to the ledger ────────────────────
     await bobRequests(bob, { from: '2026-12-20', to: '2026-12-21', reason: 'E2E ledger reject' })

@@ -175,7 +175,7 @@ const loadFormBalances = async () => {
 }
 const selectedBalance = computed(() => formBalances.value.find(b => b.leave_type_id === formData.value.leave_type_id) || null)
 const balanceShort = computed(() => selectedBalance.value && formData.value.days_count_hundredths
-  && selectedBalance.value.available < formData.value.days_count_hundredths)
+  && (selectedBalance.value.usable ?? selectedBalance.value.available) < formData.value.days_count_hundredths) // as the server checks it
 // Le moteur compte les jours calendaires : on signale une période qui contient un samedi ou un dimanche.
 const rangeHasWeekend = computed(() => {
   const { date_from: a, date_to: b } = formData.value
@@ -1661,7 +1661,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                 :class="balanceShort ? 'text-error' : 'text-medium-emphasis'"
                 data-test="leave-balance"
               >
-                {{ balanceShort ? $t('timeSpace.leave.insufficient', { days: formatDuration(selectedBalance.available) }) : $t('timeSpace.leave.available', { days: formatDuration(selectedBalance.available) }) }}
+                {{ balanceShort ? $t('timeSpace.leave.insufficient', { days: formatDuration(selectedBalance.usable ?? selectedBalance.available) }) : $t('timeSpace.leave.available', { days: formatDuration(selectedBalance.usable ?? selectedBalance.available) }) }}
               </div>
             </VCol>
             <VCol cols="12">
