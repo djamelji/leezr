@@ -62,8 +62,24 @@ const items = (keys, ns) => keys.map(k => ({ value: k, title: t(`${ns}.${k}`) })
         :model-value="modelValue.justification_policy"
         :items="items(['required', 'optional', 'none'], 'absencePolicy.justification')"
         :label="t('absencePolicy.justificationLabel')"
+        :hint="modelValue.category === 'paid_leave' ? t('absencePolicy.paidLeaveNoDocument') : ''"
+        persistent-hint
         data-test="absence-policy-justification"
         @update:model-value="v => set('justification_policy', v)"
+      />
+    </VCol>
+    <!-- ADR-962.68 (P1) — the Company's notice to FILE a request (calendar days ; 0 = none) : a management preference -->
+    <VCol cols="12">
+      <AppTextField
+        :model-value="modelValue.min_notice_days ?? 0"
+        type="number"
+        min="0"
+        max="365"
+        :label="t('absencePolicy.minNotice')"
+        :hint="t('absencePolicy.minNoticeHint')"
+        persistent-hint
+        data-test="absence-policy-min-notice"
+        @update:model-value="v => set('min_notice_days', v === '' || v === null ? 0 : Math.max(0, Number(v)))"
       />
     </VCol>
     <VCol

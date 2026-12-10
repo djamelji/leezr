@@ -38,7 +38,9 @@ final class AbsencePolicyReview
         }
 
         return ['state' => $state, 'confirmed_by' => $meta['policy']['confirmed_by'] ?? null, 'confirmed_at' => $meta['policy']['confirmed_at'] ?? null,
-            'proposal' => $state === 'proposed' ? self::PROPOSALS[$t->code] + ['justification_policy' => null] : null,
+            // ADR-962.68 (P2) — an ordinary paid leave needs no supporting document : proposed « none » (or the Market floor
+            // when a validated one exists) ; the other natures stay a decision
+            'proposal' => $state === 'proposed' ? self::PROPOSALS[$t->code] + ['justification_policy' => self::PROPOSALS[$t->code]['category'] === 'paid_leave' ? ($policy['justification_floor'] ?? 'none') : null] : null,
             'floor' => $policy['justification_floor'], 'floor_review' => $policy['floor_review'],
             'legal_basis' => $meta['legal_basis'] ?? null, 'acquisition' => $meta['acquisition'] ?? null]; // ADR-959.6
     }

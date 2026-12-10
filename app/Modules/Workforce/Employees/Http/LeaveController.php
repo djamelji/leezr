@@ -110,7 +110,7 @@ class LeaveController extends Controller
         $employee = Employee::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($validated['employee_id']);
         abort_unless(WorkforceAccess::canViewEmployeeData($request, $employee->id, 'leave'), 403); // ADR-780 : self or report only
 
-        return $this->domain(fn () => app(RequestLeaveUseCase::class)->execute(
+        return $this->domain(fn () => \App\Modules\Workforce\Absences\LeaveNotice::guard($request, $employee, (int) $validated['leave_type_id'], $validated['date_from'], fn () => app(RequestLeaveUseCase::class)->execute(
                 employee: $employee,
                 leaveTypeId: $validated['leave_type_id'],
                 dateFrom: $validated['date_from'],
@@ -120,7 +120,7 @@ class LeaveController extends Controller
                 startTime: $validated['start_time'] ?? null,
                 endTime: $validated['end_time'] ?? null,
                 hoursCountHundredths: $validated['hours_count_hundredths'] ?? null,
-            ), 201);
+            )), 201); // ADR-962.68 : self → notice enforced ; HR / manager → warned and audited
     }
 
     /**

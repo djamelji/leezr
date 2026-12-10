@@ -211,7 +211,7 @@ const computeDeduction = async () => {
 const submitLeaveRequest = async () => {
   formLoading.value = true
   try {
-    await store.createLeaveRequest({
+    const created = await store.createLeaveRequest({
       employeeId: formData.value.employee_id,
       leaveTypeId: formData.value.leave_type_id,
       dateFrom: formData.value.date_from,
@@ -222,7 +222,9 @@ const submitLeaveRequest = async () => {
       endTime: formData.value.partial ? formData.value.end_time : null,
       hoursCountHundredths: formData.value.partial ? deductionHint.value?.hours_count_hundredths : null,
     })
-    toast(t('leaves.created'), 'success')
+    // ADR-962.68 — entered later than the company's notice : allowed for HR / a manager, said (and audited server-side)
+    if (created?.notice_warning) toast(t('leaves.filedLate', { required: created.notice_warning.required_days, given: created.notice_warning.given_days }), 'warning')
+    else toast(t('leaves.created'), 'success')
     isDrawerOpen.value = false
     resetForm()
     fetchData()
@@ -460,7 +462,7 @@ const typeFormData = ref({
   is_paid: true,
   sort_order: 0,
   // Finalisation 2 — the policy of the type
-  policy: { category: null, durations: ['full', 'partial', 'multi'], counting_unit: null, justification_policy: 'none', justification_delay_hours: null, extendable: false, declarable_by: ['employee', 'manager', 'hr'], validated_by: ['manager', 'hr'], payroll_effect: null },
+  policy: { category: null, durations: ['full', 'partial', 'multi'], counting_unit: null, justification_policy: 'none', justification_delay_hours: null, min_notice_days: 0, extendable: false, declarable_by: ['employee', 'manager', 'hr'], validated_by: ['manager', 'hr'], payroll_effect: null },
 })
 
 const isEditMode = computed(() => !!editingType.value)
@@ -492,7 +494,7 @@ const resetTypeForm = () => {
     is_paid: true,
     sort_order: 0,
   // Finalisation 2 — the policy of the type
-    policy: { category: null, durations: ['full', 'partial', 'multi'], counting_unit: null, justification_policy: 'none', justification_delay_hours: null, extendable: false, declarable_by: ['employee', 'manager', 'hr'], validated_by: ['manager', 'hr'], payroll_effect: null },
+    policy: { category: null, durations: ['full', 'partial', 'multi'], counting_unit: null, justification_policy: 'none', justification_delay_hours: null, min_notice_days: 0, extendable: false, declarable_by: ['employee', 'manager', 'hr'], validated_by: ['manager', 'hr'], payroll_effect: null },
   }
 }
 
@@ -519,7 +521,9 @@ const openEditType = leaveType => {
     // ADR-910 R3 (GA-10) — a type without confirmed policy opens on its PROPOSAL ; the document stays to decide (never invented)
     policy: { category: leaveType.category ?? leaveType.policy_review?.proposal?.category ?? null, durations: leaveType.durations ?? leaveType.policy_review?.proposal?.durations ?? ['full', 'partial', 'multi'],
       counting_unit: leaveType.counting_unit ?? leaveType.policy_review?.proposal?.counting_unit ?? null,
-      justification_policy: leaveType.justification_policy ?? (['absent', 'proposed'].includes(leaveType.policy_review?.state) ? null : 'none'), justification_delay_hours: leaveType.justification_delay_hours ?? null, extendable: !!leaveType.extendable,
+      // ADR-962.68 (P2) — a paid leave type is proposed « no document » (the proposal carries it ; other natures stay to decide)
+      justification_policy: leaveType.justification_policy ?? (['absent', 'proposed'].includes(leaveType.policy_review?.state) ? (leaveType.policy_review?.proposal?.justification_policy ?? null) : 'none'), justification_delay_hours: leaveType.justification_delay_hours ?? null, extendable: !!leaveType.extendable,
+      min_notice_days: leaveType.min_notice_days ?? 0,
       declarable_by: leaveType.declarable_by ?? ['employee', 'manager', 'hr'], validated_by: leaveType.validated_by ?? ['manager', 'hr'], payroll_effect: leaveType.payroll_effect ?? null },
   }
   isTypeDrawerOpen.value = true

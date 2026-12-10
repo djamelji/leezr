@@ -33397,3 +33397,28 @@ Validé par ChatGPT (2026-12-10).
 - e2e `ui962-67-role-vs-position.spec.js`, 2/2.
 - Captures `docs/bmad/ui962-h5/adr96267-*.png`.
 - **Complément P4 (2026-12-10).** `defaultAccess()` ne retient un rôle `field_worker` non administratif que si TOUTES ses permissions figurent dans la liste explicite `CompanyRole::PERSONAL_PERMISSIONS` (préférences, aide, support, ses livraisons, ses demandes). Ce n'est pas une exclusion par préfixes. Le preset système « Driver » porte members.view et settings.view : il n'est donc plus prérempli, et le rôle se choisit. Aucune permission n'est retirée à un rôle existant, et le preset reste inchangé (décision du propriétaire). Test : un rôle avec permissions étendues est refusé, un rôle personnel est retenu, la société est respectée.
+
+### ADR-962.68 — Congés payés : délai minimal de dépôt (préférence Company) et CP sans justificatif par défaut (2026-12-10)
+
+**Contexte.** Le propriétaire veut pouvoir dire : « mes salariés déposent leurs congés au moins 14 jours à l'avance, sans justificatif, avec validation ». L'état des lieux (ADR-962.67, puis la conversation de reprise avec ChatGPT) montre :
+- aucun délai de dépôt dans `RequestLeaveUseCase` ;
+- un justificatif non obligatoire dans le moteur (politique du type, défaut `none`, jamais sous le plancher Marché) ;
+- mais, à la confirmation d'un type proposé, le justificatif « reste à décider », y compris pour les CP.
+
+Avis favorable de ChatGPT pour P1 et P2. P3 (délais employeur sur l'ordre des départs et la modification des dates, L3141-16 à défaut d'accord) est reporté dans un chantier juridique, sur décision du propriétaire.
+
+**Décision.**
+- P1 : `workforce_leave_types.min_notice_days` (jours calendaires, 0 par défaut, ce qui ne change rien à l'existant), dans la politique du type (`LeaveTypeController` POLICY_FIELDS, 0 à 365). Le garde `LeaveNotice` n'est appelé que par les deux routes de demande :
+  - la personne qui demande pour elle-même (sur `/me/leaves` comme sur `/leaves`) reçoit un refus 422 qui indique la première date possible ;
+  - un RH ou un manager qui saisit la demande pour quelqu'un d'autre peut le faire, mais la demande porte `notice_warning` et l'opération est auditée (`leave.filed_late`).
+  - Absences déclarées, régularisations, incidents de présence et API ne sont pas concernés.
+  - Le texte présente le délai comme une préférence de gestion, jamais comme un délai légal.
+- P2 : la proposition d'un type de nature « congé payé » porte `justification_policy = none`, ou le plancher Marché validé s'il en existe un. Les autres natures restent à décider. Rien n'est écrit sans confirmation. Le tiroir explique qu'un congé payé ordinaire ne demande pas de justificatif.
+- Modern Web Guidance : le guide `forms/forms.md` a été consulté. `type="number"` est conservé pour une quantité de jours (la proscription vise les identifiants), avec min et max ; le serveur valide la même plage. Le CLI du plugin exige Node ≥ 22 (machine en Node 20) : les guides ont été lus localement.
+
+**Conséquences.**
+- Migration non destructive `2026_12_31_000070`.
+- `Adr96268LeaveNoticeTest` 4/4 : refus en libre-service sur les deux routes, saisie RH tardive signalée et auditée, défaut 0 et validation du champ, proposition CP « aucun » et autres natures à décider.
+- Suites Leave, Absence, Policy et Payroll : 549 OK.
+- e2e `ui962-68-leave-notice.spec.js` 1/1.
+- Capture `docs/bmad/ui962-h5/adr96268-leave-type.png`.

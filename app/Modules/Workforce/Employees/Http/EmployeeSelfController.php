@@ -161,14 +161,14 @@ class EmployeeSelfController
             'reason' => 'nullable|string|max:500',
         ]);
 
-        return $this->domain(fn () => app(RequestLeaveUseCase::class)->execute(
+        return $this->domain(fn () => \App\Modules\Workforce\Absences\LeaveNotice::guard($request, $employee, (int) $validated['leave_type_id'], $validated['date_from'], fn () => app(RequestLeaveUseCase::class)->execute(
             employee: $employee,
             leaveTypeId: $validated['leave_type_id'],
             dateFrom: $validated['date_from'],
             dateTo: $validated['date_to'],
             daysCountHundredths: $validated['days_count_hundredths'],
             reason: $validated['reason'] ?? null,
-        ), 201);
+        )), 201); // ADR-962.68 : the Company's notice to file a request
     }
 
     /**

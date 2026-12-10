@@ -28,6 +28,7 @@ class LeaveTypeController extends Controller
         'counting_unit' => 'nullable|in:minutes,hours,days,half_days',
         'justification_policy' => 'nullable|in:required,optional,none',
         'justification_delay_hours' => 'nullable|integer|min:1|max:2160',
+        'min_notice_days' => 'nullable|integer|min:0|max:365', // ADR-962.68 : notice to file a request (a Company preference)
         'extendable' => 'nullable|boolean',
         'declarable_by' => 'nullable|array', 'declarable_by.*' => 'in:employee,manager,hr',
         'validated_by' => 'nullable|array', 'validated_by.*' => 'in:manager,hr',
@@ -36,7 +37,7 @@ class LeaveTypeController extends Controller
     ];
 
     /** the policy fields a Company may set even on a Market (system) type : never its code nor its accrual */
-    private const POLICY_FIELDS = ['category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'extendable', 'declarable_by', 'validated_by', 'payroll_effect', 'description', 'sort_order'];
+    private const POLICY_FIELDS = ['category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'min_notice_days', 'extendable', 'declarable_by', 'validated_by', 'payroll_effect', 'description', 'sort_order'];
 
     public function index(Request $request): JsonResponse
     {

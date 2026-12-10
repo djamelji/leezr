@@ -18,7 +18,7 @@ class LeaveTypeReadModel
                     'annual_entitlement_hundredths', 'max_balance_hundredths',
                     'carry_over_hundredths', 'requires_approval', 'is_paid',
                     'is_system', 'sort_order'], \App\Core\System\SchemaGate::ready('absences') // Finalisation 2 : the policy, for the forms
-                    ? ['category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'extendable', 'declarable_by'] : []));
+                    ? ['category', 'durations', 'counting_unit', 'justification_policy', 'justification_delay_hours', 'min_notice_days', 'extendable', 'declarable_by'] : []));
     }
 
     public static function allForCompany(int $companyId): Collection

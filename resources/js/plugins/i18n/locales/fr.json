@@ -10898,7 +10898,8 @@
       "done": "Solde ajusté"
     },
     "absenceButton": "Absence",
-    "filterOnePerson": "Une personne"
+    "filterOnePerson": "Une personne",
+    "filedLate": "Demande enregistrée, saisie {given} jour(s) avant l'absence alors que votre entreprise demande {required} jours : signalée et tracée."
   },
   "dsn": {
     "title": "DSN — Déclarations sociales",
@@ -17002,7 +17003,10 @@
       "hr": "RH"
     },
     "extendable": "Prolongation possible",
-    "systemNote": "Type défini par la réglementation du pays : son code, son acquisition et son nom restent fixés. Sa politique (justificatif, délai, durées, déclarants, valideurs, effet de paie) est celle de votre entreprise, sans jamais descendre sous le plancher de la réglementation du pays."
+    "systemNote": "Type défini par la réglementation du pays : son code, son acquisition et son nom restent fixés. Sa politique (justificatif, délai, durées, déclarants, valideurs, effet de paie) est celle de votre entreprise, sans jamais descendre sous le plancher de la réglementation du pays.",
+    "minNotice": "Délai minimal de dépôt (jours)",
+    "minNoticeHint": "Jours calendaires entre la demande et le premier jour d'absence. 0 = aucun délai. Le salarié ne peut pas demander plus tard ; un RH ou un manager peut saisir une demande tardive (urgence), elle est signalée et tracée. Préférence de gestion, pas un délai légal.",
+    "paidLeaveNoDocument": "Un congé payé ordinaire ne demande pas de justificatif. Une obligation du Marché, si elle existe et est validée, s'applique quand même."
   },
   "absenceFile": {
     "title": "Dossier d'absence",
@@ -17258,7 +17262,7 @@
   },
   "policyReview": {
     "column": "Politique",
-    "banner": "{n} type(s) d'absence n'ont pas de politique confirmée (catégorie, justificatif, délai, validation). Ouvrez chacun : une proposition est pré-remplie ; le justificatif reste à décider par vous.",
+    "banner": "{n} type(s) d'absence n'ont pas de politique confirmée (catégorie, justificatif, délai, validation). Ouvrez chacun : une proposition est pré-remplie (aucun justificatif pour un congé payé ordinaire) ; pour les autres types, le justificatif reste à décider par vous.",
     "states": {
       "absent": "À définir",
       "proposed": "Proposition à confirmer",

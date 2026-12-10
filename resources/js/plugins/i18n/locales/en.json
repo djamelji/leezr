@@ -10894,7 +10894,8 @@
       "done": "Balance adjusted"
     },
     "absenceButton": "Absence",
-    "filterOnePerson": "One person"
+    "filterOnePerson": "One person",
+    "filedLate": "Request saved, entered {given} day(s) ahead while your company asks {required} days: flagged and logged."
   },
   "dsn": {
     "title": "DSN - Social Declarations",
@@ -16973,7 +16974,10 @@
       "hr": "HR"
     },
     "extendable": "Extension possible",
-    "systemNote": "Type defined by the country's regulation: its code, accrual and name stay fixed. Its policy (document, delay, durations, declarers, validators, payroll effect) is your company's, never below the country floor."
+    "systemNote": "Type defined by the country's regulation: its code, accrual and name stay fixed. Its policy (document, delay, durations, declarers, validators, payroll effect) is your company's, never below the country floor.",
+    "minNotice": "Minimum notice to file (days)",
+    "minNoticeHint": "Calendar days between the request and the first day off. 0 = none. Employees cannot request later; HR or a manager may enter a late request (urgency), it is flagged and logged. A management preference, not a legal delay.",
+    "paidLeaveNoDocument": "An ordinary paid leave needs no supporting document. A validated Market obligation, if any, still applies."
   },
   "absenceFile": {
     "title": "Absence file",
@@ -17229,7 +17233,7 @@
   },
   "policyReview": {
     "column": "Policy",
-    "banner": "{n} absence type(s) have no confirmed policy (category, document, delay, validation). Open each one: a proposal is prefilled; the document stays yours to decide.",
+    "banner": "{n} absence type(s) have no confirmed policy (category, document, delay, validation). Open each one: a proposal is prefilled (no document for an ordinary paid leave); for the other types, the document stays yours to decide.",
     "states": {
       "absent": "To define",
       "proposed": "Proposal to confirm",
