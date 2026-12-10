@@ -122,6 +122,7 @@ final class DisciplineFactRegistry
             if (! $f->known_on_confirmed_at) {
                 $f->forceFill(['known_on_confirmed_at' => now(), 'known_on_confirmed_by' => $actorId, 'lock_version' => $f->lock_version + 1])->save();
                 DisciplineFactEvent::record($f, 'known_on_confirmed', $actorId, ['known_on' => $f->known_on->toDateString(), 'origin' => $f->known_on_origin]);
+                DisciplineAutomation::afterChange((int) $f->company_id, (int) $f->employee_id);
             }
 
             return $f;
@@ -149,7 +150,7 @@ final class DisciplineFactRegistry
      *
      * @param  list<int>  $ids
      */
-    public function reserve(array $ids, int $caseId, int $actorId): void
+    public function reserve(array $ids, int $caseId, ?int $actorId): void
     {
         $n = DisciplineFact::query()->whereIn('id', $ids)->where('state', DisciplineFact::STATE_ELIGIBLE)->whereNull('procedure_id')
             ->update(['state' => DisciplineFact::STATE_RESERVED, 'procedure_id' => $caseId, 'state_reason' => 'case_opened', 'state_changed_at' => now(),
@@ -207,6 +208,9 @@ final class DisciplineFactRegistry
             $f->forceFill(['contest_status' => $upheld ? 'upheld' : 'rejected', 'contest_resolution' => trim($resolution), 'contest_resolved_at' => now(),
                 'contest_resolved_by' => $actorId, 'lock_version' => $f->lock_version + 1])->save();
             DisciplineFactEvent::record($f, 'contest_resolved', $actorId, ['upheld' => $upheld, 'resolution' => trim($resolution)]);
+            if (! $upheld) {
+                DisciplineAutomation::afterChange((int) $f->company_id, (int) $f->employee_id);
+            }
             if ($upheld && $f->state === DisciplineFact::STATE_ELIGIBLE) {
                 $f = $this->transition($f, DisciplineFact::STATE_INVALIDATED, 'contest_upheld', $actorId);
             }
@@ -267,6 +271,7 @@ final class DisciplineFactRegistry
         $fact = $this->find($companyId, $type, $id);
         if ($inserted) {
             DisciplineFactEvent::record($fact, 'recorded', $actorId, ['nature' => $nature, 'state' => DisciplineFact::STATE_ELIGIBLE]);
+            DisciplineAutomation::afterChange($companyId, $employeeId); // ADR-962.84 — evaluated once committed
         }
 
         return $fact;

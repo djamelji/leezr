@@ -7953,6 +7953,7 @@
       "escalateRequests": "Relances et escalades des demandes",
       "detectPresenceIncidents": "Détection des incidents de présence (retards, absences présumées, sorties oubliées)",
       "absenceJustifications": "Justificatifs d'absence : rappels et passages « en retard »",
+      "disciplineAutomation": "Discipline : dossiers préparatoires des faits répétés",
       "applyDepartures": "Départs : prise d'effet des sorties datées",
       "socialModelSync": "Paramètres sociaux officiels (SMIC, plafond…) puis validation automatique prouvée"
     },
@@ -19062,7 +19063,8 @@
     "workforce_work_incident_observation": "Observations reçues",
     "workforce_discipline_convocation": "Convocation à un entretien préalable",
     "workforce_discipline_sanction_notified": "Sanction notifiée",
-    "workforce_discipline_sanction_cancelled": "Sanction annulée"
+    "workforce_discipline_sanction_cancelled": "Sanction annulée",
+    "workforce_discipline_case_auto_opened": "Dossier disciplinaire à examiner"
   },
   "positionChange": {
     "lockedHint": "Un contrat est en cours : le poste change par avenant daté.",
@@ -19438,6 +19440,36 @@
       "title": "À traiter",
       "subtitle": "Alertes de suivi — elles ne modifient aucun délai réglementaire.",
       "due": "échéance le {date}"
+    },
+    "automation": {
+      "title": "Automatisation (faits répétés)",
+      "subtitle": "Quand des faits du même type se répètent, Leezr ouvre un dossier préparatoire et prévient les responsables. Rien n'est jamais convoqué, décidé ni notifié automatiquement.",
+      "enabled": "Activer l'automatisation",
+      "draftWarning": "Préparer un projet d'avertissement",
+      "draftWarningHint": "La mesure envisagée sera l'avertissement (parcours simplifié). Aucun courrier n'est préparé : un humain le rédige.",
+      "noWarning": "L'avertissement n'est pas actif dans votre échelle.",
+      "scaleNeeded": "Confirmez d'abord l'échelle des sanctions (règles validées) : sans elle, rien ne se déclenche.",
+      "rules": "Règles",
+      "noRule": "Aucune règle.",
+      "addRule": "Ajouter une règle",
+      "editRule": "Modifier",
+      "natures": "Types de faits",
+      "threshold": "Seuil (nombre de faits)",
+      "window": "Fenêtre (jours)",
+      "effectiveFrom": "Date d'effet",
+      "effectiveHint": "Seuls les faits survenus à partir de cette date comptent : aucune reprise de l'historique.",
+      "active": "Règle active",
+      "version": "v{n}",
+      "ruleLine": "{threshold} faits en {window} jours, à partir du {date}",
+      "preview": "Aperçu de l'impact",
+      "previewResult": "Aujourd'hui, {employees} salarié(s) atteindraient le seuil. Rien n'est ouvert par cet aperçu.",
+      "save": "Enregistrer la règle",
+      "saveSwitches": "Enregistrer",
+      "saved": "Automatisation enregistrée.",
+      "origin": "Ouvert automatiquement (règle v{version})",
+      "originShort": "Ouvert automatiquement",
+      "inactive": "Inactive",
+      "cancel": "Annuler"
     }
   }
 }

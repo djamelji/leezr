@@ -253,4 +253,8 @@ return [
         'title' => "Sanction annulée",
         'body' => "Une sanction disciplinaire qui vous avait été notifiée a été annulée. Le détail est dans Mon espace › Aujourd'hui.",
     ],
+    'workforce_discipline_case_auto_opened' => [
+        'title' => "Dossier disciplinaire à examiner",
+        'body' => "Des faits répétés ont ouvert un dossier préparatoire. Rien n'est décidé : il est à examiner dans Discipline › Dossiers.",
+    ],
 ];

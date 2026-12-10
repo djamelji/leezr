@@ -245,6 +245,15 @@ class ScheduledTaskRegistry
             'cron' => '10 0 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-962.84 — dossiers préparatoires ouverts par les règles d'automatisation Discipline (aussi à chaque changement du registre)
+        'workforce:discipline-automation' => [
+            'command' => 'workforce:discipline-automation',
+            'description' => 'automations.tasks.disciplineAutomation',
+            'category' => 'workforce',
+            'frequency' => 'daily',
+            'cron' => '20 6 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         // ADR-940 — départs datés : prise d'effet le lendemain du dernier jour (aussi appliqués à la lecture et à la requête)
         'workforce:apply-departures' => [
             'command' => 'workforce:apply-departures',

@@ -325,6 +325,12 @@ class NotificationTopicRegistry
                 'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 17,
                 'description' => 'A disciplinary sanction notified to you was cancelled.',
             ],
+            // ADR-962.84 — repeated facts opened a preparatory case : to the managers, never to the employee
+            'workforce.discipline_case_auto_opened' => [
+                'label' => 'Disciplinary case to examine', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-gavel',
+                'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 18,
+                'description' => 'Repeated facts opened a preparatory case : nothing is decided, a person examines it.',
+            ],
             // ADR-910 R3 (GA-24/25) — an absence recorded by a manager / HR for the employee : neutral, never the nature
             'workforce.absence_recorded' => [
                 'label' => 'Absence recorded', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-calendar-x',

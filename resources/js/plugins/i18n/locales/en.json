@@ -7953,6 +7953,7 @@
       "escalateRequests": "Request reminders and escalations",
       "detectPresenceIncidents": "Presence incident detection (lateness, presumed absences, forgotten clock-outs)",
       "absenceJustifications": "Absence supporting documents: reminders and late deadlines",
+      "disciplineAutomation": "Discipline: preparatory cases from repeated facts",
       "applyDepartures": "Departures: dated exits taking effect",
       "socialModelSync": "Official social parameters (minimum wage, ceiling…) then proved automatic validation"
     },
@@ -19013,7 +19014,8 @@
     "workforce_work_incident_observation": "Observations received",
     "workforce_discipline_convocation": "Convocation to a prior interview",
     "workforce_discipline_sanction_notified": "Sanction notified",
-    "workforce_discipline_sanction_cancelled": "Sanction cancelled"
+    "workforce_discipline_sanction_cancelled": "Sanction cancelled",
+    "workforce_discipline_case_auto_opened": "Disciplinary case to examine"
   },
   "positionChange": {
     "lockedHint": "A contract is in force: the position changes through a dated amendment.",
@@ -19389,6 +19391,36 @@
       "title": "To handle",
       "subtitle": "Follow-up alerts — they never change a regulatory delay.",
       "due": "due on {date}"
+    },
+    "automation": {
+      "title": "Automation (repeated facts)",
+      "subtitle": "When facts of the same kind repeat, Leezr opens a preparatory case and tells the managers. Nothing is ever convoked, decided or notified automatically.",
+      "enabled": "Enable automation",
+      "draftWarning": "Prepare a warning draft",
+      "draftWarningHint": "The planned measure will be the warning (simplified path). No letter is prepared: a person writes it.",
+      "noWarning": "The warning is not enabled in your scale.",
+      "scaleNeeded": "First confirm the sanction scale (validated rules): without it, nothing triggers.",
+      "rules": "Rules",
+      "noRule": "No rule.",
+      "addRule": "Add a rule",
+      "editRule": "Edit",
+      "natures": "Kinds of facts",
+      "threshold": "Threshold (number of facts)",
+      "window": "Window (days)",
+      "effectiveFrom": "Date of effect",
+      "effectiveHint": "Only facts from this date count: no historical replay.",
+      "active": "Active rule",
+      "version": "v{n}",
+      "ruleLine": "{threshold} facts within {window} days, from {date}",
+      "preview": "Impact preview",
+      "previewResult": "Today, {employees} employee(s) would reach the threshold. This preview opens nothing.",
+      "save": "Save the rule",
+      "saveSwitches": "Save",
+      "saved": "Automation saved.",
+      "origin": "Opened automatically (rule v{version})",
+      "originShort": "Opened automatically",
+      "inactive": "Inactive",
+      "cancel": "Cancel"
     }
   }
 }

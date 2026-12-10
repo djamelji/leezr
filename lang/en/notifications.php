@@ -253,4 +253,8 @@ return [
         'title' => "Sanction cancelled",
         'body' => "A disciplinary sanction notified to you was cancelled. The details are in My space › Today.",
     ],
+    'workforce_discipline_case_auto_opened' => [
+        'title' => "Disciplinary case to examine",
+        'body' => "Repeated facts opened a preparatory case. Nothing is decided: examine it in Discipline › Cases.",
+    ],
 ];

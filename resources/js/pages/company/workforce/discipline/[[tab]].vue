@@ -7,6 +7,7 @@
 // facts, receipts to follow), each leading to its case — never a legal delay, never a new menu.
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
+import DisciplineAutomationCard from '@/components/workforce/DisciplineAutomationCard.vue'
 import DisciplineCaseDrawer from '@/components/workforce/DisciplineCaseDrawer.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
@@ -173,6 +174,13 @@ const day = d => formatDate(d, { timeZone: 'UTC' })
         >
           <template #item.employee="{ item }">
             <span class="font-weight-medium">{{ item.employee.name }}</span>
+            <VIcon
+              v-if="item.automatic"
+              icon="tabler-robot"
+              size="16"
+              class="ms-1 text-medium-emphasis"
+              :aria-label="t('discipline.automation.originShort')"
+            />
           </template>
           <template #item.planned_label="{ item }">
             {{ item.planned_label || '—' }}
@@ -312,5 +320,9 @@ const day = d => formatDate(d, { timeZone: 'UTC' })
         </VBtn>
       </VCardActions>
     </VCard>
+    <DisciplineAutomationCard
+      v-if="tab === 'settings' && settings"
+      class="mt-6"
+    />
   </div>
 </template>

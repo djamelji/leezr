@@ -15,6 +15,7 @@ Artisan::command('inspire', function () {
 // (see ScheduledTaskRegistryConsistencyTest::REGISTRY_EXCLUSIONS). No instrumentation
 // (no ScheduledTaskRun bloat), always-on (no enable/disable).
 Schedule::command('scheduler:heartbeat')->everyMinute()->withoutOverlapping();
+Schedule::command('workforce:discipline-automation')->dailyAt('06:20')->withoutOverlapping(); // ADR-962.84 (also evaluated at each registry change)
 Schedule::command('workforce:apply-departures')->dailyAt('00:15')->withoutOverlapping(); // ADR-940 (also applied when people are read)
 // ADR-960.1 — official social parameters (minimum wage, ceiling…) then the automatic validation ; only where automatic
 // application is on (off in production until the owner turns it on)

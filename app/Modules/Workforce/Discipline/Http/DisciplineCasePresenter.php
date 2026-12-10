@@ -20,7 +20,8 @@ final class DisciplineCasePresenter
             'status' => $c->status, 'status_label' => __('discipline.case_status.'.$c->status), 'path' => $c->path, 'path_label' => __('discipline.case_path.'.$c->path),
             'planned_sanction' => $c->planned_sanction, 'planned_label' => $planned['label'] ?? $c->planned_sanction,
             'opened_at' => $c->created_at?->toIso8601String(), 'convocation_sent_on' => $c->convocation_sent_on?->toDateString(),
-            'interview_on' => $c->interview_on?->toDateString(), 'interview_held_on' => $c->interview_held_on?->toDateString(), 'lock_version' => (int) $c->lock_version];
+            'interview_on' => $c->interview_on?->toDateString(), 'interview_held_on' => $c->interview_held_on?->toDateString(), 'lock_version' => (int) $c->lock_version,
+            'automatic' => $c->origin === 'automatic' ? ['rule_id' => (int) $c->auto_rule_id, 'rule_version' => (int) $c->auto_rule_version] : null];
         if ($detail) {
             $market = $company?->market_key;
             // facts it holds now, or held (released / dismissed with this case's reason)

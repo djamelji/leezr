@@ -20,7 +20,7 @@ final class DisciplineCaseService
     /**
      * @param  list<int>  $factIds
      */
-    public function open(Company $company, int $employeeId, array $factIds, string $path, ?string $planned, string $summary, int $actorId): DisciplineCase
+    public function open(Company $company, int $employeeId, array $factIds, string $path, ?string $planned, string $summary, ?int $actorId, array $origin = []): DisciplineCase
     {
         $factIds = array_values(array_unique(array_map('intval', $factIds)));
         $facts = DisciplineFact::query()->where('company_id', $company->id)->whereIn('id', $factIds)->get();
@@ -34,9 +34,9 @@ final class DisciplineCaseService
         }
         $this->checkPath($company, $path, $planned);
 
-        return DB::transaction(function () use ($company, $employeeId, $factIds, $path, $planned, $summary, $actorId) {
+        return DB::transaction(function () use ($company, $employeeId, $factIds, $path, $planned, $summary, $actorId, $origin) {
             $case = DisciplineCase::create(['company_id' => $company->id, 'employee_id' => $employeeId, 'status' => DisciplineCase::STATUS_DRAFT, 'path' => $path,
-                'planned_sanction' => $planned, 'summary' => trim($summary), 'opened_by' => $actorId, 'lock_version' => 0]);
+                'planned_sanction' => $planned, 'summary' => trim($summary), 'opened_by' => $actorId, 'lock_version' => 0] + $origin);
             $this->registry->reserve($factIds, (int) $case->id, $actorId); // atomic : a concurrent case → DomainException, rolled back
             DisciplineCaseEvent::record($case, 'opened', $actorId, ['facts' => $factIds, 'path' => $path, 'planned_sanction' => $planned]);
 

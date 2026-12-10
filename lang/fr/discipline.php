@@ -21,6 +21,9 @@ return [
         'work_incident' => 'Incident : :what',
     ],
     'errors' => [
+        'nature_unknown' => "Nature de fait inconnue.",
+        'effective_in_past' => "La date d'effet ne peut pas être dans le passé : aucune reprise historique.",
+
         'already_convoked' => "La convocation est déjà enregistrée.",
         'interview_already_held' => "L'entretien est déjà enregistré.",
         'fact_in_procedure' => "Ce fait est tenu par une procédure : retirez-le du dossier (motivé) plutôt que de le modifier.",
@@ -81,7 +84,7 @@ return [
     ],
     'case_status' => ['draft' => 'En préparation', 'abandoned' => 'Abandonné', 'closed_without_sanction' => 'Classé sans sanction', 'pronounced' => 'Sanction prononcée'],
     'case_path' => ['simplified' => 'Parcours simplifié (sans entretien)', 'interview' => 'Parcours avec entretien préalable'],
-    'case_event' => ['fact_removed' => 'Fait retiré du dossier', 'letter_prepared' => 'Courrier préparé', 'sanction_cancelled' => 'Annulation de la sanction', 'decision_drafted' => 'Décision préparée', 'decision_approved' => 'Visa du second valideur', 'pronounced' => 'Prononcé', 'notified' => 'Notification', 'received' => 'Réception', 'opened' => 'Ouverture du dossier', 'convoked' => 'Convocation', 'interview_held' => 'Entretien tenu', 'abandoned' => 'Abandon', 'closed_without_sanction' => 'Classement sans sanction'],
+    'case_event' => ['auto_opened' => 'Ouverture automatique (faits répétés)', 'fact_removed' => 'Fait retiré du dossier', 'letter_prepared' => 'Courrier préparé', 'sanction_cancelled' => 'Annulation de la sanction', 'decision_drafted' => 'Décision préparée', 'decision_approved' => 'Visa du second valideur', 'pronounced' => 'Prononcé', 'notified' => 'Notification', 'received' => 'Réception', 'opened' => 'Ouverture du dossier', 'convoked' => 'Convocation', 'interview_held' => 'Entretien tenu', 'abandoned' => 'Abandon', 'closed_without_sanction' => 'Classement sans sanction'],
     'notification_mode' => ['hand_delivery_receipt' => 'Remise en main propre contre décharge', 'registered_mail' => 'Lettre recommandée avec AR'],
     'blocking' => [
         'catalog_unavailable' => 'Catalogue des sanctions non validé.',
@@ -105,4 +108,7 @@ return [
     'cancel_category' => ['facts_not_established' => "Faits non établis ou erronés", 'contest_upheld' => "Contestation retenue", 'procedural_defect' => "Vice de procédure", 'disproportionate' => "Sanction disproportionnée", 'external_decision' => "Décision externe (juridiction, inspection…)", 'other' => "Autre motif documenté"],
     'queue' => ['fact' => ':nature du :date', 'sent_on' => 'Envoyée le :date', 'kind' => ['blocked' => 'Dossier bloqué', 'deadline' => 'Date limite de prononcé proche', 'prescription' => 'Prescription proche', 'contest' => 'Contestation ouverte', 'requalified' => 'Fait requalifié par sa source', 'receipt' => 'Réception non enregistrée']],
     'letter_name' => ['convocation' => "Convocation", 'sanction' => "Courrier de sanction", 'cancellation' => "Courrier d'annulation"],
+    'automation' => [
+        'summary' => "Ouvert automatiquement : :n faits répétés en :days jours (règle d'automatisation). Dossier préparatoire : rien n'est décidé, à examiner.",
+    ],
 ];

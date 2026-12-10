@@ -33874,3 +33874,72 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
   - **Permissions :** un détenteur de la seule permission `decide` ou `notify` accède au dossier.
   - **Prononcé :** les faits sont verrouillés avant les contrôles, ce qui empêche une course avec une contestation.
   - **Courrier de sanction :** jamais préparé sur un dossier clos. Le courrier est généré sous verrou du dossier et ne laisse aucun fichier orphelin en cas d'échec.
+- **Dette transverse consignée (2026-12-10) — fuseau horaire par Company.**
+  - Constat : Leezr n'a pas de fuseau horaire propre à chaque entreprise ; les contrôles et alertes suivent l'horloge de l'application.
+  - Décision : pas de fuseau spécifique à Discipline.
+  - À traiter en commun, plus tard, pour Planning, Pointage, Absences, Discipline et Facturation.
+  - En attendant, chaque contrôle utilise la même référence identifiable : la date de l'application, `now()->toDateString()`.
+
+## ADR-962.84 — D6 : ouverture automatique d'un dossier préparatoire à partir de faits répétés (2026-12-10)
+
+- **Contexte** :
+  - D5 (ADR-962.81 à 962.83) est livré, recetté et revu.
+  - Décisions du propriétaire : Discipline MVP complet ; brouillon d'avertissement « Non, sur option ».
+  - Cadrage A à H discuté avec ChatGPT et confronté au code.
+  - Pas de troisième module commercial.
+- **Décision** :
+  1. **Réglages du module Discipline.**
+     - Automatisation **désactivée par défaut**.
+     - Une fois activée, une ou plusieurs **règles**, chacune avec :
+       - une ou plusieurs natures de faits ;
+       - un seuil (nombre de faits distincts, au moins 2) ;
+       - une fenêtre d'observation en jours ;
+       - une date d'effet.
+     - Option **« préparer un projet d'avertissement »** : désactivée par défaut.
+     - Pas de pondération, de score ni de conditions imbriquées.
+     - Une règle modifiée prend une nouvelle version ; un dossier garde la règle et la version qui l'ont ouvert.
+     - Désactiver une règle ou l'automatisation ne supprime rien.
+  2. **Faits qui comptent** (le compteur est une **projection du registre**, jamais un compteur mutable). Un fait compte s'il remplit toutes ces conditions :
+     - de l'entreprise et du salarié concernés ;
+     - éligible : ni réservé, ni sanctionné, ni invalidé, ni écarté ;
+     - sans contestation ouverte ni retenue ;
+     - date de connaissance confirmée ;
+     - prescription **calculable sur règle validée** et non atteinte ;
+     - survenu dans la fenêtre d'observation et **à partir de la date d'effet de la règle** : aucune reprise historique silencieuse ;
+     - **jamais relâché par un dossier abandonné** : pas de redéclenchement après un abandon. Un classement écarte les faits, qui ne comptent donc plus.
+     - Sans règle Market indispensable validée (catalogue, prescription), rien ne se déclenche.
+  3. **Déclenchement**, seuil atteint :
+     - un dossier préparatoire est créé par **la même capacité que D5** (`DisciplineCaseService::open`, réservation atomique), sur les faits les plus anciens qui atteignent le seuil ;
+     - parcours avec entretien ; origine « automatique », règle et version tracées ;
+     - les responsables habilités (`workforce_discipline.open`, hors le salarié concerné) reçoivent une notification in-app ;
+     - aucune convocation, aucune décision, aucun prononcé, aucune notification au salarié.
+     - Avec l'option de projet d'avertissement (et l'avertissement actif dans l'échelle), la mesure envisagée est l'avertissement, sur le parcours simplifié. Aucune motivation n'est inventée : le courrier reste à préparer par un humain.
+  4. **Règles concurrentes** :
+     - ordre déterministe (règle la plus ancienne d'abord, puis faits par date puis par identifiant) ;
+     - chaque fait n'est réservé qu'une fois ; si la réservation est en conflit, le dossier n'est pas créé et le cas est réévalué au passage suivant.
+  5. **Évaluation** :
+     - immédiatement après chaque changement pertinent du registre : fait créé, date de connaissance confirmée, contestation tranchée ;
+     - et par une tâche planifiée qui reprend sans doublon après une interruption technique.
+     - La **prévisualisation de l'impact** d'une règle avant activation est informative : elle compte les salariés qui atteindraient le seuil sur la fenêtre, sans rien déclencher.
+- **Conséquences** :
+  - rien sur le contrat, la paie ni les temps ;
+  - la personnalisation des modèles par l'entreprise relève de D7 et ne bloque pas D6.
+- **Réalisation (2026-12-10)** :
+  - Migration `000099`.
+  - `DisciplineRule` : versionnée ; jamais supprimée.
+  - `DisciplineAutomation` :
+    - projection du registre ;
+    - ouverture par `DisciplineCaseService::open` avec `origin = automatic`, règle et version ;
+    - événement `auto_opened` ;
+    - notification in-app `workforce.discipline_case_auto_opened` aux détenteurs de `workforce_discipline.open`, hors le salarié.
+  - Déclencheurs, après commit : fait enregistré, date de connaissance confirmée, contestation rejetée, activation des réglages, enregistrement d'une règle.
+  - Commande quotidienne `workforce:discipline-automation`, inscrite au registre des tâches planifiées.
+  - Réglages :
+    - carte « Automatisation (faits répétés) » sous l'échelle (`DisciplineAutomationCard`, composée de presets App* et Vuetify) ;
+    - date d'effet jamais dans le passé ;
+    - aperçu d'impact qui n'ouvre rien.
+  - Dossier : pastille « Ouvert automatiquement (règle vN) ».
+  - Tests :
+    - `Adr96284DisciplineAutomationTest` (6) ;
+    - recette navigateur `ui962-84-discipline-automation.spec.js` sur clone.
+  - Isolation inter-entreprises : la projection est toujours filtrée par `company_id`, et l'ouverture passe par `open()`, qui refuse un fait d'une autre entreprise.

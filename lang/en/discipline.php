@@ -21,6 +21,9 @@ return [
         'work_incident' => 'Incident: :what',
     ],
     'errors' => [
+        'nature_unknown' => "Unknown nature of fact.",
+        'effective_in_past' => "The date of effect cannot be in the past: no historical replay.",
+
         'already_convoked' => "The convocation is already recorded.",
         'interview_already_held' => "The interview is already recorded.",
         'fact_in_procedure' => "This fact is held by a procedure: remove it from the case (motivated) instead of changing it.",
@@ -81,7 +84,7 @@ return [
     ],
     'case_status' => ['draft' => 'In preparation', 'abandoned' => 'Abandoned', 'closed_without_sanction' => 'Closed without sanction', 'pronounced' => 'Sanction pronounced'],
     'case_path' => ['simplified' => 'Simplified path (no interview)', 'interview' => 'Path with prior interview'],
-    'case_event' => ['fact_removed' => 'Fact removed from the case', 'letter_prepared' => 'Letter prepared', 'sanction_cancelled' => 'Sanction cancelled', 'decision_drafted' => 'Decision prepared', 'decision_approved' => 'Second validator approval', 'pronounced' => 'Pronounced', 'notified' => 'Notification', 'received' => 'Receipt', 'opened' => 'Case opened', 'convoked' => 'Convocation', 'interview_held' => 'Interview held', 'abandoned' => 'Abandoned', 'closed_without_sanction' => 'Closed without sanction', 'pronounced' => 'Sanction pronounced'],
+    'case_event' => ['auto_opened' => 'Automatic opening (repeated facts)', 'fact_removed' => 'Fact removed from the case', 'letter_prepared' => 'Letter prepared', 'sanction_cancelled' => 'Sanction cancelled', 'decision_drafted' => 'Decision prepared', 'decision_approved' => 'Second validator approval', 'pronounced' => 'Pronounced', 'notified' => 'Notification', 'received' => 'Receipt', 'opened' => 'Case opened', 'convoked' => 'Convocation', 'interview_held' => 'Interview held', 'abandoned' => 'Abandoned', 'closed_without_sanction' => 'Closed without sanction', 'pronounced' => 'Sanction pronounced'],
     'notification_mode' => ['hand_delivery_receipt' => 'Hand delivery against receipt', 'registered_mail' => 'Registered letter with acknowledgement'],
     'blocking' => [
         'catalog_unavailable' => 'Sanction catalogue not validated.',
@@ -105,4 +108,7 @@ return [
     'cancel_category' => ['facts_not_established' => "Facts not established or wrong", 'contest_upheld' => "Contest upheld", 'procedural_defect' => "Procedural defect", 'disproportionate' => "Disproportionate sanction", 'external_decision' => "External decision (court, inspection…)", 'other' => "Other documented reason"],
     'queue' => ['fact' => ':nature on :date', 'sent_on' => 'Sent on :date', 'kind' => ['blocked' => 'Case blocked', 'deadline' => 'Pronouncement deadline close', 'prescription' => 'Prescription close', 'contest' => 'Open contestation', 'requalified' => 'Fact requalified by its source', 'receipt' => 'Receipt not recorded']],
     'letter_name' => ['convocation' => "Convocation", 'sanction' => "Sanction letter", 'cancellation' => "Cancellation letter"],
+    'automation' => [
+        'summary' => "Opened automatically: :n repeated facts within :days days (automation rule). Preparatory case: nothing is decided, to examine.",
+    ],
 ];

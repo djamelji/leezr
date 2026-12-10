@@ -194,6 +194,12 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
           :label="c.status_label"
           data-test="dc-status"
         />
+        <AppStatusChip
+          v-if="c.automatic"
+          tone="info"
+          :label="t('discipline.automation.origin', { version: c.automatic.rule_version })"
+          data-test="dc-automatic"
+        />
         <span
           v-if="c.planned_label"
           class="text-body-2"

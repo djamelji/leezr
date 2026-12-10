@@ -30,7 +30,7 @@ class DisciplineCase extends Model
 
     protected $fillable = ['company_id', 'employee_id', 'status', 'path', 'planned_sanction', 'summary', 'convocation_sent_on', 'convocation_mode',
         'interview_on', 'interview_held_on', 'interview_report', 'decision_sanction', 'decision_text', 'decision_version', 'decided_by', 'decided_at',
-        'approved_by', 'approved_at', 'approved_version', 'opened_by', 'closed_at', 'closed_by', 'close_reason', 'lock_version'];
+        'approved_by', 'approved_at', 'approved_version', 'opened_by', 'closed_at', 'closed_by', 'close_reason', 'lock_version', 'origin', 'auto_rule_id', 'auto_rule_version'];
 
     protected $casts = ['convocation_sent_on' => 'date', 'interview_on' => 'date', 'interview_held_on' => 'date', 'closed_at' => 'datetime',
         'decided_at' => 'datetime', 'approved_at' => 'datetime'];
