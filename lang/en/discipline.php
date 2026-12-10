@@ -57,6 +57,7 @@ return [
         'fact_not_eligible' => ':what: this fact is no longer available (already handled).',
         'fact_contested' => ':what: a contestation is open or was upheld; it must be examined first.',
         'fact_known_on_unconfirmed' => ':what: first confirm the date of knowledge of the facts.',
+        'fact_source_changed' => ":what : its source was cancelled or requalified.",
         'fact_time_barred' => ':what: the regulatory delay has passed.',
         'simplified_needs_sanction' => 'The simplified path requires choosing the planned measure.',
         'sanction_not_in_scale' => "This measure is not part of the company's confirmed scale.",

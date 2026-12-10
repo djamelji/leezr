@@ -82,8 +82,10 @@ trait BuildsDisciplineScene
 
     protected function rule(string $key, array $value): void
     {
-        MarketRuleSet::create(['market_key' => 'FR', 'domain' => 'workforce', 'source' => 'law', 'rule_key' => $key, 'value' => $value,
-            'effective_from' => '2020-01-01', 'review_status' => 'validated', 'reviewed_value' => $value]);
+        $attrs = ['source' => 'law', 'value' => $value, 'review_status' => 'validated', 'reviewed_value' => $value];
+        $existing = MarketRuleSet::query()->where('market_key', 'FR')->where('domain', 'workforce')->where('rule_key', $key)->whereDate('effective_from', '2020-01-01')->first();
+        $existing ? $existing->update($attrs) // idempotent : a second company reuses it
+            : MarketRuleSet::create(['market_key' => 'FR', 'domain' => 'workforce', 'rule_key' => $key, 'effective_from' => '2020-01-01'] + $attrs);
     }
 
     protected function holidays(array $extra = []): void

@@ -137,6 +137,7 @@ final class DisciplineFactRegistry
     {
         return match (true) {
             $f->state !== DisciplineFact::STATE_ELIGIBLE => 'not_eligible',
+            ! self::sourceValid($f) => 'source_changed', // ADR-962.84 : checked at selection AND at opening
             in_array($f->contest_status, ['open', 'upheld'], true) => 'contested',
             ! $f->known_on_confirmed_at => 'known_on_unconfirmed',
             self::regulatory($f, $marketKey)['status'] === 'past_deadline' => 'time_barred',

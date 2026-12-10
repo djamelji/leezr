@@ -19285,7 +19285,8 @@
         "contested": "Contestation to examine first",
         "known_on_unconfirmed": "Date of knowledge to confirm",
         "time_barred": "Delay passed",
-        "not_eligible": "Already handled"
+        "not_eligible": "Already handled",
+        "source_changed": "Source cancelled or requalified"
       },
       "col": {
         "employee": "Employee",
@@ -19358,7 +19359,9 @@
       "signatoryName": "Signatory",
       "signatoryTitle": "Signatory's title",
       "letterPreview": "Preview",
-      "removeFact": "Remove"
+      "removeFact": "Remove",
+      "otherOpen": "This employee has {n} other case(s) in progress: to know before any decision.",
+      "fromAbandoned": "From an abandoned case: excluded from automation, manual selection possible."
     },
     "settings": {
       "title": "Discipline — settings",

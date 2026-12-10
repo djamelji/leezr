@@ -33943,3 +33943,13 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
     - `Adr96284DisciplineAutomationTest` (6) ;
     - recette navigateur `ui962-84-discipline-automation.spec.js` sur clone.
   - Isolation inter-entreprises : la projection est toujours filtrée par `company_id`, et l'ouverture passe par `open()`, qui refuse un fait d'une autre entreprise.
+- **Retour de la relecture et vérifications résiduelles (2026-12-10)** :
+  - **Fenêtre glissante :** validée. Plusieurs dossiers préparatoires peuvent coexister pour un même salarié, à condition que leurs faits soient distincts. Un même passage ouvre un dossier par lot complet de N faits, du plus ancien au plus récent. Il n'y a jamais de fusion ni d'ajout automatique de faits à un dossier existant.
+  - **Autres dossiers en cours :** le dossier les signale (« N autre(s) dossier(s) en cours ») pour qu'ils soient connus avant toute décision.
+  - **Abandon :** les faits sont libérés et exclus de l'automatisation, de façon explicite et tracée (`state_reason = case_abandoned`). Le registre les marque « Issu d'un dossier abandonné ». Une sélection manuelle reste possible avec tous les contrôles d'ouverture. Aucun bouton ne réinitialise les compteurs.
+  - **Source du fait :** elle est désormais vérifiée à la sélection automatique et à toute ouverture (`openingRefusal = source_changed`).
+  - **Tests ajoutés :**
+    - deux entreprises avec des règles identiques : comptes et notifications cloisonnés ;
+    - prescription au jour près (comptée le dernier jour, exclue le lendemain) ;
+    - date d'effet avancée : les faits antérieurs ne sont jamais repris ;
+    - deux lots distincts donnent deux dossiers.

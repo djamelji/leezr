@@ -57,6 +57,7 @@ return [
         'fact_not_eligible' => ":what : ce fait n'est plus disponible (déjà traité).",
         'fact_contested' => ":what : une contestation est en cours ou a été retenue ; elle doit être examinée d'abord.",
         'fact_known_on_unconfirmed' => ":what : confirmez d'abord la date de connaissance des faits.",
+        'fact_source_changed' => ":what : sa source a été annulée ou requalifiée.",
         'fact_time_barred' => ':what : le délai réglementaire est dépassé.',
         'simplified_needs_sanction' => 'Le parcours simplifié exige de choisir la mesure envisagée.',
         'sanction_not_in_scale' => "Cette mesure ne fait pas partie de l'échelle confirmée de l'entreprise.",

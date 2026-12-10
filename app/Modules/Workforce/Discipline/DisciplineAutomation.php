@@ -66,9 +66,11 @@ class DisciplineAutomation
         $today ??= now()->toDateString();
         $opened = [];
         foreach ($this->rules($company, $today) as $rule) {
-            foreach ($this->groups($company, $rule, $today, $employeeId) as $emp => $facts) {
-                if ($c = $this->open($company, $rule, (int) $emp, $facts)) {
-                    $opened[] = $c;
+            foreach ($this->groups($company, $rule, $today, $employeeId) as $emp => $sets) {
+                foreach ($sets as $facts) { // distinct sets of facts : distinct preparatory cases, never merged
+                    if ($c = $this->open($company, $rule, (int) $emp, $facts)) {
+                        $opened[] = $c;
+                    }
                 }
             }
         }
@@ -82,7 +84,7 @@ class DisciplineAutomation
         $rule = new DisciplineRule(['natures' => $natures, 'threshold' => $threshold, 'window_days' => $windowDays, 'effective_from' => $effectiveFrom]);
         $groups = $this->groups($company, $rule, $today ?? now()->toDateString(), null);
 
-        return ['employees' => count($groups), 'facts' => array_sum(array_map('count', $groups)), 'regulatory_available' => DisciplineSanctions::scale($company) !== []];
+        return ['employees' => count($groups), 'cases' => array_sum(array_map('count', $groups)), 'regulatory_available' => DisciplineSanctions::scale($company) !== []];
     }
 
     /** @return Collection<int, DisciplineRule> */
@@ -91,7 +93,7 @@ class DisciplineAutomation
         return DisciplineRule::query()->where('company_id', $company->id)->where('active', true)->whereDate('effective_from', '<=', $today)->orderBy('id')->get();
     }
 
-    /** @return array<int, list<int>> employee id → the oldest `threshold` counting facts */
+    /** @return array<int, list<list<int>>> employee id → consecutive full sets of `threshold` counting facts, oldest first */
     private function groups(Company $company, DisciplineRule $rule, string $today, ?int $employeeId): array
     {
         $from = max(CarbonImmutable::parse($today)->subDays((int) $rule->window_days - 1)->toDateString(), CarbonImmutable::parse($rule->effective_from)->toDateString());
@@ -104,10 +106,11 @@ class DisciplineAutomation
             ->whereNotNull('known_on_confirmed_at')
             ->whereDate('occurred_on', '>=', $from)->whereDate('occurred_on', '<=', $today)
             ->orderBy('employee_id')->orderBy('occurred_on')->orderBy('id')->get()
-            ->filter(fn (DisciplineFact $f) => DisciplineFactRegistry::regulatory($f, $company->market_key, $today)['status'] === 'within');
+            ->filter(fn (DisciplineFact $f) => DisciplineFactRegistry::sourceValid($f) && DisciplineFactRegistry::regulatory($f, $company->market_key, $today)['status'] === 'within');
 
         return $facts->groupBy('employee_id')->filter(fn ($g) => $g->count() >= (int) $rule->threshold)
-            ->map(fn ($g) => $g->take((int) $rule->threshold)->pluck('id')->map(fn ($id) => (int) $id)->values()->all())->all();
+            ->map(fn ($g) => $g->values()->chunk((int) $rule->threshold)->filter(fn ($set) => $set->count() === (int) $rule->threshold)
+                ->map(fn ($set) => $set->pluck('id')->map(fn ($id) => (int) $id)->values()->all())->values()->all())->all();
     }
 
     private function open(Company $company, DisciplineRule $rule, int $employeeId, array $factIds): ?DisciplineCase

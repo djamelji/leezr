@@ -199,4 +199,72 @@ class Adr96284DisciplineAutomationTest extends TestCase
         $this->api($this->mgr)->getJson('/api/workforce/discipline/automation')->assertForbidden();
         $this->api($this->salU)->putJson('/api/workforce/discipline/automation', ['enabled' => true, 'draft_warning' => false])->assertForbidden();
     }
+
+    public function test_two_companies_are_isolated(): void
+    {
+        $this->scene3();
+        [$co1, $hr1, $sal1] = [$this->co, $this->hr, $this->sal];
+        $this->addRule(threshold: 2);
+        $this->enable();
+        $this->scene(); // a second company, same rules
+        $this->addRule(threshold: 2);
+        $this->enable();
+        $this->assertNotSame($co1->id, $this->co->id);
+        Carbon::setTestNow('2026-12-15 09:00:00');
+        $this->fact('2026-12-02'); // one fact in the second company
+        [$this->co, $this->hr, $this->sal] = [$co1, $hr1, $sal1];
+        $this->fact('2026-12-03'); // one fact in the first
+        $this->assertSame(0, DisciplineCase::count(), 'one fact each : the counts never mix');
+        $this->fact('2026-12-04');
+        $c = DisciplineCase::sole();
+        $this->assertSame([$co1->id, $sal1->id], [(int) $c->company_id, (int) $c->employee_id]);
+        $this->assertSame(0, DisciplineFact::where('procedure_id', $c->id)->where('company_id', '!=', $co1->id)->count());
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('notification_events')->where('topic_key', 'workforce.discipline_case_auto_opened')
+            ->whereNotIn('recipient_id', $co1->memberships()->pluck('user_id'))->count(), 'only the members of that company are told');
+    }
+
+    public function test_prescription_to_the_day_moved_date_of_effect_and_source_check(): void
+    {
+        $this->scene3();
+        Carbon::setTestNow('2026-10-01 09:00:00');
+        $rule = $this->addRule(threshold: 2, window: 90);
+        Carbon::setTestNow('2026-10-20 09:00:00');
+        $this->fact('2026-10-15');
+        $this->fact('2026-10-16');
+        DisciplineFact::query()->update(['state' => 'eligible']);
+        // known on 15 Oct + 2 months : the last counting day is 15 Dec, excluded on the 16th
+        $this->api($this->hr)->putJson('/api/workforce/discipline/automation', ['enabled' => true, 'draft_warning' => false])->assertOk();
+        DisciplineCase::query()->delete();
+        DisciplineFact::query()->update(['state' => 'eligible', 'procedure_id' => null, 'state_reason' => null]);
+        $this->assertSame([], app(DisciplineAutomation::class)->evaluate($this->co, null, '2026-12-16'));
+        $this->assertCount(1, app(DisciplineAutomation::class)->evaluate($this->co, null, '2026-12-15'));
+
+        // the date of effect moved forward : earlier facts never count again
+        DisciplineCase::query()->delete();
+        DisciplineFact::query()->update(['state' => 'eligible', 'procedure_id' => null, 'state_reason' => null]);
+        Carbon::setTestNow('2026-11-01 09:00:00');
+        $this->api($this->hr)->putJson("/api/workforce/discipline/automation/rules/{$rule}", ['natures' => [self::SAFETY], 'threshold' => 2, 'window_days' => 90,
+            'effective_from' => '2026-11-02', 'active' => true])->assertOk();
+        $this->assertSame(0, DisciplineCase::count());
+        $this->assertSame([], app(DisciplineAutomation::class)->evaluate($this->co, null, '2026-11-20'));
+
+        // a cancelled source : never selected, and refused at a manual opening
+        $f = DisciplineFact::orderBy('id')->first();
+        \App\Modules\Workforce\Discipline\WorkIncident::whereKey($f->source_id)->update(['status' => 'cancelled']);
+        $this->assertSame('source_changed', \App\Modules\Workforce\Discipline\DisciplineFactRegistry::openingRefusal($f->fresh(), 'FR'));
+    }
+
+    public function test_other_open_cases_are_shown(): void
+    {
+        $this->scene3();
+        $this->addRule(threshold: 2);
+        Carbon::setTestNow('2026-12-15 09:00:00');
+        foreach (['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'] as $d) {
+            $this->fact($d);
+        }
+        $this->enable();
+        $this->assertSame(2, DisciplineCase::count(), 'two distinct sets of facts : two preparatory cases, never merged');
+        $id = DisciplineCase::orderBy('id')->value('id');
+        $this->api($this->hr)->getJson("/api/workforce/discipline-cases/{$id}")->assertOk()->assertJsonPath('case.other_open_cases', 1);
+    }
 }

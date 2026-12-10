@@ -205,6 +205,14 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
           class="text-body-2"
         >{{ t('discipline.cases.planned') }} : {{ c.planned_label }}</span>
       </div>
+      <VAlert
+        v-if="c.other_open_cases"
+        type="info"
+        variant="tonal"
+        density="compact"
+        :text="t('discipline.cases.otherOpen', { n: c.other_open_cases })"
+        data-test="dc-other-open"
+      />
       <!-- the sanction, once pronounced -->
       <VAlert
         v-if="c.sanction"

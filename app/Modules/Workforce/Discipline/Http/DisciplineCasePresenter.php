@@ -26,7 +26,9 @@ final class DisciplineCasePresenter
             $market = $company?->market_key;
             // facts it holds now, or held (released / dismissed with this case's reason)
             $factIds = collect(DisciplineCaseEvent::query()->where('case_id', $c->id)->where('event', 'opened')->value('payload')['facts'] ?? []);
-            $out += ['summary' => $c->summary, 'convocation_mode' => $c->convocation_mode, 'interview_report' => $c->interview_report,
+            $out += ['other_open_cases' => DisciplineCase::query()->where('company_id', $c->company_id)->where('employee_id', $c->employee_id) // ADR-962.84 : known before deciding
+                ->where('id', '!=', $c->id)->where('status', DisciplineCase::STATUS_DRAFT)->count(),
+                'summary' => $c->summary, 'convocation_mode' => $c->convocation_mode, 'interview_report' => $c->interview_report,
                 'close_reason' => $c->close_reason, 'closed_at' => $c->closed_at?->toIso8601String(),
                 'facts' => DisciplineFact::query()->where('company_id', $c->company_id)->whereIn('id', $factIds)->orderBy('occurred_on')->get()
                     ->map(fn ($f) => WorkIncidentController::presentFact($f, $market))->values(),

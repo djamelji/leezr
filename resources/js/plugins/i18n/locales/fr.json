@@ -19334,7 +19334,8 @@
         "contested": "Contestation à examiner d'abord",
         "known_on_unconfirmed": "Date de connaissance à confirmer",
         "time_barred": "Délai dépassé",
-        "not_eligible": "Déjà traité"
+        "not_eligible": "Déjà traité",
+        "source_changed": "Source annulée ou requalifiée"
       },
       "col": {
         "employee": "Collaborateur",
@@ -19407,7 +19408,9 @@
       "signatoryName": "Signataire",
       "signatoryTitle": "Qualité du signataire",
       "letterPreview": "Prévisualiser",
-      "removeFact": "Retirer"
+      "removeFact": "Retirer",
+      "otherOpen": "Ce salarié a {n} autre(s) dossier(s) en cours : à connaître avant toute décision.",
+      "fromAbandoned": "Issu d'un dossier abandonné : exclu de l'automatisation, sélection manuelle possible."
     },
     "settings": {
       "title": "Discipline — paramètres",

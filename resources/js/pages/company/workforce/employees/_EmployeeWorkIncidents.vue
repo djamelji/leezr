@@ -309,6 +309,13 @@ async function sendFact() {
               >
                 {{ t(`discipline.cases.refusal.${f.opening_refusal}`) }}
               </div>
+              <div
+                v-if="f.state === 'eligible' && f.state_reason === 'case_abandoned'"
+                class="text-medium-emphasis"
+                :data-test="`wi-fact-abandoned-${f.id}`"
+              >
+                {{ t('discipline.cases.fromAbandoned') }}
+              </div>
               <a
                 v-if="f.case_id"
                 href="#"
