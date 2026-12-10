@@ -10881,7 +10881,21 @@
         "custom": "Personnalisée"
       },
       "system": "Système",
-      "systemHint": "Type prévu par la réglementation : non modifiable ni supprimable. Créez un type personnalisé si besoin."
+      "systemHint": "Type prévu par la réglementation : non modifiable ni supprimable. Créez un type personnalisé si besoin.",
+      "origin": {
+        "legacy_seed": "Liste de référence",
+        "convention": "Convention",
+        "company": "Votre entreprise",
+        "unknown": "Origine inconnue",
+        "market": "Référence Marché"
+      },
+      "originHint": {
+        "legacy_seed": "Créé depuis la liste de référence historique de Leezr (pas encore une référence Marché versionnée et relue).",
+        "convention": "Créé depuis votre convention collective.",
+        "company": "Créé par votre entreprise.",
+        "unknown": "L'origine de ce type ne peut pas être établie.",
+        "market": "Créé depuis la référence Marché validée."
+      }
     },
     "created": "Absence demandée",
     "approved": "Absence approuvée",
@@ -16966,7 +16980,11 @@
       "medical_appointment": "Rendez-vous médical",
       "family_event": "Événement familial",
       "training": "Formation",
-      "other": "Autre"
+      "other": "Autre",
+      "occupational_disease": "Maladie professionnelle",
+      "maternity": "Congé maternité",
+      "paternity": "Congé paternité et d'accueil de l'enfant",
+      "adoption": "Congé d'adoption"
     },
     "durationsLabel": "Durées possibles",
     "durations": {

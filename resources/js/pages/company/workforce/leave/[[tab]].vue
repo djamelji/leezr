@@ -1383,6 +1383,22 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                     :text="$t('leaves.config.systemHint')"
                   />
                 </VChip>
+                <!-- ADR-962.70 — where the type comes from (read only) -->
+                <VChip
+                  v-if="item.metadata?.origin"
+                  size="x-small"
+                  label
+                  variant="outlined"
+                  class="ms-2"
+                  :data-test="`leave-type-origin-${item.code}`"
+                >
+                  {{ $te(`leaves.config.origin.${item.metadata.origin}`) ? $t(`leaves.config.origin.${item.metadata.origin}`) : item.metadata.origin }}
+                  <VTooltip
+                    activator="parent"
+                    location="top"
+                    :text="$te(`leaves.config.originHint.${item.metadata.origin}`) ? $t(`leaves.config.originHint.${item.metadata.origin}`) : ''"
+                  />
+                </VChip>
                 <div
                   v-if="item.description"
                   class="text-body-2 text-medium-emphasis"

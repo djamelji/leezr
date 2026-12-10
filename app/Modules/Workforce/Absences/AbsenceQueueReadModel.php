@@ -53,7 +53,7 @@ final class AbsenceQueueReadModel
                 $p = $l->leaveType ? $files->policy($l->leaveType) : null;
 
                 return ['id' => $l->id, 'employee_id' => $l->employee_id, 'employee' => trim(($l->employee?->first_name ?? '').' '.($l->employee?->last_name ?? '')),
-                    'type' => $readsNature || ! in_array($p['category'] ?? null, AbsenceFileService::STOPPAGE, true) ? $l->leaveType?->name : __('requests_decided.absence'),
+                    'type' => $readsNature || ! \App\Modules\Workforce\Absences\AbsenceCategory::isStoppageValue($p['category'] ?? null) ? $l->leaveType?->name : __('requests_decided.absence'),
                     'date_from' => $l->date_from?->toDateString(), 'date_to' => $l->date_to?->toDateString(),
                     'start_time' => $l->start_time ? substr((string) $l->start_time, 0, 5) : null, 'end_time' => $l->end_time ? substr((string) $l->end_time, 0, 5) : null,
                     'status' => $l->status, 'authorization' => $l->authorization_status, 'justification' => $l->justification_status,

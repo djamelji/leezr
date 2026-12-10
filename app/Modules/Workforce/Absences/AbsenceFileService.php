@@ -31,11 +31,7 @@ final class AbsenceFileService
 {
     public const POLICIES = ['none' => 0, 'optional' => 1, 'required' => 2];
 
-    public const CATEGORIES = ['paid_leave', 'sickness', 'work_accident', 'commute_accident', 'authorized', 'personal', 'unauthorized',
-        'medical_appointment', 'family_event', 'training', 'other'];
-
-    /** categories whose file may carry an « arrêt de travail / AT-MP » administrative section */
-    public const STOPPAGE = ['sickness', 'work_accident', 'commute_accident'];
+    // ADR-962.70 — the categories and the stoppage natures live in AbsenceCategory (the single definition)
 
     public static function boot(): void
     {
@@ -223,7 +219,7 @@ final class AbsenceFileService
     {
         $type = LeaveType::withoutGlobalScopes()->where('company_id', $l->company_id)->where('id', $l->leave_type_id)->first();
         $category = $type ? $this->policy($type)['category'] : null;
-        if (! in_array($category, self::STOPPAGE, true)) {
+        if (! AbsenceCategory::isStoppageValue($category)) {
             throw new \DomainException(__('absences.not_stoppage'));
         }
         $s = $l->stoppage ?? [];
@@ -248,7 +244,7 @@ final class AbsenceFileService
     {
         return match ($category) {
             'work_accident', 'commute_accident' => ['accident_declaration', 'salary_certificate', 'dsn_event'],
-            'sickness' => ['salary_certificate', 'dsn_event'],
+            'sickness', 'occupational_disease' => ['salary_certificate', 'dsn_event'], // ADR-962.70 : a work stoppage (deadlines : Market data)
             default => [],
         };
     }

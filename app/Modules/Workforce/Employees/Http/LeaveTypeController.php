@@ -23,7 +23,7 @@ class LeaveTypeController extends Controller
         'is_paid' => 'nullable|boolean',
         'sort_order' => 'nullable|integer',
         // Finalisation 2 (ADR-908) — the Company's policy of the type
-        // ADR-962.69 (C4) : the category list lives once, in AbsenceFileService::CATEGORIES (see typeRules())
+        // ADR-962.69 (C4) : the category list lives once, in AbsenceCategory (ADR-962.70) (see typeRules())
         'durations' => 'nullable|array', 'durations.*' => 'in:full,partial,multi',
         'counting_unit' => 'nullable|in:minutes,hours,days,half_days',
         'justification_policy' => 'nullable|in:required,optional,none',
@@ -60,6 +60,7 @@ class LeaveTypeController extends Controller
             'company_id' => $companyId,
             'is_system' => false,
             'enabled' => true,
+            'metadata' => ['origin' => 'company'], // ADR-962.70 : the exact origin
         ]));
         // ADR-962.69 (C3) — an administrator who creates a type WITH its category and its document rule decides its policy :
         // the save is the confirmation (audited) ; without them the type stays to confirm
@@ -147,7 +148,7 @@ class LeaveTypeController extends Controller
     /** ADR-962.69 (C4) — the validation rules, the category list taken from its single source */
     private static function typeRules(): array
     {
-        return self::TYPE_RULES + ['category' => ['nullable', \Illuminate\Validation\Rule::in(\App\Modules\Workforce\Absences\AbsenceFileService::CATEGORIES)]];
+        return self::TYPE_RULES + ['category' => ['nullable', \Illuminate\Validation\Rule::in(\App\Modules\Workforce\Absences\AbsenceCategory::values())]];
     }
 
     private function policyOnly(array $d): array

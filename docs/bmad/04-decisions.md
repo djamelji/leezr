@@ -33466,3 +33466,61 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
   - Code mort retiré après audit : l'endpoint `GET leaves/type-templates` (aucun consommateur front, un seul test), la validation et le fillable de `template_key`. La colonne est conservée (jamais lue, NULL partout) : la supprimer serait un DROP, donc une décision du propriétaire.
   - Code de type limité à 50 caractères, comme la colonne et les `conv_*` (max en base : 12).
   - La liste de repli de `policyOnly` inclut `min_notice_days`.
+
+## ADR-962.70 — Une seule définition des natures d'absence ; origine exacte de chaque type (2026-12-10)
+
+**Contexte.**
+- Revue C5/C6 avec ChatGPT : la liste des catégories était une constante d'un service applicatif (`AbsenceFileService::CATEGORIES` / `STOPPAGE`), dupliquée côté front.
+- Maternité et paternité étaient rangées en « événement familial » ; la maladie professionnelle n'avait pas de catégorie.
+- Les types n'indiquaient pas leur origine.
+
+**Décision du propriétaire (2026-12-10).**
+- Étapes préparatoires sur DEV.
+- Quatre nouvelles natures : `maternity`, `paternity`, `adoption` et `occupational_disease`.
+- La liste de référence codée devient une proposition Market « à relire » : voir ADR-962.71.
+
+**Décision.**
+- Enum `App\Modules\Workforce\Absences\AbsenceCategory` : la définition unique, avec `values()`, `isStoppage()` et `isStoppageValue()`.
+- Consommateurs rebranchés : validation des types, dossier d'absence, file RH, notification de décision, propositions de politique.
+- `occupational_disease` est un arrêt de travail : section arrêt / AT-MP, formalités attestation de salaire et DSN. Ses délais restent des données Market.
+- Une catégorie dit ce qu'EST l'absence. Ce qu'en fait le Market (suspension, réduction ou assimilation de l'acquisition, planchers) reste une donnée Market indexée par ces valeurs.
+  - La règle validée `leave_accrual_suspension` ne suspend que les catégories `personal`, `unauthorized` et `other`. Les nouvelles natures ne suspendent donc rien.
+  - Aucun droit ni aucun solde ne change.
+- Les propositions pour `maternity` et `paternity` portent désormais leur propre nature. Une catégorie déjà confirmée par la Company n'est jamais recatégorisée.
+- Origine exacte dans `metadata.origin`, sans jamais inventer `market` :
+  - `legacy_seed` : type système de la liste codée historique ;
+  - `convention` : copie de convention, déjà enregistrée et conservée ;
+  - `company` : créé par l'entreprise ;
+  - `unknown` : origine qui ne peut pas être établie.
+  - Une migration idempotente écrit l'origine des types existants. Rien d'autre n'est modifié. `down()` ne retire que ce qu'elle a écrit.
+  - La création (provisioning, création Company) enregistre l'origine.
+- Onglet Types d'absence : puce d'origine en lecture seule, avec infobulle (VChip et VTooltip, presets existants).
+  - Modern Web Guidance consulté (`ui-components/hovercard.md`, `tooltip.md`) : le contenu de l'infobulle reste du texte simple, sans élément interactif ni déplacement du focus.
+
+**Conséquences.**
+- Clone : 42 types `legacy_seed`, aucun champ modifié.
+- Tests : `Adr96270AbsenceCategoriesOriginTest` et e2e `ui962-70-leave-type-origin.spec.js` (capture `docs/bmad/ui962-h5/adr96270-leave-type-origin.png`).
+- La colonne `template_key` est conservée (avis ChatGPT : un DROP n'apporte rien).
+
+## ADR-962.71 — La liste de référence des types d'absence devient une proposition Market « à relire » (2026-12-10)
+
+**Contexte.**
+- La liste des types de référence (FR) est codée dans `LeaveTypeSeeder`. ChatGPT et Claude proposent d'en faire une donnée Market versionnée, relue juridiquement (réutilise market_rule_sets et le circuit proposition → quatre yeux → revue juridique ; ni table, ni moteur, ni écran nouveaux).
+- C'est un import réglementaire : décision du propriétaire (2026-12-10) — « Oui, en proposition à relire ».
+
+**Décision.**
+- Définition Market `workforce.absence_type_catalog`, clé `types` : `[{code, name, category, accrual_mode, legal_basis, applicability always|if_agreement|optional, description}]`.
+- Migration idempotente : pour chaque Market qui a une liste codée (FR seulement), une **proposition EN ATTENTE**, `proposed_by = 0` (système), référence « Liste de référence historique Leezr, à relire ».
+  - Rien n'est publié ni appliqué ; aucune entreprise n'est touchée.
+  - La Plateforme la valide (quatre yeux), puis le juriste la relit, ou la refuse.
+  - `down()` ne retire que ses propres propositions encore en attente.
+- Contenu proposé :
+  - la catégorie vient des propositions de politique (`AbsencePolicyReview::proposedCategory`) ;
+  - l'applicabilité est déduite de la base légale : statutaire → `always`, accord → `if_agreement`, politique d'entreprise → `optional`.
+- **Tant qu'aucune version n'est VALIDÉE, la liste codée continue d'alimenter le provisioning.**
+  - Le branchement du provisioning sur la version validée est le lot suivant : créer les types manquants avec `origin: market` et `reference_version_id`.
+  - Une nouvelle version validée donne des propositions, jamais une réécriture d'une décision Company.
+
+**Conséquences.**
+- Clone : 1 proposition FR en attente (6 types).
+- Tests : `Adr96270AbsenceCategoriesOriginTest::test_the_reference_list_is_proposed_to_review_never_published` et e2e `ui962-71-absence-catalog-proposal.spec.js` (capture `docs/bmad/ui962-h5/adr96271-catalog-proposal.png`).

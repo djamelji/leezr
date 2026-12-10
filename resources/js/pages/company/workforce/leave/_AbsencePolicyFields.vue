@@ -6,7 +6,8 @@ const props = defineProps({ modelValue: { type: Object, required: true } })
 const emit = defineEmits(['update:modelValue'])
 const { t } = useI18n()
 const set = (k, v) => emit('update:modelValue', { ...props.modelValue, [k]: v })
-const CATEGORIES = ['paid_leave', 'sickness', 'work_accident', 'commute_accident', 'authorized', 'personal', 'unauthorized', 'medical_appointment', 'family_event', 'training', 'other']
+// ADR-962.70 — the same natures as AbsenceCategory (server), in the order of the list
+const CATEGORIES = ['paid_leave', 'sickness', 'occupational_disease', 'work_accident', 'commute_accident', 'maternity', 'paternity', 'adoption', 'family_event', 'authorized', 'personal', 'unauthorized', 'medical_appointment', 'training', 'other']
 const items = (keys, ns) => keys.map(k => ({ value: k, title: t(`${ns}.${k}`) }))
 </script>
 

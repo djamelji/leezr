@@ -10877,7 +10877,21 @@
         "custom": "Custom"
       },
       "system": "System",
-      "systemHint": "Statutory type: cannot be edited or deleted. Create a custom type if needed."
+      "systemHint": "Statutory type: cannot be edited or deleted. Create a custom type if needed.",
+      "origin": {
+        "legacy_seed": "Reference list",
+        "convention": "Agreement",
+        "company": "Your company",
+        "unknown": "Unknown origin",
+        "market": "Market reference"
+      },
+      "originHint": {
+        "legacy_seed": "Created from Leezr's historical reference list (not yet a versioned, reviewed Market reference).",
+        "convention": "Created from your collective agreement.",
+        "company": "Created by your company.",
+        "unknown": "The origin of this type cannot be established.",
+        "market": "Created from the validated Market reference."
+      }
     },
     "created": "Leave request created",
     "approved": "Leave approved",
@@ -16937,7 +16951,11 @@
       "medical_appointment": "Medical appointment",
       "family_event": "Family event",
       "training": "Training",
-      "other": "Other"
+      "other": "Other",
+      "occupational_disease": "Occupational disease",
+      "maternity": "Maternity leave",
+      "paternity": "Paternity and childcare leave",
+      "adoption": "Adoption leave"
     },
     "durationsLabel": "Allowed durations",
     "durations": {

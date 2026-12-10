@@ -39,7 +39,11 @@ final class RuleDefinitionRegistry
             'stoppage_formality_delays' => ['keys' => [], 'numeric' => []],
             'leave_accrual_suspension' => ['keys' => ['categories'], 'numeric' => []],
             'leave_reference_period' => ['keys' => ['start_month', 'start_day'], 'numeric' => ['start_month', 'start_day']], // C5 : acquisition reference period
-            'leave_carry_over' => ['keys' => ['allowed', 'expiry_requires_information'], 'numeric' => []], // C5 : carry-over / expiry conditions // C5 : the absence categories that suspend leave acquisition
+            'leave_carry_over' => ['keys' => ['allowed', 'expiry_requires_information'], 'numeric' => []], // C5 : carry-over / expiry conditions
+            // ADR-962.71 — the Market's reference absence types (versioned, legally reviewed) : [{code, name, category,
+            // accrual_mode, legal_basis statutory|collective_agreement|company_policy, applicability always|if_agreement|optional,
+            // description}] — a definition only ; until a version is VALIDATED the coded reference list keeps provisioning
+            'absence_type_catalog' => ['keys' => ['types'], 'numeric' => []],
         ],
         'workforce_time' => [
             'time.mode_c_substitutes' => ['keys' => ['mechanisms'], 'numeric' => []],

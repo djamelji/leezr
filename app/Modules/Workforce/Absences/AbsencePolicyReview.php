@@ -21,10 +21,16 @@ final class AbsencePolicyReview
         'annual_leave' => ['category' => 'paid_leave', 'counting_unit' => 'days', 'durations' => ['full', 'multi']],
         'rtt' => ['category' => 'authorized', 'counting_unit' => 'days', 'durations' => ['full', 'multi']],
         'sick_leave' => ['category' => 'sickness', 'counting_unit' => 'days', 'durations' => ['full', 'multi'], 'extendable' => true],
-        'maternity' => ['category' => 'family_event', 'counting_unit' => 'days', 'durations' => ['multi']],
-        'paternity' => ['category' => 'family_event', 'counting_unit' => 'days', 'durations' => ['full', 'multi']],
+        'maternity' => ['category' => 'maternity', 'counting_unit' => 'days', 'durations' => ['multi']], // ADR-962.70 : its own nature
+        'paternity' => ['category' => 'paternity', 'counting_unit' => 'days', 'durations' => ['full', 'multi']],
         'unpaid' => ['category' => 'personal', 'counting_unit' => 'days', 'durations' => ['full', 'multi']],
     ];
+
+    /** ADR-962.71 — the nature proposed for a reference code (null when none is known) */
+    public static function proposedCategory(string $code): ?string
+    {
+        return self::PROPOSALS[$code]['category'] ?? null;
+    }
 
     public static function state(LeaveType $t): array
     {

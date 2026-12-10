@@ -42,6 +42,9 @@ class LeaveTypeSeeder extends Seeder
             // ADR-959.6 — the legal basis of the right, set at creation only (a re-activation never rewrites a decision) :
             // a monthly type that is NOT statutory (agreement, company policy) acquires nothing until the Company
             // configures it — never a right invented by a reference list
+            if ($created->wasRecentlyCreated) { // ADR-962.70 : the exact origin, recorded at creation
+                $created->forceFill(['metadata' => (array) ($created->metadata ?? []) + ['origin' => 'legacy_seed']])->save();
+            }
             if ($created->wasRecentlyCreated && $basis) {
                 $meta = (array) ($created->metadata ?? []) + ['legal_basis' => $basis];
                 if ($basis !== 'statutory' && ($type['accrual_mode'] ?? null) === LeaveType::ACCRUAL_MONTHLY) {

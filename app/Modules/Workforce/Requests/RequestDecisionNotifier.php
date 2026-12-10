@@ -56,7 +56,7 @@ final class RequestDecisionNotifier
     {
         $type = $request->leaveType;
         $health = $type && \App\Core\System\SchemaGate::ready('absences')
-            && in_array(app(\App\Modules\Workforce\Absences\AbsenceFileService::class)->policy($type)['category'], \App\Modules\Workforce\Absences\AbsenceFileService::STOPPAGE, true);
+            && \App\Modules\Workforce\Absences\AbsenceCategory::isStoppageValue(app(\App\Modules\Workforce\Absences\AbsenceFileService::class)->policy($type)['category']);
         $label = $health || ! $type ? __('requests_decided.absence') : $type->name;
         $declaredBy = $request->metadata['declared_by'] ?? null;
         $own = $declaredBy === null || (int) Employee::withoutGlobalScopes()->where('company_id', $request->company_id)->where('id', $request->employee_id)->value('user_id') === (int) $declaredBy;

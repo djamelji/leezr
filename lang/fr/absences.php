@@ -11,7 +11,7 @@ return [
     'not_self' => 'Vous ne pouvez pas décider de votre propre absence.',
     'below_floor' => 'La politique de justificatif ne peut pas être plus faible que celle imposée par la réglementation du pays pour cette catégorie (:floor).',
     'archived' => 'Ce type d\'absence est archivé : il ne peut plus être utilisé pour une nouvelle absence.',
-    'categories' => ['paid_leave' => 'Congés payés', 'sickness' => 'Maladie', 'work_accident' => 'Accident du travail', 'commute_accident' => 'Accident de trajet', 'authorized' => 'Absence autorisée', 'personal' => 'Absence personnelle', 'unauthorized' => 'Absence non autorisée / à examiner', 'medical_appointment' => 'Rendez-vous médical', 'family_event' => 'Événement familial', 'training' => 'Formation', 'other' => 'Autre'],
+    'categories' => ['paid_leave' => 'Congés payés', 'sickness' => 'Maladie', 'work_accident' => 'Accident du travail', 'commute_accident' => 'Accident de trajet', 'authorized' => 'Absence autorisée', 'personal' => 'Absence personnelle', 'unauthorized' => 'Absence non autorisée / à examiner', 'medical_appointment' => 'Rendez-vous médical', 'occupational_disease' => 'Maladie professionnelle', 'maternity' => 'Congé maternité', 'paternity' => 'Congé paternité et d\'accueil de l\'enfant', 'adoption' => 'Congé d\'adoption', 'family_event' => 'Événement familial', 'training' => 'Formation', 'other' => 'Autre'],
     'duration_not_allowed' => 'Ce type d\'absence ne se déclare pas en « :kind ».',
     'durations' => ['full' => 'journée', 'partial' => 'heures', 'multi' => 'plusieurs jours'],
     'partial_needs_hours_unit' => 'Ce type se décompte en jours : une absence à heures ne peut pas le débiter. Choisissez un type décompté en heures, ou une journée.',

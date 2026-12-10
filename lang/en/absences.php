@@ -11,7 +11,7 @@ return [
     'not_self' => 'You cannot decide on your own absence.',
     'below_floor' => 'The document policy cannot be weaker than the one the country\'s regulation imposes for this category (:floor).',
     'archived' => 'This absence type is archived: it cannot be used for a new absence.',
-    'categories' => ['paid_leave' => 'Paid leave', 'sickness' => 'Sickness', 'work_accident' => 'Work accident', 'commute_accident' => 'Commute accident', 'authorized' => 'Authorised absence', 'personal' => 'Personal absence', 'unauthorized' => 'Unauthorised absence / to review', 'medical_appointment' => 'Medical appointment', 'family_event' => 'Family event', 'training' => 'Training', 'other' => 'Other'],
+    'categories' => ['paid_leave' => 'Paid leave', 'sickness' => 'Sickness', 'work_accident' => 'Work accident', 'commute_accident' => 'Commute accident', 'authorized' => 'Authorised absence', 'personal' => 'Personal absence', 'unauthorized' => 'Unauthorised absence / to review', 'medical_appointment' => 'Medical appointment', 'occupational_disease' => 'Occupational disease', 'maternity' => 'Maternity leave', 'paternity' => 'Paternity and childcare leave', 'adoption' => 'Adoption leave', 'family_event' => 'Family event', 'training' => 'Training', 'other' => 'Other'],
     'duration_not_allowed' => 'This absence type cannot be declared as “:kind”.',
     'durations' => ['full' => 'full day', 'partial' => 'hours', 'multi' => 'several days'],
     'partial_needs_hours_unit' => 'This type is counted in days: an absence at hours cannot debit it. Choose a type counted in hours, or a full day.',
