@@ -1,4 +1,5 @@
 <script setup>
+import ErrorState from '@/core/components/ErrorState.vue' // ADR-962.65 : not auto-imported (rendered as an unknown tag : no title, no message)
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppSectionNavigation from '@/core/components/AppSectionNavigation.vue'
 import { useDisplay } from 'vuetify'

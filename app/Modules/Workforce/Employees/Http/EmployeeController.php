@@ -208,6 +208,10 @@ class EmployeeController extends Controller
             'job_role_id' => ['sometimes', 'nullable', 'integer', \Illuminate\Validation\Rule::exists('workforce_job_roles', 'id')->where('company_id', $companyId)],
             'manager_id' => ['sometimes', 'nullable', 'integer', \Illuminate\Validation\Rule::exists('workforce_employees', 'id')->where('company_id', $companyId)->where(fn ($q) => $q->where('status', '!=', Employee::STATUS_TERMINATED)->orWhere('id', (int) $employee->manager_id))], // ADR-817 (D17) : non sorti, ou le responsable déjà affecté
         ] + \App\Modules\Workforce\Employees\Services\PersonActivities::rules()); // ADR-862 : activities declared on the person
+        // ADR-962.65 — an e-mail change cannot make this record a second file of another person of the Company
+        if (array_key_exists('email', $validated) && mb_strtolower(trim((string) $validated['email'])) !== mb_strtolower(trim((string) $employee->email))) {
+            \App\Modules\Workforce\Employees\Services\EmployeeDuplicateGuard::assertNone((int) $companyId, $validated['email'], null, $employee->id, $employee->user_id ? (int) $employee->user_id : null);
+        }
         $validated = \App\Modules\Workforce\Employees\Services\PersonActivities::apply($employee, $validated);
 
         \App\Core\Workforce\EmployeeNumbering::updateTracked($employee, $validated); // ADR-787 : historique du numéro

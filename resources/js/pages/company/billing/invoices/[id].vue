@@ -1,4 +1,5 @@
 <script setup>
+import ErrorState from '@/core/components/ErrorState.vue' // ADR-962.65 : not auto-imported (rendered as an unknown tag : no title, no message)
 definePage({
   meta: {
     surface: 'structure',
@@ -26,8 +27,14 @@ const snap = computed(() => invoice.value?.billing_snapshot || {})
 // Market locale for date formatting (e.g. "fr-FR")
 const marketLocale = computed(() => snap.value?.market_locale || 'fr-FR')
 
+const notFound = ref(false) // ADR-962.65 : unknown, or another Company's — never a « retry »
 const { isLoading, isError, error, retry } = useAsyncAction(async () => {
-  await store.fetchInvoiceDetail(route.params.id)
+  // ADR-962.65 — an unknown or foreign invoice says so in the user's language (the server's English text was shown)
+  notFound.value = false
+  await store.fetchInvoiceDetail(route.params.id).catch(e => {
+    notFound.value = (e?.status ?? e?.statusCode ?? e?.response?.status) === 404
+    throw notFound.value ? new Error(t('companyBilling.invoiceDetail.notFoundHint')) : e
+  })
   if (!store.invoiceDetail) throw new Error(t('companyBilling.invoiceDetail.notFound'))
 }, { immediate: true })
 
@@ -170,6 +177,10 @@ const payInvoice = () => {
     <ErrorState
       v-else-if="isError"
       :message="error"
+      :title="notFound ? t('companyBilling.invoiceDetail.notFound') : ''"
+      :icon="notFound ? 'tabler-file-off' : undefined"
+      :color="notFound ? 'secondary' : undefined"
+      :show-retry="!notFound"
       @retry="retry"
     >
       <VBtn

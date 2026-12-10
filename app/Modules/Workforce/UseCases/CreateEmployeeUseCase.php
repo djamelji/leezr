@@ -10,6 +10,18 @@ class CreateEmployeeUseCase
 {
     public function execute(CreateEmployeeData $data): Employee
     {
+        // ADR-962.65 — one HR record per person and Company, whatever the path (form, API, import, from a member) ;
+        // the Company row lock serialises simultaneous creations, so two requests cannot both pass the check
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($data) {
+            \App\Core\Models\Company::whereKey($data->companyId)->lockForUpdate()->first(['id']);
+            \App\Modules\Workforce\Employees\Services\EmployeeDuplicateGuard::assertNone($data->companyId, $data->email, $data->userId, null, $data->userId);
+
+            return $this->create($data);
+        });
+    }
+
+    private function create(CreateEmployeeData $data): Employee
+    {
         $employee = Employee::create([
             'company_id' => $data->companyId,
             'user_id' => $data->userId,

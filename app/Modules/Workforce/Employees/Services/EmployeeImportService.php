@@ -88,6 +88,11 @@ class EmployeeImportService
             ->whereNotNull('employee_number')->pluck('employee_number')
             ->map(fn ($n) => mb_strtolower(trim($n)))->flip();
 
+        // ADR-962.65 — the e-mail is a duplicate key too (one HR record per person) : existing records, and the file itself
+        $existingEmails = Employee::withoutGlobalScopes()->where('company_id', $companyId)
+            ->whereNotNull('email')->pluck('email')->map(fn ($e) => mb_strtolower(trim($e)))->filter()->flip();
+        $seenEmails = [];
+
         $managers = Employee::withoutGlobalScopes()->where('company_id', $companyId)->get();
         $managerByNumber = $managers->whereNotNull('employee_number')
             ->keyBy(fn ($e) => mb_strtolower(trim($e->employee_number)));
@@ -200,6 +205,20 @@ class EmployeeImportService
             } else {
                 $isConflict = true;
                 $errors[] = "Référence collaborateur (employee_number) requise : sans clé stable, l'import ne peut garantir l'absence de doublon.";
+            }
+
+            $emailKey = mb_strtolower(trim((string) $email));
+            if ($emailKey !== '' && $action === 'create') {
+                if ($existingEmails->has($emailKey)) {
+                    $action = 'skip_duplicate';
+                    $warnings[] = "Collaborateur déjà existant (adresse « {$email} ») — ignoré.";
+                } elseif (isset($seenEmails[$emailKey])) {
+                    $action = 'conflict';
+                    $isConflict = true;
+                    $warnings[] = "Adresse « {$email} » en double dans le fichier (ligne ".$seenEmails[$emailKey].").";
+                } else {
+                    $seenEmails[$emailKey] = $parsed['_line'];
+                }
             }
 
             if (! empty($errors)) {

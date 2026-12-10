@@ -2373,7 +2373,8 @@
         "proratas": "Proration",
         "adjustments": "Adjustments",
         "discounts": "Discounts"
-      }
+      },
+      "notFoundHint": "This invoice does not exist or does not belong to the selected company. The link may be outdated."
     },
     "addCard": "Add card",
     "addPaymentMethod": "Add payment method",
@@ -5402,7 +5403,15 @@
       "choiceHire": "Full hiring",
       "choiceHireHint": "Position, contract and onboarding file, step by step.",
       "choiceQuick": "Quick add",
-      "choiceQuickHint": "The person's record and, if needed, an invitation to sign in. No contract."
+      "choiceQuickHint": "The person's record and, if needed, an invitation to sign in. No contract.",
+      "duplicate": {
+        "active": "{name} is already on staff with this e-mail address. No second record was created.",
+        "former": "{name} is a former employee of the company. Their record and history are kept: rehire them from their file.",
+        "member": "{name} is already a member of the company, without an HR record. Create their record from their file so they are not duplicated.",
+        "open_active": "Open their file",
+        "open_former": "Open their file to rehire",
+        "open_member": "Open their file"
+      }
     },
     "history": {
       "auth__login": "Sign-in",

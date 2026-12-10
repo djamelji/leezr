@@ -2373,7 +2373,8 @@
         "proratas": "Proratas",
         "adjustments": "Ajustements",
         "discounts": "Remises"
-      }
+      },
+      "notFoundHint": "Cette facture n'existe pas ou n'appartient pas à l'entreprise sélectionnée. Le lien est peut-être ancien."
     },
     "addCard": "Ajouter une carte",
     "addPaymentMethod": "Ajouter un moyen de paiement",
@@ -5402,7 +5403,15 @@
       "choiceHire": "Embauche complète",
       "choiceHireHint": "Poste, contrat et dossier d'intégration, étape par étape.",
       "choiceQuick": "Ajout rapide",
-      "choiceQuickHint": "Fiche de la personne et, si besoin, invitation à se connecter. Sans contrat."
+      "choiceQuickHint": "Fiche de la personne et, si besoin, invitation à se connecter. Sans contrat.",
+      "duplicate": {
+        "active": "{name} fait déjà partie du personnel avec cette adresse e-mail. Aucun second dossier n'a été créé.",
+        "former": "{name} est un ancien collaborateur de l'entreprise. Son dossier et son historique sont conservés : réembauchez-le depuis sa fiche.",
+        "member": "{name} est déjà membre de l'entreprise, sans dossier salarié. Créez son dossier depuis sa fiche pour ne pas la dupliquer.",
+        "open_active": "Ouvrir sa fiche",
+        "open_former": "Ouvrir sa fiche pour réembaucher",
+        "open_member": "Ouvrir sa fiche"
+      }
     },
     "history": {
       "auth__login": "Connexion",

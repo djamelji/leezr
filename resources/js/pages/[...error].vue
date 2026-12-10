@@ -2,6 +2,7 @@
 import { useGenerateImageVariant } from '@core/composable/useGenerateImageVariant'
 import misc404 from '@images/pages/404.png'
 import { useAuthStore } from '@/core/stores/auth'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import miscMaskDark from '@images/pages/misc-mask-dark.png'
 import miscMaskLight from '@images/pages/misc-mask-light.png'
 
@@ -18,8 +19,19 @@ definePage({
 const { t } = useI18n()
 
 // ADR-962.6 (X-007) — a signed-in person goes back to their own home, a visitor to the public page
+// ADR-962.65 — a Platform operator (only the Company session was read) was sent to the public index : back to
+// their Platform home ; a Company user (manager or employee) to their single home, which picks their space (ADR-818)
 const auth = useAuthStore()
-const homeTo = computed(() => (auth.isLoggedIn ? '/home' : '/'))
+const platformAuth = usePlatformAuthStore()
+const route = useRoute()
+const home = computed(() => {
+  if (platformAuth.isLoggedIn && (!auth.isLoggedIn || route.path.startsWith('/platform')))
+    return { to: '/platform', label: t('platformForbidden.home'), testid: 'not-found-platform-home' }
+  if (auth.isLoggedIn)
+    return { to: '/home', label: t('forbidden.goToDashboard'), testid: 'not-found-company-home' }
+
+  return { to: '/', label: t('errorPage.backToHome'), testid: 'not-found-public-home' }
+})
 </script>
 
 <template>
@@ -31,10 +43,11 @@ const homeTo = computed(() => (auth.isLoggedIn ? '/home' : '/'))
     />
 
     <VBtn
-      :to="homeTo"
+      :to="home.to"
       class="mb-11"
+      :data-testid="home.testid"
     >
-      {{ t('errorPage.backToHome') }}
+      {{ home.label }}
     </VBtn>
 
     <!-- 👉 Image -->

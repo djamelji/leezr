@@ -1,4 +1,5 @@
 <script setup>
+import ErrorState from '@/core/components/ErrorState.vue' // ADR-962.65 : not auto-imported (rendered as an unknown tag : no title, no message)
 import { useSupportStore } from '@/modules/company/support/support.store'
 import { useAuthStore } from '@/core/stores/auth'
 import { formatDateTime } from '@/utils/datetime'

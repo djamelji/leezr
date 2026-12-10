@@ -88,7 +88,24 @@ watch(() => props.modelValue, async open => {
 
 const close = () => emit('update:modelValue', false)
 
+// ADR-962.65 — the server refuses a second HR record for a person already known to the Company (in post, former,
+// or member without a record) : say who it is and open their file (rehire / record from the account live there)
+const duplicate = ref(null)
+const openDuplicate = () => {
+  const d = duplicate.value
+  if (!d) return
+  emit('created', { personRef: d.person_ref })
+  close()
+}
+
 const fail = e => {
+  duplicate.value = e?.data?.duplicate || null
+  if (duplicate.value) {
+    errors.value = {}
+    message.value = ''
+
+    return
+  }
   errors.value = e?.data?.errors || {}
   message.value = Object.keys(errors.value).length ? '' : (e?.data?.message || t('common.error'))
 }
@@ -98,6 +115,7 @@ const submit = async () => {
   saving.value = true
   errors.value = {}
   message.value = ''
+  duplicate.value = null
 
   const f = form.value
 
@@ -164,6 +182,27 @@ const submit = async () => {
     <div>
       <VCard flat>
         <VCardText class="pa-0">
+          <VAlert
+            v-if="duplicate"
+            type="warning"
+            variant="tonal"
+            class="mb-4"
+            data-test="person-add-duplicate"
+          >
+            <div class="mb-2">
+              {{ t(`people.add.duplicate.${duplicate.kind}`, { name: duplicate.name }) }}
+            </div>
+            <VBtn
+              size="small"
+              variant="tonal"
+              color="warning"
+              data-test="person-add-duplicate-open"
+              @click="openDuplicate"
+            >
+              {{ t(`people.add.duplicate.open_${duplicate.kind}`) }}
+            </VBtn>
+          </VAlert>
+
           <VAlert
             v-if="message"
             type="error"
