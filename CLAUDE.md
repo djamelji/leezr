@@ -93,6 +93,11 @@ resources/js/        # Infrastructure (plugins, layouts, @core, @layouts)
 - Web UI: `http://localhost:8025`
 - Open UI: `pnpm mailpit`
 
+## Modern Web Guidance (décision du propriétaire, 2026-12-10)
+- Le plugin Claude Code `modern-web-guidance@googlechrome` (équipe Google Chrome) est installé et doit être consulté au début de tout travail frontend (HTML/CSS, JS côté client : formulaires, dialogues, accessibilité, performance, dates/fuseaux, sécurité).
+- Il **complète** la politique UI, il ne la remplace pas : les presets Vuexy (`resources/ui/presets/`), `@core/` / `@layouts/` intouchables et les wrappers App* restent la loi. Une recommandation qui exigerait d'inventer un composant hors preset est signalée et consignée (`docs/bmad/06-ui-policy.md`), pas appliquée.
+- Chaque livraison frontend indique brièvement les guides consultés et appliqués, ou pourquoi aucun ne concernait le changement.
+
 ## BMAD-UI-001 : Layout obligatoire par surface
 - **Platform** (`pages/platform/**`) → `definePage({ meta: { layout: 'platform', platform: true } })`
 - **Platform auth** (login, forgot, reset) → `layout: 'blank'`, `platform: true`
