@@ -25,6 +25,7 @@ return [
     ],
     'spend_in_progress' => 'Another billing operation of your company is in progress: try again in a moment.', // Billing Lot 6a — spend lock busy
     'platform_plan_change' => [ // ADR-964.1 (E)
+        'concession_forbidden' => 'A commercial gesture or a derogation requires the billing management permission.',
         'payment_required' => 'This company cannot defer the :amount supplement. It can pay it from its Billing page; otherwise choose a commercial gesture or a derogation, with a reason.',
     ],
     'spend_intent' => [ // Billing Lot 6b — immediate settlement

@@ -48,9 +48,24 @@ class PlatformPlanChangeNatureTest extends TestCase
 
         $user = PlatformUser::create(['first_name' => 'Op', 'last_name' => 'E', 'email' => Str::lower(Str::random(8)).'@platform.test', 'password' => 'P@ssw0rd!Strong']);
         $role = PlatformRole::create(['key' => 'r_'.Str::random(6), 'name' => 'Role '.Str::random(4)]);
-        $role->permissions()->sync(PlatformPermission::whereIn('key', ['view_companies', 'manage_companies'])->pluck('id')->all());
+        $role->permissions()->sync(PlatformPermission::whereIn('key', ['view_companies', 'manage_companies', 'manage_billing'])->pluck('id')->all());
         $user->roles()->attach($role);
         $this->actingAs($user, 'platform');
+    }
+
+    public function test_a_concession_needs_manage_billing(): void
+    {
+        $op = PlatformUser::create(['first_name' => 'Op', 'last_name' => 'C', 'email' => Str::lower(Str::random(8)).'@platform.test', 'password' => 'P@ssw0rd!Strong']);
+        $role = PlatformRole::create(['key' => 'r_'.Str::random(6), 'name' => 'Role '.Str::random(4)]);
+        $role->permissions()->sync(PlatformPermission::whereIn('key', ['view_companies', 'manage_companies'])->pluck('id')->all());
+        $op->roles()->attach($role);
+        $this->actingAs($op, 'platform');
+
+        foreach (['gesture', 'derogation'] as $nature) {
+            $this->change($nature)->assertForbidden()->assertJsonPath('reason', 'manage_billing_required');
+        }
+        $this->assertSame('pro', $this->company->fresh()->plan_key);
+        $this->assertSame(0, PlanChangeIntent::count());
     }
 
     protected function tearDown(): void

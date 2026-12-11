@@ -82,9 +82,11 @@ const planNature = ref('commercial')
 const planReason = ref('')
 const planReasonValid = computed(() => planReason.value.trim().length >= 5)
 
+// a gesture or a derogation is a financial concession : manage_billing as well (as refunds and credit notes)
 const planNatureItems = computed(() => ['commercial', 'gesture', 'derogation'].map(value => ({
   value,
   title: t(`platformCompanyDetail.planPreview.nature.${value}`),
+  props: { disabled: value !== 'commercial' && !platformAuth.hasPermission('manage_billing') },
 })))
 
 // ─── Overview form ─────────────────────────────────

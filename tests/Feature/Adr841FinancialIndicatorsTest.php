@@ -24,6 +24,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Tests\Support\GivesFinancialBasis;
 use Tests\TestCase;
 
 /**
@@ -33,7 +34,7 @@ use Tests\TestCase;
  */
 class Adr841FinancialIndicatorsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, GivesFinancialBasis;
 
     private array $c = [];
 
@@ -141,16 +142,17 @@ class Adr841FinancialIndicatorsTest extends TestCase
 
     public function test_6_scheduled_change_is_not_counted_and_7_immediate_change_is_counted_once(): void
     {
+        $this->giveFinancialBasis($this->c['A']); // ADR-964.1 (E) : a commercial paid change follows the financial conditions
         $op = $this->operator(['view_companies', 'manage_companies', 'view_billing']);
         $svc = app(BillingMetricsCalculationService::class);
 
         // 6 — downgrade business yearly → pro : end of period (policy) → MRR unchanged until executed
-        $intent = $this->actingAs($op, 'platform')->putJson("/api/platform/companies/{$this->c['B']->id}/plan", ['plan_key' => 'pro', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertOk()->json('intent');
+        $intent = $this->actingAs($op, 'platform')->putJson("/api/platform/companies/{$this->c['B']->id}/plan", ['plan_key' => 'pro', 'nature' => 'commercial', 'reason' => 'Test operator change'])->assertOk()->json('intent');
         $this->assertNotSame('executed', $intent['status']);
         $this->assertSame(6583, $svc->recurringPortfolio()['companies'][$this->c['B']->id]['monthly']);
 
         // 7 — upgrade pro → business monthly : immediate → counted ONCE at the new contracted price (79 €)
-        $intent = $this->putJson("/api/platform/companies/{$this->c['A']->id}/plan", ['plan_key' => 'business', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertOk()->json('intent');
+        $intent = $this->putJson("/api/platform/companies/{$this->c['A']->id}/plan", ['plan_key' => 'business', 'nature' => 'commercial', 'reason' => 'Test operator change'])->assertOk()->json('intent');
         $this->assertSame('executed', $intent['status']);
         $this->assertSame(1, Subscription::where('company_id', $this->c['A']->id)->where('is_current', 1)->count(), 'no double subscription');
         $p = $svc->recurringPortfolio();

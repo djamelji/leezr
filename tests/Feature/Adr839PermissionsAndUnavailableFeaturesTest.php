@@ -138,7 +138,7 @@ class Adr839PermissionsAndUnavailableFeaturesTest extends TestCase
         $creator = $this->operator(['create_companies']);
         $this->actingAs($creator, 'platform')->getJson('/api/platform/companies')->assertForbidden();
         $this->actingAs($creator, 'platform')->getJson("/api/platform/companies/{$this->company->id}")->assertForbidden();
-        $this->actingAs($creator, 'platform')->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'starter', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertForbidden();
+        $this->actingAs($creator, 'platform')->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'starter', 'nature' => 'commercial', 'reason' => 'Test operator change'])->assertForbidden();
     }
 
     // ── Company : situations A, B, C ─────────────────────────────────────────────────────────────────────────

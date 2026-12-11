@@ -95,7 +95,7 @@ class Adr834FinalizationTest extends TestCase
         }
         $this->putJson("/api/platform/companies/{$id}", ['name' => 'Renamed'])->assertForbidden();
         $this->putJson("/api/platform/companies/{$id}/suspend")->assertForbidden();
-        $this->putJson("/api/platform/companies/{$id}/plan", ['plan_key' => 'business', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertForbidden();
+        $this->putJson("/api/platform/companies/{$id}/plan", ['plan_key' => 'business', 'nature' => 'commercial', 'reason' => 'Test operator change'])->assertForbidden();
         $this->putJson("/api/platform/companies/{$id}/modules/workforce/enable")->assertForbidden();
         $this->postJson("/api/platform/companies/{$id}/wallet", ['type' => 'credit', 'amount' => 10])->assertForbidden();
         $this->putJson("/api/platform/companies/{$id}/subscription/extend-trial", ['days' => 30])->assertForbidden();

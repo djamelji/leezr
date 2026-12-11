@@ -25,6 +25,7 @@ return [
     ],
     'spend_in_progress' => 'Une autre opération de facturation de votre entreprise est en cours : réessayez dans quelques instants.', // Billing Lot 6a — spend lock busy
     'platform_plan_change' => [ // ADR-964.1 (E)
+        'concession_forbidden' => 'Un geste commercial ou une dérogation nécessite la permission de gestion de la facturation.',
         'payment_required' => 'Cette entreprise ne peut pas différer le supplément de :amount. Elle peut le régler depuis sa page Facturation ; sinon choisissez un geste commercial ou une dérogation, avec un motif.',
     ],
     'spend_intent' => [ // Billing Lot 6b — immediate settlement

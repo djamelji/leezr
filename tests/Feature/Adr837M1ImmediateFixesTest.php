@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Tests\Support\ActivatesCompanyModules;
+use Tests\Support\GivesFinancialBasis;
 use Tests\TestCase;
 
 /**
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class Adr837M1ImmediateFixesTest extends TestCase
 {
-    use ActivatesCompanyModules;
+    use ActivatesCompanyModules, GivesFinancialBasis;
     use RefreshDatabase;
 
     private Company $company;
@@ -93,12 +94,13 @@ class Adr837M1ImmediateFixesTest extends TestCase
 
     public function test_annual_company_stays_annual_when_the_operator_does_not_choose_an_interval(): void
     {
+        $this->giveFinancialBasis($this->company); // ADR-964.1 (E) : a commercial paid change follows the financial conditions
         $op = $this->operator(['view_companies', 'manage_companies']);
 
         $preview = $this->actingAs($op, 'platform')->getJson("/api/platform/companies/{$this->company->id}/plan-preview?plan_key=business")->assertOk()->json();
         $this->assertSame('yearly', $preview['to_plan']['interval'] ?? null, 'the preview keeps the current (yearly) interval');
 
-        $intent = $this->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertOk()->json('intent');
+        $intent = $this->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business', 'nature' => 'commercial', 'reason' => 'Test operator change'])->assertOk()->json('intent');
         $this->assertSame('yearly', $intent['interval_to']);
         $this->assertSame($preview['timing'], $intent['timing'], 'the executed timing is the previewed one');
         if ($intent['status'] === 'executed') {
@@ -108,11 +110,12 @@ class Adr837M1ImmediateFixesTest extends TestCase
 
     public function test_plan_change_is_audited_on_both_sides_and_same_plan_is_refused(): void
     {
+        $this->giveFinancialBasis($this->company); // ADR-964.1 (E) : a commercial paid change follows the financial conditions
         $op = $this->operator(['view_companies', 'manage_companies']);
-        $this->actingAs($op, 'platform')->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'pro', 'nature' => 'gesture', 'reason' => 'Test operator change'])
+        $this->actingAs($op, 'platform')->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'pro', 'nature' => 'commercial', 'reason' => 'Test operator change'])
             ->assertUnprocessable(); // already on pro / yearly
 
-        $this->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertOk();
+        $this->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business', 'nature' => 'commercial', 'reason' => 'Test operator change'])->assertOk();
         $platform = PlatformAuditLog::where('action', 'subscription.plan_change_requested')->where('target_id', (string) $this->company->id)->sole();
         $this->assertSame(['plan_key' => 'pro', 'interval' => 'yearly'], $platform->diff_before);
         $this->assertSame(['plan_key' => 'business', 'interval' => 'yearly'], $platform->diff_after);
@@ -124,7 +127,7 @@ class Adr837M1ImmediateFixesTest extends TestCase
     public function test_operator_without_manage_companies_cannot_change_the_plan(): void
     {
         $reader = $this->operator(['view_companies']);
-        $this->actingAs($reader, 'platform')->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertForbidden();
+        $this->actingAs($reader, 'platform')->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business', 'nature' => 'commercial', 'reason' => 'Test operator change'])->assertForbidden();
         $this->assertSame('pro', Subscription::where('company_id', $this->company->id)->latest('id')->value('plan_key'));
     }
 

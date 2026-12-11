@@ -54,6 +54,11 @@ class CompanyBillingAdminController
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
+        // ADR-964.1 (E) — a gesture or a derogation is a FINANCIAL concession : it needs manage_billing as well (as refunds,
+        // credit notes, write-offs) ; manage_companies alone only changes the offer on the normal financial conditions
+        if ($validated['nature'] !== 'commercial' && ! $request->user()?->hasPermission('manage_billing')) {
+            return response()->json(['message' => __('billing.platform_plan_change.concession_forbidden'), 'reason' => 'manage_billing_required'], 403);
+        }
         $company = Company::findOrFail($id);
 
         try {
