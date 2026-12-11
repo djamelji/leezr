@@ -2,18 +2,19 @@
 
 namespace Tests\Feature;
 
-use App\Core\Billing\Invoice;
+use App\Core\Billing\InvoiceIssuer;
 use App\Core\Billing\Subscription;
 use App\Core\Models\Company;
 use App\Core\Plans\Plan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * ADR-589 — the contracted price is reconstructed from the FIRST issued invoice (the amount actually
- * billed), NOT the current catalog price. Subscriptions with no billing history are flagged ambiguous
- * and left untouched (no invented price). Dry-run by default.
+ * Billing audit lot 3 (ADR-962.86) — contracted-price reconciliation report. Replaces ADR-589, which OVERWROTE the
+ * contracted amount with the first invoice's line : an amount is never changed any more, a contradiction is never
+ * overridden, only PROVEN provenances are promoted (with --apply), the report is idempotent.
  */
 class ReconstructContractedPriceTest extends TestCase
 {
@@ -25,48 +26,75 @@ class ReconstructContractedPriceTest extends TestCase
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         \App\Core\Markets\MarketRegistry::sync();
         \App\Core\Plans\PlanRegistry::sync();
-        Plan::where('key', 'pro')->update(['price_monthly' => 3000, 'price_yearly' => 30000]);
+        Plan::where('key', 'pro')->update(['price_monthly' => 3000, 'price_yearly' => 30000, 'updated_at' => now()]);
     }
 
-    private function subscribe(string $slug): Subscription
+    private function sub(string $slug, ?int $cents, string $source = 'provisional', $createdAt = null): Subscription
     {
+        $createdAt ??= now()->subDays(20);
         $c = Company::create(['name' => $slug, 'slug' => $slug, 'market_key' => 'FR', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique']);
-
-        return Subscription::create([
-            'company_id' => $c->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'active',
-            'is_current' => true, 'current_period_start' => now()->subMonth(), 'current_period_end' => now()->subDays(2),
+        $id = DB::table('subscriptions')->insertGetId([
+            'company_id' => $c->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'active', 'is_current' => 1,
+            'current_period_start' => now()->subMonth(), 'current_period_end' => now()->addDays(2),
+            'plan_price_cents' => $cents, 'plan_price_source' => $source, 'created_at' => $createdAt, 'updated_at' => $createdAt,
         ]);
+
+        return Subscription::find($id);
     }
 
-    public function test_reconstructs_contracted_price_from_first_invoice_not_catalog(): void
+    private function fullInvoice(Subscription $sub, int $amount): void
     {
-        // Sub A was billed at 3000 historically.
-        $a = $this->subscribe('co-a');
-        Artisan::call('billing:renew'); // issues an invoice with a plan line at the contracted 3000
-        $this->assertSame(3000, (int) Invoice::withoutGlobalScopes()->where('company_id', $a->company_id)->latest('id')->first()->subtotal);
+        $draft = InvoiceIssuer::createDraft($sub->company, $sub->id, '2026-10-01', '2026-11-01');
+        InvoiceIssuer::addLine($draft, 'plan', 'Pro', $amount);
+        InvoiceIssuer::finalize($draft, true);
+    }
 
-        // Simulate the ADR-587 backfill having locked the WRONG (current catalog) price after a change.
-        Plan::where('key', 'pro')->update(['price_monthly' => 5000]);
-        $a->update(['plan_price_cents' => 5000]);
+    private function report(bool $apply = false): array
+    {
+        Artisan::call('billing:reconcile-contracted-prices', array_filter(['--json' => true, '--apply' => $apply]));
 
-        // Dry-run changes nothing.
+        return json_decode(Artisan::output(), true);
+    }
+
+    public function test_the_report_classifies_without_writing_and_never_changes_an_amount(): void
+    {
+        $this->sub('co-reliable', 3000, 'subscribed');
+        $byHistory = $this->sub('co-history', 2900);
+        $this->fullInvoice($byHistory, 2900);
+        $byCatalogue = $this->sub('co-catalogue', 3000);
+        $contradicted = $this->sub('co-contradicted', 5000);
+        $this->fullInvoice($contradicted, 3000); // billed 3000, snapshot says 5000 : never overridden
+        $unknown = $this->sub('co-unknown', 3000, 'provisional', '2026-09-01'); // before audits, plan modified since
+
+        $r = $this->report();
+        $this->assertSame('dry-run', $r['mode']);
+        $this->assertSame(['reliable' => 1, 'proven' => 2, 'promoted' => 0, 'contradicted' => 1, 'indeterminable' => 1], $r['counts']);
+        $rows = collect($r['rows'])->keyBy('subscription_id');
+        $this->assertSame('reconstructed', $rows[$byHistory->id]['proposed_source']);
+        $this->assertSame('catalog_at_subscription', $rows[$byCatalogue->id]['proposed_source']);
+        $this->assertSame('history_mismatch', $rows[$contradicted->id]['reason']);
+        $this->assertSame('no_billing_history', $rows[$unknown->id]['reason']);
+        $this->assertSame('provisional', $byHistory->fresh()->plan_price_source, 'dry-run writes nothing');
+        $this->assertDatabaseMissing('platform_audit_logs', ['action' => 'subscription.contracted_price_reconstructed']);
+
+        $applied = $this->report(true);
+        $this->assertSame(2, $applied['counts']['promoted']);
+        $this->assertSame('reconstructed', $byHistory->fresh()->plan_price_source);
+        $this->assertSame('catalog_at_subscription', $byCatalogue->fresh()->plan_price_source);
+        $this->assertSame(5000, (int) $contradicted->fresh()->plan_price_cents, 'a contradiction is never overridden');
+        $this->assertSame('provisional', $contradicted->fresh()->plan_price_source);
+        $this->assertSame(2, \App\Core\Audit\PlatformAuditLog::where('action', 'subscription.contracted_price_reconstructed')->count());
+
+        // idempotent : the promoted ones are now reliable, nothing more is written
+        $again = $this->report(true);
+        $this->assertSame(['reliable' => 3, 'proven' => 0, 'promoted' => 0, 'contradicted' => 1, 'indeterminable' => 1], $again['counts']);
+        $this->assertSame(2, \App\Core\Audit\PlatformAuditLog::where('action', 'subscription.contracted_price_reconstructed')->count());
+    }
+
+    public function test_the_former_command_name_still_answers_with_a_dry_run(): void
+    {
+        $this->sub('co-alias', 3000);
         Artisan::call('billing:reconstruct-contracted-price');
-        $this->assertSame(5000, (int) $a->fresh()->plan_price_cents, 'dry-run does not write');
-
-        // Apply reconstructs from the first invoice (3000), not the catalog (5000).
-        Artisan::call('billing:reconstruct-contracted-price --apply');
-        $this->assertSame(3000, (int) $a->fresh()->plan_price_cents, 'contracted price reconstructed from billing history');
-        $this->assertDatabaseHas('platform_audit_logs', ['action' => 'subscription.contracted_price_reconstructed', 'target_id' => (string) $a->id]);
-    }
-
-    public function test_subscription_without_history_is_flagged_ambiguous_and_untouched(): void
-    {
-        $b = $this->subscribe('co-b'); // never billed (no invoice)
-        $b->update(['plan_price_cents' => 5000]);
-
-        Artisan::call('billing:reconstruct-contracted-price --apply');
-
-        $this->assertSame(5000, (int) $b->fresh()->plan_price_cents, 'no invoice history → not invented, left untouched');
-        $this->assertStringContainsString('ambiguous_no_history=1', Artisan::output());
+        $this->assertStringContainsString('[DRY-RUN] reliable=0 proven=1 promoted=0', Artisan::output());
     }
 }

@@ -2,89 +2,96 @@
 
 namespace App\Console\Commands;
 
-use App\Core\Audit\AuditLogger;
-use App\Core\Billing\Invoice;
+use App\Core\Billing\ContractedPriceEvidence;
 use App\Core\Billing\Subscription;
 use Illuminate\Console\Command;
 
 /**
- * ADR-589 — Reconstruct the TRUE contracted plan price from billing history.
+ * Billing audit lot 3 (ADR-962.86) — contracted-price RECONCILIATION REPORT, dry-run by default, idempotent.
  *
- * The ADR-587 backfill locked existing subscriptions at the CURRENT catalog price, which is not
- * necessarily the price originally subscribed. The reliable historical source is the earliest
- * FINALIZED invoice's `plan` line (the amount actually billed). This command:
- *   - reconstructs plan_price_cents from that line when a billing history exists;
- *   - flags as AMBIGUOUS (never invents a price) subscriptions with no invoice history;
- *   - is dry-run by default; --apply writes and audits each correction.
- *
- * Idempotent, read-only unless --apply. Never run automatically.
+ * Replaces the ADR-589 reconstruction, which OVERWROTE the contracted amount with the first invoice's plan line (a
+ * prorated, discounted or coupon period could become the contract). Here an amount is NEVER changed :
+ *   - reliable         : provenance already reliable, nothing to do ;
+ *   - proven           : the subscription's own history (proven_by_history) or the price published on its subscription
+ *                        day (proven_by_catalog_at_subscription) proves the snapshot → --apply promotes the provenance
+ *                        (ContractedPriceEvidence::promote : amount untouched, audited before/after) ;
+ *   - contradicted     : history_mismatch / catalog_mismatch — evidence disagrees with the snapshot, never overridden ;
+ *                        stays in tariff review for an explicit decision ;
+ *   - indeterminable   : missing_snapshot / no_billing_history / no_full_period_invoice — nothing proves or disproves ;
+ *                        goes to the GROUPED confirmation of Platform (pricing governance), never one-by-one review.
+ * A second run after --apply reports the promoted ones as `reliable` : idempotent.
  */
 class ReconstructContractedPriceCommand extends Command
 {
-    protected $signature = 'billing:reconstruct-contracted-price {--apply : Write corrections (default is dry-run)}';
+    protected $signature = 'billing:reconcile-contracted-prices
+        {--apply : Promote the PROVEN provenances (amounts are never changed) ; default is a dry-run report}
+        {--json : Machine-readable report}';
 
-    protected $description = 'Reconstruct contracted plan price from the first issued invoice (dry-run by default)';
+    protected $aliases = ['billing:reconstruct-contracted-price'];
+
+    protected $description = 'Contracted-price reconciliation report : reliable / proven / contradicted / indeterminable (dry-run by default, never changes an amount)';
+
+    private const CONTRADICTED = ['history_mismatch', 'catalog_mismatch'];
 
     public function handle(): int
     {
         $apply = (bool) $this->option('apply');
-        $stats = ['reconstructed' => 0, 'already_correct' => 0, 'ambiguous_no_history' => 0, 'corrected' => 0];
-        $ambiguous = [];
+        $report = ['mode' => $apply ? 'apply' : 'dry-run', 'counts' => ['reliable' => 0, 'proven' => 0, 'promoted' => 0, 'contradicted' => 0, 'indeterminable' => 0], 'rows' => []];
 
-        $subs = Subscription::whereIn('status', ['active', 'trialing', 'past_due'])->where('is_current', 1)->orderBy('id')->get();
+        $subs = Subscription::whereIn('status', ['active', 'trialing', 'past_due', 'suspended'])->where('is_current', 1)->orderBy('id')->get();
 
         foreach ($subs as $sub) {
-            $firstInvoice = Invoice::withoutGlobalScopes()
-                ->where('subscription_id', $sub->id)->whereNotNull('finalized_at')
-                ->orderBy('finalized_at')->orderBy('id')->first();
-
-            $planLine = $firstInvoice?->lines()->where('type', 'plan')->orderBy('id')->first();
-            $historical = $planLine ? (int) $planLine->unit_amount : null;
-
-            if ($historical === null) {
-                // No billing history → do NOT invent a price. Flag; the creation snapshot (catalog at
-                // subscribe time) stands, but migration of these should be blocked until reviewed.
-                $stats['ambiguous_no_history']++;
-                $ambiguous[] = $sub->id;
+            if ($sub->hasReliableContractedPrice()) {
+                $report['counts']['reliable']++;
 
                 continue;
             }
+            $e = ContractedPriceEvidence::evaluate($sub);
+            $class = $e['proven'] ? 'proven' : (in_array($e['reason'], self::CONTRADICTED, true) ? 'contradicted' : 'indeterminable');
+            $report['counts'][$class]++;
 
-            if ((int) ($sub->plan_price_cents ?? -1) === $historical) {
-                $stats['already_correct']++;
-                // ADR-962.49 (F1) — the amount already matches : promote the provenance only when the whole billing
-                // history proves it (ContractedPriceEvidence), never on the first invoice alone.
-                if (! $sub->hasReliableContractedPrice()) {
-                    $evidence = \App\Core\Billing\ContractedPriceEvidence::evaluate($sub);
-                    $this->line(sprintf('  sub #%d (company %d): snapshot %d matches — %s', $sub->id, $sub->company_id, $historical, $evidence['reason']));
-                    if ($apply && \App\Core\Billing\ContractedPriceEvidence::promote($sub, 'billing:reconstruct-contracted-price')) {
-                        $stats['promoted'] = ($stats['promoted'] ?? 0) + 1;
-                    }
-                }
-
-                continue;
+            $promoted = $class === 'proven' && $apply && ContractedPriceEvidence::promote($sub, 'billing:reconcile-contracted-prices');
+            if ($promoted) {
+                $report['counts']['promoted']++;
             }
 
-            $stats['reconstructed']++;
-            $this->line(sprintf('  sub #%d (company %d): snapshot=%s → historical(invoice #%d)=%d', $sub->id, $sub->company_id, var_export($sub->plan_price_cents, true), $firstInvoice->id, $historical));
-
-            if ($apply) {
-                $before = $sub->plan_price_cents;
-                $sub->plan_price_cents = $historical;
-                $sub->plan_price_source = 'reconstructed'; // ADR-593: derived from real billing history → reliable
-                $sub->save();
-                $stats['corrected']++;
-                app(AuditLogger::class)->logPlatform('subscription.contracted_price_reconstructed', 'subscription', (string) $sub->id, [
-                    'severity' => 'warning',
-                    'metadata' => ['company_id' => $sub->company_id, 'from_cents' => $before, 'to_cents' => $historical, 'source_invoice_id' => $firstInvoice->id],
-                ]);
-            }
+            $report['rows'][] = [
+                'subscription_id' => $sub->id,
+                'company_id' => $sub->company_id,
+                'plan_key' => $sub->plan_key,
+                'interval' => $sub->interval,
+                'status' => $sub->status,
+                'cents' => $e['cents'],
+                'source' => $sub->plan_price_source,
+                'class' => $class,
+                'reason' => $e['reason'],
+                'proposed_source' => $e['proven'] ? ($e['source'] ?? 'reconstructed') : null,
+                'evidence_invoice_ids' => $e['invoice_ids'],
+                'catalog_at_subscription_cents' => ContractedPriceEvidence::catalogPriceAtSubscription($sub),
+                'promoted' => $promoted,
+            ];
         }
 
-        $mode = $apply ? 'APPLIED' : 'DRY-RUN';
-        $this->info("[{$mode}] reconstructed={$stats['reconstructed']} corrected={$stats['corrected']} already_correct={$stats['already_correct']} promoted=".($stats['promoted'] ?? 0)." ambiguous_no_history={$stats['ambiguous_no_history']}");
-        if (! empty($ambiguous)) {
-            $this->warn('Ambiguous (no invoice history — migration should be blocked until reviewed): '.implode(',', $ambiguous));
+        if ($this->option('json')) {
+            $this->line(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+            return self::SUCCESS;
+        }
+
+        if ($report['rows']) {
+            $this->table(['sub', 'company', 'plan', 'interval', 'status', 'cents', 'source', 'class', 'reason', 'catalogue J', 'promoted'], array_map(fn ($r) => [
+                $r['subscription_id'], $r['company_id'], $r['plan_key'], $r['interval'], $r['status'], $r['cents'] ?? '—', $r['source'] ?? '—',
+                $r['class'], $r['reason'], $r['catalog_at_subscription_cents'] ?? '—', $r['promoted'] ? 'yes' : '',
+            ], $report['rows']));
+        }
+        $c = $report['counts'];
+        $this->info(sprintf('[%s] reliable=%d proven=%d promoted=%d contradicted=%d indeterminable=%d',
+            strtoupper($report['mode']), $c['reliable'], $c['proven'], $c['promoted'], $c['contradicted'], $c['indeterminable']));
+        if (! $apply && $c['proven'] > 0) {
+            $this->comment('Proven provenances are promoted with --apply (amounts never change, each promotion is audited).');
+        }
+        if ($c['contradicted'] + $c['indeterminable'] > 0) {
+            $this->comment('Contradicted and indeterminable contracts stay in tariff review : grouped confirmation in Platform (pricing governance).');
         }
 
         return self::SUCCESS;
