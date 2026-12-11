@@ -34830,3 +34830,11 @@ Revue ChatGPT de 5bis-1, réserves confrontées au code :
   navigateur, simulation PROD.
 - **Réserves** : 15 orphelins DEV conservés et visibles (aucune purge dans ce lot) ; déploiement PROD, correction des
   droits du disque privé et activation `STORAGE_CANONICAL` en PROD = décisions du propriétaire.
+
+## ADR-964 — Facturation consolidée des activations de module (décision propriétaire) (2026-12-11)
+
+**Contexte** — Restitution prouvée du fonctionnement historique (Lot 6b) : une activation de module en cours de période émet immédiatement une facture annexe au prorata au jour (`AddonBillingListener`, ADR-328 S1, ADR-952), exigible à émission + `invoice_due_days` (30 j en PROD), avec tentative de prélèvement immédiate si un moyen de paiement est enregistré ; le module entre au prix plein dans la facture de renouvellement suivante ; désactivation `end_of_period` sans avoir. Un chemin consolidé V2 (`BillableEvent`, `billing.consolidated.route_activations`) existe mais est désactivé en DEV et en PROD. Exemple : abonnement 29 € HT, module 15 € HT activé le 16/12 → facture annexe 7,74 € HT le 16/12, puis 44 € HT au 01/01.
+
+**Décision** — Le propriétaire choisit la **facturation consolidée** : une activation en cours de période (Company autorisée au différé) ne génère plus de facture ; le prorata est enregistré à l'activation et porté sur la prochaine facture (exemple : 29 + 15 + 7,74 = 51,74 € HT au 01/01). Séquence : terminer d'abord Lot 6b étapes 2-3 (reprise `pending_payment`, upgrade), puis conception/recette de la bascule (audit du chemin V2, plafond d'encours incluant le non-facturé, règles annuel/désactivation), sans intervention PROD sans accord explicite. Le règlement immédiat (Lot 6b) reste réservé aux Companies non autorisées au différé. Les factures historiques ne changent pas.
+
+**Conséquences** — Sujets à trancher lors de la conception : distinction date d'exigibilité / date de prélèvement automatique ; prise en compte des montants non encore facturés dans l'encours maximal ; traitement des abonnements annuels selon leur cycle.
