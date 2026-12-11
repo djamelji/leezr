@@ -1,0 +1,108 @@
+# Dossier de déploiement consolidé — décembre 2026 (préparation, ADR-964.5)
+
+> Préparé le 2026-12-11 sur `dev`. `origin/main` = `d44a591e` (PROD actuelle).
+>
+> **Ce dossier n'autorise rien** : le push sur `main` et le déploiement PROD restent des décisions du propriétaire.
+
+## 0. Trois portes distinctes
+
+| Porte | Ce qu'elle signifie | Décideur | État |
+|---|---|---|---|
+| **GO technique** | Le code de `dev` est recetté, documenté et prêt à partir (tests, recettes, procédure, retour arrière) | Claude Code + ChatGPT | Prêt après le dernier PHPUnit vert |
+| **Autorisation PROD** | Fusion `dev` → `main`, déploiement, réglages serveur listés au §4 | **Propriétaire** | À décider |
+| **Ouverture commerciale** | Leezr vendu à de vrais clients, avec prélèvements LIVE | **Propriétaire** | Après le déploiement, la vérification PROD et l'audit « mois gratuit » |
+
+## 1. Contenu livré (dev → main, environ 300 commits)
+
+- **Workforce** : recette finale F01 à F07, discipline, catalogues d'absences, justificatifs de présence, congés. Workforce est en stabilisation (ADR-561).
+- **Billing** : lots 3 à 6b, ADR-964.x et recette finale R01–R16 ; voir `billing-964-recette-finale-cloture.md`.
+- **Deux P1 présents en PROD, corrigés sur dev** :
+  - « mois gratuit » au renouvellement (6bd474a5) ;
+  - Paie : récursion infinie de `nextActionOf`, page des périodes en erreur (96fae9bd).
+- **Sécurité** :
+  - clé Stripe LIVE refusée à l'exécution hors production (94effc01) ;
+  - activation payante soumise au droit Facturation (d2d44685) ;
+  - injection de formule bloquée sur tous les exports CSV (1f06252e, b7abc270) ;
+  - HSTS progressif (b9ccbfbc).
+- **Stockage canonique** (ADR-963) : registre alimenté, bascule **désactivée** en PROD (voir §4).
+
+## 2. Migrations (31, toutes additives)
+
+- Billing :
+  - `2026_12_11_120000` à `150000` : source de prix, `renewal_key`, préavis de prix, motif de désactivation, motif de suspension ;
+  - `2026_12_31_000100` à `000300` : remboursements ;
+  - `2026_12_31_000700` à `001000` : paiement différé, intentions de dépense ;
+  - `2027_01_02_000100` : `wallet_amount` ;
+  - `2027_01_03_000100` : jours de rappel.
+- Workforce : `2026_12_31_000050` à `000099` (expéditions, règles, congés, catalogues, justificatifs, discipline).
+- Stockage : `2026_12_31_000400` à `000600` (registre des fichiers, exclusion du quota, passages de rapprochement).
+- **Aucune suppression ni réécriture de données.** L'ancien code reste compatible avec le nouveau schéma, donc le retour arrière ne demande pas de `migrate:rollback`.
+
+## 3. Avant le déploiement (lecture seule)
+
+1. **Sauvegarde** : `deploy_release.sh` fait une sauvegarde **vérifiée** avant `migrate` (gzip, structure SQL, marqueur de fin) et s'arrête si elle échoue. Recommandé en plus : un dump manuel horodaté.
+2. **Stripe PROD** : l'endpoint `https://leezr.com/api/webhooks/payments/stripe` doit être abonné aux événements traités :
+   - paiements : `payment_intent.succeeded`, `payment_intent.payment_failed` ;
+   - enregistrement de carte : `setup_intent.succeeded`, `setup_intent.setup_failed` ;
+   - remboursements : `charge.refunded`, `charge.refund.updated`, `refund.created`, `refund.updated`, `refund.failed` ;
+   - litige : `charge.dispute.created` ;
+   - SEPA : `mandate.updated` ;
+   - moyens de paiement : `payment_method.detached`, `payment_method.deleted`, `payment_method.default_changed` ;
+   - `checkout.session.completed`.
+   - Vérifier aussi : le secret de signature est en place, et les clés LIVE ne sont présentes **qu'en production**.
+3. **Planificateur et workers** (constat du 11/12) : la crontab web2 lance `schedule:run`, et `leezr-queue-default-web2` (systemd) est actif.
+4. **Audit « mois gratuit »** : `php scripts/ops/billing-free-month-audit-readonly.php`. Il ne fait que des SELECT et n'affiche que des identifiants et des montants. **Son exécution est une décision du propriétaire.** Aucune régularisation automatique.
+
+## 4. Réglages PROD — décisions du propriétaire
+
+| Réglage | Proposition | Effet |
+|---|---|---|
+| `STORAGE_CANONICAL` | **laisser `false`** (défaut) | L'ancienne mesure du quota décide et le registre est alimenté. La bascule viendra après 5bis-2 et un rapport de simulation PROD. |
+| Droits du disque privé | à corriger (constat ADR-963 : `root` 700 alors que l'application tourne sous `web2`) | Sans cette correction, les dépôts et lectures de fichiers sont impossibles en PROD |
+| `HSTS_MAX_AGE` | laisser 300 (défaut, production + HTTPS seulement) | Montée progressive, sans `includeSubDomains` avant l'inventaire des sous-domaines (runbook SSL §9.3) |
+| HTTP → HTTPS (ISPConfig) | à activer sur `leezr.com` / `www` | P0 ouvert (runbook SSL) |
+
+## 5. Déploiement
+
+1. Fusion `dev` → `main`, puis push. Le workflow `deploy.yml` (environnement « production », relecture requise) exécute `deploy/deploy_release.sh`.
+2. Étapes du script :
+   1. préflight ;
+   2. sauvegarde vérifiée ;
+   3. `migrate --force` ;
+   4. `system:sync` ;
+   5. caches ;
+   6. **contrôle de santé avant la bascule** ;
+   7. bascule atomique de `current` ;
+   8. rechargement de PHP-FPM ;
+   9. **redémarrage des workers** `leezr-queue-ai-web2` et `leezr-queue-default-web2`.
+   - Un refus avant la bascule laisse la PROD intacte.
+3. Le nouveau code s'applique aux jobs dès le redémarrage des workers, y compris le correctif « mois gratuit ».
+
+## 6. Contrôles après le déploiement (lecture seule)
+
+- `scheduler:heartbeat` est récent ; `schedule:list` contient les nouvelles tâches :
+  - `billing:reconcile-spend-intents` (toutes les 5 min) ;
+  - `billing:refunds-resume` (toutes les 10 min) ;
+  - `billing:send-reminders` (08:00) ;
+  - `storage:reconcile` (03:30) ;
+  - `storage:reservations-recover` (toutes les 15 min) ;
+  - `markets:social-model-sync` ;
+  - `workforce:discipline-automation`.
+- Aucune erreur `[billing]` ni `[stripe]` dans les journaux. Le journal `critical` ne contient **pas** « LIVE secret key refused » : en production, la clé LIVE est légitime.
+- Webhook Stripe : un événement de test du tableau de bord est reçu (200) et dédupliqué.
+- Pages : Facturation Company (4 onglets), Platform « Factures » et « Abonnements » (renouvellements bloqués), page des périodes de Paie (P1 corrigé).
+- Le passage de `billing:renew` de la nuit suivante : aucune facture en double, `renewal_key` renseignée.
+
+## 7. Retour arrière
+
+- `deploy/rollback.sh /var/www/clients/client1/web2 <release>` (ou `--list` pour voir les releases) remet `current` sur la release précédente, recharge PHP-FPM et **redémarre les workers** (5fc315e3).
+- Les migrations, additives, restent en place.
+- Ne restaurer la sauvegarde vérifiée qu'en dernier recours (perte des écritures intervenues depuis).
+- Stockage : `STORAGE_CANONICAL` reste `false`, donc rien à défaire.
+
+## 8. Protection contre les prélèvements LIVE involontaires
+
+- Hors `production`, toute clé `sk_live_` / `rk_live_` est refusée **à l'enregistrement** (écran Platform) **et à l'exécution** (adaptateur Stripe). La provenance n'y change rien : configuration, base PROD copiée.
+- Un test impose que tout appel à l'API Stripe passe par cette garde.
+- DEV et recettes : Stripe TEST uniquement ; les clones de recette sont marqués.
+- En PROD : les prélèvements réels démarrent avec les renouvellements et activations des clients réels. Avant l'**ouverture commerciale**, vérifier les prix publiés, les conditions de paiement différé et le mode de la politique de facturation.
