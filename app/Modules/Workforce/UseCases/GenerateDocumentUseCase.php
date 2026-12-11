@@ -213,6 +213,12 @@ class GenerateDocumentUseCase
             'mime_type' => 'application/pdf',
         ]);
 
+        // ADR-963 — the vault copy of a generated document was already counted by the legacy measure : it is registered
+        // in the canonical storage too (counted, never blocked — a generated document is produced by the server).
+        // Full integration of the system producers : Lot 5bis-2.
+        app(\App\Core\Storage\TenantStorage::class)->adopt($companyId, config('documents.generated_disk', 'local'), $fileResult['file_path'], 'generated',
+            \App\Core\Storage\StoragePurpose::SystemMandatory, 'system');
+
         return $memberDoc->id;
     }
 }

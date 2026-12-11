@@ -65,6 +65,14 @@ Schedule::command('billing:reconcile')->weekly()->withoutOverlapping()
     ->onSuccess(SI::onSuccess('billing:reconcile'))
     ->onFailure(SI::onFailure('billing:reconcile'));
 
+// Canonical storage reconciliation — nightly, never deletes, never guesses an owner (ADR-963)
+Schedule::command('storage:reconcile', ['--apply'])->dailyAt('03:30')->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/storage-reconcile.log'))
+    ->when(SI::enabled('storage:reconcile'))
+    ->before(SI::before('storage:reconcile'))
+    ->onSuccess(SI::onSuccess('storage:reconcile'))
+    ->onFailure(SI::onFailure('storage:reconcile'));
+
 // Storage reservations abandoned by an interrupted upload — every 15 minutes (ADR-963)
 Schedule::command('storage:reservations-recover')->everyFifteenMinutes()->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/storage-reservations-recover.log'))

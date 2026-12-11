@@ -148,9 +148,35 @@ class Adr963CanonicalStorageTest extends TestCase
         $this->travel(TenantStorage::RESERVATION_MINUTES + 1)->minutes();
         Artisan::call('storage:reservations-recover');
 
-        $this->assertSame(['active', 1234, 'recovered'], [$written->fresh()->status, $written->fresh()->size_bytes, $written->fresh()->source], 'counted at its ACTUAL size');
+        $this->assertSame(['active', 1234, 'recovered'], [$written->fresh()->status, $written->fresh()->size_bytes, $written->fresh()->source], 'registered at its ACTUAL size');
+        $this->assertFalse($written->fresh()->counts_quota, 'no document refers to it : on the disk, never billed');
         $this->assertNull($lost->fresh(), 'no file : reservation cancelled');
-        $this->assertSame([0, 1234], [$this->usage()->reserved_bytes, $this->usage()->quota_bytes]);
+        $this->assertSame([0, 0, 1234], [$this->usage()->reserved_bytes, $this->usage()->quota_bytes, $this->usage()->total_bytes]);
+
+        // a partial write (only the .part sibling exists) is never confirmed : cancelled, the partial bytes removed
+        $partial = $this->storage()->reserve($this->company, 'local', 'documents/'.$this->company->id.'/partial.bin', 800, 'documents', StoragePurpose::Optional);
+        Storage::disk('local')->put(TenantStorage::partOf($partial->path), 'half');
+        $this->travel(TenantStorage::RESERVATION_MINUTES + 1)->minutes();
+        Artisan::call('storage:reservations-recover');
+        $this->assertNull($partial->fresh());
+        $this->assertFalse(Storage::disk('local')->exists(TenantStorage::partOf($partial->path)));
+
+        // a late cancel never touches a file that was confirmed meanwhile
+        $this->storage()->cancel($written);
+        $this->assertTrue(Storage::disk('local')->exists($path));
+        $this->assertSame('active', $written->fresh()->status);
+    }
+
+    public function test_a_file_larger_than_its_reservation_never_slips_past_the_quota(): void
+    {
+        $this->fillTo(TenantStorage::limitBytes($this->company) - 1000);
+        $path = 'documents/'.$this->company->id.'/grown.bin';
+        $f = $this->storage()->reserve($this->company, 'local', $path, 500, 'documents', StoragePurpose::Optional); // fits
+        Storage::disk('local')->put($path, str_repeat('g', 5000)); // but the bytes written are larger
+        $this->assertThrows(fn () => $this->storage()->confirm($f), StorageQuotaExceeded::class);
+        $this->assertNull($f->fresh(), 'cancelled');
+        $this->assertFalse(Storage::disk('local')->exists($path));
+        $this->assertSame(0, $this->usage()->reserved_bytes);
     }
 
     public function test_reconcile_previews_without_writing_applies_idempotently_and_never_deletes_or_guesses(): void

@@ -7974,7 +7974,8 @@
       "every6h": "Toutes les 6h",
       "dailyAt06": "Quotidien à 06h",
       "dailyAt08": "Quotidien à 08h",
-      "dailyAt09": "Quotidien à 09h"
+      "dailyAt09": "Quotidien à 09h",
+      "dailyAt0330": "Quotidien à 03h30"
     },
     "health": {
       "ok": "Sain",
@@ -8024,7 +8025,8 @@
       "applyDepartures": "Départs : prise d'effet des sorties datées",
       "socialModelSync": "Paramètres sociaux officiels (SMIC, plafond…) puis validation automatique prouvée",
       "refundsResume": "Reprise des remboursements incertains",
-      "storageReservationsRecover": "Reprise des dépôts de fichiers interrompus"
+      "storageReservationsRecover": "Reprise des dépôts de fichiers interrompus",
+      "storageReconcile": "Réconciliation du stockage"
     },
     "categories": {
       "documents": "Documents",

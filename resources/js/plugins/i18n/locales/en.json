@@ -7974,7 +7974,8 @@
       "every6h": "Every 6h",
       "dailyAt06": "Daily at 06:00",
       "dailyAt08": "Daily at 08:00",
-      "dailyAt09": "Daily at 09:00"
+      "dailyAt09": "Daily at 09:00",
+      "dailyAt0330": "Daily at 03:30"
     },
     "health": {
       "ok": "Healthy",
@@ -8024,7 +8025,8 @@
       "applyDepartures": "Departures: dated exits taking effect",
       "socialModelSync": "Official social parameters (minimum wage, ceiling…) then proved automatic validation",
       "refundsResume": "Resume uncertain refunds",
-      "storageReservationsRecover": "Recovery of interrupted file uploads"
+      "storageReservationsRecover": "Recovery of interrupted file uploads",
+      "storageReconcile": "Storage reconciliation"
     },
     "categories": {
       "documents": "Documents",

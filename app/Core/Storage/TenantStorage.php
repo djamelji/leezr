@@ -45,19 +45,36 @@ class TenantStorage
         $file = $this->reserve($company, $disk, $path, $size, $category, $purpose);
         try {
             $stream = fopen($local, 'r');
-            $ok = Storage::disk($disk)->writeStream($path, $stream);
+            $ok = Storage::disk($disk)->writeStream(self::partOf($path), $stream);
             if (is_resource($stream)) {
                 fclose($stream);
             }
             if (! $ok) {
                 throw new RuntimeException('Storage write failed.');
             }
+            self::publish($disk, $path);
         } catch (\Throwable $e) {
             $this->cancel($file);
             throw self::writeFailed($e);
         }
 
         return $this->confirm($file);
+    }
+
+    /**
+     * Bytes are written to a `.part` sibling then renamed onto the reserved path (a rename on the same local disk is
+     * atomic) : the reserved path only ever holds a COMPLETE file, so a recovery never confirms a partial one.
+     */
+    public static function partOf(string $path): string
+    {
+        return $path.'.part';
+    }
+
+    private static function publish(string $disk, string $path): void
+    {
+        if (! Storage::disk($disk)->move(self::partOf($path), $path)) {
+            throw new RuntimeException('Storage publish failed.');
+        }
     }
 
     /** A failed physical write is the user's 422 « could not be stored » (ADR-810.1), never a 500 ; nothing is counted. */
@@ -76,9 +93,10 @@ class TenantStorage
     {
         $file = $this->reserve($company, $disk, $path, strlen($contents), $category, $purpose);
         try {
-            if (! Storage::disk($disk)->put($path, $contents)) {
+            if (! Storage::disk($disk)->put(self::partOf($path), $contents)) {
                 throw new RuntimeException('Storage write failed.');
             }
+            self::publish($disk, $path);
         } catch (\Throwable $e) {
             $this->cancel($file);
             throw self::writeFailed($e);
@@ -124,7 +142,7 @@ class TenantStorage
     }
 
     /** The written file becomes counted, at its ACTUAL size on disk. Idempotent. */
-    public function confirm(StoredFile $file, string $source = 'upload'): StoredFile
+    public function confirm(StoredFile $file, string $source = 'upload', ?bool $countsQuota = null): StoredFile
     {
         $actual = Storage::disk($file->disk)->exists($file->path) ? (int) Storage::disk($file->disk)->size($file->path) : null;
         if ($actual === null) {
@@ -132,42 +150,64 @@ class TenantStorage
         }
         $sha = self::sha256Of($file->disk, $file->path);
 
-        return self::tx($file->company_id, function () use ($file, $actual, $sha, $source) {
+        $exceeded = self::tx($file->company_id, function () use (&$file, $actual, $sha, $source, $countsQuota) {
             $usage = self::lockUsage($file->company_id);
             $file = StoredFile::query()->whereKey($file->id)->lockForUpdate()->firstOrFail();
             if ($file->status !== 'reserved') {
-                return $file;
+                return null;
+            }
+            // a file larger than its reservation never slips past the quota : the growth is checked like a new deposit
+            $purpose = StoragePurpose::tryFrom($file->purpose);
+            if ($source === 'upload' && $actual > $file->size_bytes && $purpose?->blockable() && config('documents.storage_canonical')) {
+                $company = Company::query()->findOrFail($file->company_id);
+                $limit = self::limitBytes($company);
+                $projected = $usage->quota_bytes + $usage->reserved_bytes + ($actual - $file->size_bytes);
+                if ($limit > 0 && $projected > $limit) {
+                    return StorageQuotaService::describe($company, $usage->quota_bytes, $usage->reserved_bytes, $limit, $projected);
+                }
             }
             if ($file->counts_quota) {
                 $usage->reserved_bytes = max(0, $usage->reserved_bytes - $file->size_bytes);
             }
             $file->fill(['size_bytes' => $actual, 'sha256' => $sha, 'status' => 'active', 'reserved_until' => null,
-                'source' => $source === 'upload' ? $file->source : $source])->save();
+                'source' => $source === 'upload' ? $file->source : $source] + ($countsQuota === null ? [] : ['counts_quota' => $countsQuota]))->save();
             self::apply($usage, $file, +1);
 
-            return $file;
+            return null;
         });
+        if ($exceeded) {
+            $this->cancel($file);
+            throw new StorageQuotaExceeded($exceeded);
+        }
+
+        return $file;
     }
 
     /** A reservation whose write failed (or never happened) : nothing is counted ; a partial file is removed. */
     public function cancel(StoredFile $file): void
     {
-        try {
-            Storage::disk($file->disk)->delete($file->path); // our reserved path, never referenced by a business row
-        } catch (\Throwable) {
-        }
-        self::tx($file->company_id, function () use ($file) {
+        $cancelled = self::tx($file->company_id, function () use ($file) {
             $usage = self::lockUsage($file->company_id);
-            $file = StoredFile::query()->whereKey($file->id)->lockForUpdate()->first();
-            if (! $file || $file->status !== 'reserved') {
-                return;
+            $row = StoredFile::query()->whereKey($file->id)->lockForUpdate()->first();
+            if (! $row || $row->status !== 'reserved') {
+                return false; // confirmed meanwhile (or already cancelled) : its file is NEVER touched
             }
-            if ($file->counts_quota) {
-                $usage->reserved_bytes = max(0, $usage->reserved_bytes - $file->size_bytes);
+            if ($row->counts_quota) {
+                $usage->reserved_bytes = max(0, $usage->reserved_bytes - $row->size_bytes);
                 $usage->save();
             }
-            $file->delete();
+            $row->delete();
+
+            return true;
         });
+        if ($cancelled) {
+            foreach ([self::partOf($file->path), $file->path] as $p) { // our reserved paths, never referenced by a business row
+                try {
+                    Storage::disk($file->disk)->delete($p);
+                } catch (\Throwable) {
+                }
+            }
+        }
     }
 
     /**

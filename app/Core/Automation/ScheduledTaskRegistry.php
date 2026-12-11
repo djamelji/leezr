@@ -66,6 +66,14 @@ class ScheduledTaskRegistry
             'cron' => '*/10 * * * *',
             'expected_interval_minutes' => 10,
         ],
+        'storage:reconcile' => [ // ADR-963 — transition : registers referenced, attributable files written outside TenantStorage
+            'command' => 'storage:reconcile',
+            'description' => 'automations.tasks.storageReconcile',
+            'category' => 'documents',
+            'frequency' => 'dailyAt0330',
+            'cron' => '30 3 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         'storage:reservations-recover' => [ // ADR-963
             'command' => 'storage:reservations-recover',
             'description' => 'automations.tasks.storageReservationsRecover',

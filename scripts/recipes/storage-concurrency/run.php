@@ -57,7 +57,15 @@ for ($round = 1; $round <= $ROUNDS; $round++) {
     Storage::disk('local')->put($f->path, random_bytes(700)); StoredFile::query()->whereKey($f->id)->update(['reserved_until' => now()->subMinute()]);
     $out = race($W, [['confirm', $f->id], ['recover'], ['confirm', $f->id]]);
     $u = CompanyStorageUsage::find($co->id);
-    $check('S4 late confirm vs recovery', $co, $out, $oks($out) === 3 && $u->quota_bytes === 700 && $u->reserved_bytes === 0 && $f->fresh()->status === 'active');
+    // the upload's own confirmation counts it ; a recovery first registers it out of quota (no document refers to it)
+    $check('S4 late confirm vs recovery', $co, $out, $oks($out) === 3 && $u->total_bytes === 700 && in_array($u->quota_bytes, [0, 700], true) && $u->reserved_bytes === 0 && $f->fresh()->status === 'active');
+    // S7 a partial write (only the .part sibling) is never confirmed by the recovery
+    $co = company('recette-stockage-s7');
+    $p = app(TenantStorage::class)->reserve($co, 'local', "documents/{$co->id}/partial.bin", 800, 'documents', StoragePurpose::Optional);
+    Storage::disk('local')->put(TenantStorage::partOf($p->path), random_bytes(300)); StoredFile::query()->whereKey($p->id)->update(['reserved_until' => now()->subMinute()]);
+    $out = race($W, [['recover'], ['recover']]);
+    $check('S7 partial write never confirmed', $co, $out, StoredFile::query()->whereKey($p->id)->doesntExist() && CompanyStorageUsage::find($co->id)->total_bytes === 0
+        && ! Storage::disk('local')->exists(TenantStorage::partOf($p->path)));
     // S5 double deletion of the same unreferenced file : uncounted once
     $co = company('recette-stockage-s5');
     $g = app(TenantStorage::class)->putContents($co, 'local', "documents/{$co->id}/del.bin", random_bytes(900), 'documents', StoragePurpose::Optional);

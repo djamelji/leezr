@@ -34712,3 +34712,26 @@ entier, 422 `storage.quota_exceeded`). Recette MySQL `scripts/recipes/storage-co
 barrière, disque privé temporaire, bases `leezr_recipe_*` seulement, code de sortie 1 si échec) : 5 dépôts pour une place
 de 2, plein = optionnels refusés / obligatoires acceptés, réconciliation pendant les dépôts, confirmation tardive contre
 reprise, double suppression, isolation de deux sociétés — **70/70 PASS** sur 10 tours.
+
+### ADR-963 — Addendum 1 : reprise sûre, croissance contrôlée, transition vers la bascule (2026-12-11)
+
+Revue ChatGPT de 5bis-1, réserves confrontées au code :
+- **Écriture atomique** : les octets sont écrits dans `{chemin}.part` puis renommés sur le chemin réservé (renommage atomique
+  sur le disque local) ; le chemin réservé ne contient donc jamais qu'un fichier COMPLET. La reprise ne confirme que le
+  chemin final ; un `.part` seul = écriture partielle → réservation annulée, octets partiels retirés.
+- **Fichier repris sans document** (processus tué avant d'enregistrer le document métier) : enregistré à sa taille réelle
+  mais **hors quota** (`counts_quota=false`, jamais facturé), signalé `file_without_reference` par la réconciliation, et
+  inaccessible (aucun document ne pointe vers lui).
+- **Réservation encore légitime** : le traitement lourd a lieu AVANT la réservation ; une réservation expirée (30 min,
+  pour une simple copie) n'appartient plus à aucun processus vivant.
+- **Fichier plus gros que sa réservation** : la croissance est contrôlée à la confirmation comme un nouveau dépôt ; si elle
+  dépasse le quota d'un dépôt bloquable, la réservation est annulée (422).
+- **Annulation tardive** : le statut est vérifié sous verrou AVANT toute suppression physique ; un fichier confirmé entre-temps
+  n'est jamais touché (défaut trouvé en revue : l'ordre était inverse).
+- **Remplacement sans conservation** (aucun producteur 5bis-1 ; DSN, segments en 5bis-2) : croissance nette, lorsqu'elle est sûre.
+- **Transition** : la copie au coffre d'un document généré (`GenerateDocumentUseCase`, seul producteur déjà compté hors
+  TenantStorage) est enregistrée (comptée, jamais bloquée) ; `storage:reconcile --apply` chaque nuit (03h30) rattrape tout
+  fichier référencé attribuable écrit hors TenantStorage jusqu'à la fin de 5bis-2. **Rollback** de la bascule :
+  `STORAGE_CANONICAL=false` puis `php artisan config:cache` — l'ancienne mesure reprend immédiatement (le registre continue
+  d'être alimenté, aucune donnée à migrer en retour). La couverture n'est PAS exhaustive avant la fin de 5bis-2.
+- Recette MySQL : scénario S7 (écriture partielle jamais confirmée) ajouté — **80/80 PASS** sur 10 tours.
