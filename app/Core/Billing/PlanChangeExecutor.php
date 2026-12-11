@@ -4,6 +4,7 @@ namespace App\Core\Billing;
 
 use App\Core\Models\Company;
 use App\Core\Modules\Pricing\ModuleQuoteCalculator;
+use App\Core\Billing\Listeners\AddonBillingListener;
 use App\Core\Modules\PlatformModule;
 use App\Core\Notifications\NotificationDispatcher;
 use App\Core\Plans\Plan;
@@ -442,8 +443,8 @@ class PlanChangeExecutor
     /**
      * Sync active addon subscriptions when plan/interval changes.
      *
-     * Recalculates addon amount_cents based on new plan and interval.
-     * Yearly addons = monthly price × 12.
+     * Recalculates addon amount_cents (MONTHLY price) for the new plan, and the interval.
+     * The period price (× 12 in yearly) is computed by its readers, never stored.
      */
     private static function syncAddonSubscriptions(Company $company, string $planKey, string $interval): void
     {
@@ -462,19 +463,22 @@ class PlanChangeExecutor
                 continue;
             }
 
+            // Billing Lot 6 D6 — amount_cents is the MONTHLY price (ADR-952) : every reader multiplies it by the months of
+            // the period (AddonBillingListener::periodPrice). Storing monthly × 12 here billed a yearly renewal × 144.
             $monthlyAmount = ModuleQuoteCalculator::computeAmount($module, $planKey);
-            $periodAmount = $interval === 'yearly' ? $monthlyAmount * 12 : $monthlyAmount;
+            $periodAmount = AddonBillingListener::periodPrice($monthlyAmount, $interval);
 
             $addon->update([
                 'interval' => $interval,
-                'amount_cents' => $periodAmount,
+                'amount_cents' => $monthlyAmount,
             ]);
 
             Log::channel('billing')->info('Addon synced on plan change', [
                 'company_id' => $company->id,
                 'module_key' => $addon->module_key,
                 'interval' => $interval,
-                'amount_cents' => $periodAmount,
+                'amount_cents' => $monthlyAmount,
+                'period_amount_cents' => $periodAmount,
             ]);
         }
     }
