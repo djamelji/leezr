@@ -62,6 +62,20 @@ class PlatformBillingPolicyTest extends TestCase
             ->assertStatus(403);
     }
 
+    public function test_lot6_d3_admin_approval_required_is_saved_through_the_api(): void
+    {
+        $this->actingAs($this->admin, 'platform')
+            ->putJson('/api/platform/billing/billing-policy', ['admin_approval_required' => true])
+            ->assertOk();
+
+        PlatformBillingPolicy::clearCache();
+        $this->assertTrue((bool) PlatformBillingPolicy::instance()->admin_approval_required);
+
+        $this->actingAs($this->admin, 'platform')
+            ->putJson('/api/platform/billing/billing-policy', ['admin_approval_required' => 'nope'])
+            ->assertStatus(422);
+    }
+
     // ─── GET ──────────────────────────────────────────────────────
 
     public function test_show_returns_policy_singleton(): void

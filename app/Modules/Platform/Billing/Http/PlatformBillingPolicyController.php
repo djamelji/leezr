@@ -86,6 +86,9 @@ class PlatformBillingPolicyController
             'trial_requires_payment_method' => ['sometimes', 'boolean'],
             'trial_charge_timing' => ['sometimes', 'string', Rule::in(self::TRIAL_CHARGE_TIMING)],
 
+            // Approval (Billing Lot 6 D3 — sent by the Settings screen but missing here : silently dropped, never saved)
+            'admin_approval_required' => ['sometimes', 'boolean'],
+
             // SEPA (ADR-325)
             'allow_sepa' => ['sometimes', 'boolean'],
             'sepa_requires_trial' => ['sometimes', 'boolean'],
