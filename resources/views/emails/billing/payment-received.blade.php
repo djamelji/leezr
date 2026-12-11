@@ -10,7 +10,7 @@
         <p style="margin:4px 0 0"><strong>{{ __('email.billing.payment_received.invoice') }}</strong> #{{ $invoice->number }}</p>
     </div>
 
-    <a href="{{ url('/company/billing/overview') }}" class="btn">
+    <a href="{{ url('/company/billing/invoices') }}" class="btn">
         {{ __('email.billing.payment_received.action') }}
     </a>
 

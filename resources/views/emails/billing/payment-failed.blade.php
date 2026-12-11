@@ -12,7 +12,7 @@
 
     <p>{{ __('email.billing.payment_failed.line2') }}</p>
 
-    <a href="{{ url('/company/billing/overview') }}" class="btn">
+    <a href="{{ url('/company/billing/invoices') }}" class="btn">
         {{ __('email.billing.payment_failed.action') }}
     </a>
 

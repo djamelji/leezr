@@ -12,7 +12,7 @@
 
     <p>{{ __('email.billing.payment_method_expiring.line2') }}</p>
 
-    <a href="{{ url('/company/billing/overview') }}" class="btn">
+    <a href="{{ url('/company/billing/payment-methods') }}" class="btn">
         {{ __('email.billing.payment_method_expiring.action') }}
     </a>
 

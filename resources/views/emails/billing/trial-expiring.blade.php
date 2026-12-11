@@ -12,7 +12,7 @@
 
     <p>{{ __('email.billing.trial_expiring.line2') }}</p>
 
-    <a href="{{ url('/company/billing/overview') }}" class="btn">
+    <a href="{{ url('/company/billing/plan') }}" class="btn">
         {{ __('email.billing.trial_expiring.action') }}
     </a>
 

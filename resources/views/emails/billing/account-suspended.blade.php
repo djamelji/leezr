@@ -10,7 +10,7 @@
         <p style="margin:8px 0 0">{{ __('email.billing.account_suspended.line2') }}</p>
     </div>
 
-    <a href="{{ url('/company/billing/overview') }}" class="btn">
+    <a href="{{ url('/company/billing/plan') }}" class="btn">
         {{ __('email.billing.account_suspended.action') }}
     </a>
 
