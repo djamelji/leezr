@@ -164,6 +164,8 @@ class Adr96297PaymentRefundTest extends TestCase
         $types = fn () => collect(FinanceReconciliationService::report()['anomalies'])->pluck('type')->all();
         $this->assertContains('refund_reversed', $types());
         $this->assertNotContains('refund_contradiction', $types(), 'the gap first, the paperwork after');
+        $this->assertSame(1, LedgerEntry::where('entry_type', 'refund_reversed')->where('account_code', 'CASH')->where('debit', 1000)->count(),
+            'the cash that came back is in the ledger at once');
 
         // a late « pending » changes nothing ; an operator NOTE cannot close a real gap
         $this->service()->transition($r->fresh(), 'pending', null, true);
@@ -177,8 +179,14 @@ class Adr96297PaymentRefundTest extends TestCase
         $res = $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/regularize", ['idempotency_key' => 'reg-1'])->assertOk();
         $new = PaymentRefund::find($res->json('refund.id'));
         $this->assertSame(['succeeded', $r->id, $note], [$new->status, $new->regularizes_refund_id, $new->credit_note_id]);
-        $this->assertSame(1, CreditNote::count());
+        $this->assertSame(1, CreditNote::count(), 'one document for the whole story');
         $this->assertSame($postings, $posted());
+        // ADR-962.97 addendum 3 — but every real cash movement has its entry : out, back in, out again → net one outflow
+        $cash = fn () => (int) LedgerEntry::where('account_code', 'CASH')->whereIn('entry_type', ['refund_issued', 'refund_reversed', 'refund_reissued'])
+            ->selectRaw('COALESCE(SUM(credit) - SUM(debit), 0) as out_')->value('out_');
+        $this->assertSame(1, LedgerEntry::where('entry_type', 'refund_reversed')->where('account_code', 'CASH')->count());
+        $this->assertSame(1, LedgerEntry::where('entry_type', 'refund_reissued')->where('account_code', 'CASH')->count());
+        $this->assertSame(1000, $cash());
         $this->assertSame(2000, PaymentRefundService::allocation($this->payment)['refundable']);
         $this->assertNotContains('refund_reversed', $types());
         $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/regularize", ['idempotency_key' => 'reg-2'])->assertStatus(409);

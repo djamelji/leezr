@@ -34634,3 +34634,26 @@ Aucun deadlock n'a été observé. **Deux défauts trouvés et corrigés :**
 - Test `test_money_the_provider_returned_stays_a_gap_until_regularized_never_closed_by_a_note`.
 - Le harnais de concurrence MySQL est versé dans le dépôt comme non-régression reproductible : `scripts/recipes/refund-concurrency/run.php`. Il est réservé aux bases `leezr_recipe_*` et sort en code 1 en cas d'échec. Ces preuves ne sont pas remplaçables par SQLite.
 - **Règle de référence pour les futurs services financiers** : verrouiller dans un ordre fixe (paiement puis facture), et ne faire aucune lecture simple avant que tous les verrous soient tenus (instantané REPEATABLE READ).
+
+### ADR-962.97 — Addendum 3 : chaque mouvement de trésorerie d'une restitution a son écriture (2026-12-11)
+
+**Constat.**
+- `refund_issued` (Débit REFUND / Crédit CASH) est un **mouvement de trésorerie**, pas une obligation de restituer.
+- Défaut de l'addendum 2 :
+  - pendant `reversed`, le grand livre montrait sortie une somme revenue ;
+  - la régularisation, qui réutilise l'avoir, ne postait rien.
+- Le net final était juste, mais les mouvements intermédiaires étaient masqués.
+
+**Décision.** L'avoir reste **un** document pour toute l'histoire. Chaque mouvement bancaire a sa propre écriture, rattachée à la **restitution** (`reference_type = payment_refund`) et idempotente par restitution :
+
+| Écriture | Moment | Sens | Comptes |
+|---|---|---|---|
+| `refund_issued` | restitution établie | sortie | Débit REFUND / Crédit CASH |
+| `refund_reversed` | le prestataire confirme le retour | entrée | Débit CASH / Crédit REFUND |
+| `refund_reissued` | régularisation réussie | sortie | Débit REFUND / Crédit CASH |
+
+Seules les restitutions bancaires sont concernées.
+
+**Preuves.**
+- PHPUnit : CASH net = une seule sortie, une écriture de chaque type.
+- Clone MySQL : séquence `refund_issued` sortie 10 € → `refund_reversed` entrée 10 € → `refund_reissued` sortie 10 €, net 10 €, un seul avoir, rejeu du webhook sans doublon.

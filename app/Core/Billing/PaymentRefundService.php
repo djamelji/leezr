@@ -232,6 +232,9 @@ final class PaymentRefundService
                     // its credit note stays (a document is never rewritten) and the gap stays OPEN in the reconciliation
                     // (refund_reversed) until a new restitution reuses that credit note (regularize) — no note closes it.
                     $refund->fill(['status' => 'reversed', 'failure_code' => $failureCode ? mb_substr($failureCode, 0, 60) : null])->save();
+                    if ($refund->destination === 'bank') {
+                        LedgerService::recordRefundMovement($refund, 'refund_reversed'); // the money came back : cash in
+                    }
                     self::syncPaymentStatus($refund->payment_id);
                 }
 
@@ -319,7 +322,9 @@ final class PaymentRefundService
 
         if ($refund->destination === 'bank') {
             try {
-                LedgerService::recordRefundIssued($creditNote); // idempotent per credit note
+                $refund->regularizes_refund_id
+                    ? LedgerService::recordRefundMovement($refund, 'refund_reissued') // same document, a NEW cash movement
+                    : LedgerService::recordRefundIssued($creditNote); // idempotent per credit note
             } catch (\Throwable $e) {
                 Log::channel('billing')->warning('refund ledger posting failed', ['refund_id' => $refund->id, 'error' => $e->getMessage()]);
             }

@@ -1555,7 +1555,9 @@
         "payment_received": "Paiement reçu",
         "refund_issued": "Remboursement",
         "writeoff": "Passage en perte",
-        "adjustment": "Ajustement"
+        "adjustment": "Ajustement",
+        "refund_reversed": "Remboursement revenu (retour banque)",
+        "refund_reissued": "Remboursement régularisé"
       },
       "entityType": {
         "invoice": "Facture",
@@ -8021,7 +8023,8 @@
       "disciplineAutomation": "Discipline : dossiers préparatoires des faits répétés",
       "applyDepartures": "Départs : prise d'effet des sorties datées",
       "socialModelSync": "Paramètres sociaux officiels (SMIC, plafond…) puis validation automatique prouvée",
-      "refundsResume": "Reprise des remboursements incertains"
+      "refundsResume": "Reprise des remboursements incertains",
+      "storageReservationsRecover": "Reprise des dépôts de fichiers interrompus"
     },
     "categories": {
       "documents": "Documents",

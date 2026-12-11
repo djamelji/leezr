@@ -1555,7 +1555,9 @@
         "payment_received": "Payment received",
         "refund_issued": "Refund",
         "writeoff": "Write-off",
-        "adjustment": "Adjustment"
+        "adjustment": "Adjustment",
+        "refund_reversed": "Refund returned (bank)",
+        "refund_reissued": "Refund regularized"
       },
       "entityType": {
         "invoice": "Invoice",
@@ -8021,7 +8023,8 @@
       "disciplineAutomation": "Discipline: preparatory cases from repeated facts",
       "applyDepartures": "Departures: dated exits taking effect",
       "socialModelSync": "Official social parameters (minimum wage, ceiling…) then proved automatic validation",
-      "refundsResume": "Resume uncertain refunds"
+      "refundsResume": "Resume uncertain refunds",
+      "storageReservationsRecover": "Recovery of interrupted file uploads"
     },
     "categories": {
       "documents": "Documents",

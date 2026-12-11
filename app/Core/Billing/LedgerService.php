@@ -199,6 +199,40 @@ class LedgerService
     }
 
     /**
+     * ADR-962.97 addendum 3 — each bank movement of a restitution after its first one has its own entry, keyed by the
+     * restitution (never by the credit note, which is one document for the whole story) :
+     *  - refund_reversed : the provider returned the money (Debit CASH, Credit REFUND) ;
+     *  - refund_reissued : a regularization gave it back again, reusing the credit note (Debit REFUND, Credit CASH).
+     * Out (refund_issued) → in (refund_reversed) → out (refund_reissued) : every real cash movement is in the ledger.
+     */
+    public static function recordRefundMovement(PaymentRefund $refund, string $entryType): void
+    {
+        if (! in_array($entryType, ['refund_reversed', 'refund_reissued'], true) || self::alreadyPosted($entryType, 'payment_refund', $refund->id)) {
+            return; // idempotent per restitution
+        }
+        self::assertPeriodOpen($refund->company_id);
+        self::assertNotFrozen($refund->company_id);
+        $amount = (int) $refund->amount;
+        if ($amount <= 0) {
+            return;
+        }
+        [$debit, $credit] = $entryType === 'refund_reversed' ? ['CASH', 'REFUND'] : ['REFUND', 'CASH'];
+
+        DB::transaction(function () use ($refund, $entryType, $amount, $debit, $credit) {
+            $base = [
+                'company_id' => $refund->company_id, 'entry_type' => $entryType,
+                'currency' => strtoupper($refund->currency ?? config('billing.default_currency', 'EUR')),
+                'reference_type' => 'payment_refund', 'reference_id' => $refund->id,
+                'correlation_id' => Str::uuid()->toString(), 'recorded_at' => now(),
+                'metadata' => json_encode(['credit_note_id' => $refund->credit_note_id, 'invoice_id' => $refund->invoice_id,
+                    'payment_id' => $refund->payment_id, 'regularizes_refund_id' => $refund->regularizes_refund_id]),
+            ];
+            LedgerEntry::create(array_merge($base, ['account_code' => $debit, 'debit' => $amount, 'credit' => 0]));
+            LedgerEntry::create(array_merge($base, ['account_code' => $credit, 'debit' => 0, 'credit' => $amount]));
+        });
+    }
+
+    /**
      * Record invoice write-off (bad debt).
      *
      * Debit BAD_DEBT, Credit AR.
