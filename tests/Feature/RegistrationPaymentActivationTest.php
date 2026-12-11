@@ -47,6 +47,7 @@ class RegistrationPaymentActivationTest extends TestCase
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         ModuleRegistry::sync();
         PlanRegistry::sync();
+        \App\Core\Fields\FieldDefinitionCatalog::sync();
 
         $this->owner = User::factory()->create();
         $this->company = Company::create([
@@ -57,6 +58,11 @@ class RegistrationPaymentActivationTest extends TestCase
             'jobdomain_key' => 'logistique',
         ]);
         $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
+        // ADR-964.1 — a paid first period needs a billing identity (absolute block, never bypassed at signup)
+        foreach (['billing_address' => '1 rue du Port', 'billing_postal_code' => '69000', 'billing_city' => 'Lyon', 'billing_email' => 'compta@regpay.test'] as $code => $v) {
+            \App\Core\Fields\FieldValue::create(['field_definition_id' => \App\Core\Fields\FieldDefinition::where('code', $code)->value('id'),
+                'model_type' => 'company', 'model_id' => $this->company->id, 'value' => $v]);
+        }
 
         // Stripe customer so chargeInvoiceWithPaymentMethod does not early-fail.
         CompanyPaymentCustomer::create([

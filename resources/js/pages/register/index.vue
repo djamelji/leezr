@@ -715,6 +715,11 @@ const confirmPayment = async () => {
           billing_details: { name: sepaName.value, email: sepaEmail.value },
         },
       })
+    } else if (!hasTrial.value && firstPeriod.value?.needed && !firstPeriod.value.decision?.allowed && !firstPeriod.value.immediate_available) {
+      // an absolute block (e.g. billing identity missing) : its reason, never a payment that would bypass it
+      cardError.value = firstPeriod.value.decision?.message || t('register.paymentFailed')
+
+      return
     } else if (!hasTrial.value && firstPeriod.value?.needed && firstPeriod.value.immediate_available) {
       if (!cardElement) return
       if (!await settleFirstPeriodByCard()) return

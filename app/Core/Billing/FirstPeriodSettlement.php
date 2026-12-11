@@ -160,6 +160,11 @@ final class FirstPeriodSettlement
             if ($breakdown->total <= 0) {
                 return null;
             }
+            // the absolute blocks apply to a signup too (e.g. no billing identity : no invoice can be issued)
+            $decision = DeferredPaymentPolicy::evaluate($company, $breakdown->total);
+            if (in_array($decision['reason'], DeferredPaymentPolicy::HARD_BLOCKS, true)) {
+                throw new FirstPeriodRefused($decision);
+            }
             $invoice = InvoiceIssuer::createDraft($company, $sub->id, $start->toDateString(), $priced->current_period_end->toDateString());
             self::addLines($invoice, $breakdown, $priced);
 

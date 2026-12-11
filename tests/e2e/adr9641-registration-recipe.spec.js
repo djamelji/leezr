@@ -1,0 +1,111 @@
+import { execFileSync } from 'node:child_process'
+import { expect, test } from '@playwright/test'
+
+// ADR-964.1 — REAL Stripe TEST recipe (browser) of the registration convergence on the MARKED clone : a paid plan
+// WITHOUT trial (Pro, trial set to 0 for the recipe, restored after) is paid on the signup screen through the common
+// spend intent — canonical amount (plan + modules + tax) shown and charged, 3-D Secure, refusal then retry, one invoice,
+// one payment, Stripe amount = invoice, the card kept for the renewals.
+const CTL = process.env.E2E_LOT6B_CTL
+const ctl = (...args) => JSON.parse(execFileSync('php', [CTL, ...args], {
+  env: { ...process.env, DB_CONNECTION: 'mysql', DB_DATABASE: process.env.E2E_DB_DATABASE }, encoding: 'utf8',
+}).trim().split('\n').pop())
+
+test.use({ locale: 'fr-FR' })
+
+const OUT = process.env.E2E_OUT || '/tmp'
+const shot = (page, name) => page.screenshot({ path: `${OUT}/reg-${name}.jpg`, type: 'jpeg', quality: 60, fullPage: true })
+const card = (page, name) => page.frameLocator('iframe[name^="__privateStripeFrame"]').first().locator(`input[name="${name}"]`)
+
+test.beforeAll(() => ctl('reg-setup'))
+test.afterAll(() => ctl('reg-restore'))
+
+async function register(page, email) {
+  await page.goto('/register', { waitUntil: 'networkidle' })
+  await page.getByText('Logistique', { exact: false }).first().click()
+  await page.getByLabel('Nom de l\'entreprise').fill(`Recette inscription ${email}`)
+  const siret = page.getByRole('textbox', { name: /SIRET/ })
+
+  await expect(siret).toHaveCount(2, { timeout: 15000 }).catch(() => {})
+  await siret.last().fill('73282932000074')
+  await page.getByLabel('Rue', { exact: true }).fill('1 rue du Port')
+  await page.getByLabel('Ville', { exact: true }).fill('Lyon')
+  await page.getByLabel('Code postal', { exact: true }).fill('69002')
+  await page.getByLabel('Email', { exact: true }).fill('compta@recipe.test')
+  await shot(page, '0-company')
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.waitForTimeout(1500)
+  await shot(page, '0b-after-company')
+  for (let i = 0; i < 3 && !(await page.getByText(/^Pro$/).first().isVisible().catch(() => false)); i++)
+    await page.locator('.v-window-item--active .custom-input').last().click().then(() => page.getByRole('button', { name: 'Suivant' }).click())
+  await page.getByText(/^Pro$/).first().click()
+  await shot(page, '1-offer')
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByLabel('Prénom').fill('Recette')
+  await page.getByLabel('Nom', { exact: true }).fill('Inscription')
+  await page.getByLabel(/e-mail/i).first().fill(email)
+  await page.getByLabel(/^Mot de passe/).first().fill('Rc!Recette-9641#a')
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await shot(page, '2-summary')
+  await page.getByRole('button', { name: /Créer le compte|Passer au paiement|essai/i }).last().click()
+  await expect(card(page, 'cardnumber')).toBeVisible({ timeout: 30000 })
+  await shot(page, '3-payment')
+}
+
+async function pay(page, number) {
+  await card(page, 'cardnumber').fill(number)
+  await card(page, 'exp-date').fill('12 / 34')
+  await card(page, 'cvc').fill('123')
+  await page.getByRole('button', { name: /Payer|Confirmer/ }).last().click()
+}
+
+test('Inscription payante sans essai : refus puis carte 3DS → active, une facture canonique, un paiement, carte gardée', async ({ page }) => {
+  test.setTimeout(5 * 60 * 1000)
+  const email = `recette-inscription-${Date.now()}@recipe.test`
+
+  const seen = []
+
+  page.on('response', async r => { if (/subscription\/(settlement|settle)/.test(r.url())) seen.push(`${r.request().method()} ${r.status()} ${(await r.text().catch(() => '')).slice(-500)}`) })
+  await register(page, email)
+  console.log(`[reg-settlement] ${seen.join(' | ')}`)
+  expect(seen.some(x => /"immediate_available":true/.test(x))).toBe(true)
+  const payLabel = await page.getByRole('button', { name: /Payer|Confirmer/ }).last().textContent()
+
+  await pay(page, '4000 0000 0000 0002') // declined
+  await expect(page.getByText(/refus|declined/i).first()).toBeVisible({ timeout: 30000 })
+  await shot(page, '4-declined')
+
+  await card(page, 'cardnumber').fill('')
+  await pay(page, '4000 0025 0000 3155') // 3-D Secure required
+  // the Stripe TEST authentication page lives in nested iframes : accept (« Complete ») until the app moves on
+  for (let i = 0; i < 90 && !/\/home/.test(page.url()); i++) {
+    for (const frame of page.frames()) {
+      const btn = frame.getByRole('button', { name: /complete/i })
+      if (await btn.count().catch(() => 0)) {
+        await btn.first().click({ timeout: 2000 }).catch(() => {})
+        break
+      }
+    }
+    await page.waitForTimeout(1000)
+  }
+  await page.waitForURL(/\/home/, { timeout: 30000 })
+  await page.waitForTimeout(4000)
+
+  const s = ctl('reg-state', email)
+
+  expect(seen.some(x => x.startsWith('POST 201'))).toBe(true) // the common spend intent (not the fallback)
+
+  console.log(`[reg] ${payLabel?.trim()} ${JSON.stringify(s)}`)
+  const sub = s.subscriptions.find(x => x.is_current)
+
+  expect(sub.status).toBe('active')
+  const paid = s.invoices.filter(i => i.status === 'paid')
+
+  expect(paid).toHaveLength(1)
+  expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(1)
+  expect(s.stripe.amount_received).toBe(paid[0].amount)
+  expect(s.stripe.livemode).toBe(false)
+  for (const m of s.modules)
+    expect(paid[0].lines.some(l => l.module_key === m)).toBe(true) // every module chosen at signup billed on the first term
+  expect(payLabel).toContain((paid[0].amount / 100).toFixed(2).replace('.', ','))
+  expect(s.profiles.some(p => p.is_default && p.method_key === 'card')).toBe(true)
+})

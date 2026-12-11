@@ -48,11 +48,17 @@ class RegistrationConvergenceTest extends TestCase
         $this->seed(\Database\Seeders\PlatformSeeder::class);
         ModuleRegistry::sync();
         PlanRegistry::sync();
+        \App\Core\Markets\MarketRegistry::sync();
+        \App\Core\Fields\FieldDefinitionCatalog::sync();
         $this->travelTo('2026-12-11 10:00:00');
 
         $this->owner = User::factory()->create();
         $this->company = Company::create(['name' => 'Conv Co', 'slug' => 'conv-co', 'plan_key' => 'pro', 'status' => 'active', 'jobdomain_key' => 'logistique']);
         $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
+        foreach (['billing_address' => '1 rue du Port', 'billing_postal_code' => '69000', 'billing_city' => 'Lyon', 'billing_email' => 'compta@conv.test'] as $code => $v) {
+            \App\Core\Fields\FieldValue::create(['field_definition_id' => \App\Core\Fields\FieldDefinition::where('code', $code)->value('id'),
+                'model_type' => 'company', 'model_id' => $this->company->id, 'value' => $v]);
+        }
         CompanyPaymentCustomer::create(['company_id' => $this->company->id, 'provider_key' => 'stripe', 'provider_customer_id' => 'cus_conv']);
 
         PlatformModule::where('key', 'workforce_leave')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 31]]]);
@@ -145,6 +151,15 @@ class RegistrationConvergenceTest extends TestCase
         $this->assertSame('paid', $invoice->fresh()->status);
         $this->assertSame('active', $this->subscription->fresh()->status);
         $this->assertSame(1, Payment::where('invoice_id', $invoice->id)->where('status', 'succeeded')->count());
+    }
+
+    public function test_an_absolute_block_is_never_bypassed_at_signup(): void
+    {
+        \App\Core\Fields\FieldValue::where('model_type', 'company')->where('model_id', $this->company->id)->delete(); // no billing identity
+        $this->confirm()->assertStatus(422)->assertJsonPath('reason', 'billing_identity_required');
+        $this->assertSame([], self::$charged, 'nothing charged');
+        $this->assertSame(0, Invoice::where('subscription_id', $this->subscription->id)->count(), 'nothing invoiced');
+        $this->assertSame('pending_payment', $this->subscription->fresh()->status);
     }
 
     public function test_a_free_trial_is_never_charged_at_signup(): void

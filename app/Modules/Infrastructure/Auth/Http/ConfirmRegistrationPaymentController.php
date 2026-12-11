@@ -120,7 +120,14 @@ class ConfirmRegistrationPaymentController extends Controller
         $outcome = null;
 
         if ($isPendingActivation) {
-            $planInvoice = \App\Core\Billing\FirstPeriodSettlement::pendingInvoice($company, $subscription);
+            try {
+                $planInvoice = \App\Core\Billing\FirstPeriodSettlement::pendingInvoice($company, $subscription);
+            } catch (\App\Core\Billing\FirstPeriodRefused $e) {
+                $reason = $e->decision['reason'] ?? 'refused';
+
+                return response()->json(['message' => __('billing.first_period_refused.'.$reason), 'reason' => $reason,
+                    'subscription_status' => $subscription->status], 422);
+            }
             if ($planInvoice) {
                 $outcome = \App\Core\Billing\InvoiceAutoChargeService::attempt($planInvoice, $subscription, $data['payment_method_id'], recoveryOnRefusal: false);
                 \App\Core\Billing\FirstPeriodSettlement::activateOnPayment($planInvoice->fresh());
