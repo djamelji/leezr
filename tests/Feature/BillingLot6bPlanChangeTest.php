@@ -281,6 +281,18 @@ class BillingLot6bPlanChangeTest extends TestCase
         $this->assertSame($business - 2900, $q['subtotal'], 'never the period billed twice');
     }
 
+    public function test_b_a_cancellation_at_period_end_drops_the_scheduled_change(): void
+    {
+        $intent = $this->scheduleUpgrade();
+        $this->api()->putJson('/api/billing/subscription/cancel', ['idempotency_key' => 'b-cancel'])->assertOk()->assertJsonPath('timing', 'end_of_period');
+        $this->assertSame('active', $this->sub()->status, 'rights kept until the end of the paid period');
+
+        $this->renewAt('2027-01-01 10:00:00');
+        $this->assertSame('cancelled', $this->sub()->status);
+        $this->assertSame('cancelled', $intent->fresh()->status, 'never executed after the end');
+        $this->assertSame(0, Invoice::where('company_id', $this->company->id)->whereNotNull('renewal_key')->count(), 'no renewal invoice');
+    }
+
     public function test_d_a_deferrable_scheduled_upgrade_applies_at_renewal(): void
     {
         $this->company->update(['deferred_payment_override' => 'allow', 'deferred_payment_allowed' => true]);

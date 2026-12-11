@@ -280,21 +280,17 @@ class SubscriptionMutationTest extends TestCase
     // CANCEL
     // ═══════════════════════════════════════════════════════════════
 
-    public function test_cancel_immediate(): void
+    public function test_cancel_is_at_period_end_even_with_an_immediate_downgrade_policy(): void
     {
-        $policy = PlatformBillingPolicy::instance();
-        $policy->update(['downgrade_timing' => 'immediate']);
+        // ADR-964.1 (B) — a cancellation never cuts the period already paid, whatever downgrade_timing says
+        PlatformBillingPolicy::instance()->update(['downgrade_timing' => 'immediate']);
 
-        $response = $this->actAs()->putJson('/api/billing/subscription/cancel', [
-            'idempotency_key' => 'cancel-imm-1',
-        ]);
-
-        $response->assertOk()
-            ->assertJsonPath('message', 'Subscription cancelled.')
-            ->assertJsonPath('timing', 'immediate');
+        $this->actAs()->putJson('/api/billing/subscription/cancel', ['idempotency_key' => 'cancel-imm-1'])
+            ->assertOk()->assertJsonPath('timing', 'end_of_period');
 
         $this->subscription->refresh();
-        $this->assertEquals('cancelled', $this->subscription->status);
+        $this->assertEquals('active', $this->subscription->status, 'rights kept until the end of the paid period');
+        $this->assertTrue((bool) $this->subscription->cancel_at_period_end);
     }
 
     public function test_cancel_end_of_period(): void

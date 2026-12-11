@@ -10,9 +10,8 @@ use RuntimeException;
 /**
  * ADR-135 D1: Policy-driven subscription cancellation.
  *
- * Timing derived from PlatformBillingPolicy.downgrade_timing:
- *   - immediate: status → cancelled now
- *   - end_of_period: cancel_at_period_end → true
+ * ADR-964.1 (B): always at the end of the paid period (cancel_at_period_end → true) ; the renewal command cancels it
+ * then. The immediate branch below is kept for an explicit future caller only (none today).
  *
  * Idempotency: via cancel_idempotency_key stored in subscription.metadata.
  */
@@ -27,8 +26,10 @@ class SubscriptionCanceller
      */
     public static function cancel(Company $company, string $idempotencyKey): array
     {
-        $policy = PlatformBillingPolicy::instance();
-        $timing = $policy->downgrade_timing;
+        // ADR-964.1 (B) — a cancellation takes effect at the END of the contractual period already paid : rights kept until
+        // then, renewal (subscription and add-ons) stopped, no automatic refund. Never coupled to downgrade_timing any more
+        // (an « immediate » downgrade policy cut a paid period without refund). Platform keeps commercial refunds.
+        $timing = 'end_of_period';
 
         // Idempotency: check ANY subscription (including cancelled) with matching key
         $anySubscription = Subscription::where('company_id', $company->id)

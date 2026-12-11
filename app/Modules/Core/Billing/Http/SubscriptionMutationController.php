@@ -159,7 +159,7 @@ class SubscriptionMutationController
         $activeAddons = CompanyAddonSubscription::where('company_id', $company->id)->active()->get();
 
         return response()->json([
-            'timing' => PlatformBillingPolicy::instance()->downgrade_timing,
+            'timing' => 'end_of_period', // ADR-964.1 (B) — always at the end of the paid period (SubscriptionCanceller)
             'period_end' => $sub->current_period_end?->toDateString(),
             'plan_name' => $sub->plan_key,
             'interval' => $sub->interval,

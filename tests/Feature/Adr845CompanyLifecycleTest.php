@@ -255,10 +255,12 @@ class Adr845CompanyLifecycleTest extends TestCase
         $this->assertStringNotContainsString('company-exports/', json_encode($this->as($this->owner)->getJson('/api/company/lifecycle')->json('exports.0')), 'the storage path never leaves the server');
     }
 
-    public function test_immediate_cancellation_keeps_access_and_data_and_cannot_be_undone_here(): void
+    public function test_an_ended_cancellation_keeps_access_and_data_and_cannot_be_undone_here(): void
     {
-        PlatformBillingPolicy::instance()->update(['downgrade_timing' => 'immediate']);
+        // ADR-964.1 (B) — the cancellation takes effect at the end of the paid period (renewal command), then :
         $this->as($this->owner)->putJson('/api/billing/subscription/cancel', ['idempotency_key' => 'cancel-now'])->assertOk();
+        \App\Core\Billing\Subscription::where('company_id', $this->company->id)->update(['current_period_start' => now()->subMonth(), 'current_period_end' => now()->subMinute()]);
+        $this->artisan('billing:renew')->assertSuccessful();
         $l = $this->as($this->owner)->getJson('/api/company/lifecycle')->assertOk();
         $this->assertSame('ended', $l->json('commercial.state'));
         $this->assertSame('active', $l->json('operational.state'), 'access is not cut by a cancellation');

@@ -478,6 +478,11 @@ class BillingRenewCommand extends Command implements Isolatable
                     CompanyAddonSubscription::where('company_id', $sub->company_id)
                         ->active()
                         ->update(['deactivated_at' => now()]);
+
+                    // ADR-964.1 (B) — a plan change scheduled or awaiting its payment dies with the subscription
+                    \App\Core\Billing\PlanChangeIntent::where('company_id', $sub->company_id)
+                        ->whereIn('status', ['scheduled', \App\Core\Billing\ScheduledUpgradeGate::AWAITING])
+                        ->update(['status' => 'cancelled']);
                 });
 
                 $stats['cancelled']++;

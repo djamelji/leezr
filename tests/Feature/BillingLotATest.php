@@ -190,11 +190,12 @@ class BillingLotATest extends TestCase
             'is_current' => 1,
         ]);
 
-        // Default policy is end_of_period, so set immediate for this test
-        $policy = PlatformBillingPolicy::instance();
-        $policy->update(['downgrade_timing' => 'immediate']);
-
+        // ADR-964.1 (B) — cancellation at the END of the paid period : the renewal command then clears is_current
         SubscriptionCanceller::cancel($this->company, 'test-cancel-key');
+        $this->assertSame('active', $sub->fresh()->status);
+
+        $sub->update(['current_period_start' => now()->subMonth(), 'current_period_end' => now()->subMinute()]);
+        $this->artisan('billing:renew')->assertSuccessful();
 
         $sub->refresh();
         $this->assertEquals('cancelled', $sub->status);
