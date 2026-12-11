@@ -85,6 +85,20 @@ class BillingRemindersTest extends TestCase
         $this->assertNotEmpty($invoice->fresh()->metadata['due_reminder_sent_at'] ?? null);
     }
 
+    public function test_a_failed_send_gives_the_mark_back_and_the_next_run_sends_it(): void
+    {
+        $invoice = $this->invoice();
+        \App\Core\Notifications\NotificationEvent::creating(fn () => throw new \RuntimeException('store down'));
+
+        Artisan::call('billing:send-reminders');
+        $this->assertArrayNotHasKey('due_reminder_sent_at', $invoice->fresh()->metadata ?? [], 'the reminder is not lost');
+
+        \App\Core\Notifications\NotificationEvent::flushEventListeners();
+        Artisan::call('billing:send-reminders');
+        $this->assertSame(1, $this->events('billing.invoice_due_soon'));
+        $this->assertNotEmpty($invoice->fresh()->metadata['due_reminder_sent_at'] ?? null);
+    }
+
     public function test_no_reminder_out_of_the_window_for_a_paid_invoice_or_when_the_platform_turns_it_off(): void
     {
         $this->invoice(['due_at' => now()->addDays(10)]);                  // too far

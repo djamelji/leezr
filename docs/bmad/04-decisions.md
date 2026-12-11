@@ -34955,7 +34955,7 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 - **Identité incomplète pendant l'essai** (sujet `billing.identity_incomplete`) :
   - cible : abonnement courant en essai dont `BillingIdentity::missingFor` n'est pas vide ;
   - lien : profil de l'entreprise avec `?missing=` (les champs à compléter sont mis en évidence).
-- **Une seule fois** : une marque (`metadata.due_reminder_sent_at` / `identity_reminder_sent_at`) est posée sous verrou de ligne avant l'envoi. Une seconde exécution ou un worker concurrent n'envoie rien.
+- **Une seule fois** : une marque (`metadata.due_reminder_sent_at` / `identity_reminder_sent_at`) est posée sous verrou de ligne avant l'envoi. Une seconde exécution ou un worker concurrent n'envoie rien. Si l'enregistrement de la notification échoue, la marque est rendue : l'exécution suivante réessaie, le rappel n'est jamais perdu. L'e-mail, une fois remis à la file, garde ses propres nouvelles tentatives (`tries` / `backoff`).
 - L'envoi passe par `NotificationDispatcher` (in-app + e-mail, préférences utilisateur, sujet désactivable). Les textes sont en FR et EN.
 - **Correction du rappel de fin d'essai** :
   - la notification in-app affichait « :days » non remplacé ;

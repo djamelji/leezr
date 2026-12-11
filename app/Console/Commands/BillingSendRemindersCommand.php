@@ -75,10 +75,11 @@ class BillingSendRemindersCommand extends Command implements Isolatable
                         continue;
                     }
                     $amount = number_format($invoice->amount_due / 100, 2, ',', ' ').' '.$invoice->currency;
-                    $sent += $this->send('billing.invoice_due_soon', $owner, $invoice->company, [
+                    $ok = $this->send('billing.invoice_due_soon', $owner, $invoice->company, [
                         'number' => $invoice->number, 'amount' => $amount, 'date' => $invoice->due_at->format('d/m/Y'),
                         'link' => '/company/billing/invoices/'.$invoice->id,
                     ], new InvoiceDueSoon($invoice, $amount), 'invoice:'.$invoice->id);
+                    $ok ? $sent++ : $this->release(Invoice::class, $invoice->id, 'due_reminder_sent_at');
                 }
             });
 
@@ -111,8 +112,9 @@ class BillingSendRemindersCommand extends Command implements Isolatable
                     }
                     $link = '/company/profile/overview?missing='.implode(',', $missing);
                     $date = $subscription->trial_ends_at->format('d/m/Y');
-                    $sent += $this->send('billing.identity_incomplete', $owner, $company, ['date' => $date, 'link' => $link],
+                    $ok = $this->send('billing.identity_incomplete', $owner, $company, ['date' => $date, 'link' => $link],
                         new BillingIdentityIncomplete($date, $link), 'subscription:'.$subscription->id);
+                    $ok ? $sent++ : $this->release(Subscription::class, $subscription->id, 'identity_reminder_sent_at');
                 }
             });
 
@@ -135,17 +137,32 @@ class BillingSendRemindersCommand extends Command implements Isolatable
         });
     }
 
-    private function send(string $topic, $owner, $company, array $payload, $mail, string $entity): int
+    /** A failed send gives the mark back : the next run tries again, the reminder is never lost (ADR-964.4). */
+    private function release(string $model, int $id, string $mark): void
+    {
+        DB::transaction(function () use ($model, $id, $mark) {
+            $row = $model::whereKey($id)->lockForUpdate()->first();
+            $meta = $row?->metadata ?? [];
+            unset($meta[$mark]);
+            $model::whereKey($id)->update(['metadata' => json_encode($meta)]);
+        });
+    }
+
+    /**
+     * Sent when the notification is recorded (in-app) and the e-mail handed to the queue — the queued mail keeps its own
+     * retries (tries / backoff). Any failure before that returns false.
+     */
+    private function send(string $topic, $owner, $company, array $payload, $mail, string $entity): bool
     {
         try {
             NotificationDispatcher::send(topicKey: $topic, recipients: [$owner], payload: $payload, company: $company,
                 mailNotification: $mail, entityKey: $entity);
 
-            return 1;
+            return true;
         } catch (\Throwable $e) {
             Log::warning('[billing:send-reminders] notification failed', ['topic' => $topic, 'company_id' => $company?->id, 'error' => $e->getMessage()]);
 
-            return 0;
+            return false;
         }
     }
 }
