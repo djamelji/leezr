@@ -162,7 +162,7 @@ test('stockage canonique : parcours réels Company, Platform cohérent, aucun re
   expect(t7).toContain('Répartition')
   expect(s6.platform_commercial).toBe(s6.company_used)
   await page.screenshot({ path: `${OUT}/7-over.png`, fullPage: true })
-  const dl = await mp.evaluate(async url => (await fetch(url, { credentials: 'include', headers: { Accept: 'application/pdf' } })).status, `/api/profile/documents/${ut.code}/download`)
+  const dl = (await apiRequest(mp, { path: `/api/profile/documents/${ut.code}/download` })).status // session + company header
   expect(dl, 'an over-quota company still reads its documents').toBe(200)
   expect(t7).toMatch(/100(,\d)? % utilisés/)
   step('over + consultation', { text: t7.replace(/\s+/g, ' '), download: dl })
