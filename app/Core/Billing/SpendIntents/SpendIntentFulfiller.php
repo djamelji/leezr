@@ -318,6 +318,32 @@ final class SpendIntentFulfiller
         return $intent->fresh();
     }
 
+    /**
+     * ADR-964.2 — the customer gives up the payment (closes the payment window). Only a spend on which NO money can be
+     * moving is abandoned : awaiting its card, refused, or waiting for an authentication. The provider payment is
+     * cancelled, then the provider's answer decides (sync) : `canceled` confirmed → released (draft dropped, wallet part
+     * given back) ; succeeded meanwhile → honoured. Processing, uncertain, paid or settled : nothing is touched.
+     * Idempotent (an intent already released stays as it is). The quote expiry remains the safety net.
+     */
+    public static function abandon(BillingSpendIntent $intent): BillingSpendIntent
+    {
+        $intent = self::sync($intent, 'abandon');
+        if (! in_array($intent->status, ['awaiting_payment', 'failed', 'requires_action'], true)) {
+            return $intent;
+        }
+        if (! $intent->provider_payment_id) {
+            return self::release($intent, 'cancelled');
+        }
+        try {
+            app(StripePaymentAdapter::class)->cancelPaymentIntent($intent->provider_payment_id);
+        } catch (\Throwable $e) {
+            // refused (already succeeding / processing) or unreachable : the re-read below decides, nothing released blindly
+            Log::channel('billing')->info('[spend-intent] abandon : provider cancellation refused', ['spend_intent_id' => $intent->id, 'error' => $e->getMessage()]);
+        }
+
+        return self::sync($intent, 'abandon');
+    }
+
     /** The provider payment is CONFIRMED cancelled (never on a mere quote expiry) : the draft goes, nothing was taken. */
     public static function release(BillingSpendIntent $intent, string $status): BillingSpendIntent
     {

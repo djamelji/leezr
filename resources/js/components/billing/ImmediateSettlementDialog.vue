@@ -67,6 +67,11 @@ const close = () => {
   if (step.value === 'paying') return // never close while the card is being confirmed
   card?.destroy()
   card = null
+
+  // ADR-964.2 — closed before paying : the spend is abandoned (the server cancels it only if no money can be moving and
+  // gives the reserved balance back) ; best effort, the quote expiry stays the safety net
+  if (intent.value?.id && ['card', 'error'].includes(step.value))
+    $api(`/billing/spend-intents/${intent.value.id}/abandon`, { method: 'POST' }).catch(() => {})
   emit('update:isDialogVisible', false)
 }
 

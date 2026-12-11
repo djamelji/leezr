@@ -131,6 +131,19 @@ class SpendIntentController extends Controller
         return response()->json(['intent' => $intent->fresh()->toClient()]);
     }
 
+    /** ADR-964.2 — the customer closes the payment window : the spend is abandoned when no money can be moving. */
+    public function abandon(Request $request, int $id): JsonResponse
+    {
+        $intent = $this->find($request, $id);
+        try {
+            $intent = SpendIntentFulfiller::abandon($intent);
+        } catch (LockTimeoutException) {
+            // being settled right now : the expiry task is the safety net
+        }
+
+        return response()->json(['intent' => $intent->fresh()->toClient()]);
+    }
+
     public function show(Request $request, int $id): JsonResponse
     {
         return response()->json(['intent' => $this->find($request, $id)->toClient()]);

@@ -126,3 +126,52 @@ test('Mixte : solde modifié après le devis → nouvelle acceptation, jamais un
 
   expect([q2.immediate_wallet_amount, q2.immediate_card_amount]).toEqual([700, q.immediate_amount_ttc - 700])
 })
+
+test('Mixte navigateur : fenêtre fermée sans payer → paiement Stripe annulé, solde rendu aussitôt', async ({ page }) => {
+  await page.goto('/company/modules')
+  await page.locator('[data-test="module-activate-workforce_leave"]').click()
+  await expect(page.locator('[data-test="quote-immediate-settlement"]')).toBeVisible({ timeout: 20000 })
+
+  const accepted = page.waitForResponse(r => r.url().includes('/settle') && r.request().method() === 'POST')
+
+  await page.locator('[data-test="module-quote-confirm"]').click()
+
+  const id = (await (await accepted).json()).intent.id
+
+  await expect(page.locator('[data-test="module-settle-pay"]')).toBeVisible({ timeout: 20000 })
+  expect(ctl('state', String(id), page.marker).balance).toBe(0)
+
+  const abandoned = page.waitForResponse(r => r.url().includes('/abandon'))
+
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  expect((await abandoned).status()).toBe(200)
+
+  const s = ctl('state', String(id), page.marker)
+
+  console.log(`[mixed-abandon] ${JSON.stringify(s)}`)
+  expect(s.intent.status).toBe('expired')
+  expect(s.stripe.status).toBe('canceled')
+  expect(s.balance).toBe(1000)
+  expect(s.draft_exists).toBe(false)
+})
+
+test('Mixte MySQL concurrent : deux dépenses DISTINCTES sur le même solde → jamais plus que le solde réservé', async ({ page }) => {
+  const get = async key => (await apiRequest(page, { method: 'GET', path: `/api/modules/quote?keys[]=${key}` })).json.payment
+  const [leave, planning] = [await get('workforce_leave'), await get('workforce_planning')]
+
+  expect([leave.immediate_wallet_amount, planning.immediate_wallet_amount]).toEqual([1000, 1000]) // both quoted on the whole balance
+
+  const [a, b] = await Promise.all([
+    accept(page, leave.quote_hash),
+    apiRequest(page, { method: 'POST', path: '/api/modules/workforce_planning/settle', body: { quote_hash: planning.quote_hash } }),
+  ])
+  const winner = [a, b].find(r => r.status === 201)
+  const s = ctl('state', String(winner.json.intent.id), page.marker)
+
+  console.log(`[mixed-distinct] ${a.status} ${b.status} ${JSON.stringify({ a: a.json?.reason, b: b.json?.reason })} balance=${s.balance}`)
+  expect([a.status, b.status].sort()).toEqual([201, 409]) // the second one was quoted on a balance the first reserved
+  expect([a, b].find(r => r.status === 409).json.reason).toBe('quote_changed')
+  expect(s.balance).toBe(0)
+  expect(s.intents).toBe(1)
+  ctl('expire', String(winner.json.intent.id))
+})

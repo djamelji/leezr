@@ -172,6 +172,86 @@ class BillingLot6bSubscriptionPeriodTest extends TestCase
         $this->assertSame('active', $this->sub()->status);
     }
 
+    public function test_mixed_refunds_partial_and_total_never_exceed_what_was_settled_all_sources(): void
+    {
+        $this->credit(1000);
+        $id = $this->accept()->assertCreated()->json('intent.id');
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk();
+        $invoice = Invoice::where('subscription_id', $this->sub()->id)->firstOrFail();
+        $payment = Payment::where('invoice_id', $invoice->id)->sole();
+        $refunds = app(\App\Core\Billing\PaymentRefundService::class);
+        $mutations = app(\App\Core\Billing\AdminAdvancedMutationService::class);
+
+        // card part : partial, then beyond what the card paid → refused
+        $refunds->request($payment, 1000, 'wallet', 'partial', null, 'r-1', null);
+        $this->assertSame(1480, \App\Core\Billing\PaymentRefundService::allocation($payment->fresh())['refundable']); // card paid 2480
+        try {
+            $refunds->request($payment->fresh(), 1500, 'wallet', 'too much', null, 'r-2', null);
+            $this->fail('a refund beyond the card part must be refused');
+        } catch (\RuntimeException) {
+        }
+        $refunds->request($payment->fresh(), 1480, 'wallet', 'rest of the card', null, 'r-3', null);
+
+        // wallet part : a credit note, capped by what the invoice can still give back (card + wallet − given back)
+        $this->assertSame(1000, \App\Core\Billing\PaymentRefundService::invoiceHeadroom($invoice->fresh()));
+        try {
+            $mutations->issueCreditNote($invoice->fresh(), 1001, 'too much', true, 'cn-1');
+            $this->fail('a credit note beyond what was settled must be refused');
+        } catch (\RuntimeException) {
+        }
+        $mutations->issueCreditNote($invoice->fresh(), 1000, 'wallet part', true, 'cn-2');
+        $this->assertSame(0, \App\Core\Billing\PaymentRefundService::invoiceHeadroom($invoice->fresh()), 'total given back = 3480 = settled (card 2480 + wallet 1000)');
+    }
+
+    public function test_mixed_two_distinct_spends_never_use_the_same_wallet_twice(): void
+    {
+        // the first period and a module activation, both quoted with the whole wallet ; accepted one after the other
+        $this->credit(1000);
+        $periodHash = $this->settlement()['quote_hash'];
+        $moduleQuote = \App\Core\Billing\SpendIntents\ModuleSpendQuote::for($this->company->fresh(), 'workforce_leave');
+        $this->assertSame(1000, $moduleQuote['wallet_amount']);
+
+        $this->accept($periodHash)->assertCreated();
+        try {
+            \App\Core\Billing\SpendIntents\SpendIntentService::acceptModuleActivation($this->company->fresh(), 'workforce_leave', $moduleQuote['hash'], $this->owner->id);
+            $this->fail('the second spend was quoted on a wallet the first one reserved');
+        } catch (\App\Core\Billing\SpendIntents\SpendIntentRefused $e) {
+            $this->assertSame('quote_changed', $e->reason);
+        }
+        $this->assertSame(1, \App\Core\Billing\CompanyWalletTransaction::where('type', 'debit')->count());
+        $this->assertSame(0, $this->balance());
+    }
+
+    public function test_mixed_an_abandon_gives_the_wallet_back_at_once_once_and_only_when_no_money_moves(): void
+    {
+        $this->credit(1000);
+        $id = $this->accept()->assertCreated()->json('intent.id');
+
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/abandon")->assertOk()->assertJsonPath('intent.status', 'expired');
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/abandon")->assertOk(); // idempotent
+        $this->assertSame(1000, $this->balance(), 'given back at once, once');
+        $this->assertSame('canceled', self::$pi['status']);
+
+        // a payment in flight is never abandoned
+        self::$pi = ['status' => 'requires_payment_method'];
+        $id2 = $this->accept()->assertCreated()->json('intent.id');
+        self::$pi['status'] = 'processing';
+        $this->api()->postJson("/api/billing/spend-intents/{$id2}/abandon")->assertOk()->assertJsonPath('intent.status', 'processing');
+        $this->assertSame(0, $this->balance());
+    }
+
+    public function test_an_abandon_is_tenant_isolated(): void
+    {
+        $id = $this->accept()->assertCreated()->json('intent.id');
+        $other = Company::create(['name' => 'Other', 'slug' => 'other-co', 'plan_key' => 'pro', 'status' => 'active', 'market_key' => 'FR', 'jobdomain_key' => 'logistique']);
+        $stranger = User::factory()->create();
+        $other->memberships()->create(['user_id' => $stranger->id, 'role' => 'owner']);
+
+        $this->actingAs($stranger)->withHeader('X-Company-Id', $other->id)->postJson("/api/billing/spend-intents/{$id}/abandon")->assertNotFound();
+        $this->assertSame('awaiting_payment', BillingSpendIntent::find($id)->status);
+    }
+
     public function test_mixed_a_double_click_reserves_the_wallet_once(): void
     {
         $this->credit(1000);

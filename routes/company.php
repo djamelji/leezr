@@ -131,6 +131,7 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
     // period) are billing acts (billing.manage) ; reachable while the subscription waits for its payment
     Route::post('/billing/spend-intents/{id}/confirm', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'confirm'])->whereNumber('id');
     Route::get('/billing/spend-intents/{id}', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'show'])->whereNumber('id');
+    Route::post('/billing/spend-intents/{id}/abandon', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'abandon'])->whereNumber('id'); // ADR-964.2
     // Lot 6b step 2 — the first period of the pending_payment subscription : quote + decision, then pay now by card
     Route::get('/billing/subscription/settlement', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'subscriptionSettlement']);
     Route::post('/billing/subscription/settle', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'acceptSubscription'])
