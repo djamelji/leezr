@@ -72,8 +72,8 @@ nécessaire) — à resserrer dans le lot sécurité du déploiement.
 2. Déployer (migrations **additives** uniquement : `stored_files`, `company_storage_usage`, `quota_exclusion`,
    `storage_reconcile_runs`) ; `STORAGE_CANONICAL` reste à `false` en PROD (valeur par défaut hors staging) : l'ancienne
    mesure continue de gouverner le quota.
-3. `php artisan storage:reconcile --scan` (prévisualisation) : contrôler les anomalies (attendu : 3 références sans
-   fichier si les fichiers ne sont pas retrouvés).
+3. `php artisan storage:reconcile --scan` (prévisualisation) : contrôler les anomalies (attendu : les 3 fichiers
+   existants à enregistrer, une fois les droits corrigés ; aucune référence sans fichier).
 4. `php artisan storage:reconcile --apply` : durée estimée < 1 s (débit de hachage mesuré sur DEV : ~118 Mo/s ; volume
    PROD négligeable). Relancer `--apply` : 0 enregistrement (idempotence).
 5. Activer le compteur : `STORAGE_CANONICAL=true` + `config:cache`.
