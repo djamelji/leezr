@@ -541,7 +541,23 @@
       "confirm": "Confirmer la migration",
       "applied": "Migration appliquée.",
       "stale": "Les conditions ont changé depuis la prévisualisation. Veuillez prévisualiser à nouveau.",
-      "resultSummary": "{migrated} migrée(s), {scheduled} programmée(s), {skipped} inchangée(s)."
+      "resultSummary": "{migrated} migrée(s), {scheduled} programmée(s), {skipped} inchangée(s).",
+      "notice": "Préavis commercial : {days} jours. Une hausse s'applique au premier renouvellement après le préavis, jamais avant ni rétroactivement.",
+      "immediateIncrease": "Une hausse ne peut pas être immédiate.",
+      "excludedTitle": "{n} souscription(s) exclue(s)",
+      "excludedHint": "Elles conservent leur tarif. Résolvez d'abord ces situations (revue tarifaire groupée), puis relancez une migration.",
+      "firstAppliedOn": "1er renouvellement au nouveau tarif",
+      "notifyOn": "Notification des entreprises : {date}",
+      "unconfirmedTag": "Tarif non confirmé",
+      "cancelScheduled": "Annuler les migrations programmées",
+      "cancelled": "{n} migration(s) annulée(s).",
+      "resultNotify": "{notified} entreprise(s) notifiée(s), {failed} échec(s) de notification (nouvelle tentative au renouvellement, la hausse reste en attente).",
+      "reason": {
+        "not_current": "Abonnement non courant",
+        "price_not_confirmed": "Tarif contractuel non confirmé",
+        "migration_already_scheduled": "Migration déjà programmée",
+        "already_at_target": "Déjà à ce tarif"
+      }
     },
     "pricing": {
       "confirmTitle": "Modifier le tarif public",
@@ -4697,7 +4713,8 @@
       "addonInterval": {
         "plan_aligned": "Aligné sur l'échéance de l'abonnement",
         "monthly": "Cycle mensuel propre à chaque option (bientôt disponible)"
-      }
+      },
+      "priceChangeNoticeDays": "Préavis avant une hausse de tarif (jours)"
     }
   },
   "companyModules": {
@@ -8218,6 +8235,22 @@
         "severity": "Sévérité :",
         "time": "Heure :",
         "action_button": "Voir le tableau de bord"
+      },
+      "price_change_scheduled": {
+        "subject": "Évolution de votre tarif — {plan}",
+        "greeting": "Bonjour {name},",
+        "line1": "Le tarif de votre abonnement {plan} évolue : {current} → {new}.",
+        "from": "Applicable à partir du {date}",
+        "action": "Voir mon abonnement",
+        "line2": "D'ici là, votre tarif actuel reste appliqué. Pour toute question, contactez notre équipe support."
+      },
+      "price_change_cancelled": {
+        "subject": "Évolution de tarif annulée — {plan}",
+        "greeting": "Bonjour {name},",
+        "line1": "L'évolution de tarif annoncée pour votre abonnement {plan} est annulée : votre tarif reste de {current}.",
+        "from": "",
+        "action": "Voir mon abonnement",
+        "line2": "Aucune action n'est nécessaire de votre part."
       }
     },
     "inbox": "Inbox",

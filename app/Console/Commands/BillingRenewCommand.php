@@ -167,6 +167,26 @@ class BillingRenewCommand extends Command implements Isolatable
         // ADR-588: apply a SCHEDULED tariff migration whose effective date has arrived (explicit,
         // previously authorized + audited). This re-snapshots the contracted price at renewal.
         $scheduled = $subscription->metadata['scheduled_price_migration'] ?? null;
+        // ADR-962.88 — an INCREASE never applies before the company was notified : the renewal retries the notification
+        // and, when it goes out now, the notice restarts from it (this renewal keeps the current price).
+        if ($scheduled && isset($scheduled['new_price_cents'], $scheduled['effective_at'])
+            && (int) $scheduled['new_price_cents'] > (int) ($scheduled['from_cents'] ?? $subscription->plan_price_cents)
+            && empty($scheduled['notified_at']) && \Carbon\Carbon::parse($scheduled['effective_at'])->lte(now())) {
+            $notified = \App\Modules\Platform\Plans\UseCases\MigrateSubscriptionPriceUseCase::notify($subscription, 'scheduled');
+            $subscription->refresh();
+            $meta = $subscription->metadata ?? [];
+            if ($notified) {
+                $meta['scheduled_price_migration']['effective_at'] = \App\Modules\Platform\Plans\UseCases\MigrateSubscriptionPriceUseCase::effectiveAt(
+                    (int) $subscription->plan_price_cents, (int) $scheduled['new_price_cents'], now(), now())->toIso8601String();
+                $subscription->forceFill(['metadata' => $meta])->saveQuietly();
+            }
+            app(\App\Core\Audit\AuditLogger::class)->logPlatform('subscription.price_migration_held', 'subscription', (string) $subscription->id, [
+                'actorType' => 'system', 'severity' => 'warning',
+                'metadata' => ['company_id' => $company->id, 'reason' => $notified ? 'notified_late_notice_restarted' : 'not_notified', 'to_cents' => (int) $scheduled['new_price_cents'],
+                    'effective_at' => $meta['scheduled_price_migration']['effective_at'] ?? $scheduled['effective_at']],
+            ]);
+            $scheduled = null; // this renewal keeps the current contracted price
+        }
         if ($scheduled && isset($scheduled['new_price_cents'], $scheduled['effective_at'])
             && \Carbon\Carbon::parse($scheduled['effective_at'])->lte(now())) {
             $meta = $subscription->metadata ?? [];

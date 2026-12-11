@@ -77,10 +77,24 @@ class PlanCrudController
             'subscription_ids' => ['required', 'array', 'min:1'],
             'subscription_ids.*' => ['integer'],
             'new_price_cents' => ['required', 'integer', 'min:0'],
+            'timing' => ['nullable', 'in:immediate,at_renewal'],
+            'effective_at' => ['nullable', 'date'],
         ]);
 
-        return response()->json($useCase->preview($validated['subscription_ids'], $validated['new_price_cents']))
+        return response()->json($useCase->preview($validated['subscription_ids'], $validated['new_price_cents'], $validated['timing'] ?? 'at_renewal',
+            isset($validated['effective_at']) ? \Carbon\Carbon::parse($validated['effective_at']) : null))
             ->header('Cache-Control', 'no-store, private');
+    }
+
+    /** ADR-962.88: cancel scheduled tariff migrations before they apply — audited, the notified companies are told. */
+    public function migrationCancel(Request $request, MigrateSubscriptionPriceUseCase $useCase): JsonResponse
+    {
+        $validated = $request->validate([
+            'subscription_ids' => ['required', 'array', 'min:1'],
+            'subscription_ids.*' => ['integer'],
+        ]);
+
+        return response()->json($useCase->cancel($validated['subscription_ids'], $request->user()?->id));
     }
 
     /** ADR-588: apply an explicit, authorized tariff migration — audited, atomic, idempotent. */

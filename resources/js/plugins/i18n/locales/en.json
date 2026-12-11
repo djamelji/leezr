@@ -541,7 +541,23 @@
       "confirm": "Confirm migration",
       "applied": "Migration applied.",
       "stale": "Conditions changed since the preview. Please preview again.",
-      "resultSummary": "{migrated} migrated, {scheduled} scheduled, {skipped} unchanged."
+      "resultSummary": "{migrated} migrated, {scheduled} scheduled, {skipped} unchanged.",
+      "notice": "Commercial notice: {days} days. An increase applies at the first renewal after the notice, never before nor retroactively.",
+      "immediateIncrease": "An increase cannot be immediate.",
+      "excludedTitle": "{n} subscription(s) excluded",
+      "excludedHint": "They keep their price. Resolve these situations first (grouped tariff review), then run a new migration.",
+      "firstAppliedOn": "1st renewal at the new price",
+      "notifyOn": "Companies notified on: {date}",
+      "unconfirmedTag": "Price not confirmed",
+      "cancelScheduled": "Cancel scheduled migrations",
+      "cancelled": "{n} migration(s) cancelled.",
+      "resultNotify": "{notified} company(ies) notified, {failed} notification failure(s) (retried at renewal, the increase stays on hold).",
+      "reason": {
+        "not_current": "Subscription not current",
+        "price_not_confirmed": "Contracted price not confirmed",
+        "migration_already_scheduled": "Migration already scheduled",
+        "already_at_target": "Already at this price"
+      }
     },
     "pricing": {
       "confirmTitle": "Change the public price",
@@ -4697,7 +4713,8 @@
       "addonInterval": {
         "plan_aligned": "Aligned on the subscription's due date",
         "monthly": "Own monthly cycle per option (coming soon)"
-      }
+      },
+      "priceChangeNoticeDays": "Notice before a price increase (days)"
     }
   },
   "companyModules": {
@@ -8218,6 +8235,22 @@
         "severity": "Severity:",
         "time": "Time:",
         "action_button": "View Dashboard"
+      },
+      "price_change_scheduled": {
+        "subject": "Change of your price — {plan}",
+        "greeting": "Hello {name},",
+        "line1": "The price of your {plan} subscription changes: {current} → {new}.",
+        "from": "Applicable from {date}",
+        "action": "View my subscription",
+        "line2": "Until then, your current price still applies. For any question, contact our support team."
+      },
+      "price_change_cancelled": {
+        "subject": "Price change cancelled — {plan}",
+        "greeting": "Hello {name},",
+        "line1": "The price change announced for your {plan} subscription is cancelled: your price stays at {current}.",
+        "from": "",
+        "action": "View my subscription",
+        "line2": "No action is needed on your side."
       }
     },
     "inbox": "Inbox",

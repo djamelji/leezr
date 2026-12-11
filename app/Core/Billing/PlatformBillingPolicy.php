@@ -17,6 +17,7 @@ class PlatformBillingPolicy extends Model
     private const CACHE_KEY = 'platform_billing_policy';
 
     private const CACHE_TTL = 3600; // 1 hour
+
     protected $table = 'platform_billing_policies';
 
     protected $fillable = [
@@ -33,6 +34,7 @@ class PlatformBillingPolicy extends Model
         'trial_requires_payment_method',
         'trial_charge_timing',
         'trial_expiry_notification_days',
+        'price_change_notice_days',
         'payment_method_expiry_check_days',
         'reconciliation_lookback_days',
         'default_billing_interval',
@@ -56,6 +58,7 @@ class PlatformBillingPolicy extends Model
             'admin_approval_required' => 'boolean',
             'trial_requires_payment_method' => 'boolean',
             'trial_expiry_notification_days' => 'integer',
+            'price_change_notice_days' => 'integer',
             'payment_method_expiry_check_days' => 'integer',
             'reconciliation_lookback_days' => 'integer',
             'allow_sepa' => 'boolean',

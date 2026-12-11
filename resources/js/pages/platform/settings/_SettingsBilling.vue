@@ -39,6 +39,7 @@ const defaults = {
   addon_billing_interval: 'plan_aligned',
   addon_deactivation_timing: 'end_of_period',
   trial_expiry_notification_days: 3,
+  price_change_notice_days: 30,
   payment_method_expiry_check_days: 30,
   reconciliation_lookback_days: 30,
   default_billing_interval: 'monthly',
@@ -615,6 +616,20 @@ const resetToDefaults = async () => {
                 type="number"
                 :min="1"
                 :max="30"
+              />
+            </VCol>
+            <VCol
+              cols="12"
+              sm="6"
+              md="3"
+            >
+              <AppTextField
+                v-model.number="form.price_change_notice_days"
+                :label="t('platformSettings.billing.priceChangeNoticeDays')"
+                type="number"
+                :min="0"
+                :max="180"
+                data-test="settings-price-change-notice-days"
               />
             </VCol>
             <VCol

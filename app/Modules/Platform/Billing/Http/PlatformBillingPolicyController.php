@@ -19,17 +19,28 @@ use Illuminate\Validation\Rule;
 class PlatformBillingPolicyController
 {
     private const UPGRADE_TIMING = ['immediate', 'end_of_period', 'end_of_trial'];
+
     private const DOWNGRADE_TIMING = ['immediate', 'end_of_period'];
+
     private const INTERVAL_CHANGE_TIMING = ['immediate', 'end_of_period'];
+
     private const PRORATION_STRATEGY = ['day_based', 'none'];
+
     private const TAX_MODE = ['none', 'exclusive', 'inclusive'];
+
     private const FAILURE_ACTION = ['suspend', 'downgrade_to_starter', 'read_only'];
+
     // ADR-952 : « monthly » (own cycle per add-on) needs a dedicated renewal engine — refused until it exists
     private const ADDON_BILLING_INTERVAL = ['plan_aligned'];
+
     private const ADDON_DEACTIVATION_TIMING = ['immediate', 'end_of_period'];
+
     private const BILLING_INTERVALS = ['monthly', 'yearly'];
+
     private const TRIAL_PLAN_CHANGE_BEHAVIOR = ['continue_trial', 'end_trial'];
+
     private const TRIAL_CHARGE_TIMING = ['immediate', 'end_of_trial'];
+
     private const SEPA_FIRST_FAILURE_ACTION = ['suspend', 'dunning'];
 
     public function show(): JsonResponse
@@ -76,6 +87,7 @@ class PlatformBillingPolicyController
 
             // Operational
             'trial_expiry_notification_days' => ['sometimes', 'integer', 'min:1', 'max:30'],
+            'price_change_notice_days' => ['sometimes', 'integer', 'min:0', 'max:180'], // ADR-962.88
             'payment_method_expiry_check_days' => ['sometimes', 'integer', 'min:1', 'max:90'],
             'reconciliation_lookback_days' => ['sometimes', 'integer', 'min:1', 'max:365'],
             'default_billing_interval' => ['sometimes', 'string', Rule::in(self::BILLING_INTERVALS)],

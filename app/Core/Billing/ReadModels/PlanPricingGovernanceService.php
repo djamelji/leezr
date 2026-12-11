@@ -124,6 +124,7 @@ class PlanPricingGovernanceService
                 'contracted_cents' => (int) ($s->contractedPlanPriceCents() ?? 0),
                 'public_cents' => $public,
                 'scheduled_migration' => $s->metadata['scheduled_price_migration'] ?? null,
+                'price_confirmed' => $s->hasReliableContractedPrice(), // ADR-962.88 — unconfirmed prices are excluded from migrations
             ])->all();
     }
 }

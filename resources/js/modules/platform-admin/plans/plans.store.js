@@ -79,10 +79,18 @@ export const usePlatformPlansStore = defineStore('platformPlans', {
       return data.subscriptions || []
     },
 
-    async previewMigration(subscriptionIds, newPriceCents) {
+    async previewMigration(subscriptionIds, newPriceCents, timing = 'at_renewal', effectiveAt = null) {
       return $platformApi('/pricing/migration/preview', {
         method: 'POST',
-        body: { subscription_ids: subscriptionIds, new_price_cents: newPriceCents },
+        body: { subscription_ids: subscriptionIds, new_price_cents: newPriceCents, timing, effective_at: effectiveAt },
+      })
+    },
+
+    // ADR-962.88 — cancel scheduled migrations before they apply (the notified companies are told).
+    async cancelMigration(subscriptionIds) {
+      return $platformApi('/pricing/migration/cancel', {
+        method: 'POST',
+        body: { subscription_ids: subscriptionIds },
       })
     },
 

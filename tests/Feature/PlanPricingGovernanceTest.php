@@ -9,7 +9,6 @@ use App\Core\Models\Company;
 use App\Core\Plans\Plan;
 use App\Modules\Platform\Plans\UseCases\MigrateSubscriptionPriceUseCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -80,7 +79,7 @@ class PlanPricingGovernanceTest extends TestCase
         $sub = $this->subscribe('co-prev');
         $invoicesBefore = Invoice::withoutGlobalScopes()->count();
 
-        $preview = (new MigrateSubscriptionPriceUseCase())->preview([$sub->id], 3900);
+        $preview = (new MigrateSubscriptionPriceUseCase)->preview([$sub->id], 3900);
 
         $this->assertSame(0, Invoice::withoutGlobalScopes()->count() - $invoicesBefore, 'preview issues no invoice');
         $this->assertSame(3000, (int) $sub->fresh()->plan_price_cents, 'preview does not change the price');
@@ -91,14 +90,15 @@ class PlanPricingGovernanceTest extends TestCase
     public function test_migration_apply_immediate_is_idempotent_and_audited(): void
     {
         $sub = $this->subscribe('co-mig');
-        $uc = new MigrateSubscriptionPriceUseCase();
+        $uc = new MigrateSubscriptionPriceUseCase;
 
-        $s1 = $uc->apply([$sub->id], 3900, 'immediate', null, 1);
+        // ADR-962.88 : only a DECREASE may be immediate (an increase waits for the notice)
+        $s1 = $uc->apply([$sub->id], 1900, 'immediate', null, 1);
         $this->assertSame(1, $s1['migrated']);
-        $this->assertSame(3900, (int) $sub->fresh()->plan_price_cents);
+        $this->assertSame(1900, (int) $sub->fresh()->plan_price_cents);
 
         // Idempotent: applying the same target again changes nothing.
-        $s2 = $uc->apply([$sub->id], 3900, 'immediate', null, 1);
+        $s2 = $uc->apply([$sub->id], 1900, 'immediate', null, 1);
         $this->assertSame(0, $s2['migrated']);
         $this->assertSame(1, $s2['skipped']);
 
@@ -108,7 +108,7 @@ class PlanPricingGovernanceTest extends TestCase
     public function test_scheduled_migration_is_applied_at_next_renewal(): void
     {
         $sub = $this->subscribe('co-sched');
-        (new MigrateSubscriptionPriceUseCase())->apply([$sub->id], 100, 'at_renewal', now()->subDay(), 1);
+        (new MigrateSubscriptionPriceUseCase)->apply([$sub->id], 100, 'at_renewal', now()->subDay(), 1);
         $this->assertArrayHasKey('scheduled_price_migration', $sub->fresh()->metadata);
 
         \Illuminate\Support\Facades\Artisan::call('billing:renew');
@@ -123,7 +123,7 @@ class PlanPricingGovernanceTest extends TestCase
     public function test_stale_preview_is_refused_when_contracted_price_changed_meanwhile(): void
     {
         $sub = $this->subscribe('co-stale');
-        $uc = new MigrateSubscriptionPriceUseCase();
+        $uc = new MigrateSubscriptionPriceUseCase;
 
         // Preview captures the basis (3000).
         $preview = $uc->preview([$sub->id], 3900);
@@ -143,8 +143,8 @@ class PlanPricingGovernanceTest extends TestCase
 
         // A fresh preview + apply succeeds.
         $fresh = $uc->preview([$sub->id], 3900);
-        $r = $uc->apply([$sub->id], 3900, 'immediate', null, 1, $fresh['basis']);
-        $this->assertSame(1, $r['migrated']);
+        $r = $uc->apply([$sub->id], 3900, 'at_renewal', null, 1, $fresh['basis']); // an increase : scheduled after the notice (ADR-962.88)
+        $this->assertSame(1, $r['scheduled']);
     }
 
     public function test_public_price_change_is_audited(): void

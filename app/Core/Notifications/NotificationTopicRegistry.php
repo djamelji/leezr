@@ -400,6 +400,16 @@ class NotificationTopicRegistry
                 'sort_order' => 4,
                 'description' => 'Notification when the subscription plan is changed',
             ],
+            'billing.price_change_scheduled' => [ // ADR-962.88
+                'label' => 'Price Change Scheduled',
+                'category' => 'billing',
+                'scope' => 'company',
+                'icon' => 'tabler-receipt-2',
+                'severity' => 'warning',
+                'default_channels' => ['in_app', 'email'],
+                'sort_order' => 4,
+                'description' => 'Notice of a change of your contracted subscription price (or its cancellation)',
+            ],
             'billing.trial_expiring' => [
                 'label' => 'Trial Expiring',
                 'category' => 'billing',

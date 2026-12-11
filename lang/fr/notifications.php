@@ -58,6 +58,10 @@ return [
         'title' => 'Plan modifié',
         'body' => 'Votre plan a été changé pour :plan_name.',
     ],
+    'billing_price_change_scheduled' => [ // ADR-962.88
+        'title' => 'Évolution de votre tarif',
+        'body' => 'Votre tarif :plan_name passe de :current_price à :new_price à partir du :date.',
+    ],
     'billing_trial_expiring' => [
         'title' => 'Essai expirant',
         'body' => 'Votre essai expire dans :days jours.',
@@ -242,19 +246,19 @@ return [
         'body' => 'Une absence a été enregistrée pour vous du :from au :to. Le détail est dans Mon activité › Mes absences.',
     ],
     'workforce_discipline_convocation' => [
-        'title' => "Convocation à un entretien préalable",
+        'title' => 'Convocation à un entretien préalable',
         'body' => "Une convocation a été enregistrée pour vous. Le détail est dans Mon espace › Aujourd'hui.",
     ],
     'workforce_discipline_sanction_notified' => [
-        'title' => "Sanction notifiée",
+        'title' => 'Sanction notifiée',
         'body' => "Une sanction disciplinaire vous a été notifiée. Le courrier est dans Mon espace › Aujourd'hui.",
     ],
     'workforce_discipline_sanction_cancelled' => [
-        'title' => "Sanction annulée",
+        'title' => 'Sanction annulée',
         'body' => "Une sanction disciplinaire qui vous avait été notifiée a été annulée. Le détail est dans Mon espace › Aujourd'hui.",
     ],
     'workforce_discipline_case_auto_opened' => [
-        'title' => "Dossier disciplinaire à examiner",
+        'title' => 'Dossier disciplinaire à examiner',
         'body' => "Des faits répétés ont ouvert un dossier préparatoire. Rien n'est décidé : il est à examiner dans Discipline › Dossiers.",
     ],
 ];
