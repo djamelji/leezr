@@ -406,7 +406,7 @@ class CompanySuspensionTest extends TestCase
         Notification::fake();
 
         // Suspend company and subscription
-        $this->company->update(['status' => 'suspended']);
+        $this->company->update(['status' => 'suspended', 'suspension_reason' => 'billing']);
         $this->subscription->update(['status' => 'past_due']);
 
         // Create an overdue invoice, then mark it paid

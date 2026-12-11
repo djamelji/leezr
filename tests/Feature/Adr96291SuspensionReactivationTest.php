@@ -53,6 +53,7 @@ class Adr96291SuspensionReactivationTest extends TestCase
         DunningTransitioner::applyFailureAction($this->company->fresh(), PlatformBillingPolicy::instance());
 
         $this->assertSame('suspended', $this->company->fresh()->status);
+        $this->assertSame('billing', $this->company->fresh()->suspension_reason, 'ADR-962.92 : the dunning records why');
         $this->assertSame('suspended', $this->sub->fresh()->status);
         $this->assertNotNull($kept->fresh()->deactivated_at, 'the suspension cuts the paid add-on');
 
@@ -61,6 +62,7 @@ class Adr96291SuspensionReactivationTest extends TestCase
         DunningTransitioner::checkReactivation($this->company->fresh(), $this->sub->id);
 
         $this->assertSame('active', $this->company->fresh()->status);
+        $this->assertNull($this->company->fresh()->suspension_reason);
         $sub = $this->sub->fresh();
         $this->assertSame('active', $sub->status, 'the subscription comes back');
         $this->assertSame(1, (int) $sub->is_current, 'current again : renewals resume');
@@ -73,7 +75,7 @@ class Adr96291SuspensionReactivationTest extends TestCase
     {
         // elapsed during the suspension → restarts today (no retroactive billing of months without access)
         $this->sub->update(['status' => 'suspended', 'is_current' => null, 'current_period_end' => now()->subMonth()]);
-        $this->company->update(['status' => 'suspended']);
+        $this->company->update(['status' => 'suspended', 'suspension_reason' => 'billing']);
         DunningTransitioner::checkReactivation($this->company->fresh(), null);
         $sub = $this->sub->fresh();
         $this->assertSame('active', $sub->status);
@@ -84,7 +86,7 @@ class Adr96291SuspensionReactivationTest extends TestCase
         $this->assertSame(1, \Illuminate\Support\Facades\DB::table('platform_audit_logs')->where('action', 'company.restored_after_payment')->count());
 
         // another company : suspended quickly, its period still runs → kept ; a NEWER current subscription → untouched
-        $c = Company::create(['name' => 'B', 'slug' => 'b-co', 'plan_key' => 'pro', 'status' => 'suspended', 'jobdomain_key' => 'logistique']);
+        $c = Company::create(['name' => 'B', 'slug' => 'b-co', 'plan_key' => 'pro', 'status' => 'suspended', 'suspension_reason' => 'billing', 'jobdomain_key' => 'logistique']);
         $old = Subscription::create(['company_id' => $c->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'suspended', 'provider' => 'internal',
             'is_current' => null, 'current_period_start' => now()->subDays(5), 'current_period_end' => now()->addDays(25)]);
         $end = $old->current_period_end->toDateTimeString();
@@ -92,13 +94,56 @@ class Adr96291SuspensionReactivationTest extends TestCase
         $this->assertSame('active', $old->fresh()->status);
         $this->assertSame($end, $old->fresh()->current_period_end->toDateTimeString(), 'a running period is kept');
 
-        $d = Company::create(['name' => 'D', 'slug' => 'd-co', 'plan_key' => 'pro', 'status' => 'suspended', 'jobdomain_key' => 'logistique']);
+        $d = Company::create(['name' => 'D', 'slug' => 'd-co', 'plan_key' => 'pro', 'status' => 'suspended', 'suspension_reason' => 'billing', 'jobdomain_key' => 'logistique']);
         $stale = Subscription::create(['company_id' => $d->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'suspended', 'provider' => 'internal',
             'is_current' => null, 'current_period_start' => now()->subMonths(3), 'current_period_end' => now()->subMonths(2)]);
         Subscription::create(['company_id' => $d->id, 'plan_key' => 'business', 'interval' => 'monthly', 'status' => 'active', 'provider' => 'internal',
             'is_current' => 1, 'current_period_start' => now(), 'current_period_end' => now()->addMonth()]);
         DunningTransitioner::checkReactivation($d, null);
         $this->assertSame('suspended', $stale->fresh()->status, 'the company subscribed again meanwhile : the old one stays');
+    }
+
+    /** ADR-962.92 — a payment never lifts a Platform decision ; a partial settlement never lifts anything. */
+    public function test_a_payment_never_lifts_a_manual_suspension_nor_a_partial_settlement(): void
+    {
+        $kept = $this->addon('logistics_tracking');
+        $mk = fn (int $cents) => InvoiceIssuer::finalize(tap(InvoiceIssuer::createDraft($this->company, $this->sub->id, now()->subMonth()->toDateString(), now()->toDateString()),
+            fn ($i) => InvoiceIssuer::addLine($i, 'plan', 'Pro', $cents, 1)));
+        $first = $mk(2900);
+        $second = $mk(900);
+        $first->update(['status' => 'uncollectible']);
+        $second->update(['status' => 'overdue']);
+        DunningTransitioner::applyFailureAction($this->company->fresh(), PlatformBillingPolicy::instance());
+
+        // partial : one of the two debts paid → still suspended, nothing restored
+        $first->forceFill(['status' => 'paid', 'amount_due' => 0, 'paid_at' => now()])->save();
+        DunningTransitioner::checkReactivation($this->company->fresh(), $this->sub->id);
+        $this->assertSame('suspended', $this->company->fresh()->status, 'a debt remains');
+        $this->assertSame('suspended', $this->sub->fresh()->status);
+        $this->assertNotNull($kept->fresh()->deactivated_at);
+
+        // the Platform suspends it on top (fraud, security…) — then the company pays everything
+        $this->actingAsPlatformSuspend();
+        $this->assertSame('manual', $this->company->fresh()->suspension_reason, 'a Platform decision overrides the billing reason');
+        $second->forceFill(['status' => 'paid', 'amount_due' => 0, 'paid_at' => now()])->save();
+        DunningTransitioner::checkReactivation($this->company->fresh(), $this->sub->id);
+        $this->assertSame('suspended', $this->company->fresh()->status, 'a payment never lifts a Platform suspension');
+        $this->assertSame('suspended', $this->sub->fresh()->status, 'nothing restored behind the Platform decision');
+        $this->assertNotNull($kept->fresh()->deactivated_at);
+
+        // a later dunning escalation keeps the manual reason
+        DunningTransitioner::applyFailureAction($this->company->fresh(), PlatformBillingPolicy::instance());
+        $this->assertSame('manual', $this->company->fresh()->suspension_reason);
+
+        // a company suspended by the Platform with all invoices paid stays suspended
+        $c = Company::create(['name' => 'M', 'slug' => 'm-co', 'plan_key' => 'pro', 'status' => 'suspended', 'suspension_reason' => 'manual', 'jobdomain_key' => 'logistique']);
+        DunningTransitioner::checkReactivation($c, null);
+        $this->assertSame('suspended', $c->fresh()->status);
+    }
+
+    private function actingAsPlatformSuspend(): void
+    {
+        app(\App\Modules\Platform\Companies\Http\CompanyController::class)->suspend($this->company->id);
     }
 
     public function test_a_downgrade_preview_says_which_usage_exceeds_the_target_limits_without_deleting_anything(): void

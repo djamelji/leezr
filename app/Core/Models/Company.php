@@ -37,6 +37,7 @@ class Company extends Model
         'average_headcount',
         'slug',
         'status',
+        'suspension_reason', // ADR-962.92 : billing (lifted by a payment) | manual (Platform decision, never lifted by a payment)
         'financial_freeze',
         'deferred_payment_allowed', // ADR-952 : Platform authorisation to buy paid options billed at 30 days
         'plan_key',

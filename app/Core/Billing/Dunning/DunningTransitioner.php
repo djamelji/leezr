@@ -79,7 +79,7 @@ class DunningTransitioner
 
             // Company → suspended (idempotent)
             if ($company->status !== 'suspended') {
-                $company->update(['status' => 'suspended']);
+                $company->update(['status' => 'suspended', 'suspension_reason' => 'billing']); // ADR-962.92
 
                 // ADR-226: Notify company owner of suspension
                 DunningNotifier::notifyAccountSuspended($company);
@@ -101,7 +101,7 @@ class DunningTransitioner
             $company->update([
                 'plan_key' => 'starter',
                 'status' => $company->status !== 'suspended' ? 'suspended' : $company->status,
-            ]);
+            ] + ($company->status !== 'suspended' ? ['suspension_reason' => 'billing'] : [])); // ADR-962.92 : a manual suspension keeps its reason
 
             // ADR-226: Notify company owner of suspension (only if newly suspended)
             if (! $wasSuspended) {
@@ -193,14 +193,15 @@ class DunningTransitioner
         // Reactivate company if suspended and no outstanding invoices
         $company->refresh();
 
-        if ($company->status === 'suspended') {
+        // ADR-962.92 : a payment lifts only the suspension the dunning put — never a Platform decision (manual)
+        if ($company->status === 'suspended' && $company->suspension_reason === 'billing') {
             $hasCompanyOutstanding = Invoice::where('company_id', $company->id)
                 ->whereIn('status', ['overdue', 'uncollectible'])
                 ->exists();
 
             if (!$hasCompanyOutstanding) {
                 DB::transaction(function () use ($company) {
-                    $company->update(['status' => 'active']);
+                    $company->update(['status' => 'active', 'suspension_reason' => null]);
                     static::restoreAfterSuspension($company);
                 });
             }

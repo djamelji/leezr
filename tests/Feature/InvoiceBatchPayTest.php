@@ -312,7 +312,7 @@ class InvoiceBatchPayTest extends TestCase
 
     public function test_wallet_pay_reactivates_suspended_company(): void
     {
-        $this->company->update(['status' => 'suspended']);
+        $this->company->update(['status' => 'suspended', 'suspension_reason' => 'billing']);
         $this->subscription->update(['status' => 'past_due']);
 
         $invoice = $this->createInvoice('overdue', 3000);

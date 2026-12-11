@@ -257,7 +257,7 @@ class Adr96248PaymentRefusalRecoveryTest extends TestCase
     public function test_provider_payment_after_suspension_restores_the_company(): void
     {
         InvoiceAutoChargeService::attempt($this->invoice, $this->subscription);
-        $this->company->update(['status' => 'suspended']);
+        $this->company->update(['status' => 'suspended', 'suspension_reason' => 'billing']);
 
         $this->webhook('payment_intent.succeeded', 'pi_late_ok', null)->assertOk();
 

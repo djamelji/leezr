@@ -147,11 +147,12 @@ class CompanyController
     public function suspend(int $id): JsonResponse
     {
         $company = Company::findOrFail($id);
-        $company->update(['status' => 'suspended']);
+        $before = $company->only(['status', 'suspension_reason']); // ADR-962.92 : a Platform decision a payment never lifts
+        $company->update(['status' => 'suspended', 'suspension_reason' => 'manual']);
 
         app(AuditLogger::class)->logPlatform(
             AuditAction::COMPANY_SUSPENDED, 'company', (string) $company->id,
-            ['diffBefore' => ['status' => 'active'], 'diffAfter' => ['status' => 'suspended']],
+            ['diffBefore' => $before, 'diffAfter' => ['status' => 'suspended', 'suspension_reason' => 'manual']],
         );
 
         return response()->json(['message' => 'Company suspended.', 'company' => $company]);
@@ -160,7 +161,7 @@ class CompanyController
     public function reactivate(int $id): JsonResponse
     {
         $company = Company::findOrFail($id);
-        $company->update(['status' => 'active']);
+        $company->update(['status' => 'active', 'suspension_reason' => null]);
         app(AuditLogger::class)->logPlatform(AuditAction::COMPANY_REACTIVATED, 'company', (string) $company->id, ['diffBefore' => ['status' => 'suspended'], 'diffAfter' => ['status' => 'active']]);
 
         return response()->json(['message' => 'Company reactivated.', 'company' => $company]);

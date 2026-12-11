@@ -34366,3 +34366,26 @@ Les 188 tests dunning, suspension, add-ons et droits restent verts.
 - Le changement n'est **pas** bloqué.
 
 *Test :* 6 membres et une baisse vers Starter (5 membres) donnent `members 6/5`. Pro est illimité. Aucune suppression.
+
+### ADR-962.92 — Motif de suspension : un paiement ne lève que la suspension pour impayé
+
+**Date.** 2026-12-11.
+
+**Contexte.** Recette ciblée du Lot 4 (réactivation après paiement, ADR-962.91). `DunningTransitioner::checkReactivation` réactivait **toute** entreprise suspendue dès qu'il ne restait plus de facture `overdue`/`uncollectible`. Une entreprise suspendue **par la Platform** (fraude, sécurité, litige contractuel) était donc réactivée par n'importe quel paiement, et depuis ADR-962.91 son abonnement et ses add-ons étaient rétablis avec. Défaut antérieur, élargi par ADR-962.91.
+
+**Décision.**
+1. Nouvelle colonne additive `companies.suspension_reason` : `billing` (escalade du dunning) ou `manual` (décision Platform). Remise à `null` à la réactivation.
+2. `applyFailureAction` (suspend et cancel) pose `billing` seulement quand il suspend l'entreprise ; une entreprise déjà suspendue garde son motif.
+3. `CompanyController::suspend` pose `manual`, y compris par-dessus une suspension `billing` : la décision Platform prime. `reactivate` remet le motif à `null`.
+4. `checkReactivation` ne lève que `billing`. Une suspension `manual` n'est levée que par la Platform.
+5. Reprise des données : une entreprise déjà suspendue dont un abonnement est `suspended` passe en `billing`, toute autre en `manual` (prudent : un paiement ne lève jamais une suspension qu'on ne peut pas attribuer au dunning).
+
+**Points de recette confirmés par le code (sans changement).**
+- Paiement partiel : tant qu'une facture reste `overdue`/`uncollectible`, rien n'est levé (test).
+- Événement de paiement reçu deux fois : la seconde passe ne trouve plus d'entreprise suspendue ; une seule trace d'audit (test ADR-962.91).
+- Paiement après résiliation terminale (`cancel`) : l'abonnement annulé n'est pas `suspended`, il n'est pas restauré.
+- Autre abonnement devenu courant : l'ancien n'est pas touché (test ADR-962.91).
+- Add-on désactivé volontairement : `deactivation_reason` nul, jamais restauré (test ADR-962.91).
+- Un add-on restauré ne contourne pas l'offre : `EntitlementResolver` applique les portes plan (2) et métier (3) avant la porte add-on (5).
+
+**Tests.** `Adr96291SuspensionReactivationTest::test_a_payment_never_lifts_a_manual_suspension_nor_a_partial_settlement` ; trois anciens tests qui simulaient une suspension pour impayé portent désormais le motif `billing`.
