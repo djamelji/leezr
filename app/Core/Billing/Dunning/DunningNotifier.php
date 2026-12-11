@@ -26,13 +26,29 @@ class DunningNotifier
             $company = $invoice->company;
             $owner = $company?->owner();
 
-            if ($owner) {
+            // ADR-964.4 — a refusal is told ONCE per invoice, whatever the path (first refusal, each scheduled retry) :
+            // the retries run silently, the failure action (suspension) has its own notice
+            // (mark on the invoice, set under a row lock : true for every channel, whatever the user's preferences)
+            $entity = 'invoice:'.$invoice->id;
+            $first = $owner && \Illuminate\Support\Facades\DB::transaction(function () use ($invoice) {
+                $row = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
+                $meta = $row?->metadata ?? [];
+                if (! $row || ! empty($meta['payment_failed_notified_at'])) {
+                    return false;
+                }
+                $meta['payment_failed_notified_at'] = now()->toIso8601String();
+                Invoice::whereKey($invoice->id)->update(['metadata' => json_encode($meta)]);
+
+                return true;
+            });
+            if ($first) {
                 NotificationDispatcher::send(
                     topicKey: 'billing.payment_failed',
                     recipients: [$owner],
                     payload: ['invoice_id' => $invoice->id, 'amount' => $invoice->formatted_total],
                     company: $company,
                     mailNotification: new PaymentFailed($invoice),
+                    entityKey: $entity,
                 );
             }
         } catch (\Throwable $e) {

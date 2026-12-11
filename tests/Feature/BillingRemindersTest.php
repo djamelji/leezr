@@ -99,6 +99,24 @@ class BillingRemindersTest extends TestCase
         $this->assertNotEmpty($invoice->fresh()->metadata['due_reminder_sent_at'] ?? null);
     }
 
+    public function test_a_refused_invoice_is_told_once_with_its_amount_whatever_the_number_of_retries(): void
+    {
+        $sub = Subscription::create(['company_id' => $this->company->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'provider' => 'internal',
+            'status' => 'active', 'is_current' => 1, 'current_period_start' => now()->subMonth(), 'current_period_end' => now()->addMonth()]);
+        $invoice = $this->invoice(['subscription_id' => $sub->id, 'status' => 'overdue', 'due_at' => now()->subDays(2), 'next_retry_at' => now()->subHour(), 'retry_count' => 0]);
+        PlatformBillingPolicy::instance()->update(['max_retry_attempts' => 5]);
+
+        \App\Core\Billing\DunningEngine::processOverdueInvoices();
+        $invoice->refresh()->update(['next_retry_at' => now()->subHour()]);
+        \App\Core\Billing\DunningEngine::processOverdueInvoices();
+
+        $this->assertSame(2, $invoice->fresh()->retry_count, 'two retries really ran');
+        Notification::assertSentToTimes($this->owner, \App\Notifications\Billing\PaymentFailed::class, 1);
+        $this->assertSame(1, $this->events('billing.payment_failed'));
+        $this->assertSame('34,80 EUR', DB::table('notification_events')->where('topic_key', 'billing.payment_failed')->value('data')
+            ? json_decode(DB::table('notification_events')->where('topic_key', 'billing.payment_failed')->value('data'), true)['amount'] : null);
+    }
+
     public function test_no_reminder_out_of_the_window_for_a_paid_invoice_or_when_the_platform_turns_it_off(): void
     {
         $this->invoice(['due_at' => now()->addDays(10)]);                  // too far

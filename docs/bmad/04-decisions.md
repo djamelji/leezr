@@ -34970,3 +34970,6 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - identité complète ou abonnement actif : pas de rappel ;
   - fin d'essai : jours entiers et lien.
 - Suites voisines : 1183 tests verts.
+- **Correctifs trouvés par la recette finale (R11)** :
+  - un refus de paiement est notifié **une seule fois par facture**, quels que soient le chemin et le nombre de relances. Une marque `metadata.payment_failed_notified_at` est posée sous verrou, valable pour tous les canaux. Les relances, elles, s'exécutent sans avis supplémentaire ; la suspension a son propre avis ;
+  - `Invoice::formatted_total` (« 34,80 EUR ») n'existait pas. Les avis « facture créée », « facture acquittée » et « paiement refusé » affichaient un montant vide.

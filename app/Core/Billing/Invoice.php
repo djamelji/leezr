@@ -63,6 +63,12 @@ class Invoice extends Model
 
     protected $appends = ['display_number'];
 
+    /** The amount as a notification reads it (« 34,80 EUR ») — used by the billing notices' :amount (ADR-964.4). */
+    public function getFormattedTotalAttribute(): string
+    {
+        return number_format(((int) $this->amount) / 100, 2, ',', ' ').' '.($this->currency ?? 'EUR');
+    }
+
     public function getDisplayNumberAttribute(): string
     {
         return $this->displayNumber();
