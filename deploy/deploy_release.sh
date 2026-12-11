@@ -421,6 +421,28 @@ mkdir -p "$SHARED_DIR/storage/app/public"
 rm -f "$RELEASE_DIR/public/storage"
 log "  public/storage symlink removed — files served via PHP route"
 
+# ─── [7.6] Shared storage ownership — durable (ADR-963 closure, PROD P1) ───
+# The deploy runs as root and so does every artisan call above : the files and directories they CREATE in the shared
+# storage (compiled views, logs, sync reports — and, once, storage/app/private itself, 700 as Laravel creates private
+# directories) end up root-owned, unreadable or unwritable by the PHP pool and the workers (web user). Only entries
+# owned by root are handed back to the vhost owner : no blanket recursive chown, modes untouched (the private disk stays
+# 700, owner-only), never 777. Then the web user must read AND write the private disk, the logs and the compiled views,
+# otherwise the deploy stops BEFORE the switch (the live release keeps running).
+log "→ [7.6] Shared storage ownership"
+if [ -n "$VHOST_OWNER" ] && [ "$VHOST_OWNER" != "root:root" ]; then
+  FIXED=$(sudo find "$SHARED_DIR/storage" \( -user root -o -group root \) -print 2>/dev/null | wc -l | tr -d ' ')
+  sudo find "$SHARED_DIR/storage" \( -user root -o -group root \) -exec chown -h "$VHOST_OWNER" {} + 2>/dev/null || true
+  log "  root-owned entries handed back to $VHOST_OWNER: $FIXED"
+  mkdir -p "$SHARED_DIR/storage/app/private" && sudo chown "$VHOST_OWNER" "$SHARED_DIR/storage/app/private"
+  for d in "$SHARED_DIR/storage/app/private" "$SHARED_DIR/storage/logs" "$SHARED_DIR/storage/framework/views"; do
+    if ! sudo -u "$VHOST_USER" test -r "$d" -a -w "$d" -a -x "$d"; then
+      log "ABORT: $VHOST_USER cannot read/write $d — current release untouched"
+      exit 1
+    fi
+  done
+  log "  $VHOST_USER reads and writes the private disk, the logs and the compiled views"
+fi
+
 # ─── [8/9] Health check (BEFORE switch) ─────────────────────────
 log "→ [8/9] Health check"
 $PHP_BIN artisan route:list    > /dev/null
