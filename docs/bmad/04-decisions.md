@@ -34999,3 +34999,7 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - L'upgrade immédiat demandé pendant que la période est échue est refusé proprement (422 « Change date must be within the billing period »), sans erreur 500.
   - Tests PHPUnit de non-régression pour les trois défauts (dans `BillingLot6bPlanChangeTest`).
   - `FirstPeriodSettlement::settle` suit le même schéma d'idempotence par dates, mais n'est pas exposé : l'abonnement y est créé et facturé dans la même transaction, sous le verrou de dépense.
+- **Webhooks Stripe en double, tardifs ou dans le désordre (réserve levée)** — recette `adr9645-webhook-disorder-recipe` :
+  - Mise en place réelle : paiement carte Stripe TEST d'une activation, puis remboursement partiel réel de 10,00 €.
+  - Rejeu : les 8 **vrais** événements Stripe de ce paiement (`payment_intent.created/succeeded`, `charge.succeeded/refunded/updated`, `refund.created/updated`, `charge.refund.updated`) sont relus chez Stripe, signés avec le secret de l'endpoint du clone (jamais affiché), puis relivrés **deux fois chacun et dans l'ordre inverse** : le succès du paiement arrive donc après le remboursement. 16 livraisons, toutes en 200.
+  - État identique avant et après : intention, facture, paiement, activation, remboursement, avoir, marge, grand livre, portefeuille.
