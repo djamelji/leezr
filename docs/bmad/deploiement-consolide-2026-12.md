@@ -40,6 +40,8 @@
 
 ## 3. Avant le déploiement (lecture seule)
 
+0. **SHA candidat figé** : le propriétaire choisit le commit exact de `dev` à fusionner. Ce commit, et lui seul, est déployé ; tout commit ultérieur suit un nouveau cycle.
+   - Vérifier qu'aucun secret TEST ou LIVE n'est embarqué dans le dépôt à ce SHA (recherche `sk_`, `rk_`, `whsec_` hors tests et documentation).
 1. **Sauvegarde** : `deploy_release.sh` fait une sauvegarde **vérifiée** avant `migrate` (gzip, structure SQL, marqueur de fin) et s'arrête si elle échoue. Recommandé en plus : un dump manuel horodaté.
 2. **Stripe PROD** : l'endpoint `https://leezr.com/api/webhooks/payments/stripe` doit être abonné aux événements traités :
    - paiements : `payment_intent.succeeded`, `payment_intent.payment_failed` ;
@@ -57,10 +59,10 @@
 
 | Réglage | Proposition | Effet |
 |---|---|---|
-| `STORAGE_CANONICAL` | **laisser `false`** (défaut) | L'ancienne mesure du quota décide et le registre est alimenté. La bascule viendra après 5bis-2 et un rapport de simulation PROD. |
-| Droits du disque privé | à corriger (constat ADR-963 : `root` 700 alors que l'application tourne sous `web2`) | Sans cette correction, les dépôts et lectures de fichiers sont impossibles en PROD |
+| `STORAGE_CANONICAL` | **laisser `false`** (défaut), puis rapprochement et activation contrôlée selon ADR-963 | L'ancienne mesure du quota décide et le registre est alimenté. La bascule viendra après 5bis-2 et un rapport de simulation PROD. |
+| Droits du disque privé | à corriger **par le mécanisme de déploiement**, sous l'identité applicative `web2` (constat ADR-963 : `root` 700) | Sans cette correction, les dépôts et lectures de fichiers sont impossibles en PROD |
 | `HSTS_MAX_AGE` | laisser 300 (défaut, production + HTTPS seulement) | Montée progressive, sans `includeSubDomains` avant l'inventaire des sous-domaines (runbook SSL §9.3) |
-| HTTP → HTTPS (ISPConfig) | à activer sur `leezr.com` / `www` | P0 ouvert (runbook SSL) |
+| HTTP → HTTPS (ISPConfig) | **vérifier** qu'elle est durablement active sur `leezr.com` / `www`, sans modification inutile | Runbook SSL |
 
 ## 5. Déploiement
 
@@ -102,6 +104,7 @@
 
 ## 8. Protection contre les prélèvements LIVE involontaires
 
+- **Configuration Stripe effective** : la vérifier (mode, clés, secret webhook) **avant** que les workers et le planificateur reprennent sur le nouveau code. Les premiers renouvellements et relances partent du passage suivant de `billing:renew` et `billing:dunning` : relire leur liste prévisionnelle en lecture seule avant ce passage.
 - Hors `production`, toute clé `sk_live_` / `rk_live_` est refusée **à l'enregistrement** (écran Platform) **et à l'exécution** (adaptateur Stripe). La provenance n'y change rien : configuration, base PROD copiée.
 - Un test impose que tout appel à l'API Stripe passe par cette garde.
 - DEV et recettes : Stripe TEST uniquement ; les clones de recette sont marqués.
