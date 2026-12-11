@@ -75,6 +75,8 @@ PHPUnit, suite complète : **5929 réussis, 13 ignorés** (environnement : Redis
 | 13 | Avoir Platform : saisi en centimes (« 10 » = 0,10 €), clé régénérée à chaque tentative | P2 | f4bdd9f6 | recette avoir (double-clic) |
 | 14 | Activation en paiement différé sans carte : prélèvement tenté aussitôt, facture en retard un mois trop tôt, « Paiement échoué » envoyé | **P1** | f4bdd9f6 | recette dérogation + test |
 | 15 | Export CSV des factures : injection de formule par le nom de société | **Sécurité** | 1f06252e | `test_r13_*` |
+| 16 | Activation différée avec une carte refusée à l'émission : facture en retard et relances, donc suspension possible avant l'échéance | P1 | d7bfbd1d | test (échoue sans le correctif) |
+| 17 | Injection de formule dans les 5 autres exports CSV (Workforce, Documents, export des données) | **Sécurité** | b7abc270 | `CsvCellTest` (invariant) |
 
 ## 4. Résilience prouvée (Stripe TEST réel)
 
@@ -87,13 +89,17 @@ PHPUnit, suite complète : **5929 réussis, 13 ignorés** (environnement : Redis
 
 ## 4 bis. Renouvellement réel de « Leezr Logistics » sur DEV (observation, aucune donnée modifiée)
 
-Lecture seule le 2026-12-11 (DEV, `staging`, Stripe en mode test) :
-- Abonnement #1 : Pro mensuel, 29,00 €, fournisseur `internal`. La période s'est terminée le **30/11**.
-- Aucune facture, une carte enregistrée, portefeuille à 0.
-- `billing:renew` tourne chaque nuit à 00:00, et le planificateur DEV est actif. Chaque nuit, il **diffère volontairement** ce renouvellement : « contracted price not reliably verified » (`plan_price_source` vide).
-- Cause, **règle ADR-593** (déjà en PROD) : le prix catalogue n'est jamais une preuve du prix contracté. Sans preuve (aucune facture passée, source absente), Leezr ne facture pas à l'aveugle. L'abonnement est marqué « tarif à vérifier » et journalisé (`subscription.renewal_deferred_pricing_review`), puis signalé dans le cockpit Platform (renouvellements bloqués).
-- **Conséquence** : le renouvellement attendu ne se produira pas tant qu'un opérateur Platform n'aura pas confirmé le tarif (`admin_confirmed`). C'est le comportement voulu ; rien n'a été modifié pour provoquer le test.
-- Autre abonnement échu (société #4) : son essai a pris fin le 06/12, avec une **seule** facture ouverte (34,80 €) et aucun prélèvement, faute de moyen de paiement. Le passage nocturne la retrouve sans la dupliquer ; la relance s'en charge.
+Lecture seule le 2026-12-11 (DEV, `staging`, Stripe en mode test), puis rapprochement avec ADR-962.86 à 962.88 :
+- **Abonnement #1** : Pro mensuel, 29,00 € HT, fournisseur `internal`, souscrit le 29/10. La période s'est terminée le **30/11**. Aucune facture, une carte enregistrée.
+- **Chaque nuit jusqu'au 11/12 à 00:00**, `billing:renew` a **différé** ce renouvellement (motif `no_billing_history`, source de prix vide) : c'est la règle ADR-593.
+- **Origine de l'écart avec ADR-962.86 / 962.88** (prix de 29 € HT jugé fiable, rattrapage répété sur clone : 01/12 → 01/01, 34,80 €) : la preuve « prix publié le jour de la souscription » (`catalog_at_subscription`) a été commitée le **11/12 à 03:49 UTC** (0081f2ec), donc **après** le passage du 11/12 à 00:00. Ce passage tournait encore avec l'ancien code.
+- Avec le code aujourd'hui déployé sur DEV (`06bc42e`), l'évaluation en lecture seule donne `proven: true`, source `catalog_at_subscription`, 2900 cents. Aucun changement du prix Pro n'est journalisé depuis la souscription.
+- **Attendu au passage du 12/12 à 00:00 UTC**, sans aucune intervention :
+  1. promotion auditée (`subscription.contracted_price_reconstructed`) ;
+  2. facture de renouvellement 01/12 → 01/01 de **34,80 € TTC**, unique grâce à sa clé de renouvellement ;
+  3. prélèvement par la carte enregistrée en **Stripe TEST**.
+  - À constater le 12/12 en lecture seule. Le blocage protecteur reste la règle pour tout prix non prouvable.
+- Autre abonnement échu (société #4) : son essai a pris fin le 06/12. Il a **une seule** facture ouverte (34,80 €) et aucun prélèvement, faute de moyen de paiement. Le passage nocturne la retrouve sans la dupliquer ; la relance s'en charge.
 
 ## 5. Réserves connues (non bloquantes, consignées)
 
@@ -103,9 +109,11 @@ Lecture seule le 2026-12-11 (DEV, `staging`, Stripe en mode test) :
 - R12 : écart entre l'indicateur du module et les droits effectifs → projet « cycle de vie des modules » (non ouvert).
 - R14 : pas de facturation de dépassement, par décision.
 - Non testés en navigateur, couverts par PHPUnit : renouvellement annuel, résiliation annuelle, remboursement d'un paiement mixte.
-- Avec une carte enregistrée, une activation autorisée en différé est prélevée tout de suite (comportement inchangé). Sans carte, elle attend désormais son échéance. Faut-il aussi attendre l'échéance quand une carte existe ? C'est une décision produit, non tranchée.
-- Hors Billing (sécurité) : 5 autres exports CSV sans garde-fou contre l'injection de formule (Workforce, Documents, export des données) → lot sécurité dédié.
-- DEV : le renouvellement de Leezr Logistics attend la confirmation de son tarif par Platform (voir §4 bis).
+- Paiement différé (règle arrêtée) :
+  - prélèvement à l'émission quand un moyen utilisable existe ;
+  - sans moyen, ou si la carte est refusée, la facture reste ouverte jusqu'à son échéance ; pas de retard ni de suspension avant (d7bfbd1d).
+- Injection de formule CSV : **levée** sur les 7 exports de l'application, avec un test invariant (b7abc270).
+- DEV : le renouvellement de Leezr Logistics est attendu au passage du 12/12 à 00:00 UTC (voir §4 bis), à constater en lecture seule.
 
 ## 6. Procédure de déploiement consolidé (décision du propriétaire)
 
