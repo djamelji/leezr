@@ -11,6 +11,7 @@ export const useCompanyBillingStore = defineStore('companyBilling', {
     _subscription: null,
     _savedCards: [],
     _maxPaymentMethods: 4,
+    _requiresPaymentMethod: true,
     _setupIntent: null,
     _nextInvoicePreview: null,
     _planChangePreview: null,
@@ -32,6 +33,7 @@ export const useCompanyBillingStore = defineStore('companyBilling', {
     pendingSubscription: state => state._pendingSubscription,
     savedCards: state => state._savedCards,
     maxPaymentMethods: state => state._maxPaymentMethods,
+    requiresPaymentMethod: state => state._requiresPaymentMethod,
     setupIntent: state => state._setupIntent,
     outstandingInvoices: state => state._outstandingInvoices,
     outstandingWallet: state => state._outstandingWallet,
@@ -107,6 +109,8 @@ export const useCompanyBillingStore = defineStore('companyBilling', {
       this._savedCards = data.cards
       if (data.max_payment_methods != null)
         this._maxPaymentMethods = data.max_payment_methods
+      if (data.requires_payment_method != null)
+        this._requiresPaymentMethod = data.requires_payment_method
     },
 
     async createSetupIntent(method = 'card') {

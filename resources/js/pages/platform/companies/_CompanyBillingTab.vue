@@ -1001,6 +1001,16 @@ watch(() => props.billing, val => {
                 >
                   {{ t('platformCompanyDetail.billing.default') }}
                 </VChip>
+                <VChip
+                  v-if="pm.usable === false"
+                  size="x-small"
+                  color="error"
+                  variant="tonal"
+                  class="ms-2"
+                  :title="pm.unusable_reason || ''"
+                >
+                  {{ t('companyBilling.paymentMethodUnusable') }}
+                </VChip>
               </VListItemTitle>
               <VListItemSubtitle v-if="pm.exp_month && pm.exp_year">
                 {{ t('platformCompanyDetail.billing.expires') }} {{ pm.exp_month }}/{{ pm.exp_year }}

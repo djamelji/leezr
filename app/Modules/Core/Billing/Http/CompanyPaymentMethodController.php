@@ -30,6 +30,8 @@ class CompanyPaymentMethodController
         return response()->json([
             'cards' => $cards,
             'max_payment_methods' => self::maxPaymentMethods(),
+            // billing audit C3 — the last method may be removed only when nothing financially requires one
+            'requires_payment_method' => \App\Core\Billing\PaymentMethodObligation::requiresOne($company),
         ]);
     }
 

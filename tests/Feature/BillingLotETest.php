@@ -1142,6 +1142,35 @@ class BillingLotETest extends TestCase
         }
     }
 
+    /** Billing audit C3 (2026-12-11) — revoked mandate / detached method / failed setup are applied, and shown. */
+    public function test_provider_side_states_of_a_saved_method(): void
+    {
+        $sepa = CompanyPaymentProfile::create(['company_id' => $this->company->id, 'provider_key' => 'stripe', 'method_key' => 'sepa_debit',
+            'provider_payment_method_id' => 'pm_sepa_x', 'label' => 'FR76 •••• 0001', 'is_default' => true, 'metadata' => ['last4' => '0001']]);
+        $card = $this->profile(false, 'pm_card_x');
+        CompanyPaymentCustomer::create(['company_id' => $this->company->id, 'provider_key' => 'stripe', 'provider_customer_id' => 'cus_states']);
+        $p = app(StripeEventProcessor::class);
+
+        $this->assertSame('mandate_inactive', $p->process(['type' => 'mandate.updated', 'data' => ['object' => ['id' => 'mandate_x', 'payment_method' => 'pm_sepa_x', 'status' => 'inactive']]])->action);
+        $this->assertSame('mandate_inactive', $sepa->fresh()->metadata['unusable_reason']);
+        $this->assertFalse($sepa->fresh()->toCardArray()['usable']);
+        $p->process(['type' => 'mandate.updated', 'data' => ['object' => ['id' => 'mandate_x', 'payment_method' => 'pm_sepa_x', 'status' => 'active']]]);
+        $this->assertTrue($sepa->fresh()->toCardArray()['usable'], 'a re-activated mandate lifts its own mark');
+
+        $p->process(['type' => 'payment_method.detached', 'data' => ['object' => ['id' => 'pm_card_x', 'customer' => null]]]);
+        $this->assertSame('detached_at_provider', $card->fresh()->metadata['unusable_reason']);
+        $this->assertNotNull($card->fresh(), 'never deleted');
+
+        // a method saved in another environment is foreign : acknowledged, nothing written
+        $this->assertSame('ignored_foreign_event', $p->process(['type' => 'payment_method.detached', 'data' => ['object' => ['id' => 'pm_elsewhere']]])->action);
+
+        $this->assertSame('setup_failed_recorded', $p->process(['type' => 'setup_intent.setup_failed', 'data' => ['object' => ['id' => 'seti_f', 'customer' => 'cus_states',
+            'metadata' => ['company_id' => (string) $this->company->id], 'payment_method_types' => ['sepa_debit'], 'last_setup_error' => ['code' => 'payment_method_unactivated']]]])->action);
+        $this->assertTrue(\App\Core\Audit\CompanyAuditLog::where('company_id', $this->company->id)->where('action', 'billing.payment_method_setup_failed')->exists());
+
+        $this->actAs()->getJson('/api/billing/saved-cards')->assertOk()->assertJsonPath('requires_payment_method', true);
+    }
+
     private function actAs(?User $user = null)
     {
         return $this->actingAs($user ?? $this->owner)

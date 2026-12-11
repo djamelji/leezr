@@ -38,6 +38,10 @@ class StripeEventProcessor
         'charge.refunded',
         'charge.dispute.created',
         'setup_intent.succeeded',
+        // billing audit C3 (2026-12-11) — provider-side states of a saved method
+        'setup_intent.setup_failed',
+        'payment_method.detached',
+        'mandate.updated',
     ];
 
     public function __construct(
@@ -82,6 +86,9 @@ class StripeEventProcessor
             'charge.refunded' => $this->handleChargeRefunded($object),
             'charge.dispute.created' => $this->handleDisputeCreated($object),
             'setup_intent.succeeded' => $this->handleSetupIntentSucceeded($object),
+            'setup_intent.setup_failed' => $this->handleSetupIntentFailed($object),
+            'payment_method.detached' => $this->handlePaymentMethodDetached($object),
+            'mandate.updated' => $this->handleMandateUpdated($object),
         };
     }
 
@@ -440,6 +447,47 @@ class StripeEventProcessor
         return new WebhookHandlingResult(handled: true, action: 'dispute_created');
     }
 
+    /** Billing audit C3 — a failed setup (card or SEPA) is traced for the company ; nothing is saved. */
+    private function handleSetupIntentFailed(array $setupIntent): WebhookHandlingResult
+    {
+        $companyId = $this->resolveCompanyId($setupIntent['metadata'] ?? [], $setupIntent['customer'] ?? null);
+        if (! $companyId) {
+            return new WebhookHandlingResult(handled: true, action: 'setup_failed_unresolved');
+        }
+        $error = $setupIntent['last_setup_error'] ?? [];
+        $this->audit->logCompany($companyId, 'billing.payment_method_setup_failed', 'setup_intent', (string) ($setupIntent['id'] ?? ''), [
+            'actorType' => 'system',
+            'metadata' => ['code' => $error['code'] ?? null, 'decline_code' => $error['decline_code'] ?? null, 'type' => ($setupIntent['payment_method_types'][0] ?? null)],
+        ]);
+
+        return new WebhookHandlingResult(handled: true, action: 'setup_failed_recorded');
+    }
+
+    /** Billing audit C3 — a method detached at Stripe can never be charged again : marked unusable (never deleted). */
+    private function handlePaymentMethodDetached(array $paymentMethod): WebhookHandlingResult
+    {
+        foreach (CompanyPaymentProfile::where('provider_payment_method_id', $paymentMethod['id'] ?? '')->get() as $profile) {
+            \App\Core\Billing\Dunning\PaymentMethodHealth::markUnusable($profile, 'detached_at_provider', 'payment_method.detached');
+        }
+
+        return new WebhookHandlingResult(handled: true, action: 'payment_method_marked_unusable');
+    }
+
+    /** Billing audit C3 — an inactive (revoked / refused) SEPA mandate makes the method unusable ; an active one again lifts that mark. */
+    private function handleMandateUpdated(array $mandate): WebhookHandlingResult
+    {
+        $status = $mandate['status'] ?? null;
+        foreach (CompanyPaymentProfile::where('provider_payment_method_id', $mandate['payment_method'] ?? '')->get() as $profile) {
+            if ($status === 'inactive') {
+                \App\Core\Billing\Dunning\PaymentMethodHealth::markUnusable($profile, 'mandate_inactive', 'mandate.updated');
+            } elseif ($status === 'active' && ($profile->metadata['unusable_reason'] ?? null) === 'mandate_inactive') {
+                \App\Core\Billing\Dunning\PaymentMethodHealth::clear($profile, 'mandate.updated');
+            }
+        }
+
+        return new WebhookHandlingResult(handled: true, action: 'mandate_'.($status ?? 'unknown'));
+    }
+
     private function handleSetupIntentSucceeded(array $setupIntent): WebhookHandlingResult
     {
         $paymentMethodId = $setupIntent['payment_method'] ?? null;
@@ -638,6 +686,12 @@ class StripeEventProcessor
     {
         if ($eventType === 'checkout.session.completed') {
             return true;
+        }
+        // billing audit C3 — a detached method / an updated mandate is ours only if the method is saved HERE
+        if ($eventType === 'payment_method.detached' || $eventType === 'mandate.updated') {
+            $pm = $eventType === 'mandate.updated' ? ($object['payment_method'] ?? null) : ($object['id'] ?? null);
+
+            return is_string($pm) && CompanyPaymentProfile::where('provider_payment_method_id', $pm)->exists();
         }
         // an object this environment created and is waiting for / already recorded is ours
         $objectId = $object['id'] ?? null;

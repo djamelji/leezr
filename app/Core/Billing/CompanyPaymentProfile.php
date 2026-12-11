@@ -54,6 +54,10 @@ class CompanyPaymentProfile extends Model
             'bank_code' => $bankCode,
             'bank_name' => $bankCode ? BicRegistry::resolve($bankCode) : null,
             'holder_name' => $this->metadata['holder_name'] ?? null,
+            // billing audit C3 (2026-12-11) — never shown as usable when it is not (definitive refusal, revoked SEPA mandate,
+            // detached at the provider) : ADR-962.51 marks, until replaced or cleared
+            'usable' => empty($this->metadata['unusable_at']),
+            'unusable_reason' => $this->metadata['unusable_reason'] ?? null,
         ];
     }
 }

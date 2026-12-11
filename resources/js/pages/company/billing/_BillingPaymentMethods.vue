@@ -584,6 +584,15 @@ const executeDelete = async () => {
               <template #append>
                 <div class="d-flex align-center gap-1">
                   <VChip
+                    v-if="pm.usable === false"
+                    size="x-small"
+                    color="error"
+                    variant="tonal"
+                    data-test="pm-unusable"
+                  >
+                    {{ t('companyBilling.paymentMethodUnusable') }}
+                  </VChip>
+                  <VChip
                     v-if="pm.is_default"
                     size="x-small"
                     color="success"
@@ -606,7 +615,7 @@ const executeDelete = async () => {
                     />
                   </IconBtn>
                   <VTooltip
-                    v-if="store.savedCards.length <= 1"
+                    v-if="store.savedCards.length <= 1 && store.requiresPaymentMethod"
                     location="top"
                   >
                     <template #activator="{ props: tp }">

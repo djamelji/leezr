@@ -64,6 +64,31 @@ final class PaymentMethodHealth
         return ! ($invoiceId && in_array($invoiceId, $meta['blocked_invoice_ids'] ?? [], true));
     }
 
+    /**
+     * Billing audit C3 (2026-12-11) — mark a method unusable because of a provider-side state (revoked or inactive SEPA
+     * mandate, method detached at Stripe). Idempotent, audited ; same mark as a definitive refusal.
+     */
+    public static function markUnusable(CompanyPaymentProfile $profile, string $reason, string $trigger): void
+    {
+        $meta = $profile->metadata ?? [];
+        if (! empty($meta['unusable_at'])) {
+            return;
+        }
+        $meta['unusable_at'] = now()->toIso8601String();
+        $meta['unusable_reason'] = $reason;
+        $profile->update(['metadata' => $meta]);
+
+        app(AuditLogger::class)->logPlatform('billing.payment_method_flagged', 'payment_profile', (string) $profile->id, [
+            'severity' => 'warning',
+            'actorType' => 'system',
+            'metadata' => ['company_id' => $profile->company_id, 'classification' => 'unusable', 'reason' => $reason, 'trigger' => $trigger],
+        ]);
+        app(AuditLogger::class)->logCompany($profile->company_id, 'billing.payment_method_flagged', 'payment_profile', (string) $profile->id, [
+            'actorType' => 'system',
+            'metadata' => ['reason' => $reason],
+        ]);
+    }
+
     /** Lift the marks (successful payment with it, or saved again with new data). */
     public static function clear(CompanyPaymentProfile $profile, string $trigger): void
     {
