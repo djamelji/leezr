@@ -19,7 +19,8 @@ class DocumentPdfGenerator
      *
      * @return array{file_path: string, file_size_bytes: int}
      */
-    public function generate(DocumentTemplate $template, array $variables, int $companyId): array
+    public function generate(DocumentTemplate $template, array $variables, int $companyId,
+        \App\Core\Storage\StoragePurpose $purpose = \App\Core\Storage\StoragePurpose::SystemOptional): array
     {
         $pdfContent = $this->renderPdf($template, $variables);
 
@@ -29,11 +30,14 @@ class DocumentPdfGenerator
         $uuid = Str::uuid();
         $relativePath = "documents/generated/{$companyId}/{$date->format('Y')}/{$date->format('m')}/{$uuid}.pdf";
 
-        \Illuminate\Support\Facades\Storage::disk($disk)->put($relativePath, $pdfContent);
+        // ADR-963 — canonical write : counted ; blocked by the quota only for a generation that is NOT needed by an
+        // obligation (the caller states the purpose ; an unqualified generation is optional, hence blockable)
+        $stored = app(\App\Core\Storage\TenantStorage::class)->putContents(\App\Core\Models\Company::query()->findOrFail($companyId),
+            $disk, $relativePath, $pdfContent, 'generated', $purpose);
 
         return [
             'file_path' => $relativePath,
-            'file_size_bytes' => strlen($pdfContent),
+            'file_size_bytes' => (int) $stored->size_bytes,
         ];
     }
 

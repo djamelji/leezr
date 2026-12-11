@@ -150,7 +150,7 @@ final class DisciplineDecisionService
         if ($notification) {
             $notification['sent_on'] = CarbonImmutable::parse($notification['sent_on'])->toDateString();
         }
-        $stored = $notification ? $this->scan(array_filter(['letter' => $notification['letter'] ?? null, 'send_proof' => $notification['send_proof'] ?? null])) : [];
+        $stored = $notification ? $this->scan(array_filter(['letter' => $notification['letter'] ?? null, 'send_proof' => $notification['send_proof'] ?? null]), (int) $company->id) : [];
         try {
             $sanction = DB::transaction(function () use ($case, $company, $pronouncedOn, $actorId, $notification, $stored) {
                 $c = DisciplineCase::query()->lockForUpdate()->findOrFail($case->id);
@@ -197,7 +197,7 @@ final class DisciplineDecisionService
     public function notify(DisciplineSanction $sanction, Company $company, string $mode, string $sentOn, array $files, int $actorId, ?int $preparedId = null): DisciplineSanction
     {
         $sentOn = CarbonImmutable::parse($sentOn)->toDateString();
-        $stored = $this->scan(array_filter($files));
+        $stored = $this->scan(array_filter($files), (int) $company->id);
         try {
             $s = DB::transaction(function () use ($sanction, $company, $mode, $sentOn, $stored, $actorId, $preparedId) {
                 $s = DisciplineSanction::query()->lockForUpdate()->findOrFail($sanction->id);
@@ -219,7 +219,7 @@ final class DisciplineDecisionService
     public function receipt(DisciplineSanction $sanction, string $receivedOn, ?UploadedFile $proof, int $actorId): DisciplineSanction
     {
         $receivedOn = CarbonImmutable::parse($receivedOn)->toDateString();
-        $stored = $proof ? $this->scan(['receipt_proof' => $proof]) : [];
+        $stored = $proof ? $this->scan(['receipt_proof' => $proof], (int) $sanction->company_id) : [];
         try {
             return DB::transaction(function () use ($sanction, $receivedOn, $stored, $actorId) {
                 $s = DisciplineSanction::query()->lockForUpdate()->findOrFail($sanction->id);

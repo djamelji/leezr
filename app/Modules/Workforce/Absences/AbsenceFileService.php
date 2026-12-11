@@ -119,9 +119,13 @@ final class AbsenceFileService
             $this->event($l, 'document_refused_by_scan', $actor, null, ['verdict' => $result->verdict], false);
             throw new \DomainException(__($result->verdict === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed'));
         }
-        $final = 'absences/'.$l->company_id.'/'.$l->id.'/'.Str::uuid()->toString().'.'.($file->extension() ?: 'bin');
-        Storage::disk('local')->put($final, $quarantine->get($qPath));
-        $quarantine->delete($qPath);
+        // ADR-963 — a justification the employer's policy requires : counted, never refused by the quota
+        try {
+            $final = app(\App\Core\Storage\TenantStorage::class)->putFile(\App\Core\Models\Company::query()->findOrFail($l->company_id), 'local',
+                'absences/'.$l->company_id.'/'.$l->id, $quarantine->path($qPath), 'absences', \App\Core\Storage\StoragePurpose::Requested, $file->extension() ?: 'bin')->path;
+        } finally {
+            $quarantine->delete($qPath);
+        }
 
         return DB::transaction(function () use ($l, $file, $actor, $kind, $comment, $final, $result) {
             $doc = AbsenceDocument::withoutGlobalScopes()->create(['company_id' => $l->company_id, 'leave_request_id' => $l->id, 'employee_id' => $l->employee_id,

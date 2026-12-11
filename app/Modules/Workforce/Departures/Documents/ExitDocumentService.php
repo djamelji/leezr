@@ -114,7 +114,7 @@ final class ExitDocumentService
             $n = count($versions) + 1;
             $doc = app(GenerateDocumentUseCase::class)->execute((int) $company->id, ExitDocumentTemplateSeeder::CODES[$kind], 'employee', (int) $e->id, (int) $actor->id,
                 extraMetadata: ['exit_document' => ['id' => $row->id, 'kind' => $kind, 'version' => $n]], extraVariables: $data['variables'],
-                versionScope: "exit{$row->id}v{$n}", vault: false);
+                versionScope: "exit{$row->id}v{$n}", vault: false, storagePurpose: \App\Core\Storage\StoragePurpose::LegallyDue); // ADR-963 : R1234-9
             $versions[] = ['version' => $n, 'generated_document_id' => $doc->id, 'fingerprint' => $data['fingerprint'], 'by' => $actor->id, 'at' => now()->toIso8601String(), 'released' => false];
             $row->versions = $versions;
             $this->trace($row, $e, 'generated', $actor, ['version' => $n, 'generated_document_id' => $doc->id]);

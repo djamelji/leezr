@@ -18,6 +18,8 @@ try {
             $s->confirm($f);
         })(),
         'confirm' => $s->confirm(StoredFile::findOrFail((int) $a)),
+        // a file replaced IN PLACE (no version kept) by concurrent producers
+        'rewrite' => $s->writeContents(Company::findOrFail((int) $a), 'local', $b, random_bytes((int) $c), 'payroll', StoragePurpose::SystemMandatory),
         'recover' => Artisan::call('storage:reservations-recover'),
         'release' => $s->release('local', $a) ?: throw new RuntimeException('not released'),
         'reconcile' => Artisan::call('storage:reconcile', ['--company' => $a, '--apply' => true]),

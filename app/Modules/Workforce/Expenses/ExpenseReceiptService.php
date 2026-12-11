@@ -48,14 +48,20 @@ final class ExpenseReceiptService
             throw new \DomainException(__($result->verdict === 'infected' ? 'expenses.receipt_infected' : 'expenses.receipt_scan_failed'));
         }
 
-        $final = 'expenses/'.$e->company_id.'/'.$e->id.'/'.Str::uuid()->toString().'.'.($file->extension() ?: 'bin');
-        Storage::disk('local')->put($final, $quarantine->get($qPath));
-        $quarantine->delete($qPath);
-        if ($e->receipt_path) {
-            Storage::disk('local')->delete($e->receipt_path); // a replaced receipt is not kept twice
+        // ADR-963 — the receipt the reimbursement requires : counted, never refused ; a replaced receipt is not kept
+        // (net growth : the new one is recorded first, the old one released once no row points to it any more)
+        try {
+            $final = app(\App\Core\Storage\TenantStorage::class)->putFile(\App\Core\Models\Company::query()->findOrFail($e->company_id), 'local',
+                'expenses/'.$e->company_id.'/'.$e->id, $quarantine->path($qPath), 'expenses', \App\Core\Storage\StoragePurpose::Requested, $file->extension() ?: 'bin')->path;
+        } finally {
+            $quarantine->delete($qPath);
         }
+        $old = $e->receipt_path;
         $e->forceFill(['receipt_path' => $final, 'receipt_name' => mb_substr($file->getClientOriginalName(), 0, 200), 'receipt_mime' => $file->getMimeType(),
             'receipt_size' => (int) $file->getSize(), 'receipt_status' => 'clean', 'receipt_engine' => $result->engine, 'receipt_scanned_at' => now()])->save();
+        if ($old && $old !== $final) {
+            app(\App\Core\Storage\TenantStorage::class)->release('local', $old);
+        }
         $audit('workforce.expense.receipt_attached', ['size' => (int) $file->getSize()]);
 
         return $e;

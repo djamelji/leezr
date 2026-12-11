@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 trait StoresDisciplineDocuments
 {
     /** @param  array<string, UploadedFile>  $files  kind => file */
-    protected function scan(array $files): array
+    protected function scan(array $files, int $companyId): array
     {
         if ($files === []) {
             return [];
@@ -24,7 +24,7 @@ trait StoresDisciplineDocuments
         $stored = [];
         try {
             foreach ($files as $kind => $file) {
-                $stored[] = app(QuarantinedUpload::class)->store($file, 'discipline') + ['kind' => $kind];
+                $stored[] = app(QuarantinedUpload::class)->store($file, 'discipline/'.$companyId, $companyId, \App\Core\Storage\StoragePurpose::LegallyDue, 'discipline') + ['kind' => $kind];
             }
         } catch (QuarantineRefused $e) {
             $this->forget($stored);
@@ -46,7 +46,7 @@ trait StoresDisciplineDocuments
     protected function forget(array $stored): void
     {
         foreach ($stored as $doc) {
-            Storage::disk('local')->delete($doc['path']);
+            app(\App\Core\Storage\TenantStorage::class)->release('local', $doc['path']);
         }
     }
 

@@ -19,13 +19,13 @@ class DeleteGeneratedDocumentUseCase
         $filePath = $doc->file_path;
         $templateCode = $doc->template?->code ?? 'unknown';
 
-        // Delete file from storage
-        $disk = config('documents.generated_disk', 'local');
-        if ($filePath && Storage::disk($disk)->exists($filePath)) {
-            Storage::disk($disk)->delete($filePath);
-        }
-
         $doc->delete();
+
+        // ADR-963 : the file is deleted (and uncounted) only when no other row still uses it — the vault copy of this
+        // document (member_documents) points to the SAME file : deleting it first left that vault entry without a file
+        if ($filePath) {
+            app(\App\Core\Storage\TenantStorage::class)->release(config('documents.generated_disk', 'local'), $filePath);
+        }
 
         app(AuditLogger::class)->logCompany(
             companyId: $doc->company_id,

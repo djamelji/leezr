@@ -57,6 +57,10 @@ class CompanyDataExportService
             $status = ($result['manifest']['outcome'] ?? 'complete') === 'complete' ? CompanyDataExport::READY : CompanyDataExport::PARTIAL;
             $export->update(['status' => $status, 'path' => $result['path'], 'size_bytes' => $result['size'], 'manifest' => $result['manifest'],
                 'finished_at' => now(), 'expires_at' => now()->addDays((int) config('company_lifecycle.export.ttl_days'))]);
+            // ADR-963 — an export lives until its TTL then is purged : a TEMPORARY file (registered, physically counted,
+            // outside the commercial quota ; bounded by the TTL and the existing purge)
+            app(\App\Core\Storage\TenantStorage::class)->adopt($export->company_id, $export->disk, $result['path'], 'exports',
+                \App\Core\Storage\StoragePurpose::Temporary, 'system');
             app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_READY, 'company_data_export', (string) $export->id, [
                 'actorType' => 'system', 'actorId' => null,
                 'metadata' => ['result' => $status, 'missing' => $result['manifest']['missing'], 'files' => count($result['manifest']['files']), 'errors' => count($result['manifest']['errors']), 'size_bytes' => $result['size']],
@@ -153,7 +157,7 @@ class CompanyDataExportService
     private function dropFile(CompanyDataExport $e): void
     {
         if ($e->path && str_starts_with($e->path, 'company-exports/'.$e->company_id.'/')) {
-            Storage::disk($e->disk)->delete($e->path);
+            app(\App\Core\Storage\TenantStorage::class)->release($e->disk, $e->path); // ADR-963 : deleted, then uncounted
         }
     }
 }

@@ -29,11 +29,31 @@ class StorageReconcileCommand extends Command
 
     protected $description = 'Reconcile the canonical storage registry with business references and the disk (preview by default)';
 
-    /** table => [path column, category] — the business references integrated in 5bis-1 (5bis-2 extends the list) */
+    /** [table.column, category, recorded size column|null] — the business references of integrated producers */
     private const REFERENCES = [
-        'member_documents' => ['file_path', 'documents'],
-        'company_documents' => ['file_path', 'documents'],
-        'document_versions' => ['file_path', 'document_versions'],
+        ['member_documents.file_path', 'documents', 'file_size_bytes'],
+        ['company_documents.file_path', 'documents', 'file_size_bytes'],
+        ['document_versions.file_path', 'document_versions', 'file_size_bytes'],
+        ['generated_documents.file_path', 'generated', 'file_size_bytes'],
+        ['workforce_signature_requests.signed_document_path', 'signed', null],
+        ['workforce_absence_documents.path', 'absences', 'size'],
+        ['workforce_expenses.receipt_path', 'expenses', 'receipt_size'],
+        ['workforce_discipline_case_documents.path', 'discipline', 'size'],
+        ['workforce_work_incident_documents.path', 'discipline', 'size'],
+        ['payslip_import_items.file_path', 'payroll', null],
+        ['payslip_import_items.source_file_path', 'payroll', null],
+        ['published_payslips.file_path', 'payroll', null], // its recorded size is always 0 (inventory) : not compared
+        ['dsn_declarations.file_path', 'dsn', null],
+        ['dsn_declarations.technical_receipt_path', 'dsn', null],
+        ['dsn_declarations.business_report_path', 'dsn', null],
+    ];
+
+    /** table => list of [JSON column, dotted node (a list or one object, null = root), path key, category] */
+    private const JSON_REFERENCES = [
+        'workforce_signature_requests' => [['metadata', 'revisions', 'path', 'signed']], // PAdES revisions
+        'workforce_presence_incidents' => [['justification_document', null, 'path', 'presence']],
+        'workforce_leave_requests' => [['metadata', 'justification', 'path', 'absences']], // lot 3 justification
+        'dsn_declarations' => [['gateway_metadata', null, 'target_path', 'dsn']], // transmitted copy
     ];
 
     public function handle(TenantStorage $storage): int
@@ -47,17 +67,38 @@ class StorageReconcileCommand extends Command
 
         // 1. Business references → registry (one physical identity may be referenced by several rows : counted once)
         $byPath = [];
-        foreach (self::REFERENCES as $table => [$column, $category]) {
-            if (! Schema::hasTable($table)) {
+        foreach (self::REFERENCES as [$source, $category, $sizeColumn]) {
+            [$table, $column] = explode('.', $source);
+            if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
                 continue;
             }
-            DB::table($table)->when($only, fn ($q) => $q->where('company_id', $only))->whereNotNull($column)
-                ->select(['id', 'company_id', $column.' as path', 'file_size_bytes'])->orderBy('id')
-                ->chunk(500, function ($rows) use (&$byPath, $table, $category) {
+            DB::table($table)->when($only, fn ($q) => $q->where('company_id', $only))->whereNotNull($column)->where($column, '!=', '')
+                ->select(array_filter(['id', 'company_id', $column.' as path', $sizeColumn ? $sizeColumn.' as size' : null]))->orderBy('id')
+ ->chunk(500, function ($rows) use (&$byPath, $table, $category) {
                     foreach ($rows as $r) {
-                        $byPath[$r->path][] = ['table' => $table, 'id' => $r->id, 'company_id' => (int) $r->company_id, 'size' => $r->file_size_bytes, 'category' => $category];
+                        $byPath[$r->path][] = ['table' => $table, 'id' => $r->id, 'company_id' => (int) $r->company_id, 'size' => $r->size ?? null, 'category' => $category];
                     }
                 });
+        }
+        foreach (self::JSON_REFERENCES as $table => $specs) {
+            foreach ($specs as [$column, $node, $key, $category]) {
+                if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
+                    continue;
+                }
+                DB::table($table)->when($only, fn ($q) => $q->where('company_id', $only))->whereNotNull($column)->select(['id', 'company_id', $column])->orderBy('id')
+                    ->chunk(500, function ($rows) use (&$byPath, $table, $column, $node, $key, $category) {
+                        foreach ($rows as $r) {
+                            $data = json_decode((string) $r->{$column}, true);
+                            $items = $node === null ? $data : data_get($data, $node);
+                            $items = is_array($items) && array_is_list($items) ? $items : [$items];
+                            foreach ($items as $item) {
+                                if (is_array($item) && is_string($item[$key] ?? null) && $item[$key] !== '') {
+                                    $byPath[$item[$key]][] = ['table' => $table.'.'.$column, 'id' => $r->id, 'company_id' => (int) $r->company_id, 'size' => null, 'category' => $category];
+                                }
+                            }
+                        }
+                    });
+            }
         }
 
         foreach ($byPath as $path => $refs) {
@@ -67,7 +108,10 @@ class StorageReconcileCommand extends Command
 
                 continue;
             }
-            if (count($refs) > 1) {
+            // the same physical file used by rows of DIFFERENT tables (vault copy of a generated document, published
+            // payslip = its segment…) : counted ONCE, reported for information ; several rows of one table (segments of a
+            // same source) are the normal case
+            if (count(array_unique(array_map(fn ($r) => strtok($r['table'], '.'), $refs))) > 1) {
                 $add('multiple_references', ['path' => $path, 'references' => array_map(fn ($r) => $r['table'].'#'.$r['id'], $refs)]);
             }
             $fs = Storage::disk('local');
@@ -89,7 +133,7 @@ class StorageReconcileCommand extends Command
                 $add('unregistered_file', ['path' => $path, 'company_id' => $companies[0], 'bytes' => $size]);
                 if ($apply) {
                     // a version is the category of the file if ANY reference is only a version
-                    $category = collect($refs)->contains(fn ($r) => $r['category'] === 'documents') ? 'documents' : 'document_versions';
+                    $category = collect(['signed', 'generated', 'documents', 'document_versions', 'payroll', 'dsn', 'discipline', 'absences', 'expenses', 'presence'])->first(fn ($c) => collect($refs)->contains('category', $c));
                     $storage->adopt($companies[0], 'local', $path, $category, StoragePurpose::Optional, 'backfill') && $report['registered']++;
                 }
             }
@@ -97,12 +141,19 @@ class StorageReconcileCommand extends Command
 
         // 2. Registry → references and disk
         StoredFile::query()->when($only, fn ($q) => $q->where('company_id', $only))->where('status', 'active')->orderBy('id')
-            ->chunk(500, function ($files) use ($add) {
+            ->chunk(500, function ($files) use ($add, $apply, $storage, &$report) {
                 foreach ($files as $f) {
+                    $refs = StoredFileReferences::count($f->path);
                     if (! Storage::disk($f->disk)->exists($f->path)) {
                         $add('registered_file_missing', ['path' => $f->path, 'company_id' => $f->company_id]);
-                    } elseif (StoredFileReferences::count($f->path) === 0 && ! $f->temporary) {
-                        $add('file_without_reference', ['path' => $f->path, 'company_id' => $f->company_id, 'bytes' => $f->size_bytes]);
+                    } elseif ($f->quota_exclusion && $refs > 0) {
+                        // a document refers to it again (late reference, re-use) : back in the commercial quota
+                        $add('excluded_but_referenced', ['path' => $f->path, 'company_id' => $f->company_id, 'exclusion' => $f->quota_exclusion]);
+                        $apply && $storage->reinstate($f);
+                    } elseif ($f->quota_exclusion === 'retained') {
+                        $report['retained'] = ($report['retained'] ?? 0) + 1; // intentional (ADR-771), not an anomaly
+                    } elseif ($refs === 0 && ! $f->temporary) {
+                        $add('file_without_reference', ['path' => $f->path, 'company_id' => $f->company_id, 'bytes' => $f->size_bytes, 'exclusion' => $f->quota_exclusion]);
                     }
                 }
             });
@@ -112,11 +163,12 @@ class StorageReconcileCommand extends Command
         // 3. Optional disk walk : files under documents/{company}/ nobody references (attributed by the path prefix only)
         if ($this->option('scan')) {
             foreach (Storage::disk('local')->allFiles('documents') as $path) {
-                if (str_starts_with($path, 'documents/generated/') || str_starts_with($path, 'documents/signed/')) {
-                    continue; // system producers : 5bis-2
+                if (str_ends_with($path, '.part')) {
+                    continue; // an upload in progress
                 }
                 if (! isset($byPath[$path]) && ! StoredFile::query()->where('path_hash', StoredFile::hashOf('local', $path))->exists()) {
-                    $seg = explode('/', $path)[1] ?? null;
+                    $parts = explode('/', $path);
+                    $seg = in_array($parts[1] ?? null, ['generated', 'signed'], true) ? ($parts[2] ?? null) : ($parts[1] ?? null);
                     $add(ctype_digit((string) $seg) ? 'orphan_file' : 'unattributable_file', ['path' => $path, 'company_id' => ctype_digit((string) $seg) ? (int) $seg : null]);
                 }
             }

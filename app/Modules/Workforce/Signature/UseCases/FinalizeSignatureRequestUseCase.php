@@ -360,9 +360,9 @@ class FinalizeSignatureRequestUseCase
         $request->signed_document_path = $archive['path'];
         $request->signed_document_sha256 = $archive['sha256'];
         if (! $adapter->verifyEvidence($request)) {
-            \Illuminate\Support\Facades\Storage::disk(config('documents.generated_disk', 'local'))->delete($archive['path']);
             $request->signed_document_path = null;
             $request->signed_document_sha256 = null;
+            app(\App\Core\Storage\TenantStorage::class)->release(config('documents.generated_disk', 'local'), $archive['path']); // never recorded
 
             return $this->fail($request, 'provider_evidence_unverified');
         }

@@ -78,8 +78,10 @@ class ExternalPadesCoordinator
 
         // Stocke le placeholder (volumineux) hors DB, et les métadonnées de préparation en DB.
         $disk = config('documents.generated_disk', 'local');
-        $placeholderPath = self::PREP_DIR . '/' . $signer->id . '-' . Str::uuid()->toString() . '.pdf';
-        Storage::disk($disk)->put($placeholderPath, $placeholder);
+        // ADR-963 — company prefix (attributable) ; a technical temporary file : outside the commercial quota, registered
+        $placeholderPath = self::PREP_DIR . '/' . $request->company_id . '/' . $signer->id . '-' . Str::uuid()->toString() . '.pdf';
+        app(\App\Core\Storage\TenantStorage::class)->putContents(\App\Core\Models\Company::query()->findOrFail($request->company_id), $disk,
+            $placeholderPath, $placeholder, 'signature_prep', \App\Core\Storage\StoragePurpose::Temporary);
 
         $ttl = (int) config('signature.external_pades.prep_ttl_seconds', 900);
         $signer->signing_prep = [
@@ -216,7 +218,7 @@ class ExternalPadesCoordinator
     {
         $path = $placeholderPath ?? ($signer->signing_prep['placeholder_path'] ?? null);
         if ($path) {
-            Storage::disk(config('documents.generated_disk', 'local'))->delete($path);
+            app(\App\Core\Storage\TenantStorage::class)->release(config('documents.generated_disk', 'local'), $path);
         }
         $signer->signing_prep = null;
         $signer->signing_base_sha256 = null;

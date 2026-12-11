@@ -29,14 +29,14 @@ final class AbsenceJustificationService
             throw new \DomainException(__('absences.justification_unavailable'));
         }
         try { // ADR-962.76 : the shared quarantine → scan → private storage
-            $stored = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($file, 'absences/'.$l->company_id.'/'.$l->id);
+            $stored = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($file, 'absences/'.$l->company_id.'/'.$l->id, (int) $l->company_id, \App\Core\Storage\StoragePurpose::Requested, 'absences');
         } catch (\App\Modules\Workforce\Documents\QuarantineRefused $e) {
             app(AuditLogger::class)->logCompany((int) $l->company_id, 'workforce.absence_justification_refused', 'leave_request', (string) $l->id, ['metadata' => ['verdict' => $e->verdict, 'engine' => $e->engine]]);
             throw new \DomainException(__($e->reason === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed'));
         }
         $meta = $l->metadata ?? [];
         if (! empty($meta['justification']['path'])) {
-            Storage::disk('local')->delete($meta['justification']['path']); // a replaced document is not kept twice
+            app(\App\Core\Storage\TenantStorage::class)->release('local', $meta['justification']['path']); // a replaced document is not kept twice (net growth)
         }
         $meta['justification'] = ['path' => $stored['path'], 'name' => $stored['name'], 'mime' => $stored['mime'], 'size' => $stored['size'],
             'by' => $actorId, 'at' => now()->toIso8601String(), 'engine' => $stored['engine']];

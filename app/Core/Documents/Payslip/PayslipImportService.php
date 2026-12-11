@@ -138,7 +138,8 @@ class PayslipImportService
         ]);
 
         foreach ($files as $i => $file) {
-            $file->storeAs("payslip-imports/{$company->id}/{$batch->id}", 'source-'.$i.'.bin', 'local');
+            // ADR-963 — the payroll export the employer hands over to publish payslips (an obligation) : counted, never blocked
+            app(\App\Core\Storage\TenantStorage::class)->putFileAt($company, 'local', "payslip-imports/{$company->id}/{$batch->id}/source-{$i}.bin", $file, 'payroll', \App\Core\Storage\StoragePurpose::SystemMandatory);
         }
 
         return $batch;

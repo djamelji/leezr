@@ -80,7 +80,7 @@ final class DisciplineLetterService
                 $n = DisciplineCaseDocument::query()->where('case_id', $c->id)->where('kind', 'prepared_letter')->count() + 1;
                 $generated = app(GenerateDocumentUseCase::class)->execute((int) $company->id, $template->code, 'employee', (int) $c->employee_id, $actorId,
                     extraMetadata: ['discipline_letter' => ['case_id' => $c->id, 'purpose' => $purpose, 'n' => $n]], extraVariables: $extra,
-                    versionScope: "disc{$c->id}{$purpose}{$n}", vault: false);
+                    versionScope: "disc{$c->id}{$purpose}{$n}", vault: false, storagePurpose: \App\Core\Storage\StoragePurpose::SystemMandatory); // ADR-963 : procedural letter
                 $disk = Storage::disk(config('documents.generated_disk', 'local'));
                 $d = DisciplineCaseDocument::create(['company_id' => $c->company_id, 'case_id' => $c->id, 'kind' => 'prepared_letter', 'purpose' => $purpose, 'origin' => 'generated',
                     'generated_document_id' => $generated->id, 'path' => $generated->file_path, 'name' => __('discipline.letter_name.'.$purpose).' '.$n.'.pdf', 'mime' => 'application/pdf',

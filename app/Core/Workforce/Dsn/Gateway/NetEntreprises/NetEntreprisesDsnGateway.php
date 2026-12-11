@@ -167,9 +167,14 @@ class NetEntreprisesDsnGateway implements DsnGatewayInterface, DsnPollingInterfa
     {
         $safeRef = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $submissionReference);
         $timestamp = now()->format('Ymd_His');
-        $path = "workforce/dsn/returns/{$safeRef}/{$type}_{$timestamp}.xml";
-
-        Storage::disk($this->disk)->put($path, $xmlBody);
+        // ADR-963 — the administration's return belongs to the company that submitted : prefixed and counted
+        $companyId = (int) \App\Core\Workforce\DsnDeclaration::query()->where('submission_reference', $submissionReference)->value('company_id');
+        $path = 'workforce/dsn/returns/'.($companyId ?: 'unknown')."/{$safeRef}/{$type}_{$timestamp}.xml";
+        if ($companyId) {
+            app(\App\Core\Storage\TenantStorage::class)->writeContents(\App\Core\Models\Company::query()->findOrFail($companyId), $this->disk, $path, $xmlBody, 'dsn', \App\Core\Storage\StoragePurpose::SystemMandatory);
+        } else {
+            Storage::disk($this->disk)->put($path, $xmlBody);
+        }
 
         return $path;
     }

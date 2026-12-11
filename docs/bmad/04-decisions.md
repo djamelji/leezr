@@ -34738,3 +34738,29 @@ Revue ChatGPT de 5bis-1, réserves confrontées au code :
   d'environnement ; local, tests et PROD restent sur l'ancienne mesure. PROD : après 5bis-2, rapport de simulation et
   autorisation du propriétaire.
 - Recette MySQL : scénario S7 (écriture partielle jamais confirmée) ajouté — **80/80 PASS** sur 10 tours.
+
+### ADR-963 — Addendum 2 : retrait conservé hors quota, Lot 5bis-2 (producteurs système) (2026-12-11)
+
+- **Retrait ADR-771 (arbitrage ChatGPT, option B)** : un document retiré par la Company mais conservé par Leezr pour
+  traçabilité sort du quota commercial (`counts_quota=false`, `quota_exclusion='retained'`), reste compté physiquement,
+  attribué, jamais supprimé ; il reste imputable tant qu'une autre ligne (version) l'utilise. Ce n'est pas une anomalie
+  (la réconciliation le compte à part). Si une ligne métier le référence de nouveau, la réconciliation le **réintègre**
+  au quota (un retrait n'achète jamais un stockage actif illimité). Aucune restauration de document retiré n'existe
+  aujourd'hui (un nouveau dépôt = un nouveau fichier). `quota_exclusion='unreferenced'` = fichier repris sans document.
+- **Reprise** : un `.part` modifié depuis moins de 10 min appartient peut-être à un écrivain vivant (disque lent) : jamais
+  annulé ; une référence créée tardivement remet le fichier repris dans le quota.
+- **Remplacement sans conservation** (`writeContents`) : octets écrits dans un temporaire PROPRE à chaque écrivain, renommé
+  sur l'ancien sous le verrou du compteur ; croissance nette seulement, contrôlée au quota pour un fichier bloquable ;
+  l'ancien fichier reste intact jusqu'au renommage. Écrivains concurrents : une ligne, comptée une fois (recette S8).
+- **5bis-2** : documents générés (la finalité décide : contrat, avenant → `system_mandatory`, sortie → `legally_due`,
+  lettre disciplinaire → `system_mandatory`, génération libre → `system_optional` bloquable), signés et révisions PAdES,
+  préparation de signature (`temporary`), pièces Workforce après antivirus (justificatifs `requested`, pièces de procédure
+  `legally_due`), bulletins (sources, extraits, segments réécrits en place), DSN (fichier, copie transmise, retours),
+  exports (`temporary`). Préfixe société sur les nouveaux chemins (copie DSN transmise, retours DSN, préparation de
+  signature, pièces incident / discipline). **Défauts corrigés** : segments de bulletin écrits à la racine du disque
+  (`dirname('')`) ; suppression d'un document généré qui retirait le fichier encore utilisé par sa copie au coffre ; PDF
+  généré laissé sur le disque quand son enregistrement échouait.
+- **Couverture** : `docs/bmad/storage-5bis/03-couverture.md` (30 producteurs : intégré / temporaire / global Platform).
+- **Filet transitoire retiré** : la réconciliation quotidienne passe en **surveillance** (prévisualisation) ; les
+  corrections restent explicites (`--apply`).
+- Recette MySQL : **90/90 PASS** sur 10 tours (S8 réécriture concurrente en place ajoutée).

@@ -105,6 +105,7 @@ final class AmendmentService
         }
         $doc = app(\App\Modules\Workforce\UseCases\GenerateDocumentUseCase::class)->execute(
             companyId: (int) $amendment->company_id, templateCode: $templateCode, subjectType: 'contract_amendment', subjectId: (int) $amendment->id, actorId: (int) $actor->id,
+            storagePurpose: \App\Core\Storage\StoragePurpose::SystemMandatory, // ADR-963 : the written amendment is required
         );
 
         return $this->transition($amendment, $expectedVersion, function (Amendment $a) use ($doc) {

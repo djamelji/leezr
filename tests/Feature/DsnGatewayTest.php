@@ -572,7 +572,7 @@ class DsnGatewayTest extends TestCase
         $this->assertStringStartsWith('FILE-', $result->submission_reference);
 
         // Verify transmitted copy exists
-        $transmittedFiles = Storage::disk('local')->files('workforce/dsn/transmitted');
+        $transmittedFiles = Storage::disk('local')->allFiles('workforce/dsn/transmitted'); // ADR-963 : under the company prefix
         $this->assertCount(1, $transmittedFiles);
     }
 }

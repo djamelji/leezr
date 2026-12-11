@@ -63,9 +63,17 @@ for ($round = 1; $round <= $ROUNDS; $round++) {
     $co = company('recette-stockage-s7');
     $p = app(TenantStorage::class)->reserve($co, 'local', "documents/{$co->id}/partial.bin", 800, 'documents', StoragePurpose::Optional);
     Storage::disk('local')->put(TenantStorage::partOf($p->path), random_bytes(300)); StoredFile::query()->whereKey($p->id)->update(['reserved_until' => now()->subMinute()]);
+    touch(Storage::disk('local')->path(TenantStorage::partOf($p->path)), time() - 3600); // quiet for an hour : its writer is dead
     $out = race($W, [['recover'], ['recover']]);
     $check('S7 partial write never confirmed', $co, $out, StoredFile::query()->whereKey($p->id)->doesntExist() && CompanyStorageUsage::find($co->id)->total_bytes === 0
         && ! Storage::disk('local')->exists(TenantStorage::partOf($p->path)));
+    // S8 the same file rewritten in place by 4 concurrent producers : one registry row, counted once, at the size of the
+    // bytes actually on disk (net growth, never the sum)
+    $co = company('recette-stockage-s8'); $rp = "documents/{$co->id}/segment-rebuilt.pdf";
+    $out = race($W, [['rewrite', $co->id, $rp, 1000], ['rewrite', $co->id, $rp, 3000], ['rewrite', $co->id, $rp, 2000], ['rewrite', $co->id, $rp, 4000]]);
+    $rows = StoredFile::query()->where('path_hash', StoredFile::hashOf('local', $rp))->get();
+    $check('S8 concurrent in-place rewrite', $co, $out, $oks($out) === 4 && $rows->count() === 1 && $rows[0]->status === 'active'
+        && (int) $rows[0]->size_bytes === Storage::disk('local')->size($rp) && CompanyStorageUsage::find($co->id)->quota_bytes === (int) $rows[0]->size_bytes);
     // S5 double deletion of the same unreferenced file : uncounted once
     $co = company('recette-stockage-s5');
     $g = app(TenantStorage::class)->putContents($co, 'local', "documents/{$co->id}/del.bin", random_bytes(900), 'documents', StoragePurpose::Optional);

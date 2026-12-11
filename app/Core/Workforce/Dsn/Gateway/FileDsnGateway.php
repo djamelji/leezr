@@ -31,9 +31,14 @@ class FileDsnGateway implements DsnGatewayInterface
 
         $content = $sourceDisk->get($filePath);
         $filename = basename($filePath);
-        $targetPath = $this->targetDir . '/' . $filename;
-
-        $sourceDisk->put($targetPath, $content);
+        $companyId = (int) ($metadata['company_id'] ?? 0);
+        // ADR-963 — the transmitted copy, under the company's prefix (attributable) and counted
+        $targetPath = $this->targetDir . '/' . ($companyId ?: 'unknown') . '/' . $filename;
+        if ($companyId) {
+            app(\App\Core\Storage\TenantStorage::class)->writeContents(\App\Core\Models\Company::query()->findOrFail($companyId), $this->disk, $targetPath, $content, 'dsn', \App\Core\Storage\StoragePurpose::SystemMandatory);
+        } else {
+            $sourceDisk->put($targetPath, $content);
+        }
 
         $reference = 'FILE-' . ($metadata['company_id'] ?? '0')
             . '-' . ($metadata['period_month'] ?? 'unknown')

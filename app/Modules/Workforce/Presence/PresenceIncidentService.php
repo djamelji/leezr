@@ -69,7 +69,7 @@ final class PresenceIncidentService
                 throw ValidationException::withMessages(['document' => __('absences.justification_unavailable')]);
             }
             try {
-                $document = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($data['document'], 'presence/'.$i->company_id.'/'.$i->id)
+                $document = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($data['document'], 'presence/'.$i->company_id.'/'.$i->id, (int) $i->company_id, \App\Core\Storage\StoragePurpose::Requested, 'presence')
                     + ['by' => $employeeUser->id, 'at' => now()->toIso8601String()];
             } catch (\App\Modules\Workforce\Documents\QuarantineRefused $e) {
                 throw ValidationException::withMessages(['document' => __($e->reason === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed')]);
@@ -80,7 +80,7 @@ final class PresenceIncidentService
             return $this->recordJustification($i, $employeeUser, $data, $document);
         } catch (\Throwable $e) {
             if ($document) { // a failed recording never leaves an orphan file behind
-                \Illuminate\Support\Facades\Storage::disk('local')->delete($document['path']);
+                app(\App\Core\Storage\TenantStorage::class)->release('local', $document['path']);
             }
             throw $e;
         }
@@ -95,7 +95,7 @@ final class PresenceIncidentService
             if ($document) {
                 if (! empty($i->justification_document['path'])) { // the replaced file is removed once the new one is recorded
                     $old = $i->justification_document['path'];
-                    DB::afterCommit(fn () => \Illuminate\Support\Facades\Storage::disk('local')->delete($old));
+                    DB::afterCommit(fn () => app(\App\Core\Storage\TenantStorage::class)->release('local', $old));
                 }
                 $i->justification_document = $document;
             }

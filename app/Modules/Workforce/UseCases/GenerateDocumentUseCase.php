@@ -36,6 +36,10 @@ class GenerateDocumentUseCase
         ?array $extraVariables = null,   // ADR-943 : variables a caller resolves itself (exit documents), merged after the subject's
         ?string $versionScope = null,    // ADR-943 : a NEW version of the same template for the same subject (corrected exit document)
         bool $vault = true,              // ADR-943 : false = not filed in the vault at generation (a draft the person must not see yet)
+        // ADR-963 — why this document is produced : an obligation (contract, amendment, exit document, disciplinary
+        // letter → system_mandatory / legally_due : counted, never blocked) or an on-demand generation (system_optional,
+        // the default : counted AND blocked by the quota). Decided by the server-side caller, never by a request.
+        \App\Core\Storage\StoragePurpose $storagePurpose = \App\Core\Storage\StoragePurpose::SystemOptional,
     ): GeneratedDocument {
         // Guard: module enabled
         if (! ModuleGate::isEnabledGlobally('workforce_documents')) {
@@ -87,7 +91,7 @@ class GenerateDocumentUseCase
         }
 
         // Generate PDF
-        $result = $this->pdfGenerator->generate($template, $variables, $companyId);
+        $result = $this->pdfGenerator->generate($template, $variables, $companyId, $storagePurpose);
 
         // Build generation_snapshot
         $snapshot = array_merge($variables, [
@@ -107,6 +111,7 @@ class GenerateDocumentUseCase
         // écriture Storage ici, seulement du DB → transaction sûre. Évite un MemberDocument
         // orphelin en cas d'échec, et le retry re-créerait un doublon (createMemberDocument
         // utilise create(), non idempotent) que ce wrap empêche.
+        try {
         $doc = DB::transaction(function () use (
             $subjectType, $forceVault, $vault, $subject, $companyId, $result,
             $template, $subjectId, $actorId, $snapshot, $idempotencyKey, $extraMetadata
@@ -139,6 +144,11 @@ class GenerateDocumentUseCase
                 'metadata' => $extraMetadata,
             ]);
         });
+        } catch (\Throwable $e) {
+            // ADR-963 : nothing records the PDF → it is not left counted on the disk (it was an orphan before)
+            app(\App\Core\Storage\TenantStorage::class)->release(config('documents.generated_disk', 'local'), $result['file_path']);
+            throw $e;
+        }
 
         app(AuditLogger::class)->logCompany(
             companyId: $companyId,
@@ -212,12 +222,6 @@ class GenerateDocumentUseCase
             'file_size_bytes' => $fileResult['file_size_bytes'],
             'mime_type' => 'application/pdf',
         ]);
-
-        // ADR-963 — the vault copy of a generated document was already counted by the legacy measure : it is registered
-        // in the canonical storage too (counted, never blocked — a generated document is produced by the server).
-        // Full integration of the system producers : Lot 5bis-2.
-        app(\App\Core\Storage\TenantStorage::class)->adopt($companyId, config('documents.generated_disk', 'local'), $fileResult['file_path'], 'generated',
-            \App\Core\Storage\StoragePurpose::SystemMandatory, 'system');
 
         return $memberDoc->id;
     }

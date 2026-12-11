@@ -159,6 +159,7 @@ class ExportPayrollDsnUseCase
 
         // Create or update DsnDeclaration
         $declaration = $existing ?? new DsnDeclaration();
+        $replacedFile = $declaration->exists ? $declaration->file_path : null;
         $declaration->fill([
             'company_id' => $run->company_id,
             'payroll_run_id' => $run->id,
@@ -179,6 +180,11 @@ class ExportPayrollDsnUseCase
         }
 
         $declaration->save();
+        // ADR-963 : a regenerated declaration replaces the previous file, which is not kept (net growth) — released only
+        // once nothing points to it any more (a transmitted declaration keeps its own copy)
+        if ($replacedFile && $replacedFile !== $filePath) {
+            app(\App\Core\Storage\TenantStorage::class)->release('local', $replacedFile);
+        }
 
         // Audit log
         app(AuditLogger::class)->logCompany(
@@ -487,7 +493,9 @@ class ExportPayrollDsnUseCase
         $fileName = "dsn_{$companyId}_{$periodMonth}_" . now()->format('Ymd_His') . '.dsn';
         $filePath = "workforce/dsn/{$companyId}/{$fileName}";
 
-        Storage::disk('local')->put($filePath, $content);
+        // ADR-963 — the declaration owed to the administration : counted, never blocked ; two generations in the same
+        // second share the name → replaced in place (net growth), as before but counted
+        app(\App\Core\Storage\TenantStorage::class)->writeContents(\App\Core\Models\Company::query()->findOrFail($companyId), 'local', $filePath, $content, 'dsn', \App\Core\Storage\StoragePurpose::SystemMandatory);
 
         return $filePath;
     }

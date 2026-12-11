@@ -37,11 +37,18 @@ class TenantStorage
         StoragePurpose $purpose, ?string $extension = null): StoredFile
     {
         $local = $source instanceof UploadedFile ? $source->getRealPath() : $source;
-        // reservation at the declared size of an upload (exact for a real upload), the confirmation measures the disk
-        $size = $source instanceof UploadedFile ? max((int) $source->getSize(), (int) @filesize($local)) : (int) filesize($local);
         $extension ??= $source instanceof UploadedFile ? ($source->guessExtension() ?: $source->getClientOriginalExtension()) : pathinfo($local, PATHINFO_EXTENSION);
         $path = trim($directory, '/').'/'.Str::uuid().($extension ? '.'.strtolower($extension) : '');
 
+        return $this->putFileAt($company, $disk, $path, $source, $category, $purpose);
+    }
+
+    /** Same as putFile, at a path the server decides (a producer whose file names carry meaning, e.g. source-0.bin). */
+    public function putFileAt(Company $company, string $disk, string $path, UploadedFile|string $source, string $category, StoragePurpose $purpose): StoredFile
+    {
+        $local = $source instanceof UploadedFile ? $source->getRealPath() : $source;
+        // reservation at the declared size of an upload (exact for a real upload), the confirmation measures the disk
+        $size = $source instanceof UploadedFile ? max((int) $source->getSize(), (int) @filesize($local)) : (int) filesize($local);
         $file = $this->reserve($company, $disk, $path, $size, $category, $purpose);
         try {
             $stream = fopen($local, 'r');
@@ -86,6 +93,70 @@ class TenantStorage
         report($e);
 
         return \Illuminate\Validation\ValidationException::withMessages(['file' => ['The file could not be stored. Please try again.']]);
+    }
+
+    /**
+     * ADR-963 addendum 2 — writes at a path that may ALREADY hold a registered file the producer replaces WITHOUT keeping
+     * it (segment rebuilt in place, regenerated file) : net growth only. The old bytes stay intact until the new ones are
+     * complete (written to .part, renamed over under the counter lock) ; the growth of a blockable file is checked
+     * against the quota ; nothing is ever counted twice. A path not registered yet is a plain write.
+     */
+    public function writeContents(Company $company, string $disk, string $path, string $contents, string $category, StoragePurpose $purpose): StoredFile
+    {
+        $hash = StoredFile::hashOf($disk, $path);
+        for ($attempt = 0; ; $attempt++) {
+            StoredFile::query()->where('path_hash', $hash)->where('status', 'released')->delete(); // a released identity is reusable
+            $status = StoredFile::query()->where('path_hash', $hash)->value('status');
+            if ($status === 'active') {
+                break; // replacement below
+            }
+            if ($status === null) {
+                try {
+                    return $this->putContents($company, $disk, $path, $contents, $category, $purpose);
+                } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+                    // another producer registered this path meanwhile : this write becomes a replacement of its file
+                }
+            } elseif ($attempt >= 100) { // another producer's write at this path has been in progress for ~10 s
+                throw self::writeFailed(new RuntimeException("Concurrent write in progress at {$path}"));
+            } else {
+                usleep(100_000); // reserved by a concurrent producer : its confirmation is milliseconds away
+            }
+        }
+        $fs = Storage::disk($disk);
+        $tmp = self::partOf($path).'-'.Str::uuid(); // one temporary file PER writer : concurrent writers never mix bytes
+        if (! $fs->put($tmp, $contents)) {
+            throw self::writeFailed(new RuntimeException('Storage write failed.'));
+        }
+        $size = strlen($contents);
+        $sha = hash('sha256', $contents);
+        try {
+            return self::tx($company->id, function () use ($company, $disk, $path, $hash, $size, $sha, $purpose, $fs, $tmp) {
+                $usage = self::lockUsage($company->id);
+                $file = StoredFile::query()->where('path_hash', $hash)->lockForUpdate()->firstOrFail();
+                $delta = $size - (int) $file->size_bytes;
+                if ($delta > 0 && $purpose->blockable() && $file->counts_quota && config('documents.storage_canonical')) {
+                    $limit = self::limitBytes($company);
+                    $projected = $usage->quota_bytes + $usage->reserved_bytes + $delta;
+                    if ($limit > 0 && $projected > $limit) {
+                        throw new StorageQuotaExceeded(StorageQuotaService::describe($company, $usage->quota_bytes, $usage->reserved_bytes, $limit, $projected));
+                    }
+                }
+                if (! $fs->move($tmp, $path)) { // atomic replacement, under the lock : the counter never describes other bytes
+                    throw new RuntimeException('Storage publish failed.');
+                }
+                self::apply($usage, $file, -1);
+                $file->fill(['size_bytes' => $size, 'sha256' => $sha])->save();
+                self::apply($usage, $file, +1);
+
+                return $file;
+            });
+        } catch (\Throwable $e) {
+            try {
+                $fs->delete($tmp);
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
     }
 
     /** Reserve → write → confirm in-memory contents (generated files). */
@@ -170,7 +241,7 @@ class TenantStorage
                 $usage->reserved_bytes = max(0, $usage->reserved_bytes - $file->size_bytes);
             }
             $file->fill(['size_bytes' => $actual, 'sha256' => $sha, 'status' => 'active', 'reserved_until' => null,
-                'source' => $source === 'upload' ? $file->source : $source] + ($countsQuota === null ? [] : ['counts_quota' => $countsQuota]))->save();
+                'source' => $source === 'upload' ? $file->source : $source] + ($countsQuota === false ? ['counts_quota' => false, 'quota_exclusion' => 'unreferenced'] : []))->save();
             self::apply($usage, $file, +1);
 
             return null;
@@ -244,6 +315,54 @@ class TenantStorage
         });
 
         return true;
+    }
+
+    /**
+     * ADR-963 addendum 2 — a file no business row uses any more but that Leezr KEEPS (withdrawal ADR-771) : out of the
+     * commercial quota, still physically counted, attribution kept, never deleted. Refused (false) while another row
+     * still references it (it stays chargeable). Idempotent.
+     */
+    public function retain(string $disk, string $path, string $reason = 'retained'): bool
+    {
+        if (StoredFileReferences::count($path) > 0) {
+            return false;
+        }
+        $file = StoredFile::query()->where('path_hash', StoredFile::hashOf($disk, $path))->first();
+        if (! $file || ! $file->company_id) {
+            return false; // not registered yet : the reconciliation registers it, then it is classified
+        }
+
+        return self::tx($file->company_id, function () use ($file, $reason) {
+            $usage = self::lockUsage($file->company_id);
+            $file = StoredFile::query()->whereKey($file->id)->lockForUpdate()->firstOrFail();
+            if ($file->status !== 'active' || ! $file->counts_quota) {
+                return $file->quota_exclusion === $reason;
+            }
+            $usage->quota_bytes = max(0, $usage->quota_bytes - $file->size_bytes);
+            $usage->save();
+            $file->fill(['counts_quota' => false, 'quota_exclusion' => $reason])->save();
+
+            return true;
+        });
+    }
+
+    /**
+     * The reverse : a file excluded from the quota (retained / unreferenced) that a business row references again is
+     * back in the commercial quota (a withdrawal never buys unlimited active storage). Never blocking : the file is
+     * already used ; an overage is shown. Idempotent.
+     */
+    public function reinstate(StoredFile $file): void
+    {
+        self::tx($file->company_id, function () use ($file) {
+            $usage = self::lockUsage($file->company_id);
+            $file = StoredFile::query()->whereKey($file->id)->lockForUpdate()->firstOrFail();
+            if ($file->status !== 'active' || $file->counts_quota || ! $file->quota_exclusion) {
+                return;
+            }
+            $usage->quota_bytes += $file->size_bytes;
+            $usage->save();
+            $file->fill(['counts_quota' => true, 'quota_exclusion' => null])->save();
+        });
     }
 
     /**

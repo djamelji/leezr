@@ -61,7 +61,9 @@ class SignatureDocumentService
         $year = now()->format('Y');
         $month = now()->format('m');
         $path = "documents/signed/{$companyId}/{$year}/{$month}/" . Str::uuid()->toString() . '.pdf';
-        Storage::disk($disk)->put($path, $bytes);
+        // ADR-963 — the signed document (and each PAdES revision) is the binding document : counted, never blocked
+        app(\App\Core\Storage\TenantStorage::class)->putContents(\App\Core\Models\Company::query()->findOrFail($companyId), $disk, $path, $bytes,
+            'signed', \App\Core\Storage\StoragePurpose::SystemMandatory);
 
         return ['path' => $path, 'sha256' => hash('sha256', $bytes), 'size' => strlen($bytes)];
     }

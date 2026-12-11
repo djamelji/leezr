@@ -21,9 +21,9 @@ class StorageReservationsRecoverCommand extends Command
 
     public function handle(TenantStorage $storage): int
     {
-        $confirmed = $cancelled = 0;
+        $confirmed = $cancelled = $skipped = 0;
         StoredFile::query()->where('status', 'reserved')->where('reserved_until', '<', now())->orderBy('id')->limit(500)->get()
-            ->each(function (StoredFile $f) use ($storage, &$confirmed, &$cancelled) {
+            ->each(function (StoredFile $f) use ($storage, &$confirmed, &$cancelled, &$skipped) {
                 // the reserved path only ever holds a COMPLETE file (written as .part, then renamed) : a lone .part is
                 // a partial write → cancelled. A complete file no business row references (the process died before
                 // recording its document) occupies the disk but is never billed : registered out of quota, reported
@@ -31,13 +31,26 @@ class StorageReservationsRecoverCommand extends Command
                 if (Storage::disk($f->disk)->exists($f->path)) {
                     $storage->confirm($f, 'recovered', StoredFileReferences::count($f->path) > 0 ? null : false);
                     $confirmed++;
+                } elseif (self::stillWriting($f)) {
+                    $skipped++; // a slow disk : the .part was written to recently — never cancelled under a live writer
                 } else {
                     $storage->cancel($f);
                     $cancelled++;
                 }
             });
-        $this->info("Reservations recovered: {$confirmed} confirmed, {$cancelled} cancelled.");
+        $this->info("Reservations recovered: {$confirmed} confirmed, {$cancelled} cancelled, {$skipped} still being written.");
 
         return self::SUCCESS;
+    }
+
+    public const QUIET_MINUTES = 10;
+
+    /** The partial file was modified less than QUIET_MINUTES ago : its writer may still be alive (slow disk). */
+    private static function stillWriting(StoredFile $f): bool
+    {
+        $part = TenantStorage::partOf($f->path);
+        $fs = Storage::disk($f->disk);
+
+        return $fs->exists($part) && $fs->lastModified($part) > now()->subMinutes(self::QUIET_MINUTES)->getTimestamp();
     }
 }

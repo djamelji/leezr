@@ -35,7 +35,7 @@ final class WorkIncidentService
         if ($known < $occurred) {
             throw ValidationException::withMessages(['known_on' => __('discipline.errors.known_before_facts')]);
         }
-        $stored = $this->scan($documents, 'employer');
+        $stored = $this->scan($documents, 'employer', (int) $company->id);
 
         try {
             $i = DB::transaction(function () use ($company, $actor, $data, $occurred, $known, $stored) {
@@ -71,7 +71,7 @@ final class WorkIncidentService
         if ($i->status === WorkIncident::STATUS_CANCELLED) {
             throw new \DomainException(__('discipline.errors.incident_cancelled'));
         }
-        $stored = $this->scan($documents, 'employee');
+        $stored = $this->scan($documents, 'employee', (int) $i->company_id);
         try {
             DB::transaction(function () use ($i, $employeeUser, $text, $stored) {
                 foreach ($stored as $doc) {
@@ -147,7 +147,7 @@ final class WorkIncidentService
     }
 
     /** @return list<array{path: string, name: string, mime: ?string, size: int, engine: ?string, side: string, communicable: bool}> */
-    private function scan(array $documents, string $side): array
+    private function scan(array $documents, string $side, int $companyId): array
     {
         $documents = array_values(array_filter($documents, fn ($d) => ($d['file'] ?? null) instanceof UploadedFile));
         if ($documents === []) {
@@ -159,7 +159,7 @@ final class WorkIncidentService
         $stored = [];
         try {
             foreach ($documents as $d) {
-                $stored[] = app(QuarantinedUpload::class)->store($d['file'], 'work-incidents') + ['side' => $side, 'communicable' => $side === 'employee' || ! empty($d['communicable'])];
+                $stored[] = app(QuarantinedUpload::class)->store($d['file'], 'work-incidents/'.$companyId, $companyId, \App\Core\Storage\StoragePurpose::LegallyDue, 'discipline') + ['side' => $side, 'communicable' => $side === 'employee' || ! empty($d['communicable'])];
             }
         } catch (QuarantineRefused $e) {
             $this->forget($stored);
@@ -178,7 +178,7 @@ final class WorkIncidentService
     private function forget(array $stored): void
     {
         foreach ($stored as $doc) { // a failed recording never leaves an orphan file
-            Storage::disk('local')->delete($doc['path']);
+            app(\App\Core\Storage\TenantStorage::class)->release('local', $doc['path']);
         }
     }
 

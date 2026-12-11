@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class StoredFile extends Model
 {
-    protected $fillable = ['company_id', 'disk', 'path', 'path_hash', 'size_bytes', 'sha256', 'category', 'purpose', 'counts_quota',
+    protected $fillable = ['company_id', 'disk', 'path', 'path_hash', 'size_bytes', 'sha256', 'category', 'purpose', 'counts_quota', 'quota_exclusion',
         'temporary', 'status', 'reserved_until', 'released_at', 'source'];
 
     protected function casts(): array

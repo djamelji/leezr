@@ -212,4 +212,81 @@ class Adr963CanonicalStorageTest extends TestCase
         $this->assertSame(0, json_decode(Artisan::output(), true)['registered'], 'idempotent');
         $this->assertTrue(Storage::disk('local')->exists('documents/'.$this->company->id.'/orphan.bin'), 'never deletes');
     }
+
+    public function test_a_withdrawn_document_kept_by_leezr_leaves_the_quota_and_a_late_reference_brings_it_back(): void
+    {
+        $doc = \App\Core\Documents\CompanyDocument::create(['company_id' => $this->company->id, 'document_type_id' => $this->type->id,
+            'file_path' => 'documents/'.$this->company->id.'/company/kbis.pdf', 'file_name' => 'k.pdf', 'file_size_bytes' => 640, 'mime_type' => 'application/pdf', 'uploaded_by' => $this->user->id]);
+        Storage::disk('local')->put($doc->file_path, str_repeat('k', 640));
+        $this->storage()->adopt($this->company->id, 'local', $doc->file_path, 'documents', StoragePurpose::Optional);
+        $this->assertFalse($this->storage()->retain('local', $doc->file_path), 'still referenced : stays chargeable');
+
+        $path = $doc->file_path;
+        $doc->delete(); // the ADR-771 withdrawal : the row leaves the vault, the file stays
+        $this->assertTrue($this->storage()->retain('local', $path));
+        $this->assertTrue($this->storage()->retain('local', $path), 'idempotent');
+        $this->assertSame([0, 640], [$this->usage()->quota_bytes, $this->usage()->total_bytes], 'out of the commercial quota, physically counted');
+        $this->assertTrue(Storage::disk('local')->exists($path), 'never deleted');
+        $this->assertSame('retained', StoredFile::query()->where('path', $path)->value('quota_exclusion'));
+
+        Artisan::call('storage:reconcile', ['--apply' => true, '--json' => true]);
+        $out = json_decode(Artisan::output(), true);
+        $this->assertSame(1, $out['retained']);
+        $this->assertNotContains('file_without_reference', collect($out['anomalies'])->pluck('type'), 'intentional, not an anomaly');
+        $this->assertSame(0, $this->usage()->quota_bytes, 'the recount keeps the exclusion');
+
+        // a business row uses it again : the reconciliation puts it back in the quota (no unlimited active storage)
+        \App\Core\Documents\CompanyDocument::create(['company_id' => $this->company->id, 'document_type_id' => $this->type->id, 'file_path' => $path,
+            'file_name' => 'k.pdf', 'file_size_bytes' => 640, 'mime_type' => 'application/pdf', 'uploaded_by' => $this->user->id]);
+        Artisan::call('storage:reconcile', ['--apply' => true]);
+        $this->assertSame(640, $this->usage()->quota_bytes);
+        $this->assertNull(StoredFile::query()->where('path', $path)->value('quota_exclusion'));
+    }
+
+    public function test_the_recovery_never_cancels_a_write_still_in_progress(): void
+    {
+        $f = $this->storage()->reserve($this->company, 'local', 'documents/'.$this->company->id.'/slow.bin', 900, 'documents', StoragePurpose::Optional);
+        $this->travel(TenantStorage::RESERVATION_MINUTES + 1)->minutes();
+        Storage::disk('local')->put(TenantStorage::partOf($f->path), 'still coming'); // written to just now (slow disk)
+        touch(Storage::disk('local')->path(TenantStorage::partOf($f->path)), now()->getTimestamp()); // the test clock is travelled
+        Artisan::call('storage:reservations-recover');
+        $this->assertSame('reserved', $f->fresh()->status, 'a recently written .part means a live writer');
+        $this->travel(\App\Console\Commands\StorageReservationsRecoverCommand::QUIET_MINUTES + 1)->minutes();
+        Artisan::call('storage:reservations-recover');
+        $this->assertNull($f->fresh(), 'quiet for long enough : cancelled');
+    }
+
+    public function test_a_generation_is_blocked_by_the_quota_only_when_no_obligation_needs_it(): void
+    {
+        $template = new \App\Core\Documents\DocumentTemplate(['body_html' => '<p>Bonjour {{ employee.first_name }}</p>', 'paper_size' => 'a4', 'paper_orientation' => 'portrait']);
+        $gen = app(\App\Core\Documents\Services\DocumentPdfGenerator::class);
+        $this->fillTo(TenantStorage::limitBytes($this->company));
+
+        $this->assertThrows(fn () => $gen->generate($template, ['employee.first_name' => 'Ana'], $this->company->id), StorageQuotaExceeded::class);
+        $this->assertSame([], Storage::disk('local')->allFiles('documents/generated'), 'an on-demand generation over quota writes nothing');
+
+        $out = $gen->generate($template, ['employee.first_name' => 'Ana'], $this->company->id, StoragePurpose::SystemMandatory);
+        $file = StoredFile::query()->where('path', $out['file_path'])->firstOrFail();
+        $this->assertSame(['generated', 'system_mandatory', true, $out['file_size_bytes']], [$file->category, $file->purpose, $file->counts_quota, $file->size_bytes]);
+        $this->assertStringStartsWith('documents/generated/'.$this->company->id.'/', $out['file_path'], 'company prefix');
+        $this->assertSame($out['file_size_bytes'], $this->usage()->by_category['generated']);
+    }
+
+    public function test_a_file_replaced_in_place_counts_its_net_growth_only(): void
+    {
+        $path = 'payslip-imports/'.$this->company->id.'/1/segment-1-rebuilt.pdf';
+        $this->storage()->writeContents($this->company, 'local', $path, str_repeat('a', 1000), 'payroll', StoragePurpose::SystemMandatory);
+        $this->storage()->writeContents($this->company, 'local', $path, str_repeat('b', 400), 'payroll', StoragePurpose::SystemMandatory);
+        $this->assertSame(1, StoredFile::query()->where('path', $path)->count(), 'one physical file, one row');
+        $this->assertSame([400, 400], [$this->usage()->quota_bytes, (int) Storage::disk('local')->size($path)], 'net : never the sum');
+        $this->assertSame(str_repeat('b', 400), Storage::disk('local')->get($path));
+        $this->assertSame([], array_values(array_filter(Storage::disk('local')->allFiles('payslip-imports'), fn ($f) => str_contains($f, '.part'))), 'no temporary left');
+
+        // a blockable file growing over the quota keeps its previous bytes intact
+        $opt = 'documents/'.$this->company->id.'/opt.bin';
+        $this->storage()->writeContents($this->company, 'local', $opt, 'small', 'documents', StoragePurpose::Optional);
+        $this->fillTo(TenantStorage::limitBytes($this->company) - 400 - 5);
+        $this->assertThrows(fn () => $this->storage()->writeContents($this->company, 'local', $opt, str_repeat('x', 900), 'documents', StoragePurpose::Optional), StorageQuotaExceeded::class);
+        $this->assertSame('small', Storage::disk('local')->get($opt));
+    }
 }

@@ -25,7 +25,7 @@ final class DisciplineSanctionCancellation
         if (! in_array($category, DisciplineSanction::CANCEL_CATEGORIES, true)) {
             throw ValidationException::withMessages(['category' => __('discipline.errors.cancel_category')]);
         }
-        $stored = $letter ? $this->scan(['cancellation_letter' => $letter]) : [];
+        $stored = $letter ? $this->scan(['cancellation_letter' => $letter], (int) $company->id) : [];
         try {
             $s = DB::transaction(function () use ($sanction, $category, $explanation, $stored, $actorId, $expected, $preparedId) {
                 $s = DisciplineSanction::query()->lockForUpdate()->findOrFail($sanction->id);

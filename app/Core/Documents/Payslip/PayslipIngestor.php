@@ -124,7 +124,7 @@ class PayslipIngestor
             }
             $content = $zip->getFromIndex($i);
             $rel = $dir.'/source-zip-'.$i.'.pdf';
-            Storage::disk('local')->put($rel, $content);
+            app(\App\Core\Storage\TenantStorage::class)->writeContents(\App\Core\Models\Company::query()->findOrFail((int) explode('/', $dir)[1]), 'local', $rel, $content, 'payroll', \App\Core\Storage\StoragePurpose::SystemMandatory); // ADR-963 (re-ingest = in place)
             if ($this->validator->magic(Storage::disk('local')->path($rel)) === 'pdf') {
                 $out[] = $rel;
             }

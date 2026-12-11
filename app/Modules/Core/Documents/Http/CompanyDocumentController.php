@@ -186,6 +186,9 @@ class CompanyDocumentController extends Controller
         ]);
 
         $document->delete();
+        // ADR-963 addendum 2 : kept by Leezr for traceability (not by the Company's choice) → out of its commercial
+        // quota, still physically counted ; stays chargeable while another row (a version) still uses it.
+        app(\App\Core\Storage\TenantStorage::class)->retain('local', $document->file_path);
 
         return response()->json(['message' => 'Document deleted.']);
     }

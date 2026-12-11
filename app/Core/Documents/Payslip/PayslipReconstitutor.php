@@ -38,8 +38,10 @@ class PayslipReconstitutor
             }
         }
 
-        $relPath = dirname($item->file_path).'/segment-'.$item->id.'-rebuilt.pdf';
-        Storage::disk('local')->put($relPath, $out->Output('S'));
+        // ADR-963 — under the company's import directory (a new segment's file_path is '' : dirname('') wrote it at the
+        // ROOT of the disk, unattributable) ; rebuilt IN PLACE (not kept) : net growth only, counted, never blocked
+        $relPath = "payslip-imports/{$item->company_id}/{$item->payslip_import_batch_id}/segment-{$item->id}-rebuilt.pdf";
+        app(\App\Core\Storage\TenantStorage::class)->writeContents(\App\Core\Models\Company::query()->findOrFail($item->company_id), 'local', $relPath, $out->Output('S'), 'payroll', \App\Core\Storage\StoragePurpose::SystemMandatory);
         $sha = $this->integrity->hashOf($relPath);
 
         $item->update([

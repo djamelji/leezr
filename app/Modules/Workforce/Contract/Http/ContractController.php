@@ -239,6 +239,7 @@ class ContractController extends Controller
                 subjectType: 'contract',
                 subjectId: $resolved['contract']->id,
                 actorId: $request->user()->id,
+                storagePurpose: \App\Core\Storage\StoragePurpose::SystemMandatory, // ADR-963 : the employment contract document
             );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
