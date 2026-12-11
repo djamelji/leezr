@@ -34811,7 +34811,9 @@ Revue ChatGPT de 5bis-1, réserves confrontées au code :
 - **Réservations** : l'espace « disponible » renvoyé par le serveur (`remaining_bytes`) **déduit les réservations en
   cours** ; la décision de quota d'un nouveau dépôt les inclut aussi (ADR-963). La consommation affichée = confirmée ; la
   capacité réservée est montrée à part côté Platform (« Réservations en cours »).
-- **Recette navigateur finale** (`tests/e2e/adr963-storage-recipe.spec.js`, clone MySQL marqué, société de recette
+- **Recette navigateur finale** (`tests/e2e/adr963-storage-recipe.spec.js`, clone MySQL marqué `leezr_recipe_storage5bis` —
+  propre à la recette : un clone partagé avec un serveur à horloge simulée y laissait des compteurs de connexion datés de
+  2027 (ADR-905.1) —, société de recette
   dédiée, Leezr Logistics jamais touchée, rejouable) : vide → dépôt 30 Ko exact → remplacement 70 Ko (version conservée,
   2 fichiers) → retrait ADR-771 (commercial 30 Ko, physique 70 Ko conservé, 40 Ko « conservé pour traçabilité ») →
   proche (85,4 %, message) → dépôt facultatif refusé 422 avec message explicite, **aucune réservation ni fichier
