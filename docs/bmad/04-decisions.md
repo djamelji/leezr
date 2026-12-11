@@ -34072,3 +34072,60 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
 - `Adr96249ContractedPriceEvidenceTest` : catalogue au jour J, audit sur tous les chemins, devise ;
 - `SubscriptionSnapshotSafetyTest`, `Adr96250NextDueTest`, `BillingRenewalCharacterizationTest` : fixtures rendues réellement improuvables ;
 - `BillingLotETest`, `PaymentPolicyTest`, `PlatformPaymentModulesApiTest`.
+
+## ADR-962.87 — Demande propriétaire : audit d'évolution de la fiche Company côté Platform (enregistrée le 2026-12-11, programmée après les lots Billing 3 à 6)
+
+**Contexte**
+
+Le propriétaire signale deux problèmes sur `https://dev.leezr.com/platform/companies/1/activity` :
+
+- **Des informations hors du rôle de Platform.** Par exemple « 5 profil(s) incomplet(s) », qui relève de la gestion RH interne de la Company, avec d'autres incohérences.
+- **Peu de moyens d'intervenir.** Platform ne peut presque rien faire lorsqu'elle doit reprendre la main, par exemple pour activer un module.
+
+Le cadrage a été arbitré par ChatGPT et doit encore être validé par le propriétaire.
+
+**Décision**
+
+Mener un **audit d'évolution** de la fiche Company Platform : fonctionnel, architectural et UI/UX, pas seulement de conformité.
+
+- **Règle directrice.** Platform administre le SaaS, Company administre son entreprise. Ce découpage ne doit pas priver Platform de vrais outils d'administration et d'assistance.
+- **Inventaire exhaustif de l'existant.** Il couvre les routes, onglets, composants, indicateurs, actions, API, services, permissions, journaux et liens. Les parcours sont testés sur DEV, et PROD est consultée en lecture seule.
+- **Statut de chaque action.** Chacune est classée : existante, backend sans UI, accessible ailleurs, partielle, manquante, inutile ou mal placée.
+- **Frontière Platform / Company.** Les indicateurs métier internes sont retirés de Platform par défaut : profils collaborateurs, contrats, absences, planning, pointage, discipline. On applique la minimisation des données, sans supprimer l'assistance légitime.
+- **Priorité du propriétaire : l'administration des modules.** Depuis la fiche, Platform doit pouvoir :
+  - consulter, activer et désactiver un module ;
+  - voir ses dépendances ;
+  - comprendre un blocage ;
+  - mesurer les conséquences financières et fonctionnelles ;
+  - consulter l'historique.
+
+  Tout passe **par le ModuleActivationEngine existant**, sans second moteur d'entitlements. Le cadrage distingue les activations incluses, payantes, offertes et non autorisées, et exclut toute facturation silencieuse lors d'une assistance.
+- **Autres domaines audités.**
+  - Abonnement : dans le respect des lots Billing.
+  - Informations administratives : un seul JobDomain, et aucune modification destructive sans analyse.
+  - Accès, rôles, quotas et sécurité : on ne suppose jamais que l'utilisateur Platform est superadmin.
+  - Facturation : en réutilisant les moteurs existants.
+  - Onglet Activité : il devient une vue contextualisée du journal d'audit canonique (P-014).
+  - Architecture de l'information et UI : Vuexy et Modern Web Guidance.
+- **Prise en main assistée.** Si elle n'existe pas, l'audit en propose seulement une architecture, sans l'implémenter à ce stade. Elle repose sur :
+  - une permission dédiée et un motif ;
+  - un périmètre et une durée limités ;
+  - une session visible ;
+  - un audit complet ;
+  - la révocation ;
+  - le respect de l'isolation multi-tenant.
+
+  Une connexion silencieuse reste exclue.
+- **Restitution.**
+  - Une matrice par fonctionnalité : responsabilité, état, backend, UI, permission, limite, risque, recommandation, priorité, dépendances, preuves.
+  - Les cartographies actuelle et cible.
+  - Les actions manquantes et les informations inutiles.
+  - L'existant réutilisable.
+  - Des lots d'évolution.
+  - Des captures et les écarts DEV/PROD.
+
+**Planification**
+
+- Aucun développement de refonte avant la restitution et l'arbitrage.
+- Pas de chantier concurrent pendant les lots Billing 3 à 6 : l'audit devient un **volet prioritaire de l'audit global** qui les suivra.
+- Exception : une faille de sécurité, une violation d'isolation ou une anomalie financière critique découverte entre-temps est signalée immédiatement.
