@@ -191,6 +191,27 @@ class BillingLot6aDeferredPaymentPolicyTest extends TestCase
         $this->assertSame($exposure, $this->decide(0)['outstanding']['outstanding_cents']);
     }
 
+    public function test_the_migration_converts_and_traces_historical_authorisations_and_never_uncaps_by_default(): void
+    {
+        $migration = require database_path('migrations/2026_12_31_000700_billing_lot6_deferred_payment_policy.php');
+        PlatformBillingPolicy::instance(); // the singleton row exists (as on DEV / PROD)
+
+        // none to convert (the real inventory of DEV and PROD) : the general limit stays « not configured »
+        $migration->down();
+        $migration->up();
+        Cache::flush();
+        $this->assertFalse((bool) PlatformBillingPolicy::instance()->deferred_outstanding_unlimited);
+
+        // one historical authorisation : `allow`, traced, its absence of limit kept EXPLICITLY
+        $migration->down();
+        \Illuminate\Support\Facades\DB::table('companies')->where('id', $this->company->id)->update(['deferred_payment_allowed' => true]);
+        $migration->up();
+        Cache::flush();
+        $this->assertSame('allow', $this->company->fresh()->deferred_payment_override);
+        $this->assertTrue((bool) PlatformBillingPolicy::instance()->deferred_outstanding_unlimited);
+        $this->assertSame(1, PlatformAuditLog::where('action', 'company.deferred_payment_migrated')->where('target_id', (string) $this->company->id)->count());
+    }
+
     public function test_platform_settings_and_override_are_validated_and_audited(): void
     {
         $admin = PlatformUser::create(['first_name' => 'Bill', 'last_name' => 'Ing', 'email' => 'lot6@test.com', 'password' => 'P@ssw0rd!Strong']);

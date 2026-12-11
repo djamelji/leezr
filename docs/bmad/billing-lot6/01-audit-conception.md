@@ -259,3 +259,11 @@ seule facture, le second reçoit « déjà en place » (3 passages, gagnant vari
 Réserve constatée hors périmètre (moteur Stripe, absent de PROD) : deux checkouts Stripe simultanés → la contrainte
 d'unicité `subscriptions(company_id, is_current)` empêche le doublon mais l'un des appels répond 500 ; à traiter en 6b
 (le même verrou de dépense autour du checkout Stripe).
+
+## 15. Inventaire des autorisations historiques (2026-12-11)
+
+`deferred_payment_allowed = true` : **PROD 0 / 3 sociétés** (lecture seule), **DEV 0 / 6**. La migration corrigée
+(`company.deferred_payment_migrated` tracé par société reprise) ne pose l'état « illimité » explicite **que s'il existe
+au moins une autorisation à reprendre** : en PROD comme sur DEV, le plafond général reste donc « non configuré » — une
+future autorisation `allow` sans plafond configuré est refusée (`limit_not_configured`), jamais déplafonnée par défaut.
+DEV remis dans cet état (il avait reçu l'ancienne version de la migration).
