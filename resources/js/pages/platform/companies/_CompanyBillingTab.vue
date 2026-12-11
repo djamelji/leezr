@@ -9,7 +9,7 @@ import CompanyNextDueCard from './_CompanyNextDueCard.vue' // ADR-962.50 (F3)
 import { usePlatformCompaniesStore } from '@/modules/platform-admin/companies/companies.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
-import { billingLabel } from '@/utils/billingLabels' // ADR-962.47
+import { billingLabel, commercialStateColor, commercialStateLabel } from '@/utils/billingLabels' // ADR-962.47, ADR-962.90
 
 const props = defineProps({
   billing: { type: Object, default: null },
@@ -503,11 +503,13 @@ watch(() => props.billing, val => {
               <div class="text-body-2 text-disabled mb-1">
                 {{ t('common.status') }}
               </div>
+              <!-- ADR-962.90 : the commercial state ; the technical status stays readable on hover (diagnosis) -->
               <VChip
-                :color="subStatusColor(billing.subscription.status)"
+                :color="billing.subscription.commercial_state ? commercialStateColor(billing.subscription.commercial_state) : subStatusColor(billing.subscription.status)"
                 size="small"
+                :title="billing.subscription.status"
               >
-                {{ billing.subscription.status }}
+                {{ billing.subscription.commercial_state ? commercialStateLabel(t, te, billing.subscription.commercial_state) : billing.subscription.status }}
               </VChip>
             </VCol>
             <VCol

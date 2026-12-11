@@ -26,6 +26,7 @@ class CompanyAddonSubscription extends Model
         'currency',
         'activated_at',
         'deactivated_at',
+        'deactivation_reason', // ADR-962.91
     ];
 
     protected function casts(): array

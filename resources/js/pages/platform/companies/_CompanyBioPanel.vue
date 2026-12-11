@@ -1,6 +1,7 @@
 <script setup>
 import { formatDate } from '@/utils/datetime'
 import { formatMoney } from '@/utils/money'
+import { commercialStateColor, commercialStateLabel } from '@/utils/billingLabels'
 
 const props = defineProps({
   company: { type: Object, required: true },
@@ -15,7 +16,7 @@ const props = defineProps({
 
 const emit = defineEmits(['suspend', 'reactivate'])
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 const statusColor = computed(() => {
   const map = { active: 'success', suspended: 'error', trialing: 'warning' }
@@ -37,10 +38,11 @@ const walletDisplay = computed(() => {
   return formatMoney(balance, { currency })
 })
 
+// ADR-962.90 : the commercial state (an ended trial never reads « trialing »), the technical status as fallback
 const subscriptionStatus = computed(() => {
   if (!props.billing?.subscription) return null
 
-  return props.billing.subscription.status
+  return props.billing.subscription.commercial_state || props.billing.subscription.status
 })
 </script>
 
@@ -176,9 +178,9 @@ const subscriptionStatus = computed(() => {
           <VListItemSubtitle>
             <VChip
               size="x-small"
-              :color="subscriptionStatus === 'active' ? 'success' : subscriptionStatus === 'trialing' ? 'warning' : 'error'"
+              :color="commercialStateColor(subscriptionStatus)"
             >
-              {{ subscriptionStatus }}
+              {{ commercialStateLabel(t, te, subscriptionStatus) }}
             </VChip>
           </VListItemSubtitle>
         </VListItem>

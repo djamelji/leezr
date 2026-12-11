@@ -474,7 +474,7 @@ const segmentChips = computed(() => [
             class="font-weight-medium"
             :data-testid="`company-mrr-${item.id}`"
           >
-            {{ item.mrr > 0 ? formatMoney(Math.round(item.mrr * 100), { currency: item.mrr_currency || 'EUR' }) : (item.current_sub_status === 'trialing' ? t('companies.mrrTrial') : '\u2014') }}
+            {{ item.mrr > 0 ? formatMoney(Math.round(item.mrr * 100), { currency: item.mrr_currency || 'EUR' }) : (item.current_commercial_state === 'trial_ended_payment_due' ? t('subscriptionState.trial_ended_payment_due') : (['trial', 'trial_ending'].includes(item.current_commercial_state) || (!item.current_commercial_state && item.current_sub_status === 'trialing') ? t('companies.mrrTrial') : '\u2014')) }}
           </span>
         </template>
 

@@ -252,8 +252,13 @@ final class SystemSync
         if (! self::ledger()) {
             return;
         }
-        self::baseline($subject, $key, $field); // loads the subject (sync run)
+        $known = self::baseline($subject, $key, $field); // loads the subject (sync run)
         $hash = self::hash($canonical);
+        // ADR-962.90 : an unchanged baseline is not rewritten — a sync with nothing to do writes NOTHING (before, recorded_at
+        // was refreshed on every pass : not idempotent, and the system-sync test failed whenever a second ticked between runs)
+        if ($known === $hash) { // the run cache is loaded from the table ; outside a run baseline() reads the row
+            return;
+        }
         DB::table(self::TABLE)->updateOrInsert(
             ['subject' => $subject, 'subject_key' => $key, 'field' => $field],
             ['value_hash' => $hash, 'value' => $canonical, 'recorded_at' => now()],

@@ -2209,7 +2209,9 @@
       "scheduledChangeDesc": "Passage au plan {plan} ({interval}) le {date}.",
       "cancelScheduledChange": "Annuler",
       "scheduledChangeCancelled": "Changement programmé annulé.",
-      "scheduledChangeCancelFailed": "Échec de l'annulation du changement."
+      "scheduledChangeCancelFailed": "Échec de l'annulation du changement.",
+      "trialEndedTitle": "Votre essai est terminé — paiement attendu",
+      "trialEndedText": "Les données restent consultables. Réglez la facture de démarrage ou ajoutez un moyen de paiement pour reprendre toutes les opérations."
     },
     "nextInvoice": {
       "title": "Prochaine facture estimée",
@@ -2661,7 +2663,11 @@
       "downgradeWarningText": "En passant à un plan inférieur, certaines fonctionnalités pourront être désactivées. Les addons seront recalculés.",
       "walletDeductionAlert": "Votre wallet ({balance}) sera utilisé pour couvrir {amount} de ce changement.",
       "confirmDowngrade": "Confirmer le downgrade",
-      "noProration": "Changement immédiat, sans prorata : aucun crédit ni supplément aujourd'hui. Le nouveau prix s'applique à partir du prochain renouvellement."
+      "noProration": "Changement immédiat, sans prorata : aucun crédit ni supplément aujourd'hui. Le nouveau prix s'applique à partir du prochain renouvellement.",
+      "overLimitTitle": "Votre utilisation dépasse les limites de cette offre",
+      "overLimit_members": "Membres : {used} pour {limit} inclus",
+      "overLimit_storage": "Stockage : {used} Go pour {limit} Go inclus",
+      "overLimitText": "Rien n'est supprimé : vos membres et documents restent accessibles. Seules les nouvelles créations (invitations, documents) seront refusées tant que vous restez au-dessus de la limite."
     },
     "suggestUpgrade": "Passez au plan {plan} pour débloquer le module sélectionné.",
     "suggested": "Suggéré"
@@ -19539,5 +19545,18 @@
     "restored": "Référence Leezr rétablie : vos versions sont conservées.",
     "previewTitle": "Aperçu (données d'exemple)",
     "styleLoss": "Le modèle d'origine contient des mises en forme (alignements, styles) que cet éditeur ne conserve pas. Le texte et les variables sont conservés ; vérifiez l'aperçu avant de publier. Le modèle d'origine, lui, reste intact."
+  },
+  "subscriptionState": {
+    "trial": "Essai en cours",
+    "trial_ending": "Essai se terminant bientôt",
+    "trial_ended_payment_due": "Essai terminé — paiement attendu",
+    "payment_processing": "Paiement en cours de traitement",
+    "active": "Abonnement actif",
+    "ending": "Résiliation programmée",
+    "payment_overdue": "Paiement en retard",
+    "suspended": "Abonnement suspendu",
+    "awaiting_approval": "En attente de validation",
+    "payment_pending": "Premier paiement attendu",
+    "ended": "Abonnement terminé"
   }
 }

@@ -77,6 +77,8 @@ class CompanyController
             $score = $calculator->calculate($company);
 
             $company->health_score = $score;
+            // ADR-962.90 : the commercial state of the current subscription (an ended trial never reads « trial »)
+            $company->current_commercial_state = \App\Core\Billing\Subscription::where('company_id', $company->id)->where('is_current', 1)->first()?->commercialState();
             $company->health_label = CompanyHealthScoreCalculator::label($score);
             $company->health_color = CompanyHealthScoreCalculator::color($score);
             $company->mrr = $portfolio ? ($portfolio['companies'][$company->id]['monthly'] ?? 0) / 100 : null;
@@ -178,7 +180,8 @@ class CompanyController
         [$providerLinks, $invoices] = $this->resolveProviderLinks($providerCustomer, $subscription, $lastPayment, $invoices);
 
         return response()->json([
-            'subscription' => $subscription, 'invoices' => $invoices, 'payment_methods' => $paymentMethods,
+            'subscription' => $subscription?->setAttribute('commercial_state', $subscription->commercialState()), // ADR-962.90
+            'invoices' => $invoices, 'payment_methods' => $paymentMethods,
             'wallet_balance' => WalletLedger::balance($company), 'currency' => $company->market?->currency ?? 'EUR',
             'dunning_invoices' => $dunningInvoices, 'provider_customer_id' => $providerCustomer?->provider_customer_id,
             'provider_links' => $providerLinks,

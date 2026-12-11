@@ -2209,7 +2209,9 @@
       "cancelScheduledChange": "Cancel",
       "scheduledChangeCancelled": "Scheduled change cancelled.",
       "scheduledChangeCancelFailed": "Failed to cancel the change.",
-      "contactSupportToPay": "Online payment is not available for your account — contact support to pay this invoice."
+      "contactSupportToPay": "Online payment is not available for your account — contact support to pay this invoice.",
+      "trialEndedTitle": "Your trial has ended — payment due",
+      "trialEndedText": "Your data stays readable. Pay the starting invoice or add a payment method to resume every operation."
     },
     "nextInvoice": {
       "title": "Estimated Next Invoice",
@@ -2650,7 +2652,11 @@
       "downgradeWarningText": "Switching to a lower plan may disable some features. Addons will be recalculated.",
       "walletDeductionAlert": "Your wallet ({balance}) will be used to cover {amount} of this change.",
       "confirmDowngrade": "Confirm downgrade",
-      "noProration": "Immediate change, no proration: no credit nor charge today. The new price applies from the next renewal."
+      "noProration": "Immediate change, no proration: no credit nor charge today. The new price applies from the next renewal.",
+      "overLimitTitle": "Your usage exceeds this plan's limits",
+      "overLimit_members": "Members: {used} for {limit} included",
+      "overLimit_storage": "Storage: {used} GB for {limit} GB included",
+      "overLimitText": "Nothing is deleted: your members and documents stay accessible. Only new creations (invitations, documents) are refused while you stay above the limit."
     },
     "switchToAnnual": "Switch to Annual",
     "switchToMonthly": "Switch to Monthly",
@@ -19490,5 +19496,18 @@
     "restored": "Leezr reference restored: your versions are kept.",
     "previewTitle": "Preview (sample data)",
     "styleLoss": "The original template has formatting (alignments, styles) this editor does not keep. Text and variables are kept; check the preview before publishing. The original template stays intact."
+  },
+  "subscriptionState": {
+    "trial": "Trial in progress",
+    "trial_ending": "Trial ending soon",
+    "trial_ended_payment_due": "Trial ended — payment due",
+    "payment_processing": "Payment processing",
+    "active": "Active subscription",
+    "ending": "Cancellation scheduled",
+    "payment_overdue": "Payment overdue",
+    "suspended": "Subscription suspended",
+    "awaiting_approval": "Awaiting approval",
+    "payment_pending": "First payment due",
+    "ended": "Subscription ended"
   }
 }

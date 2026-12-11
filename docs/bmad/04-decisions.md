@@ -34251,3 +34251,118 @@ Inventaire du code :
 - accès d'un essai non converti en past_due, grâce du client payant.
 
 Suite complète verte.
+
+## ADR-962.90 — Lot 4 Billing (2/2, partie A) : état commercial affiché, défaut add-ons borné, idempotence du system-sync (2026-12-11)
+
+**Contexte.** Retour ChatGPT sur ADR-962.89 :
+- le statut technique `trialing` est conservé, mais l'**affichage** doit refléter la situation réelle ;
+- le défaut des add-ons doit être **mesuré sur toutes les entreprises** avant toute régularisation ;
+- le test system-sync instable doit être **expliqué**, pas neutralisé.
+
+**Décisions**
+
+1. **Une projection, pas une seconde machine d'états** : `Subscription::commercialState()`. Elle dérive l'état affiché des statuts existants, de la fenêtre d'essai et d'un paiement en vol (`PaymentInFlight`). Valeurs possibles :
+
+   | Valeur | Libellé affiché |
+   |---|---|
+   | `trial` | essai en cours |
+   | `trial_ending` | essai se terminant (seuil : `trial_expiry_notification_days`) |
+   | `trial_ended_payment_due` | essai terminé, paiement attendu |
+   | `payment_processing` | paiement en cours de traitement |
+   | `active` | actif |
+   | `ending` | résiliation programmée |
+   | `payment_overdue` | paiement en retard |
+   | `suspended` | suspendu |
+   | `awaiting_approval` | en attente d'approbation |
+   | `payment_pending` | premier paiement attendu |
+   | `ended` | terminé (`expired`, `cancelled` ou `rejected`) |
+
+   Un paiement en vol l'emporte : on n'affiche jamais « en retard » ni « essai terminé » pendant un prélèvement SEPA en traitement.
+
+2. **Diffusion dans tous les périmètres, avec les mêmes mots et les mêmes couleurs.**
+   - Données exposées :
+     - Company : `overview.commercial_state` (abonnement gouvernant, états terminés compris) et `subscription.commercial_state` ;
+     - Platform : facturation d'une entreprise (`subscription.commercial_state`) et liste des entreprises (`current_commercial_state`).
+   - Côté interface, un seul utilitaire : `commercialStateLabel` / `commercialStateColor` dans `utils/billingLabels.js`, avec les clés i18n `subscriptionState.*`.
+   - Écrans branchés :
+     - panneau entreprise Platform ;
+     - onglet Facturation (le statut technique reste lisible au survol) ;
+     - vue d'ensemble : ligne d'état et point d'attention « essai terminé — paiement attendu » au lieu de « essai : 0 jour » ;
+     - colonne MRR de la liste ;
+     - bandeau Company.
+   - Le bandeau d'essai Company n'apparaît que pendant l'essai. Après l'essai, un bandeau d'avertissement indique que les données restent consultables et propose de régler la facture ou d'ajouter un moyen de paiement.
+   - Aucun nouveau composant : VAlert et VChip existants.
+
+3. **`currentSubscription()`** fait passer l'abonnement **courant** en premier. Avec `latest()` seul, il pouvait renvoyer un abonnement remplacé créé dans la même seconde.
+
+4. **Défaut add-ons borné**, par scan en lecture seule des factures d'add-ons émises avant tout abonnement ou pendant un essai :
+   - **DEV** : seulement #5, avec 3 factures ouvertes, sans paiement ni paiement en vol ;
+   - **PROD** : 3 factures d'add-ons, aucune concernée, car elles sont rattachées à un abonnement existant.
+
+   L'annulation avec avoir des 3 factures de #5 reste soumise à l'autorisation du propriétaire. Échéance utile : avant la conversion du 17/12, qui sinon chevauchera ces factures du 17/12 au 03/01.
+
+5. **System-sync idempotent.**
+   - **Cause** de l'instabilité de `Adr832SystemSyncTest` : `SystemSync::remember()` réécrivait `recorded_at = now()` à chaque passage, même sans changement. Une synchronisation sans rien à faire **écrivait** donc. Le test l'a détecté dès que la seconde changeait entre les deux passages (2 échecs sur 10 en exécution répétée).
+   - **Correctif** dans le code, pas dans le test : une base inchangée n'est plus réécrite.
+   - Après correctif : 20 passages verts sur 20.
+
+**Tests**
+- `Adr96290CommercialStateTest` (4 tests) :
+  - projection de tous les états ;
+  - paiement en vol, affiché « en traitement » ;
+  - read model Company : pas de bandeau d'essai après la fin de l'essai ;
+  - abonnement courant prioritaire sur un abonnement remplacé de même seconde.
+- `Adr832SystemSyncTest` stable.
+
+**Reste pour le Lot 4 (2/2) :** E6, c'est-à-dire suspension, réactivation, résiliation, expiration et changement d'offre, avec leurs conséquences sur les modules et les quotas (D1, D2).
+
+## ADR-962.91 — Lot 4 Billing (2/2, partie B) : une entreprise suspendue qui paie retrouve exactement ce qu'elle avait (2026-12-11)
+
+**Contexte.** Lot 4, point E6/D1 (suspension et réactivation, conséquences sur les modules).
+
+Avec `failure_action = suspend`, l'escalade du dunning (`DunningTransitioner::applyFailureAction`) :
+- passe l'abonnement en `suspended` et lui retire sa place courante (`is_current = null`) ;
+- suspend l'entreprise ;
+- désactive ses add-ons payants (P0-C, la porte 5 coupe le droit).
+
+Le paiement appelle `checkReactivation`. ADR-962.59 promettait que « payer lève la suspension ».
+
+**Anomalie démontrée par un test.** `checkReactivation` rétablissait **l'entreprise** seulement :
+- l'abonnement restait `suspended` et non courant, donc l'accès métier restait bloqué (ADR-571) **indéfiniment** et les renouvellements ne reprenaient jamais ;
+- les add-ons restaient coupés, et les réactiver aurait émis une **nouvelle** facture.
+
+Aucun test ne vérifiait l'état après paiement.
+
+**Décisions**
+1. **Rétablissement dans la même transaction que la levée de suspension** (`restoreAfterSuspension`, idempotent, audit `company.restored_after_payment`) :
+   - **Abonnement** : celui que le dunning a suspendu redevient `active` et courant.
+   - **Période** :
+     - Une période **écoulée pendant la suspension** n'est pas facturée rétroactivement, puisque l'entreprise n'avait pas d'accès. Elle redémarre aujourd'hui et le prochain renouvellement facture à partir d'aujourd'hui.
+     - Une période encore en cours est conservée.
+   - **Nouvel abonnement entre-temps** : si l'entreprise en a souscrit un autre, l'ancien n'est pas touché.
+2. **Add-ons** : la nouvelle colonne `company_addon_subscriptions.deactivation_reason` (additive) vaut `suspension` quand l'escalade coupe un add-on.
+   - Seuls ces add-ons sont rétablis.
+   - Un add-on résilié par l'entreprise (ou avec son abonnement) n'est jamais réactivé.
+   - Les modules de l'entreprise n'ont jamais été désactivés : rien à reconfigurer, aucune nouvelle facture.
+3. **Hors périmètre, inchangé** :
+   - `failure_action = cancel` est terminal : l'abonnement est annulé et le plan rétrogradé, l'entreprise doit se réabonner.
+   - La réactivation manuelle d'une entreprise par Platform (suspension administrative) ne touche pas l'abonnement.
+
+**Tests.** `Adr96291SuspensionReactivationTest` :
+- paiement après suspension : abonnement, accès, add-on coupé rétabli, add-on résilié non rétabli ;
+- période écoulée qui redémarre, période en cours conservée, idempotence, nouvel abonnement non touché.
+
+Les 188 tests dunning, suspension, add-ons et droits restent verts.
+
+**Point D2 : quotas lors d'une baisse d'offre.**
+
+*Existant constaté :* les limites (membres : `MemberQuota::reserve`, stockage : `StorageQuotaService::checkDelta`) ne s'appliquent **qu'à la création**. Au-dessus de la limite, rien n'est supprimé, les données restent lisibles et seules les nouvelles invitations ou les nouveaux documents sont refusés. C'est conforme à D2.
+
+*Manque :* l'aperçu du changement d'offre ne le disait pas.
+
+*Décision :*
+- `CompanyBillingReadService::overLimitsFor()` ajoute `over_limits` à l'aperçu (membres et stockage au-delà des limites de l'offre cible).
+- La boîte de dialogue de changement existante affiche un avertissement : rien n'est supprimé, seules les nouvelles créations seront refusées.
+- Le changement n'est **pas** bloqué.
+
+*Test :* 6 membres et une baisse vers Starter (5 membres) donnent `members 6/5`. Pro est illimité. Aucune suppression.

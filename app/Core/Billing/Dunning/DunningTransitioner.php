@@ -119,6 +119,40 @@ class DunningTransitioner
     }
 
     /**
+     * ADR-962.91 — the company paid what got it suspended : it gets back exactly what the suspension took.
+     *  - its subscription : the one the dunning suspended becomes active and CURRENT again (renewals resume). A period
+     *    that elapsed during the suspension is not billed retroactively (no access was given) : it restarts today and
+     *    the next renewal bills from today. A period still running is kept.
+     *  - the paid add-ons the SUSPENSION cut (deactivation_reason = suspension) — never one the company cancelled. The
+     *    company modules were never disabled : nothing to reconfigure, no new add-on invoice.
+     * Never when another subscription is current (the company subscribed again meanwhile). Idempotent, audited.
+     */
+    private static function restoreAfterSuspension(Company $company): void
+    {
+        $hasCurrent = Subscription::where('company_id', $company->id)->where('is_current', 1)->exists();
+        $suspended = $hasCurrent ? null : Subscription::where('company_id', $company->id)->where('status', 'suspended')
+            ->orderByDesc('id')->lockForUpdate()->first();
+
+        if ($suspended) {
+            $restart = $suspended->current_period_end === null || $suspended->current_period_end->isPast();
+            $suspended->update(['status' => 'active', 'is_current' => 1] + ($restart ? ['current_period_start' => now(), 'current_period_end' => now()] : []));
+        }
+
+        $restored = CompanyAddonSubscription::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->where('deactivation_reason', 'suspension')
+            ->whereNotNull('deactivated_at')
+            ->update(['deactivated_at' => null, 'deactivation_reason' => null]);
+
+        if ($suspended || $restored) {
+            app(\App\Core\Audit\AuditLogger::class)->logPlatform('company.restored_after_payment', 'company', (string) $company->id, [
+                'actorType' => 'system',
+                'metadata' => ['subscription_id' => $suspended?->id, 'period_restarted' => $suspended ? ($restart ?? false) : null, 'addons_restored' => $restored],
+            ]);
+        }
+    }
+
+    /**
      * Deactivate every active addon subscription of a company (P0-C).
      *
      * Explicit company_id filter + withoutGlobalScopes so this is correct
@@ -129,7 +163,7 @@ class DunningTransitioner
         CompanyAddonSubscription::withoutGlobalScopes()
             ->where('company_id', $company->id)
             ->active()
-            ->update(['deactivated_at' => now()]);
+            ->update(['deactivated_at' => now(), 'deactivation_reason' => 'suspension']); // ADR-962.91 : restored when the company pays
     }
 
     /**
@@ -165,7 +199,10 @@ class DunningTransitioner
                 ->exists();
 
             if (!$hasCompanyOutstanding) {
-                $company->update(['status' => 'active']);
+                DB::transaction(function () use ($company) {
+                    $company->update(['status' => 'active']);
+                    static::restoreAfterSuspension($company);
+                });
             }
         }
     }

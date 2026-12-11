@@ -990,6 +990,28 @@ const estimatedInvoice = computed(() => {
             </div>
           </div>
 
+          <!-- ADR-962.91 (D2) : usage above the target limits — nothing deleted, only new creations refused -->
+          <VAlert
+            v-if="changePreview.over_limits?.length"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+          >
+            <VAlertTitle class="mb-1">
+              {{ t('companyPlan.planChangePreview.overLimitTitle') }}
+            </VAlertTitle>
+            <div
+              v-for="o in changePreview.over_limits"
+              :key="o.key"
+            >
+              {{ t(`companyPlan.planChangePreview.overLimit_${o.key}`, { used: o.used, limit: o.limit }) }}
+            </div>
+            <div class="mt-1 text-body-2">
+              {{ t('companyPlan.planChangePreview.overLimitText') }}
+            </div>
+          </VAlert>
+
           <!-- Downgrade warning -->
           <VAlert
             v-if="!changePreview.is_upgrade"

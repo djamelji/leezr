@@ -1,4 +1,5 @@
 <script setup>
+import { commercialStateColor } from '@/utils/billingLabels' // ADR-962.90
 import AppAccessState from '@/components/app/AppAccessState.vue'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 /**
@@ -441,7 +442,10 @@ const subscriptionRows = computed(() => {
   if (!s) return []
   const rows = [
     { key: 'plan', label: t('l7.companies.plan'), value: plan.value?.name || s.plan_key || '—' },
-    { key: 'status', label: t('common.status'), value: t(`billingStatus.${s.status}`, s.status), tone: { active: 'success', trialing: 'info', past_due: 'error', suspended: 'warning' }[s.status] },
+    // ADR-962.90 : the commercial state (an ended trial reads « Essai terminé — paiement attendu », never « En essai »)
+    s.commercial_state
+      ? { key: 'status', label: t('common.status'), value: t(`subscriptionState.${s.commercial_state}`), tone: commercialStateColor(s.commercial_state) }
+      : { key: 'status', label: t('common.status'), value: t(`billingStatus.${s.status}`, s.status), tone: { active: 'success', trialing: 'info', past_due: 'error', suspended: 'warning' }[s.status] },
   ]
   if (s.interval) rows.push({ key: 'interval', label: t('platformCompanyOverview.interval'), value: t(`platformCompanyOverview.intervals.${s.interval}`, s.interval) })
   if (s.status === 'trialing' && s.trial_ends_at) rows.push({ key: 'trial', label: t('platformCompanyOverview.trialEnds'), value: formatDate(s.trial_ends_at) })
@@ -456,7 +460,8 @@ const attentionItems = computed(() => {
   if (s?.status === 'past_due') items.push({ key: 'past_due', icon: 'tabler-alert-triangle', color: 'error', text: t('platformCompanyOverview.attention.pastDue'), tab: 'billing' })
   if (billingData.value?.dunning_invoices?.length) items.push({ key: 'dunning', icon: 'tabler-receipt-off', color: 'error', text: t('platformCompanyOverview.attention.dunning', { n: billingData.value.dunning_invoices.length }), tab: 'billing' })
   if (s?.cancel_at_period_end) items.push({ key: 'ending', icon: 'tabler-calendar-x', color: 'warning', text: t('platformCompanyOverview.attention.ending', { date: formatDate(s.current_period_end) }), tab: 'billing' })
-  const trialDays = s?.status === 'trialing' ? daysUntil(s.trial_ends_at) : null
+  if (s?.commercial_state === 'trial_ended_payment_due') items.push({ key: 'trial_ended', icon: 'tabler-hourglass-off', color: 'error', text: t('subscriptionState.trial_ended_payment_due'), tab: 'billing' }) // ADR-962.90
+  const trialDays = s?.status === 'trialing' && s?.commercial_state !== 'trial_ended_payment_due' ? daysUntil(s.trial_ends_at) : null
   if (trialDays !== null && trialDays <= 7) items.push({ key: 'trial', icon: 'tabler-hourglass', color: 'info', text: t('platformCompanyOverview.attention.trial', { n: Math.max(trialDays, 0) }), tab: 'billing' })
   if (incompleteProfilesCount.value > 0) items.push({ key: 'profiles', icon: 'tabler-user-exclamation', color: 'warning', text: t('platformCompanyDetail.incompleteProfiles', { count: incompleteProfilesCount.value }), tab: tabAllowed('members') ? 'members' : null })
   if (!activeModulesList.value.length) items.push({ key: 'modules', icon: 'tabler-puzzle-off', color: 'warning', text: t('platformCompanyOverview.attention.noModule'), tab: tabAllowed('modules') ? 'modules' : null })

@@ -46,6 +46,7 @@ class CompanyBillingReadService
     public static function overview(Company $company): array
     {
         $subscription = static::currentSubscription($company);
+        $commercialState = $company->governingSubscription()?->commercialState(); // ADR-962.90 (ended states too)
         $walletBalance = WalletLedger::balance($company);
         $currency = WalletLedger::ensureWallet($company)->currency;
 
@@ -123,7 +124,9 @@ class CompanyBillingReadService
 
         // Trial info
         $trial = null;
-        if ($subscription && $subscription['status'] === 'trialing' && $subscription['trial_ends_at']) {
+        // ADR-962.90 : a trial banner only while the trial RUNS — an ended trial is « trial_ended_payment_due », never « 0 days left »
+        if ($subscription && $subscription['status'] === 'trialing' && $subscription['trial_ends_at']
+            && in_array($subscription['commercial_state'] ?? null, ['trial', 'trial_ending'], true)) {
             $trialEnd = \Carbon\Carbon::parse($subscription['trial_ends_at']);
             $daysRemaining = max(0, (int) now()->diffInDays($trialEnd, false));
             $planModel ??= Plan::where('key', $subscription['plan_key'])->first();
@@ -162,6 +165,7 @@ class CompanyBillingReadService
 
         return [
             'subscription' => $subscription,
+            'commercial_state' => $commercialState, // ADR-962.90
             'plan' => $plan,
             'addons' => $addons,
             'trial' => $trial,
@@ -408,9 +412,12 @@ class CompanyBillingReadService
 
     public static function currentSubscription(Company $company): ?array
     {
+        // ADR-962.90 : the CURRENT subscription first — latest() alone could return a replaced one created the same second
         $subscription = Subscription::where('company_id', $company->id)
             ->whereIn('status', ['active', 'trialing', 'past_due'])
+            ->orderByRaw('CASE WHEN is_current = 1 THEN 0 ELSE 1 END')
             ->latest()
+            ->orderByDesc('id')
             ->first();
 
         if (!$subscription) {
@@ -426,6 +433,7 @@ class CompanyBillingReadService
             'plan_key' => $subscription->plan_key,
             'interval' => $subscription->interval,
             'status' => $subscription->status,
+            'commercial_state' => $subscription->commercialState(), // ADR-962.90
             'provider' => $subscription->provider,
             'current_period_start' => $subscription->current_period_start?->toISOString(),
             'current_period_end' => $subscription->current_period_end?->toISOString(),
@@ -544,6 +552,29 @@ class CompanyBillingReadService
      * BEFORE the user confirms. Same calculation pipeline as PlanChangeExecutor.
      */
     /** ADR-324: planChangePreview via PricingEngine. */
+    /** ADR-962.91 (D2) — what the company already uses beyond the target plan's limits (members, storage). */
+    public static function overLimitsFor(Company $company, string $toPlanKey): array
+    {
+        $limits = \App\Core\Plans\PlanRegistry::definitions()[$toPlanKey]['limits'] ?? [];
+        $out = [];
+
+        $members = isset($limits['members']) ? (int) $limits['members'] : null;
+        $used = \App\Company\Security\MemberQuota::used($company);
+        if ($members !== null && $used > $members) {
+            $out[] = ['key' => 'members', 'used' => $used, 'limit' => $members];
+        }
+
+        $gb = isset($limits['storage_quota_gb']) ? (int) $limits['storage_quota_gb'] : null;
+        if ($gb !== null && $gb > 0) {
+            $usedBytes = (int) \App\Core\Storage\StorageQuotaService::usage($company)['used_bytes'];
+            if ($usedBytes > $gb * 1024 ** 3) {
+                $out[] = ['key' => 'storage', 'used' => round($usedBytes / 1024 ** 3, 2), 'limit' => $gb];
+            }
+        }
+
+        return $out;
+    }
+
     public static function planChangePreview(Company $company, string $toPlanKey, string $toInterval = 'monthly'): ?array
     {
         $subscription = Subscription::where('company_id', $company->id)
@@ -606,6 +637,9 @@ class CompanyBillingReadService
             'is_upgrade' => $pcb->isUpgrade,
             'is_interval_change' => $pcb->isIntervalChange,
             'currency' => $pcb->currency,
+            // ADR-962.91 (D2) : usage already above the target plan's limits — nothing is deleted, nothing blocks the
+            // change ; only NEW creations are refused until the company is back under the limit. Said BEFORE confirming.
+            'over_limits' => static::overLimitsFor($company, $toPlanKey),
 
             'tax_mode' => $taxMode,
             'tax_rate_bps' => $pcb->nextPeriod->taxRateBps,

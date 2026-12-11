@@ -107,6 +107,31 @@ const { t } = useI18n()
     </template>
   </VAlert>
 
+  <!-- ADR-962.90 : trial ended, conversion not paid — business operations paused (ADR-571), data readable -->
+  <VAlert
+    v-if="overview.commercial_state === 'trial_ended_payment_due'"
+    type="warning"
+    variant="tonal"
+    icon="tabler-hourglass-off"
+    class="mb-6"
+  >
+    <VAlertTitle class="mb-1">
+      {{ t('companyBilling.overview.trialEndedTitle') }}
+    </VAlertTitle>
+    {{ t('companyBilling.overview.trialEndedText') }}
+    <template #append>
+      <VBtn
+        v-can="'billing.manage'"
+        variant="tonal"
+        color="warning"
+        size="small"
+        :to="{ name: 'company-billing-tab', params: { tab: paymentMethod ? 'invoices' : 'payment-methods' } }"
+      >
+        {{ paymentMethod ? t('companyBilling.overview.viewInvoices') : t('companyBilling.overview.addPaymentMethod') }}
+      </VBtn>
+    </template>
+  </VAlert>
+
   <!-- Trial Banner -->
   <VAlert
     v-if="overview.trial"

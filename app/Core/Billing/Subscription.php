@@ -341,6 +341,40 @@ class Subscription extends Model
      * This is what makes restricted access scheduler-independent — a stopped
      * cron can no longer leave an expired trial with full business rights.
      */
+    /**
+     * ADR-962.90 — THE commercial state shown in every scope (Company, Platform, lists). A projection of the existing
+     * state machine + trial window + payment in flight, never a second state machine : the technical status may stay
+     * « trialing » (a paid trial waiting for its conversion invoice), the company never reads « En essai » after its
+     * trial ended.
+     *
+     * trial · trial_ending · trial_ended_payment_due · payment_processing · active · ending · payment_overdue ·
+     * suspended · awaiting_approval · payment_pending · ended
+     */
+    public function commercialState(): string
+    {
+        $inFlight = fn () => Invoice::withoutGlobalScopes()->where('subscription_id', $this->id)->whereIn('status', ['open', 'overdue'])->pluck('id')
+            ->contains(fn ($id) => PaymentInFlight::forInvoice((int) $id));
+
+        return match ($this->status) {
+            'trialing' => match (true) {
+                $this->isExpiredTrial() => $inFlight() ? 'payment_processing' : 'trial_ended_payment_due',
+                $this->trial_ends_at !== null
+                    && $this->trial_ends_at->lte(now()->addDays(max(1, (int) (PlatformBillingPolicy::instance()->trial_expiry_notification_days ?? 3)))) => 'trial_ending',
+                default => 'trial',
+            },
+            'active' => match (true) {
+                $inFlight() => 'payment_processing',
+                (bool) $this->cancel_at_period_end => 'ending',
+                default => 'active',
+            },
+            'past_due' => $inFlight() ? 'payment_processing' : 'payment_overdue',
+            'suspended' => 'suspended',
+            'pending' => 'awaiting_approval',
+            'pending_payment' => 'payment_pending',
+            default => 'ended', // expired · cancelled · rejected
+        };
+    }
+
     public function isExpiredTrial(): bool
     {
         return $this->status === 'trialing'
