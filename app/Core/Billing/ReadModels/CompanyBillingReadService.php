@@ -667,9 +667,12 @@ class CompanyBillingReadService
      */
     public static function companySafeSources(array $sources): array
     {
-        return array_map(fn ($src) => ($src['source_type'] ?? null) === 'admin_adjustment'
-            ? ['description' => __('billing.wallet_adjustment')] + $src
-            : $src, $sources);
+        // never an internal text : an operator's reason, or the technical label of a spend reservation (ADR-964.2)
+        return array_map(fn ($src) => match ($src['source_type'] ?? null) {
+            'admin_adjustment' => ['description' => __('billing.wallet_adjustment')] + $src,
+            'spend_intent' => ['description' => __('billing.wallet_spend_released')] + $src,
+            default => $src,
+        }, $sources);
     }
 
     public static function walletCreditSources(Invoice $invoice): array

@@ -278,6 +278,7 @@ final class CompanyFinancialHistoryReadService
             'plan_change_proration', 'addon_prorated_credit' => 'proration',
             'overpayment' => 'overpayment',
             'admin_adjustment' => 'adjustment',
+            'spend_intent' => 'spend_reservation', // ADR-964.2 — a balance part reserved for a card payment, given back if it fails
             default => 'other',
         };
     }

@@ -19732,6 +19732,7 @@
         "proration": "Proration credit",
         "overpayment": "Overpayment credited",
         "adjustment": "Balance adjustment",
+        "spend_reservation": "Balance reserved for a card payment",
         "other": "Balance movement"
       },
       "refund": {

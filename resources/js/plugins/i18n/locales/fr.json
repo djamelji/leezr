@@ -19781,6 +19781,7 @@
         "proration": "Crédit de prorata",
         "overpayment": "Trop-perçu crédité",
         "adjustment": "Régularisation de votre solde",
+        "spend_reservation": "Solde réservé pour un paiement par carte",
         "other": "Mouvement de solde"
       },
       "refund": {
