@@ -144,6 +144,19 @@ class Adr96248PaymentRefusalRecoveryTest extends TestCase
         $this->assertSame("billing:invoice:{$inv->id}:charge:pm_96248:auto:{$inv->amount_due}", $this->calls[0]['key']);
     }
 
+    public function test_lot6_d2_success_at_issuance_reactivates_a_billing_suspension(): void
+    {
+        // the previous overdue was settled elsewhere ; the company is still billing-suspended, the subscription past_due
+        Subscription::whereKey($this->subscription->id)->update(['status' => 'past_due']);
+        $this->company->update(['status' => 'suspended', 'suspension_reason' => 'billing']);
+        $this->stripe = fn (int $amount, string $key) => $this->intent('pi_ok_d2', 'succeeded', $amount);
+
+        $this->assertSame('paid', InvoiceAutoChargeService::attempt($this->invoice, $this->subscription->fresh()));
+
+        $this->assertSame('active', $this->subscription->fresh()->status);
+        $this->assertSame('active', $this->company->fresh()->status);
+    }
+
     public function test_paid_trial_whose_conversion_is_refused_leaves_trialing(): void
     {
         // a paid trial at its end (state set directly : the model forbids active → trialing, a real trial is created so)

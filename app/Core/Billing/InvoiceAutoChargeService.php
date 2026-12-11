@@ -123,6 +123,10 @@ class InvoiceAutoChargeService
                     ]);
                 });
 
+                // Billing Lot 6 D2 — a collection that succeeds at issuance restores the service through the official
+                // bounded reactivation, like the webhook and the wallet paths (it lifts a BILLING suspension only).
+                Dunning\DunningTransitioner::checkReactivation($company, $invoice->subscription_id);
+
                 // Notify payment received (outside transaction)
                 try {
                     $owner = $company->owner();
