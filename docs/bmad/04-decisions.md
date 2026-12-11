@@ -34838,3 +34838,18 @@ Revue ChatGPT de 5bis-1, réserves confrontées au code :
 **Décision** — Le propriétaire choisit la **facturation consolidée** : une activation en cours de période (Company autorisée au différé) ne génère plus de facture ; le prorata est enregistré à l'activation et porté sur la prochaine facture (exemple : 29 + 15 + 7,74 = 51,74 € HT au 01/01). Séquence : terminer d'abord Lot 6b étapes 2-3 (reprise `pending_payment`, upgrade), puis conception/recette de la bascule (audit du chemin V2, plafond d'encours incluant le non-facturé, règles annuel/désactivation), sans intervention PROD sans accord explicite. Le règlement immédiat (Lot 6b) reste réservé aux Companies non autorisées au différé. Les factures historiques ne changent pas.
 
 **Conséquences** — Sujets à trancher lors de la conception : distinction date d'exigibilité / date de prélèvement automatique ; prise en compte des montants non encore facturés dans l'encours maximal ; traitement des abonnements annuels selon leur cycle.
+
+## ADR-964.1 — Révision : la consolidation ne porte que sur le renouvellement ; V1 conservée (décision propriétaire, 2026-12-11)
+
+**Contexte** — L'audit en lecture seule (`docs/bmad/billing-lot6/03-v2-consolidee-audit.md`) a montré que le chemin V2 (`BillableEvent`) n'a aucun consommateur : activé, il supprimerait la facture d'activation sans jamais facturer le prorata. Les arbitrages A à E ont été soumis puis tranchés.
+
+**Décision (révise ADR-964)**
+- La consolidation concerne les **abonnements, modules et options récurrents lors de leur renouvellement automatique**. Elle ne reporte **pas** l'encaissement des dépenses en cours de période.
+- **A. Annuel et mensuel** : l'abonnement est facturé d'avance. Toute dépense en cours de période (module, option, upgrade) est **facturée immédiatement** au prorata de la période restante, avec tentative de prélèvement automatique ; paiement différé selon la politique Platform (Lot 6a), sinon règlement immédiat (Lot 6b).
+- **B. Résiliation** : effective à la fin de la période contractuelle payée ; aucun remboursement automatique de convenance ; facture de clôture pour les éventuelles dépenses restant dues ; Platform peut accorder un remboursement commercial, sous réserve des obligations légales.
+- **C. Coupons** : périmètre et conditions d'application strictement respectés.
+- **D. Upgrade programmé** : la politique financière s'applique à la dépense SUPPLÉMENTAIRE générée par le changement d'offre.
+- **E. Platform** : maîtrise commerciale complète selon les permissions, en distinguant opération payante, geste commercial et dérogation financière ; motif et traçabilité obligatoires.
+- **V1 conservée** : elle couvre déjà la cible (annexe immédiate au prorata + prélèvement automatique ; modules au prix plein dans la facture de renouvellement). **V2 n'est pas développée** et ses drapeaux restent désactivés. Les étapes V2 1 à 3 préparées sur DEV n'ont pas été commitées.
+
+**Conséquences** — Restent à livrer dans le cadre V1 : D (ancien prix enregistré sur le changement programmé et politique appliquée au supplément), E (nature et motif du changement d'offre Platform) et le contrôle de B (facture de clôture). Constat V1 mineur, hors périmètre : pour une période historique se terminant à « 23:59:59 », `alignedPeriod` compte un jour de moins (15/30 au lieu de 16/31) ; les périodes modernes (fin exclusive) ne sont pas concernées.
