@@ -500,4 +500,47 @@ class BillingLot6bSpendIntentTest extends TestCase
         $this->assertSame(0, \Illuminate\Support\Facades\DB::table('notification_events')->where('topic_key', 'billing.payment_failed')->count());
         $this->assertTrue($this->active('workforce_leave'));
     }
+
+    // ADR-964.5 (B) — a deferred activation whose card is REFUSED at issuance : never overdue before its due date
+    public function test_a_deferred_activation_with_a_refused_card_waits_for_its_due_date(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->company->update(['deferred_payment_override' => 'allow', 'deferred_payment_allowed' => true]);
+        PlatformBillingPolicy::instance()->update(['deferred_outstanding_unlimited' => true, 'grace_period_days' => 0]);
+        \Illuminate\Support\Facades\Cache::flush();
+        \App\Core\Billing\CompanyPaymentProfile::create(['company_id' => $this->company->id, 'provider_key' => 'stripe', 'method_key' => 'card',
+            'provider_payment_method_id' => 'pm_refused', 'is_default' => true, 'metadata' => ['brand' => 'visa', 'last4' => '0002']]);
+        $this->app->bind(StripePaymentAdapter::class, fn () => new class extends StripePaymentAdapter
+        {
+            public function chargeInvoiceWithPaymentMethod(Invoice $invoice, string $paymentMethodId, ?int $amount = null, ?string $attempt = null): array
+            {
+                BillingLot6bSpendIntentTest::$created++;
+
+                return ['status' => 'failed', 'error' => 'card_declined', 'code' => 'card_declined', 'provider_payment_id' => 'pi_refused_'.$invoice->id.'_'.$attempt, 'amount' => $invoice->amount_due];
+            }
+
+            public function collectInvoice(Invoice $invoice, Company $company, array $metadata = []): array
+            {
+                return $this->chargeInvoiceWithPaymentMethod($invoice, 'pm_refused', null, $metadata['attempt'] ?? null);
+            }
+        });
+
+        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertOk();
+
+        $invoice = Invoice::where('company_id', $this->company->id)->whereHas('lines', fn ($q) => $q->where('module_key', 'workforce_leave'))->sole();
+        $activations = Invoice::where('company_id', $this->company->id)->whereHas('lines', fn ($q) => $q->where('type', 'addon'))->get();
+        $this->assertSame($activations->count(), self::$created, 'the card was tried once per activation invoice at issuance (allowed by the terms)');
+        $this->assertSame(['open'], $activations->pluck('status')->unique()->values()->all(), 'not overdue a month early');
+        $this->assertNull($invoice->next_retry_at);
+        $this->assertSame('active', Subscription::where('company_id', $this->company->id)->where('is_current', 1)->value('status'));
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('notification_events')->where('topic_key', 'billing.payment_failed')->count());
+        $this->assertSame('active', $this->company->fresh()->status);
+
+        // recovery starts at the due date, not before
+        \App\Core\Billing\DunningEngine::processOverdueInvoices();
+        $this->assertSame('open', $invoice->fresh()->status);
+        $this->travelTo($invoice->due_at->copy()->addMinute());
+        \App\Core\Billing\DunningEngine::processOverdueInvoices();
+        $this->assertSame('overdue', $invoice->fresh()->status);
+    }
 }

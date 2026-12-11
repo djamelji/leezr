@@ -97,7 +97,9 @@ class InvoiceAutoChargeService
             // ADR-962.51 (F2e) — a method known unusable (expired, lost…) or barred for this invoice is never charged :
             // no bank attempt, the invoice enters recovery and the customer is asked for a new method.
             if (! \App\Core\Billing\Dunning\PaymentMethodHealth::usableFor($defaultProfile, $invoice->id)) {
-                \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice, PlatformBillingPolicy::instance());
+                if ($recoveryOnRefusal) { // ADR-964.5 — same rule as a bank refusal : a deferred invoice waits for its due date
+                    \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice, PlatformBillingPolicy::instance());
+                }
 
                 return 'failed';
             }

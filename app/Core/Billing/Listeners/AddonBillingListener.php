@@ -208,7 +208,9 @@ class AddonBillingListener
         // « collect » failed at once : invoice overdue a month early and « paiement échoué » sent to the customer.
         $method = \App\Core\Billing\CompanyPaymentProfile::where('company_id', $company->id)->where('is_default', true)->first();
         if ($method && \App\Core\Billing\PaymentGatewayManager::adapterFor($method->provider_key)) {
-            InvoiceAutoChargeService::attempt($invoice, $subscription);
+            // a refused card does not make it overdue early either : the activation was granted on payment terms (an
+            // enable is only accepted deferred or wallet-settled) — recovery starts at the due date, never a suspension before
+            InvoiceAutoChargeService::attempt($invoice, $subscription, recoveryOnRefusal: false);
         }
 
         Log::channel('billing')->info('Addon activation invoice created', [

@@ -35079,3 +35079,10 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - Appliqué aux deux exports de facturation Platform : factures et journal d'audit.
   - Test `test_r13_the_invoices_export_is_exact_and_never_runs_a_formula_from_a_company_name` : filtre de statut, montants, nom malveillant affiché comme texte.
   - **Réserve (hors Billing)** : 5 autres exports CSV (Workforce salariés et temps, actes, conformité documentaire, export des données Company) n'ont pas encore ce garde-fou → à traiter dans un lot sécurité dédié.
+- **Paiement différé, règle de recouvrement (alignée avec ChatGPT, 2026-12-11)** :
+  - Une activation acceptée (différée, ou réglée par le portefeuille) est prélevée **à l'émission** si un moyen utilisable existe, comme le permettent les conditions acceptées.
+  - **Sans moyen de paiement**, la facture reste ouverte jusqu'à son échéance (f4bdd9f6).
+  - **Carte présente mais refusée à l'émission** : le refus est enregistré (paiement en échec, santé de la carte), mais la facture **reste ouverte** jusqu'à son échéance. Elle ne passe pas en retard, l'abonnement n'est pas `past_due`, aucun avis d'échec n'est envoyé et aucune suspension n'est possible avant l'échéance. La relance démarre à l'échéance.
+    - `AddonBillingListener` appelle l'encaissement avec `recoveryOnRefusal: false`. Le cas « carte connue inutilisable » respecte désormais ce même paramètre.
+    - Renouvellements inchangés : leur refus lance la relance aussitôt (R11).
+  - Test : `test_a_deferred_activation_with_a_refused_card_waits_for_its_due_date`. Il échoue sans le correctif ; il vérifie aussi le passage en retard à l'échéance.
