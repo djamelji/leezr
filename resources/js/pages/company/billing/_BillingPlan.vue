@@ -889,6 +889,7 @@ const estimatedInvoice = computed(() => {
                   :variant="plan.is_popular ? 'elevated' : 'tonal'"
                   :loading="changingPlan && pendingPlanKey === plan.key"
                   :disabled="hasPendingSubscription"
+                  :data-test="`plan-select-${plan.key}`"
                   @click="requestPlanChange(plan.key)"
                 >
                   {{ planButtonLabel(plan) }}
@@ -1457,6 +1458,7 @@ const estimatedInvoice = computed(() => {
             :color="changePreview?.is_upgrade ? 'success' : 'warning'"
             :loading="changingPlan"
             :disabled="previewLoading || previewError"
+            data-test="plan-change-confirm"
             @click="confirmPlanChange"
           >
             <VIcon icon="tabler-check" class="me-1" />
