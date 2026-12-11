@@ -297,6 +297,11 @@ class GenerateTimesheetUseCase
                 // --- Shift data ---
                 $dayShifts = $shifts->filter(fn ($s) => $s->date->toDateString() === $dateString);
                 $plannedMinutes = $dayShifts->sum(fn ($s) => $s->plannedWorkMinutes());
+                // Final recipe F01 — the worked time of a night is split at local midnight (allocator) : the PLANNED time
+                // of a worked day is split the same way (prorata of the slot on each civil day), so that a 22:00 → 06:00
+                // slot no longer reads « 8 h planned, 1 h 58 worked, −6 h 02 » on its first day and « 6 h unplanned » on the
+                // next. A slot inside one day is unchanged ; a day with no punch keeps the whole slot (absence on its day).
+                $plannedOnDay = self::plannedOnDay($shiftsAround, $dateString, $zone);
                 $shiftSnapshots = $dayShifts->map(fn ($s) => [
                     'id' => $s->id,
                     'start_at' => $s->start_at->toIso8601String(),
@@ -534,7 +539,7 @@ class GenerateTimesheetUseCase
                     'worked_minutes' => $workedMinutes,
                     'break_minutes' => $breakMinutes,
                     'daily_overtime_minutes' => $dailyOvertimeMinutes,
-                    'planned_minutes' => $plannedMinutes,
+                    'planned_minutes' => empty($dayAllocations) ? $plannedMinutes : $plannedOnDay,
                     'leave_minutes' => $leaveMinutes,
                     'leave_type_code' => $leaveTypeCode,
                     'is_leave_day' => $isLeaveDay,
@@ -677,4 +682,25 @@ class GenerateTimesheetUseCase
 
         return $minutes;
     }
+
+    /** Planned minutes of the slots falling on one civil day of the zone (a slot across midnight shared prorata). */
+    private static function plannedOnDay(\Illuminate\Support\Collection $shifts, string $date, string $zone): int
+    {
+        $dayStart = \Carbon\CarbonImmutable::parse($date, $zone)->startOfDay();
+        $dayEnd = $dayStart->addDay();
+        $total = 0.0;
+        foreach ($shifts as $s) {
+            $S = \App\Core\Workforce\ShiftTime::startInstant($s);
+            $E = \App\Core\Workforce\ShiftTime::endInstant($s);
+            $length = $S->diffInMinutes($E);
+            if ($length <= 0) {
+                continue;
+            }
+            $overlap = max(0, min($E->getTimestamp(), $dayEnd->getTimestamp()) - max($S->getTimestamp(), $dayStart->getTimestamp())) / 60;
+            $total += $s->plannedWorkMinutes() * $overlap / $length;
+        }
+
+        return (int) round($total);
+    }
+
 }

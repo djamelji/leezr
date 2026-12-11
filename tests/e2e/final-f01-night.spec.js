@@ -35,6 +35,12 @@ test('F01 : a slot across midnight keeps its punch, its real duration and no fal
   await page.goto(`/company/workforce/time/${sheetId}`, { waitUntil: 'load' })
   await page.waitForLoadState('networkidle')
   await expect(page.getByText(/7\s?h\s?58|7:58/).first(), 'the night worked time on the sheet').toBeVisible({ timeout: 15000 })
+  // each civil day compares what is planned ON it with what is worked ON it : no false gap, no negative rest
+  const lines = await apiRequest(page, { method: 'GET', path: `/api/workforce/timesheets/${sheetId}` })
+  const rows = (lines.json.lines ?? lines.json.data?.lines ?? lines.json.timesheet?.lines ?? []).map(l => [String(l.date).slice(0, 10), l.planned_minutes, l.worked_minutes])
+  expect(rows).toEqual([['2027-01-19', 120, 118], ['2027-01-20', 360, 360]])
+  await expect(page.getByText(/−6h02|-6h02/)).toHaveCount(0)
+  await expect(page.getByText(/constaté -7h58|constaté −7h58/)).toHaveCount(0)
   await expect(page.getByText(/Arrivée tardive|Départ anticipé/)).toHaveCount(0)
   await page.screenshot({ path: `${SHOTS}/f01-night-timesheet.png` })
 

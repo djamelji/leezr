@@ -141,6 +141,9 @@ class WorkTimeComplianceChecker
                 continue;
             }
             $gap = $prevOut->diffInMinutes($nextIn, false); // signé
+            if ($gap < 0) {
+                continue; // final recipe F01 — the same period carried over midnight (a night) : no rest between, nothing to check
+            }
             $status = ($gap >= 0 && $gap < $threshold) ? self::STATUS_VIOLATION : self::STATUS_PASS;
             $out[] = $this->result('daily_rest_min_hours', 'daily_rest', $market, $rule, $threshold, $gap, $label, $status,
                 $status === self::STATUS_VIOLATION ? 'Repos entre deux journées inférieur au minimum applicable.' : 'Repos quotidien suffisant.',

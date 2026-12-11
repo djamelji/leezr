@@ -121,4 +121,26 @@ class Adr96277ShiftDeviationTest extends TestCase
         $this->assertSame([['late_arrival', 30]], $engine);
         $this->assertSame($engine, $sheet);
     }
+
+    public function test_night_slot_planned_and_worked_share_the_civil_days_and_no_negative_rest(): void
+    {
+        // final recipe F01 — 22:00 → 06:00 punched 22:02 → 06:00 : each civil day compares what is planned ON it with what
+        // is worked ON it (was : 8 h planned / 1 h 58 worked « −6 h 02 » the first day, 6 h « unplanned » the next), and
+        // the night carried over midnight is never read as a negative daily rest
+        $this->presenceCompany();
+        $e = $this->presenceEmployee('Nuit2');
+        $this->presenceShift($e, '2026-11-24', '22:00', '06:00', 'Europe/Paris', '2026-11-25');
+        $this->presencePunch($e, '2026-11-24', '2026-11-24 21:02:00', '2026-11-25 05:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-11-27'));
+        PresenceRules::flush();
+        $ts = app(GenerateTimesheetUseCase::class)->execute($this->co->id, $e->id, '2026-11-24', '2026-11-25');
+        Carbon::setTestNow();
+        $lines = TimesheetLine::where('timesheet_period_id', $ts->id)->orderBy('date')->get();
+        $this->assertSame([[120, 118], [360, 360]], $lines->map(fn ($l) => [(int) $l->planned_minutes, (int) $l->worked_minutes])->all());
+        $this->assertSame(480, (int) $lines->sum('planned_minutes'), 'the slot is planned once in all');
+        $rest = collect(app(\App\Modules\Workforce\Services\WorkTimeComplianceChecker::class)->check($ts->fresh()))
+            ->filter(fn ($r) => ($r['rule_key'] ?? null) === 'daily_rest_min_hours' && ($r['observed_minutes'] ?? 0) < 0);
+        $this->assertCount(0, $rest, 'no negative daily rest');
+    }
+
 }
