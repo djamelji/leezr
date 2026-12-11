@@ -38,6 +38,19 @@ class PaymentModuleSeeder extends Seeder
             createOnly: ['priority' => 0, 'is_active' => false],
         );
 
+        // Billing audit C3 (2026-12-11) — the card and SEPA rules are system definitions, provisioned on EVERY environment
+        // by system:sync (deploy step 5.5), create-only : a rule Platform has changed or switched off is never touched. Before,
+        // they existed only in local/testing, so a deployed environment offered the card fallback alone and never SEPA.
+        // SEPA stays behind the global switch (allow_sepa) and a euro market (PaymentPolicy).
+        \App\Core\System\SystemSync::reconcile('platform_payment_method_rules', PlatformPaymentMethodRule::class,
+            ['method_key' => 'card', 'provider_key' => 'stripe', 'market_key' => null, 'plan_key' => null, 'interval' => null],
+            createOnly: ['priority' => 10, 'is_active' => true],
+        );
+        \App\Core\System\SystemSync::reconcile('platform_payment_method_rules', PlatformPaymentMethodRule::class,
+            ['method_key' => 'sepa_debit', 'provider_key' => 'stripe', 'market_key' => null, 'plan_key' => null, 'interval' => null],
+            createOnly: ['priority' => 5, 'is_active' => true],
+        );
+
         // Stripe payment module (test mode for dev)
         if (app()->environment('local', 'testing')) {
             // ADR-737: AUCUN secret Stripe en dur. Les credentials viennent de l'ENV uniquement

@@ -98,6 +98,15 @@ class PaymentPolicy
             $methods = array_values(array_filter($methods, fn ($m) => $m !== 'sepa_debit'));
         }
 
+        // Billing audit C3 (2026-12-11) — SEPA Direct Debit collects euros only : never offered on a market in another
+        // currency (a provider capability, read from the market's data — no country test).
+        if (in_array('sepa_debit', $methods, true) && $marketKey) {
+            $currency = \App\Core\Markets\Market::where('key', $marketKey)->value('currency');
+            if ($currency && strtoupper($currency) !== 'EUR') {
+                $methods = array_values(array_filter($methods, fn ($m) => $m !== 'sepa_debit'));
+            }
+        }
+
         // Guarantee at least 'card'
         if (empty($methods)) {
             $methods = ['card'];

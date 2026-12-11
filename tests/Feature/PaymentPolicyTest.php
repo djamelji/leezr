@@ -92,6 +92,35 @@ class PaymentPolicyTest extends TestCase
         $this->assertContains('sepa_debit', $methods);
     }
 
+    /** Billing audit C3 (2026-12-11) — SEPA collects euros only : never offered on a market in another currency. */
+    public function test_sepa_never_offered_outside_a_euro_market(): void
+    {
+        PlatformBillingPolicy::instance()->update(['allow_sepa' => true]);
+        PlatformBillingPolicy::clearCache();
+        Market::firstOrCreate(['key' => 'GB'], ['name' => 'United Kingdom', 'currency' => 'GBP', 'vat_rate_bps' => 2000, 'locale' => 'en_GB', 'timezone' => 'Europe/London', 'dial_code' => '+44']);
+
+        $this->assertNotContains('sepa_debit', PaymentPolicy::allowedMethodsForContext(marketKey: 'GB', planKey: 'pro', interval: 'monthly'));
+        $this->assertContains('card', PaymentPolicy::allowedMethodsForContext(marketKey: 'GB', planKey: 'pro', interval: 'monthly'));
+        $this->assertContains('sepa_debit', PaymentPolicy::allowedMethodsForContext(marketKey: 'FR', planKey: 'pro', interval: 'monthly'));
+    }
+
+    /** Billing audit C3 — the card and SEPA rules are system definitions on every environment, create-only (Platform choices kept). */
+    public function test_rules_are_provisioned_outside_local_and_platform_choices_are_kept(): void
+    {
+        PlatformPaymentMethodRule::query()->delete();
+        $this->app['env'] = 'staging';
+        $this->seed(\Database\Seeders\PaymentModuleSeeder::class);
+        $this->assertTrue((bool) PlatformPaymentMethodRule::where('method_key', 'sepa_debit')->where('provider_key', 'stripe')->value('is_active'));
+        $this->assertTrue((bool) PlatformPaymentMethodRule::where('method_key', 'card')->where('provider_key', 'stripe')->value('is_active'));
+
+        PlatformPaymentMethodRule::where('method_key', 'sepa_debit')->update(['is_active' => false, 'priority' => 3]); // Platform switched it off
+        $this->seed(\Database\Seeders\PaymentModuleSeeder::class);
+        $sepa = PlatformPaymentMethodRule::where('method_key', 'sepa_debit')->where('provider_key', 'stripe')->get();
+        $this->assertCount(1, $sepa);
+        $this->assertFalse((bool) $sepa->first()->is_active);
+        $this->assertSame(3, (int) $sepa->first()->priority);
+    }
+
     public function test_sepa_blocked_when_master_switch_off(): void
     {
         $policy = PlatformBillingPolicy::instance();
