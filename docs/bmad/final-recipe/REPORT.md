@@ -74,6 +74,45 @@ responsables, salarié exclu) ; réactivation de module : PASS (company-module-t
 « RECETTE CLONE » ; 0 modèle d'entreprise discipline/sortie ; horloge restaurée (2027-01-20T06:01:30Z) ; limiteur de
 connexion réinitialisé.
 
+## Passe ciblée finale F01 → F07 (2026-12-11)
+Recettes navigateur sur clone (billing2 ; F05 sur le clone 935, migré, qui porte les règles FR de sortie), données
+fictives restaurées après chaque scénario. N = navigateur (Playwright), P = PHP (PHPUnit), A = API dans la recette.
+
+| # | Scénario | Résultat | Preuve |
+|---|---|---|---|
+| F01 | Travail de nuit 22:00 → 06:00 (détection, feuille, grille par jour, repos) | **N PASS après correctif** | `final-f01-night` ; P `Adr96277ShiftDeviationTest` ; `f01-night-timesheet.png` |
+| F02 | RTT : rien d'acquis tant que non configuré ; configuration (mois d'effet, politique) → mois écoulé crédité une fois ; demande, approbation, consommation ; CP intact | **N PASS après correctif** | `final-f02-rtt` ; contrôle registre hors navigateur (0 crédit RTT avant, CP inchangé) |
+| F03a | Absence partielle (décompte au prorata, champs heures, remplacement) | **N PASS** | `workforce-lot3-complement` 3/3 (créneau temporaire), `ui962-c024-p4` 8/8 |
+| F03b | Maladie : politique confirmée par les RH, déclaration sur la journée (jamais pour soi, ADR-910 R2), certificat transmis par le salarié, prolongation liée (en attente de validation), document accepté depuis la file | **N PASS** | `final-f03-sickness` ; `f03-sickness-file-*.png` |
+| F04 | Catalogue d'absences du Market : revue, « garder » une modification, adopter un nouveau type | **N PASS** | `ui962-73-reference-review` avec un catalogue validé TEMPORAIRE « RECETTE CLONE F04 » (retiré) — pas une validation juridique |
+| F05 | Documents de sortie (Mon espace › Documents de sortie) | **N PASS** | `adr943-exit-cycle` 5/5 (clone 935) |
+| F06 | Isolation multi-entreprise, c1, c3 | **N PASS** (c1 Platform : spec périmée → P) | `audit842-isolation`, `c1` Company, `c3` 2/2 ; P `C1RuleEngineTest`, `Adr958*`, `Adr960RuleAutoValidationTest` |
+| F07 | Paie : heures au-delà + absence partielle → feuille verrouillée → ligne de paie → décision RH sur les heures non valorisées → export partiel | **N PASS après correctif** | `final-f07-payroll` ; P `OvertimeVentilationTest` |
+
+Défauts démontrés et corrigés pendant la passe :
+1. **F01 — ae1babc6** : nuit à cheval sur minuit — le planifié restait entier sur le 1ᵉʳ jour (« 8 h planifiées,
+   1 h 58 travaillées, −6 h 02 ») et 6 h « sans planning » le lendemain ; la nuit était lue comme un repos quotidien
+   négatif (« constaté −7 h 58 »). Le planifié d'un jour travaillé est désormais réparti à minuit local comme le
+   travaillé ; un recouvrement n'est jamais un repos. Test de non-régression.
+2. **F02 — 36096449** : les mois « Droit applicable depuis » suivaient la langue du navigateur (« December 2026 » sur
+   un écran français).
+3. **F07 — 64f1c42f** (paie, mode de calcul historique) : l'instantané de feuille écrit `type_code`, la paie lisait
+   `leave_type_code` → **toute absence, congés payés compris, était comptée non payée puis déduite** ; une absence à
+   l'heure sur un jour travaillé était **perdue**. Lecture des deux clés ; l'absence partielle compte pour sa part du
+   planifié du jour, payée ou non selon son type. Test de non-régression (échoue sans le correctif).
+
+Constats de conception (pas des défauts) : une absence sans solde (maladie) se déclare par le manager/RH sur la journée,
+pas dans « Demander un congé » (ADR-910 R2) ; les types hérités du clone (`legacy_seed`) attendent la confirmation de
+leur politique par l'entreprise (ADR-962.69/70) ; les heures au-delà du seuil sans taux validé bloquent la personne
+jusqu'à une décision RH (ADR-925) ; une prolongation déposée par le salarié est une demande (en attente).
+
+Suite complète après les correctifs F01/F02/F07 : `php artisan test` **5721 passés, 0 échec, 13 ignorés**
+(32 730 assertions).
+
+Nettoyage vérifié (billing2) : 0 créneau/pointage de recette, 0 catalogue, 0 règle « RECETTE CLONE », 0 demande
+« Recette F0x », 0 période de paie de recette, 0 feuille de recette, 0 incident de présence ; RTT « à configurer » et
+type maladie restaurés ; horloge 2027-01-20T06:01:30Z.
+
 ## Verdict
 **GO pour la clôture fonctionnelle de Workforce sur DEV**, avec les réserves NOT TESTED ci-dessus (couvertes en PHP pour
 la plupart). Aucun GO PROD.
