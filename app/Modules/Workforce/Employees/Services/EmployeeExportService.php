@@ -41,7 +41,7 @@ class EmployeeExportService
 
             $query->chunk(500, function ($employees) use ($out) {
                 foreach ($employees as $e) {
-                    fputcsv($out, [
+                    fputcsv($out, \App\Core\Exports\CsvCell::row([ // ADR-964.5 : CSV formula injection guard (names are user input)
                         $e->employee_number,
                         $e->first_name,
                         $e->last_name,
@@ -53,7 +53,7 @@ class EmployeeExportService
                         $e->jobRole?->title,
                         $e->manager ? trim($e->manager->first_name.' '.$e->manager->last_name) : null,
                         $e->currentContract?->contract_type,
-                    ]);
+                    ]));
                 }
             });
 

@@ -69,7 +69,7 @@ class DocumentComplianceController extends Controller
             ], ';');
 
             foreach ($rows as $row) {
-                fputcsv($out, [
+                fputcsv($out, \App\Core\Exports\CsvCell::row([ // ADR-964.5 : CSV formula injection guard
                     $row['code'],
                     $row['label'],
                     $row['scope'],
@@ -79,7 +79,7 @@ class DocumentComplianceController extends Controller
                     $row['expiring_soon'],
                     $row['expired'],
                     $row['rate'].'%',
-                ], ';');
+                ]), ';');
             }
 
             fclose($out);

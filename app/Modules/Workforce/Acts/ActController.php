@@ -135,7 +135,7 @@ class ActController
         $out = fopen('php://temp', 'r+');
         fputcsv($out, array_map(fn ($k) => __('acts.export_cols.'.$k), ['employee_number', 'name', 'status', 'date', 'act', 'act_name', 'quantity', 'unit_amount', 'total', 'currency', 'reference', 'record_id']), ';');
         foreach ($rows as $r) {
-            fputcsv($out, array_values($r), ';');
+            fputcsv($out, \App\Core\Exports\CsvCell::row(array_values($r)), ';'); // ADR-964.5 : CSV formula injection guard
         }
         rewind($out);
 
@@ -150,6 +150,7 @@ class ActController
         $d = $request->validate(['worker_status' => 'required|in:employee,independent,contractor', 'reason' => 'nullable|string|max:500', 'confirm_incoherence' => 'nullable|boolean']);
         $this->acts->setStatus($e, $d['worker_status'], $d['reason'] ?? null, (bool) ($d['confirm_incoherence'] ?? false), $request->user()?->id);
         $e = $e->fresh();
+
         return response()->json(['worker_status' => $e->worker_status, 'effective_status' => $e->workerStatus(), 'warnings' => self::statusWarnings($e)]);
     }
 

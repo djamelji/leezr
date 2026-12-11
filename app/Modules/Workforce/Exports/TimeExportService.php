@@ -131,7 +131,7 @@ class TimeExportService
         $rows = 0;
         $query->chunk(500, function ($models) use ($out, $dataset, &$rows) {
             foreach ($models as $m) {
-                fputcsv($out, $this->row($dataset, $m), ';');
+                fputcsv($out, \App\Core\Exports\CsvCell::row($this->row($dataset, $m)), ';'); // ADR-964.5 : CSV formula injection guard
                 $rows++;
             }
         });

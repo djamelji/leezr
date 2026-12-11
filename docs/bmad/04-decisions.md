@@ -35086,3 +35086,11 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
     - `AddonBillingListener` appelle l'encaissement avec `recoveryOnRefusal: false`. Le cas « carte connue inutilisable » respecte désormais ce même paramètre.
     - Renouvellements inchangés : leur refus lance la relance aussitôt (R11).
   - Test : `test_a_deferred_activation_with_a_refused_card_waits_for_its_due_date`. Il échoue sans le correctif ; il vérifie aussi le passage en retard à l'échéance.
+- **Injection de formule CSV : correctif transversal (réserve levée)** : `App\Core\Exports\CsvCell` est appliqué aux lignes de données des **7** exports CSV :
+  - factures et audit Platform ;
+  - salariés, temps, actes (Workforce) ;
+  - conformité documentaire ;
+  - export des données Company.
+  - Un `+` ou `-` suivi uniquement de chiffres, espaces ou ponctuation numérique reste intact : téléphones « +33 6 … » et nombres « -1,5 » ne sont donc pas altérés, ni pour l'import salariés ni pour le logiciel de paie. Tout le reste commençant par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est préfixé d'une apostrophe.
+  - Invariant `CsvCellTest::test_every_csv_export_of_the_application_uses_the_guard` : tout fichier de `app/` qui écrit du CSV passe par le garde-fou.
+  - Aucune refonte fonctionnelle des exports.

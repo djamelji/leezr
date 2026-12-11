@@ -42,7 +42,7 @@ class CompanyDataExportBuilder
         $disk = Storage::disk($export->disk);
         $relative = 'company-exports/'.$this->company->id.'/'.Str::uuid().'.zip';
         $disk->makeDirectory(dirname($relative));
-        $this->zip = new ZipArchive();
+        $this->zip = new ZipArchive;
         if ($this->zip->open($disk->path($relative), ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new \RuntimeException('archive could not be created');
         }
@@ -128,7 +128,7 @@ class CompanyDataExportBuilder
         fputcsv($out, array_map(fn ($c) => __("companyExport.columns.$c"), $columns), ';');
         $n = 0;
         foreach ($rows as $row) {
-            fputcsv($out, array_map(fn ($c) => $row[$c] ?? '', $columns), ';');
+            fputcsv($out, \App\Core\Exports\CsvCell::row(array_map(fn ($c) => $row[$c] ?? '', $columns)), ';'); // ADR-964.5 : CSV formula injection guard
             $n++;
         }
         rewind($out);
