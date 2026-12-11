@@ -1,0 +1,23 @@
+name: SSL monitor
+
+# SSL diagnostic 2026-12-11 — daily EXTERNAL check of the certificates and HTTPS redirects (read-only, no secret, runs on
+# GitHub's servers, outside the VPS). A failed run is the alert (GitHub notifies the repository owner).
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['scripts/ssl-monitor.sh', '.github/workflows/ssl-monitor.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  tls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Certificates, chains, expiry (J-30/15/7/3), http → https
+        run: bash scripts/ssl-monitor.sh
