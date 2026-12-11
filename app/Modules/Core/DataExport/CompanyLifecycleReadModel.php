@@ -43,6 +43,8 @@ class CompanyLifecycleReadModel
             'commercial' => [
                 'state' => $commercial,
                 'plan' => $sub?->plan_key, 'interval' => $sub?->interval,
+                // the offer's name, never its technical key (« Pro », not « pro »)
+                'plan_name' => $sub?->plan_key ? (\App\Core\Plans\PlanRegistry::definitions()[$sub->plan_key]['name'] ?? ucfirst($sub->plan_key)) : null,
                 'period_end' => $sub?->current_period_end?->toDateString(),
                 'trial_ends_at' => $sub?->trial_ends_at?->toDateString(),
                 'cancel_at_period_end' => (bool) $sub?->cancel_at_period_end,

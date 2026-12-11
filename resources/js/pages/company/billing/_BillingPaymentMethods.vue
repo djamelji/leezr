@@ -1035,6 +1035,7 @@ const executeDelete = async () => {
 
 <style scoped>
 .payment-card {
-  aspect-ratio: 1.9;
+  /* compact : as tall as its content (was a fixed 1.9 ratio — very tall, mostly empty cards on wide screens) */
+  min-block-size: 9rem;
 }
 </style>

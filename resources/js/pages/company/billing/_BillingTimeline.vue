@@ -29,9 +29,19 @@ const actionMeta = {
   'subscription.plan_change_cancelled': { icon: 'tabler-x', color: 'secondary', label: 'billingTimeline.planChangeCancelled' },
   'addon.subscribed': { icon: 'tabler-puzzle', color: 'success', label: 'billingTimeline.addonSubscribed' },
   'addon.unsubscribed': { icon: 'tabler-puzzle-off', color: 'secondary', label: 'billingTimeline.addonUnsubscribed' },
+  'billing.spend_intent_paid': { icon: 'tabler-credit-card', color: 'success', label: 'billingTimeline.spendPaid' },
+  'billing.spend_intent_fulfilled': { icon: 'tabler-circle-check', color: 'success', label: 'billingTimeline.spendFulfilled' },
+  'subscription.plan_change_awaiting_payment': { icon: 'tabler-hourglass', color: 'warning', label: 'billingTimeline.planChangeAwaitingPayment' },
+  'subscription.plan_change_expired': { icon: 'tabler-clock-x', color: 'secondary', label: 'billingTimeline.planChangeExpired' },
+  'billing.payment_method_added': { icon: 'tabler-credit-card-pay', color: 'success', label: 'billingTimeline.setupIntentSynced' },
+  'billing.payment_method_removed': { icon: 'tabler-credit-card-off', color: 'secondary', label: 'billingTimeline.paymentMethodRemoved' },
+  'billing.payment_method_default_changed': { icon: 'tabler-star', color: 'info', label: 'billingTimeline.paymentMethodDefault' },
+  'billing.payment_method_flagged': { icon: 'tabler-alert-circle', color: 'warning', label: 'billingTimeline.paymentMethodFlagged' },
+  'billing.payment_method_setup_failed': { icon: 'tabler-credit-card-off', color: 'error', label: 'billingTimeline.paymentMethodSetupFailed' },
 }
 
-const defaultMeta = { icon: 'tabler-point', color: 'primary', label: null }
+// an action without a business label is never shown by its technical key
+const defaultMeta = { icon: 'tabler-point', color: 'primary', label: 'billingTimeline.other' }
 
 // plan / interval change → « Pro → Business · annuel » ; other events : no technical target shown
 const intervalLabel = i => (i === 'yearly' ? t('billingTimeline.yearly') : i === 'monthly' ? t('billingTimeline.monthly') : null)

@@ -188,7 +188,7 @@ const undoCancel = async () => {
               <VList density="compact">
                 <VListItem
                   :title="t('companyClosure.subscription.plan')"
-                  :subtitle="life.commercial.plan ? `${life.commercial.plan} · ${t(`companyClosure.interval.${life.commercial.interval}`)}` : '—'"
+                  :subtitle="life.commercial.plan ? `${life.commercial.plan_name ?? life.commercial.plan} · ${t(`companyClosure.interval.${life.commercial.interval}`)}` : '—'"
                 />
                 <VListItem
                   :title="life.commercial.state === 'cancellation_scheduled' ? t('companyClosure.subscription.endsOn') : t('companyClosure.subscription.periodEnd')"
@@ -266,8 +266,12 @@ const undoCancel = async () => {
                 <VListItem
                   prepend-icon="tabler-file-zip"
                   :base-color="life.data.latest_export?.status === 'ready' ? 'success' : 'warning'"
-                  :title="life.data.latest_export?.status === 'ready' ? t('companyClosure.obligations.exportReady') : life.data.latest_export?.status === 'partial' ? t('companyClosure.obligations.exportPartial') : t('companyClosure.obligations.exportAdvised')"
-                />
+                >
+                  <!-- a full sentence : wrapped, never cut -->
+                  <VListItemTitle class="text-wrap">
+                    {{ life.data.latest_export?.status === 'ready' ? t('companyClosure.obligations.exportReady') : life.data.latest_export?.status === 'partial' ? t('companyClosure.obligations.exportPartial') : t('companyClosure.obligations.exportAdvised') }}
+                  </VListItemTitle>
+                </VListItem>
               </VList>
             </VCardText>
           </VCard>

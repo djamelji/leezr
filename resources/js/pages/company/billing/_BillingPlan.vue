@@ -14,6 +14,7 @@ import { useAnalytics } from '@/composables/useAnalytics'
 import BillingStorage from './_BillingStorage.vue'
 
 const { t } = useI18n()
+const { dataText } = useCatalogText() // plan texts administered in English (ADR-834)
 const route = useRoute()
 const auth = useAuthStore()
 const settingsStore = useCompanySettingsStore()
@@ -642,7 +643,7 @@ const estimatedInvoice = computed(() => {
                 </VChip>
               </h3>
               <p class="text-body-1 mt-2">
-                {{ currentPlan?.description || '' }}
+                {{ dataText(currentPlan?.description) || '' }}
               </p>
             </div>
 
@@ -910,7 +911,7 @@ const estimatedInvoice = computed(() => {
                   {{ plan.name }}
                 </h4>
                 <p class="text-body-1 mb-4">
-                  {{ plan.description }}
+                  {{ dataText(plan.description) }}
                 </p>
 
                 <div class="d-flex justify-center align-baseline pb-6">
@@ -923,7 +924,7 @@ const estimatedInvoice = computed(() => {
 
                 <VList
                   density="compact"
-                  class="card-list mb-4"
+                  class="card-list mb-4 text-start"
                 >
                   <VListItem
                     v-for="feature in plan.feature_labels"
@@ -936,8 +937,8 @@ const estimatedInvoice = computed(() => {
                         color="rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity))"
                       />
                     </template>
-                    <VListItemTitle class="text-body-1">
-                      {{ feature }}
+                    <VListItemTitle class="text-body-1 text-wrap">
+                      {{ dataText(feature) }}
                     </VListItemTitle>
                   </VListItem>
                 </VList>
