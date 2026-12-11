@@ -204,7 +204,7 @@ final class ExitDocumentService
         }
         $user = $e->user_id ? User::find($e->user_id) : null;
         $subject = $user ? \App\Core\Documents\DocumentSubject::user($user->id) : \App\Core\Documents\DocumentSubject::employee($e->id);
-        $doc = app(\App\Core\Documents\Services\SubjectDocumentUploadService::class)->store($company, $subject, $user, $type, $files, null, $actor->id, $actor);
+        $doc = app(\App\Core\Documents\Services\SubjectDocumentUploadService::class)->store($company, $subject, $user, $type, $files, null, $actor->id, $actor, legallyDue: true); // ADR-962.93 : employer's obligation (R1234-9), never blocked by the quota
 
         return DB::transaction(function () use ($e, $doc, $actor) {
             $row = $this->lockedRow($e, 'unemployment_certificate');

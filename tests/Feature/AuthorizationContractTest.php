@@ -189,11 +189,15 @@ class AuthorizationContractTest extends TestCase
             'Owner must see Billing nav item even without CompanyRole');
     }
 
-    public function test_owner_can_change_plan(): void
+    public function test_owner_cannot_change_plan_through_the_legacy_endpoint(): void
     {
+        // ADR-962.93 : the legacy endpoint wrote plan_key directly (no subscription, no invoice) — closed
+        $before = $this->company->fresh()->plan_key;
         $this->actAs($this->owner)
             ->putJson('/api/company/plan', ['plan_key' => 'business'])
-            ->assertOk();
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('plan_key');
+        $this->assertSame($before, $this->company->fresh()->plan_key, 'no free plan change');
     }
 
     // ═══════════════════════════════════════════════════════

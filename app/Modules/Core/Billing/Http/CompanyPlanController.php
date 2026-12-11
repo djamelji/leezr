@@ -2,38 +2,23 @@
 
 namespace App\Modules\Core\Billing\Http;
 
-use App\Core\Billing\Contracts\BillingProvider;
-use App\Core\Plans\PlanRegistry;
-use App\Core\Audit\AuditAction;
-use App\Core\Audit\AuditLogger;
-use App\Core\Realtime\PublishesRealtimeEvents;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
- * ADR-100: Company plan management (change plan via BillingProvider).
+ * ADR-100 legacy endpoint — closed by ADR-962.93.
+ *
+ * It wrote company.plan_key directly through BillingProvider::changePlan (null driver) : no subscription, no proration,
+ * no invoice, even for a suspended company (the route bypasses the suspension gate for regularisation). Any company
+ * administrator could give itself a higher plan for free. The SPA no longer calls it ; a plan change goes through
+ * POST /billing/plan-change (preview, timing policy, proration, invoice). Kept as a route so an old client gets a
+ * clear 422 instead of a 404.
  */
 class CompanyPlanController extends Controller
 {
-    use PublishesRealtimeEvents;
-    public function update(Request $request, BillingProvider $billing): JsonResponse
+    public function update(): JsonResponse
     {
-        $validated = $request->validate([
-            'plan_key' => ['required', 'string', Rule::in(PlanRegistry::keys())],
-        ]);
-
-        $company = $request->attributes->get('company');
-
-        $billing->changePlan($company, $validated['plan_key']);
-
-        // ADR-125: publish after mutation
-        $this->publishDomainEvent('plan.changed', $company->id, ['action' => 'plan_changed', 'plan_key' => $validated['plan_key']]);
-
-        // ADR-130: audit log
-        app(AuditLogger::class)->logCompany($company->id, AuditAction::PLAN_CHANGED, 'company', (string) $company->id);
-
-        return response()->json(['plan_key' => $validated['plan_key']]);
+        throw ValidationException::withMessages(['plan_key' => [__('billing.plan_change_use_flow')]]);
     }
 }

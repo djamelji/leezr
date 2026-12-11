@@ -34389,3 +34389,30 @@ Les 188 tests dunning, suspension, add-ons et droits restent verts.
 - Un add-on restauré ne contourne pas l'offre : `EntitlementResolver` applique les portes plan (2) et métier (3) avant la porte add-on (5).
 
 **Tests.** `Adr96291SuspensionReactivationTest::test_a_payment_never_lifts_a_manual_suspension_nor_a_partial_settlement` ; trois anciens tests qui simulaient une suspension pour impayé portent désormais le motif `billing`.
+
+### ADR-962.93 — Recette Lot 4 : ancien changement d'offre fermé, changement pendant suspension, quota des dépôts volontaires
+
+**Date.** 2026-12-11.
+
+**Contexte.** Suite de la recette ciblée du Lot 4 (ADR-962.92).
+
+**1. Ancien point d'entrée `PUT /api/company/plan` (ADR-100) — faille fermée.**
+- *Constat :* avec le driver de facturation `null` (DEV et PROD), `NullBillingProvider::changePlan` écrivait directement `company.plan_key` : ni abonnement, ni prorata, ni facture. La route contourne aussi la suspension (liste de régularisation). Tout administrateur d'entreprise pouvait donc se donner gratuitement une offre supérieure, dont dépendent les droits (catalogue d'entitlements). Le SPA ne l'appelle plus.
+- *Décision :* le contrôleur répond toujours 422 (`billing.plan_change_use_flow`) et n'écrit rien. Le changement d'offre passe uniquement par `POST /billing/plan-change` (aperçu, politique de calendrier, prorata, facture). La route reste pour qu'un ancien client reçoive un message clair plutôt qu'une 404.
+
+**2. Changement d'offre pendant une suspension pour impayé.** Refusé partout, rien n'est écrit (aucune intention, plan inchangé) :
+- Company : `/billing/plan-change` exige un abonnement actif ou en essai (422).
+- Platform : `ChangeCompanyPlanUseCase` exige la même chose (422).
+- Ancien point d'entrée : fermé (point 1).
+
+**3. Quota de stockage des dépôts volontaires.**
+- `SubjectDocumentUploadService::store` (fiche personne côté RH, portail d'onboarding) applique `StorageQuotaService::checkDelta`, avec la même convention que les autres chemins : un remplacement ne compte que sa croissance. En cas de dépassement : 422 `billing.storage_quota_exceeded`, rien n'est stocké.
+- Les documents que l'employeur doit remettre ne sont jamais bloqués, mais restent comptés. Le drapeau `legallyDue` est posé uniquement côté serveur par un parcours métier identifié, jamais depuis un paramètre de requête. Aujourd'hui : l'attestation France Travail (`ExitDocumentService::attachOfficial`, art. R1234-9).
+- *Hors périmètre, Lot 5 bis (gouvernance du stockage) :* les pièces Workforce (frais, absences, discipline, incidents, bulletins importés) ne sont pas comptées du tout. Il faudra une mesure canonique de la consommation, une réconciliation, et une visibilité Company/Platform intégrée à l'audit ADR-962.87.
+
+**4. Reprise des données ADR-962.92 durcie.** Une entreprise n'est classée `billing` que si elle a un abonnement suspendu par le dunning **et** que la dernière décision Platform sur elle (`company.suspended` / `company.reactivated`) n'est pas une suspension. Constat PROD en lecture seule : #1 n'a aucune suspension Platform (abonnement suspendu le 05/12 à 00:00 par le traitement nocturne) → `billing` ; #2 a une suspension Platform au 21/10 → `manual`. La migration a déjà tourné sur DEV, sans effet (aucune entreprise suspendue).
+
+**Tests.**
+- `CompanySuspensionTest::test_no_plan_change_during_a_billing_suspension_company_or_platform`.
+- `Adr96293StorageQuotaVoluntaryDepositTest`.
+- `AuthorizationContractTest` et `RealtimePublishTest` : l'ancien point d'entrée répond 422, sans écriture ni événement.

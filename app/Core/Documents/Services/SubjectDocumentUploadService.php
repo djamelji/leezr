@@ -40,9 +40,25 @@ final class SubjectDocumentUploadService
         return ['file', "max:{$maxSize}", 'mimes:'.implode(',', $accepted)];
     }
 
-    /** @param list<UploadedFile> $files */
-    public function store(Company $company, DocumentSubject $subject, ?User $subjectUser, DocumentType $type, array $files, ?string $expiresAt, ?int $uploadedBy, ?User $actor): MemberDocument
+    /**
+     * @param  list<UploadedFile>  $files
+     * @param  bool  $legallyDue  ADR-962.93 — set ONLY by a server-side business path delivering a document the employer
+     *                            must hand over (e.g. the France Travail certificate) : counted in the storage, never
+     *                            blocked by the quota. Never derived from a request parameter.
+     */
+    public function store(Company $company, DocumentSubject $subject, ?User $subjectUser, DocumentType $type, array $files, ?string $expiresAt, ?int $uploadedBy, ?User $actor, bool $legallyDue = false): MemberDocument
     {
+        if (! $legallyDue) {
+            // ADR-962.93 : a voluntary deposit (person file, onboarding) respects the plan's storage quota, as the other
+            // upload paths do (same service, same delta convention : a replacement counts its growth only).
+            $existingSize = (int) MemberDocument::where(['company_id' => $company->id, 'document_subject_type' => $subject->type,
+                'document_subject_id' => $subject->id, 'document_type_id' => $type->id])->value('file_size_bytes');
+            $delta = array_sum(array_map(fn (UploadedFile $f) => (int) $f->getSize(), $files)) - $existingSize;
+            if (! \App\Core\Storage\StorageQuotaService::checkDelta($company, $delta)['allowed']) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['file' => [__('billing.storage_quota_exceeded')]]);
+            }
+        }
+
         $pipeline = app(DocumentProcessingPipeline::class);
         $file = $files[0];
         $processed = $pipeline->process($files, $type->code);

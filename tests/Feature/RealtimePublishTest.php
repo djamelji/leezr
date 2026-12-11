@@ -289,15 +289,16 @@ class RealtimePublishTest extends TestCase
 
     // ─── Plan: plan.changed ─────────────────────────────
 
-    public function test_plan_change_publishes_plan_changed(): void
+    public function test_the_closed_legacy_plan_endpoint_publishes_nothing(): void
     {
+        // ADR-962.93 : the legacy endpoint is closed — no write, no event
         $this->actAs($this->owner)
             ->putJson('/api/company/plan', [
                 'plan_key' => 'pro',
             ])
-            ->assertOk();
+            ->assertStatus(422);
 
-        $this->assertPublished('plan.changed', $this->company->id);
+        $this->assertNotPublished('plan.changed', $this->company->id);
     }
 
     // ─── Members: members.changed ───────────────────────
@@ -425,5 +426,10 @@ class RealtimePublishTest extends TestCase
         );
 
         $this->assertNotEmpty($matching, "Expected '{$topic}' event for company {$companyId} but none was published.");
+    }
+
+    private function assertNotPublished(string $topic, int $companyId): void
+    {
+        $this->assertEmpty(array_filter($this->publishedEvents, fn (EventEnvelope $e) => $e->topic === $topic && $e->companyId === $companyId));
     }
 }

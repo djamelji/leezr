@@ -460,4 +460,20 @@ class CompanySuspensionTest extends TestCase
         $this->assertEquals('pro', $this->subscription->plan_key);
         $this->assertEquals('monthly', $this->subscription->interval);
     }
+
+    /** ADR-962.93 — a company suspended for non-payment cannot change plan, neither itself nor through the Platform. */
+    public function test_no_plan_change_during_a_billing_suspension_company_or_platform(): void
+    {
+        $this->subscription->update(['status' => 'suspended', 'is_current' => null]);
+        $this->company->update(['status' => 'suspended', 'suspension_reason' => 'billing']);
+
+        $this->actAsCompanyOwner()->postJson('/api/billing/plan-change', ['idempotency_key' => 'k1', 'to_plan_key' => 'business'])
+            ->assertStatus(422);
+        $this->actAsCompanyOwner()->putJson('/api/company/plan', ['plan_key' => 'business'])->assertStatus(422);
+        $this->actAsPlatform()->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business'])->assertStatus(422);
+
+        $this->assertSame('pro', $this->company->fresh()->plan_key);
+        $this->assertSame('pro', $this->subscription->fresh()->plan_key);
+        $this->assertSame(0, \App\Core\Billing\PlanChangeIntent::where('company_id', $this->company->id)->count());
+    }
 }
