@@ -667,16 +667,6 @@ const bulkRetry = async () => {
             >
               {{ item.company.name }}
             </RouterLink>
-            <IconBtn
-              size="x-small"
-              :title="t('companyBilling.consolidatedPreview.accessButton')"
-              :to="{ path: '/platform/billing/consolidated-preview', query: { company: item.company.id } }"
-            >
-              <VIcon
-                icon="tabler-layers-intersect"
-                size="16"
-              />
-            </IconBtn>
           </div>
           <span
             v-else

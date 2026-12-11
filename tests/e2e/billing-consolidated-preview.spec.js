@@ -6,18 +6,16 @@
 import { expect, test } from '@playwright/test'
 import { loginCompany, loginPlatform } from './helpers'
 
-test('Company: owner opens consolidated preview from the invoice list', async ({ page }) => {
+test('Company: the invoice list no longer offers the V2 preview ; the read-only page still renders', async ({ page }) => {
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
 
   await loginCompany(page, 'owner@leezr.test')
   await page.goto('/company/billing/invoices', { waitUntil: 'networkidle' })
 
-  // Access button → preview page.
-  const access = page.getByRole('link', { name: /Aperçu consolidé V2/ }).first()
-  await expect(access).toBeVisible({ timeout: 10000 })
-  await access.click()
-  await expect(page).toHaveURL(/\/company\/billing\/consolidated-preview/, { timeout: 8000 })
+  // ADR-964.1 — V2 is not developed : the list no longer offers the preview (the read-only page stays reachable)
+  await expect(page.getByRole('link', { name: /Aperçu consolidé V2/ })).toHaveCount(0)
+  await page.goto('/company/billing/consolidated-preview', { waitUntil: 'networkidle' })
 
   // Non-accounting warning is prominent.
   await expect(page.getByText(/ne constitue pas une facture/i)).toBeVisible({ timeout: 10000 })
