@@ -43,7 +43,7 @@ const canReadComp = computed(() => can('workforce.compensation_read'))
 // « Vérifier & valider » on stale figures (PayrollStaleness, read at display time)
 const nextActionOf = item => (item.status === 'computed' && item.staleness?.stale
   ? { label: t('payroll.nextAction.recompute'), icon: 'tabler-refresh', color: 'warning' }
-  : nextActionOf(item))
+  : nextAction(item.status))
 const nextAction = status => ({
   draft: { label: t('payroll.nextAction.compute'), icon: 'tabler-calculator', color: 'info' },
   computed: { label: t('payroll.nextAction.validate'), icon: 'tabler-checks', color: 'warning' },
