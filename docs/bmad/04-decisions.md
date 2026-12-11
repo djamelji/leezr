@@ -34008,3 +34008,8 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
   - Le périmètre défini est terminé côté DEV ; la recette finale R01 à R13 est ouverte.
   - Pendant la recette, seules les corrections sont admises : bugs, sécurité, intégrité, cohérence métier, blocages démontrés.
   - Les améliorations ergonomiques non bloquantes vont à l'audit UI/UX global ultérieur.
+- **Recette finale R01→R13 (2026-12-11)** — rapport : `docs/bmad/final-recipe/REPORT.md`.
+  - Navigateur sur clone isolé : R01→R12 PASS, R13A PASS, R13B PASS pour les catalogues de discipline ; NOT TESTED listés (EN/AR navigateur, ui962-73, specs nécessitant l'identifiant d'audit, quelques variantes couvertes en PHP).
+  - Corrections (gel respecté) : rattachement exclusif d'un pointage atteint par la seule marge au créneau le plus proche (journées multi-créneaux : retards des créneaux suivants désormais détectés, moteur et feuilles de temps) ; solde utilisable dans les tiroirs de demande de congé ; journée de sa propre fiche lue depuis son espace ; démontage e2e sans orphelins.
+  - Suite complète : 5719 passés, 0 échec. Clone nettoyé et vérifié.
+  - Verdict : GO clôture fonctionnelle Workforce sur DEV, avec réserves. Aucun GO PROD (décision du propriétaire).
