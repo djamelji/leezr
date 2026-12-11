@@ -29,7 +29,7 @@ const alert = computed(() => {
 </script>
 
 <template>
-  <div>
+  <div data-test="company-storage-included">
     <div class="d-flex justify-space-between text-body-2 mb-1">
       <span id="company-storage-label">{{ t('companyStorage.title') }}</span>
       <span>
@@ -56,6 +56,7 @@ const alert = computed(() => {
 
     <VAlert
       v-if="alert"
+      data-test="company-storage-alert"
       :type="alert.type"
       variant="tonal"
       density="compact"
