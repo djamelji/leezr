@@ -2,7 +2,6 @@
 
 namespace App\Core\Billing\ReadModels;
 
-use App\Core\Billing\CompanyAddonSubscription;
 use App\Core\Billing\CompanyWallet;
 use App\Core\Billing\CreditNote;
 use App\Core\Billing\Invoice;
@@ -29,23 +28,23 @@ class PlatformBillingReadService
             ->whereNotNull('finalized_at')
             ->orderByDesc('issued_at');
 
-        if (!empty($filters['company_id'])) {
+        if (! empty($filters['company_id'])) {
             $query->where('company_id', $filters['company_id']);
         }
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
-        if (!empty($filters['from'])) {
+        if (! empty($filters['from'])) {
             $query->where('issued_at', '>=', $filters['from']);
         }
 
-        if (!empty($filters['to'])) {
+        if (! empty($filters['to'])) {
             $query->where('issued_at', '<=', $filters['to']);
         }
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
                 $q->where('number', 'like', "%{$search}%")
@@ -53,7 +52,9 @@ class PlatformBillingReadService
             });
         }
 
-        return $query->paginate(min($perPage, 100));
+        // ADR-964.5 — what is still refundable, so a fully refunded invoice no longer offers « Rembourser… »
+        return $query->paginate(min($perPage, 100))->through(fn (Invoice $invoice) => $invoice->setAttribute('refund_headroom',
+            in_array($invoice->status, ['paid', 'void', 'voided'], true) ? \App\Core\Billing\PaymentRefundService::invoiceHeadroom($invoice) : null));
     }
 
     /**
@@ -65,7 +66,7 @@ class PlatformBillingReadService
             ->where('id', $invoiceId)
             ->first();
 
-        if (!$invoice) {
+        if (! $invoice) {
             return null;
         }
 
@@ -157,11 +158,11 @@ class PlatformBillingReadService
         $query = Payment::with('company:id,name,slug')
             ->orderByDesc('created_at');
 
-        if (!empty($filters['company_id'])) {
+        if (! empty($filters['company_id'])) {
             $query->where('company_id', $filters['company_id']);
         }
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
@@ -176,11 +177,11 @@ class PlatformBillingReadService
         $query = CreditNote::with('company:id,name,slug')
             ->orderByDesc('created_at');
 
-        if (!empty($filters['company_id'])) {
+        if (! empty($filters['company_id'])) {
             $query->where('company_id', $filters['company_id']);
         }
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
@@ -195,7 +196,7 @@ class PlatformBillingReadService
         $query = CompanyWallet::with('company:id,name,slug')
             ->orderByDesc('cached_balance');
 
-        if (!empty($filters['company_id'])) {
+        if (! empty($filters['company_id'])) {
             $query->where('company_id', $filters['company_id']);
         }
 
@@ -210,15 +211,15 @@ class PlatformBillingReadService
         $query = Subscription::with('company:id,name,slug')
             ->orderByDesc('created_at');
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
-        if (!empty($filters['plan_key'])) {
+        if (! empty($filters['plan_key'])) {
             $query->where('plan_key', $filters['plan_key']);
         }
 
-        if (!empty($filters['company_id'])) {
+        if (! empty($filters['company_id'])) {
             $query->where('company_id', $filters['company_id']);
         }
 

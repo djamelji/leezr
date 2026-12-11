@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Core\Billing\Invoice;
 use App\Core\Billing\InvoiceIssuer;
-use App\Core\Billing\PlatformBillingPolicy;
 use App\Core\Billing\Subscription;
 use App\Core\Models\Company;
 use App\Core\Models\User;
@@ -35,13 +34,18 @@ use Tests\TestCase;
  */
 class BillingReadApiTest extends TestCase
 {
-    use RefreshDatabase, ActivatesCompanyModules;
+    use ActivatesCompanyModules, RefreshDatabase;
 
     private User $ownerA;
+
     private Company $companyA;
+
     private User $ownerB;
+
     private Company $companyB;
+
     private Subscription $subscriptionA;
+
     private PlatformUser $platformAdmin;
 
     protected function setUp(): void
@@ -222,6 +226,23 @@ class BillingReadApiTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('total', 1);
+    }
+
+    public function test_platform_invoices_tell_what_is_still_refundable(): void
+    {
+        $invoice = $this->createFinalizedInvoice($this->companyA, $this->subscriptionA->id);
+        $invoice->update(['status' => 'paid', 'amount_due' => 0, 'paid_at' => now()]);
+        $payment = \App\Core\Billing\Payment::create(['company_id' => $this->companyA->id, 'invoice_id' => $invoice->id, 'amount' => $invoice->amount,
+            'currency' => 'EUR', 'status' => 'succeeded', 'provider' => 'internal']);
+
+        $this->actAsPlatform()->getJson("/api/platform/billing/invoices?company_id={$this->companyA->id}")
+            ->assertOk()->assertJsonPath('data.0.refund_headroom', $invoice->amount);
+
+        \App\Core\Billing\PaymentRefund::create(['company_id' => $this->companyA->id, 'invoice_id' => $invoice->id, 'payment_id' => $payment->id,
+            'amount' => $invoice->amount, 'currency' => 'EUR', 'destination' => 'wallet', 'status' => 'succeeded', 'origin' => 'platform', 'idempotency_key' => 'rh-1']);
+
+        $this->actAsPlatform()->getJson("/api/platform/billing/invoices?company_id={$this->companyA->id}")
+            ->assertOk()->assertJsonPath('data.0.refund_headroom', 0);
     }
 
     // ── 8. Platform invoice detail: cross-company visibility ──

@@ -48,7 +48,7 @@ const canVoid = invoice => ['open', 'overdue'].includes(invoice.status)
 const canEditNotes = invoice => !!invoice.finalized_at || !!invoice.number
 
 // ADR-962.97 — paid invoices, and void ones that may have received a payment after the void (the dialog shows what is left)
-const canRefund = invoice => ['paid', 'void', 'voided'].includes(invoice.status)
+const canRefund = invoice => ['paid', 'void', 'voided'].includes(invoice.status) && (invoice.refund_headroom == null || invoice.refund_headroom > 0)
 const canRetryPayment = invoice => invoice.status === 'overdue'
 const canWriteOff = invoice => invoice.status === 'overdue'
 
