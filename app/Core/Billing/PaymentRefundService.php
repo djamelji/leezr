@@ -68,11 +68,7 @@ final class PaymentRefundService
     public function request(Payment $payment, int $amount, string $destination, string $reasonInternal, ?string $reasonPublic,
         string $idempotencyKey, ?int $actorId = null): PaymentRefund
     {
-        if ($replay = PaymentRefund::query()->where('idempotency_key', $idempotencyKey)->first()) {
-            if ((int) $replay->payment_id !== (int) $payment->id || (int) $replay->amount !== $amount || $replay->destination !== $destination) {
-                throw new RuntimeException('This operation key was already used for another refund.');
-            }
-
+        if ($replay = $this->replay($payment, $amount, $destination, $idempotencyKey)) {
             return $replay;
         }
         if (! in_array($destination, ['bank', 'wallet'], true)) {
@@ -82,9 +78,51 @@ final class PaymentRefundService
             throw new RuntimeException('Refund amount must be positive.');
         }
 
-        $refund = DB::transaction(function () use ($payment, $amount, $destination, $reasonInternal, $reasonPublic, $idempotencyKey, $actorId) {
+        try {
+            $refund = $this->reserve($payment, $amount, $destination, $reasonInternal, $reasonPublic, $idempotencyKey, $actorId);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            // the same operation submitted twice at once (double click) : the other submission holds it
+            return $this->replay($payment, $amount, $destination, $idempotencyKey) ?? throw new RuntimeException('Refund operation conflict.');
+        }
+        if ($refund->wasRecentlyCreated === false) {
+            return $refund; // replay seen under the lock
+        }
+        $this->audit->logPlatform(AuditAction::BILLING_REFUND, $refund->invoice_id ? 'invoice' : 'payment', (string) ($refund->invoice_id ?? $payment->id), [
+            'severity' => 'critical',
+            'metadata' => ['refund_id' => $refund->id, 'payment_id' => $payment->id, 'amount' => $amount, 'destination' => $destination, 'origin' => $refund->origin,
+                'invoice_id' => $refund->invoice_id, 'reason' => $reasonInternal, 'idempotency_key' => $idempotencyKey],
+        ]);
+
+        if ($destination === 'bank') {
+            $this->submit($refund);
+        }
+
+        return $refund->fresh();
+    }
+
+    private function replay(Payment $payment, int $amount, string $destination, string $idempotencyKey): ?PaymentRefund
+    {
+        $replay = PaymentRefund::query()->where('idempotency_key', $idempotencyKey)->first();
+        if ($replay && ((int) $replay->payment_id !== (int) $payment->id || (int) $replay->amount !== $amount || $replay->destination !== $destination)) {
+            throw new RuntimeException('This operation key was already used for another refund.');
+        }
+
+        return $replay;
+    }
+
+    /** Checks the allocation and the invoice cap under the payment then invoice locks, and records the refund. */
+    private function reserve(Payment $payment, int $amount, string $destination, string $reasonInternal, ?string $reasonPublic,
+        string $idempotencyKey, ?int $actorId): PaymentRefund
+    {
+        return DB::transaction(function () use ($payment, $amount, $destination, $reasonInternal, $reasonPublic, $idempotencyKey, $actorId) {
+            // Lock order everywhere : payment, then invoice. NO plain read before both locks are held : under MySQL
+            // REPEATABLE READ the first non-locking read fixes the snapshot, and the caps below would then miss what a
+            // concurrent transaction committed while we waited (proven by the MySQL concurrency recipe, ADR-962.97).
             $payment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $invoice = $payment->invoice_id ? Invoice::query()->whereKey($payment->invoice_id)->lockForUpdate()->first() : null;
+            if ($replay = $this->replay($payment, $amount, $destination, $idempotencyKey)) {
+                return $replay;
+            }
 
             if (! in_array($payment->status, ['succeeded', 'refunded'], true)) {
                 throw new RuntimeException('Only collected payments can be refunded.');
@@ -120,18 +158,6 @@ final class PaymentRefundService
 
             return $refund;
         });
-
-        $this->audit->logPlatform(AuditAction::BILLING_REFUND, $refund->invoice_id ? 'invoice' : 'payment', (string) ($refund->invoice_id ?? $payment->id), [
-            'severity' => 'critical',
-            'metadata' => ['refund_id' => $refund->id, 'payment_id' => $payment->id, 'amount' => $amount, 'destination' => $destination, 'origin' => $refund->origin,
-                'invoice_id' => $refund->invoice_id, 'reason' => $reasonInternal, 'idempotency_key' => $idempotencyKey],
-        ]);
-
-        if ($destination === 'bank') {
-            $this->submit($refund);
-        }
-
-        return $refund->fresh();
     }
 
     /** Calls the provider with the operation's key. No lock is held ; an exception leaves the refund requested (uncertain). */
@@ -165,39 +191,74 @@ final class PaymentRefundService
             $refund->update(['provider_refund_id' => $result['provider_refund_id'], 'last_error' => null]);
         }
 
-        return $this->transition($refund, self::mapStatus($result['status'] ?? null), $result['failure_reason'] ?? null);
+        return $this->transition($refund, self::mapStatus($result['status'] ?? null), $result['failure_reason'] ?? null, true);
     }
 
     /**
-     * Moves a refund to a new state. Terminal states never regress : a contradiction (e.g. failed after succeeded) is
-     * recorded as a critical anomaly, the established facts are kept.
+     * Moves a refund to a new state. A terminal state never silently regresses. When the PROVIDER contradicts a terminal
+     * local state (ADR-962.97 addendum) :
+     *  - local failed / canceled, provider succeeded → the money DID leave : the restitution is established (document,
+     *    ledger, allocation) — a real bank movement is never left out of the books — and the contradiction is kept ;
+     *  - local succeeded, provider failed / canceled → the money came back to the platform's balance : the documents
+     *    already issued are not reversed automatically ; the contradiction is kept for an operator.
+     * Either way the refund carries `contradiction` until an operator closes it with a note (resolveContradiction) ; it
+     * shows in the Platform reconciliation meanwhile. Nothing is ever retried automatically.
      */
-    public function transition(PaymentRefund $refund, string $to, ?string $failureCode = null): PaymentRefund
+    public function transition(PaymentRefund $refund, string $to, ?string $failureCode = null, bool $fromProvider = false): PaymentRefund
     {
-        return DB::transaction(function () use ($refund, $to, $failureCode) {
+        return DB::transaction(function () use ($refund, $to, $failureCode, $fromProvider) {
             $refund = PaymentRefund::query()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
+            if ($fromProvider && $to !== 'requested') {
+                $refund->provider_status = $to;
+            }
 
-            if ($refund->status === $to || ($to === 'requested')) {
+            if ($refund->status === $to || ($to === 'requested') || ($refund->isTerminal() && $to === 'pending')) {
+                $refund->save();
+
                 return $refund;
             }
             if ($refund->isTerminal()) {
+                $kind = $to === 'succeeded' ? 'provider_succeeded_after_'.$refund->status : 'provider_'.$to.'_after_succeeded';
                 $this->audit->logPlatform(AuditAction::BILLING_REFUND_CONTRADICTION, 'payment_refund', (string) $refund->id, [
                     'severity' => 'critical', 'actorType' => 'system',
-                    'metadata' => ['recorded' => $refund->status, 'provider_says' => $to, 'provider_refund_id' => $refund->provider_refund_id],
+                    'metadata' => ['recorded' => $refund->status, 'provider_says' => $to, 'contradiction' => $kind, 'provider_refund_id' => $refund->provider_refund_id],
                 ]);
+                $refund->fill(['contradiction' => $kind, 'contradiction_at' => now(), 'contradiction_resolved_at' => null,
+                    'contradiction_resolved_by' => null, 'contradiction_note' => null])->save();
+                if ($to === 'succeeded') {
+                    $this->establish($refund);
+                }
 
-                return $refund;
+                return $refund->fresh();
             }
 
             if ($to === 'pending') {
-                $refund->update(['status' => 'pending']);
+                $refund->fill(['status' => 'pending'])->save();
             } elseif ($to === 'succeeded') {
                 $this->establish($refund);
             } else { // failed | canceled : nothing was given back, the reservation is released
-                $refund->update(['status' => $to, 'failure_code' => $failureCode ? mb_substr($failureCode, 0, 60) : null, 'processed_at' => now()]);
+                $refund->fill(['status' => $to, 'failure_code' => $failureCode ? mb_substr($failureCode, 0, 60) : null, 'processed_at' => now()])->save();
             }
 
             return $refund->fresh();
+        });
+    }
+
+    /** An operator closes a contradiction after checking the provider ; the contradiction itself stays in history. */
+    public function resolveContradiction(PaymentRefund $refund, string $note, ?int $actorId): PaymentRefund
+    {
+        return DB::transaction(function () use ($refund, $note, $actorId) {
+            $refund = PaymentRefund::query()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
+            if (! $refund->contradiction || $refund->contradiction_resolved_at) {
+                throw new RuntimeException('This refund has no open contradiction.');
+            }
+            $refund->update(['contradiction_resolved_at' => now(), 'contradiction_resolved_by' => $actorId, 'contradiction_note' => mb_substr($note, 0, 500)]);
+            $this->audit->logPlatform(AuditAction::BILLING_REFUND_CONTRADICTION, 'payment_refund', (string) $refund->id, [
+                'severity' => 'warning',
+                'metadata' => ['resolved' => true, 'contradiction' => $refund->contradiction, 'note' => mb_substr($note, 0, 500)],
+            ]);
+
+            return $refund;
         });
     }
 
@@ -214,7 +275,7 @@ final class PaymentRefundService
             $creditNote = CreditNoteIssuer::issue(CreditNoteIssuer::createDraft(
                 company: $company,
                 amount: (int) $refund->amount,
-                reason: $refund->reason_public ?: __('billing.refund_default_reason'),
+                reason: $refund->reason_public ?: __('billing.refund_default_reason', [], substr($company->market?->locale ?? 'fr-FR', 0, 2)), // the document's language is the company market's (as invoices), not the request's
                 invoiceId: $refund->invoice_id,
                 metadata: ['type' => $refund->destination === 'wallet' ? 'refund_wallet' : 'refund', 'refund_id' => $refund->id,
                     'provider_refund_id' => $refund->provider_refund_id,
@@ -270,33 +331,43 @@ final class PaymentRefundService
         }
 
         if (! $refund) {
-            $refund = DB::transaction(function () use ($provider, $object, $payment, $providerRefundId) {
-                $payment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
-                $refundable = self::allocation($payment)['refundable'];
-                // A refund made before ADR-962.97 already has its credit note : link it, never issue a second one
-                $legacy = CreditNote::query()->where('invoice_id', $payment->invoice_id)
-                    ->whereJsonContains('metadata->provider_refund_id', $providerRefundId)->first();
-
-                $row = PaymentRefund::create([
-                    'company_id' => $payment->company_id, 'payment_id' => $payment->id, 'invoice_id' => $payment->invoice_id,
-                    'credit_note_id' => $legacy?->id, 'amount' => (int) $object['amount'], 'currency' => strtoupper($object['currency'] ?? $payment->currency ?? 'EUR'),
-                    'destination' => 'bank', 'status' => 'requested', 'origin' => 'provider', 'provider' => $provider,
-                    'provider_refund_id' => $providerRefundId, 'idempotency_key' => "{$provider}:{$providerRefundId}",
-                    'reason_internal' => 'Refund made at the provider',
-                ]);
-
-                if ((int) $object['amount'] > $refundable) {
-                    $this->audit->logPlatform(AuditAction::BILLING_REFUND_CONTRADICTION, 'payment_refund', (string) $row->id, [
-                        'severity' => 'critical', 'actorType' => 'system',
-                        'metadata' => ['reason' => 'provider_refund_beyond_allocation', 'amount' => (int) $object['amount'], 'refundable' => $refundable],
-                    ]);
-                }
-
-                return $row;
-            });
+            try {
+                $refund = $this->recordProviderRefund($provider, $object, $payment, $providerRefundId);
+            } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+                // the same provider refund delivered twice at once : the other delivery recorded it
+                $refund = PaymentRefund::query()->where('provider', $provider)->where('provider_refund_id', $providerRefundId)->firstOrFail();
+            }
         }
 
-        return $this->transition($refund, $status, $object['failure_reason'] ?? null);
+        return $this->transition($refund, $status, $object['failure_reason'] ?? null, true);
+    }
+
+    private function recordProviderRefund(string $provider, array $object, Payment $payment, string $providerRefundId): PaymentRefund
+    {
+        return DB::transaction(function () use ($provider, $object, $payment, $providerRefundId) {
+            $payment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            $refundable = self::allocation($payment)['refundable'];
+            // A refund made before ADR-962.97 already has its credit note : link it, never issue a second one
+            $legacy = CreditNote::query()->where('invoice_id', $payment->invoice_id)
+                ->whereJsonContains('metadata->provider_refund_id', $providerRefundId)->first();
+
+            $row = PaymentRefund::create([
+                'company_id' => $payment->company_id, 'payment_id' => $payment->id, 'invoice_id' => $payment->invoice_id,
+                'credit_note_id' => $legacy?->id, 'amount' => (int) $object['amount'], 'currency' => strtoupper($object['currency'] ?? $payment->currency ?? 'EUR'),
+                'destination' => 'bank', 'status' => 'requested', 'origin' => 'provider', 'provider' => $provider,
+                'provider_refund_id' => $providerRefundId, 'idempotency_key' => "{$provider}:{$providerRefundId}",
+                'reason_internal' => 'Refund made at the provider',
+            ]);
+
+            if ((int) $object['amount'] > $refundable) {
+                $this->audit->logPlatform(AuditAction::BILLING_REFUND_CONTRADICTION, 'payment_refund', (string) $row->id, [
+                    'severity' => 'critical', 'actorType' => 'system',
+                    'metadata' => ['reason' => 'provider_refund_beyond_allocation', 'amount' => (int) $object['amount'], 'refundable' => $refundable],
+                ]);
+            }
+
+            return $row;
+        });
     }
 
     /** Retries uncertain submissions with their own key while the provider still guarantees idempotency. */

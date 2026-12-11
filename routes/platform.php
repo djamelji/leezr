@@ -424,6 +424,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         // Advanced invoice mutations (ADR-136 D2c)
         Route::post('/billing/invoices/{invoice}/refund', [PlatformAdvancedMutationController::class, 'refund']);
         Route::get('/billing/invoices/{invoice}/refundable', [PlatformAdvancedMutationController::class, 'refundable']); // ADR-962.97
+        Route::post('/billing/refunds/{refund}/resolve-contradiction', [PlatformAdvancedMutationController::class, 'resolveRefundContradiction']); // ADR-962.97
         Route::post('/billing/invoices/{invoice}/retry-payment', [PlatformAdvancedMutationController::class, 'retryPayment']);
         Route::put('/billing/invoices/{invoice}/dunning-transition', [PlatformAdvancedMutationController::class, 'forceDunningTransition']);
         Route::post('/billing/invoices/{invoice}/credit-note', [PlatformAdvancedMutationController::class, 'issueCreditNote']);

@@ -122,10 +122,67 @@ class Adr96297PaymentRefundTest extends TestCase
         $this->assertSame(0, CreditNote::count());
         $this->assertSame(3000, PaymentRefundService::allocation($this->payment)['refundable']);
 
-        // a late « succeeded » after a terminal failure never regresses it : a critical anomaly is recorded instead
+        // ADR-962.97 addendum — a « succeeded » the provider confirms after a local failure : the money DID leave. It is
+        // established (document, ledger, allocation), the contradiction is kept and visible until an operator closes it.
         $this->service()->syncFromProvider('stripe', ['id' => $r->provider_refund_id, 'amount' => 3000, 'status' => 'succeeded'], $this->payment);
-        $this->assertSame('failed', $r->fresh()->status);
+        $r->refresh();
+        $this->assertSame(['succeeded', 'provider_succeeded_after_failed', 'succeeded'], [$r->status, $r->contradiction, $r->provider_status]);
+        $this->assertNotNull($r->credit_note_id, 'a real bank movement is never left out of the books');
+        $this->assertSame(1, \App\Core\Billing\LedgerEntry::where('entry_type', 'refund_issued')->where('reference_id', $r->credit_note_id)->distinct()->count('reference_id'));
+        $this->assertSame(0, PaymentRefundService::allocation($this->payment)['refundable']);
         $this->assertDatabaseHas('platform_audit_logs', ['action' => 'billing.refund_contradiction', 'target_id' => (string) $r->id]);
+        $types = fn () => collect(\App\Core\Billing\ReadModels\FinanceReconciliationService::report()['anomalies'])->pluck('type')->all();
+        $this->assertContains('refund_contradiction', $types());
+
+        // a replay of the same event changes nothing (one document)
+        $this->service()->syncFromProvider('stripe', ['id' => $r->provider_refund_id, 'amount' => 3000, 'status' => 'succeeded'], $this->payment);
+        $this->assertSame(1, CreditNote::count());
+
+        // closed by an operator with a note : the anomaly disappears, the contradiction stays in history
+        $this->assertThrows(fn () => $this->service()->resolveContradiction(PaymentRefund::create(['company_id' => $this->company->id, 'payment_id' => $this->payment->id,
+            'amount' => 1, 'currency' => 'EUR', 'destination' => 'bank', 'status' => 'failed', 'origin' => 'platform', 'idempotency_key' => 'nc']), 'x', null), RuntimeException::class);
+        $this->service()->resolveContradiction($r, 'Vérifié chez Stripe : re_ réussi le 11/12', null);
+        $r->refresh();
+        $this->assertNotNull($r->contradiction_resolved_at);
+        $this->assertSame('provider_succeeded_after_failed', $r->contradiction);
+        $this->assertNotContains('refund_contradiction', $types());
+    }
+
+    public function test_a_provider_failure_after_a_recorded_success_is_kept_for_an_operator_and_never_reverses_documents(): void
+    {
+        $r = $this->service()->request($this->payment, 1000, 'bank', 'partial', null, 'op-s');
+        $this->assertSame('succeeded', $r->status);
+        $note = $r->credit_note_id;
+
+        $this->service()->syncFromProvider('stripe', ['id' => $r->provider_refund_id, 'amount' => 1000, 'status' => 'failed', 'failure_reason' => 'lost_or_stolen_card'], $this->payment);
+        $r->refresh();
+        $this->assertSame(['succeeded', 'provider_failed_after_succeeded', 'failed'], [$r->status, $r->contradiction, $r->provider_status]);
+        $this->assertSame('issued', CreditNote::find($note)->status, 'no automatic reversal of an issued document');
+        $anomaly = collect(\App\Core\Billing\ReadModels\FinanceReconciliationService::report()['anomalies'])->firstWhere('type', 'refund_contradiction');
+        $this->assertSame([$r->id, 1000], [$anomaly['refund_id'], $anomaly['amount_cents']]);
+
+        // a « pending » arriving late after a terminal state changes nothing and records no contradiction
+        $this->service()->transition($r->fresh(), 'pending', null, true);
+        $this->assertSame('succeeded', $r->fresh()->status);
+
+        $admin = \App\Platform\Models\PlatformUser::create(['first_name' => 'R', 'last_name' => 'A', 'email' => 'refund-c@test.com', 'password' => 'P@ssw0rd!Strong']);
+        $admin->roles()->attach(\App\Platform\Models\PlatformRole::where('key', 'super_admin')->first());
+        $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/resolve-contradiction", [])->assertStatus(422);
+        $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/resolve-contradiction", ['note' => 'Re-remboursé au wallet'])->assertOk();
+        $this->assertSame($admin->id, $r->fresh()->contradiction_resolved_by);
+    }
+
+    public function test_a_provider_refund_beyond_the_collection_is_recorded_and_flagged(): void
+    {
+        $this->service()->request($this->payment, 2500, 'bank', 'x', null, 'op-a');
+        $this->service()->syncFromProvider('stripe', ['id' => 're_dashboard_big', 'amount' => 1000, 'status' => 'succeeded'], $this->payment);
+
+        $this->assertSame(2, PaymentRefund::where('status', 'succeeded')->count(), 'the real bank movement is recorded');
+        $anomaly = collect(\App\Core\Billing\ReadModels\FinanceReconciliationService::report()['anomalies'])->firstWhere('type', 'refund_over_allocation');
+        $this->assertSame(500, $anomaly['amount_cents']);
+        app()->setLocale('en'); // a webhook runs in the application's default locale : the document stays in the company's market language
+        $this->service()->syncFromProvider('stripe', ['id' => 're_dashboard_2', 'amount' => 100, 'status' => 'succeeded'], $this->payment);
+        $this->assertSame('Remboursement', CreditNote::find(PaymentRefund::where('provider_refund_id', 're_dashboard_2')->value('credit_note_id'))->reason);
     }
 
     public function test_the_webhook_of_a_leezr_refund_creates_no_second_document_a_stripe_dashboard_refund_is_recorded(): void
@@ -235,13 +292,13 @@ class Adr96297PaymentRefundTest extends TestCase
         $page = \App\Core\Billing\ReadModels\CompanyFinancialHistoryReadService::page($this->company, ['type' => 'refund']);
 
         $row = $page['data'][0];
-        $this->assertSame(['refund:'.$r->id, 'attempt', 'pending', 'bank', 'Remboursement partiel', 'payment:'.$this->payment->id, null],
+        $this->assertSame(['refund:'.$r->id, 'refund_attempt', 'pending', 'bank', 'Remboursement partiel', 'payment:'.$this->payment->id, null],
             [$row['ref'], $row['nature'], $row['status'], $row['destination'], $row['reason'], $row['payment_ref'], $row['credit_note_ref']]);
         $this->assertStringNotContainsString('INTERNAL', json_encode($page));
 
         $this->service()->syncFromProvider('stripe', ['id' => $r->provider_refund_id, 'amount' => 800, 'status' => 'succeeded'], $this->payment);
         $row = \App\Core\Billing\ReadModels\CompanyFinancialHistoryReadService::page($this->company, ['type' => 'refund'])['data'][0];
-        $this->assertSame(['funds', 'succeeded'], [$row['nature'], $row['status']]);
+        $this->assertSame(['refunded', 'succeeded'], [$row['nature'], $row['status']], 'money given back is never shown as collected');
         $this->assertNotNull($row['credit_note_ref']);
         $note = \App\Core\Billing\ReadModels\CompanyFinancialHistoryReadService::page($this->company, ['type' => 'credit_note'])['data'][0];
         $this->assertSame(['refund', 'refund:'.$r->id], [$note['kind'], $note['refund_ref']], 'the document points to its restitution : one operation');

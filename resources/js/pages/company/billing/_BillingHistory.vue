@@ -47,7 +47,7 @@ const statusOptions = computed(() => [
   ...(STATUSES[filters.value.type] || []).map(s => ({ title: t(`billingHistory.status.${filters.value.type}.${s}`), value: s })),
 ])
 
-const NATURE_COLOR = { funds: 'success', attempt: 'warning', document: 'info', wallet: 'primary' }
+const NATURE_COLOR = { funds: 'success', attempt: 'warning', document: 'info', wallet: 'primary', 'refunded': 'success', 'refund_attempt': 'warning' }
 const STATUS_COLOR = { succeeded: 'success', refunded: 'info', failed: 'error', pending: 'warning', processing: 'warning', issued: 'info', applied: 'success', credit: 'success', debit: 'secondary', requested: 'warning', canceled: 'secondary' }
 
 // What the row is, in words : « Paiement en ligne », « Avoir — remboursement », « Portefeuille — règlement de facture »
@@ -260,7 +260,7 @@ onMounted(() => {
       </template>
 
       <template #item.amount="{ item }">
-        <span :class="item.nature === 'attempt' ? 'text-disabled' : ''">
+        <span :class="['attempt', 'refund_attempt'].includes(item.nature) ? 'text-disabled' : ''">
           {{ formatMoney(signed(item), { currency: item.currency }) }}
         </span>
       </template>
@@ -379,7 +379,7 @@ onMounted(() => {
       </VList>
 
       <VAlert
-        :type="detail.item.nature === 'attempt' ? 'warning' : 'info'"
+        :type="['attempt', 'refund_attempt'].includes(detail.item.nature) ? 'warning' : 'info'"
         variant="tonal"
         density="compact"
         class="my-3"

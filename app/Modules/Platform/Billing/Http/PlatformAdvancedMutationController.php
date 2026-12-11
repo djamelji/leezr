@@ -73,6 +73,19 @@ class PlatformAdvancedMutationController
         ]);
     }
 
+    /** ADR-962.97 addendum — closes a provider contradiction after checking the provider ; the history stays. */
+    public function resolveRefundContradiction(Request $request, \App\Core\Billing\PaymentRefund $refund): JsonResponse
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'max:500']]);
+        try {
+            $refund = app(\App\Core\Billing\PaymentRefundService::class)->resolveContradiction($refund, $data['note'], $request->user('platform')?->id);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['refund' => $refund->only(['id', 'status', 'contradiction', 'contradiction_resolved_at'])]);
+    }
+
     public function retryPayment(Request $request, Invoice $invoice): JsonResponse
     {
         $request->validate([

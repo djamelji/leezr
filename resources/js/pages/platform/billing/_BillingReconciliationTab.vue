@@ -30,6 +30,23 @@ async function load() {
 const severityColor = s => ({ error: 'error', warning: 'warning', info: 'info' }[s] || 'secondary')
 function money(cents, currency) { return formatMoney(cents, { currency: currency || 'EUR' }) }
 
+// ADR-962.97 addendum — an operator closes a refund contradiction after checking the provider (note required)
+const resolving = ref(null)
+const resolveNote = ref('')
+const resolveSaving = ref(false)
+
+async function resolveContradiction() {
+  if (!resolving.value || !resolveNote.value.trim()) return
+  resolveSaving.value = true
+  try {
+    await $api(`/platform/billing/refunds/${resolving.value.refund_id}/resolve-contradiction`, { method: 'POST', body: { note: resolveNote.value.trim() } })
+    resolving.value = null
+    resolveNote.value = ''
+    await load()
+  }
+  finally { resolveSaving.value = false }
+}
+
 onMounted(load)
 </script>
 
@@ -98,6 +115,9 @@ onMounted(load)
               <td class="text-caption">
                 {{ a.detail }}
                 <template v-if="a.invoice_id"> · <RouterLink :to="{ name: 'platform-billing-invoices-id', params: { id: a.invoice_id } }">#{{ a.number || a.invoice_id }}</RouterLink></template>
+                <VBtn v-if="a.type === 'refund_contradiction'" size="x-small" variant="tonal" color="primary" class="ms-2" :data-test="`resolve-refund-${a.refund_id}`" @click="resolving = a">
+                  {{ t('platformBilling.reconciliation.resolve') }}
+                </VBtn>
               </td>
             </tr>
           </tbody>
@@ -137,5 +157,19 @@ onMounted(load)
         </VTable>
       </VCard>
     </template>
+
+    <VDialog :model-value="!!resolving" max-width="520" @update:model-value="v => { if (!v) resolving = null }">
+      <VCard :title="t('platformBilling.reconciliation.resolveTitle')">
+        <VCardText>
+          <p class="text-body-2 mb-4">{{ resolving?.detail }}</p>
+          <AppTextarea v-model="resolveNote" :label="t('platformBilling.reconciliation.resolveNote')" rows="3" counter="500" maxlength="500" />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn variant="tonal" color="secondary" @click="resolving = null">{{ t('common.cancel') }}</VBtn>
+          <VBtn color="primary" :loading="resolveSaving" :disabled="!resolveNote.trim()" @click="resolveContradiction">{{ t('platformBilling.reconciliation.resolveConfirm') }}</VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
   </div>
 </template>

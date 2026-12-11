@@ -243,7 +243,8 @@ final class CompanyFinancialHistoryReadService
             // A restitution : bank money really sent only once the provider confirms ; before, an operation in progress
             return $base + [
                 'occurred_at' => $row->created_at?->toISOString(),
-                'nature' => $row->destination === 'wallet' ? 'wallet' : ($row->status === 'succeeded' ? 'funds' : 'attempt'),
+                // money GIVEN BACK — never « collected » : confirmed restitution / in progress (or refused) / wallet movement
+                'nature' => $row->destination === 'wallet' ? 'wallet' : ($row->status === 'succeeded' ? 'refunded' : 'refund_attempt'),
                 'status' => $row->status,
                 'amount' => (int) $row->amount,
                 'currency' => $row->currency,

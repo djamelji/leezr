@@ -34583,3 +34583,37 @@ Il n'existe ni modèle `Refund` ni notion de « rechargement ». Un remboursemen
 - Tests adaptés à la nouvelle sémantique : `AdminAdvancedMutationTest`, `StripeProviderCollectionTest`, `StripeWebhookSecurityTest`, `CreditNoteVoidProtectionTest`.
 - Aucune donnée historique : DEV et PROD n'ont aucun avoir ni remboursement.
 - Non couvert : annulation d'un remboursement `pending` à l'initiative de Leezr (Stripe ne le permet que dans certains cas), et remboursement multi-devises.
+
+### ADR-962.97 — Addendum : contradictions du prestataire et concurrence MySQL (2026-12-11)
+
+**Contradictions.** Le prestataire peut contredire un état terminal local. Chaque cas est traité ainsi :
+- **Échec local, puis succès confirmé par le prestataire.** L'argent est réellement parti. La restitution est **établie** : avoir, grand livre, allocation. Un décaissement réel ne reste jamais hors des comptes.
+- **Succès local, puis échec confirmé par le prestataire.** L'argent est revenu. Les documents émis ne sont **pas** annulés automatiquement.
+
+Dans les deux cas :
+- la restitution porte `contradiction` (son type), `contradiction_at` et `provider_status` (le dernier statut du prestataire), dans une migration additive séparée ;
+- l'audit `billing.refund_contradiction` est critique ;
+- l'anomalie `refund_contradiction` reste visible dans la Réconciliation Platform tant qu'un opérateur `manage_billing` ne la **clôt** pas avec une note obligatoire (`POST /billing/refunds/{refund}/resolve-contradiction`, bouton « Clore » sur la ligne d'anomalie). La clôture est auditée et l'historique est conservé.
+
+Comportements associés :
+- Rien n'est relancé automatiquement.
+- Un `pending` tardif après un état terminal ne change rien.
+- Nouvelle anomalie `refund_over_allocation` : plus de remboursements actifs que d'encaissé sur un paiement, par exemple un remboursement fait depuis le dashboard au-delà de l'allocation. Il est enregistré, jamais ignoré.
+
+**Concurrence.** Preuve faite sur MySQL (clone local `leezr_recipe_billing2`), avec une Company de recette dédiée. Le harnais lance de vrais processus PHP parallèles, synchronisés par une barrière, avec un prestataire simulé lent (300 ms).
+
+| Scénario | Tours réussis | Ce qui est vérifié |
+|---|---|---|
+| S1 — même paiement, banque contre portefeuille | 10 / 10 | une seule opération passe, l'autre est refusée par l'allocation |
+| S2 — deux paiements de la même facture, plafond facture partagé | 10 / 10 | plafond facture respecté |
+| S3 — avoir manuel contre remboursement | 10 / 10 | plafond facture respecté |
+| S4 — deux workers de reprise | 10 / 10 | un seul avoir |
+| S5 — webhook (id Leezr) pendant la réponse à l'admin | 10 / 10 | un seul avoir, une seule restitution |
+| S6 — même remboursement du dashboard livré deux fois | 10 / 10 | une seule restitution ; la violation d'unicité est absorbée |
+| S7 — double clic avec la même clé | 10 / 10 | une seule restitution, le second appel est un rejeu |
+
+Aucun deadlock n'a été observé. **Deux défauts trouvés et corrigés :**
+1. Sur un double clic avec la même clé, le second appel remontait une violation d'unicité brute (erreur 500). C'est désormais un rejeu, contrôlé une seconde fois sous verrou.
+2. Un contrôle de rejeu ajouté entre le verrou du paiement et celui de la facture **figeait l'instantané REPEATABLE READ**. Les plafonds ignoraient alors une transaction concurrente déjà validée : S2 et S3 ont échoué 8 fois sur 8. D'où la règle désormais écrite dans le code : ordre des verrous paiement → facture partout, et **aucune lecture simple avant que tous les verrous soient tenus**.
+
+`issueCreditNote` ne prend que le verrou de la facture. Il n'y a donc pas d'ordre inverse possible.

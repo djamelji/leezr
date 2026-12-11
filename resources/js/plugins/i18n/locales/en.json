@@ -841,7 +841,11 @@
       "noAnomalies": "No anomaly detected.",
       "notDue": "Not due",
       "netRecoverable": "Net recoverable",
-      "writtenOff": "Written off"
+      "writtenOff": "Written off",
+      "resolve": "Close",
+      "resolveTitle": "Close the provider contradiction",
+      "resolveNote": "Check made at the provider and correction (required)",
+      "resolveConfirm": "Close (history is kept)"
     },
     "tariffReview": {
       "intro": "These subscriptions have an unverified contracted price: their renewal is held until an administrator confirms the tariff with proof.",
@@ -1571,7 +1575,9 @@
         "revenue_booked_without_vat_split": "Revenue booked without VAT split",
         "status_mismatch": "Status differs between Leezr and the provider",
         "payment_after_void": "Payment received after void",
-        "refund_uncertain": "Refund with unknown outcome"
+        "refund_uncertain": "Refund with unknown outcome",
+        "refund_contradiction": "Refund contradicted by the provider",
+        "refund_over_allocation": "Refunded beyond the collection"
       },
       "severity": {
         "critical": "Critical",
@@ -19598,13 +19604,17 @@
       "funds": "Collected funds",
       "attempt": "Attempt",
       "document": "Document",
-      "wallet": "Wallet"
+      "wallet": "Wallet",
+      "refunded": "Funds returned",
+      "refund_attempt": "Refund in progress"
     },
     "natureHint": {
       "funds": "Funds actually collected by Leezr through your payment method.",
       "attempt": "Payment attempt: nothing was taken until it is collected.",
       "document": "A credit note is an accounting document. On its own it does not prove a refund to your bank account.",
-      "wallet": "Internal movement of your Leezr balance, with no bank flow."
+      "wallet": "Internal movement of your Leezr balance, with no bank flow.",
+      "refunded": "Funds returned by Leezr to your payment method, confirmed by the provider. When it shows on your statement depends on your bank.",
+      "refund_attempt": "Refund requested, not yet confirmed by the provider (or refused): no funds are returned until it is “Refunded”."
     },
     "label": {
       "payment": {

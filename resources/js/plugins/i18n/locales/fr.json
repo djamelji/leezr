@@ -841,7 +841,11 @@
       "noAnomalies": "Aucune anomalie détectée.",
       "notDue": "Non échu",
       "netRecoverable": "Net recouvrable",
-      "writtenOff": "Passé en perte"
+      "writtenOff": "Passé en perte",
+      "resolve": "Clore",
+      "resolveTitle": "Clore la contradiction du prestataire",
+      "resolveNote": "Vérification faite chez le prestataire et régularisation (obligatoire)",
+      "resolveConfirm": "Clore (l'historique est conservé)"
     },
     "tariffReview": {
       "intro": "Ces abonnements ont un prix contractuel non vérifié : leur renouvellement est mis en attente tant qu'un administrateur n'a pas confirmé leur tarif avec preuve.",
@@ -1571,7 +1575,9 @@
         "revenue_booked_without_vat_split": "Revenu comptabilisé sans ventilation TVA",
         "status_mismatch": "Statut différent entre Leezr et le prestataire",
         "payment_after_void": "Paiement reçu après annulation",
-        "refund_uncertain": "Remboursement au résultat incertain"
+        "refund_uncertain": "Remboursement au résultat incertain",
+        "refund_contradiction": "Remboursement contredit par le prestataire",
+        "refund_over_allocation": "Remboursé au-delà de l'encaissé"
       },
       "severity": {
         "critical": "Critique",
@@ -19647,13 +19653,17 @@
       "funds": "Flux encaissé",
       "attempt": "Tentative",
       "document": "Document",
-      "wallet": "Portefeuille"
+      "wallet": "Portefeuille",
+      "refunded": "Fonds restitués",
+      "refund_attempt": "Remboursement en cours"
     },
     "natureHint": {
       "funds": "Fonds réellement encaissés par Leezr via votre moyen de paiement.",
       "attempt": "Tentative de paiement : rien n'a été prélevé tant qu'elle n'est pas encaissée.",
       "document": "Un avoir est un document comptable. Il ne prouve pas à lui seul un remboursement sur votre compte bancaire.",
-      "wallet": "Mouvement interne de votre solde Leezr, sans flux bancaire."
+      "wallet": "Mouvement interne de votre solde Leezr, sans flux bancaire.",
+      "refunded": "Fonds rendus par Leezr sur votre moyen de paiement, confirmés par le prestataire. Le délai d'apparition sur votre relevé dépend de votre banque.",
+      "refund_attempt": "Remboursement demandé, pas encore confirmé par le prestataire (ou refusé) : aucun fonds n'est restitué tant qu'il n'est pas « Remboursé »."
     },
     "label": {
       "payment": {

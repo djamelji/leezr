@@ -21,12 +21,13 @@ class PaymentRefund extends Model
     protected $fillable = [
         'company_id', 'payment_id', 'invoice_id', 'credit_note_id', 'amount', 'currency', 'destination', 'status', 'origin',
         'provider', 'provider_refund_id', 'idempotency_key', 'reason_internal', 'reason_public', 'failure_code', 'last_error',
-        'requested_by', 'processed_at',
+        'requested_by', 'processed_at', 'provider_status', 'contradiction_at', 'contradiction', 'contradiction_resolved_at',
+        'contradiction_resolved_by', 'contradiction_note',
     ];
 
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'processed_at' => 'datetime'];
+        return ['amount' => 'integer', 'processed_at' => 'datetime', 'contradiction_at' => 'datetime', 'contradiction_resolved_at' => 'datetime'];
     }
 
     public function payment(): BelongsTo

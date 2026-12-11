@@ -307,6 +307,28 @@ class FinanceReconciliationService
                 'detail' => 'Remboursement demandé sans réponse du prestataire : vérifier chez le prestataire avant toute nouvelle demande.'];
         }
 
+        // G) ADR-962.97 addendum — the provider contradicted a terminal refund : visible until an operator closes it
+        $contradicted = $scope(\App\Core\Billing\PaymentRefund::query())->whereNotNull('contradiction')->whereNull('contradiction_resolved_at')->get();
+        foreach ($contradicted as $r) {
+            $out[] = ['type' => 'refund_contradiction', 'severity' => 'error', 'refund_id' => $r->id, 'payment_id' => $r->payment_id,
+                'invoice_id' => $r->invoice_id, 'amount_cents' => (int) $r->amount, 'currency' => $r->currency, 'contradiction' => $r->contradiction,
+                'detail' => $r->contradiction === 'provider_failed_after_succeeded' || $r->contradiction === 'provider_canceled_after_succeeded'
+                    ? 'Le prestataire signale l\'échec d\'un remboursement enregistré comme effectué : l\'argent est revenu, l\'avoir est émis. Vérifier chez le prestataire et régulariser.'
+                    : 'Le prestataire confirme un remboursement enregistré comme échoué : il a été établi (avoir, grand livre). Vérifier le montant restituable.'];
+        }
+
+        // H) More given back than collected on one payment (e.g. a refund made at the provider beyond the allocation)
+        $over = $scope(\App\Core\Billing\PaymentRefund::query())->whereIn('status', \App\Core\Billing\PaymentRefund::ACTIVE)
+            ->selectRaw('payment_id, currency, SUM(amount) as total')->groupBy('payment_id', 'currency')->get();
+        foreach ($over as $o) {
+            $collected = (int) Payment::query()->whereKey($o->payment_id)->value('amount');
+            if ((int) $o->total > $collected) {
+                $out[] = ['type' => 'refund_over_allocation', 'severity' => 'error', 'payment_id' => (int) $o->payment_id,
+                    'amount_cents' => (int) $o->total - $collected, 'currency' => $o->currency,
+                    'detail' => 'Plus de remboursements que d\'encaissé sur ce paiement : vérifier chez le prestataire.'];
+            }
+        }
+
         return $out;
     }
 }
