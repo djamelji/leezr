@@ -59,8 +59,8 @@ return [
         'body' => 'Your plan has been changed to :plan_name.',
     ],
     'billing_price_change_scheduled' => [ // ADR-962.88
-        'title' => 'Change of your price',
-        'body' => 'Your :plan_name price changes from :current_price to :new_price from :date.',
+        'title' => "Change of your price",
+        'body' => "Your :plan_name price changes from :current_price to :new_price from :date.",
     ],
     'billing_trial_expiring' => [
         'title' => 'Trial Expiring',
@@ -246,19 +246,19 @@ return [
         'body' => 'An absence was recorded for you from :from to :to. Details in My work › My absences.',
     ],
     'workforce_discipline_convocation' => [
-        'title' => 'Convocation to a prior interview',
-        'body' => 'A convocation was recorded for you. The details are in My space › Today.',
+        'title' => "Convocation to a prior interview",
+        'body' => "A convocation was recorded for you. The details are in My space › Today.",
     ],
     'workforce_discipline_sanction_notified' => [
-        'title' => 'Sanction notified',
-        'body' => 'A disciplinary sanction was notified to you. The letter is in My space › Today.',
+        'title' => "Sanction notified",
+        'body' => "A disciplinary sanction was notified to you. The letter is in My space › Today.",
     ],
     'workforce_discipline_sanction_cancelled' => [
-        'title' => 'Sanction cancelled',
-        'body' => 'A disciplinary sanction notified to you was cancelled. The details are in My space › Today.',
+        'title' => "Sanction cancelled",
+        'body' => "A disciplinary sanction notified to you was cancelled. The details are in My space › Today.",
     ],
     'workforce_discipline_case_auto_opened' => [
-        'title' => 'Disciplinary case to examine',
-        'body' => 'Repeated facts opened a preparatory case. Nothing is decided: examine it in Discipline › Cases.',
+        'title' => "Disciplinary case to examine",
+        'body' => "Repeated facts opened a preparatory case. Nothing is decided: examine it in Discipline › Cases.",
     ],
 ];
