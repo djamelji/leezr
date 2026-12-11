@@ -9,6 +9,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { formatMoney } from '@/utils/money'
 import { formatDate } from '@/utils/datetime'
 import { useRouter } from 'vue-router'
+import ModuleImmediateSettlement from './_ModuleImmediateSettlement.vue'
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
@@ -494,8 +495,22 @@ const cancelDeactivation = () => {
   deactivatePreview.value = null
 }
 
+// Billing Lot 6b — not deferrable, not covered by the wallet : pay now by card (the server decides, the quote says so)
+const settleDialog = ref(false)
+const canPay = computed(() => auth.hasPermission('billing.manage'))
+const immediateSettlement = computed(() => !!quoteData.value?.payment?.immediate_available)
+
+const onSettled = async () => {
+  await moduleStore.fetchModules()
+}
+
 const confirmQuoteEnable = async () => {
   quoteDialog.value = false
+  if (immediateSettlement.value) {
+    settleDialog.value = true
+
+    return
+  }
   if (quoteModuleKey.value) {
     await doToggle(quoteModuleKey.value, false)
   }
@@ -1341,6 +1356,18 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
               {{ t('companyModules.quotePaymentBlocked') }}
             </VAlert>
 
+            <!-- Billing Lot 6b : immediate card settlement of this quote -->
+            <VAlert
+              v-if="immediateSettlement"
+              type="info"
+              variant="tonal"
+              density="compact"
+              class="mt-4"
+              data-test="quote-immediate-settlement"
+            >
+              {{ canPay ? t('companyModules.settle.offer', { amount: formatMoney(quoteData.payment.immediate_amount_ttc) }) : t('companyModules.settle.needsBillingManager') }}
+            </VAlert>
+
             <!-- ADR-951 (owner decision) : a paid activation needs the billing identity the invoice will carry -->
             <VAlert
               v-if="quoteData.billing_identity_missing?.length"
@@ -1416,14 +1443,24 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             color="primary"
             variant="elevated"
             data-test="module-quote-confirm"
-            :disabled="quoteLoading || !quoteData || !!quoteData.billing_identity_missing?.length || !!quoteData.payment_blocked"
+            :disabled="quoteLoading || !quoteData || !!quoteData.billing_identity_missing?.length || !!quoteData.payment_blocked || (immediateSettlement && !canPay)"
             @click="confirmQuoteEnable"
           >
-            {{ t('companyModules.quoteConfirm') }}
+            {{ immediateSettlement ? t('companyModules.settle.continue') : t('companyModules.quoteConfirm') }}
           </VBtn>
         </VCardActions>
       </VCard>
     </VDialog>
+
+    <ModuleImmediateSettlement
+      v-if="settleDialog"
+      v-model:is-dialog-visible="settleDialog"
+      :module-key="quoteModuleKey"
+      :module-name="quoteModuleName"
+      :quote-hash="quoteData?.payment?.quote_hash"
+      :amount-ttc="quoteData?.payment?.immediate_amount_ttc ?? 0"
+      @settled="onSettled"
+    />
 
     <!-- Module preview drawer -->
     <VNavigationDrawer

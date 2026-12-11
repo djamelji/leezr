@@ -189,7 +189,7 @@ class InvoiceIssuer
      *
      * @throws RuntimeException If invoice is already finalized or has no lines
      */
-    public static function finalize(Invoice $invoice, bool $suppressExternalSideEffects = false): Invoice
+    public static function finalize(Invoice $invoice, bool $suppressExternalSideEffects = false, bool $applyWallet = true): Invoice
     {
         // ADR-632 (M4): $suppressExternalSideEffects=true skips the POST-COMMIT external effects
         // (customer notification + deferred SEPA scheduling) while preserving the atomic finalization
@@ -199,7 +199,8 @@ class InvoiceIssuer
             throw new RuntimeException('Invoice is already finalized.');
         }
 
-        $finalizedInvoice = DB::transaction(function () use ($invoice) {
+        // Billing Lot 6b : $applyWallet false = the invoice of a spend the CARD settles in full (the wallet is left untouched)
+        $finalizedInvoice = DB::transaction(function () use ($invoice, $applyWallet) {
             // Re-fetch to avoid stale state
             $invoice = Invoice::where('id', $invoice->id)->lockForUpdate()->first();
 
@@ -231,7 +232,7 @@ class InvoiceIssuer
             $company = $invoice->company;
             $policy = PlatformBillingPolicy::instance();
 
-            if ($policy->auto_apply_wallet_credit && $total > 0) {
+            if ($applyWallet && $policy->auto_apply_wallet_credit && $total > 0) {
                 // Billing Lot 6a — the wallet row is locked BEFORE its balance is read : two finalisations (a new spend
                 // and a renewal, which does not take the spend lock) never both allocate the same credit. Order :
                 // invoice row → wallet row.

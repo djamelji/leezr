@@ -24,4 +24,18 @@ return [
         'outstanding_limit' => 'Your company\'s outstanding amount reaches the authorised limit: an immediate settlement is required (insufficient prepaid credit).',
     ],
     'spend_in_progress' => 'Another billing operation of your company is in progress: try again in a moment.', // Billing Lot 6a — spend lock busy
+    'spend_intent' => [ // Billing Lot 6b — immediate settlement
+        'nothing_to_settle' => 'There is nothing to settle for this activation.',
+        'quote_changed' => 'The amount has changed since your quote: check the new amount and accept it again.',
+        'immediate_settlement_not_needed' => 'No immediate settlement is needed: the activation can be done directly.',
+        'immediate_settlement_unavailable' => 'Immediate card settlement is not available right now.',
+        'provider_unavailable' => 'The payment service is not responding: try again in a moment. Nothing was charged.',
+        'wallet_insufficient' => 'Your prepaid credit no longer covers this amount: nothing was activated or charged.',
+        'activation_pending' => 'Your payment is recorded; the activation is being completed.',
+        'company_suspended' => 'Your payment is recorded, but the activation is blocked while the account is suspended.',
+        'financial_freeze' => 'Your payment is recorded, but the activation is blocked by a financial freeze.',
+        'scope_changed' => 'Your payment is recorded; the activation requires a check by Leezr.',
+        'activation_refused' => 'Your payment is recorded; the activation did not complete and will be retried automatically.',
+        'billing_identity_required' => 'First complete the company\'s billing identity.',
+    ],
 ];

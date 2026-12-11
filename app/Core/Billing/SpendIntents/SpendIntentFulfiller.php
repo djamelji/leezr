@@ -1,0 +1,206 @@
+<?php
+
+namespace App\Core\Billing\SpendIntents;
+
+use App\Core\Audit\AuditLogger;
+use App\Core\Billing\Adapters\StripePaymentAdapter;
+use App\Core\Billing\DeferredPaymentPolicy;
+use App\Core\Billing\Invoice;
+use App\Core\Billing\InvoiceIssuer;
+use App\Core\Billing\Listeners\AddonBillingListener;
+use App\Core\Billing\Payment;
+use App\Core\Models\Company;
+use App\Core\Modules\CompanyModule;
+use App\Core\Modules\ModuleActivationEngine;
+use App\Core\Modules\ModuleDependencyResolver;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Billing Lot 6b — THE convergence point of the synchronous return, the webhook and the reconciliation task
+ * (docs/bmad/billing-lot6/02-6b-conception.md §3.2-3.3). Idempotent, re-entrant, order-independent.
+ *
+ *  - the provider payment is re-read SERVER-SIDE and must belong to this intent (metadata), this company, carry the
+ *    accepted amount and currency ;
+ *  - phase 1 (one transaction, under the spend lock) : the draft is finalised WITHOUT the wallet (the card paid it all),
+ *    one Payment per PaymentIntent (ledger), invoice paid, intent `paid` — definitive whatever happens next ;
+ *  - phase 2 : the operation through the existing engines, flagged as prepaid (never invoiced again) → `fulfilled` ;
+ *    impossible now (suspension, freeze, scope changed, engine refusal) → stays `paid`, audited as an anomaly,
+ *    retried by the task — never a new charge ;
+ *  - not succeeded : requires_action / processing / failed are mirrored ; NOTHING is released while money may still
+ *    arrive — only a CONFIRMED cancellation expires the intent and drops its draft (no number : no numbering gap).
+ */
+final class SpendIntentFulfiller
+{
+    public static function sync(BillingSpendIntent $intent, string $source): BillingSpendIntent
+    {
+        $intent = $intent->fresh();
+        if ($intent->status === 'fulfilled' || in_array($intent->status, ['expired', 'cancelled'], true)) {
+            return $intent;
+        }
+        if ($intent->status === 'paid') {
+            return self::execute($intent, $source);
+        }
+        if ($intent->settlement !== 'card' || ! $intent->provider_payment_id) {
+            return $intent;
+        }
+
+        try {
+            $pi = app(StripePaymentAdapter::class)->retrievePaymentIntent($intent->provider_payment_id);
+        } catch (\Throwable $e) {
+            Log::channel('billing')->warning('[spend-intent] provider read failed', ['spend_intent_id' => $intent->id, 'error' => $e->getMessage()]);
+            $intent->update(['status' => 'uncertain']);
+
+            return $intent->fresh();
+        }
+
+        $meta = is_object($pi->metadata ?? null) && method_exists($pi->metadata, 'toArray') ? $pi->metadata->toArray() : (array) ($pi->metadata ?? []);
+        if (($meta['spend_intent_id'] ?? null) !== (string) $intent->id || ($meta['company_id'] ?? null) !== (string) $intent->company_id) {
+            self::anomaly($intent, 'payment_mismatch', ['source' => $source, 'payment_intent' => $pi->id]);
+
+            return $intent->fresh();
+        }
+
+        return match ($pi->status) {
+            'succeeded' => self::settle($intent, $pi, $source),
+            'processing' => tap($intent)->update(['status' => 'processing']),
+            'requires_action', 'requires_confirmation' => tap($intent)->update(['status' => 'requires_action']),
+            'requires_payment_method' => tap($intent)->update(['status' => ($pi->last_payment_error ?? null) ? 'failed' : 'awaiting_payment',
+                'failure_reason' => ($pi->last_payment_error ?? null) ? (string) ($pi->last_payment_error->code ?? 'payment_failed') : null]),
+            'canceled' => self::release($intent, 'expired'),
+            default => $intent,
+        };
+    }
+
+    private static function settle(BillingSpendIntent $intent, $pi, string $source): BillingSpendIntent
+    {
+        $received = (int) ($pi->amount_received ?? $pi->amount);
+        if ($received !== (int) $intent->amount_ttc || strtoupper((string) $pi->currency) !== strtoupper($intent->currency)) {
+            // money taken on a different amount : never activated silently — Platform reconciliation (Lot 5c)
+            self::anomaly($intent, 'amount_mismatch', ['received' => $received, 'currency' => $pi->currency, 'payment_intent' => $pi->id]);
+
+            return $intent->fresh();
+        }
+
+        $company = Company::findOrFail($intent->company_id);
+        DeferredPaymentPolicy::spendLock($company, function () use ($intent, $pi, $received) {
+            DB::transaction(function () use ($intent, $pi, $received) {
+                $locked = BillingSpendIntent::whereKey($intent->id)->lockForUpdate()->first();
+                if (in_array($locked->status, ['paid', 'fulfilled'], true)) {
+                    return; // webhook and synchronous return raced : settled once
+                }
+                $draft = Invoice::whereKey($locked->draft_invoice_id)->lockForUpdate()->firstOrFail();
+                $invoice = $draft->isFinalized() ? $draft : InvoiceIssuer::finalize($draft, suppressExternalSideEffects: true, applyWallet: false);
+                Payment::updateOrCreate(['provider_payment_id' => $pi->id], [
+                    'invoice_id' => $invoice->id, 'company_id' => $locked->company_id, 'subscription_id' => $invoice->subscription_id,
+                    'amount' => $received, 'currency' => $invoice->currency, 'status' => 'succeeded', 'provider' => 'stripe',
+                    'metadata' => ['spend_intent_id' => $locked->id],
+                ]);
+                $invoice->update(['status' => 'paid', 'paid_at' => now(), 'amount_due' => 0, 'provider_payment_id' => $pi->id]);
+                $locked->update(['status' => 'paid', 'paid_at' => now(), 'invoice_id' => $invoice->id, 'failure_reason' => null]);
+                DB::afterCommit(fn () => InvoiceIssuer::dispatchFinalizedEffects($invoice->fresh()));
+            });
+        });
+        app(AuditLogger::class)->logCompany($intent->company_id, 'billing.spend_intent_paid', 'spend_intent', (string) $intent->id, [
+            'metadata' => ['source' => $source, 'amount_ttc' => $received, 'payment_intent' => $pi->id],
+        ]);
+
+        return self::execute($intent->fresh(), $source);
+    }
+
+    /**
+     * A standard activation the WALLET settles (6a decision `wallet`) : through an intent too, so the wallet is
+     * consumed BEFORE the activation — if a concurrent finalisation took it meanwhile, nothing is activated (closes the
+     * 6a reserve : never an open invoice for a spend whose deferral was not authorised). Call under the spend lock.
+     */
+    public static function settleByWallet(Company $company, array $quote, ?int $userId): BillingSpendIntent
+    {
+        $intent = DB::transaction(function () use ($company, $quote, $userId) {
+            $intent = SpendIntentService::persist($company, $quote, 'wallet', $userId);
+            $invoice = InvoiceIssuer::finalize(Invoice::findOrFail($intent->draft_invoice_id), suppressExternalSideEffects: true);
+            if ((int) $invoice->amount_due > 0) {
+                throw new SpendIntentRefused('wallet_insufficient', 422); // rolls back the intent, the invoice and the debit
+            }
+            $intent->update(['status' => 'paid', 'paid_at' => now(), 'invoice_id' => $invoice->id]);
+            DB::afterCommit(fn () => InvoiceIssuer::dispatchFinalizedEffects($invoice->fresh()));
+
+            return $intent;
+        });
+
+        return self::execute($intent, 'wallet');
+    }
+
+    /** Phase 2 — the operation, prepaid. Public for the wallet settlement of a standard activation. */
+    public static function execute(BillingSpendIntent $intent, string $source): BillingSpendIntent
+    {
+        $company = Company::findOrFail($intent->company_id);
+
+        return DeferredPaymentPolicy::spendLock($company, function () use ($intent, $company, $source) {
+            $intent = $intent->fresh();
+            if ($intent->status !== 'paid') {
+                return $intent;
+            }
+            $company = Company::whereKey($company->id)->firstOrFail();
+            if ($company->status === 'suspended' || $company->financial_freeze) {
+                return self::anomaly($intent, $company->status === 'suspended' ? 'company_suspended' : 'financial_freeze', ['source' => $source], keepRetrying: true);
+            }
+
+            $requested = $intent->payload['module_key'];
+            $prepaid = $intent->payload['modules'];
+            $needed = array_diff(ModuleDependencyResolver::resolve([$requested])['all'],
+                CompanyModule::where('company_id', $company->id)->where('is_enabled_for_company', true)->pluck('module_key')->all());
+            if (array_diff($needed, $prepaid) !== []) {
+                // a module to activate that the accepted quote did not cover : never activated on an unpaid charge
+                return self::anomaly($intent, 'scope_changed', ['missing' => array_values(array_diff($needed, $prepaid))]);
+            }
+
+            AddonBillingListener::$prepaidBy = array_fill_keys($prepaid, $intent->id);
+            try {
+                $result = ModuleActivationEngine::enable($company, $requested);
+            } finally {
+                AddonBillingListener::$prepaidBy = [];
+            }
+            if (! ($result['success'] ?? false)) {
+                return self::anomaly($intent, 'activation_refused', ['engine' => $result['data'] ?? null], keepRetrying: true);
+            }
+
+            $intent->update(['status' => 'fulfilled', 'fulfilled_at' => now(), 'failure_reason' => null,
+                'result' => ['activated' => $result['data']['activated'] ?? [$requested]]]);
+            app(AuditLogger::class)->logCompany($company->id, 'billing.spend_intent_fulfilled', 'spend_intent', (string) $intent->id, [
+                'metadata' => ['source' => $source, 'module' => $requested, 'invoice_id' => $intent->invoice_id],
+            ]);
+
+            return $intent->fresh();
+        });
+    }
+
+    /** The provider payment is CONFIRMED cancelled (never on a mere quote expiry) : the draft goes, nothing was taken. */
+    public static function release(BillingSpendIntent $intent, string $status): BillingSpendIntent
+    {
+        DB::transaction(function () use ($intent, $status) {
+            $locked = BillingSpendIntent::whereKey($intent->id)->lockForUpdate()->first();
+            if (! $locked->isOpen()) {
+                return;
+            }
+            $draft = $locked->draft_invoice_id ? Invoice::find($locked->draft_invoice_id) : null;
+            $locked->update(['status' => $status, 'draft_invoice_id' => null]);
+            if ($draft && ! $draft->isFinalized()) {
+                $draft->lines()->delete();
+                $draft->delete();
+            }
+        });
+
+        return $intent->fresh();
+    }
+
+    private static function anomaly(BillingSpendIntent $intent, string $reason, array $data = [], bool $keepRetrying = false): BillingSpendIntent
+    {
+        $intent->update(['failure_reason' => $reason, 'result' => array_merge($intent->result ?? [], ['anomaly' => $reason] + $data)]);
+        app(AuditLogger::class)->logPlatform('billing.spend_intent_anomaly', 'spend_intent', (string) $intent->id, [
+            'actorType' => 'system', 'severity' => 'critical',
+            'metadata' => ['company_id' => $intent->company_id, 'status' => $intent->status, 'reason' => $reason, 'retrying' => $keepRetrying] + $data,
+        ]);
+
+        return $intent->fresh();
+    }
+}

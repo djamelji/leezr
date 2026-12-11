@@ -91,7 +91,8 @@ class CompanyModuleController
             && ($refusal = \App\Core\Billing\PaidActivationGate::refusal($company, $ttc)) !== null) {
             return response()->json(['message' => __('modules.'.$refusal['code']), ...$refusal], 422);
         }
-        $result = ModuleActivationEngine::enable($company, $key);
+        $result = $ttc > 0 ? $this->viaWalletSettlement($request, $company, $key, $ttc) : null;
+        $result ??= ModuleActivationEngine::enable($company, $key);
 
         if ($result['success']) {
             Log::info('module.enabled', [
@@ -112,6 +113,27 @@ class CompanyModuleController
         }
 
         return response()->json($result['data'], $result['status']);
+    }
+
+    /**
+     * Billing Lot 6b — a paid activation the WALLET settles (not deferred) goes through a spend intent : the wallet is
+     * consumed BEFORE the activation, refused if it no longer covers the charge. Deferred activations are unchanged.
+     */
+    private function viaWalletSettlement(Request $request, $company, string $key, int $ttc): ?array
+    {
+        $decision = \App\Core\Billing\DeferredPaymentPolicy::evaluate($company, $ttc);
+        if ($decision['settlement'] !== 'wallet' || ! ($quote = \App\Core\Billing\SpendIntents\ModuleSpendQuote::for($company, $key))) {
+            return null;
+        }
+        try {
+            $intent = \App\Core\Billing\SpendIntents\SpendIntentFulfiller::settleByWallet($company, $quote, $request->user()?->id);
+        } catch (\App\Core\Billing\SpendIntents\SpendIntentRefused $e) {
+            return ['success' => false, 'status' => 422, 'data' => ['message' => __('billing.spend_intent.'.$e->reason), 'reason' => $e->reason]];
+        }
+
+        return $intent->status === 'fulfilled'
+            ? ['success' => true, 'status' => 200, 'data' => ['message' => 'Module enabled.', 'activated' => $intent->result['activated'] ?? [$key], 'modules' => \App\Core\Modules\ModuleCatalogReadModel::forCompany($company), 'spend_intent_id' => $intent->id]]
+            : ['success' => false, 'status' => 409, 'data' => ['message' => __('billing.spend_intent.'.($intent->failure_reason ?? 'activation_pending')), 'reason' => $intent->failure_reason, 'spend_intent_id' => $intent->id]];
     }
 
     /**

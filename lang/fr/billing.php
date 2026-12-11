@@ -24,4 +24,18 @@ return [
         'outstanding_limit' => 'Le montant restant dû de votre entreprise atteint le plafond autorisé : un règlement immédiat est nécessaire (crédit prépayé insuffisant).',
     ],
     'spend_in_progress' => 'Une autre opération de facturation de votre entreprise est en cours : réessayez dans quelques instants.', // Billing Lot 6a — spend lock busy
+    'spend_intent' => [ // Billing Lot 6b — immediate settlement
+        'nothing_to_settle' => 'Il n\'y a rien à régler pour cette activation.',
+        'quote_changed' => 'Le montant a changé depuis votre devis : vérifiez le nouveau montant et acceptez-le à nouveau.',
+        'immediate_settlement_not_needed' => 'Ce règlement immédiat n\'est pas nécessaire : l\'activation peut se faire directement.',
+        'immediate_settlement_unavailable' => 'Le règlement immédiat par carte n\'est pas disponible pour le moment.',
+        'provider_unavailable' => 'Le service de paiement ne répond pas : réessayez dans quelques instants. Rien n\'a été prélevé.',
+        'wallet_insufficient' => 'Votre crédit prépayé ne couvre plus ce montant : rien n\'a été activé ni prélevé.',
+        'activation_pending' => 'Votre paiement est enregistré ; l\'activation est en cours de finalisation.',
+        'company_suspended' => 'Votre paiement est enregistré, mais l\'activation est bloquée tant que le compte est suspendu.',
+        'financial_freeze' => 'Votre paiement est enregistré, mais l\'activation est bloquée par un gel financier.',
+        'scope_changed' => 'Votre paiement est enregistré ; l\'activation nécessite une vérification par Leezr.',
+        'activation_refused' => 'Votre paiement est enregistré ; l\'activation n\'a pas abouti et sera reprise automatiquement.',
+        'billing_identity_required' => 'Complétez d\'abord l\'identité de facturation de l\'entreprise.',
+    ],
 ];

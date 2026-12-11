@@ -134,6 +134,15 @@ class AddonBillingListener
             return;
         }
 
+        // Billing Lot 6b — the activation was settled BEFORE it ran (spend intent) : recorded, never invoiced again
+        if (isset(self::$prepaidBy[$moduleKey])) {
+            Log::channel('billing')->info('Addon activation prepaid by a spend intent — no new invoice', [
+                'company_id' => $company->id, 'module_key' => $moduleKey, 'spend_intent_id' => self::$prepaidBy[$moduleKey],
+            ]);
+
+            return;
+        }
+
         // ADR-340: Idempotency guard — skip if addon already invoiced for current period
         $existingAddonInvoice = self::invoicedThisPeriod($company, $moduleKey);
 
@@ -315,23 +324,48 @@ class AddonBillingListener
      * period, trial, no subscription yet, already invoiced this period → 0 ; otherwise the aligned-period amount. The
      * deferred-payment gate reads THIS, never a separately rebuilt price (lesson of D6).
      */
+    /**
+     * Billing Lot 6b — module keys whose activation charge is ALREADY settled by a spend intent, set by
+     * SpendIntentFulfiller for the duration of the activation : key => intent id. process() then records the add-on
+     * WITHOUT invoicing it again (explicit link intent ↔ invoice ↔ activation ; invoicedThisPeriod stays a safety net).
+     */
+    public static array $prepaidBy = [];
+
+    /** What activating the module invoices NOW (0 if nothing) — the canonical amount the decisions are taken on. */
     public static function pendingActivationCharge(Company $company, string $moduleKey): int
+    {
+        return self::activationLine($company, $moduleKey)['amount'] ?? 0;
+    }
+
+    /**
+     * Billing Lot 6b — THE activation line of a paid module (the one process() invoices), or null when activating it
+     * invoices nothing now (free, grace period, trial, no subscription yet, already invoiced for the period). Used by
+     * the quote and the spend intent's draft invoice : what is accepted is what this listener would have invoiced.
+     *
+     * @return array{module_key: string, description: string, amount: int, monthly: int, period_start: string, period_end: string}|null
+     */
+    public static function activationLine(Company $company, string $moduleKey): ?array
     {
         $pm = PlatformModule::where('key', $moduleKey)->first();
         if (! $pm || $pm->addon_pricing === null) {
-            return 0;
+            return null;
         }
         $monthly = ModuleQuoteCalculator::computeAmount($pm, CompanyEntitlements::planKey($company));
         if ($monthly <= 0) {
-            return 0;
+            return null;
         }
         $existing = CompanyAddonSubscription::where('company_id', $company->id)->where('module_key', $moduleKey)->first();
         $subscription = self::currentSubscription($company);
         if (self::inGracePeriod($existing) || ! $subscription || $subscription->isTrialing() || self::invoicedThisPeriod($company, $moduleKey)) {
-            return 0;
+            return null;
+        }
+        [$start, $end, $amount] = self::alignedPeriod($subscription, self::intervalFor($subscription), $monthly);
+        if ($amount <= 0) {
+            return null;
         }
 
-        return self::alignedPeriod($subscription, self::intervalFor($subscription), $monthly)[2];
+        return ['module_key' => $moduleKey, 'description' => InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR')->addon($pm->display_name_override ?? $pm->name),
+            'amount' => $amount, 'monthly' => $monthly, 'period_start' => $start, 'period_end' => $end];
     }
 
     private static function currentSubscription(Company $company): ?Subscription
@@ -355,7 +389,7 @@ class AddonBillingListener
             ->where('company_id', $company->id)
             ->where('period_start', '<=', now())
             ->where('period_end', '>=', now())
-            ->whereNotIn('status', ['void'])
+            ->whereNotIn('status', ['void', 'draft']) // a draft (an open spend intent's quote) is not an invoice yet
             ->first();
     }
 

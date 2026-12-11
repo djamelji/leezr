@@ -139,6 +139,11 @@ class StripeEventProcessor
             return new WebhookHandlingResult(handled: false, error: 'Cannot resolve company.');
         }
 
+        // Billing Lot 6b — immediate settlement of a new spend : the SAME fulfiller as the synchronous return and the task
+        if (($metadata['type'] ?? '') === 'spend_intent') {
+            return $this->handleSpendIntent($metadata, $companyId);
+        }
+
         // ADR-258: Batch pay (SEPA async confirmation via webhook)
         if (($metadata['type'] ?? '') === 'invoice_batch_pay') {
             return $this->handleBatchPaySucceeded($intent, $metadata, $companyId);
@@ -248,6 +253,11 @@ class StripeEventProcessor
         $companyId = $this->resolveCompanyId($metadata, $stripeCustomerId);
         if (! $companyId) {
             return new WebhookHandlingResult(handled: false, error: 'Cannot resolve company.');
+        }
+
+        // Billing Lot 6b — immediate settlement of a new spend : the SAME fulfiller as the synchronous return and the task
+        if (($metadata['type'] ?? '') === 'spend_intent') {
+            return $this->handleSpendIntent($metadata, $companyId);
         }
 
         // ADR-258: Batch pay failure (SEPA rejection) — invoices unchanged, dunning handles it
@@ -597,6 +607,17 @@ class StripeEventProcessor
         );
 
         return new WebhookHandlingResult(handled: true, action: 'setup_intent_synced');
+    }
+
+    private function handleSpendIntent(array $metadata, int $companyId): WebhookHandlingResult
+    {
+        $intent = \App\Core\Billing\SpendIntents\BillingSpendIntent::where('company_id', $companyId)->find((int) ($metadata['spend_intent_id'] ?? 0));
+        if (! $intent) {
+            return new WebhookHandlingResult(handled: false, error: 'Spend intent not found for this company.');
+        }
+        $intent = \App\Core\Billing\SpendIntents\SpendIntentFulfiller::sync($intent, 'webhook'); // re-reads the PaymentIntent server-side
+
+        return new WebhookHandlingResult(handled: true, action: 'spend_intent_'.$intent->status);
     }
 
     // ── ADR-258: Batch pay webhook handlers ─────────────

@@ -4947,7 +4947,23 @@
     },
     "quotePaymentBlocked": "Le paiement différé n'est pas autorisé pour votre entreprise : cette option ne peut pas encore être activée. Contactez l'administration Leezr (Aide › Support) pour demander l'autorisation, ou utilisez un moyen de paiement disponible.",
     "quoteChargedNowProrated": "Facturé maintenant : {amount} TTC, au prorata jusqu'au {date} (échéance de votre abonnement). L'option est ensuite facturée avec chaque renouvellement de votre abonnement.",
-    "quoteChargedNowFull": "Facturé maintenant : {amount} TTC pour la période jusqu'au {date} (échéance de votre abonnement), sans prorata. L'option est ensuite facturée avec chaque renouvellement de votre abonnement."
+    "quoteChargedNowFull": "Facturé maintenant : {amount} TTC pour la période jusqu'au {date} (échéance de votre abonnement), sans prorata. L'option est ensuite facturée avec chaque renouvellement de votre abonnement.",
+    "settle": {
+      "title": "Régler maintenant — {module}",
+      "amount": "Montant à régler (TTC)",
+      "cardLabel": "Carte bancaire",
+      "notice": "Le module est activé dès que le paiement est confirmé. Une facture réglée est émise ; rien n'est prélevé au-delà de ce montant.",
+      "pay": "Payer {amount} et activer",
+      "paying": "Confirmation du paiement auprès de votre banque…",
+      "activating": "Paiement confirmé : activation en cours…",
+      "done": "Paiement confirmé et {module} activé.",
+      "paidPending": "Votre paiement est enregistré ; l'activation est en cours de finalisation et sera reprise automatiquement, sans nouveau prélèvement.",
+      "processing": "Le paiement est en cours de traitement : le module sera activé dès sa confirmation.",
+      "genericError": "Le paiement n'a pas abouti. Rien n'a été activé.",
+      "offer": "Le paiement différé n'est pas disponible pour votre entreprise : vous pouvez régler {amount} maintenant par carte pour activer immédiatement.",
+      "needsBillingManager": "Un règlement immédiat est nécessaire : il doit être effectué par une personne autorisée à gérer la facturation.",
+      "continue": "Continuer vers le paiement"
+    }
   },
   "contactSales": {
     "title": "Module premium",
@@ -8026,7 +8042,8 @@
       "socialModelSync": "Paramètres sociaux officiels (SMIC, plafond…) puis validation automatique prouvée",
       "refundsResume": "Reprise des remboursements incertains",
       "storageReservationsRecover": "Reprise des dépôts de fichiers interrompus",
-      "storageReconcile": "Réconciliation du stockage"
+      "storageReconcile": "Réconciliation du stockage",
+      "reconcileSpendIntents": "Rapprochement des règlements immédiats"
     },
     "categories": {
       "documents": "Documents",

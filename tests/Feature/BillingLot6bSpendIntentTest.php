@@ -1,0 +1,294 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Core\Billing\Adapters\StripePaymentAdapter;
+use App\Core\Billing\Invoice;
+use App\Core\Billing\Payment;
+use App\Core\Billing\PlatformBillingPolicy;
+use App\Core\Billing\SpendIntents\BillingSpendIntent;
+use App\Core\Billing\Subscription;
+use App\Core\Billing\WalletLedger;
+use App\Core\Fields\FieldDefinition;
+use App\Core\Fields\FieldDefinitionCatalog;
+use App\Core\Fields\FieldValue;
+use App\Core\Models\Company;
+use App\Core\Models\User;
+use App\Core\Modules\CompanyModule;
+use App\Core\Modules\ModuleRegistry;
+use App\Core\Modules\PlatformModule;
+use App\Core\Plans\PlanRegistry;
+use App\Platform\Models\PlatformSetting;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Tests\TestCase;
+
+/**
+ * Billing Lot 6b — immediate settlement of a paid module activation (docs/bmad/billing-lot6/02-6b-conception.md).
+ * SIMULATED provider (Stripe adapter with a scripted PaymentIntent) : the real Stripe TEST recipe is separate.
+ */
+class BillingLot6bSpendIntentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Company $company;
+
+    private User $owner;
+
+    /** the scripted PaymentIntent : status, amount_received, last_payment_error */
+    public static array $pi = [];
+
+    public static int $created = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PlatformSeeder::class);
+        ModuleRegistry::sync();
+        PlanRegistry::sync();
+        \App\Core\Markets\MarketRegistry::sync();
+        FieldDefinitionCatalog::sync();
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00:00'));
+
+        $this->company = Company::create(['name' => 'Pay Now Co', 'slug' => 'pay-now-co', 'plan_key' => 'pro', 'status' => 'active', 'market_key' => 'FR', 'address_country_code' => 'FR', 'jobdomain_key' => 'logistique']);
+        foreach (['billing_address' => '1 rue du Port', 'billing_postal_code' => '69000', 'billing_city' => 'Lyon', 'billing_email' => 'compta@paynow.test'] as $code => $v) {
+            FieldValue::create(['field_definition_id' => FieldDefinition::where('code', $code)->value('id'), 'model_type' => 'company', 'model_id' => $this->company->id, 'value' => $v]);
+        }
+        Subscription::create(['company_id' => $this->company->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'active', 'provider' => 'stripe',
+            'is_current' => true, 'plan_price_cents' => 2900, 'plan_price_source' => 'subscribed', 'current_period_start' => '2026-12-01', 'current_period_end' => '2027-01-01']);
+        $this->owner = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
+
+        PlatformModule::where('key', 'workforce_leave')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 31]]]);
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 10]]]);
+        $ps = PlatformSetting::instance();
+        $ps->update(['billing' => array_merge($ps->billing ?? [], ['driver' => 'stripe'])]);
+        // not deferrable (manual mode, no authorisation), no wallet : the activation must be settled immediately
+        PlatformBillingPolicy::instance()->update(['deferred_payment_mode' => 'manual', 'auto_apply_wallet_credit' => true]);
+        Cache::flush();
+
+        self::$pi = ['status' => 'requires_payment_method'];
+        self::$created = 0;
+        $this->app->bind(StripePaymentAdapter::class, fn () => new class extends StripePaymentAdapter
+        {
+            protected function callStripeCreateCustomer(Company $company, array $opts = [])
+            {
+                return \Stripe\Customer::constructFrom(['id' => 'cus_'.$company->id]);
+            }
+
+            protected function callStripeCreateOnSessionPaymentIntent(int $amount, string $currency, string $customerId, array $metadata, array $opts = [], array $allowedMethods = ['card'])
+            {
+                BillingLot6bSpendIntentTest::$created++;
+                BillingLot6bSpendIntentTest::$pi += ['amount' => $amount, 'currency' => $currency, 'metadata' => $metadata, 'key' => $opts['idempotency_key'] ?? null];
+
+                return \Stripe\PaymentIntent::constructFrom(['id' => 'pi_'.md5($opts['idempotency_key'] ?? ''), 'client_secret' => 'pi_secret', 'amount' => $amount, 'currency' => $currency, 'status' => 'requires_payment_method']);
+            }
+
+            protected function callStripeRetrievePaymentIntent(string $paymentIntentId)
+            {
+                $p = BillingLot6bSpendIntentTest::$pi;
+
+                return \Stripe\PaymentIntent::constructFrom(['id' => $paymentIntentId, 'status' => $p['status'], 'amount' => $p['amount'],
+                    'amount_received' => $p['amount_received'] ?? ($p['status'] === 'succeeded' ? $p['amount'] : 0), 'currency' => $p['currency'],
+                    'metadata' => $p['metadata'], 'last_payment_error' => $p['last_payment_error'] ?? null]);
+            }
+
+            protected function callStripeCancelPaymentIntent(string $paymentIntentId)
+            {
+                BillingLot6bSpendIntentTest::$pi['status'] = 'canceled';
+            }
+        });
+    }
+
+    private function api()
+    {
+        return $this->actingAs($this->owner)->withHeader('X-Company-Id', $this->company->id);
+    }
+
+    private function quote(): array
+    {
+        return $this->api()->getJson('/api/modules/quote?keys[]=workforce_leave')->assertOk()->json();
+    }
+
+    private function accept(?string $hash = null)
+    {
+        return $this->api()->postJson('/api/modules/workforce_leave/settle', ['quote_hash' => $hash ?? $this->quote()['payment']['quote_hash']]);
+    }
+
+    private function active(string $key): bool
+    {
+        return CompanyModule::where('company_id', $this->company->id)->where('module_key', $key)->where('is_enabled_for_company', true)->exists();
+    }
+
+    private function moduleInvoices(): int
+    {
+        return Invoice::where('company_id', $this->company->id)->whereNotNull('finalized_at')->whereHas('lines', fn ($q) => $q->whereIn('module_key', ['workforce', 'workforce_leave']))->count();
+    }
+
+    public function test_the_quote_offers_the_immediate_settlement_and_the_standard_activation_is_refused(): void
+    {
+        $q = $this->quote();
+        $this->assertFalse($q['payment']['allowed']);
+        $this->assertTrue($q['payment']['immediate_available']);
+        $this->assertSame(64, strlen($q['payment']['quote_hash']));
+        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertStatus(422);
+        $this->assertFalse($this->active('workforce_leave'));
+    }
+
+    public function test_paid_by_card_then_activated_once_with_one_invoice_and_one_payment(): void
+    {
+        $r = $this->accept()->assertCreated()->json();
+        $intent = BillingSpendIntent::findOrFail($r['intent']['id']);
+        $this->assertSame('awaiting_payment', $intent->status);
+        $this->assertSame('pi_secret', $r['client_secret']);
+        $this->assertNull($intent->draftInvoice->finalized_at, 'a draft : no number before payment');
+        $this->assertFalse($this->active('workforce_leave'), 'nothing before the payment');
+        $this->assertSame($intent->amount_ttc, self::$pi['amount'], 'charged = accepted');
+        $this->assertEqualsCanonicalizing(['workforce_leave', 'workforce'], $intent->payload['modules'], 'the paid dependency is in the quote');
+
+        // double click : the same intent and the same PaymentIntent
+        $again = $this->accept()->assertCreated()->json();
+        $this->assertSame($intent->id, $again['intent']['id']);
+        $this->assertSame(1, BillingSpendIntent::count());
+
+        self::$pi['status'] = 'succeeded';
+        $done = $this->api()->postJson("/api/billing/spend-intents/{$intent->id}/confirm")->assertOk()->json('intent');
+        $this->assertSame('fulfilled', $done['status']);
+        $this->assertTrue($this->active('workforce_leave'));
+        $this->assertTrue($this->active('workforce'));
+
+        $invoice = Invoice::findOrFail($done['invoice_id']);
+        $this->assertSame('paid', $invoice->status);
+        $this->assertSame($intent->amount_ttc, (int) $invoice->amount, 'accepted = invoiced = settled');
+        $this->assertSame(0, (int) $invoice->wallet_credit_applied);
+        $this->assertSame(1, $this->moduleInvoices(), 'the activation never invoiced the modules again');
+        $this->assertSame(1, Payment::where('provider_payment_id', $intent->fresh()->provider_payment_id)->count());
+
+        // replays (synchronous return again, webhook, task) : nothing more
+        $this->api()->postJson("/api/billing/spend-intents/{$intent->id}/confirm")->assertOk();
+        \App\Core\Billing\SpendIntents\SpendIntentFulfiller::sync($intent, 'webhook');
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+        $this->assertSame(1, $this->moduleInvoices());
+        $this->assertSame(1, Payment::where('company_id', $this->company->id)->count());
+    }
+
+    public function test_a_changed_quote_needs_a_new_acceptance(): void
+    {
+        $hash = $this->quote()['payment']['quote_hash'];
+        PlatformModule::where('key', 'workforce_leave')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 40]]]);
+
+        $this->accept($hash)->assertStatus(409)->assertJsonPath('reason', 'quote_changed');
+        $this->assertSame(0, BillingSpendIntent::count());
+        $this->assertSame(0, self::$created, 'nothing sent to the provider');
+    }
+
+    public function test_sca_processing_and_refusal_activate_nothing_and_expiry_releases_only_after_a_confirmed_cancellation(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        foreach (['requires_action' => 'requires_action', 'processing' => 'processing'] as $pi => $state) {
+            self::$pi['status'] = $pi;
+            $this->assertSame($state, $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->json('intent.status'));
+            $this->assertFalse($this->active('workforce_leave'));
+        }
+
+        self::$pi['status'] = 'requires_payment_method';
+        self::$pi['last_payment_error'] = ['code' => 'card_declined'];
+        $this->assertSame('failed', $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->json('intent.status'));
+        $draftId = BillingSpendIntent::find($id)->draft_invoice_id;
+        $this->assertNotNull(Invoice::find($draftId), 'a refusal keeps the draft : the customer may retry until expiry');
+
+        // quote validity over : the task cancels the provider payment, and only that CONFIRMED cancellation releases
+        $this->travel(31)->minutes();
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+        $intent = BillingSpendIntent::find($id);
+        $this->assertSame('expired', $intent->status);
+        $this->assertNull(Invoice::find($draftId), 'the draft (no number) is dropped');
+        $this->assertFalse($this->active('workforce_leave'));
+        $this->assertSame(0, Payment::count());
+    }
+
+    public function test_a_payment_still_processing_at_expiry_keeps_everything_and_a_late_success_is_honoured(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        self::$pi['status'] = 'processing';
+        $this->travel(31)->minutes();
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+        $this->assertSame('processing', BillingSpendIntent::find($id)->status, 'money may still arrive : nothing released');
+
+        self::$pi['status'] = 'succeeded';
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+        $this->assertSame('fulfilled', BillingSpendIntent::find($id)->status, 'a late success is honoured at the accepted price');
+        $this->assertTrue($this->active('workforce_leave'));
+    }
+
+    public function test_an_amount_mismatch_is_never_activated_and_raises_an_anomaly(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        self::$pi['status'] = 'succeeded';
+        self::$pi['amount_received'] = 100;
+
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk();
+        $this->assertFalse($this->active('workforce_leave'));
+        $this->assertSame('amount_mismatch', BillingSpendIntent::find($id)->failure_reason);
+        $this->assertSame(1, \App\Core\Audit\PlatformAuditLog::where('action', 'billing.spend_intent_anomaly')->count());
+    }
+
+    public function test_paid_but_not_activable_stays_paid_and_is_resumed_without_a_new_charge(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        $this->company->update(['financial_freeze' => true]);
+        self::$pi['status'] = 'succeeded';
+
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk();
+        $intent = BillingSpendIntent::find($id);
+        $this->assertSame('paid', $intent->status, 'payment, invoice and ledger kept ; activation pending');
+        $this->assertSame('paid', $intent->invoice->status);
+        $this->assertFalse($this->active('workforce_leave'));
+
+        $this->company->update(['financial_freeze' => false]);
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+        $this->assertSame('fulfilled', BillingSpendIntent::find($id)->status);
+        $this->assertSame(1, self::$created, 'never a new charge');
+        $this->assertSame(1, Payment::count());
+    }
+
+    public function test_the_wallet_settlement_is_consumed_before_the_activation(): void
+    {
+        WalletLedger::credit($this->company, 100000, 'admin_adjustment', description: 'prepaid');
+        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertOk()->assertJsonStructure(['spend_intent_id']);
+        $intent = BillingSpendIntent::sole();
+        $this->assertSame(['wallet', 'fulfilled'], [$intent->settlement, $intent->status]);
+        $this->assertSame(0, (int) $intent->invoice->amount_due);
+        $this->assertSame(100000 - $intent->amount_ttc, WalletLedger::balance($this->company->fresh()));
+        $this->assertSame(1, $this->moduleInvoices());
+    }
+
+    public function test_a_wallet_consumed_meanwhile_activates_nothing(): void
+    {
+        WalletLedger::credit($this->company, 100000, 'admin_adjustment', description: 'prepaid');
+        $consumed = false;
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\QueryExecuted::class, function ($q) use (&$consumed) {
+            if (! $consumed && str_starts_with($q->sql, 'insert into "invoice_lines"')) {
+                $consumed = true;
+                WalletLedger::debit($this->company, 99000, 'admin_adjustment', description: 'renewal');
+            }
+        });
+
+        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertStatus(422)->assertJsonPath('reason', 'wallet_insufficient');
+        $this->assertFalse($this->active('workforce_leave'));
+        $this->assertSame(0, BillingSpendIntent::count());
+        $this->assertSame(0, $this->moduleInvoices());
+    }
+
+    public function test_another_company_cannot_read_or_confirm_an_intent(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        $other = Company::create(['name' => 'Other', 'slug' => 'other-co', 'plan_key' => 'pro', 'status' => 'active', 'market_key' => 'FR', 'jobdomain_key' => 'logistique']);
+        $u = User::factory()->create();
+        $other->memberships()->create(['user_id' => $u->id, 'role' => 'owner']);
+
+        $this->actingAs($u)->withHeader('X-Company-Id', $other->id)->getJson("/api/billing/spend-intents/{$id}")->assertNotFound();
+        $this->actingAs($u)->withHeader('X-Company-Id', $other->id)->postJson("/api/billing/spend-intents/{$id}/confirm")->assertNotFound();
+    }
+}

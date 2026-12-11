@@ -94,9 +94,16 @@ class ModuleQuoteController
                 $refusal = \App\Core\Billing\PaidActivationGate::refusal($company, $exposure);
                 $d = \App\Core\Billing\DeferredPaymentPolicy::evaluate($company, $exposure);
 
-                return ['billing_identity_missing' => $refusal['missing'] ?? [], 'payment_blocked' => $refusal !== null && $refusal['code'] !== 'billing_identity_required',
+                // Billing Lot 6b : not deferrable and not covered by the wallet → the immediate settlement, on THIS quote
+                $spend = count($validated['keys']) === 1 ? \App\Core\Billing\SpendIntents\ModuleSpendQuote::for($company, $validated['keys'][0]) : null;
+                $immediate = ! $d['allowed'] && $spend !== null && ! in_array($d['reason'], \App\Core\Billing\DeferredPaymentPolicy::HARD_BLOCKS, true)
+                    && \App\Core\Billing\SpendIntents\SpendIntentService::immediateSettlementAvailable();
+
+                return ['billing_identity_missing' => $refusal['missing'] ?? [], 'payment_blocked' => $refusal !== null && $refusal['code'] !== 'billing_identity_required' && ! $immediate,
                     'payment' => ['amount_ttc' => $exposure, 'allowed' => $d['allowed'], 'settlement' => $d['settlement'], 'reason' => $d['reason'],
-                        'due_at' => $d['deferred'] ? now()->addDays($d['due_days'])->toDateString() : null]];
+                        'due_at' => $d['deferred'] ? now()->addDays($d['due_days'])->toDateString() : null,
+                        'immediate_available' => $immediate, 'quote_hash' => $immediate ? $spend['hash'] : null,
+                        'immediate_amount_ttc' => $immediate ? $spend['total'] : null, 'immediate_modules' => $immediate ? $spend['modules'] : null]];
             })(),
         ]));
     }

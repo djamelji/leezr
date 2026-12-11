@@ -165,6 +165,9 @@ final class DeferredPaymentPolicy
      */
     public static function spendLock(Company $company, callable $callback): mixed
     {
+        if (self::holdsSpendLock($company)) {
+            return $callback(); // re-entrant (e.g. an approval settling its first period, a spend intent executing)
+        }
         $db = \Illuminate\Support\Facades\DB::connection();
         if ($db->getDriverName() !== 'mysql') {
             return \Illuminate\Support\Facades\Cache::lock("paid-activation:{$company->id}", 30)
@@ -174,9 +177,6 @@ final class DeferredPaymentPolicy
             throw new \LogicException('Spend lock refused on a persistent MySQL connection.');
         }
         $name = self::lockName($company);
-        if (isset(self::$held[$name])) {
-            return $callback(); // re-entrant (e.g. an approval settling its first period)
-        }
         if ((int) $db->scalar('SELECT GET_LOCK(?, 15)', [$name]) !== 1) {
             throw new \Illuminate\Contracts\Cache\LockTimeoutException("Spend lock not acquired for company {$company->id}");
         }

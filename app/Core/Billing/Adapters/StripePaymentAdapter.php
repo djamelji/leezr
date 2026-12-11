@@ -662,7 +662,12 @@ class StripePaymentAdapter implements PaymentProviderAdapter
     public function cancelPaymentIntent(string $paymentIntentId): void
     {
         $this->setApiKey();
-        \Stripe\PaymentIntent::retrieve($paymentIntentId)->cancel(['cancellation_reason' => 'abandoned']);
+        $this->callStripeCancelPaymentIntent($paymentIntentId);
+    }
+
+    protected function callStripeCancelPaymentIntent(string $paymentIntentId)
+    {
+        return \Stripe\PaymentIntent::retrieve($paymentIntentId)->cancel(['cancellation_reason' => 'abandoned']);
     }
 
     /** ADR-962.53 — Stripe payment method type of a saved method (local profile ; card by default). */
@@ -864,6 +869,12 @@ class StripePaymentAdapter implements PaymentProviderAdapter
     /**
      * Resolve Stripe publishable key via module helpers → config fallback.
      */
+    /** Billing Lot 6b — the publishable key the Payment Element needs (public wrapper). */
+    public function publishableKey(): ?string
+    {
+        return $this->resolvePublishableKey();
+    }
+
     protected function resolvePublishableKey(): ?string
     {
         $module = \App\Core\Billing\PlatformPaymentModule::where('provider_key', 'stripe')->first();

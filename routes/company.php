@@ -521,6 +521,14 @@ Route::middleware('company.access:use-module,core.modules')->group(function () {
         ->middleware('company.access:use-permission,modules.manage');
     Route::put('/modules/{key}/disable', [CompanyModuleController::class, 'disable'])
         ->middleware('company.access:use-permission,modules.manage');
+    // Billing Lot 6b — immediate settlement of a paid activation (accepted quote → payment → activation)
+    // paying is a billing act : modules.manage (the activation) AND billing.manage (the payment)
+    Route::post('/modules/{key}/settle', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'acceptModule'])
+        ->middleware(['company.access:use-permission,modules.manage', 'company.access:use-permission,billing.manage', 'throttle:20,1']);
+    Route::post('/billing/spend-intents/{id}/confirm', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'confirm'])
+        ->whereNumber('id')->middleware(['company.access:use-permission,modules.manage', 'company.access:use-permission,billing.manage', 'throttle:60,1']);
+    Route::get('/billing/spend-intents/{id}', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'show'])
+        ->whereNumber('id')->middleware(['company.access:use-permission,modules.manage', 'company.access:use-permission,billing.manage']);
     // ADR-816 : réglages d'un module = lecture d'administration (comme leur écriture).
     Route::get('/modules/{key}/settings', [CompanyModuleController::class, 'getSettings'])
         ->middleware('company.access:use-permission,modules.manage');

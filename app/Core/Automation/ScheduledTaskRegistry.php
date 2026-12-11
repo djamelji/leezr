@@ -90,6 +90,14 @@ class ScheduledTaskRegistry
             'cron' => '*/10 * * * *',
             'expected_interval_minutes' => 10,
         ],
+        'billing:reconcile-spend-intents' => [
+            'command' => 'billing:reconcile-spend-intents',
+            'description' => 'automations.tasks.reconcileSpendIntents',
+            'category' => 'billing',
+            'frequency' => 'every5min',
+            'cron' => '*/5 * * * *',
+            'expected_interval_minutes' => 5,
+        ],
         'billing:check-dlq' => [
             'command' => 'billing:check-dlq',
             'description' => 'automations.tasks.checkDlq',

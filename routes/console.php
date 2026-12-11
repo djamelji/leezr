@@ -106,6 +106,14 @@ Schedule::command('billing:recover-checkouts')->everyTenMinutes()->withoutOverla
     ->onSuccess(SI::onSuccess('billing:recover-checkouts'))
     ->onFailure(SI::onFailure('billing:recover-checkouts'));
 
+// Billing Lot 6b — immediate settlements : lost webhooks, paid-not-activated retries, confirmed expiries
+Schedule::command('billing:reconcile-spend-intents')->everyFiveMinutes()->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/billing-reconcile-spend-intents.log'))
+    ->when(SI::enabled('billing:reconcile-spend-intents'))
+    ->before(SI::before('billing:reconcile-spend-intents'))
+    ->onSuccess(SI::onSuccess('billing:reconcile-spend-intents'))
+    ->onFailure(SI::onFailure('billing:reconcile-spend-intents'));
+
 // Dead letter queue monitoring — hourly (ADR-266)
 Schedule::command('billing:check-dlq')->hourly()->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/billing-check-dlq.log'))

@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Core\Billing\SpendIntents;
+
+use App\Core\Billing\Adapters\StripePaymentAdapter;
+use App\Core\Billing\DeferredPaymentPolicy;
+use App\Core\Billing\InvoiceIssuer;
+use App\Core\Billing\PaymentGatewayManager;
+use App\Core\Billing\Subscription;
+use App\Core\Models\Company;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+/**
+ * Billing Lot 6b — acceptance of a new spend settled IMMEDIATELY (docs/bmad/billing-lot6/02-6b-conception.md §3.2).
+ *
+ * Under the company's spend lock : the quote is re-computed canonically and must be the accepted one (else 409
+ * quote_changed) ; the intent and its draft invoice (frozen lines, no number) are persisted in ONE transaction ; only
+ * then, outside any transaction, the provider payment is created (idempotency key = the intent). A double click finds the
+ * open intent of the same quote and returns it (same PaymentIntent). Absolute blocks still apply.
+ */
+final class SpendIntentService
+{
+    public static function immediateSettlementAvailable(): bool
+    {
+        return app(PaymentGatewayManager::class)->getDefaultDriver() === 'stripe';
+    }
+
+    /** @return array{intent: BillingSpendIntent, client_secret: ?string, publishable_key: ?string} */
+    public static function acceptModuleActivation(Company $company, string $moduleKey, string $quoteHash, ?int $userId): array
+    {
+        return DeferredPaymentPolicy::spendLock($company, function () use ($company, $moduleKey, $quoteHash, $userId) {
+            $company = Company::whereKey($company->id)->firstOrFail();
+            $quote = ModuleSpendQuote::for($company, $moduleKey);
+            if ($quote === null) {
+                throw new SpendIntentRefused('nothing_to_settle', 409);
+            }
+            if (! hash_equals($quote['hash'], $quoteHash)) {
+                throw new SpendIntentRefused('quote_changed', 409, ['quote' => $quote]); // never a silent different amount
+            }
+
+            $decision = DeferredPaymentPolicy::evaluate($company, $quote['total']);
+            if (in_array($decision['reason'], DeferredPaymentPolicy::HARD_BLOCKS, true)) {
+                throw new SpendIntentRefused($decision['reason'], 422);
+            }
+            if ($decision['allowed']) {
+                // deferred or covered by the wallet : the standard activation handles it (under the same rules)
+                throw new SpendIntentRefused('immediate_settlement_not_needed', 409, ['settlement' => $decision['settlement']]);
+            }
+            if (! self::immediateSettlementAvailable()) {
+                throw new SpendIntentRefused('immediate_settlement_unavailable', 422);
+            }
+
+            $intent = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'module_activation')
+                ->where('quote_hash', $quote['hash'])->whereIn('status', ['awaiting_payment', 'requires_action', 'failed'])
+                ->where('expires_at', '>', now())->latest('id')->first()
+                ?? self::persist($company, $quote, 'card', $userId);
+
+            return self::withProviderPayment($company, $intent);
+        });
+    }
+
+    /**
+     * The intent and its draft invoice, in one transaction, BEFORE any provider call. Public for the wallet settlement
+     * of a standard activation (settlement 'wallet').
+     */
+    public static function persist(Company $company, array $quote, string $settlement, ?int $userId): BillingSpendIntent
+    {
+        return DB::transaction(function () use ($company, $quote, $settlement, $userId) {
+            $subscription = Subscription::where('company_id', $company->id)->where('is_current', 1)->first();
+            $draft = InvoiceIssuer::createDraft($company, $subscription?->id, min(array_column($quote['lines'], 'period_start')), max(array_column($quote['lines'], 'period_end')));
+            foreach ($quote['lines'] as $line) {
+                InvoiceIssuer::addLine($draft, 'addon', $line['description'], $line['amount'], 1, moduleKey: $line['module_key'],
+                    periodStart: $line['period_start'], periodEnd: $line['period_end']);
+            }
+
+            return BillingSpendIntent::create([
+                'company_id' => $company->id, 'kind' => 'module_activation',
+                'payload' => ['module_key' => $quote['module_key'], 'modules' => $quote['modules']],
+                'quote' => collect($quote)->except('hash')->all(), 'quote_hash' => $quote['hash'],
+                'amount_ttc' => $quote['total'], 'currency' => $quote['currency'], 'settlement' => $settlement,
+                'status' => 'awaiting_payment', 'draft_invoice_id' => $draft->id,
+                'provider' => $settlement === 'card' ? 'stripe' : 'wallet', 'user_id' => $userId,
+                'idempotency_key' => 'spend:'.Str::uuid(), 'accepted_at' => now(),
+                'expires_at' => now()->addMinutes(BillingSpendIntent::QUOTE_VALIDITY_MINUTES),
+            ]);
+        });
+    }
+
+    /** @return array{intent: BillingSpendIntent, client_secret: ?string, publishable_key: ?string} */
+    private static function withProviderPayment(Company $company, BillingSpendIntent $intent): array
+    {
+        $adapter = app(StripePaymentAdapter::class);
+        try {
+            // idempotent per intent (same metadata → same Stripe idempotency key → the same PaymentIntent on a retry)
+            $pi = $adapter->createOnSessionPaymentIntent($intent->amount_ttc, $intent->currency, $company, [
+                'type' => 'spend_intent', 'spend_intent_id' => (string) $intent->id, 'company_id' => (string) $company->id,
+            ]);
+        } catch (\Throwable $e) {
+            Log::channel('billing')->error('[spend-intent] provider payment creation failed', ['spend_intent_id' => $intent->id, 'error' => $e->getMessage()]);
+            throw new SpendIntentRefused('provider_unavailable', 503, ['intent' => $intent->toClient()]);
+        }
+        if ($intent->provider_payment_id !== $pi->id) {
+            $intent->update(['provider_payment_id' => $pi->id]);
+        }
+
+        return ['intent' => $intent->fresh(), 'client_secret' => $pi->client_secret, 'publishable_key' => $adapter->publishableKey()];
+    }
+}

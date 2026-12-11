@@ -4947,7 +4947,23 @@
     },
     "quotePaymentBlocked": "Deferred payment is not authorised for your company: this option cannot be activated yet. Contact the Leezr administration (Help › Support) to ask for it, or use an available payment method.",
     "quoteChargedNowProrated": "Invoiced now: {amount} incl. tax, prorated until {date} (your subscription due date). The option is then billed with each renewal of your subscription.",
-    "quoteChargedNowFull": "Invoiced now: {amount} incl. tax for the period until {date} (your subscription due date), without proration. The option is then billed with each renewal of your subscription."
+    "quoteChargedNowFull": "Invoiced now: {amount} incl. tax for the period until {date} (your subscription due date), without proration. The option is then billed with each renewal of your subscription.",
+    "settle": {
+      "title": "Pay now — {module}",
+      "amount": "Amount to pay (incl. tax)",
+      "cardLabel": "Card",
+      "notice": "The module is enabled as soon as the payment is confirmed. A paid invoice is issued; nothing above this amount is charged.",
+      "pay": "Pay {amount} and enable",
+      "paying": "Confirming the payment with your bank…",
+      "activating": "Payment confirmed: enabling…",
+      "done": "Payment confirmed and {module} enabled.",
+      "paidPending": "Your payment is recorded; the activation is being completed and will be retried automatically, with no new charge.",
+      "processing": "The payment is being processed: the module will be enabled once it is confirmed.",
+      "genericError": "The payment did not go through. Nothing was enabled.",
+      "offer": "Deferred payment is not available for your company: you can pay {amount} now by card to enable it immediately.",
+      "needsBillingManager": "An immediate payment is required: it must be made by someone allowed to manage billing.",
+      "continue": "Continue to payment"
+    }
   },
   "contactSales": {
     "title": "Premium module",
@@ -8026,7 +8042,8 @@
       "socialModelSync": "Official social parameters (minimum wage, ceiling…) then proved automatic validation",
       "refundsResume": "Resume uncertain refunds",
       "storageReservationsRecover": "Recovery of interrupted file uploads",
-      "storageReconcile": "Storage reconciliation"
+      "storageReconcile": "Storage reconciliation",
+      "reconcileSpendIntents": "Reconcile immediate settlements"
     },
     "categories": {
       "documents": "Documents",
