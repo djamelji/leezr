@@ -71,6 +71,15 @@ class DunningTransitioner
             ->whereIn('status', ['active', 'past_due'])
             ->first();
 
+        // Billing Lot 6 D4 — fail safe : an action the dunning does not execute (a legacy downgrade_to_starter / read_only
+        // value) suspends, it never leaves an unpaid company with its full service.
+        if ($action !== 'suspend' && $action !== 'cancel') {
+            \Illuminate\Support\Facades\Log::channel('billing')->warning('[dunning] unexecuted failure_action, suspending instead', [
+                'company_id' => $company->id, 'failure_action' => $action,
+            ]);
+            $action = 'suspend';
+        }
+
         if ($action === 'suspend') {
             // Subscription → suspended
             if ($subscription) {

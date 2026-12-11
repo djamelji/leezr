@@ -23,7 +23,9 @@ class PlatformBillingPolicyController
     private const INTERVAL_CHANGE_TIMING = ['immediate', 'end_of_period'];
     private const PRORATION_STRATEGY = ['day_based', 'none'];
     private const TAX_MODE = ['none', 'exclusive', 'inclusive'];
-    private const FAILURE_ACTION = ['suspend', 'downgrade_to_starter', 'read_only'];
+    // Billing Lot 6 D4 — only the actions the dunning EXECUTES are offered : downgrade_to_starter and read_only were
+    // accepted but did nothing (the unpaid company kept its full service). They return once designed and implemented.
+    private const FAILURE_ACTION = ['suspend'];
     // ADR-952 : « monthly » (own cycle per add-on) needs a dedicated renewal engine — refused until it exists
     private const ADDON_BILLING_INTERVAL = ['plan_aligned'];
     private const ADDON_DEACTIVATION_TIMING = ['immediate', 'end_of_period'];

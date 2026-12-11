@@ -299,6 +299,34 @@ class DunningEngineTest extends TestCase
         Carbon::setTestNow();
     }
 
+    // ── Billing Lot 6 D4 — an unexecuted failure action never leaves an unpaid company with its service ──
+
+    public function test_lot6_d4_unexecuted_failure_actions_suspend_and_are_no_longer_accepted(): void
+    {
+        $this->subscription->update(['status' => 'cancelled']);
+        foreach (['read_only', 'downgrade_to_starter'] as $legacy) {
+            $this->company->refresh()->update(['status' => 'active', 'suspension_reason' => null]);
+            Subscription::where('company_id', $this->company->id)->update(['is_current' => null]);
+            $sub = Subscription::create(['company_id' => $this->company->id, 'plan_key' => 'pro', 'interval' => 'monthly',
+                'status' => 'active', 'current_period_start' => now()->subMonth(), 'current_period_end' => now()]);
+            PlatformBillingPolicy::instance()->update(['failure_action' => $legacy]);
+
+            \App\Core\Billing\Dunning\DunningTransitioner::applyFailureAction($this->company->fresh(), PlatformBillingPolicy::instance()->fresh());
+
+            $this->assertSame('suspended', $this->company->fresh()->status, $legacy);
+            $this->assertSame('billing', $this->company->fresh()->suspension_reason, $legacy);
+            $this->assertSame('suspended', $sub->fresh()->status, $legacy);
+        }
+
+        $admin = \App\Platform\Models\PlatformUser::create(['first_name' => 'B', 'last_name' => 'A', 'email' => 'd4@test.com', 'password' => 'P@ssw0rd!Strong']);
+        $admin->roles()->attach(\App\Platform\Models\PlatformRole::where('key', 'super_admin')->first());
+        \App\Core\Modules\ModuleRegistry::sync();
+        foreach (['read_only', 'downgrade_to_starter'] as $legacy) {
+            $this->actingAs($admin, 'platform')->putJson('/api/platform/billing/billing-policy', ['failure_action' => $legacy])->assertStatus(422);
+        }
+        $this->actingAs($admin, 'platform')->putJson('/api/platform/billing/billing-policy', ['failure_action' => 'suspend'])->assertOk();
+    }
+
     // ── 7. Idempotency: running twice does not double-process ──
 
     public function test_idempotency_no_double_processing(): void

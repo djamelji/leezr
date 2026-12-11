@@ -403,7 +403,7 @@ class PlatformBillingPolicyTest extends TestCase
             'grace_period_days' => 7,
             'max_retry_attempts' => 4,
             'retry_intervals_days' => [1, 3, 7, 14],
-            'failure_action' => 'read_only',
+            'failure_action' => 'suspend', // Lot 6 D4 : the only executed action
             'invoice_due_days' => 15,
             'invoice_prefix' => 'FAC',
             'tax_mode' => 'inclusive',

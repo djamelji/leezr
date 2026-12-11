@@ -198,8 +198,6 @@ const trialChargeTimingOptions = computed(() => [
 
 const failureActionOptions = computed(() => [
   { title: t('platformSettings.billing.suspend'), value: 'suspend' },
-  { title: t('platformSettings.billing.downgradeToStarter'), value: 'downgrade_to_starter' },
-  { title: t('platformSettings.billing.readOnly'), value: 'read_only' },
 ])
 
 const taxModeOptions = computed(() => [
