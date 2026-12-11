@@ -99,7 +99,12 @@ final class SpendIntentService
     {
         return DB::transaction(function () use ($company, $quote, $settlement, $userId) {
             $subscription = Subscription::where('company_id', $company->id)->where('is_current', 1)->first();
-            $draft = InvoiceIssuer::createDraft($company, $subscription?->id, min(array_column($quote['lines'], 'period_start')), max(array_column($quote['lines'], 'period_end')));
+            [$from, $to] = [min(array_column($quote['lines'], 'period_start')), max(array_column($quote['lines'], 'period_end'))];
+            // same document structure as the historical activation (AddonBillingListener, ADR-328 S1) : an ANNEXE of the
+            // current period's main invoice when there is one, otherwise a standalone invoice
+            $main = $subscription ? \App\Core\Billing\Invoice::where('subscription_id', $subscription->id)->whereNull('parent_invoice_id')
+                ->whereNotNull('finalized_at')->where('period_start', '<=', now())->where('period_end', '>=', now())->latest('finalized_at')->first() : null;
+            $draft = $main ? InvoiceIssuer::createAnnexeDraft($main, $company, $from, $to) : InvoiceIssuer::createDraft($company, $subscription?->id, $from, $to);
             foreach ($quote['lines'] as $line) {
                 InvoiceIssuer::addLine($draft, 'addon', $line['description'], $line['amount'], 1, moduleKey: $line['module_key'],
                     periodStart: $line['period_start'], periodEnd: $line['period_end']);

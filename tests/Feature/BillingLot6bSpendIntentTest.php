@@ -371,6 +371,22 @@ class BillingLot6bSpendIntentTest extends TestCase
         $this->assertSame(1, \App\Core\Audit\PlatformAuditLog::where('action', 'billing.spend_intent_late_fulfilment')->count());
     }
 
+    public function test_the_prepaid_invoice_keeps_the_historical_structure_an_annexe_of_the_period_invoice(): void
+    {
+        $sub = Subscription::where('company_id', $this->company->id)->where('is_current', 1)->first();
+        $main = \App\Core\Billing\InvoiceIssuer::createDraft($this->company, $sub->id, '2026-12-01', '2027-01-01');
+        \App\Core\Billing\InvoiceIssuer::addLine($main, 'plan', 'Pro', 2900, 1);
+        $main = \App\Core\Billing\InvoiceIssuer::finalize($main, suppressExternalSideEffects: true);
+
+        $id = $this->accept()->json('intent.id');
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk();
+
+        $invoice = \App\Core\Billing\Invoice::findOrFail(BillingSpendIntent::find($id)->invoice_id);
+        $this->assertSame($main->id, $invoice->parent_invoice_id);
+        $this->assertSame('paid', $invoice->status);
+    }
+
     public function test_another_company_cannot_read_or_confirm_an_intent(): void
     {
         $id = $this->accept()->json('intent.id');
