@@ -55,6 +55,7 @@ const items = (keys, ns) => keys.map(k => ({ value: k, title: t(`${ns}.${k}`) })
         :model-value="modelValue.payroll_effect"
         :items="items(['paid', 'unpaid', 'variable'], 'absencePolicy.payroll')"
         :label="t('absencePolicy.payrollLabel')"
+        data-test="absence-policy-payroll"
         @update:model-value="v => set('payroll_effect', v)"
       />
     </VCol>
