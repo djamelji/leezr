@@ -16,7 +16,7 @@ class CompanyFinancialHistoryController
     {
         $data = $request->validate([
             'type' => ['nullable', 'in:payment,credit_note,wallet,refund'],
-            'status' => ['nullable', 'string', 'in:succeeded,pending,processing,failed,refunded,issued,applied,credit,debit,requested,canceled'],
+            'status' => ['nullable', 'string', 'in:succeeded,pending,processing,failed,refunded,issued,applied,credit,debit,requested,canceled,reversed'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
             'page' => ['nullable', 'integer', 'min:1'],

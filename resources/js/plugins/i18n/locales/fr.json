@@ -845,7 +845,8 @@
       "resolve": "Clore",
       "resolveTitle": "Clore la contradiction du prestataire",
       "resolveNote": "Vérification faite chez le prestataire et régularisation (obligatoire)",
-      "resolveConfirm": "Clore (l'historique est conservé)"
+      "resolveConfirm": "Clore (l'historique est conservé)",
+      "regularize": "Rembourser à nouveau (même avoir)"
     },
     "tariffReview": {
       "intro": "Ces abonnements ont un prix contractuel non vérifié : leur renouvellement est mis en attente tant qu'un administrateur n'a pas confirmé leur tarif avec preuve.",
@@ -1151,7 +1152,8 @@
         "status_pending": "En cours",
         "status_succeeded": "Remboursé",
         "status_failed": "Refusé",
-        "status_canceled": "Annulé"
+        "status_canceled": "Annulé",
+        "status_reversed": "Revenu (à régulariser)"
       },
       "retry": {
         "title": "Relancer le paiement ?",
@@ -1577,7 +1579,8 @@
         "payment_after_void": "Paiement reçu après annulation",
         "refund_uncertain": "Remboursement au résultat incertain",
         "refund_contradiction": "Remboursement contredit par le prestataire",
-        "refund_over_allocation": "Remboursé au-delà de l'encaissé"
+        "refund_over_allocation": "Remboursé au-delà de l'encaissé",
+        "refund_reversed": "Remboursement revenu, à régulariser"
       },
       "severity": {
         "critical": "Critique",
@@ -19646,7 +19649,8 @@
         "pending": "En cours",
         "succeeded": "Remboursé",
         "failed": "Refusé",
-        "canceled": "Annulé"
+        "canceled": "Annulé",
+        "reversed": "Annulé par la banque"
       }
     },
     "nature": {

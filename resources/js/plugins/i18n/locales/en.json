@@ -845,7 +845,8 @@
       "resolve": "Close",
       "resolveTitle": "Close the provider contradiction",
       "resolveNote": "Check made at the provider and correction (required)",
-      "resolveConfirm": "Close (history is kept)"
+      "resolveConfirm": "Close (history is kept)",
+      "regularize": "Refund again (same credit note)"
     },
     "tariffReview": {
       "intro": "These subscriptions have an unverified contracted price: their renewal is held until an administrator confirms the tariff with proof.",
@@ -1151,7 +1152,8 @@
         "status_pending": "Pending",
         "status_succeeded": "Refunded",
         "status_failed": "Refused",
-        "status_canceled": "Canceled"
+        "status_canceled": "Canceled",
+        "status_reversed": "Came back (to regularize)"
       },
       "retry": {
         "title": "Retry Payment?",
@@ -1577,7 +1579,8 @@
         "payment_after_void": "Payment received after void",
         "refund_uncertain": "Refund with unknown outcome",
         "refund_contradiction": "Refund contradicted by the provider",
-        "refund_over_allocation": "Refunded beyond the collection"
+        "refund_over_allocation": "Refunded beyond the collection",
+        "refund_reversed": "Refund came back, to regularize"
       },
       "severity": {
         "critical": "Critical",
@@ -19597,7 +19600,8 @@
         "pending": "Pending",
         "succeeded": "Refunded",
         "failed": "Refused",
-        "canceled": "Canceled"
+        "canceled": "Canceled",
+        "reversed": "Returned by the bank"
       }
     },
     "nature": {

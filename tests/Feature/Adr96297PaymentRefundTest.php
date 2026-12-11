@@ -148,28 +148,46 @@ class Adr96297PaymentRefundTest extends TestCase
         $this->assertNotContains('refund_contradiction', $types());
     }
 
-    public function test_a_provider_failure_after_a_recorded_success_is_kept_for_an_operator_and_never_reverses_documents(): void
+    public function test_money_the_provider_returned_stays_a_gap_until_regularized_never_closed_by_a_note(): void
     {
         $r = $this->service()->request($this->payment, 1000, 'bank', 'partial', null, 'op-s');
-        $this->assertSame('succeeded', $r->status);
         $note = $r->credit_note_id;
+        $posted = fn () => LedgerEntry::where('entry_type', 'refund_issued')->count();
+        $postings = $posted();
 
+        // the provider confirms the money came back : the restitution is reversed, its amount refundable again
         $this->service()->syncFromProvider('stripe', ['id' => $r->provider_refund_id, 'amount' => 1000, 'status' => 'failed', 'failure_reason' => 'lost_or_stolen_card'], $this->payment);
         $r->refresh();
-        $this->assertSame(['succeeded', 'provider_failed_after_succeeded', 'failed'], [$r->status, $r->contradiction, $r->provider_status]);
-        $this->assertSame('issued', CreditNote::find($note)->status, 'no automatic reversal of an issued document');
-        $anomaly = collect(\App\Core\Billing\ReadModels\FinanceReconciliationService::report()['anomalies'])->firstWhere('type', 'refund_contradiction');
-        $this->assertSame([$r->id, 1000], [$anomaly['refund_id'], $anomaly['amount_cents']]);
+        $this->assertSame(['reversed', 'provider_failed_after_succeeded', 'failed'], [$r->status, $r->contradiction, $r->provider_status]);
+        $this->assertSame('issued', CreditNote::find($note)->status, 'a document is never rewritten');
+        $this->assertSame(3000, PaymentRefundService::allocation($this->payment)['refundable']);
+        $types = fn () => collect(FinanceReconciliationService::report()['anomalies'])->pluck('type')->all();
+        $this->assertContains('refund_reversed', $types());
+        $this->assertNotContains('refund_contradiction', $types(), 'the gap first, the paperwork after');
 
-        // a « pending » arriving late after a terminal state changes nothing and records no contradiction
+        // a late « pending » changes nothing ; an operator NOTE cannot close a real gap
         $this->service()->transition($r->fresh(), 'pending', null, true);
-        $this->assertSame('succeeded', $r->fresh()->status);
-
+        $this->assertSame('reversed', $r->fresh()->status);
         $admin = \App\Platform\Models\PlatformUser::create(['first_name' => 'R', 'last_name' => 'A', 'email' => 'refund-c@test.com', 'password' => 'P@ssw0rd!Strong']);
         $admin->roles()->attach(\App\Platform\Models\PlatformRole::where('key', 'super_admin')->first());
-        $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/resolve-contradiction", [])->assertStatus(422);
-        $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/resolve-contradiction", ['note' => 'Re-remboursé au wallet'])->assertOk();
-        $this->assertSame($admin->id, $r->fresh()->contradiction_resolved_by);
+        $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/resolve-contradiction", ['note' => 'vu'])->assertStatus(422);
+        $this->assertContains('refund_reversed', $types());
+
+        // regularization : a new bank restitution REUSING the credit note — no second document, no second posting
+        $res = $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/regularize", ['idempotency_key' => 'reg-1'])->assertOk();
+        $new = PaymentRefund::find($res->json('refund.id'));
+        $this->assertSame(['succeeded', $r->id, $note], [$new->status, $new->regularizes_refund_id, $new->credit_note_id]);
+        $this->assertSame(1, CreditNote::count());
+        $this->assertSame($postings, $posted());
+        $this->assertSame(2000, PaymentRefundService::allocation($this->payment)['refundable']);
+        $this->assertNotContains('refund_reversed', $types());
+        $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/regularize", ['idempotency_key' => 'reg-2'])->assertStatus(409);
+
+        // now the closure is administrative only : allowed, history kept
+        $this->assertContains('refund_contradiction', $types());
+        $this->actingAs($admin, 'platform')->postJson("/api/platform/billing/refunds/{$r->id}/resolve-contradiction", ['note' => 'Régularisé par #'.$new->id])->assertOk();
+        $this->assertSame([$admin->id, 'provider_failed_after_succeeded'], [$r->fresh()->contradiction_resolved_by, $r->fresh()->contradiction]);
+        $this->assertNotContains('refund_contradiction', $types());
     }
 
     public function test_a_provider_refund_beyond_the_collection_is_recorded_and_flagged(): void

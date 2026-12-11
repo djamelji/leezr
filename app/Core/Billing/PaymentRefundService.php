@@ -66,7 +66,7 @@ final class PaymentRefundService
     }
 
     public function request(Payment $payment, int $amount, string $destination, string $reasonInternal, ?string $reasonPublic,
-        string $idempotencyKey, ?int $actorId = null): PaymentRefund
+        string $idempotencyKey, ?int $actorId = null, array $extra = []): PaymentRefund
     {
         if ($replay = $this->replay($payment, $amount, $destination, $idempotencyKey)) {
             return $replay;
@@ -79,7 +79,7 @@ final class PaymentRefundService
         }
 
         try {
-            $refund = $this->reserve($payment, $amount, $destination, $reasonInternal, $reasonPublic, $idempotencyKey, $actorId);
+            $refund = $this->reserve($payment, $amount, $destination, $reasonInternal, $reasonPublic, $idempotencyKey, $actorId, $extra);
         } catch (\Illuminate\Database\UniqueConstraintViolationException) {
             // the same operation submitted twice at once (double click) : the other submission holds it
             return $this->replay($payment, $amount, $destination, $idempotencyKey) ?? throw new RuntimeException('Refund operation conflict.');
@@ -112,9 +112,9 @@ final class PaymentRefundService
 
     /** Checks the allocation and the invoice cap under the payment then invoice locks, and records the refund. */
     private function reserve(Payment $payment, int $amount, string $destination, string $reasonInternal, ?string $reasonPublic,
-        string $idempotencyKey, ?int $actorId): PaymentRefund
+        string $idempotencyKey, ?int $actorId, array $extra = []): PaymentRefund
     {
-        return DB::transaction(function () use ($payment, $amount, $destination, $reasonInternal, $reasonPublic, $idempotencyKey, $actorId) {
+        return DB::transaction(function () use ($payment, $amount, $destination, $reasonInternal, $reasonPublic, $idempotencyKey, $actorId, $extra) {
             // Lock order everywhere : payment, then invoice. NO plain read before both locks are held : under MySQL
             // REPEATABLE READ the first non-locking read fixes the snapshot, and the caps below would then miss what a
             // concurrent transaction committed while we waited (proven by the MySQL concurrency recipe, ADR-962.97).
@@ -149,7 +149,7 @@ final class PaymentRefundService
                 'provider' => $destination === 'bank' ? $payment->provider : null, 'idempotency_key' => $idempotencyKey,
                 'reason_internal' => mb_substr($reasonInternal, 0, 500), 'reason_public' => $reasonPublic ? mb_substr($reasonPublic, 0, 255) : null,
                 'requested_by' => $actorId,
-            ]);
+            ] + $extra);
 
             if ($destination === 'wallet') {
                 // No provider : the restitution and the wallet credit are one atomic operation
@@ -227,6 +227,12 @@ final class PaymentRefundService
                     'contradiction_resolved_by' => null, 'contradiction_note' => null])->save();
                 if ($to === 'succeeded') {
                     $this->establish($refund);
+                } elseif ($refund->status === 'succeeded') {
+                    // The money came back : the restitution no longer exists financially. Its amount is refundable again ;
+                    // its credit note stays (a document is never rewritten) and the gap stays OPEN in the reconciliation
+                    // (refund_reversed) until a new restitution reuses that credit note (regularize) — no note closes it.
+                    $refund->fill(['status' => 'reversed', 'failure_code' => $failureCode ? mb_substr($failureCode, 0, 60) : null])->save();
+                    self::syncPaymentStatus($refund->payment_id);
                 }
 
                 return $refund->fresh();
@@ -244,6 +250,26 @@ final class PaymentRefundService
         });
     }
 
+    /**
+     * Gives back again money the provider returned (reversed restitution) : a new BANK restitution of the same amount on
+     * the same payment that REUSES the reversed one's credit note and ledger posting (no second document). Once it
+     * succeeds the refund_reversed gap closes by itself. Wallet regularization is not supported (the posted document is a
+     * bank one) : the gap stays open and visible.
+     */
+    public function regularize(PaymentRefund $reversed, string $idempotencyKey, ?int $actorId): PaymentRefund
+    {
+        if ($reversed->status !== 'reversed' || ! $reversed->credit_note_id) {
+            throw new RuntimeException('Only a reversed restitution can be regularized.');
+        }
+        if (PaymentRefund::query()->where('regularizes_refund_id', $reversed->id)->whereIn('status', PaymentRefund::ACTIVE)->exists()) {
+            throw new RuntimeException('A regularization of this restitution is already in progress or done.');
+        }
+
+        return $this->request(Payment::query()->findOrFail($reversed->payment_id), (int) $reversed->amount, 'bank',
+            'Regularization of reversed refund #'.$reversed->id, $reversed->reason_public, $idempotencyKey, $actorId,
+            ['regularizes_refund_id' => $reversed->id, 'credit_note_id' => $reversed->credit_note_id]);
+    }
+
     /** An operator closes a contradiction after checking the provider ; the contradiction itself stays in history. */
     public function resolveContradiction(PaymentRefund $refund, string $note, ?int $actorId): PaymentRefund
     {
@@ -251,6 +277,10 @@ final class PaymentRefundService
             $refund = PaymentRefund::query()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
             if (! $refund->contradiction || $refund->contradiction_resolved_at) {
                 throw new RuntimeException('This refund has no open contradiction.');
+            }
+            if ($refund->status === 'reversed' && ! PaymentRefund::query()->where('regularizes_refund_id', $refund->id)->where('status', 'succeeded')->exists()) {
+                // an administrative closure never hides a financial gap that still exists
+                throw new RuntimeException('The money came back : regularize the restitution first (a note does not settle it).');
             }
             $refund->update(['contradiction_resolved_at' => now(), 'contradiction_resolved_by' => $actorId, 'contradiction_note' => mb_substr($note, 0, 500)]);
             $this->audit->logPlatform(AuditAction::BILLING_REFUND_CONTRADICTION, 'payment_refund', (string) $refund->id, [

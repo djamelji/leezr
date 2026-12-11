@@ -34617,3 +34617,20 @@ Aucun deadlock n'a été observé. **Deux défauts trouvés et corrigés :**
 2. Un contrôle de rejeu ajouté entre le verrou du paiement et celui de la facture **figeait l'instantané REPEATABLE READ**. Les plafonds ignoraient alors une transaction concurrente déjà validée : S2 et S3 ont échoué 8 fois sur 8. D'où la règle désormais écrite dans le code : ordre des verrous paiement → facture partout, et **aucune lecture simple avant que tous les verrous soient tenus**.
 
 `issueCreditNote` ne prend que le verrou de la facture. Il n'y a donc pas d'ordre inverse possible.
+
+### ADR-962.97 — Addendum 2 : clôture administrative ≠ résolution comptable (2026-12-11)
+
+**Contexte.** Cas en cause : une restitution enregistrée comme réussie, puis un échec confirmé par le prestataire (l'argent est revenu). Dans l'addendum 1, ce cas restait `succeeded` jusqu'à une clôture par note. Or une note d'opérateur ne doit pas masquer un écart financier réel.
+
+**Décision.**
+- Ce cas passe au statut terminal **`reversed`**. Il ne compte plus dans les remboursements actifs : le montant redevient remboursable, et le statut du paiement est recalculé. L'avoir émis **reste** : un document n'est jamais réécrit.
+- Anomalie **`refund_reversed`**. Elle est calculée sur les données et **ne se ferme par aucune note** : la clôture d'une contradiction `reversed` non régularisée est refusée (422). Elle se ferme seulement quand une restitution `succeeded` porte `regularizes_refund_id` = la restitution annulée.
+- **Régularisation** : `POST /billing/refunds/{refund}/regularize` (`manage_billing`, avec clé d'opération), bouton « Rembourser à nouveau (même avoir) » sur la ligne d'anomalie. Elle crée une nouvelle restitution bancaire du même montant sur le même paiement, qui **réutilise l'avoir** et donc son écriture au grand livre : pas de second document, pas de seconde écriture.
+- Une fois la régularisation faite, la contradiction peut être close administrativement, avec une note et en conservant l'historique.
+- Tant qu'elle n'est pas régularisée, l'anomalie `refund_contradiction` cède la place à `refund_reversed` : l'écart d'abord, la paperasse ensuite.
+- Régularisation vers le portefeuille **non prise en charge** : le document posté est bancaire. L'écart reste alors ouvert et visible.
+
+**Preuves.**
+- Test `test_money_the_provider_returned_stays_a_gap_until_regularized_never_closed_by_a_note`.
+- Le harnais de concurrence MySQL est versé dans le dépôt comme non-régression reproductible : `scripts/recipes/refund-concurrency/run.php`. Il est réservé aux bases `leezr_recipe_*` et sort en code 1 en cas d'échec. Ces preuves ne sont pas remplaçables par SQLite.
+- **Règle de référence pour les futurs services financiers** : verrouiller dans un ordre fixe (paiement puis facture), et ne faire aucune lecture simple avant que tous les verrous soient tenus (instantané REPEATABLE READ).

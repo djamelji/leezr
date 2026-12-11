@@ -86,6 +86,19 @@ class PlatformAdvancedMutationController
         return response()->json(['refund' => $refund->only(['id', 'status', 'contradiction', 'contradiction_resolved_at'])]);
     }
 
+    /** ADR-962.97 addendum 2 — gives back again money the provider returned, reusing the same credit note. */
+    public function regularizeRefund(Request $request, \App\Core\Billing\PaymentRefund $refund): JsonResponse
+    {
+        $data = $request->validate(['idempotency_key' => ['required', 'string', 'max:191']]);
+        try {
+            $new = app(\App\Core\Billing\PaymentRefundService::class)->regularize($refund, $data['idempotency_key'], $request->user('platform')?->id);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
+
+        return response()->json(['refund' => $new], match ($new->status) { 'failed', 'canceled' => 409, 'requested' => 202, default => 200 });
+    }
+
     public function retryPayment(Request $request, Invoice $invoice): JsonResponse
     {
         $request->validate([

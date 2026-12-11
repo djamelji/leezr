@@ -47,6 +47,18 @@ async function resolveContradiction() {
   finally { resolveSaving.value = false }
 }
 
+// ADR-962.97 addendum 2 — money the provider returned is given back again with the SAME credit note (no second document)
+const regularizing = ref(null)
+async function regularize(a) {
+  regularizing.value = a.refund_id
+  try {
+    await $api(`/platform/billing/refunds/${a.refund_id}/regularize`, { method: 'POST', body: { idempotency_key: `regularize-${a.refund_id}` } })
+    await load()
+  }
+  catch { await load() }
+  finally { regularizing.value = null }
+}
+
 onMounted(load)
 </script>
 
@@ -115,6 +127,9 @@ onMounted(load)
               <td class="text-caption">
                 {{ a.detail }}
                 <template v-if="a.invoice_id"> · <RouterLink :to="{ name: 'platform-billing-invoices-id', params: { id: a.invoice_id } }">#{{ a.number || a.invoice_id }}</RouterLink></template>
+                <VBtn v-if="a.type === 'refund_reversed'" size="x-small" variant="tonal" color="warning" class="ms-2" :loading="regularizing === a.refund_id" :data-test="`regularize-refund-${a.refund_id}`" @click="regularize(a)">
+                  {{ t('platformBilling.reconciliation.regularize') }}
+                </VBtn>
                 <VBtn v-if="a.type === 'refund_contradiction'" size="x-small" variant="tonal" color="primary" class="ms-2" :data-test="`resolve-refund-${a.refund_id}`" @click="resolving = a">
                   {{ t('platformBilling.reconciliation.resolve') }}
                 </VBtn>

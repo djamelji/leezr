@@ -308,13 +308,28 @@ class FinanceReconciliationService
         }
 
         // G) ADR-962.97 addendum — the provider contradicted a terminal refund : visible until an operator closes it
-        $contradicted = $scope(\App\Core\Billing\PaymentRefund::query())->whereNotNull('contradiction')->whereNull('contradiction_resolved_at')->get();
+        $contradicted = $scope(\App\Core\Billing\PaymentRefund::query())->whereNotNull('contradiction')->whereNull('contradiction_resolved_at')
+            // a reversed restitution not yet regularized shows as refund_reversed (G2) : the gap first, the paperwork after
+            ->where(fn ($q) => $q->where('status', '!=', 'reversed')
+                ->orWhereExists(fn ($e) => $e->from('payment_refunds as rg')->whereColumn('rg.regularizes_refund_id', 'payment_refunds.id')->where('rg.status', 'succeeded')))
+            ->get();
         foreach ($contradicted as $r) {
             $out[] = ['type' => 'refund_contradiction', 'severity' => 'error', 'refund_id' => $r->id, 'payment_id' => $r->payment_id,
                 'invoice_id' => $r->invoice_id, 'amount_cents' => (int) $r->amount, 'currency' => $r->currency, 'contradiction' => $r->contradiction,
                 'detail' => $r->contradiction === 'provider_failed_after_succeeded' || $r->contradiction === 'provider_canceled_after_succeeded'
                     ? 'Le prestataire signale l\'échec d\'un remboursement enregistré comme effectué : l\'argent est revenu, l\'avoir est émis. Vérifier chez le prestataire et régulariser.'
                     : 'Le prestataire confirme un remboursement enregistré comme échoué : il a été établi (avoir, grand livre). Vérifier le montant restituable.'];
+        }
+
+        // G2) ADR-962.97 addendum 2 — a restitution the provider reversed (money came back) whose credit note is not yet
+        // carried by a new succeeded restitution : a REAL financial gap (document and ledger say given back). Closed only
+        // by regularization, never by an operator note.
+        $reversed = $scope(\App\Core\Billing\PaymentRefund::query())->where('status', 'reversed')
+            ->whereNotExists(fn ($q) => $q->from('payment_refunds as rg')->whereColumn('rg.regularizes_refund_id', 'payment_refunds.id')->where('rg.status', 'succeeded'))->get();
+        foreach ($reversed as $r) {
+            $out[] = ['type' => 'refund_reversed', 'severity' => 'error', 'refund_id' => $r->id, 'payment_id' => $r->payment_id, 'invoice_id' => $r->invoice_id,
+                'amount_cents' => (int) $r->amount, 'currency' => $r->currency,
+                'detail' => 'Remboursement revenu chez le prestataire : l\'avoir et le grand livre le comptent comme restitué. Régulariser (nouveau remboursement réutilisant l\'avoir).'];
         }
 
         // H) More given back than collected on one payment (e.g. a refund made at the provider beyond the allocation)

@@ -16,13 +16,14 @@ class PaymentRefund extends Model
 
     public const ACTIVE = ['requested', 'pending', 'succeeded'];
 
-    public const TERMINAL = ['succeeded', 'failed', 'canceled'];
+    /** reversed : recorded as succeeded, then the provider confirmed the money came back (ADR-962.97 addendum 2) */
+    public const TERMINAL = ['succeeded', 'failed', 'canceled', 'reversed'];
 
     protected $fillable = [
         'company_id', 'payment_id', 'invoice_id', 'credit_note_id', 'amount', 'currency', 'destination', 'status', 'origin',
         'provider', 'provider_refund_id', 'idempotency_key', 'reason_internal', 'reason_public', 'failure_code', 'last_error',
         'requested_by', 'processed_at', 'provider_status', 'contradiction_at', 'contradiction', 'contradiction_resolved_at',
-        'contradiction_resolved_by', 'contradiction_note',
+        'contradiction_resolved_by', 'contradiction_note', 'regularizes_refund_id',
     ];
 
     protected function casts(): array

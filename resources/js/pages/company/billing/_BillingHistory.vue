@@ -40,7 +40,7 @@ const typeOptions = computed(() => [
   { title: t('billingHistory.types.refund'), value: 'refund' },
 ])
 
-const STATUSES = { 'payment': ['succeeded', 'pending', 'processing', 'failed', 'refunded'], 'credit_note': ['issued', 'applied'], 'wallet': ['credit', 'debit'], 'refund': ['requested', 'pending', 'succeeded', 'failed', 'canceled'] }
+const STATUSES = { 'payment': ['succeeded', 'pending', 'processing', 'failed', 'refunded'], 'credit_note': ['issued', 'applied'], 'wallet': ['credit', 'debit'], 'refund': ['requested', 'pending', 'succeeded', 'failed', 'canceled', 'reversed'] }
 
 const statusOptions = computed(() => [
   { title: t('billingHistory.statuses.all'), value: null },
@@ -48,7 +48,7 @@ const statusOptions = computed(() => [
 ])
 
 const NATURE_COLOR = { funds: 'success', attempt: 'warning', document: 'info', wallet: 'primary', 'refunded': 'success', 'refund_attempt': 'warning' }
-const STATUS_COLOR = { succeeded: 'success', refunded: 'info', failed: 'error', pending: 'warning', processing: 'warning', issued: 'info', applied: 'success', credit: 'success', debit: 'secondary', requested: 'warning', canceled: 'secondary' }
+const STATUS_COLOR = { succeeded: 'success', refunded: 'info', failed: 'error', pending: 'warning', processing: 'warning', issued: 'info', applied: 'success', credit: 'success', debit: 'secondary', requested: 'warning', canceled: 'secondary', reversed: 'error' }
 
 // What the row is, in words : « Paiement en ligne », « Avoir — remboursement », « Portefeuille — règlement de facture »
 const label = r => {
