@@ -23,7 +23,7 @@ const props = defineProps({
 
 const emit = defineEmits(['refresh'])
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { toast } = useAppToast()
 const { confirm, ConfirmDialogComponent } = useConfirm()
 const { formatFileSize } = useDocumentHelpers()
@@ -321,7 +321,7 @@ const handleDelete = async code => {
           </VAvatar>
         </template>
         <VCardTitle>{{ t('documents.confirmUpload') }}</VCardTitle>
-        <VCardSubtitle>{{ t(`documents.type.${pendingUploadDoc?.code}`, pendingUploadDoc?.label) }}</VCardSubtitle>
+        <VCardSubtitle>{{ pendingUploadDoc ? (te(`documents.type.${pendingUploadDoc.code}`) ? t(`documents.type.${pendingUploadDoc.code}`) : pendingUploadDoc.label) : '' }}</VCardSubtitle>
       </VCardItem>
       <VCardText>
         <div
