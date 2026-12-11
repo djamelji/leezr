@@ -19,6 +19,7 @@ class CompanyAddonSubscription extends Model
     use BelongsToCompany;
 
     protected $fillable = [
+        'spend_intent_id', // Billing Lot 6b — the spend intent that prepaid this activation (null = historical invoicing)
         'company_id',
         'module_key',
         'interval',

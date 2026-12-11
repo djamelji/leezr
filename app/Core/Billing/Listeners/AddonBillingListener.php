@@ -103,6 +103,8 @@ class AddonBillingListener
             if (! $existingAddon || $existingAddon->deactivated_at !== null) {
                 $data['activated_at'] = now();
             }
+            // Billing Lot 6b — explicit link to the spend intent that prepaid THIS activation (null otherwise)
+            $data['spend_intent_id'] = self::$prepaidBy[$moduleKey] ?? null;
 
             CompanyAddonSubscription::updateOrCreate(
                 ['company_id' => $company->id, 'module_key' => $moduleKey],

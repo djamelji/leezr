@@ -188,6 +188,8 @@ class BillingLot6bSpendIntentTest extends TestCase
         $this->assertSame('spend_intent_fulfilled', $first->action);
         $this->assertSame('spend_intent_fulfilled', $again->action);
         $this->assertTrue($this->active('workforce_leave'));
+        $this->assertSame($intent->id, \App\Core\Billing\CompanyAddonSubscription::where('company_id', $this->company->id)
+            ->where('module_key', 'workforce_leave')->value('spend_intent_id'), 'explicit financial link of the activation');
         $this->assertSame(1, Payment::count());
         $this->assertSame(1, $this->moduleInvoices());
     }
@@ -341,8 +343,11 @@ class BillingLot6bSpendIntentTest extends TestCase
         self::$pi['status'] = 'succeeded';
         $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk(); // paid, activation blocked
         $this->company->update(['financial_freeze' => false]);
-        // meanwhile someone activates it by another path (e.g. Platform) — no add-on record from this payment
+        // meanwhile someone activates it by another path (e.g. Platform), AFTER the payment : its add-on record is more recent
+        // than the payment but carries no link to this intent — a date is not a proof
         CompanyModule::updateOrCreate(['company_id' => $this->company->id, 'module_key' => 'workforce_leave'], ['is_enabled_for_company' => true]);
+        \App\Core\Billing\CompanyAddonSubscription::updateOrCreate(['company_id' => $this->company->id, 'module_key' => 'workforce_leave'],
+            ['interval' => 'monthly', 'amount_cents' => 3100, 'currency' => 'EUR', 'activated_at' => now()->addMinute()]);
 
         $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
         $intent = BillingSpendIntent::find($id);

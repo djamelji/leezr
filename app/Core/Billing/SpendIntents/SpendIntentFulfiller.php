@@ -160,11 +160,11 @@ final class SpendIntentFulfiller
                 return self::anomaly($intent, 'scope_changed', ['missing' => array_values(array_diff($needed, $prepaid))]);
             }
 
-            // already active : by THIS intent (a crash after the activation, before its status) — its add-on record started
-            // after the payment — or by ANOTHER path : then this payment is NOT honoured silently (Platform reconciliation)
+            // already active : by THIS intent (a crash after the activation, before its status) — proven by the EXPLICIT link
+            // its add-on record carries — or by ANOTHER path : then this payment is NOT honoured silently (Platform reconciliation)
             if (CompanyModule::where('company_id', $company->id)->where('module_key', $requested)->where('is_enabled_for_company', true)->exists()) {
                 $ours = \App\Core\Billing\CompanyAddonSubscription::where('company_id', $company->id)->where('module_key', $requested)
-                    ->where('activated_at', '>=', $intent->paid_at)->exists();
+                    ->where('spend_intent_id', $intent->id)->whereNull('deactivated_at')->exists();
                 if (! $ours) {
                     return self::anomaly($intent, 'already_active', ['module' => $requested]);
                 }
