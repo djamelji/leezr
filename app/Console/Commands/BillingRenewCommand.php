@@ -460,6 +460,16 @@ class BillingRenewCommand extends Command implements Isolatable
                 continue;
             }
 
+            // ADR-964.1 (B) — never while a spend of this company is in flight or paid but not yet fulfilled (a payment is
+            // never abandoned) : the reconciliation settles it first, the next run cancels
+            if (\App\Core\Billing\SpendIntents\BillingSpendIntent::where('company_id', $subscription->company_id)
+                ->whereIn('status', array_merge(\App\Core\Billing\SpendIntents\BillingSpendIntent::OPEN, ['paid']))->exists()) {
+                $stats['skipped']++;
+                $this->line("  Cancellation postponed (payment in flight): company #{$subscription->company_id}");
+
+                continue;
+            }
+
             try {
                 DB::transaction(function () use ($subscription) {
                     $sub = Subscription::where('id', $subscription->id)->lockForUpdate()->first();

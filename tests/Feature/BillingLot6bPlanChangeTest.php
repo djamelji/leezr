@@ -293,6 +293,24 @@ class BillingLot6bPlanChangeTest extends TestCase
         $this->assertSame(0, Invoice::where('company_id', $this->company->id)->whereNotNull('renewal_key')->count(), 'no renewal invoice');
     }
 
+    public function test_b_the_effective_cancellation_waits_for_a_payment_in_flight(): void
+    {
+        $intent = $this->scheduleUpgrade();
+        $this->api()->putJson('/api/billing/subscription/cancel', ['idempotency_key' => 'b-cancel-2'])->assertOk();
+        $spend = \App\Core\Billing\SpendIntents\BillingSpendIntent::create(['company_id' => $this->company->id, 'kind' => 'plan_change',
+            'status' => 'paid', 'amount_ttc' => 120, 'currency' => 'EUR', 'quote' => [], 'quote_hash' => 'h', 'settlement' => 'card',
+            'payload' => [], 'idempotency_key' => 'b-inflight', 'accepted_at' => now(), 'expires_at' => now()->addHour()]);
+
+        $this->renewAt('2027-01-01 10:00:00');
+        $this->assertSame('active', $this->sub()->status, 'a paid, not yet fulfilled change is never abandoned');
+        $this->assertSame('scheduled', $intent->fresh()->status);
+
+        $spend->update(['status' => 'fulfilled']);
+        $this->artisan('billing:renew')->assertSuccessful();
+        $this->assertSame('cancelled', $this->sub()->status);
+        $this->assertSame('cancelled', $intent->fresh()->status);
+    }
+
     public function test_d_a_deferrable_scheduled_upgrade_applies_at_renewal(): void
     {
         $this->company->update(['deferred_payment_override' => 'allow', 'deferred_payment_allowed' => true]);
