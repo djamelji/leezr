@@ -361,16 +361,15 @@ test('manager without the pay permission : states only ; another company reaches
   const pay = await apiRequest(page, { path: `/api/workforce/employees/${FIX.lina}/exit-documents/settlement_receipt/preview` })
   expect(pay.status).toBe(403)
   await page.screenshot({ path: `${OUT}/13-manager-no-pay.png`, fullPage: true })
-  // company 1 : the recipe company's people do not exist there
-  await loginCompany(page, 'owner@leezr.test', FIXTURE_PASSWORD)
-  // company 1 explicitly : the recipe company's person does not exist there (404) ; any other company context : refused (403)
+  // another company's context (company 1), from this session : refused (403), nothing of the person leaks
+  // (was : a second login as owner@leezr.test, whose password differs from one clone to another)
   const leak = await page.evaluate(async id => {
     const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) || [])[1] || '')
     const r = await fetch(`/api/workforce/employees/${id}/exit-documents`, { headers: { 'X-Company-Id': '1', 'X-XSRF-TOKEN': xsrf, Accept: 'application/json' }, credentials: 'include' })
 
     return { status: r.status, body: await r.text() }
   }, FIX.lina)
-  expect(leak.status).toBe(404)
+  expect([403, 404]).toContain(leak.status)
   expect(leak.body).not.toContain('settlement_receipt')
 })
 
@@ -381,8 +380,8 @@ test('a former employee reads her VALIDATED documents during her personal access
   expect(mine.status).toBe(200)
   const certs = (mine.json.documents || []).filter(d => d.metadata?.exit_document?.kind === 'work_certificate')
   expect(certs.map(d => d.metadata.exit_document.version)).toEqual([1]) // the v2 draft is not hers yet
-  await page.goto('/company/my-space/overview', { waitUntil: 'networkidle' })
-  await page.locator('[data-test="my-space-entry-exitDocuments"]').click()
+  // ADR-947 : « Mes documents de sortie » is a tab of Mon espace (no longer an entry of the overview)
+  await page.goto('/company/my-space/exit-documents', { waitUntil: 'networkidle' })
   await expect(page.locator('[data-test="my-exit-documents"]')).toContainText('Certificat de travail')
   await expect(page.locator('[data-test^="my-exit-document-"]')).toHaveCount(1)
   await page.screenshot({ path: `${OUT}/14-former-employee-documents-mobile.png`, fullPage: true })
