@@ -122,6 +122,14 @@ class ScheduledTaskRegistry
             'cron' => '0 0 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        'billing:send-reminders' => [ // ADR-964.4
+            'command' => 'billing:send-reminders',
+            'description' => 'automations.tasks.sendBillingReminders',
+            'category' => 'billing',
+            'frequency' => 'daily',
+            'cron' => '0 8 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         'billing:collect-scheduled' => [
             'command' => 'billing:collect-scheduled',
             'description' => 'automations.tasks.collectScheduled',

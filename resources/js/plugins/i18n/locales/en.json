@@ -4840,7 +4840,9 @@
         "plan_aligned": "Aligned on the subscription's due date",
         "monthly": "Own monthly cycle per option (coming soon)"
       },
-      "priceChangeNoticeDays": "Notice before a price increase (days)"
+      "priceChangeNoticeDays": "Notice before a price increase (days)",
+      "invoiceDueReminderDays": "Reminder before due date (days)",
+      "invoiceDueReminderDaysHint": "0 = no reminder. Invoices the company pays itself."
     }
   },
   "companyModules": {
@@ -8135,7 +8137,8 @@
       "refundsResume": "Resume uncertain refunds",
       "storageReservationsRecover": "Recovery of interrupted file uploads",
       "storageReconcile": "Storage reconciliation",
-      "reconcileSpendIntents": "Reconcile immediate settlements"
+      "reconcileSpendIntents": "Reconcile immediate settlements",
+      "sendBillingReminders": "Billing reminders (due soon, incomplete identity during a trial)"
     },
     "categories": {
       "documents": "Documents",

@@ -78,6 +78,7 @@ class PlatformBillingPolicyController
 
             // Operational
             'trial_expiry_notification_days' => ['sometimes', 'integer', 'min:1', 'max:30'],
+            'invoice_due_reminder_days' => ['sometimes', 'integer', 'min:0', 'max:30'], // ADR-964.4 — 0 = no reminder
             'price_change_notice_days' => ['sometimes', 'integer', 'min:0', 'max:180'], // ADR-962.88
             'payment_method_expiry_check_days' => ['sometimes', 'integer', 'min:1', 'max:90'],
             'reconciliation_lookback_days' => ['sometimes', 'integer', 'min:1', 'max:365'],

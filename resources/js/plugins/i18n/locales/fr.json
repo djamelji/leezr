@@ -4840,7 +4840,9 @@
         "plan_aligned": "Aligné sur l'échéance de l'abonnement",
         "monthly": "Cycle mensuel propre à chaque option (bientôt disponible)"
       },
-      "priceChangeNoticeDays": "Préavis avant une hausse de tarif (jours)"
+      "priceChangeNoticeDays": "Préavis avant une hausse de tarif (jours)",
+      "invoiceDueReminderDays": "Rappel avant échéance (jours)",
+      "invoiceDueReminderDaysHint": "0 = aucun rappel. Factures que l'entreprise règle elle-même."
     }
   },
   "companyModules": {
@@ -8135,7 +8137,8 @@
       "refundsResume": "Reprise des remboursements incertains",
       "storageReservationsRecover": "Reprise des dépôts de fichiers interrompus",
       "storageReconcile": "Réconciliation du stockage",
-      "reconcileSpendIntents": "Rapprochement des règlements immédiats"
+      "reconcileSpendIntents": "Rapprochement des règlements immédiats",
+      "sendBillingReminders": "Rappels de facturation (échéance proche, identité incomplète pendant l'essai)"
     },
     "categories": {
       "documents": "Documents",

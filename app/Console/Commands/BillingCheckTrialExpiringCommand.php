@@ -77,7 +77,10 @@ class BillingCheckTrialExpiringCommand extends Command implements Isolatable
                     payload: [
                         'plan_name' => $subscription->plan_key,
                         'trial_ends_at' => $subscription->trial_ends_at->toDateString(),
-                        'days_remaining' => (int) now()->diffInDays($subscription->trial_ends_at, false),
+                        // ADR-964.4 — the in-app text reads :days ; whole days, never a fraction
+                        'days_remaining' => $days = max(1, (int) ceil(now()->diffInDays($subscription->trial_ends_at, false))),
+                        'days' => $days,
+                        'link' => '/company/billing/payment-methods',
                     ],
                     company: $company,
                     mailNotification: new TrialExpiring($subscription),

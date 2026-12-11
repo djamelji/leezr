@@ -368,6 +368,16 @@ class NotificationTopicRegistry
                 'sort_order' => 1,
                 'description' => 'Notification when a payment attempt fails',
             ],
+            'billing.invoice_due_soon' => [ // ADR-964.4
+                'label' => 'Invoice Due Soon', 'category' => 'billing', 'scope' => 'company', 'icon' => 'tabler-calendar-due',
+                'severity' => 'warning', 'default_channels' => ['in_app', 'email'], 'sort_order' => 2,
+                'description' => 'Reminder a few days before an invoice you pay yourself is due',
+            ],
+            'billing.identity_incomplete' => [ // ADR-964.4
+                'label' => 'Billing Identity Incomplete', 'category' => 'billing', 'scope' => 'company', 'icon' => 'tabler-id',
+                'severity' => 'warning', 'default_channels' => ['in_app', 'email'], 'sort_order' => 2,
+                'description' => 'During a trial, the billing address or e-mail of the first invoice is missing',
+            ],
             'billing.invoice_created' => [
                 'label' => 'Invoice Created',
                 'category' => 'billing',

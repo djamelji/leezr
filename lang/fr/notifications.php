@@ -66,6 +66,14 @@ return [
         'title' => "Évolution de votre tarif",
         'body' => "Votre tarif :plan_name passe de :current_price à :new_price à partir du :date.",
     ],
+    'billing_invoice_due_soon' => [ // ADR-964.4
+        'title' => 'Facture à régler bientôt',
+        'body' => 'Votre facture :number de :amount arrive à échéance le :date.',
+    ],
+    'billing_identity_incomplete' => [ // ADR-964.4
+        'title' => 'Identité de facturation à compléter',
+        'body' => "Complétez l'adresse et l'e-mail de facturation avant la fin de votre essai, le :date.",
+    ],
     'billing_trial_expiring' => [
         'title' => 'Essai expirant',
         'body' => 'Votre essai expire dans :days jours.',

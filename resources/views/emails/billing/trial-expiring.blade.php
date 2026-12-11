@@ -7,7 +7,7 @@
 
     <div class="highlight">
         <strong>{{ __('email.billing.trial_expiring.days_left') }}</strong>
-        {{ $subscription->trial_ends_at?->diffInDays(now()) }} {{ __('email.billing.trial_expiring.days') }}
+        {{ $subscription->trial_ends_at ? max(1, (int) ceil(now()->diffInDays($subscription->trial_ends_at, false))) : '' }} {{ __('email.billing.trial_expiring.days') }}
     </div>
 
     <p>{{ __('email.billing.trial_expiring.line2') }}</p>

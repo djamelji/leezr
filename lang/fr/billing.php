@@ -49,4 +49,19 @@ return [
     ],
     // ADR-964.1 — a paid plan without trial : the billing identity is required at signup
     'registration_identity_required' => "Requis pour facturer votre abonnement payé dès aujourd'hui.",
+    // ADR-964.4 — automatic reminders
+    'reminders' => [
+        'greeting' => 'Bonjour :name,',
+        'due_soon' => [
+            'subject' => 'Facture :number : :amount à régler avant le :date',
+            'line' => 'Votre facture :number de :amount arrive à échéance le :date. Vous pouvez la régler dès maintenant depuis votre espace Facturation.',
+            'action' => 'Voir mes factures',
+            'footer' => 'Si vous l\'avez déjà réglée, ignorez ce message.',
+        ],
+        'identity' => [
+            'subject' => 'Complétez votre identité de facturation avant la fin de votre essai',
+            'line' => 'Votre essai se termine le :date. Pour que votre première facture soit correcte, complétez l\'adresse et l\'e-mail de facturation de votre entreprise.',
+            'action' => 'Compléter mon profil',
+        ],
+    ],
 ];

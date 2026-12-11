@@ -66,6 +66,14 @@ return [
         'title' => "Change of your price",
         'body' => "Your :plan_name price changes from :current_price to :new_price from :date.",
     ],
+    'billing_invoice_due_soon' => [ // ADR-964.4
+        'title' => 'Invoice due soon',
+        'body' => 'Your invoice :number of :amount is due on :date.',
+    ],
+    'billing_identity_incomplete' => [ // ADR-964.4
+        'title' => 'Billing identity to complete',
+        'body' => 'Complete your billing address and e-mail before your trial ends on :date.',
+    ],
     'billing_trial_expiring' => [
         'title' => 'Trial Expiring',
         'body' => 'Your trial expires in :days days.',

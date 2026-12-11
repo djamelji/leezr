@@ -39,6 +39,7 @@ const defaults = {
   addon_billing_interval: 'plan_aligned',
   addon_deactivation_timing: 'end_of_period',
   trial_expiry_notification_days: 3,
+  invoice_due_reminder_days: 3,
   price_change_notice_days: 30,
   payment_method_expiry_check_days: 30,
   reconciliation_lookback_days: 30,
@@ -595,6 +596,21 @@ const resetToDefaults = async () => {
                 type="number"
                 :min="1"
                 :max="30"
+              />
+            </VCol>
+            <VCol
+              cols="12"
+              sm="6"
+              md="3"
+            >
+              <AppTextField
+                v-model.number="form.invoice_due_reminder_days"
+                :label="t('platformSettings.billing.invoiceDueReminderDays')"
+                type="number"
+                :min="0"
+                :max="30"
+                :hint="t('platformSettings.billing.invoiceDueReminderDaysHint')"
+                persistent-hint
               />
             </VCol>
             <VCol

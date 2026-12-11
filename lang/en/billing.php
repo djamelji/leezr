@@ -49,4 +49,19 @@ return [
     ],
     // ADR-964.1 — a paid plan without trial : the billing identity is required at signup
     'registration_identity_required' => "Required to invoice your subscription, paid today.",
+    // ADR-964.4 — automatic reminders
+    'reminders' => [
+        'greeting' => 'Hello :name,',
+        'due_soon' => [
+            'subject' => 'Invoice :number: :amount due by :date',
+            'line' => 'Your invoice :number of :amount is due on :date. You can pay it now from your Billing page.',
+            'action' => 'View my invoices',
+            'footer' => 'If you have already paid it, please ignore this message.',
+        ],
+        'identity' => [
+            'subject' => 'Complete your billing identity before your trial ends',
+            'line' => 'Your trial ends on :date. So that your first invoice is correct, complete your company\'s billing address and e-mail.',
+            'action' => 'Complete my profile',
+        ],
+    ],
 ];

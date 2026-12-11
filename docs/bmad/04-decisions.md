@@ -34933,3 +34933,40 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - `company-billing-cockpit` ;
   - recettes Stripe TEST : changement d'offre, premier terme, upgrade retenu, paiement mixte, stockage ; 15/15.
 - Captures avant/après : bureau et mobile, clair et sombre.
+
+## ADR-964.4 — Rappels de facturation automatiques (2026-12-11)
+
+**Contexte.** Arbitrage ChatGPT : terminer les rappels avant la clôture Billing.
+- Exigences : aucun traitement manuel, politique Platform respectée, aucun doublon, moteurs existants réutilisés.
+- Inventaire de l'existant :
+  - fin d'essai : `billing:check-trial-expiring`, délai Platform `trial_expiry_notification_days` ;
+  - carte qui expire : `billing:check-expiring-cards` ;
+  - reprise après refus : relances programmées de `DunningEngine` selon `retry_intervals_days` et `max_retry_attempts`, puis nouvelle tentative dès qu'un moyen de paiement est ajouté (`SettleOutstandingJob`, `customerAttempt`). Le premier refus est notifié une fois (`DunningTransitioner::markOverdue`).
+- Il manquait deux rappels :
+  - avant l'échéance d'une facture que l'entreprise règle elle-même ;
+  - identité de facturation incomplète pendant l'essai.
+
+**Décision.**
+- Nouvelle commande `billing:send-reminders`, chaque jour à 8 h. Elle est supervisée (heartbeat) et déclarée dans `ScheduledTaskRegistry`, donc désactivable par Platform.
+- **Échéance proche** (sujet `billing.invoice_due_soon`) :
+  - cible : facture `open`, reste dû > 0, échéance dans les `invoice_due_reminder_days` jours (nouveau réglage Platform, 3 par défaut, 0 = aucun rappel) ;
+  - contenu : numéro, montant et date, avec un lien vers la facture ;
+  - les factures échues restent à la relance d'impayés (`DunningEngine`), pour éviter un double message.
+- **Identité incomplète pendant l'essai** (sujet `billing.identity_incomplete`) :
+  - cible : abonnement courant en essai dont `BillingIdentity::missingFor` n'est pas vide ;
+  - lien : profil de l'entreprise avec `?missing=` (les champs à compléter sont mis en évidence).
+- **Une seule fois** : une marque (`metadata.due_reminder_sent_at` / `identity_reminder_sent_at`) est posée sous verrou de ligne avant l'envoi. Une seconde exécution ou un worker concurrent n'envoie rien.
+- L'envoi passe par `NotificationDispatcher` (in-app + e-mail, préférences utilisateur, sujet désactivable). Les textes sont en FR et EN.
+- **Correction du rappel de fin d'essai** :
+  - la notification in-app affichait « :days » non remplacé ;
+  - l'e-mail calculait un nombre de jours négatif et fractionnaire (Carbon 3) ;
+  - désormais : jours entiers, et un lien vers les moyens de paiement.
+
+**Preuves.**
+- `BillingRemindersTest` (6 tests) :
+  - un seul envoi sur deux exécutions ;
+  - fenêtre réglable, et 0 = aucun rappel ;
+  - aucun rappel pour une facture payée, échue ou lointaine ;
+  - identité complète ou abonnement actif : pas de rappel ;
+  - fin d'essai : jours entiers et lien.
+- Suites voisines : 1183 tests verts.

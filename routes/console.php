@@ -138,6 +138,14 @@ Schedule::command('billing:check-trial-expiring')->daily()->withoutOverlapping()
     ->onSuccess(SI::onSuccess('billing:check-trial-expiring'))
     ->onFailure(SI::onFailure('billing:check-trial-expiring'));
 
+// Billing reminders — invoice due soon, incomplete billing identity during a trial — daily (ADR-964.4)
+Schedule::command('billing:send-reminders')->dailyAt('08:00')->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/billing-send-reminders.log'))
+    ->when(SI::enabled('billing:send-reminders'))
+    ->before(SI::before('billing:send-reminders'))
+    ->onSuccess(SI::onSuccess('billing:send-reminders'))
+    ->onFailure(SI::onFailure('billing:send-reminders'));
+
 // Trial auto-expiration — daily (ADR-360)
 Schedule::command('billing:expire-trials')->daily()->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/billing-expire-trials.log'))
