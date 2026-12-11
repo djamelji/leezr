@@ -19,7 +19,7 @@ const card = (page, name) => page.frameLocator('iframe[name^="__privateStripeFra
 test.beforeAll(() => ctl('reg-setup'))
 test.afterAll(() => ctl('reg-restore'))
 
-async function register(page, email, { address = true, stopAtOffer = false } = {}) {
+async function register(page, email, { address = true, stopAtOffer = false, withModule = false } = {}) {
   await page.goto('/register', { waitUntil: 'networkidle' })
   await page.getByText('Logistique', { exact: false }).first().click()
   await page.getByLabel('Nom de l\'entreprise').fill(`Recette inscription ${email}`)
@@ -40,6 +40,12 @@ async function register(page, email, { address = true, stopAtOffer = false } = {
   for (let i = 0; i < 3 && !(await page.getByText(/^Pro$/).first().isVisible().catch(() => false)); i++)
     await page.locator('.v-window-item--active .custom-input').last().click().then(() => page.getByRole('button', { name: 'Suivant' }).click())
   await page.getByText(/^Pro$/).first().click()
+  if (withModule) {
+    await page.getByText(/options payantes disponibles/).click()
+    await page.waitForTimeout(800)
+    await shot(page, '1b-options')
+    await page.locator('.v-expansion-panel-text input[type="checkbox"]').first().check({ force: true })
+  }
   await shot(page, '1-offer')
   await page.getByRole('button', { name: 'Suivant' }).click()
   if (stopAtOffer) return
@@ -149,4 +155,43 @@ test('Identité de facturation incomplète : arrêtée dès le choix de l\'offre
   await expect(page.getByText(/indiquez l'adresse de facturation/).first()).toBeVisible({ timeout: 15000 })
   await expect(page.getByLabel('Rue', { exact: true })).toBeVisible() // back on the company step, the field to complete
   await shot(page, '6-identity-required')
+})
+
+test('Inscription avec module choisi : module facturé au 1er terme ; renouvellement automatique avec la carte gardée, sans double prélèvement', async ({ page }) => {
+  test.setTimeout(5 * 60 * 1000)
+  const email = `recette-inscription-mod-${Date.now()}@recipe.test`
+
+  await register(page, email, { withModule: true })
+  const payLabel = await page.getByRole('button', { name: /Payer|Confirmer/ }).last().textContent()
+
+  await pay(page, '4242 4242 4242 4242')
+  await page.waitForURL(/\/home/, { timeout: 90000 })
+  await page.waitForTimeout(3000)
+  let s = ctl('reg-state', email)
+
+  expect(s.modules.length).toBeGreaterThan(0)
+  const first = s.invoices.find(i => i.status === 'paid')
+
+  for (const m of s.modules)
+    expect(first.lines.some(l => l.module_key === m)).toBe(true)
+  expect(payLabel).toContain((first.amount / 100).toFixed(2).replace('.', ','))
+
+  const r = ctl('reg-renew', email)
+
+  await page.waitForTimeout(4000)
+  s = ctl('reg-state', email)
+  console.log(`[reg-renew] ${payLabel?.trim()} ${JSON.stringify(r)} ${JSON.stringify(s)}`)
+  expect(s.invoices).toHaveLength(2)
+  expect(s.invoices.every(i => i.status === 'paid')).toBe(true)
+  const renewal = s.invoices.find(i => i.id !== first.id)
+
+  for (const m of s.modules)
+    expect(renewal.lines.some(l => l.module_key === m)).toBe(true) // modules renewed with the plan
+  expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(2) // one per invoice, never twice
+  expect(new Set(s.payments.filter(p => p.status === 'succeeded').map(p => p.invoice_id)).size).toBe(2)
+  for (const x of s.stripe_all) {
+    expect(x.status).toBe('succeeded')
+    expect(x.livemode).toBe(false)
+    expect(x.amount_received).toBe(s.invoices.find(i => i.id === x.invoice_id).amount)
+  }
 })
