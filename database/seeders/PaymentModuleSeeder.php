@@ -42,14 +42,18 @@ class PaymentModuleSeeder extends Seeder
         // by system:sync (deploy step 5.5), create-only : a rule Platform has changed or switched off is never touched. Before,
         // they existed only in local/testing, so a deployed environment offered the card fallback alone and never SEPA.
         // SEPA stays behind the global switch (allow_sepa) and a euro market (PaymentPolicy).
-        \App\Core\System\SystemSync::reconcile('platform_payment_method_rules', PlatformPaymentMethodRule::class,
-            ['method_key' => 'card', 'provider_key' => 'stripe', 'market_key' => null, 'plan_key' => null, 'interval' => null],
-            createOnly: ['priority' => 10, 'is_active' => true],
-        );
-        \App\Core\System\SystemSync::reconcile('platform_payment_method_rules', PlatformPaymentMethodRule::class,
-            ['method_key' => 'sepa_debit', 'provider_key' => 'stripe', 'market_key' => null, 'plan_key' => null, 'interval' => null],
-            createOnly: ['priority' => 5, 'is_active' => true],
-        );
+        foreach (['card' => 10, 'sepa_debit' => 5] as $method => $priority) {
+            $match = ['method_key' => $method, 'provider_key' => 'stripe', 'market_key' => null, 'plan_key' => null, 'interval' => null];
+            $key = \App\Core\System\SystemSync::keyOf($match);
+            // a rule provisioned once and then DELETED by Platform is a decision : never recreated silently
+            if (\App\Core\System\SystemSync::baseline('platform_payment_method_rules', $key, 'provisioned') !== null
+                && ! PlatformPaymentMethodRule::where($match)->exists()) {
+                continue;
+            }
+            \App\Core\System\SystemSync::reconcile('platform_payment_method_rules', PlatformPaymentMethodRule::class, $match,
+                createOnly: ['priority' => $priority, 'is_active' => true]);
+            \App\Core\System\SystemSync::remember('platform_payment_method_rules', $key, 'provisioned', '1');
+        }
 
         // Stripe payment module (test mode for dev)
         if (app()->environment('local', 'testing')) {

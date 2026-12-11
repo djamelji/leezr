@@ -119,6 +119,10 @@ class PaymentPolicyTest extends TestCase
         $this->assertCount(1, $sepa);
         $this->assertFalse((bool) $sepa->first()->is_active);
         $this->assertSame(3, (int) $sepa->first()->priority);
+        // deleted by Platform → never recreated
+        PlatformPaymentMethodRule::where('method_key', 'sepa_debit')->delete();
+        $this->seed(\Database\Seeders\PaymentModuleSeeder::class);
+        $this->assertFalse(PlatformPaymentMethodRule::where('method_key', 'sepa_debit')->where('provider_key', 'stripe')->exists());
     }
 
     public function test_sepa_blocked_when_master_switch_off(): void
