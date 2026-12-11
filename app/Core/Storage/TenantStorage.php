@@ -398,6 +398,32 @@ class TenantStorage
         });
     }
 
+    /**
+     * ADR-963 addendum 3 — a registered file whose bytes on disk differ from the registry (a replacement renamed in place
+     * whose SQL confirmation failed, an interrupted process) : re-measured UNDER the lock and the counter corrected by the
+     * difference. Returns the corrected size, or null when nothing differed. Never touches the file.
+     */
+    public function resync(StoredFile $file): ?int
+    {
+        return self::tx($file->company_id, function () use ($file) {
+            $usage = $file->company_id ? self::lockUsage($file->company_id) : null;
+            $file = StoredFile::query()->whereKey($file->id)->lockForUpdate()->firstOrFail();
+            $fs = Storage::disk($file->disk);
+            if ($file->status !== 'active' || ! $fs->exists($file->path)) {
+                return null;
+            }
+            $actual = (int) $fs->size($file->path);
+            if ($actual === (int) $file->size_bytes) {
+                return null;
+            }
+            $usage && self::apply($usage, $file, -1);
+            $file->fill(['size_bytes' => $actual, 'sha256' => self::sha256Of($file->disk, $file->path)])->save();
+            $usage && self::apply($usage, $file, +1);
+
+            return $actual;
+        });
+    }
+
     /** Recomputes one company's counter from the registry, under its lock (reconciliation). Returns [before, after]. */
     public static function recount(int $companyId, bool $write): array
     {

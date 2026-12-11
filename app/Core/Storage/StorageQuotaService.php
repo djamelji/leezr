@@ -23,6 +23,7 @@ class StorageQuotaService
             return self::describe($company, (int) ($u?->quota_bytes ?? 0), (int) ($u?->reserved_bytes ?? 0), $limit, (int) ($u?->quota_bytes ?? 0)) + [
                 'temporary_bytes' => (int) ($u?->temporary_bytes ?? 0), 'total_bytes' => (int) ($u?->total_bytes ?? 0),
                 'by_category' => $u?->by_category ?? [], 'canonical' => true,
+                'categories' => self::commercialCategories($company),
             ];
         }
         $usedBytes = self::totalUsedBytes($company);
@@ -37,7 +38,36 @@ class StorageQuotaService
             'percentage' => $limitBytes > 0 ? round($usedBytes / $limitBytes * 100, 1) : 0,
             'warning' => $limitBytes > 0 && ($usedBytes / $limitBytes) >= 0.8,
             'blocked' => $limitBytes > 0 && $usedBytes >= $limitBytes,
+            'remaining_bytes' => $limitBytes > 0 ? max(0, $limitBytes - $usedBytes) : null,
+            'over_bytes' => $limitBytes > 0 ? max(0, $usedBytes - $limitBytes) : 0,
+            'state' => self::state($usedBytes, $limitBytes),
         ];
+    }
+
+    /**
+     * ADR-963 addendum 3 — the one quota state every screen shows (no competing computation in the frontend) :
+     * unlimited | empty | normal | near (≥ 80 %) | full (= limit) | over (above : optional deposits refused,
+     * mandatory documents still accepted).
+     */
+    public static function state(int $usedBytes, int $limitBytes): string
+    {
+        return match (true) {
+            $limitBytes <= 0 => 'unlimited',
+            $usedBytes > $limitBytes => 'over',
+            $usedBytes === $limitBytes => 'full',
+            $usedBytes === 0 => 'empty',
+            $usedBytes >= 0.8 * $limitBytes => 'near',
+            default => 'normal',
+        };
+    }
+
+    /** Commercial consumption by category (active files counted in the quota), largest first — an indexed SQL sum. */
+    public static function commercialCategories(Company $company): array
+    {
+        return StoredFile::query()->where('company_id', $company->id)->where('status', 'active')->where('counts_quota', true)
+            ->groupBy('category')->selectRaw('category, SUM(size_bytes) as bytes')->orderByDesc('bytes')->get()
+            ->map(fn ($r) => ['key' => (string) $r->category, 'bytes' => (int) $r->bytes, 'display' => self::formatBytes((int) $r->bytes)])
+            ->filter(fn ($c) => $c['bytes'] > 0)->values()->all();
     }
 
     /**
@@ -99,6 +129,9 @@ class StorageQuotaService
             'warning' => $limitBytes > 0 && ($usedBytes / $limitBytes) >= 0.8,
             'blocked' => $limitBytes > 0 && $usedBytes >= $limitBytes,
             'over_bytes' => $limitBytes > 0 ? max(0, $usedBytes - $limitBytes) : 0,
+            'remaining_display' => $limitBytes > 0 ? self::formatBytes(max(0, $limitBytes - $usedBytes - $reservedBytes)) : null,
+            'over_display' => self::formatBytes($limitBytes > 0 ? max(0, $usedBytes - $limitBytes) : 0),
+            'state' => self::state($usedBytes, $limitBytes),
         ];
     }
 
@@ -110,7 +143,7 @@ class StorageQuotaService
         return $memberBytes + $companyBytes;
     }
 
-    private static function formatBytes(int $bytes): string
+    public static function formatBytes(int $bytes): string
     {
         if ($bytes < 1024) {
             return "{$bytes} B";

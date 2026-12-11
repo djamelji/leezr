@@ -34764,3 +34764,40 @@ Revue ChatGPT de 5bis-1, réserves confrontées au code :
 - **Filet transitoire retiré** : la réconciliation quotidienne passe en **surveillance** (prévisualisation) ; les
   corrections restent explicites (`--apply`).
 - Recette MySQL : **90/90 PASS** sur 10 tours (S8 réécriture concurrente en place ajoutée).
+
+### ADR-963 — Addendum 3 : écrans de stockage, mesures de surveillance, finalités revues (Lot 5bis-3) (2026-12-11)
+
+- **Remplacement interrompu (réserve ChatGPT B1)** : si les octets ont été renommés en place mais que la confirmation SQL
+  n'a jamais abouti, la réconciliation le voit (`registry_size_drift` : taille du registre ≠ taille sur disque) ;
+  `--apply` remesure **sous le verrou** et corrige le compteur de la différence (`TenantStorage::resync`), sans jamais
+  toucher au fichier ni à la référence métier. Pas de journal d'intention supplémentaire (protections suffisantes).
+- **Finalités revues (B2)** : un justificatif d'absence n'est exempté que si la politique **de cette absence** l'exige
+  (`AbsenceFileService::storagePurpose`) — sinon dépôt facultatif bloquable ; une pièce de présence est facultative
+  (le texte est exigé) → bloquable ; justificatif de frais = pièce dont le remboursement a besoin, une par note,
+  remplacée sans conservation (pas un droit illimité). Antivirus, taille et permissions restent appliqués partout.
+- **Quarantaine (B3)** : hors quota commercial, mais **mesurée** dans la supervision globale (dernière mesure).
+- **Mesures de surveillance** : chaque passage de `storage:reconcile` (plateforme entière, quotidien 03h30 en `--scan`
+  prévisualisation) enregistre `storage_reconcile_runs` : volumes par nature, quarantaine, capacité du volume, sociétés en
+  dépassement, anomalies par type et par société — **aucun chemin, aucun nom de document** ; historique 90 jours. Les
+  écrans lisent ces mesures datées et les compteurs ; **aucun parcours disque à l'ouverture d'un écran**.
+- **Classement des anomalies (C)** : `multiple_references` = information de diagnostic ; `size_mismatch` = anomalie de
+  métadonnées (le compteur utilise toujours la taille physique mesurée) ; orphelins et écarts = anomalies de
+  réconciliation. Orphelins conservés, jamais attribués ni supprimés.
+- **État du quota unique, calculé par le serveur** (`StorageQuotaService::state`) : `unlimited`, `empty`, `normal`,
+  `near` (≥ 80 %), `full`, `over` ; consommation commerciale par catégorie (somme SQL indexée).
+- **Company — Abonnement** (`_BillingStorage.vue`) : « Stockage inclus » (consommé / quota, % , espace disponible,
+  dépassement, répartition par catégorie), messages par état (« les dépôts facultatifs sont refusés, les documents
+  obligatoires restent acceptés, rien n'est supprimé automatiquement »). Aucun chemin, orphelin ni détail
+  d'infrastructure. Corrige un défaut ancien : la jauge lisait `used_percent` (inexistant) et restait à 0 %.
+- **Platform — fiche Company, onglet Facturation** (`_CompanyStorageCard.vue`, `view_companies`) : quota, consommation
+  commerciale, dépassement, physique attribuable, conservé hors quota, sans référence, temporaire, réservations,
+  physique par catégorie, anomalies de la société (datées). Pas de nouvel onglet (ADR-962.87 respecté).
+- **Platform — supervision globale** (Opérations › Usage, `_OperationsStorage.vue`, `view_usage_monitoring`) : totaux
+  exacts du registre (commercial, attribuable, global Platform, conservation, temporaires) + mesures datées (quarantaine,
+  capacité du volume, anomalies, volume orphelin) + liste des sociétés **à surveiller** (proche, atteint, dépassé,
+  anomalies) avec lien vers la fiche. Mention explicite : les fichiers d'exploitation (journaux, sauvegardes, cache) ne
+  sont pas inclus — le total n'est pas l'occupation complète du serveur. Pas de nouvelle entrée de menu.
+- Tailles lisibles par `Intl.NumberFormat` (unités Ko/Mo/Go selon la langue) — `useByteFormat` ; l'instantané d'usage
+  quotidien (`usage:collect-snapshots`) suit la même mesure que le quota.
+- Tests : `Adr963StorageScreensTest` (états, catégories, retrait hors quota, permissions, isolation, aucune fuite de
+  chemin, finalité des justificatifs) + remplacement interrompu détecté et corrigé (`Adr963CanonicalStorageTest`).

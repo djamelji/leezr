@@ -11,6 +11,7 @@ import { formatMoney } from '@/utils/money'
 import StatusChip from '@/core/components/StatusChip.vue'
 import { cacheRemove } from '@/core/runtime/cache'
 import { useAnalytics } from '@/composables/useAnalytics'
+import BillingStorage from './_BillingStorage.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -455,22 +456,7 @@ const estimatedInvoice = computed(() => {
                 />
               </div>
 
-              <div>
-                <div class="d-flex justify-space-between text-body-2 mb-1">
-                  <span>{{ t('companyPlan.storageUsage') }}</span>
-                  <span>
-                    {{ storageInfo.used_display || '0 MB' }}
-                    /
-                    {{ storageInfo.limit_display || '—' }}
-                  </span>
-                </div>
-                <VProgressLinear
-                  :model-value="storageInfo.used_percent ?? 0"
-                  :color="(storageInfo.used_percent ?? 0) >= 90 ? 'error' : 'primary'"
-                  rounded
-                  height="6"
-                />
-              </div>
+              <BillingStorage :storage="storageInfo" />
             </div>
 
             <!-- Subscription period details -->

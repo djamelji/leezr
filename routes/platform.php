@@ -138,6 +138,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
             Route::get('/companies/{id}/billing', [CompanyController::class, 'billing']);
             Route::get('/companies/{id}/members', [CompanyController::class, 'members']);
             Route::get('/companies/{id}/activity', [CompanyController::class, 'activity']);
+            Route::get('/companies/{id}/storage', [\App\Modules\Platform\Companies\Http\CompanyStorageController::class, 'show'])->whereNumber('id'); // ADR-963 add. 3
             Route::get('/companies/{id}/plan-preview', [CompanyBillingAdminController::class, 'planChangePreview']);
             Route::get('/companies/{id}/wallet-history', [CompanyBillingAdminController::class, 'walletHistory']);
             Route::get('/companies/{id}/payment-methods', [CompanySubscriptionAdminController::class, 'paymentMethods']);
@@ -401,6 +402,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
             Route::get('/onboarding/funnel', OnboardingFunnelController::class);
             Route::get('/usage/overview', [UsageMonitoringController::class, 'overview']);
             Route::get('/usage/company/{companyId}', [UsageMonitoringController::class, 'company']);
+            Route::get('/storage/overview', [\App\Modules\Platform\Companies\Http\CompanyStorageController::class, 'overview']); // ADR-963 add. 3
         });
     });
 

@@ -146,6 +146,10 @@ class StorageReconcileCommand extends Command
                     $refs = StoredFileReferences::count($f->path);
                     if (! Storage::disk($f->disk)->exists($f->path)) {
                         $add('registered_file_missing', ['path' => $f->path, 'company_id' => $f->company_id]);
+                    } elseif (($onDisk = (int) Storage::disk($f->disk)->size($f->path)) !== (int) $f->size_bytes) {
+                        // bytes replaced in place but the confirmation never landed : the registry follows the disk
+                        $add('registry_size_drift', ['path' => $f->path, 'company_id' => $f->company_id, 'registry' => (int) $f->size_bytes, 'on_disk' => $onDisk]);
+                        $apply && $storage->resync($f);
                     } elseif ($f->quota_exclusion && $refs > 0) {
                         // a document refers to it again (late reference, re-use) : back in the commercial quota
                         $add('excluded_but_referenced', ['path' => $f->path, 'company_id' => $f->company_id, 'exclusion' => $f->quota_exclusion]);
@@ -169,7 +173,8 @@ class StorageReconcileCommand extends Command
                 if (! isset($byPath[$path]) && ! StoredFile::query()->where('path_hash', StoredFile::hashOf('local', $path))->exists()) {
                     $parts = explode('/', $path);
                     $seg = in_array($parts[1] ?? null, ['generated', 'signed'], true) ? ($parts[2] ?? null) : ($parts[1] ?? null);
-                    $add(ctype_digit((string) $seg) ? 'orphan_file' : 'unattributable_file', ['path' => $path, 'company_id' => ctype_digit((string) $seg) ? (int) $seg : null]);
+                    $add(ctype_digit((string) $seg) ? 'orphan_file' : 'unattributable_file', ['path' => $path, 'company_id' => ctype_digit((string) $seg) ? (int) $seg : null,
+                        'bytes' => (int) Storage::disk('local')->size($path)]);
                 }
             }
         }
@@ -186,6 +191,8 @@ class StorageReconcileCommand extends Command
                 'legacy_bytes' => (int) DB::table('member_documents')->where('company_id', $cid)->sum('file_size_bytes') + (int) DB::table('company_documents')->where('company_id', $cid)->sum('file_size_bytes')];
         }
 
+        $this->persistRun($report);
+
         if ($this->option('json')) {
             $this->line(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         } else {
@@ -196,5 +203,69 @@ class StorageReconcileCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /** Diagnostic only (expected, counted once) vs metadata vs reconciliation anomalies — what the screens show. */
+    public const SEVERITY = [
+        'multiple_references' => 'info', 'size_mismatch' => 'metadata',
+        'unregistered_file' => 'anomaly', 'reference_without_file' => 'anomaly', 'contradictory_attribution' => 'anomaly',
+        'registered_file_missing' => 'anomaly', 'file_without_reference' => 'anomaly', 'abandoned_reservation' => 'anomaly',
+        'orphan_file' => 'anomaly', 'unattributable_file' => 'anomaly', 'counter_drift' => 'anomaly',
+        'registry_size_drift' => 'anomaly', 'excluded_but_referenced' => 'anomaly',
+    ];
+
+    /**
+     * ADR-963 addendum 3 — the measures the Platform screens read (no disk walk when a screen opens) : registry volumes
+     * by nature, quarantine and volume capacity, companies over quota, anomaly counts. No path of a business document.
+     */
+    private function persistRun(array $report): void
+    {
+        if (! Schema::hasTable('storage_reconcile_runs') || $this->option('company')) {
+            return; // a single-company run is a diagnosis, not the platform-wide measure
+        }
+        $active = StoredFile::query()->where('status', 'active');
+        $sum = fn ($q) => (int) (clone $q)->sum('size_bytes');
+        $byType = collect($report['anomalies'])->countBy('type')->all();
+        $perCompany = collect($report['anomalies'])->filter(fn ($a) => ! empty($a['company_id']) && (self::SEVERITY[$a['type']] ?? 'anomaly') !== 'info')
+            ->groupBy('company_id')->map(fn ($g) => $g->countBy('type')->all())->all();
+        $over = [];
+        foreach ($report['counters'] as $c) {
+            $company = \App\Core\Models\Company::query()->find($c['company_id']);
+            $limit = $company ? TenantStorage::limitBytes($company) : 0;
+            if ($limit > 0 && $c['quota_bytes'] > $limit) {
+                $over[] = $c['company_id'];
+            }
+        }
+        $root = Storage::disk('local')->path('');
+        $quarantine = 0;
+        try {
+            foreach (Storage::disk('quarantine')->allFiles() as $q) {
+                $quarantine += (int) Storage::disk('quarantine')->size($q);
+            }
+        } catch (\Throwable) {
+            $quarantine = null;
+        }
+        DB::table('storage_reconcile_runs')->insert([
+            'mode' => $report['mode'],
+            'summary' => json_encode([
+                'commercial_bytes' => $sum((clone $active)->where('counts_quota', true)),
+                'attributable_bytes' => $sum((clone $active)->whereNotNull('company_id')),
+                'temporary_bytes' => $sum((clone $active)->where('temporary', true)),
+                'retained_bytes' => $sum((clone $active)->where('quota_exclusion', 'retained')),
+                'unreferenced_bytes' => $sum((clone $active)->where('quota_exclusion', 'unreferenced')),
+                'platform_bytes' => $sum((clone $active)->whereNull('company_id')),
+                'reserved_bytes' => (int) StoredFile::query()->where('status', 'reserved')->sum('size_bytes'),
+                'quarantine_bytes' => $quarantine,
+                'volume_free_bytes' => @disk_free_space($root) ?: null,
+                'volume_total_bytes' => @disk_total_space($root) ?: null,
+                'companies_over_quota' => $over,
+                'anomalies' => $byType,
+                'orphan_bytes' => (int) collect($report['anomalies'])->whereIn('type', ['orphan_file', 'unattributable_file'])->sum('bytes'),
+                'scanned' => (bool) $this->option('scan'),
+            ]),
+            'companies' => json_encode($perCompany),
+            'ran_at' => now(),
+        ]);
+        DB::table('storage_reconcile_runs')->where('ran_at', '<', now()->subDays(90))->delete(); // measures history : 90 days
     }
 }

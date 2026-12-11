@@ -58,13 +58,8 @@ class CollectUsageSnapshotsCommand extends Command
 
             // Storage — sum of file sizes from company_documents + member_documents
             try {
-                $companyDocs = DB::table('company_documents')
-                    ->where('company_id', $company->id)
-                    ->sum('file_size_bytes') ?? 0;
-                $memberDocs = DB::table('member_documents')
-                    ->where('company_id', $company->id)
-                    ->sum('file_size_bytes') ?? 0;
-                $storageBytes = (int) $companyDocs + (int) $memberDocs;
+                // ADR-963 addendum 3 — the same measure as the quota (canonical counter when switched on)
+                $storageBytes = (int) \App\Core\Storage\StorageQuotaService::usage($company)['used_bytes'];
             } catch (\Throwable) {
                 $storageBytes = 0;
             }

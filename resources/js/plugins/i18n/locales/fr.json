@@ -19713,5 +19713,95 @@
       "open": "Voir dans l'historique",
       "reason": "Motif"
     }
+  },
+  "companyStorage": {
+    "title": "Stockage inclus",
+    "percentUsed": "{percent} % utilisés",
+    "remaining": "{size} disponibles",
+    "empty": "Aucun fichier stocké pour le moment.",
+    "breakdown": "Répartition",
+    "near": "Vous approchez du stockage inclus dans votre formule. Une fois le quota atteint, les nouveaux dépôts facultatifs seront refusés ; les documents obligatoires restent toujours acceptés.",
+    "full": "Stockage inclus atteint : les nouveaux dépôts facultatifs sont refusés. Les documents obligatoires (demandés, légaux ou produits par Leezr) restent acceptés. Rien n'est supprimé automatiquement.",
+    "over": "Stockage inclus dépassé de {over} : les nouveaux dépôts facultatifs sont refusés. Les documents obligatoires (demandés, légaux ou produits par Leezr) restent acceptés. Rien n'est supprimé automatiquement.",
+    "categories": {
+      "documents": "Documents",
+      "document_versions": "Versions de documents",
+      "generated": "Documents générés",
+      "signed": "Documents signés",
+      "absences": "Justificatifs d'absence",
+      "expenses": "Justificatifs de frais",
+      "presence": "Pièces de présence",
+      "discipline": "Procédures et incidents",
+      "payroll": "Bulletins de paie",
+      "dsn": "DSN",
+      "exports": "Exports de données",
+      "signature_prep": "Signatures en préparation",
+      "other": "Autres"
+    }
+  },
+  "platformStorage": {
+    "title": "Stockage",
+    "companyTitle": "Stockage",
+    "companyHint": "Consommation incluse dans la formule et stockage conservé par Leezr (volumes uniquement)",
+    "commercial": "Consommation commerciale",
+    "over": "Dépassement : {size}",
+    "physicalByCategory": "Stockage physique par catégorie",
+    "measures": {
+      "physical": "Stockage physique attribuable",
+      "retained": "Conservé pour traçabilité (hors quota)",
+      "unreferenced": "Sans référence métier (hors quota)",
+      "temporary": "Temporaire",
+      "reserved": "Réservations en cours"
+    },
+    "anomalies": "Anomalies",
+    "measuredAt": "mesure du {date}",
+    "lastMeasure": "dernière mesure",
+    "notMeasured": "Aucune mesure de surveillance disponible pour le moment.",
+    "noAnomaly": "Aucune anomalie relevée.",
+    "unavailable": "Indisponible",
+    "state": {
+      "empty": "Vide",
+      "normal": "Normal",
+      "near": "Proche du quota",
+      "full": "Quota atteint",
+      "over": "Quota dépassé",
+      "unlimited": "Illimité"
+    },
+    "stateLabel": "État",
+    "anomalyTypes": {
+      "multiple_references": "Références multiples (normal)",
+      "size_mismatch": "Écart de taille (métadonnées)",
+      "unregistered_file": "Fichier non enregistré",
+      "reference_without_file": "Référence sans fichier",
+      "contradictory_attribution": "Attribution contradictoire",
+      "registered_file_missing": "Fichier enregistré absent",
+      "file_without_reference": "Fichier sans référence",
+      "abandoned_reservation": "Réservation abandonnée",
+      "orphan_file": "Fichier orphelin",
+      "unattributable_file": "Fichier non attribuable",
+      "counter_drift": "Écart de compteur",
+      "registry_size_drift": "Écart de taille du registre",
+      "excluded_but_referenced": "Exclu mais référencé"
+    },
+    "kpi": {
+      "commercial": "Consommation commerciale totale",
+      "attributable": "Stockage attribuable aux Company",
+      "platform": "Stockage global Platform",
+      "retained": "Conservation hors quota",
+      "temporary": "Temporaires",
+      "quarantine": "Quarantaine antivirus",
+      "overQuota": "Company en dépassement",
+      "volume": "Capacité du volume"
+    },
+    "volumeFree": "{free} libres sur {total}",
+    "scopeNote": "Volumes exacts du registre de stockage, sauf mentions « dernière mesure ». Les fichiers d'exploitation (journaux, sauvegardes, cache) ne sont pas inclus : ce total n'est pas l'occupation complète du serveur.",
+    "reconciliation": "Réconciliation",
+    "orphanBytes": "Volume orphelin conservé : {size}",
+    "severityNote": "Les références multiples sont une information de diagnostic ; les orphelins sont conservés, jamais supprimés ni attribués automatiquement.",
+    "companies": "Company à surveiller",
+    "watchOnly": "À surveiller uniquement",
+    "nothingToWatch": "Aucune Company proche du quota, en dépassement ou avec anomalie.",
+    "noCompany": "Aucune Company avec du stockage.",
+    "legacyMode": "Le compteur canonique n'est pas activé sur cet environnement : la consommation commerciale suit encore l'ancienne mesure."
   }
 }

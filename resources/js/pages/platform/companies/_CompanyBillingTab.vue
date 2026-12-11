@@ -6,6 +6,7 @@ import { $platformApi } from '@/utils/platformApi'
 import StatusChip from '@/core/components/StatusChip.vue'
 import CompanyDeferredPaymentCard from './_CompanyDeferredPaymentCard.vue'
 import CompanyNextDueCard from './_CompanyNextDueCard.vue' // ADR-962.50 (F3)
+import CompanyStorageCard from './_CompanyStorageCard.vue' // ADR-963 addendum 3
 import { usePlatformCompaniesStore } from '@/modules/platform-admin/companies/companies.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -416,6 +417,9 @@ watch(() => props.billing, val => {
 
       <!-- ADR-952 : deferred payment reserved to authorised companies -->
       <CompanyDeferredPaymentCard :company-id="companyId" />
+
+      <!-- ADR-963 addendum 3 : included storage, out-of-quota retention, anomalies (volumes only) -->
+      <CompanyStorageCard :company-id="companyId" />
 
       <!-- KPI Widgets -->
       <VRow

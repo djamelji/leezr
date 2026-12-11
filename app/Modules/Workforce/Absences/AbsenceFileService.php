@@ -57,6 +57,18 @@ final class AbsenceFileService
     }
 
     /** The EFFECTIVE policy of a type : the Company's, never below the Market floor for its category. */
+    /**
+     * ADR-963 addendum 3 — a justification is exempt from the storage quota only when this absence's policy REQUIRES
+     * one (the employer asks for it) ; an optional justification is a voluntary deposit, blockable like any other.
+     */
+    public function storagePurpose(LeaveRequest $l): \App\Core\Storage\StoragePurpose
+    {
+        $type = LeaveType::withoutGlobalScopes()->where('company_id', $l->company_id)->where('id', $l->leave_type_id)->first();
+
+        return $type && $this->policy($type)['justification'] === 'required'
+            ? \App\Core\Storage\StoragePurpose::Requested : \App\Core\Storage\StoragePurpose::Optional;
+    }
+
     public function policy(LeaveType $t, ?Company $company = null): array
     {
         $company ??= Company::withoutGlobalScopes()->where('id', $t->company_id)->first();
@@ -119,10 +131,10 @@ final class AbsenceFileService
             $this->event($l, 'document_refused_by_scan', $actor, null, ['verdict' => $result->verdict], false);
             throw new \DomainException(__($result->verdict === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed'));
         }
-        // ADR-963 — a justification the employer's policy requires : counted, never refused by the quota
+        // ADR-963 — counted ; never refused only when the absence's policy requires the justification
         try {
             $final = app(\App\Core\Storage\TenantStorage::class)->putFile(\App\Core\Models\Company::query()->findOrFail($l->company_id), 'local',
-                'absences/'.$l->company_id.'/'.$l->id, $quarantine->path($qPath), 'absences', \App\Core\Storage\StoragePurpose::Requested, $file->extension() ?: 'bin')->path;
+                'absences/'.$l->company_id.'/'.$l->id, $quarantine->path($qPath), 'absences', $this->storagePurpose($l), $file->extension() ?: 'bin')->path;
         } finally {
             $quarantine->delete($qPath);
         }

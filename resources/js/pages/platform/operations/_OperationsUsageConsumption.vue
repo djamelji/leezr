@@ -17,6 +17,7 @@ import { hexToRgb } from '@layouts/utils'
 import { usePlatformUsageStore } from '@/modules/platform-admin/usage/usage.store'
 import { usePlatformAiUsageStore } from '@/modules/platform-admin/ai/ai-usage.store'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
+import OperationsStorage from './_OperationsStorage.vue'
 
 const { t } = useI18n()
 const auth = usePlatformAuthStore()
@@ -254,6 +255,9 @@ const aiPeriodOptions = ['24h', '7d', '30d']
             <div v-else class="text-medium-emphasis mt-4">{{ t('platformUsage.selectCompanyHint') }}</div>
           </VCardText>
         </VCard>
+
+        <!-- ══ ADR-963 addendum 3 — storage supervision (view_usage_monitoring) ══ -->
+        <OperationsStorage />
       </template>
     </template>
 

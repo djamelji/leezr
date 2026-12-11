@@ -67,7 +67,7 @@ Schedule::command('billing:reconcile')->weekly()->withoutOverlapping()
 
 // Canonical storage reconciliation — nightly SURVEILLANCE (preview : reports, corrects nothing ; the corrections stay
 // explicit with --apply). Every producer writes through TenantStorage since 5bis-2 (ADR-963)
-Schedule::command('storage:reconcile')->dailyAt('03:30')->withoutOverlapping()
+Schedule::command('storage:reconcile', ['--scan'])->dailyAt('03:30')->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/storage-reconcile.log'))
     ->when(SI::enabled('storage:reconcile'))
     ->before(SI::before('storage:reconcile'))

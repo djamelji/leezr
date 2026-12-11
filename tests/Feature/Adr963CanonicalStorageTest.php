@@ -289,4 +289,24 @@ class Adr963CanonicalStorageTest extends TestCase
         $this->assertThrows(fn () => $this->storage()->writeContents($this->company, 'local', $opt, str_repeat('x', 900), 'documents', StoragePurpose::Optional), StorageQuotaExceeded::class);
         $this->assertSame('small', Storage::disk('local')->get($opt));
     }
+
+    public function test_a_replacement_whose_confirmation_failed_is_detected_and_corrected_and_the_measures_are_kept(): void
+    {
+        $path = 'payslip-imports/'.$this->company->id.'/1/segment-9-rebuilt.pdf';
+        $this->storage()->writeContents($this->company, 'local', $path, str_repeat('a', 500), 'payroll', StoragePurpose::SystemMandatory);
+        Storage::disk('local')->put($path, str_repeat('b', 1200)); // renamed in place, then the SQL confirmation never landed
+
+        Artisan::call('storage:reconcile', ['--json' => true]);
+        $this->assertContains('registry_size_drift', collect(json_decode(Artisan::output(), true)['anomalies'])->pluck('type'));
+        $this->assertSame(500, $this->usage()->quota_bytes, 'preview corrects nothing');
+
+        Artisan::call('storage:reconcile', ['--apply' => true]);
+        $this->assertSame([1200, 1200], [(int) StoredFile::query()->where('path', $path)->value('size_bytes'), $this->usage()->quota_bytes]);
+        $this->assertSame(str_repeat('b', 1200), Storage::disk('local')->get($path), 'the file is never touched');
+
+        $run = DB::table('storage_reconcile_runs')->latest('id')->first();
+        $summary = json_decode($run->summary, true);
+        $this->assertSame(['apply', 1200], [$run->mode, $summary['commercial_bytes']]);
+        $this->assertStringNotContainsString('segment-9', $run->summary.$run->companies, 'no document path in the measures');
+    }
 }

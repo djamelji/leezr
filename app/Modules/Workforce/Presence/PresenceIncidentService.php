@@ -69,7 +69,7 @@ final class PresenceIncidentService
                 throw ValidationException::withMessages(['document' => __('absences.justification_unavailable')]);
             }
             try {
-                $document = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($data['document'], 'presence/'.$i->company_id.'/'.$i->id, (int) $i->company_id, \App\Core\Storage\StoragePurpose::Requested, 'presence')
+                $document = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($data['document'], 'presence/'.$i->company_id.'/'.$i->id, (int) $i->company_id, \App\Core\Storage\StoragePurpose::Optional, 'presence') // ADR-963 : an OPTIONAL supporting piece → blockable
                     + ['by' => $employeeUser->id, 'at' => now()->toIso8601String()];
             } catch (\App\Modules\Workforce\Documents\QuarantineRefused $e) {
                 throw ValidationException::withMessages(['document' => __($e->reason === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed')]);

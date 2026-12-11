@@ -29,7 +29,7 @@ final class AbsenceJustificationService
             throw new \DomainException(__('absences.justification_unavailable'));
         }
         try { // ADR-962.76 : the shared quarantine → scan → private storage
-            $stored = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($file, 'absences/'.$l->company_id.'/'.$l->id, (int) $l->company_id, \App\Core\Storage\StoragePurpose::Requested, 'absences');
+            $stored = app(\App\Modules\Workforce\Documents\QuarantinedUpload::class)->store($file, 'absences/'.$l->company_id.'/'.$l->id, (int) $l->company_id, app(AbsenceFileService::class)->storagePurpose($l), 'absences');
         } catch (\App\Modules\Workforce\Documents\QuarantineRefused $e) {
             app(AuditLogger::class)->logCompany((int) $l->company_id, 'workforce.absence_justification_refused', 'leave_request', (string) $l->id, ['metadata' => ['verdict' => $e->verdict, 'engine' => $e->engine]]);
             throw new \DomainException(__($e->reason === 'infected' ? 'absences.justification_infected' : 'absences.justification_scan_failed'));

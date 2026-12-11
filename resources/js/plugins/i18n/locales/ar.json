@@ -1196,5 +1196,95 @@
       "notifications": "مواضيع الإشعارات",
       "featureFlags": "ميزات تجريبية"
     }
+  },
+  "companyStorage": {
+    "title": "Included storage",
+    "percentUsed": "{percent}% used",
+    "remaining": "{size} available",
+    "empty": "No file stored yet.",
+    "breakdown": "Breakdown",
+    "near": "You are approaching the storage included in your plan. Once it is reached, new optional uploads will be refused; mandatory documents are always accepted.",
+    "full": "Included storage reached: new optional uploads are refused. Mandatory documents (requested, legal or produced by Leezr) are still accepted. Nothing is deleted automatically.",
+    "over": "Included storage exceeded by {over}: new optional uploads are refused. Mandatory documents (requested, legal or produced by Leezr) are still accepted. Nothing is deleted automatically.",
+    "categories": {
+      "documents": "Documents",
+      "document_versions": "Document versions",
+      "generated": "Generated documents",
+      "signed": "Signed documents",
+      "absences": "Absence evidence",
+      "expenses": "Expense receipts",
+      "presence": "Attendance evidence",
+      "discipline": "Procedures and incidents",
+      "payroll": "Payslips",
+      "dsn": "DSN",
+      "exports": "Data exports",
+      "signature_prep": "Signatures in preparation",
+      "other": "Other"
+    }
+  },
+  "platformStorage": {
+    "title": "Storage",
+    "companyTitle": "Storage",
+    "companyHint": "Consumption included in the plan and storage kept by Leezr (volumes only)",
+    "commercial": "Commercial consumption",
+    "over": "Overage: {size}",
+    "physicalByCategory": "Physical storage by category",
+    "measures": {
+      "physical": "Attributable physical storage",
+      "retained": "Kept for traceability (out of quota)",
+      "unreferenced": "Without business reference (out of quota)",
+      "temporary": "Temporary",
+      "reserved": "Pending reservations"
+    },
+    "anomalies": "Anomalies",
+    "measuredAt": "measured {date}",
+    "lastMeasure": "last measure",
+    "notMeasured": "No surveillance measure available yet.",
+    "noAnomaly": "No anomaly found.",
+    "unavailable": "Unavailable",
+    "state": {
+      "empty": "Empty",
+      "normal": "Normal",
+      "near": "Near quota",
+      "full": "Quota reached",
+      "over": "Over quota",
+      "unlimited": "Unlimited"
+    },
+    "stateLabel": "State",
+    "anomalyTypes": {
+      "multiple_references": "Multiple references (normal)",
+      "size_mismatch": "Size mismatch (metadata)",
+      "unregistered_file": "Unregistered file",
+      "reference_without_file": "Reference without file",
+      "contradictory_attribution": "Contradictory attribution",
+      "registered_file_missing": "Registered file missing",
+      "file_without_reference": "File without reference",
+      "abandoned_reservation": "Abandoned reservation",
+      "orphan_file": "Orphan file",
+      "unattributable_file": "Unattributable file",
+      "counter_drift": "Counter drift",
+      "registry_size_drift": "Registry size drift",
+      "excluded_but_referenced": "Excluded but referenced"
+    },
+    "kpi": {
+      "commercial": "Total commercial consumption",
+      "attributable": "Storage attributable to companies",
+      "platform": "Global Platform storage",
+      "retained": "Out-of-quota retention",
+      "temporary": "Temporary",
+      "quarantine": "Antivirus quarantine",
+      "overQuota": "Companies over quota",
+      "volume": "Volume capacity"
+    },
+    "volumeFree": "{free} free of {total}",
+    "scopeNote": "Exact volumes from the storage registry, except values marked \"last measure\". Operational files (logs, backups, cache) are not included: this total is not the server's full disk usage.",
+    "reconciliation": "Reconciliation",
+    "orphanBytes": "Orphan volume kept: {size}",
+    "severityNote": "Multiple references are diagnostic information; orphans are kept, never deleted or attributed automatically.",
+    "companies": "Companies to watch",
+    "watchOnly": "To watch only",
+    "nothingToWatch": "No company near quota, over quota or with anomalies.",
+    "noCompany": "No company with storage.",
+    "legacyMode": "The canonical counter is not enabled on this environment: commercial consumption still follows the legacy measure."
   }
 }
