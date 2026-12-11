@@ -35041,3 +35041,7 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - **Correctif** : une activation payante (exposition > 0) exige aussi `billing.manage`. Sinon, 403 avec `code: billing_permission_required` et un message explicite FR/EN, affiché par l'écran Modules sans toast en double (`_silent403`). Les activations gratuites ne changent pas.
   - Isolation entre sociétés : le propriétaire d'une autre société n'atteint ni la facture, ni son PDF, ni sa relance, ni l'intention de dépense (403/404). Un non-membre qui envoie l'en-tête de la société visée est refusé.
   - Tests : `test_r16_*` (3) et le test existant mis à jour (422 → 403 motivé). Suites Modules + SpendIntent : 169 réussis.
+- **Retour arrière : redémarrage des workers (défaut d'exploitation corrigé)** :
+  - `deploy/rollback.sh` remettait `current` en place et rechargeait PHP-FPM, mais ne redémarrait pas les workers de file. Les jobs de facturation (renouvellement, relances, rapprochement) auraient donc tourné jusqu'à une heure (`--max-time=3600`) avec le code de la release abandonnée.
+  - Désormais, il redémarre `leezr-queue-ai-{env}` et `leezr-queue-default-{env}` comme `deploy_release.sh`, puis lance `queue:restart` pour tout worker hors systemd.
+  - Constat PROD (lecture seule, 2026-12-11) : `BillingRenewCommand` déployé identique à `origin/main` (même md5), donc défaut « mois gratuit » présent. `schedule:run` (crontab web2) et `leezr-queue-default-web2` (systemd) actifs.

@@ -110,6 +110,16 @@ if command -v systemctl &> /dev/null; then
   sudo systemctl reload php8.4-fpm 2>/dev/null || true
 fi
 
+# ADR-964.5 — queue workers keep the code they started with : without a restart, billing jobs would run the release
+# being rolled back FROM for up to an hour (--max-time=3600). Same services as deploy_release.sh [6/9].
+ENV_TAG=$(basename "$APP_PATH")
+for svc in "leezr-queue-ai-${ENV_TAG}" "leezr-queue-default-${ENV_TAG}"; do
+  if command -v systemctl &> /dev/null && sudo systemctl is-enabled "$svc" &>/dev/null; then
+    sudo systemctl restart "$svc" 2>/dev/null && log "  queue worker restarted ($svc)" || log "  WARN: queue worker restart failed ($svc)"
+  fi
+done
+$PHP_BIN artisan queue:restart 2>/dev/null || true # any non-systemd worker (crontab safety net) exits after its job
+
 log "ROLLBACK OK: current → $TARGET_NAME"
 echo ""
 echo "Rollback complete: current → $TARGET_NAME"
