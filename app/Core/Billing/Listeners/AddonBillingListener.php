@@ -6,21 +6,21 @@ use App\Core\Billing\BillableEventService;
 use App\Core\Billing\CompanyAddonSubscription;
 use App\Core\Billing\CompanyEntitlements;
 use App\Core\Billing\Invoice;
-use App\Core\Billing\PeriodBounds;
-use App\Core\Billing\ProrationCalculator;
-use Carbon\CarbonImmutable;
+use App\Core\Billing\InvoiceAutoChargeService;
 use App\Core\Billing\InvoiceIssuer;
 use App\Core\Billing\InvoiceLineDescriptor;
-use App\Core\Billing\Subscription;
-use App\Core\Billing\InvoiceAutoChargeService;
+use App\Core\Billing\PeriodBounds;
 use App\Core\Billing\PlatformBillingPolicy;
+use App\Core\Billing\ProrationCalculator;
+use App\Core\Billing\Subscription;
 use App\Core\Billing\WalletLedger;
 use App\Core\Events\ModuleEnabled;
 use App\Core\Models\Company;
-use App\Core\Modules\Pricing\ModuleQuoteCalculator;
 use App\Core\Modules\PlatformModule;
+use App\Core\Modules\Pricing\ModuleQuoteCalculator;
 use App\Core\Notifications\NotificationDispatcher;
 use App\Notifications\Billing\AddonActivated;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -203,7 +203,13 @@ class AddonBillingListener
         $invoice = InvoiceIssuer::finalize($invoice);
 
         // ADR-333: Auto-charge addon invoice (OUTSIDE transaction)
-        InvoiceAutoChargeService::attempt($invoice, $subscription);
+        // ADR-964.5 — a paid activation with NO payment method can only be a deferral authorised by Platform : nothing to
+        // charge now — the invoice stays open until its due date (dunning collects it at term). Before, a bank-less
+        // « collect » failed at once : invoice overdue a month early and « paiement échoué » sent to the customer.
+        $method = \App\Core\Billing\CompanyPaymentProfile::where('company_id', $company->id)->where('is_default', true)->first();
+        if ($method && \App\Core\Billing\PaymentGatewayManager::adapterFor($method->provider_key)) {
+            InvoiceAutoChargeService::attempt($invoice, $subscription);
+        }
 
         Log::channel('billing')->info('Addon activation invoice created', [
             'company_id' => $company->id,

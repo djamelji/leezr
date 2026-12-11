@@ -35055,3 +35055,22 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - Les 14 notifications de facturation partent en file (`ShouldQueue`, 3 tentatives, reprise après 60 s, 300 s puis 900 s).
   - Test `BillingNotificationDeliveryResumeTest` avec la vraie file `database` et un worker réel. Premier envoi en échec (SMTP injoignable) → job remis en file (tentative 1, pas de job en échec) ; reprise → **un seul** e-mail au propriétaire. Le second déclenchement du même événement n'envoie rien et la reprise ne réécrit pas l'avis in-app.
   - Idempotence par événement : `payment_failed_notified_at` et `payment_recovered_notified_at` (marques posées sous verrou), plus les clés des rappels (ADR-964.4).
+- **Gestes Platform au-delà du crédit portefeuille (recette navigateur `adr9645-platform-derogation-recipe`, Stripe TEST réel)** :
+  - **Avoir** sur une facture réellement payée, crédité au portefeuille, avec **double-clic** sur « Émettre l'avoir » → un seul avoir, +10,00 € au portefeuille, aucun mouvement Stripe.
+  - **Défauts corrigés sur l'avoir** :
+    - La clé d'idempotence était générée à la soumission : une nouvelle tentative après une coupure réseau émettait un second avoir. Elle est désormais fixée à l'ouverture de la boîte de dialogue, comme pour le remboursement et le crédit portefeuille.
+    - Le montant se saisissait en **centimes** : « 10 » donnait 0,10 €. Il se saisit maintenant en euros, avec le total de la facture comme maximum.
+    - Le plafond cumulé (avoirs + remboursements ≤ facture, sous verrou) existait déjà côté serveur.
+  - **Dérogation de paiement différé**, avec une société sans moyen de paiement :
+    - sans dérogation, refus 422 et rien de facturé ;
+    - Platform l'accorde depuis la fiche société (motif obligatoire) → l'activation passe ;
+    - Platform la retire → les deux changements sont journalisés (`company.deferred_payment_changed` ×2) et la facture en cours reste inchangée.
+  - **Défaut corrigé — faux échec à l'activation différée** : la facture d'activation tentait un prélèvement immédiat, même sans aucun moyen de paiement. Une collecte sans carte échouait tout de suite, la facture passait **en retard un mois avant son échéance** et le client recevait « Paiement échoué ».
+    - Désormais, `AddonBillingListener` ne tente le prélèvement immédiat que si la société a une carte par défaut d'un fournisseur branché.
+    - Sinon, la facture reste **ouverte jusqu'à son échéance**, où la relance la recouvre. Avec une carte, rien ne change.
+    - Test : `test_a_deferred_activation_without_payment_method_is_not_charged_nor_told_failed_at_issuance`.
+- **Rejeu groupé** : 75 tests E2E (26 fichiers). 72 réussis au premier passage ; les 3 échecs ont été analysés et relancés au vert :
+  - **lot6a** : le jeu d'essai supposait une société sans carte ni crédit. Son `setup` met désormais les cartes de côté et vide le portefeuille. L'attente « surclassement observé » est alignée sur la règle 6b étape 3 (402 `payment_required`, formule conservée). Le test H force l'absence de différé et compte uniquement les abonnements non expirés (collision de repère dans la même seconde).
+  - **Essai gratuit** : échec ponctuel d'un clic dans le formulaire Stripe, réussi à la relance.
+- **PHPUnit, suite complète** : 5929 réussis, 13 ignorés. Le seul échec, un test de code source visant la ligne restructurée pour R16, est mis à jour.
+  - Ignorés : 9 faute de Redis local, 2 invariants d'accès reportés (phases 5 et 6), 1 course MySQL réservée à un clone marqué, 1 dépendant du catalogue de permissions. **Aucun ne porte sur la logique financière.**

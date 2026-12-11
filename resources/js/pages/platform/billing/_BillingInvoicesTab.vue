@@ -388,21 +388,24 @@ const submitDunning = async () => {
 // ── Credit note dialog state ───────────────────────────
 const creditNoteDialog = ref(false)
 const creditNoteInvoice = ref(null)
-const creditNoteAmount = ref(0)
+const creditNoteAmount = ref(null) // in currency units (euros), like the refund dialog — sent in cents (ADR-964.5)
+const creditNoteCents = computed(() => Math.round(Number(creditNoteAmount.value || 0) * 100))
 const creditNoteReason = ref('')
 const creditNoteApplyWallet = ref(false)
 const creditNoteSaving = ref(false)
+const creditNoteKey = ref('') // one credit note = one key, kept across a retry of the same submission (ADR-964.5)
 
 const openCreditNote = invoice => {
   creditNoteInvoice.value = invoice
-  creditNoteAmount.value = 0
+  creditNoteAmount.value = null
   creditNoteReason.value = ''
   creditNoteApplyWallet.value = false
+  creditNoteKey.value = generateKey('credit-note')
   creditNoteDialog.value = true
 }
 
 const creditNoteValid = computed(() => {
-  return creditNoteAmount.value > 0 && creditNoteReason.value.trim().length > 0
+  return creditNoteCents.value > 0 && creditNoteCents.value <= (creditNoteInvoice.value?.amount ?? 0) && creditNoteReason.value.trim().length > 0
 })
 
 const submitCreditNote = async () => {
@@ -411,10 +414,10 @@ const submitCreditNote = async () => {
 
   try {
     await store.issueManualCreditNote(creditNoteInvoice.value.id, {
-      amount: creditNoteAmount.value,
+      amount: creditNoteCents.value,
       reason: creditNoteReason.value.trim(),
       apply_to_wallet: creditNoteApplyWallet.value,
-      idempotency_key: generateKey('credit-note'),
+      idempotency_key: creditNoteKey.value,
     })
 
     toast(t('platformBilling.toasts.creditNoteSuccess'), 'success')
@@ -1177,11 +1180,14 @@ const bulkRetry = async () => {
         <VRow>
           <VCol cols="12">
             <AppTextField
-              v-model.number="creditNoteAmount"
-              :label="t('platformBilling.dialogs.creditNote.amount')"
+              v-model="creditNoteAmount"
+              :label="t('platformBilling.dialogs.creditNote.amountMajor', { currency: creditNoteInvoice?.currency || 'EUR' })"
               type="number"
-              :min="1"
-              :rules="[v => v > 0 || t('platformBilling.dialogs.creditNote.amountRequired')]"
+              min="0.01"
+              step="0.01"
+              :hint="creditNoteInvoice ? t('platformBilling.dialogs.refund.max', { max: formatMoney(creditNoteInvoice.amount, { currency: creditNoteInvoice.currency }) }) : ''"
+              persistent-hint
+              :rules="[v => (Math.round(Number(v || 0) * 100) > 0 && Math.round(Number(v || 0) * 100) <= (creditNoteInvoice?.amount ?? 0)) || t('platformBilling.dialogs.creditNote.amountRange')]"
             />
           </VCol>
           <VCol cols="12">

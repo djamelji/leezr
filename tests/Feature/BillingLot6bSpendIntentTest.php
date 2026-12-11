@@ -480,4 +480,24 @@ class BillingLot6bSpendIntentTest extends TestCase
         $this->actingAs($stranger)->withHeader('X-Company-Id', $this->company->id)->getJson("/api/billing/invoices/{$invoiceId}")->assertForbidden();
         $this->assertSame('fulfilled', $intent->fresh()->status);
     }
+
+    // ADR-964.5 — Platform derogation recipe : a deferred activation of a company with NO payment method
+    public function test_a_deferred_activation_without_payment_method_is_not_charged_nor_told_failed_at_issuance(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->company->update(['deferred_payment_override' => 'allow', 'deferred_payment_allowed' => true]);
+        PlatformBillingPolicy::instance()->update(['deferred_outstanding_unlimited' => true]);
+        \Illuminate\Support\Facades\Cache::flush();
+        $this->assertSame(0, \App\Core\Billing\CompanyPaymentProfile::where('company_id', $this->company->id)->count());
+
+        $r = $this->api()->putJson('/api/modules/workforce_leave/enable');
+        $this->assertSame(200, $r->status(), $r->getContent());
+
+        $invoice = Invoice::where('company_id', $this->company->id)->whereHas('lines', fn ($q) => $q->where('module_key', 'workforce_leave'))->sole();
+        $this->assertSame('open', $invoice->status, 'collected at its due date, not refused at once');
+        $this->assertTrue($invoice->due_at->isFuture());
+        $this->assertSame(0, Payment::where('invoice_id', $invoice->id)->count(), 'no bank-less attempt');
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('notification_events')->where('topic_key', 'billing.payment_failed')->count());
+        $this->assertTrue($this->active('workforce_leave'));
+    }
 }

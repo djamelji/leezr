@@ -1173,7 +1173,9 @@
         "reason": "Reason",
         "reasonRequired": "Reason is required.",
         "applyToWallet": "Apply credit to company wallet",
-        "confirm": "Issue Credit Note"
+        "confirm": "Issue Credit Note",
+        "amountMajor": "Amount ({currency})",
+        "amountRange": "Amount above 0 and at most the invoice total."
       },
       "writeOff": {
         "title": "Write Off Invoice?",

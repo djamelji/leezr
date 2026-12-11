@@ -1173,7 +1173,9 @@
         "reason": "Motif",
         "reasonRequired": "Le motif est requis.",
         "applyToWallet": "Créditer sur le portefeuille de l'entreprise",
-        "confirm": "Émettre l'avoir"
+        "confirm": "Émettre l'avoir",
+        "amountMajor": "Montant ({currency})",
+        "amountRange": "Montant supérieur à 0 et au plus le total de la facture."
       },
       "writeOff": {
         "title": "Passer en perte ?",

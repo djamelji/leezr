@@ -32,7 +32,8 @@ class Adr951OwnerDecisionsTest extends TestCase
     {
         $this->assertSame(['billing_address', 'billing_postal_code', 'billing_city', 'billing_email'], BillingIdentity::FIELDS);
         $ctl = file_get_contents(app_path('Modules/Core/Modules/Http/CompanyModuleController.php'));
-        $this->assertStringContainsString("DeferredPaymentPolicy::moduleActivationExposure(\$company, \$key)) > 0", $ctl, 'free activations are untouched');
+        $this->assertStringContainsString('$ttc = \\App\\Core\\Billing\\DeferredPaymentPolicy::moduleActivationExposure($company, $key);', $ctl);
+        $this->assertStringContainsString('if ($ttc > 0', $ctl, 'free activations are untouched (ADR-964.5 R16 : billing right, then identity and a way to pay)');
         $this->assertStringContainsString('PaidActivationGate::refusal(', $ctl, 'ADR-952 : identity, then a way to pay');
         $this->assertStringContainsString("['code' => 'billing_identity_required', 'missing' => BillingIdentity::missingFor(\$company)]", file_get_contents(app_path('Core/Billing/PaidActivationGate.php')));
         $quote = file_get_contents(app_path('Modules/Core/Modules/Http/ModuleQuoteController.php'));
