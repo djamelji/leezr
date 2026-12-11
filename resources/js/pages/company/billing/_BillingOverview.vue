@@ -1,15 +1,11 @@
 <script setup>
 import { displayLocale } from '@/utils/datetime'
 import { useCompanyBillingStore } from '@/modules/company/billing/billing.store'
-import { subscriptionStatusColor } from '@/utils/billing'
 import { formatMoney } from '@/utils/money'
-import { $api } from '@/utils/api'
 import { useAnalytics } from '@/composables/useAnalytics'
 import EmptyState from '@/core/components/EmptyState.vue'
 import BillingAlerts from './_BillingAlerts.vue'
-import BillingNextInvoice from './_BillingNextInvoice.vue'
-import BillingCards from './_BillingCards.vue'
-import BillingCancelDialog from './_BillingCancelDialog.vue'
+import BillingSummary from './_BillingSummary.vue'
 
 const { t } = useI18n()
 const { toast } = useAppToast()
@@ -116,7 +112,6 @@ const hasPaymentIssue = computed(() => overview.value?.has_payment_issue === tru
 const invoicesNotDue = computed(() => overview.value?.invoices_not_due ?? 0)
 const invoicesOverdue = computed(() => overview.value?.invoices_overdue ?? 0)
 
-const subscriptionStatus = computed(() => overview.value?.subscription?.status)
 const cancelAtPeriodEnd = computed(() => overview.value?.subscription?.cancel_at_period_end)
 const scheduledChange = computed(() => overview.value?.subscription?.scheduled_change)
 const pendingSub = computed(() => store.pendingSubscription)
@@ -124,33 +119,12 @@ const pendingSub = computed(() => store.pendingSubscription)
 // ADR-585: consolidated finance summary (shared ledger definitions) + ADR-575 deferred renewal.
 const financeSummary = computed(() => overview.value?.finance_summary?.[0] ?? null)
 const renewalReview = computed(() => overview.value?.subscription?.renewal_review_required === true)
-const fmtSum = key => financeSummary.value ? formatMoney(financeSummary.value[key], { currency: financeSummary.value.currency }) : '—'
-
-const statusColor = computed(() => subscriptionStatusColor(subscriptionStatus.value))
-
-const canCancel = computed(() => {
-  const status = subscriptionStatus.value
-
-  return (status === 'active' || status === 'trialing') && !cancelAtPeriodEnd.value
-})
 
 // ── Actions ────────────────────────────────────────────────────
 const isDismissing = ref(false)
 const isCancellingChange = ref(false)
-const isCancelDialogVisible = ref(false)
-const isCancelling = ref(false)
-const cancelPreview = ref(null)
 
-// ADR-340: Fetch cancel preview before opening dialog
-const openCancelDialog = async () => {
-  try {
-    cancelPreview.value = await $api('/billing/subscription/cancel-preview')
-  }
-  catch {
-    cancelPreview.value = null
-  }
-  isCancelDialogVisible.value = true
-}
+// the cancellation lives in « Données et fin de contrat » (ADR-845) : one place, with its full context
 
 const dismissRejected = async () => {
   isDismissing.value = true
@@ -179,26 +153,6 @@ const cancelScheduledPlanChange = async () => {
   }
   finally {
     isCancellingChange.value = false
-  }
-}
-
-const cancelSubscription = async () => {
-  isCancelling.value = true
-  try {
-    const result = await store.cancelSubscription()
-    isCancelDialogVisible.value = false
-    const msg = result.timing === 'end_of_period'
-      ? t('companyBilling.overview.cancelScheduledSuccess')
-      : t('companyBilling.overview.cancelImmediateSuccess')
-
-    toast(msg, 'success')
-    await store.fetchOverview()
-  }
-  catch {
-    toast(t('companyBilling.overview.cancelFailed'), 'error')
-  }
-  finally {
-    isCancelling.value = false
   }
 }
 </script>
@@ -260,55 +214,18 @@ const cancelSubscription = async () => {
         @dismiss-rejected="dismissRejected"
       />
 
-      <!-- A. Mon abonnement -->
-      <h6 class="text-h6 mb-2 mt-2">{{ t('companyBilling.sections.subscription') }}</h6>
-      <BillingCards
+      <!-- ADR-964.3 : ONE summary — the offer, the next payment (detail on demand), the balance and what is owed -->
+      <BillingSummary
         :overview="overview"
+        :preview="preview"
         :plan-name="planName"
         :plan-price="planPrice"
         :plan-interval="planInterval"
-        :subscription-status="subscriptionStatus"
-        :status-color="statusColor"
-        :can-cancel="canCancel"
-        :payment-method="paymentMethod"
-        :payment-method-label="paymentMethodLabel"
-        :wallet-balance="walletBalance"
-        @open-cancel-dialog="openCancelDialog"
-      />
-
-      <!-- B. Prochaine échéance -->
-      <h6 class="text-h6 mb-2 mt-6">{{ t('companyBilling.sections.nextInvoice') }}</h6>
-      <BillingNextInvoice
-        v-if="preview"
-        :preview="preview"
         :next-billing-date="nextBillingDate"
+        :payment-method-label="paymentMethodLabel"
+        :outstanding-cents="financeSummary ? financeSummary.outstanding_cents : null"
+        :currency="overview?.currency ?? 'EUR'"
       />
-
-      <!-- C. Ma situation financière (montants TTC) -->
-      <h6 class="text-h6 mb-2 mt-6">{{ t('companyBilling.sections.situation') }}</h6>
-      <VCard
-        v-if="financeSummary"
-        data-test="billing-finance-summary"
-      >
-        <VCardText class="d-flex flex-wrap gap-6">
-          <div>
-            <div class="text-caption text-medium-emphasis">{{ t('companyBilling.summary.billed') }}</div>
-            <div class="text-h6">{{ fmtSum('billed_cents') }}</div>
-          </div>
-          <div>
-            <div class="text-caption text-medium-emphasis">{{ t('companyBilling.summary.paid') }}</div>
-            <div class="text-h6 text-success">{{ fmtSum('paid_cents') }}</div>
-          </div>
-          <div>
-            <div class="text-caption text-medium-emphasis">{{ t('companyBilling.summary.outstanding') }}</div>
-            <div class="text-h6 text-primary" data-test="summary-outstanding">{{ fmtSum('outstanding_cents') }}</div>
-          </div>
-          <div v-if="financeSummary.overdue_cents > 0">
-            <div class="text-caption text-medium-emphasis">{{ t('companyBilling.summary.overdue') }}</div>
-            <div class="text-h6 text-error">{{ fmtSum('overdue_cents') }}</div>
-          </div>
-        </VCardText>
-      </VCard>
     </template>
 
     <VCard v-else>
@@ -317,16 +234,9 @@ const cancelSubscription = async () => {
         :title="t('companyBilling.noSubscription')"
         :description="t('companyBilling.overview.choosePlan')"
         :cta-label="t('companyBilling.overview.browsePlans')"
-        :cta-to="{ name: 'company-billing-tab', params: { tab: 'plan' } }"
+        :cta-to="{ name: 'company-billing-tab', params: { tab: 'plan' }, query: { change: '1' }, hash: '#compare-plans' }"
       />
     </VCard>
 
-    <BillingCancelDialog
-      :is-visible="isCancelDialogVisible"
-      :is-cancelling="isCancelling"
-      :cancel-preview="cancelPreview"
-      @update:is-visible="isCancelDialogVisible = $event"
-      @confirm="cancelSubscription"
-    />
   </div>
 </template>

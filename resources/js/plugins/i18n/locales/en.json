@@ -2195,7 +2195,9 @@
       "wallet": "Wallet",
       "activity": "Activity",
       "closure": "Data & end of contract",
-      "history": "History"
+      "history": "History",
+      "invoicesPayments": "Invoices and payments",
+      "operations": "Operations"
     },
     "overview": {
       "currentPlan": "Current Plan",
@@ -2544,6 +2546,27 @@
       "payDesc": "The payment of {invoices} is already being processed by your bank: these invoices are not offered here.",
       "detail": "Your bank is processing the payment of this invoice. No new attempt is needed.",
       "cardsNote": "including {amount} being processed by the bank"
+    },
+    "ttc": "incl. VAT",
+    "summaryCard": {
+      "offer": "Your plan",
+      "changePlan": "Change plan",
+      "nextPayment": "Next payment",
+      "nextPaymentEstimated": "Next payment (estimate)",
+      "on": "on {date}",
+      "walletUsed": "Invoice of {total} incl. VAT, {wallet} of it paid by your balance",
+      "balance": "Available balance",
+      "outstanding": "Amount due",
+      "showDetail": "Show the next invoice detail",
+      "hideDetail": "Hide the detail",
+      "activity": "View the activity log"
+    },
+    "totals": {
+      "title": "Your totals",
+      "since": "Since {date}, voided invoices excluded, amounts incl. VAT",
+      "noInvoice": "No invoice yet",
+      "settled": "Settled",
+      "hint": "Settled: paid by card, by your balance or by a credit note. Each movement is detailed under « Operations »."
     }
   },
   "subscriptionStatus": {
@@ -2749,7 +2772,8 @@
       "pay": "Pay {amount}",
       "cancel": "Cancel the request",
       "cancelled": "Plan change request cancelled."
-    }
+    },
+    "usageAndPeriod": "Usage and period"
   },
   "members": {
     "title": "Team Members",

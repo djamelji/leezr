@@ -52,7 +52,7 @@ export const redirects = [
     redirect: to => {
       const { tab, ...query } = to.query
 
-      return { name: 'company-billing-tab', params: { tab: typeof tab === 'string' && tab ? tab : 'overview' }, query, hash: to.hash }
+      return { name: 'company-billing-tab', params: { tab: typeof tab === 'string' && tab ? tab : 'plan' }, query, hash: to.hash }
     },
   },
   { path: '/company/plan', redirect: to => ({ name: 'company-billing-tab', params: { tab: 'plan' }, query: to.query }) },

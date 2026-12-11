@@ -13,9 +13,26 @@ import { cacheRemove } from '@/core/runtime/cache'
 import { useAnalytics } from '@/composables/useAnalytics'
 import BillingStorage from './_BillingStorage.vue'
 
+// ADR-964.3 — embedded under the Billing summary : the summary already shows the offer, its price, status and the next
+// invoice ; this part keeps the usage, the period, the profile and the payment flows — and the plan comparison only on
+// demand (« Changer d'offre », or a link suggesting a plan)
+const props = defineProps({ embedded: { type: Boolean, default: false } })
+
 const { t } = useI18n()
 const { dataText } = useCatalogText() // plan texts administered in English (ADR-834)
 const route = useRoute()
+const router = useRouter()
+const showCompare = computed(() => !props.embedded || route.query.change === '1' || !!route.query.suggest)
+const closeCompare = () => router.replace({ query: { ...route.query, change: undefined, suggest: undefined }, hash: '' })
+
+// opened from « Changer d'offre » : brought into view (the comparison is rendered on demand, after the summary)
+watch(showCompare, async open => {
+  if (!open || !props.embedded)
+    return
+  await nextTick()
+  document.getElementById('compare-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}, { immediate: true })
+
 const auth = useAuthStore()
 const settingsStore = useCompanySettingsStore()
 const billingStore = useCompanyBillingStore()
@@ -624,13 +641,16 @@ const estimatedInvoice = computed(() => {
         <VCard>
           <VCardTitle>
             <VIcon
-              icon="tabler-credit-card"
+              :icon="embedded ? 'tabler-chart-bar' : 'tabler-credit-card'"
               class="me-2"
             />
-            {{ t('companyPlan.currentPlan') }}
+            {{ embedded ? t('companyPlan.usageAndPeriod') : t('companyPlan.currentPlan') }}
           </VCardTitle>
           <VCardText>
-            <div class="mb-4">
+            <div
+              v-if="!embedded"
+              class="mb-4"
+            >
               <h3 class="text-body-1 text-high-emphasis font-weight-medium mb-1">
                 {{ t('companyPlan.yourCurrentPlanIs') }}
                 <VChip
@@ -647,7 +667,7 @@ const estimatedInvoice = computed(() => {
               </p>
             </div>
 
-            <div v-if="currentPlan">
+            <div v-if="currentPlan && !embedded">
               <!-- ADR-620 (LOT 6c): catalog plan prices are HT (tax_mode=exclusive) → qualify them. -->
               <h3 class="text-body-1 text-high-emphasis font-weight-medium mb-1">
                 <template v-if="currentInterval === 'yearly'">
@@ -667,7 +687,7 @@ const estimatedInvoice = computed(() => {
             <!-- ADR-172: Usage meters -->
             <div
               v-if="currentPlan"
-              class="mt-4"
+              :class="embedded ? '' : 'mt-4'"
             >
               <div class="mb-3">
                 <div class="d-flex justify-space-between text-body-2 mb-1">
@@ -740,7 +760,7 @@ const estimatedInvoice = computed(() => {
                 </div>
 
                 <div
-                  v-if="sub.status"
+                  v-if="sub.status && !embedded"
                   class="d-flex align-center gap-2"
                 >
                   <VIcon
@@ -829,9 +849,24 @@ const estimatedInvoice = computed(() => {
       </VCol>
     </VRow>
 
-    <!-- Plan Comparison -->
-    <VCard>
-      <VCardTitle>{{ t('companyPlan.comparePlans') }}</VCardTitle>
+    <!-- Plan Comparison (embedded : on demand) -->
+    <VCard
+      v-if="showCompare"
+      id="compare-plans"
+      data-test="compare-plans"
+    >
+      <VCardTitle class="d-flex align-center">
+        {{ t('companyPlan.comparePlans') }}
+        <VSpacer />
+        <IconBtn
+          v-if="embedded"
+          :aria-label="t('common.close')"
+          data-test="compare-plans-close"
+          @click="closeCompare"
+        >
+          <VIcon icon="tabler-x" />
+        </IconBtn>
+      </VCardTitle>
       <VCardText>
         <!-- Toggle -->
         <div class="d-flex font-weight-medium text-body-1 align-center justify-center mb-6">
@@ -1010,9 +1045,9 @@ const estimatedInvoice = computed(() => {
       </VCardText>
     </VCard>
 
-    <!-- Estimated Next Invoice -->
+    <!-- Estimated Next Invoice (embedded : shown once, in the summary) -->
     <VCard
-      v-if="estimatedInvoice"
+      v-if="estimatedInvoice && !embedded"
       class="mt-6"
     >
       <VCardItem>

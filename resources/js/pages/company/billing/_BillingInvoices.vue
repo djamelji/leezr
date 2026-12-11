@@ -102,6 +102,10 @@ const downloadPdf = async invoice => {
   }
 }
 
+// ADR-964.3 — the totals live here (the summary shows only what is owed), over an explicit period
+const totals = computed(() => store.overview?.finance_summary?.[0] ?? null)
+const fmtTotal = key => formatMoney(totals.value?.[key] ?? 0, { currency: totals.value?.currency })
+
 onMounted(() => {
   loadInvoices()
   if (!store.overview) store.fetchOverview().catch(() => {}) // ensure payability capability is known
@@ -110,6 +114,66 @@ watch(statusFilter, () => loadInvoices(1))
 </script>
 
 <template>
+  <VCard
+    v-if="totals"
+    class="mb-6"
+    data-test="billing-finance-summary"
+  >
+    <VCardItem>
+      <VCardTitle>{{ t('companyBilling.totals.title') }}</VCardTitle>
+      <VCardSubtitle
+        class="text-wrap"
+        data-test="totals-period"
+      >
+        {{ totals.since ? t('companyBilling.totals.since', { date: formatDate(totals.since) }) : t('companyBilling.totals.noInvoice') }}
+      </VCardSubtitle>
+    </VCardItem>
+    <VCardText class="d-flex flex-wrap gap-6">
+      <div>
+        <div class="text-body-2 text-medium-emphasis">
+          {{ t('companyBilling.summary.billed') }}
+        </div>
+        <div class="text-h6">
+          {{ fmtTotal('billed_cents') }}
+        </div>
+      </div>
+      <div>
+        <div class="text-body-2 text-medium-emphasis">
+          {{ t('companyBilling.totals.settled') }}
+        </div>
+        <div
+          class="text-h6 text-success"
+          data-test="totals-settled"
+        >
+          {{ fmtTotal('settled_cents') }}
+        </div>
+      </div>
+      <div>
+        <div class="text-body-2 text-medium-emphasis">
+          {{ t('companyBilling.summary.outstanding') }}
+        </div>
+        <div
+          class="text-h6"
+          :class="totals.outstanding_cents > 0 ? 'text-error' : ''"
+          data-test="totals-outstanding"
+        >
+          {{ fmtTotal('outstanding_cents') }}
+        </div>
+      </div>
+      <div v-if="totals.overdue_cents > 0">
+        <div class="text-body-2 text-medium-emphasis">
+          {{ t('companyBilling.summary.overdue') }}
+        </div>
+        <div class="text-h6 text-error">
+          {{ fmtTotal('overdue_cents') }}
+        </div>
+      </div>
+    </VCardText>
+    <VCardText class="pt-0 text-body-2 text-medium-emphasis">
+      {{ t('companyBilling.totals.hint') }}
+    </VCardText>
+  </VCard>
+
   <VCard>
     <VCardTitle class="d-flex align-center">
       <VIcon
@@ -146,6 +210,7 @@ watch(statusFilter, () => loadInvoices(1))
         :loading="isLoading"
         :items-per-page="store.invoicePagination.per_page"
         hide-default-footer
+        class="text-no-wrap"
       >
         <template #item.number="{ item }">
           <RouterLink

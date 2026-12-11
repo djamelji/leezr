@@ -34871,3 +34871,65 @@ Revue ChatGPT de 5bis-1, réserves confrontées au code :
 - Preuves :
   - tests BillingLot6b* « mixed » (premier terme, module, changement d'offre) ;
   - recette `tests/e2e/adr9642-mixed-settlement-recipe.spec.js` (MySQL, Stripe TEST, navigateur, concurrence), 4/4.
+
+## ADR-964.3 — Page Facturation Company : 4 onglets, une seule synthèse (2026-12-11)
+
+**Contexte.** L'audit UX de la page Facturation Company a relevé plusieurs défauts :
+- 7 onglets ;
+- la prochaine facture présentée deux fois (Vue d'ensemble et Abonnement) ;
+- le comparatif des offres occupait la page en permanence ;
+- le journal d'activité était dans la navigation principale ;
+- « Déjà payé » pouvait dépasser « Facturé ». Le premier compte tout l'encaissé, y compris les factures annulées et les recharges du solde ; le second exclut les factures annulées.
+
+Arbitrage ChatGPT « simplification A + B + C », ordre C → B → A.
+
+**Décision.**
+- **4 onglets** : Abonnement, Factures et paiements, Moyens de paiement, Données et fin de contrat.
+- **Onglet Abonnement**, une seule carte de synthèse (`_BillingSummary.vue`), dans cet ordre :
+  1. offre, tarif HT, périodicité, statut, action « Changer d'offre » ;
+  2. prochain prélèvement TTC, date et moyen de paiement. Le montant prélevé est distingué du total de la facture quand le solde en paie une part. Une estimation est libellée comme telle ;
+  3. solde disponible et restant dû. Un montant déjà en cours de paiement à la banque est en bleu, pas en rouge (ADR-962.59).
+- Sous la synthèse :
+  - le détail de la prochaine facture, repliable ;
+  - le lien secondaire « Voir le journal d'activité » ;
+  - un bloc « Utilisation et période » ;
+  - le profil sectoriel.
+- **Comparatif des offres à la demande** : il s'ouvre avec `?change=1` (ou `?suggest=`). Les liens « Passer à une offre supérieure » ailleurs dans l'application l'ouvrent directement.
+- **Factures et paiements** : un sélecteur simple Factures / Opérations (`?view=operations`), sans onglets imbriqués. En tête, « Vos totaux » :
+  - Facturé ;
+  - Réglé ;
+  - Restant dû ;
+  - Échu, si présent.
+
+  La période de référence est explicite : depuis la première facture, factures annulées exclues, montants TTC.
+- **Réglé** (`settled_cents`) = Σ (montant − reste dû) sur le même périmètre que Facturé. Le règlement peut venir de la carte, du solde ou d'un avoir. `paid_cents` (encaissé du grand livre, ADR-585) reste servi tel quel.
+- **Adresses historiques conservées, en un seul saut** :
+  - `/company/billing/overview` et `/company/billing` mènent à Abonnement ;
+  - `/company/billing/history` mène à Factures et paiements, vue Opérations ;
+  - `/company/billing/activity` reste servi comme page secondaire, avec un retour.
+
+  Les permissions sont inchangées (`billing.manage`).
+- L'annulation de l'abonnement ne vit plus que dans « Données et fin de contrat » (ADR-845).
+- `_BillingCards.vue` est supprimé.
+
+**Langue arabe (option B).** La couverture AR est reportée au chantier i18n global. État au 2026-12-11 : `ar.json` couvre environ 4,5 % des clés FR, dont :
+
+| Espace de clés | Clés AR / FR |
+|---|---|
+| `companyBilling` | 0 / 370 |
+| `companyPlan` | 32 / 132 |
+| `billingTimeline` | 0 / 39 |
+| `billingHistory` | 0 / 72 |
+
+Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique ne s'affiche.
+
+**Preuves.**
+- Tests backend :
+  - `CompanyFinanceSummaryTest` : Réglé, période, facture annulée hors totaux ;
+  - suite Facturation, 1029 tests verts.
+- E2E sur clone marqué :
+  - `company-billing-overview` (synthèse, comparatif à la demande, adresses historiques) ;
+  - `billing-persona-matrix` (mobile, sombre, sans débordement) ;
+  - `company-billing-cockpit` ;
+  - recettes Stripe TEST : changement d'offre, premier terme, upgrade retenu, paiement mixte, stockage ; 15/15.
+- Captures avant/après : bureau et mobile, clair et sombre.

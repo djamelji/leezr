@@ -2195,7 +2195,9 @@
       "wallet": "Portefeuille",
       "activity": "Activité",
       "closure": "Données et fin de contrat",
-      "history": "Historique"
+      "history": "Historique",
+      "invoicesPayments": "Factures et paiements",
+      "operations": "Opérations"
     },
     "overview": {
       "currentPlan": "Plan actuel",
@@ -2544,6 +2546,27 @@
       "payDesc": "Le paiement de {invoices} est déjà en cours de traitement par votre banque : ces factures ne sont pas proposées ici.",
       "detail": "Votre banque traite actuellement le paiement de cette facture. Aucune nouvelle tentative n'est nécessaire.",
       "cardsNote": "dont {amount} en cours de traitement bancaire"
+    },
+    "ttc": "TTC",
+    "summaryCard": {
+      "offer": "Votre offre",
+      "changePlan": "Changer d'offre",
+      "nextPayment": "Prochain prélèvement",
+      "nextPaymentEstimated": "Prochain prélèvement (estimation)",
+      "on": "le {date}",
+      "walletUsed": "Facture de {total} TTC, dont {wallet} réglés par votre solde",
+      "balance": "Solde disponible",
+      "outstanding": "Restant dû",
+      "showDetail": "Voir le détail de la prochaine facture",
+      "hideDetail": "Masquer le détail",
+      "activity": "Voir le journal d'activité"
+    },
+    "totals": {
+      "title": "Vos totaux",
+      "since": "Depuis le {date}, factures annulées exclues, montants TTC",
+      "noInvoice": "Aucune facture pour le moment",
+      "settled": "Réglé",
+      "hint": "Réglé : payé par carte, par votre solde ou par un avoir. Le détail de chaque mouvement est dans « Opérations »."
     }
   },
   "subscriptionStatus": {
@@ -2749,7 +2772,8 @@
       "pay": "Régler {amount}",
       "cancel": "Annuler la demande",
       "cancelled": "Demande de changement d'offre annulée."
-    }
+    },
+    "usageAndPeriod": "Utilisation et période"
   },
   "members": {
     "title": "Membres de l'équipe",

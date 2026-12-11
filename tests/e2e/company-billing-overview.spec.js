@@ -12,10 +12,13 @@ test('owner billing overview renders the new hierarchy without JS errors', async
   await loginCompany(page, 'owner@leezr.test')
   await page.goto('/company/billing/overview', { waitUntil: 'networkidle' })
 
-  // The three new section headings must be present (subscription / next invoice / situation).
-  await expect(page.getByText(/Mon abonnement|My subscription/).first()).toBeVisible({ timeout: 10000 })
-  await expect(page.getByText(/Prochaine échéance|Next invoice/).first()).toBeVisible()
-  await expect(page.getByText(/Ma situation financière|My financial situation/).first()).toBeVisible()
+  // ADR-964.3 : the former address lands on the Abonnement tab, whose ONE summary reads offer → next payment → balance / owed
+  await expect(page).toHaveURL(/\/company\/billing\/plan/, { timeout: 10000 })
+  await expect(page.locator('[data-test="billing-summary"]')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-test="summary-plan"]')).toBeVisible()
+  await expect(page.locator('[data-test="summary-balance"]')).toBeVisible()
+  await expect(page.locator('[data-test="summary-outstanding"]')).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(4)
 
   expect(errors, `JS errors: ${errors.join(' | ')}`).toHaveLength(0)
 })
@@ -41,8 +44,14 @@ test('owner plan tab renders with HT-qualified price and no JS errors', async ({
   await loginCompany(page, 'owner@leezr.test')
   await page.goto('/company/billing/plan', { waitUntil: 'networkidle' })
 
-  // Compare-plans section must render; current plan price is HT-qualified.
-  await expect(page.getByText(/Starter|Pro|Business/).first()).toBeVisible({ timeout: 10000 })
+  // ADR-964.3 : the plan comparison is shown on demand only (« Changer d'offre »)
+  await expect(page.locator('[data-test="billing-summary"]')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-test="compare-plans"]')).toHaveCount(0)
+  await page.locator('[data-test="summary-change-plan"]').click()
+  await expect(page.locator('[data-test="compare-plans"]')).toBeVisible()
+  await expect(page.locator('[data-test="compare-plans"]').getByText(/Starter|Pro|Business/).first()).toBeVisible()
+  await page.locator('[data-test="compare-plans-close"]').click()
+  await expect(page.locator('[data-test="compare-plans"]')).toHaveCount(0)
   expect(errors, `JS errors: ${errors.join(' | ')}`).toHaveLength(0)
 })
 
@@ -67,5 +76,24 @@ test('owner billing overview renders in dark mode', async ({ page }) => {
 
   const isDark = await page.evaluate(() => !!document.querySelector('.v-theme--dark'))
   expect(isDark).toBeTruthy()
-  await expect(page.getByText(/Mon abonnement|My subscription/).first()).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-test="billing-summary"]')).toBeVisible({ timeout: 10000 })
+})
+
+test('former billing addresses stay valid and land on their new place (ADR-964.3)', async ({ page }) => {
+  await loginCompany(page, 'owner@leezr.test')
+
+  await page.goto('/company/billing/history', { waitUntil: 'networkidle' })
+  await expect(page).toHaveURL(/\/company\/billing\/invoices\?view=operations/, { timeout: 10000 })
+  await expect(page.locator('[data-test="billing-invoices-view"]')).toBeVisible()
+
+  await page.goto('/company/billing', { waitUntil: 'networkidle' })
+  await expect(page).toHaveURL(/\/company\/billing\/plan/, { timeout: 10000 })
+
+  await page.goto('/company/billing/activity', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('tab', { selected: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Abonnement|Subscription/ }).first()).toBeVisible()
+
+  await page.goto('/company/billing/invoices', { waitUntil: 'networkidle' })
+  await expect(page.locator('[data-test="billing-finance-summary"]')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-test="totals-period"]')).toBeVisible()
 })

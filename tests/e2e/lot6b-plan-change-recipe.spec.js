@@ -18,7 +18,7 @@ const DONE = /Paiement confirmé : vous êtes passé à l'offre/
 const frameInput = (page, name) => page.frameLocator('[data-test="plan-change-settle-dialog"] iframe[name^="__privateStripeFrame"]').first().locator(`input[name="${name}"]`)
 
 const openPayDialog = async page => {
-  await page.goto('/company/billing/plan')
+  await page.goto('/company/billing/plan?change=1') // ADR-964.3 : the comparison opens on demand
   await page.locator('[data-test="plan-select-business"]').click()
   await expect(page.locator('[data-test="plan-change-confirm"]')).toBeEnabled({ timeout: 30000 })
 

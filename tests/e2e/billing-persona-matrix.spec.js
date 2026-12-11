@@ -5,7 +5,7 @@
 // flag ADR-631b). Interactions are CONDITIONAL on data and log explicitly when data is absent — never
 // a silent skip. No real financial action is triggered.
 import { expect, test } from '@playwright/test'
-import { loginCompany, loginPlatform } from './helpers'
+import { apiRequest, loginCompany, loginPlatform } from './helpers'
 
 test.describe('LOT 8 — billing persona matrix', () => {
   test('platform cockpit: responsive (mobile) + dark mode, blocked-renewals KPI present', async ({ page }) => {
@@ -72,6 +72,8 @@ test.describe('LOT 8 — billing persona matrix', () => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.setViewportSize({ width: 390, height: 844 })
     await loginCompany(page, 'owner@leezr.test')
+    // ADR-830 (D-21) : other specs persist an explicit theme for this account — follow the system again.
+    await apiRequest(page, { method: 'PUT', path: '/api/theme-preference', body: { theme: 'system' } })
     await page.goto('/company/billing/overview', { waitUntil: 'networkidle' })
 
     const isDark = await page.evaluate(() => !!document.querySelector('.v-theme--dark'))

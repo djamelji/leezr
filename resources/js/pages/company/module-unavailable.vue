@@ -51,7 +51,7 @@ const view = computed(() => {
       title: t('moduleUnavailable.plan.title', { name: name.value }),
       message: m.upgrade_target_plan ? t('moduleUnavailable.plan.message', { plan: planLabel(m.upgrade_target_plan) }) : t('moduleUnavailable.plan.messageGeneric'),
       hint: canManageBilling.value ? t('moduleUnavailable.plan.adminHint') : askAdmin,
-      actions: canManageBilling.value ? [{ label: t('moduleUnavailable.plan.action'), to: { name: 'company-billing-tab', params: { tab: 'plan' } }, testid: 'module-unavailable-plans' }] : [],
+      actions: canManageBilling.value ? [{ label: t('moduleUnavailable.plan.action'), to: { name: 'company-billing-tab', params: { tab: 'plan' }, query: { change: '1' } }, testid: 'module-unavailable-plans' }] : [],
     }
   case 'option':
     return {

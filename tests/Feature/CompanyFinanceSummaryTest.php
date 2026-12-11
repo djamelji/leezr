@@ -70,6 +70,22 @@ class CompanyFinanceSummaryTest extends TestCase
         $this->assertSame(3280, $eur['outstanding_cents'], 'outstanding = ledger AR net (5760 − 2480) = Σ amount_due');
         $this->assertSame(1000, $eur['overdue_cents'], 'overdue = past-due invoice 2 remaining');
         $this->assertTrue($eur['reconciled'], 'ledger AR reconciles to invoice balances');
+        $this->assertSame(2480, $eur['settled_cents'], 'settled = Σ (amount − amount_due) over the same invoices as billed');
+        $this->assertNotNull($eur['since'], 'the reference period starts at the first invoice');
+    }
+
+    public function test_a_voided_invoice_and_a_balance_top_up_never_make_settled_exceed_billed(): void
+    {
+        // ADR-964.3 — « Déjà payé 1629 > Facturé 809 » : cash counted voided invoices and balance top-ups.
+        $this->invoice($this->a->id, ['amount' => 2000, 'amount_due' => 0, 'status' => 'paid']);
+        $this->invoice($this->a->id, ['amount' => 5000, 'amount_due' => 0, 'status' => 'void']);
+        $this->ledger($this->a->id, ['reference_type' => 'payment', 'reference_id' => 2, 'entry_type' => 'payment_received', 'account_code' => 'CASH', 'debit' => 7000]);
+
+        $eur = collect(CompanyBillingReadService::financeSummary($this->a))->firstWhere('currency', 'EUR');
+
+        $this->assertSame(2000, $eur['billed_cents']);
+        $this->assertSame(2000, $eur['settled_cents'], 'the voided invoice is out of both totals');
+        $this->assertSame(7000, $eur['paid_cents'], 'paid_cents stays the cash received (ADR-585)');
     }
 
     public function test_isolation_company_a_summary_excludes_company_b(): void

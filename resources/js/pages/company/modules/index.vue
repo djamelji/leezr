@@ -1773,7 +1773,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             v-if="!contactSent"
             color="info"
             variant="tonal"
-            @click="router.push({ name: 'company-billing-tab', params: { tab: 'plan' } }); showContactDialog = false"
+            @click="router.push({ name: 'company-billing-tab', params: { tab: 'plan' }, query: { change: '1' } }); showContactDialog = false"
           >
             <template #prepend>
               <VIcon icon="tabler-credit-card" />

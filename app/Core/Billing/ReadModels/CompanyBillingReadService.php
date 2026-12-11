@@ -376,7 +376,8 @@ class CompanyBillingReadService
             ->selectRaw('currency, SUM(debit) d, SUM(credit) c')->groupBy('currency')->get()->keyBy('currency');
 
         $billed = Invoice::where('company_id', $company->id)->where('status', '!=', 'void')
-            ->selectRaw('currency, SUM(amount) billed')->groupBy('currency')->get()->keyBy('currency');
+            ->selectRaw('currency, SUM(amount) billed, SUM(amount - amount_due) settled, MIN(COALESCE(issued_at, created_at)) since')
+            ->groupBy('currency')->get()->keyBy('currency');
 
         $overdue = Invoice::where('company_id', $company->id)->whereIn('status', ['open', 'overdue'])
             ->where('amount_due', '>', 0)->whereNotNull('due_at')->where('due_at', '<', now())
@@ -388,6 +389,10 @@ class CompanyBillingReadService
             'currency' => $cur,
             'billed_cents' => (int) ($billed[$cur]->billed ?? 0),
             'paid_cents' => (int) round((float) ($cash[$cur]->d ?? 0) - (float) ($cash[$cur]->c ?? 0)),
+            // ADR-964.3 — same scope as « billed » (invoices not voided) : settled by card, balance or credit note.
+            // paid_cents stays the cash actually received (ledger), which also counts voided invoices and top-ups.
+            'settled_cents' => (int) ($billed[$cur]->settled ?? 0),
+            'since' => isset($billed[$cur]->since) ? \Illuminate\Support\Carbon::parse($billed[$cur]->since)->toDateString() : null,
             'outstanding_cents' => (int) ($recv[$cur]['net_recoverable_cents'] ?? 0),
             'overdue_cents' => (int) ($overdue[$cur]->overdue ?? 0),
             'reconciled' => (bool) ($recv[$cur]['reconciled'] ?? true),
