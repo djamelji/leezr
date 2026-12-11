@@ -70,14 +70,12 @@ class SubscriptionMutationController
             ],
         ]);
 
-        // Billing Lot 6a — a plan change is a new spend : it runs under the company's spend lock (serialised with paid
-        // module activations) and the deferred-payment decision on its immediate charge is computed and AUDITED. It is
-        // not enforced yet (owner arbitration relayed 2026-12-11) : upgrades had no financial gate, and enforcing one
-        // before the immediate card settlement of 6b would block a path that works today. 6b enforces it.
+        // Billing Lot 6a — a new spend, under the company's spend lock ; its deferred decision is observed (audited), not
+        // enforced before the immediate settlement of 6b (PlanChangeDeferredObservation).
         try {
             $intent = \App\Core\Billing\DeferredPaymentPolicy::spendLock($company, function () use ($company, $subscription, $validated, $toInterval, $policyTiming, $audit) {
                 if ($policyTiming === 'immediate') {
-                    $this->observeDeferredDecision($company, $subscription, $validated['to_plan_key'], $toInterval, $audit);
+                    \App\Core\Billing\PlanChangeDeferredObservation::record($company, $subscription, $validated['to_plan_key'], $toInterval, $audit);
                 }
 
                 return PlanChangeExecutor::schedule(
@@ -109,28 +107,6 @@ class SubscriptionMutationController
             'message' => $intent->isExecuted() ? 'Plan change executed.' : 'Plan change scheduled.',
             'intent' => $intent,
         ]);
-    }
-
-    /** Billing Lot 6a — observe (audit, never block) the deferred-payment decision on an immediate plan change. */
-    private function observeDeferredDecision($company, Subscription $subscription, string $toPlanKey, string $toInterval, AuditLogger $audit): void
-    {
-        try {
-            $breakdown = \App\Core\Billing\PricingEngine::forPlanChange($company, $subscription, $toPlanKey, $toInterval, $company->market?->locale ?? 'fr-FR');
-            $amount = (int) ($breakdown->immediate?->total ?? 0);
-            if ($amount <= 0) {
-                return;
-            }
-            $decision = \App\Core\Billing\DeferredPaymentPolicy::evaluate(\App\Core\Models\Company::whereKey($company->id)->firstOrFail(), $amount);
-            if (! $decision['allowed']) {
-                $audit->logCompany($company->id, 'billing.deferred_payment_observed', 'subscription', (string) $subscription->id, [
-                    'severity' => 'warning',
-                    'metadata' => ['operation' => 'plan_change', 'to_plan' => $toPlanKey, 'amount_ttc' => $amount,
-                        'reason' => $decision['reason'], 'enforced' => false, 'projected_cents' => $decision['projected_cents']],
-                ]);
-            }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::channel('billing')->warning('[deferred-payment] plan change observation failed', ['company_id' => $company->id, 'error' => $e->getMessage()]);
-        }
     }
 
     public function cancel(Request $request, AuditLogger $audit): JsonResponse
