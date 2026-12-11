@@ -43,12 +43,11 @@ class SecurityHeadersTest extends TestCase
         // Simulate production environment
         app()->detectEnvironment(fn () => 'production');
 
-        $response = $this->getJson('/api/public/version');
+        $response = $this->getJson('https://leezr.com/api/public/version');
 
-        $response->assertHeader('Strict-Transport-Security');
-        $hsts = $response->headers->get('Strict-Transport-Security');
-        $this->assertStringContainsString('max-age=31536000', $hsts);
-        $this->assertStringContainsString('includeSubDomains', $hsts);
+        // SSL runbook §9.3 : progressive HSTS — short max-age, no includeSubDomains by default, never preload
+        $response->assertHeader('Strict-Transport-Security', 'max-age=300');
+        $this->assertNull($this->getJson('http://leezr.com/api/public/version')->headers->get('Strict-Transport-Security'), 'never over plain HTTP');
     }
 
     public function test_hsts_header_absent_in_non_production(): void

@@ -16,9 +16,17 @@ class StrictTransportSecurity
     {
         $response = $next($request);
         if (app()->environment('production') && $request->isSecure() && ! $response->headers->has('Strict-Transport-Security')) {
-            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+            $response->headers->set('Strict-Transport-Security', self::value());
         }
 
         return $response;
+    }
+
+    /** The one HSTS value of the application (SSL runbook §9.3 : progressive, no preload). */
+    public static function value(): string
+    {
+        $value = 'max-age='.max(0, (int) config('security.hsts.max_age', 300));
+
+        return config('security.hsts.include_subdomains') ? $value.'; includeSubDomains' : $value;
     }
 }

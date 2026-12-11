@@ -25,8 +25,8 @@ class SecurityHeadersMiddleware
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
         // HSTS — production only (avoid locking dev/staging to HTTPS)
-        if (app()->environment('production')) {
-            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        if (app()->environment('production') && $request->isSecure()) {
+            $response->headers->set('Strict-Transport-Security', StrictTransportSecurity::value());
         }
 
         // CSP — report-only to avoid breaking existing functionality
