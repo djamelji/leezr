@@ -34985,3 +34985,9 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - Réserves (affichage Platform, hors périmètre de la recette) : statuts et intervalles bruts (« paid », « monthly », « pro ») et libellés techniques du portefeuille (« Wallet credit applied to invoice ») ; l'ajustement manuel du portefeuille n'a pas de clé d'idempotence (le bouton est désactivé pendant l'envoi).
 - **R10, réserve d'écran levée** : un opérateur Platform (compte de recette du clone isolé) rembourse depuis la liste des factures Platform, en deux fois : 10,00 € puis le solde de 15,20 € sur la facture de 25,20 €. Résultat Stripe TEST : 2 remboursements réels ; montant remboursé = Σ remboursements = Σ avoirs = 25,20 € ; marge restante 0 ; grand livre CASH −25,20 €.
   - Défaut corrigé : « Rembourser… » restait proposé sur une facture entièrement remboursée. La liste Platform fournit désormais `refund_headroom` (même règle que le service de remboursement) et l'action est désactivée à 0.
+- **R15 (recette finale, migration tarifaire)** : un opérateur Platform (compte de recette) prévisualise puis applique la hausse Pro 29,00 → 35,00 € HT « au renouvellement ».
+  - La Company est notifiée immédiatement (`billing.price_change_scheduled`). L'effet est reporté à la fin du préavis de 30 jours.
+  - Un renouvellement pendant le préavis facture encore 29,00 € HT (34,80 € TTC).
+  - Une fois le préavis écoulé, le renouvellement suivant facture 35,00 € HT (42,00 € TTC) et enregistre le nouveau prix contractuel (`plan_price_source = migrated`). La migration est alors soldée.
+  - Un prélèvement Stripe TEST par facture.
+  - Aucun défaut.
