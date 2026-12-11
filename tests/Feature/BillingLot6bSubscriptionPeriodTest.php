@@ -194,7 +194,47 @@ class BillingLot6bSubscriptionPeriodTest extends TestCase
         $this->assertFalse($lines->has('workforce'), 'fully covered : not billed again');
         // 2026-12-11 → 2027-01-11 = 31 days ; covered until 12-20 → 22 days left : 3100 × 22 / 31
         $this->assertSame(2200, $lines['workforce_leave']['amount']);
-        $this->assertSame('2026-12-20', $lines['workforce_leave']['metadata']['already_invoiced_until']);
+        $this->assertSame(9, $lines['workforce_leave']['metadata']['already_invoiced_days']);
+    }
+
+    private function invoiceModule(string $key, string $from, string $to, int $amount = 100): Invoice
+    {
+        $inv = \App\Core\Billing\InvoiceIssuer::createDraft($this->company, null, $from, $to);
+        \App\Core\Billing\InvoiceIssuer::addLine($inv, 'addon', $key, $amount, 1, moduleKey: $key, periodStart: $from, periodEnd: $to);
+
+        return \App\Core\Billing\InvoiceIssuer::finalize($inv, suppressExternalSideEffects: true);
+    }
+
+    private function activeAddon(string $key, int $monthly): void
+    {
+        CompanyModule::updateOrCreate(['company_id' => $this->company->id, 'module_key' => $key], ['is_enabled_for_company' => true]);
+        \App\Core\Billing\CompanyAddonSubscription::create(['company_id' => $this->company->id, 'module_key' => $key, 'interval' => 'monthly',
+            'amount_cents' => $monthly, 'currency' => 'EUR', 'activated_at' => '2026-12-01']);
+    }
+
+    public function test_a_gap_between_two_invoiced_periods_stays_billable(): void
+    {
+        $this->activeAddon('workforce_leave', 3100);
+        $this->invoiceModule('workforce_leave', '2026-12-01', '2026-12-15'); // covers 12-11 → 12-15 : 4 days
+        $this->invoiceModule('workforce_leave', '2027-01-05', '2027-02-01'); // covers 01-05 → 01-11 : 6 days
+
+        $line = collect($this->settlement()['quote']['lines'])->firstWhere('module_key', 'workforce_leave');
+        // 31 days − 10 covered = 21 billable (the gap 12-15 → 01-05 is NOT hidden by the later invoice)
+        $this->assertSame(2100, $line['amount']);
+        $this->assertSame(10, $line['metadata']['already_invoiced_days']);
+    }
+
+    public function test_a_void_or_fully_credited_invoice_covers_nothing(): void
+    {
+        $this->activeAddon('workforce_leave', 3100);
+        $void = $this->invoiceModule('workforce_leave', '2026-12-01', '2027-02-01');
+        $void->update(['status' => 'void']);
+        $credited = $this->invoiceModule('workforce_leave', '2026-12-01', '2027-02-01', 3100);
+        \App\Core\Billing\CreditNote::create(['number' => 'CN-T-1', 'company_id' => $this->company->id, 'invoice_id' => $credited->id,
+            'amount' => $credited->amount, 'currency' => 'EUR', 'reason' => 'service cancelled', 'status' => 'issued', 'issued_at' => now()]);
+
+        $line = collect($this->settlement()['quote']['lines'])->firstWhere('module_key', 'workforce_leave');
+        $this->assertSame(3100, $line['amount'], 'nothing really invoiced : the whole period is billable');
     }
 
     public function test_the_pending_subscription_cannot_be_replaced_while_its_payment_may_move(): void

@@ -186,7 +186,7 @@ final class SpendIntentService
             foreach ($quote['lines'] as $line) {
                 InvoiceIssuer::addLine($draft, $line['type'], $line['description'], $line['unit_amount'], $line['quantity'],
                     moduleKey: $line['module_key'],
-                    periodStart: $line['module_key'] ? (string) ($line['metadata']['already_invoiced_until'] ?? $start->toDateString()) : null,
+                    periodStart: $line['module_key'] ? $start->toDateString() : null,
                     periodEnd: $line['module_key'] ? $end->toDateString() : null, metadata: $line['metadata']);
             }
 

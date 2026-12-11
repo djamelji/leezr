@@ -87,8 +87,10 @@ final class FirstPeriodSettlement
      * The price of $subscription's CURRENT period (its period set) — THE computation of a first period, shared by this
      * settlement (internal / null engines) and the immediate card settlement (Lot 6b, kind subscription_period) :
      * PricingEngine::forCurrentPeriod (contracted plan price, active add-ons, coupon, tax — the renewal's computation),
-     * minus what is ALREADY invoiced : an add-on whose module is covered by a non-void invoice line beyond the period
-     * start is billed only for the uncovered days (prorata by days), dropped if fully covered — never billed twice.
+     * minus what is ALREADY invoiced : an add-on is billed only for the days of the period that no invoice covers yet
+     * (the UNION of its invoiced intervals — a gap between two invoiced periods stays billable), dropped if every day is
+     * covered — never billed twice. An invoice void or fully credited (issued credit notes ≥ its amount) covers nothing ;
+     * a partial credit note cannot be attributed to a line and leaves the coverage (never billed twice in doubt).
      * The coupon is computed again on the adjusted lines.
      */
     public static function breakdown(Company $company, Subscription $subscription): DTOs\PriceBreakdown
@@ -104,14 +106,14 @@ final class FirstPeriodSettlement
                 continue; // computed again below on the adjusted lines
             }
             if ($line->type === 'addon' && $line->moduleKey) {
-                $covered = self::coveredUntil($company, $line->moduleKey, $start);
-                if ($covered && $covered->gte($end)) {
-                    continue; // the whole period is already invoiced
+                $covered = self::coveredDays($company, $line->moduleKey, $start, $end);
+                if ($covered >= $days) {
+                    continue; // every day of the period is already invoiced
                 }
-                if ($covered && $covered->gt($start)) {
+                if ($covered > 0) {
                     $line = new DTOs\PriceLine(type: 'addon', description: $line->description,
-                        unitAmount: (int) round($line->unitAmount * $covered->diffInDays($end) / $days), quantity: $line->quantity,
-                        moduleKey: $line->moduleKey, metadata: array_merge($line->metadata ?? [], ['already_invoiced_until' => $covered->toDateString()]));
+                        unitAmount: (int) round($line->unitAmount * ($days - $covered) / $days), quantity: $line->quantity,
+                        moduleKey: $line->moduleKey, metadata: array_merge($line->metadata ?? [], ['already_invoiced_days' => $covered, 'period_days' => $days]));
                 }
             }
             $lines[] = $line;
@@ -137,21 +139,39 @@ final class FirstPeriodSettlement
         foreach ($breakdown->toInvoiceLines() as $line) {
             InvoiceIssuer::addLine($invoice, $line['type'], $line['description'], $line['unitAmount'], $line['quantity'],
                 moduleKey: $line['moduleKey'] ?? null,
-                periodStart: $line['moduleKey'] ? (string) ($line['metadata']['already_invoiced_until'] ?? $subscription->current_period_start->toDateString()) : null,
+                periodStart: $line['moduleKey'] ? $subscription->current_period_start->toDateString() : null,
                 periodEnd: $line['moduleKey'] ? $subscription->current_period_end->toDateString() : null,
                 metadata: $line['metadata'] ?? null);
         }
     }
 
-    /** End of the latest non-void invoiced coverage of $moduleKey reaching beyond $from (null : none). */
-    private static function coveredUntil(Company $company, string $moduleKey, \Carbon\CarbonImmutable $from): ?\Carbon\CarbonImmutable
+    /** Days of [$from, $to) already covered by the non-void, not fully credited invoices of $moduleKey (interval union). */
+    private static function coveredDays(Company $company, string $moduleKey, \Carbon\CarbonImmutable $from, \Carbon\CarbonImmutable $to): int
     {
-        $end = InvoiceLine::query()->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')
+        $credited = DB::table('credit_notes')->whereIn('status', ['issued', 'applied'])->whereNotNull('invoice_id')
+            ->groupBy('invoice_id')->select('invoice_id', DB::raw('SUM(amount) as credited'));
+        $rows = InvoiceLine::query()->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')
+            ->leftJoinSub($credited, 'cn', 'cn.invoice_id', '=', 'invoices.id')
             ->where('invoices.company_id', $company->id)->where('invoice_lines.module_key', $moduleKey)
-            ->whereNotNull('invoices.finalized_at')->whereNotIn('invoices.status', ['void'])
-            ->max(DB::raw('COALESCE(invoice_lines.period_end, invoices.period_end)'));
+            ->whereNotNull('invoices.finalized_at')->whereNotIn('invoices.status', ['void', 'voided'])
+            ->where(fn ($q) => $q->whereNull('cn.credited')->orWhereColumn('cn.credited', '<', 'invoices.amount'))
+            ->get([DB::raw('COALESCE(invoice_lines.period_start, invoices.period_start) as s'), DB::raw('COALESCE(invoice_lines.period_end, invoices.period_end) as e')]);
 
-        return $end && \Carbon\CarbonImmutable::parse($end)->startOfDay()->gt($from) ? \Carbon\CarbonImmutable::parse($end)->startOfDay() : null;
+        $intervals = $rows->filter(fn ($r) => $r->s && $r->e)
+            ->map(fn ($r) => [max($from, \Carbon\CarbonImmutable::parse($r->s)->startOfDay()), min($to, \Carbon\CarbonImmutable::parse($r->e)->startOfDay())])
+            ->filter(fn ($i) => $i[0]->lt($i[1]))->sortBy(fn ($i) => $i[0]->getTimestamp())->values();
+
+        $days = 0;
+        $cursor = null;
+        foreach ($intervals as [$s, $e]) {
+            $s = $cursor && $cursor->gt($s) ? $cursor : $s;
+            if ($e->gt($s)) {
+                $days += $s->diffInDays($e);
+                $cursor = $e;
+            }
+        }
+
+        return (int) $days;
     }
 
     /**
