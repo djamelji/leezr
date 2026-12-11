@@ -34734,4 +34734,7 @@ Revue ChatGPT de 5bis-1, réserves confrontées au code :
   fichier référencé attribuable écrit hors TenantStorage jusqu'à la fin de 5bis-2. **Rollback** de la bascule :
   `STORAGE_CANONICAL=false` puis `php artisan config:cache` — l'ancienne mesure reprend immédiatement (le registre continue
   d'être alimenté, aucune donnée à migrer en retour). La couverture n'est PAS exhaustive avant la fin de 5bis-2.
+  **Activation DEV** : par défaut sur l'environnement `staging` (`config/documents.php`), sans modifier le fichier
+  d'environnement ; local, tests et PROD restent sur l'ancienne mesure. PROD : après 5bis-2, rapport de simulation et
+  autorisation du propriétaire.
 - Recette MySQL : scénario S7 (écriture partielle jamais confirmée) ajouté — **80/80 PASS** sur 10 tours.

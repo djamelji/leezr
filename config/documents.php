@@ -10,7 +10,9 @@ return [
 
     // ADR-963 — the quota reads the canonical storage counter (stored_files / company_storage_usage) instead of the
     // legacy two-table sum. Switched on per environment only after the backfill (storage:reconcile --apply).
-    'storage_canonical' => (bool) env('STORAGE_CANONICAL', false),
+    // ADR-963 addendum 1 : ON by default on the staging environment (DEV, backfilled, gap 0) ; OFF everywhere else —
+    // PROD only after 5bis-2 + simulation report + owner's authorization. An explicit STORAGE_CANONICAL wins (rollback).
+    'storage_canonical' => (bool) env('STORAGE_CANONICAL', env('APP_ENV') === 'staging'),
 
     'scanner' => [
         'driver' => env('DOCUMENT_SCANNER', 'none'),
