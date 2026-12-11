@@ -870,8 +870,17 @@ class StripePaymentAdapter implements PaymentProviderAdapter
     {
         $module = \App\Core\Billing\PlatformPaymentModule::where('provider_key', 'stripe')->first();
         $secret = $module?->getStripeSecretKey();
+        $secret = $secret ?: (config('billing.stripe.secret') ?: null);
 
-        return $secret ?: (config('billing.stripe.secret') ?: null);
+        // ADR-964.5 — LIVE safeguard AT RUN TIME (the save-time refusal does not cover a key from the server config or a
+        // copy of the production database) : outside production a LIVE key is never used — no call, no real charge.
+        if ($secret && ! app()->environment('production') && preg_match('/^(sk|rk)_live_/', $secret)) {
+            \Illuminate\Support\Facades\Log::channel('billing')->critical('[stripe] LIVE secret key refused outside production — no provider call made');
+
+            throw new \RuntimeException('Stripe LIVE key refused outside production.');
+        }
+
+        return $secret;
     }
 
     /**

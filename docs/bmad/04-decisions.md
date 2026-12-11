@@ -35025,3 +35025,6 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - marque `payment_recovered_notified_at` posée sous verrou ;
   - aucun envoi si cette facture a déjà fait l'objet d'un avis « paiement reçu ».
   - Preuves : test `test_a_refused_invoice_finally_paid_is_told_paid_once` ; recettes R11 et contradiction rejouées (avis observé une fois). Suite Billing élargie : 2005 réussis.
+- **Garde-fou LIVE à l'exécution** : le refus des clés LIVE hors production existait seulement à l'enregistrement, dans l'écran Platform des modules de paiement. Une clé LIVE venue de la configuration serveur ou d'une **copie de la base de production** vers DEV ou une recette aurait été utilisée.
+  - Désormais, `StripePaymentAdapter::resolveSecretKey` refuse toute clé `sk_live_` ou `rk_live_` hors `production` : exception, journal `critical`, aucun appel Stripe, donc aucun prélèvement réel possible.
+  - Test `StripeLiveSafeguardTest` : LIVE refusée hors production, TEST acceptée, production inchangée.
