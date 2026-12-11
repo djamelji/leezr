@@ -189,6 +189,8 @@ class BillingNextInvoicePreviewTest extends TestCase
             'status' => 'active',
             'provider' => 'stripe',
             'is_current' => 1,
+            'current_period_start' => now(), // ADR-962.94 : a renewable subscription has a period
+            'current_period_end' => now()->addMonth(),
         ]);
 
         $preview = CompanyBillingReadService::nextInvoicePreview($this->company);
@@ -230,6 +232,8 @@ class BillingNextInvoicePreviewTest extends TestCase
             'status' => 'active',
             'provider' => 'stripe',
             'is_current' => 1,
+            'current_period_start' => now(), // ADR-962.94 : a renewable subscription has a period
+            'current_period_end' => now()->addMonth(),
         ]);
 
         $response = $this->actingAs($this->owner)

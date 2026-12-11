@@ -317,21 +317,27 @@ class PlanChangeExecutor
                         : now()->addMonth();
                 }
                 // continue_trial: only plan_key/interval change, status & trial_ends_at preserved
-            } elseif ($intent->timing !== 'immediate') {
-                // For end_of_period/end_of_trial deferred execution, reset the period
-                $updateData['current_period_start'] = now();
-                $updateData['current_period_end'] = $intent->interval_to === 'yearly'
-                    ? now()->addYear()
-                    : now()->addMonth();
+            }
+            // ADR-962.94 — a DEFERRED change (end_of_period / end_of_trial) is applied by the renewal, right before it bills
+            // (BillingRenewCommand) : it changes the offer and its price ONLY. The period and the trial status are left to
+            // the renewal, which bills the NEW offer from the old period end and converts the trial — before, the period
+            // was reset to now → +1 interval with no invoice (a free period on the new offer).
 
-                // If subscription was trialing and trial ended, switch to active
-                if ($subscription->status === 'trialing' && $intent->timing === 'end_of_trial') {
-                    $updateData['status'] = 'active';
-                    $updateData['trial_ends_at'] = null;
-                }
+            // ADR-962.94 — a tariff migration scheduled on the PREVIOUS offer is moot : closed explicitly, never applied to the new one
+            $meta = $subscription->metadata ?? [];
+            if (isset($meta['scheduled_price_migration'])) {
+                $supersededMigration = $meta['scheduled_price_migration'];
+                unset($meta['scheduled_price_migration']);
+                $updateData['metadata'] = $meta;
             }
 
             $subscription->update($updateData);
+            if (isset($supersededMigration)) {
+                app(\App\Core\Audit\AuditLogger::class)->logPlatform('subscription.price_migration_superseded', 'subscription', (string) $subscription->id, [
+                    'actorType' => 'system',
+                    'metadata' => ['company_id' => $company->id, 'intent_id' => $intent->id, 'from_plan' => $intent->from_plan_key, 'to_plan' => $intent->to_plan_key, 'migration' => $supersededMigration],
+                ]);
+            }
 
             // Update company plan_key
             $company->update(['plan_key' => $intent->to_plan_key]);
@@ -399,6 +405,19 @@ class PlanChangeExecutor
      *
      * @return int Number of intents executed
      */
+    /**
+     * ADR-962.94 — the deferred change of THIS company due at its renewal, applied by BillingRenewCommand before it bills
+     * (same run, same order, no second scheduler). Returns null when none is due, the executed intent otherwise. A failure
+     * propagates : the renewal does NOT bill the old offer the company should no longer pay — the intent stays scheduled
+     * (the transaction rolled back) and the next run retries it.
+     */
+    public static function executeDueFor(Company $company): ?PlanChangeIntent
+    {
+        $intent = PlanChangeIntent::where('company_id', $company->id)->due()->where('timing', '!=', 'immediate')->latest('id')->first();
+
+        return $intent ? static::execute($intent) : null;
+    }
+
     public static function executeScheduled(): int
     {
         $dueIntents = PlanChangeIntent::due()->get();

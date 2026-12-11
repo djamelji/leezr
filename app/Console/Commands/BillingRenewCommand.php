@@ -164,14 +164,31 @@ class BillingRenewCommand extends Command implements Isolatable
             return 'skipped';
         }
 
+        // ADR-962.94 — a deferred plan change due now is applied FIRST : this renewal bills the NEW offer at its price from
+        // the old period end (a downgrade is never billed at the old price ; no free period). On failure nothing is billed
+        // this run (the old offer is not renewed behind the company's back) and the next run retries.
+        try {
+            if (\App\Core\Billing\PlanChangeExecutor::executeDueFor($company)) {
+                $subscription->refresh();
+                $plan = Plan::where('key', $subscription->plan_key)->first() ?? $plan;
+            }
+        } catch (\Throwable $e) {
+            app(\App\Core\Audit\AuditLogger::class)->logPlatform('subscription.plan_change_failed', 'subscription', (string) $subscription->id, [
+                'actorType' => 'system', 'severity' => 'warning',
+                'metadata' => ['company_id' => $company->id, 'error' => mb_substr($e->getMessage(), 0, 300)],
+            ]);
+            $this->line("  Deferred (scheduled plan change failed — retried next run): subscription #{$subscription->id}");
+
+            return 'deferred';
+        }
+
         // ADR-588: apply a SCHEDULED tariff migration whose effective date has arrived (explicit,
         // previously authorized + audited). This re-snapshots the contracted price at renewal.
         $scheduled = $subscription->metadata['scheduled_price_migration'] ?? null;
+        $decision = \App\Core\Billing\RenewalQuote::migration($subscription, now()); // ADR-962.94 : the rule shared with the projection
         // ADR-962.88 — an INCREASE never applies before the company was notified : the renewal retries the notification
         // and, when it goes out now, the notice restarts from it (this renewal keeps the current price).
-        if ($scheduled && isset($scheduled['new_price_cents'], $scheduled['effective_at'])
-            && (int) $scheduled['new_price_cents'] > (int) ($scheduled['from_cents'] ?? $subscription->plan_price_cents)
-            && empty($scheduled['notified_at']) && \Carbon\Carbon::parse($scheduled['effective_at'])->lte(now())) {
+        if ($decision['action'] === 'hold') {
             $notified = \App\Modules\Platform\Plans\UseCases\MigrateSubscriptionPriceUseCase::notify($subscription, 'scheduled');
             $subscription->refresh();
             $meta = $subscription->metadata ?? [];
@@ -185,13 +202,11 @@ class BillingRenewCommand extends Command implements Isolatable
                 'metadata' => ['company_id' => $company->id, 'reason' => $notified ? 'notified_late_notice_restarted' : 'not_notified', 'to_cents' => (int) $scheduled['new_price_cents'],
                     'effective_at' => $meta['scheduled_price_migration']['effective_at'] ?? $scheduled['effective_at']],
             ]);
-            $scheduled = null; // this renewal keeps the current contracted price
         }
-        if ($scheduled && isset($scheduled['new_price_cents'], $scheduled['effective_at'])
-            && \Carbon\Carbon::parse($scheduled['effective_at'])->lte(now())) {
+        if ($decision['action'] === 'apply') {
             $meta = $subscription->metadata ?? [];
             unset($meta['scheduled_price_migration']);
-            $subscription->plan_price_cents = (int) $scheduled['new_price_cents'];
+            $subscription->plan_price_cents = (int) $decision['new_price_cents'];
             $subscription->plan_price_source = 'migrated'; // ADR-593: scheduled migration is explicit → reliable
             $subscription->metadata = $meta;
             $subscription->save();
@@ -231,45 +246,9 @@ class BillingRenewCommand extends Command implements Isolatable
 
         // ADR-587: honour the reliable CONTRACTED price snapshot — a public price change must NOT
         // alter the amount billed to an existing subscriber.
-        $price = (int) $subscription->plan_price_cents;
-        $standardPeriodDays = $interval === 'yearly' ? 365 : 30;
-
-        // Compute new period (start from previous period_end, not from now).
-        // Billing audit lot 3 — the end is read through the ADR-632 convention : a legacy inclusive end (23:59:59) means
-        // the period ends at the NEXT midnight, so the next period starts there (it started at 23:59:59 the day before :
-        // a December invoice read « 30/11 → 30/12 »). Midnight and anniversary ends are already exclusive (unchanged) ;
-        // an ambiguous end keeps the legacy behaviour (never reinterpreted to produce a charge).
-        $bounds = \App\Core\Billing\PeriodBounds::fromLegacy($subscription->current_period_start ?? $subscription->current_period_end, $subscription->current_period_end);
-        $newPeriodStart = $bounds->resolved && $bounds->endExclusive
-            ? $subscription->current_period_end->copy()->setTimestamp($bounds->endExclusive->getTimestamp())
-            : $subscription->current_period_end;
-        $anchorDay = $subscription->billing_anchor_day;
-
-        if ($anchorDay && $interval === 'monthly') {
-            // Align period end to the anchor day of the appropriate month
-            $candidate = $newPeriodStart->copy();
-
-            if ($anchorDay > $candidate->day) {
-                // Anchor day is later this month
-                $candidate = $candidate->copy()->day(min($anchorDay, $candidate->daysInMonth));
-            } else {
-                // Anchor day is next month
-                $candidate = $candidate->copy()->addMonthNoOverflow();
-                $candidate = $candidate->day(min($anchorDay, $candidate->daysInMonth));
-            }
-
-            $newPeriodEnd = $candidate;
-            $periodDays = $newPeriodStart->diffInDays($newPeriodEnd);
-
-            // Prorate price for transition periods (non-standard length)
-            if ($periodDays !== $standardPeriodDays && $price > 0) {
-                $price = (int) floor($price * $periodDays / $standardPeriodDays);
-            }
-        } else {
-            $newPeriodEnd = $interval === 'yearly'
-                ? $newPeriodStart->copy()->addYear()
-                : $newPeriodStart->copy()->addMonth();
-        }
+        // ADR-962.94 : next period and its price (ADR-632 bounds, monthly anchor → prorated transition period) come from
+        // the rule shared with the « next due » projection.
+        ['start' => $newPeriodStart, 'end' => $newPeriodEnd, 'price_cents' => $price] = \App\Core\Billing\RenewalQuote::nextPeriod($subscription, (int) $subscription->plan_price_cents, $interval);
 
         // Free plans: extend period directly, no invoice needed.
         // ANO-001: a free plan carries NO money, so there is nothing to bill retroactively —

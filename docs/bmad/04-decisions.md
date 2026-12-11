@@ -34416,3 +34416,38 @@ Les 188 tests dunning, suspension, add-ons et droits restent verts.
 - `CompanySuspensionTest::test_no_plan_change_during_a_billing_suspension_company_or_platform`.
 - `Adr96293StorageQuotaVoluntaryDepositTest`.
 - `AuthorizationContractTest` et `RealtimePublishTest` : l'ancien point d'entrée répond 422, sans écriture ni événement.
+
+### ADR-962.94 — Lot 5a : une seule projection de la prochaine échéance ; exécution des changements d'offre différés
+
+**Date.** 2026-12-11.
+
+**Contexte (audit initial du Lot 5, lecture seule).**
+- Trois moteurs calculaient la « prochaine échéance » et ne donnaient pas les mêmes montants :
+  - Company : `CompanyBillingReadService::nextInvoicePreview` (TTC net du wallet, coupon) ;
+  - carte Platform : `NextDueReadService` (plan + add-ons mensuels, HT, sans coupon ni wallet, add-ons non multipliés en annuel) ;
+  - liste Platform : `PlatformBillingReadService::subscriptions` (mêmes défauts, plus un repli sur le prix catalogue).
+- Aucun ne suivait le vrai renouvellement, `BillingRenewCommand`. Il applique en plus la migration tarifaire programmée (avec retenue d'une hausse non notifiée), le prorata de période d'ancrage et ses reports (prix non prouvé, retard prolongé, revue).
+- Défaut P1 latent : les changements d'offre différés (`end_of_period`, `end_of_trial`) n'étaient **jamais exécutés**, car `executeScheduled()` n'est appelé que par les tests. Et leur exécution remettait la période à « maintenant → +1 intervalle » **sans facture**, soit une période gratuite. Lecture seule : aucune intention en base sur DEV ni sur PROD.
+
+**Décision.**
+1. **`RenewalQuote`**, source unique des règles du prochain renouvellement. Il est pur : aucune écriture, migration, consommation de coupon, réservation de wallet ou création de wallet.
+   - `migration()` : appliquer, retenir ou rien.
+   - `nextPeriod()` : bornes ADR-632, période d'ancrage proratisée.
+   - `dueChange()` : changement différé dû au renouvellement.
+   - `for()` : le devis complet (lignes plan / add-ons par période / coupon, TVA, TTC, wallet estimé, reste à régler, période), avec `bills = false` et un motif (`pricing_review`, `prolonged_delay`, `renewal_review_required`) quand le renouvellement ne facturera pas en l'état.
+   - `BillingRenewCommand` utilise les mêmes `migration()` et `nextPeriod()`.
+2. **Les trois affichages lisent `RenewalQuote` sur l'abonnement gouvernant** (`Company::governingSubscription()`, la même règle que l'accès, ADR-571) :
+   - l'aperçu Company garde la même charge utile, enrichie de la période, du changement d'offre, de la migration, de `bills` et `deferred_reason`. Il vaut `null` quand rien ne sera facturé (offre gratuite, fin à échéance, pas d'abonnement en cours) ;
+   - la carte Platform reçoit la projection détaillée (HT après coupon, TVA, TTC, wallet, reste à régler, changement d'offre inclus) ;
+   - la liste Platform affiche le HT de la projection pour une ligne courante en cours, et « — » pour une ligne historique. C'est un calcul par ligne courante de la page (pagination ≤ 100), sans cache.
+3. **Changements différés.** `BillingRenewCommand` exécute le changement dû (`PlanChangeExecutor::executeDueFor`) **avant** de facturer, dans le même passage : un seul ordonnanceur, et l'ordre est garanti.
+   - L'exécution différée change l'offre et son prix publié seulement. Elle ne touche ni la période ni l'essai : le renouvellement facture la nouvelle offre à partir de l'ancienne fin de période et convertit l'essai.
+   - Une migration tarifaire de l'ancienne offre est close avec l'audit `subscription.price_migration_superseded`. Elle n'est jamais appliquée à la nouvelle offre.
+   - En cas d'échec : rien n'est facturé ce jour-là (l'ancienne offre n'est pas renouvelée à l'insu de l'entreprise), l'intention reste programmée et le passage suivant réessaie. Audit `subscription.plan_change_failed`.
+   - Passage à une offre gratuite : aucune facture.
+
+**Tests.**
+- `Adr96294NextDueProjectionTest` : aperçu Company, carte Platform et liste Platform égaux à la facture réellement émise par `billing:renew`, à données et horloge identiques. Cas couverts : mensuel avec add-on, coupon et wallet partiel ; annuel avec add-ons ×12 ; baisse programmée ; hausse non notifiée retenue ; prix non prouvé ; résiliation en fin de période ; ligne historique. Plus la preuve qu'une consultation n'écrit rien.
+- `Adr96294ScheduledPlanChangeRenewalTest` : baisse en fin de période (une facture au nouveau prix, aucune période gratuite) ; passage à Free ; intention annulée ; échec puis reprise ; migration de l'ancienne offre close ; changement en fin d'essai.
+
+**Interface.** Carte Platform : ligne TTC / portefeuille / reste à régler et mention du changement d'offre inclus, en légendes texte existantes (aucun nouveau composant). Liste : « — » au lieu de « 0 € » sans échéance ; la colonne est renommée « Proch. HT ».

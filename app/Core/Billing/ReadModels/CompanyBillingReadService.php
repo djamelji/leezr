@@ -465,83 +465,62 @@ class CompanyBillingReadService
      * Uses the same tax/wallet logic as InvoiceIssuer::finalize() to produce
      * an honest estimate. Flagged with is_estimate=true.
      */
-    /** ADR-324: nextInvoicePreview via PricingEngine. */
+    /**
+     * ADR-962.94 — the next invoice as the next renewal will bill it : RenewalQuote (the rules BillingRenewCommand applies —
+     * due plan change, tariff migration and its notice hold, anchor proration, add-ons per period, coupon, tax, wallet first)
+     * on the GOVERNING subscription (ADR-571), the one Platform reads too. Null when nothing will be billed (free offer,
+     * ending at period end, no running subscription). A renewal held for review keeps its amount with bills = false.
+     */
     public static function nextInvoicePreview(Company $company): ?array
     {
-        $subscription = Subscription::where('company_id', $company->id)
-            ->whereIn('status', ['active', 'trialing', 'past_due'])
-            ->with('coupon')
-            ->latest()
-            ->first();
-
-        if (!$subscription) {
+        $subscription = $company->governingSubscription();
+        if (! $subscription) {
             return null;
         }
-
-        $breakdown = PricingEngine::forCurrentPeriod($subscription, $company, $company->market?->locale ?? 'fr-FR');
-
-        // Runtime: wallet estimation (not part of pricing)
-        $walletBalance = WalletLedger::balance($company);
-        $policy = PlatformBillingPolicy::instance();
-        $estimatedWalletCredit = ($policy->auto_apply_wallet_credit && $breakdown->total > 0 && $walletBalance > 0)
-            ? min($walletBalance, $breakdown->total)
-            : 0;
-
-        // ADR-338: FIFO breakdown of wallet credit sources for UX transparency
-        $estimatedWalletCreditSources = ($estimatedWalletCredit > 0)
-            ? WalletLedger::computeFifoBreakdown($company, $estimatedWalletCredit)
-            : [];
-
-        // Extract plan data from breakdown
-        $planLine = $breakdown->planLine();
-        $planData = $planLine ? [
-            'name' => str_replace(' plan', '', $planLine->description),
-            'price' => $planLine->unitAmount,
-            'interval' => $subscription->interval,
-        ] : null;
-
-        // Extract addon data from breakdown
-        $addons = array_map(fn ($l) => [
-            'module_key' => $l->moduleKey,
-            'name' => $l->description,
-            'price' => $l->unitAmount,
-        ], $breakdown->addonLines());
-
-        // Trial
-        $trialRemainingDays = null;
-        if ($subscription->status === 'trialing' && $subscription->trial_ends_at) {
-            $trialRemainingDays = max(0, (int) now()->diffInDays($subscription->trial_ends_at, false));
+        $quote = \App\Core\Billing\RenewalQuote::for($subscription, $company);
+        if (! isset($quote['breakdown'])) {
+            return null; // nothing will be billed : free offer, ending, no running subscription
         }
 
-        // Next billing date = the current period end (source of truth). Distinguish the
-        // "next estimated invoice" (period end in the future) from a renewal that is
-        // OVERDUE (period end already in the past because billing:renew has not advanced
-        // it). We do NOT fabricate a future date here (audit 13): the past value is
-        // surfaced honestly with an explicit `renewal_overdue` flag so the UI shows a
-        // "renewal pending" state instead of a past date labelled as a future estimate.
-        $periodEnd = $subscription->current_period_end;
-        $renewalOverdue = $periodEnd !== null && $periodEnd->isPast();
+        /** @var \App\Core\Billing\DTOs\PriceBreakdown $breakdown */
+        $breakdown = $quote['breakdown'];
+        $wallet = (int) $quote['estimated_wallet_credit'];
+        $planLine = $breakdown->planLine();
+        $trialRemainingDays = $subscription->status === 'trialing' && $subscription->trial_ends_at
+            ? max(0, (int) now()->diffInDays($subscription->trial_ends_at, false)) : null;
 
         return [
             'is_estimate' => true,
             'currency' => $breakdown->currency,
-            'plan' => $planData,
-            'addons' => $addons,
+            'plan' => $planLine ? [
+                'name' => \App\Core\Plans\Plan::where('key', $quote['plan_key'])->value('name') ?? $quote['plan_key'],
+                'price' => $planLine->unitAmount,
+                'interval' => $quote['interval'],
+            ] : null,
+            'addons' => array_map(fn ($l) => ['module_key' => $l->moduleKey, 'name' => $l->description, 'price' => $l->unitAmount], $breakdown->addonLines()),
             'coupon' => $breakdown->coupon?->toArray(),
             'subtotal' => $breakdown->subtotal,
             'tax_rate_bps' => $breakdown->taxRateBps,
             'tax_exemption_reason' => $breakdown->taxExemptionReason,
             'tax_amount' => $breakdown->taxAmount,
             'total' => $breakdown->total,
-            'wallet_balance' => $walletBalance,
-            'estimated_wallet_credit' => $estimatedWalletCredit,
-            'estimated_wallet_credit_sources' => $estimatedWalletCreditSources,
-            'estimated_amount_due' => $breakdown->total - $estimatedWalletCredit,
-            'next_billing_date' => $periodEnd?->toDateString(),
-            // Period boundary has passed → renewal is due now, not a future estimate.
-            'renewal_overdue' => $renewalOverdue,
+            'wallet_balance' => (int) $quote['wallet_balance'],
+            'estimated_wallet_credit' => $wallet,
+            'estimated_wallet_credit_sources' => $wallet > 0 ? WalletLedger::computeFifoBreakdown($company, $wallet) : [],
+            'estimated_amount_due' => (int) $quote['estimated_amount_due'],
+            'next_billing_date' => optional($subscription->current_period_end)->toDateString(),
+            // Period boundary has passed → renewal is due now, not a future estimate (audit 13).
+            'renewal_overdue' => (bool) $quote['renewal_overdue'],
             'subscription_status' => $subscription->status,
             'trial_remaining_days' => $trialRemainingDays,
+            // ADR-962.94 : what this estimate already accounts for
+            'period_start' => $quote['period_start'],
+            'period_end' => $quote['period_end'],
+            'plan_change' => $quote['plan_change'],
+            'price_migration' => $quote['price_migration'],
+            // false : the renewal will not bill as is (tariff review, prolonged delay, renewal review) — the reason says why
+            'bills' => (bool) $quote['bills'],
+            'deferred_reason' => $quote['deferred_reason'],
         ];
     }
 

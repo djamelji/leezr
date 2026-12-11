@@ -109,6 +109,19 @@ const settlement = computed(() => {
             {{ t('nextDue.includingOptions', { amount: money(data.addons_cents) }) }}
           </div>
           <div
+            v-if="data.projection?.total_cents != null"
+            class="text-caption text-disabled"
+            data-test="company-next-due-ttc"
+          >
+            {{ t('nextDue.ttcBreakdown', { total: money(data.projection.total_cents), wallet: money(data.projection.wallet_credit_cents), due: money(data.projection.amount_due_cents) }) }}
+          </div>
+          <div
+            v-if="data.projection?.plan_change"
+            class="text-caption text-info"
+          >
+            {{ t('nextDue.planChangeIncluded', { plan: data.projection.plan_change.to_plan }) }}
+          </div>
+          <div
             v-if="data.amount_excl_tax_cents !== null && !data.price_proven"
             class="text-caption text-warning"
           >

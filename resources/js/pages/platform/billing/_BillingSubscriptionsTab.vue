@@ -240,7 +240,7 @@ watch(searchQuery, () => {
         <template #item.estimated_next_amount="{ item }">
           <div class="d-flex align-center justify-end gap-1">
             <span class="font-weight-medium" :class="{ 'text-medium-emphasis': item.renewal_blocked }">
-              {{ formatMoney(item.estimated_next_amount ?? 0) }}
+              {{ item.estimated_next_amount == null ? '—' : formatMoney(item.estimated_next_amount) }}
             </span>
             <VIcon
               v-if="item.renewal_blocked"

@@ -186,9 +186,10 @@ class PlanTrialTest extends TestCase
         $this->assertEquals('executed', $intent->status);
 
         $subscription->refresh();
-        $this->assertEquals('active', $subscription->status);
+        // ADR-962.94 : the change sets the offer ; the renewal converts the trial and bills it (no unbilled conversion)
+        $this->assertEquals('trialing', $subscription->status);
         $this->assertEquals('business', $subscription->plan_key);
-        $this->assertNull($subscription->trial_ends_at);
+        $this->assertNotNull($subscription->trial_ends_at);
 
         Carbon::setTestNow();
     }

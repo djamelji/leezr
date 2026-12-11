@@ -224,37 +224,18 @@ class PlatformBillingReadService
 
         $paginator = $query->paginate(min($perPage, 100));
 
-        // Pre-load plan prices for all plan_keys in the page
-        $planKeys = collect($paginator->items())->pluck('plan_key')->unique()->filter();
-        $plans = Plan::whereIn('key', $planKeys)->get()->keyBy('key');
-
-        // Pre-load addon totals per company
-        $companyIds = collect($paginator->items())->pluck('company_id')->unique()->filter();
-        $addonTotals = CompanyAddonSubscription::whereIn('company_id', $companyIds)
-            ->active()
-            ->get()
-            ->groupBy('company_id')
-            ->map(fn ($addons) => $addons->sum('amount_cents'));
-
-        // Append estimated_next_amount to each subscription.
-        // ADR-631 (LOT 7B — financial truth): the estimate uses the CONTRACTED price snapshot
-        // (plan_price_cents) when present, not the public catalog price — a negotiated price must
-        // never be displayed as the public one. Public price is only a fallback for legacy rows.
-        // We also expose renewal_blocked (ADR-593): an unreliable price defers renewal (never bills),
-        // so the admin must not read estimated_next_amount as a guaranteed upcoming charge.
-        $paginator->getCollection()->transform(function ($sub) use ($plans, $addonTotals) {
-            $plan = $plans->get($sub->plan_key);
-            $publicPlanPrice = 0;
-            if ($plan) {
-                $publicPlanPrice = $sub->interval === 'yearly'
-                    ? ($plan->price_yearly ?? 0)
-                    : ($plan->price_monthly ?? 0);
-            }
-
-            $planPrice = $sub->plan_price_cents ?? $publicPlanPrice;
-
-            $addonsTotal = $addonTotals->get($sub->company_id, 0);
-            $sub->estimated_next_amount = $planPrice + $addonsTotal;
+        // ADR-962.94 — the next amount of a RUNNING current subscription is the next renewal as it will bill it (RenewalQuote,
+        // the projection Company and the company card read), excl. tax after the coupon. A historical / non-current row has
+        // no next due (null) — never the governing one's. Before : plan (catalogue fallback) + monthly add-ons, no coupon.
+        // Cost : one quote per CURRENT row of the page (bounded by the pagination, ≤ 100).
+        $companies = \App\Core\Models\Company::whereIn('id', collect($paginator->items())->pluck('company_id')->unique()->filter())
+            ->with('market')->get()->keyBy('id');
+        $paginator->getCollection()->transform(function ($sub) use ($companies) {
+            $quote = $sub->is_current && in_array($sub->status, ['active', 'trialing'], true) && $companies->has($sub->company_id)
+                ? \App\Core\Billing\RenewalQuote::for($sub, $companies->get($sub->company_id)) : null;
+            $sub->estimated_next_amount = isset($quote['breakdown']) ? $quote['breakdown']->subtotal : null; // muted in the UI when renewal_blocked
+            $sub->next_due_kind = $quote['kind'] ?? null;
+            $sub->next_due_deferred_reason = $quote['deferred_reason'] ?? null;
 
             // Renewal held for tariff review (same definition as the cockpit blocked_renewals KPI).
             $unreliable = ! $sub->hasReliableContractedPrice()

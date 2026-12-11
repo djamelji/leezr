@@ -1053,7 +1053,7 @@
     "planKey": "Abonnement",
     "interval": "Intervalle",
     "currentPeriodEnd": "Fin de période",
-    "estimatedNext": "Est. suiv.",
+    "estimatedNext": "Proch. HT",
     "cancelAtPeriodEnd": "Annulation",
     "invoiceCount": "{count} facture | {count} factures",
     "creditNoteCount": "{count} avoir | {count} avoirs",
@@ -19041,7 +19041,9 @@
       "failed": "Refusé",
       "pending": "En cours",
       "refunded": "Remboursé"
-    }
+    },
+    "ttcBreakdown": "{total} TTC · portefeuille −{wallet} · reste à régler {due}",
+    "planChangeIncluded": "Changement d'offre vers {plan} déjà pris en compte"
   },
   "notificationTopics": {
     "billing_account_suspended": "Compte suspendu",

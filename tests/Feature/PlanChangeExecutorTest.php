@@ -184,7 +184,7 @@ class PlanChangeExecutorTest extends TestCase
 
     // ── Scenario 4: End-of-trial timing ──
 
-    public function test_end_of_trial_transitions_to_active(): void
+    public function test_end_of_trial_change_sets_the_offer_and_leaves_the_conversion_to_the_renewal(): void
     {
         // Replace active subscription with a trialing one (ADR-232: active → trialing is forbidden)
         $this->subscription->markCancelled();
@@ -223,9 +223,10 @@ class PlanChangeExecutorTest extends TestCase
         $this->assertEquals('executed', $intent->status);
 
         $this->subscription->refresh();
-        $this->assertEquals('active', $this->subscription->status);
+        // ADR-962.94 : the change sets the offer ; the renewal converts the trial and bills it (no unbilled conversion)
+        $this->assertEquals('trialing', $this->subscription->status);
         $this->assertEquals('business', $this->subscription->plan_key);
-        $this->assertNull($this->subscription->trial_ends_at);
+        $this->assertNotNull($this->subscription->trial_ends_at);
 
         Carbon::setTestNow();
     }

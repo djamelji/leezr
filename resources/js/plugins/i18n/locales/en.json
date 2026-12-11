@@ -1053,7 +1053,7 @@
     "planKey": "Plan",
     "interval": "Interval",
     "currentPeriodEnd": "Period End",
-    "estimatedNext": "Est. Next",
+    "estimatedNext": "Next excl. tax",
     "cancelAtPeriodEnd": "Cancelling",
     "invoiceCount": "{count} invoice | {count} invoices",
     "creditNoteCount": "{count} credit note | {count} credit notes",
@@ -19012,7 +19012,9 @@
       "failed": "Refused",
       "pending": "Pending",
       "refunded": "Refunded"
-    }
+    },
+    "ttcBreakdown": "{total} incl. tax · wallet −{wallet} · left to pay {due}",
+    "planChangeIncluded": "Plan change to {plan} already included"
   },
   "notificationTopics": {
     "billing_account_suspended": "Account suspended",

@@ -27,10 +27,9 @@ final class NextDueReadService
 {
     public static function forCompany(Company $company): array
     {
-        $sub = Subscription::where('company_id', $company->id)->where('is_current', 1)->latest('id')->first()
-            ?? Subscription::where('company_id', $company->id)->where('status', 'pending')->latest('id')->first()
-            // a suspended / cancelled subscription is no longer « current » : still shown, with its state
-            ?? Subscription::where('company_id', $company->id)->latest('id')->first();
+        // ADR-962.94 : the GOVERNING subscription (ADR-571) — the same one the Company screens and access read. A suspended /
+        // cancelled one is no longer « current » : still shown, with its state.
+        $sub = $company->governingSubscription();
         $currency = $company->market?->currency ?? 'EUR';
 
         if (! $sub) {
@@ -39,7 +38,12 @@ final class NextDueReadService
 
         $meta = $sub->metadata ?? [];
         $reliable = $sub->hasReliableContractedPrice();
-        $addons = (int) CompanyAddonSubscription::where('company_id', $company->id)->active()->sum('amount_cents');
+        // ADR-962.94 — the amounts of the next renewal as it will bill them (RenewalQuote : due plan change, migration,
+        // add-ons per period, coupon, tax, wallet) — before : plan + monthly add-ons excl. tax, no coupon, no ×12 in yearly
+        $quote = \App\Core\Billing\RenewalQuote::for($sub, $company);
+        /** @var ?\App\Core\Billing\DTOs\PriceBreakdown $bd */
+        $bd = $quote['breakdown'] ?? null;
+        $addons = $bd ? (int) array_sum(array_map(fn ($l) => $l->amount, $bd->addonLines())) : 0;
 
         $kind = match (true) {
             (bool) $sub->cancel_at_period_end => 'ends',
@@ -93,7 +97,19 @@ final class NextDueReadService
             'interval' => $sub->interval,
             'contracted_cents' => $sub->plan_price_cents === null ? null : (int) $sub->plan_price_cents,
             'addons_cents' => $addons,
-            'amount_excl_tax_cents' => $sub->plan_price_cents === null ? null : (int) $sub->plan_price_cents + $addons,
+            // ADR-962.94 : excl. tax AFTER the coupon, as the renewal invoice (null when the renewal bills nothing)
+            'amount_excl_tax_cents' => $bd?->subtotal,
+            'projection' => [
+                'bills' => (bool) $quote['bills'], 'kind' => $quote['kind'], 'deferred_reason' => $quote['deferred_reason'],
+                'plan_key' => $quote['plan_key'] ?? null, 'interval' => $quote['interval'] ?? null,
+                'period_start' => $quote['period_start'] ?? null, 'period_end' => $quote['period_end'] ?? null,
+                'plan_cents' => $bd?->planLine()?->unitAmount, 'addons_cents' => $bd ? $addons : null,
+                'discount_cents' => $bd?->discountLine() ? -$bd->discountLine()->amount : null, 'coupon' => $bd?->coupon?->toArray(),
+                'subtotal_cents' => $bd?->subtotal, 'tax_rate_bps' => $bd?->taxRateBps, 'tax_cents' => $bd?->taxAmount, 'total_cents' => $bd?->total,
+                'wallet_credit_cents' => $bd ? (int) $quote['estimated_wallet_credit'] : null,
+                'amount_due_cents' => $bd ? (int) $quote['estimated_amount_due'] : null,
+                'plan_change' => $quote['plan_change'], 'price_migration' => $quote['price_migration'],
+            ],
             'price_proven' => $reliable,
             'price_source' => $sub->plan_price_source,
             'settlement' => [
