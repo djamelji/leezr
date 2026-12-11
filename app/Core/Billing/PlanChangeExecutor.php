@@ -50,6 +50,8 @@ class PlanChangeExecutor
         string $toInterval = 'monthly',
         ?string $timing = null,
         ?string $idempotencyKey = null,
+        ?int $prepaidInvoiceId = null,
+        ?array $acceptedProration = null,
     ): PlanChangeIntent {
         // Idempotency check
         if ($idempotencyKey !== null) {
@@ -105,21 +107,9 @@ class PlanChangeExecutor
         $skipProration = $subscription->status === 'trialing'
             && PlatformBillingPolicy::instance()->trial_plan_change_behavior === 'continue_trial';
 
-        // ADR-324: Use PricingEngine for effective prices (coupon-aware proration)
-        if ($timing === 'immediate' && !$skipProration && PlatformBillingPolicy::instance()->prorates() // ADR-952
-            && $subscription->current_period_start && $subscription->current_period_end) {
-            $oldPrice = PricingEngine::effectivePriceCents($subscription);
-            $newPrice = PricingEngine::catalogPriceCents(
-                \App\Core\Plans\Plan::where('key', $toPlanKey)->first(), $toInterval
-            );
-
-            $prorationSnapshot = ProrationCalculator::compute(
-                oldPriceCents: $oldPrice,
-                newPriceCents: $newPrice,
-                periodStart: CarbonImmutable::instance($subscription->current_period_start),
-                periodEnd: CarbonImmutable::instance($subscription->current_period_end),
-                changeDate: CarbonImmutable::now(),
-            );
+        if ($timing === 'immediate' && !$skipProration) {
+            // Billing Lot 6b step 3 — a change PREPAID by a spend intent applies the proration ACCEPTED (frozen) with it
+            $prorationSnapshot = $acceptedProration ?? static::prorationFor($subscription, $toPlanKey, $toInterval);
         }
 
         $intent = PlanChangeIntent::create([
@@ -137,15 +127,70 @@ class PlanChangeExecutor
 
         // If immediate, execute right away
         if ($timing === 'immediate') {
-            $intent = static::execute($intent);
+            $intent = static::execute($intent, $prepaidInvoiceId);
 
-            // ADR-333: Auto-charge proration invoice (OUTSIDE transaction)
-            static::autoChargeLatestInvoice($company);
+            // ADR-333: Auto-charge proration invoice (OUTSIDE transaction) — none when prepaid (Lot 6b step 3)
+            if ($prepaidInvoiceId === null) {
+                static::autoChargeLatestInvoice($company);
+            }
 
             return $intent;
         }
 
         return $intent;
+    }
+
+    /**
+     * The proration of an IMMEDIATE change of $subscription to $toPlanKey/$toInterval today (ADR-324 effective old price,
+     * catalog new price ; ADR-952 « Prorata = aucun » → none). Shared by the change itself and its quote (Lot 6b step 3).
+     */
+    public static function prorationFor(Subscription $subscription, string $toPlanKey, string $toInterval): ?array
+    {
+        if (! PlatformBillingPolicy::instance()->prorates() || ! $subscription->current_period_start || ! $subscription->current_period_end) {
+            return null;
+        }
+
+        return ProrationCalculator::compute(
+            oldPriceCents: PricingEngine::effectivePriceCents($subscription),
+            newPriceCents: PricingEngine::catalogPriceCents(\App\Core\Plans\Plan::where('key', $toPlanKey)->first(), $toInterval),
+            periodStart: CarbonImmutable::instance($subscription->current_period_start),
+            periodEnd: CarbonImmutable::instance($subscription->current_period_end),
+            changeDate: CarbonImmutable::now(),
+        );
+    }
+
+    /**
+     * The lines of a proration invoice (credit of the old offer, charge of the new one, the subscription's coupon) —
+     * THE construction shared by the change and the prepaid draft of its spend intent (Lot 6b step 3).
+     */
+    public static function addProrationLines(Invoice $invoice, Company $company, Subscription $subscription, string $fromPlanKey, string $toPlanKey, array $proration): void
+    {
+        $desc = InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR');
+        if ($proration['credit'] > 0) {
+            InvoiceIssuer::addLine(
+                invoice: $invoice,
+                type: 'proration',
+                description: $desc->prorationCredit(Plan::where('key', $fromPlanKey)->value('name') ?? $fromPlanKey, now(), $subscription->current_period_end, $proration['days_remaining']),
+                unitAmount: -$proration['credit'],
+                quantity: 1,
+            );
+        }
+        if ($proration['charge'] > 0) {
+            InvoiceIssuer::addLine(
+                invoice: $invoice,
+                type: 'proration',
+                description: $desc->prorationCharge(Plan::where('key', $toPlanKey)->value('name') ?? $toPlanKey, now(), $subscription->current_period_end, $proration['days_remaining']),
+                unitAmount: $proration['charge'],
+                quantity: 1,
+            );
+        }
+        // ADR-324: Apply coupon to proration invoice if active
+        if ($subscription->coupon_id) {
+            $coupon = BillingCoupon::find($subscription->coupon_id);
+            if ($coupon && $coupon->isUsable()) {
+                InvoiceIssuer::applyCoupon($invoice, $coupon, $company);
+            }
+        }
     }
 
     /**
@@ -158,13 +203,13 @@ class PlanChangeExecutor
      *   4. If proration has net < 0, credit wallet
      *   5. Mark intent as executed
      */
-    public static function execute(PlanChangeIntent $intent): PlanChangeIntent
+    public static function execute(PlanChangeIntent $intent, ?int $prepaidInvoiceId = null): PlanChangeIntent
     {
         if (!$intent->isScheduled()) {
             throw new RuntimeException("Cannot execute intent #{$intent->id}: status is {$intent->status}.");
         }
 
-        $executedIntent = DB::transaction(function () use ($intent) {
+        $executedIntent = DB::transaction(function () use ($intent, $prepaidInvoiceId) {
             // Re-fetch with lock
             $intent = PlanChangeIntent::where('id', $intent->id)->lockForUpdate()->first();
 
@@ -199,7 +244,10 @@ class PlanChangeExecutor
             // Handle proration financial effects
             // ADR-287: Skip proration during trial with continue_trial policy
             if ($proration && $proration['net'] !== 0 && !($isTrialing && $trialBehavior === 'continue_trial')) {
-                if ($proration['net'] > 0) {
+                if ($proration['net'] > 0 && $prepaidInvoiceId !== null) {
+                    // Billing Lot 6b step 3 — already invoiced AND paid by the spend intent : never a second proration invoice
+                    $intent->update(['proration_snapshot' => array_merge($proration, ['prepaid_invoice_id' => $prepaidInvoiceId])]);
+                } elseif ($proration['net'] > 0) {
                     // Company owes money → create proration invoice
                     $invoice = InvoiceIssuer::createDraft(
                         company: $company,
@@ -207,34 +255,7 @@ class PlanChangeExecutor
                         periodStart: $subscription->current_period_start?->toDateString(),
                         periodEnd: $subscription->current_period_end?->toDateString(),
                     );
-
-                    if ($proration['credit'] > 0) {
-                        InvoiceIssuer::addLine(
-                            invoice: $invoice,
-                            type: 'proration',
-                            description: $desc->prorationCredit(Plan::where('key', $intent->from_plan_key)->value('name') ?? $intent->from_plan_key, now(), $subscription->current_period_end, $proration['days_remaining']),
-                            unitAmount: -$proration['credit'],
-                            quantity: 1,
-                        );
-                    }
-
-                    if ($proration['charge'] > 0) {
-                        InvoiceIssuer::addLine(
-                            invoice: $invoice,
-                            type: 'proration',
-                            description: $desc->prorationCharge(Plan::where('key', $intent->to_plan_key)->value('name') ?? $intent->to_plan_key, now(), $subscription->current_period_end, $proration['days_remaining']),
-                            unitAmount: $proration['charge'],
-                            quantity: 1,
-                        );
-                    }
-
-                    // ADR-324: Apply coupon to proration invoice if active
-                    if ($subscription->coupon_id) {
-                        $coupon = BillingCoupon::find($subscription->coupon_id);
-                        if ($coupon && $coupon->isUsable()) {
-                            InvoiceIssuer::applyCoupon($invoice, $coupon, $company);
-                        }
-                    }
+                    static::addProrationLines($invoice, $company, $subscription, $intent->from_plan_key, $intent->to_plan_key, $proration);
 
                     InvoiceIssuer::finalize($invoice);
                 } else {

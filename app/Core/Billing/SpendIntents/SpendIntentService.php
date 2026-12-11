@@ -101,6 +101,44 @@ final class SpendIntentService
     }
 
     /**
+     * Lot 6b step 3 — immediate card settlement of an IMMEDIATE paid plan change. The current offer and its rights stay
+     * until the payment is confirmed ; the change is executed by PlanChangeExecutor on the prepaid invoice.
+     *
+     * @return array{intent: BillingSpendIntent, client_secret: ?string, publishable_key: ?string}
+     */
+    public static function acceptPlanChange(Company $company, string $toPlanKey, string $toInterval, string $quoteHash, ?int $userId): array
+    {
+        return DeferredPaymentPolicy::spendLock($company, function () use ($company, $toPlanKey, $toInterval, $quoteHash, $userId) {
+            $company = Company::whereKey($company->id)->firstOrFail();
+            $quote = PlanChangeSpendQuote::for($company, $toPlanKey, $toInterval);
+            if ($quote === null) {
+                throw new SpendIntentRefused('nothing_to_settle', 409);
+            }
+            if (! hash_equals($quote['hash'], $quoteHash)) {
+                throw new SpendIntentRefused('quote_changed', 409, ['quote' => $quote]);
+            }
+            $decision = DeferredPaymentPolicy::evaluate($company, $quote['total']);
+            if (in_array($decision['reason'], DeferredPaymentPolicy::HARD_BLOCKS, true)) {
+                throw new SpendIntentRefused($decision['reason'], 422);
+            }
+            if ($decision['allowed']) {
+                throw new SpendIntentRefused('immediate_settlement_not_needed', 409, ['settlement' => $decision['settlement']]);
+            }
+            if (! self::immediateSettlementAvailable()) {
+                throw new SpendIntentRefused('immediate_settlement_unavailable', 422);
+            }
+
+            $intent = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'plan_change')
+                ->where('quote_hash', $quote['hash'])->whereIn('status', ['awaiting_payment', 'requires_action', 'failed'])
+                ->where('expires_at', '>', now())->latest('id')->first()
+                ?? (self::clearOtherSpendsFor($company, 'plan_change', 'subscription_id', $quote['subscription_id'], $quote['hash'])
+                    ?? self::persist($company, $quote, 'card', $userId));
+
+            return self::withProviderPayment($company, $intent);
+        });
+    }
+
+    /**
      * Before a subscription awaiting its payment is REPLACED (another checkout, under the spend lock) : its open
      * first-period spends are cancelled at the provider and released ; if money may be moving on one of them, the
      * replacement is refused (SpendIntentRefused 409) — never a payment for a subscription that no longer exists.
@@ -149,6 +187,9 @@ final class SpendIntentService
         if (($quote['kind'] ?? 'module_activation') === 'subscription_period') {
             return self::persistSubscriptionPeriod($company, $quote, $settlement, $userId);
         }
+        if (($quote['kind'] ?? 'module_activation') === 'plan_change') {
+            return self::persistPlanChange($company, $quote, $settlement, $userId);
+        }
 
         return DB::transaction(function () use ($company, $quote, $settlement, $userId) {
             $subscription = Subscription::where('company_id', $company->id)->where('is_current', 1)->first();
@@ -166,6 +207,38 @@ final class SpendIntentService
             return BillingSpendIntent::create([
                 'company_id' => $company->id, 'kind' => 'module_activation',
                 'payload' => ['module_key' => $quote['module_key'], 'modules' => $quote['modules']],
+                'quote' => collect($quote)->except('hash')->all(), 'quote_hash' => $quote['hash'],
+                'amount_ttc' => $quote['total'], 'currency' => $quote['currency'], 'settlement' => $settlement,
+                'status' => 'awaiting_payment', 'draft_invoice_id' => $draft->id,
+                'provider' => $settlement === 'card' ? 'stripe' : 'wallet', 'user_id' => $userId,
+                'idempotency_key' => 'spend:'.Str::uuid(), 'accepted_at' => now(),
+                'expires_at' => now()->addMinutes(BillingSpendIntent::QUOTE_VALIDITY_MINUTES),
+            ]);
+        });
+    }
+
+    /**
+     * The prepaid proration draft : built by PlanChangeExecutor::addProrationLines — the invoice the change itself would
+     * issue — and checked against the accepted quote (any difference → a new acceptance, never a different amount).
+     */
+    private static function persistPlanChange(Company $company, array $quote, string $settlement, ?int $userId): BillingSpendIntent
+    {
+        return DB::transaction(function () use ($company, $quote, $settlement, $userId) {
+            $sub = Subscription::findOrFail($quote['subscription_id']);
+            $draft = InvoiceIssuer::createDraft($company, $sub->id, $sub->current_period_start?->toDateString(), $sub->current_period_end?->toDateString());
+            \App\Core\Billing\PlanChangeExecutor::addProrationLines($draft, $company, $sub, $quote['from_plan_key'], $quote['to_plan_key'], $quote['proration']);
+            $subtotal = (int) $draft->lines()->sum('amount');
+            $tax = \App\Core\Billing\TaxResolver::compute($subtotal, (int) $draft->tax_rate_bps);
+            $total = ($quote['tax_mode'] === 'inclusive') ? $subtotal : $subtotal + $tax;
+            if ($total !== (int) $quote['total']) {
+                throw new SpendIntentRefused('quote_changed', 409); // rolls the draft back
+            }
+
+            return BillingSpendIntent::create([
+                'company_id' => $company->id, 'kind' => 'plan_change',
+                'payload' => ['subscription_id' => $sub->id, 'from_plan_key' => $quote['from_plan_key'], 'from_interval' => $quote['from_interval'],
+                    'to_plan_key' => $quote['to_plan_key'], 'to_interval' => $quote['to_interval'],
+                    'period_start' => $quote['period_start'], 'period_end' => $quote['period_end'], 'proration' => $quote['proration']],
                 'quote' => collect($quote)->except('hash')->all(), 'quote_hash' => $quote['hash'],
                 'amount_ttc' => $quote['total'], 'currency' => $quote['currency'], 'settlement' => $settlement,
                 'status' => 'awaiting_payment', 'draft_invoice_id' => $draft->id,

@@ -153,6 +153,9 @@ final class SpendIntentFulfiller
             if ($intent->kind === 'subscription_period') {
                 return self::executeSubscriptionPeriod($intent, $company, $source);
             }
+            if ($intent->kind === 'plan_change') {
+                return self::executePlanChange($intent, $company, $source);
+            }
 
             $requested = $intent->payload['module_key'];
             $prepaid = $intent->payload['modules'];
@@ -187,6 +190,43 @@ final class SpendIntentFulfiller
 
             return self::fulfilled($intent, $company, $result['data']['activated'] ?? [$requested], $source);
         });
+    }
+
+    /**
+     * Lot 6b step 3 — the prepaid plan change : the SAME subscription must still be current, on the accepted starting
+     * offer, interval and PERIOD (a renewal in between would make the accepted proration wrong) ; otherwise nothing is
+     * changed and Platform reconciles. Then PlanChangeExecutor applies the ACCEPTED proration on the prepaid invoice :
+     * no second proration invoice, no automatic charge. Call under the spend lock.
+     */
+    private static function executePlanChange(BillingSpendIntent $intent, Company $company, string $source): BillingSpendIntent
+    {
+        $p = $intent->payload;
+        // executed by THIS intent already (a crash after the change, before its status) : proven by its idempotency key
+        $done = \App\Core\Billing\PlanChangeIntent::where('idempotency_key', 'spend-intent:'.$intent->id)->where('status', 'executed')->first();
+        if ($done) {
+            $intent->update(['result' => array_merge($intent->result ?? [], ['plan_change_intent_id' => $done->id])]);
+
+            return self::fulfilled($intent, $company, [], $source);
+        }
+        $sub = \App\Core\Billing\Subscription::whereKey($p['subscription_id'])->lockForUpdate()->first();
+        $samePeriod = $sub && $sub->current_period_start?->toIso8601String() === $p['period_start'] && $sub->current_period_end?->toIso8601String() === $p['period_end'];
+        $executorSub = \App\Core\Billing\Subscription::where('company_id', $company->id)->whereIn('status', ['active', 'trialing'])->latest()->value('id');
+        if (! $sub || $executorSub !== $sub->id || ! in_array($sub->status, ['active', 'trialing'], true)
+            || $sub->plan_key !== $p['from_plan_key'] || ($sub->interval ?? 'monthly') !== $p['from_interval'] || ! $samePeriod) {
+            $already = $sub && $sub->plan_key === $p['to_plan_key'] && ($sub->interval ?? 'monthly') === $p['to_interval'];
+
+            return self::anomaly($intent, $already ? 'already_active' : 'subscription_changed', ['subscription_id' => $p['subscription_id']]);
+        }
+
+        try {
+            $change = \App\Core\Billing\PlanChangeExecutor::schedule(company: $company, toPlanKey: $p['to_plan_key'], toInterval: $p['to_interval'],
+                timing: 'immediate', idempotencyKey: 'spend-intent:'.$intent->id, prepaidInvoiceId: $intent->invoice_id, acceptedProration: $p['proration']);
+        } catch (\RuntimeException $e) {
+            return self::anomaly($intent, 'plan_change_refused', ['error' => $e->getMessage()], keepRetrying: true);
+        }
+        $intent->update(['result' => array_merge($intent->result ?? [], ['plan_change_intent_id' => $change->id])]);
+
+        return self::fulfilled($intent, $company, [], $source);
     }
 
     /**

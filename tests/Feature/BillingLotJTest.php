@@ -20,6 +20,7 @@ use App\Core\Modules\PlatformModule;
 use App\Core\Plans\PlanRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Tests\Support\GivesFinancialBasis;
 use Tests\TestCase;
 
 /**
@@ -32,7 +33,7 @@ use Tests\TestCase;
  */
 class BillingLotJTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, GivesFinancialBasis;
 
     private Company $company;
     private User $owner;
@@ -403,6 +404,7 @@ class BillingLotJTest extends TestCase
 
     public function test_default_billing_interval_from_policy(): void
     {
+        $this->giveFinancialBasis($this->company); // Lot 6b step 3 : a legitimate paid upgrade has a financial basis
         $policy = PlatformBillingPolicy::instance();
         $policy->update(['default_billing_interval' => 'yearly']);
         PlatformBillingPolicy::clearCache();

@@ -19,6 +19,7 @@ import { formatMoney } from '@/utils/money'
 const props = defineProps({
   isDialogVisible: { type: Boolean, required: true },
   acceptPath: { type: String, required: true },
+  acceptBody: { type: Object, default: () => ({}) }, // extra fields of the acceptance (e.g. the plan change target)
   subject: { type: String, default: '' },
   i18nPrefix: { type: String, default: 'companyModules.settle' },
   testPrefix: { type: String, default: 'module-settle' },
@@ -73,7 +74,7 @@ const start = async () => {
   statusMessage.value = ''
   try {
     // eslint-disable-next-line camelcase -- API field
-    const res = await $api(props.acceptPath, { method: 'POST', body: { quote_hash: props.quoteHash } })
+    const res = await $api(props.acceptPath, { method: 'POST', body: { ...props.acceptBody, quote_hash: props.quoteHash } })
 
     intent.value = res.intent
     clientSecret = res.client_secret

@@ -69,13 +69,11 @@ class SubscriptionMutationController
                 'idempotency_key' => $validated['idempotency_key'],
             ],
         ]);
-
-        // Billing Lot 6a — a new spend, under the company's spend lock ; its deferred decision is observed (audited), not
-        // enforced before the immediate settlement of 6b (PlanChangeDeferredObservation).
+        // Billing Lot 6a/6b — a spend under the spend lock ; deferred decision ENFORCED (6b step 3, PlanChangeSpendGate).
         try {
-            $intent = \App\Core\Billing\DeferredPaymentPolicy::spendLock($company, function () use ($company, $subscription, $validated, $toInterval, $policyTiming, $audit) {
+            $intent = \App\Core\Billing\DeferredPaymentPolicy::spendLock($company, function () use ($company, $validated, $toInterval, $policyTiming) {
                 if ($policyTiming === 'immediate') {
-                    \App\Core\Billing\PlanChangeDeferredObservation::record($company, $subscription, $validated['to_plan_key'], $toInterval, $audit);
+                    \App\Core\Billing\SpendIntents\PlanChangeSpendGate::check($company, $validated['to_plan_key'], $toInterval);
                 }
 
                 return PlanChangeExecutor::schedule(
@@ -86,6 +84,8 @@ class SubscriptionMutationController
                     idempotencyKey: $validated['idempotency_key'],
                 );
             });
+        } catch (\App\Core\Billing\SpendIntents\SpendIntentRefused $e) { // 402 payment_required (quote) or 422 absolute block
+            return response()->json(['message' => __($e->data['message_key'] ?? 'billing.spend_intent.'.$e->reason), 'reason' => $e->reason] + $e->data, $e->status);
         } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
             return response()->json(['message' => __('billing.spend_in_progress'), 'reason' => 'spend_in_progress'], 409); // Lot 6a
         } catch (RuntimeException $e) {

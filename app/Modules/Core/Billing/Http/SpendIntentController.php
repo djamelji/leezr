@@ -77,6 +77,27 @@ class SpendIntentController extends Controller
         return response()->json(['intent' => $r['intent']->toClient(), 'client_secret' => $r['client_secret'], 'publishable_key' => $r['publishable_key']], 201);
     }
 
+    /** Lot 6b step 3 — pay now the supplement of an immediate plan change (402 payment_required of POST /billing/plan-change). */
+    public function acceptPlanChange(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'quote_hash' => ['required', 'string', 'size:64'],
+            'to_plan_key' => ['required', 'string', 'in:'.implode(',', \App\Core\Plans\PlanRegistry::keys())],
+            'to_interval' => ['required', 'string', 'in:monthly,yearly'],
+        ]);
+        $company = $request->attributes->get('company');
+
+        try {
+            $r = SpendIntentService::acceptPlanChange($company, $data['to_plan_key'], $data['to_interval'], $data['quote_hash'], $request->user()?->id);
+        } catch (SpendIntentRefused $e) {
+            return response()->json(['message' => __('billing.spend_intent.'.$e->reason), 'reason' => $e->reason] + $e->data, $e->status);
+        } catch (LockTimeoutException) {
+            return response()->json(['message' => __('billing.spend_in_progress'), 'reason' => 'spend_in_progress'], 409);
+        }
+
+        return response()->json(['intent' => $r['intent']->toClient(), 'client_secret' => $r['client_secret'], 'publishable_key' => $r['publishable_key']], 201);
+    }
+
     public function confirm(Request $request, int $id): JsonResponse
     {
         $intent = $this->find($request, $id);

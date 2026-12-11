@@ -2728,6 +2728,19 @@
       "paidPending": "Votre paiement est enregistré ; l'activation est en cours de finalisation et sera reprise automatiquement, sans nouveau prélèvement.",
       "processing": "Le paiement est en cours de traitement : l'abonnement sera activé dès sa confirmation.",
       "genericError": "Le paiement n'a pas abouti. Rien n'a été activé."
+    },
+    "settleChange": {
+      "title": "Passer à l'offre {subject}",
+      "amount": "Supplément à régler (TTC)",
+      "cardLabel": "Carte bancaire",
+      "notice": "Votre offre actuelle est conservée jusqu'à la confirmation du paiement. Une facture réglée est émise ; rien n'est prélevé au-delà de ce montant.",
+      "pay": "Payer {amount} et changer d'offre",
+      "paying": "Confirmation du paiement auprès de votre banque…",
+      "activating": "Paiement confirmé : changement d'offre en cours…",
+      "done": "Paiement confirmé : vous êtes passé à l'offre {subject}.",
+      "paidPending": "Votre paiement est enregistré ; le changement d'offre est en cours de finalisation et sera repris automatiquement, sans nouveau prélèvement.",
+      "processing": "Le paiement est en cours de traitement : le changement d'offre sera appliqué dès sa confirmation.",
+      "genericError": "Le paiement n'a pas abouti. Votre offre actuelle est conservée."
     }
   },
   "members": {

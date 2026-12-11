@@ -135,6 +135,9 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
     Route::get('/billing/subscription/settlement', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'subscriptionSettlement']);
     Route::post('/billing/subscription/settle', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'acceptSubscription'])
         ->middleware(['company.access:manage-structure', 'throttle:20,1']);
+    // Lot 6b step 3 — pay now the supplement of an immediate plan change (the current offer is kept until confirmed)
+    Route::post('/billing/plan-change/settle', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'acceptPlanChange'])
+        ->middleware(['company.access:manage-structure', 'throttle:20,1']);
 
     // Billing details (ADR-124, ADR-135 LOT4 — billing.manage required for all reads)
     Route::get('/billing/overview', [CompanyBillingController::class, 'overview']);

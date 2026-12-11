@@ -2728,6 +2728,19 @@
       "paidPending": "Your payment is recorded; the activation is being finalised and will resume automatically, without a new charge.",
       "processing": "The payment is being processed: the subscription will be activated once it is confirmed.",
       "genericError": "The payment did not go through. Nothing was activated."
+    },
+    "settleChange": {
+      "title": "Switch to the {subject} plan",
+      "amount": "Supplement to pay (incl. tax)",
+      "cardLabel": "Card",
+      "notice": "Your current plan is kept until the payment is confirmed. A paid invoice is issued; nothing is charged beyond this amount.",
+      "pay": "Pay {amount} and change plan",
+      "paying": "Confirming the payment with your bank…",
+      "activating": "Payment confirmed: changing your plan…",
+      "done": "Payment confirmed: you are now on the {subject} plan.",
+      "paidPending": "Your payment is recorded; the plan change is being finalised and will resume automatically, without a new charge.",
+      "processing": "The payment is being processed: the plan change will apply once it is confirmed.",
+      "genericError": "The payment did not go through. Your current plan is kept."
     }
   },
   "members": {

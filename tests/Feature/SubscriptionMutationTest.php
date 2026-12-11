@@ -19,6 +19,7 @@ use App\Core\Plans\PlanRegistry;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\ActivatesCompanyModules;
+use Tests\Support\GivesFinancialBasis;
 use Tests\TestCase;
 
 /**
@@ -32,7 +33,7 @@ use Tests\TestCase;
  */
 class SubscriptionMutationTest extends TestCase
 {
-    use RefreshDatabase, ActivatesCompanyModules;
+    use RefreshDatabase, ActivatesCompanyModules, GivesFinancialBasis;
 
     private User $owner;
     private Company $company;
@@ -90,6 +91,7 @@ class SubscriptionMutationTest extends TestCase
 
     public function test_plan_change_upgrade_immediate_creates_proration_invoice(): void
     {
+        $this->giveFinancialBasis($this->company); // Lot 6b step 3 : a legitimate paid upgrade has a financial basis
         $policy = PlatformBillingPolicy::instance();
         $policy->update(['upgrade_timing' => 'immediate']);
 
@@ -119,20 +121,17 @@ class SubscriptionMutationTest extends TestCase
         $this->assertEquals('business', $this->company->plan_key);
     }
 
-    public function test_lot6a_an_immediate_upgrade_is_observed_by_the_deferred_policy_but_not_blocked_before_6b(): void
+    public function test_lot6b_an_immediate_upgrade_without_a_financial_basis_is_refused_and_changes_nothing(): void
     {
         PlatformBillingPolicy::instance()->update(['upgrade_timing' => 'immediate', 'deferred_payment_mode' => 'manual']);
         Carbon::setTestNow(Carbon::parse('2026-03-16'));
 
-        $this->actAs()->postJson('/api/billing/plan-change', ['idempotency_key' => 'lot6a-obs-1', 'to_plan_key' => 'business'])
-            ->assertOk()->assertJsonPath('intent.status', 'executed');
-
-        // the company is not eligible (identity incomplete here) : the decision is audited, the upgrade still runs
-        $log = \App\Core\Audit\CompanyAuditLog::where('company_id', $this->company->id)->where('action', 'billing.deferred_payment_observed')->firstOrFail();
-        $this->assertSame(false, $log->metadata['enforced']);
-        $this->assertSame('plan_change', $log->metadata['operation']);
-        $this->assertNotEmpty($log->metadata['reason']);
-        $this->assertSame('business', $this->company->fresh()->plan_key);
+        // Lot 6b step 3 — the decision observed in 6a (enforced:false) is ENFORCED : the company is not eligible (billing
+        // identity incomplete here, an absolute block) → refused, the current offer and its rights are kept
+        $this->actAs()->postJson('/api/billing/plan-change', ['idempotency_key' => 'lot6b-enf-1', 'to_plan_key' => 'business'])
+            ->assertStatus(422)->assertJsonPath('reason', 'billing_identity_required');
+        $this->assertSame('pro', $this->company->fresh()->plan_key);
+        $this->assertSame(0, \App\Core\Billing\PlanChangeIntent::where('company_id', $this->company->id)->count());
     }
 
     public function test_plan_change_downgrade_immediate_credits_wallet(): void
@@ -189,6 +188,7 @@ class SubscriptionMutationTest extends TestCase
 
     public function test_plan_change_idempotency_replay_safe(): void
     {
+        $this->giveFinancialBasis($this->company); // Lot 6b step 3 : a legitimate paid upgrade has a financial basis
         $policy = PlatformBillingPolicy::instance();
         $policy->update(['upgrade_timing' => 'immediate']);
 
@@ -254,6 +254,7 @@ class SubscriptionMutationTest extends TestCase
 
     public function test_plan_change_audit_logged(): void
     {
+        $this->giveFinancialBasis($this->company); // Lot 6b step 3 : a legitimate paid upgrade has a financial basis
         $policy = PlatformBillingPolicy::instance();
         $policy->update(['upgrade_timing' => 'immediate']);
 
@@ -552,6 +553,7 @@ class SubscriptionMutationTest extends TestCase
 
     public function test_company_only_on_its_subscription(): void
     {
+        $this->giveFinancialBasis($this->company); // Lot 6b step 3 : a legitimate paid upgrade has a financial basis
         // Create another company
         $otherCompany = Company::create([
             'name' => 'Other Co',

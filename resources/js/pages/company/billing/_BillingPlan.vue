@@ -70,6 +70,15 @@ const onFirstPeriodSettled = async () => {
   await Promise.all([fetchFirstPeriod(), billingStore.fetchSubscription(), billingStore.fetchNextInvoicePreview(), auth.fetchMyCompanies()]).catch(() => {})
 }
 
+// Billing Lot 6b step 3 — the supplement of an immediate plan change that cannot be deferred (402 payment_required)
+const planChangeSettle = ref(null)
+const planChangeDialog = ref(false)
+
+const onPlanChangeSettled = async () => {
+  cacheRemove('auth:companies')
+  await Promise.all([billingStore.fetchSubscription(), billingStore.fetchNextInvoicePreview(), auth.fetchMyCompanies()]).catch(() => {})
+}
+
 const currentPlanKey = computed(() => auth.currentCompany?.plan_key ?? 'starter')
 const currentPlan = computed(() => plans.value.find(p => p.key === currentPlanKey.value))
 const currentInterval = computed(() => sub.value?.interval ?? 'monthly')
@@ -232,8 +241,21 @@ const confirmPlanChange = async () => {
       }
     }
   }
-  catch {
-    toast(t('companyPlan.failedToSubmit'), 'error')
+  catch (error) {
+    // Billing Lot 6b step 3 — not deferrable : the supplement is paid now, the current offer is kept until confirmed
+    if ((error?.status === 402 || error?.statusCode === 402) && error?.data?.reason === 'payment_required') {
+      isPreviewDialogVisible.value = false
+      if (error.data.immediate_available && canPay.value) {
+        planChangeSettle.value = { ...error.data, planName: plans.value.find(p => p.key === pendingPlanKey.value)?.name ?? pendingPlanKey.value }
+        planChangeDialog.value = true
+      }
+      else {
+        toast(error.data.decision?.message || error.data.message, 'warning')
+      }
+    }
+    else {
+      toast(error?.data?.message || t('companyPlan.failedToSubmit'), 'error')
+    }
   }
   finally {
     changingPlan.value = false
@@ -468,6 +490,20 @@ const estimatedInvoice = computed(() => {
       :amount-ttc="firstPeriod?.quote?.total ?? 0"
       :currency="firstPeriod?.quote?.currency ?? 'EUR'"
       @settled="onFirstPeriodSettled"
+    />
+
+    <ImmediateSettlementDialog
+      v-if="planChangeDialog"
+      v-model:is-dialog-visible="planChangeDialog"
+      accept-path="/billing/plan-change/settle"
+      :accept-body="{ to_plan_key: planChangeSettle?.quote?.to_plan_key, to_interval: planChangeSettle?.quote?.to_interval }"
+      :subject="planChangeSettle?.planName"
+      i18n-prefix="companyPlan.settleChange"
+      test-prefix="plan-change-settle"
+      :quote-hash="planChangeSettle?.quote_hash"
+      :amount-ttc="planChangeSettle?.quote?.total ?? 0"
+      :currency="planChangeSettle?.quote?.currency ?? 'EUR'"
+      @settled="onPlanChangeSettled"
     />
 
     <!-- Current Plan + Industry Profile -->
