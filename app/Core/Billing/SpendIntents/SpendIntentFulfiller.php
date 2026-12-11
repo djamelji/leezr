@@ -63,8 +63,8 @@ final class SpendIntentFulfiller
 
         return match ($pi->status) {
             'succeeded' => self::settle($intent, $pi, $source),
-            'processing' => tap($intent)->update(['status' => 'processing']),
-            'requires_action', 'requires_confirmation' => tap($intent)->update(['status' => 'requires_action']),
+            'processing' => tap($intent)->update(['status' => 'processing', 'failure_reason' => null]),
+            'requires_action', 'requires_confirmation' => tap($intent)->update(['status' => 'requires_action', 'failure_reason' => null]),
             'requires_payment_method' => tap($intent)->update(['status' => ($pi->last_payment_error ?? null) ? 'failed' : 'awaiting_payment',
                 'failure_reason' => ($pi->last_payment_error ?? null) ? (string) ($pi->last_payment_error->code ?? 'payment_failed') : null]),
             'canceled' => self::release($intent, 'expired'),

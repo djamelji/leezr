@@ -173,6 +173,25 @@ class BillingLot6bSpendIntentTest extends TestCase
         $this->assertSame(1, Payment::where('company_id', $this->company->id)->count());
     }
 
+    public function test_the_webhook_converges_on_the_same_fulfiller_and_a_replay_changes_nothing(): void
+    {
+        $intent = BillingSpendIntent::findOrFail($this->accept()->json('intent.id'));
+        self::$pi['status'] = 'succeeded';
+        $event = ['id' => 'evt_1', 'type' => 'payment_intent.succeeded', 'data' => ['object' => [
+            'id' => $intent->provider_payment_id, 'customer' => 'cus_'.$this->company->id, 'status' => 'succeeded',
+            'metadata' => ['type' => 'spend_intent', 'spend_intent_id' => (string) $intent->id, 'company_id' => (string) $this->company->id],
+        ]]];
+
+        $first = app(\App\Core\Billing\Stripe\StripeEventProcessor::class)->process($event);
+        $again = app(\App\Core\Billing\Stripe\StripeEventProcessor::class)->process($event); // duplicate delivery
+
+        $this->assertSame('spend_intent_fulfilled', $first->action);
+        $this->assertSame('spend_intent_fulfilled', $again->action);
+        $this->assertTrue($this->active('workforce_leave'));
+        $this->assertSame(1, Payment::count());
+        $this->assertSame(1, $this->moduleInvoices());
+    }
+
     public function test_a_changed_quote_needs_a_new_acceptance(): void
     {
         $hash = $this->quote()['payment']['quote_hash'];
