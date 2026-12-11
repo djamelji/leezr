@@ -4,10 +4,13 @@ import { $api } from '@/utils/api'
 import { formatMoney } from '@/utils/money'
 
 /**
- * Billing Lot 6b — immediate card settlement of a paid activation (docs/bmad/billing-lot6/02-6b-conception.md).
- * Accept the quote shown (its hash) → the server creates the spend intent + PaymentIntent → the card is confirmed with
- * Stripe (3-D Secure handled by Stripe) → the server re-reads the payment and activates. The module is never
+ * Billing Lot 6b — immediate card settlement of a new spend (docs/bmad/billing-lot6/02-6b-conception.md) : a paid module
+ * activation (step 1) or the first period of a subscription awaiting its payment (step 2) — ONE dialog for both.
+ * Accept the quote shown (its hash, POST acceptPath) → the server creates the spend intent + PaymentIntent → the card is
+ * confirmed with Stripe (3-D Secure handled by Stripe) → the server re-reads the payment and executes. Nothing is
  * activated by this dialog itself : the state shown is always the server's (intent status).
+ * Texts : `${i18nPrefix}.*` (title, amount, cardLabel, notice, pay, paying, activating, done, paidPending, processing,
+ * genericError) with {subject} ; data-test attributes prefixed by testPrefix.
  * Modern Web Guidance : descriptive call to action, one polite live region for progress and errors, no double submit.
  * UI : Vuexy VDialog / VCard / VAlert / VBtn, same structure as the quote dialog ; Stripe card element styled like
  * pages/company/billing/pay.vue.
@@ -15,8 +18,10 @@ import { formatMoney } from '@/utils/money'
 
 const props = defineProps({
   isDialogVisible: { type: Boolean, required: true },
-  moduleKey: { type: String, default: null },
-  moduleName: { type: String, default: '' },
+  acceptPath: { type: String, required: true },
+  subject: { type: String, default: '' },
+  i18nPrefix: { type: String, default: 'companyModules.settle' },
+  testPrefix: { type: String, default: 'module-settle' },
   quoteHash: { type: String, default: null },
   amountTtc: { type: Number, default: 0 },
   currency: { type: String, default: 'EUR' },
@@ -25,6 +30,7 @@ const props = defineProps({
 const emit = defineEmits(['update:isDialogVisible', 'settled'])
 
 const { t } = useI18n()
+const tx = (key, params) => t(`${props.i18nPrefix}.${key}`, params)
 
 const step = ref('loading') // loading | card | paying | waiting | done | error
 const statusMessage = ref('')
@@ -57,7 +63,7 @@ const close = () => {
 }
 
 const fail = message => {
-  errorMessage.value = message || t('companyModules.settle.genericError')
+  errorMessage.value = message || tx('genericError')
   step.value = intent.value ? 'card' : 'error'
 }
 
@@ -67,7 +73,7 @@ const start = async () => {
   statusMessage.value = ''
   try {
     // eslint-disable-next-line camelcase -- API field
-    const res = await $api(`/modules/${props.moduleKey}/settle`, { method: 'POST', body: { quote_hash: props.quoteHash } })
+    const res = await $api(props.acceptPath, { method: 'POST', body: { quote_hash: props.quoteHash } })
 
     intent.value = res.intent
     clientSecret = res.client_secret
@@ -78,7 +84,7 @@ const start = async () => {
     card.mount(cardMount.value)
   }
   catch (error) {
-    errorMessage.value = error?.data?.message || t('companyModules.settle.genericError')
+    errorMessage.value = error?.data?.message || tx('genericError')
     step.value = 'error'
   }
 }
@@ -95,7 +101,7 @@ const pay = async () => {
   if (!stripe || !card || step.value === 'paying') return
   step.value = 'paying'
   errorMessage.value = ''
-  statusMessage.value = t('companyModules.settle.paying')
+  statusMessage.value = tx('paying')
 
   // eslint-disable-next-line camelcase -- Stripe field
   const { error } = await stripe.confirmCardPayment(clientSecret, { payment_method: { card } })
@@ -107,7 +113,7 @@ const pay = async () => {
   }
 
   step.value = 'waiting'
-  statusMessage.value = t('companyModules.settle.activating')
+  statusMessage.value = tx('activating')
   for (let attempt = 0; attempt < 10; attempt++) {
     let status
     try {
@@ -118,7 +124,7 @@ const pay = async () => {
     }
     if (status === 'fulfilled') {
       step.value = 'done'
-      statusMessage.value = t('companyModules.settle.done', { module: props.moduleName })
+      statusMessage.value = tx('done', { module: props.subject, subject: props.subject })
       emit('settled', intent.value)
 
       return
@@ -126,7 +132,7 @@ const pay = async () => {
     if (status === 'paid' && intent.value?.failure_reason) {
       // paid, activation pending (anomaly or retry) : the payment is kept, never charged again
       step.value = 'done'
-      statusMessage.value = t('companyModules.settle.paidPending')
+      statusMessage.value = tx('paidPending')
       emit('settled', intent.value)
 
       return
@@ -136,7 +142,7 @@ const pay = async () => {
 
   // still processing (e.g. a debit in flight) : the server finishes it (webhook / task)
   step.value = 'done'
-  statusMessage.value = t('companyModules.settle.processing')
+  statusMessage.value = tx('processing')
   emit('settled', intent.value)
 }
 
@@ -154,13 +160,13 @@ onBeforeUnmount(() => card?.destroy())
     persistent
     @update:model-value="close"
   >
-    <VCard data-test="module-settle-dialog">
+    <VCard :data-test="`${testPrefix}-dialog`">
       <VCardTitle class="d-flex align-center pt-5 px-6">
         <VIcon
           icon="tabler-credit-card"
           class="me-2"
         />
-        {{ t('companyModules.settle.title', { module: moduleName }) }}
+        {{ tx('title', { module: subject, subject }) }}
       </VCardTitle>
 
       <VCardText class="px-6">
@@ -171,10 +177,10 @@ onBeforeUnmount(() => card?.destroy())
 
         <template v-else>
           <div class="d-flex justify-space-between align-center mb-4">
-            <span class="text-body-1">{{ t('companyModules.settle.amount') }}</span>
+            <span class="text-body-1">{{ tx('amount') }}</span>
             <span
               class="text-h6"
-              data-test="module-settle-amount"
+              :data-test="`${testPrefix}-amount`"
             >{{ amountLabel }}</span>
           </div>
 
@@ -183,19 +189,19 @@ onBeforeUnmount(() => card?.destroy())
             class="mb-2"
           >
             <div
-              id="module-settle-card-label"
+              :id="`${testPrefix}-card-label`"
               class="text-body-2 mb-1"
             >
-              {{ t('companyModules.settle.cardLabel') }}
+              {{ tx('cardLabel') }}
             </div>
             <div
               ref="cardMount"
               class="stripe-element-container"
               role="group"
-              aria-labelledby="module-settle-card-label"
+              :aria-labelledby="`${testPrefix}-card-label`"
             />
             <div class="text-caption text-medium-emphasis mt-2">
-              {{ t('companyModules.settle.notice') }}
+              {{ tx('notice') }}
             </div>
           </div>
 
@@ -207,7 +213,7 @@ onBeforeUnmount(() => card?.destroy())
               variant="tonal"
               density="compact"
               class="mt-3"
-              data-test="module-settle-status"
+              :data-test="`${testPrefix}-status`"
             >
               {{ statusMessage }}
             </VAlert>
@@ -219,7 +225,7 @@ onBeforeUnmount(() => card?.destroy())
             density="compact"
             class="mt-3"
             role="alert"
-            data-test="module-settle-error"
+            :data-test="`${testPrefix}-error`"
           >
             {{ errorMessage }}
           </VAlert>
@@ -240,12 +246,12 @@ onBeforeUnmount(() => card?.destroy())
           v-if="step === 'card' || step === 'paying'"
           color="primary"
           variant="elevated"
-          data-test="module-settle-pay"
+          :data-test="`${testPrefix}-pay`"
           :loading="step === 'paying'"
           :disabled="step === 'paying'"
           @click="pay"
         >
-          {{ t('companyModules.settle.pay', { amount: amountLabel }) }}
+          {{ tx('pay', { amount: amountLabel }) }}
         </VBtn>
       </VCardActions>
     </VCard>

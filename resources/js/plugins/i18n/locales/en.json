@@ -2709,6 +2709,25 @@
       "cancel": "Cancel Change",
       "cancelled": "Scheduled plan change cancelled.",
       "cancelFailed": "Failed to cancel scheduled change."
+    },
+    "firstPeriod": {
+      "title": "Your {plan} subscription is awaiting payment",
+      "message": "Pay its first period ({amount}) to get full access to Leezr back.",
+      "pay": "Pay {amount} now",
+      "needsBillingManager": "The payment must be made by someone allowed to manage billing."
+    },
+    "settle": {
+      "title": "Pay the {subject} subscription",
+      "amount": "First period (incl. tax)",
+      "cardLabel": "Card",
+      "notice": "The subscription is activated as soon as the payment is confirmed. A paid invoice is issued; nothing is charged beyond this amount.",
+      "pay": "Pay {amount} and activate the subscription",
+      "paying": "Confirming the payment with your bank…",
+      "activating": "Payment confirmed: activating the subscription…",
+      "done": "Payment confirmed and {subject} subscription activated.",
+      "paidPending": "Your payment is recorded; the activation is being finalised and will resume automatically, without a new charge.",
+      "processing": "The payment is being processed: the subscription will be activated once it is confirmed.",
+      "genericError": "The payment did not go through. Nothing was activated."
     }
   },
   "members": {

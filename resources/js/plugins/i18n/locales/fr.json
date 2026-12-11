@@ -2709,7 +2709,26 @@
       "overLimitText": "Rien n'est supprimé : vos membres et documents restent accessibles. Seules les nouvelles créations (invitations, documents) seront refusées tant que vous restez au-dessus de la limite."
     },
     "suggestUpgrade": "Passez au plan {plan} pour débloquer le module sélectionné.",
-    "suggested": "Suggéré"
+    "suggested": "Suggéré",
+    "firstPeriod": {
+      "title": "Votre abonnement {plan} attend son paiement",
+      "message": "Réglez sa première période ({amount}) pour retrouver l'accès complet à Leezr.",
+      "pay": "Régler {amount} maintenant",
+      "needsBillingManager": "Le règlement doit être effectué par une personne autorisée à gérer la facturation."
+    },
+    "settle": {
+      "title": "Régler l'abonnement {subject}",
+      "amount": "Première période (TTC)",
+      "cardLabel": "Carte bancaire",
+      "notice": "L'abonnement est activé dès que le paiement est confirmé. Une facture réglée est émise ; rien n'est prélevé au-delà de ce montant.",
+      "pay": "Payer {amount} et activer l'abonnement",
+      "paying": "Confirmation du paiement auprès de votre banque…",
+      "activating": "Paiement confirmé : activation de l'abonnement en cours…",
+      "done": "Paiement confirmé et abonnement {subject} activé.",
+      "paidPending": "Votre paiement est enregistré ; l'activation est en cours de finalisation et sera reprise automatiquement, sans nouveau prélèvement.",
+      "processing": "Le paiement est en cours de traitement : l'abonnement sera activé dès sa confirmation.",
+      "genericError": "Le paiement n'a pas abouti. Rien n'a été activé."
+    }
   },
   "members": {
     "title": "Membres de l'équipe",

@@ -34,6 +34,49 @@ class SpendIntentController extends Controller
         return response()->json(['intent' => $r['intent']->toClient(), 'client_secret' => $r['client_secret'], 'publishable_key' => $r['publishable_key']], 201);
     }
 
+    /**
+     * Lot 6b step 2 — the first period the company's `pending_payment` subscription waits for : its canonical quote,
+     * the 6a decision (deferred / wallet → the standard checkout applies) and whether it can be paid now by card.
+     */
+    public function subscriptionSettlement(Request $request): JsonResponse
+    {
+        $company = $request->attributes->get('company');
+        $quote = \App\Core\Billing\SpendIntents\SubscriptionSpendQuote::for($company);
+        if ($quote === null) {
+            return response()->json(['needed' => false]);
+        }
+        $decision = \App\Core\Billing\DeferredPaymentPolicy::evaluate($company, $quote['total']);
+        $open = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'subscription_period')
+            ->where('payload->subscription_id', $quote['subscription_id'])->whereIn('status', array_merge(BillingSpendIntent::OPEN, ['paid']))
+            ->latest('id')->first();
+
+        return response()->json([
+            'needed' => true,
+            'quote' => collect($quote)->except(['hash'])->all(), 'quote_hash' => $quote['hash'],
+            'decision' => ['allowed' => $decision['allowed'], 'settlement' => $decision['settlement'], 'reason' => $decision['reason'],
+                'message' => $decision['allowed'] ? null : __('billing.first_period_refused.'.$decision['reason'])],
+            'immediate_available' => ! $decision['allowed'] && ! in_array($decision['reason'], \App\Core\Billing\DeferredPaymentPolicy::HARD_BLOCKS, true)
+                && SpendIntentService::immediateSettlementAvailable(),
+            'open_intent' => $open?->toClient(),
+        ]);
+    }
+
+    public function acceptSubscription(Request $request): JsonResponse
+    {
+        $data = $request->validate(['quote_hash' => ['required', 'string', 'size:64']]);
+        $company = $request->attributes->get('company');
+
+        try {
+            $r = SpendIntentService::acceptSubscriptionPeriod($company, $data['quote_hash'], $request->user()?->id);
+        } catch (SpendIntentRefused $e) {
+            return response()->json(['message' => __('billing.spend_intent.'.$e->reason), 'reason' => $e->reason] + $e->data, $e->status);
+        } catch (LockTimeoutException) {
+            return response()->json(['message' => __('billing.spend_in_progress'), 'reason' => 'spend_in_progress'], 409);
+        }
+
+        return response()->json(['intent' => $r['intent']->toClient(), 'client_secret' => $r['client_secret'], 'publishable_key' => $r['publishable_key']], 201);
+    }
+
     public function confirm(Request $request, int $id): JsonResponse
     {
         $intent = $this->find($request, $id);

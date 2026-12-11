@@ -127,6 +127,15 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
         ->middleware('company.access:manage-structure');
     Route::get('/billing/checkout/status', CheckoutStatusController::class);
 
+    // Billing Lot 6b — spend intents : the state and the synchronous return of ANY immediate settlement (module, first
+    // period) are billing acts (billing.manage) ; reachable while the subscription waits for its payment
+    Route::post('/billing/spend-intents/{id}/confirm', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'confirm'])->whereNumber('id');
+    Route::get('/billing/spend-intents/{id}', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'show'])->whereNumber('id');
+    // Lot 6b step 2 — the first period of the pending_payment subscription : quote + decision, then pay now by card
+    Route::get('/billing/subscription/settlement', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'subscriptionSettlement']);
+    Route::post('/billing/subscription/settle', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'acceptSubscription'])
+        ->middleware(['company.access:manage-structure', 'throttle:20,1']);
+
     // Billing details (ADR-124, ADR-135 LOT4 — billing.manage required for all reads)
     Route::get('/billing/overview', [CompanyBillingController::class, 'overview']);
     Route::get('/billing/invoices', [CompanyBillingController::class, 'invoices']);
@@ -525,10 +534,6 @@ Route::middleware('company.access:use-module,core.modules')->group(function () {
     // paying is a billing act : modules.manage (the activation) AND billing.manage (the payment)
     Route::post('/modules/{key}/settle', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'acceptModule'])
         ->middleware(['company.access:use-permission,modules.manage', 'company.access:use-permission,billing.manage', 'throttle:20,1']);
-    Route::post('/billing/spend-intents/{id}/confirm', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'confirm'])
-        ->whereNumber('id')->middleware(['company.access:use-permission,modules.manage', 'company.access:use-permission,billing.manage', 'throttle:60,1']);
-    Route::get('/billing/spend-intents/{id}', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'show'])
-        ->whereNumber('id')->middleware(['company.access:use-permission,modules.manage', 'company.access:use-permission,billing.manage']);
     // ADR-816 : réglages d'un module = lecture d'administration (comme leur écriture).
     Route::get('/modules/{key}/settings', [CompanyModuleController::class, 'getSettings'])
         ->middleware('company.access:use-permission,modules.manage');

@@ -40,6 +40,12 @@ final class FirstPeriodSettlement
             if ($existing = Subscription::reusableForCheckout($company->id, $plan->key, $interval)) {
                 return new CheckoutResult(mode: 'internal', message: 'Your subscription is already in place.', subscriptionId: $existing->id);
             }
+            // Lot 6b step 2 — a DIFFERENT pending subscription about to be replaced : no card payment may be moving on it
+            $replaced = Subscription::where('company_id', $company->id)->where('is_current', 1)->where('status', 'pending_payment')
+                ->where(fn ($q) => $q->where('plan_key', '!=', $plan->key)->orWhere('interval', '!=', $interval))->value('id');
+            if ($replaced) {
+                SpendIntents\SpendIntentService::releaseSubscriptionSpends($company, (int) $replaced);
+            }
             try {
                 $subscription = DB::transaction(function () use ($company, $plan, $interval, $provider) {
                     $pending = Subscription::where('company_id', $company->id)->where('is_current', 1)->where('status', 'pending_payment')
@@ -78,6 +84,77 @@ final class FirstPeriodSettlement
     }
 
     /**
+     * The price of $subscription's CURRENT period (its period set) — THE computation of a first period, shared by this
+     * settlement (internal / null engines) and the immediate card settlement (Lot 6b, kind subscription_period) :
+     * PricingEngine::forCurrentPeriod (contracted plan price, active add-ons, coupon, tax — the renewal's computation),
+     * minus what is ALREADY invoiced : an add-on whose module is covered by a non-void invoice line beyond the period
+     * start is billed only for the uncovered days (prorata by days), dropped if fully covered — never billed twice.
+     * The coupon is computed again on the adjusted lines.
+     */
+    public static function breakdown(Company $company, Subscription $subscription): DTOs\PriceBreakdown
+    {
+        $base = PricingEngine::forCurrentPeriod($subscription, $company, $company->market?->locale ?? 'fr-FR');
+        $start = \Carbon\CarbonImmutable::instance($subscription->current_period_start)->startOfDay();
+        $end = \Carbon\CarbonImmutable::instance($subscription->current_period_end)->startOfDay();
+        $days = max(1, $start->diffInDays($end));
+
+        $lines = [];
+        foreach ($base->lines as $line) {
+            if ($line->type === 'discount') {
+                continue; // computed again below on the adjusted lines
+            }
+            if ($line->type === 'addon' && $line->moduleKey) {
+                $covered = self::coveredUntil($company, $line->moduleKey, $start);
+                if ($covered && $covered->gte($end)) {
+                    continue; // the whole period is already invoiced
+                }
+                if ($covered && $covered->gt($start)) {
+                    $line = new DTOs\PriceLine(type: 'addon', description: $line->description,
+                        unitAmount: (int) round($line->unitAmount * $covered->diffInDays($end) / $days), quantity: $line->quantity,
+                        moduleKey: $line->moduleKey, metadata: array_merge($line->metadata ?? [], ['already_invoiced_until' => $covered->toDateString()]));
+                }
+            }
+            $lines[] = $line;
+        }
+
+        if ($base->coupon && ($coupon = BillingCoupon::find($base->coupon->id))) {
+            $positive = array_sum(array_map(fn (DTOs\PriceLine $l) => max(0, $l->amount), $lines));
+            $discount = app(\App\Modules\Core\Billing\Services\CouponService::class)->calculateDiscount($coupon, $positive);
+            if ($discount > 0) {
+                $old = $base->discountLine();
+                $lines[] = new DTOs\PriceLine(type: 'discount', description: $old?->description ?? $coupon->code, unitAmount: -$discount,
+                    metadata: $old?->metadata ?? ['coupon_id' => $coupon->id, 'coupon_code' => $coupon->code]);
+            }
+        }
+
+        return new DTOs\PriceBreakdown(lines: $lines, taxRateBps: $base->taxRateBps, taxExemptionReason: $base->taxExemptionReason,
+            currency: $base->currency, coupon: $base->coupon);
+    }
+
+    /** The invoice lines of a first period (the breakdown's), with the subscription period on the add-on lines. */
+    public static function addLines(Invoice $invoice, DTOs\PriceBreakdown $breakdown, Subscription $subscription): void
+    {
+        foreach ($breakdown->toInvoiceLines() as $line) {
+            InvoiceIssuer::addLine($invoice, $line['type'], $line['description'], $line['unitAmount'], $line['quantity'],
+                moduleKey: $line['moduleKey'] ?? null,
+                periodStart: $line['moduleKey'] ? (string) ($line['metadata']['already_invoiced_until'] ?? $subscription->current_period_start->toDateString()) : null,
+                periodEnd: $line['moduleKey'] ? $subscription->current_period_end->toDateString() : null,
+                metadata: $line['metadata'] ?? null);
+        }
+    }
+
+    /** End of the latest non-void invoiced coverage of $moduleKey reaching beyond $from (null : none). */
+    private static function coveredUntil(Company $company, string $moduleKey, \Carbon\CarbonImmutable $from): ?\Carbon\CarbonImmutable
+    {
+        $end = InvoiceLine::query()->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')
+            ->where('invoices.company_id', $company->id)->where('invoice_lines.module_key', $moduleKey)
+            ->whereNotNull('invoices.finalized_at')->whereNotIn('invoices.status', ['void'])
+            ->max(DB::raw('COALESCE(invoice_lines.period_end, invoices.period_end)'));
+
+        return $end && \Carbon\CarbonImmutable::parse($end)->startOfDay()->gt($from) ? \Carbon\CarbonImmutable::parse($end)->startOfDay() : null;
+    }
+
+    /**
      * Price, decide and invoice the CURRENT period of $subscription (its period already set). Call inside the caller's
      * transaction, under the spend lock. Throws FirstPeriodRefused (the caller's transaction rolls back : nothing is
      * activated nor invoiced). Returns the invoice (null when the period costs nothing).
@@ -91,7 +168,7 @@ final class FirstPeriodSettlement
             return $existing; // replay : never a second first invoice for the same period
         }
 
-        $breakdown = PricingEngine::forCurrentPeriod($subscription, $company, $company->market?->locale ?? 'fr-FR');
+        $breakdown = self::breakdown($company, $subscription);
         if ($breakdown->total <= 0) {
             return null;
         }
@@ -102,10 +179,7 @@ final class FirstPeriodSettlement
         }
 
         $invoice = InvoiceIssuer::createDraft($company, $subscription->id, $start->toDateString(), $subscription->current_period_end->toDateString());
-        foreach ($breakdown->toInvoiceLines() as $line) {
-            InvoiceIssuer::addLine($invoice, $line['type'], $line['description'], $line['unitAmount'], $line['quantity'],
-                moduleKey: $line['moduleKey'] ?? null, metadata: $line['metadata'] ?? null);
-        }
+        self::addLines($invoice, $breakdown, $subscription);
 
         $invoice = InvoiceIssuer::finalize($invoice, suppressExternalSideEffects: true);
 

@@ -19,11 +19,16 @@ class BillingCheckoutController
         ]);
 
         $company = $request->attributes->get('company');
-        $result = $service->requestUpgrade(
-            $company,
-            $validated['plan_key'],
-            $validated['billing_interval'] ?? PlatformBillingPolicy::instance()->default_billing_interval,
-        );
+        try {
+            $result = $service->requestUpgrade(
+                $company,
+                $validated['plan_key'],
+                $validated['billing_interval'] ?? PlatformBillingPolicy::instance()->default_billing_interval,
+            );
+        } catch (\App\Core\Billing\SpendIntents\SpendIntentRefused $e) {
+            // Lot 6b step 2 — a payment of the pending subscription may be moving : it cannot be replaced now
+            return response()->json(['message' => __('billing.spend_intent.'.$e->reason), 'reason' => $e->reason] + $e->data, $e->status);
+        }
 
         return response()->json($result->toArray());
     }

@@ -55,10 +55,59 @@ final class SpendIntentService
             $intent = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'module_activation')
                 ->where('quote_hash', $quote['hash'])->whereIn('status', ['awaiting_payment', 'requires_action', 'failed'])
                 ->where('expires_at', '>', now())->latest('id')->first()
-                ?? (self::clearOtherSpendsFor($company, $moduleKey, $quote['hash']) ?? self::persist($company, $quote, 'card', $userId));
+                ?? (self::clearOtherSpendsFor($company, 'module_activation', 'module_key', $moduleKey, $quote['hash']) ?? self::persist($company, $quote, 'card', $userId));
 
             return self::withProviderPayment($company, $intent);
         });
+    }
+
+    /**
+     * Lot 6b step 2 — immediate card settlement of the first period of the current `pending_payment` subscription. Same
+     * acceptance rules as a module : canonical re-pricing under the lock, 6a decision first (deferred / wallet → the
+     * standard checkout applies), one payable spend per subscription, intent + draft BEFORE the provider call.
+     *
+     * @return array{intent: BillingSpendIntent, client_secret: ?string, publishable_key: ?string}
+     */
+    public static function acceptSubscriptionPeriod(Company $company, string $quoteHash, ?int $userId): array
+    {
+        return DeferredPaymentPolicy::spendLock($company, function () use ($company, $quoteHash, $userId) {
+            $company = Company::whereKey($company->id)->firstOrFail();
+            $quote = SubscriptionSpendQuote::for($company);
+            if ($quote === null) {
+                throw new SpendIntentRefused('nothing_to_settle', 409);
+            }
+            if (! hash_equals($quote['hash'], $quoteHash)) {
+                throw new SpendIntentRefused('quote_changed', 409, ['quote' => $quote]);
+            }
+            $decision = DeferredPaymentPolicy::evaluate($company, $quote['total']);
+            if (in_array($decision['reason'], DeferredPaymentPolicy::HARD_BLOCKS, true)) {
+                throw new SpendIntentRefused($decision['reason'], 422);
+            }
+            if ($decision['allowed']) {
+                throw new SpendIntentRefused('immediate_settlement_not_needed', 409, ['settlement' => $decision['settlement']]);
+            }
+            if (! self::immediateSettlementAvailable()) {
+                throw new SpendIntentRefused('immediate_settlement_unavailable', 422);
+            }
+
+            $intent = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'subscription_period')
+                ->where('quote_hash', $quote['hash'])->whereIn('status', ['awaiting_payment', 'requires_action', 'failed'])
+                ->where('expires_at', '>', now())->latest('id')->first()
+                ?? (self::clearOtherSpendsFor($company, 'subscription_period', 'subscription_id', $quote['subscription_id'], $quote['hash'])
+                    ?? self::persist($company, $quote, 'card', $userId));
+
+            return self::withProviderPayment($company, $intent);
+        });
+    }
+
+    /**
+     * Before a subscription awaiting its payment is REPLACED (another checkout, under the spend lock) : its open
+     * first-period spends are cancelled at the provider and released ; if money may be moving on one of them, the
+     * replacement is refused (SpendIntentRefused 409) — never a payment for a subscription that no longer exists.
+     */
+    public static function releaseSubscriptionSpends(Company $company, int $subscriptionId): void
+    {
+        self::clearOtherSpendsFor($company, 'subscription_period', 'subscription_id', $subscriptionId, '');
     }
 
     /**
@@ -66,10 +115,10 @@ final class SpendIntentService
      * is first CANCELLED at the provider and released ; if money may be moving on it (processing, authentication,
      * paid, or a cancellation the provider refuses), the new acceptance is refused — never two payments for one right.
      */
-    private static function clearOtherSpendsFor(Company $company, string $moduleKey, string $hash): null
+    private static function clearOtherSpendsFor(Company $company, string $kind, string $payloadKey, string|int $value, string $hash): null
     {
-        $others = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'module_activation')
-            ->where('payload->module_key', $moduleKey)->where('quote_hash', '!=', $hash)
+        $others = BillingSpendIntent::where('company_id', $company->id)->where('kind', $kind)
+            ->where('payload->'.$payloadKey, $value)->where('quote_hash', '!=', $hash)
             ->whereIn('status', array_merge(BillingSpendIntent::OPEN, ['paid']))->get();
         foreach ($others as $other) {
             $other = SpendIntentFulfiller::sync($other, 'accept');
@@ -97,6 +146,10 @@ final class SpendIntentService
      */
     public static function persist(Company $company, array $quote, string $settlement, ?int $userId): BillingSpendIntent
     {
+        if (($quote['kind'] ?? 'module_activation') === 'subscription_period') {
+            return self::persistSubscriptionPeriod($company, $quote, $settlement, $userId);
+        }
+
         return DB::transaction(function () use ($company, $quote, $settlement, $userId) {
             $subscription = Subscription::where('company_id', $company->id)->where('is_current', 1)->first();
             [$from, $to] = [min(array_column($quote['lines'], 'period_start')), max(array_column($quote['lines'], 'period_end'))];
@@ -113,6 +166,34 @@ final class SpendIntentService
             return BillingSpendIntent::create([
                 'company_id' => $company->id, 'kind' => 'module_activation',
                 'payload' => ['module_key' => $quote['module_key'], 'modules' => $quote['modules']],
+                'quote' => collect($quote)->except('hash')->all(), 'quote_hash' => $quote['hash'],
+                'amount_ttc' => $quote['total'], 'currency' => $quote['currency'], 'settlement' => $settlement,
+                'status' => 'awaiting_payment', 'draft_invoice_id' => $draft->id,
+                'provider' => $settlement === 'card' ? 'stripe' : 'wallet', 'user_id' => $userId,
+                'idempotency_key' => 'spend:'.Str::uuid(), 'accepted_at' => now(),
+                'expires_at' => now()->addMinutes(BillingSpendIntent::QUOTE_VALIDITY_MINUTES),
+            ]);
+        });
+    }
+
+    /** The first-period draft (the subscription's invoice of the ACCEPTED period, no number) and its intent. */
+    private static function persistSubscriptionPeriod(Company $company, array $quote, string $settlement, ?int $userId): BillingSpendIntent
+    {
+        return DB::transaction(function () use ($company, $quote, $settlement, $userId) {
+            $start = \Carbon\CarbonImmutable::parse($quote['period_start']);
+            $end = \Carbon\CarbonImmutable::parse($quote['period_end']);
+            $draft = InvoiceIssuer::createDraft($company, $quote['subscription_id'], $start->toDateString(), $end->toDateString());
+            foreach ($quote['lines'] as $line) {
+                InvoiceIssuer::addLine($draft, $line['type'], $line['description'], $line['unit_amount'], $line['quantity'],
+                    moduleKey: $line['module_key'],
+                    periodStart: $line['module_key'] ? (string) ($line['metadata']['already_invoiced_until'] ?? $start->toDateString()) : null,
+                    periodEnd: $line['module_key'] ? $end->toDateString() : null, metadata: $line['metadata']);
+            }
+
+            return BillingSpendIntent::create([
+                'company_id' => $company->id, 'kind' => 'subscription_period',
+                'payload' => ['subscription_id' => $quote['subscription_id'], 'plan_key' => $quote['plan_key'], 'interval' => $quote['interval'],
+                    'period_start' => $quote['period_start'], 'period_end' => $quote['period_end']],
                 'quote' => collect($quote)->except('hash')->all(), 'quote_hash' => $quote['hash'],
                 'amount_ttc' => $quote['total'], 'currency' => $quote['currency'], 'settlement' => $settlement,
                 'status' => 'awaiting_payment', 'draft_invoice_id' => $draft->id,

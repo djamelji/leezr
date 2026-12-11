@@ -40,6 +40,36 @@ const cancellingScheduledChange = ref(false)
 const loadError = ref(false)
 const dismissingRejected = ref(false)
 
+// Billing Lot 6b step 2 — the first period the current `pending_payment` subscription waits for (quote + decision) :
+// payable now by card through the shared immediate-settlement dialog ; otherwise its reason is shown.
+const firstPeriod = ref(null)
+const firstPeriodDialog = ref(false)
+const canPay = computed(() => auth.hasPermission('billing.manage'))
+
+const fetchFirstPeriod = async () => {
+  try {
+    firstPeriod.value = await $api('/billing/subscription/settlement')
+  }
+  catch {
+    firstPeriod.value = null
+  }
+}
+
+const firstPeriodPlanName = computed(() => {
+  const key = firstPeriod.value?.quote?.plan_key
+
+  return plans.value.find(p => p.key === key)?.name ?? key ?? ''
+})
+
+const firstPeriodAmount = computed(() => firstPeriod.value?.quote
+  ? formatMoney(firstPeriod.value.quote.total, { currency: firstPeriod.value.quote.currency })
+  : '')
+
+const onFirstPeriodSettled = async () => {
+  cacheRemove('auth:companies')
+  await Promise.all([fetchFirstPeriod(), billingStore.fetchSubscription(), billingStore.fetchNextInvoicePreview(), auth.fetchMyCompanies()]).catch(() => {})
+}
+
 const currentPlanKey = computed(() => auth.currentCompany?.plan_key ?? 'starter')
 const currentPlan = computed(() => plans.value.find(p => p.key === currentPlanKey.value))
 const currentInterval = computed(() => sub.value?.interval ?? 'monthly')
@@ -56,6 +86,7 @@ const fetchData = async () => {
       settingsStore.fetchCompany(),
       billingStore.fetchSubscription(),
       billingStore.fetchNextInvoicePreview(),
+      fetchFirstPeriod(),
     ])
 
     // Initialize toggle from current subscription interval
@@ -190,6 +221,11 @@ const confirmPlanChange = async () => {
 
       if (result.mode === 'internal') {
         toast(result.message, 'info')
+
+        // a paid first period that could not be deferred : offer to pay it now (no dead end)
+        await fetchFirstPeriod()
+        if (firstPeriod.value?.needed && firstPeriod.value?.immediate_available && canPay.value)
+          firstPeriodDialog.value = true
       }
       else if (result.mode === 'redirect' && result.redirect_url) {
         window.location.href = result.redirect_url
@@ -384,6 +420,55 @@ const estimatedInvoice = computed(() => {
         </VBtn>
       </template>
     </VAlert>
+
+    <!-- Billing Lot 6b step 2 — subscription awaiting the payment of its first period -->
+    <VAlert
+      v-if="firstPeriod?.needed"
+      type="warning"
+      variant="tonal"
+      icon="tabler-credit-card"
+      class="mb-6"
+      data-test="first-period-pending"
+    >
+      <VAlertTitle class="mb-1">
+        {{ t('companyPlan.firstPeriod.title', { plan: firstPeriodPlanName }) }}
+      </VAlertTitle>
+      <span v-if="firstPeriod.immediate_available">
+        {{ t('companyPlan.firstPeriod.message', { amount: firstPeriodAmount }) }}
+      </span>
+      <span v-else>{{ firstPeriod.decision?.message }}</span>
+      <span
+        v-if="firstPeriod.immediate_available && !canPay"
+        class="d-block mt-1"
+      >{{ t('companyPlan.firstPeriod.needsBillingManager') }}</span>
+      <template
+        v-if="firstPeriod.immediate_available && canPay"
+        #append
+      >
+        <VBtn
+          color="warning"
+          variant="elevated"
+          size="small"
+          data-test="first-period-pay"
+          @click="firstPeriodDialog = true"
+        >
+          {{ t('companyPlan.firstPeriod.pay', { amount: firstPeriodAmount }) }}
+        </VBtn>
+      </template>
+    </VAlert>
+
+    <ImmediateSettlementDialog
+      v-if="firstPeriodDialog"
+      v-model:is-dialog-visible="firstPeriodDialog"
+      accept-path="/billing/subscription/settle"
+      :subject="firstPeriodPlanName"
+      i18n-prefix="companyPlan.settle"
+      test-prefix="first-period-settle"
+      :quote-hash="firstPeriod?.quote_hash"
+      :amount-ttc="firstPeriod?.quote?.total ?? 0"
+      :currency="firstPeriod?.quote?.currency ?? 'EUR'"
+      @settled="onFirstPeriodSettled"
+    />
 
     <!-- Current Plan + Industry Profile -->
     <VRow class="card-grid card-grid-sm mb-6">

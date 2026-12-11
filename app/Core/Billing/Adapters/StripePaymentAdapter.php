@@ -91,6 +91,14 @@ class StripePaymentAdapter implements PaymentProviderAdapter
                 return [$existingSub, $existingSub]; // trial : just collect payment method for future billing
             }
 
+            // Lot 6b step 2 — a DIFFERENT pending subscription about to be replaced : no payment may be moving on it (its open
+            // first-period spends are cancelled at the provider first — outside any transaction — or the checkout is refused)
+            $replaced = Subscription::where('company_id', $company->id)->where('is_current', 1)->where('status', 'pending_payment')
+                ->where(fn ($q) => $q->where('plan_key', '!=', $planKey)->orWhere('interval', '!=', $interval))->value('id');
+            if ($replaced) {
+                \App\Core\Billing\SpendIntents\SpendIntentService::releaseSubscriptionSpends($company, (int) $replaced);
+            }
+
             return [DB::transaction(function () use ($company, $planKey, $interval) {
                 $pending = Subscription::where('company_id', $company->id)->where('is_current', 1)->where('status', 'pending_payment')
                     ->where('plan_key', $planKey)->where('interval', $interval)->lockForUpdate()->first();

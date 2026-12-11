@@ -26,6 +26,19 @@ class ChangePlanService
             throw \Illuminate\Validation\ValidationException::withMessages(['plan_key' => [__('billing.checkout_use_plan_change')]]);
         }
 
-        return $this->gatewayManager->driver()->createCheckout($company, $planKey, $interval);
+        // Billing Lot 6b step 2 — with the Stripe engine, a PAID plan without a running subscription of this plan is a new
+        // spend decided like on every engine (FirstPeriodSettlement, 6a-bis) : deferred or wallet → active and invoiced ;
+        // otherwise `pending_payment` with its reason, then paid now by card from Billing (spend intent subscription_period).
+        // Before : a SetupIntent the Company billing page could not complete (dead end). The registration keeps its own
+        // checkout until its convergence (Lot 6b step 4). A trialing/active subscription of this plan keeps collecting a
+        // payment method through the engine.
+        $driver = $this->gatewayManager->driver();
+        $plan = \App\Core\Plans\Plan::where('key', $planKey)->first();
+        if ($driver instanceof Adapters\StripePaymentAdapter && $plan && FirstPeriodSettlement::isPaid($plan, $interval)
+            && ! Subscription::where('company_id', $company->id)->where('plan_key', $planKey)->whereIn('status', ['trialing', 'active'])->exists()) {
+            return FirstPeriodSettlement::checkout($company, $plan, $interval, 'stripe');
+        }
+
+        return $driver->createCheckout($company, $planKey, $interval);
     }
 }

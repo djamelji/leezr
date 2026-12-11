@@ -9,7 +9,6 @@ import { useAppToast } from '@/composables/useAppToast'
 import { formatMoney } from '@/utils/money'
 import { formatDate } from '@/utils/datetime'
 import { useRouter } from 'vue-router'
-import ModuleImmediateSettlement from './_ModuleImmediateSettlement.vue'
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
@@ -1452,11 +1451,11 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
       </VCard>
     </VDialog>
 
-    <ModuleImmediateSettlement
+    <ImmediateSettlementDialog
       v-if="settleDialog"
       v-model:is-dialog-visible="settleDialog"
-      :module-key="quoteModuleKey"
-      :module-name="quoteModuleName"
+      :accept-path="`/modules/${quoteModuleKey}/settle`"
+      :subject="quoteModuleName"
       :quote-hash="quoteData?.payment?.quote_hash"
       :amount-ttc="quoteData?.payment?.immediate_amount_ttc ?? 0"
       @settled="onSettled"

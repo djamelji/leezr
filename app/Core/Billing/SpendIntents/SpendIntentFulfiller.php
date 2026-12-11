@@ -150,6 +150,9 @@ final class SpendIntentFulfiller
             if ($company->status === 'suspended' || $company->financial_freeze) {
                 return self::anomaly($intent, $company->status === 'suspended' ? 'company_suspended' : 'financial_freeze', ['source' => $source], keepRetrying: true);
             }
+            if ($intent->kind === 'subscription_period') {
+                return self::executeSubscriptionPeriod($intent, $company, $source);
+            }
 
             $requested = $intent->payload['module_key'];
             $prepaid = $intent->payload['modules'];
@@ -187,6 +190,33 @@ final class SpendIntentFulfiller
     }
 
     /**
+     * Lot 6b step 2 — the prepaid first period : the SAME subscription must still be the current one, awaiting its
+     * payment, on the accepted plan and interval ; otherwise nothing is activated (never another subscription on this
+     * payment) and Platform reconciles. It becomes active on the ACCEPTED period — the one invoiced — and the company's
+     * plan follows. Call under the spend lock.
+     */
+    private static function executeSubscriptionPeriod(BillingSpendIntent $intent, Company $company, string $source): BillingSpendIntent
+    {
+        $p = $intent->payload;
+
+        return DB::transaction(function () use ($intent, $company, $source, $p) {
+            $sub = \App\Core\Billing\Subscription::whereKey($p['subscription_id'])->lockForUpdate()->first();
+            if (! $sub || (int) $sub->is_current !== 1 || $sub->plan_key !== $p['plan_key'] || $sub->interval !== $p['interval']) {
+                return self::anomaly($intent, 'subscription_changed', ['subscription_id' => $p['subscription_id']]);
+            }
+            if ($sub->status !== 'pending_payment') {
+                // active by another path meanwhile : this payment is not honoured silently
+                return self::anomaly($intent, 'already_active', ['subscription_id' => $sub->id, 'subscription_status' => $sub->status]);
+            }
+            $sub->update(['status' => 'active', 'current_period_start' => \Carbon\CarbonImmutable::parse($p['period_start']),
+                'current_period_end' => \Carbon\CarbonImmutable::parse($p['period_end'])]);
+            $company->update(['plan_key' => $p['plan_key']]);
+
+            return self::fulfilled($intent, $company, [], $source);
+        });
+    }
+
+    /**
      * Payment date ≠ date the service is made available : both are kept ; an activation delayed beyond one hour after the
      * payment is raised to Platform (the company paid for a period it did not have — Lot 5c regularisation).
      */
@@ -196,7 +226,8 @@ final class SpendIntentFulfiller
         $intent->update(['status' => 'fulfilled', 'fulfilled_at' => now(), 'failure_reason' => null,
             'result' => array_merge($intent->result ?? [], ['activated' => array_values($activated), 'delay_minutes' => $delay])]);
         app(AuditLogger::class)->logCompany($company->id, 'billing.spend_intent_fulfilled', 'spend_intent', (string) $intent->id, [
-            'metadata' => ['source' => $source, 'module' => $intent->payload['module_key'] ?? null, 'invoice_id' => $intent->invoice_id, 'delay_minutes' => $delay],
+            'metadata' => ['source' => $source, 'kind' => $intent->kind, 'module' => $intent->payload['module_key'] ?? null,
+                'subscription_id' => $intent->payload['subscription_id'] ?? null, 'invoice_id' => $intent->invoice_id, 'delay_minutes' => $delay],
         ]);
         if ($delay > 60) {
             app(AuditLogger::class)->logPlatform('billing.spend_intent_late_fulfilment', 'spend_intent', (string) $intent->id, [

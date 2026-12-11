@@ -1302,5 +1302,26 @@
     "nothingToWatch": "No company near quota, over quota or with anomalies.",
     "noCompany": "No company with storage.",
     "legacyMode": "The canonical counter is not enabled on this environment: commercial consumption still follows the legacy measure."
+  },
+  "companyPlan": {
+    "firstPeriod": {
+      "title": "اشتراكك {plan} في انتظار الدفع",
+      "message": "ادفع فترته الأولى ({amount}) لاستعادة الوصول الكامل إلى Leezr.",
+      "pay": "ادفع {amount} الآن",
+      "needsBillingManager": "يجب أن يتم الدفع من قبل شخص مخوّل بإدارة الفوترة."
+    },
+    "settle": {
+      "title": "دفع اشتراك {subject}",
+      "amount": "الفترة الأولى (شاملة الضريبة)",
+      "cardLabel": "البطاقة البنكية",
+      "notice": "يتم تفعيل الاشتراك فور تأكيد الدفع. تصدر فاتورة مدفوعة؛ ولا يتم اقتطاع أي مبلغ يتجاوز هذا المبلغ.",
+      "pay": "ادفع {amount} وفعّل الاشتراك",
+      "paying": "جارٍ تأكيد الدفع لدى مصرفك…",
+      "activating": "تم تأكيد الدفع: جارٍ تفعيل الاشتراك…",
+      "done": "تم تأكيد الدفع وتفعيل اشتراك {subject}.",
+      "paidPending": "تم تسجيل دفعتك؛ التفعيل قيد الإنهاء وسيُستأنف تلقائيًا دون اقتطاع جديد.",
+      "processing": "الدفع قيد المعالجة: سيتم تفعيل الاشتراك فور تأكيده.",
+      "genericError": "لم تتم عملية الدفع. لم يتم تفعيل أي شيء."
+    }
   }
 }

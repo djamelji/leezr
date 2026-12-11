@@ -1,0 +1,274 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Core\Billing\Adapters\StripePaymentAdapter;
+use App\Core\Billing\Invoice;
+use App\Core\Billing\Payment;
+use App\Core\Billing\PlatformBillingPolicy;
+use App\Core\Billing\SpendIntents\BillingSpendIntent;
+use App\Core\Billing\Subscription;
+use App\Core\Billing\WalletLedger;
+use App\Core\Fields\FieldDefinition;
+use App\Core\Fields\FieldDefinitionCatalog;
+use App\Core\Fields\FieldValue;
+use App\Core\Models\Company;
+use App\Core\Models\User;
+use App\Core\Modules\CompanyModule;
+use App\Core\Modules\ModuleRegistry;
+use App\Core\Modules\PlatformModule;
+use App\Core\Plans\PlanRegistry;
+use App\Platform\Models\PlatformSetting;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Tests\TestCase;
+
+/**
+ * Billing Lot 6b step 2 — immediate card settlement of the FIRST PERIOD of a `pending_payment` subscription
+ * (kind subscription_period). SIMULATED provider ; the real Stripe TEST recipe is separate.
+ */
+class BillingLot6bSubscriptionPeriodTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Company $company;
+
+    private User $owner;
+
+    public static array $pi = [];
+
+    public static int $created = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PlatformSeeder::class);
+        ModuleRegistry::sync();
+        PlanRegistry::sync();
+        \App\Core\Markets\MarketRegistry::sync();
+        FieldDefinitionCatalog::sync();
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00:00'));
+
+        $this->company = Company::create(['name' => 'Pay Now Co', 'slug' => 'pay-now-co', 'plan_key' => 'pro', 'status' => 'active', 'market_key' => 'FR', 'address_country_code' => 'FR', 'jobdomain_key' => 'logistique']);
+        foreach (['billing_address' => '1 rue du Port', 'billing_postal_code' => '69000', 'billing_city' => 'Lyon', 'billing_email' => 'compta@paynow.test'] as $code => $v) {
+            FieldValue::create(['field_definition_id' => FieldDefinition::where('code', $code)->value('id'), 'model_type' => 'company', 'model_id' => $this->company->id, 'value' => $v]);
+        }
+        Subscription::create(['company_id' => $this->company->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'active', 'provider' => 'stripe',
+            'is_current' => true, 'plan_price_cents' => 2900, 'plan_price_source' => 'subscribed', 'current_period_start' => '2026-12-01', 'current_period_end' => '2027-01-01']);
+        // the subscription this test is about : paid, awaiting its first period (no trial left)
+        Subscription::where('company_id', $this->company->id)->update(['status' => 'pending_payment', 'current_period_start' => null, 'current_period_end' => null]);
+        $this->owner = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
+
+        PlatformModule::where('key', 'workforce_leave')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 31]]]);
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 10]]]);
+        $ps = PlatformSetting::instance();
+        $ps->update(['billing' => array_merge($ps->billing ?? [], ['driver' => 'stripe'])]);
+        // not deferrable (manual mode, no authorisation), no wallet : the activation must be settled immediately
+        PlatformBillingPolicy::instance()->update(['deferred_payment_mode' => 'manual', 'auto_apply_wallet_credit' => true]);
+        Cache::flush();
+
+        self::$pi = ['status' => 'requires_payment_method'];
+        self::$created = 0;
+        $this->app->bind(StripePaymentAdapter::class, fn () => new class extends StripePaymentAdapter
+        {
+            protected function callStripeCreateCustomer(Company $company, array $opts = [])
+            {
+                return \Stripe\Customer::constructFrom(['id' => 'cus_'.$company->id]);
+            }
+
+            protected function callStripeCreateOnSessionPaymentIntent(int $amount, string $currency, string $customerId, array $metadata, array $opts = [], array $allowedMethods = ['card'])
+            {
+                BillingLot6bSubscriptionPeriodTest::$created++;
+                BillingLot6bSubscriptionPeriodTest::$pi += ['amount' => $amount, 'currency' => $currency, 'metadata' => $metadata, 'key' => $opts['idempotency_key'] ?? null];
+
+                return \Stripe\PaymentIntent::constructFrom(['id' => 'pi_'.md5($opts['idempotency_key'] ?? ''), 'client_secret' => 'pi_secret', 'amount' => $amount, 'currency' => $currency, 'status' => 'requires_payment_method']);
+            }
+
+            protected function callStripeRetrievePaymentIntent(string $paymentIntentId)
+            {
+                $p = BillingLot6bSubscriptionPeriodTest::$pi;
+
+                return \Stripe\PaymentIntent::constructFrom(['id' => $paymentIntentId, 'status' => $p['status'], 'amount' => $p['amount'],
+                    'amount_received' => $p['amount_received'] ?? ($p['status'] === 'succeeded' ? $p['amount'] : 0), 'currency' => $p['currency'],
+                    'metadata' => $p['metadata'], 'last_payment_error' => $p['last_payment_error'] ?? null]);
+            }
+
+            protected function callStripeCreateSetupIntent(array $params, array $opts = [])
+            {
+                return \Stripe\SetupIntent::constructFrom(['id' => 'seti_'.md5($opts['idempotency_key'] ?? ''), 'client_secret' => 'seti_secret']);
+            }
+
+            protected function callStripeCancelPaymentIntent(string $paymentIntentId)
+            {
+                BillingLot6bSubscriptionPeriodTest::$pi['status'] = 'canceled';
+            }
+        });
+    }
+
+    private function api(?User $as = null)
+    {
+        return $this->actingAs($as ?? $this->owner)->withHeader('X-Company-Id', $this->company->id);
+    }
+
+    private function settlement(): array
+    {
+        return $this->api()->getJson('/api/billing/subscription/settlement')->assertOk()->json();
+    }
+
+    private function accept(?string $hash = null)
+    {
+        return $this->api()->postJson('/api/billing/subscription/settle', ['quote_hash' => $hash ?? $this->settlement()['quote_hash']]);
+    }
+
+    private function sub(): Subscription
+    {
+        return Subscription::where('company_id', $this->company->id)->where('plan_key', 'pro')->firstOrFail();
+    }
+
+    public function test_the_first_period_is_quoted_canonically_and_offered_by_card(): void
+    {
+        $s = $this->settlement();
+        $this->assertTrue($s['needed']);
+        $this->assertTrue($s['immediate_available']);
+        $this->assertFalse($s['decision']['allowed']);
+        $this->assertSame([['plan', 2900]], array_map(fn ($l) => [$l['type'], $l['amount']], $s['quote']['lines']));
+        $this->assertSame('2026-12-11', substr($s['quote']['period_start'], 0, 10));
+        $this->assertSame('2027-01-11', substr($s['quote']['period_end'], 0, 10));
+        $this->assertSame($s['quote']['subtotal'] + $s['quote']['tax_amount'], $s['quote']['total']);
+    }
+
+    public function test_a_card_payment_activates_the_same_subscription_on_the_accepted_period_once(): void
+    {
+        [$a, $b] = [$this->accept(), $this->accept()];
+        $a->assertCreated();
+        $this->assertSame($a->json('intent.id'), $b->json('intent.id'), 'double click = one intent');
+        $this->assertSame(1, BillingSpendIntent::count());
+        $this->assertNotNull(BillingSpendIntent::first()->provider_payment_id); // one PaymentIntent (provider idempotency key = the intent)
+        $id = $a->json('intent.id');
+        $total = $a->json('intent.amount_ttc');
+        $this->assertSame($total, self::$pi['amount']);
+
+        $this->travel(20)->minutes(); // the bank authentication took time : the ACCEPTED period is kept
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk()->assertJsonPath('intent.status', 'fulfilled');
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk(); // replay
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+
+        $sub = $this->sub();
+        $this->assertSame('active', $sub->status);
+        $this->assertSame('2026-12-11 10:00:00', $sub->current_period_start->toDateTimeString());
+        $this->assertSame('2027-01-11 10:00:00', $sub->current_period_end->toDateTimeString());
+        $invoice = Invoice::findOrFail(BillingSpendIntent::find($id)->invoice_id);
+        $this->assertSame('paid', $invoice->status);
+        $this->assertSame($total, $invoice->amount);
+        $this->assertSame($sub->id, $invoice->subscription_id);
+        $this->assertSame(1, Payment::count());
+        $this->assertSame(1, Invoice::where('subscription_id', $sub->id)->whereNotNull('finalized_at')->count());
+        $this->assertSame('pro', $this->company->fresh()->plan_key);
+    }
+
+    public function test_a_price_changed_after_the_quote_needs_a_new_acceptance(): void
+    {
+        $hash = $this->settlement()['quote_hash'];
+        Subscription::whereKey($this->sub()->id)->update(['plan_price_cents' => 3900]);
+        $this->accept($hash)->assertStatus(409)->assertJsonPath('reason', 'quote_changed');
+        $this->assertSame(0, self::$created);
+    }
+
+    public function test_a_module_already_invoiced_on_an_overlapping_period_is_not_billed_twice(): void
+    {
+        // workforce_leave active, its add-on invoiced until 2026-12-20 ; workforce invoiced beyond the whole new period
+        foreach (['workforce_leave' => ['2026-12-01', '2026-12-20'], 'workforce' => ['2026-12-01', '2027-02-01']] as $key => [$from, $to]) {
+            CompanyModule::updateOrCreate(['company_id' => $this->company->id, 'module_key' => $key], ['is_enabled_for_company' => true]);
+            \App\Core\Billing\CompanyAddonSubscription::create(['company_id' => $this->company->id, 'module_key' => $key, 'interval' => 'monthly',
+                'amount_cents' => $key === 'workforce' ? 1000 : 3100, 'currency' => 'EUR', 'activated_at' => '2026-12-01']);
+            $inv = \App\Core\Billing\InvoiceIssuer::createDraft($this->company, null, $from, $to);
+            \App\Core\Billing\InvoiceIssuer::addLine($inv, 'addon', $key, 100, 1, moduleKey: $key, periodStart: $from, periodEnd: $to);
+            \App\Core\Billing\InvoiceIssuer::finalize($inv, suppressExternalSideEffects: true);
+        }
+
+        $lines = collect($this->settlement()['quote']['lines'])->keyBy(fn ($l) => $l['module_key'] ?? $l['type']);
+        $this->assertSame(2900, $lines['plan']['amount']);
+        $this->assertFalse($lines->has('workforce'), 'fully covered : not billed again');
+        // 2026-12-11 → 2027-01-11 = 31 days ; covered until 12-20 → 22 days left : 3100 × 22 / 31
+        $this->assertSame(2200, $lines['workforce_leave']['amount']);
+        $this->assertSame('2026-12-20', $lines['workforce_leave']['metadata']['already_invoiced_until']);
+    }
+
+    public function test_the_pending_subscription_cannot_be_replaced_while_its_payment_may_move(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        self::$pi['status'] = 'requires_action';
+        $this->api()->postJson('/api/billing/checkout', ['plan_key' => 'business', 'billing_interval' => 'monthly'])
+            ->assertStatus(409)->assertJsonPath('reason', 'spend_already_in_progress');
+        $this->assertSame(1, (int) $this->sub()->is_current);
+
+        // nothing moving any more : cancelled at the provider, released, the replacement goes through
+        self::$pi['status'] = 'requires_payment_method';
+        $this->api()->postJson('/api/billing/checkout', ['plan_key' => 'business', 'billing_interval' => 'monthly'])->assertOk();
+        $this->assertSame('expired', BillingSpendIntent::find($id)->status);
+        $this->assertNull(BillingSpendIntent::find($id)->draft_invoice_id);
+    }
+
+    public function test_a_payment_for_a_subscription_replaced_meanwhile_never_activates_another_one(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        // replaced behind the lock's back (e.g. Platform) : the paid period has no subscription to apply to
+        Subscription::whereKey($this->sub()->id)->update(['is_current' => null, 'status' => 'cancelled']);
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk();
+
+        $intent = BillingSpendIntent::find($id);
+        $this->assertSame('paid', $intent->status);
+        $this->assertSame('subscription_changed', $intent->failure_reason);
+        $this->assertSame('cancelled', $this->sub()->status);
+        $this->assertSame(1, \App\Core\Audit\PlatformAuditLog::where('action', 'billing.spend_intent_anomaly')->count());
+    }
+
+    public function test_a_deferrable_first_period_does_not_go_through_the_card(): void
+    {
+        $this->company->update(['deferred_payment_override' => 'allow', 'deferred_payment_allowed' => true]);
+        PlatformBillingPolicy::instance()->update(['deferred_outstanding_unlimited' => true]);
+        Cache::flush();
+        $s = $this->settlement();
+        $this->assertTrue($s['decision']['allowed']);
+        $this->assertFalse($s['immediate_available']);
+        $this->accept($s['quote_hash'])->assertStatus(409)->assertJsonPath('reason', 'immediate_settlement_not_needed');
+    }
+
+    public function test_a_company_checkout_on_stripe_is_decided_like_every_engine(): void
+    {
+        Subscription::where('company_id', $this->company->id)->delete(); // no subscription yet
+
+        // not deferrable, no wallet : pending_payment with its reason — then payable by card from Billing (no dead end)
+        $this->api()->postJson('/api/billing/checkout', ['plan_key' => 'pro', 'billing_interval' => 'monthly'])->assertOk()->assertJsonPath('mode', 'internal');
+        $this->assertSame('pending_payment', $this->sub()->status);
+        $s = $this->settlement();
+        $this->assertTrue($s['needed']);
+        $this->assertTrue($s['immediate_available']);
+
+        // deferral authorised : active at once, its first period invoiced (deferred) — no card needed
+        $this->company->update(['deferred_payment_override' => 'allow', 'deferred_payment_allowed' => true]);
+        PlatformBillingPolicy::instance()->update(['deferred_outstanding_unlimited' => true]);
+        Cache::flush();
+        $this->api()->postJson('/api/billing/checkout', ['plan_key' => 'pro', 'billing_interval' => 'monthly'])->assertOk();
+        $this->assertSame('active', $this->sub()->status);
+        $this->assertSame(1, Invoice::where('subscription_id', $this->sub()->id)->whereNotNull('finalized_at')->count());
+        $this->assertSame(0, BillingSpendIntent::count());
+    }
+
+    public function test_paying_needs_billing_manage_and_an_intent_stays_in_its_company(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        $other = Company::create(['name' => 'Other', 'slug' => 'other-co', 'plan_key' => 'pro', 'status' => 'active', 'market_key' => 'FR', 'jobdomain_key' => 'logistique']);
+        $u = User::factory()->create();
+        $other->memberships()->create(['user_id' => $u->id, 'role' => 'owner']);
+        $this->actingAs($u)->withHeader('X-Company-Id', $other->id)->postJson("/api/billing/spend-intents/{$id}/confirm")->assertNotFound();
+
+        $member = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $member->id, 'role' => 'user']);
+        $this->api($member)->postJson('/api/billing/subscription/settle', ['quote_hash' => str_repeat('a', 64)])->assertForbidden();
+    }
+}
