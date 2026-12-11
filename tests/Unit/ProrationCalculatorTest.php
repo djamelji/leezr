@@ -87,9 +87,10 @@ class ProrationCalculatorTest extends TestCase
     }
 
     /**
-     * Scenario 4: Change on period start — full period, no proration credit.
+     * Scenario 4: Change on period start — the whole period : the old price (already billed for it) is credited in full,
+     * the new one charged in full (ADR-964.1 D : never the period billed twice).
      */
-    public function test_change_on_period_start_no_proration(): void
+    public function test_change_on_period_start_credits_the_whole_old_period(): void
     {
         $result = ProrationCalculator::compute(
             oldPriceCents: 2900,
@@ -101,9 +102,9 @@ class ProrationCalculatorTest extends TestCase
 
         $this->assertEquals(30, $result['days_remaining']);
         $this->assertEquals(30, $result['total_days']);
-        $this->assertEquals(0, $result['credit']);
+        $this->assertEquals(2900, $result['credit']);
         $this->assertEquals(7900, $result['charge']);
-        $this->assertEquals(7900, $result['net']);
+        $this->assertEquals(5000, $result['net']);
     }
 
     /**

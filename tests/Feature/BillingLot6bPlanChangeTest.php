@@ -270,6 +270,17 @@ class BillingLot6bPlanChangeTest extends TestCase
         $this->assertSame($q['quote']['total'], BillingSpendIntent::find($id)->amount_ttc);
     }
 
+    public function test_d_paid_on_the_renewal_day_it_costs_only_the_supplement(): void
+    {
+        $this->scheduleUpgrade();
+        $this->renewAt('2027-01-01 10:00:00'); // the renewed period starts now : the whole Pro period was just billed
+
+        $q = $this->api()->getJson('/api/billing/plan-change/awaiting')->assertOk()->json('quote');
+        $business = PlanRegistryPrice::monthly('business');
+        $this->assertSame(2900, $q['proration']['credit'], 'the Pro period already billed is credited in full');
+        $this->assertSame($business - 2900, $q['subtotal'], 'never the period billed twice');
+    }
+
     public function test_d_a_deferrable_scheduled_upgrade_applies_at_renewal(): void
     {
         $this->company->update(['deferred_payment_override' => 'allow', 'deferred_payment_allowed' => true]);

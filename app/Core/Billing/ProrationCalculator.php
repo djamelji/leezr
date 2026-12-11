@@ -57,12 +57,14 @@ class ProrationCalculator
         $totalDays = (int) round($periodStart->diffInDays($periodEnd));
         $daysRemaining = (int) round($changeDate->diffInDays($periodEnd));
 
-        // Edge case: change on period start = full period, no proration needed
+        // Edge case: change on period start = the WHOLE period : the old price already billed for it is credited in full
+        // and the new one charged in full (ADR-964.1 D — before, the old price was not credited : a change on the day of
+        // the renewal billed the period twice). An add-on activation passes an old price of 0 : unchanged for it.
         if ($daysRemaining === $totalDays) {
             return [
-                'credit' => 0,
+                'credit' => $oldPriceCents,
                 'charge' => $newPriceCents,
-                'net' => $newPriceCents,
+                'net' => $newPriceCents - $oldPriceCents,
                 'days_remaining' => $daysRemaining,
                 'total_days' => $totalDays,
             ];
