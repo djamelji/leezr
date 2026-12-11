@@ -37,6 +37,13 @@ class PlatformDeferredPaymentController extends Controller
         $override = $data['override'] ?? ($data['allowed'] ? 'allow' : 'inherit');
         $company = Company::findOrFail($id);
 
+        // under the company's spend lock : a spend being decided completes on the settings it read ; the next one
+        // reads these (Billing Lot 6a §16)
+        return DeferredPaymentPolicy::spendLock($company, fn () => $this->updateLocked($data, $override, Company::findOrFail($id), $audit));
+    }
+
+    private function updateLocked(array $data, string $override, Company $company, AuditLogger $audit): JsonResponse
+    {
         $before = self::stored($company);
         $company->update(['deferred_payment_override' => $override, 'deferred_payment_allowed' => $override === 'allow']
             + (array_key_exists('max_outstanding_cents', $data) ? ['deferred_max_outstanding_cents' => $data['max_outstanding_cents']] : []));

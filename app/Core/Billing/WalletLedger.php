@@ -258,10 +258,12 @@ class WalletLedger
             $wallet = CompanyWallet::where('id', $wallet->id)->lockForUpdate()->first();
 
             // Recompute actual balance from transactions
+            // LOCKING reads (Billing Lot 6a) : inside a larger transaction a plain read returns the InnoDB snapshot taken at
+            // its first read (REPEATABLE READ) and would miss a debit committed meanwhile → double allocation
             $credits = (int) CompanyWalletTransaction::where('wallet_id', $wallet->id)
-                ->where('type', 'credit')->sum('amount');
+                ->where('type', 'credit')->sharedLock()->sum('amount');
             $debits = (int) CompanyWalletTransaction::where('wallet_id', $wallet->id)
-                ->where('type', 'debit')->sum('amount');
+                ->where('type', 'debit')->sharedLock()->sum('amount');
             $computedBalance = $credits - $debits;
 
             // Self-heal cached_balance if drift detected

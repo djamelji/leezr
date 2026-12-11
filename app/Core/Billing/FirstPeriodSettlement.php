@@ -107,6 +107,18 @@ final class FirstPeriodSettlement
                 moduleKey: $line['moduleKey'] ?? null, metadata: $line['metadata'] ?? null);
         }
 
-        return InvoiceIssuer::finalize($invoice);
+        $invoice = InvoiceIssuer::finalize($invoice, suppressExternalSideEffects: true);
+
+        // Not deferred = settled NOW by the wallet : a concurrent finalisation (a renewal) may have consumed it between the
+        // decision and this invoice's wallet lock — then nothing is activated (the caller's transaction rolls back the
+        // invoice and its wallet debit) and the reason stays the deferral refusal (Billing Lot 6a, wallet concurrency)
+        if (! $decision['deferred'] && (int) $invoice->amount_due > 0) {
+            throw new FirstPeriodRefused(['allowed' => false, 'settlement' => null] + $decision);
+        }
+
+        // notification / SEPA scheduling only once the activation is committed
+        \Illuminate\Support\Facades\DB::afterCommit(fn () => InvoiceIssuer::dispatchFinalizedEffects($invoice));
+
+        return $invoice;
     }
 }

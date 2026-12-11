@@ -232,10 +232,14 @@ class InvoiceIssuer
             $policy = PlatformBillingPolicy::instance();
 
             if ($policy->auto_apply_wallet_credit && $total > 0) {
-                $walletBalance = WalletLedger::balance($company);
+                // Billing Lot 6a — the wallet row is locked BEFORE its balance is read : two finalisations (a new spend
+                // and a renewal, which does not take the spend lock) never both allocate the same credit. Order :
+                // invoice row → wallet row.
+                // The LOCKING read returns the current balance (a plain read inside a larger transaction returns its snapshot)
+                $walletBalance = (int) (\App\Core\Billing\CompanyWallet::where('company_id', $company->id)->lockForUpdate()->value('cached_balance') ?? 0);
 
                 if ($walletBalance > 0) {
-                    $walletCreditApplied = WalletLedger::applicableCredit($company, $total); // ADR-962.94 : the shared rule
+                    $walletCreditApplied = max(0, min($walletBalance, $total)); // ADR-962.94 : the shared rule (WalletLedger::applicableCredit) on the locked balance
 
                     // ADR-335: Compute FIFO breakdown before debiting (same transaction, same lock)
                     $breakdown = WalletLedger::computeFifoBreakdown($company, $walletCreditApplied);
@@ -300,6 +304,16 @@ class InvoiceIssuer
             return $finalizedInvoice;
         }
 
+        return static::dispatchFinalizedEffects($finalizedInvoice);
+    }
+
+    /**
+     * The external effects of a finalisation (owner notification, deferred SEPA scheduling). Public for the callers that
+     * finalise inside a LARGER transaction (Billing Lot 6a-bis) : they suppress them at finalisation and run this once
+     * their own transaction has committed — never a notification for an invoice that is then rolled back.
+     */
+    public static function dispatchFinalizedEffects(Invoice $finalizedInvoice): Invoice
+    {
         // ADR-272: Notify company owner about new invoice / payment (outside transaction)
         try {
             $company = $finalizedInvoice->company;

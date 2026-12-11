@@ -91,6 +91,29 @@ class BillingLot6bisFirstPeriodTest extends TestCase
         $this->assertSame(10000 - (int) $invoice->amount, WalletLedger::balance($this->company->fresh()));
     }
 
+    public function test_a_wallet_consumed_between_the_decision_and_the_invoice_activates_nothing(): void
+    {
+        $this->giveFinancialBasis($this->company);
+        $this->company->update(['deferred_payment_override' => 'inherit', 'deferred_payment_allowed' => false]); // no deferral
+        PlatformBillingPolicy::instance()->update(['auto_apply_wallet_credit' => true]);
+        WalletLedger::credit($this->company, 10000, 'admin_adjustment', description: 'prepaid');
+        // a renewal consumes the wallet once the decision (« wallet ») is taken, before this invoice is finalised
+        $consumed = false;
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\QueryExecuted::class, function ($q) use (&$consumed) {
+            if (! $consumed && str_starts_with($q->sql, 'insert into "invoice_lines"')) {
+                $consumed = true;
+                WalletLedger::debit($this->company, 9000, 'admin_adjustment', description: 'renewal');
+            }
+        });
+
+        $result = app(InternalPaymentAdapter::class)->createCheckout($this->company->fresh(), 'pro', 'monthly');
+
+        $this->assertTrue($consumed);
+        $this->assertSame('pending_payment', Subscription::find($result->subscriptionId)->status);
+        $this->assertSame(0, $this->invoices(), 'the invoice and its wallet debit are rolled back');
+        $this->assertSame('starter', $this->company->fresh()->plan_key);
+    }
+
     public function test_the_null_engine_follows_the_same_rule(): void
     {
         $result = (new NullPaymentGateway)->createCheckout($this->company, 'pro', 'monthly');

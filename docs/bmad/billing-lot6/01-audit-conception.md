@@ -267,3 +267,48 @@ d'unicité `subscriptions(company_id, is_current)` empêche le doublon mais l'un
 au moins une autorisation à reprendre** : en PROD comme sur DEV, le plafond général reste donc « non configuré » — une
 future autorisation `allow` sans plafond configuré est refusée (`limit_not_configured`), jamais déplafonnée par défaut.
 DEV remis dans cet état (il avait reçu l'ancienne version de la migration).
+
+## 16. Compléments concurrence 6a (réserves C et D de la revue) — harnais MySQL reproductible
+
+Harnais : `scripts/recipe-lot6a-harness.sh` (+ `.php`, un processus par acteur, refus hors clone marqué) —
+`DB_DATABASE=<clone marqué> bash scripts/recipe-lot6a-harness.sh` → une ligne JSON par étape, PASS/FAIL par scénario.
+Résultat 2026-12-11 : **ALL PASS**.
+
+**Verrou de dépense — garanties complétées** (`DeferredPaymentPolicy::spendLock`) :
+- nom propre à la **base** et à la société (`leezr:{base}:spend:{id}`, ≤ 64 car.) : deux bases / environnements sur
+  une même instance MySQL ne se bloquent pas ;
+- l'identifiant de la **connexion** qui détient le verrou est mémorisé ; **toute transaction ouverte sous le verrou**
+  vérifie d'abord (`IS_USED_LOCK = CONNECTION_ID()`) qu'elle s'exécute sur cette connexion — sinon elle est annulée avant
+  toute écriture (`SpendLockLost`). Une connexion perdue PENDANT une transaction la fait échouer (jamais de commit) :
+  une écriture financière ne peut donc jamais se faire sans le verrou ;
+- connexion PDO persistante → refus explicite (un verrou pourrait survivre à la requête) ; ré-entrant dans le même
+  processus ; délai 15 s → 409 `spend_in_progress` ; libération sur une session reconnectée sans effet (MySQL l'a déjà
+  libéré) ;
+- il ne remplace ni les transactions ni les verrous de ligne. **Ordre** : verrou de dépense → ligne facture → ligne
+  wallet.
+
+**Ordre de décision déterministe** : sous le verrou, la décision relit **en base** (jamais depuis le cache) la
+politique générale et la société ; le changement Platform des réglages de différé d'une société
+(`PlatformDeferredPaymentController`) prend **le même verrou**. Une dépense en cours s'achève sur les réglages qu'elle a
+lus ; la suivante lit les nouveaux. Un changement de politique GÉNÉRALE s'applique à toute décision qui le lit après
+son commit (pas de verrou global : une politique ne verrouille pas toutes les sociétés).
+
+**Défauts trouvés et corrigés par le harnais** :
+1. **Double allocation du wallet** (préexistant, réel) : `WalletLedger` recalculait le solde par une lecture simple —
+   dans une transaction plus large, InnoDB (REPEATABLE READ) renvoie l'instantané de la première lecture ; une
+   finalisation concurrente (renouvellement) déjà validée était ignorée → 5 760 débités sur 3 360 disponibles, solde
+   « auto-réparé » à 0. Corrigé : sommes en lecture verrouillante (`sharedLock`), finalisation qui verrouille la ligne
+   wallet AVANT de lire son solde (`lockForUpdate`).
+2. **Règlement wallet consommé entre décision et facture** : la décision « wallet » pouvait être prise, puis le wallet
+   consommé par un renouvellement → facture ouverte sans différé autorisé. Corrigé pour la 1re période : facture non
+   soldée alors qu'aucun différé n'est autorisé → refus, tout est annulé (facture + débit), abonnement
+   `pending_payment`. Effets externes (notification, prélèvement SEPA) déclenchés **après** le commit seulement
+   (`InvoiceIssuer::dispatchFinalizedEffects` via `DB::afterCommit`). Réserve : le même cas pour l'activation de module
+   réglée par wallet est traité en 6b (règlement immédiat), la fenêtre étant celle d'un renouvellement simultané.
+
+**Scénarios** : S1 verrou perdu (connexion coupée sous le verrou) → écriture refusée, 0 ligne, verrou libre ; S2
+Platform passe la société en `deny` pendant une souscription → l'appel Platform attend la fin de la dépense (3,6 s), la
+dépense se termine sur les anciens réglages, la décision suivante = `override_deny` ; S3 wallet couvrant exactement la
+1re période + renouvellement simultané → jamais de double allocation, solde ≥ 0, soit la 1re période soldée, soit
+`pending_payment` sans facture ; S4 `kill -9` dans la transaction de 1re période → aucune facture, aucun brouillon,
+formule inchangée, verrou libéré ; reprise → actif + 1 facture, rejeu → « déjà en place », toujours 1 facture.

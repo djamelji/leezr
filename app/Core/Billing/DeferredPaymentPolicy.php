@@ -93,7 +93,13 @@ final class DeferredPaymentPolicy
      */
     public static function evaluate(Company $company, int $amountTtcCents): array
     {
-        $policy = PlatformBillingPolicy::instance();
+        // Under the spend lock (execution), the policy and the company are read from the DATABASE, never from a cache :
+        // the decision applies the settings committed at that moment (deterministic order, §16)
+        $locked = self::holdsSpendLock($company);
+        $policy = $locked ? PlatformBillingPolicy::query()->firstOrFail() : PlatformBillingPolicy::instance();
+        if ($locked) {
+            $company = Company::whereKey($company->id)->firstOrFail();
+        }
         $mode = in_array($policy->deferred_payment_mode, self::MODES, true) ? $policy->deferred_payment_mode : 'manual';
         $override = in_array($company->deferred_payment_override, self::OVERRIDES, true) ? $company->deferred_payment_override : 'inherit';
         if ($override === 'inherit' && $company->deferred_payment_allowed) {
@@ -139,31 +145,100 @@ final class DeferredPaymentPolicy
         return self::evaluate(Company::whereKey($company->id)->firstOrFail(), $amountTtcCents);
     }
 
+    /** Spend locks held by THIS process : lock name => MySQL connection id that holds it (see spendLock). */
+    private static array $held = [];
+
+    private static bool $guardRegistered = false;
+
     /**
      * The ONE lock serialising a company's new spends (module activation, plan change, paid subscription period, Platform
-     * approval) : the decision, the invoice and the wallet debit of one spend complete before the next is decided.
+     * approval, Platform change of the company's deferral settings) : the decision, the invoice and the wallet debit of
+     * one spend complete before the next is decided (docs/bmad/billing-lot6/01-audit-conception.md §14, §16).
      *
-     * MySQL (DEV, PROD, recipe clones) : a NAMED lock (GET_LOCK) — held by the database session for the whole operation
-     * with NO expiry (a long operation never loses it), released explicitly, or by MySQL itself when the process dies
-     * (interruption-safe), shared by every worker and instance using the database. It is not a row lock : no
-     * transaction is kept open across a provider call. Other drivers (SQLite tests) : the cache lock.
-     * Acquisition order : this lock → the row locks the engines take (subscription, invoice, wallet).
+     * MySQL (DEV, PROD, recipe clones) : a NAMED lock (GET_LOCK) scoped to the DATABASE and the company — held by the
+     * database session for the whole operation with NO expiry, released explicitly, or by MySQL itself when the process
+     * dies. Not a row lock : no transaction is kept open across a provider call ; it does not replace the transactions
+     * and row locks of the engines (acquired AFTER it). Persistent PDO connections are refused (a lock could outlive
+     * its request). Lock lost (connection dropped, Laravel reconnected) : every transaction BEGUN under the lock first
+     * checks that its connection still holds it — otherwise it is rolled back before any write (SpendLockLost) ; a
+     * connection lost during a transaction makes it fail, never commit. Other drivers (SQLite tests) : the cache lock.
      */
     public static function spendLock(Company $company, callable $callback): mixed
     {
-        if (\Illuminate\Support\Facades\DB::connection()->getDriverName() === 'mysql') {
-            $name = 'leezr:spend:'.$company->id;
-            if ((int) \Illuminate\Support\Facades\DB::scalar('SELECT GET_LOCK(?, 15)', [$name]) !== 1) {
-                throw new \Illuminate\Contracts\Cache\LockTimeoutException("Spend lock not acquired for company {$company->id}");
-            }
-            try {
-                return $callback();
-            } finally {
-                \Illuminate\Support\Facades\DB::scalar('SELECT RELEASE_LOCK(?)', [$name]);
+        $db = \Illuminate\Support\Facades\DB::connection();
+        if ($db->getDriverName() !== 'mysql') {
+            return \Illuminate\Support\Facades\Cache::lock("paid-activation:{$company->id}", 30)
+                ->block(15, fn () => self::holding('cache:'.$company->id, null, $callback));
+        }
+        if ($db->getPdo()->getAttribute(\PDO::ATTR_PERSISTENT)) {
+            throw new \LogicException('Spend lock refused on a persistent MySQL connection.');
+        }
+        $name = self::lockName($company);
+        if (isset(self::$held[$name])) {
+            return $callback(); // re-entrant (e.g. an approval settling its first period)
+        }
+        if ((int) $db->scalar('SELECT GET_LOCK(?, 15)', [$name]) !== 1) {
+            throw new \Illuminate\Contracts\Cache\LockTimeoutException("Spend lock not acquired for company {$company->id}");
+        }
+        self::registerGuard();
+
+        try {
+            return self::holding($name, (int) $db->scalar('SELECT CONNECTION_ID()'), $callback);
+        } finally {
+            $db->scalar('SELECT RELEASE_LOCK(?)', [$name]); // on a reconnected session : 0/NULL, harmless (MySQL released it)
+        }
+    }
+
+    public static function lockName(Company $company): string
+    {
+        $name = 'leezr:'.\Illuminate\Support\Facades\DB::connection()->getDatabaseName().':spend:'.$company->id;
+
+        return strlen($name) <= 64 ? $name : 'leezr:spend:'.md5($name); // MySQL lock names : 64 characters max
+    }
+
+    /** True while this process holds the company's spend lock. */
+    public static function holdsSpendLock(Company|int $company): bool
+    {
+        $id = $company instanceof Company ? $company->id : $company;
+        foreach (array_keys(self::$held) as $name) {
+            if ($name === 'cache:'.$id || str_ends_with($name, ':spend:'.$id)) {
+                return true;
             }
         }
 
-        return \Illuminate\Support\Facades\Cache::lock("paid-activation:{$company->id}", 30)->block(15, $callback);
+        return false;
+    }
+
+    private static function holding(string $name, ?int $connectionId, callable $callback): mixed
+    {
+        self::$held[$name] = $connectionId;
+        try {
+            return $callback();
+        } finally {
+            unset(self::$held[$name]);
+        }
+    }
+
+    private static function registerGuard(): void
+    {
+        if (self::$guardRegistered) {
+            return;
+        }
+        self::$guardRegistered = true;
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\TransactionBeginning::class, function ($event) {
+            $held = array_filter(self::$held, fn ($id) => $id !== null);
+            if ($held === [] || $event->connection->transactionLevel() !== 1 || $event->connection->getName() !== \Illuminate\Support\Facades\DB::getDefaultConnection()) {
+                return;
+            }
+            $current = (int) $event->connection->scalar('SELECT CONNECTION_ID()');
+            foreach ($held as $name => $id) {
+                $owner = $event->connection->scalar('SELECT IS_USED_LOCK(?)', [$name]);
+                if ($id !== $current || (int) $owner !== $current) {
+                    $event->connection->rollBack(); // nothing written under a lost lock
+                    throw new SpendLockLost("Spend lock {$name} no longer held by this connection.");
+                }
+            }
+        });
     }
 
     private static function deferralRefusal(Company $company, string $mode, string $override, array $outstanding, ?int $limit, bool $unlimited, int $projected): ?string
