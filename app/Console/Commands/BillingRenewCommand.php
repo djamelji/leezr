@@ -166,6 +166,9 @@ class BillingRenewCommand extends Command implements Isolatable
         // the old period end (a downgrade is never billed at the old price ; no free period). On failure nothing is billed
         // this run (the old offer is not renewed behind the company's back) and the next run retries.
         try {
+            // ADR-964.1 (D) — a scheduled upgrade whose supplement cannot be deferred is held (awaiting its payment) : the
+            // current offer renews at its contractual price ; unpaid held changes expire at the following renewal
+            \App\Core\Billing\ScheduledUpgradeGate::beforeRenewal($company, $subscription);
             if (\App\Core\Billing\PlanChangeExecutor::executeDueFor($company)) {
                 $subscription->refresh();
                 $plan = Plan::where('key', $subscription->plan_key)->first() ?? $plan;

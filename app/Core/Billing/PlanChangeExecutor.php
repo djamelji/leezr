@@ -73,9 +73,10 @@ class PlanChangeExecutor
             throw new RuntimeException('Company has no active subscription.');
         }
 
-        // Cancel any existing scheduled intent for this company
+        // Cancel any existing scheduled intent for this company — and a held one awaiting its payment (ADR-964.1 D) : a new
+        // request replaces it ; the prepaid settlement of the held change marks it settled instead (ScheduledUpgradeGate)
         PlanChangeIntent::where('company_id', $company->id)
-            ->scheduled()
+            ->whereIn('status', $prepaidInvoiceId === null ? ['scheduled', ScheduledUpgradeGate::AWAITING] : ['scheduled'])
             ->update(['status' => 'cancelled']);
 
         // Determine timing from policy if not explicit

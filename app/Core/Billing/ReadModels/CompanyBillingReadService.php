@@ -441,6 +441,13 @@ class CompanyBillingReadService
                 'timing' => $scheduledIntent->timing,
                 'effective_at' => $scheduledIntent->effective_at?->toISOString(),
             ] : null,
+            // ADR-964.1 (D) — a scheduled upgrade held at renewal, awaiting the payment of its supplement (pay or cancel)
+            'awaiting_change' => ($held = \App\Core\Billing\ScheduledUpgradeGate::awaiting($company)) ? [
+                'id' => $held->id,
+                'to_plan_key' => $held->to_plan_key,
+                'interval_to' => $held->interval_to,
+                'expires_at' => $held->proration_snapshot['awaiting_payment']['expires_at'] ?? null,
+            ] : null,
         ];
     }
 

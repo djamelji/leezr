@@ -58,6 +58,10 @@ return [
         'title' => 'Plan modifié',
         'body' => 'Votre plan a été changé pour :plan_name.',
     ],
+    'billing_plan_change_payment_required' => [ // ADR-964.1 (D)
+        'title' => "Changement d'offre : action requise",
+        'body' => "Votre demande de passage à :plan_name nécessite votre attention : voir la page Facturation.",
+    ],
     'billing_price_change_scheduled' => [ // ADR-962.88
         'title' => "Évolution de votre tarif",
         'body' => "Votre tarif :plan_name passe de :current_price à :new_price à partir du :date.",

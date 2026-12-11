@@ -207,7 +207,7 @@ class SubscriptionMutationController
         $company = $request->attributes->get('company');
 
         $intent = PlanChangeIntent::where('company_id', $company->id)
-            ->scheduled()
+            ->whereIn('status', ['scheduled', \App\Core\Billing\ScheduledUpgradeGate::AWAITING]) // ADR-964.1 (D)
             ->first();
 
         if (!$intent) {

@@ -225,6 +225,7 @@ final class SpendIntentFulfiller
             return self::anomaly($intent, 'plan_change_refused', ['error' => $e->getMessage()], keepRetrying: true);
         }
         $intent->update(['result' => array_merge($intent->result ?? [], ['plan_change_intent_id' => $change->id])]);
+        \App\Core\Billing\ScheduledUpgradeGate::settled($company, $p['to_plan_key'], $p['to_interval']); // ADR-964.1 (D)
 
         return self::fulfilled($intent, $company, [], $source);
     }

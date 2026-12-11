@@ -2741,6 +2741,14 @@
       "paidPending": "Votre paiement est enregistré ; le changement d'offre est en cours de finalisation et sera repris automatiquement, sans nouveau prélèvement.",
       "processing": "Le paiement est en cours de traitement : le changement d'offre sera appliqué dès sa confirmation.",
       "genericError": "Le paiement n'a pas abouti. Votre offre actuelle est conservée."
+    },
+    "awaitingChange": {
+      "title": "Passage à l'offre {plan} : supplément à régler",
+      "message": "Votre offre actuelle a été renouvelée. Réglez le supplément de {amount} pour passer à cette offre dès maintenant.",
+      "until": "Sans règlement, la demande expire le {date}.",
+      "pay": "Régler {amount}",
+      "cancel": "Annuler la demande",
+      "cancelled": "Demande de changement d'offre annulée."
     }
   },
   "members": {
@@ -8366,6 +8374,22 @@
         "from": "",
         "action": "Voir mon abonnement",
         "line2": "Aucune action n'est nécessaire de votre part."
+      },
+      "plan_change_payment_required": {
+        "subject": "Votre passage à {plan} attend son règlement",
+        "greeting": "Bonjour {name},",
+        "line1": "Votre passage à l'offre {plan} était prévu au renouvellement. Son supplément ne pouvant pas être facturé en différé, votre offre actuelle a été renouvelée à son tarif habituel.",
+        "until": "Réglez le supplément avant le {date} pour passer à {plan}",
+        "action": "Régler ou annuler",
+        "line2": "Sans règlement, la demande expirera au prochain renouvellement ; vous pourrez la refaire à tout moment."
+      },
+      "plan_change_expired": {
+        "subject": "Votre demande de passage à {plan} a expiré",
+        "greeting": "Bonjour {name},",
+        "line1": "Votre demande de passage à l'offre {plan} n'a pas été réglée et a expiré. Votre offre actuelle continue normalement.",
+        "until": "",
+        "action": "Voir mon abonnement",
+        "line2": "Vous pouvez refaire la demande à tout moment depuis la page Facturation."
       }
     },
     "inbox": "Inbox",

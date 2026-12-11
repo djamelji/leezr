@@ -400,6 +400,16 @@ class NotificationTopicRegistry
                 'sort_order' => 4,
                 'description' => 'Notification when the subscription plan is changed',
             ],
+            'billing.plan_change_payment_required' => [ // ADR-964.1 (D)
+                'label' => 'Plan Change Awaiting Payment',
+                'category' => 'billing',
+                'scope' => 'company',
+                'icon' => 'tabler-credit-card',
+                'severity' => 'warning',
+                'default_channels' => ['in_app', 'email'],
+                'sort_order' => 4,
+                'description' => 'A scheduled plan upgrade waits for the payment of its supplement, or expired unpaid',
+            ],
             'billing.price_change_scheduled' => [ // ADR-962.88
                 'label' => 'Price Change Scheduled',
                 'category' => 'billing',

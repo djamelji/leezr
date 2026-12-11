@@ -10,6 +10,7 @@ use App\Core\Models\Company;
 use App\Core\Plans\PlanRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Support\GivesFinancialBasis;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class Adr96294ScheduledPlanChangeRenewalTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, GivesFinancialBasis;
 
     private Company $company;
 
@@ -127,6 +128,7 @@ class Adr96294ScheduledPlanChangeRenewalTest extends TestCase
         $sub = Subscription::create(['company_id' => $c->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'trialing', 'provider' => 'internal',
             'is_current' => 1, 'plan_price_cents' => 2900, 'plan_price_source' => 'subscribed', 'trial_ends_at' => Carbon::parse('2026-04-01'),
             'current_period_start' => Carbon::parse('2026-03-01'), 'current_period_end' => Carbon::parse('2026-04-01')]);
+        $this->giveFinancialBasis($c); // ADR-964.1 (D) : the supplement of a scheduled upgrade follows the financial conditions
         PlanChangeExecutor::schedule($c, 'business', 'monthly', 'end_of_trial');
         $this->assertSame('trialing', $sub->fresh()->status);
 

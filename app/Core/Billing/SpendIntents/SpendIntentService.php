@@ -100,6 +100,14 @@ final class SpendIntentService
         });
     }
 
+    /** ADR-964.1 (D) — the company's held scheduled upgrade to this target : paid and applied now (timing forced immediate). */
+    public static function isAwaitingChange(Company $company, string $toPlanKey, string $toInterval): bool
+    {
+        $held = \App\Core\Billing\ScheduledUpgradeGate::awaiting($company);
+
+        return $held !== null && $held->to_plan_key === $toPlanKey && $held->interval_to === $toInterval;
+    }
+
     /**
      * Lot 6b step 3 — immediate card settlement of an IMMEDIATE paid plan change. The current offer and its rights stay
      * until the payment is confirmed ; the change is executed by PlanChangeExecutor on the prepaid invoice.
@@ -110,7 +118,7 @@ final class SpendIntentService
     {
         return DeferredPaymentPolicy::spendLock($company, function () use ($company, $toPlanKey, $toInterval, $quoteHash, $userId) {
             $company = Company::whereKey($company->id)->firstOrFail();
-            $quote = PlanChangeSpendQuote::for($company, $toPlanKey, $toInterval);
+            $quote = PlanChangeSpendQuote::for($company, $toPlanKey, $toInterval, self::isAwaitingChange($company, $toPlanKey, $toInterval));
             if ($quote === null) {
                 throw new SpendIntentRefused('nothing_to_settle', 409);
             }

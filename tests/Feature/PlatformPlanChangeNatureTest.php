@@ -147,4 +147,12 @@ class PlatformPlanChangeNatureTest extends TestCase
         $this->change('derogation')->assertUnprocessable();
         $this->assertSame('pro', $this->company->fresh()->plan_key);
     }
+
+    public function test_a_gesture_on_a_scheduled_change_is_refused(): void
+    {
+        PlatformBillingPolicy::instance()->update(['upgrade_timing' => 'end_of_period']);
+        \Illuminate\Support\Facades\Cache::flush();
+        $this->change('gesture')->assertUnprocessable()->assertJsonValidationErrors('nature');
+        $this->assertSame(0, PlanChangeIntent::count());
+    }
 }

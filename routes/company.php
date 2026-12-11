@@ -136,6 +136,8 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
     Route::post('/billing/subscription/settle', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'acceptSubscription'])
         ->middleware(['company.access:manage-structure', 'throttle:20,1']);
     // Lot 6b step 3 — pay now the supplement of an immediate plan change (the current offer is kept until confirmed)
+    // ADR-964.1 (D) — a scheduled upgrade held at renewal : its supplement, paid from Billing
+    Route::get('/billing/plan-change/awaiting', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'awaitingPlanChange']);
     Route::post('/billing/plan-change/settle', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'acceptPlanChange'])
         ->middleware(['company.access:manage-structure', 'throttle:20,1']);
 

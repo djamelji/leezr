@@ -77,6 +77,59 @@ const planChangeDialog = ref(false)
 const onPlanChangeSettled = async () => {
   cacheRemove('auth:companies')
   await Promise.all([billingStore.fetchSubscription(), billingStore.fetchNextInvoicePreview(), auth.fetchMyCompanies()]).catch(() => {})
+  await fetchAwaitingChange()
+}
+
+// ADR-964.1 (D) — a scheduled upgrade held at renewal, waiting for its supplement : pay it (prorata of the current
+// period, accepted amount) or cancel it ; it expires at the next renewal otherwise
+const awaitingChange = ref(null)
+const cancellingAwaiting = ref(false)
+
+const fetchAwaitingChange = async () => {
+  if (!billingStore.subscription?.awaiting_change) {
+    awaitingChange.value = null
+
+    return
+  }
+  try {
+    const data = await $api('/billing/plan-change/awaiting')
+
+    awaitingChange.value = data?.needed ? data : null
+  }
+  catch {
+    awaitingChange.value = null
+  }
+}
+
+const awaitingPlanName = computed(() => {
+  const key = awaitingChange.value?.quote?.to_plan_key
+
+  return plans.value.find(p => p.key === key)?.name ?? key ?? ''
+})
+
+const awaitingAmount = computed(() => awaitingChange.value?.quote
+  ? formatMoney(awaitingChange.value.quote.total, { currency: awaitingChange.value.quote.currency })
+  : '')
+
+const payAwaitingChange = () => {
+  planChangeSettle.value = { ...awaitingChange.value, planName: awaitingPlanName.value }
+  planChangeDialog.value = true
+}
+
+const cancelAwaitingChange = async () => {
+  cancellingAwaiting.value = true
+  try {
+    await $api('/billing/plan-change', { method: 'DELETE' })
+    toast(t('companyPlan.awaitingChange.cancelled'), 'success')
+    await billingStore.fetchSubscription()
+    await fetchAwaitingChange()
+  }
+  catch (error) {
+    toast(error?.data?.message || t('companyPlan.failedToSubmit'), 'error')
+  }
+  finally {
+    cancellingAwaiting.value = false
+  }
 }
 
 const currentPlanKey = computed(() => auth.currentCompany?.plan_key ?? 'starter')
@@ -97,6 +150,7 @@ const fetchData = async () => {
       billingStore.fetchNextInvoicePreview(),
       fetchFirstPeriod(),
     ])
+    await fetchAwaitingChange()
 
     // Initialize toggle from current subscription interval
     if (billingStore.subscription?.interval)
@@ -440,6 +494,58 @@ const estimatedInvoice = computed(() => {
         >
           {{ t('companyPlan.dismissRejected') }}
         </VBtn>
+      </template>
+    </VAlert>
+
+    <!-- ADR-964.1 (D) — scheduled upgrade held at renewal, waiting for its supplement -->
+    <VAlert
+      v-if="awaitingChange"
+      type="warning"
+      variant="tonal"
+      icon="tabler-arrow-big-up-lines"
+      class="mb-6"
+      data-test="awaiting-change"
+    >
+      <VAlertTitle class="mb-1">
+        {{ t('companyPlan.awaitingChange.title', { plan: awaitingPlanName }) }}
+      </VAlertTitle>
+      <span v-if="awaitingChange.immediate_available">
+        {{ t('companyPlan.awaitingChange.message', { amount: awaitingAmount }) }}
+      </span>
+      <span v-else>{{ awaitingChange.message }}</span>
+      <span
+        v-if="awaitingChange.expires_at"
+        class="d-block mt-1"
+      >{{ t('companyPlan.awaitingChange.until', { date: formatDate(awaitingChange.expires_at) }) }}</span>
+      <span
+        v-if="awaitingChange.immediate_available && !canPay"
+        class="d-block mt-1"
+      >{{ t('companyPlan.firstPeriod.needsBillingManager') }}</span>
+      <template
+        v-if="canPay"
+        #append
+      >
+        <div class="d-flex flex-wrap gap-2">
+          <VBtn
+            v-if="awaitingChange.immediate_available"
+            color="warning"
+            variant="elevated"
+            size="small"
+            data-test="awaiting-change-pay"
+            @click="payAwaitingChange"
+          >
+            {{ t('companyPlan.awaitingChange.pay', { amount: awaitingAmount }) }}
+          </VBtn>
+          <VBtn
+            variant="text"
+            size="small"
+            :loading="cancellingAwaiting"
+            data-test="awaiting-change-cancel"
+            @click="cancelAwaitingChange"
+          >
+            {{ t('companyPlan.awaitingChange.cancel') }}
+          </VBtn>
+        </div>
       </template>
     </VAlert>
 

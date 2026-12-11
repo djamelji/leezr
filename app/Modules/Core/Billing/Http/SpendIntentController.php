@@ -38,6 +38,27 @@ class SpendIntentController extends Controller
      * Lot 6b step 2 — the first period the company's `pending_payment` subscription waits for : its canonical quote,
      * the 6a decision (deferred / wallet → the standard checkout applies) and whether it can be paid now by card.
      */
+    /** ADR-964.1 (D) — the held scheduled upgrade : its supplement on the EFFECTIVE period (timing forced immediate). */
+    public function awaitingPlanChange(Request $request): JsonResponse
+    {
+        $company = $request->attributes->get('company');
+        $held = \App\Core\Billing\ScheduledUpgradeGate::awaiting($company);
+        $quote = $held ? \App\Core\Billing\SpendIntents\PlanChangeSpendQuote::for($company, $held->to_plan_key, $held->interval_to, true) : null;
+        if ($quote === null) {
+            return response()->json(['needed' => false]);
+        }
+        $decision = \App\Core\Billing\DeferredPaymentPolicy::evaluate($company, $quote['total']);
+
+        return response()->json([
+            'needed' => true,
+            'quote' => collect($quote)->except(['hash'])->all(), 'quote_hash' => $quote['hash'],
+            'expires_at' => $held->proration_snapshot['awaiting_payment']['expires_at'] ?? null,
+            'immediate_available' => ! $decision['allowed'] && ! in_array($decision['reason'], \App\Core\Billing\DeferredPaymentPolicy::HARD_BLOCKS, true)
+                && SpendIntentService::immediateSettlementAvailable(),
+            'message' => $decision['allowed'] ? null : __('billing.first_period_refused.'.$decision['reason']),
+        ]);
+    }
+
     public function subscriptionSettlement(Request $request): JsonResponse
     {
         $company = $request->attributes->get('company');

@@ -61,6 +61,11 @@ final class ChangeCompanyPlanUseCase
         }
 
         $timing = PlanChangeTimingResolver::resolve($subscription, $toPlanKey, $toInterval, PlatformBillingPolicy::instance())['timing'];
+        if ($nature === 'gesture' && $timing !== 'immediate') {
+            // ADR-964.1 (D/E) — a scheduled change costs nothing now : there is no supplement to offer (the renewal bills
+            // the new offer at its price) ; a payment exception for it is a derogation
+            throw ValidationException::withMessages(['nature' => [__('billing.platform_plan_change.gesture_scheduled')]]);
+        }
         [$accepted, $impact] = $this->financialTerms($company, $subscription, $toPlanKey, $toInterval, $timing, $nature);
         $context = [
             'from_plan' => $subscription->plan_key, 'to_plan' => $toPlanKey,

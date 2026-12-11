@@ -2741,6 +2741,14 @@
       "paidPending": "Your payment is recorded; the plan change is being finalised and will resume automatically, without a new charge.",
       "processing": "The payment is being processed: the plan change will apply once it is confirmed.",
       "genericError": "The payment did not go through. Your current plan is kept."
+    },
+    "awaitingChange": {
+      "title": "Switch to the {plan} plan: supplement to pay",
+      "message": "Your current plan was renewed. Pay the {amount} supplement to switch to this plan now.",
+      "until": "Without payment, the request expires on {date}.",
+      "pay": "Pay {amount}",
+      "cancel": "Cancel the request",
+      "cancelled": "Plan change request cancelled."
     }
   },
   "members": {
@@ -8366,6 +8374,22 @@
         "from": "",
         "action": "View my subscription",
         "line2": "No action is needed on your side."
+      },
+      "plan_change_payment_required": {
+        "subject": "Your switch to {plan} is awaiting payment",
+        "greeting": "Hello {name},",
+        "line1": "Your switch to the {plan} plan was due at renewal. As its supplement cannot be deferred, your current plan was renewed at its usual price.",
+        "until": "Pay the supplement before {date} to switch to {plan}",
+        "action": "Pay or cancel",
+        "line2": "Without payment, the request expires at the next renewal; you can make it again at any time."
+      },
+      "plan_change_expired": {
+        "subject": "Your request to switch to {plan} expired",
+        "greeting": "Hello {name},",
+        "line1": "Your request to switch to the {plan} plan was not paid and expired. Your current plan continues normally.",
+        "until": "",
+        "action": "View my subscription",
+        "line2": "You can make the request again at any time from the Billing page."
       }
     },
     "inbox": "Inbox",

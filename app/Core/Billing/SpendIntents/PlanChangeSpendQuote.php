@@ -22,7 +22,8 @@ use App\Modules\Core\Billing\Services\TaxContextResolver;
 final class PlanChangeSpendQuote
 {
     /** @return array<string, mixed>|null */
-    public static function for(Company $company, string $toPlanKey, string $toInterval): ?array
+    /** @param bool $forceImmediate ADR-964.1 (D) : a held scheduled upgrade is paid and applied NOW, on the effective period */
+    public static function for(Company $company, string $toPlanKey, string $toInterval, bool $forceImmediate = false): ?array
     {
         // the subscription PlanChangeExecutor changes (same selection)
         $sub = Subscription::where('company_id', $company->id)->whereIn('status', ['active', 'trialing'])->latest()->first();
@@ -30,7 +31,7 @@ final class PlanChangeSpendQuote
             return null;
         }
         $policy = PlatformBillingPolicy::instance();
-        if (PlanChangeTimingResolver::resolve($sub, $toPlanKey, $toInterval, $policy)['timing'] !== 'immediate') {
+        if (! $forceImmediate && PlanChangeTimingResolver::resolve($sub, $toPlanKey, $toInterval, $policy)['timing'] !== 'immediate') {
             return null;
         }
         if ($sub->status === 'trialing' && $policy->trial_plan_change_behavior === 'continue_trial') {

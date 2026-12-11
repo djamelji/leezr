@@ -58,6 +58,10 @@ return [
         'title' => 'Plan Changed',
         'body' => 'Your plan has been changed to :plan_name.',
     ],
+    'billing_plan_change_payment_required' => [ // ADR-964.1 (D)
+        'title' => "Plan change: action required",
+        'body' => "Your request to switch to :plan_name needs your attention: see the Billing page.",
+    ],
     'billing_price_change_scheduled' => [ // ADR-962.88
         'title' => "Change of your price",
         'body' => "Your :plan_name price changes from :current_price to :new_price from :date.",

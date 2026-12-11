@@ -215,4 +215,121 @@ class BillingLot6bPlanChangeTest extends TestCase
         $yearly = $this->change('business', 'yearly', 'k2')->assertStatus(402)->json();
         $this->accept($yearly, 'business', 'yearly')->assertStatus(409)->assertJsonPath('reason', 'spend_already_in_progress');
     }
+
+    // ── ADR-964.1 (D) — scheduled upgrade : the policy applies to the SUPPLEMENT at renewal ──────────────────────────
+
+    private function scheduleUpgrade(): \App\Core\Billing\PlanChangeIntent
+    {
+        PlatformBillingPolicy::instance()->update(['upgrade_timing' => 'end_of_period']);
+        Cache::flush();
+        $this->change()->assertOk()->assertJsonPath('intent.status', 'scheduled');
+
+        return \App\Core\Billing\PlanChangeIntent::where('status', 'scheduled')->sole();
+    }
+
+    private function renewAt(string $when): void
+    {
+        $this->travelTo(CarbonImmutable::parse($when));
+        // the renewal of the CURRENT offer is paid by the wallet (exactly Pro TTC, less than the supplement) : the period
+        // advances ; the supplement itself is not covered, so the upgrade is not deferrable
+        WalletLedger::credit($this->company, 3480, 'admin_adjustment', description: 'renewal funds', actorType: 'system', idempotencyKey: 'fund-'.$when);
+        $this->artisan('billing:renew')->assertSuccessful();
+    }
+
+    public function test_d_a_scheduled_upgrade_not_deferrable_is_held_and_the_current_offer_renews(): void
+    {
+        $intent = $this->scheduleUpgrade();
+        $this->renewAt('2027-01-01 10:00:00');
+
+        $this->assertSame('awaiting_payment', $intent->fresh()->status);
+        $this->assertSame('pro', $this->sub()->plan_key, 'current offer kept');
+        $this->assertSame('pro', $this->company->fresh()->plan_key);
+        $this->assertSame(2900, $this->sub()->plan_price_cents, 'contractual price kept');
+        $this->assertSame('2027-02-01', $this->sub()->current_period_end->toDateString(), 'renewed');
+        $held = $intent->fresh()->proration_snapshot['awaiting_payment'];
+        $this->assertSame(PlanRegistryPrice::monthly('business') - 2900, $held['supplement_ht']);
+        $this->assertTrue(\App\Core\Audit\CompanyAuditLog::where('action', 'subscription.plan_change_awaiting_payment')->exists());
+        $this->assertSame($intent->id, $this->api()->getJson('/api/billing/subscription')->assertOk()->json('subscription.awaiting_change.id'));
+    }
+
+    public function test_d_the_held_change_is_paid_on_the_effective_period_then_applied_once(): void
+    {
+        $intent = $this->scheduleUpgrade();
+        $this->renewAt('2027-01-01 10:00:00');
+        $this->travelTo(CarbonImmutable::parse('2027-01-11 10:00:00'));
+
+        $q = $this->api()->getJson('/api/billing/plan-change/awaiting')->assertOk()->assertJsonPath('needed', true)->json();
+        $this->assertSame('2027-01-01', substr($q['quote']['period_start'], 0, 10), 'prorata of the EFFECTIVE (renewed) period');
+        $id = $this->accept($q)->assertCreated()->json('intent.id');
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk()->assertJsonPath('intent.status', 'fulfilled');
+
+        $this->assertSame('business', $this->sub()->plan_key);
+        $this->assertSame('settled', $intent->fresh()->status);
+        $this->assertSame(1, Invoice::where('company_id', $this->company->id)->whereNotNull('finalized_at')->whereHas('lines', fn ($l) => $l->where('type', 'proration'))->count());
+        $this->assertSame($q['quote']['total'], BillingSpendIntent::find($id)->amount_ttc);
+    }
+
+    public function test_d_a_deferrable_scheduled_upgrade_applies_at_renewal(): void
+    {
+        $this->company->update(['deferred_payment_override' => 'allow', 'deferred_payment_allowed' => true]);
+        PlatformBillingPolicy::instance()->update(['deferred_outstanding_unlimited' => true]);
+        $intent = $this->scheduleUpgrade();
+        $this->renewAt('2027-01-01 10:00:00');
+        $this->assertSame('executed', $intent->fresh()->status);
+        $this->assertSame('business', $this->sub()->plan_key);
+    }
+
+    public function test_d_a_platform_derogation_applies_at_renewal(): void
+    {
+        $intent = $this->scheduleUpgrade();
+        $intent->update(['commercial_nature' => 'derogation', 'commercial_reason' => 'Accord commercial']);
+        $this->renewAt('2027-01-01 10:00:00');
+        $this->assertSame('executed', $intent->fresh()->status);
+        $this->assertSame('business', $this->sub()->plan_key);
+    }
+
+    public function test_d_an_unpaid_held_change_expires_at_the_following_renewal_never_while_paying(): void
+    {
+        $intent = $this->scheduleUpgrade();
+        $this->renewAt('2027-01-01 10:00:00');
+        $this->travelTo(CarbonImmutable::parse('2027-01-20 10:00:00'));
+        $this->accept($this->api()->getJson('/api/billing/plan-change/awaiting')->json())->assertCreated(); // payment started, uncertain
+
+        $this->renewAt('2027-02-01 10:00:00');
+        $this->assertSame('awaiting_payment', $intent->fresh()->status, 'a payment in flight : never expired before reconciliation');
+
+        BillingSpendIntent::query()->update(['status' => 'cancelled']);
+        $this->renewAt('2027-03-01 10:00:00');
+        $this->assertSame('expired', $intent->fresh()->status);
+        $this->assertSame('pro', $this->sub()->plan_key);
+    }
+
+    public function test_d_the_company_cancels_a_held_change(): void
+    {
+        $intent = $this->scheduleUpgrade();
+        $this->renewAt('2027-01-01 10:00:00');
+        $this->api()->deleteJson('/api/billing/plan-change')->assertOk();
+        $this->assertSame('cancelled', $intent->fresh()->status);
+        $this->api()->getJson('/api/billing/plan-change/awaiting')->assertJsonPath('needed', false);
+    }
+
+    public function test_d_a_scheduled_downgrade_is_not_a_spend(): void
+    {
+        Subscription::whereKey($this->sub()->id)->update(['plan_key' => 'business', 'plan_price_cents' => PlanRegistryPrice::monthly('business')]);
+        $this->company->update(['plan_key' => 'business']);
+        PlatformBillingPolicy::instance()->update(['downgrade_timing' => 'end_of_period']);
+        Cache::flush();
+        $this->change('pro')->assertOk()->assertJsonPath('intent.status', 'scheduled');
+        $this->renewAt('2027-01-01 10:00:00');
+        $this->assertSame('pro', $this->sub()->plan_key);
+    }
+}
+
+final class PlanRegistryPrice
+{
+    public static function monthly(string $key): int
+    {
+        return (int) \App\Core\Plans\Plan::where('key', $key)->value('price_monthly');
+    }
 }
