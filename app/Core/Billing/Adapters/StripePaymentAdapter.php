@@ -69,21 +69,36 @@ class StripePaymentAdapter implements PaymentProviderAdapter
     {
         $this->setApiKey();
 
-        // Check if a trialing subscription already exists (created in the DB transaction)
-        $existingSub = Subscription::where('company_id', $company->id)
-            ->where('plan_key', $planKey)
-            ->whereIn('status', ['trialing', 'active'])
-            ->latest()
-            ->first();
+        // Billing Lot 6b (H) — the whole checkout (subscription, Stripe customer, SetupIntent) under the company's spend
+        // lock : simultaneous checkouts are SERIALISED, the next one reuses the subscription and — same Stripe idempotency
+        // key, called after the first completed — receives the same SetupIntent (Stripe refuses a key used concurrently).
+        // No DB transaction is open during the provider calls.
+        return \App\Core\Billing\DeferredPaymentPolicy::spendLock($company, fn () => $this->createCheckoutLocked($company, $planKey, $interval));
+    }
 
-        if ($existingSub) {
-            // Trial: just collect payment method for future billing
-            $subscription = $existingSub;
-        } else {
-            // No trial: create pending_payment subscription
-            $periodEnd = $interval === 'yearly' ? now()->addYear() : now()->addMonth();
+    private function createCheckoutLocked(Company $company, string $planKey, string $interval): CheckoutResult
+    {
 
-            $subscription = DB::transaction(function () use ($company, $planKey, $interval, $periodEnd) {
+        // two simultaneous checkouts share ONE subscription (the running trial/active one, or the identical pending_payment
+        // one) — never a second current subscription (the unique (company_id, is_current) key answered a raw 500)
+        [$subscription, $existingSub] = (function () use ($company, $planKey, $interval) {
+            $existingSub = Subscription::where('company_id', $company->id)
+                ->where('plan_key', $planKey)
+                ->whereIn('status', ['trialing', 'active'])
+                ->latest()
+                ->first();
+            if ($existingSub) {
+                return [$existingSub, $existingSub]; // trial : just collect payment method for future billing
+            }
+
+            return [DB::transaction(function () use ($company, $planKey, $interval) {
+                $pending = Subscription::where('company_id', $company->id)->where('is_current', 1)->where('status', 'pending_payment')
+                    ->where('plan_key', $planKey)->where('interval', $interval)->lockForUpdate()->first();
+                if ($pending) {
+                    return $pending;
+                }
+                Subscription::supersedeCurrent($company->id);
+
                 return Subscription::create([
                     'company_id' => $company->id,
                     'plan_key' => $planKey,
@@ -92,10 +107,10 @@ class StripePaymentAdapter implements PaymentProviderAdapter
                     'provider' => 'stripe',
                     'is_current' => 1,
                     'current_period_start' => now(),
-                    'current_period_end' => $periodEnd,
+                    'current_period_end' => $interval === 'yearly' ? now()->addYear() : now()->addMonth(),
                 ]);
-            });
-        }
+            }), null];
+        })();
 
         // ADR-328: Use registration-scoped method — sepa_requires_trial only applies here
         $allowedMethods = PaymentPolicy::allowedMethodsForRegistration(
@@ -117,7 +132,7 @@ class StripePaymentAdapter implements PaymentProviderAdapter
                 'subscription_id' => (string) $subscription->id,
                 'plan_key' => $planKey,
             ],
-        ]);
+        ], ['idempotency_key' => 'billing:checkout_si:'.$subscription->id.':'.implode(',', $allowedMethods).':'.now()->format('YmdH')]); // Lot 6b (H) : simultaneous checkouts → ONE SetupIntent
 
         // ADR-228: Track expected webhook confirmation
         BillingExpectedConfirmation::create([
@@ -590,12 +605,12 @@ class StripePaymentAdapter implements PaymentProviderAdapter
         return \Stripe\Checkout\Session::create($params, $opts);
     }
 
-    protected function callStripeCreateCustomer(Company $company)
+    protected function callStripeCreateCustomer(Company $company, array $opts = [])
     {
         return \Stripe\Customer::create([
             'name' => $company->name,
             'metadata' => ['company_id' => (string) $company->id],
-        ]);
+        ], $opts);
     }
 
     protected function callStripeCreatePaymentIntent(int $amount, string $currency, string $customerId, array $metadata, array $opts = [])
@@ -771,7 +786,8 @@ class StripePaymentAdapter implements PaymentProviderAdapter
             return $existing;
         }
 
-        $customer = $this->callStripeCreateCustomer($company);
+        // Lot 6b (H) — two simultaneous first calls create ONE Stripe customer (no orphan customer at the provider)
+        $customer = $this->callStripeCreateCustomer($company, ['idempotency_key' => 'billing:customer:'.$company->id]);
 
         return CompanyPaymentCustomer::firstOrCreate(
             ['company_id' => $company->id, 'provider_key' => 'stripe'],

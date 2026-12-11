@@ -91,7 +91,7 @@ class BillingLotETest extends TestCase
                     ]);
                 }
 
-                protected function callStripeCreateCustomer(Company $company)
+                protected function callStripeCreateCustomer(Company $company, array $opts = [])
                 {
                     return \Stripe\Customer::constructFrom([
                         'id' => 'cus_test_' . $company->id,
@@ -396,7 +396,7 @@ class BillingLotETest extends TestCase
                     throw new \Stripe\Exception\ApiConnectionException('Network error');
                 }
 
-                protected function callStripeCreateCustomer(Company $company)
+                protected function callStripeCreateCustomer(Company $company, array $opts = [])
                 {
                     return \Stripe\Customer::constructFrom(['id' => 'cus_sdk_err']);
                 }
@@ -671,7 +671,7 @@ class BillingLotETest extends TestCase
                     ]);
                 }
 
-                protected function callStripeCreateCustomer(\App\Core\Models\Company $company)
+                protected function callStripeCreateCustomer(\App\Core\Models\Company $company, array $opts = [])
                 {
                     return \Stripe\Customer::constructFrom([
                         'id' => 'cus_sepa_' . $company->id,
@@ -806,7 +806,7 @@ class BillingLotETest extends TestCase
                     ]);
                 }
 
-                protected function callStripeCreateCustomer(Company $company)
+                protected function callStripeCreateCustomer(Company $company, array $opts = [])
                 {
                     return \Stripe\Customer::constructFrom(['id' => 'cus_fallback']);
                 }
@@ -880,7 +880,7 @@ class BillingLotETest extends TestCase
                     ]);
                 }
 
-                protected function callStripeCreateCustomer(Company $company)
+                protected function callStripeCreateCustomer(Company $company, array $opts = [])
                 {
                     return \Stripe\Customer::constructFrom(['id' => 'cus_stop']);
                 }
@@ -936,7 +936,7 @@ class BillingLotETest extends TestCase
                     throw new \Stripe\Exception\CardException('Declined', null, null, null, null, null);
                 }
 
-                protected function callStripeCreateCustomer(Company $company)
+                protected function callStripeCreateCustomer(Company $company, array $opts = [])
                 {
                     return \Stripe\Customer::constructFrom(['id' => 'cus_allfail']);
                 }

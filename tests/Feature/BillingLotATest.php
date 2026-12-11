@@ -268,7 +268,7 @@ class BillingLotATest extends TestCase
                 return $si;
             }
 
-            protected function callStripeCreateCustomer(Company $company)
+            protected function callStripeCreateCustomer(Company $company, array $opts = [])
             {
                 $customer = new \stdClass;
                 $customer->id = 'cus_mock_meta';
@@ -539,7 +539,7 @@ class BillingLotATest extends TestCase
                 return $si;
             }
 
-            protected function callStripeCreateCustomer(Company $company)
+            protected function callStripeCreateCustomer(Company $company, array $opts = [])
             {
                 $customer = new \stdClass;
                 $customer->id = 'cus_mock_' . $company->id;

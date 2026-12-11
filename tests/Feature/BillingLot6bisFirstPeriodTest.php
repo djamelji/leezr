@@ -114,6 +114,39 @@ class BillingLot6bisFirstPeriodTest extends TestCase
         $this->assertSame('starter', $this->company->fresh()->plan_key);
     }
 
+    public function test_a_repeated_stripe_checkout_reuses_its_pending_subscription_and_its_setup_intent(): void
+    {
+        $calls = [];
+        $adapter = new class($calls) extends \App\Core\Billing\Adapters\StripePaymentAdapter
+        {
+            public function __construct(public array &$calls) {}
+
+            protected function callStripeCreateSetupIntent(array $params, array $opts = [])
+            {
+                $this->calls[] = $opts['idempotency_key'] ?? null;
+
+                return \Stripe\SetupIntent::constructFrom(['id' => 'seti_'.md5($opts['idempotency_key'] ?? ''), 'client_secret' => 'sec_'.md5($opts['idempotency_key'] ?? '')]);
+            }
+
+            protected function callStripeCreateCustomer(\App\Core\Models\Company $company, array $opts = [])
+            {
+                $this->calls[] = $opts['idempotency_key'] ?? null;
+
+                return \Stripe\Customer::constructFrom(['id' => 'cus_'.$company->id]);
+            }
+        };
+
+        $a = $adapter->createCheckout($this->company, 'pro', 'monthly');
+        $b = $adapter->createCheckout($this->company->fresh(), 'pro', 'monthly');
+
+        $this->assertSame($a->subscriptionId, $b->subscriptionId, 'one pending subscription, reused');
+        $this->assertSame('pending_payment', Subscription::find($a->subscriptionId)->status);
+        $this->assertSame(1, Subscription::where('company_id', $this->company->id)->where('status', 'pending_payment')->count());
+        $this->assertSame($a->clientSecret, $b->clientSecret, 'the same SetupIntent (same idempotency key)');
+        $this->assertSame('billing:customer:'.$this->company->id, $calls[0], 'the Stripe customer is created once, idempotently');
+        $this->assertSame(0, $this->invoices());
+    }
+
     public function test_the_null_engine_follows_the_same_rule(): void
     {
         $result = (new NullPaymentGateway)->createCheckout($this->company, 'pro', 'monthly');

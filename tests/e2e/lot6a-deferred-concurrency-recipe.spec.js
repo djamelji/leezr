@@ -67,3 +67,26 @@ test('6a-bis : deux réabonnements simultanés après expiration — un seul abo
   expect(s.first_invoices).toBe(1)
   expect(s.plan).toBe('pro')
 })
+
+test('6b (H) : deux checkouts Stripe TEST simultanés — un seul abonnement en attente de règlement, aucune erreur brute', async ({ page }) => {
+  test.setTimeout(3 * 60 * 1000)
+  const setup = ctl('resub', 'stripe')
+  console.log(`[lot6b-H] setup ${JSON.stringify(setup)}`)
+  expect(setup.driver).toBe('stripe')
+  await loginCompany(page, OWNER, secret(process.env.E2E_OWNER_PW_FILE))
+
+  const body = { plan_key: 'pro', billing_interval: 'monthly' }
+  const [a, b] = await Promise.all([
+    apiRequest(page, { method: 'POST', path: '/api/billing/checkout', body }),
+    apiRequest(page, { method: 'POST', path: '/api/billing/checkout', body }),
+  ])
+  const s = ctl('resubstate', setup.marker)
+  console.log(`[lot6b-H] checkouts ${a.status} sub=${a.json?.subscription_id} | ${b.status} sub=${b.json?.subscription_id} ; same SetupIntent=${a.json?.client_secret === b.json?.client_secret} ; state ${JSON.stringify(s)}`)
+  expect([a.status, b.status]).toEqual([200, 200])
+  expect(a.json?.subscription_id).toBe(b.json?.subscription_id)
+  expect(a.json?.client_secret).toBe(b.json?.client_secret)
+  expect(s.created).toBe(1)
+  expect(s.current).toHaveLength(1)
+  expect(s.current[0].status).toBe('pending_payment')
+  expect(s.first_invoices).toBe(0)
+})
