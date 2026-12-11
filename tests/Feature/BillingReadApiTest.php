@@ -228,6 +228,22 @@ class BillingReadApiTest extends TestCase
             ->assertJsonPath('total', 1);
     }
 
+    public function test_a_manual_wallet_adjustment_is_applied_once_per_key(): void
+    {
+        $url = "/api/platform/companies/{$this->companyA->id}/wallet";
+        $body = ['type' => 'credit', 'amount' => 1000, 'reason' => 'Geste commercial', 'idempotency_key' => 'ui-wallet-1'];
+
+        $this->actAsPlatform()->postJson($url, $body)->assertOk();
+        $this->actAsPlatform()->postJson($url, $body)->assertOk()->assertJsonPath('replayed', true); // double submit / retry
+        $this->assertSame(1000, \App\Core\Billing\WalletLedger::balance($this->companyA));
+
+        $this->actAsPlatform()->postJson($url, ['idempotency_key' => 'ui-wallet-2'] + $body)->assertOk(); // a new adjustment
+        $this->assertSame(2000, \App\Core\Billing\WalletLedger::balance($this->companyA));
+
+        $this->actAsPlatform()->postJson($url, array_diff_key($body, ['idempotency_key' => 1]))->assertUnprocessable();
+        $this->assertSame(2000, \App\Core\Billing\WalletLedger::balance($this->companyA));
+    }
+
     public function test_platform_invoices_tell_what_is_still_refundable(): void
     {
         $invoice = $this->createFinalizedInvoice($this->companyA, $this->subscriptionA->id);

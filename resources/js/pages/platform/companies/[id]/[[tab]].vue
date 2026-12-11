@@ -334,7 +334,8 @@ const cancelPlanChange = () => {
 
 // ─── Wallet adjustment ──────────────────────────────
 const openWalletDialog = () => {
-  walletForm.value = { type: 'credit', amount: '', reason: '' }
+  // ADR-964.5 — one opened dialog = one adjustment : the key is kept across a retry of the same submission
+  walletForm.value = { type: 'credit', amount: '', reason: '', key: `ui-wallet-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }
   walletDialog.value = true
 }
 
@@ -349,6 +350,7 @@ const submitWalletAdjustment = async () => {
       type: walletForm.value.type,
       amount: Math.round(Number(walletForm.value.amount) * 100),
       reason: walletForm.value.reason,
+      idempotency_key: walletForm.value.key,
     })
 
     // ADR-964.5 — told in the operator's language, with the amount (the API message is technical English)

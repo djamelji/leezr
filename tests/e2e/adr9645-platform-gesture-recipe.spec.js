@@ -41,7 +41,7 @@ test('R09 : geste commercial Platform (crédit 10,00 €) → visible côté Com
 
   const toastSeen = platform.locator('.v-snackbar').first()
 
-  await dialog.getByRole('button', { name: 'Appliquer' }).click()
+  await dialog.getByRole('button', { name: 'Appliquer' }).dblclick() // a double submit credits once (idempotency key)
   await expect(dialog).toBeHidden({ timeout: 15000 })
 
   const toastText = await toastSeen.textContent({ timeout: 5000 }).catch(() => '')

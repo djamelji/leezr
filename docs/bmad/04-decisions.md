@@ -35010,3 +35010,6 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
     - (b) pendant la transaction : rien d'écrit, annulation complète.
   - Dans les deux cas, la vraie tâche planifiée `billing:reconcile-spend-intents` relit Stripe puis honore l'achat : module activé une fois, 1 facture, 1 paiement égal à la facture, 1 seul prélèvement Stripe. Un second passage ne change rien.
   - Réserve mineure : dans le cas (a), la trace d'audit `billing.spend_intent_paid` est perdue (écrite après la validation, non rejouée par la reprise). La comptabilité est complète : paiement, facture et intention sont à jour.
+- **Idempotence des ajustements manuels du portefeuille (correctif exigé avant clôture)** : `POST /api/platform/companies/{id}/wallet` exige désormais une `idempotency_key`, générée à l'ouverture de la boîte de dialogue Platform et conservée si la même soumission est retentée. Elle est stockée sous la forme `platform-wallet:{company}:{key}` dans le grand livre du portefeuille.
+  - Un rejeu, un double envoi ou une nouvelle tentative après expiration du délai renvoie `replayed` sans second crédit. Une clé absente est refusée (422).
+  - Preuves : test PHPUnit `test_a_manual_wallet_adjustment_is_applied_once_per_key` ; recette R09 rejouée avec un **double-clic** sur « Appliquer » → un seul crédit de 10,00 €.

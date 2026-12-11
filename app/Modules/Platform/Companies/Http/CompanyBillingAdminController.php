@@ -86,9 +86,16 @@ class CompanyBillingAdminController
             'type' => ['required', 'string', 'in:credit,debit'],
             'amount' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'max:500'],
+            // ADR-964.5 — one adjustment = one key (generated when the dialog opens) : a double submit, a retry after a
+            // timeout or a replay credits once
+            'idempotency_key' => ['required', 'string', 'max:150'],
         ]);
 
         $company = Company::findOrFail($id);
+        $key = 'platform-wallet:'.$company->id.':'.$validated['idempotency_key'];
+        if ($existing = \App\Core\Billing\CompanyWalletTransaction::where('idempotency_key', $key)->first()) {
+            return response()->json(['message' => 'Already applied.', 'replayed' => true, 'transaction' => $existing, 'balance' => $existing->balance_after]);
+        }
 
         try {
             if ($validated['type'] === 'credit') {
@@ -99,6 +106,7 @@ class CompanyBillingAdminController
                     description: $validated['reason'],
                     actorType: 'admin',
                     actorId: auth()->id(),
+                    idempotencyKey: $key,
                 );
             } else {
                 $transaction = WalletLedger::debit(
@@ -108,6 +116,7 @@ class CompanyBillingAdminController
                     description: $validated['reason'],
                     actorType: 'admin',
                     actorId: auth()->id(),
+                    idempotencyKey: $key,
                 );
             }
 
