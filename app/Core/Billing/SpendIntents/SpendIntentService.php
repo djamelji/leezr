@@ -51,6 +51,10 @@ final class SpendIntentService
             if (! self::immediateSettlementAvailable()) {
                 throw new SpendIntentRefused('immediate_settlement_unavailable', 422);
             }
+            if ((int) ($quote['card_amount'] ?? $quote['total']) <= 0) {
+                // the wallet (with what this spend already reserved) now covers it all : the wallet settlement applies
+                throw new SpendIntentRefused('immediate_settlement_not_needed', 409, ['settlement' => 'wallet']);
+            }
 
             $intent = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'module_activation')
                 ->where('quote_hash', $quote['hash'])->whereIn('status', ['awaiting_payment', 'requires_action', 'failed'])
@@ -88,6 +92,10 @@ final class SpendIntentService
             }
             if (! self::immediateSettlementAvailable()) {
                 throw new SpendIntentRefused('immediate_settlement_unavailable', 422);
+            }
+            if ((int) ($quote['card_amount'] ?? $quote['total']) <= 0) {
+                // the wallet (with what this spend already reserved) now covers it all : the wallet settlement applies
+                throw new SpendIntentRefused('immediate_settlement_not_needed', 409, ['settlement' => 'wallet']);
             }
 
             $intent = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'subscription_period')
@@ -134,6 +142,10 @@ final class SpendIntentService
             }
             if (! self::immediateSettlementAvailable()) {
                 throw new SpendIntentRefused('immediate_settlement_unavailable', 422);
+            }
+            if ((int) ($quote['card_amount'] ?? $quote['total']) <= 0) {
+                // the wallet (with what this spend already reserved) now covers it all : the wallet settlement applies
+                throw new SpendIntentRefused('immediate_settlement_not_needed', 409, ['settlement' => 'wallet']);
             }
 
             $intent = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'plan_change')
@@ -212,16 +224,20 @@ final class SpendIntentService
                     periodStart: $line['period_start'], periodEnd: $line['period_end']);
             }
 
-            return BillingSpendIntent::create([
+            $intent = BillingSpendIntent::create([
                 'company_id' => $company->id, 'kind' => 'module_activation',
                 'payload' => ['module_key' => $quote['module_key'], 'modules' => $quote['modules']],
                 'quote' => collect($quote)->except('hash')->all(), 'quote_hash' => $quote['hash'],
-                'amount_ttc' => $quote['total'], 'currency' => $quote['currency'], 'settlement' => $settlement,
+                'amount_ttc' => $quote['total'], 'wallet_amount' => $settlement === 'card' ? (int) ($quote['wallet_amount'] ?? 0) : 0,
+                'currency' => $quote['currency'], 'settlement' => $settlement,
                 'status' => 'awaiting_payment', 'draft_invoice_id' => $draft->id,
                 'provider' => $settlement === 'card' ? 'stripe' : 'wallet', 'user_id' => $userId,
                 'idempotency_key' => 'spend:'.Str::uuid(), 'accepted_at' => now(),
                 'expires_at' => now()->addMinutes(BillingSpendIntent::QUOTE_VALIDITY_MINUTES),
             ]);
+            SpendSplit::reserve($company, $intent); // ADR-964.2 — the wallet part, debited on the locked wallet, or nothing is created
+
+            return $intent;
         });
     }
 
@@ -242,18 +258,22 @@ final class SpendIntentService
                 throw new SpendIntentRefused('quote_changed', 409); // rolls the draft back
             }
 
-            return BillingSpendIntent::create([
+            $intent = BillingSpendIntent::create([
                 'company_id' => $company->id, 'kind' => 'plan_change',
                 'payload' => ['subscription_id' => $sub->id, 'from_plan_key' => $quote['from_plan_key'], 'from_interval' => $quote['from_interval'],
                     'to_plan_key' => $quote['to_plan_key'], 'to_interval' => $quote['to_interval'],
                     'period_start' => $quote['period_start'], 'period_end' => $quote['period_end'], 'proration' => $quote['proration']],
                 'quote' => collect($quote)->except('hash')->all(), 'quote_hash' => $quote['hash'],
-                'amount_ttc' => $quote['total'], 'currency' => $quote['currency'], 'settlement' => $settlement,
+                'amount_ttc' => $quote['total'], 'wallet_amount' => $settlement === 'card' ? (int) ($quote['wallet_amount'] ?? 0) : 0,
+                'currency' => $quote['currency'], 'settlement' => $settlement,
                 'status' => 'awaiting_payment', 'draft_invoice_id' => $draft->id,
                 'provider' => $settlement === 'card' ? 'stripe' : 'wallet', 'user_id' => $userId,
                 'idempotency_key' => 'spend:'.Str::uuid(), 'accepted_at' => now(),
                 'expires_at' => now()->addMinutes(BillingSpendIntent::QUOTE_VALIDITY_MINUTES),
             ]);
+            SpendSplit::reserve($company, $intent); // ADR-964.2 — the wallet part, debited on the locked wallet, or nothing is created
+
+            return $intent;
         });
     }
 
@@ -271,17 +291,21 @@ final class SpendIntentService
                     periodEnd: $line['module_key'] ? $end->toDateString() : null, metadata: $line['metadata']);
             }
 
-            return BillingSpendIntent::create([
+            $intent = BillingSpendIntent::create([
                 'company_id' => $company->id, 'kind' => 'subscription_period',
                 'payload' => ['subscription_id' => $quote['subscription_id'], 'plan_key' => $quote['plan_key'], 'interval' => $quote['interval'],
                     'period_start' => $quote['period_start'], 'period_end' => $quote['period_end']],
                 'quote' => collect($quote)->except('hash')->all(), 'quote_hash' => $quote['hash'],
-                'amount_ttc' => $quote['total'], 'currency' => $quote['currency'], 'settlement' => $settlement,
+                'amount_ttc' => $quote['total'], 'wallet_amount' => $settlement === 'card' ? (int) ($quote['wallet_amount'] ?? 0) : 0,
+                'currency' => $quote['currency'], 'settlement' => $settlement,
                 'status' => 'awaiting_payment', 'draft_invoice_id' => $draft->id,
                 'provider' => $settlement === 'card' ? 'stripe' : 'wallet', 'user_id' => $userId,
                 'idempotency_key' => 'spend:'.Str::uuid(), 'accepted_at' => now(),
                 'expires_at' => now()->addMinutes(BillingSpendIntent::QUOTE_VALIDITY_MINUTES),
             ]);
+            SpendSplit::reserve($company, $intent); // ADR-964.2 — the wallet part, debited on the locked wallet, or nothing is created
+
+            return $intent;
         });
     }
 
@@ -291,7 +315,7 @@ final class SpendIntentService
         $adapter = app(StripePaymentAdapter::class);
         try {
             // idempotent per intent (same metadata → same Stripe idempotency key → the same PaymentIntent on a retry)
-            $pi = $adapter->createOnSessionPaymentIntent($intent->amount_ttc, $intent->currency, $company, [
+            $pi = $adapter->createOnSessionPaymentIntent(SpendSplit::cardAmount($intent), $intent->currency, $company, [
                 'type' => 'spend_intent', 'spend_intent_id' => (string) $intent->id, 'company_id' => (string) $company->id,
             ]);
         } catch (\Throwable $e) {

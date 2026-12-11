@@ -53,6 +53,6 @@ final class ModuleSpendQuote
             'rate' => $rate, 'mode' => $mode, 'total' => $total, 'currency' => $currency,
         ]));
 
-        return $quote;
+        return SpendSplit::apply($company, $quote, 'module_activation', 'module_key', $moduleKey); // ADR-964.2
     }
 }

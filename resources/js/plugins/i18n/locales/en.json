@@ -5017,6 +5017,7 @@
       "processing": "The payment is being processed: the module will be enabled once it is confirmed.",
       "genericError": "The payment did not go through. Nothing was enabled.",
       "offer": "Deferred payment is not available for your company: you can pay {amount} now by card to enable it immediately.",
+      "offerMixed": "Deferred payment is not available for your company : of {amount}, {wallet} is taken from your balance and {card} remains to pay by card to activate now.",
       "needsBillingManager": "An immediate payment is required: it must be made by someone allowed to manage billing.",
       "continue": "Continue to payment"
     }
@@ -19844,5 +19845,10 @@
     "nothingToWatch": "No company near quota, over quota or with anomalies.",
     "noCompany": "No company with storage.",
     "legacyMode": "The canonical counter is not enabled on this environment: commercial consumption still follows the legacy measure."
+  },
+  "settleSplit": {
+    "walletPart": "Taken from your balance",
+    "cardPart": "To pay by card",
+    "reserved": "The part of your balance is reserved for this payment ; it is given back if the card payment does not go through."
   }
 }

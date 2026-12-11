@@ -132,6 +132,102 @@ class BillingLot6bSubscriptionPeriodTest extends TestCase
         return Subscription::where('company_id', $this->company->id)->where('plan_key', 'pro')->firstOrFail();
     }
 
+    // ─── ADR-964.2 — mixed settlement wallet + card ───
+
+    private function credit(int $cents): void
+    {
+        WalletLedger::credit($this->company, $cents, 'admin_adjustment', null, 'test', actorType: 'system', idempotencyKey: 'test-credit-'.uniqid());
+    }
+
+    private function balance(): int
+    {
+        return WalletLedger::balance($this->company->fresh());
+    }
+
+    public function test_mixed_the_wallet_part_is_shown_reserved_at_acceptance_and_the_card_pays_only_the_rest(): void
+    {
+        $this->credit(1000);
+        $q = $this->settlement()['quote'];
+        $this->assertSame([3480, 1000, 2480], [$q['total'], $q['wallet_amount'], $q['card_amount']]);
+
+        $res = $this->accept()->assertCreated();
+        $this->assertSame(2480, self::$pi['amount'], 'the card is asked only its part');
+        $this->assertSame(1000, $res->json('intent.wallet_amount'));
+        $this->assertSame(0, $this->balance(), 'the wallet part is reserved at acceptance');
+
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson('/api/billing/spend-intents/'.$res->json('intent.id').'/confirm')->assertOk()->assertJsonPath('intent.status', 'fulfilled');
+
+        $invoice = Invoice::where('subscription_id', $this->sub()->id)->firstOrFail();
+        $this->assertSame(['paid', 3480, 1000, 0], [$invoice->status, (int) $invoice->amount, (int) $invoice->wallet_credit_applied, (int) $invoice->amount_due]);
+        $this->assertSame([2480], Payment::where('invoice_id', $invoice->id)->where('status', 'succeeded')->pluck('amount')->map(fn ($a) => (int) $a)->all());
+        $this->assertSame(0, $this->balance(), 'one invoice, the wallet used once');
+        $debit = \App\Core\Billing\CompanyWalletTransaction::where('type', 'debit')->sole();
+        $this->assertSame(['invoice_payment', $invoice->id, 1000], [$debit->source_type, (int) $debit->source_id, (int) $debit->amount], 'the invoice\'s wallet settlement');
+        $this->assertNotEmpty(\App\Core\Billing\ReadModels\CompanyBillingReadService::walletCreditSources($invoice->fresh()));
+
+        // a refund : the card part to the bank, within the invoice's headroom (card + wallet)
+        $this->assertSame(3480, \App\Core\Billing\PaymentRefundService::invoiceHeadroom($invoice->fresh()));
+        $this->assertSame(2480, \App\Core\Billing\PaymentRefundService::allocation(Payment::where('invoice_id', $invoice->id)->sole())['refundable']);
+        $this->assertSame('active', $this->sub()->status);
+    }
+
+    public function test_mixed_a_double_click_reserves_the_wallet_once(): void
+    {
+        $this->credit(1000);
+        $hash = $this->settlement()['quote_hash'];
+        $first = $this->accept($hash)->assertCreated()->json('intent.id');
+        $again = $this->accept($this->settlement()['quote_hash'])->json('intent.id');
+
+        $this->assertSame($first, $again, 'the same spend, the same quote (its own reservation counts as available)');
+        $this->assertSame(1, \App\Core\Billing\CompanyWalletTransaction::where('source_type', 'spend_intent')->count());
+        $this->assertSame(0, $this->balance());
+    }
+
+    public function test_mixed_a_wallet_changed_after_the_quote_needs_a_new_acceptance(): void
+    {
+        $this->credit(1000);
+        $hash = $this->settlement()['quote_hash'];
+        WalletLedger::debit($this->company, 400, 'admin_adjustment', null, 'spent elsewhere', actorType: 'system', idempotencyKey: 'spent-'.uniqid());
+
+        $this->accept($hash)->assertStatus(409)->assertJsonPath('reason', 'quote_changed');
+        $this->assertSame(0, BillingSpendIntent::count());
+        $this->assertSame(600, $this->balance(), 'nothing reserved, the card never asked more');
+        $this->assertSame([600, 2880], array_values(array_intersect_key($this->settlement()['quote'], array_flip(['wallet_amount', 'card_amount']))));
+    }
+
+    public function test_mixed_a_refusal_keeps_the_reservation_and_only_a_confirmed_cancellation_gives_it_back_once(): void
+    {
+        $this->credit(1000);
+        $id = $this->accept()->assertCreated()->json('intent.id');
+        self::$pi['status'] = 'requires_payment_method';
+        self::$pi['last_payment_error'] = (object) ['code' => 'card_declined'];
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm");
+        $this->assertSame('failed', BillingSpendIntent::find($id)->status);
+        $this->assertSame(0, $this->balance(), 'a refusal can be retried : nothing released yet');
+
+        $this->travel(31)->minutes();
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+
+        $this->assertSame('expired', BillingSpendIntent::find($id)->status);
+        $this->assertSame(1000, $this->balance(), 'given back once the cancellation is confirmed — once');
+        $this->assertSame(0, Invoice::where('subscription_id', $this->sub()->id)->count());
+    }
+
+    public function test_mixed_a_payment_in_flight_never_releases_the_wallet(): void
+    {
+        $this->credit(1000);
+        $id = $this->accept()->assertCreated()->json('intent.id');
+        self::$pi['status'] = 'processing';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm");
+        $this->travel(31)->minutes();
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+
+        $this->assertSame('processing', BillingSpendIntent::find($id)->status);
+        $this->assertSame(0, $this->balance());
+    }
+
     public function test_the_first_period_is_quoted_canonically_and_offered_by_card(): void
     {
         $s = $this->settlement();

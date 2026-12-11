@@ -34853,3 +34853,21 @@ Revue ChatGPT de 5bis-1, réserves confrontées au code :
 - **V1 conservée** : elle couvre déjà la cible (annexe immédiate au prorata + prélèvement automatique ; modules au prix plein dans la facture de renouvellement). **V2 n'est pas développée** et ses drapeaux restent désactivés. Les étapes V2 1 à 3 préparées sur DEV n'ont pas été commitées.
 
 **Conséquences** — Restent à livrer dans le cadre V1 : D (ancien prix enregistré sur le changement programmé et politique appliquée au supplément), E (nature et motif du changement d'offre Platform) et le contrôle de B (facture de clôture). Constat V1 mineur, hors périmètre : pour une période historique se terminant à « 23:59:59 », `alignedPeriod` compte un jour de moins (15/30 au lieu de 16/31) ; les périodes modernes (fin exclusive) ne sont pas concernées.
+
+## ADR-964.2 — Paiement mixte portefeuille + carte des dépenses immédiates (2026-12-11)
+
+**Contexte** — Le règlement immédiat (Lot 6b : activation de module, première période, changement d'offre) se faisait entièrement à la carte. Le solde n'était utilisé que s'il couvrait tout le montant. Un solde partiel restait inutilisé, alors que le renouvellement l'applique déjà en premier (« portefeuille d'abord »). Arbitrage ChatGPT (consultant) dans la boucle autonome : « GO paiement mixte », en réutilisant BillingSpendIntent et WalletLedger.
+
+**Décision**
+- **Un seul moteur** : l'intention de dépense porte `wallet_amount`. La carte paie `amount_ttc − wallet_amount` (`SpendSplit`). Ce mécanisme sert aux trois natures de dépense ; le moteur n'est pas dupliqué.
+- **Devis** : la part solde (règle `WalletLedger::applicableCredit`) et la part carte sont affichées avant l'acceptance et liées au hash. Si le solde change, il faut un nouveau devis et une nouvelle acceptance : le montant carte n'est jamais augmenté.
+- **Acceptance** : la part solde est débitée (réservée) dans la transaction qui crée l'intention, sous le verrou de dépense et sur la ligne portefeuille verrouillée. Si le solde est insuffisant à cet instant, rien n'est créé. La part déjà réservée par une intention ouverte de la même dépense compte comme disponible : un double clic ne réserve jamais deux fois.
+- **Règlement** : la facture est unique, avec `wallet_credit_applied` = part solde et un paiement carte = part carte. La réservation devient l'écriture `invoice_payment` de la facture (même forme qu'un renouvellement portefeuille + carte). Les lecteurs existants (sources du crédit, historique financier, plafond de remboursement) s'appliquent tels quels.
+- **Échec** : le solde reste réservé tant qu'un règlement peut encore aboutir (refus réessayable, paiement en cours). Il est rendu une seule fois (clé d'idempotence) quand l'annulation est confirmée, c'est-à-dire quand l'intention est libérée.
+
+**Conséquences**
+- Une fenêtre de paiement fermée sans payer garde le solde réservé jusqu'à l'expiration du devis (30 min). La tâche de rapprochement annule alors le paiement et rend le solde.
+- Le remboursement de la part solde suit le chemin existant des factures payées « portefeuille d'abord » (avoir vers le portefeuille). La part carte se rembourse comme tout paiement.
+- Preuves :
+  - tests BillingLot6b* « mixed » (premier terme, module, changement d'offre) ;
+  - recette `tests/e2e/adr9642-mixed-settlement-recipe.spec.js` (MySQL, Stripe TEST, navigateur, concurrence), 4/4.

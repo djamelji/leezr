@@ -103,7 +103,9 @@ class ModuleQuoteController
                     'payment' => ['amount_ttc' => $exposure, 'allowed' => $d['allowed'], 'settlement' => $d['settlement'], 'reason' => $d['reason'],
                         'due_at' => $d['deferred'] ? now()->addDays($d['due_days'])->toDateString() : null,
                         'immediate_available' => $immediate, 'quote_hash' => $immediate ? $spend['hash'] : null,
-                        'immediate_amount_ttc' => $immediate ? $spend['total'] : null, 'immediate_modules' => $immediate ? $spend['modules'] : null]];
+                        'immediate_amount_ttc' => $immediate ? $spend['total'] : null, 'immediate_modules' => $immediate ? $spend['modules'] : null,
+                        // ADR-964.2 — shown before acceptance : the wallet part and the card part of the immediate settlement
+                        'immediate_wallet_amount' => $immediate ? $spend['wallet_amount'] : null, 'immediate_card_amount' => $immediate ? $spend['card_amount'] : null]];
             })(),
         ]));
     }

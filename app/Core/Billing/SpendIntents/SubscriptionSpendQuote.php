@@ -55,6 +55,6 @@ final class SubscriptionSpendQuote
             'rate' => $breakdown->taxRateBps, 'mode' => $quote['tax_mode'], 'total' => $breakdown->total, 'currency' => $breakdown->currency,
         ]));
 
-        return $quote;
+        return SpendSplit::apply($company, $quote, 'subscription_period', 'subscription_id', $subscription->id); // ADR-964.2
     }
 }

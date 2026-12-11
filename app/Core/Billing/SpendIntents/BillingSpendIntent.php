@@ -24,7 +24,7 @@ class BillingSpendIntent extends Model
     public const QUOTE_VALIDITY_MINUTES = 30;
 
     protected $fillable = [
-        'company_id', 'kind', 'payload', 'quote', 'quote_hash', 'amount_ttc', 'currency', 'settlement', 'status',
+        'company_id', 'kind', 'payload', 'quote', 'quote_hash', 'amount_ttc', 'wallet_amount', 'currency', 'settlement', 'status',
         'draft_invoice_id', 'invoice_id', 'provider', 'provider_payment_id', 'user_id', 'idempotency_key',
         'expires_at', 'accepted_at', 'paid_at', 'fulfilled_at', 'failure_reason', 'result',
     ];
@@ -32,7 +32,7 @@ class BillingSpendIntent extends Model
     protected function casts(): array
     {
         return [
-            'payload' => 'array', 'quote' => 'array', 'result' => 'array', 'amount_ttc' => 'integer',
+            'payload' => 'array', 'quote' => 'array', 'result' => 'array', 'amount_ttc' => 'integer', 'wallet_amount' => 'integer',
             'expires_at' => 'datetime', 'accepted_at' => 'datetime', 'paid_at' => 'datetime', 'fulfilled_at' => 'datetime',
         ];
     }
@@ -61,7 +61,8 @@ class BillingSpendIntent extends Model
     {
         return [
             'id' => $this->id, 'kind' => $this->kind, 'status' => $this->status, 'settlement' => $this->settlement,
-            'amount_ttc' => $this->amount_ttc, 'currency' => $this->currency, 'quote' => $this->quote,
+            'amount_ttc' => $this->amount_ttc, 'wallet_amount' => (int) $this->wallet_amount, 'card_amount' => (int) $this->amount_ttc - (int) $this->wallet_amount,
+            'currency' => $this->currency, 'quote' => $this->quote,
             'expires_at' => $this->expires_at?->toIso8601String(), 'invoice_id' => $this->invoice_id,
             'failure_reason' => $this->failure_reason, 'modules' => $this->payload['modules'] ?? null,
         ];

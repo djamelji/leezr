@@ -168,6 +168,22 @@ class BillingLot6bPlanChangeTest extends TestCase
         $this->assertSame($intent->invoice_id, $change->proration_snapshot['prepaid_invoice_id']);
     }
 
+    public function test_mixed_a_plan_change_is_paid_wallet_first_then_by_card(): void
+    {
+        \App\Core\Billing\WalletLedger::credit($this->company, 700, 'admin_adjustment', null, 'test', actorType: 'system', idempotencyKey: 'mix-pc');
+        $q = $this->change()->assertStatus(402)->json();
+        $this->assertSame([700, $q['quote']['total'] - 700], [$q['quote']['wallet_amount'], $q['quote']['card_amount']]);
+
+        $id = $this->accept($q)->assertCreated()->json('intent.id');
+        $this->assertSame($q['quote']['card_amount'], self::$pi['amount']);
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk()->assertJsonPath('intent.status', 'fulfilled');
+
+        $this->assertSame('business', $this->sub()->plan_key);
+        $invoice = Invoice::whereNotNull('finalized_at')->sole();
+        $this->assertSame([$q['quote']['total'], 700, 'paid'], [(int) $invoice->amount, (int) $invoice->wallet_credit_applied, $invoice->status]);
+    }
+
     public function test_a_deferrable_upgrade_keeps_the_historical_path(): void
     {
         $this->company->update(['deferred_payment_override' => 'allow', 'deferred_payment_allowed' => true]);

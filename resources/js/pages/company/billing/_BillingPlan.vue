@@ -594,6 +594,7 @@ const estimatedInvoice = computed(() => {
       test-prefix="first-period-settle"
       :quote-hash="firstPeriod?.quote_hash"
       :amount-ttc="firstPeriod?.quote?.total ?? 0"
+      :wallet-amount="firstPeriod?.quote?.wallet_amount ?? 0"
       :currency="firstPeriod?.quote?.currency ?? 'EUR'"
       @settled="onFirstPeriodSettled"
     />
@@ -608,6 +609,7 @@ const estimatedInvoice = computed(() => {
       test-prefix="plan-change-settle"
       :quote-hash="planChangeSettle?.quote_hash"
       :amount-ttc="planChangeSettle?.quote?.total ?? 0"
+      :wallet-amount="planChangeSettle?.quote?.wallet_amount ?? 0"
       :currency="planChangeSettle?.quote?.currency ?? 'EUR'"
       @settled="onPlanChangeSettled"
     />

@@ -78,6 +78,6 @@ final class PlanChangeSpendQuote
             'lines' => array_column($lines, 'amount'), 'rate' => $rate, 'mode' => $mode, 'total' => $total, 'currency' => $currency,
         ]));
 
-        return $quote;
+        return SpendSplit::apply($company, $quote, 'plan_change', 'subscription_id', $sub->id); // ADR-964.2
     }
 }

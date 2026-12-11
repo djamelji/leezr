@@ -173,6 +173,23 @@ class BillingLot6bSpendIntentTest extends TestCase
         $this->assertSame(1, Payment::where('company_id', $this->company->id)->count());
     }
 
+    public function test_mixed_a_module_is_paid_wallet_first_then_by_card_with_one_invoice(): void
+    {
+        \App\Core\Billing\WalletLedger::credit($this->company, 500, 'admin_adjustment', null, 'test', actorType: 'system', idempotencyKey: 'mix-1');
+        $p = $this->quote()['payment'];
+        $this->assertSame([500, $p['immediate_amount_ttc'] - 500], [$p['immediate_wallet_amount'], $p['immediate_card_amount']]);
+
+        $id = $this->accept()->assertCreated()->json('intent.id');
+        $this->assertSame($p['immediate_card_amount'], self::$pi['amount']);
+        self::$pi['status'] = 'succeeded';
+        $done = $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk()->assertJsonPath('intent.status', 'fulfilled')->json('intent');
+
+        $invoice = Invoice::findOrFail($done['invoice_id']);
+        $this->assertSame([$p['immediate_amount_ttc'], 500, 0], [(int) $invoice->amount, (int) $invoice->wallet_credit_applied, (int) $invoice->amount_due]);
+        $this->assertTrue($this->active('workforce_leave'));
+        $this->assertSame(0, \App\Core\Billing\WalletLedger::balance($this->company->fresh()));
+    }
+
     public function test_the_webhook_converges_on_the_same_fulfiller_and_a_replay_changes_nothing(): void
     {
         $intent = BillingSpendIntent::findOrFail($this->accept()->json('intent.id'));

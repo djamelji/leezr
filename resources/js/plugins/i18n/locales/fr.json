@@ -5017,6 +5017,7 @@
       "processing": "Le paiement est en cours de traitement : le module sera activé dès sa confirmation.",
       "genericError": "Le paiement n'a pas abouti. Rien n'a été activé.",
       "offer": "Le paiement différé n'est pas disponible pour votre entreprise : vous pouvez régler {amount} maintenant par carte pour activer immédiatement.",
+      "offerMixed": "Le paiement différé n'est pas disponible pour votre entreprise : sur {amount}, {wallet} sont déduits de votre solde et {card} restent à régler par carte pour activer immédiatement.",
       "needsBillingManager": "Un règlement immédiat est nécessaire : il doit être effectué par une personne autorisée à gérer la facturation.",
       "continue": "Continuer vers le paiement"
     }
@@ -19893,5 +19894,10 @@
     "nothingToWatch": "Aucune Company proche du quota, en dépassement ou avec anomalie.",
     "noCompany": "Aucune Company avec du stockage.",
     "legacyMode": "Le compteur canonique n'est pas activé sur cet environnement : la consommation commerciale suit encore l'ancienne mesure."
+  },
+  "settleSplit": {
+    "walletPart": "Déduit de votre solde",
+    "cardPart": "À payer par carte",
+    "reserved": "La part de votre solde est réservée pour ce paiement ; elle vous est rendue si le paiement par carte n'aboutit pas."
   }
 }

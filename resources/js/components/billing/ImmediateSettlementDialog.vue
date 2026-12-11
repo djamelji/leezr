@@ -25,6 +25,7 @@ const props = defineProps({
   testPrefix: { type: String, default: 'module-settle' },
   quoteHash: { type: String, default: null },
   amountTtc: { type: Number, default: 0 },
+  walletAmount: { type: Number, default: 0 }, // ADR-964.2 — the part the wallet pays (shown before acceptance)
   currency: { type: String, default: 'EUR' },
 })
 
@@ -55,6 +56,12 @@ const elementStyle = {
 }
 
 const amountLabel = computed(() => formatMoney(intent.value?.amount_ttc ?? props.amountTtc, { currency: intent.value?.currency ?? props.currency }))
+
+// ADR-964.2 — mixed settlement : the wallet part (reserved at acceptance) and the card part, fixed by the accepted intent
+const money = cents => formatMoney(cents, { currency: intent.value?.currency ?? props.currency })
+const walletPart = computed(() => intent.value?.wallet_amount ?? props.walletAmount ?? 0)
+const cardPart = computed(() => intent.value?.card_amount ?? Math.max(0, props.amountTtc - walletPart.value))
+const payLabel = computed(() => walletPart.value > 0 ? money(cardPart.value) : amountLabel.value)
 
 const close = () => {
   if (step.value === 'paying') return // never close while the card is being confirmed
@@ -185,6 +192,39 @@ onBeforeUnmount(() => card?.destroy())
             >{{ amountLabel }}</span>
           </div>
 
+          <VList
+            v-if="walletPart > 0"
+            density="compact"
+            class="mb-4 pa-0"
+            :data-test="`${testPrefix}-split`"
+          >
+            <VListItem class="px-0">
+              <VListItemTitle class="text-body-2">
+                {{ t('settleSplit.walletPart') }}
+              </VListItemTitle>
+              <template #append>
+                <span
+                  class="text-body-1 text-success"
+                  :data-test="`${testPrefix}-wallet`"
+                >− {{ money(walletPart) }}</span>
+              </template>
+            </VListItem>
+            <VListItem class="px-0">
+              <VListItemTitle class="text-body-2 font-weight-medium">
+                {{ t('settleSplit.cardPart') }}
+              </VListItemTitle>
+              <template #append>
+                <span
+                  class="text-h6"
+                  :data-test="`${testPrefix}-card-amount`"
+                >{{ money(cardPart) }}</span>
+              </template>
+            </VListItem>
+            <VListItemSubtitle class="text-caption text-wrap">
+              {{ t('settleSplit.reserved') }}
+            </VListItemSubtitle>
+          </VList>
+
           <div
             v-show="step === 'card' || step === 'paying'"
             class="mb-2"
@@ -252,7 +292,7 @@ onBeforeUnmount(() => card?.destroy())
           :disabled="step === 'paying'"
           @click="pay"
         >
-          {{ tx('pay', { amount: amountLabel }) }}
+          {{ tx('pay', { amount: payLabel }) }}
         </VBtn>
       </VCardActions>
     </VCard>

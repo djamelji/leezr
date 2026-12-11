@@ -1364,7 +1364,9 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
               class="mt-4"
               data-test="quote-immediate-settlement"
             >
-              {{ canPay ? t('companyModules.settle.offer', { amount: formatMoney(quoteData.payment.immediate_amount_ttc) }) : t('companyModules.settle.needsBillingManager') }}
+              {{ canPay ? (quoteData.payment.immediate_wallet_amount > 0
+                ? t('companyModules.settle.offerMixed', { amount: formatMoney(quoteData.payment.immediate_amount_ttc), wallet: formatMoney(quoteData.payment.immediate_wallet_amount), card: formatMoney(quoteData.payment.immediate_card_amount) })
+                : t('companyModules.settle.offer', { amount: formatMoney(quoteData.payment.immediate_amount_ttc) })) : t('companyModules.settle.needsBillingManager') }}
             </VAlert>
 
             <!-- ADR-951 (owner decision) : a paid activation needs the billing identity the invoice will carry -->
@@ -1458,6 +1460,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
       :subject="quoteModuleName"
       :quote-hash="quoteData?.payment?.quote_hash"
       :amount-ttc="quoteData?.payment?.immediate_amount_ttc ?? 0"
+      :wallet-amount="quoteData?.payment?.immediate_wallet_amount ?? 0"
       @settled="onSettled"
     />
 

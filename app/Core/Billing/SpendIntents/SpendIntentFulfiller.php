@@ -105,7 +105,7 @@ final class SpendIntentFulfiller
     private static function settle(BillingSpendIntent $intent, $pi, string $source): BillingSpendIntent
     {
         $received = (int) ($pi->amount_received ?? $pi->amount);
-        if ($received !== (int) $intent->amount_ttc || strtoupper((string) $pi->currency) !== strtoupper($intent->currency)) {
+        if ($received !== SpendSplit::cardAmount($intent) || strtoupper((string) $pi->currency) !== strtoupper($intent->currency)) {
             // money taken on a different amount : never activated silently — Platform reconciliation (Lot 5c)
             self::anomaly($intent, 'amount_mismatch', ['received' => $received, 'currency' => $pi->currency, 'payment_intent' => $pi->id]);
 
@@ -126,7 +126,11 @@ final class SpendIntentFulfiller
                     'amount' => $received, 'currency' => $invoice->currency, 'status' => 'succeeded', 'provider' => 'stripe',
                     'metadata' => ['spend_intent_id' => $locked->id],
                 ]);
-                $invoice->update(['status' => 'paid', 'paid_at' => now(), 'amount_due' => 0, 'provider_payment_id' => $pi->id]);
+                // ADR-964.2 — the wallet part reserved at acceptance is the invoice's wallet credit (same shape as a renewal
+                // paid wallet-first, then by card) : one invoice, two settlements, reconciled
+                $invoice->update(['status' => 'paid', 'paid_at' => now(), 'amount_due' => 0, 'provider_payment_id' => $pi->id,
+                    'wallet_credit_applied' => (int) $locked->wallet_amount]);
+                SpendSplit::attachToInvoice($locked, $invoice->id);
                 $locked->update(['status' => 'paid', 'paid_at' => now(), 'invoice_id' => $invoice->id, 'failure_reason' => null]);
                 DB::afterCommit(fn () => InvoiceIssuer::dispatchFinalizedEffects($invoice->fresh()));
 
@@ -324,6 +328,7 @@ final class SpendIntentFulfiller
             }
             $draft = $locked->draft_invoice_id ? Invoice::find($locked->draft_invoice_id) : null;
             $locked->update(['status' => $status, 'draft_invoice_id' => null]);
+            SpendSplit::giveBack($locked); // ADR-964.2 — nothing was taken by the card : the reserved wallet part comes back
             if ($draft && ! $draft->isFinalized()) {
                 $draft->lines()->delete();
                 $draft->delete();
