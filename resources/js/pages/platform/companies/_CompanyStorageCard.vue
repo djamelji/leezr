@@ -9,7 +9,7 @@ import { useByteFormat } from '@/composables/useByteFormat'
 const props = defineProps({ companyId: { type: Number, required: true } })
 
 const { t, te } = useI18n()
-const { formatBytes } = useByteFormat()
+const { formatBytes, formatPercent } = useByteFormat()
 const data = ref(null)
 
 const load = async () => {
@@ -78,7 +78,7 @@ const rows = computed(() => [
             aria-labelledby="platform-company-storage-label"
           />
           <div class="d-flex justify-space-between text-caption text-medium-emphasis mt-1">
-            <span v-if="!unlimited">{{ t('companyStorage.percentUsed', { percent: c.percentage ?? 0 }) }}</span>
+            <span v-if="!unlimited">{{ t('companyStorage.percentUsed', { percent: formatPercent(c.percentage) }) }}</span>
             <span v-if="c.over_bytes > 0">{{ t('platformStorage.over', { size: formatBytes(c.over_bytes) }) }}</span>
             <span v-else-if="!unlimited">{{ t('companyStorage.remaining', { size: formatBytes(c.remaining_bytes) }) }}</span>
           </div>

@@ -7,7 +7,7 @@ import { useByteFormat } from '@/composables/useByteFormat'
 // nature, the dated measures of the last surveillance run (quarantine, volume capacity, anomalies) and the companies
 // to watch, without opening each Company page. Volumes and counts only : no path, no document, no content.
 const { t, te } = useI18n()
-const { formatBytes } = useByteFormat()
+const { formatBytes, formatPercent } = useByteFormat()
 const data = ref(null)
 const loading = ref(true)
 const watchOnly = ref(true)
@@ -214,7 +214,7 @@ const companies = computed(() => (data.value?.companies ?? [])
                       label
                       :color="STATE_COLOR[c.state]"
                     >
-                      {{ t(`platformStorage.state.${c.state}`) }}<span v-if="c.percentage !== null">&nbsp;· {{ c.percentage }} %</span>
+                      {{ t(`platformStorage.state.${c.state}`) }}<span v-if="c.percentage !== null">&nbsp;· {{ formatPercent(c.percentage) }} %</span>
                     </VChip>
                   </td>
                   <td class="text-end">

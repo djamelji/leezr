@@ -17,5 +17,8 @@ export const useByteFormat = () => {
     }).format(n / divisor)
   }
 
-  return { formatBytes }
+  // a server percentage shown with the language's decimal separator (85,4 in French)
+  const formatPercent = value => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(Number(value) || 0)
+
+  return { formatBytes, formatPercent }
 }

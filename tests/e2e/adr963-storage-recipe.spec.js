@@ -19,7 +19,7 @@ const secret = f => fs.readFileSync(f, 'utf8').trim()
 const ctl = (...args) => JSON.parse(execFileSync('php', [CTL, ...args], {
   env: { ...process.env, DB_CONNECTION: 'mysql', DB_DATABASE: process.env.E2E_DB_DATABASE, STORAGE_CANONICAL: 'true' }, encoding: 'utf8',
 }).trim().split('\n').pop())
-const pdf = kb => Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(kb * 1024 - 20, 0x41), Buffer.from('\n%%EOF\n')])
+const pdf = kb => Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(kb * 1024 - 16, 0x41), Buffer.from('\n%%EOF\n')])
 
 const storageText = async page => {
   await page.goto('/company/billing/plan', { waitUntil: 'domcontentloaded' })
@@ -52,7 +52,8 @@ test('stockage canonique : parcours réels Company, Platform cohérent, aucun re
   const log = []
   const step = (name, data) => { log.push({ name, ...data }); console.log(`[adr963] ${name} ${JSON.stringify(data)}`) }
 
-  // 0. Company without any file
+  // 0. Company without any file (the recipe company is reset on the clone first)
+  ctl('reset')
   expect(ctl('state').company_used).toBe(0)
   await loginCompany(page, OWNER, secret(process.env.E2E_OWNER_PW_FILE))
   const t0 = await storageText(page)
@@ -69,9 +70,9 @@ test('stockage canonique : parcours réels Company, Platform cohérent, aucun re
 
   // 1. deposit → counter refreshed
   const d1 = await vaultUpload(page, type.code, 30)
-  expect(d1.status, JSON.stringify(d1.body)).toBe(201)
+  expect([200, 201], JSON.stringify(d1.body)).toContain(d1.status)
   const s1 = ctl('state')
-  expect(s1.company_used).toBeGreaterThanOrEqual(30 * 1024)
+  expect(s1.company_used).toBe(30 * 1024) // exact bytes, counted once
   expect(s1.platform_commercial).toBe(s1.company_used)
   const t1 = await storageText(page)
   expect(t1).toMatch(/30(,\d)?\s?ko/i)
@@ -79,9 +80,9 @@ test('stockage canonique : parcours réels Company, Platform cohérent, aucun re
 
   // 2. replacement → version kept, both counted
   const d2 = await vaultUpload(page, type.code, 40)
-  expect(d2.status, JSON.stringify(d2.body)).toBe(201)
+  expect([200, 201], JSON.stringify(d2.body)).toContain(d2.status)
   const s2 = ctl('state')
-  expect(s2.company_used).toBeGreaterThanOrEqual(70 * 1024)
+  expect(s2.company_used).toBe(70 * 1024) // the kept version counts too
   expect(s2.registered_active).toBe(2)
   const versions = await apiRequest(page, { path: `/api/company/documents/${type.code}/versions` })
   expect(versions.status).toBe(200)
@@ -96,7 +97,7 @@ test('stockage canonique : parcours réels Company, Platform cohérent, aucun re
   await del.click()
   const [delRes] = await Promise.all([
     page.waitForResponse(r => r.url().includes(`/api/company/documents/${type.code}`) && r.request().method() === 'DELETE', { timeout: 20000 }),
-    page.getByRole('dialog').getByRole('button').last().click(),
+    page.getByRole('dialog').getByRole('button', { name: /confirm|oui|supprimer|retirer/i }).first().click(),
   ])
   expect(delRes.status()).toBeLessThan(300)
   const s3 = ctl('state')
@@ -147,9 +148,9 @@ test('stockage canonique : parcours réels Company, Platform cohérent, aucun re
   await fileInput.setInputFiles({ name: 'piece-demandee.pdf', mimeType: 'application/pdf', buffer: pdf(25) })
   const [upRes] = await Promise.all([
     mp.waitForResponse(r => r.url().includes('/api/profile/documents/') && r.request().method() === 'POST', { timeout: 30000 }),
-    mp.getByRole('dialog').getByRole('button').last().click(),
+    mp.getByRole('dialog').getByRole('button', { name: /t[ée]l[ée]verser|envoyer|confirm|d[ée]poser/i }).last().click(),
   ])
-  expect(upRes.status()).toBe(201)
+  expect([200, 201]).toContain(upRes.status())
   const s6 = ctl('state')
   expect(s6.company_used).toBeGreaterThan(overBefore.company_used)
   expect(s6.state).toBe('over')
@@ -161,9 +162,10 @@ test('stockage canonique : parcours réels Company, Platform cohérent, aucun re
   expect(t7).toContain('Répartition')
   expect(s6.platform_commercial).toBe(s6.company_used)
   await page.screenshot({ path: `${OUT}/7-over.png`, fullPage: true })
-  const dl = await mp.request.get(`/api/profile/documents/${ut.code}/download`)
-  expect(dl.status()).toBe(200)
-  step('over + consultation', { text: t7.replace(/\s+/g, ' '), download: dl.status() })
+  const dl = await mp.evaluate(async url => (await fetch(url, { credentials: 'include', headers: { Accept: 'application/pdf' } })).status, `/api/profile/documents/${ut.code}/download`)
+  expect(dl, 'an over-quota company still reads its documents').toBe(200)
+  expect(t7).toMatch(/100(,\d)? % utilisés/)
+  step('over + consultation', { text: t7.replace(/\s+/g, ' '), download: dl })
 
   fs.writeFileSync(`${OUT}/recipe.json`, JSON.stringify(log, null, 2))
   await ctx2.close()

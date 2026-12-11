@@ -8,7 +8,7 @@ const props = defineProps({
 })
 
 const { t, te } = useI18n()
-const { formatBytes } = useByteFormat()
+const { formatBytes, formatPercent } = useByteFormat()
 
 const state = computed(() => props.storage.state ?? 'empty')
 const unlimited = computed(() => state.value === 'unlimited')
@@ -45,11 +45,11 @@ const alert = computed(() => {
       rounded
       height="6"
       aria-labelledby="company-storage-label"
-      :aria-valuetext="t('companyStorage.percentUsed', { percent: storage.percentage ?? 0 })"
+      :aria-valuetext="t('companyStorage.percentUsed', { percent: formatPercent(storage.percentage) })"
     />
     <div class="d-flex justify-space-between text-caption text-medium-emphasis mt-1">
       <span v-if="state === 'empty'">{{ t('companyStorage.empty') }}</span>
-      <span v-else-if="!unlimited">{{ t('companyStorage.percentUsed', { percent: storage.percentage ?? 0 }) }}</span>
+      <span v-else-if="!unlimited">{{ t('companyStorage.percentUsed', { percent: formatPercent(storage.percentage) }) }}</span>
       <span v-else />
       <span v-if="!unlimited && state !== 'over'">{{ t('companyStorage.remaining', { size: formatBytes(storage.remaining_bytes) }) }}</span>
     </div>
