@@ -13,7 +13,6 @@ use App\Core\Documents\Services\DocumentVersioningService;
 use App\Core\Models\Company;
 use App\Core\Models\User;
 use App\Core\Realtime\PublishesRealtimeEvents;
-use App\Core\Storage\StorageQuotaService;
 use App\Jobs\Documents\ProcessDocumentAiJob;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -31,14 +30,10 @@ class UploadMemberDocumentUseCase
 
     public function execute(Request $request, Company $company, User $user, DocumentType $type, string $documentCode, DocumentProcessingPipeline $pipeline): MemberDocument
     {
-        // ADR-169 Phase 4: Storage quota guard
-        $quota = StorageQuotaService::usage($company);
-        if ($quota['blocked']) {
-            throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
-                'message' => 'Storage quota exceeded. Upgrade your plan to upload more documents.',
-                'storage' => $quota,
-            ], 422));
-        }
+        // ADR-963 — the quota is checked on the FINAL size of THIS deposit (before : only « already blocked », so one
+        // upload could exceed the quota) ; an open employer request for this person and type is never refused.
+        $storage = app(\App\Core\Storage\TenantStorage::class);
+        $purpose = \App\Core\Storage\DepositPurpose::forSubject($company->id, DocumentSubject::TYPE_USER, $user->id, $user->id, $type->id);
 
         $uploadedFiles = $request->hasFile('files')
             ? $request->file('files')
@@ -49,21 +44,18 @@ class UploadMemberDocumentUseCase
         try {
             if ($processed->passthrough) {
                 $file = $uploadedFiles[0];
-                $path = $file->store("documents/{$company->id}/{$user->id}", 'local');
+                $path = $storage->putFile($company, 'local', "documents/{$company->id}/{$user->id}", $file, 'documents', $purpose)->path;
                 $fileName = $file->getClientOriginalName();
-                $fileSize = $file->getSize();
+                $fileSize = self::measured($path, (int) $file->getSize());
                 $mimeType = $file->getMimeType();
                 $ocrText = null;
             } else {
                 // ADR-770 : chemin UNIQUE (putFile → nom aléatoire), jamais `putFileAs($processed->fileName)` :
                 // le nom produit par le pipeline est déterministe (`{code}.pdf`) → un remplacement
                 // ÉCRASAIT le fichier précédent, que la version archivée continuait de référencer.
-                $path = Storage::disk('local')->putFile(
-                    "documents/{$company->id}/{$user->id}",
-                    new \Illuminate\Http\File($processed->pdfPath),
-                );
+                $path = $storage->putFile($company, 'local', "documents/{$company->id}/{$user->id}", $processed->pdfPath, 'documents', $purpose, 'pdf')->path;
                 $fileName = $processed->fileName;
-                $fileSize = $processed->fileSize;
+                $fileSize = self::measured($path, $processed->fileSize);
                 $mimeType = $processed->mimeType;
                 $ocrText = $processed->ocrText;
             }
@@ -86,7 +78,7 @@ class UploadMemberDocumentUseCase
         if ($existing && $versioning->isDuplicate($existing, $newHash)) {
             // Contenu identique → remplacement inutile : on jette le fichier fraîchement stocké,
             // on conserve le fichier courant et l'historique (idempotent).
-            Storage::disk('local')->delete($path);
+            $storage->release('local', $path);
             $document = $existing;
         } else {
             // Archive la version précédente AVANT de pointer vers le nouveau fichier (non destructif :
@@ -122,5 +114,11 @@ class UploadMemberDocumentUseCase
 
 
         return $document;
+    }
+
+    /** ADR-963 — the size recorded on the document is the size the storage registry measured (checked = recorded). */
+    private static function measured(string $path, int $fallback): int
+    {
+        return (int) (\App\Core\Storage\StoredFile::query()->where('path_hash', \App\Core\Storage\StoredFile::hashOf('local', $path))->value('size_bytes') ?? $fallback);
     }
 }

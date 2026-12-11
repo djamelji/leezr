@@ -319,12 +319,11 @@ class SelfDocumentUploadTest extends TestCase
     // 9. Upload: quota delta allows smaller replacement
     // ═══════════════════════════════════════════════════════
 
-    public function test_self_upload_quota_delta_allows_smaller_replacement(): void
+    public function test_self_upload_replacement_counts_whole_file_unless_the_employer_requested_it(): void
     {
-        // Use starter plan (1 GB quota)
+        // ADR-963 — the replaced file is KEPT as a version (ADR-757) : a replacement consumes its whole size. The old
+        // « delta » rule (new − old) undercounted ; it let a full storage grow without limit.
         $this->company->update(['plan_key' => 'starter']);
-
-        // Seed a large existing document to fill quota
         $type = DocumentType::where('code', 'id_card')->first();
 
         MemberDocument::create([
@@ -338,13 +337,15 @@ class SelfDocumentUploadTest extends TestCase
             'uploaded_by' => $this->user->id,
         ]);
 
-        // Upload a SMALLER replacement (delta is negative → always allowed)
         $file = UploadedFile::fake()->create('small.pdf', 100, 'application/pdf');
+        $this->actAsSelf()->postJson('/api/profile/documents/id_card', ['file' => $file])
+            ->assertStatus(422)->assertJsonPath('code', 'storage.quota_exceeded');
 
-        $response = $this->actAsSelf()
-            ->postJson('/api/profile/documents/id_card', ['file' => $file]);
-
-        $response->assertOk();
+        // answering an open request of the employer is never refused (counted, shown as an overage)
+        \App\Core\Documents\DocumentRequest::create(['company_id' => $this->company->id, 'user_id' => $this->user->id, 'document_type_id' => $type->id,
+            'document_subject_type' => \App\Core\Documents\DocumentSubject::TYPE_USER, 'document_subject_id' => $this->user->id,
+            'status' => \App\Core\Documents\DocumentRequest::STATUS_REQUESTED]);
+        $this->actAsSelf()->postJson('/api/profile/documents/id_card', ['file' => $file])->assertOk();
     }
 
     // ═══════════════════════════════════════════════════════

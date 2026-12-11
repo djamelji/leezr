@@ -48,32 +48,26 @@ final class SubjectDocumentUploadService
      */
     public function store(Company $company, DocumentSubject $subject, ?User $subjectUser, DocumentType $type, array $files, ?string $expiresAt, ?int $uploadedBy, ?User $actor, bool $legallyDue = false): MemberDocument
     {
-        if (! $legallyDue) {
-            // ADR-962.93 : a voluntary deposit (person file, onboarding) respects the plan's storage quota, as the other
-            // upload paths do (same service, same delta convention : a replacement counts its growth only).
-            $existingSize = (int) MemberDocument::where(['company_id' => $company->id, 'document_subject_type' => $subject->type,
-                'document_subject_id' => $subject->id, 'document_type_id' => $type->id])->value('file_size_bytes');
-            $delta = array_sum(array_map(fn (UploadedFile $f) => (int) $f->getSize(), $files)) - $existingSize;
-            if (! \App\Core\Storage\StorageQuotaService::checkDelta($company, $delta)['allowed']) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['file' => [__('billing.storage_quota_exceeded')]]);
-            }
-        }
+        // ADR-963 — counted at its FINAL size (after processing) through the canonical write path ; blocked by the quota
+        // only for a voluntary deposit (an open employer request or a legally due document is never refused).
+        $purpose = \App\Core\Storage\DepositPurpose::forSubject($company->id, $subject->type, $subject->id, $subjectUser?->id, $type->id, $legallyDue);
+        $storage = app(\App\Core\Storage\TenantStorage::class);
 
         $pipeline = app(DocumentProcessingPipeline::class);
         $file = $files[0];
         $processed = $pipeline->process($files, $type->code);
         try {
             if ($processed->passthrough) {
-                $path = $file->store("documents/{$company->id}/subject", 'local');
+                $path = $storage->putFile($company, 'local', "documents/{$company->id}/subject", $file, 'documents', $purpose)->path;
                 $fileName = $file->getClientOriginalName();
-                $fileSize = $file->getSize();
+                $fileSize = self::measured($path, (int) $file->getSize());
                 $mimeType = $file->getMimeType();
                 $ocrText = null;
             } else {
                 // ADR-770 : chemin UNIQUE (jamais un nom partagé entre sujets).
-                $path = Storage::disk('local')->putFile("documents/{$company->id}/subject", new \Illuminate\Http\File($processed->pdfPath));
+                $path = $storage->putFile($company, 'local', "documents/{$company->id}/subject", $processed->pdfPath, 'documents', $purpose, 'pdf')->path;
                 $fileName = $processed->fileName;
-                $fileSize = $processed->fileSize;
+                $fileSize = self::measured($path, $processed->fileSize);
                 $mimeType = $processed->mimeType;
                 $ocrText = $processed->ocrText;
             }
@@ -88,7 +82,7 @@ final class SubjectDocumentUploadService
         $existing = MemberDocument::where($keys)->first();
 
         if ($existing && $existing->file_path && $versioning->isDuplicate($existing, $newHash)) {
-            Storage::disk('local')->delete($path);
+            $storage->release('local', $path); // same content : the new copy is not kept
             $document = $existing;
         } else {
             if ($existing && $existing->file_path) {
@@ -107,5 +101,11 @@ final class SubjectDocumentUploadService
         app(DocumentRequestService::class)->markSubmitted($company->id, $subject, $type, $actor);
 
         return $document;
+    }
+
+    /** ADR-963 — the size recorded on the document is the size the storage registry measured (checked = recorded). */
+    private static function measured(string $path, int $fallback): int
+    {
+        return (int) (\App\Core\Storage\StoredFile::query()->where('path_hash', \App\Core\Storage\StoredFile::hashOf('local', $path))->value('size_bytes') ?? $fallback);
     }
 }

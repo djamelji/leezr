@@ -44,7 +44,8 @@ class PersonDocumentActionController extends Controller
                 ?->update(['status' => DocumentRequest::STATUS_REQUESTED, 'reviewer_id' => null, 'review_note' => null, 'reviewed_at' => null, 'submitted_at' => null]);
         });
         if ($filePath) {
-            Storage::disk('local')->delete($filePath);
+            // ADR-963 — deleted and uncounted only when no other row (a generated document, a version) still uses it
+            app(\App\Core\Storage\TenantStorage::class)->release('local', $filePath);
         }
 
         $this->publishDomainEvent('document.updated', $company->id, ['type' => 'deleted', 'entity' => 'MemberDocument', 'document_type' => $documentCode]);

@@ -34657,3 +34657,58 @@ Seules les restitutions bancaires sont concernées.
 **Preuves.**
 - PHPUnit : CASH net = une seule sortie, une écriture de chaque type.
 - Clone MySQL : séquence `refund_issued` sortie 10 € → `refund_reversed` entrée 10 € → `refund_reissued` sortie 10 €, net 10 €, un seul avoir, rejeu du webhook sans doublon.
+
+---
+
+## ADR-963 — Stockage canonique : un registre par fichier physique, un compteur par société (Lot 5 bis-1) (2026-12-11)
+
+**Contexte.** L'inventaire (`docs/bmad/storage-5bis/01-inventaire.md`) recense 30 producteurs de fichiers ; le quota du plan
+(`CompanyEntitlements::storageQuotaGb`) n'était mesuré que par une somme en direct de `member_documents` + `company_documents`
+(versions, documents générés, pièces Workforce ignorés ; un fichier manquant compté ; un fichier partagé compté deux fois).
+Le contrôle était faible : règle « delta » (nouveau − ancien) alors que l'ancien fichier est **conservé** comme version
+(ADR-757) — une société pleine pouvait grossir sans limite ; un chemin ne vérifiait que « déjà bloqué » ; la taille contrôlée
+(brute) n'était pas la taille stockée (après traitement PDF). Conception : `docs/bmad/storage-5bis/02-conception.md`.
+
+**Décision.**
+1. **Registre `stored_files`** : une ligne par fichier physique (identité `path_hash` = sha256(disk:path), unique — jamais
+   compté deux fois, jamais revendiqué par deux sociétés), taille **mesurée sur le disque**, sha256, catégorie, finalité,
+   statut `reserved | active | released`. Aucune déduplication de contenu.
+2. **Compteur `company_storage_usage`** (une ligne par société) : `quota_bytes` (ce qui compte pour le plan),
+   `reserved_bytes` (dépôts en cours), `temporary_bytes`, `total_bytes`, `by_category`, `reconciled_at`. Dépassement exposé
+   (`over_bytes`), jamais masqué.
+3. **Écriture unique `TenantStorage`** : réserver (sous le verrou de la ligne compteur, quota = utilisé + réservé + nouveau)
+   → écrire (sans verrou SQL ; le traitement lourd PDF/antivirus a lieu AVANT, la taille finale est connue) → confirmer
+   (taille réelle). Échec d'écriture → réservation annulée, 422 « could not be stored » (ADR-810.1), rien compté. Processus
+   tué → `storage:reservations-recover` (toutes les 15 min) confirme si le fichier existe, annule sinon. La ligne compteur
+   est créée **hors** transaction (un INSERT IGNORE dedans provoquait des interblocages MySQL, prouvés par la recette) ;
+   transactions rejouées en cas d'interblocage.
+4. **Finalité décidée côté serveur (`StoragePurpose`, `DepositPurpose`)** : seuls `optional` et `system_optional` sont
+   bloquables. `requested` = une demande employeur ouverte (requested / rejected / to_replace) existe pour ce sujet et ce
+   type ; `legally_due` = posé par un chemin serveur métier (jamais par un paramètre de requête) ; `system_mandatory` =
+   producteur système obligatoire. Ces dépôts sont **comptés, jamais refusés** (dépassement visible).
+5. **Remplacement** : l'ancien fichier reste une version → le nouveau compte **en entier** (fin de la règle delta). Doublon
+   de contenu → la nouvelle copie est libérée.
+6. **Suppression (`release`)** : jamais tant qu'une ligne métier référence le chemin (`StoredFileReferences`) ; suppression
+   physique d'abord, décompte seulement si elle est confirmée ; double suppression sans effet.
+7. **Réconciliation `storage:reconcile`** : prévisualisation par défaut (n'écrit rien) ; `--apply` enregistre les fichiers
+   référencés existants (attribués **uniquement** par la société de la ligne qui les référence) et recalcule les compteurs
+   sous verrou ; ne supprime jamais ; n'attribue jamais un orphelin ni un fichier contradictoire (anomalies explicites :
+   `unregistered_file`, `reference_without_file`, `contradictory_attribution`, `multiple_references`, `size_mismatch`,
+   `registered_file_missing`, `file_without_reference`, `abandoned_reservation`, `orphan_file`, `unattributable_file`,
+   `counter_drift`) ; compare à l'ancienne mesure (`legacy_bytes`).
+8. **Bascule** par drapeau `documents.storage_canonical` (`STORAGE_CANONICAL`, défaut `false`) : avant bascule, le registre
+   est alimenté et l'ancienne mesure décide (règle « fichier entier ») ; bascule après backfill et comparaison. PROD :
+   rapport de simulation avant tout déploiement autorisé par le propriétaire.
+
+**Périmètre 5bis-1** : producteurs utilisateurs du coffre (documents société, dépôt sujet/onboarding, dépôt RH pour un
+membre, dépôt par le membre lui-même) et les deux suppressions du coffre. **5bis-2** : producteurs système (documents
+générés, PDF signés, exports), pièces Workforce, préfixe société des nouveaux chemins (sans déplacement massif). **5bis-3** :
+écrans Company / Platform.
+
+**Preuves.** `Adr963CanonicalStorageTest` (comptage unique à la taille finale, réservations incluses dans le quota,
+exemption serveur, versions comptées, suppression protégée et idempotente, reprise des dépôts interrompus, réconciliation
+preview / apply idempotent / sans suppression ni attribution arbitraire) ; tests existants alignés (remplacement compté en
+entier, 422 `storage.quota_exceeded`). Recette MySQL `scripts/recipes/storage-concurrency/run.php` (processus parallèles,
+barrière, disque privé temporaire, bases `leezr_recipe_*` seulement, code de sortie 1 si échec) : 5 dépôts pour une place
+de 2, plein = optionnels refusés / obligatoires acceptés, réconciliation pendant les dépôts, confirmation tardive contre
+reprise, double suppression, isolation de deux sociétés — **70/70 PASS** sur 10 tours.

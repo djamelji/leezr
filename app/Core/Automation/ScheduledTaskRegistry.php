@@ -66,6 +66,14 @@ class ScheduledTaskRegistry
             'cron' => '*/10 * * * *',
             'expected_interval_minutes' => 10,
         ],
+        'storage:reservations-recover' => [ // ADR-963
+            'command' => 'storage:reservations-recover',
+            'description' => 'automations.tasks.storageReservationsRecover',
+            'category' => 'documents',
+            'frequency' => 'every15min',
+            'cron' => '*/15 * * * *',
+            'expected_interval_minutes' => 15,
+        ],
         'billing:recover-checkouts' => [
             'command' => 'billing:recover-checkouts',
             'description' => 'automations.tasks.recoverCheckouts',

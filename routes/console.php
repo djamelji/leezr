@@ -65,6 +65,14 @@ Schedule::command('billing:reconcile')->weekly()->withoutOverlapping()
     ->onSuccess(SI::onSuccess('billing:reconcile'))
     ->onFailure(SI::onFailure('billing:reconcile'));
 
+// Storage reservations abandoned by an interrupted upload — every 15 minutes (ADR-963)
+Schedule::command('storage:reservations-recover')->everyFifteenMinutes()->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/storage-reservations-recover.log'))
+    ->when(SI::enabled('storage:reservations-recover'))
+    ->before(SI::before('storage:reservations-recover'))
+    ->onSuccess(SI::onSuccess('storage:reservations-recover'))
+    ->onFailure(SI::onFailure('storage:reservations-recover'));
+
 // Uncertain bank refunds — every 10 minutes, same idempotency key, < 23 h (ADR-962.97)
 Schedule::command('billing:refunds-resume')->everyTenMinutes()->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/billing-refunds-resume.log'))

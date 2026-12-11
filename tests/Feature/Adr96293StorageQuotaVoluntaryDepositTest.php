@@ -12,7 +12,6 @@ use App\Core\Plans\PlanRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
@@ -40,13 +39,13 @@ class Adr96293StorageQuotaVoluntaryDepositTest extends TestCase
             'file_size_bytes' => 1024 * 1024 * 1024, 'mime_type' => 'application/pdf', 'uploaded_by' => $user->id]);
 
         $service = app(SubjectDocumentUploadService::class);
-        $file = UploadedFile::fake()->create('id.pdf', 200, 'application/pdf');
+        $file = UploadedFile::fake()->createWithContent('id.pdf', random_bytes(200 * 1024)); // real bytes : the canonical measure reads the disk
 
         try {
             $service->store($company, DocumentSubject::user($user->id), $user, $type, [$file], null, $user->id, $user);
             $this->fail('a voluntary deposit over the quota must be refused');
-        } catch (ValidationException $e) {
-            $this->assertSame(__('billing.storage_quota_exceeded'), $e->errors()['file'][0]);
+        } catch (\App\Core\Storage\StorageQuotaExceeded $e) { // ADR-963 : one canonical refusal (422 on `file`)
+            $this->assertSame(__('storage.quota_exceeded'), $e->getMessage());
         }
         $this->assertSame([], Storage::disk('local')->allFiles(), 'nothing stored');
         $this->assertSame(1, MemberDocument::where('company_id', $company->id)->count());

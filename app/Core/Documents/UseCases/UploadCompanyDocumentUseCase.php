@@ -9,7 +9,6 @@ use App\Core\Documents\DocumentVersion;
 use App\Core\Documents\Services\DocumentComplianceStateService;
 use App\Core\Documents\Services\DocumentIntegrityService;
 use App\Core\Documents\Services\DocumentVersioningService;
-use App\Core\Storage\StorageQuotaService;
 use App\Jobs\Documents\ProcessDocumentAiJob;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -91,18 +90,10 @@ class UploadCompanyDocumentUseCase
             ->where('document_type_id', $type->id)
             ->first();
 
-        $existingSize = $existing?->file_size_bytes ?? 0;
-        $delta = $fileSizeBytes - $existingSize;
-
-        // 7. Quota delta check (convention: 0 = unlimited)
-        $quotaCheck = StorageQuotaService::checkDelta($data->company, $delta);
-        if (!$quotaCheck['allowed']) {
-            throw new HttpException(422, 'Storage quota exceeded. Contact your administrator.');
-        }
-
-        // 8. ADR-757 (DMS M1) : remplacement NON DESTRUCTIF. Nouveau chemin (l'ancien fichier
-        // n'est jamais supprimé, il reste pointé par la version). Hash → intégrité + idempotence.
-        $path = $data->file->store("documents/{$data->company->id}/company", 'local');
+        // 7-8. ADR-963 — one write path for company files (registry + counter + quota under the company's lock).
+        // The replaced file is KEPT as a version (ADR-757, non destructive) : the new file is a whole new consumption.
+        $path = app(\App\Core\Storage\TenantStorage::class)->putFile($data->company, 'local', "documents/{$data->company->id}/company",
+            $data->file, 'documents', \App\Core\Storage\StoragePurpose::Optional)->path;
 
         $integrity = app(DocumentIntegrityService::class);
         $versioning = app(DocumentVersioningService::class);
@@ -111,7 +102,7 @@ class UploadCompanyDocumentUseCase
         $isDuplicate = $existing && $existing->file_path && $versioning->isDuplicate($existing, $newHash);
 
         if ($isDuplicate) {
-            Storage::disk('local')->delete($path);
+            app(\App\Core\Storage\TenantStorage::class)->release('local', $path); // same content : the new copy is not kept
             $document = $existing;
         } else {
             if ($existing && $existing->file_path) {

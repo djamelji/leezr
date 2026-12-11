@@ -14,7 +14,6 @@ use App\Core\Documents\Services\DocumentVersioningService;
 use App\Core\Models\Membership;
 use App\Core\Models\User;
 use App\Core\Notifications\NotificationDispatcher;
-use App\Core\Storage\StorageQuotaService;
 use App\Jobs\Documents\ProcessDocumentAiJob;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -103,19 +102,11 @@ class UploadOwnDocumentUseCase
             ->where('document_type_id', $type->id)
             ->first();
 
-        $existingSize = $existing?->file_size_bytes ?? 0;
-        $delta = $fileSizeBytes - $existingSize;
-
-        // 7. Quota delta check (convention: 0 = unlimited)
-        $quotaCheck = StorageQuotaService::checkDelta($data->company, $delta);
-        if (!$quotaCheck['allowed']) {
-            throw new HttpException(422, 'Storage quota exceeded. Contact your administrator.');
-        }
-
-        // 8. ADR-757 (DMS M1) : remplacement NON DESTRUCTIF. Le nouveau fichier est stocké à un
-        // NOUVEAU chemin (store() → nom aléatoire) — l'ancien fichier n'est JAMAIS supprimé, il
-        // reste pointé par la version archivée. Hash calculé pour l'intégrité + l'idempotence.
-        $path = $data->file->store("documents/{$data->company->id}/{$data->user->id}", 'local');
+        // 7-8. ADR-963 — canonical write path : the replaced file is kept as a version, so the new file is a whole new
+        // consumption ; answering an open employer request is never refused by the quota.
+        $storage = app(\App\Core\Storage\TenantStorage::class);
+        $path = $storage->putFile($data->company, 'local', "documents/{$data->company->id}/{$data->user->id}", $data->file, 'documents',
+            \App\Core\Storage\DepositPurpose::forSubject($data->company->id, \App\Core\Documents\DocumentSubject::TYPE_USER, $data->user->id, $data->user->id, $type->id))->path;
 
         $integrity = app(DocumentIntegrityService::class);
         $versioning = app(DocumentVersioningService::class);
@@ -126,7 +117,7 @@ class UploadOwnDocumentUseCase
         if ($isDuplicate) {
             // Contenu identique → on jette le fichier fraîchement stocké, on conserve le courant
             // et l'historique (idempotent, aucune nouvelle version).
-            Storage::disk('local')->delete($path);
+            $storage->release('local', $path);
         }
 
         // 9+10. Atomicité : le MemberDocument (coffre) et l'état DocumentRequest=submitted sont

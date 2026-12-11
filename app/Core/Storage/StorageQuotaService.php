@@ -15,6 +15,16 @@ class StorageQuotaService
 {
     public static function usage(Company $company): array
     {
+        if (config('documents.storage_canonical')) {
+            // ADR-963 — the canonical counter (every physical file of the company, counted once ; reservations aside)
+            $u = CompanyStorageUsage::query()->find($company->id);
+            $limit = TenantStorage::limitBytes($company);
+
+            return self::describe($company, (int) ($u?->quota_bytes ?? 0), (int) ($u?->reserved_bytes ?? 0), $limit, (int) ($u?->quota_bytes ?? 0)) + [
+                'temporary_bytes' => (int) ($u?->temporary_bytes ?? 0), 'total_bytes' => (int) ($u?->total_bytes ?? 0),
+                'by_category' => $u?->by_category ?? [], 'canonical' => true,
+            ];
+        }
         $usedBytes = self::totalUsedBytes($company);
         $limitGb = CompanyEntitlements::storageQuotaGb($company);
         $limitBytes = $limitGb * 1024 * 1024 * 1024;
@@ -58,6 +68,37 @@ class StorageQuotaService
             'remaining_bytes' => $remainingBytes,
             'used_display' => self::formatBytes($usedBytes),
             'limit_display' => $limitBytes > 0 ? "{$limitGb} GB" : 'Unlimited',
+        ];
+    }
+
+    /**
+     * ADR-963 — the legacy decision used by TenantStorage until the canonical switch : the WHOLE new file counts
+     * (replaced files are kept as versions, so a replacement grows storage by its full size).
+     */
+    public static function legacyCheck(Company $company, int $bytes): array
+    {
+        $used = self::totalUsedBytes($company);
+        $limit = TenantStorage::limitBytes($company);
+
+        return self::describe($company, $used, 0, $limit, $used + $bytes);
+    }
+
+    /** Shape shared by the quota answers (422 payload, Company display). */
+    public static function describe(Company $company, int $usedBytes, int $reservedBytes, int $limitBytes, int $projectedBytes): array
+    {
+        return [
+            'allowed' => $limitBytes === 0 || $projectedBytes <= $limitBytes,
+            'used_bytes' => $usedBytes,
+            'reserved_bytes' => $reservedBytes,
+            'limit_bytes' => $limitBytes,
+            'projected_bytes' => $projectedBytes,
+            'remaining_bytes' => $limitBytes > 0 ? max(0, $limitBytes - $usedBytes - $reservedBytes) : PHP_INT_MAX,
+            'used_display' => self::formatBytes($usedBytes),
+            'limit_display' => $limitBytes > 0 ? (int) ($limitBytes / 1073741824).' GB' : 'Unlimited',
+            'percentage' => $limitBytes > 0 ? round($usedBytes / $limitBytes * 100, 1) : 0,
+            'warning' => $limitBytes > 0 && ($usedBytes / $limitBytes) >= 0.8,
+            'blocked' => $limitBytes > 0 && $usedBytes >= $limitBytes,
+            'over_bytes' => $limitBytes > 0 ? max(0, $usedBytes - $limitBytes) : 0,
         ];
     }
 

@@ -8,6 +8,10 @@
 return [
     'generated_disk' => env('DOCUMENTS_GENERATED_DISK', 'local'),
 
+    // ADR-963 — the quota reads the canonical storage counter (stored_files / company_storage_usage) instead of the
+    // legacy two-table sum. Switched on per environment only after the backfill (storage:reconcile --apply).
+    'storage_canonical' => (bool) env('STORAGE_CANONICAL', false),
+
     'scanner' => [
         'driver' => env('DOCUMENT_SCANNER', 'none'),
         'clamav_socket' => env('CLAMAV_SOCKET', 'unix:///var/run/clamav/clamd.ctl'),

@@ -333,7 +333,7 @@ class CompanyDocumentVaultTest extends TestCase
     // 12. Quota: allows smaller replacement
     // ═══════════════════════════════════════════════════════
 
-    public function test_quota_allows_smaller_replacement(): void
+    public function test_quota_counts_a_replacement_whole_because_the_previous_file_is_kept(): void
     {
         $this->company->update(['plan_key' => 'starter']);
 
@@ -354,7 +354,8 @@ class CompanyDocumentVaultTest extends TestCase
         $response = $this->actAsOwner()
             ->postJson('/api/company/documents/kbis', ['file' => $file]);
 
-        $response->assertOk();
+        // ADR-963 — the previous Kbis stays as a version (ADR-757) : the replacement is a whole new consumption
+        $response->assertStatus(422)->assertJsonPath('code', 'storage.quota_exceeded');
     }
 
     // ═══════════════════════════════════════════════════════

@@ -55,7 +55,8 @@ class DeleteMemberDocumentUseCase
         });
 
         if ($filePath) {
-            Storage::disk('local')->delete($filePath);
+            // ADR-963 — deleted and uncounted only when no other row (a generated document, a version) still uses it
+            app(\App\Core\Storage\TenantStorage::class)->release('local', $filePath);
         }
     }
 }
