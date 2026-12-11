@@ -186,6 +186,7 @@ const openForm = async method => {
 
     if (!data?.publishable_key) {
       cardError.value = t('companyBilling.stripeNotConfigured')
+      showMethodPicker.value = true // keep the panel (and its message) on screen
 
       return
     }
@@ -239,6 +240,8 @@ const openForm = async method => {
   }
   catch (e) {
     cardError.value = e?.data?.message || e?.response?._data?.message || e?.message || t('companyBilling.setupIntentFailed')
+    if (!showCardForm.value && !showSepaForm.value)
+      showMethodPicker.value = true // the failure is said where the person clicked, never a blank panel
   }
 }
 
@@ -544,8 +547,10 @@ const executeDelete = async () => {
       </VCard>
 
       <!-- ═══ Payment Methods Grid ═══ -->
+      <!-- the picker / forms live in this grid : it is also shown when a company has no method yet (was : clicking
+           « Ajouter » hid the empty state and opened the picker in a grid that was not rendered — nothing on screen) -->
       <VRow
-        v-if="store.savedCards.length > 0"
+        v-if="store.savedCards.length > 0 || showMethodPicker || showCardForm || showSepaForm"
         align="start"
       >
         <VCol
