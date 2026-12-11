@@ -111,6 +111,12 @@ class AdminInvoiceMutationService
             throw new RuntimeException('Cannot void a paid invoice. Refund first.');
         }
 
+        // Billing audit lot 3 — never void an invoice whose payment is in flight (SEPA processing, scheduled debit,
+        // customer payment open) : the late success would collect money on a void invoice. Wait for the outcome.
+        if (PaymentInFlight::forInvoice($invoice->id)) {
+            throw new RuntimeException('Cannot void an invoice whose payment is being processed. Wait for its outcome.');
+        }
+
         return DB::transaction(function () use ($invoice, $idempotencyKey) {
             $before = ['status' => $invoice->status, 'voided_at' => null];
 

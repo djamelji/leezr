@@ -70,4 +70,34 @@ class RenewalInvoiceUniquenessTest extends TestCase
         $again->save();
         $this->assertSame($key, $again->fresh()->renewal_key);
     }
+
+    /** The financial chain around a void : never while a payment is in flight ; a late success on a void invoice is never silent. */
+    public function test_a_void_never_races_a_payment_in_flight_and_a_late_success_is_flagged(): void
+    {
+        $sub = $this->due();
+        Artisan::call('billing:renew');
+        $invoice = Invoice::withoutGlobalScopes()->where('subscription_id', $sub->id)->first();
+        $invoice->forceFill(['status' => 'open', 'paid_at' => null, 'amount_due' => $invoice->amount])->save();
+        \App\Core\Billing\Payment::where('invoice_id', $invoice->id)->delete();
+        \App\Core\Billing\Payment::create(['company_id' => $sub->company_id, 'subscription_id' => $sub->id, 'invoice_id' => $invoice->id,
+            'amount' => $invoice->amount, 'currency' => 'EUR', 'status' => 'processing', 'provider' => 'stripe', 'provider_payment_id' => 'pi_sepa_late']);
+
+        $service = app(\App\Core\Billing\AdminInvoiceMutationService::class);
+        try {
+            $service->void($invoice->fresh(), 'void-1');
+            $this->fail('a void must wait for the in-flight payment');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('being processed', $e->getMessage());
+        }
+        $this->assertSame('open', $invoice->fresh()->status);
+
+        // forced past the guard (legacy data / race) : the late provider success on the void invoice raises a critical alert
+        $invoice->forceFill(['status' => 'void', 'voided_at' => now()])->save();
+        app(\App\Core\Billing\Stripe\StripeEventProcessor::class)->process(['type' => 'payment_intent.succeeded', 'data' => ['object' => [
+            'id' => 'pi_sepa_late', 'amount' => $invoice->amount, 'amount_received' => $invoice->amount, 'currency' => 'eur',
+            'metadata' => ['company_id' => (string) $sub->company_id, 'invoice_id' => (string) $invoice->id],
+        ]]]);
+        $this->assertSame('void', $invoice->fresh()->status, 'never resurrected as paid');
+        $this->assertDatabaseHas('platform_audit_logs', ['action' => 'billing.payment_after_void', 'target_id' => (string) $invoice->id, 'severity' => 'critical']);
+    }
 }

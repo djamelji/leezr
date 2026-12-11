@@ -14,13 +14,10 @@ use App\Core\Billing\CreditNoteIssuer;
 use App\Core\Billing\DTOs\WebhookHandlingResult;
 use App\Core\Billing\Invoice;
 use App\Core\Billing\InvoiceBatchPayService;
-use App\Core\Billing\InvoiceIssuer;
 use App\Core\Billing\LedgerService;
 use App\Core\Billing\Payment;
 use App\Core\Billing\Subscription;
 use App\Core\Models\Company;
-use App\Core\Plans\Plan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -175,6 +172,15 @@ class StripeEventProcessor
         // or credits ; the in-flight guard is there so that it should not happen)
         if ($invoice->status === 'paid' && Payment::where('invoice_id', $invoice->id)->where('status', 'succeeded')->where('provider_payment_id', '!=', $intentId)->exists()) {
             $this->audit->logPlatform('billing.payment_after_settlement', 'invoice', (string) $invoice->id, [
+                'actorType' => 'system', 'severity' => 'critical',
+                'metadata' => ['company_id' => $companyId, 'provider_payment_id' => $intentId, 'amount' => $amount],
+            ]);
+        }
+
+        // Billing audit lot 3 — money collected on a VOID invoice (provider success after the void) : never silent ; the
+        // invoice stays void (no reactivation, no second effect) and a human refunds or credits it.
+        if ($invoice->status === 'void') {
+            $this->audit->logPlatform('billing.payment_after_void', 'invoice', (string) $invoice->id, [
                 'actorType' => 'system', 'severity' => 'critical',
                 'metadata' => ['company_id' => $companyId, 'provider_payment_id' => $intentId, 'amount' => $amount],
             ]);
@@ -522,7 +528,7 @@ class StripeEventProcessor
                 'mandate_status' => 'active',
             ];
             $methodKey = 'sepa_debit';
-            $label = 'SEPA •••• ' . ($sepa?->last4 ?? '****');
+            $label = 'SEPA •••• '.($sepa?->last4 ?? '****');
         } else {
             $card = $pm->card ?? null;
             $profileMetadata = [
@@ -535,7 +541,7 @@ class StripeEventProcessor
                 'funding' => $card?->funding,
             ];
             $methodKey = 'card';
-            $label = ucfirst($profileMetadata['brand']) . ' •••• ' . $profileMetadata['last4'];
+            $label = ucfirst($profileMetadata['brand']).' •••• '.$profileMetadata['last4'];
         }
 
         // Unset previous default

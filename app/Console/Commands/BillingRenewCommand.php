@@ -214,8 +214,15 @@ class BillingRenewCommand extends Command implements Isolatable
         $price = (int) $subscription->plan_price_cents;
         $standardPeriodDays = $interval === 'yearly' ? 365 : 30;
 
-        // Compute new period (start from previous period_end, not from now)
-        $newPeriodStart = $subscription->current_period_end;
+        // Compute new period (start from previous period_end, not from now).
+        // Billing audit lot 3 — the end is read through the ADR-632 convention : a legacy inclusive end (23:59:59) means
+        // the period ends at the NEXT midnight, so the next period starts there (it started at 23:59:59 the day before :
+        // a December invoice read « 30/11 → 30/12 »). Midnight and anniversary ends are already exclusive (unchanged) ;
+        // an ambiguous end keeps the legacy behaviour (never reinterpreted to produce a charge).
+        $bounds = \App\Core\Billing\PeriodBounds::fromLegacy($subscription->current_period_start ?? $subscription->current_period_end, $subscription->current_period_end);
+        $newPeriodStart = $bounds->resolved && $bounds->endExclusive
+            ? $subscription->current_period_end->copy()->setTimestamp($bounds->endExclusive->getTimestamp())
+            : $subscription->current_period_end;
         $anchorDay = $subscription->billing_anchor_day;
 
         if ($anchorDay && $interval === 'monthly') {
