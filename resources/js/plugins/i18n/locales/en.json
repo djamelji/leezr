@@ -853,6 +853,7 @@
         "plan_change": "Plan change",
         "migrated": "Migration",
         "reconstructed": "Reconstructed",
+        "catalog_at_subscription": "Catalogue at subscription",
         "admin_confirmed": "Admin confirmed"
       },
       "reasons": {
@@ -860,7 +861,8 @@
         "unverified_snapshot": "Unverified tariff (catalog)",
         "no_billing_history": "No invoice to prove it",
         "no_full_period_invoice": "Only partial periods billed",
-        "history_mismatch": "History inconsistent with the price"
+        "history_mismatch": "History inconsistent with the price",
+        "catalog_mismatch": "Differs from the price published at subscription"
       }
     },
     "tabs": {
@@ -18943,6 +18945,7 @@
       "no_billing_history": "No invoice proves the contracted price: renewal held in tariff review.",
       "no_full_period_invoice": "Only partial periods were billed: price not proven, tariff review.",
       "history_mismatch": "Past invoices do not match the recorded price: tariff review.",
+      "catalog_mismatch": "The recorded price differs from the price published on the subscription day: tariff review.",
       "unverified_snapshot": "Price not verified: tariff review.",
       "renewal_review_required": "Several periods late: renewal under review, no retroactive billing.",
       "invoice_open": "An invoice is issued and awaiting settlement.",

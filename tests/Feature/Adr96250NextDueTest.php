@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Core\Billing\CompanyPaymentProfile;
-use App\Core\Billing\Invoice;
 use App\Core\Billing\InvoiceIssuer;
 use App\Core\Billing\Payment;
 use App\Core\Billing\ReadModels\NextDueReadService;
@@ -77,7 +76,9 @@ class Adr96250NextDueTest extends TestCase
 
     public function test_an_unproven_price_is_blocked_with_its_reason(): void
     {
-        $this->sub(['plan_price_source' => 'provisional']);
+        // Unprovable : taken before price changes were audited (ADR-588), plan modified since — no history, no catalogue proof
+        $this->sub(['plan_price_source' => 'provisional', 'created_at' => '2026-09-01 10:00:00']);
+        \App\Core\Plans\Plan::where('key', 'pro')->update(['updated_at' => now()]);
         $this->card();
 
         $r = $this->read();

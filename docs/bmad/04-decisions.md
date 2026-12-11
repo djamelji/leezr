@@ -34013,3 +34013,62 @@ P0-b : les 7 RTT historiques du clone n'ont pas `acquisition: to_configure`. Ils
   - Corrections (gel respecté) : rattachement exclusif d'un pointage atteint par la seule marge au créneau le plus proche (journées multi-créneaux : retards des créneaux suivants désormais détectés, moteur et feuilles de temps) ; solde utilisable dans les tiroirs de demande de congé ; journée de sa propre fiche lue depuis son espace ; démontage e2e sans orphelins.
   - Suite complète : 5719 passés, 0 échec. Clone nettoyé et vérifié.
   - Verdict : GO clôture fonctionnelle Workforce sur DEV, avec réserves. Aucun GO PROD (décision du propriétaire).
+
+## ADR-962.86 — Audit Billing : lots 1 à 3 (Stripe, moyens de paiement, preuve du prix contracté) (2026-12-11)
+
+**Contexte** : audit Billing de bout en bout mené avec ChatGPT, qui a arbitré l'ordre des lots 1 à 6. Ces décisions ne doivent exister que dans le code.
+
+**Décisions**
+
+**Lot 1 — Stripe**
+- Hors production, le serveur refuse le mode LIVE et les clés LIVE (422).
+- Un module de paiement sans secret webhook affiche « Webhook manquant », et non « Actif ».
+
+**Lot 2 — Moyens de paiement**
+- *Politique de paiement côté serveur.* Le serveur applique la politique de paiement dès le setup-intent : un moyen masqué côté Company est refusé, quel que soit le client.
+- *Règles carte et SEPA.*
+  - Elles sont provisionnées sur tous les environnements par `system:sync`, en création seulement.
+  - Une règle supprimée par Platform n'est jamais recréée : la suppression est une décision.
+  - SEPA est retiré si la devise du marché n'est pas l'EUR.
+- *Dernier moyen de paiement.* Il n'est conservé que tant qu'une obligation financière existe (`PaymentMethodObligation`).
+  - Une obligation, c'est soit une facture ouverte ou en retard avec un montant dû, soit un abonnement courant au prix contracté supérieur à 0.
+  - Toute intervention Platform est auditée : ajout, défaut, suppression.
+- *États côté prestataire.* Les marques sont réversibles (`unusable_at`) :
+  - un mandat SEPA inactif ou révoqué rend le moyen inutilisable ;
+  - un moyen détaché ou un échec de setup aussi ;
+  - un mandat réactivé lève la marque.
+
+**Lot 3 — Preuve du prix contracté** (révise ADR-593 et complète ADR-588)
+- *Ordre de confiance des preuves.*
+  1. Snapshot capté à la souscription.
+  2. Changement de prix audité.
+  3. Checkout réel.
+  4. Historique de factures cohérent.
+  5. Catalogue publié le jour de la souscription.
+- *Le catalogue ACTUEL n'est jamais une preuve.* Le **prix publié le jour de la souscription** en est une (provenance distincte `catalog_at_subscription`), seulement si tout ceci est vrai :
+  - aucune facture de période pleine de l'abonnement ne le contredit : un `history_mismatch` n'est jamais écrasé ;
+  - le prix est reconstruit à partir de l'historique audité des changements de prix publics (`diff_before` du premier changement postérieur à la souscription, sinon le prix courant) ;
+  - cet historique est complet : souscription postérieure au 2026-10-21 (ADR-588), ou plan jamais modifié depuis la souscription ;
+  - le champ correspond à l'intervalle (mensuel ou annuel) ;
+  - aucune facture de l'abonnement n'a été émise dans une autre devise que celle du wallet (les prix plan ne portent pas de devise).
+- *Résultat.*
+  - Si le prix publié diffère du snapshot : `catalog_mismatch`, l'abonnement reste en revue.
+  - Une promotion ne change jamais le montant. Elle est auditée (`subscription.contracted_price_reconstructed`, avec `from_source`, `to_source` et `evidence`).
+- *Historique des prix complet à la source.* L'audit `plan.public_price_changed` est émis par le modèle `Plan` lui-même. Toute modification de prix est donc tracée, quel que soit le chemin : Platform, `system:sync` adopted ou evolved, script.
+  - Avant ce lot, seule l'édition Platform était auditée.
+  - Aucun prix plan n'a été modifié par le code depuis le 2026-10-21 : l'historique existant reste valide.
+
+**Conséquences**
+- Un contrat établi et inchangé se renouvelle sans intervention humaine.
+- La revue tarifaire ne garde que l'indéterminable, avec sa raison exacte, puis passe par la confirmation groupée de Platform.
+
+**Prochaines étapes du lot 3** (dans l'ordre arbitré, DEV uniquement, aucune donnée PROD modifiée) :
+1. rapport de réconciliation en dry-run, idempotent ;
+2. unicité persistante des factures de renouvellement ;
+3. rattrapage sur clone ;
+4. migration tarifaire collective pilotée par Platform.
+
+**Tests** :
+- `Adr96249ContractedPriceEvidenceTest` : catalogue au jour J, audit sur tous les chemins, devise ;
+- `SubscriptionSnapshotSafetyTest`, `Adr96250NextDueTest`, `BillingRenewalCharacterizationTest` : fixtures rendues réellement improuvables ;
+- `BillingLotETest`, `PaymentPolicyTest`, `PlatformPaymentModulesApiTest`.

@@ -85,7 +85,10 @@ class BillingRenewalCharacterizationTest extends TestCase
     public function test_provisional_price_is_not_billed(): void
     {
         // ADR-593 guard: an unreliable (provisional) price must be DEFERRED, never billed.
-        [$company] = $this->dueSubscription(['plan_price_source' => 'provisional']);
+        // Unprovable : taken before price changes were audited (ADR-588), plan modified since — no history, no catalogue proof
+        [$company, $sub] = $this->dueSubscription(['plan_price_source' => 'provisional']);
+        $sub->forceFill(['created_at' => '2026-09-01 10:00:00'])->saveQuietly();
+        \App\Core\Plans\Plan::where('key', 'pro')->update(['updated_at' => now()]);
 
         Artisan::call('billing:renew');
 

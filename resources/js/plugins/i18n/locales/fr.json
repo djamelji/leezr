@@ -853,6 +853,7 @@
         "plan_change": "Changement de plan",
         "migrated": "Migration",
         "reconstructed": "Reconstruit",
+        "catalog_at_subscription": "Catalogue à la souscription",
         "admin_confirmed": "Confirmé admin"
       },
       "reasons": {
@@ -860,7 +861,8 @@
         "unverified_snapshot": "Tarif non vérifié (catalogue)",
         "no_billing_history": "Aucune facture pour le prouver",
         "no_full_period_invoice": "Seulement des périodes partielles",
-        "history_mismatch": "Historique incohérent avec le tarif"
+        "history_mismatch": "Historique incohérent avec le tarif",
+        "catalog_mismatch": "Différent du tarif publié à la souscription"
       }
     },
     "tabs": {
@@ -18972,6 +18974,7 @@
       "no_billing_history": "Aucune facture ne prouve le prix contractuel : renouvellement en revue tarifaire.",
       "no_full_period_invoice": "Seules des périodes partielles ont été facturées : prix non prouvé, revue tarifaire.",
       "history_mismatch": "Les factures passées ne correspondent pas au prix enregistré : revue tarifaire.",
+      "catalog_mismatch": "Le prix enregistré diffère du tarif publié le jour de la souscription : revue tarifaire.",
       "unverified_snapshot": "Prix non vérifié : revue tarifaire.",
       "renewal_review_required": "Plusieurs périodes de retard : renouvellement en examen, sans facturation rétroactive.",
       "invoice_open": "Une facture est émise et en attente de règlement.",

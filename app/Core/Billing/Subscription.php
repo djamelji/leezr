@@ -48,7 +48,7 @@ class Subscription extends Model
     ];
 
     /** ADR-593 — snapshot provenances that are trusted as the contracted price. */
-    const RELIABLE_PRICE_SOURCES = ['subscribed', 'plan_change', 'migrated', 'reconstructed', 'admin_confirmed'];
+    const RELIABLE_PRICE_SOURCES = ['subscribed', 'plan_change', 'migrated', 'reconstructed', 'catalog_at_subscription', 'admin_confirmed'];
 
     protected function casts(): array
     {
