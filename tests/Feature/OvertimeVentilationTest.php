@@ -9,6 +9,7 @@ use App\Core\Modules\PlatformModule;
 use App\Core\Workforce\CompensationPlan;
 use App\Core\Workforce\Employee;
 use App\Core\Workforce\EmploymentContract;
+use App\Core\Workforce\LeaveType;
 use App\Core\Workforce\PayrollLine;
 use App\Core\Workforce\PayrollRun;
 use App\Core\Workforce\TimesheetLine;
@@ -492,4 +493,25 @@ class OvertimeVentilationTest extends TestCase
         $this->assertSame($gb['overtime_cents'], $ventilatedSum);
         $this->assertSame($gb['gross_basis_cents'], $gb['base_salary_cents'] + $gb['overtime_cents'] - $gb['unpaid_leave_deduction_cents']);
     }
+
+    public function test_paid_leave_stays_paid_and_a_partial_absence_reaches_payroll(): void
+    {
+        // final recipe F07 — the sheet's snapshot writes « type_code » (a paid leave was read as unpaid, then deducted) ;
+        // an absence at hours on a worked day (not a leave day) was dropped from payroll
+        LeaveType::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'code' => 'annual_leave', 'name' => 'CP', 'enabled' => true, 'is_paid' => true]);
+        LeaveType::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'code' => 'unpaid', 'name' => 'Sans solde', 'enabled' => true, 'is_paid' => false]);
+        $timesheet = $this->createTimesheetWithOvertime(0);
+        $base = ['company_id' => $this->company->id, 'timesheet_period_id' => $timesheet->id, 'employee_id' => $this->employee->id,
+            'break_minutes' => 0, 'daily_overtime_minutes' => 0, 'planned_minutes' => 480, 'is_rest_day' => false];
+        TimesheetLine::withoutGlobalScopes()->create($base + ['date' => '2026-05-04', 'worked_minutes' => 0, 'leave_minutes' => 480, 'is_leave_day' => true,
+            'leave_type_code' => 'annual_leave', 'source_snapshot' => ['leave_requests' => [['id' => 1, 'type_code' => 'annual_leave', 'days_hundredths' => 100]]]]);
+        TimesheetLine::withoutGlobalScopes()->create($base + ['date' => '2026-05-05', 'worked_minutes' => 240, 'leave_minutes' => 240, 'is_leave_day' => false,
+            'leave_type_code' => 'unpaid', 'source_snapshot' => ['leave_requests' => [['id' => 2, 'type_code' => 'unpaid', 'days_hundredths' => 0]]]]);
+
+        $line = $this->computeAndGetLine($this->createDraftRun());
+
+        $this->assertSame([100, 50, 150, 720], [(int) $line->paid_leave_days_hundredths, (int) $line->unpaid_leave_days_hundredths,
+            (int) $line->leave_days_hundredths, (int) $line->leave_minutes]);
+    }
+
 }

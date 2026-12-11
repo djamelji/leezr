@@ -135,8 +135,25 @@ class ComputePayrollUseCase
                 $unpaidLeaveHundredths = 0;
                 $totalLeaveMinutes = 0;
 
+                $isPaidType = function (?string $code) use ($run): bool {
+                    return $code ? (bool) (LeaveType::withoutGlobalScopes()->where('company_id', $run->company_id)->where('code', $code)->first()?->is_paid ?? false) : false;
+                };
                 foreach ($timesheetLines as $tsLine) {
+                    // final recipe F07 — an absence AT HOURS on a worked day (« Tuesday afternoon ») is not a leave day : it was
+                    // dropped from payroll ; it now counts as the share of the day's planned time it removes, paid or not by its type
                     if (! $tsLine->is_leave_day) {
+                        $partialMinutes = (int) ($tsLine->leave_minutes ?? 0);
+                        if ($partialMinutes > 0) {
+                            $planned = (int) ($tsLine->planned_minutes ?? 0);
+                            $share = $planned > 0 ? (int) round(min(1, $partialMinutes / $planned) * 100) : 0;
+                            if ($isPaidType($tsLine->leave_type_code)) {
+                                $paidLeaveHundredths += $share;
+                            } else {
+                                $unpaidLeaveHundredths += $share;
+                            }
+                            $totalLeaveMinutes += $partialMinutes;
+                        }
+
                         continue;
                     }
 
@@ -144,7 +161,9 @@ class ComputePayrollUseCase
                     $leaveRequests = $snapshot['leave_requests'] ?? [];
 
                     foreach ($leaveRequests as $lr) {
-                        $leaveTypeCode = $lr['leave_type_code'] ?? null;
+                        // final recipe F07 — the sheet's snapshot writes « type_code » : read as « leave_type_code » only, the type
+                        // was never found and EVERY absence (paid leave included) was counted unpaid, then deducted
+                        $leaveTypeCode = $lr['leave_type_code'] ?? $lr['type_code'] ?? null;
                         $daysHundredths = $lr['days_hundredths'] ?? 0;
 
                         $isPaid = false;
