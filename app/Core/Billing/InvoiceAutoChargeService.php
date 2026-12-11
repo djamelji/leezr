@@ -30,10 +30,11 @@ class InvoiceAutoChargeService
      *
      * @return string 'paid'|'scheduled'|'failed'|'requires_action'|'processing'|'skipped'
      */
-    public static function attempt(Invoice $invoice, ?Subscription $subscription = null): string
+    public static function attempt(Invoice $invoice, ?Subscription $subscription = null, ?string $paymentMethodId = null, bool $recoveryOnRefusal = true): string
     {
         // Guard: only open invoices with amount_due > 0
-        if ($invoice->status !== 'open' || $invoice->amount_due <= 0) {
+        // an explicit method just given by the customer may also settle an invoice a previous refusal left overdue
+        if (! in_array($invoice->status, $paymentMethodId ? ['open', 'overdue'] : ['open'], true) || $invoice->amount_due <= 0) {
             return 'skipped';
         }
 
@@ -59,8 +60,8 @@ class InvoiceAutoChargeService
         $company = $invoice->company ?? Company::find($invoice->company_id);
 
         // ADR-336: Resolve provider from subscription, fallback to company payment profile
-        $provider = $subscription?->provider;
-        $paymentMethodId = null;
+        // ADR-964.1 — an explicit method (the one the customer just registered, e.g. at signup) is charged as given
+        $provider = $paymentMethodId ? 'stripe' : $subscription?->provider;
 
         if (! $provider || $provider === 'internal') {
             $defaultProfile = CompanyPaymentProfile::where('company_id', $company->id)
@@ -170,7 +171,8 @@ class InvoiceAutoChargeService
             // ADR-962.48 (F2a) — a refused charge enters dunning through the ONE official transition (lock, open-only
             // guard, next_retry_at from the policy, subscription active/trialing → past_due). requires_action (SCA)
             // waits for the customer (no blind retry), a rate limit is retried by the next run : both stay open.
-            if ($status === 'failed') {
+            // a signup refusal (recoveryOnRefusal false) stays open : the customer retries now, no dunning for a company never started
+            if ($status === 'failed' && $recoveryOnRefusal) {
                 \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice, PlatformBillingPolicy::instance());
             }
 

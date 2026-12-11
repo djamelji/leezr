@@ -3,13 +3,8 @@
 namespace App\Modules\Infrastructure\Auth\Http;
 
 use App\Core\Billing\Adapters\StripePaymentAdapter;
-use App\Core\Billing\BillingCoupon;
 use App\Core\Billing\CompanyPaymentProfile;
-use App\Core\Billing\Invoice;
-use App\Core\Billing\InvoiceIssuer;
-use App\Core\Billing\InvoiceLineDescriptor;
 use App\Core\Billing\Subscription;
-use App\Core\Plans\Plan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -114,114 +109,39 @@ class ConfirmRegistrationPaymentController extends Controller
             ],
         );
 
-        // P0-B (ADR-734): the subscription must NOT become `active` on a saved card
-        // alone. We prepare the plan invoice, attempt the charge, and only activate
-        // once the plan term is really collected — otherwise we stay pending_payment
-        // with an OPEN (unpaid) invoice, so there is never a paid-looking state
-        // without a proven encaissement.
+        // P0-B (ADR-734) + ADR-964.1 (registration convergence) : the subscription becomes `active` only once its first
+        // period is really collected. The invoice is the CANONICAL first-period invoice (FirstPeriodSettlement : plan,
+        // chosen modules, coupon, tax) and ONLY it is charged — never the company's other invoices — through the common
+        // engine (InvoiceAutoChargeService : payment journal, SEPA in flight, dunning on refusal). A SEPA debit confirms
+        // later : the webhook activates (FirstPeriodSettlement::activateOnPayment). The card path of the signup screen
+        // settles through the spend intent (3-D Secure) ; this one remains for SEPA and as a fallback.
         $isPendingActivation = $subscription->status === 'pending_payment';
         $planInvoice = null;
-        $periodStart = $subscription->current_period_start ?? now();
-        $periodEnd = $subscription->current_period_end
-            ?? ($subscription->interval === 'yearly' ? now()->addYear() : now()->addMonth());
+        $outcome = null;
 
         if ($isPendingActivation) {
-            // Reuse an already-open plan invoice (retry after a failed charge) instead
-            // of creating a duplicate; otherwise issue it now.
-            $planInvoice = Invoice::where('company_id', $company->id)
-                ->where('subscription_id', $subscription->id)
-                ->where('status', 'open')
-                ->first();
-
-            if (! $planInvoice) {
-                $plan = Plan::where('key', $subscription->plan_key)->first();
-
-                if ($plan) {
-                    $price = $subscription->interval === 'yearly'
-                        ? $plan->price_yearly
-                        : $plan->price_monthly;
-
-                    if ($price > 0) {
-                        $invoice = InvoiceIssuer::createDraft(
-                            $company,
-                            $subscription->id,
-                            $periodStart->toDateString(),
-                            $periodEnd->toDateString(),
-                        );
-
-                        $desc = InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR');
-
-                        InvoiceIssuer::addLine($invoice, 'plan', $desc->plan($plan->name), $price, 1);
-
-                        // Apply coupon if attached to subscription
-                        if ($subscription->coupon_id) {
-                            $coupon = BillingCoupon::find($subscription->coupon_id);
-
-                            if ($coupon) {
-                                InvoiceIssuer::applyCoupon($invoice, $coupon, $company);
-                            }
-                        }
-
-                        InvoiceIssuer::finalize($invoice);
-                        $planInvoice = $invoice->fresh();
-                    }
-                }
+            $planInvoice = \App\Core\Billing\FirstPeriodSettlement::pendingInvoice($company, $subscription);
+            if ($planInvoice) {
+                $outcome = \App\Core\Billing\InvoiceAutoChargeService::attempt($planInvoice, $subscription, $data['payment_method_id'], recoveryOnRefusal: false);
+                \App\Core\Billing\FirstPeriodSettlement::activateOnPayment($planInvoice->fresh());
+            } else {
+                // nothing to collect (free / fully couponed) : activated on the period starting now
+                $subscription->update(['status' => 'active', 'current_period_start' => now(),
+                    'current_period_end' => $subscription->interval === 'yearly' ? now()->addYear() : now()->addMonth()]);
+                $outcome = 'paid';
             }
         }
 
-        // Charge every open invoice (plan + addons). Track whether the PLAN term settled.
-        // Nothing to collect (free / fully-couponed → no open plan invoice, or already
-        // paid) counts as settled.
-        $planSettled = ! $isPendingActivation
-            || $planInvoice === null
-            || $planInvoice->status === 'paid';
+        $planSettled = ! $isPendingActivation || $outcome === 'paid';
+        $inFlight = in_array($outcome, ['processing', 'scheduled'], true);
         $addonInvoicesPaid = 0;
 
-        $openInvoices = Invoice::where('company_id', $company->id)
-            ->where('status', 'open')
-            ->get();
-
-        foreach ($openInvoices as $invoice) {
-            try {
-                $result = $adapter->chargeInvoiceWithPaymentMethod(
-                    $invoice,
-                    $data['payment_method_id'],
-                );
-
-                if (($result['status'] ?? '') === 'succeeded') {
-                    $invoice->update([
-                        'status' => 'paid',
-                        'paid_at' => now(),
-                        'provider_payment_id' => $result['provider_payment_id'] ?? null,
-                    ]);
-
-                    if ($planInvoice && $invoice->id === $planInvoice->id) {
-                        $planSettled = true;
-                    } else {
-                        $addonInvoicesPaid++;
-                    }
-                }
-            } catch (\Throwable $e) {
-                Log::warning('[billing] Failed to charge invoice at registration', [
-                    'invoice_id' => $invoice->id,
-                    'company_id' => $company->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        // Activate ONLY after the plan term is really collected (ADR-734).
-        if ($isPendingActivation && $planSettled) {
-            $subscription->update([
-                'status' => 'active',
-                'current_period_start' => $periodStart,
-                'current_period_end' => $periodEnd,
-            ]);
-        } elseif ($isPendingActivation) {
+        if ($isPendingActivation && ! $planSettled) {
             Log::warning('[billing] Registration activation deferred — plan charge not settled', [
                 'company_id' => $company->id,
                 'subscription_id' => $subscription->id,
                 'plan_invoice_id' => $planInvoice?->id,
+                'outcome' => $outcome,
             ]);
         }
 
@@ -240,11 +160,12 @@ class ConfirmRegistrationPaymentController extends Controller
 
         return response()->json([
             'message' => $isPendingActivation && ! $planSettled
-                ? 'Payment could not be collected. Please try another payment method.'
+                ? ($inFlight ? 'Payment in progress.' : 'Payment could not be collected. Please try another payment method.')
                 : 'Payment method saved.',
             'subscription_status' => $subscription->status,
             'plan_settled' => $planPaid,
+            'payment_in_flight' => $inFlight,
             'addon_invoices_paid' => $addonInvoicesPaid,
-        ], $isPendingActivation && ! $planSettled ? 402 : 200);
+        ], $isPendingActivation && ! $planSettled ? ($inFlight ? 202 : 402) : 200);
     }
 }

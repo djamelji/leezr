@@ -175,44 +175,8 @@ class RegisterCompanyUseCase
             $policy = PlatformBillingPolicy::instance();
             $skipCheckout = $hasTrial && ! $policy->trial_requires_payment_method;
 
-            // ADR-302: If trial + immediate charging → create plan invoice now
-            // ConfirmRegistrationPaymentController will charge all open invoices
-            if ($hasTrial && $policy->trial_charge_timing === 'immediate') {
-                $sub = Subscription::where('company_id', $result->company->id)
-                    ->where('is_current', 1)
-                    ->first();
-
-                if ($sub) {
-                    $price = $interval === 'yearly' ? $plan->price_yearly : $plan->price_monthly;
-
-                    if ($price > 0) {
-                        $periodEnd = $interval === 'yearly'
-                            ? now()->addYear()
-                            : now()->addMonth();
-
-                        $invoice = InvoiceIssuer::createDraft(
-                            $result->company,
-                            $sub->id,
-                            now()->toDateString(),
-                            $periodEnd->toDateString(),
-                        );
-
-                        $desc = InvoiceLineDescriptor::resolve(Market::where('key', $marketKey)->value('locale') ?? 'fr-FR');
-
-                        InvoiceIssuer::addLine($invoice, 'plan', $desc->plan($plan->name), $price, 1);
-
-                        // ADR-320: Apply coupon discount to initial invoice
-                        if ($sub->coupon_id) {
-                            $coupon = BillingCoupon::find($sub->coupon_id);
-                            if ($coupon) {
-                                InvoiceIssuer::applyCoupon($invoice, $coupon, $result->company);
-                            }
-                        }
-
-                        InvoiceIssuer::finalize($invoice);
-                    }
-                }
-            }
+            // ADR-964.1 — a free trial is never charged before its end (the « immediate » trial charge was retired) : the
+            // first invoice is the canonical renewal at the end of the trial
 
             if (! $skipCheckout) {
                 $checkout = $this->gateway->driver()->createCheckout(

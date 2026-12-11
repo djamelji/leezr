@@ -191,11 +191,6 @@ const trialPlanChangeBehaviorOptions = computed(() => [
   { title: t('platformSettings.billing.endTrial'), value: 'end_trial' },
 ])
 
-const trialChargeTimingOptions = computed(() => [
-  { title: t('platformSettings.billing.chargeEndOfTrial'), value: 'end_of_trial' },
-  { title: t('platformSettings.billing.chargeImmediate'), value: 'immediate' },
-])
-
 const failureActionOptions = computed(() => [
   { title: t('platformSettings.billing.suspend'), value: 'suspend' },
 ])
@@ -552,21 +547,7 @@ const resetToDefaults = async () => {
             </VCol>
           </VRow>
 
-          <VRow class="mt-2">
-            <VCol
-              cols="12"
-              sm="6"
-            >
-              <AppSelect
-                v-model="form.trial_charge_timing"
-                :label="t('platformSettings.billing.trialChargeTiming')"
-                :items="trialChargeTimingOptions"
-                :hint="t('platformSettings.billing.trialChargeTimingHint')"
-                persistent-hint
-                :disabled="!form.trial_requires_payment_method"
-              />
-            </VCol>
-          </VRow>
+          <!-- ADR-964.1 — a free trial is never charged before its end : no « charge timing » choice any more -->
 
           <VAlert
             v-if="form.upgrade_timing === 'end_of_trial'"

@@ -214,6 +214,7 @@ class StripeEventProcessor
                 \App\Core\Billing\Dunning\DunningTransitioner::checkReactivation($company, $invoice->subscription_id);
             }
             \App\Core\Billing\Dunning\PaymentMethodHealth::clearByMethodId($companyId, $intent['payment_method'] ?? null, 'payment_succeeded'); // ADR-962.51
+            \App\Core\Billing\FirstPeriodSettlement::activateOnPayment($invoice->fresh()); // ADR-964.1 — registration (SEPA)
         }
 
         // Ledger: record payment received (ADR-142 D3f)

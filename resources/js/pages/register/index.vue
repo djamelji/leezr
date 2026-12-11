@@ -34,7 +34,6 @@ import RegisterStepSummary from './_RegisterStepSummary.vue'
 import RegisterStepConvention from './_RegisterStepConvention.vue'
 import RegisterStepScope from './_RegisterStepScope.vue'
 import RegisterStepPrepared from './_RegisterStepPrepared.vue'
-import { $api } from '@/utils/api'
 import { applyFieldDefaults, companyFieldIssues } from '@/core/fields/companyCreationFieldRules'
 
 definePage({
@@ -208,6 +207,11 @@ const paymentSuccess = ref(false)
 let stripe = null
 let cardElement = null
 const pendingCheckout = ref(null)
+
+// ADR-964.1 — registration convergence : the first period of a paid subscription without trial is settled through the
+// SAME spend intent as everywhere else (canonical quote : plan + chosen modules + coupon + tax, 3-D Secure, one invoice,
+// one payment, activation by the server once paid). The amount shown to pay is the quote's, never a local sum.
+const firstPeriod = ref(null)
 
 const needsPayment = computed(() => hasCost.value)
 
@@ -386,16 +390,14 @@ const hasTrial = computed(() => {
   return plan?.trial_days > 0
 })
 
-const trialChargeImmediate = computed(() =>
-  billingPolicy.value?.trial_charge_timing === 'immediate'
-  || pendingCheckout.value?.trial_charge_timing === 'immediate',
-)
+// ADR-964.1 — a free trial is never charged before its end (the « immediate » trial charge was retired)
+const trialChargeImmediate = computed(() => false)
 
 // ADR-934.7 : during a deferred trial NOTHING is charged today — the add-ons are billed with the first post-trial
 // renewal (server : AddonBillingListener, ADR-328 S5), never at signup
 const immediatePaymentAmount = computed(() => {
-  if (!hasTrial.value || trialChargeImmediate.value)
-    return totalMonthlyPrice.value
+  if (!hasTrial.value)
+    return firstPeriod.value?.needed ? firstPeriod.value.quote.total : totalMonthlyPrice.value
   
   return 0
 })
@@ -521,6 +523,8 @@ const handleRegister = async () => {
         trial_charge_timing: data.checkout.trial_charge_timing || null,
       }
       paymentPhase.value = true
+      if (!hasTrial.value)
+        firstPeriod.value = await $api('/billing/subscription/settlement').catch(() => null)
       isLoading.value = false
       await mountStripeCard()
 
@@ -648,6 +652,42 @@ const handleSwitchPaymentMethod = method => {
     switchToCard()
 }
 
+// Accept the canonical quote → the server creates the spend intent + PaymentIntent → the card is confirmed with Stripe
+// (3-D Secure) → the server re-reads the payment and activates. A refusal keeps the subscription pending : the same
+// quote can be paid again. Returns false when the payment did not go through (message shown).
+const settleFirstPeriodByCard = async () => {
+  let res
+  try {
+    // eslint-disable-next-line camelcase -- API field
+    res = await $api('/billing/subscription/settle', { method: 'POST', body: { quote_hash: firstPeriod.value.quote_hash } })
+  }
+  catch (e) {
+    cardError.value = e?.data?.message || t('register.paymentFailed')
+    if (e?.data?.quote) firstPeriod.value = await $api('/billing/subscription/settlement').catch(() => firstPeriod.value)
+
+    return false
+  }
+  const readState = async () => (await $api(`/billing/spend-intents/${res.intent.id}/confirm`, { method: 'POST' })).intent
+
+  // eslint-disable-next-line camelcase -- Stripe field
+  const { error } = await stripe.confirmCardPayment(res.client_secret, { payment_method: { card: cardElement } })
+  if (error) {
+    await readState().catch(() => {})
+    cardError.value = error.message
+    track('payment_failed', { error: error.code || error.message, method: 'card' })
+
+    return false
+  }
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const intent = await readState().catch(() => null)
+    if (intent?.status === 'fulfilled' || intent?.status === 'paid')
+      return true // paid : activated now, or by the reconciliation — never charged again
+    await new Promise(resolve => setTimeout(resolve, 1500))
+  }
+
+  return true // still processing : the server finishes it (webhook / task), the Billing page shows the state
+}
+
 const confirmPayment = async () => {
   if (!stripe || !pendingCheckout.value?.client_secret) return
 
@@ -675,6 +715,9 @@ const confirmPayment = async () => {
           billing_details: { name: sepaName.value, email: sepaEmail.value },
         },
       })
+    } else if (!hasTrial.value && firstPeriod.value?.needed && firstPeriod.value.immediate_available) {
+      if (!cardElement) return
+      if (!await settleFirstPeriodByCard()) return
     } else {
       if (!cardElement) return
       result = await stripe.confirmCardSetup(pendingCheckout.value.client_secret, {
@@ -682,14 +725,15 @@ const confirmPayment = async () => {
       })
     }
 
-    if (result.error) {
+    if (result?.error) {
       cardError.value = result.error.message
       track('payment_failed', { error: result.error.code || result.error.message, method: selectedPaymentMethod.value })
 
       return
     }
 
-    await auth.confirmRegistrationPayment(result.setupIntent.payment_method, pendingCheckout.value.subscription_id)
+    if (result)
+      await auth.confirmRegistrationPayment(result.setupIntent.payment_method, pendingCheckout.value.subscription_id)
 
     paymentSuccess.value = true
 

@@ -31,7 +31,7 @@ class PlatformBillingPolicyController
     private const ADDON_DEACTIVATION_TIMING = ['immediate', 'end_of_period'];
     private const BILLING_INTERVALS = ['monthly', 'yearly'];
     private const TRIAL_PLAN_CHANGE_BEHAVIOR = ['continue_trial', 'end_trial'];
-    private const TRIAL_CHARGE_TIMING = ['immediate', 'end_of_trial'];
+    private const TRIAL_CHARGE_TIMING = ['end_of_trial']; // ADR-964.1 — a free trial is never charged before its end
     private const SEPA_FIRST_FAILURE_ACTION = ['suspend', 'dunning'];
 
     public function show(): JsonResponse

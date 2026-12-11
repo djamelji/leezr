@@ -134,6 +134,59 @@ final class FirstPeriodSettlement
     }
 
     /** The invoice lines of a first period (the breakdown's), with the subscription period on the add-on lines. */
+    /**
+     * ADR-964.1 — registration convergence : the first-period invoice of a `pending_payment` subscription paid with a
+     * method registered at signup (SEPA mandate ; card fallback), priced like everywhere (breakdown : contracted price,
+     * chosen modules, coupon, tax). One invoice per pending subscription (an open or overdue one is reused : a retry never
+     * duplicates it). Never activates : activateOnPayment does, once the payment is proven.
+     */
+    public static function pendingInvoice(Company $company, Subscription $subscription): ?Invoice
+    {
+        return DeferredPaymentPolicy::spendLock($company, fn () => DB::transaction(function () use ($company, $subscription) {
+            $sub = Subscription::whereKey($subscription->id)->lockForUpdate()->firstOrFail();
+            if ($sub->status !== 'pending_payment') {
+                return null;
+            }
+            $existing = Invoice::where('subscription_id', $sub->id)->whereNull('parent_invoice_id')
+                ->whereIn('status', ['open', 'overdue'])->whereNotNull('finalized_at')->latest('id')->first();
+            if ($existing) {
+                return $existing;
+            }
+            $start = \Carbon\CarbonImmutable::now();
+            $priced = clone $sub; // never saved : the period starts when the payment is proven (activateOnPayment)
+            $priced->current_period_start = $start;
+            $priced->current_period_end = $sub->interval === 'yearly' ? $start->addYear() : $start->addMonth();
+            $breakdown = self::breakdown($company, $priced);
+            if ($breakdown->total <= 0) {
+                return null;
+            }
+            $invoice = InvoiceIssuer::createDraft($company, $sub->id, $start->toDateString(), $priced->current_period_end->toDateString());
+            self::addLines($invoice, $breakdown, $priced);
+
+            return InvoiceIssuer::finalize($invoice, suppressExternalSideEffects: true);
+        }));
+    }
+
+    /**
+     * ADR-964.1 — the first-period invoice of a `pending_payment` subscription is paid (synchronous charge, SEPA webhook) :
+     * the subscription becomes active on the invoiced period. Idempotent ; any other invoice changes nothing.
+     */
+    public static function activateOnPayment(Invoice $invoice): void
+    {
+        if ($invoice->status !== 'paid' || ! $invoice->subscription_id || $invoice->parent_invoice_id) {
+            return;
+        }
+        DB::transaction(function () use ($invoice) {
+            $sub = Subscription::whereKey($invoice->subscription_id)->lockForUpdate()->first();
+            if (! $sub || $sub->status !== 'pending_payment') {
+                return;
+            }
+            $start = $invoice->period_start ? \Carbon\Carbon::parse($invoice->period_start) : now();
+            $sub->update(['status' => 'active', 'current_period_start' => $start,
+                'current_period_end' => $sub->interval === 'yearly' ? $start->copy()->addYear() : $start->copy()->addMonth()]);
+        });
+    }
+
     public static function addLines(Invoice $invoice, DTOs\PriceBreakdown $breakdown, Subscription $subscription): void
     {
         foreach ($breakdown->toInvoiceLines() as $line) {
