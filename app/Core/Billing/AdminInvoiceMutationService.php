@@ -46,19 +46,33 @@ class AdminInvoiceMutationService
         $this->assertFinalized($invoice);
         $this->assertNotVoided($invoice);
 
-        return DB::transaction(function () use ($invoice, $idempotencyKey) {
-            $before = ['status' => $invoice->status, 'paid_at' => null];
+        // Billing Lot 6 D1 — the amount collected is the amount still DUE, read BEFORE the invoice is settled (it was read
+        // after amount_due was zeroed : every offline Payment recorded 0, so the ledger never posted it). The Payment is
+        // tied to its invoice (ledger posting via Payment::saved, reconciliation), the row is locked so two concurrent
+        // keys cannot both settle it, and the official bounded reactivation runs afterwards — it lifts a BILLING
+        // suspension only, never a manual one (ADR-962.92).
+        $result = DB::transaction(function () use ($invoice, $idempotencyKey) {
+            $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($invoice->status, ['open', 'overdue', 'uncollectible'], true)) {
+                throw new RuntimeException('Invoice is already paid.');
+            }
+
+            $before = ['status' => $invoice->status, 'paid_at' => null, 'amount_due' => $invoice->amount_due];
+            $collected = (int) $invoice->amount_due;
 
             $invoice->update([
                 'status' => 'paid',
                 'paid_at' => now(),
                 'amount_due' => 0,
+                'next_retry_at' => null,
             ]);
 
             Payment::create([
                 'company_id' => $invoice->company_id,
                 'subscription_id' => $invoice->subscription_id,
-                'amount' => $invoice->amount_due,
+                'invoice_id' => $invoice->id,
+                'amount' => $collected,
                 'currency' => $invoice->currency,
                 'status' => 'succeeded',
                 'provider' => 'offline',
@@ -77,17 +91,23 @@ class AdminInvoiceMutationService
                 [
                     'severity' => 'warning',
                     'diffBefore' => $before,
-                    'diffAfter' => ['status' => 'paid', 'paid_at' => $invoice->paid_at->toIso8601String()],
+                    'diffAfter' => ['status' => 'paid', 'paid_at' => $invoice->paid_at->toIso8601String(), 'amount_due' => 0],
                     'metadata' => [
                         'idempotency_key' => $idempotencyKey,
                         'invoice_number' => $invoice->number,
-                        'amount_due' => $invoice->amount_due,
+                        'amount_collected' => $collected,
                     ],
                 ],
             );
 
             return ['replayed' => false, 'invoice' => $invoice];
         });
+
+        if ($company = \App\Core\Models\Company::find($result['invoice']->company_id)) {
+            \App\Core\Billing\Dunning\DunningTransitioner::checkReactivation($company, $result['invoice']->subscription_id);
+        }
+
+        return $result;
     }
 
     /**

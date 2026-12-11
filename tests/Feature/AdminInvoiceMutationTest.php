@@ -163,7 +163,8 @@ class AdminInvoiceMutationTest extends TestCase
 
         $this->assertNotNull($payment);
         $this->assertEquals('succeeded', $payment->status);
-        $this->assertEquals($invoice->amount_due, $payment->amount);
+        $this->assertEquals(2900, $payment->amount); // Lot 6 D1 — the amount collected, not the zeroed balance
+        $this->assertEquals($invoice->id, $payment->invoice_id);
         $this->assertEquals($invoice->id, $payment->metadata['invoice_id']);
 
         // Verify audit log
@@ -172,6 +173,34 @@ class AdminInvoiceMutationTest extends TestCase
             'target_type' => 'invoice',
             'target_id' => $invoice->id,
         ]);
+    }
+
+    public function test_lot6_d1_offline_payment_posts_amount_and_lifts_billing_suspension_only(): void
+    {
+        $invoice = $this->createFinalizedInvoice(2900);
+        $invoice->update(['status' => 'overdue']);
+        $this->subscription->update(['status' => 'past_due']);
+        $this->company->update(['status' => 'suspended', 'suspension_reason' => 'billing']);
+
+        $this->actAsPlatform()
+            ->putJson("/api/platform/billing/invoices/{$invoice->id}/mark-paid-offline", ['idempotency_key' => 'd1-a'])
+            ->assertOk();
+
+        $payment = Payment::where('invoice_id', $invoice->id)->where('provider', 'offline')->firstOrFail();
+        $this->assertSame(2900, (int) $payment->amount);
+        $this->assertDatabaseHas('financial_ledger_entries', ['reference_type' => 'payment', 'reference_id' => $payment->id, 'entry_type' => 'payment_received']);
+        $this->assertSame('active', $this->subscription->fresh()->status);
+        $this->assertSame('active', $this->company->fresh()->status);
+
+        // A manual (Platform) suspension is never lifted by a payment
+        $second = $this->createFinalizedInvoice(1500);
+        $second->update(['status' => 'overdue']);
+        $this->company->refresh()->update(['status' => 'suspended', 'suspension_reason' => 'manual']);
+        $this->actAsPlatform()
+            ->putJson("/api/platform/billing/invoices/{$second->id}/mark-paid-offline", ['idempotency_key' => 'd1-b'])
+            ->assertOk();
+        $this->assertSame('suspended', $this->company->fresh()->status);
+        $this->assertSame(1500, (int) Payment::where('invoice_id', $second->id)->value('amount'));
     }
 
     public function test_mark_paid_offline_idempotent_replay(): void
