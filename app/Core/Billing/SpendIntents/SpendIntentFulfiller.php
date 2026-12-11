@@ -72,6 +72,36 @@ final class SpendIntentFulfiller
         };
     }
 
+    /**
+     * ADR-964.1 / PP2 — the card a spend was paid with (saved by Stripe : setup_future_usage off_session) becomes a payment
+     * method of the company, default when it has none : the renewal never asks for it again. Best effort : a failure here
+     * never touches the settled payment.
+     */
+    private static function rememberCard(int $companyId, ?string $paymentMethodId): void
+    {
+        if (! $paymentMethodId || \App\Core\Billing\CompanyPaymentProfile::where('company_id', $companyId)->where('provider_key', 'stripe')
+            ->where('provider_payment_method_id', $paymentMethodId)->exists()) {
+            return;
+        }
+        try {
+            $pm = app(StripePaymentAdapter::class)->retrievePaymentMethod($paymentMethodId);
+            if (($pm->type ?? null) !== 'card') {
+                return;
+            }
+            $card = $pm->card;
+            $hasDefault = \App\Core\Billing\CompanyPaymentProfile::where('company_id', $companyId)->where('is_default', true)->exists();
+            \App\Core\Billing\CompanyPaymentProfile::create([
+                'company_id' => $companyId, 'provider_key' => 'stripe', 'provider_payment_method_id' => $paymentMethodId, 'method_key' => 'card',
+                'label' => ucfirst($card->brand ?? 'Card').' •••• '.($card->last4 ?? '****'), 'is_default' => ! $hasDefault,
+                'metadata' => ['brand' => $card->brand ?? null, 'last4' => $card->last4 ?? null, 'exp_month' => $card->exp_month ?? null,
+                    'exp_year' => $card->exp_year ?? null, 'fingerprint' => $card->fingerprint ?? null, 'country' => $card->country ?? null,
+                    'funding' => $card->funding ?? null, 'source' => 'spend_intent'],
+            ]);
+        } catch (\Throwable $e) {
+            Log::channel('billing')->warning('[spend-intent] card not remembered', ['company_id' => $companyId, 'error' => $e->getMessage()]);
+        }
+    }
+
     private static function settle(BillingSpendIntent $intent, $pi, string $source): BillingSpendIntent
     {
         $received = (int) ($pi->amount_received ?? $pi->amount);
@@ -107,6 +137,7 @@ final class SpendIntentFulfiller
             app(AuditLogger::class)->logCompany($intent->company_id, 'billing.spend_intent_paid', 'spend_intent', (string) $intent->id, [
                 'metadata' => ['source' => $source, 'amount_ttc' => $received, 'payment_intent' => $pi->id],
             ]);
+            self::rememberCard((int) $intent->company_id, is_string($pi->payment_method ?? null) ? $pi->payment_method : ($pi->payment_method->id ?? null));
         }
 
         return self::execute($intent->fresh(), $source);

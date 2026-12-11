@@ -92,7 +92,12 @@ class BillingLot6bSubscriptionPeriodTest extends TestCase
 
                 return \Stripe\PaymentIntent::constructFrom(['id' => $paymentIntentId, 'status' => $p['status'], 'amount' => $p['amount'],
                     'amount_received' => $p['amount_received'] ?? ($p['status'] === 'succeeded' ? $p['amount'] : 0), 'currency' => $p['currency'],
-                    'metadata' => $p['metadata'], 'last_payment_error' => $p['last_payment_error'] ?? null]);
+                    'metadata' => $p['metadata'], 'last_payment_error' => $p['last_payment_error'] ?? null, 'payment_method' => 'pm_card_visa_42']);
+            }
+
+            protected function callStripeRetrievePaymentMethod(string $paymentMethodId)
+            {
+                return \Stripe\PaymentMethod::constructFrom(['id' => $paymentMethodId, 'type' => 'card', 'card' => ['brand' => 'visa', 'last4' => '4242', 'exp_month' => 12, 'exp_year' => 2034]]);
             }
 
             protected function callStripeCreateSetupIntent(array $params, array $opts = [])
@@ -167,6 +172,21 @@ class BillingLot6bSubscriptionPeriodTest extends TestCase
         $this->assertSame(1, Payment::count());
         $this->assertSame(1, Invoice::where('subscription_id', $sub->id)->whereNotNull('finalized_at')->count());
         $this->assertSame('pro', $this->company->fresh()->plan_key);
+    }
+
+    public function test_the_card_paid_with_becomes_the_company_payment_method_once(): void
+    {
+        // ADR-964.1 / PP2 — the renewal never asks again for the card the first period was paid with
+        $id = $this->accept()->assertCreated()->json('intent.id');
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk()->assertJsonPath('intent.status', 'fulfilled');
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk();
+
+        $profiles = \App\Core\Billing\CompanyPaymentProfile::where('company_id', $this->company->id)->get();
+        $this->assertCount(1, $profiles);
+        $this->assertSame('pm_card_visa_42', $profiles[0]->provider_payment_method_id);
+        $this->assertTrue((bool) $profiles[0]->is_default);
+        $this->assertSame('Visa •••• 4242', $profiles[0]->label);
     }
 
     public function test_a_price_changed_after_the_quote_needs_a_new_acceptance(): void
