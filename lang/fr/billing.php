@@ -25,6 +25,8 @@ return [
     ],
     'spend_in_progress' => 'Une autre opération de facturation de votre entreprise est en cours : réessayez dans quelques instants.', // Billing Lot 6a — spend lock busy
     'spend_intent' => [ // Billing Lot 6b — immediate settlement
+        'spend_already_in_progress' => 'Un paiement est déjà en cours pour ce module : terminez-le ou attendez son issue avant d\'en lancer un autre.',
+        'already_active' => 'Votre paiement est enregistré ; ce module était déjà actif, Leezr régularise la situation.',
         'nothing_to_settle' => 'Il n\'y a rien à régler pour cette activation.',
         'quote_changed' => 'Le montant a changé depuis votre devis : vérifiez le nouveau montant et acceptez-le à nouveau.',
         'immediate_settlement_not_needed' => 'Ce règlement immédiat n\'est pas nécessaire : l\'activation peut se faire directement.',

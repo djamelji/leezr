@@ -25,6 +25,8 @@ return [
     ],
     'spend_in_progress' => 'Another billing operation of your company is in progress: try again in a moment.', // Billing Lot 6a — spend lock busy
     'spend_intent' => [ // Billing Lot 6b — immediate settlement
+        'spend_already_in_progress' => 'A payment is already in progress for this module: complete it or wait for its outcome before starting another one.',
+        'already_active' => 'Your payment is recorded; this module was already active, Leezr is regularising it.',
         'nothing_to_settle' => 'There is nothing to settle for this activation.',
         'quote_changed' => 'The amount has changed since your quote: check the new amount and accept it again.',
         'immediate_settlement_not_needed' => 'No immediate settlement is needed: the activation can be done directly.',

@@ -300,6 +300,72 @@ class BillingLot6bSpendIntentTest extends TestCase
         $this->assertSame(0, $this->moduleInvoices());
     }
 
+    public function test_modules_manage_alone_cannot_pay_nor_get_the_module_and_is_told_why(): void
+    {
+        \App\Company\RBAC\CompanyPermissionCatalog::sync();
+        $role = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->company->id, 'key' => 'modmgr', 'name' => 'Modules', 'is_administrative' => true]);
+        $role->syncPermissionsSafe(\App\Company\RBAC\CompanyPermission::whereIn('key', ['modules.manage'])->pluck('id')->all());
+        $u = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => $role->id]);
+        $api = fn () => $this->actingAs($u)->withHeader('X-Company-Id', $this->company->id);
+
+        $q = $api()->getJson('/api/modules/quote?keys[]=workforce_leave')->assertOk()->json('payment');
+        $this->assertTrue($q['immediate_available'], 'the quote says a payment is needed (the UI asks for a billing manager)');
+        $api()->postJson('/api/modules/workforce_leave/settle', ['quote_hash' => $q['quote_hash']])->assertForbidden();
+        $api()->putJson('/api/modules/workforce_leave/enable')->assertStatus(422);
+        $this->assertFalse($this->active('workforce_leave'));
+        $this->assertSame(0, BillingSpendIntent::count());
+    }
+
+    public function test_a_second_quote_for_the_same_module_never_leads_to_a_second_payment(): void
+    {
+        $first = $this->accept()->json('intent.id');
+        PlatformModule::where('key', 'workforce_leave')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 40]]]);
+
+        // money may be moving on the first one (authentication in progress) : the new acceptance is refused
+        self::$pi['status'] = 'requires_action';
+        $this->accept()->assertStatus(409)->assertJsonPath('reason', 'spend_already_in_progress');
+
+        // nothing moving any more : the first one is cancelled at the provider, released, the new quote accepted
+        self::$pi['status'] = 'requires_payment_method';
+        $second = $this->accept()->assertCreated()->json('intent.id');
+        $this->assertNotSame($first, $second);
+        $this->assertSame('expired', BillingSpendIntent::find($first)->status);
+        $this->assertNull(BillingSpendIntent::find($first)->draft_invoice_id);
+    }
+
+    public function test_a_module_activated_by_another_path_after_payment_is_not_honoured_silently(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        $this->company->update(['financial_freeze' => true]);
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk(); // paid, activation blocked
+        $this->company->update(['financial_freeze' => false]);
+        // meanwhile someone activates it by another path (e.g. Platform) — no add-on record from this payment
+        CompanyModule::updateOrCreate(['company_id' => $this->company->id, 'module_key' => 'workforce_leave'], ['is_enabled_for_company' => true]);
+
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+        $intent = BillingSpendIntent::find($id);
+        $this->assertSame('paid', $intent->status);
+        $this->assertSame('already_active', $intent->failure_reason);
+    }
+
+    public function test_an_activation_delayed_beyond_an_hour_after_payment_is_raised(): void
+    {
+        $id = $this->accept()->json('intent.id');
+        $this->company->update(['financial_freeze' => true]);
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk();
+        $this->travel(2)->hours();
+        $this->company->update(['financial_freeze' => false]);
+
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+        $intent = BillingSpendIntent::find($id);
+        $this->assertSame('fulfilled', $intent->status);
+        $this->assertSame(120, $intent->result['delay_minutes']);
+        $this->assertSame(1, \App\Core\Audit\PlatformAuditLog::where('action', 'billing.spend_intent_late_fulfilment')->count());
+    }
+
     public function test_another_company_cannot_read_or_confirm_an_intent(): void
     {
         $id = $this->accept()->json('intent.id');

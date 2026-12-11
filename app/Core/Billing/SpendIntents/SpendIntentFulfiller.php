@@ -154,6 +154,18 @@ final class SpendIntentFulfiller
                 return self::anomaly($intent, 'scope_changed', ['missing' => array_values(array_diff($needed, $prepaid))]);
             }
 
+            // already active : by THIS intent (a crash after the activation, before its status) — its add-on record started
+            // after the payment — or by ANOTHER path : then this payment is NOT honoured silently (Platform reconciliation)
+            if (CompanyModule::where('company_id', $company->id)->where('module_key', $requested)->where('is_enabled_for_company', true)->exists()) {
+                $ours = \App\Core\Billing\CompanyAddonSubscription::where('company_id', $company->id)->where('module_key', $requested)
+                    ->where('activated_at', '>=', $intent->paid_at)->exists();
+                if (! $ours) {
+                    return self::anomaly($intent, 'already_active', ['module' => $requested]);
+                }
+
+                return self::fulfilled($intent, $company, [$requested], $source);
+            }
+
             AddonBillingListener::$prepaidBy = array_fill_keys($prepaid, $intent->id);
             try {
                 $result = ModuleActivationEngine::enable($company, $requested);
@@ -164,14 +176,30 @@ final class SpendIntentFulfiller
                 return self::anomaly($intent, 'activation_refused', ['engine' => $result['data'] ?? null], keepRetrying: true);
             }
 
-            $intent->update(['status' => 'fulfilled', 'fulfilled_at' => now(), 'failure_reason' => null,
-                'result' => ['activated' => $result['data']['activated'] ?? [$requested]]]);
-            app(AuditLogger::class)->logCompany($company->id, 'billing.spend_intent_fulfilled', 'spend_intent', (string) $intent->id, [
-                'metadata' => ['source' => $source, 'module' => $requested, 'invoice_id' => $intent->invoice_id],
-            ]);
-
-            return $intent->fresh();
+            return self::fulfilled($intent, $company, $result['data']['activated'] ?? [$requested], $source);
         });
+    }
+
+    /**
+     * Payment date ≠ date the service is made available : both are kept ; an activation delayed beyond one hour after the
+     * payment is raised to Platform (the company paid for a period it did not have — Lot 5c regularisation).
+     */
+    private static function fulfilled(BillingSpendIntent $intent, Company $company, array $activated, string $source): BillingSpendIntent
+    {
+        $delay = (int) $intent->paid_at?->diffInMinutes(now());
+        $intent->update(['status' => 'fulfilled', 'fulfilled_at' => now(), 'failure_reason' => null,
+            'result' => array_merge($intent->result ?? [], ['activated' => array_values($activated), 'delay_minutes' => $delay])]);
+        app(AuditLogger::class)->logCompany($company->id, 'billing.spend_intent_fulfilled', 'spend_intent', (string) $intent->id, [
+            'metadata' => ['source' => $source, 'module' => $intent->payload['module_key'] ?? null, 'invoice_id' => $intent->invoice_id, 'delay_minutes' => $delay],
+        ]);
+        if ($delay > 60) {
+            app(AuditLogger::class)->logPlatform('billing.spend_intent_late_fulfilment', 'spend_intent', (string) $intent->id, [
+                'actorType' => 'system', 'severity' => 'warning',
+                'metadata' => ['company_id' => $company->id, 'paid_at' => $intent->paid_at?->toIso8601String(), 'delay_minutes' => $delay],
+            ]);
+        }
+
+        return $intent->fresh();
     }
 
     /** The provider payment is CONFIRMED cancelled (never on a mere quote expiry) : the draft goes, nothing was taken. */

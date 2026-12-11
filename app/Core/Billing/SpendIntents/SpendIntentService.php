@@ -55,10 +55,40 @@ final class SpendIntentService
             $intent = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'module_activation')
                 ->where('quote_hash', $quote['hash'])->whereIn('status', ['awaiting_payment', 'requires_action', 'failed'])
                 ->where('expires_at', '>', now())->latest('id')->first()
-                ?? self::persist($company, $quote, 'card', $userId);
+                ?? (self::clearOtherSpendsFor($company, $moduleKey, $quote['hash']) ?? self::persist($company, $quote, 'card', $userId));
 
             return self::withProviderPayment($company, $intent);
         });
+    }
+
+    /**
+     * ONE payable spend per module at a time : another intent for the same module (other quote, e.g. a price changed)
+     * is first CANCELLED at the provider and released ; if money may be moving on it (processing, authentication,
+     * paid, or a cancellation the provider refuses), the new acceptance is refused — never two payments for one right.
+     */
+    private static function clearOtherSpendsFor(Company $company, string $moduleKey, string $hash): null
+    {
+        $others = BillingSpendIntent::where('company_id', $company->id)->where('kind', 'module_activation')
+            ->where('payload->module_key', $moduleKey)->where('quote_hash', '!=', $hash)
+            ->whereIn('status', array_merge(BillingSpendIntent::OPEN, ['paid']))->get();
+        foreach ($others as $other) {
+            $other = SpendIntentFulfiller::sync($other, 'accept');
+            if (in_array($other->status, ['awaiting_payment', 'failed', 'uncertain'], true) && $other->provider_payment_id) {
+                try {
+                    app(StripePaymentAdapter::class)->cancelPaymentIntent($other->provider_payment_id);
+                } catch (\Throwable) {
+                    // the provider refused (already succeeding / processing) : re-read below decides
+                }
+                $other = SpendIntentFulfiller::sync($other, 'accept');
+            } elseif (in_array($other->status, ['awaiting_payment', 'failed'], true)) {
+                $other = SpendIntentFulfiller::release($other, 'cancelled'); // no provider payment was handed out
+            }
+            if ($other->isOpen() || $other->status === 'paid') {
+                throw new SpendIntentRefused('spend_already_in_progress', 409, ['intent' => $other->toClient()]);
+            }
+        }
+
+        return null;
     }
 
     /**
