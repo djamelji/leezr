@@ -205,3 +205,14 @@ Suite Billing : 1 599 tests verts.
   repasse par le checkout reçoit du moteur `internal` une période payante **`active` immédiatement, sans facture ni moyen
   de paiement** (`InternalPaymentAdapter::createCheckout`). PROD : la société 2 est `expired`.
 - Conséquence 6b : le règlement immédiat par carte suppose Stripe installé et actif en PROD (décision propriétaire).
+
+## 12. Recette MySQL de concurrence 6a (2026-12-11, clone marqué `leezr_recipe_storage5bis`)
+
+`tests/e2e/lot6a-deferred-concurrency-recipe.spec.js` — serveur de recette 6 workers PHP, cache `database` (verrou
+réellement inter-processus), pilote refusant toute base non marquée, société de recette seule, prix réels du clone
+(`workforce_leave` 15,44 € TTC au prorata, `workforce_planning` 23,56 €), mode `automatic`, plafond = une seule des deux.
+- **Deux activations simultanées** : une acceptée, l'autre `422 outstanding_limit` ; une seule facture ; encours ≤
+  plafond. 3 passages sur 3, le gagnant variant (vraie course).
+- **Activation + upgrade simultanés** : sérialisés par le même verrou, aucun interblocage ; l'option est refusée
+  (`outstanding_limit`), l'upgrade s'exécute et est **observé** (`billing.deferred_payment_observed`, non bloquant
+  avant 6b) — l'encours dépasse alors le plafond par l'upgrade, exactement ce que l'application en 6b fermera.

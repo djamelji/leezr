@@ -1,0 +1,50 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import { expect, test } from '@playwright/test'
+import { apiRequest, loginCompany } from './helpers.js'
+
+// Billing Lot 6a — real MySQL concurrency on a MARKED clone (E2E_DB_DATABASE), served by scripts/audit842-serve.sh
+// (6 PHP workers, database cache store : the spend lock is a real cross-process lock). E2E_LOT6_CTL = the recipe driver
+// (setup / state), refusing any unmarked database. The recipe company only.
+const CTL = process.env.E2E_LOT6_CTL
+const OWNER = 'recette-stockage-5bis@recipe.test'
+const secret = f => fs.readFileSync(f, 'utf8').trim()
+const ctl = (...args) => JSON.parse(execFileSync('php', [CTL, ...args], {
+  env: { ...process.env, DB_CONNECTION: 'mysql', DB_DATABASE: process.env.E2E_DB_DATABASE }, encoding: 'utf8',
+}).trim().split('\n').pop())
+
+test('paiement différé : deux activations simultanées sous un plafond qui n\'en permet qu\'une, puis activation + upgrade simultanés', async ({ page }) => {
+  test.setTimeout(4 * 60 * 1000)
+  const setup = ctl('setup')
+  console.log(`[lot6a] setup ${JSON.stringify(setup)}`)
+  await loginCompany(page, OWNER, secret(process.env.E2E_OWNER_PW_FILE))
+
+  // 1. two different paid options at the same instant : each fits the limit alone, never both
+  const [a, b] = await Promise.all([
+    apiRequest(page, { method: 'PUT', path: '/api/modules/workforce_leave/enable' }),
+    apiRequest(page, { method: 'PUT', path: '/api/modules/workforce_planning/enable' }),
+  ])
+  console.log(`[lot6a] concurrent activations ${a.status} ${JSON.stringify(a.json?.reason ?? a.json?.message)} | ${b.status} ${JSON.stringify(b.json?.reason ?? b.json?.message)}`)
+  const s1 = ctl('state', setup.marker)
+  console.log(`[lot6a] state after activations ${JSON.stringify(s1)}`)
+  expect([a.status, b.status].sort()).toEqual([200, 422])
+  expect([a.json?.reason, b.json?.reason]).toContain('outstanding_limit')
+  expect(s1.active).toHaveLength(1)
+  expect(s1.invoices).toHaveLength(1)
+  expect(s1.outstanding).toBeLessThanOrEqual(s1.cap)
+
+  // 2. a paid option and an immediate upgrade at the same instant : serialised by the same spend lock, no deadlock,
+  //    the upgrade is observed (not blocked before 6b), the option is decided on the outstanding that includes it or not
+  const [c, d] = await Promise.all([
+    apiRequest(page, { method: 'PUT', path: `/api/modules/${s1.active[0] === 'workforce_leave' ? 'workforce_planning' : 'workforce_leave'}/enable` }),
+    apiRequest(page, { method: 'POST', path: '/api/billing/plan-change', body: { idempotency_key: `lot6a-${Date.now()}`, to_plan_key: 'business' } }),
+  ])
+  const s2 = ctl('state', setup.marker)
+  console.log(`[lot6a] activation + upgrade ${c.status} ${JSON.stringify(c.json?.reason ?? c.json?.message)} | ${d.status} ${JSON.stringify(d.json?.message)} ; state ${JSON.stringify(s2)}`)
+  expect(c.status).toBe(422)
+  expect(c.json?.reason).toBe('outstanding_limit')
+  expect(d.status).toBe(200)
+  expect(s2.plan).toBe('business')
+  expect(s2.active).toHaveLength(1)
+  expect(s2.observed).toBeGreaterThanOrEqual(1)
+})
