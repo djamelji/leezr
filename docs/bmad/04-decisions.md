@@ -35051,3 +35051,7 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - **Désormais** : la clé est relue **sous verrou** après `lockForUpdate` du portefeuille → les 4 reçoivent la même transaction, 1 seul crédit.
   - La clé Platform est limitée à 64 caractères (colonne de 100, préfixe `platform-wallet:{company}:`).
 - **Garde LIVE sur tous les chemins Stripe** : le test `test_no_stripe_api_call_bypasses_the_adapter` impose que tout appel à l'API Stripe de `app/` passe par `StripePaymentAdapter`, donc par `resolveSecretKey`. Le seul `Stripe::setApiKey` de l'application est sous la garde. L'expression détecte bien les 16 appels de l'adaptateur.
+- **Notifications : reprise après échec et idempotence** :
+  - Les 14 notifications de facturation partent en file (`ShouldQueue`, 3 tentatives, reprise après 60 s, 300 s puis 900 s).
+  - Test `BillingNotificationDeliveryResumeTest` avec la vraie file `database` et un worker réel. Premier envoi en échec (SMTP injoignable) → job remis en file (tentative 1, pas de job en échec) ; reprise → **un seul** e-mail au propriétaire. Le second déclenchement du même événement n'envoie rien et la reprise ne réécrit pas l'avis in-app.
+  - Idempotence par événement : `payment_failed_notified_at` et `payment_recovered_notified_at` (marques posées sous verrou), plus les clés des rappels (ADR-964.4).
