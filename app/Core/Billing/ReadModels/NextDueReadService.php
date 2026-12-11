@@ -37,7 +37,9 @@ final class NextDueReadService
         }
 
         $meta = $sub->metadata ?? [];
-        $reliable = $sub->hasReliableContractedPrice();
+        // ADR-962.94 : « proven » as the renewal decides it — a snapshot its own history proves is promoted automatically
+        // at the renewal (ContractedPriceEvidence::promote), so it is not shown as blocked waiting for a confirmation
+        $reliable = $sub->hasReliableContractedPrice() || ContractedPriceEvidence::evaluate($sub)['proven'];
         // ADR-962.94 — the amounts of the next renewal as it will bill them (RenewalQuote : due plan change, migration,
         // add-ons per period, coupon, tax, wallet) — before : plan + monthly add-ons excl. tax, no coupon, no ×12 in yearly
         $quote = \App\Core\Billing\RenewalQuote::for($sub, $company);
