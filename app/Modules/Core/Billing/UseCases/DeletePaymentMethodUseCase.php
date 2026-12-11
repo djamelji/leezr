@@ -23,7 +23,7 @@ class DeletePaymentMethodUseCase
     /**
      * @return array{success: bool, message: string, code: int}
      */
-    public static function execute(Company $company, int $profileId): array
+    public static function execute(Company $company, int $profileId, string $by = 'company'): array
     {
         $profile = CompanyPaymentProfile::where('id', $profileId)
             ->where('company_id', $company->id)
@@ -34,7 +34,8 @@ class DeletePaymentMethodUseCase
         }
 
         $totalMethods = CompanyPaymentProfile::where('company_id', $company->id)->count();
-        if ($totalMethods <= 1) {
+        // Billing audit C3 — the last method is kept only while the company's financial situation requires one
+        if ($totalMethods <= 1 && \App\Core\Billing\PaymentMethodObligation::requiresOne($company)) {
             return ['success' => false, 'message' => 'You must keep at least one payment method.', 'code' => 422];
         }
 
@@ -65,6 +66,11 @@ class DeletePaymentMethodUseCase
                     ?->update(['is_default' => true]);
             }
         });
+
+        // Billing audit C3 — every removal is traced in the company's audit log (who : company or platform)
+        app(\App\Core\Audit\AuditLogger::class)->logCompany($company->id, 'billing.payment_method_removed', 'payment_profile', (string) $profile->id, [
+            'metadata' => ['by' => $by, 'type' => $profile->method_key ?? null, 'was_default' => (bool) $wasDefault],
+        ]);
 
         return ['success' => true, 'message' => 'Card removed.', 'code' => 200];
     }

@@ -77,6 +77,10 @@ class CompanyPaymentMethodController
             ->update(['is_default' => false]);
 
         $profile->update(['is_default' => true]);
+        // Billing audit C3 (2026-12-11) — the change of default method is traced in the company's audit log
+        app(\App\Core\Audit\AuditLogger::class)->logCompany($company->id, 'billing.payment_method_default_changed', 'payment_profile', (string) $profile->id, [
+            'metadata' => ['by' => 'company'],
+        ]);
 
         // Stripe set default best-effort
         try {

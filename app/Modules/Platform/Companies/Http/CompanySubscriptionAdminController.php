@@ -66,6 +66,14 @@ class CompanySubscriptionAdminController
             Log::warning('[billing:admin] Stripe set default PM failed', ['profile_id' => $profile->id, 'error' => $e->getMessage()]);
         }
 
+        // Billing audit C3 — a Platform intervention on a company's payment method is audited (platform + company logs)
+        app(AuditLogger::class)->logPlatform('billing.payment_method_default_changed', 'payment_profile', (string) $profile->id, [
+            'metadata' => ['company_id' => $company->id],
+        ]);
+        app(AuditLogger::class)->logCompany($company->id, 'billing.payment_method_default_changed', 'payment_profile', (string) $profile->id, [
+            'metadata' => ['by' => 'platform'],
+        ]);
+
         return response()->json(['message' => 'Default payment method updated.']);
     }
 
@@ -73,34 +81,16 @@ class CompanySubscriptionAdminController
     {
         $company = Company::findOrFail($id);
 
-        $profile = CompanyPaymentProfile::where('id', $pmId)
-            ->where('company_id', $company->id)
-            ->first();
-
-        if (! $profile) {
-            return response()->json(['message' => 'Payment method not found.'], 404);
+        // Billing audit C3 (2026-12-11) — same use case as the Company side : the last method required by the company's
+        // financial situation is kept, the default is promoted atomically ; the intervention is audited on both logs.
+        $result = \App\Modules\Core\Billing\UseCases\DeletePaymentMethodUseCase::execute($company, $pmId, 'platform');
+        if ($result['success']) {
+            app(AuditLogger::class)->logPlatform('billing.payment_method_removed', 'payment_profile', (string) $pmId, [
+                'metadata' => ['company_id' => $company->id],
+            ]);
         }
 
-        if ($profile->provider_payment_method_id) {
-            try {
-                $adapter = app(StripePaymentAdapter::class);
-                $adapter->detachPaymentMethod($profile->provider_payment_method_id);
-            } catch (\Throwable $e) {
-                Log::warning('[billing:admin] Stripe detach failed', ['profile_id' => $profile->id, 'error' => $e->getMessage()]);
-            }
-        }
-
-        $wasDefault = $profile->is_default;
-        $profile->delete();
-
-        if ($wasDefault) {
-            CompanyPaymentProfile::where('company_id', $company->id)
-                ->orderBy('id')
-                ->first()
-                ?->update(['is_default' => true]);
-        }
-
-        return response()->json(['message' => 'Payment method removed.']);
+        return response()->json(['message' => $result['success'] ? 'Payment method removed.' : $result['message']], $result['code']);
     }
 
     public function cancelPreview(int $id): JsonResponse
@@ -242,6 +232,13 @@ class CompanySubscriptionAdminController
         $company = Company::findOrFail($id);
         $request->attributes->set('company', $company);
 
-        return app(CompanyPaymentSetupController::class)->confirmSetupIntent($request);
+        $response = app(CompanyPaymentSetupController::class)->confirmSetupIntent($request);
+        // Billing audit C3 (2026-12-11) — a method added by Platform for a company is audited (platform + company logs)
+        if ($response->isSuccessful()) {
+            app(AuditLogger::class)->logPlatform('billing.payment_method_added', 'company', (string) $company->id, ['metadata' => ['by' => 'platform']]);
+            app(AuditLogger::class)->logCompany($company->id, 'billing.payment_method_added', 'company', (string) $company->id, ['metadata' => ['by' => 'platform']]);
+        }
+
+        return $response;
     }
 }

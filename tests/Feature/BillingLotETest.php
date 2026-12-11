@@ -1094,6 +1094,54 @@ class BillingLotETest extends TestCase
         $this->actAs()->postJson('/api/billing/setup-intent', ['method' => 'sepa_debit'])->assertOk();
     }
 
+    private function profile(bool $default = true, string $pm = 'pm_test_a'): CompanyPaymentProfile
+    {
+        return CompanyPaymentProfile::create(['company_id' => $this->company->id, 'provider_key' => 'stripe', 'method_key' => 'card',
+            'provider_payment_method_id' => $pm, 'label' => 'Visa •••• 4242', 'is_default' => $default,
+            'metadata' => ['brand' => 'visa', 'last4' => '4242', 'exp_month' => 12, 'exp_year' => 2034]]);
+    }
+
+    private function platformAdmin(): \App\Platform\Models\PlatformUser
+    {
+        $admin = \App\Platform\Models\PlatformUser::create(['first_name' => 'P', 'last_name' => 'Admin', 'email' => 'p-admin@test.com', 'password' => 'P@ssw0rd!Strong']);
+        $admin->roles()->attach(\App\Platform\Models\PlatformRole::where('key', 'super_admin')->first());
+
+        return $admin;
+    }
+
+    /** Billing audit C3 (2026-12-11) — the last method is kept only while the company's real situation requires one. */
+    public function test_last_payment_method_follows_the_financial_obligation(): void
+    {
+        $card = $this->profile();
+        // paid current subscription → required (Company and Platform alike)
+        $this->actAs()->deleteJson("/api/billing/saved-cards/{$card->id}")->assertStatus(422);
+        $this->actingAs($this->platformAdmin(), 'platform')->deleteJson("/api/platform/companies/{$this->company->id}/payment-methods/{$card->id}")->assertStatus(422);
+        $this->assertNotNull($card->fresh());
+
+        // nothing current and nothing owed → the company may remove it, and the removal is audited
+        $this->subscription->update(['status' => 'cancelled', 'is_current' => null]);
+        $this->actAs()->deleteJson("/api/billing/saved-cards/{$card->id}")->assertOk();
+        $this->assertNull($card->fresh());
+        $this->assertTrue(\App\Core\Audit\CompanyAuditLog::where('company_id', $this->company->id)->where('action', 'billing.payment_method_removed')->exists());
+    }
+
+    /** Billing audit C3 — Platform interventions on a company's payment methods are audited on both logs. */
+    public function test_platform_interventions_on_payment_methods_are_audited(): void
+    {
+        $a = $this->profile(true, 'pm_test_a');
+        $b = $this->profile(false, 'pm_test_b');
+        $admin = $this->platformAdmin();
+
+        $this->actingAs($admin, 'platform')->putJson("/api/platform/companies/{$this->company->id}/payment-methods/{$b->id}/default")->assertOk();
+        $this->assertTrue((bool) $b->fresh()->is_default);
+        $this->actingAs($admin, 'platform')->deleteJson("/api/platform/companies/{$this->company->id}/payment-methods/{$a->id}")->assertOk();
+
+        foreach (['billing.payment_method_default_changed', 'billing.payment_method_removed'] as $action) {
+            $this->assertTrue(\App\Core\Audit\PlatformAuditLog::where('action', $action)->exists(), $action);
+            $this->assertTrue(\App\Core\Audit\CompanyAuditLog::where('company_id', $this->company->id)->where('action', $action)->exists(), $action);
+        }
+    }
+
     private function actAs(?User $user = null)
     {
         return $this->actingAs($user ?? $this->owner)
