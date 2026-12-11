@@ -35003,3 +35003,10 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - Mise en place réelle : paiement carte Stripe TEST d'une activation, puis remboursement partiel réel de 10,00 €.
   - Rejeu : les 8 **vrais** événements Stripe de ce paiement (`payment_intent.created/succeeded`, `charge.succeeded/refunded/updated`, `refund.created/updated`, `charge.refund.updated`) sont relus chez Stripe, signés avec le secret de l'endpoint du clone (jamais affiché), puis relivrés **deux fois chacun et dans l'ordre inverse** : le succès du paiement arrive donc après le remboursement. 16 livraisons, toutes en 200.
   - État identique avant et après : intention, facture, paiement, activation, remboursement, avoir, marge, grand livre, portefeuille.
+- **Reprise après une interruption entre encaissement et activation (réserve levée)** — recette `adr9645-crash-recovery-recipe` :
+  - Mise en place : le relais des webhooks est coupé (webhook perdu) et le paiement carte est réel (Stripe TEST).
+  - Le processus qui enregistre le paiement est **réellement tué (SIGKILL)** à deux moments :
+    - (a) juste après la validation de l'enregistrement : argent enregistré, module non activé ;
+    - (b) pendant la transaction : rien d'écrit, annulation complète.
+  - Dans les deux cas, la vraie tâche planifiée `billing:reconcile-spend-intents` relit Stripe puis honore l'achat : module activé une fois, 1 facture, 1 paiement égal à la facture, 1 seul prélèvement Stripe. Un second passage ne change rien.
+  - Réserve mineure : dans le cas (a), la trace d'audit `billing.spend_intent_paid` est perdue (écrite après la validation, non rejouée par la reprise). La comptabilité est complète : paiement, facture et intention sont à jour.
