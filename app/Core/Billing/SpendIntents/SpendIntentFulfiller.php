@@ -83,11 +83,11 @@ final class SpendIntentFulfiller
         }
 
         $company = Company::findOrFail($intent->company_id);
-        DeferredPaymentPolicy::spendLock($company, function () use ($intent, $pi, $received) {
-            DB::transaction(function () use ($intent, $pi, $received) {
+        $settledHere = DeferredPaymentPolicy::spendLock($company, function () use ($intent, $pi, $received) {
+            return DB::transaction(function () use ($intent, $pi, $received) {
                 $locked = BillingSpendIntent::whereKey($intent->id)->lockForUpdate()->first();
                 if (in_array($locked->status, ['paid', 'fulfilled'], true)) {
-                    return; // webhook and synchronous return raced : settled once
+                    return false; // webhook and synchronous return raced : settled once (and journalled once)
                 }
                 $draft = Invoice::whereKey($locked->draft_invoice_id)->lockForUpdate()->firstOrFail();
                 $invoice = $draft->isFinalized() ? $draft : InvoiceIssuer::finalize($draft, suppressExternalSideEffects: true, applyWallet: false);
@@ -99,11 +99,15 @@ final class SpendIntentFulfiller
                 $invoice->update(['status' => 'paid', 'paid_at' => now(), 'amount_due' => 0, 'provider_payment_id' => $pi->id]);
                 $locked->update(['status' => 'paid', 'paid_at' => now(), 'invoice_id' => $invoice->id, 'failure_reason' => null]);
                 DB::afterCommit(fn () => InvoiceIssuer::dispatchFinalizedEffects($invoice->fresh()));
+
+                return true;
             });
         });
-        app(AuditLogger::class)->logCompany($intent->company_id, 'billing.spend_intent_paid', 'spend_intent', (string) $intent->id, [
-            'metadata' => ['source' => $source, 'amount_ttc' => $received, 'payment_intent' => $pi->id],
-        ]);
+        if ($settledHere) {
+            app(AuditLogger::class)->logCompany($intent->company_id, 'billing.spend_intent_paid', 'spend_intent', (string) $intent->id, [
+                'metadata' => ['source' => $source, 'amount_ttc' => $received, 'payment_intent' => $pi->id],
+            ]);
+        }
 
         return self::execute($intent->fresh(), $source);
     }
@@ -136,7 +140,9 @@ final class SpendIntentFulfiller
         $company = Company::findOrFail($intent->company_id);
 
         return DeferredPaymentPolicy::spendLock($company, function () use ($intent, $company, $source) {
-            $intent = $intent->fresh();
+            // LOCKING read : the caller may run in a transaction whose REPEATABLE READ snapshot predates the lock (the
+            // payment webhook does) — a plain read would see 'paid' after the other path fulfilled it and activate twice
+            $intent = BillingSpendIntent::whereKey($intent->id)->lockForUpdate()->first();
             if ($intent->status !== 'paid') {
                 return $intent;
             }
