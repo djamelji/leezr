@@ -41,8 +41,13 @@ test('F02 : RTT acquired only once configured, then requested and consumed', asy
     await owner.screenshot({ path: `${SHOTS}/f02-rtt-to-configure.png` })
     await owner.locator('tr', { has: flag }).getByRole('button', { name: /Modifier|Edit/ }).first().click()
     const drawer = owner.locator('.v-navigation-drawer--active').last()
-    await drawer.locator('[data-test="acquisition-from"]').click()
-    await owner.getByRole('option', { name: /décembre 2026|December 2026/i }).first().click()
+    // the month the right applies from : the current month is proposed (the browser's December 2026), in the app's language
+    await expect(drawer.locator('[data-test="acquisition-from"]')).toContainText(/décembre 2026/i)
+    // the type's policy is a decision of the Company (ADR-962.69) : the document rule and the payroll effect are chosen
+    await drawer.locator('[data-test="absence-policy-justification"]').click()
+    await owner.getByRole('option', { name: 'Non requis' }).first().click()
+    await drawer.locator('[data-test="absence-policy-payroll"]').click()
+    await owner.getByRole('option', { name: 'Rémunérée' }).first().click()
     const saved = owner.waitForResponse(r => /\/workforce\/leaves\/types\/\d+$/.test(r.url()) && r.request().method() === 'PUT')
     await drawer.locator('button[type="submit"]').click()
     expect((await saved).status(), 'configuration saved').toBeLessThan(300)
