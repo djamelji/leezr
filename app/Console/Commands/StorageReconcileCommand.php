@@ -112,7 +112,7 @@ class StorageReconcileCommand extends Command
             // payslip = its segment…) : counted ONCE, reported for information ; several rows of one table (segments of a
             // same source) are the normal case
             if (count(array_unique(array_map(fn ($r) => strtok($r['table'], '.'), $refs))) > 1) {
-                $add('multiple_references', ['path' => $path, 'references' => array_map(fn ($r) => $r['table'].'#'.$r['id'], $refs)]);
+                $add('multiple_references', ['path' => $path, 'company_id' => $companies[0] ?? null, 'references' => array_map(fn ($r) => $r['table'].'#'.$r['id'], $refs)]);
             }
             $fs = Storage::disk('local');
             if (! $fs->exists($path)) {
@@ -123,7 +123,7 @@ class StorageReconcileCommand extends Command
             $size = (int) $fs->size($path);
             foreach ($refs as $r) {
                 if ($r['size'] !== null && (int) $r['size'] !== $size) {
-                    $add('size_mismatch', ['path' => $path, 'reference' => $r['table'].'#'.$r['id'], 'recorded' => (int) $r['size'], 'on_disk' => $size]);
+                    $add('size_mismatch', ['path' => $path, 'company_id' => $r['company_id'] ?: null, 'reference' => $r['table'].'#'.$r['id'], 'recorded' => (int) $r['size'], 'on_disk' => $size]);
                 }
             }
             $registered = StoredFile::query()->where('path_hash', StoredFile::hashOf('local', $path))->first();

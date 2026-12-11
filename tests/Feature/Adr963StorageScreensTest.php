@@ -88,13 +88,16 @@ class Adr963StorageScreensTest extends TestCase
         $kept = $this->store($this->company, 'documents/'.$this->company->id.'/secret-contract.pdf', 700, 'documents');
         app(TenantStorage::class)->retain('local', $kept->path);
         Storage::disk('local')->put('documents/'.$this->company->id.'/orphan-payslip.pdf', str_repeat('o', 50)); // no reference, never registered
+        DB::table('company_documents')->insert(['company_id' => $this->company->id, 'document_type_id' => \App\Core\Documents\DocumentType::query()->value('id'),
+            'file_path' => 'documents/'.$this->company->id.'/a.pdf', 'file_name' => 'a.pdf', 'file_size_bytes' => 10, 'mime_type' => 'application/pdf',
+            'uploaded_by' => \App\Core\Models\User::factory()->create()->id, 'created_at' => now(), 'updated_at' => now()]); // recorded 10 o, 3000 o on disk
         Artisan::call('storage:reconcile', ['--scan' => true]);
 
         $this->actingAs($this->platform(['view_usage_monitoring']), 'platform')->getJson('/api/platform/companies/'.$this->company->id.'/storage')->assertForbidden();
         $res = $this->actingAs($this->platform(['view_companies']), 'platform')->getJson('/api/platform/companies/'.$this->company->id.'/storage')->assertOk();
 
         $res->assertJsonPath('commercial.used_bytes', 3000)->assertJsonPath('physical_bytes', 3700)->assertJsonPath('retained_bytes', 700);
-        $this->assertContains('orphan_file', collect($res->json('anomalies'))->pluck('type'));
+        $this->assertSame(['orphan_file', 'size_mismatch'], collect($res->json('anomalies'))->pluck('type')->sort()->values()->all(), 'each anomaly of the company is attributed to it');
         $this->assertNotNull($res->json('measured_at'));
         $this->assertStringNotContainsString('secret-contract', $res->getContent());
         $this->assertStringNotContainsString('orphan-payslip', $res->getContent());
