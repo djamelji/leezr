@@ -137,3 +137,16 @@ tests de non-régression sur l'inscription.
    2. reprise de souscription `pending_payment` ;
    3. upgrade ;
    4. convergence de l'inscription.
+
+## 5. Livraison (DEV, Stripe TEST) — 2026-12-11
+
+| Étape | Commits | Ce qui est livré | Preuves |
+|---|---|---|---|
+| 1. Activation de module | bae2924c, cf67db53, 0448089d, bd7c4ebc, d094cdff, 0546466e | intention `module_activation` ; une dépense payable par module ; l'add-on porte `spend_intent_id` ; facture prépayée en annexe de la facture principale de la période | `BillingLot6bSpendIntentTest` (16) ; recette navigateur 9/9 |
+| 2. Reprise `pending_payment` | b8c37af1, 59f4fcce, 7f22188d | intention `subscription_period` ; `FirstPeriodSettlement::breakdown` est le seul calcul (les jours d'add-ons déjà facturés sont l'union des intervalles facturés) ; le checkout Stripe Company sans abonnement en cours passe par le premier terme | `BillingLot6bSubscriptionPeriodTest` (11) ; recette navigateur |
+| 3. Upgrade immédiat | 9e63120b, b55af49f | la décision 6a est APPLIQUÉE (`PlanChangeSpendGate`, l'observation `enforced:false` est supprimée) : autorisé → chemin historique ; blocage absolu → 422 ; sinon 402 `payment_required` avec le devis (`PlanChangeSpendQuote`), rien n'est modifié. `POST /billing/plan-change/settle` → intention `plan_change`. Le brouillon est construit par `PlanChangeExecutor::addProrationLines` et comparé au devis. L'exécuteur applique la proration ACCEPTÉE sur la facture prépayée, sans seconde facture ni prélèvement. Même abonnement, même offre de départ et MÊME période exigés, sinon anomalie (`subscription_changed`), paiement conservé | `BillingLot6bPlanChangeTest` (7) ; suite complète 5863 verts ; recette Stripe TEST réelle 9/9 sur 3 passages (carte, 3DS, refus puis webhook seul), 0 doublon de journal |
+
+**Réserves de la recette finale Billing (revue du 2026-12-11), non bloquantes pour l'audit V2 :**
+1. Portefeuille : prouver sous MySQL l'absence de concurrence entre un upgrade et une autre imputation du portefeuille (renouvellement, paiement de facture), au-delà du verrou de dépense.
+2. Upgrade programmé (fin de période) : il est facturé au renouvellement au nouveau prix, sans prorata. Son régime financier est traité dans l'audit V2 (ADR-964), en distinguant le renouvellement contractuel d'origine du supplément issu du changement.
+3. Platform (`PUT /companies/{id}/plan`) : distinguer un changement commercial payant d'un avantage offert ou d'une dérogation autorisée et auditée ; `manage_billing` ne doit pas contourner implicitement la politique financière.
