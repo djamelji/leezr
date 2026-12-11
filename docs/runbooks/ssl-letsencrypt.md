@@ -249,3 +249,33 @@ Ensuite :
 
 Compter, dans les journaux d'accès Apache, les requêtes `POST /login` et les réponses `Set-Cookie` reçues en HTTP sur le port 80. Aucune conclusion de compromission sans preuve. Si une exposition réelle est établie, l'invalidation des sessions est une décision du propriétaire.
 
+
+## 9. ✅ Intervention du 2026-12-11 (autorisation explicite du propriétaire) — état obtenu
+
+Sauvegarde préalable : `/root/backup-ssl-20261211-032240` sur le VPS (Apache, `ispserver.*`, Postfix, Dovecot, tables ISPConfig `web_domain` et `server`), lisible par root uniquement.
+
+- **HTTPS forcé par ISPConfig** : `rewrite_to_https = y` sur `leezr.com` et sur `dev.leezr.com`. Le changement passe par le datalog ISPConfig (même chemin que le panneau), donc les vhosts sont régénérés par ISPConfig, jamais édités à la main.
+- **Incident pendant l'intervention** : environ 1 min de **500 en PROD** à 03:24 UTC, et environ 3 min de **certificat auto-signé sur DEV**.
+  - Cause PROD : la régénération des vhosts a remplacé un `open_basedir` ajouté à la main dans le pool PHP. `releases/` et `shared/` (nécessaires aux déploiements) n'étaient pas déclarés dans ISPConfig.
+  - Correction durable : `php_open_basedir` de web2 et web3 complété **dans ISPConfig**, donc conservé à chaque régénération.
+  - Cause DEV : Let's Encrypt était désactivé pour `dev.leezr.com` dans ISPConfig, et le certificat avait été branché à la main en octobre.
+  - Correction DEV : `ssl_letsencrypt = y`.
+- **Challenge ACME unifié** : l'alias global `/etc/apache2/conf-available/000-acme-global.conf` pointe désormais sur le dossier standard d'ISPConfig (`/usr/local/ispconfig/interface/acme`). `leezr.com` a été réaligné dessus. Auparavant, le renouvellement de `novamoov.com` échouait sans bruit depuis le 15/11 (404 sur le challenge) : renouvelé, valide jusqu'au 11/03/2027.
+- **Renouvellement automatique (acme.sh, cron root quotidien)** :
+
+  | Certificat | Noms couverts | Branchement / rechargement |
+  |---|---|---|
+  | `leezr.com` | + `www` | Apache |
+  | `dev.leezr.com` | — | Apache (avant : non géré, aurait expiré le 14/01) |
+  | `panel.leezr.com` | — | Apache (avant : non géré) |
+  | `novamoov.com` | + `www` | Apache |
+  | `server1.novamoov.com` | `mail.leezr.com`, `mail.novamoov.com` | installé dans `ispserver.crt` / `ispserver.key` : Postfix, Dovecot et panneau 8080 ; rechargés par `/usr/local/bin/ispserver-cert-reload.sh` |
+
+  `panel.novamoov.com` et `webmail.novamoov.com` restent gérés par certbot (timer actif, valides jusqu'au 06/03/2027).
+- **Vérifié de l'extérieur** (`scripts/ssl-monitor.sh`, et run GitHub vert) :
+  - HTTPS et redirections OK sur `dev.leezr.com`, `leezr.com` et `www` ;
+  - mail OK sur les ports 465, 587 et 993, et en STARTTLS sur 25 et 143 ;
+  - cookie de session PROD `secure; httponly; samesite=lax` ; `http://` répond seulement 301, sans cookie.
+- **Reste** :
+  - HSTS PROD arrive avec le GO `main`. Les sous-domaines sont maintenant en HTTPS valide, ce qui permet `includeSubDomains`.
+  - Le vhost `:443` par défaut sert encore le certificat `dev` aux noms sans site (cosmétique).
