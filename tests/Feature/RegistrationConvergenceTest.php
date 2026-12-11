@@ -120,6 +120,19 @@ class RegistrationConvergenceTest extends TestCase
         $this->assertSame('2027-01-11', $sub->current_period_end->toDateString());
     }
 
+    public function test_a_refused_signup_payment_does_not_use_up_the_coupon(): void
+    {
+        $coupon = \App\Core\Billing\BillingCoupon::create(['code' => 'REFUSE20', 'name' => 'Refuse', 'type' => 'percentage', 'value' => 2000, 'is_active' => true,
+            'duration_months' => 3, 'max_uses_per_company' => 1, 'used_count' => 0]);
+        $this->subscription->update(['coupon_id' => $coupon->id, 'coupon_months_remaining' => 3]);
+        self::$status = 'requires_payment_method';
+
+        $this->confirm()->assertStatus(402);
+
+        $this->assertSame(0, \App\Core\Billing\BillingCouponUsage::where('coupon_id', $coupon->id)->count());
+        $this->assertSame(3, $this->subscription->fresh()->coupon_months_remaining);
+    }
+
     public function test_the_signup_coupon_is_consumed_once_and_counts_one_month(): void
     {
         $coupon = \App\Core\Billing\BillingCoupon::create(['code' => 'CONV20', 'name' => 'Conv', 'type' => 'percentage', 'value' => 2000, 'is_active' => true,

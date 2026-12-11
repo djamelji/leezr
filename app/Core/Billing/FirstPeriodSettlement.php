@@ -168,10 +168,9 @@ final class FirstPeriodSettlement
             $invoice = InvoiceIssuer::createDraft($company, $sub->id, $start->toDateString(), $priced->current_period_end->toDateString());
             self::addLines($invoice, $breakdown, $priced);
 
-            $invoice = InvoiceIssuer::finalize($invoice, suppressExternalSideEffects: true);
-            self::consumeCoupon($invoice, $sub);
-
-            return $invoice;
+            // the coupon is consumed when this invoice is PAID (activateOnPayment) : an abandoned or refused signup payment
+            // never uses it up
+            return InvoiceIssuer::finalize($invoice, suppressExternalSideEffects: true);
         }));
     }
 
@@ -192,6 +191,7 @@ final class FirstPeriodSettlement
             $start = $invoice->period_start ? \Carbon\Carbon::parse($invoice->period_start) : now();
             $sub->update(['status' => 'active', 'current_period_start' => $start,
                 'current_period_end' => $sub->interval === 'yearly' ? $start->copy()->addYear() : $start->copy()->addMonth()]);
+            self::consumeCoupon($invoice, $sub);
         });
     }
 
