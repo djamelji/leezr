@@ -35013,3 +35013,9 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 - **Idempotence des ajustements manuels du portefeuille (correctif exigé avant clôture)** : `POST /api/platform/companies/{id}/wallet` exige désormais une `idempotency_key`, générée à l'ouverture de la boîte de dialogue Platform et conservée si la même soumission est retentée. Elle est stockée sous la forme `platform-wallet:{company}:{key}` dans le grand livre du portefeuille.
   - Un rejeu, un double envoi ou une nouvelle tentative après expiration du délai renvoie `replayed` sans second crédit. Une clé absente est refusée (422).
   - Preuves : test PHPUnit `test_a_manual_wallet_adjustment_is_applied_once_per_key` ; recette R09 rejouée avec un **double-clic** sur « Appliquer » → un seul crédit de 10,00 €.
+- **Défaut « mois gratuit » — classé P1, bloquant pour l'ouverture commerciale ; intégré au prochain déploiement consolidé avec le correctif Paie, sans hotfix isolé.**
+  - Le code de `origin/main` contient le contrôle d'idempotence fautif : la PROD est exposée si sa version correspond à main.
+  - Audit historique **en lecture seule** prêt : `scripts/ops/billing-free-month-audit-readonly.php`. Il ne fait que des SELECT et n'affiche que des identifiants et des montants.
+  - Il liste les factures composées uniquement de lignes de module, couvrant une période complète d'un mois ou d'un an à partir d'un jour où aucune facture d'abonnement de la même souscription ne commence : la forme exacte du défaut.
+  - Validation sur le clone : le cas réel produit par la course d'avant correctif est détecté ; une facture de démonstration ressort comme « à examiner ».
+  - **Son exécution en PROD relève du propriétaire.** Aucune facture rétroactive ni aucune régularisation ne doit être émise sans sa décision.
