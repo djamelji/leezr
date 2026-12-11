@@ -73,7 +73,7 @@ class DunningNotifier
                     recipients: [$owner],
                     payload: ['company_id' => $company->id, 'company_name' => $company->name],
                     company: $company,
-                    mailNotification: new AccountSuspended(),
+                    mailNotification: new AccountSuspended,
                 );
             }
         } catch (\Throwable $e) {
