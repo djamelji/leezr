@@ -35045,3 +35045,9 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - `deploy/rollback.sh` remettait `current` en place et rechargeait PHP-FPM, mais ne redémarrait pas les workers de file. Les jobs de facturation (renouvellement, relances, rapprochement) auraient donc tourné jusqu'à une heure (`--max-time=3600`) avec le code de la release abandonnée.
   - Désormais, il redémarre `leezr-queue-ai-{env}` et `leezr-queue-default-{env}` comme `deploy_release.sh`, puis lance `queue:restart` pour tout worker hors systemd.
   - Constat PROD (lecture seule, 2026-12-11) : `BillingRenewCommand` déployé identique à `origin/main` (même md5), donc défaut « mois gratuit » présent. `schedule:run` (crontab web2) et `leezr-queue-default-web2` (systemd) actifs.
+- **Idempotence du crédit manuel sous vraie concurrence MySQL** :
+  - Sonde : 4 processus PHP créditent la même clé au même instant sur un clone MySQL.
+  - **Avant** : un seul crédit (index unique), mais 3 requêtes en erreur 500, car `WalletLedger` vérifiait la clé avant de prendre le verrou du portefeuille, sur un instantané REPEATABLE READ.
+  - **Désormais** : la clé est relue **sous verrou** après `lockForUpdate` du portefeuille → les 4 reçoivent la même transaction, 1 seul crédit.
+  - La clé Platform est limitée à 64 caractères (colonne de 100, préfixe `platform-wallet:{company}:`).
+- **Garde LIVE sur tous les chemins Stripe** : le test `test_no_stripe_api_call_bypasses_the_adapter` impose que tout appel à l'API Stripe de `app/` passe par `StripePaymentAdapter`, donc par `resolveSecretKey`. Le seul `Stripe::setApiKey` de l'application est sous la garde. L'expression détecte bien les 16 appels de l'adaptateur.

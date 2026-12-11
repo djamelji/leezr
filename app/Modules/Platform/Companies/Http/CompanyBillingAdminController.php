@@ -88,7 +88,7 @@ class CompanyBillingAdminController
             'reason' => ['required', 'string', 'max:500'],
             // ADR-964.5 — one adjustment = one key (generated when the dialog opens) : a double submit, a retry after a
             // timeout or a replay credits once
-            'idempotency_key' => ['required', 'string', 'max:150'],
+            'idempotency_key' => ['required', 'string', 'max:64'], // stored as platform-wallet:{company}:{key} in a 100-char unique column
         ]);
 
         $company = Company::findOrFail($id);

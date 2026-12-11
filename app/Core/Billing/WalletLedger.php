@@ -257,6 +257,13 @@ class WalletLedger
             // Lock the wallet row
             $wallet = CompanyWallet::where('id', $wallet->id)->lockForUpdate()->first();
 
+            // ADR-964.5 — the same key written by a concurrent request that held the lock first : re-read it LOCKED (a plain
+            // read returns this transaction's snapshot and would miss it → unique-key violation instead of « already done »)
+            if ($idempotencyKey !== null
+                && ($existing = CompanyWalletTransaction::where('idempotency_key', $idempotencyKey)->lockForUpdate()->first())) {
+                return $existing;
+            }
+
             // Recompute actual balance from transactions
             // LOCKING reads (Billing Lot 6a) : inside a larger transaction a plain read returns the InnoDB snapshot taken at
             // its first read (REPEATABLE READ) and would miss a debit committed meanwhile → double allocation
@@ -280,7 +287,7 @@ class WalletLedger
             if ($type === 'debit' && $newBalance < 0) {
                 $policy = PlatformBillingPolicy::instance();
 
-                if (!$policy->allow_negative_wallet) {
+                if (! $policy->allow_negative_wallet) {
                     throw new RuntimeException(
                         "Insufficient wallet balance. Available: {$computedBalance}, requested debit: {$amount}."
                     );

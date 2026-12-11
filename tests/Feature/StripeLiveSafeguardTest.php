@@ -38,6 +38,23 @@ class StripeLiveSafeguardTest extends TestCase
         $this->assertSame('sk_test_recipe_fake', $this->resolve());
     }
 
+    /** Every Stripe API call of the application goes through the adapter, hence through the guarded resolveSecretKey. */
+    public function test_no_stripe_api_call_bypasses_the_adapter(): void
+    {
+        $offenders = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path()));
+        foreach ($it as $f) {
+            if ($f->getExtension() !== 'php' || str_ends_with($f->getPathname(), 'Adapters/StripePaymentAdapter.php')) {
+                continue;
+            }
+            $src = file_get_contents($f->getPathname());
+            if (preg_match('/Stripe\\\\Stripe::setApiKey|new\s+\\\\?Stripe\\\\StripeClient|\\\\Stripe\\\\(?!Exception\\\\|Webhook\b|Event\b)[A-Z]\w+::(create|retrieve|all|update|search)\(|api\.stripe\.com\/v1/', $src)) {
+                $offenders[] = str_replace(base_path().'/', '', $f->getPathname());
+            }
+        }
+        $this->assertSame([], $offenders);
+    }
+
     public function test_production_uses_its_live_key(): void
     {
         $this->app['env'] = 'production';
