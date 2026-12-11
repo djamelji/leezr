@@ -31,6 +31,14 @@ class Invoice extends Model
                 $invoice->renewal_key = null;
             }
         });
+
+        // ADR-964.5 — a company told « paiement échoué » is told when the invoice is finally paid, whatever the path
+        // (scheduled retry, « Payer », webhook, wallet) : never left on the bad news
+        static::updated(function (Invoice $invoice) {
+            if ($invoice->wasChanged('status') && $invoice->status === 'paid' && ! empty($invoice->metadata['payment_failed_notified_at'] ?? null)) {
+                \Illuminate\Support\Facades\DB::afterCommit(fn () => Dunning\DunningNotifier::notifyRecovered($invoice->fresh()));
+            }
+        });
     }
 
     public static function renewalKey(int $subscriptionId, string $start, string $end): string

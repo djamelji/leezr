@@ -35019,3 +35019,9 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - Il liste les factures composées uniquement de lignes de module, couvrant une période complète d'un mois ou d'un an à partir d'un jour où aucune facture d'abonnement de la même souscription ne commence : la forme exacte du défaut.
   - Validation sur le clone : le cas réel produit par la course d'avant correctif est détecté ; une facture de démonstration ressort comme « à examiner ».
   - **Son exécution en PROD relève du propriétaire.** Aucune facture rétroactive ni aucune régularisation ne doit être émise sans sa décision.
+- **Contradictions de statut (webhooks tardifs)** : les vrais événements d'échec (`payment_intent.payment_failed`, `charge.failed`) des tentatives refusées d'une facture **déjà payée** par la relance sont relivrés en retard et en double. Résultat : facture toujours payée, abonnement actif, aucun nouveau paiement, recouvrement ou avis.
+- **Défaut corrigé — le client restait sur « Paiement échoué »** : seul le prélèvement automatique initial envoyait « paiement reçu ». Une facture recouvrée ensuite (relance planifiée, « Payer », webhook, portefeuille) ne prévenait pas le client. Désormais, quand une facture dont le refus a été notifié passe à `paid`, le client reçoit **une fois** « paiement reçu », avec son montant :
+  - hook `Invoice::updated` déclenché après validation de la transaction ;
+  - marque `payment_recovered_notified_at` posée sous verrou ;
+  - aucun envoi si cette facture a déjà fait l'objet d'un avis « paiement reçu ».
+  - Preuves : test `test_a_refused_invoice_finally_paid_is_told_paid_once` ; recettes R11 et contradiction rejouées (avis observé une fois). Suite Billing élargie : 2005 réussis.

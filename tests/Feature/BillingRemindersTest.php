@@ -117,6 +117,21 @@ class BillingRemindersTest extends TestCase
             ? json_decode(DB::table('notification_events')->where('topic_key', 'billing.payment_failed')->value('data'), true)['amount'] : null);
     }
 
+    public function test_a_refused_invoice_finally_paid_is_told_paid_once(): void
+    {
+        $sub = Subscription::create(['company_id' => $this->company->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'provider' => 'internal',
+            'status' => 'active', 'is_current' => 1, 'current_period_start' => now()->subMonth(), 'current_period_end' => now()->addMonth()]);
+        $invoice = $this->invoice(['subscription_id' => $sub->id, 'status' => 'overdue', 'due_at' => now()->subDays(2), 'next_retry_at' => now()->subHour(), 'retry_count' => 0]);
+        PlatformBillingPolicy::instance()->update(['max_retry_attempts' => 5]);
+        \App\Core\Billing\DunningEngine::processOverdueInvoices(); // refused (no method) : told once
+
+        $invoice->refresh()->update(['status' => 'paid', 'amount_due' => 0, 'paid_at' => now()]); // paid by any path
+        $invoice->refresh()->update(['notes' => 'touched again']);
+
+        Notification::assertSentToTimes($this->owner, \App\Notifications\Billing\PaymentReceived::class, 1);
+        $this->assertSame(1, $this->events('billing.payment_received'));
+    }
+
     public function test_no_reminder_out_of_the_window_for_a_paid_invoice_or_when_the_platform_turns_it_off(): void
     {
         $this->invoice(['due_at' => now()->addDays(10)]);                  // too far

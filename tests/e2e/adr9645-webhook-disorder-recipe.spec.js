@@ -72,3 +72,47 @@ test('Webhooks Stripe réels rejoués en double et à l\'envers (succès après 
   console.log(`[wh] after  ${JSON.stringify(after)}`)
   expect(after).toEqual(before)
 })
+
+test('Contradiction de statut : les vrais échecs Stripe d\'une facture déjà payée, relivrés en retard et en double → la facture reste payée, ni recouvrement ni avis', async ({ page }) => {
+  test.setTimeout(5 * 60 * 1000)
+
+  const setup = ctl('setup')
+
+  ctl('ui-state', 'reset')
+  await loginCompany(page, OWNER, secret(process.env.E2E_OWNER_PW_FILE))
+  try {
+    // a real refusal at renewal, then the real retry falls back to the other saved card and pays
+    ctl('failing-card')
+    ctl('period-end')
+    ctl('dunning-tick')
+    await expect.poll(() => ctl('plan-state', setup.marker).invoices.at(-1)?.status, { timeout: 60000 }).toBe('paid')
+    await page.waitForTimeout(6000)
+
+    const before = ctl('plan-state', setup.marker)
+    const failedPis = before.payments.filter(p => p.status === 'failed' && p.provider_payment_id?.startsWith('pi_')).map(p => p.provider_payment_id)
+
+    console.log(`[wh-late] failed PIs ${JSON.stringify(failedPis)}`)
+    expect(failedPis.length).toBeGreaterThan(0)
+
+    const events = failedPis.flatMap(pi => ctl('wh-events', pi).events)
+
+    console.log(`[wh-late] events ${JSON.stringify(events.map(e => e.type))}`)
+    expect(events.some(e => e.type === 'payment_intent.payment_failed')).toBe(true)
+
+    const posted = ctl('wh-post', events.flatMap(e => [e.id, e.id]).join(','))
+
+    for (const p of posted.posted)
+      expect(p.status, `${p.id} ${p.body}`).toBeLessThan(500)
+    await page.waitForTimeout(6000)
+
+    const after = ctl('plan-state', setup.marker)
+    const keep = s => ({ sub: s.sub.status, invoices: s.invoices.map(i => ({ id: i.id, status: i.status, amount_due: i.amount_due })), payments: s.payments.map(p => p.status), notices: s.notices, wallet: s.wallet })
+
+    console.log(`[wh-late] before ${JSON.stringify(keep(before))}`)
+    console.log(`[wh-late] after  ${JSON.stringify(keep(after))}`)
+    expect(keep(after)).toEqual(keep(before))
+  }
+  finally {
+    ctl('ui-state', 'reset')
+  }
+})

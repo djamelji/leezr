@@ -60,6 +60,44 @@ class DunningNotifier
     }
 
     /**
+     * ADR-964.5 — the payment of an invoice whose refusal was told : « paiement reçu », once (mark under row lock), unless
+     * the collecting path already told it.
+     */
+    public static function notifyRecovered(?Invoice $invoice): void
+    {
+        if (! $invoice) {
+            return;
+        }
+        try {
+            $owner = $invoice->company?->owner();
+            $first = $owner && \Illuminate\Support\Facades\DB::transaction(function () use ($invoice) {
+                $row = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
+                $meta = $row?->metadata ?? [];
+                if (! $row || $row->status !== 'paid' || ! empty($meta['payment_recovered_notified_at'])) {
+                    return false;
+                }
+                $meta['payment_recovered_notified_at'] = now()->toIso8601String();
+                Invoice::whereKey($invoice->id)->update(['metadata' => json_encode($meta)]);
+
+                return true;
+            });
+            $already = \Illuminate\Support\Facades\DB::table('notification_events')->where('company_id', $invoice->company_id)
+                ->where('topic_key', 'billing.payment_received')->where('data->invoice_id', $invoice->id)->exists();
+            if ($first && ! $already) {
+                NotificationDispatcher::send(
+                    topicKey: 'billing.payment_received',
+                    recipients: [$owner],
+                    payload: ['invoice_id' => $invoice->id, 'amount' => $invoice->formatted_total],
+                    company: $invoice->company,
+                    mailNotification: new \App\Notifications\Billing\PaymentReceived($invoice),
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[dunning] Failed to send the recovered-payment notification', ['invoice_id' => $invoice->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
      * ADR-226: Notify company owner of account suspension.
      */
     public static function notifyAccountSuspended(Company $company): void
