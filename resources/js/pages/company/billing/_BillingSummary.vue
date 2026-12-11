@@ -16,6 +16,7 @@ const props = defineProps({
   planPrice: { type: String, default: '—' },
   planInterval: { type: String, default: '' },
   nextBillingDate: { type: String, default: '—' },
+  periodEndDate: { type: String, default: '—' },
   paymentMethodLabel: { type: String, default: null },
   outstandingCents: { type: Number, default: null },
   currency: { type: String, default: 'EUR' },
@@ -88,7 +89,12 @@ const outstandingColor = computed(() => (inFlight.value >= (props.outstandingCen
           <span class="text-body-2 text-medium-emphasis">
             {{ preview?.is_estimate === false ? t('companyBilling.summaryCard.nextPayment') : t('companyBilling.summaryCard.nextPaymentEstimated') }}
           </span>
-          <template v-if="preview">
+          <span
+            v-if="sub?.cancel_at_period_end"
+            class="text-body-1"
+            data-test="summary-ends"
+          >{{ t('companyBilling.summaryCard.ends', { date: periodEndDate }) }}</span>
+          <template v-else-if="preview">
             <h4
               class="text-h4"
               data-test="summary-next-amount"
@@ -168,7 +174,7 @@ const outstandingColor = computed(() => (inFlight.value >= (props.outstandingCen
 
     <VCardActions class="px-6 flex-wrap">
       <VBtn
-        v-if="preview"
+        v-if="preview && !sub?.cancel_at_period_end"
         variant="text"
         size="small"
         :append-icon="showDetail ? 'tabler-chevron-up' : 'tabler-chevron-down'"

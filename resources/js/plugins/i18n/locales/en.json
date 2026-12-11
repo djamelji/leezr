@@ -2559,7 +2559,8 @@
       "outstanding": "Amount due",
       "showDetail": "Show the next invoice detail",
       "hideDetail": "Hide the detail",
-      "activity": "View the activity log"
+      "activity": "View the activity log",
+      "ends": "None: the subscription ends on {date}"
     },
     "totals": {
       "title": "Your totals",

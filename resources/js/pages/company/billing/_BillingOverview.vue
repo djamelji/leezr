@@ -80,6 +80,14 @@ const nextBillingDate = computed(() => {
   })
 })
 
+// the end of the current period — the date a scheduled cancellation takes effect (no next payment then)
+const periodEndDate = computed(() => {
+  const end = overview.value?.subscription?.current_period_end
+  if (!end) return '—'
+
+  return new Date(end).toLocaleDateString(displayLocale(), { year: 'numeric', month: 'long', day: 'numeric' })
+})
+
 const trialDaysRemaining = computed(() => overview.value?.trial?.days_remaining ?? 0)
 
 const trialProgress = computed(() => {
@@ -205,7 +213,7 @@ const cancelScheduledPlanChange = async () => {
         :trial-progress="trialProgress"
         :payment-method="paymentMethod"
         :cancel-at-period-end="cancelAtPeriodEnd"
-        :next-billing-date="nextBillingDate"
+        :next-billing-date="cancelAtPeriodEnd ? periodEndDate : nextBillingDate"
         :scheduled-change="scheduledChange"
         :is-cancelling-change="isCancellingChange"
         :pending-sub="pendingSub"
@@ -215,7 +223,10 @@ const cancelScheduledPlanChange = async () => {
       />
 
       <!-- ADR-964.3 : ONE summary — the offer, the next payment (detail on demand), the balance and what is owed -->
+      <!-- no current subscription (first period awaiting payment) : the payment request below is the first thing to read -->
       <BillingSummary
+        v-if="overview.subscription"
+        :period-end-date="periodEndDate"
         :overview="overview"
         :preview="preview"
         :plan-name="planName"

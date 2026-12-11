@@ -2559,7 +2559,8 @@
       "outstanding": "Restant dû",
       "showDetail": "Voir le détail de la prochaine facture",
       "hideDetail": "Masquer le détail",
-      "activity": "Voir le journal d'activité"
+      "activity": "Voir le journal d'activité",
+      "ends": "Aucun : l'abonnement prend fin le {date}"
     },
     "totals": {
       "title": "Vos totaux",
