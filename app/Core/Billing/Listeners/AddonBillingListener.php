@@ -122,6 +122,19 @@ class AddonBillingListener
             return;
         }
 
+        // ADR-962.89 : no current subscription yet (registration activates the chosen add-ons BEFORE it creates the
+        // subscription) → track only. The first subscription invoice carries the add-on lines (PricingEngine / renewal) :
+        // before, a trial company received standalone add-on invoices during its trial (DEV #5) and a paid registration
+        // would have paid its add-ons twice.
+        if (! $subscription) {
+            Log::channel('billing')->info('Addon activated before any subscription — billed with the first subscription invoice', [
+                'company_id' => $company->id,
+                'module_key' => $moduleKey,
+            ]);
+
+            return;
+        }
+
         // ADR-340: Idempotency guard — skip if addon already invoiced for current period
         $existingAddonInvoice = Invoice::whereHas('lines', fn ($q) => $q->where('module_key', $moduleKey))
             ->where('company_id', $company->id)

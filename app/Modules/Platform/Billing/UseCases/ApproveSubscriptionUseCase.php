@@ -47,10 +47,7 @@ class ApproveSubscriptionUseCase
                 ->update(['status' => 'expired', 'current_period_end' => now(), 'is_current' => null]);
 
             // Clear any other is_current
-            Subscription::where('company_id', $company->id)
-                ->where('is_current', 1)
-                ->where('id', '!=', $subscription->id)
-                ->update(['is_current' => null]);
+            Subscription::supersedeCurrent($company->id, $subscription->id); // ADR-962.89
 
             $this->billing->changePlan($company, $subscription->plan_key);
 

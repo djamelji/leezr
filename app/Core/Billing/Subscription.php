@@ -179,6 +179,52 @@ class Subscription extends Model
 
     // ── Transition methods (ADR-232) ─────────────────────
 
+    /**
+     * ADR-962.89 — hand the « current » slot to a new subscription. The one(s) it replaces END : a trialing/active/
+     * past_due subscription becomes `cancelled` (periods and documents kept, audited) instead of lingering in its old
+     * status outside the current slot (DEV #4/#5 : two « trialing » per company, the old one no longer current).
+     * A pending_payment checkout only loses the slot (its own recovery handles it). Call inside the caller's transaction.
+     */
+    /**
+     * ADR-962.89 — the subscription a checkout must REUSE instead of creating a second one (the registration already
+     * created the trial ; the internal adapter used to create another « trialing » next to it).
+     */
+    public static function reusableForCheckout(int $companyId, string $planKey, string $interval): ?self
+    {
+        return static::where('company_id', $companyId)->where('is_current', 1)
+            ->whereIn('status', ['trialing', 'active'])
+            ->where('plan_key', $planKey)->where('interval', $interval)
+            ->first();
+    }
+
+    /** ADR-962.89 — one trial per company : a new checkout never restarts a trial the company already had. */
+    public static function companyHadTrial(int $companyId): bool
+    {
+        return static::where('company_id', $companyId)->whereNotNull('trial_ends_at')->exists();
+    }
+
+    public static function supersedeCurrent(int $companyId, ?int $exceptId = null, string $reason = 'replaced'): void
+    {
+        $query = static::where('company_id', $companyId)->where('is_current', 1);
+        if ($exceptId) {
+            $query->where('id', '!=', $exceptId);
+        }
+
+        foreach ($query->lockForUpdate()->get() as $old) {
+            $closing = in_array($old->status, ['trialing', 'active', 'past_due'], true);
+            $from = $old->status;
+            $old->update(['is_current' => null] + ($closing ? ['status' => 'cancelled'] : []));
+
+            if ($closing) {
+                app(\App\Core\Audit\AuditLogger::class)->logPlatform('subscription.superseded', 'subscription', (string) $old->id, [
+                    'actorType' => 'system',
+                    'metadata' => ['company_id' => $companyId, 'from_status' => $from, 'replaced_by' => $exceptId, 'reason' => $reason],
+                ]);
+            }
+        }
+    }
+
+
     public function markActive(): void
     {
         $this->update([

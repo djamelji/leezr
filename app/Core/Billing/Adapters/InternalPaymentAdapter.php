@@ -57,6 +57,14 @@ class InternalPaymentAdapter implements PaymentProviderAdapter
         $plan = Plan::where('key', $planKey)->first();
         $trialDays = $plan?->trial_days ?? 0;
 
+        // ADR-962.89 : idempotent checkout (reuse the subscription the registration created) and one trial per company
+        if ($existing = Subscription::reusableForCheckout($company->id, $planKey, $interval)) {
+            return new CheckoutResult(mode: 'internal', message: 'Your subscription is already in place.', subscriptionId: $existing->id);
+        }
+        if ($trialDays > 0 && Subscription::companyHadTrial($company->id)) {
+            $trialDays = 0;
+        }
+
         if ($trialDays > 0) {
             $status = 'trialing';
         } elseif ($requiresApproval) {
@@ -67,10 +75,9 @@ class InternalPaymentAdapter implements PaymentProviderAdapter
 
         $isCurrent = in_array($status, ['active', 'trialing']);
 
+        // ADR-962.89 : the subscription being replaced ENDS (cancelled), it no longer lingers trialing/active
         if ($isCurrent) {
-            Subscription::where('company_id', $company->id)
-                ->where('is_current', 1)
-                ->update(['is_current' => null]);
+            Subscription::supersedeCurrent($company->id);
         }
 
         $periodEnd = $interval === 'yearly' ? now()->addYear() : now()->addMonth();

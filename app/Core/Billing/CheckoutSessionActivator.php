@@ -80,10 +80,7 @@ class CheckoutSessionActivator
             }
 
             // Deactivate any previous current subscription
-            Subscription::where('company_id', $company->id)
-                ->where('is_current', 1)
-                ->where('id', '!=', $subscription->id)
-                ->update(['is_current' => null]);
+            Subscription::supersedeCurrent($company->id, $subscription->id); // ADR-962.89
 
             $periodEnd = $subscription->interval === 'yearly' ? now()->addYear() : now()->addMonth();
 

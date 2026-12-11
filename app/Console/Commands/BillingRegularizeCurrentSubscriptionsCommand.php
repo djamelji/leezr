@@ -44,6 +44,27 @@ class BillingRegularizeCurrentSubscriptionsCommand extends Command
                 ->exists();
 
             if ($hasCurrent) {
+                // ADR-962.89 : an OLDER orphan next to a current subscription was REPLACED by it (registration / checkout
+                // created a second one) → it ends (cancelled, periods and documents kept, audited). A newer orphan stays
+                // a conflict for a human : the current one might be the wrong one.
+                $current = Subscription::where('company_id', $sub->company_id)->where('is_current', 1)->first();
+                if ($current && $sub->id < $current->id && in_array($sub->status, ['trialing', 'active', 'past_due'], true)) {
+                    if ($dryRun) {
+                        $this->line("  [DRY-RUN] Would close replaced sub #{$sub->id} ({$sub->status}) — company #{$sub->company_id}, current #{$current->id}");
+
+                        continue;
+                    }
+                    $from = $sub->status;
+                    $sub->update(['status' => 'cancelled']);
+                    app(\App\Core\Audit\AuditLogger::class)->logPlatform('subscription.superseded', 'subscription', (string) $sub->id, [
+                        'actorType' => 'system',
+                        'metadata' => ['company_id' => $sub->company_id, 'from_status' => $from, 'replaced_by' => $current->id, 'reason' => 'regularized'],
+                    ]);
+                    $this->line("  Closed replaced sub #{$sub->id} ({$from} → cancelled) — company #{$sub->company_id}");
+                    $fixed++;
+
+                    continue;
+                }
                 $conflicts++;
                 $this->warn("  Conflict: company #{$sub->company_id} already has a current subscription — sub #{$sub->id} ({$sub->status}) left as-is (manual review).");
 
