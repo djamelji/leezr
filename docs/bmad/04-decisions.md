@@ -34195,3 +34195,59 @@ Mener un **audit d'évolution** de la fiche Company Platform : fonctionnel, arch
 - Répétition sur clone MySQL du rattrapage de Leezr Logistics : 01/12 → 01/01, 34,80 € payés, idempotent.
 
 **Recette DEV.** Assistant ouvert sur le plan Pro : 1 exclusion « tarif non confirmé » (Leezr Logistics, jusqu'à sa promotion au renouvellement), 2 abonnements à +10 €, premier renouvellement au nouveau tarif le 17/01 et le 06/02. Migration **non confirmée**, pour ne pas envoyer de courriels.
+
+## ADR-962.89 — Lot 4 Billing (1/2) : cycle de vie des abonnements — remplacement, essai unique, add-ons avant abonnement, accès d'un essai non converti (2026-12-11)
+
+**Contexte.** Lot 4 de l'audit billing (GO ChatGPT). Trois anomalies relevées sur DEV :
+- **#4 et #5** : deux abonnements « trialing » par entreprise, l'ancien n'étant plus courant ;
+- **#5** : trois factures d'add-ons émises pendant l'essai ;
+- **#4** : essai terminé le 06/12, toujours « trialing », avec une facture ouverte jusqu'au 06/01.
+
+Inventaire du code :
+- **Machine d'états** : `Subscription::TRANSITIONS` (ADR-232), statut courant `is_current`.
+- **Accès** : décidé à la requête par l'abonnement gouvernant (ADR-571, `Company::hasBusinessAccess`, middleware `EnsureBusinessAccess`). Le plan `company.plan_key` ne pilote que le catalogue de droits.
+- **Fin d'essai** : renouvellement (`billing:renew`, conversion via `extendPeriod`, qui efface `trial_ends_at`).
+- **Essai gratuit terminé** : géré par `billing:expire-trials`.
+- **Essai payant impayé** : dunning (`markOverdue` fait passer `trialing` → `past_due`).
+- **Workers DEV** : files default et ai. Les files billing et billing-slow ne servent qu'au mode `--async`, qui n'est pas planifié. `SettleOutstandingJob` part sur default et est consommé (aucun job en attente, aucun échec).
+
+**Causes et décisions**
+
+1. **Abonnement remplacé.**
+   - *Cause* : l'adaptateur interne (et le Null) créait à l'inscription un second abonnement en essai, à côté de celui que l'inscription venait de créer. Il retirait seulement `is_current` à l'ancien. L'adaptateur Stripe, lui, réutilisait déjà l'abonnement existant.
+   - *Décision* : `Subscription::supersedeCurrent()`. Un abonnement remplacé **se termine** : trialing, active ou past_due passent à `cancelled`, avec audit `subscription.superseded`. Les périodes et documents sont conservés. Une tentative `pending_payment` perd seulement la place courante.
+   - Utilisé par les adaptateurs interne et Null, par `CheckoutSessionActivator` et par `ApproveSubscriptionUseCase`.
+   - Aucun nouveau statut.
+2. **Validation idempotente et essai unique.**
+   - La validation de commande réutilise l'abonnement courant de même offre et de même périodicité (`reusableForCheckout`).
+   - Une entreprise qui a déjà eu un essai n'en obtient pas un second (`companyHadTrial`).
+3. **Point d'entrée de validation de commande Company.**
+   - Il crée l'abonnement **initial**. Une entreprise qui a déjà un abonnement en cours est refusée (422 `billing.checkout_use_plan_change`) et doit passer par le changement d'offre (prorata, planification).
+   - Avant, un appel direct à l'API créait un second abonnement et pouvait relancer un essai.
+   - Le circuit d'approbation (`admin_approval_required`) garde son chemin.
+4. **Régularisation des données.**
+   - `billing:regularize-current-subscriptions` clôt un orphelin **plus ancien** que l'abonnement courant (`cancelled`, audité). Un orphelin plus récent reste un conflit soumis à un humain.
+   - Appliqué sur DEV : #4 et #6 sont clos, un seul abonnement courant par entreprise, la seconde exécution ne trouve rien.
+5. **Add-on activé avant tout abonnement.**
+   - *Cause* : l'inscription active les options choisies **avant** de créer l'abonnement. Le garde « pas de facture pendant l'essai » (ADR-328 S5) ne voyait donc pas d'essai, d'où les 3 factures autonomes de #5. Pour une inscription payante sans essai, la première facture de l'abonnement (`PricingEngine`) aurait refacturé ces add-ons.
+   - *Décision* : sans abonnement courant, l'add-on est suivi mais pas facturé seul. La première facture de l'abonnement le porte.
+6. **Accès d'un essai non converti (#4).**
+   - *Constat* : #4 est bien restreint depuis le 06/12 (ADR-571). Il a reçu les notifications trial_started, trial_expiring et invoice_created (07/12). L'échéance du 06/01 découle du délai global `invoice_due_days` de 30 jours, ce qui relève du Lot 6.
+   - *Trou* : au 06/01, `markOverdue` le fait passer en `past_due`, et `past_due` conserve l'accès (grâce du dunning). Un essai jamais payé aurait retrouvé son accès pendant tout le dunning.
+   - *Décision* : `past_due` reste restreint tant que `trial_ends_at` n'est pas vidé, c'est-à-dire tant que l'essai n'a jamais été converti. La grâce reste due au client qui payait. Le paiement réactive (`checkReactivation`), puis le renouvellement convertit (`extendPeriod`).
+   - Le libellé « trialing » d'un essai payant terminé et impayé est conservé : aucun statut existant ne convient. `expired` est terminal et empêcherait la réactivation par le paiement ; `past_due` serait anticipé alors que la facture n'est pas échue. L'accès est déjà juste à la requête. L'affichage « essai terminé — paiement attendu » relève des read models.
+
+**Hors périmètre ou à décider**
+- Les 3 factures d'add-ons déjà émises de #5 ne sont jamais regroupées rétroactivement. Leur annulation (avec avoir) avant la conversion du 17/12, qui facturera les add-ons avec l'offre, est soumise à décision.
+- Échéance de la facture de conversion d'essai (30 jours aujourd'hui) : Lot 6, paiement différé.
+- Exécution par lots persistants des migrations massives : réserve du Lot 3C.
+
+**Tests.** `Adr96289SubscriptionLifecycleTest` (6 tests) :
+- réutilisation à l'inscription ;
+- remplacement clos et essai non relancé ;
+- refus du point d'entrée de validation de commande ;
+- régularisation (plus ancien / plus récent, idempotence) ;
+- add-on avant abonnement ;
+- accès d'un essai non converti en past_due, grâce du client payant.
+
+Suite complète verte.

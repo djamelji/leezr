@@ -143,4 +143,28 @@ class Adr96289SubscriptionLifecycleTest extends TestCase
         $lines = collect(\App\Core\Billing\PricingEngine::forCurrentPeriod($sub, $c, 'fr-FR')->lines)->pluck('moduleKey')->filter()->values()->all();
         $this->assertSame(['logistics_tracking'], $lines);
     }
+
+    public function test_an_unconverted_trial_does_not_regain_access_when_its_conversion_invoice_goes_overdue(): void
+    {
+        $c = $this->company('dev4-access');
+        $sub = Subscription::create([
+            'company_id' => $c->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'trialing', 'provider' => 'internal', 'is_current' => 1,
+            'current_period_start' => now()->subDays(20), 'current_period_end' => now()->subDays(6), 'trial_ends_at' => now()->subDays(6),
+        ]);
+        $invoice = \App\Core\Billing\InvoiceIssuer::createDraft($c, $sub->id, now()->subDays(6)->toDateString(), now()->addDays(24)->toDateString());
+        \App\Core\Billing\InvoiceIssuer::addLine($invoice, 'plan', 'Pro', 2900, 1);
+        $invoice = \App\Core\Billing\InvoiceIssuer::finalize($invoice);
+
+        $this->assertFalse($c->fresh()->hasBusinessAccess(), 'expired trial : restricted (ADR-571)');
+
+        \App\Core\Billing\Dunning\DunningTransitioner::markOverdue($invoice->fresh(), PlatformBillingPolicy::instance());
+        $this->assertSame('past_due', $sub->fresh()->status);
+        $this->assertFalse($c->fresh()->hasBusinessAccess(), 'the dunning grace is not a paid period for a trial that never converted');
+
+        // a customer who WAS paying keeps the grace
+        $d = $this->company('payer');
+        Subscription::create(['company_id' => $d->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'past_due', 'provider' => 'internal', 'is_current' => 1,
+            'current_period_start' => now()->subMonth(), 'current_period_end' => now()]);
+        $this->assertTrue($d->fresh()->hasBusinessAccess());
+    }
 }

@@ -375,6 +375,13 @@ class Subscription extends Model
             return true;
         }
 
+        // ADR-962.89 : the past_due grace keeps access for a customer who WAS paying (a failed renewal). A trial that
+        // never converted — the conversion clears trial_ends_at — gets no paid access back when its conversion invoice
+        // goes overdue (DEV #4 : restricted since 06/12, it would have regained access on 06/01 for the whole dunning).
+        if ($this->status === 'past_due' && $this->trial_ends_at !== null) {
+            return true;
+        }
+
         return in_array($this->status, ['expired', 'suspended', 'cancelled', 'pending_payment', 'rejected'], true);
     }
 }
