@@ -76,6 +76,22 @@ class TrialDunningLifecycleTest extends TestCase
         $this->assertSame('overdue', $invoice->fresh()->status);
     }
 
+    public function test_the_first_refusal_is_told_to_the_owner_once(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $owner = \App\Core\Models\User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $owner->id, 'role' => 'owner']);
+        $sub = $this->sub(['status' => 'trialing', 'is_current' => 1, 'trial_ends_at' => now()->subDay()]);
+        $invoice = $this->openInvoice($sub);
+
+        DunningTransitioner::markOverdue($invoice, PlatformBillingPolicy::instance());
+        DunningTransitioner::markOverdue($invoice, PlatformBillingPolicy::instance()); // already overdue : nothing more
+
+        \Illuminate\Support\Facades\Notification::assertSentToTimes($owner, \App\Notifications\Billing\PaymentFailed::class, 1);
+        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('notification_events')->where('company_id', $this->company->id)
+            ->where('topic_key', 'billing.payment_failed')->count());
+    }
+
     public function test_expire_trials_ends_free_trial_but_skips_paid_trial_in_collection(): void
     {
         // Free trial: no collectible invoice.

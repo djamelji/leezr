@@ -189,6 +189,20 @@ class BillingLot6bSubscriptionPeriodTest extends TestCase
         $this->assertSame('Visa •••• 4242', $profiles[0]->label);
     }
 
+    public function test_a_coupon_paid_through_the_spend_intent_is_consumed_once(): void
+    {
+        $coupon = \App\Core\Billing\BillingCoupon::create(['code' => 'SPEND20', 'name' => 'Spend', 'type' => 'percentage', 'value' => 2000, 'is_active' => true,
+            'duration_months' => 3, 'max_uses_per_company' => 1, 'used_count' => 0]);
+        $this->sub()->update(['coupon_id' => $coupon->id, 'coupon_months_remaining' => 3]);
+        $id = $this->accept()->assertCreated()->json('intent.id');
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk()->assertJsonPath('intent.status', 'fulfilled');
+        $this->artisan('billing:reconcile-spend-intents')->assertSuccessful();
+
+        $this->assertSame(1, \App\Core\Billing\BillingCouponUsage::where('coupon_id', $coupon->id)->count());
+        $this->assertSame(2, $this->sub()->coupon_months_remaining);
+    }
+
     public function test_a_price_changed_after_the_quote_needs_a_new_acceptance(): void
     {
         $hash = $this->settlement()['quote_hash'];

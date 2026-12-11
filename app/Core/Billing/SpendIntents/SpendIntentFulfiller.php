@@ -283,6 +283,9 @@ final class SpendIntentFulfiller
             $sub->update(['status' => 'active', 'current_period_start' => \Carbon\CarbonImmutable::parse($p['period_start']),
                 'current_period_end' => \Carbon\CarbonImmutable::parse($p['period_end'])]);
             $company->update(['plan_key' => $p['plan_key']]);
+            if ($intent->invoice_id && $invoice = \App\Core\Billing\Invoice::find($intent->invoice_id)) {
+                \App\Core\Billing\FirstPeriodSettlement::consumeCoupon($invoice, $sub); // ADR-964.1 — counted like a renewal's
+            }
 
             return self::fulfilled($intent, $company, [], $source);
         });

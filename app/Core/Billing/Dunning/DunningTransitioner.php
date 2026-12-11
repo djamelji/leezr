@@ -50,6 +50,11 @@ class DunningTransitioner
                     ->whereIn('status', ['active', 'trialing'])
                     ->update(['status' => 'past_due']);
             }
+
+            // ADR-964.1 — the FIRST refusal is told to the owner (before, only the dunning retries were : the company learnt
+            // a day later, at the first retry, that its renewal or trial conversion had failed). Once per transition
+            // (open → overdue, guarded above), after commit ; the retries keep their own notice (DunningEngine).
+            DB::afterCommit(fn () => DunningNotifier::notifyPaymentFailed($invoice->fresh()));
         });
     }
 

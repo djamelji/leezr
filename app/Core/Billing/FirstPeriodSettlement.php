@@ -168,7 +168,10 @@ final class FirstPeriodSettlement
             $invoice = InvoiceIssuer::createDraft($company, $sub->id, $start->toDateString(), $priced->current_period_end->toDateString());
             self::addLines($invoice, $breakdown, $priced);
 
-            return InvoiceIssuer::finalize($invoice, suppressExternalSideEffects: true);
+            $invoice = InvoiceIssuer::finalize($invoice, suppressExternalSideEffects: true);
+            self::consumeCoupon($invoice, $sub);
+
+            return $invoice;
         }));
     }
 
@@ -190,6 +193,30 @@ final class FirstPeriodSettlement
             $sub->update(['status' => 'active', 'current_period_start' => $start,
                 'current_period_end' => $sub->interval === 'yearly' ? $start->copy()->addYear() : $start->copy()->addMonth()]);
         });
+    }
+
+    /**
+     * ADR-964.1 — the coupon discounted on a FIRST-PERIOD invoice (canonical breakdown : a `discount` line carrying its
+     * coupon_id) is consumed like a renewal's (BillingRenewCommand) : one usage recorded for this invoice, one month of
+     * its duration counted. Before, the first period was discounted without either : a 3-month coupon gave 4 months and
+     * its usage limits never applied at signup. Idempotent per invoice (a usage already recorded for it changes nothing).
+     */
+    public static function consumeCoupon(Invoice $invoice, Subscription $subscription): void
+    {
+        $line = $invoice->lines()->where('type', 'discount')->get()->first(fn ($l) => isset($l->metadata['coupon_id']));
+        if (! $line || \App\Core\Billing\BillingCouponUsage::where('invoice_id', $invoice->id)->exists()) {
+            return;
+        }
+        $coupon = BillingCoupon::find($line->metadata['coupon_id']);
+        if (! $coupon) {
+            return;
+        }
+        app(\App\Modules\Core\Billing\Services\CouponService::class)->recordUsage($coupon, $invoice, $invoice->company, abs((int) $line->amount));
+        $sub = Subscription::whereKey($subscription->id)->first();
+        if ($sub && (int) $sub->coupon_id === (int) $coupon->id && $sub->coupon_months_remaining !== null) {
+            $remaining = $sub->coupon_months_remaining - 1;
+            $sub->update(['coupon_months_remaining' => $remaining, 'coupon_id' => $remaining <= 0 ? null : $sub->coupon_id]);
+        }
     }
 
     public static function addLines(Invoice $invoice, DTOs\PriceBreakdown $breakdown, Subscription $subscription): void
@@ -260,6 +287,7 @@ final class FirstPeriodSettlement
         self::addLines($invoice, $breakdown, $subscription);
 
         $invoice = InvoiceIssuer::finalize($invoice, suppressExternalSideEffects: true);
+        self::consumeCoupon($invoice, $subscription);
 
         // Not deferred = settled NOW by the wallet : a concurrent finalisation (a renewal) may have consumed it between the
         // decision and this invoice's wallet lock — then nothing is activated (the caller's transaction rolls back the

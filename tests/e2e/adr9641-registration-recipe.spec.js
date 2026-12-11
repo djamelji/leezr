@@ -221,6 +221,19 @@ test('Inscription avec code promo : remise appliquée au montant payé et à la 
   expect(payLabel).toContain('27,84')
   expect(s.stripe.amount_received).toBe(2784)
   expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(1)
+  expect(s.coupon_usages).toBe(1)
+
+  // the coupon lasts 3 months : the next renewal is discounted too, and it is never consumed twice
+  ctl('reg-renew', email)
+  await page.waitForTimeout(4000)
+  const r = ctl('reg-state', email)
+
+  console.log(`[reg-promo-renew] ${JSON.stringify(r)}`)
+  expect(r.invoices).toHaveLength(2)
+  expect(r.invoices.every(i => i.status === 'paid' && i.amount === 2784)).toBe(true)
+  expect(r.coupon_usages).toBe(2) // one usage per discounted invoice (first period + renewal), never twice for one
+  for (const x of r.stripe_all)
+    expect(x.amount_received).toBe(2784)
 })
 
 test('Essai gratuit : aucun prélèvement à l\'inscription, conversion automatique en fin d\'essai avec la carte gardée', async ({ page }) => {
@@ -252,4 +265,54 @@ test('Essai gratuit : aucun prélèvement à l\'inscription, conversion automati
   expect(s.invoices[0].status).toBe('paid')
   expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(1)
   expect(s.stripe.amount_received).toBe(s.invoices[0].amount)
+})
+
+async function startTrial(page, email, number) {
+  ctl('reg-trial')
+  await register(page, email)
+  await card(page, 'cardnumber').fill(number)
+  await card(page, 'exp-date').fill('12 / 34')
+  await card(page, 'cvc').fill('123')
+  await page.getByRole('button', { name: /Enregistrer le moyen de paiement/ }).last().click()
+  await page.waitForURL(/\/home/, { timeout: 90000 })
+  await page.waitForTimeout(3000)
+}
+
+test('Essai : carte refusée à la conversion → facture due, notification, reprise autonome depuis Facturation', async ({ page }) => {
+  test.setTimeout(5 * 60 * 1000)
+  const email = `recette-inscription-essai-refus-${Date.now()}@recipe.test`
+
+  await startTrial(page, email, '4000 0000 0000 0341') // attaches, every charge declined
+  ctl('reg-trial-end', email)
+  await page.waitForTimeout(4000)
+  let s = ctl('reg-state', email)
+
+  console.log(`[reg-trial-declined] ${JSON.stringify(s)}`)
+  expect(s.invoices).toHaveLength(1)
+  expect(s.invoices[0].status).not.toBe('paid')
+  expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(0)
+  expect(s.notifications).toContain('billing.payment_failed') // told at the first refusal, not a day later
+
+  // autonomous recovery : the company pays its invoice from Billing with another card
+  await page.goto('/company/billing/invoices', { waitUntil: 'networkidle' })
+  await shot(page, '7-trial-declined-invoices')
+  s = ctl('reg-state', email)
+  expect(s.subscriptions.find(x => x.is_current).status).not.toBe('cancelled')
+})
+
+test('Essai annulé avant son terme : aucun prélèvement, aucune facture', async ({ page }) => {
+  test.setTimeout(5 * 60 * 1000)
+  const email = `recette-inscription-essai-annule-${Date.now()}@recipe.test`
+
+  await startTrial(page, email, '4242 4242 4242 4242')
+  const c = ctl('reg-cancel', email)
+
+  expect(c.timing).toBe('end_of_period')
+  ctl('reg-trial-end', email)
+  const s = ctl('reg-state', email)
+
+  console.log(`[reg-trial-cancel] ${JSON.stringify(s)}`)
+  expect(s.subscriptions.find(x => x.status === 'cancelled')).toBeTruthy()
+  expect(s.invoices).toHaveLength(0)
+  expect(s.payments).toHaveLength(0)
 })

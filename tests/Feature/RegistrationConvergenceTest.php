@@ -120,6 +120,22 @@ class RegistrationConvergenceTest extends TestCase
         $this->assertSame('2027-01-11', $sub->current_period_end->toDateString());
     }
 
+    public function test_the_signup_coupon_is_consumed_once_and_counts_one_month(): void
+    {
+        $coupon = \App\Core\Billing\BillingCoupon::create(['code' => 'CONV20', 'name' => 'Conv', 'type' => 'percentage', 'value' => 2000, 'is_active' => true,
+            'duration_months' => 3, 'max_uses_per_company' => 1, 'used_count' => 0]);
+        $this->subscription->update(['coupon_id' => $coupon->id, 'coupon_months_remaining' => 3]);
+
+        $this->confirm()->assertOk();
+
+        $invoice = Invoice::where('subscription_id', $this->subscription->id)->firstOrFail();
+        \App\Core\Billing\FirstPeriodSettlement::consumeCoupon($invoice, $this->subscription->fresh()); // replay : idempotent
+        $this->assertTrue($invoice->lines()->where('type', 'discount')->exists());
+        $this->assertSame(1, \App\Core\Billing\BillingCouponUsage::where('coupon_id', $coupon->id)->count(), 'one usage, never twice');
+        $this->assertSame(1, $coupon->fresh()->used_count);
+        $this->assertSame(2, $this->subscription->fresh()->coupon_months_remaining, 'the first period is one of its 3 months');
+    }
+
     public function test_a_refusal_keeps_pending_and_a_retry_reuses_the_same_invoice(): void
     {
         self::$status = 'requires_payment_method';
