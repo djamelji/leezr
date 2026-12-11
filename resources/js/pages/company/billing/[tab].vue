@@ -1,5 +1,6 @@
 <script setup>
 import BillingInvoices from './_BillingInvoices.vue'
+import BillingHistory from './_BillingHistory.vue'
 import BillingOverview from './_BillingOverview.vue'
 import BillingPaymentMethods from './_BillingPaymentMethods.vue'
 import BillingTimeline from './_BillingTimeline.vue'
@@ -28,6 +29,7 @@ const tabs = computed(() => [
   { title: t('companyBilling.tabs.plan'), icon: 'tabler-credit-card', tab: 'plan' },
   { title: t('companyBilling.tabs.overview'), icon: 'tabler-layout-dashboard', tab: 'overview' },
   { title: t('companyBilling.tabs.invoices'), icon: 'tabler-file-invoice', tab: 'invoices' },
+  { title: t('companyBilling.tabs.history'), icon: 'tabler-arrows-exchange', tab: 'history' }, // ADR-962.95
   { title: t('companyBilling.tabs.paymentMethods'), icon: 'tabler-credit-card-pay', tab: 'payment-methods' },
   { title: t('companyBilling.tabs.activity'), icon: 'tabler-history', tab: 'activity' },
   { title: t('companyBilling.tabs.closure'), icon: 'tabler-file-zip', tab: 'closure' }, // ADR-845 (M8)
@@ -91,6 +93,10 @@ const currentTabTitle = computed(() => {
 
       <VWindowItem value="invoices">
         <BillingInvoices />
+      </VWindowItem>
+
+      <VWindowItem value="history">
+        <BillingHistory v-if="activeTab === 'history'" />
       </VWindowItem>
 
       <VWindowItem value="payment-methods">

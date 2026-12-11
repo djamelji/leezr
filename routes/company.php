@@ -140,6 +140,8 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
     Route::get('/billing/plan-change-preview', [CompanyBillingController::class, 'planChangePreview']);
     Route::get('/billing/invoices/{id}/pdf', [CompanyBillingController::class, 'invoicePdf']);
     Route::get('/billing/timeline', CompanyBillingTimelineController::class);
+    Route::get('/billing/history', [\App\Modules\Core\Billing\Http\CompanyFinancialHistoryController::class, 'index']); // ADR-962.95
+    Route::get('/billing/history/{type}/{id}', [\App\Modules\Core\Billing\Http\CompanyFinancialHistoryController::class, 'show'])->whereNumber('id');
 
     // Payment methods & invoice retry (ADR-225, manage-structure + billing.manage)
     Route::post('/billing/setup-intent', [CompanyPaymentSetupController::class, 'createSetupIntent'])

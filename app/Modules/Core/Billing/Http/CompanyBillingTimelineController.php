@@ -50,7 +50,8 @@ class CompanyBillingTimelineController
                 'target_type' => $log->target_type,
                 'target_id' => $log->target_id,
                 'severity' => $log->severity,
-                'metadata' => $log->metadata,
+                // ADR-962.95 : allow-list — the screen only reads the plan / interval change ; raw audit metadata stays Platform-side
+                'metadata' => array_intersect_key((array) $log->metadata, array_flip(['from_plan', 'to_plan', 'from_interval', 'to_interval'])),
                 'created_at' => $log->created_at->toIso8601String(),
             ]),
         ]);

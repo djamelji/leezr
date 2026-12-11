@@ -205,11 +205,12 @@ class InvoiceDetailEndpointTest extends TestCase
             ->assertJsonStructure([
                 'invoice' => [
                     'id', 'number', 'status', 'amount', 'subtotal',
-                    'lines', 'credit_notes', 'payments', 'ledger_entries',
+                    'lines', 'credit_notes', 'payments',
                 ],
             ]);
 
         $invoice = $response->json('invoice');
+        $this->assertArrayNotHasKey('ledger_entries', $invoice, 'ADR-962.95 : ledger entries are Platform-only');
 
         $this->assertCount(1, $invoice['lines']);
         $this->assertCount(1, $invoice['payments']);

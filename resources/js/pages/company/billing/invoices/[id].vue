@@ -651,7 +651,16 @@ const payInvoice = () => {
                     v-for="p in (invoice.payments || [])"
                     :key="p.id"
                   >
-                    <td>{{ fmt(p.amount, p.currency) }}</td>
+                    <td>
+                      <!-- ADR-962.95 : the operation opens in the financial history (detail + linked operations) -->
+                      <RouterLink
+                        :to="{ name: 'company-billing-tab', params: { tab: 'history' }, query: { ref: `payment:${p.id}` } }"
+                        class="text-primary text-decoration-none"
+                        :title="t('billingHistory.detail.open')"
+                      >
+                        {{ fmt(p.amount, p.currency) }}
+                      </RouterLink>
+                    </td>
                     <td>
                       <VChip
                         :color="p.status === 'succeeded' ? 'success' : p.status === 'failed' ? 'error' : 'warning'"
@@ -705,7 +714,15 @@ const payInvoice = () => {
                     :key="cn.id"
                   >
                     <td class="font-weight-medium">
-                      {{ cn.number }}
+                      <RouterLink
+                        v-if="['issued', 'applied'].includes(cn.status)"
+                        :to="{ name: 'company-billing-tab', params: { tab: 'history' }, query: { ref: `credit_note:${cn.id}` } }"
+                        class="text-primary text-decoration-none"
+                        :title="t('billingHistory.detail.open')"
+                      >
+                        {{ cn.number }}
+                      </RouterLink>
+                      <span v-else>{{ cn.number }}</span>
                     </td>
                     <td>{{ fmt(cn.amount) }}</td>
                     <td>

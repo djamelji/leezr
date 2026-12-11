@@ -34470,3 +34470,46 @@ Les 188 tests dunning, suspension, add-ons et droits restent verts.
 - *Exécution* : `BillingRenewCommand` re-décide sous verrou avec les mêmes fonctions, puis écrit la facture, consomme le coupon, débite le wallet et déclenche le paiement.
 
 **Reste séparé, assumé.** La décision de différer pour une revue de prix écrit la revue côté renouvellement (`ContractedPriceEvidence::promote`), tandis que la projection lit `evaluate()`. C'est la même preuve : lecture d'un côté, écriture de l'autre.
+
+## ADR-962.95 — Historique financier Company et projections Company sans donnée interne (Lot 5b)
+
+**Date** : 2026-12-11
+
+**Contexte.** Côté Company, il n'existait aucun endpoint pour les paiements, les avoirs ou les mouvements de portefeuille. L'onglet « Activité » est un journal d'audit (20 événements, metadata brute). L'audit a montré trois expositions de données internes à la Company :
+- le détail de facture renvoyait `ledger_entries` (codes de comptes, `correlation_id`) et `payments[].provider_payment_id` ;
+- la timeline renvoyait la metadata d'audit brute ;
+- les sources FIFO du portefeuille (détail de facture, aperçu de la prochaine facture, PDF) affichaient le **motif libre saisi par l'opérateur Platform** lors d'une régularisation (`admin_adjustment`).
+
+Il n'existe ni modèle `Refund` ni notion de « rechargement ». Un remboursement est un `CreditNote` de `metadata.type` `refund` ou `stripe_refund`. `CompanyWalletTransaction` n'a pas de `company_id`.
+
+**Décision.**
+1. **Read model `CompanyFinancialHistoryReadService`.** Il fusionne en SQL (`UNION ALL`, pagination serveur) les trois sources existantes : `payments`, `credit_notes` émis ou appliqués (pas les brouillons) et `company_wallet_transactions`. Aucune nouvelle table, rien n'est dérivé de l'audit.
+   - L'ordre est stable : date, rang fixe du type, puis id.
+   - Filtres : type, statut et période.
+2. **Nature explicite de chaque ligne**, pour ne rien compter deux fois et ne présenter aucun total agrégé :
+
+   | Nature | Ce que la ligne représente |
+   |---|---|
+   | `funds` | paiement encaissé ou remboursé |
+   | `attempt` | paiement en attente, en cours ou échoué ; jamais présenté comme un débit |
+   | `document` | avoir ; distingué en `refund` ou `commercial`. Un avoir ne prouve pas un remboursement bancaire (le cycle complet relève du 5c) |
+   | `wallet` | mouvement interne du solde ; l'origine est lisible (règlement de facture, avoir crédité, prorata, trop-perçu, régularisation) |
+
+   Un avoir crédité au portefeuille est relié à son crédit (`wallet_ref`) : c'est une seule opération, pas deux remboursements.
+3. **Projection Company = liste de champs autorisés.**
+   - Le motif d'échec est une catégorie normalisée et traduite, issue de `DeclineClassifier` : `insufficient_funds`, `authentication_required`, `method_unusable`, `refused`, `unknown`. Jamais le `failure_message` du prestataire.
+   - Le moyen de paiement est le libellé masqué du profil de la Company.
+   - Ne sont jamais exposés : id prestataire, clé d'idempotence, `correlation_id`, code de compte, metadata, description saisie par un opérateur.
+4. **Isolation tenant.** Paiements et avoirs sont filtrés par `company_id`. Les mouvements de portefeuille passent **par le portefeuille de la Company**, jamais par un id venu du navigateur. Le détail `GET /billing/history/{type}/{id}` vérifie l'appartenance et renvoie les opérations liées à la même facture. Les IDOR sont testés sur les trois sources.
+5. **Corrections d'exposition.**
+   - Le détail de facture Company ne renvoie plus `ledger_entries` ni `provider_payment_id` ; Platform les conserve.
+   - La timeline n'émet que `from_plan`, `to_plan`, `from_interval` et `to_interval`, les seules clés que l'écran lit.
+   - `CompanyBillingReadService::companySafeSources` remplace le motif d'une régularisation Platform par « Régularisation de votre solde » dans le détail, l'aperçu et le PDF.
+6. **Permissions.** Même garde que toute la facturation (`core.billing` + `billing.manage`, ADR-371). Aucune permission de consultation n'existe et aucune n'est créée : l'historique ne donne aucun droit de modification.
+7. **Interface.**
+   - Onglet « Historique » de la page Facturation : VCard de filtres, `VDataTableServer`, `TablePagination`.
+   - Détail dans un `VNavigationDrawer`, sur le modèle des tiroirs de détail existants. Lien profond `?ref=<type>:<id>`.
+   - Dans le détail de facture, paiements et avoirs ouvrent ce tiroir. Depuis le tiroir, on rejoint la facture et l'abonnement.
+   - L'onglet « Activité » reste le journal d'événements.
+
+**Conséquences.** Tests : `Adr96295CompanyFinancialHistoryTest` (5 tests). `InvoiceDetailEndpointTest` vérifie désormais l'absence de `ledger_entries` côté Company. Le 5c reprendra la sémantique remboursement et avoir ainsi que l'anomalie `payment_after_void`.

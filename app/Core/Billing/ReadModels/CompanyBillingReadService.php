@@ -288,7 +288,7 @@ class CompanyBillingReadService
             'voided_at' => $invoice->voided_at?->toISOString(),
             'retry_count' => $invoice->retry_count,
             'next_retry_at' => $invoice->next_retry_at?->toISOString(),
-            'notes' => $invoice->notes,
+            'notes' => $invoice->notes, // printed on the invoice document
             'provider' => $invoice->provider,
             'billing_snapshot' => $invoice->billing_snapshot,
             'lines' => $invoice->lines->map(fn ($line) => [
@@ -324,24 +324,9 @@ class CompanyBillingReadService
                     'currency' => $p->currency,
                     'status' => $p->status,
                     'provider' => $p->provider,
-                    'provider_payment_id' => $p->provider_payment_id,
                     'created_at' => $p->created_at->toISOString(),
                 ])->toArray(),
-            'ledger_entries' => LedgerEntry::where('company_id', $company->id)
-                ->where('reference_type', 'invoice')
-                ->where('reference_id', $invoice->id)
-                ->orderByDesc('recorded_at')
-                ->get()
-                ->map(fn ($e) => [
-                    'id' => $e->id,
-                    'entry_type' => $e->entry_type,
-                    'account_code' => $e->account_code,
-                    'debit' => $e->debit,
-                    'credit' => $e->credit,
-                    'currency' => $e->currency,
-                    'correlation_id' => $e->correlation_id,
-                    'recorded_at' => $e->recorded_at->toISOString(),
-                ])->toArray(),
+            // ADR-962.95 : ledger entries (account codes, correlation ids) and provider ids are Platform-only
         ];
     }
 
@@ -506,7 +491,7 @@ class CompanyBillingReadService
             'total' => $breakdown->total,
             'wallet_balance' => (int) $quote['wallet_balance'],
             'estimated_wallet_credit' => $wallet,
-            'estimated_wallet_credit_sources' => $wallet > 0 ? WalletLedger::computeFifoBreakdown($company, $wallet) : [],
+            'estimated_wallet_credit_sources' => $wallet > 0 ? static::companySafeSources(WalletLedger::computeFifoBreakdown($company, $wallet)) : [],
             'estimated_amount_due' => (int) $quote['estimated_amount_due'],
             'next_billing_date' => optional($subscription->current_period_end)->toDateString(),
             // Period boundary has passed → renewal is due now, not a future estimate (audit 13).
@@ -669,7 +654,23 @@ class CompanyBillingReadService
      * Otherwise (pre-ADR-335 invoices), reconstruct the FIFO breakdown
      * by replaying credits/debits up to the transaction date.
      */
+    /**
+     * ADR-962.95 — FIFO wallet sources as a COMPANY may read them : a Platform adjustment carries the operator's free
+     * reason (internal) → replaced by a generic label ; system descriptions (proration, credit note…) are kept.
+     */
+    public static function companySafeSources(array $sources): array
+    {
+        return array_map(fn ($src) => ($src['source_type'] ?? null) === 'admin_adjustment'
+            ? ['description' => __('billing.wallet_adjustment')] + $src
+            : $src, $sources);
+    }
+
     public static function walletCreditSources(Invoice $invoice): array
+    {
+        return static::companySafeSources(static::rawWalletCreditSources($invoice));
+    }
+
+    private static function rawWalletCreditSources(Invoice $invoice): array
     {
         if (! $invoice->wallet_credit_applied || $invoice->wallet_credit_applied <= 0) {
             return [];

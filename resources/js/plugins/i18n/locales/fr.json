@@ -2156,7 +2156,8 @@
       "payments": "Paiements",
       "wallet": "Portefeuille",
       "activity": "Activité",
-      "closure": "Données et fin de contrat"
+      "closure": "Données et fin de contrat",
+      "history": "Historique"
     },
     "overview": {
       "currentPlan": "Plan actuel",
@@ -19560,5 +19561,96 @@
     "awaiting_approval": "En attente de validation",
     "payment_pending": "Premier paiement attendu",
     "ended": "Abonnement terminé"
+  },
+  "billingHistory": {
+    "title": "Historique financier",
+    "hint": "Vos paiements, avoirs et mouvements de portefeuille. Une tentative de paiement n'est pas un débit ; un avoir est un document, pas un virement ; le portefeuille est votre solde Leezr.",
+    "empty": "Aucune opération",
+    "emptyHint": "Aucune opération ne correspond à ces filtres.",
+    "columns": {
+      "date": "Date",
+      "operation": "Opération",
+      "status": "Statut",
+      "document": "Facture",
+      "amount": "Montant"
+    },
+    "filters": {
+      "type": "Type",
+      "status": "Statut",
+      "from": "Du",
+      "to": "Au"
+    },
+    "types": {
+      "all": "Toutes les opérations",
+      "payment": "Paiements",
+      "credit_note": "Avoirs",
+      "wallet": "Portefeuille"
+    },
+    "statuses": {
+      "all": "Tous les statuts"
+    },
+    "status": {
+      "payment": {
+        "succeeded": "Encaissé",
+        "pending": "En attente",
+        "processing": "En cours",
+        "failed": "Échoué",
+        "refunded": "Remboursé"
+      },
+      "credit_note": {
+        "issued": "Émis",
+        "applied": "Crédité au portefeuille"
+      },
+      "wallet": {
+        "credit": "Crédit",
+        "debit": "Débit"
+      }
+    },
+    "nature": {
+      "funds": "Flux encaissé",
+      "attempt": "Tentative",
+      "document": "Document",
+      "wallet": "Portefeuille"
+    },
+    "natureHint": {
+      "funds": "Fonds réellement encaissés par Leezr via votre moyen de paiement.",
+      "attempt": "Tentative de paiement : rien n'a été prélevé tant qu'elle n'est pas encaissée.",
+      "document": "Un avoir est un document comptable. Il ne prouve pas à lui seul un remboursement sur votre compte bancaire.",
+      "wallet": "Mouvement interne de votre solde Leezr, sans flux bancaire."
+    },
+    "label": {
+      "payment": {
+        "online": "Paiement en ligne",
+        "offline": "Paiement hors ligne",
+        "wallet": "Règlement par solde"
+      },
+      "credit_note": {
+        "refund": "Avoir {number} — remboursement",
+        "commercial": "Avoir {number}"
+      },
+      "wallet": {
+        "invoice_settlement": "Solde utilisé pour une facture",
+        "credit_note": "Avoir crédité au solde",
+        "proration": "Crédit de prorata",
+        "overpayment": "Trop-perçu crédité",
+        "adjustment": "Régularisation de votre solde",
+        "other": "Mouvement de solde"
+      }
+    },
+    "failure": {
+      "insufficient_funds": "Fonds insuffisants",
+      "authentication_required": "Authentification requise par votre banque",
+      "method_unusable": "Moyen de paiement inutilisable (expiré, refusé ou à mettre à jour)",
+      "refused": "Paiement refusé par la banque",
+      "unknown": "Paiement non abouti"
+    },
+    "detail": {
+      "method": "Moyen de paiement",
+      "failure": "Motif",
+      "balanceAfter": "Solde après",
+      "subscription": "Voir l'abonnement",
+      "related": "Opérations liées",
+      "open": "Voir dans l'historique"
+    }
   }
 }

@@ -2156,7 +2156,8 @@
       "payments": "Payments",
       "wallet": "Wallet",
       "activity": "Activity",
-      "closure": "Data & end of contract"
+      "closure": "Data & end of contract",
+      "history": "History"
     },
     "overview": {
       "currentPlan": "Current Plan",
@@ -19511,5 +19512,96 @@
     "awaiting_approval": "Awaiting approval",
     "payment_pending": "First payment due",
     "ended": "Subscription ended"
+  },
+  "billingHistory": {
+    "title": "Financial history",
+    "hint": "Your payments, credit notes and wallet movements. A payment attempt is not a debit; a credit note is a document, not a transfer; the wallet is your Leezr balance.",
+    "empty": "No operations",
+    "emptyHint": "No operation matches these filters.",
+    "columns": {
+      "date": "Date",
+      "operation": "Operation",
+      "status": "Status",
+      "document": "Invoice",
+      "amount": "Amount"
+    },
+    "filters": {
+      "type": "Type",
+      "status": "Status",
+      "from": "From",
+      "to": "To"
+    },
+    "types": {
+      "all": "All operations",
+      "payment": "Payments",
+      "credit_note": "Credit notes",
+      "wallet": "Wallet"
+    },
+    "statuses": {
+      "all": "All statuses"
+    },
+    "status": {
+      "payment": {
+        "succeeded": "Collected",
+        "pending": "Pending",
+        "processing": "Processing",
+        "failed": "Failed",
+        "refunded": "Refunded"
+      },
+      "credit_note": {
+        "issued": "Issued",
+        "applied": "Credited to wallet"
+      },
+      "wallet": {
+        "credit": "Credit",
+        "debit": "Debit"
+      }
+    },
+    "nature": {
+      "funds": "Collected funds",
+      "attempt": "Attempt",
+      "document": "Document",
+      "wallet": "Wallet"
+    },
+    "natureHint": {
+      "funds": "Funds actually collected by Leezr through your payment method.",
+      "attempt": "Payment attempt: nothing was taken until it is collected.",
+      "document": "A credit note is an accounting document. On its own it does not prove a refund to your bank account.",
+      "wallet": "Internal movement of your Leezr balance, with no bank flow."
+    },
+    "label": {
+      "payment": {
+        "online": "Online payment",
+        "offline": "Offline payment",
+        "wallet": "Settled from balance"
+      },
+      "credit_note": {
+        "refund": "Credit note {number} — refund",
+        "commercial": "Credit note {number}"
+      },
+      "wallet": {
+        "invoice_settlement": "Balance used for an invoice",
+        "credit_note": "Credit note credited to balance",
+        "proration": "Proration credit",
+        "overpayment": "Overpayment credited",
+        "adjustment": "Balance adjustment",
+        "other": "Balance movement"
+      }
+    },
+    "failure": {
+      "insufficient_funds": "Insufficient funds",
+      "authentication_required": "Authentication required by your bank",
+      "method_unusable": "Payment method unusable (expired, declined or to be updated)",
+      "refused": "Payment declined by the bank",
+      "unknown": "Payment not completed"
+    },
+    "detail": {
+      "method": "Payment method",
+      "failure": "Reason",
+      "balanceAfter": "Balance after",
+      "subscription": "View subscription",
+      "related": "Related operations",
+      "open": "View in history"
+    }
   }
 }
