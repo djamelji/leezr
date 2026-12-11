@@ -30,6 +30,9 @@ class WorkforceSweepAbsenceJustificationsCommand extends Command
         $now = CarbonImmutable::now();
         [$late, $reminded] = [0, 0];
         foreach (Company::query()->get() as $company) {
+            if (! \App\Core\Modules\ModuleAutomationGuard::allows($company, 'workforce')) { // Cadrage F P0 : no late mark nor reminder for an inactive module
+                continue;
+            }
             $r = $files->sweep($company, $now);
             $late += $r['late'];
             $reminded += $r['reminded'];

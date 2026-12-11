@@ -96,6 +96,14 @@ class WfR5LeaveCountingTest extends TestCase
         } catch (\DomainException $x) {
             $this->assertStringContainsString('2026-08', $x->getMessage());
         }
+        // Cadrage F P0 — the scheduled accrual follows the activation reasons (ModuleGate), never the company_modules cache
+        // alone : the cache says « on » but the leave module has no activation reason → nothing is credited
+        $this->assertTrue((bool) \App\Core\Modules\CompanyModule::where('company_id', $this->co->id)->where('module_key', 'workforce_leave')->value('is_enabled_for_company'));
+        $this->artisan('leave:accrue', ['--company' => $this->co->id, '--period' => '2026-08'])->assertSuccessful();
+        $this->assertSame(['2026-07'], LeaveLedgerEntry::where('employee_id', $e->id)->pluck('period_key')->all(), 'inactive module : no accrual');
+        \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning', 'workforce_leave']]);
+        \App\Core\Modules\CompanyModuleActivationReason::create(['company_id' => $this->co->id, 'module_key' => 'workforce_leave', 'reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT]);
+
         $this->artisan('leave:accrue', ['--company' => $this->co->id, '--period' => '2026-08'])->assertSuccessful();
         $this->artisan('leave:accrue', ['--company' => $this->co->id, '--period' => '2026-09'])->assertSuccessful();
         $this->artisan('leave:accrue', ['--company' => $this->co->id])->assertSuccessful(); // default : October, just over

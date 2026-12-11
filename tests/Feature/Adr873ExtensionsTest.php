@@ -24,13 +24,15 @@ use Tests\TestCase;
  */
 class Adr873ExtensionsTest extends TestCase
 {
+    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
     use \Tests\Support\EnsuresDefaultMarket;
 
-    use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
-
     private Company $c;
+
     private User $owner;
+
     private User $leaU;
+
     private Employee $lea;
 
     protected function setUp(): void
@@ -145,6 +147,23 @@ class Adr873ExtensionsTest extends TestCase
         $this->artisan('workforce:escalate-requests')->assertSuccessful();
         $this->assertSame(['escalated', 'reminded'], \Illuminate\Support\Facades\DB::table('workforce_request_escalations')->orderBy('stage')->pluck('stage')->all());
         $this->assertSame(0, \App\Core\Notifications\NotificationEvent::where('recipient_id', $this->leaU->id)->where('topic_key', 'like', 'workforce.request_%')->count(), 'never notifies the requester');
+    }
+
+    // Cadrage F P0 — a company whose module of the request is inactive is neither reminded nor escalated (nothing deleted) ;
+    // filtered in the query, so its pending requests never fill the 200-row window of the active companies
+    public function test_escalation_skips_a_company_whose_module_is_inactive(): void
+    {
+        Expense::create(['company_id' => $this->c->id, 'employee_id' => $this->lea->id, 'spent_on' => '2026-09-20', 'category' => 'meal', 'amount_cents' => 1000, 'currency' => 'EUR', 'description' => 'x', 'status' => 'submitted', 'lock_version' => 0]);
+        Carbon::setTestNow('2026-09-30 12:00:00');
+        $reasons = \App\Core\Modules\CompanyModuleActivationReason::where('company_id', $this->c->id)->where('module_key', 'workforce')->get();
+        \App\Core\Modules\CompanyModuleActivationReason::whereIn('id', $reasons->pluck('id'))->delete();
+        $this->artisan('workforce:escalate-requests')->assertSuccessful();
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('workforce_request_escalations')->count(), 'inactive module : no reminder');
+        $this->assertSame(1, Expense::where('status', 'submitted')->count(), 'nothing deleted');
+
+        $reasons->each(fn ($r) => \App\Core\Modules\CompanyModuleActivationReason::create($r->only(['company_id', 'module_key', 'reason', 'source_module_key'])));
+        $this->artisan('workforce:escalate-requests')->assertSuccessful();
+        $this->assertSame(['reminded'], \Illuminate\Support\Facades\DB::table('workforce_request_escalations')->pluck('stage')->all(), 'reactivated : resumes');
     }
 
     public function test_reporting_is_real_and_collective_only(): void

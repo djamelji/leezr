@@ -1,0 +1,72 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Core\Models\Company;
+use App\Core\Modules\CompanyModuleActivationReason;
+use App\Core\Modules\ModuleAutomationGuard;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Tests\Support\BuildsPresenceCompany;
+use Tests\TestCase;
+
+/**
+ * Cadrage F, P0 — every scheduled task is CLASSIFIED : a business automation of a company module is guarded (it produces
+ * nothing for a company whose module is inactive) ; finalisation of engaged operations, security, retention and platform /
+ * core tasks are deliberately not blocked. A new scheduled task fails this test until it is classified here.
+ */
+class ModuleAutomationInventoryTest extends TestCase
+{
+    use BuildsPresenceCompany, RefreshDatabase;
+
+    /** business => the file holding the module guard (ModuleAutomationGuard / ModuleGate / AiToolRegistry) */
+    private const BUSINESS = [
+        'workforce:discipline-automation' => 'app/Modules/Workforce/Discipline/DisciplineFactRegistry.php', // via DisciplineAutomation::enabled()
+        'workforce:sweep-absence-justifications' => 'app/Console/Commands/WorkforceSweepAbsenceJustificationsCommand.php',
+        'workforce:escalate-requests' => 'app/Modules/Workforce/Requests/RequestEscalationService.php',
+        'leave:accrue' => 'app/Console/Commands/AccrueLeaveCommand.php',
+        'workforce:detect-presence-incidents' => 'app/Modules/Workforce/Presence/PresenceIncidentDetector.php',
+        'assistant:run-orders' => 'app/Modules/Core/Assistant/AiToolRegistry.php',
+    ];
+
+    /** not blocked on purpose — finishing what was engaged, protecting, keeping the law */
+    private const NOT_BLOCKED = [
+        'finalisation' => ['workforce:apply-departures', 'workforce:apply-amendments', 'leave:consume-due', 'workforce:signature-expire', 'workforce:flush-planning-notifications'],
+        'security' => ['onboarding:expire', 'onboarding:scan-uploads', 'members:invitations-expire'],
+        'retention' => ['workforce:purge-time-positions', 'referrals:purge', 'onboarding:retention', 'company-exports:prune'],
+        'platform_or_core' => ['scheduler:heartbeat', 'markets:social-model-sync', 'live:dispatch-pending', 'fx:rates-sync', 'billing:renew', 'billing:process-dunning',
+            'billing:reconcile', 'storage:reconcile', 'storage:reservations-recover', 'billing:refunds-resume', 'billing:recover-webhooks', 'billing:recover-checkouts',
+            'billing:reconcile-spend-intents', 'billing:check-dlq', 'billing:check-expiring-cards', 'billing:check-trial-expiring', 'billing:send-reminders',
+            'billing:expire-trials', 'billing:collect-scheduled', 'documents:check-expiration', 'documents:auto-renew', 'documents:auto-remind',
+            'workflow:reset-daily-counters', 'alerts:evaluate', 'alerts:escalate', 'usage:collect-snapshots', 'email:fetch-inbox', 'registration:detect-abandoned',
+            'integrations:deliver-webhooks'],
+    ];
+
+    public function test_every_scheduled_task_is_classified_and_every_business_one_is_guarded(): void
+    {
+        preg_match_all("/Schedule::command\\('([a-z0-9:-]+)/", file_get_contents(base_path('routes/console.php')), $m);
+        $scheduled = array_values(array_unique($m[1]));
+        $this->assertNotEmpty($scheduled);
+        $classified = array_merge(array_keys(self::BUSINESS), ...array_values(self::NOT_BLOCKED));
+        $this->assertSame([], array_values(array_diff($scheduled, $classified)), 'unclassified scheduled task(s) : add them to the inventory');
+        $this->assertSame([], array_values(array_diff($classified, $scheduled)), 'inventory entry no longer scheduled : remove it');
+
+        $commands = Artisan::all();
+        foreach (self::BUSINESS as $name => $file) {
+            $this->assertArrayHasKey($name, $commands);
+            $this->assertMatchesRegularExpression('/ModuleAutomationGuard::|ModuleGate::isActive/', file_get_contents(base_path($file)), "$name is not guarded");
+        }
+    }
+
+    public function test_the_guard_reads_the_activation_reasons_at_each_call_never_a_cached_answer(): void
+    {
+        $co = $this->presenceCompany();
+        $this->assertTrue(ModuleAutomationGuard::allows($co, 'workforce'));
+        $this->assertSame([$co->id], ModuleAutomationGuard::filterCompanyIds('workforce', [$co->id, 999999]));
+
+        CompanyModuleActivationReason::where('company_id', $co->id)->where('module_key', 'workforce')->delete();
+        $this->assertFalse(ModuleAutomationGuard::allows($co->id, 'workforce'), 'a long-lived worker sees the deactivation at once');
+        $this->assertFalse(ModuleAutomationGuard::allows(999999, 'workforce'));
+        $this->assertTrue(Company::whereKey($co->id)->exists(), 'nothing deleted');
+    }
+}

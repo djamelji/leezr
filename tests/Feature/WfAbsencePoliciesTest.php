@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Company\RBAC\CompanyPermission;
 use App\Company\RBAC\CompanyRole;
 use App\Core\Models\User;
-use App\Core\Workforce\Employee;
 use App\Core\Workforce\LeaveRequest;
 use App\Core\Workforce\LeaveType;
 use App\Modules\Workforce\Absences\AbsenceFileService;
@@ -117,6 +116,28 @@ class WfAbsencePoliciesTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('justification_policy');
         $t = $this->type(['name' => 'Maladie', 'category' => 'sickness', 'justification_policy' => 'required']);
         $this->assertSame('required', app(AbsenceFileService::class)->policy($t)['justification']);
+    }
+
+    // Cadrage F P0 — the scheduled sweep marks nothing late and reminds no one while the Workforce module is inactive
+    public function test_the_justification_sweep_skips_a_company_whose_module_is_inactive(): void
+    {
+        $this->company();
+        [$boss, $mgr] = $this->manager();
+        [$e] = $this->person('Sami', $boss->id);
+        $sick = $this->type(['name' => 'Maladie', 'category' => 'sickness', 'justification_policy' => 'required', 'justification_delay_hours' => 24]);
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        $s = LeaveRequest::query()->find($this->declare($e->id, ['date' => '2026-11-24', 'leave_type_id' => $sick->id], $mgr)->json('leave_request_id'));
+        $this->assertSame('expected', $s->justification_status);
+
+        $reasons = \App\Core\Modules\CompanyModuleActivationReason::where('company_id', $this->co->id)->where('module_key', 'workforce')->get();
+        \App\Core\Modules\CompanyModuleActivationReason::whereIn('id', $reasons->pluck('id'))->delete();
+        Carbon::setTestNow('2026-11-22 10:00:00'); // past the deadline
+        $this->artisan('workforce:sweep-absence-justifications')->assertSuccessful();
+        $this->assertSame(['expected', null], [$s->fresh()->justification_status, $s->fresh()->justification_reminded_at], 'inactive module : untouched');
+
+        $reasons->each(fn ($r) => \App\Core\Modules\CompanyModuleActivationReason::create($r->only(['company_id', 'module_key', 'reason', 'source_module_key'])));
+        $this->artisan('workforce:sweep-absence-justifications')->assertSuccessful();
+        $this->assertSame('late', $s->fresh()->justification_status, 'reactivated : the sweep resumes');
     }
 
     public function test_three_dimensions_documents_review_late_and_replacement(): void

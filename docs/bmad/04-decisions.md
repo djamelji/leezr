@@ -35094,3 +35094,37 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - Un `+` ou `-` suivi uniquement de chiffres, espaces ou ponctuation numérique reste intact : téléphones « +33 6 … » et nombres « -1,5 » ne sont donc pas altérés, ni pour l'import salariés ni pour le logiciel de paie. Tout le reste commençant par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est préfixé d'une apostrophe.
   - Invariant `CsvCellTest::test_every_csv_export_of_the_application_uses_the_guard` : tout fichier de `app/` qui écrit du CSV passe par le garde-fou.
   - Aucune refonte fonctionnelle des exports.
+
+## ADR-965 — Cadrage F, P0 : les automatisations métier suivent l'état du module (2026-12-11)
+
+**Contexte.** Le cadrage « cycle de vie des modules + Data Extract Engine » (`docs/bmad/cadrage-cycle-vie-modules-data-extract.md`) a été revu par ChatGPT. Le propriétaire a ouvert le chantier en commençant par P0. L'inventaire a montré des automatisations qui continuaient d'agir pour un module désactivé.
+
+**Décision.**
+- `App\Core\Modules\ModuleAutomationGuard` (Core, sans métier) est la garde unique d'une automatisation **métier** (une tâche qui produit de nouvelles données ou actions) :
+  - `allows($company, $module)` interroge `ModuleGate`, donc les raisons d'activation et le droit d'usage, jamais le seul cache `company_modules` ;
+  - `filterCompanyIds()` fait le même contrôle pour une liste d'entreprises ;
+  - **aucune mise en cache** : un worker ou un listener de longue durée voit une désactivation immédiatement ;
+  - aucune suppression de données.
+- Corrigés :
+  - `workforce:sweep-absence-justifications` (module `workforce`) : il marquait en retard et relançait sans contrôle ;
+  - `workforce:escalate-requests` : garde par type (congés → `workforce_leave`, échanges de poste → `workforce_planning`, déclarations et notes de frais → `workforce`), filtrée **dans la requête** pour que la fenêtre de 200 lignes ne soit jamais occupée par des entreprises ignorées ;
+  - `leave:accrue` : il lisait le cache, il lit désormais `ModuleGate` ;
+  - la détection des incidents de présence est alignée sur la garde.
+- Déjà gardés et inchangés :
+  - la discipline, via `DisciplineAutomation::enabled()` → `DisciplineFactRegistry::active()` ; l'inventaire initial s'était trompé sur ce point ;
+  - les ordres de l'assistant IA (`AiToolRegistry`).
+- **Volontairement non bloqués** (finalisation, sécurité, conservation) :
+  - avenants signés, départs planifiés, consommation des congés approuvés ;
+  - expiration des signatures, notifications planning déjà engagées ;
+  - purges légales, antivirus et expirations d'onboarding.
+  - Jobs en file : uniquement de la finalisation ou de la sécurité.
+
+**Preuves.**
+- `ModuleAutomationInventoryTest` :
+  - toute tâche planifiée est classée ; une nouvelle tâche non classée fait échouer la suite ;
+  - chaque tâche métier contient la garde ;
+  - la garde ne met jamais en cache.
+- Trois tests « module inactif → rien, réactivé → reprise » (relances, justificatifs, acquisition). Ils échouent sans le correctif.
+- Un jeu de test (acquisition) activait le congé dans le seul cache : il porte désormais une raison d'activation et le droit d'usage du métier.
+
+**Conséquences.** P1 à P4 (registre d'extraction, export par module, état archivé, fenêtre post-contrat) restent soumis au propriétaire, phase par phase. `live:dispatch-pending` relève du chantier de Claude Code 2.

@@ -117,7 +117,7 @@
 
 | Tâche | Module | Nature | Garde aujourd'hui | Proposition |
 |---|---|---|---|---|
-| `workforce:discipline-automation` | `workforce_discipline` | métier (ouvre des dossiers) | **aucune** | garder |
+| `workforce:discipline-automation` (et le déclencheur `afterChange`) | `workforce_discipline` | métier (ouvre des dossiers) | ✔ via `DisciplineAutomation::enabled()` → `DisciplineFactRegistry::active()` → `ModuleGate` (l'audit initial s'était trompé) | inchangé |
 | `workforce:sweep-absence-justifications` | `workforce` | métier (retards, relances) | **aucune** | garder |
 | `workforce:escalate-requests` | congés → `workforce_leave` ; échanges de poste → `workforce_planning` ; déclarations, notes de frais → `workforce` | métier (relances, escalades) | **aucune** | garder par type, et filtrer dans la requête : sinon la limite de 200 lignes peut être occupée par des entreprises inactives |
 | `leave:accrue` | `workforce_leave` | métier (acquisition) | via le **cache** `company_modules` | passer à la garde commune (raisons d'activation) |

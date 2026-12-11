@@ -3,7 +3,6 @@
 namespace App\Modules\Workforce\Presence;
 
 use App\Core\Models\Company;
-use App\Core\Modules\ModuleGate;
 use App\Core\Workforce\ShiftTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -32,7 +31,7 @@ final class PresenceIncidentDetector
         $now ??= CarbonImmutable::now('UTC');
         $done = ['companies' => 0, 'created' => 0, 'updated' => 0, 'closed' => 0, 'notified' => 0, 'skipped_locked' => 0];
         foreach (Company::query()->where('status', 'active')->orWhereNull('status')->get() as $company) {
-            if (! ModuleGate::isActive($company, 'workforce')) {
+            if (! \App\Core\Modules\ModuleAutomationGuard::allows($company, 'workforce')) {
                 continue;
             }
             $r = $this->runCompany($company, $now, $notify);

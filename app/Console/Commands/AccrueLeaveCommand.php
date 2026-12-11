@@ -33,7 +33,8 @@ class AccrueLeaveCommand extends Command
             $query->where('company_id', (int) $companyId);
         }
 
-        $companyIds = $query->pluck('company_id')->unique()->values();
+        // Cadrage F P0 : the activation reasons decide (ModuleGate), never the company_modules cache alone
+        $companyIds = collect(\App\Core\Modules\ModuleAutomationGuard::filterCompanyIds('workforce_leave', $query->pluck('company_id')->unique()->values()));
 
         $total = 0;
         $failed = 0;

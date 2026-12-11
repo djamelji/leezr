@@ -21,21 +21,26 @@ use Illuminate\Support\Facades\DB;
 final class RequestEscalationService
 {
     public const REMIND_HOURS = 48;
+
     public const ESCALATE_HOURS = 96;
 
     private const TYPES = [
-        'leave' => ['model' => LeaveRequest::class, 'status' => 'pending', 'since' => 'created_at', 'decide' => 'workforce.leave_approve', 'escalate' => 'workforce.leave_view_all'],
-        'shift_swap' => ['model' => ShiftSwap::class, 'status' => 'accepted', 'since' => 'accepted_at', 'decide' => 'workforce.planning_publish', 'escalate' => 'workforce.planning_manage'],
-        'day_declaration' => ['model' => DayDeclaration::class, 'status' => 'declared', 'since' => 'created_at', 'decide' => 'workforce.timesheet_approve_team', 'escalate' => 'workforce.timesheet_approve'],
-        'expense' => ['model' => Expense::class, 'status' => 'submitted', 'since' => 'created_at', 'decide' => 'workforce.expenses_approve', 'escalate' => 'workforce.expenses_approve'],
+        'leave' => ['module' => 'workforce_leave', 'model' => LeaveRequest::class, 'status' => 'pending', 'since' => 'created_at', 'decide' => 'workforce.leave_approve', 'escalate' => 'workforce.leave_view_all'],
+        'shift_swap' => ['module' => 'workforce_planning', 'model' => ShiftSwap::class, 'status' => 'accepted', 'since' => 'accepted_at', 'decide' => 'workforce.planning_publish', 'escalate' => 'workforce.planning_manage'],
+        'day_declaration' => ['module' => 'workforce', 'model' => DayDeclaration::class, 'status' => 'declared', 'since' => 'created_at', 'decide' => 'workforce.timesheet_approve_team', 'escalate' => 'workforce.timesheet_approve'],
+        'expense' => ['module' => 'workforce', 'model' => Expense::class, 'status' => 'submitted', 'since' => 'created_at', 'decide' => 'workforce.expenses_approve', 'escalate' => 'workforce.expenses_approve'],
     ];
 
     public function run(): array
     {
         $done = ['reminded' => 0, 'escalated' => 0];
         foreach (self::TYPES as $type => $def) {
+            // Cadrage F P0 : only companies whose module of the request is active — filtered IN the query, so the 200-row
+            // window is never filled by companies that will be skipped
+            $companies = \App\Core\Modules\ModuleAutomationGuard::filterCompanyIds($def['module'],
+                $def['model']::query()->withoutGlobalScopes()->where('status', $def['status'])->distinct()->pluck('company_id'));
             foreach ([['reminded', self::REMIND_HOURS, 'decide'], ['escalated', self::ESCALATE_HOURS, 'escalate']] as [$stage, $hours, $right]) {
-                $rows = $def['model']::query()->withoutGlobalScopes()->where('status', $def['status'])->where($def['since'], '<=', now()->subHours($hours))
+                $rows = $def['model']::query()->withoutGlobalScopes()->whereIn('company_id', $companies)->where('status', $def['status'])->where($def['since'], '<=', now()->subHours($hours))
                     ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('workforce_request_escalations as e')->where('e.request_type', $type)->where('e.stage', $stage)
                         ->whereColumn('e.request_id', (new $def['model'])->getTable().'.id'))
                     ->limit(200)->get();
