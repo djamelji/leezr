@@ -34970,6 +34970,13 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - identité complète ou abonnement actif : pas de rappel ;
   - fin d'essai : jours entiers et lien.
 - Suites voisines : 1183 tests verts.
+## ADR-964.5 — Recette finale Billing : constats, correctifs et garde-fous (2026-12-11)
+
+- **Date** : 2026-12-11.
+- **Contexte** : la recette finale R01–R16 (« GO RECETTE FINALE BILLING ») est rejouée sur un clone MySQL marqué, avec Stripe TEST réel. Seuls le temps et les cartes de test sont mis en scène. Les réserves à lever : concurrence, webhooks désordonnés, reprise après interruption, rappels, garde-fous LIVE.
+- **Décision** : tout défaut trouvé est corrigé avec un test de non-régression et documenté ci-dessous ; les correctifs atteignent la PROD par le prochain déploiement consolidé, sur décision du propriétaire. Recettes : `tests/e2e/adr9645-*.spec.js`.
+- **Conséquences** : les constats suivants, dans l'ordre où ils ont été trouvés.
+
 - **Correctifs trouvés par la recette finale (R11)** :
   - un refus de paiement est notifié **une seule fois par facture**, quels que soient le chemin et le nombre de relances. Une marque `metadata.payment_failed_notified_at` est posée sous verrou, valable pour tous les canaux. Les relances, elles, s'exécutent sans avis supplémentaire ; la suspension a son propre avis ;
   - `Invoice::formatted_total` (« 34,80 EUR ») n'existait pas. Les avis « facture créée », « facture acquittée » et « paiement refusé » affichaient un montant vide.
