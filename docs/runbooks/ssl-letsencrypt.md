@@ -279,3 +279,56 @@ Sauvegarde préalable : `/root/backup-ssl-20261211-032240` sur le VPS (Apache, `
 - **Reste** :
   - HSTS PROD arrive avec le GO `main`. Les sous-domaines sont maintenant en HTTPS valide, ce qui permet `includeSubDomains`.
   - Le vhost `:443` par défaut sert encore le certificat `dev` aux noms sans site (cosmétique).
+
+### 9.1 Périmètres de renouvellement (aucun certificat géré par deux outils)
+
+| Outil | Certificats | Webroot du challenge | Rechargement |
+|---|---|---|---|
+| **acme.sh** (cron root 01:48, `/root/.acme.sh`) | `leezr.com` (+ `www`), `dev.leezr.com`, `panel.leezr.com`, `novamoov.com` (+ `www`), `server1.novamoov.com` (+ `mail.leezr.com`, `mail.novamoov.com`) | `/usr/local/ispconfig/interface/acme`, servi pour tous les noms par l'alias `000-acme-global.conf` | Apache ; pour le certificat serveur, `/usr/local/bin/ispserver-cert-reload.sh` (Postfix, Dovecot, Apache) |
+| **certbot** (`certbot.timer`) | `panel.novamoov.com`, `webmail.novamoov.com` | celui de certbot | celui de certbot |
+
+Prochaines vérifications : les **premiers renouvellements naturels**, sans forçage.
+- `leezr.com` : le 16/12/2026 ;
+- les autres certificats : vers le 09/02/2027.
+
+Contrôle en lecture seule : `acme.sh --list`, puis l'échéance vue de l'extérieur avec `scripts/ssl-monitor.sh`.
+
+### 9.2 Monitoring planifié — limite GitHub
+
+GitHub n'exécute les déclencheurs `schedule` **que sur la branche par défaut (`main`)**. Tant que `.github/workflows/ssl-monitor.yml` n'est pas sur `main`, le contrôle quotidien **ne se lance pas tout seul**. Seuls fonctionnent :
+- le lancement manuel : `gh workflow run ssl-monitor.yml --ref dev` ;
+- le lancement au push du fichier sur `dev`.
+
+Ce workflow est de la CI en lecture seule et ne contient aucun code applicatif. Il entrera dans le **prochain GO `main` décidé par le propriétaire**.
+
+### 9.3 HSTS PROD (prérequis du GO `main`)
+
+- Démarrer **sans `includeSubDomains`**, avec un `max-age` court (par exemple 300 s), puis l'augmenter par paliers.
+- N'ajouter `includeSubDomains` qu'après l'inventaire complet des sous-domaines de `leezr.com` et la vérification HTTPS de chacun.
+- Pas de `preload`.
+- Le middleware `StrictTransportSecurity` envoie aujourd'hui `includeSubDomains` d'emblée : il **doit être ajusté avant le GO**.
+
+## 10. Audit d'exposition HTTP passée (2026-12-11, lecture seule, agrégats uniquement)
+
+**Source** : `/var/log/apache2/other_vhosts_access.log*`, qui enregistre le vhost et le port.
+
+**Rétention** : 14 jours, du **27/11/2026 au 11/12/2026**. Rien ne peut être conclu sur la période antérieure.
+
+**Méthode** : uniquement des comptages. Aucune IP, aucun user agent, aucune query string et aucun cookie n'a été extrait ni stocké.
+
+**Volumes sur le port 80 (`leezr.com` et `www`)** :
+- 5 388 requêtes, contre 10 663 en HTTPS sur la même période ;
+- 304 IP distinctes ;
+- trafic dominé par des robots et des scanners (sondes `phpunit eval-stdin`, `/_next`, `wp-json`…).
+
+**Ce qui est passé en clair (supprimé par la redirection du 2026-12-11)** :
+- Pages HTML de la SPA : `/login` (15), `/register` (9), `/reset-password` (1) et 11 pages `/platform/*` (1 chacune). C'est la coquille de la SPA, **sans aucune donnée**.
+- API : uniquement des routes **publiques** (`/api/public/theme`, `/world`, `/version`), plus 1 appel `/sanctum/csrf-cookie`, qui pose un cookie de session **anonyme** (non authentifié).
+- **Aucun appel `/api/*` authentifié** (`/api/platform`, `/api/company`, `/api/me`…) n'a abouti sur le port 80. Aucune des 5 IP qui ont obtenu une réponse 2xx sur `/api` en HTTP n'apparaît dans le trafic Platform authentifié en HTTPS.
+- **Aucune requête POST, PUT, PATCH ou DELETE n'a réussi** (2xx ou 3xx) sur le port 80. Les POST vers `/api/auth*` sont des sondes en 404 : aucune connexion par identifiants n'a été transmise en clair.
+
+**Conclusion** :
+- L'exposition **potentielle** est réelle : l'application était servie en HTTP.
+- Sur les 14 jours couverts, **aucune trace d'identifiants ni de session authentifiée transportés en clair**, et **aucun indice de compromission**.
+- **Aucune invalidation de sessions ni rotation de secrets** n'est justifiée par ces données.
+- **Limite** : la période antérieure au 27/11/2026 n'est pas couverte par les journaux.

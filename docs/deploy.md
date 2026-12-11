@@ -54,6 +54,19 @@ VPS (deploy_release.sh)
 - **immutable flag** : ISPConfig cron met `chattr +i` sur le répertoire web root. Le deploy doit faire `sudo chattr -i` avant le switch symlink.
 - **SymLinksIfOwnerMatch** : Apache ne suit les symlinks que si le owner du lien correspond au owner du fichier. Les fichiers storage sont servis via PHP route (ADR-401).
 
+#### Règles d'exploitation infrastructure (leçons de l'intervention SSL du 2026-12-11)
+
+- **ISPConfig est la source de vérité** de tout ce qu'il génère : vhosts Apache, pools PHP-FPM (`/etc/php/*/fpm/pool.d/webN.conf`) et certificats de site. On ne modifie jamais un fichier généré à la main, car la régénération suivante écrase la modification. On passe par le panneau ou par le datalog ISPConfig (`datalogUpdate`).
+- **Les prérequis de déploiement doivent être déclarés dans ISPConfig.** Le `php_open_basedir` de web2 (PROD) et de web3 (DEV) contient `releases/` et `shared/`. Sans eux, PROD répond 500 dès la régénération du pool : c'est arrivé le 2026-12-11, pendant environ 1 min.
+- **Avant toute régénération** (changement d'une option de site, de PHP ou de SSL) :
+  - comparer le fichier généré actuel avec les valeurs de `web_domain` (open_basedir, chemins, certificats) ;
+  - vérifier que Let's Encrypt est bien activé dans ISPConfig pour le site (`ssl_letsencrypt = y`). Sinon le site retombe sur le certificat auto-signé : c'est arrivé sur DEV, pendant environ 3 min.
+- **Juste après chaque intervention**, vérifier la disponibilité : `curl` sur `https://leezr.com/login` et sur `https://dev.leezr.com/login` toutes les 10 s pendant 2 min, puis lancer `scripts/ssl-monitor.sh`.
+- **Rollback**
+  - Sauvegarde **avant** toute intervention : `/etc/apache2`, `/etc/php`, les tables ISPConfig `web_domain` et `server`, et les fichiers serveur `ispserver.*`, dans `/root/backup-<objet>-<date>` (accès root seul, `chmod 600`).
+  - Restauration en deux temps : remettre les fichiers, puis l'ancienne valeur dans ISPConfig via le datalog. Sinon la régénération suivante réécrit la valeur fautive.
+- **Certificats** : le périmètre d'acme.sh et celui de certbot sont décrits dans `docs/runbooks/ssl-letsencrypt.md` §9.1. Un même certificat n'est jamais géré par les deux.
+
 ---
 
 ## Structure VPS
