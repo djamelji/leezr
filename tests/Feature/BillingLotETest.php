@@ -622,6 +622,9 @@ class BillingLotETest extends TestCase
             'provider_key' => 'stripe',
             'provider_customer_id' => 'cus_sepa_test',
         ]);
+        // billing audit C3 : SEPA is accepted when the payment policy offers it (a rule + the global switch)
+        \App\Core\Billing\PlatformPaymentMethodRule::create(['method_key' => 'sepa_debit', 'provider_key' => 'stripe', 'priority' => 10, 'is_active' => true]);
+        \App\Core\Billing\PlatformBillingPolicy::instance()->update(['allow_sepa' => true]);
 
         $response = $this->actAs()->postJson('/api/billing/setup-intent', [
             'method' => 'sepa_debit',
@@ -1075,6 +1078,20 @@ class BillingLotETest extends TestCase
         $this->assertEquals('test', $module->getStripeMode());
         $this->assertEquals('pk_test_old_format', $module->getStripePublishableKey());
         $this->assertEquals('sk_test_old_format', $module->getStripeSecretKey());
+    }
+
+    /** Billing audit C3 (2026-12-11) — the server applies the payment policy : SEPA only when a rule offers it. */
+    public function test_setup_intent_refuses_a_method_the_policy_does_not_offer(): void
+    {
+        \App\Core\Billing\PlatformPaymentMethodRule::query()->update(['is_active' => false]);
+
+        $this->actAs()->postJson('/api/billing/setup-intent', ['method' => 'sepa_debit'])
+            ->assertStatus(422)->assertJsonPath('message', __('billing.payment_method_not_allowed'));
+        $this->actAs()->postJson('/api/billing/setup-intent', ['method' => 'card'])->assertOk(); // card stays the floor
+
+        \App\Core\Billing\PlatformPaymentMethodRule::create(['method_key' => 'sepa_debit', 'provider_key' => 'stripe', 'priority' => 10, 'is_active' => true]);
+        \App\Core\Billing\PlatformBillingPolicy::instance()->update(['allow_sepa' => true]);
+        $this->actAs()->postJson('/api/billing/setup-intent', ['method' => 'sepa_debit'])->assertOk();
     }
 
     private function actAs(?User $user = null)

@@ -47,6 +47,12 @@ class CompanyPaymentSetupController
             return response()->json(['message' => 'Invalid payment method type.'], 422);
         }
 
+        // Billing audit C3 (2026-12-11) — the server applies the same payment policy as the screen (market / plan /
+        // interval rules + the global SEPA switch) : a method hidden from the company cannot be registered by a direct call.
+        if (! in_array($methodType, \App\Core\Billing\PaymentPolicy::allowedMethods($company), true)) {
+            return response()->json(['message' => __('billing.payment_method_not_allowed')], 422);
+        }
+
         try {
             $adapter = app(StripePaymentAdapter::class);
             $result = $adapter->createSetupIntent($company, $methodType);
