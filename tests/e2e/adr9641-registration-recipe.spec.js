@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 // spend intent — canonical amount (plan + modules + tax) shown and charged, 3-D Secure, refusal then retry, one invoice,
 // one payment, Stripe amount = invoice, the card kept for the renewals.
 const CTL = process.env.E2E_LOT6B_CTL
+
 const ctl = (...args) => JSON.parse(execFileSync('php', [CTL, ...args], {
   env: { ...process.env, DB_CONNECTION: 'mysql', DB_DATABASE: process.env.E2E_DB_DATABASE }, encoding: 'utf8',
 }).trim().split('\n').pop())
@@ -19,10 +20,11 @@ const card = (page, name) => page.frameLocator('iframe[name^="__privateStripeFra
 test.beforeAll(() => ctl('reg-setup'))
 test.afterAll(() => ctl('reg-restore'))
 
-async function register(page, email, { address = true, stopAtOffer = false, withModule = false, coupon = null } = {}) {
+async function register(page, email, { address = true, stopAtOffer = false, withModule = false, coupon = null, annual = false } = {}) {
   await page.goto('/register', { waitUntil: 'networkidle' })
   await page.getByText('Logistique', { exact: false }).first().click()
   await page.getByLabel('Nom de l\'entreprise').fill(`Recette inscription ${email}`)
+
   const siret = page.getByRole('textbox', { name: /SIRET/ })
 
   await expect(siret).toHaveCount(2, { timeout: 15000 }).catch(() => {})
@@ -39,6 +41,8 @@ async function register(page, email, { address = true, stopAtOffer = false, with
   await shot(page, '0b-after-company')
   for (let i = 0; i < 3 && !(await page.getByText(/^Pro$/).first().isVisible().catch(() => false)); i++)
     await page.locator('.v-window-item--active .custom-input').last().click().then(() => page.getByRole('button', { name: 'Suivant' }).click())
+  if (annual)
+    await page.getByLabel('Annuel').check({ force: true })
   await page.getByText(/^Pro$/).first().click()
   if (withModule) {
     await page.getByText(/options payantes disponibles/).click()
@@ -74,6 +78,7 @@ async function pay(page, number) {
 
 test('Inscription payante sans essai : refus puis carte 3DS → active, une facture canonique, un paiement, carte gardée', async ({ page }) => {
   test.setTimeout(5 * 60 * 1000)
+
   const email = `recette-inscription-${Date.now()}@recipe.test`
 
   const seen = []
@@ -82,6 +87,7 @@ test('Inscription payante sans essai : refus puis carte 3DS → active, une fact
   await register(page, email)
   console.log(`[reg-settlement] ${seen.join(' | ')}`)
   expect(seen.some(x => /"immediate_available":true/.test(x))).toBe(true)
+
   const payLabel = await page.getByRole('button', { name: /Payer|Confirmer/ }).last().textContent()
 
   await pay(page, '4000 0000 0000 0002') // declined
@@ -109,9 +115,11 @@ test('Inscription payante sans essai : refus puis carte 3DS → active, une fact
   expect(seen.some(x => x.startsWith('POST 201'))).toBe(true) // the common spend intent (not the fallback)
 
   console.log(`[reg] ${payLabel?.trim()} ${JSON.stringify(s)}`)
+
   const sub = s.subscriptions.find(x => x.is_current)
 
   expect(sub.status).toBe('active')
+
   const paid = s.invoices.filter(i => i.status === 'paid')
 
   expect(paid).toHaveLength(1)
@@ -126,6 +134,7 @@ test('Inscription payante sans essai : refus puis carte 3DS → active, une fact
 
 test('Inscription payante sans essai par SEPA (si Platform l\'autorise) : facture canonique, activée quand le prélèvement est confirmé', async ({ page }) => {
   test.setTimeout(5 * 60 * 1000)
+
   const email = `recette-inscription-sepa-${Date.now()}@recipe.test`
 
   await register(page, email)
@@ -145,6 +154,7 @@ test('Inscription payante sans essai par SEPA (si Platform l\'autorise) : factur
   }
   console.log(`[reg-sepa] ${JSON.stringify(s)}`)
   expect(s.subscriptions.find(x => x.is_current).status).toBe('active')
+
   const paid = s.invoices.filter(i => i.status === 'paid')
 
   expect(paid).toHaveLength(1)
@@ -164,9 +174,11 @@ test('Identité de facturation incomplète : arrêtée dès le choix de l\'offre
 
 test('Inscription avec module choisi : module facturé au 1er terme ; renouvellement automatique avec la carte gardée, sans double prélèvement', async ({ page }) => {
   test.setTimeout(5 * 60 * 1000)
+
   const email = `recette-inscription-mod-${Date.now()}@recipe.test`
 
   await register(page, email, { withModule: true })
+
   const payLabel = await page.getByRole('button', { name: /Payer|Confirmer/ }).last().textContent()
 
   await pay(page, '4242 4242 4242 4242')
@@ -175,6 +187,7 @@ test('Inscription avec module choisi : module facturé au 1er terme ; renouvelle
   let s = ctl('reg-state', email)
 
   expect(s.modules.length).toBeGreaterThan(0)
+
   const first = s.invoices.find(i => i.status === 'paid')
 
   for (const m of s.modules)
@@ -188,6 +201,7 @@ test('Inscription avec module choisi : module facturé au 1er terme ; renouvelle
   console.log(`[reg-renew] ${payLabel?.trim()} ${JSON.stringify(r)} ${JSON.stringify(s)}`)
   expect(s.invoices).toHaveLength(2)
   expect(s.invoices.every(i => i.status === 'paid')).toBe(true)
+
   const renewal = s.invoices.find(i => i.id !== first.id)
 
   for (const m of s.modules)
@@ -204,17 +218,21 @@ test('Inscription avec module choisi : module facturé au 1er terme ; renouvelle
 test('Inscription avec code promo : remise appliquée au montant payé et à la facture', async ({ page }) => {
   test.setTimeout(5 * 60 * 1000)
   ctl('reg-coupon')
+
   const email = `recette-inscription-promo-${Date.now()}@recipe.test`
 
   await register(page, email, { coupon: 'R9641PROMO' })
+
   const payLabel = await page.getByRole('button', { name: /Payer|Confirmer/ }).last().textContent()
 
   await pay(page, '4242 4242 4242 4242')
   await page.waitForURL(/\/home/, { timeout: 90000 })
   await page.waitForTimeout(3000)
+
   const s = ctl('reg-state', email)
 
   console.log(`[reg-promo] ${payLabel?.trim()} ${JSON.stringify(s)}`)
+
   const inv = s.invoices.find(i => i.status === 'paid')
 
   expect(inv.amount).toBe(2784) // (29,00 - 20 %) + 20 % VAT
@@ -226,6 +244,7 @@ test('Inscription avec code promo : remise appliquée au montant payé et à la 
   // the coupon lasts 3 months : the next renewal is discounted too, and it is never consumed twice
   ctl('reg-renew', email)
   await page.waitForTimeout(4000)
+
   const r = ctl('reg-state', email)
 
   console.log(`[reg-promo-renew] ${JSON.stringify(r)}`)
@@ -239,6 +258,7 @@ test('Inscription avec code promo : remise appliquée au montant payé et à la 
 test('Essai gratuit : aucun prélèvement à l\'inscription, conversion automatique en fin d\'essai avec la carte gardée', async ({ page }) => {
   test.setTimeout(5 * 60 * 1000)
   ctl('reg-trial')
+
   const email = `recette-inscription-essai-${Date.now()}@recipe.test`
 
   await register(page, email)
@@ -280,6 +300,7 @@ async function startTrial(page, email, number) {
 
 test('Essai : carte refusée à la conversion → facture due, notification, reprise autonome depuis Facturation', async ({ page }) => {
   test.setTimeout(5 * 60 * 1000)
+
   const email = `recette-inscription-essai-refus-${Date.now()}@recipe.test`
 
   await startTrial(page, email, '4000 0000 0000 0341') // attaches, every charge declined
@@ -302,17 +323,63 @@ test('Essai : carte refusée à la conversion → facture due, notification, rep
 
 test('Essai annulé avant son terme : aucun prélèvement, aucune facture', async ({ page }) => {
   test.setTimeout(5 * 60 * 1000)
+
   const email = `recette-inscription-essai-annule-${Date.now()}@recipe.test`
 
   await startTrial(page, email, '4242 4242 4242 4242')
+
   const c = ctl('reg-cancel', email)
 
   expect(c.timing).toBe('end_of_period')
   ctl('reg-trial-end', email)
+
   const s = ctl('reg-state', email)
 
   console.log(`[reg-trial-cancel] ${JSON.stringify(s)}`)
   expect(s.subscriptions.find(x => x.status === 'cancelled')).toBeTruthy()
   expect(s.invoices).toHaveLength(0)
   expect(s.payments).toHaveLength(0)
+})
+
+test('R02 — inscription annuelle payée d\'avance : un seul prélèvement de l\'année, abonnement annuel, terme à un an', async ({ page }) => {
+  test.setTimeout(5 * 60 * 1000)
+
+  const email = `recette-inscription-annuel-${Date.now()}@recipe.test`
+
+  ctl('reg-setup') // Pro without trial (the trial tests above put the trial back)
+
+  await register(page, email, { annual: true })
+  await expect(page.getByText(/348,00\s€\/an/).first()).toBeVisible() // the yearly total, labelled per year
+
+  const payLabel = await page.getByRole('button', { name: /Payer|Confirmer/ }).last().textContent()
+
+  await pay(page, '4242 4242 4242 4242')
+  await page.waitForURL(/\/home/, { timeout: 90000 })
+  await page.waitForTimeout(3000)
+
+  const s = ctl('reg-state', email)
+
+  console.log(`[reg-annual] ${payLabel?.trim()} ${JSON.stringify(s)}`)
+
+  const sub = s.subscriptions.find(x => x.is_current)
+
+  expect(sub.status).toBe('active')
+  expect(sub.interval).toBe('yearly')
+
+  const days = (new Date(sub.current_period_end) - new Date(sub.current_period_start)) / 86400000
+
+  expect(days).toBeGreaterThanOrEqual(364)
+  expect(days).toBeLessThanOrEqual(367)
+
+  const paid = s.invoices.filter(i => i.status === 'paid')
+
+  expect(s.invoices).toHaveLength(1)
+  expect(paid).toHaveLength(1)
+  expect(paid[0].lines.find(l => l.type === 'plan').amount).toBe(29000) // the yearly price, once — not 12 × monthly
+  expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(1)
+  expect(s.stripe.amount_received).toBe(paid[0].amount)
+  expect(s.stripe.livemode).toBe(false)
+  expect(payLabel).toContain((paid[0].amount / 100).toFixed(2).replace('.', ','))
+  expect(payLabel).toContain('pour un an') // a yearly charge never reads « /mois »
+  expect(payLabel).not.toContain('/mois')
 })

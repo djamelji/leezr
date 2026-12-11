@@ -57,6 +57,9 @@ const emit = defineEmits([
 ])
 
 // ─── Coupon code ─────────────────────────────────────────
+// ADR-964.5 — the server estimate is for the chosen cycle : a yearly total reads « /an », never « /mois »
+const estimatePeriod = computed(() => pricingEstimate.value && props.annualToggle ? t('common.perYear') : t('common.perMonth'))
+
 const couponCode = ref('')
 const couponLoading = ref(false)
 const couponResult = ref(null)
@@ -455,7 +458,7 @@ defineExpose({
           {{ t('register.subtotalHT') }}
         </span>
         <span class="text-body-1 font-weight-medium">
-          {{ formatMoney(pricingEstimate?.subtotal ?? totalMonthlyPrice) }}{{ t('common.perMonth') }}
+          {{ formatMoney(pricingEstimate?.subtotal ?? totalMonthlyPrice) }}{{ estimatePeriod }}
         </span>
       </div>
 
@@ -491,7 +494,7 @@ defineExpose({
           {{ t('register.totalTTC') }}
         </h6>
         <h5 class="text-h5 font-weight-bold">
-          {{ formatMoney(pricingEstimate?.total ?? totalMonthlyPrice) }}{{ t('common.perMonth') }}
+          {{ formatMoney(pricingEstimate?.total ?? totalMonthlyPrice) }}{{ estimatePeriod }}
         </h5>
       </div>
 
@@ -647,7 +650,7 @@ defineExpose({
         start
       />
       {{ immediatePaymentAmount > 0
-        ? t('register.confirmPayment', { amount: formatMoney(immediatePaymentAmount) })
+        ? t(annualToggle ? 'register.confirmPaymentYearly' : 'register.confirmPayment', { amount: formatMoney(immediatePaymentAmount) })
         : t('register.savePaymentMethod')
       }}
     </VBtn>

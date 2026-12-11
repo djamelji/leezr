@@ -6111,6 +6111,7 @@
     "paymentDescription": "Entrez les informations de votre carte bancaire. Votre carte sera enregistrée pour les prochains paiements.",
     "paymentDescriptionTrial": "Ajoutez un moyen de paiement maintenant. Vous ne serez débité qu'à la fin de votre période d'essai gratuite.",
     "confirmPayment": "Payer {amount}/mois",
+    "confirmPaymentYearly": "Payer {amount} pour un an",
     "savePaymentMethod": "Enregistrer le moyen de paiement",
     "paymentCard": "Carte bancaire",
     "paymentSepa": "SEPA / IBAN",

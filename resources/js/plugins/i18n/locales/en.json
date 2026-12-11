@@ -6111,6 +6111,7 @@
     "paymentDescription": "Enter your credit card details. Your card will be saved for future payments.",
     "paymentDescriptionTrial": "Add a payment method now. You will only be charged at the end of your free trial.",
     "confirmPayment": "Pay {amount}/mo",
+    "confirmPaymentYearly": "Pay {amount} for one year",
     "savePaymentMethod": "Save payment method",
     "paymentCard": "Credit card",
     "paymentSepa": "SEPA / IBAN",
