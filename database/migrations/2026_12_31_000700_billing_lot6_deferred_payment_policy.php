@@ -36,6 +36,9 @@ return new class extends Migration
 
         DB::table('companies')->where('deferred_payment_allowed', true)->update(['deferred_payment_override' => 'allow']);
         DB::table('platform_billing_policies')->update(['deferred_outstanding_unlimited' => true]);
+
+        // the policy row is cached for 1 h (ADR-312) : without this, the old row (no deferred columns) is served until expiry
+        \App\Core\Billing\PlatformBillingPolicy::clearCache();
     }
 
     public function down(): void
