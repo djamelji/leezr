@@ -97,7 +97,7 @@ class BillingLot6bSubscriptionPeriodTest extends TestCase
 
             protected function callStripeRetrievePaymentMethod(string $paymentMethodId)
             {
-                return \Stripe\PaymentMethod::constructFrom(['id' => $paymentMethodId, 'type' => 'card', 'card' => ['brand' => 'visa', 'last4' => '4242', 'exp_month' => 12, 'exp_year' => 2034]]);
+                return \Stripe\PaymentMethod::constructFrom(['id' => $paymentMethodId, 'type' => 'card', 'card' => ['brand' => 'visa', 'last4' => '4242', 'exp_month' => 12, 'exp_year' => 2034, 'fingerprint' => 'fp_same_card']]);
             }
 
             protected function callStripeCreateSetupIntent(array $params, array $opts = [])
@@ -250,6 +250,17 @@ class BillingLot6bSubscriptionPeriodTest extends TestCase
 
         $this->actingAs($stranger)->withHeader('X-Company-Id', $other->id)->postJson("/api/billing/spend-intents/{$id}/abandon")->assertNotFound();
         $this->assertSame('awaiting_payment', BillingSpendIntent::find($id)->status);
+    }
+
+    public function test_the_same_card_typed_again_is_never_listed_twice(): void
+    {
+        \App\Core\Billing\CompanyPaymentProfile::create(['company_id' => $this->company->id, 'provider_key' => 'stripe', 'method_key' => 'card',
+            'provider_payment_method_id' => 'pm_earlier_entry', 'label' => 'Visa •••• 4242', 'is_default' => true, 'metadata' => ['fingerprint' => 'fp_same_card']]);
+        $id = $this->accept()->assertCreated()->json('intent.id');
+        self::$pi['status'] = 'succeeded';
+        $this->api()->postJson("/api/billing/spend-intents/{$id}/confirm")->assertOk()->assertJsonPath('intent.status', 'fulfilled');
+
+        $this->assertSame(1, \App\Core\Billing\CompanyPaymentProfile::where('company_id', $this->company->id)->count());
     }
 
     public function test_mixed_a_double_click_reserves_the_wallet_once(): void

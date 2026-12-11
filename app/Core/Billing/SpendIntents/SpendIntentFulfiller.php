@@ -89,6 +89,13 @@ final class SpendIntentFulfiller
                 return;
             }
             $card = $pm->card;
+            // the same physical card typed again gets a NEW Stripe id each time : deduplicated by its fingerprint, as the
+            // other saving paths do (InvoiceBatchPayService) — never the same card listed twice
+            $fingerprint = $card->fingerprint ?? null;
+            if ($fingerprint && \App\Core\Billing\CompanyPaymentProfile::where('company_id', $companyId)->where('provider_key', 'stripe')->get()
+                ->contains(fn ($p) => ($p->metadata['fingerprint'] ?? null) === $fingerprint)) {
+                return;
+            }
             $hasDefault = \App\Core\Billing\CompanyPaymentProfile::where('company_id', $companyId)->where('is_default', true)->exists();
             \App\Core\Billing\CompanyPaymentProfile::create([
                 'company_id' => $companyId, 'provider_key' => 'stripe', 'provider_payment_method_id' => $paymentMethodId, 'method_key' => 'card',
