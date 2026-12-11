@@ -119,6 +119,22 @@ class SubscriptionMutationTest extends TestCase
         $this->assertEquals('business', $this->company->plan_key);
     }
 
+    public function test_lot6a_an_immediate_upgrade_is_observed_by_the_deferred_policy_but_not_blocked_before_6b(): void
+    {
+        PlatformBillingPolicy::instance()->update(['upgrade_timing' => 'immediate', 'deferred_payment_mode' => 'manual']);
+        Carbon::setTestNow(Carbon::parse('2026-03-16'));
+
+        $this->actAs()->postJson('/api/billing/plan-change', ['idempotency_key' => 'lot6a-obs-1', 'to_plan_key' => 'business'])
+            ->assertOk()->assertJsonPath('intent.status', 'executed');
+
+        // the company is not eligible (identity incomplete here) : the decision is audited, the upgrade still runs
+        $log = \App\Core\Audit\CompanyAuditLog::where('company_id', $this->company->id)->where('action', 'billing.deferred_payment_observed')->firstOrFail();
+        $this->assertSame(false, $log->metadata['enforced']);
+        $this->assertSame('plan_change', $log->metadata['operation']);
+        $this->assertNotEmpty($log->metadata['reason']);
+        $this->assertSame('business', $this->company->fresh()->plan_key);
+    }
+
     public function test_plan_change_downgrade_immediate_credits_wallet(): void
     {
         // Set to business first for a clear downgrade

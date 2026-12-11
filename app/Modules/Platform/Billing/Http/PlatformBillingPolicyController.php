@@ -88,6 +88,13 @@ class PlatformBillingPolicyController
             'trial_requires_payment_method' => ['sometimes', 'boolean'],
             'trial_charge_timing' => ['sometimes', 'string', Rule::in(self::TRIAL_CHARGE_TIMING)],
 
+            // Deferred payment (Billing Lot 6a) — the limit has three explicit states : null (not configured), cents
+            // (0 = no new exposure), unlimited (its own flag)
+            'deferred_payment_mode' => ['sometimes', 'string', Rule::in(\App\Core\Billing\DeferredPaymentPolicy::MODES)],
+            'deferred_min_age_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:3650'],
+            'deferred_max_outstanding_cents' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000000'],
+            'deferred_outstanding_unlimited' => ['sometimes', 'boolean'],
+
             // Approval (Billing Lot 6 D3 — sent by the Settings screen but missing here : silently dropped, never saved)
             'admin_approval_required' => ['sometimes', 'boolean'],
 

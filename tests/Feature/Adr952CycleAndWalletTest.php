@@ -106,7 +106,8 @@ class Adr952CycleAndWalletTest extends TestCase
         $this->assertSame(5000 - $ttc, WalletLedger::balance($c->fresh()));
 
         $this->assertSame('deferred_payment_not_allowed', PaidActivationGate::refusal($c->fresh(), $ttc)['code'], 'a second purchase beyond the remaining 1520 is refused');
-        $this->assertStringContainsString('Cache::lock("paid-activation:{$company->id}"', file_get_contents(app_path('Modules/Core/Modules/Http/CompanyModuleController.php')), 'two close purchases run one after the other');
+        $this->assertStringContainsString('Cache::lock("paid-activation:{$company->id}"', file_get_contents(app_path('Core/Billing/DeferredPaymentPolicy.php')), 'two close purchases run one after the other');
+        $this->assertStringContainsString('DeferredPaymentPolicy::spendLock($company', file_get_contents(app_path('Modules/Core/Modules/Http/CompanyModuleController.php')));
     }
 
     public function test_rounding_is_down_to_the_cent_for_prorata_and_tax(): void

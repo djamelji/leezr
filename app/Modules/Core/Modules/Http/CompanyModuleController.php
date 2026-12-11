@@ -73,15 +73,18 @@ class CompanyModuleController
 
         // ADR-952 : paid activations of one company run one at a time — the gate and the wallet debit at invoicing can
         // never be raced by a second purchase (or a double click)
-        return \Illuminate\Support\Facades\Cache::lock("paid-activation:{$company->id}", 30)->block(15, fn () => $this->enableLocked($request, $company, $key));
+        return \App\Core\Billing\DeferredPaymentPolicy::spendLock($company, fn () => $this->enableLocked($request, $company, $key));
     }
 
     private function enableLocked(Request $request, $company, string $key): JsonResponse
     {
         // ADR-951 / ADR-952 (owner decisions) : a PAID activation needs a complete billing identity AND a way to pay
         // (deferred payment authorised by Platform, prepaid wallet, or a live payment method). Free activations untouched.
-        if (($ht = \App\Core\Modules\Pricing\ModuleQuoteCalculator::quoteForCompany($company, [$key])->total) > 0
-            && ($refusal = \App\Core\Billing\PaidActivationGate::refusal($company, $ht + \App\Core\Billing\TaxResolver::compute($ht, \App\Core\Billing\TaxResolver::resolveRateBps($company)))) !== null) {
+        // Billing Lot 6a : the amount checked is what the activation WILL invoice (module + paid requires not active yet,
+        // prorata, interval, tax mode — AddonBillingListener's own computation), re-decided here under the spend lock.
+        $company = \App\Core\Models\Company::whereKey($company->id)->firstOrFail();
+        if (($ttc = \App\Core\Billing\DeferredPaymentPolicy::moduleActivationExposure($company, $key)) > 0
+            && ($refusal = \App\Core\Billing\PaidActivationGate::refusal($company, $ttc)) !== null) {
             return response()->json(['message' => __('modules.'.$refusal['code']), ...$refusal], 422);
         }
         $result = ModuleActivationEngine::enable($company, $key);

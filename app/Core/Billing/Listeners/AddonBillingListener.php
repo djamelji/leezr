@@ -16,6 +16,7 @@ use App\Core\Billing\InvoiceAutoChargeService;
 use App\Core\Billing\PlatformBillingPolicy;
 use App\Core\Billing\WalletLedger;
 use App\Core\Events\ModuleEnabled;
+use App\Core\Models\Company;
 use App\Core\Modules\Pricing\ModuleQuoteCalculator;
 use App\Core\Modules\PlatformModule;
 use App\Core\Notifications\NotificationDispatcher;
@@ -70,18 +71,16 @@ class AddonBillingListener
             return;
         }
 
-        $subscription = Subscription::where('company_id', $company->id)
-            ->where('is_current', 1)
-            ->first();
+        $subscription = self::currentSubscription($company);
 
-        $interval = $subscription?->interval ?? (PlatformBillingPolicy::instance()->default_billing_interval ?? 'monthly');
+        $interval = self::intervalFor($subscription);
 
         // ADR-341: Grace period guard — if addon has future deactivated_at, just reactivate (clear deactivated_at)
         $existingAddon = CompanyAddonSubscription::where('company_id', $company->id)
             ->where('module_key', $moduleKey)
             ->first();
 
-        if ($existingAddon && $existingAddon->deactivated_at && $existingAddon->deactivated_at->gt(now())) {
+        if (self::inGracePeriod($existingAddon)) {
             $existingAddon->update(['deactivated_at' => null]);
             Log::channel('billing')->info('Addon reactivated during grace period — no new invoice', [
                 'company_id' => $company->id,
@@ -136,12 +135,7 @@ class AddonBillingListener
         }
 
         // ADR-340: Idempotency guard — skip if addon already invoiced for current period
-        $existingAddonInvoice = Invoice::whereHas('lines', fn ($q) => $q->where('module_key', $moduleKey))
-            ->where('company_id', $company->id)
-            ->where('period_start', '<=', now())
-            ->where('period_end', '>=', now())
-            ->whereNotIn('status', ['void'])
-            ->first();
+        $existingAddonInvoice = self::invoicedThisPeriod($company, $moduleKey);
 
         if ($existingAddonInvoice) {
             Log::channel('billing')->info('Addon already invoiced for current period — skipping', [
@@ -313,6 +307,56 @@ class AddonBillingListener
         ]);
 
         return true;
+    }
+
+    /**
+     * Billing Lot 6a — what activating this module WOULD invoice now (cents HT, 0 when no invoice would be issued),
+     * computed by the very guards and period rule process() applies : no pricing / free, reactivation during the grace
+     * period, trial, no subscription yet, already invoiced this period → 0 ; otherwise the aligned-period amount. The
+     * deferred-payment gate reads THIS, never a separately rebuilt price (lesson of D6).
+     */
+    public static function pendingActivationCharge(Company $company, string $moduleKey): int
+    {
+        $pm = PlatformModule::where('key', $moduleKey)->first();
+        if (! $pm || $pm->addon_pricing === null) {
+            return 0;
+        }
+        $monthly = ModuleQuoteCalculator::computeAmount($pm, CompanyEntitlements::planKey($company));
+        if ($monthly <= 0) {
+            return 0;
+        }
+        $existing = CompanyAddonSubscription::where('company_id', $company->id)->where('module_key', $moduleKey)->first();
+        $subscription = self::currentSubscription($company);
+        if (self::inGracePeriod($existing) || ! $subscription || $subscription->isTrialing() || self::invoicedThisPeriod($company, $moduleKey)) {
+            return 0;
+        }
+
+        return self::alignedPeriod($subscription, self::intervalFor($subscription), $monthly)[2];
+    }
+
+    private static function currentSubscription(Company $company): ?Subscription
+    {
+        return Subscription::where('company_id', $company->id)->where('is_current', 1)->first();
+    }
+
+    private static function intervalFor(?Subscription $subscription): string
+    {
+        return $subscription?->interval ?? (PlatformBillingPolicy::instance()->default_billing_interval ?? 'monthly');
+    }
+
+    private static function inGracePeriod(?CompanyAddonSubscription $addon): bool
+    {
+        return $addon && $addon->deactivated_at && $addon->deactivated_at->gt(now());
+    }
+
+    private static function invoicedThisPeriod(Company $company, string $moduleKey): ?Invoice
+    {
+        return Invoice::whereHas('lines', fn ($q) => $q->where('module_key', $moduleKey))
+            ->where('company_id', $company->id)
+            ->where('period_start', '<=', now())
+            ->where('period_end', '>=', now())
+            ->whereNotIn('status', ['void'])
+            ->first();
     }
 
     /**

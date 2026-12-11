@@ -41,6 +41,8 @@ class PlatformBillingPolicy extends Model
         'allow_sepa',
         'sepa_requires_trial',
         'sepa_first_failure_action',
+        // Billing Lot 6a — deferred payment policy
+        'deferred_payment_mode', 'deferred_min_age_days', 'deferred_max_outstanding_cents', 'deferred_outstanding_unlimited',
     ];
 
     protected function casts(): array
@@ -63,6 +65,9 @@ class PlatformBillingPolicy extends Model
             'reconciliation_lookback_days' => 'integer',
             'allow_sepa' => 'boolean',
             'sepa_requires_trial' => 'boolean',
+            'deferred_min_age_days' => 'integer',
+            'deferred_max_outstanding_cents' => 'integer',
+            'deferred_outstanding_unlimited' => 'boolean',
         ];
     }
 

@@ -149,3 +149,59 @@ défauts D1-D5.
 - valeurs du plafond d'encours et de l'ancienneté en mode conditionnel ;
 - règlement immédiat par carte pour le non-éligible (proposé : **oui**, c'est ce qui supprime le recours au support) ;
 - portée : upgrade de formule soumis à la même politique (proposé : oui).
+
+## 10. Livraison 6a (2026-12-11, DEV) — arbitrages ChatGPT appliqués
+
+**Correctifs préalables** (commits séparés, chaque test échoue sans le correctif) : D1 `883a6fc6`, D2 `7226ccd2`,
+D3 `bad4225f`, D4 `e9aee938` (actions non exécutées retirées, valeur héritée → suspend, journalisée), D6 `13cc0e78`
+(prouvé : 29 €/mois → 4 176 € au renouvellement annuel ; aucune donnée DEV/PROD concernée), `bootstrap/cache`
+`afb2f340` (u=rwX,go=rX). Actions de fin de relance (downgrade / lecture seule / annulation) : reportées à l'audit global.
+
+**Service** `App\Core\Billing\DeferredPaymentPolicy` :
+- `evaluate(company, montant TTC)` / `authorize()` (relecture de la Company) → `allowed`, `settlement`
+  (`deferred` | `wallet` | null), `reason`, `mode`, `override`, `limit_cents`, `unlimited`, `outstanding`,
+  `projected_cents`, `due_days`.
+- Ordre : blocages absolus sans aucune dépense (identité, suspendue, gel financier) → facture échue (pas de différé,
+  règlement immédiat possible) → `disabled` (l'emporte sur `allow`) → `deny` → `allow` (saute les critères, jamais le
+  plafond) → `manual` / `automatic` / `conditional` (ancienneté depuis le 1er paiement réussi ; critère absent = « non
+  configuré ») → plafond (propre, sinon général ; NULL = non configuré, 0 = aucune exposition, illimité = drapeau
+  explicite).
+- Encours par devise (celle du wallet, portée par toutes les factures) : `amount_due` des factures open + overdue
+  (paiements en cours inclus tant que non confirmés, annulées exclues), moins le wallet que la facturation appliquera
+  (part positive, une fois, seulement si Platform l'applique) ; wallet négatif ajouté.
+- `moduleActivationExposure()` : montant TTC **calculé par le code de facturation lui-même**
+  (`AddonBillingListener::pendingActivationCharge`, gardes et période partagées avec `process()`), module + dépendances
+  non actives ; preuve : montant contrôlé = montant facturé (dépendance payante, prorata, TVA).
+- `spendLock()` : verrou unique des nouvelles dépenses d'une Company (activation de module **et** changement de formule),
+  verrou cache — jamais un verrou SQL pendant un appel prestataire. Ordre : ce verrou → verrous de ligne des moteurs
+  (abonnement, facture, wallet). Décision relue à l'exécution sous ce verrou.
+
+**Données** (migration `2026_12_31_000700`, additive) : politique `deferred_payment_mode` (= `manual` à la migration),
+`deferred_min_age_days`, `deferred_max_outstanding_cents`, `deferred_outstanding_unlimited` ; Company
+`deferred_payment_override` (`inherit|allow|deny`), `deferred_max_outstanding_cents`. Reprise : `true` → `allow` ; les
+autorisations existantes n'avaient pas de plafond : la migration l'inscrit **explicitement**
+(`deferred_outstanding_unlimited = true`, visible et modifiable) au lieu de plafonner ou déplafonner en silence. Le booléen
+reste lu en repli et tenu à jour une version.
+
+**Parcours** : activation de module (Company) = décision appliquée (porte ADR-952 conservée comme adaptateur, mêmes codes
++ `reason`) ; devis = décision + montant réel + échéance ; **upgrade immédiat = décision calculée et auditée
+(`billing.deferred_payment_observed`, `enforced: false`), non bloquante** jusqu'au règlement immédiat 6b (arbitrage G :
+pas de nouvelle restriction sans alternative de paiement). Platform : réglages généraux validés, dérogation
+`override` + plafond propre + motif obligatoire, audit avant/après ; l'ancien `allowed` reste accepté.
+
+**Tests** : `BillingLot6aDeferredPaymentPolicyTest` (matrice 4 modes × 3 dérogations, conditionnel, blocages absolus,
+plafond à trois états, encours canonique — devise, annulée, wallet, wallet négatif —, montant contrôlé = facturé avec
+dépendance payante, re-décision après facturation, API Platform + audit), upgrade observé (`SubscriptionMutationTest`).
+Suite Billing : 1 599 tests verts.
+
+## 11. Constat PROD — moteur de souscription `internal` (lecture seule, 2026-12-11)
+
+- Moteur résolu en PROD : **`internal`** (aucun réglage `billing.driver` ; seul module de paiement installé : `internal` —
+  **Stripe n'est pas installé en PROD**). DEV : `internal` résolu aussi (Stripe installé mais derrière par `sort_order`).
+- `admin_approval_required = false` en PROD.
+- Formules payantes PROD : pro / business avec **14 jours d'essai** → une première inscription passe par l'essai puis la
+  facture de conversion (accès restreint tant qu'elle n'est pas réglée, ADR-962.89).
+- **Contournement possible** : l'essai est unique par société ; une société sans abonnement courant (expiré, annulé) qui
+  repasse par le checkout reçoit du moteur `internal` une période payante **`active` immédiatement, sans facture ni moyen
+  de paiement** (`InternalPaymentAdapter::createCheckout`). PROD : la société 2 est `expired`.
+- Conséquence 6b : le règlement immédiat par carte suppose Stripe installé et actif en PROD (décision propriétaire).

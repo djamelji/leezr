@@ -85,10 +85,18 @@ class ModuleQuoteController
             'already_invoiced' => $alreadyInvoiced,
             'grace_period' => $gracePeriod,
             // ADR-951 / 952 : what blocks a PAID activation, said in the purchase dialog (the enable call refuses the same)
-            ...(function () use ($company, $subtotal, $totalTtc, $alreadyInvoiced, $gracePeriod) {
-                $refusal = $subtotal > 0 && ! $alreadyInvoiced && ! $gracePeriod ? \App\Core\Billing\PaidActivationGate::refusal($company, $totalTtc) : null;
+            // Billing Lot 6a : decided on what the activation WILL invoice (paid requires, prorata, interval, tax mode)
+            ...(function () use ($company, $validated) {
+                $exposure = \App\Core\Billing\DeferredPaymentPolicy::moduleActivationExposure($company, $validated['keys']);
+                if ($exposure <= 0) {
+                    return ['billing_identity_missing' => [], 'payment_blocked' => false, 'payment' => null];
+                }
+                $refusal = \App\Core\Billing\PaidActivationGate::refusal($company, $exposure);
+                $d = \App\Core\Billing\DeferredPaymentPolicy::evaluate($company, $exposure);
 
-                return ['billing_identity_missing' => $refusal['missing'] ?? [], 'payment_blocked' => ($refusal['code'] ?? null) === 'deferred_payment_not_allowed'];
+                return ['billing_identity_missing' => $refusal['missing'] ?? [], 'payment_blocked' => $refusal !== null && $refusal['code'] !== 'billing_identity_required',
+                    'payment' => ['amount_ttc' => $exposure, 'allowed' => $d['allowed'], 'settlement' => $d['settlement'], 'reason' => $d['reason'],
+                        'due_at' => $d['deferred'] ? now()->addDays($d['due_days'])->toDateString() : null]];
             })(),
         ]));
     }

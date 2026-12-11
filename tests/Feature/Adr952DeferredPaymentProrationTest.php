@@ -49,13 +49,15 @@ class Adr952DeferredPaymentProrationTest extends TestCase
         $this->assertSame('billing_identity_required', PaidActivationGate::refusal($this->company, 3480)['code']);
 
         $this->completeIdentity();
-        $this->assertSame(['code' => 'deferred_payment_not_allowed'], PaidActivationGate::refusal($this->company, 3480), 'identity alone is not an authorisation');
+        $this->assertSame(['code' => 'deferred_payment_not_allowed', 'reason' => 'manual_not_authorised'], PaidActivationGate::refusal($this->company, 3480), 'identity alone is not an authorisation');
 
         WalletLedger::credit($this->company, 5000, 'admin_adjustment', description: 'prepaid');
         $this->assertNull(PaidActivationGate::refusal($this->company->refresh(), 3480), 'a prepaid wallet covering the amount pays');
         $this->assertSame('deferred_payment_not_allowed', PaidActivationGate::refusal($this->company, 9000)['code'], 'not when it does not cover it');
 
         $this->company->update(['deferred_payment_allowed' => true]);
+        $this->assertSame('limit_not_configured', PaidActivationGate::refusal($this->company->refresh(), 9000)['reason'], 'Lot 6a : an authorisation without any configured limit is never read as unlimited');
+        \App\Core\Billing\PlatformBillingPolicy::instance()->update(['deferred_outstanding_unlimited' => true]);
         $this->assertNull(PaidActivationGate::refusal($this->company->refresh(), 9000), 'authorised by Platform');
         $this->assertFalse((bool) Company::create(['name' => 'New', 'slug' => 'new-co', 'plan_key' => 'starter', 'market_key' => 'FR', 'jobdomain_key' => 'logistique'])->refresh()->deferred_payment_allowed, 'never authorised by default');
     }
@@ -71,8 +73,8 @@ class Adr952DeferredPaymentProrationTest extends TestCase
         $this->actingAs($admin, 'platform')->putJson($url, ['allowed' => true, 'reason' => 'Client grand compte, contrat signé'])->assertOk()->assertJsonPath('deferred_payment_allowed', true);
 
         $log = PlatformAuditLog::where('action', 'company.deferred_payment_changed')->where('target_id', (string) $this->company->id)->firstOrFail();
-        $this->assertSame(['deferred_payment_allowed' => false], $log->diff_before);
-        $this->assertSame(['deferred_payment_allowed' => true], $log->diff_after);
+        $this->assertSame(['deferred_payment_allowed' => false, 'deferred_payment_override' => 'inherit', 'deferred_max_outstanding_cents' => null], $log->diff_before);
+        $this->assertSame(['deferred_payment_allowed' => true, 'deferred_payment_override' => 'allow', 'deferred_max_outstanding_cents' => null], $log->diff_after);
         $this->assertSame('Client grand compte, contrat signé', $log->metadata['reason'] ?? null);
 
         $nobody = PlatformUser::create(['first_name' => 'No', 'last_name' => 'Body', 'email' => 'nobody@test.com', 'password' => 'P@ssw0rd!Strong']);

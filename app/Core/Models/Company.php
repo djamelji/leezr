@@ -40,6 +40,7 @@ class Company extends Model
         'suspension_reason', // ADR-962.92 : billing (lifted by a payment) | manual (Platform decision, never lifted by a payment)
         'financial_freeze',
         'deferred_payment_allowed', // ADR-952 : Platform authorisation to buy paid options billed at 30 days
+        'deferred_payment_override', 'deferred_max_outstanding_cents', // Billing Lot 6a : inherit | allow | deny + own limit
         'plan_key',
         'market_key',
         'default_convention_collective_id',
@@ -57,6 +58,7 @@ class Company extends Model
         return [
             'financial_freeze' => 'boolean',
             'deferred_payment_allowed' => 'boolean',
+            'deferred_max_outstanding_cents' => 'integer',
             'onboarding_dismissed_at' => 'datetime',
             'convention_confirmed_at' => 'datetime',
             'convention_basis' => 'array', // ADR-938 : the evidence seen when the company confirmed
