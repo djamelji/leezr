@@ -150,7 +150,6 @@ class ActController
         $d = $request->validate(['worker_status' => 'required|in:employee,independent,contractor', 'reason' => 'nullable|string|max:500', 'confirm_incoherence' => 'nullable|boolean']);
         $this->acts->setStatus($e, $d['worker_status'], $d['reason'] ?? null, (bool) ($d['confirm_incoherence'] ?? false), $request->user()?->id);
         $e = $e->fresh();
-
         return response()->json(['worker_status' => $e->worker_status, 'effective_status' => $e->workerStatus(), 'warnings' => self::statusWarnings($e)]);
     }
 
