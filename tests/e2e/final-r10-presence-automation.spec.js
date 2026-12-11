@@ -29,8 +29,17 @@ test('R07 + R10 : three unjustified late arrivals open one preparatory case', as
 
   // ── the rule, after an impact preview ; then the automation ──
   await page.goto('/company/workforce/discipline/settings', { waitUntil: 'load' })
+  // the company's scale first : without a confirmed scale the automation does nothing (the card says so)
+  const settings = page.locator('[data-test="discipline-settings"]')
+  const warning = settings.locator('[data-test="discipline-scale-enable-written_warning"] input')
+  await expect(warning).toBeVisible({ timeout: 15000 })
+  if (!(await warning.isChecked())) await warning.check()
+  await settings.locator('[data-test="discipline-settings-save"]').click()
+  await expect(settings.locator('[data-test="discipline-scale-state"]')).toContainText(/confirmée|confirmed/i, { timeout: 15000 })
+  await page.reload({ waitUntil: 'load' })
   const auto = page.locator('[data-test="discipline-automation"]')
   await auto.scrollIntoViewIfNeeded({ timeout: 15000 })
+  if (await auto.locator('[data-test^="da-rule-"]').count() === 0) { // replayable : the rule of a previous attempt is kept
   await auto.locator('[data-test="da-add"]').click()
   await pick(page, auto.locator('[data-test="da-natures"]'), /Arrivée en retard non justifié|Late arrival.*unjustified/i)
   await page.keyboard.press('Escape')
@@ -41,6 +50,8 @@ test('R07 + R10 : three unjustified late arrivals open one preparatory case', as
   await expect(auto.locator('[data-test="da-preview-result"]')).toContainText(/0 salarié|0 employee/, { timeout: 15000 })
   await auto.locator('[data-test="da-save"]').click()
   await expect(auto.locator('[data-test^="da-rule-"]')).toHaveCount(1, { timeout: 15000 })
+  }
+  await expect(auto.locator('[data-test^="da-rule-"]')).toHaveCount(1)
   if (!(await auto.locator('[data-test="da-enabled"] input').isChecked())) {
     await auto.locator('[data-test="da-enabled"] input').check()
     await auto.locator('[data-test="da-save-switches"]').click()
@@ -56,16 +67,20 @@ test('R07 + R10 : three unjustified late arrivals open one preparatory case', as
   await expect(rows).toHaveCount(3, { timeout: 15000 })
   await history.screenshot({ path: `${SHOTS}/r07-detected.png` })
   for (let n = 0; n < 3; n++) {
-    const row = history.locator('[data-test^="person-presence-row-"]').filter({ hasText: /retard|late/i }).filter({ hasNotText: /Non justifié|Unjustified/ }).first()
+    const open = history.locator('[data-test^="person-presence-row-"]').filter({ hasText: /retard|late/i }).filter({ hasNotText: /Non justifié|Unjustified/ })
+    if (await open.count() === 0) break // replayable : already qualified by a previous attempt
+    const row = open.first()
     await row.getByRole('button').last().click()
-    const drawer = page.locator('[data-test="presence-incident-drawer"]')
+    // two instances live on the file (time section and presence history) : the open one
+    const drawer = page.locator('.v-navigation-drawer--active[data-test="presence-incident-drawer"]')
     await expect(drawer.locator('[data-test="presence-incident-recorded"]')).toBeVisible({ timeout: 15000 })
     await pick(page, drawer.locator('[data-test="presence-qualification"]'), /^Non justifié$|^Unjustified$/)
     await drawer.locator('[data-test="presence-reason"] textarea').first().fill(`Recette R07 : retard ${n + 1} sans motif.`)
     await drawer.locator('[data-test="presence-decide"]').click()
     await expect(drawer.locator('[data-test="presence-incident-status"]')).toContainText(/confirm|tranch|décid|decided/i, { timeout: 15000 })
-    await page.keyboard.press('Escape')
-    await page.waitForTimeout(600)
+    await drawer.getByRole('button', { name: /Fermer|Close/ }).first().click()
+    await expect(drawer).toHaveCount(0, { timeout: 15000 })
+    await page.waitForTimeout(400)
   }
   await expect(history.locator('[data-test^="person-presence-row-"]').filter({ hasText: /Non justifié|Unjustified/ })).toHaveCount(3, { timeout: 15000 })
 
