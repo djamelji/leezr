@@ -35,7 +35,7 @@ const healthStatusLabel = status => {
 }
 
 const configStatusColor = status => {
-  const colors = { active: 'success', misconfigured: 'warning', disabled: 'secondary' }
+  const colors = { active: 'success', webhook_missing: 'warning', misconfigured: 'warning', disabled: 'secondary' }
 
   return colors[status] || 'secondary'
 }

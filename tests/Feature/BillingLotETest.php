@@ -1038,7 +1038,10 @@ class BillingLotETest extends TestCase
         $module = PlatformPaymentModule::where('provider_key', 'stripe')->first();
 
         // Active with correct keys
+        config(['billing.stripe.webhook_secret' => null]);
         $module->credentials = ['mode' => 'test', 'test_publishable_key' => 'pk_test_x', 'test_secret_key' => 'sk_test_x'];
+        $this->assertEquals('webhook_missing', $module->getConfigurationStatus()); // billing audit C5 : keys alone are not « Actif »
+        $module->credentials = ['mode' => 'test', 'test_publishable_key' => 'pk_test_x', 'test_secret_key' => 'sk_test_x', 'webhook_secret' => 'whsec_x'];
         $module->save();
         $this->assertEquals('active', $module->getConfigurationStatus());
 

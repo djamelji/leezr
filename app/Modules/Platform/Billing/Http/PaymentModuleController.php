@@ -61,6 +61,21 @@ class PaymentModuleController
 
         $credentials = $validated['credentials'];
 
+        // Billing audit C5 (2026-12-11, owner : « je ne veux que les clefs test pas live > DEV ») — LIVE mode or LIVE keys are
+        // refused outside production, server-side, whatever the screen sends : a DEV/staging copy can never charge for real.
+        if ($providerKey === 'stripe' && ! app()->environment('production')) {
+            $live = ($credentials['mode'] ?? 'test') === 'live';
+            foreach ($credentials as $field => $value) {
+                if (is_string($value) && (str_starts_with($field, 'live_') && $value !== '' && ! str_contains($value, '••••')
+                    || preg_match('/^(pk|sk|rk)_live_/', $value))) {
+                    $live = true;
+                }
+            }
+            if ($live) {
+                return response()->json(['message' => 'Stripe LIVE keys are refused outside production : use TEST keys (pk_test_ / sk_test_).'], 422);
+            }
+        }
+
         // Stripe-specific key format validation
         if ($providerKey === 'stripe') {
             $errors = static::validateStripeKeyFormats($credentials);

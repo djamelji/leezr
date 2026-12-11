@@ -157,4 +157,39 @@ class PlatformPaymentModulesApiTest extends TestCase
         $response->assertStatus(404)
             ->assertJsonPath('message', 'Unknown payment provider.');
     }
+
+    /** Billing audit C5 (2026-12-11) — LIVE Stripe keys are refused outside production, server-side. */
+    public function test_live_stripe_keys_refused_outside_production(): void
+    {
+        $this->actingAs($this->platformAdmin, 'platform')->putJson('/api/platform/billing/payment-modules/stripe/install');
+        $fake = fn (string $p) => $p.str_repeat('x', 24); // fake values, never real keys
+
+        foreach ([
+            ['mode' => 'live', 'live_publishable_key' => $fake('pk_live_'), 'live_secret_key' => $fake('sk_live_')],
+            ['mode' => 'test', 'test_publishable_key' => $fake('pk_live_'), 'test_secret_key' => $fake('sk_live_')],
+            ['mode' => 'test', 'test_publishable_key' => $fake('pk_test_'), 'test_secret_key' => $fake('sk_test_'), 'live_secret_key' => $fake('sk_live_')],
+        ] as $credentials) {
+            $this->actingAs($this->platformAdmin, 'platform')
+                ->putJson('/api/platform/billing/payment-modules/stripe/credentials', ['credentials' => $credentials])
+                ->assertStatus(422)->assertJsonFragment(['message' => 'Stripe LIVE keys are refused outside production : use TEST keys (pk_test_ / sk_test_).']);
+        }
+        $this->assertEmpty(PlatformPaymentModule::where('provider_key', 'stripe')->first()->credentials['live_secret_key'] ?? null);
+
+        $this->actingAs($this->platformAdmin, 'platform')
+            ->putJson('/api/platform/billing/payment-modules/stripe/credentials', ['credentials' => ['mode' => 'test', 'test_publishable_key' => $fake('pk_test_'), 'test_secret_key' => $fake('sk_test_')]])
+            ->assertOk();
+    }
+
+    /** Billing audit C5 — keys without a webhook signing secret are not « Actif » : Stripe events would all be refused. */
+    public function test_stripe_without_webhook_secret_is_not_active(): void
+    {
+        config(['billing.stripe.webhook_secret' => null]);
+        $fake = fn (string $p) => $p.str_repeat('x', 24);
+        $module = PlatformPaymentModule::updateOrCreate(['provider_key' => 'stripe'], ['name' => 'Stripe', 'is_installed' => true, 'is_active' => true,
+            'credentials' => ['mode' => 'test', 'test_publishable_key' => $fake('pk_test_'), 'test_secret_key' => $fake('sk_test_')]]);
+        $this->assertSame('webhook_missing', $module->fresh()->getConfigurationStatus());
+
+        $module->update(['credentials' => $module->credentials + ['webhook_secret' => $fake('whsec_')]]);
+        $this->assertSame('active', $module->fresh()->getConfigurationStatus());
+    }
 }

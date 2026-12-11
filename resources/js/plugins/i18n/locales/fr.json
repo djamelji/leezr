@@ -663,6 +663,7 @@
     "noModules": "Aucun module de paiement disponible.",
     "config_active": "Configuré",
     "config_misconfigured": "Mal configuré",
+    "config_webhook_missing": "Webhook manquant",
     "config_disabled": "Désactivé",
     "modeTest": "Mode TEST",
     "modeLive": "Mode LIVE",

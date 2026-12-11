@@ -72,7 +72,7 @@ class PlatformPaymentModule extends Model
     /**
      * Determine the configuration status of this payment module.
      *
-     * @return string 'active' | 'misconfigured' | 'disabled'
+     * @return string 'active' | 'webhook_missing' | 'misconfigured' | 'disabled'
      */
     public function getConfigurationStatus(): string
     {
@@ -97,6 +97,12 @@ class PlatformPaymentModule extends Model
 
         if (! str_starts_with($pk, $expectedPkPrefix) || ! str_starts_with($sk, $expectedSkPrefix)) {
             return 'misconfigured';
+        }
+
+        // Billing audit C5 (2026-12-11) — keys alone are not « Actif » : without a webhook signing secret every Stripe
+        // event is refused (400), so payments, SEPA mandates and refunds are never confirmed back.
+        if (! config('billing.stripe.webhook_secret') && empty($this->credentials['webhook_secret'] ?? null)) {
+            return 'webhook_missing';
         }
 
         return 'active';
