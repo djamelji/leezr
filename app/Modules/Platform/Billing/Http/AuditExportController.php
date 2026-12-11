@@ -26,7 +26,7 @@ class AuditExportController extends Controller
 
         $query = PlatformAuditLog::query()
             ->where('created_at', '>=', $request->input('start_date'))
-            ->where('created_at', '<=', $request->input('end_date') . ' 23:59:59')
+            ->where('created_at', '<=', $request->input('end_date').' 23:59:59')
             ->orderBy('created_at', 'desc')
             ->limit(10000);
 
@@ -57,12 +57,12 @@ class AuditExportController extends Controller
                     foreach ($columns as $col) {
                         $row[] = $log->{$col};
                     }
-                    fputcsv($handle, $row);
+                    fputcsv($handle, \App\Core\Exports\CsvCell::row($row)); // ADR-964.5 : formula injection guard
                 }
             });
 
             fclose($handle);
-        }, 'audit-export-' . now()->format('Y-m-d') . '.csv', [
+        }, 'audit-export-'.now()->format('Y-m-d').'.csv', [
             'Content-Type' => 'text/csv',
         ]);
     }

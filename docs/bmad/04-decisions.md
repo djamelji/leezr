@@ -35074,3 +35074,8 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - **Essai gratuit** : échec ponctuel d'un clic dans le formulaire Stripe, réussi à la relance.
 - **PHPUnit, suite complète** : 5929 réussis, 13 ignorés. Le seul échec, un test de code source visant la ligne restructurée pour R16, est mis à jour.
   - Ignorés : 9 faute de Redis local, 2 invariants d'accès reportés (phases 5 et 6), 1 course MySQL réservée à un clone marqué, 1 dépendant du catalogue de permissions. **Aucun ne porte sur la logique financière.**
+- **R13 — export des factures Platform (faille corrigée)** : l'export CSV `GET /api/platform/billing/invoices/export` n'avait aucun test, et il écrivait tel quel le **nom de société, saisi par le client à l'inscription**. Un nom commençant par `=`, `+`, `-` ou `@` était exécuté comme formule à l'ouverture dans Excel ou LibreOffice par l'opérateur Platform (injection CSV, OWASP).
+  - Désormais, `App\Core\Exports\CsvCell` préfixe ces cellules texte d'une apostrophe. Les nombres, y compris négatifs, restent intacts.
+  - Appliqué aux deux exports de facturation Platform : factures et journal d'audit.
+  - Test `test_r13_the_invoices_export_is_exact_and_never_runs_a_formula_from_a_company_name` : filtre de statut, montants, nom malveillant affiché comme texte.
+  - **Réserve (hors Billing)** : 5 autres exports CSV (Workforce salariés et temps, actes, conformité documentaire, export des données Company) n'ont pas encore ce garde-fou → à traiter dans un lot sécurité dédié.

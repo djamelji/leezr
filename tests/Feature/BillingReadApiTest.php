@@ -415,4 +415,26 @@ class BillingReadApiTest extends TestCase
         $this->getJson('/api/billing/invoices/1/pdf')
             ->assertStatus(401);
     }
+
+    // R13 — the Platform invoices export : filters, amounts, and the CSV formula injection guard (ADR-964.5)
+    public function test_r13_the_invoices_export_is_exact_and_never_runs_a_formula_from_a_company_name(): void
+    {
+        $this->companyA->update(['name' => '=HYPERLINK("http://evil.test","x")']);
+        $paid = $this->createFinalizedInvoice($this->companyA, null, 3480);
+        $paid->update(['status' => 'paid', 'amount_due' => 0, 'paid_at' => now()]);
+        $this->createFinalizedInvoice($this->companyB, null, 2900);
+
+        $csv = $this->actAsPlatform()->get('/api/platform/billing/invoices/export?status=paid')->assertOk()->streamedContent();
+        $rows = array_map('str_getcsv', array_values(array_filter(explode("\n", preg_replace('/^\xEF\xBB\xBF/', '', $csv)))));
+
+        $this->assertSame('Number', $rows[0][0]);
+        $this->assertCount(2, $rows, 'only the paid invoice (status filter)');
+        $this->assertSame($paid->number, $rows[1][0]);
+        $this->assertSame('\'=HYPERLINK("http://evil.test","x")', $rows[1][1], 'shown as text, never run');
+        $this->assertSame(['paid', '34.8', '0'], [$rows[1][2], $rows[1][5], $rows[1][6]]);
+
+        $this->assertSame(-10.5, \App\Core\Exports\CsvCell::safe(-10.5));
+        $this->assertSame('-10.5', \App\Core\Exports\CsvCell::safe('-10.5'), 'a negative amount stays a number');
+        $this->assertSame("'@SUM(A1)", \App\Core\Exports\CsvCell::safe('@SUM(A1)'));
+    }
 }

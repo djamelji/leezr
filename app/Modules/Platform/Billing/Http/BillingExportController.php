@@ -40,7 +40,7 @@ class BillingExportController
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="invoices-export-' . now()->format('Y-m-d') . '.csv"',
+            'Content-Disposition' => 'attachment; filename="invoices-export-'.now()->format('Y-m-d').'.csv"',
         ];
 
         return new StreamedResponse(function () use ($query) {
@@ -66,7 +66,7 @@ class BillingExportController
             // Stream data in chunks
             $query->chunkById(200, function ($invoices) use ($handle) {
                 foreach ($invoices as $invoice) {
-                    fputcsv($handle, [
+                    fputcsv($handle, \App\Core\Exports\CsvCell::row([ // ADR-964.5 : a company name is customer input
                         $invoice->number,
                         $invoice->company?->name ?? '',
                         $invoice->status,
@@ -77,7 +77,7 @@ class BillingExportController
                         $invoice->issued_at?->toDateString(),
                         $invoice->due_at?->toDateString(),
                         $invoice->paid_at?->toDateString(),
-                    ]);
+                    ]));
                 }
             });
 
