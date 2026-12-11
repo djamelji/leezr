@@ -475,10 +475,29 @@ async function loadPreview() {
   catch { preview.value = null }
   finally { previewLoading.value = false }
 }
+
+// ADR-964.1 — a paid plan WITHOUT trial is paid today : its billing address is needed now (the server refuses it
+// otherwise). Checked as soon as the offer is chosen, never discovered at the payment step ; the billing e-mail defaults
+// to the account e-mail (server side), the address is prefilled by the official lookup when there is one.
+const billingIdentityMissing = computed(() => {
+  if (!hasCost.value || hasTrial.value) return []
+
+  const prefix = billingIsSameAsCompany.value ? 'company' : 'billing'
+
+  return ['address', 'postal_code', 'city'].map(f => `${prefix}_${f}`).filter(code => !String(dynamicFieldValues.value[code] || '').trim())
+})
+
 async function goNext() {
   const key = currentKey.value
-  if (key === 'company') { await runLookup(); await probeScope() }
+  if (key === 'company') { errors.value = {}; errorMessage.value = ''; await runLookup(); await probeScope() }
   if (key === 'convention') await probeScope()
+  if (key === 'prepared' && billingIdentityMissing.value.length) {
+    errors.value = { 'dynamic_fields.billing_identity': [t('register.billingIdentityRequired')] } // one message for the address
+    errorMessage.value = t('register.billingIdentityRequired')
+    goToKey('company')
+
+    return
+  }
   currentStep.value++
   if (currentKey.value === 'prepared') await loadPreview()
 }

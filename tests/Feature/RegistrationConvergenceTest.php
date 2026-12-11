@@ -169,4 +169,30 @@ class RegistrationConvergenceTest extends TestCase
         $this->actingAs($platform, 'platform')->putJson('/api/platform/billing/billing-policy', ['trial_charge_timing' => 'immediate'])->assertUnprocessable();
         $this->assertSame('end_of_trial', PlatformBillingPolicy::instance()->trial_charge_timing);
     }
+
+    private function signup(array $fields, bool $same = true)
+    {
+        \App\Core\Plans\Plan::where('key', 'pro')->update(['trial_days' => 0]);
+        $this->app['auth']->forgetGuards();
+        $this->get('/sanctum/csrf-cookie');
+
+        return $this->postJson('/api/register', ['first_name' => 'Paid', 'last_name' => 'Now', 'email' => 'paid-now@example.test',
+            'password' => 'P@ssw0rd!Strong', 'password_confirmation' => 'P@ssw0rd!Strong', 'company_name' => 'Paid Now Co',
+            'jobdomain_key' => 'logistique', 'plan_key' => 'pro', 'billing_same_as_company' => $same, 'dynamic_fields' => ['siret' => '73282932000074'] + $fields]);
+    }
+
+    public function test_a_paid_plan_without_trial_needs_its_billing_identity_before_anything_is_created(): void
+    {
+        $this->signup([])->assertUnprocessable()
+            ->assertJsonValidationErrors(['dynamic_fields.company_address', 'dynamic_fields.company_postal_code', 'dynamic_fields.company_city'])
+            ->assertJsonMissingValidationErrors(['dynamic_fields.billing_email']); // defaulted to the account e-mail
+        $this->assertNull(User::where('email', 'paid-now@example.test')->first(), 'nothing created');
+    }
+
+    public function test_with_its_address_the_billing_identity_is_complete_and_the_email_is_the_accounts(): void
+    {
+        $this->signup(['company_address' => '1 rue du Port', 'company_postal_code' => '69002', 'company_city' => 'Lyon'])->assertCreated();
+        $company = User::where('email', 'paid-now@example.test')->firstOrFail()->companies()->firstOrFail();
+        $this->assertSame([], \App\Core\Billing\BillingIdentity::missingFor($company));
+    }
 }

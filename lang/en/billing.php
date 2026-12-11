@@ -46,4 +46,6 @@ return [
         'activation_refused' => 'Your payment is recorded; the activation did not complete and will be retried automatically.',
         'billing_identity_required' => 'First complete the company\'s billing identity.',
     ],
+    // ADR-964.1 — a paid plan without trial : the billing identity is required at signup
+    'registration_identity_required' => "Required to invoice your subscription, paid today.",
 ];

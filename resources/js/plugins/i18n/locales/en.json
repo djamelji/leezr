@@ -6193,7 +6193,8 @@
       }
     },
     "addonSeatPricing": "Free up to {n} employees, then {price} per employee per month",
-    "addonsFolded": "{n} paid options available — {selected} chosen"
+    "addonsFolded": "{n} paid options available — {selected} chosen",
+    "billingIdentityRequired": "Your plan is paid today: enter the billing address (street, postal code, city)."
   },
   "onboarding": {
     "title": "Employee onboarding",

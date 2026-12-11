@@ -6193,7 +6193,8 @@
       }
     },
     "addonSeatPricing": "Gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois",
-    "addonsFolded": "{n} options payantes disponibles — {selected} choisie(s)"
+    "addonsFolded": "{n} options payantes disponibles — {selected} choisie(s)",
+    "billingIdentityRequired": "Votre offre se paie dès aujourd'hui : indiquez l'adresse de facturation (rue, code postal, ville)."
   },
   "onboarding": {
     "title": "Intégration du collaborateur",

@@ -46,4 +46,6 @@ return [
         'activation_refused' => 'Votre paiement est enregistré ; l\'activation n\'a pas abouti et sera reprise automatiquement.',
         'billing_identity_required' => 'Complétez d\'abord l\'identité de facturation de l\'entreprise.',
     ],
+    // ADR-964.1 — a paid plan without trial : the billing identity is required at signup
+    'registration_identity_required' => "Requis pour facturer votre abonnement payé dès aujourd'hui.",
 ];

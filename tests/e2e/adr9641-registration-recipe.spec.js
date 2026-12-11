@@ -19,7 +19,7 @@ const card = (page, name) => page.frameLocator('iframe[name^="__privateStripeFra
 test.beforeAll(() => ctl('reg-setup'))
 test.afterAll(() => ctl('reg-restore'))
 
-async function register(page, email) {
+async function register(page, email, { address = true, stopAtOffer = false } = {}) {
   await page.goto('/register', { waitUntil: 'networkidle' })
   await page.getByText('Logistique', { exact: false }).first().click()
   await page.getByLabel('Nom de l\'entreprise').fill(`Recette inscription ${email}`)
@@ -27,10 +27,12 @@ async function register(page, email) {
 
   await expect(siret).toHaveCount(2, { timeout: 15000 }).catch(() => {})
   await siret.last().fill('73282932000074')
-  await page.getByLabel('Rue', { exact: true }).fill('1 rue du Port')
-  await page.getByLabel('Ville', { exact: true }).fill('Lyon')
-  await page.getByLabel('Code postal', { exact: true }).fill('69002')
-  await page.getByLabel('Email', { exact: true }).fill('compta@recipe.test')
+  if (address) {
+    await page.getByLabel('Rue', { exact: true }).fill('1 rue du Port')
+    await page.getByLabel('Ville', { exact: true }).fill('Lyon')
+    await page.getByLabel('Code postal', { exact: true }).fill('69002')
+    await page.getByLabel('Email', { exact: true }).fill('compta@recipe.test')
+  }
   await shot(page, '0-company')
   await page.getByRole('button', { name: 'Suivant' }).click()
   await page.waitForTimeout(1500)
@@ -40,6 +42,7 @@ async function register(page, email) {
   await page.getByText(/^Pro$/).first().click()
   await shot(page, '1-offer')
   await page.getByRole('button', { name: 'Suivant' }).click()
+  if (stopAtOffer) return
   await page.getByLabel('Prénom').fill('Recette')
   await page.getByLabel('Nom', { exact: true }).fill('Inscription')
   await page.getByLabel(/e-mail/i).first().fill(email)
@@ -138,4 +141,12 @@ test('Inscription payante sans essai par SEPA (si Platform l\'autorise) : factur
   expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(1)
   expect(s.stripe.amount_received).toBe(paid[0].amount)
   expect(s.profiles.some(p => p.is_default && p.method_key === 'sepa_debit')).toBe(true)
+})
+
+test('Identité de facturation incomplète : arrêtée dès le choix de l\'offre payante, jamais au paiement', async ({ page }) => {
+  test.setTimeout(3 * 60 * 1000)
+  await register(page, `recette-inscription-noaddr-${Date.now()}@recipe.test`, { address: false, stopAtOffer: true })
+  await expect(page.getByText(/indiquez l'adresse de facturation/).first()).toBeVisible({ timeout: 15000 })
+  await expect(page.getByLabel('Rue', { exact: true })).toBeVisible() // back on the company step, the field to complete
+  await shot(page, '6-identity-required')
 })

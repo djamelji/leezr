@@ -29,6 +29,24 @@ class RegisterCompanyUseCase
         private readonly PaymentGatewayManager $gateway,
     ) {}
 
+    /** @return array<string, string> the values, with the billing e-mail defaulted to the account's */
+    private function requireBillingIdentity(array $values, bool $sameAsCompany, string $accountEmail): array
+    {
+        $values['billing_email'] = trim((string) ($values['billing_email'] ?? '')) ?: $accountEmail;
+        $errors = [];
+        foreach (\App\Core\Billing\BillingIdentity::FIELDS as $code) {
+            $source = $sameAsCompany && $code !== 'billing_email' ? str_replace('billing_', 'company_', $code) : $code;
+            if (trim((string) ($values[$source] ?? $values[$code] ?? '')) === '') {
+                $errors["dynamic_fields.$source"] = [__('billing.registration_identity_required')];
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return $values;
+    }
+
     public function execute(RegisterCompanyData $data): RegisterCompanyResult
     {
         $planKey = $data->planKey ?? 'starter';
@@ -54,6 +72,14 @@ class RegisterCompanyUseCase
         }
 
         $hasTrial = ! $hasUsedTrial && ($plan?->trial_days ?? 0) > 0;
+
+        // ADR-964.1 — a paid plan WITHOUT trial is paid today : its billing identity (BillingIdentity::FIELDS, the absolute
+        // block of every paid operation) is required HERE, before anything is created — never discovered at the payment
+        // step. The billing e-mail defaults to the account's (modifiable on the screen). With a trial it stays optional
+        // (asked before the end of the trial). Generic fields : no market-specific rule.
+        if (! $isFree && ! $hasTrial) {
+            $checkedFields['values'] = $this->requireBillingIdentity($checkedFields['values'], $data->billingSameAsCompany, $data->email);
+        }
 
         // ADR-851 : a promotional code is checked BEFORE anything is created, by the SAME engine as the public preview
         // and the company side (CouponService::validate : active, period, usage limits, plan, billing cycle, first
