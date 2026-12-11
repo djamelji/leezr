@@ -34801,3 +34801,30 @@ Revue ChatGPT de 5bis-1, réserves confrontées au code :
   quotidien (`usage:collect-snapshots`) suit la même mesure que le quota.
 - Tests : `Adr963StorageScreensTest` (états, catégories, retrait hors quota, permissions, isolation, aucune fuite de
   chemin, finalité des justificatifs) + remplacement interrompu détecté et corrigé (`Adr963CanonicalStorageTest`).
+
+### ADR-963 — Clôture du Lot 5 bis (2026-12-11)
+
+- **Convention d'unités** : le quota contractuel `storage_quota_gb` est compté en **Go binaires** (1 Go = 1024³ octets),
+  partout : contrôle de quota (`TenantStorage::limitBytes`), API, écrans Company et Platform (`useByteFormat`, unités
+  Ko/Mo/Go selon la langue, base 1024). Les capacités contractuelles ne changent pas (la base binaire est favorable au
+  client). Pourcentages au séparateur décimal de la langue.
+- **Réservations** : l'espace « disponible » renvoyé par le serveur (`remaining_bytes`) **déduit les réservations en
+  cours** ; la décision de quota d'un nouveau dépôt les inclut aussi (ADR-963). La consommation affichée = confirmée ; la
+  capacité réservée est montrée à part côté Platform (« Réservations en cours »).
+- **Recette navigateur finale** (`tests/e2e/adr963-storage-recipe.spec.js`, clone MySQL marqué, société de recette
+  dédiée, Leezr Logistics jamais touchée, rejouable) : vide → dépôt 30 Ko exact → remplacement 70 Ko (version conservée,
+  2 fichiers) → retrait ADR-771 (commercial 30 Ko, physique 70 Ko conservé, 40 Ko « conservé pour traçabilité ») →
+  proche (85,4 %, message) → dépôt facultatif refusé 422 avec message explicite, **aucune réservation ni fichier
+  laissé** → document **demandé** accepté au-delà du quota (état « dépassé de 25 ko », message) → consultation des
+  documents existants (200) ; Company = Platform à l'octet près. Seul pas mis en scène : le remplissage du quota (un
+  fichier compté enregistré comme le ferait le backfill), aucune formule modifiée. Défauts trouvés et corrigés :
+  pourcentage au point décimal en français ; clé de traduction brute dans la confirmation de dépôt du coffre.
+- **Simulation PROD** (lecture seule) : `docs/bmad/storage-5bis/04-simulation-prod.md` — volume négligeable, aucune
+  société en dépassement, backfill < 1 s ; **défaut PROD préexistant** : le disque privé appartient à `root` (700) alors
+  que l'application tourne sous `web2` → dépôts et lectures impossibles en PROD ; correction proposée au propriétaire,
+  non appliquée.
+- **Preuves** : PHPUnit (suite complète 5810 / 0 échec), concurrence MySQL 90/90 (harnais conservé en non-régression :
+  `scripts/recipes/storage-concurrency`), recette des vrais use cases sur DEV (5bis-1), backfill DEV idempotent, recette
+  navigateur, simulation PROD.
+- **Réserves** : 15 orphelins DEV conservés et visibles (aucune purge dans ce lot) ; déploiement PROD, correction des
+  droits du disque privé et activation `STORAGE_CANONICAL` en PROD = décisions du propriétaire.
