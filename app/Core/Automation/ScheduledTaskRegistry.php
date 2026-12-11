@@ -58,6 +58,14 @@ class ScheduledTaskRegistry
             'cron' => '*/10 * * * *',
             'expected_interval_minutes' => 10,
         ],
+        'billing:refunds-resume' => [ // ADR-962.97
+            'command' => 'billing:refunds-resume',
+            'description' => 'automations.tasks.refundsResume',
+            'category' => 'billing',
+            'frequency' => 'every10min',
+            'cron' => '*/10 * * * *',
+            'expected_interval_minutes' => 10,
+        ],
         'billing:recover-checkouts' => [
             'command' => 'billing:recover-checkouts',
             'description' => 'automations.tasks.recoverCheckouts',

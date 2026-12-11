@@ -213,7 +213,7 @@ class AutoRepairEngine
         }
 
         // Idempotency: already matches
-        if ($payment->status === 'succeeded') {
+        if (in_array($payment->status, ['succeeded', 'refunded'], true)) { // ADR-962.96 : refunded is terminal
             return [
                 'type' => 'status_mismatch',
                 'action' => 'skipped_idempotent',
@@ -299,6 +299,16 @@ class AutoRepairEngine
             return [
                 'type' => 'invoice_not_paid',
                 'action' => 'skipped_invoice_not_found',
+                'provider_payment_id' => $providerPaymentId,
+                'company_id' => $companyId,
+            ];
+        }
+
+        // ADR-962.96 — a voided invoice is never turned to paid (defence in depth : the engine classifies it payment_after_void)
+        if (in_array($invoice->status, ['void', 'voided'], true)) {
+            return [
+                'type' => 'invoice_not_paid',
+                'action' => 'skipped_invoice_voided',
                 'provider_payment_id' => $providerPaymentId,
                 'company_id' => $companyId,
             ];

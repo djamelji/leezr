@@ -65,6 +65,14 @@ Schedule::command('billing:reconcile')->weekly()->withoutOverlapping()
     ->onSuccess(SI::onSuccess('billing:reconcile'))
     ->onFailure(SI::onFailure('billing:reconcile'));
 
+// Uncertain bank refunds — every 10 minutes, same idempotency key, < 23 h (ADR-962.97)
+Schedule::command('billing:refunds-resume')->everyTenMinutes()->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/billing-refunds-resume.log'))
+    ->when(SI::enabled('billing:refunds-resume'))
+    ->before(SI::before('billing:refunds-resume'))
+    ->onSuccess(SI::onSuccess('billing:refunds-resume'))
+    ->onFailure(SI::onFailure('billing:refunds-resume'));
+
 // Webhook recovery — every 10 minutes (ADR-228)
 Schedule::command('billing:recover-webhooks')->everyTenMinutes()->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/billing-recover-webhooks.log'))

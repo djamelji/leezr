@@ -23,34 +23,54 @@ class PlatformAdvancedMutationController
 
     public function refund(Request $request, Invoice $invoice): JsonResponse
     {
-        $request->validate([
+        $data = $request->validate([
             'amount' => ['required', 'integer', 'min:1'],
-            'reason' => ['required', 'string', 'max:500'],
-            'idempotency_key' => ['required', 'string', 'max:255'],
+            'reason' => ['required', 'string', 'max:500'],                  // internal (Platform only)
+            'public_reason' => ['nullable', 'string', 'max:255'],          // ADR-962.97 — what the company reads
+            'destination' => ['nullable', 'in:bank,wallet'],
+            'payment_id' => ['nullable', 'integer'],
+            'idempotency_key' => ['required', 'string', 'max:191'],
         ]);
 
-        // P0: Guard — refund amount cannot exceed invoice total
-        if ($request->integer('amount') > $invoice->amount) {
+        if ((int) $data['amount'] > $invoice->amount) {
             return response()->json(['message' => 'Refund amount exceeds invoice total.'], 422);
         }
 
         try {
-            $result = $this->service->refund(
-                $invoice,
-                $request->integer('amount'),
-                $request->input('reason'),
-                $request->input('idempotency_key'),
-            );
+            $result = $this->service->refund($invoice, (int) $data['amount'], $data['reason'], $data['idempotency_key'],
+                $data['payment_id'] ?? null, $data['destination'] ?? 'bank', $data['public_reason'] ?? null);
+
+            $status = $result['refund']->status;
+            // failed : the provider refused — nothing given back ; requested : outcome unknown, retried with the same key
+            $http = $result['replayed'] ? 200 : match ($status) { 'failed', 'canceled' => 409, 'requested' => 202, default => 200 };
 
             return response()->json([
-                'message' => $result['replayed']
-                    ? 'Already processed (idempotent replay).'
-                    : 'Refund credit note issued.',
+                'message' => $result['replayed'] ? 'Already processed (idempotent replay).' : 'Refund '.$status.'.',
+                'refund' => $result['refund'],
                 'credit_note' => $result['credit_note'],
-            ]);
+            ], $http);
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 409);
         }
+    }
+
+    /** ADR-962.97 — what each payment of the invoice can still give back, and the refunds already made (refund dialog). */
+    public function refundable(Invoice $invoice): JsonResponse
+    {
+        $payments = \App\Core\Billing\Payment::query()->where('invoice_id', $invoice->id)
+            ->whereIn('status', ['succeeded', 'refunded'])->orderBy('id')->get()
+            ->map(fn ($p) => ['id' => $p->id, 'provider' => $p->provider, 'status' => $p->status, 'currency' => $p->currency,
+                'created_at' => $p->created_at?->toISOString(),
+                'bank_refundable' => $p->provider !== 'internal' && (bool) $p->provider_payment_id,
+            ] + \App\Core\Billing\PaymentRefundService::allocation($p))->values();
+
+        return response()->json([
+            'invoice_status' => $invoice->status,
+            'invoice_headroom' => \App\Core\Billing\PaymentRefundService::invoiceHeadroom($invoice),
+            'payments' => $payments,
+            'refunds' => \App\Core\Billing\PaymentRefund::query()->where('invoice_id', $invoice->id)->orderByDesc('id')
+                ->get(['id', 'payment_id', 'amount', 'currency', 'destination', 'status', 'origin', 'reason_internal', 'reason_public', 'failure_code', 'credit_note_id', 'created_at', 'processed_at']),
+        ]);
     }
 
     public function retryPayment(Request $request, Invoice $invoice): JsonResponse

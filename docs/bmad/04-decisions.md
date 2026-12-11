@@ -34513,3 +34513,73 @@ Il n'existe ni modèle `Refund` ni notion de « rechargement ». Un remboursemen
    - L'onglet « Activité » reste le journal d'événements.
 
 **Conséquences.** Tests : `Adr96295CompanyFinancialHistoryTest` (5 tests). `InvoiceDetailEndpointTest` vérifie désormais l'absence de `ledger_entries` côté Company. Le 5c reprendra la sémantique remboursement et avoir ainsi que l'anomalie `payment_after_void`.
+
+## ADR-962.96 — Lot 5c-1 : sécurisation immédiate des remboursements et des réparations automatiques
+
+**Date** : 2026-12-11
+
+**Contexte.** Audit du 5c (lecture seule). Ni DEV ni PROD ne contiennent d'avoir, de remboursement ou de paiement reçu après annulation. Défauts confirmés dans le code :
+- `AutoRepairEngine` (type « sûr » `invoice_not_paid`) passait à « payée » une facture **annulée** ayant reçu un paiement. Cette réparation s'exécute via `--repair` ou le bouton Platform, pas par le planificateur hebdomadaire.
+- `status_mismatch` remettait à « succeeded » un paiement remboursé, car son PaymentIntent reste « succeeded » chez Stripe.
+- La clé d'idempotence Stripe d'un remboursement valait `billing:refund:{pi}:{montant}`. Deux remboursements partiels légitimes du même montant en 24 h donnaient un seul remboursement Stripe, mais deux avoirs.
+- Le webhook `charge.refunded` marquait le paiement `refunded` même pour un remboursement partiel, et ne postait rien au ledger.
+
+**Décision (correctifs immédiats, sans changement de modèle).**
+1. La réconciliation classe un paiement réussi sur facture annulée en `payment_after_void`. Ce drift n'est jamais réparable automatiquement. Par défense en profondeur, `repairInvoiceNotPaid` refuse toute facture `void`.
+2. `refunded` est terminal pour la réconciliation : ce n'est ni un `status_mismatch` ni une réparation.
+3. La clé d'idempotence Stripe est celle de l'opération (`billing:refund:{clé de l'opération}`). Un retry de la même opération garde sa clé.
+4. Le webhook ne marque `refunded` que si Stripe indique la charge **intégralement** remboursée (`charge.refunded = true`). Chaque avoir né d'un remboursement Stripe est posté au ledger (`refund_issued`, idempotent par avoir).
+
+**Limites assumées.** Ces correctifs ne constituent pas la sécurisation complète du remboursement. Restent ouverts : verrou et montant remboursable par paiement, appel prestataire avant persistance, statut Stripe ignoré, course entre le chemin admin et le webhook, cumul portefeuille + banque. Ils sont traités par le **5c-2** (table `payment_refunds`, ADR-962.97). Le remboursement admin n'existe aujourd'hui que sur DEV (aucun remboursement en PROD, déploiement PROD soumis au propriétaire).
+
+## ADR-962.97 — Lot 5c-2 : cycle de vie des remboursements (`payment_refunds`)
+
+**Date** : 2026-12-11
+
+**Contexte.** L'audit 5c (ADR-962.96) a établi plusieurs défauts du remboursement :
+- il émettait un avoir sans contrôle par paiement ni verrou, après un appel au prestataire fait hors transaction ;
+- il ignorait le statut renvoyé par le prestataire ;
+- il pouvait doubler l'avoir lors de la course entre le chemin admin et le webhook ;
+- il ne savait pas restituer un paiement reçu après une annulation ;
+- un même montant pouvait être rendu à la fois en banque et au portefeuille.
+
+`CreditNote` (draft / issued / applied) ne peut porter ni les statuts du prestataire, ni plusieurs remboursements par paiement, ni l'échec.
+
+**Décision.**
+1. **Responsabilités.**
+
+   | Objet | Rôle |
+   |---|---|
+   | `Payment` | l'encaissement, jamais réécrit |
+   | `PaymentRefund` (nouvelle table additive `payment_refunds`) | la restitution : paiement, facture, montant, devise, destination `bank` ou `wallet`, statut, origine `platform` / `provider` / `payment_after_void`, `provider_refund_id` unique par prestataire, `idempotency_key` unique, motif interne, motif communicable, code d'échec |
+   | `CreditNote` | le document |
+   | `WalletLedger` / `LedgerService` | les mouvements |
+
+2. **Machine d'états** : `requested → pending → succeeded | failed | canceled`. Un état terminal ne régresse jamais. Une contradiction du prestataire (par exemple succès après échec) est auditée `billing.refund_contradiction` (critique) ; elle n'écrase rien.
+3. **Montant remboursable**, calculé sous `lockForUpdate` du paiement :
+   - par paiement : encaissé moins les remboursements `requested`, `pending` et `succeeded`, toutes destinations confondues ;
+   - par facture : remboursements actifs plus avoirs non liés (avoirs manuels, remboursements antérieurs) ≤ max(montant de la facture, encaissé). Ce plafond s'applique aussi à `issueCreditNote` : aucun ancien chemin ne le contourne.
+   - Le paiement est celui désigné, ou l'unique paiement remboursable de la facture. Jamais un « premier » arbitraire.
+4. **Exécution.** La ligne `requested` est créée et committée. Le prestataire est ensuite appelé **sans verrou**, avec la clé propre à l'opération (`refund-{id}`) et l'id Leezr dans ses métadonnées. La réponse détermine la suite :
+
+   | Réponse | Traitement |
+   |---|---|
+   | `succeeded` | l'opération est établie (voir 5) |
+   | `pending` | le montant reste réservé ; aucun document |
+   | refus définitif (`RefundRejected` : requête invalide, carte, limite locale jamais envoyée) | `failed`, montant libéré, aucun document |
+   | exception de transport | **issue inconnue** : reste `requested`, montant réservé, `last_error` |
+
+   `billing:refunds-resume` (toutes les 10 min) reprend une issue inconnue **avec la même clé** tant que le prestataire garantit l'idempotence (moins de 23 h). Au-delà, l'anomalie `refund_uncertain` apparaît dans la réconciliation Platform ; aucune relance aveugle.
+5. **Documents.** L'avoir (type `refund`) est émis et posté au ledger (`refund_issued`, une fois par avoir) **seulement quand la restitution est établie**. Son motif est le motif **communicable** (à défaut, « Remboursement »), jamais le motif interne. Destination portefeuille : aucun appel au prestataire ; restitution, avoir appliqué (`refund_wallet`) et crédit du portefeuille sont faits dans une seule transaction. Le statut du `Payment` est dérivé : `refunded` seulement quand les remboursements réussis couvrent tout l'encaissé.
+6. **Webhooks.** Événements traités : `charge.refunded`, `refund.created`, `refund.updated`, `refund.failed`, `charge.refund.updated`. Rapprochement par `provider_refund_id`, puis par l'id Leezr porté dans les métadonnées (ce qui couvre un webhook arrivé avant l'enregistrement de la réponse). Un remboursement fait directement chez Stripe est **enregistré** (origine `provider`), même au-delà de l'allocation locale (anomalie critique) : un mouvement bancaire réel n'est jamais ignoré. Un avoir antérieur portant le même `provider_refund_id` est relié, jamais réémis.
+7. **Paiement après annulation.** La réconciliation Platform affiche l'anomalie `payment_after_void` tant qu'un reste est à restituer, avec le montant restant, y compris après une résolution partielle. Elle se résout par l'action Rembourser de la facture (banque ou portefeuille, origine `payment_after_void`). La facture reste annulée, sans second avoir d'annulation.
+8. **Chemin admin.** `POST /billing/invoices/{invoice}/refund` accepte `payment_id`, `destination`, `public_reason`. Codes de réponse : 409 si refus ou ambiguïté, 202 si l'issue est inconnue. Pas de remboursement « bancaire » sans paiement de prestataire : une facture réglée par le portefeuille se traite par un avoir. `GET /billing/invoices/{invoice}/refundable` renvoie l'allocation de chaque paiement et l'historique.
+9. **Interface.**
+   - Platform : la boîte de remboursement existante (VDialog) gagne le choix du paiement, la destination, un montant en devise borné par le maximum remboursable, les motifs interne et communicable, un aperçu des conséquences et les remboursements précédents. Elle est ouverte aussi sur une facture annulée. Permission inchangée : `manage_billing`.
+   - Company : l'historique du 5b reçoit le type « Remboursements » (demandé / en cours / remboursé / refusé, destination, motif communicable). L'avoir pointe vers sa restitution (`refund_ref`) : une seule opération.
+
+**Conséquences.**
+- Tests : `Adr96297PaymentRefundTest` (9 scénarios).
+- Tests adaptés à la nouvelle sémantique : `AdminAdvancedMutationTest`, `StripeProviderCollectionTest`, `StripeWebhookSecurityTest`, `CreditNoteVoidProtectionTest`.
+- Aucune donnée historique : DEV et PROD n'ont aucun avoir ni remboursement.
+- Non couvert : annulation d'un remboursement `pending` à l'initiative de Leezr (Stripe ne le permet que dans certains cas), et remboursement multi-devises.

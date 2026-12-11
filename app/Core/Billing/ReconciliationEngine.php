@@ -172,7 +172,8 @@ class ReconciliationEngine
 
             $localPayment = $localPayments->get($intent['id']);
 
-            if ($localPayment && $localPayment->status !== 'succeeded') {
+            // ADR-962.96 — a refunded payment's intent stays « succeeded » at Stripe : not a drift, never repaired back
+            if ($localPayment && ! in_array($localPayment->status, ['succeeded', 'refunded'], true)) {
                 $drifts[] = [
                     'type' => 'status_mismatch',
                     'provider_payment_id' => $intent['id'],
@@ -239,7 +240,16 @@ class ReconciliationEngine
 
             $invoice = Invoice::find((int) $invoiceId);
 
-            if ($invoice && $invoice->status !== 'paid') {
+            // ADR-962.96 — money received on a VOIDED invoice is not an unpaid invoice : it is a payment after void, to be
+            // resolved by an operator (refund or wallet credit) — never auto-repaired by turning the void invoice to paid.
+            if ($invoice && in_array($invoice->status, ['void', 'voided'], true)) {
+                $drifts[] = [
+                    'type' => 'payment_after_void',
+                    'provider_payment_id' => $intent['id'],
+                    'company_id' => $companyId,
+                    'details' => ['invoice_id' => $invoice->id, 'invoice_status' => $invoice->status],
+                ];
+            } elseif ($invoice && $invoice->status !== 'paid') {
                 $drifts[] = [
                     'type' => 'invoice_not_paid',
                     'provider_payment_id' => $intent['id'],

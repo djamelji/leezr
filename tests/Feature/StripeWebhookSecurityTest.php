@@ -202,8 +202,9 @@ class StripeWebhookSecurityTest extends TestCase
             }
         };
 
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Stripe refund failed');
+        // ADR-962.97 — Stripe ANSWERED and refused (invalid request) : a definitive refusal, not an unknown outcome
+        $this->expectException(\App\Core\Billing\Exceptions\RefundRejected::class);
+        $this->expectExceptionMessage('Stripe refund refused');
 
         $adapter->refund('pi_nonexistent', 500);
     }

@@ -1121,11 +1121,33 @@
       "refund": {
         "title": "Issue Refund",
         "subtitle": "Invoice {number}",
-        "amount": "Amount (cents)",
         "amountRequired": "Amount must be greater than 0.",
-        "reason": "Reason",
+        "reason": "Internal reason",
         "reasonRequired": "Reason is required.",
-        "confirm": "Issue Refund"
+        "confirm": "Issue Refund",
+        "payment": "Payment to refund",
+        "paymentItem": "#{id} · {provider} · {date} — collected {collected}, refundable {refundable}",
+        "destination": "Destination",
+        "destBank": "Original payment method (bank)",
+        "destWallet": "Company's Leezr wallet",
+        "dest_bank": "Bank",
+        "dest_wallet": "Wallet",
+        "amountMajor": "Amount ({currency})",
+        "max": "Maximum: {max}",
+        "amountRange": "Amount above 0 and at most the refundable maximum.",
+        "reasonHint": "Visible to the Platform only.",
+        "publicReason": "Reason shown to the company (optional)",
+        "publicReasonHint": "Printed on the credit note and shown in the company's history. Default: “Refund”.",
+        "preview_bank": "{amount} will be requested from the provider. The credit note is issued once the provider confirms the refund; if refused, nothing is issued and the amount becomes refundable again.",
+        "preview_wallet": "{amount} will be credited to the company's wallet at once, with an applied credit note. No bank transfer.",
+        "previous": "Refunds of this invoice",
+        "nothing": "No collected amount is left to refund on this invoice.",
+        "afterVoid": "Voided invoice: the payment received after the void is given back; the invoice stays void.",
+        "status_requested": "Requested (outcome unknown)",
+        "status_pending": "Pending",
+        "status_succeeded": "Refunded",
+        "status_failed": "Refused",
+        "status_canceled": "Canceled"
       },
       "retry": {
         "title": "Retry Payment?",
@@ -1161,7 +1183,10 @@
       "creditNoteSuccess": "Credit note issued successfully.",
       "writeOffSuccess": "Invoice written off as uncollectible.",
       "approveSuccess": "Subscription approved.",
-      "rejectSuccess": "Subscription rejected."
+      "rejectSuccess": "Subscription rejected.",
+      "refund_succeeded": "Refund completed.",
+      "refund_pending": "Refund pending at the provider.",
+      "refund_requested": "Refund sent, provider answer unknown: it will be resumed automatically."
     },
     "governance": {
       "companyId": "Company ID",
@@ -1544,7 +1569,9 @@
         "payment_not_reconciled": "Payment not reconciled",
         "refund_mismatch": "Refund mismatch",
         "revenue_booked_without_vat_split": "Revenue booked without VAT split",
-        "status_mismatch": "Status differs between Leezr and the provider"
+        "status_mismatch": "Status differs between Leezr and the provider",
+        "payment_after_void": "Payment received after void",
+        "refund_uncertain": "Refund with unknown outcome"
       },
       "severity": {
         "critical": "Critical",
@@ -6642,7 +6669,8 @@
         "policy_updated": "Billing policy updated",
         "provider_collection_attempted": "Collection attempted",
         "refund": "Refund",
-        "wallet_admin_credit": "Wallet credit added"
+        "wallet_admin_credit": "Wallet credit added",
+        "refund_contradiction": "Refund contradicted by the provider"
       },
       "company": {
         "reactivated": "Company reactivated",
@@ -7983,7 +8011,8 @@
       "absenceJustifications": "Absence supporting documents: reminders and late deadlines",
       "disciplineAutomation": "Discipline: preparatory cases from repeated facts",
       "applyDepartures": "Departures: dated exits taking effect",
-      "socialModelSync": "Official social parameters (minimum wage, ceiling…) then proved automatic validation"
+      "socialModelSync": "Official social parameters (minimum wage, ceiling…) then proved automatic validation",
+      "refundsResume": "Resume uncertain refunds"
     },
     "categories": {
       "documents": "Documents",
@@ -19535,7 +19564,8 @@
       "all": "All operations",
       "payment": "Payments",
       "credit_note": "Credit notes",
-      "wallet": "Wallet"
+      "wallet": "Wallet",
+      "refund": "Refunds"
     },
     "statuses": {
       "all": "All statuses"
@@ -19555,6 +19585,13 @@
       "wallet": {
         "credit": "Credit",
         "debit": "Debit"
+      },
+      "refund": {
+        "requested": "Requested",
+        "pending": "Pending",
+        "succeeded": "Refunded",
+        "failed": "Refused",
+        "canceled": "Canceled"
       }
     },
     "nature": {
@@ -19586,6 +19623,10 @@
         "overpayment": "Overpayment credited",
         "adjustment": "Balance adjustment",
         "other": "Balance movement"
+      },
+      "refund": {
+        "bank": "Refund to your payment method",
+        "wallet": "Refund to your Leezr balance"
       }
     },
     "failure": {
@@ -19601,7 +19642,8 @@
       "balanceAfter": "Balance after",
       "subscription": "View subscription",
       "related": "Related operations",
-      "open": "View in history"
+      "open": "View in history",
+      "reason": "Reason"
     }
   }
 }

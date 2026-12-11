@@ -92,8 +92,8 @@ class CreditNoteVoidProtectionTest extends TestCase
             $this->service()->refund($inv, 500, 'test', 'idem-refund-void');
             $this->fail('Expected a RuntimeException refunding a voided invoice.');
         } catch (RuntimeException $e) {
-            // refund() requires status === 'paid'; a void invoice is rejected before any write.
-            $this->assertStringContainsStringIgnoringCase('paid', $e->getMessage());
+            // ADR-962.97 — a void invoice can only give back a payment RECEIVED after the void ; without one, nothing to refund
+            $this->assertStringContainsStringIgnoringCase('refund', $e->getMessage());
         }
 
         $this->assertSame(0, CreditNote::where('invoice_id', $inv->id)->count());

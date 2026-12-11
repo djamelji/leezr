@@ -46,7 +46,9 @@ const generateKey = action => {
 const canMarkPaid = invoice => ['open', 'overdue'].includes(invoice.status)
 const canVoid = invoice => ['open', 'overdue'].includes(invoice.status)
 const canEditNotes = invoice => !!invoice.finalized_at || !!invoice.number
-const canRefund = invoice => invoice.status === 'paid'
+
+// ADR-962.97 — paid invoices, and void ones that may have received a payment after the void (the dialog shows what is left)
+const canRefund = invoice => ['paid', 'void', 'voided'].includes(invoice.status)
 const canRetryPayment = invoice => invoice.status === 'overdue'
 const canWriteOff = invoice => invoice.status === 'overdue'
 
@@ -256,36 +258,89 @@ const saveNotes = async () => {
   }
 }
 
-// ── Refund dialog state ────────────────────────────────
+// ── Refund dialog state (ADR-962.97) ──────────────────
+// The operator picks the PAYMENT to give back, its destination (bank through the provider, or the wallet), the amount in
+// the invoice currency (≤ what is still refundable), an internal reason and the wording the company reads.
 const refundDialog = ref(false)
 const refundInvoice = ref(null)
-const refundAmount = ref(0)
+const refundInfo = ref(null)
+const refundLoading = ref(false)
+const refundPaymentId = ref(null)
+const refundDestination = ref('bank')
+const refundAmount = ref(null)
 const refundReason = ref('')
+const refundPublicReason = ref('')
 const refundSaving = ref(false)
+const refundKey = ref('')
 
-const openRefund = invoice => {
+const refundPayment = computed(() => refundInfo.value?.payments?.find(p => p.id === refundPaymentId.value) || null)
+const refundMax = computed(() => Math.min(refundPayment.value?.refundable ?? 0, refundInfo.value?.invoice_headroom ?? 0))
+const refundCents = computed(() => Math.round(Number(refundAmount.value || 0) * 100))
+
+const refundPaymentItems = computed(() => (refundInfo.value?.payments || []).map(p => ({
+  value: p.id,
+  title: t('platformBilling.dialogs.refund.paymentItem', {
+    id: p.id,
+    provider: p.provider,
+    date: formatDate(p.created_at),
+    refundable: formatMoney(p.refundable, { currency: p.currency }),
+    collected: formatMoney(p.collected, { currency: p.currency }),
+  }),
+  props: { disabled: p.refundable <= 0 },
+})))
+
+const refundDestinations = computed(() => [
+  { value: 'bank', title: t('platformBilling.dialogs.refund.destBank'), props: { disabled: !refundPayment.value?.bank_refundable } },
+  { value: 'wallet', title: t('platformBilling.dialogs.refund.destWallet') },
+])
+
+const openRefund = async invoice => {
   refundInvoice.value = invoice
-  refundAmount.value = 0
+  refundInfo.value = null
+  refundPaymentId.value = null
+  refundAmount.value = null
   refundReason.value = ''
+  refundPublicReason.value = ''
+  refundKey.value = generateKey('refund') // one operation = one key, kept across a retry of the same submission
   refundDialog.value = true
+  refundLoading.value = true
+  try {
+    refundInfo.value = await store.fetchRefundable(invoice.id)
+
+    const refundable = refundInfo.value.payments.filter(p => p.refundable > 0)
+    if (refundable.length === 1)
+      refundPaymentId.value = refundable[0].id
+  }
+  catch (error) {
+    handleError(error)
+  }
+  finally {
+    refundLoading.value = false
+  }
 }
 
-const refundValid = computed(() => {
-  return refundAmount.value > 0 && refundReason.value.trim().length > 0
-})
+watch(refundPayment, p => { refundDestination.value = p?.bank_refundable ? 'bank' : 'wallet' })
+
+const refundValid = computed(() => !!refundPayment.value && refundCents.value > 0 && refundCents.value <= refundMax.value
+  && refundReason.value.trim().length > 0)
 
 const submitRefund = async () => {
   if (!refundInvoice.value || refundSaving.value || !refundValid.value) return
   refundSaving.value = true
 
   try {
-    await store.refundInvoice(refundInvoice.value.id, {
-      amount: refundAmount.value,
-      reason: refundReason.value.trim(),
-      idempotency_key: generateKey('refund'),
+    const res = await store.refundInvoice(refundInvoice.value.id, {
+      'payment_id': refundPaymentId.value,
+      'destination': refundDestination.value,
+      'amount': refundCents.value,
+      'reason': refundReason.value.trim(),
+      'public_reason': refundPublicReason.value.trim() || null,
+      'idempotency_key': refundKey.value,
     })
 
-    toast(t('platformBilling.toasts.refundSuccess'), 'success')
+    const status = res?.refund?.status
+
+    toast(t(`platformBilling.toasts.refund_${status}`, t('platformBilling.toasts.refundSuccess')), status === 'succeeded' ? 'success' : 'info')
     refundDialog.value = false
   }
   catch (error) {
@@ -907,12 +962,12 @@ const bulkRetry = async () => {
     </VCard>
   </VDialog>
 
-  <!-- ═══ Refund Dialog (D4a) ═══ -->
+  <!-- ═══ Refund Dialog (D4a, ADR-962.97) ═══ -->
   <VDialog
     v-model="refundDialog"
-    max-width="500"
+    max-width="620"
   >
-    <VCard>
+    <VCard data-test="refund-dialog">
       <VCardTitle class="pa-6 pb-2">
         {{ t('platformBilling.dialogs.refund.title') }}
       </VCardTitle>
@@ -920,25 +975,129 @@ const bulkRetry = async () => {
         {{ t('platformBilling.dialogs.refund.subtitle', { number: refundInvoice?.number || '—' }) }}
       </VCardSubtitle>
       <VCardText class="pa-6">
-        <VRow>
+        <VProgressLinear
+          v-if="refundLoading"
+          indeterminate
+        />
+        <VAlert
+          v-else-if="refundInfo && !refundInfo.payments.some(p => p.refundable > 0)"
+          type="info"
+          variant="tonal"
+        >
+          {{ t('platformBilling.dialogs.refund.nothing') }}
+        </VAlert>
+        <VRow v-else-if="refundInfo">
+          <VCol
+            v-if="['void', 'voided'].includes(refundInfo.invoice_status)"
+            cols="12"
+          >
+            <VAlert
+              type="warning"
+              variant="tonal"
+              density="compact"
+            >
+              {{ t('platformBilling.dialogs.refund.afterVoid') }}
+            </VAlert>
+          </VCol>
           <VCol cols="12">
+            <AppSelect
+              v-model="refundPaymentId"
+              :items="refundPaymentItems"
+              :label="t('platformBilling.dialogs.refund.payment')"
+            />
+          </VCol>
+          <VCol
+            cols="12"
+            sm="6"
+          >
+            <AppSelect
+              v-model="refundDestination"
+              :items="refundDestinations"
+              :disabled="!refundPayment"
+              :label="t('platformBilling.dialogs.refund.destination')"
+            />
+          </VCol>
+          <VCol
+            cols="12"
+            sm="6"
+          >
             <AppTextField
-              v-model.number="refundAmount"
-              :label="t('platformBilling.dialogs.refund.amount')"
+              v-model="refundAmount"
+              :label="t('platformBilling.dialogs.refund.amountMajor', { currency: refundPayment?.currency || 'EUR' })"
               type="number"
-              :min="1"
-              :rules="[v => v > 0 || t('platformBilling.dialogs.refund.amountRequired')]"
+              min="0.01"
+              step="0.01"
+              :disabled="!refundPayment"
+              :hint="refundPayment ? t('platformBilling.dialogs.refund.max', { max: formatMoney(refundMax, { currency: refundPayment.currency }) }) : ''"
+              persistent-hint
+              :rules="[v => (Math.round(Number(v || 0) * 100) > 0 && Math.round(Number(v || 0) * 100) <= refundMax) || t('platformBilling.dialogs.refund.amountRange')]"
             />
           </VCol>
           <VCol cols="12">
             <AppTextarea
               v-model="refundReason"
               :label="t('platformBilling.dialogs.refund.reason')"
-              rows="3"
+              :hint="t('platformBilling.dialogs.refund.reasonHint')"
+              persistent-hint
+              rows="2"
               counter="500"
               maxlength="500"
               :rules="[v => !!v?.trim() || t('platformBilling.dialogs.refund.reasonRequired')]"
             />
+          </VCol>
+          <VCol cols="12">
+            <AppTextField
+              v-model="refundPublicReason"
+              :label="t('platformBilling.dialogs.refund.publicReason')"
+              :hint="t('platformBilling.dialogs.refund.publicReasonHint')"
+              persistent-hint
+              maxlength="255"
+            />
+          </VCol>
+          <VCol
+            v-if="refundPayment && refundCents > 0"
+            cols="12"
+          >
+            <VAlert
+              type="info"
+              variant="tonal"
+              density="compact"
+              data-test="refund-preview"
+            >
+              {{ t(`platformBilling.dialogs.refund.preview_${refundDestination}`, { amount: formatMoney(refundCents, { currency: refundPayment.currency }) }) }}
+            </VAlert>
+          </VCol>
+          <VCol
+            v-if="refundInfo.refunds.length"
+            cols="12"
+          >
+            <div class="text-overline">
+              {{ t('platformBilling.dialogs.refund.previous') }}
+            </div>
+            <VTable density="compact">
+              <tbody>
+                <tr
+                  v-for="r in refundInfo.refunds"
+                  :key="r.id"
+                >
+                  <td>{{ formatDate(r.created_at) }}</td>
+                  <td>{{ formatMoney(r.amount, { currency: r.currency }) }}</td>
+                  <td>{{ t(`platformBilling.dialogs.refund.dest_${r.destination}`) }}</td>
+                  <td>
+                    <VChip
+                      size="x-small"
+                      label
+                      :color="{ succeeded: 'success', failed: 'error', canceled: 'secondary' }[r.status] || 'warning'"
+                    >
+                      {{ t(`platformBilling.dialogs.refund.status_${r.status}`) }}
+                    </VChip>
+                  </td>
+                  <td class="text-caption">
+                    {{ r.reason_internal }}
+                  </td>
+                </tr>
+              </tbody>
+            </VTable>
           </VCol>
         </VRow>
       </VCardText>

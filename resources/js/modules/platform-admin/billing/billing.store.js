@@ -63,6 +63,7 @@ export const usePlatformPaymentsStore = defineStore('platformPayments', () => {
     voidInvoice: inv.voidInvoice,
     updateInvoiceNotes: inv.updateInvoiceNotes,
     refundInvoice: inv.refundInvoice,
+    fetchRefundable: inv.fetchRefundable,
     retryInvoicePayment: inv.retryInvoicePayment,
     forceDunningTransition: inv.forceDunningTransition,
     issueManualCreditNote: inv.issueManualCreditNote,

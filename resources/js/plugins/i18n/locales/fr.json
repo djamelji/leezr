@@ -1121,11 +1121,33 @@
       "refund": {
         "title": "Émettre un remboursement",
         "subtitle": "Facture {number}",
-        "amount": "Montant (centimes)",
         "amountRequired": "Le montant doit être supérieur à 0.",
-        "reason": "Motif",
+        "reason": "Motif interne",
         "reasonRequired": "Le motif est requis.",
-        "confirm": "Rembourser"
+        "confirm": "Rembourser",
+        "payment": "Paiement à rembourser",
+        "paymentItem": "#{id} · {provider} · {date} — encaissé {collected}, remboursable {refundable}",
+        "destination": "Destination",
+        "destBank": "Moyen de paiement d'origine (banque)",
+        "destWallet": "Portefeuille Leezr de l'entreprise",
+        "dest_bank": "Banque",
+        "dest_wallet": "Portefeuille",
+        "amountMajor": "Montant ({currency})",
+        "max": "Maximum : {max}",
+        "amountRange": "Montant supérieur à 0 et au plus le maximum remboursable.",
+        "reasonHint": "Visible par la Platform uniquement.",
+        "publicReason": "Motif communiqué à l'entreprise (facultatif)",
+        "publicReasonHint": "Imprimé sur l'avoir et affiché dans l'historique de l'entreprise. À défaut : « Remboursement ».",
+        "preview_bank": "{amount} seront demandés au prestataire. L'avoir est émis quand le prestataire confirme le remboursement ; en cas de refus, rien n'est émis et le montant redevient remboursable.",
+        "preview_wallet": "{amount} seront crédités immédiatement au portefeuille de l'entreprise, avec un avoir appliqué. Aucun virement bancaire.",
+        "previous": "Remboursements de cette facture",
+        "nothing": "Aucun montant encaissé ne reste à rembourser sur cette facture.",
+        "afterVoid": "Facture annulée : le paiement reçu après l'annulation est restitué ; la facture reste annulée.",
+        "status_requested": "Demandé (réponse inconnue)",
+        "status_pending": "En cours",
+        "status_succeeded": "Remboursé",
+        "status_failed": "Refusé",
+        "status_canceled": "Annulé"
       },
       "retry": {
         "title": "Relancer le paiement ?",
@@ -1161,7 +1183,10 @@
       "creditNoteSuccess": "Avoir émis avec succès.",
       "writeOffSuccess": "Facture passée en perte (irrécouvrable).",
       "approveSuccess": "Abonnement approuvé.",
-      "rejectSuccess": "Abonnement rejeté."
+      "rejectSuccess": "Abonnement rejeté.",
+      "refund_succeeded": "Remboursement effectué.",
+      "refund_pending": "Remboursement en cours chez le prestataire.",
+      "refund_requested": "Remboursement envoyé, réponse du prestataire inconnue : il sera repris automatiquement."
     },
     "governance": {
       "companyId": "ID Entreprise",
@@ -1544,7 +1569,9 @@
         "payment_not_reconciled": "Paiement non rapproché",
         "refund_mismatch": "Remboursement incohérent",
         "revenue_booked_without_vat_split": "Revenu comptabilisé sans ventilation TVA",
-        "status_mismatch": "Statut différent entre Leezr et le prestataire"
+        "status_mismatch": "Statut différent entre Leezr et le prestataire",
+        "payment_after_void": "Paiement reçu après annulation",
+        "refund_uncertain": "Remboursement au résultat incertain"
       },
       "severity": {
         "critical": "Critique",
@@ -6642,7 +6669,8 @@
         "policy_updated": "Politique de facturation modifiée",
         "provider_collection_attempted": "Tentative d’encaissement",
         "refund": "Remboursement",
-        "wallet_admin_credit": "Crédit ajouté au portefeuille"
+        "wallet_admin_credit": "Crédit ajouté au portefeuille",
+        "refund_contradiction": "Remboursement contradictoire avec le prestataire"
       },
       "company": {
         "reactivated": "Entreprise réactivée",
@@ -7983,7 +8011,8 @@
       "absenceJustifications": "Justificatifs d'absence : rappels et passages « en retard »",
       "disciplineAutomation": "Discipline : dossiers préparatoires des faits répétés",
       "applyDepartures": "Départs : prise d'effet des sorties datées",
-      "socialModelSync": "Paramètres sociaux officiels (SMIC, plafond…) puis validation automatique prouvée"
+      "socialModelSync": "Paramètres sociaux officiels (SMIC, plafond…) puis validation automatique prouvée",
+      "refundsResume": "Reprise des remboursements incertains"
     },
     "categories": {
       "documents": "Documents",
@@ -19584,7 +19613,8 @@
       "all": "Toutes les opérations",
       "payment": "Paiements",
       "credit_note": "Avoirs",
-      "wallet": "Portefeuille"
+      "wallet": "Portefeuille",
+      "refund": "Remboursements"
     },
     "statuses": {
       "all": "Tous les statuts"
@@ -19604,6 +19634,13 @@
       "wallet": {
         "credit": "Crédit",
         "debit": "Débit"
+      },
+      "refund": {
+        "requested": "Demandé",
+        "pending": "En cours",
+        "succeeded": "Remboursé",
+        "failed": "Refusé",
+        "canceled": "Annulé"
       }
     },
     "nature": {
@@ -19635,6 +19672,10 @@
         "overpayment": "Trop-perçu crédité",
         "adjustment": "Régularisation de votre solde",
         "other": "Mouvement de solde"
+      },
+      "refund": {
+        "bank": "Remboursement sur votre moyen de paiement",
+        "wallet": "Remboursement sur votre solde Leezr"
       }
     },
     "failure": {
@@ -19650,7 +19691,8 @@
       "balanceAfter": "Solde après",
       "subscription": "Voir l'abonnement",
       "related": "Opérations liées",
-      "open": "Voir dans l'historique"
+      "open": "Voir dans l'historique",
+      "reason": "Motif"
     }
   }
 }

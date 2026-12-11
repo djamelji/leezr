@@ -284,6 +284,29 @@ class FinanceReconciliationService
             }
         }
 
+        // E) ADR-962.97 — money received on a VOIDED invoice and not yet given back (bank or wallet) : the invoice stays
+        // void ; the operator resolves it with a refund (Refund action of the invoice). Partial resolution keeps the rest.
+        $late = $scope(Payment::query())->whereIn('status', ['succeeded', 'refunded'])
+            ->whereHas('invoice', fn ($q) => $q->whereIn('status', ['void', 'voided']))->with('invoice:id,number')->get();
+        foreach ($late as $p) {
+            $left = \App\Core\Billing\PaymentRefundService::allocation($p)['refundable'];
+            if ($left > 0) {
+                $out[] = ['type' => 'payment_after_void', 'severity' => 'error', 'payment_id' => $p->id, 'invoice_id' => $p->invoice_id,
+                    'number' => $p->invoice?->number, 'amount_cents' => $left, 'currency' => $p->currency,
+                    'detail' => 'Paiement reçu sur une facture annulée, restant à restituer (remboursement ou portefeuille).'];
+            }
+        }
+
+        // F) ADR-962.97 — a bank refund whose submission is uncertain (no provider answer recorded) : its amount stays
+        // reserved ; retried automatically for 23 h, then it must be checked at the provider before anything else.
+        $uncertain = $scope(\App\Core\Billing\PaymentRefund::query())->where('status', 'requested')->where('destination', 'bank')
+            ->where('created_at', '<=', now()->subHour())->get();
+        foreach ($uncertain as $r) {
+            $out[] = ['type' => 'refund_uncertain', 'severity' => 'error', 'payment_id' => $r->payment_id, 'invoice_id' => $r->invoice_id,
+                'amount_cents' => (int) $r->amount, 'currency' => $r->currency,
+                'detail' => 'Remboursement demandé sans réponse du prestataire : vérifier chez le prestataire avant toute nouvelle demande.'];
+        }
+
         return $out;
     }
 }

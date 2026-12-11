@@ -380,11 +380,19 @@ class StripePaymentAdapter implements PaymentProviderAdapter
     public function refund(string $providerPaymentId, int $amount, array $metadata = []): array
     {
         $companyId = (int) ($metadata['company_id'] ?? 0) ?: null;
-        $this->enforceRateLimit($companyId);
+        try {
+            $this->enforceRateLimit($companyId);
+        } catch (\RuntimeException $e) {
+            throw new \App\Core\Billing\Exceptions\RefundRejected($e->getMessage(), 'rate_limited'); // never sent
+        }
         $this->setApiKey();
 
         try {
-            $idempotencyKey = "billing:refund:{$providerPaymentId}:{$amount}";
+            // ADR-962.96 — the OPERATION's key : two legitimate partial refunds of the same amount are two refunds (the old
+            // payment+amount key made Stripe replay the first one while two credit notes were written locally)
+            $idempotencyKey = ! empty($metadata['idempotency_key'])
+                ? 'billing:refund:'.$metadata['idempotency_key']
+                : "billing:refund:{$providerPaymentId}:{$amount}";
             $refund = $this->callStripeRefund($providerPaymentId, $amount, $metadata, [
                 'idempotency_key' => $idempotencyKey,
             ]);
@@ -395,7 +403,11 @@ class StripePaymentAdapter implements PaymentProviderAdapter
                 'status' => $refund->status,
                 'raw_response' => $refund->toArray(),
             ];
+        } catch (\Stripe\Exception\InvalidRequestException|\Stripe\Exception\CardException|\Stripe\Exception\PermissionException|\Stripe\Exception\AuthenticationException $e) {
+            // ADR-962.97 — Stripe answered and refused : definitive (e.g. charge_already_refunded, amount too large)
+            throw new \App\Core\Billing\Exceptions\RefundRejected("Stripe refund refused: {$e->getMessage()}", $e->getStripeCode());
         } catch (\Stripe\Exception\ApiErrorException $e) {
+            // connection / server error : the outcome is UNKNOWN — the caller keeps the operation requested
             throw new \RuntimeException("Stripe refund failed: {$e->getMessage()}");
         }
     }

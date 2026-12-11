@@ -361,6 +361,45 @@ class BillingAutoRepairTest extends TestCase
         $this->assertEquals('paid', $this->invoice->status);
     }
 
+    /** ADR-962.96 — money received on a voided invoice is a payment after void : never repaired into a paid invoice. */
+    public function test_a_voided_invoice_is_never_turned_to_paid(): void
+    {
+        Payment::create([
+            'company_id' => $this->company->id, 'invoice_id' => $this->invoice->id, 'subscription_id' => $this->subscription->id,
+            'amount' => 2900, 'currency' => 'eur', 'status' => 'succeeded', 'provider' => 'stripe', 'provider_payment_id' => 'pi_after_void',
+        ]);
+        $this->invoice->update(['status' => 'void', 'voided_at' => now()]);
+        $this->mockStripeIntents = [$this->makeStripeIntent('pi_after_void', 2900, 'succeeded', ['invoice_id' => (string) $this->invoice->id])];
+
+        $result = ReconciliationEngine::reconcile($this->company->id, false, true);
+
+        $this->assertNotNull(collect($result['drifts'])->firstWhere('type', 'payment_after_void'));
+        $this->assertNull(collect($result['drifts'])->firstWhere('type', 'invoice_not_paid'));
+        $this->assertSame('void', $this->invoice->fresh()->status, 'the void invoice stays void');
+
+        // defence in depth : even a forged invoice_not_paid drift leaves it void
+        $direct = AutoRepairEngine::repair([['type' => 'invoice_not_paid', 'provider_payment_id' => 'pi_after_void', 'company_id' => $this->company->id,
+            'details' => ['invoice_id' => $this->invoice->id, 'invoice_status' => 'void']]], false);
+        $this->assertSame('skipped_invoice_voided', $direct['repaired'][0]['action']);
+        $this->assertSame('void', $this->invoice->fresh()->status);
+    }
+
+    /** ADR-962.96 — a refunded payment (its intent stays succeeded at Stripe) is never repaired back to succeeded. */
+    public function test_a_refunded_payment_is_not_a_status_mismatch(): void
+    {
+        Payment::create([
+            'company_id' => $this->company->id, 'invoice_id' => $this->invoice->id, 'subscription_id' => $this->subscription->id,
+            'amount' => 2900, 'currency' => 'eur', 'status' => 'refunded', 'provider' => 'stripe', 'provider_payment_id' => 'pi_refunded',
+        ]);
+        $this->invoice->update(['status' => 'paid', 'paid_at' => now()]);
+        $this->mockStripeIntents = [$this->makeStripeIntent('pi_refunded', 2900, 'succeeded', ['invoice_id' => (string) $this->invoice->id])];
+
+        $result = ReconciliationEngine::reconcile($this->company->id, false, true);
+
+        $this->assertNull(collect($result['drifts'])->firstWhere('type', 'status_mismatch'));
+        $this->assertSame('refunded', Payment::where('provider_payment_id', 'pi_refunded')->value('status'));
+    }
+
     public function test_invoice_not_paid_skips_missing_invoice(): void
     {
         $drifts = [[

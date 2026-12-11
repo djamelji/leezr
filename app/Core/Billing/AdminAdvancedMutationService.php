@@ -23,123 +23,39 @@ class AdminAdvancedMutationService
     ) {}
 
     /**
-     * Issue a refund credit note for a paid invoice.
+     * ADR-962.97 — refund collected money of an invoice, through the single refund life cycle (PaymentRefundService) :
+     * the payment refunded is the one named (or the only refundable one of the invoice — never an arbitrary first), the
+     * amount is checked under a lock against that payment and the whole invoice, the provider is called after the
+     * operation is persisted, and the credit note is issued only once the restitution is established.
      *
-     * Creates a CreditNote in 'issued' status (no wallet apply in V1).
-     * Cumulative guard: total refund credit notes <= invoice amount.
-     *
-     * @return array{replayed: bool, credit_note: CreditNote}
+     * @return array{replayed: bool, refund: PaymentRefund, credit_note: ?CreditNote}
      */
-    public function refund(Invoice $invoice, int $amount, string $reason, string $idempotencyKey): array
+    public function refund(Invoice $invoice, int $amount, string $reason, string $idempotencyKey, ?int $paymentId = null,
+        string $destination = 'bank', ?string $publicReason = null): array
     {
         $this->assertFinalized($invoice);
 
-        // Idempotency: check for existing refund CN with this key
-        $existing = CreditNote::where('invoice_id', $invoice->id)
-            ->whereJsonContains('metadata->idempotency_key', $idempotencyKey)
-            ->first();
-
-        if ($existing) {
-            return ['replayed' => true, 'credit_note' => $existing];
+        if ($replay = PaymentRefund::query()->where('idempotency_key', $idempotencyKey)->first()) {
+            return ['replayed' => true, 'refund' => $replay, 'credit_note' => $replay->creditNote];
+        }
+        if (! in_array($invoice->status, ['paid', 'void', 'voided'], true)) {
+            throw new RuntimeException('Only paid invoices — or payments received after a void — can be refunded.');
         }
 
-        if ($invoice->status !== 'paid') {
-            throw new RuntimeException('Only paid invoices can be refunded.');
+        $candidates = Payment::query()->where('invoice_id', $invoice->id)->whereIn('status', ['succeeded', 'refunded'])->get()
+            ->filter(fn (Payment $p) => PaymentRefundService::allocation($p)['refundable'] > 0
+                && ($destination === 'wallet' || ($p->provider !== 'internal' && $p->provider_payment_id)));
+        $payment = $paymentId ? $candidates->firstWhere('id', $paymentId) : ($candidates->count() === 1 ? $candidates->first() : null);
+
+        if (! $payment) {
+            throw new RuntimeException($candidates->isEmpty()
+                ? ($destination === 'bank' ? 'No payment of this invoice can be refunded to the bank : give it back to the wallet.' : 'Nothing left to refund on this invoice.')
+                : 'Several payments can be refunded : choose the payment.');
         }
 
-        // ADR-143 D3g: Financial freeze guard
-        $company = $invoice->company;
-        if ($company && $company->financial_freeze) {
-            throw new RuntimeException('Company is financially frozen — refunds are blocked.');
-        }
+        $refund = app(PaymentRefundService::class)->request($payment, $amount, $destination, $reason, $publicReason, $idempotencyKey, auth('platform')->id());
 
-        if ($amount <= 0) {
-            throw new RuntimeException('Refund amount must be positive.');
-        }
-
-        if ($amount > $invoice->amount) {
-            throw new RuntimeException('Refund amount exceeds invoice total.');
-        }
-
-        // Cumulative guard: sum of existing refund CNs + this amount <= invoice amount
-        $existingRefunds = (int) CreditNote::where('invoice_id', $invoice->id)
-            ->whereJsonContains('metadata->type', 'refund')
-            ->sum('amount');
-
-        if ($existingRefunds + $amount > $invoice->amount) {
-            throw new RuntimeException('Cumulative refund amount exceeds invoice total.');
-        }
-
-        // Provider-first refund: if invoice was paid via external provider, chain refund there first
-        $providerPayment = Payment::where('invoice_id', $invoice->id)
-            ->where('status', 'succeeded')
-            ->whereNotNull('provider_payment_id')
-            ->where('provider', '!=', 'internal')
-            ->first();
-
-        $providerRefundId = null;
-
-        if ($providerPayment) {
-            $adapter = PaymentGatewayManager::adapterFor($providerPayment->provider);
-
-            if ($adapter) {
-                $refundResult = $adapter->refund($providerPayment->provider_payment_id, $amount, [
-                    'invoice_id' => (string) $invoice->id,
-                    'company_id' => (string) $invoice->company_id,
-                    'idempotency_key' => $idempotencyKey,
-                ]);
-
-                $providerRefundId = $refundResult['provider_refund_id'] ?? null;
-            }
-        }
-
-        return DB::transaction(function () use ($invoice, $amount, $reason, $idempotencyKey, $providerPayment, $providerRefundId) {
-            $creditNote = CreditNoteIssuer::createDraft(
-                company: $invoice->company,
-                amount: $amount,
-                reason: $reason,
-                invoiceId: $invoice->id,
-                metadata: [
-                    'idempotency_key' => $idempotencyKey,
-                    'type' => 'refund',
-                    'provider_refund_id' => $providerRefundId,
-                    'provider_payment_id' => $providerPayment?->provider_payment_id,
-                ],
-            );
-
-            $creditNote = CreditNoteIssuer::issue($creditNote);
-
-            // Ledger: record refund issued (ADR-142 D3f)
-            try {
-                LedgerService::recordRefundIssued($creditNote);
-            } catch (\Throwable $e) {
-                Log::warning('[ledger] refund recording failed', [
-                    'credit_note_id' => $creditNote->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-
-            $this->audit->logPlatform(
-                AuditAction::BILLING_REFUND,
-                'invoice',
-                (string) $invoice->id,
-                [
-                    'severity' => 'critical',
-                    'metadata' => [
-                        'idempotency_key' => $idempotencyKey,
-                        'invoice_number' => $invoice->number,
-                        'credit_note_id' => $creditNote->id,
-                        'credit_note_number' => $creditNote->number,
-                        'amount' => $amount,
-                        'reason' => $reason,
-                        'provider_refund_id' => $providerRefundId,
-                        'provider_payment_id' => $providerPayment?->provider_payment_id,
-                    ],
-                ],
-            );
-
-            return ['replayed' => false, 'credit_note' => $creditNote];
-        });
+        return ['replayed' => false, 'refund' => $refund, 'credit_note' => $refund->creditNote];
     }
 
     /**
@@ -296,6 +212,12 @@ class AdminAdvancedMutationService
         }
 
         return DB::transaction(function () use ($invoice, $amount, $reason, $applyToWallet, $idempotencyKey) {
+            // ADR-962.97 — a credit note gives value back too : with the refunds it never exceeds what the invoice can give
+            Invoice::query()->whereKey($invoice->id)->lockForUpdate()->first();
+            if ($amount > PaymentRefundService::invoiceHeadroom($invoice)) {
+                throw new RuntimeException('Credit note amount exceeds what this invoice can still give back (refunds included).');
+            }
+
             $creditNote = CreditNoteIssuer::createDraft(
                 company: $invoice->company,
                 amount: $amount,

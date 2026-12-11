@@ -106,7 +106,7 @@ class StripeWebhookSyncTest extends TestCase
         ], $eventOverrides));
     }
 
-    private function chargePayload(string $paymentIntentId, array $refunds, array $eventOverrides = []): string
+    private function chargePayload(string $paymentIntentId, array $refunds, array $eventOverrides = [], bool $fullyRefunded = false): string
     {
         return json_encode(array_merge([
             'id' => 'evt_test_'.uniqid(),
@@ -117,6 +117,7 @@ class StripeWebhookSyncTest extends TestCase
                     'id' => 'ch_test_'.uniqid(),
                     'payment_intent' => $paymentIntentId,
                     'refunds' => ['data' => $refunds],
+                    'refunded' => $fullyRefunded,
                 ],
             ],
         ], $eventOverrides));
@@ -347,6 +348,23 @@ class StripeWebhookSyncTest extends TestCase
 
         // Wallet balance unchanged
         $this->assertEquals(0, WalletLedger::balance($this->company));
+    }
+
+    /** ADR-962.96 — a partial refund keeps the payment succeeded and is posted to the ledger ; the full one marks it refunded. */
+    public function test_partial_refund_keeps_the_payment_succeeded_and_posts_the_ledger(): void
+    {
+        $piId = 'pi_partial_'.uniqid();
+        $payment = Payment::create(['company_id' => $this->company->id, 'subscription_id' => $this->subscription->id, 'invoice_id' => $this->invoice->id,
+            'amount' => 2900, 'currency' => 'EUR', 'status' => 'succeeded', 'provider' => 'stripe', 'provider_payment_id' => $piId]);
+
+        $this->postStripeWebhook($this->chargePayload($piId, [['id' => 're_p1', 'amount' => 1000, 'status' => 'succeeded']]))->assertOk();
+        $this->assertSame('succeeded', $payment->fresh()->status, 'partially refunded is not refunded');
+        $cn = CreditNote::whereJsonContains('metadata->provider_refund_id', 're_p1')->firstOrFail();
+        $this->assertTrue(\App\Core\Billing\LedgerEntry::where('entry_type', 'refund_issued')->where('reference_type', 'credit_note')->where('reference_id', $cn->id)->exists());
+
+        $this->postStripeWebhook($this->chargePayload($piId, [['id' => 're_p1', 'amount' => 1000, 'status' => 'succeeded'], ['id' => 're_p2', 'amount' => 1900, 'status' => 'succeeded']], [], true))->assertOk();
+        $this->assertSame('refunded', $payment->fresh()->status);
+        $this->assertSame(2, CreditNote::where('invoice_id', $this->invoice->id)->count(), 'the first refund is not duplicated');
     }
 
     public function test_refund_idempotent_on_duplicate_refund_id(): void

@@ -500,7 +500,7 @@ class StripeProviderCollectionTest extends TestCase
             ]);
 
         $response->assertOk()
-            ->assertJsonPath('message', 'Refund credit note issued.');
+            ->assertJsonPath('message', 'Refund succeeded.');
 
         $this->assertTrue($this->stripeRefundCalled, 'Stripe refund was called');
     }
@@ -537,13 +537,17 @@ class StripeProviderCollectionTest extends TestCase
         $this->assertEquals('pi_for_cn_meta', $cn->metadata['provider_payment_id']);
     }
 
+    /**
+     * ADR-962.97 — an exception during the provider call is an UNKNOWN outcome (it may have been refunded) : the operation
+     * stays requested (202), its amount reserved, no credit note claims a refund ; it is resumed with the same key.
+     */
     public function test_admin_refund_aborts_on_provider_failure(): void
     {
         $this->stripeRefundShouldThrow = true;
 
         $invoice = $this->makePaid($this->invoice);
 
-        Payment::create([
+        $payment = Payment::create([
             'company_id' => $this->company->id,
             'invoice_id' => $invoice->id,
             'subscription_id' => $this->subscription->id,
@@ -561,12 +565,9 @@ class StripeProviderCollectionTest extends TestCase
                 'idempotency_key' => 'refund-stripe-fail',
             ]);
 
-        $response->assertStatus(409);
-
-        // No CreditNote should be created
-        $this->assertDatabaseMissing('credit_notes', [
-            'invoice_id' => $invoice->id,
-        ]);
+        $response->assertStatus(202)->assertJsonPath('refund.status', 'requested');
+        $this->assertDatabaseMissing('credit_notes', ['invoice_id' => $invoice->id]);
+        $this->assertSame(1900, \App\Core\Billing\PaymentRefundService::allocation($payment)['refundable'], 'its amount stays reserved');
     }
 
     public function test_admin_refund_idempotent_replay(): void
@@ -684,11 +685,10 @@ class StripeProviderCollectionTest extends TestCase
         $this->assertEquals(750, $capturedRefundAmount);
     }
 
+    /** ADR-962.97 — an invoice settled from the wallet has no collected payment : the refund path refuses, nothing is issued. */
     public function test_wallet_only_refund_no_stripe_call(): void
     {
         $invoice = $this->makePaid($this->invoice);
-
-        // No provider Payment exists — wallet-only invoice
 
         $response = $this->actAsPlatform()
             ->postJson("/api/platform/billing/invoices/{$invoice->id}/refund", [
@@ -697,22 +697,10 @@ class StripeProviderCollectionTest extends TestCase
                 'idempotency_key' => 'refund-wallet-only',
             ]);
 
-        $response->assertOk();
-
+        $response->assertStatus(409);
         $this->assertFalse($this->stripeRefundCalled, 'Stripe should NOT be called for wallet-only invoices');
-
-        $cn = CreditNote::where('invoice_id', $invoice->id)
-            ->whereJsonContains('metadata->type', 'refund')
-            ->first();
-
-        $this->assertNotNull($cn);
-        $this->assertNull($cn->metadata['provider_refund_id']);
-        $this->assertNull($cn->metadata['provider_payment_id']);
+        $this->assertSame(0, CreditNote::where('invoice_id', $invoice->id)->count());
     }
-
-    // ═══════════════════════════════════════════════════════════
-    // C) Rate limit (3 tests)
-    // ═══════════════════════════════════════════════════════════
 
     public function test_rate_limit_blocks_collection(): void
     {
@@ -792,8 +780,8 @@ class StripeProviderCollectionTest extends TestCase
                 'idempotency_key' => 'refund-rate-limit',
             ]);
 
-        // Should return 409 because rate limit throws RuntimeException
-        $response->assertStatus(409);
+        // ADR-962.97 — the local rate limit means the refund was never sent : definitively failed (409), amount released
+        $response->assertStatus(409)->assertJsonPath('refund.status', 'failed');
     }
 
     // ═══════════════════════════════════════════════════════════

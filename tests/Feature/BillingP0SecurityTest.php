@@ -193,6 +193,12 @@ class BillingP0SecurityTest extends TestCase
             'billing:refund:pi_original_456:1500',
             $capture['opts']['idempotency_key'],
         );
+
+        // ADR-962.96 — with the operation's key, two partial refunds of the same amount are two distinct Stripe refunds
+        $adapter->refund('pi_original_456', 1500, ['company_id' => $this->company->id, 'idempotency_key' => 'op-1']);
+        $this->assertSame('billing:refund:op-1', $capture['opts']['idempotency_key']);
+        $adapter->refund('pi_original_456', 1500, ['company_id' => $this->company->id, 'idempotency_key' => 'op-2']);
+        $this->assertSame('billing:refund:op-2', $capture['opts']['idempotency_key']);
     }
 
     // ═══════════════════════════════════════════════════════

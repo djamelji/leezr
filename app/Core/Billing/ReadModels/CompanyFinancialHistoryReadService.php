@@ -9,6 +9,7 @@ use App\Core\Billing\CreditNote;
 use App\Core\Billing\Dunning\DeclineClassifier;
 use App\Core\Billing\Invoice;
 use App\Core\Billing\Payment;
+use App\Core\Billing\PaymentRefund;
 use App\Core\Models\Company;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class CompanyFinancialHistoryReadService
 {
-    public const TYPES = ['payment', 'credit_note', 'wallet'];
+    public const TYPES = ['payment', 'credit_note', 'wallet', 'refund'];
 
     private const INVOICE_SOURCES = ['invoice_payment', 'batch_pay', 'dunning_payment', 'dunning_split_payment'];
 
@@ -62,6 +63,7 @@ final class CompanyFinancialHistoryReadService
             'payment' => Payment::where('company_id', $company->id)->find($id),
             'credit_note' => CreditNote::where('company_id', $company->id)->whereIn('status', ['issued', 'applied'])->find($id),
             'wallet' => ($wallet = self::wallet($company)) ? CompanyWalletTransaction::where('wallet_id', $wallet->id)->find($id) : null,
+            'refund' => PaymentRefund::where('company_id', $company->id)->find($id),
             default => null,
         };
         if (! $row) {
@@ -114,6 +116,17 @@ final class CompanyFinancialHistoryReadService
             }
             $parts[] = self::period($q, 'issued_at', $f);
         }
+        if (in_array('refund', $types, true)) { // ADR-962.97 — a restitution and its life cycle
+            $q = DB::table('payment_refunds')->where('company_id', $company->id)
+                ->selectRaw("'refund' as kind, 4 as kind_rank, id, created_at as occurred_at");
+            if (! empty($f['status'])) {
+                $q->where('status', $f['status']);
+            }
+            if (! empty($f['invoice_id'])) {
+                $q->where('invoice_id', $f['invoice_id']);
+            }
+            $parts[] = self::period($q, 'created_at', $f);
+        }
         if (in_array('wallet', $types, true) && ($wallet = self::wallet($company))) {
             $q = DB::table('company_wallet_transactions')->where('wallet_id', $wallet->id)
                 ->selectRaw("'wallet' as kind, 3 as kind_rank, id, created_at as occurred_at");
@@ -156,13 +169,16 @@ final class CompanyFinancialHistoryReadService
         $notes = CreditNote::where('company_id', $company->id)->whereIn('id', $byKind['credit_note'] ?? [])->get()->keyBy('id');
         $wallet = self::wallet($company);
         $txs = $wallet ? CompanyWalletTransaction::where('wallet_id', $wallet->id)->whereIn('id', $byKind['wallet'] ?? [])->get()->keyBy('id') : collect();
+        $refunds = PaymentRefund::where('company_id', $company->id)->whereIn('id', $byKind['refund'] ?? [])->get()->keyBy('id');
 
         $invoices = self::invoicesFor($company, $payments->values(), 'payment')
             + self::invoicesFor($company, $notes->values(), 'credit_note')
-            + self::invoicesFor($company, $txs->values(), 'wallet');
+            + self::invoicesFor($company, $txs->values(), 'wallet')
+            + self::invoicesFor($company, $refunds->values(), 'refund');
 
-        return $keys->map(function ($k) use ($company, $payments, $notes, $txs, $invoices) {
-            $row = match ($k->kind) { 'payment' => $payments[$k->id] ?? null, 'credit_note' => $notes[$k->id] ?? null, default => $txs[$k->id] ?? null };
+        return $keys->map(function ($k) use ($company, $payments, $notes, $txs, $refunds, $invoices) {
+            $row = match ($k->kind) { 'payment' => $payments[$k->id] ?? null, 'credit_note' => $notes[$k->id] ?? null,
+                'refund' => $refunds[$k->id] ?? null, default => $txs[$k->id] ?? null };
 
             return $row ? self::project($company, $k->kind, $row, $invoices) : null;
         })->filter()->values()->all();
@@ -179,7 +195,7 @@ final class CompanyFinancialHistoryReadService
     private static function invoiceIdOf(string $type, $row): ?int
     {
         return match ($type) {
-            'payment', 'credit_note' => $row->invoice_id ? (int) $row->invoice_id : null,
+            'payment', 'credit_note', 'refund' => $row->invoice_id ? (int) $row->invoice_id : null,
             'wallet' => in_array($row->source_type, self::INVOICE_SOURCES, true) && $row->source_id ? (int) $row->source_id : null,
         };
     }
@@ -216,9 +232,25 @@ final class CompanyFinancialHistoryReadService
                 'amount' => (int) $row->amount,
                 'currency' => $row->currency ?? $inv?->currency ?? 'EUR',
                 'number' => $row->number,
-                'kind' => in_array(data_get($row->metadata, 'type'), ['refund', 'stripe_refund'], true) ? 'refund' : 'commercial',
+                'kind' => in_array(data_get($row->metadata, 'type'), ['refund', 'stripe_refund', 'refund_wallet'], true) ? 'refund' : 'commercial',
+                'refund_ref' => data_get($row->metadata, 'refund_id') ? 'refund:'.data_get($row->metadata, 'refund_id') : null,
                 'credited_to_wallet' => $row->status === 'applied' && $row->wallet_transaction_id !== null,
                 'wallet_ref' => $row->wallet_transaction_id ? 'wallet:'.$row->wallet_transaction_id : null,
+            ];
+        }
+
+        if ($type === 'refund') {
+            // A restitution : bank money really sent only once the provider confirms ; before, an operation in progress
+            return $base + [
+                'occurred_at' => $row->created_at?->toISOString(),
+                'nature' => $row->destination === 'wallet' ? 'wallet' : ($row->status === 'succeeded' ? 'funds' : 'attempt'),
+                'status' => $row->status,
+                'amount' => (int) $row->amount,
+                'currency' => $row->currency,
+                'destination' => $row->destination,
+                'reason' => $row->reason_public, // never the internal reason
+                'payment_ref' => 'payment:'.$row->payment_id,
+                'credit_note_ref' => $row->credit_note_id ? 'credit_note:'.$row->credit_note_id : null,
             ];
         }
 

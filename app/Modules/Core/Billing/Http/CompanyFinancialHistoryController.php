@@ -15,8 +15,8 @@ class CompanyFinancialHistoryController
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'type' => ['nullable', 'in:payment,credit_note,wallet'],
-            'status' => ['nullable', 'string', 'in:succeeded,pending,processing,failed,refunded,issued,applied,credit,debit'],
+            'type' => ['nullable', 'in:payment,credit_note,wallet,refund'],
+            'status' => ['nullable', 'string', 'in:succeeded,pending,processing,failed,refunded,issued,applied,credit,debit,requested,canceled'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
             'page' => ['nullable', 'integer', 'min:1'],

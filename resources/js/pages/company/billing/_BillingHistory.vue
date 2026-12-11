@@ -37,9 +37,10 @@ const typeOptions = computed(() => [
   { title: t('billingHistory.types.payment'), value: 'payment' },
   { title: t('billingHistory.types.credit_note'), value: 'credit_note' },
   { title: t('billingHistory.types.wallet'), value: 'wallet' },
+  { title: t('billingHistory.types.refund'), value: 'refund' },
 ])
 
-const STATUSES = { 'payment': ['succeeded', 'pending', 'processing', 'failed', 'refunded'], 'credit_note': ['issued', 'applied'], 'wallet': ['credit', 'debit'] }
+const STATUSES = { 'payment': ['succeeded', 'pending', 'processing', 'failed', 'refunded'], 'credit_note': ['issued', 'applied'], 'wallet': ['credit', 'debit'], 'refund': ['requested', 'pending', 'succeeded', 'failed', 'canceled'] }
 
 const statusOptions = computed(() => [
   { title: t('billingHistory.statuses.all'), value: null },
@@ -47,7 +48,7 @@ const statusOptions = computed(() => [
 ])
 
 const NATURE_COLOR = { funds: 'success', attempt: 'warning', document: 'info', wallet: 'primary' }
-const STATUS_COLOR = { succeeded: 'success', refunded: 'info', failed: 'error', pending: 'warning', processing: 'warning', issued: 'info', applied: 'success', credit: 'success', debit: 'secondary' }
+const STATUS_COLOR = { succeeded: 'success', refunded: 'info', failed: 'error', pending: 'warning', processing: 'warning', issued: 'info', applied: 'success', credit: 'success', debit: 'secondary', requested: 'warning', canceled: 'secondary' }
 
 // What the row is, in words : « Paiement en ligne », « Avoir — remboursement », « Portefeuille — règlement de facture »
 const label = r => {
@@ -55,6 +56,8 @@ const label = r => {
     return t(`billingHistory.label.payment.${r.channel}`)
   if (r.type === 'credit_note')
     return t(`billingHistory.label.credit_note.${r.kind}`, { number: r.number })
+  if (r.type === 'refund')
+    return t(`billingHistory.label.refund.${r.destination}`)
 
   return t(`billingHistory.label.wallet.${r.origin}`)
 }
@@ -344,6 +347,11 @@ onMounted(() => {
           v-if="detail.item.method"
           :title="detail.item.method"
           :subtitle="t('billingHistory.detail.method')"
+        />
+        <VListItem
+          v-if="detail.item.reason"
+          :title="detail.item.reason"
+          :subtitle="t('billingHistory.detail.reason')"
         />
         <VListItem
           v-if="detail.item.failure_reason"

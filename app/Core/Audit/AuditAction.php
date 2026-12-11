@@ -134,6 +134,8 @@ final class AuditAction
     public const CREDIT_NOTE_ISSUED = 'billing.credit_note_issued';
     public const DUNNING_FORCE_RETRY = 'billing.dunning_force_retry';
     public const BILLING_REFUND = 'billing.refund';
+    public const BILLING_REFUND_CONTRADICTION = 'billing.refund_contradiction'; // ADR-962.97 — provider and Leezr disagree on a refund
+
     public const INVOICE_DUNNING_FORCED = 'billing.invoice_dunning_forced';
     public const CREDIT_NOTE_MANUAL = 'billing.credit_note_manual';
     public const INVOICE_WRITTEN_OFF = 'billing.invoice_written_off';

@@ -75,6 +75,16 @@ class AdminAdvancedMutationTest extends TestCase
         ]);
     }
 
+    /** ADR-962.97 — a refund gives back COLLECTED money : the paid invoice carries its (offline) payment. */
+    private function paidWithPayment(int $amount): \App\Core\Billing\Invoice
+    {
+        $invoice = $this->createFinalizedInvoice($amount, 'paid');
+        \App\Core\Billing\Payment::create(['company_id' => $this->company->id, 'invoice_id' => $invoice->id, 'amount' => $amount,
+            'currency' => 'EUR', 'status' => 'succeeded', 'provider' => 'offline']);
+
+        return $invoice;
+    }
+
     private function actAsPlatform(): static
     {
         return $this->actingAs($this->admin, 'platform');
@@ -197,32 +207,33 @@ class AdminAdvancedMutationTest extends TestCase
 
     public function test_refund_creates_issued_credit_note(): void
     {
-        $invoice = $this->createFinalizedInvoice(2900, 'paid');
+        // ADR-962.97 — an offline payment cannot go back to a bank through a provider : it is given back to the wallet
+        $invoice = $this->paidWithPayment(2900);
 
         $response = $this->actAsPlatform()
             ->postJson("/api/platform/billing/invoices/{$invoice->id}/refund", [
                 'amount' => 1000,
                 'reason' => 'Partial refund per customer request',
+                'destination' => 'wallet',
                 'idempotency_key' => 'refund-001',
             ]);
 
         $response->assertOk()
-            ->assertJsonPath('message', 'Refund credit note issued.')
-            ->assertJsonPath('credit_note.status', 'issued')
+            ->assertJsonPath('message', 'Refund succeeded.')
+            ->assertJsonPath('refund.status', 'succeeded')
+            ->assertJsonPath('credit_note.status', 'applied')
             ->assertJsonPath('credit_note.amount', 1000);
 
-        // CreditNote exists with correct metadata
-        $cn = CreditNote::where('invoice_id', $invoice->id)
-            ->whereJsonContains('metadata->type', 'refund')
-            ->first();
-
+        $cn = CreditNote::where('invoice_id', $invoice->id)->whereJsonContains('metadata->type', 'refund_wallet')->first();
         $this->assertNotNull($cn);
-        $this->assertEquals(1000, $cn->amount);
-        $this->assertEquals('issued', $cn->status);
         $this->assertNotNull($cn->number);
-        $this->assertNull($cn->wallet_transaction_id); // Not applied in V1
+        $this->assertNotNull($cn->wallet_transaction_id);
 
-        // Audit log
+        // without destination (bank) an offline payment is refused : no « bank » document without a bank
+        $this->actAsPlatform()->postJson("/api/platform/billing/invoices/{$invoice->id}/refund", [
+            'amount' => 100, 'reason' => 'x', 'idempotency_key' => 'refund-001-bank',
+        ])->assertStatus(409);
+
         $this->assertDatabaseHas('platform_audit_logs', [
             'action' => AuditAction::BILLING_REFUND,
             'target_type' => 'invoice',
@@ -232,12 +243,13 @@ class AdminAdvancedMutationTest extends TestCase
 
     public function test_refund_idempotent_replay(): void
     {
-        $invoice = $this->createFinalizedInvoice(2900, 'paid');
+        $invoice = $this->paidWithPayment(2900);
 
         $this->actAsPlatform()
             ->postJson("/api/platform/billing/invoices/{$invoice->id}/refund", [
                 'amount' => 1000,
                 'reason' => 'First refund',
+                'destination' => 'wallet',
                 'idempotency_key' => 'refund-idem',
             ])
             ->assertOk();
@@ -247,6 +259,7 @@ class AdminAdvancedMutationTest extends TestCase
             ->postJson("/api/platform/billing/invoices/{$invoice->id}/refund", [
                 'amount' => 1000,
                 'reason' => 'First refund',
+                'destination' => 'wallet',
                 'idempotency_key' => 'refund-idem',
             ]);
 
@@ -255,7 +268,7 @@ class AdminAdvancedMutationTest extends TestCase
 
         // Only one CreditNote created
         $count = CreditNote::where('invoice_id', $invoice->id)
-            ->whereJsonContains('metadata->type', 'refund')
+            ->whereJsonContains('metadata->type', 'refund_wallet')
             ->count();
 
         $this->assertEquals(1, $count);
@@ -272,7 +285,7 @@ class AdminAdvancedMutationTest extends TestCase
                 'idempotency_key' => 'refund-unpaid',
             ])
             ->assertStatus(409)
-            ->assertJsonPath('message', 'Only paid invoices can be refunded.');
+            ->assertJsonPath('message', 'Only paid invoices — or payments received after a void — can be refunded.');
     }
 
     public function test_refund_rejects_amount_exceeding_total(): void
@@ -291,13 +304,14 @@ class AdminAdvancedMutationTest extends TestCase
 
     public function test_refund_cumulative_guard(): void
     {
-        $invoice = $this->createFinalizedInvoice(2900, 'paid');
+        $invoice = $this->paidWithPayment(2900);
 
         // First refund: 2000
         $this->actAsPlatform()
             ->postJson("/api/platform/billing/invoices/{$invoice->id}/refund", [
                 'amount' => 2000,
                 'reason' => 'Partial refund 1',
+                'destination' => 'wallet',
                 'idempotency_key' => 'refund-cum-1',
             ])
             ->assertOk();
@@ -307,10 +321,11 @@ class AdminAdvancedMutationTest extends TestCase
             ->postJson("/api/platform/billing/invoices/{$invoice->id}/refund", [
                 'amount' => 1000,
                 'reason' => 'Partial refund 2',
+                'destination' => 'wallet',
                 'idempotency_key' => 'refund-cum-2',
             ])
             ->assertStatus(409)
-            ->assertJsonPath('message', 'Cumulative refund amount exceeds invoice total.');
+            ->assertJsonPath('message', 'Refund amount exceeds the refundable amount (900).');
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -721,12 +736,13 @@ class AdminAdvancedMutationTest extends TestCase
     public function test_all_mutations_create_audit_logs(): void
     {
         // 1. Refund
-        $paidInvoice = $this->createFinalizedInvoice(2900, 'paid');
+        $paidInvoice = $this->paidWithPayment(2900);
 
         $this->actAsPlatform()
             ->postJson("/api/platform/billing/invoices/{$paidInvoice->id}/refund", [
                 'amount' => 500,
                 'reason' => 'Audit test refund',
+                'destination' => 'wallet',
                 'idempotency_key' => 'audit-refund',
             ])
             ->assertOk();

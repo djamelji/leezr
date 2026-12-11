@@ -33,6 +33,11 @@ class StripeEventProcessor
         'payment_intent.succeeded',
         'payment_intent.payment_failed',
         'charge.refunded',
+        // ADR-962.97 — a refund's own life cycle (pending → succeeded | failed | canceled)
+        'refund.created',
+        'refund.updated',
+        'refund.failed',
+        'charge.refund.updated',
         'charge.dispute.created',
         'setup_intent.succeeded',
         // billing audit C3 (2026-12-11) — provider-side states of a saved method
@@ -81,6 +86,7 @@ class StripeEventProcessor
             'payment_intent.succeeded' => $this->handlePaymentSucceeded($object),
             'payment_intent.payment_failed' => $this->handlePaymentFailed($object),
             'charge.refunded' => $this->handleChargeRefunded($object),
+            'refund.created', 'refund.updated', 'refund.failed', 'charge.refund.updated' => $this->handleRefundObject($object),
             'charge.dispute.created' => $this->handleDisputeCreated($object),
             'setup_intent.succeeded' => $this->handleSetupIntentSucceeded($object),
             'setup_intent.setup_failed' => $this->handleSetupIntentFailed($object),
@@ -323,6 +329,19 @@ class StripeEventProcessor
         return new WebhookHandlingResult(handled: true, action: 'payment_failed');
     }
 
+    /** ADR-962.97 — a refund object (refund.* / charge.refund.updated) : its status moves the matching operation. */
+    private function handleRefundObject(array $refund): WebhookHandlingResult
+    {
+        $pi = $refund['payment_intent'] ?? null;
+        $payment = $pi ? Payment::where('provider_payment_id', $pi)->first() : null;
+        if (! $payment || ! $payment->company_id || empty($refund['id'])) {
+            return new WebhookHandlingResult(handled: false, error: 'No matching payment for this refund.');
+        }
+        $row = app(\App\Core\Billing\PaymentRefundService::class)->syncFromProvider('stripe', $refund, $payment);
+
+        return new WebhookHandlingResult(handled: true, action: 'refund_'.$row->status);
+    }
+
     private function handleChargeRefunded(array $charge): WebhookHandlingResult
     {
         $chargeId = $charge['id'];
@@ -343,40 +362,14 @@ class StripeEventProcessor
             return new WebhookHandlingResult(handled: false, error: 'Company not found.');
         }
 
-        $refunds = $charge['refunds']['data'] ?? [];
+        // ADR-962.97 — each refund of the charge goes through the single refund life cycle (matched to the Leezr operation
+        // that asked for it, or recorded as a refund made at Stripe) ; documents and ledger are produced there, once.
+        $service = app(\App\Core\Billing\PaymentRefundService::class);
         $processedCount = 0;
-
-        foreach ($refunds as $refund) {
-            $refundId = $refund['id'];
-            $refundAmount = $refund['amount'];
-
-            // Idempotency: one credit note per (invoice_id, provider_refund_id)
-            $exists = CreditNote::where('invoice_id', $payment->invoice_id)
-                ->whereJsonContains('metadata->provider_refund_id', $refundId)
-                ->exists();
-
-            if ($exists) {
-                continue;
-            }
-
-            $cn = CreditNoteIssuer::createDraft(
-                company: $company,
-                amount: $refundAmount,
-                reason: "Stripe refund {$refundId}",
-                invoiceId: $payment->invoice_id,
-                metadata: [
-                    'provider_refund_id' => $refundId,
-                    'provider_charge_id' => $chargeId,
-                    'type' => 'stripe_refund',
-                ],
-            );
-
-            CreditNoteIssuer::issue($cn);
+        foreach ($charge['refunds']['data'] ?? [] as $refund) {
+            $service->syncFromProvider('stripe', $refund + ['currency' => $charge['currency'] ?? null], $payment);
             $processedCount++;
         }
-
-        // Update payment status to refunded
-        $payment->update(['status' => 'refunded']);
 
         $this->audit->logPlatform(
             AuditAction::WEBHOOK_REFUND_SYNCED,
@@ -715,7 +708,7 @@ class StripeEventProcessor
 
             return $mapped !== null && ($named === null || $named === (int) $mapped);
         }
-        if (in_array($eventType, ['charge.refunded', 'charge.dispute.created'], true)) {
+        if (in_array($eventType, ['charge.refunded', 'charge.dispute.created', 'refund.created', 'refund.updated', 'refund.failed', 'charge.refund.updated'], true)) {
             $pi = $object['payment_intent'] ?? null;
 
             return $pi && Payment::where('provider_payment_id', 'like', $pi.'%')->exists();

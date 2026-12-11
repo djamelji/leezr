@@ -251,6 +251,11 @@ export const usePlatformBillingInvoicesStore = defineStore('platformBillingInvoi
       }
     },
 
+    // ADR-962.97 — what each payment of the invoice can still give back (refund dialog)
+    async fetchRefundable(invoiceId) {
+      return await $platformApi(`/billing/invoices/${invoiceId}/refundable`)
+    },
+
     async retryInvoicePayment(invoiceId, payload) {
       this._mutationLoading[invoiceId] = true
       try {
