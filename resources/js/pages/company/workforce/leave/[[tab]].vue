@@ -475,7 +475,7 @@ const acquisitionMonths = computed(() => {
   const d = new Date()
   d.setDate(1)
   for (let i = 0; i < 24; i++) {
-    out.push({ value: d.toISOString().slice(0, 7), title: d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) })
+    out.push({ value: d.toISOString().slice(0, 7), title: d.toLocaleDateString(locale.value, { month: 'long', year: 'numeric' }) }) // the app's language, not the browser's
     d.setMonth(d.getMonth() - 1)
   }
   return out
