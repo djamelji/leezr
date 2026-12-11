@@ -251,6 +251,63 @@ class BillingLot6bPlanChangeTest extends TestCase
         $this->artisan('billing:renew')->assertSuccessful();
     }
 
+    public function test_a_concurrent_collection_of_the_same_invoice_neither_charges_nor_tells_a_refusal(): void
+    {
+        $invoice = \App\Core\Billing\InvoiceIssuer::createDraft($this->company, $this->sub()->id, '2026-12-01', '2027-01-01');
+        \App\Core\Billing\InvoiceIssuer::addLine($invoice, 'plan', 'Pro', 2900, 1);
+        $invoice = \App\Core\Billing\InvoiceIssuer::finalize($invoice);
+        $this->assertSame('open', $invoice->status);
+        \Illuminate\Support\Facades\Notification::fake();
+
+        $held = Cache::lock("billing:autocharge:invoice:{$invoice->id}", 120);
+        $this->assertTrue($held->get(), 'another collection is running');
+
+        $this->assertSame('processing', \App\Core\Billing\InvoiceAutoChargeService::attempt($invoice));
+        $this->assertSame(0, Payment::where('invoice_id', $invoice->id)->count(), 'no charge, no refusal recorded');
+        $this->assertSame('open', $invoice->fresh()->status, 'not sent to recovery');
+        \Illuminate\Support\Facades\Notification::assertNothingSent();
+        $held->release();
+    }
+
+    public function test_a_module_invoice_of_the_new_period_never_stands_for_the_renewal(): void
+    {
+        // a module activated in the minute the period ended : its invoice has the subscription and the NEW period's dates
+        $this->travelTo(CarbonImmutable::parse('2027-01-01 10:00:00'));
+        $sub = $this->sub();
+        $addon = \App\Core\Billing\InvoiceIssuer::createDraft($this->company, $sub->id, '2027-01-01', '2027-02-01');
+        \App\Core\Billing\InvoiceIssuer::addLine($addon, 'addon', 'Addon Congés', 3100, 1, moduleKey: 'workforce_leave');
+        \App\Core\Billing\InvoiceIssuer::finalize($addon)->update(['status' => 'paid', 'amount_due' => 0, 'paid_at' => now()]);
+
+        $this->renewAt('2027-01-01 10:00:00');
+
+        $renewal = Invoice::where('company_id', $this->company->id)->whereNotNull('renewal_key')->first();
+        $this->assertNotNull($renewal, 'the plan is billed : the period never advances on a module invoice');
+        $this->assertNotSame($addon->id, $renewal->id);
+        $this->assertTrue($renewal->lines()->where('type', 'plan')->exists());
+        $this->assertSame('2027-02-01', $this->sub()->current_period_end->toDateString());
+    }
+
+    public function test_an_add_on_billed_on_the_new_period_at_its_activation_is_not_billed_again_by_the_renewal(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-01-01 10:00:00'));
+        \App\Core\Billing\CompanyAddonSubscription::create(['company_id' => $this->company->id, 'module_key' => 'workforce_leave',
+            'interval' => 'monthly', 'amount_cents' => 3100, 'currency' => 'EUR', 'activated_at' => now()]);
+        $addon = \App\Core\Billing\InvoiceIssuer::createDraft($this->company, $this->sub()->id, '2027-01-01', '2027-02-01');
+        \App\Core\Billing\InvoiceIssuer::addLine($addon, 'addon', 'Addon Congés', 3100, 1, moduleKey: 'workforce_leave');
+        \App\Core\Billing\InvoiceIssuer::finalize($addon)->update(['status' => 'paid', 'amount_due' => 0, 'paid_at' => now()]);
+
+        $this->renewAt('2027-01-01 10:00:00');
+
+        $renewal = Invoice::where('company_id', $this->company->id)->whereNotNull('renewal_key')->firstOrFail();
+        $this->assertTrue($renewal->lines()->where('type', 'plan')->exists());
+        $this->assertFalse($renewal->lines()->where('module_key', 'workforce_leave')->exists(), 'the add-on is billed once for the period');
+
+        // the following renewal bills it again with the plan (the activation covered one period only)
+        $this->renewAt('2027-02-01 10:00:00');
+        $next = Invoice::where('company_id', $this->company->id)->whereNotNull('renewal_key')->whereKeyNot($renewal->id)->firstOrFail();
+        $this->assertTrue($next->lines()->where('module_key', 'workforce_leave')->exists());
+    }
+
     public function test_d_a_scheduled_upgrade_not_deferrable_is_held_and_the_current_offer_renews(): void
     {
         $intent = $this->scheduleUpgrade();

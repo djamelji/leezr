@@ -32,6 +32,25 @@ class InvoiceAutoChargeService
      */
     public static function attempt(Invoice $invoice, ?Subscription $subscription = null, ?string $paymentMethodId = null, bool $recoveryOnRefusal = true): string
     {
+        // ADR-964.5 — ONE automatic collection at a time per invoice (two renewal runs, a renewal and an activation…) :
+        // the concurrent attempt neither charges nor records a refusal (it used to tell the customer « paiement échoué »
+        // seconds before the other attempt paid). The invoice is read again once the claim is held.
+        $lock = \Illuminate\Support\Facades\Cache::lock("billing:autocharge:invoice:{$invoice->id}", 120);
+        if (! $lock->get()) {
+            Log::channel('billing')->info('[auto-charge] attempt skipped — another collection of this invoice is running', ['invoice_id' => $invoice->id]);
+
+            return 'processing';
+        }
+
+        try {
+            return static::attemptClaimed($invoice->fresh() ?? $invoice, $subscription, $paymentMethodId, $recoveryOnRefusal);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private static function attemptClaimed(Invoice $invoice, ?Subscription $subscription, ?string $paymentMethodId, bool $recoveryOnRefusal): string
+    {
         // Guard: only open invoices with amount_due > 0
         // an explicit method just given by the customer may also settle an invoice a previous refusal left overdue
         if (! in_array($invoice->status, $paymentMethodId ? ['open', 'overdue'] : ['open'], true) || $invoice->amount_due <= 0) {

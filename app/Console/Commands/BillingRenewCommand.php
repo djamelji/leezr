@@ -314,6 +314,10 @@ class BillingRenewCommand extends Command implements Isolatable
                     ->whereDate('period_start', $newPeriodStart->toDateString())
                     ->whereDate('period_end', $newPeriodEnd->toDateString())
                     ->whereNotIn('status', ['void'])
+                    // ADR-964.5 — only a RENEWAL (it bills the plan) stands for this period's renewal : a module invoice of
+                    // the same subscription and dates (activated as the period ended) must never let the period advance
+                    // without billing the offer (free month found by the final recipe's race)
+                    ->whereHas('lines', fn ($q) => $q->where('type', 'plan'))
                     ->first();
 
             if ($existing) {
@@ -331,6 +335,14 @@ class BillingRenewCommand extends Command implements Isolatable
             // ADR-962.94 — the recurring lines (plan + add-ons at their period price, ADR-224 / ADR-952) are composed by
             // RenewalQuote::lines, the composition the next-due projection prices : one composition, written here.
             foreach (\App\Core\Billing\RenewalQuote::lines($company, $subscription->plan_key, $subscription->interval ?? 'monthly', $price) as $line) {
+                // ADR-964.5 — an add-on already billed over this new period (activated after the old period ended, before
+                // this run : its activation invoice is a full period from that day) is not billed a second time
+                if ($line->moduleKey && \App\Core\Billing\Invoice::where('company_id', $company->id)->whereKeyNot($invoice->id)
+                    ->whereNotIn('status', ['void', 'draft'])
+                    ->where('period_start', '<', $newPeriodEnd)->where('period_end', '>', $newPeriodStart)
+                    ->whereHas('lines', fn ($q) => $q->where('module_key', $line->moduleKey))->exists()) {
+                    continue;
+                }
                 InvoiceIssuer::addLine($invoice, $line->type, $line->description, $line->unitAmount, 1, moduleKey: $line->moduleKey);
             }
 
