@@ -350,7 +350,7 @@ const submitWalletAdjustment = async () => {
       type: walletForm.value.type,
       amount: Math.round(Number(walletForm.value.amount) * 100),
       reason: walletForm.value.reason,
-      idempotency_key: walletForm.value.key,
+      'idempotency_key': walletForm.value.key,
     })
 
     // ADR-964.5 — told in the operator's language, with the amount (the API message is technical English)
