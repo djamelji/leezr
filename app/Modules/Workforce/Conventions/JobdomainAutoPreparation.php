@@ -31,7 +31,9 @@ final class JobdomainAutoPreparation
 
     public function run(Jobdomain $jd, string $market = 'FR', ?int $actorId = null): ConventionSyncRun
     {
-        @set_time_limit(300);
+        if (! app()->runningInConsole()) { // a web request limit : in the console (workers, tests) it would arm a deadline for the WHOLE process
+            @set_time_limit(300);
+        }
         $run = ConventionSyncRun::create(['source' => mb_substr('prepare:'.$jd->key, 0, 40), 'market_key' => $market, 'status' => 'running', 'started_at' => now()]);
         $registry = (bool) config('conventions.registry.enabled');
         $steps = [];

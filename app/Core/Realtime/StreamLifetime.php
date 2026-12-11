@@ -35,7 +35,9 @@ final class StreamLifetime
         while (ob_get_level()) {
             ob_end_clean();
         }
-        @set_time_limit($configuredTimeout + 15);
+        if (! app()->runningInConsole()) { // a web request limit : in the console (workers, tests) it would arm a deadline for the WHOLE process
+            @set_time_limit($configuredTimeout + 15);
+        }
         ignore_user_abort(true);
         $lifetime = new self($userId, $companyId, self::effectiveTimeout($configuredTimeout, (int) ini_get('max_execution_time')));
         register_shutdown_function(fn () => $lifetime->release());

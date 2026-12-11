@@ -28,7 +28,9 @@ class ConventionSupervisionController extends Controller
         $cc = ConventionCollective::findOrFail($id);
         $reader = new KaliArchiveReader((string) config('conventions.kali_archive'));
         abort_unless($reader->available(), 409, __('conventions.platform.texts_unavailable'));
-        @set_time_limit(600);
+        if (! app()->runningInConsole()) { // a web request limit : in the console (workers, tests) it would arm a deadline for the WHOLE process
+            @set_time_limit(600);
+        }
         $import = $sync->run($cc, $reader, now()->toDateString());
         $out = ['import' => $import, 'extraction' => ($import['status'] ?? null) === 'succeeded' ? $extraction->extract($cc) : null];
         app(AuditLogger::class)->logPlatform('convention.texts_imported', 'convention_collective', (string) $cc->id, ['metadata' => ['import' => $import, 'extraction' => $out['extraction']]]);

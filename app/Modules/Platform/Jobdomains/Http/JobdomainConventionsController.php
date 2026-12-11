@@ -70,7 +70,9 @@ class JobdomainConventionsController extends Controller
         $jd = Jobdomain::findOrFail($id);
         $market = (string) $request->validate(['market_key' => ['required', 'string', 'exists:markets,key']])['market_key'];
         abort_unless(config('conventions.registry.enabled'), 409, __('conventions.platform.registry_disabled'));
-        @set_time_limit(180);
+        if (! app()->runningInConsole()) { // a web request limit : in the console (workers, tests) it would arm a deadline for the WHOLE process
+            @set_time_limit(180);
+        }
         $out = $builder->build($jd, $market, (int) config('conventions.correspondence.pages', 4), (float) config('conventions.correspondence.min_share', 0.1), (int) config('conventions.correspondence.min_sample', 20));
         app(AuditLogger::class)->logPlatform('jobdomain.conventions_refreshed', 'jobdomain', $jd->key, ['metadata' => ['market' => $market, 'run' => $out['run'], 'status' => $out['status']]]);
 
