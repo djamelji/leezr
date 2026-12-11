@@ -24,6 +24,9 @@ return [
         'outstanding_limit' => 'Le montant restant dû de votre entreprise atteint le plafond autorisé : un règlement immédiat est nécessaire (crédit prépayé insuffisant).',
     ],
     'spend_in_progress' => 'Une autre opération de facturation de votre entreprise est en cours : réessayez dans quelques instants.', // Billing Lot 6a — spend lock busy
+    'platform_plan_change' => [ // ADR-964.1 (E)
+        'payment_required' => 'Cette entreprise ne peut pas différer le supplément de :amount. Elle peut le régler depuis sa page Facturation ; sinon choisissez un geste commercial ou une dérogation, avec un motif.',
+    ],
     'spend_intent' => [ // Billing Lot 6b — immediate settlement
         'payment_required' => 'Le changement d\'offre nécessite un règlement immédiat du supplément : votre offre actuelle est conservée jusqu\'à la confirmation du paiement.',
         'spend_already_in_progress' => 'Un paiement est déjà en cours pour ce module : terminez-le ou attendez son issue avant d\'en lancer un autre.',

@@ -4401,7 +4401,23 @@
       "downgradeWarningTitle": "Warning: downgrade",
       "downgradeWarningText": "Switching to a lower plan may disable some included features and modules. Affected addons will be recalculated.",
       "walletDeductionAlert": "Your wallet ({balance}) will be used to cover {amount} of this change.",
-      "confirmDowngrade": "Confirm downgrade"
+      "confirmDowngrade": "Confirm downgrade",
+      "nature": {
+        "label": "Nature of the change",
+        "commercial": "Standard commercial change",
+        "gesture": "Commercial gesture (supplement offered)",
+        "derogation": "Payment terms derogation",
+        "hint": {
+          "commercial": "Normal pricing and payment conditions apply.",
+          "gesture": "This change's supplement is offered once; the recurring price stays the new plan's price.",
+          "derogation": "The supplement invoice is issued; deferred payment is allowed for this operation only."
+        }
+      },
+      "reason": {
+        "label": "Reason",
+        "placeholder": "E.g. commercial negotiation, gesture after an incident…",
+        "required": "A reason is required (5 characters minimum)."
+      }
     },
     "wallet": {
       "title": "Wallet Adjustment",

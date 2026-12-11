@@ -49,15 +49,21 @@ class CompanyBillingAdminController
             'plan_key' => ['required', 'string', Rule::in(PlanRegistry::keys())],
             'interval' => ['sometimes', 'nullable', 'string', 'in:monthly,yearly'],
             'idempotency_key' => ['sometimes', 'nullable', 'string', 'max:100'],
+            // ADR-964.1 (E) — the nature of the intervention and its reason are mandatory and journalled
+            'nature' => ['required', 'string', Rule::in(ChangeCompanyPlanUseCase::NATURES)],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
         $company = Company::findOrFail($id);
 
         try {
             // ADR-837 : same engine as the self-service — interval kept, policy timing, audited
-            $intent = $useCase->execute($company, $validated['plan_key'], $validated['interval'] ?? null, $validated['idempotency_key'] ?? null);
+            $intent = $useCase->execute($company, $validated['plan_key'], $validated['interval'] ?? null, $validated['idempotency_key'] ?? null,
+                $validated['nature'], $validated['reason']);
         } catch (\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            return response()->json(['message' => __('billing.spend_in_progress'), 'reason' => 'spend_in_progress'], 409);
         }
 
         $company->refresh()->loadCount('memberships');

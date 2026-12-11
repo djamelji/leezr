@@ -470,7 +470,7 @@ class CompanySuspensionTest extends TestCase
         $this->actAsCompanyOwner()->postJson('/api/billing/plan-change', ['idempotency_key' => 'k1', 'to_plan_key' => 'business'])
             ->assertStatus(422);
         $this->actAsCompanyOwner()->putJson('/api/company/plan', ['plan_key' => 'business'])->assertStatus(422);
-        $this->actAsPlatform()->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business'])->assertStatus(422);
+        $this->actAsPlatform()->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertStatus(422);
 
         $this->assertSame('pro', $this->company->fresh()->plan_key);
         $this->assertSame('pro', $this->subscription->fresh()->plan_key);

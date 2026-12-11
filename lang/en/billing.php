@@ -24,6 +24,9 @@ return [
         'outstanding_limit' => 'Your company\'s outstanding amount reaches the authorised limit: an immediate settlement is required (insufficient prepaid credit).',
     ],
     'spend_in_progress' => 'Another billing operation of your company is in progress: try again in a moment.', // Billing Lot 6a — spend lock busy
+    'platform_plan_change' => [ // ADR-964.1 (E)
+        'payment_required' => 'This company cannot defer the :amount supplement. It can pay it from its Billing page; otherwise choose a commercial gesture or a derogation, with a reason.',
+    ],
     'spend_intent' => [ // Billing Lot 6b — immediate settlement
         'payment_required' => 'This plan change needs the supplement to be paid now: your current plan is kept until the payment is confirmed.',
         'spend_already_in_progress' => 'A payment is already in progress for this module: complete it or wait for its outcome before starting another one.',

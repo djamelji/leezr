@@ -145,12 +145,12 @@ class Adr841FinancialIndicatorsTest extends TestCase
         $svc = app(BillingMetricsCalculationService::class);
 
         // 6 — downgrade business yearly → pro : end of period (policy) → MRR unchanged until executed
-        $intent = $this->actingAs($op, 'platform')->putJson("/api/platform/companies/{$this->c['B']->id}/plan", ['plan_key' => 'pro'])->assertOk()->json('intent');
+        $intent = $this->actingAs($op, 'platform')->putJson("/api/platform/companies/{$this->c['B']->id}/plan", ['plan_key' => 'pro', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertOk()->json('intent');
         $this->assertNotSame('executed', $intent['status']);
         $this->assertSame(6583, $svc->recurringPortfolio()['companies'][$this->c['B']->id]['monthly']);
 
         // 7 — upgrade pro → business monthly : immediate → counted ONCE at the new contracted price (79 €)
-        $intent = $this->putJson("/api/platform/companies/{$this->c['A']->id}/plan", ['plan_key' => 'business'])->assertOk()->json('intent');
+        $intent = $this->putJson("/api/platform/companies/{$this->c['A']->id}/plan", ['plan_key' => 'business', 'nature' => 'gesture', 'reason' => 'Test operator change'])->assertOk()->json('intent');
         $this->assertSame('executed', $intent['status']);
         $this->assertSame(1, Subscription::where('company_id', $this->c['A']->id)->where('is_current', 1)->count(), 'no double subscription');
         $p = $svc->recurringPortfolio();

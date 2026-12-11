@@ -24,6 +24,7 @@ class PlanChangeIntent extends Model
         'company_id', 'from_plan_key', 'to_plan_key',
         'interval_from', 'interval_to',
         'timing', 'effective_at', 'proration_snapshot',
+        'commercial_nature', 'commercial_reason', // ADR-964.1 (E) — Platform changes only
         'status', 'executed_at', 'idempotency_key',
     ];
 

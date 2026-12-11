@@ -77,6 +77,16 @@ const planPreviewLoading = ref(false)
 const showPlanPreview = ref(false)
 const pendingPlanKey = ref(null)
 
+// ADR-964.1 (E) — the nature of the intervention and its reason (mandatory, journalled)
+const planNature = ref('commercial')
+const planReason = ref('')
+const planReasonValid = computed(() => planReason.value.trim().length >= 5)
+
+const planNatureItems = computed(() => ['commercial', 'gesture', 'derogation'].map(value => ({
+  value,
+  title: t(`platformCompanyDetail.planPreview.nature.${value}`),
+})))
+
 // ─── Overview form ─────────────────────────────────
 const overviewForm = ref({ name: '' })
 const dynamicFields = ref([])
@@ -279,7 +289,11 @@ const confirmPlanChange = async () => {
 
   try {
     // ADR-837 : interval kept by the server ; a change the billing policy defers is SCHEDULED, not applied now
-    const res = await companiesStore.updateCompanyPlan(company.value.id, pendingPlanKey.value)
+    const res = await companiesStore.updateCompanyPlan(company.value.id, pendingPlanKey.value, null, {
+      nature: planNature.value,
+      reason: planReason.value.trim(),
+    })
+
     const executed = res?.intent?.status === 'executed'
     company.value.plan_key = res?.company?.plan_key ?? company.value.plan_key
     planForm.value.plan_key = company.value.plan_key
@@ -302,6 +316,8 @@ const confirmPlanChange = async () => {
     actionLoading.value = false
     pendingPlanKey.value = null
     planPreview.value = null
+    planNature.value = 'commercial'
+    planReason.value = ''
   }
 }
 
@@ -310,6 +326,8 @@ const cancelPlanChange = () => {
   planForm.value.plan_key = company.value.plan_key
   pendingPlanKey.value = null
   planPreview.value = null
+  planNature.value = 'commercial'
+  planReason.value = ''
 }
 
 // ─── Wallet adjustment ──────────────────────────────
@@ -1232,6 +1250,30 @@ watchEffect(() => {
               <span>{{ formatMoney(planPreview.next_period.total, { currency: planPreview.currency }) }}</span>
             </div>
           </template>
+
+          <!-- ADR-964.1 (E) — nature of the intervention + reason, journalled -->
+          <VDivider class="my-4" />
+          <AppSelect
+            v-model="planNature"
+            :items="planNatureItems"
+            :label="t('platformCompanyDetail.planPreview.nature.label')"
+            :hint="t(`platformCompanyDetail.planPreview.nature.hint.${planNature}`)"
+            persistent-hint
+            data-test="plan-change-nature"
+            class="mb-4"
+          />
+          <AppTextarea
+            v-model="planReason"
+            :label="t('platformCompanyDetail.planPreview.reason.label')"
+            :placeholder="t('platformCompanyDetail.planPreview.reason.placeholder')"
+            :rules="[v => (v ?? '').trim().length >= 5 || t('platformCompanyDetail.planPreview.reason.required')]"
+            rows="2"
+            auto-grow
+            counter="500"
+            maxlength="500"
+            required
+            data-test="plan-change-reason"
+          />
         </VCardText>
 
         <VCardText v-else>
@@ -1248,6 +1290,8 @@ watchEffect(() => {
           <VBtn
             :color="planPreview?.is_upgrade ? 'primary' : 'warning'"
             :loading="actionLoading"
+            :disabled="!planReasonValid"
+            data-test="plan-change-confirm"
             @click="confirmPlanChange"
           >
             <VIcon icon="tabler-check" class="me-1" />

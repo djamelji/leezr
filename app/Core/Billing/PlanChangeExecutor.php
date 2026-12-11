@@ -52,6 +52,7 @@ class PlanChangeExecutor
         ?string $idempotencyKey = null,
         ?int $prepaidInvoiceId = null,
         ?array $acceptedProration = null,
+        ?array $commercial = null, // ADR-964.1 (E) — Platform : ['nature' => commercial|gesture|derogation, 'reason' => string]
     ): PlanChangeIntent {
         // Idempotency check
         if ($idempotencyKey !== null) {
@@ -123,6 +124,8 @@ class PlanChangeExecutor
             'proration_snapshot' => $prorationSnapshot,
             'status' => 'scheduled',
             'idempotency_key' => $idempotencyKey,
+            'commercial_nature' => $commercial['nature'] ?? null,
+            'commercial_reason' => $commercial['reason'] ?? null,
         ]);
 
         // If immediate, execute right away

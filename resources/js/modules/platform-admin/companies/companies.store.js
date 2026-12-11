@@ -53,10 +53,11 @@ export const usePlatformCompaniesStore = defineStore('platformCompanies', {
     },
 
     // ADR-837 : no default interval — the server KEEPS the current one unless an interval is explicitly chosen
-    async updateCompanyPlan(id, planKey, interval = null) {
+    // ADR-964.1 (E) — `commercial` = { nature, reason }, both mandatory
+    async updateCompanyPlan(id, planKey, interval = null, commercial = {}) {
       const data = await $platformApi(`/companies/${id}/plan`, {
         method: 'PUT',
-        body: interval ? { plan_key: planKey, interval } : { plan_key: planKey },
+        body: { plan_key: planKey, ...(interval ? { interval } : {}), ...commercial },
       })
 
       this._updateCompanyInList(data.company)

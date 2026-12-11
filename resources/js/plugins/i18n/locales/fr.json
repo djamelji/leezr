@@ -4401,7 +4401,23 @@
       "downgradeWarningTitle": "Attention : downgrade",
       "downgradeWarningText": "En passant à un plan inférieur, certaines fonctionnalités et modules inclus pourront être désactivés. Les addons concernés seront recalculés.",
       "walletDeductionAlert": "Votre wallet ({balance}) sera utilisé pour couvrir {amount} de ce changement.",
-      "confirmDowngrade": "Confirmer le downgrade"
+      "confirmDowngrade": "Confirmer le downgrade",
+      "nature": {
+        "label": "Nature du changement",
+        "commercial": "Changement commercial standard",
+        "gesture": "Geste commercial (supplément offert)",
+        "derogation": "Dérogation aux conditions de paiement",
+        "hint": {
+          "commercial": "Les conditions normales de tarification et de paiement s'appliquent.",
+          "gesture": "Le supplément de ce changement est offert une fois ; le tarif récurrent reste celui de la nouvelle offre.",
+          "derogation": "La facture du supplément est émise ; le paiement différé est autorisé pour cette seule opération."
+        }
+      },
+      "reason": {
+        "label": "Motif",
+        "placeholder": "Ex. : négociation commerciale, geste suite à un incident…",
+        "required": "Le motif est obligatoire (5 caractères minimum)."
+      }
     },
     "wallet": {
       "title": "Ajustement du portefeuille",
