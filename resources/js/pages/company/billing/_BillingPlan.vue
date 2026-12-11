@@ -446,7 +446,7 @@ const estimatedInvoice = computed(() => {
 
     <!-- Scheduled Plan Change Alert -->
     <VAlert
-      v-if="scheduledChange"
+      v-if="scheduledChange && !embedded"
       type="info"
       variant="tonal"
       icon="tabler-clock"
@@ -457,7 +457,7 @@ const estimatedInvoice = computed(() => {
       </VAlertTitle>
       <span>
         {{ t('companyPlan.scheduledChange.message', {
-          plan: scheduledChange.to_plan_key,
+          plan: scheduledChange.to_plan_name ?? scheduledChange.to_plan_key,
           date: formatDate(scheduledChange.effective_at),
         }) }}
       </span>

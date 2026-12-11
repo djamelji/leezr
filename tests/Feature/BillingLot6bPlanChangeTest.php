@@ -14,7 +14,6 @@ use App\Core\Fields\FieldDefinitionCatalog;
 use App\Core\Fields\FieldValue;
 use App\Core\Models\Company;
 use App\Core\Models\User;
-use App\Core\Modules\CompanyModule;
 use App\Core\Modules\ModuleRegistry;
 use App\Core\Modules\PlatformModule;
 use App\Core\Plans\PlanRegistry;
@@ -307,6 +306,14 @@ class BillingLot6bPlanChangeTest extends TestCase
         $this->assertSame('cancelled', $this->sub()->status);
         $this->assertSame('cancelled', $intent->fresh()->status, 'never executed after the end');
         $this->assertSame(0, Invoice::where('company_id', $this->company->id)->whereNotNull('renewal_key')->count(), 'no renewal invoice');
+    }
+
+    public function test_the_scheduled_change_shows_the_offer_name_not_its_key(): void
+    {
+        $intent = $this->scheduleUpgrade();
+        $res = $this->api()->getJson('/api/billing/overview')->assertOk();
+        $this->assertSame($intent->to_plan_key, $res->json('subscription.scheduled_change.to_plan_key'));
+        $this->assertSame(\App\Core\Plans\Plan::where('key', $intent->to_plan_key)->value('name'), $res->json('subscription.scheduled_change.to_plan_name'));
     }
 
     public function test_b_the_effective_cancellation_waits_for_a_payment_in_flight(): void

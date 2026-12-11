@@ -194,8 +194,8 @@ const { t } = useI18n()
     </VAlertTitle>
     <span>
       {{ t('companyBilling.overview.scheduledChangeDesc', {
-        plan: scheduledChange.to_plan_key,
-        interval: scheduledChange.interval_to === 'yearly' ? t('companyBilling.overview.yearly') : t('companyBilling.overview.monthly'),
+        plan: scheduledChange.to_plan_name ?? scheduledChange.to_plan_key,
+        interval: (scheduledChange.interval_to === 'yearly' ? t('common.annually') : t('common.monthly')).toLowerCase(),
         date: formatDate(scheduledChange.effective_at),
       }) }}
     </span>

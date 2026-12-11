@@ -4,6 +4,7 @@ namespace App\Core\Billing\ReadModels;
 
 use App\Core\Billing\CompanyAddonSubscription;
 use App\Core\Billing\CompanyPaymentProfile;
+use App\Core\Billing\CompanyWalletTransaction;
 use App\Core\Billing\Invoice;
 use App\Core\Billing\LedgerEntry;
 use App\Core\Billing\Payment;
@@ -13,7 +14,6 @@ use App\Core\Billing\PlatformBillingPolicy;
 use App\Core\Billing\PricingEngine;
 use App\Core\Billing\Subscription;
 use App\Core\Billing\TaxResolver;
-use App\Core\Billing\CompanyWalletTransaction;
 use App\Core\Billing\WalletLedger;
 use App\Core\Models\Company;
 use App\Core\Modules\PlatformModule;
@@ -219,15 +219,15 @@ class CompanyBillingReadService
             ->whereNotNull('finalized_at')
             ->orderByDesc('issued_at');
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
-        if (!empty($filters['from'])) {
+        if (! empty($filters['from'])) {
             $query->where('issued_at', '>=', $filters['from']);
         }
 
-        if (!empty($filters['to'])) {
+        if (! empty($filters['to'])) {
             $query->where('issued_at', '<=', $filters['to']);
         }
 
@@ -249,7 +249,7 @@ class CompanyBillingReadService
             ->where('id', $invoiceId)
             ->first();
 
-        if (!$invoice) {
+        if (! $invoice) {
             return null;
         }
 
@@ -340,7 +340,7 @@ class CompanyBillingReadService
             ->latest()
             ->first();
 
-        if (!$subscription) {
+        if (! $subscription) {
             return null;
         }
 
@@ -366,7 +366,7 @@ class CompanyBillingReadService
      *   overdue = Σ amount_due of past-due open invoices (document view)
      * A `reconciled` flag + `gap_cents` expose any ledger↔documents divergence (never hidden).
      *
-     * @return array<int, array<string, mixed>>  one entry per currency, integer cents
+     * @return array<int, array<string, mixed>> one entry per currency, integer cents
      */
     public static function financeSummary(Company $company): array
     {
@@ -410,7 +410,7 @@ class CompanyBillingReadService
             ->orderByDesc('id')
             ->first();
 
-        if (!$subscription) {
+        if (! $subscription) {
             return null;
         }
 
@@ -441,6 +441,8 @@ class CompanyBillingReadService
                 'id' => $scheduledIntent->id,
                 'from_plan_key' => $scheduledIntent->from_plan_key,
                 'to_plan_key' => $scheduledIntent->to_plan_key,
+                // ADR-964.5 — the company reads the offer's name (« Pro »), never its key (« pro »)
+                'to_plan_name' => \App\Core\Plans\Plan::where('key', $scheduledIntent->to_plan_key)->value('name') ?? $scheduledIntent->to_plan_key,
                 'interval_from' => $scheduledIntent->interval_from,
                 'interval_to' => $scheduledIntent->interval_to,
                 'timing' => $scheduledIntent->timing,
@@ -559,7 +561,7 @@ class CompanyBillingReadService
             ->latest()
             ->first();
 
-        if (!$subscription) {
+        if (! $subscription) {
             return null;
         }
 
