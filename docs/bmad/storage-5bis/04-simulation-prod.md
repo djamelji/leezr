@@ -35,7 +35,7 @@ nouveau dépôt échouerait en PROD. Le registre canonique, une fois déployé, 
 | `storage/app/private` et `private/documents` | `root:root 700`, créés le **2026-03-28 00:52** |
 | `private/documents/seed` et ses 3 fichiers | `web2:client1 755` (les fichiers **existent** : ils sont seulement inaccessibles) |
 | Autres entrées `root` dans `shared/storage` | 36 vues compilées (`framework/views`, déploiement du 08/12), `logs/queue-ai.log`, 8 rapports `system-sync-*.json` |
-| Planificateur / worker `default` | crontab de l'utilisateur `debian` (pas root) ; worker `ai` = unité systemd `User=web2` |
+| Planificateur / workers | **tous sous `web2`** (processus vérifiés) : planificateur et relance du worker `default` = cron ISPConfig `/etc/cron.d/ispc_chrooted_web2` ; workers `ai` / `default` = unités systemd `User=web2`. (Correction : un premier relevé les attribuait à tort à `debian`.) |
 | DEV (web3) | même schéma : `private` correct mais 258 journaux et 37 vues `root` |
 
 **Origine.** Le déploiement (`deploy/deploy_release.sh`, exécuté en root) lance toutes les commandes artisan en root :
@@ -54,8 +54,9 @@ les journaux et les vues compilées, sinon le déploiement s'arrête avant la ba
 rendues à `web3`, 0 entrée root restante, contrôle passé, déploiement réussi.
 
 Au prochain déploiement PROD (décision du propriétaire), cette étape corrige PROD d'elle-même ; aucune commande manuelle
-n'est nécessaire. Réserve hors périmètre : `bootstrap/cache` reçoit `chmod -R a+rw` (préexistant, plus large que
-nécessaire) — à resserrer dans le lot sécurité du déploiement.
+n'est nécessaire. `bootstrap/cache` recevait `chmod -R a+rw` (préexistant : `config.php` et les routes, fichiers PHP exécutés, étaient
+modifiables par tout compte de la machine) : resserré à `u=rwX,go=rX` (propriétaire = utilisateur du site, seul
+écrivain), et ajouté au contrôle lecture/écriture d'avant bascule.
 
 ### Contrôles après correction (à intégrer au runbook)
 

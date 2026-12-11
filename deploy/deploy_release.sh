@@ -408,7 +408,9 @@ if [ -n "$VHOST_OWNER" ] && [ "$VHOST_OWNER" != "root:root" ]; then
   sudo chown -R "$VHOST_OWNER" "$RELEASE_DIR/bootstrap/cache" 2>/dev/null || true
   log "  bootstrap/cache ownership → $VHOST_OWNER"
 fi
-sudo chmod -R a+rw "$RELEASE_DIR/bootstrap/cache" 2>/dev/null || true
+# Least privilege (Lot 6 follow-up) : the PHP pool, the scheduler (ISPConfig cron) and the workers all run as the vhost
+# user, the owner — nobody else writes here. Was a+rw : config.php / routes are PHP files executed by the site.
+sudo chmod -R u=rwX,go=rX "$RELEASE_DIR/bootstrap/cache" 2>/dev/null || true
 
 # ─── [7.5] Storage — NO symlink (ADR-401) ──────────────────────────
 log "→ [7.5] Storage (PHP route, no symlink)"
@@ -434,13 +436,13 @@ if [ -n "$VHOST_OWNER" ] && [ "$VHOST_OWNER" != "root:root" ]; then
   sudo find "$SHARED_DIR/storage" \( -user root -o -group root \) -exec chown -h "$VHOST_OWNER" {} + 2>/dev/null || true
   log "  root-owned entries handed back to $VHOST_OWNER: $FIXED"
   mkdir -p "$SHARED_DIR/storage/app/private" && sudo chown "$VHOST_OWNER" "$SHARED_DIR/storage/app/private"
-  for d in "$SHARED_DIR/storage/app/private" "$SHARED_DIR/storage/logs" "$SHARED_DIR/storage/framework/views"; do
+  for d in "$SHARED_DIR/storage/app/private" "$SHARED_DIR/storage/logs" "$SHARED_DIR/storage/framework/views" "$RELEASE_DIR/bootstrap/cache"; do
     if ! sudo -u "$VHOST_USER" test -r "$d" -a -w "$d" -a -x "$d"; then
       log "ABORT: $VHOST_USER cannot read/write $d — current release untouched"
       exit 1
     fi
   done
-  log "  $VHOST_USER reads and writes the private disk, the logs and the compiled views"
+  log "  $VHOST_USER reads and writes the private disk, the logs, the compiled views and bootstrap/cache"
 fi
 
 # ─── [8/9] Health check (BEFORE switch) ─────────────────────────
