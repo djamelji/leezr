@@ -34129,3 +34129,69 @@ Mener un **audit d'évolution** de la fiche Company Platform : fonctionnel, arch
 - Aucun développement de refonte avant la restitution et l'arbitrage.
 - Pas de chantier concurrent pendant les lots Billing 3 à 6 : l'audit devient un **volet prioritaire de l'audit global** qui les suivra.
 - Exception : une faille de sécurité, une violation d'isolation ou une anomalie financière critique découverte entre-temps est signalée immédiatement.
+
+## ADR-962.88 — Lot 3B/3C Billing : unicité et chaîne financière des renouvellements, migration tarifaire collective avec préavis (2026-12-11)
+
+**Contexte.** Suite de l'ADR-962.86. ChatGPT a arbitré ce lot :
+- migration collective autorisée ;
+- exclusion d'office des contrats non confirmés ;
+- préavis commercial de 30 jours par défaut, configurable. C'est une politique commerciale Leezr, pas un délai légal universel ;
+- aucune hausse rétroactive ni immédiate ;
+- notification automatique et annulation possible avant application.
+
+**Décisions**
+
+1. **Unicité persistante des factures de renouvellement.**
+   - Colonne `invoices.renewal_key`, UNIQUE, au format `renewal:{abonnement}:{début}:{fin}`, posée uniquement sur les renouvellements.
+   - La ligne d'abonnement est verrouillée pendant l'émission.
+   - La clé est libérée quand la facture devient `void` (modèle `Invoice`).
+   - Aucun doublon existant sur DEV.
+2. **Chaîne financière autour d'une annulation.**
+   - Une facture n'est jamais annulée tant que son paiement est en vol (`PaymentInFlight` : SEPA en traitement, prélèvement programmé, paiement client ouvert). Le serveur répond 409 et il faut attendre l'issue.
+   - Un succès prestataire qui arrive sur une facture `void` déclenche `billing.payment_after_void` (critique). La facture reste `void` et un humain rembourse ou crédite.
+3. **Bornes de période (ADR-632).**
+   - Le renouvellement démarre là où la période précédente finit réellement : une fin héritée « 23:59:59 » renouvelle au minuit suivant.
+   - La facture de décembre se lit 01/12 → 01/01, et non plus « 30/11 → 30/12 ».
+   - Une fin ambiguë garde le comportement hérité.
+4. **Colonne `plan_price_source`** élargie à 40 caractères, car `catalog_at_subscription` ne tenait pas en VARCHAR(20) sur MySQL.
+   - Le défaut a été trouvé par la répétition sur clone du rattrapage de Leezr Logistics ; les tests SQLite ne le voyaient pas.
+   - Un test de garde vérifie désormais la longueur de chaque provenance.
+5. **Migration tarifaire collective.** Elle réutilise `MigrateSubscriptionPriceUseCase` et l'assistant existant ; pas de nouvel écran.
+   - **Éligibilité.** Sont exclus, avec leur motif affiché dans la prévisualisation et compté dans le résultat :
+     - les abonnements non courants ;
+     - les tarifs contractuels non confirmés (preuve contradictoire ou indéterminable : à résoudre d'abord par la revue groupée) ;
+     - les abonnements portant déjà une migration programmée, ce qui interdit deux migrations concurrentes ;
+     - les abonnements déjà au tarif cible.
+   - **Préavis.**
+     - `platform_billing_policies.price_change_notice_days`, 30 par défaut, réglable dans Platform › Paramètres › Facturation.
+     - Une **hausse** s'applique au premier renouvellement à partir de max(date demandée, aujourd'hui + préavis). Elle n'est jamais immédiate (422) ni rétroactive.
+     - Une **baisse** peut être immédiate.
+   - **Prévisualisation.**
+     - Elle affiche : population, exclusions et leurs motifs, prix actuel et nouveau, écart, date de notification, préavis, premier renouvellement au nouveau tarif, impact par devise.
+     - Sélection « tout » : une seule opération suffit pour une population entière.
+   - **Notification.**
+     - Le propriétaire de chaque entreprise programmée est notifié dans l'application et par e-mail (sujet `billing.price_change_scheduled`).
+     - L'envoi réussi ou l'échec est enregistré sur la programmation.
+     - Une hausse **ne s'applique jamais avant que sa notification soit partie**. Le renouvellement relance l'envoi, et le préavis repart alors de la notification (audit `subscription.price_migration_held`).
+   - **Cycle de vie.** Prévisualisation → programmation (avec audit et notification) → application au premier renouvellement éligible (provenance `migrated`). Une annulation reste possible avant application : elle est auditée et l'entreprise est prévenue si elle avait été notifiée.
+
+**Conséquences**
+- Le tarif historique reste la règle par défaut, et un changement de prix public ne touche que les nouveaux abonnements.
+- Platform administre une population entière en une opération.
+- Les cas non prouvés ne sont jamais migrés en douce.
+
+**Tests**
+- `Adr96288CollectiveTariffMigrationTest` (7 tests) :
+  - exclusions et dates ;
+  - préavis paramétrable ;
+  - hausse programmée, notifiée, maintenue puis appliquée une seule fois ;
+  - hausse jamais immédiate, baisse possible ;
+  - notification tardive (le préavis repart) ;
+  - annulation ;
+  - API et permission.
+- `RenewalInvoiceUniquenessTest` : clé, contrainte de base de données, libération à l'annulation, paiement en vol, succès tardif.
+- `RenewalPeriodBoundsTest`.
+- `PlanPricingGovernanceTest`, aligné sur la règle de préavis.
+- Répétition sur clone MySQL du rattrapage de Leezr Logistics : 01/12 → 01/01, 34,80 € payés, idempotent.
+
+**Recette DEV.** Assistant ouvert sur le plan Pro : 1 exclusion « tarif non confirmé » (Leezr Logistics, jusqu'à sa promotion au renouvellement), 2 abonnements à +10 €, premier renouvellement au nouveau tarif le 17/01 et le 06/02. Migration **non confirmée**, pour ne pas envoyer de courriels.
