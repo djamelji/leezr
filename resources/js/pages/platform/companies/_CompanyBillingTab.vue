@@ -376,7 +376,10 @@ const copyToClipboard = async text => {
 const invoiceHeaders = computed(() => [
   { title: '#', key: 'number', width: 120 },
   { title: t('common.status'), key: 'status', width: 100 },
-  { title: t('platformCompanyDetail.billing.amount'), key: 'amount_due', width: 120 },
+
+  // ADR-964.5 — « Montant » is the invoice total ; what is still owed has its own column (a paid invoice read 0,00 €)
+  { title: t('platformCompanyDetail.billing.amount'), key: 'invoice_total', width: 120 },
+  { title: t('platformCompanyDetail.billing.amountDue'), key: 'amount_due', width: 120 },
   { title: t('platformCompanyDetail.billing.issued'), key: 'issued_at', width: 130 },
   { title: t('platformCompanyDetail.billing.due'), key: 'due_at', width: 130 },
   { title: t('platformCompanyDetail.billing.paidAt'), key: 'paid_at', width: 130 },
@@ -1167,6 +1170,9 @@ watch(() => props.billing, val => {
               domain="invoice"
               size="x-small"
             />
+          </template>
+          <template #item.invoice_total="{ item }">
+            {{ formatMoney(item.amount, { currency: billing.currency }) }}
           </template>
           <template #item.amount_due="{ item }">
             {{ formatMoney(item.amount_due, { currency: billing.currency }) }}

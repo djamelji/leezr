@@ -4326,6 +4326,7 @@
       "owner": "Business Owner"
     },
     "billing": {
+      "amountDue": "Amount due",
       "tab": "Subscription & billing",
       "subscription": "Subscription",
       "interval": "Interval",
@@ -4453,6 +4454,8 @@
       }
     },
     "wallet": {
+      "credited": "Credit of {amount} applied to the wallet.",
+      "debited": "Debit of {amount} applied to the wallet.",
       "title": "Wallet Adjustment",
       "type": "Type",
       "credit": "Credit (add funds)",

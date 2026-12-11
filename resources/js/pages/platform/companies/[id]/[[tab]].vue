@@ -351,7 +351,10 @@ const submitWalletAdjustment = async () => {
       reason: walletForm.value.reason,
     })
 
-    toast(data.message, 'success')
+    // ADR-964.5 — told in the operator's language, with the amount (the API message is technical English)
+    toast(t(walletForm.value.type === 'credit' ? 'platformCompanyDetail.wallet.credited' : 'platformCompanyDetail.wallet.debited', {
+      amount: formatMoney(Math.round(Number(walletForm.value.amount) * 100), { currency: company.value?.currency ?? 'EUR' }),
+    }), 'success')
     walletDialog.value = false
 
     if (billingData.value) {

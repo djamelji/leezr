@@ -4326,6 +4326,7 @@
       "owner": "Propriétaire"
     },
     "billing": {
+      "amountDue": "Restant dû",
       "tab": "Abonnement et facturation",
       "subscription": "Abonnement",
       "interval": "Intervalle",
@@ -4453,6 +4454,8 @@
       }
     },
     "wallet": {
+      "credited": "Crédit de {amount} appliqué au portefeuille.",
+      "debited": "Débit de {amount} appliqué au portefeuille.",
       "title": "Ajustement du portefeuille",
       "type": "Type",
       "credit": "Crédit (ajouter des fonds)",
