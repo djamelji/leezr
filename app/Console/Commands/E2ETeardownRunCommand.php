@@ -70,6 +70,10 @@ class E2ETeardownRunCommand extends RecipeCommand
                         // ADR-778 : the documents of an employee the run OWNS go with her (a run that
                         // uploads a piece for its own employee used to leave the piece and its request).
                         self::deleteSubjectDocuments($e->company_id, $e->id);
+                        // final recipe : the presence incidents detected on her punches went with no one (no cascade)
+                        $incidents = \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $e->company_id)->where('employee_id', $e->id)->pluck('id');
+                        \Illuminate\Support\Facades\DB::table('workforce_presence_incident_events')->whereIn('incident_id', $incidents)->delete();
+                        \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->whereIn('id', $incidents)->delete();
                         $e->forceDelete();
                     }
                     $report['deleted'][] = "employee:{$id}";
