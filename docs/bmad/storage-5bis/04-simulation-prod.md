@@ -26,12 +26,49 @@ il est fidèle au backfill réel.
 L'application ne peut donc **ni lire ni écrire** le disque privé : les 3 documents référencés sont illisibles et tout
 nouveau dépôt échouerait en PROD. Le registre canonique, une fois déployé, signalerait 3 `reference_without_file`.
 
-Correction proposée (décision du propriétaire — modification PROD) : `chown -R web2:client1` et `chmod 750` sur
-`shared/storage/app/private`, puis vérifier un dépôt et un téléchargement réels. **Non appliquée.**
+### Analyse (lecture seule, 2026-12-11)
+
+| Élément | Constat |
+|---|---|
+| Pool PHP du site | `/etc/php/8.4/fpm/pool.d/web2.conf` : `user = web2`, `group = client1` |
+| Parents | `web2/shared`, `shared/storage`, `storage/app` : `web2:client1 755` |
+| `storage/app/private` et `private/documents` | `root:root 700`, créés le **2026-03-28 00:52** |
+| `private/documents/seed` et ses 3 fichiers | `web2:client1 755` (les fichiers **existent** : ils sont seulement inaccessibles) |
+| Autres entrées `root` dans `shared/storage` | 36 vues compilées (`framework/views`, déploiement du 08/12), `logs/queue-ai.log`, 8 rapports `system-sync-*.json` |
+| Planificateur / worker `default` | crontab de l'utilisateur `debian` (pas root) ; worker `ai` = unité systemd `User=web2` |
+| DEV (web3) | même schéma : `private` correct mais 258 journaux et 37 vues `root` |
+
+**Origine.** Le déploiement (`deploy/deploy_release.sh`, exécuté en root) lance toutes les commandes artisan en root :
+tout fichier ou dossier qu'elles CRÉENT dans le stockage partagé appartient à root. Le 2026-03-28, l'amorçage des
+documents de démonstration (ADR-422, `migrate:fresh --seed` de l'époque) a créé `storage/app/private` et `documents`
+en root avec le mode 700 que Laravel donne aux dossiers privés ; le correctif ADR-422 du même jour n'a rendu à `web2`
+que le sous-dossier `seed`, pas ses parents. Chaque déploiement recrée en root des vues compilées et des journaux.
+
+### Correction durable (commit `873d2e40`, DEV)
+
+Étape `[7.6]` du déploiement, après la dernière commande artisan et **avant** la bascule : seules les entrées de
+`shared/storage` appartenant à root sont rendues au propriétaire du vhost (`find -user root -o -group root -exec chown`)
+— pas de chown général, modes inchangés (le disque privé reste 700 propriétaire seul), jamais 777, rien d'exposé
+publiquement (aucun lien `public/storage`, ADR-401). Puis l'utilisateur du site doit lire **et** écrire le disque privé,
+les journaux et les vues compilées, sinon le déploiement s'arrête avant la bascule. **Recette DEV** : 297 entrées
+rendues à `web3`, 0 entrée root restante, contrôle passé, déploiement réussi.
+
+Au prochain déploiement PROD (décision du propriétaire), cette étape corrige PROD d'elle-même ; aucune commande manuelle
+n'est nécessaire. Réserve hors périmètre : `bootstrap/cache` reçoit `chmod -R a+rw` (préexistant, plus large que
+nécessaire) — à resserrer dans le lot sécurité du déploiement.
+
+### Contrôles après correction (à intégrer au runbook)
+
+1. `sudo -u web2 test -r -w -x shared/storage/app/private` (et `logs`, `framework/views`) — fait par le déploiement.
+2. `find shared/storage -user root` → 0.
+3. Les 3 documents existants : téléchargement 200 depuis l'application (avec un compte autorisé de la société).
+4. Écriture : un dépôt réel d'une société de recette, puis son retrait (fichier conservé hors quota, ADR-771).
+5. Workers : `systemctl status leezr-queue-ai-web2 leezr-queue-default-web2`, journaux écrits par `web2`.
+6. Isolation : aucune URL publique ne sert `storage/app/private` (route PHP authentifiée seulement).
 
 ## Plan de déploiement proposé (décision du propriétaire)
 
-1. Corriger les droits de `storage/app/private` (ci-dessus) — prérequis.
+1. Droits du stockage partagé : corrigés par l'étape `[7.6]` du déploiement lui-même (ci-dessus), contrôlés avant la bascule.
 2. Déployer (migrations **additives** uniquement : `stored_files`, `company_storage_usage`, `quota_exclusion`,
    `storage_reconcile_runs`) ; `STORAGE_CANONICAL` reste à `false` en PROD (valeur par défaut hors staging) : l'ancienne
    mesure continue de gouverner le quota.
