@@ -235,7 +235,7 @@ class InvoiceIssuer
                 $walletBalance = WalletLedger::balance($company);
 
                 if ($walletBalance > 0) {
-                    $walletCreditApplied = min($walletBalance, $total);
+                    $walletCreditApplied = WalletLedger::applicableCredit($company, $total); // ADR-962.94 : the shared rule
 
                     // ADR-335: Compute FIFO breakdown before debiting (same transaction, same lock)
                     $breakdown = WalletLedger::computeFifoBreakdown($company, $walletCreditApplied);

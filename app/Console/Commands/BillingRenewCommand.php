@@ -8,9 +8,7 @@ use App\Core\Billing\BillingJobHeartbeat;
 use App\Core\Billing\CompanyAddonSubscription;
 use App\Core\Billing\Invoice;
 use App\Core\Billing\InvoiceIssuer;
-use App\Core\Billing\InvoiceLineDescriptor;
 use App\Core\Billing\Subscription;
-use App\Core\Modules\PlatformModule;
 use App\Core\Notifications\NotificationDispatcher;
 use App\Core\Plans\Plan;
 use Illuminate\Console\Command;
@@ -327,39 +325,10 @@ class BillingRenewCommand extends Command implements Isolatable
             );
             $invoice->forceFill(['renewal_key' => $key])->save();
 
-            $locale = $company->market?->locale ?? 'fr-FR';
-            $desc = InvoiceLineDescriptor::resolve($locale);
-
-            InvoiceIssuer::addLine(
-                $invoice,
-                'plan',
-                $desc->planRenewal($plan->name),
-                $price,
-                1,
-            );
-
-            // ADR-224: Include active addon lines in renewal invoice
-            $activeAddons = CompanyAddonSubscription::where('company_id', $company->id)
-                ->active()
-                ->get();
-
-            if ($activeAddons->isNotEmpty()) {
-                $moduleNames = PlatformModule::whereIn('key', $activeAddons->pluck('module_key'))
-                    ->pluck('name', 'key');
-
-                foreach ($activeAddons as $addon) {
-                    $moduleName = $moduleNames[$addon->module_key] ?? $addon->module_key;
-
-                    InvoiceIssuer::addLine(
-                        $invoice,
-                        'addon',
-                        $desc->addon($moduleName),
-                        // ADR-952 : the add-on price is monthly — a yearly renewal bills twelve months (it billed one)
-                        \App\Core\Billing\Listeners\AddonBillingListener::periodPrice((int) $addon->amount_cents, $subscription->interval),
-                        1,
-                        moduleKey: $addon->module_key,
-                    );
-                }
+            // ADR-962.94 — the recurring lines (plan + add-ons at their period price, ADR-224 / ADR-952) are composed by
+            // RenewalQuote::lines, the composition the next-due projection prices : one composition, written here.
+            foreach (\App\Core\Billing\RenewalQuote::lines($company, $subscription->plan_key, $subscription->interval ?? 'monthly', $price) as $line) {
+                InvoiceIssuer::addLine($invoice, $line->type, $line->description, $line->unitAmount, 1, moduleKey: $line->moduleKey);
             }
 
             // ADR-320: Apply coupon discount if subscription has an active coupon

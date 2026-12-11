@@ -34451,3 +34451,22 @@ Les 188 tests dunning, suspension, add-ons et droits restent verts.
 - `Adr96294ScheduledPlanChangeRenewalTest` : baisse en fin de période (une facture au nouveau prix, aucune période gratuite) ; passage à Free ; intention annulée ; échec puis reprise ; migration de l'ancienne offre close ; changement en fin d'essai.
 
 **Interface.** Carte Platform : ligne TTC / portefeuille / reste à régler et mention du changement d'offre inclus, en légendes texte existantes (aucun nouveau composant). Liste : « — » au lieu de « 0 € » sans échéance ; la colonne est renommée « Proch. HT ».
+
+**Addendum ADR-962.94 — mutualisation complète (revue du 2026-12-11).** La parité des montants ne suffisait pas : deux compositions indépendantes pouvaient diverger plus tard. Partage actuel :
+
+| Règle | Source unique | Utilisée par |
+|---|---|---|
+| Changement différé dû | `RenewalQuote::dueChange` / `PlanChangeExecutor::executeDueFor` | renouvellement (exécute) · projection (lit) |
+| Migration tarifaire (appliquer / retenir) | `RenewalQuote::migration` | renouvellement · projection |
+| Période suivante, prorata d'ancrage | `RenewalQuote::nextPeriod` | renouvellement · projection |
+| Lignes plan + add-ons par période | `RenewalQuote::lines` (`AddonBillingListener::periodPrice`) | renouvellement (écrit ces lignes) · projection |
+| Remise coupon | `CouponService::calculateDiscount` sur les lignes positives | `InvoiceIssuer::applyCoupon` (écrit et enregistre l'usage) · projection |
+| TVA, arrondi, mode TTC/HT | `TaxResolver::compute` + `tax_mode` | `InvoiceIssuer::finalize` · `PriceBreakdown` |
+| Wallet-first | `WalletLedger::applicableCredit` | `InvoiceIssuer::finalize` (débite) · projection (affiche) |
+
+**Séparation.**
+- *Calcul* : les fonctions pures ci-dessus.
+- *Estimation* : `RenewalQuote::for`, sans aucune écriture.
+- *Exécution* : `BillingRenewCommand` re-décide sous verrou avec les mêmes fonctions, puis écrit la facture, consomme le coupon, débite le wallet et déclenche le paiement.
+
+**Reste séparé, assumé.** La décision de différer pour une revue de prix écrit la revue côté renouvellement (`ContractedPriceEvidence::promote`), tandis que la projection lit `evaluate()`. C'est la même preuve : lecture d'un côté, écriture de l'autre.

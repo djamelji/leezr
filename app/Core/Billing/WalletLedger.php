@@ -103,6 +103,19 @@ class WalletLedger
     /**
      * Get the current balance for a company.
      */
+    /**
+     * ADR-962.94 — THE wallet-first rule : how much of the wallet an invoice of $total consumes. Read by
+     * InvoiceIssuer::finalize (which debits it) and by the next-due projection (which only shows it).
+     */
+    public static function applicableCredit(Company $company, int $total): int
+    {
+        if (! PlatformBillingPolicy::instance()->auto_apply_wallet_credit || $total <= 0) {
+            return 0;
+        }
+
+        return max(0, min(self::balance($company), $total));
+    }
+
     public static function balance(Company $company): int
     {
         $wallet = CompanyWallet::where('company_id', $company->id)->first();

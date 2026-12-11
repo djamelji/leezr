@@ -55,7 +55,9 @@ class Adr952BillingMatrixTest extends TestCase
             $this->assertSame($expected, $this->at(...$in), $label);
         }
         $this->assertSame(34800, AddonBillingListener::periodPrice(2900, 'yearly'), 'a yearly renewal bills twelve months, never one');
-        $this->assertStringContainsString('AddonBillingListener::periodPrice((int) $addon->amount_cents, $subscription->interval)', file_get_contents(app_path('Console/Commands/BillingRenewCommand.php')));
+        // ADR-962.94 : the renewal writes the lines RenewalQuote::lines composes (add-ons at their period price)
+        $this->assertStringContainsString('RenewalQuote::lines(', file_get_contents(app_path('Console/Commands/BillingRenewCommand.php')));
+        $this->assertStringContainsString('AddonBillingListener::periodPrice((int) $addon->amount_cents, $interval)', file_get_contents(app_path('Core/Billing/RenewalQuote.php')));
     }
 
     public function test_announced_equals_invoiced_tax_included_and_a_double_activation_invoices_once(): void

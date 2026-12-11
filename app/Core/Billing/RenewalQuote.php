@@ -163,8 +163,7 @@ final class RenewalQuote
 
         $breakdown = self::breakdown($sub, $company, $planKey, $interval, $period['price_cents']);
         $walletBalance = WalletLedger::balance($company);
-        $wallet = (PlatformBillingPolicy::instance()->auto_apply_wallet_credit && $breakdown->total > 0 && $walletBalance > 0)
-            ? min($walletBalance, $breakdown->total) : 0;
+        $wallet = WalletLedger::applicableCredit($company, $breakdown->total); // the rule finalize() debits with
 
         return array_merge($base, [
             'kind' => $deferred ? 'deferred' : ($sub->status === 'trialing' ? 'trial_conversion' : 'renewal'),
@@ -177,8 +176,13 @@ final class RenewalQuote
         ]);
     }
 
-    /** Invoice lines of the renewal, as BillingRenewCommand writes them (plan, add-ons, coupon) + tax. */
-    private static function breakdown(Subscription $sub, Company $company, string $planKey, string $interval, int $planCents): PriceBreakdown
+    /**
+     * The recurring lines of the renewal invoice — plan (renewal wording) and every active add-on at its PERIOD price. The
+     * renewal WRITES exactly these lines (BillingRenewCommand) ; the projection prices them. Single composition.
+     *
+     * @return list<PriceLine>
+     */
+    public static function lines(Company $company, string $planKey, string $interval, int $planCents): array
     {
         $desc = InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR');
         $plan = Plan::where('key', $planKey)->first();
@@ -190,6 +194,19 @@ final class RenewalQuote
             $lines[] = new PriceLine(type: 'addon', description: $desc->addon($names[$addon->module_key] ?? $addon->module_key),
                 unitAmount: AddonBillingListener::periodPrice((int) $addon->amount_cents, $interval), moduleKey: $addon->module_key);
         }
+
+        return $lines;
+    }
+
+    /**
+     * Lines + coupon + tax, as the renewal invoice will total them : the coupon discount comes from the primitive
+     * InvoiceIssuer::applyCoupon uses (CouponService::calculateDiscount on the positive lines), the tax from TaxResolver
+     * through PriceBreakdown, as InvoiceIssuer::finalize computes it.
+     */
+    private static function breakdown(Subscription $sub, Company $company, string $planKey, string $interval, int $planCents): PriceBreakdown
+    {
+        $desc = InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR');
+        $lines = self::lines($company, $planKey, $interval, $planCents);
 
         $couponInfo = null;
         $coupon = $sub->coupon_id ? ($sub->relationLoaded('coupon') ? $sub->coupon : BillingCoupon::find($sub->coupon_id)) : null;
