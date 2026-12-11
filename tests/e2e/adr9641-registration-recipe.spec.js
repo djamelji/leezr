@@ -109,3 +109,33 @@ test('Inscription payante sans essai : refus puis carte 3DS → active, une fact
   expect(payLabel).toContain((paid[0].amount / 100).toFixed(2).replace('.', ','))
   expect(s.profiles.some(p => p.is_default && p.method_key === 'card')).toBe(true)
 })
+
+test('Inscription payante sans essai par SEPA (si Platform l\'autorise) : facture canonique, activée quand le prélèvement est confirmé', async ({ page }) => {
+  test.setTimeout(5 * 60 * 1000)
+  const email = `recette-inscription-sepa-${Date.now()}@recipe.test`
+
+  await register(page, email)
+  await page.getByText('SEPA / IBAN').click()
+  await page.getByLabel('Nom du titulaire du compte').fill('Recette Sepa')
+  await page.getByLabel('Email', { exact: true }).last().fill(email)
+  await page.frameLocator('iframe[name^="__privateStripeFrame"]').first().locator('input[name="iban"]').fill('DE89370400440532013000')
+  await shot(page, '5-sepa')
+  await page.getByRole('button', { name: /Payer|Confirmer/ }).last().click()
+  await page.waitForURL(/\/home/, { timeout: 90000 })
+
+  let s
+  for (let i = 0; i < 40; i++) { // the TEST debit confirms after a few seconds (webhook)
+    s = ctl('reg-state', email)
+    if (s.subscriptions.find(x => x.is_current)?.status === 'active') break
+    await page.waitForTimeout(3000)
+  }
+  console.log(`[reg-sepa] ${JSON.stringify(s)}`)
+  expect(s.subscriptions.find(x => x.is_current).status).toBe('active')
+  const paid = s.invoices.filter(i => i.status === 'paid')
+
+  expect(paid).toHaveLength(1)
+  expect(s.invoices).toHaveLength(1)
+  expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(1)
+  expect(s.stripe.amount_received).toBe(paid[0].amount)
+  expect(s.profiles.some(p => p.is_default && p.method_key === 'sepa_debit')).toBe(true)
+})
