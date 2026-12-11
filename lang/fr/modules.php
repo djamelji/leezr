@@ -13,4 +13,6 @@ return [
     'billing_identity_required' => 'Avant d\'activer une option payante, complétez l\'identité de facturation de votre entreprise (adresse et e-mail de facturation) dans Réglages › Profil de l\'entreprise : la facture doit les porter.',
     // ADR-952 — deferred payment is reserved to companies authorised by Platform
     'deferred_payment_not_allowed' => 'Le paiement différé n\'est pas autorisé pour cette entreprise. Contactez l\'administration Leezr ou utilisez un moyen de paiement disponible.',
+    // ADR-964.5 (R16) — a paid activation is a billing act
+    'billing_permission_required' => 'Cette option est payante : son activation engage une dépense de l\'entreprise et demande le droit « Gérer la facturation ». Demandez-la à une personne qui le possède.',
 ];

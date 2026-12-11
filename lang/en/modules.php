@@ -13,4 +13,6 @@ return [
     'billing_identity_required' => 'Before activating a paid option, complete your company\'s billing identity (billing address and e-mail) in Settings › Company profile: the invoice must carry them.',
     // ADR-952 — deferred payment is reserved to companies authorised by Platform
     'deferred_payment_not_allowed' => 'Deferred payment is not authorised for this company. Contact the Leezr administration or use an available payment method.',
+    // ADR-964.5 (R16) — a paid activation is a billing act
+    'billing_permission_required' => 'This option is paid: activating it commits a company expense and requires the « Manage billing » permission. Ask someone who has it.',
 ];

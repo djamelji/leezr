@@ -331,7 +331,7 @@ class BillingLot6bSpendIntentTest extends TestCase
         $q = $api()->getJson('/api/modules/quote?keys[]=workforce_leave')->assertOk()->json('payment');
         $this->assertTrue($q['immediate_available'], 'the quote says a payment is needed (the UI asks for a billing manager)');
         $api()->postJson('/api/modules/workforce_leave/settle', ['quote_hash' => $q['quote_hash']])->assertForbidden();
-        $api()->putJson('/api/modules/workforce_leave/enable')->assertStatus(422);
+        $api()->putJson('/api/modules/workforce_leave/enable')->assertForbidden()->assertJsonPath('code', 'billing_permission_required'); // ADR-964.5 R16 : told why, wallet or not
         $this->assertFalse($this->active('workforce_leave'));
         $this->assertSame(0, BillingSpendIntent::count());
     }
@@ -413,5 +413,71 @@ class BillingLot6bSpendIntentTest extends TestCase
 
         $this->actingAs($u)->withHeader('X-Company-Id', $other->id)->getJson("/api/billing/spend-intents/{$id}")->assertNotFound();
         $this->actingAs($u)->withHeader('X-Company-Id', $other->id)->postJson("/api/billing/spend-intents/{$id}/confirm")->assertNotFound();
+    }
+
+    // ─── R16 — permission matrix (ADR-964.5) ─────────────────────────────
+
+    private function memberWith(array $permissions): \App\Core\Models\User
+    {
+        \App\Company\RBAC\CompanyPermissionCatalog::sync();
+        $role = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->company->id, 'key' => 'r16-'.md5(implode(',', $permissions)), 'name' => 'R16', 'is_administrative' => true]);
+        $role->permissions()->sync(\App\Company\RBAC\CompanyPermission::whereIn('key', $permissions)->pluck('id')->all());
+        $u = \App\Core\Models\User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => $role->id]);
+
+        return $u;
+    }
+
+    public function test_r16_every_billing_write_route_requires_billing_manage(): void
+    {
+        $writes = collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())
+            ->filter(fn ($r) => (str_starts_with($r->uri(), 'api/billing/') || $r->uri() === 'api/modules/{key}/settle')
+                && array_diff($r->methods(), ['GET', 'HEAD']));
+        $this->assertGreaterThan(20, $writes->count());
+        $member = $this->memberWith(['modules.manage']);
+        foreach ($writes as $r) {
+            $this->assertContains('company.access:use-permission,billing.manage', $r->gatherMiddleware(), $r->uri());
+            $method = strtolower(array_values(array_diff($r->methods(), ['GET', 'HEAD']))[0]).'Json';
+            $uri = '/'.str_replace(['{id}', '{key}'], ['1', 'workforce_leave'], $r->uri());
+            $this->actingAs($member)->withHeader('X-Company-Id', $this->company->id)->{$method}($uri)->assertForbidden();
+        }
+    }
+
+    public function test_r16_a_paid_activation_needs_billing_manage_not_only_modules_manage(): void
+    {
+        WalletLedger::credit($this->company, 100000, 'admin_adjustment', description: 'prepaid');
+        $balance = WalletLedger::balance($this->company);
+
+        $modulesOnly = $this->memberWith(['modules.manage']);
+        $this->actingAs($modulesOnly)->withHeader('X-Company-Id', $this->company->id)->putJson('/api/modules/workforce_leave/enable')
+            ->assertForbidden()->assertJsonPath('code', 'billing_permission_required');
+        $this->assertFalse($this->active('workforce_leave'));
+        $this->assertSame(0, BillingSpendIntent::count());
+        $this->assertSame($balance, WalletLedger::balance($this->company), 'no money committed');
+
+        $both = $this->memberWith(['modules.manage', 'billing.manage']);
+        $this->actingAs($both)->withHeader('X-Company-Id', $this->company->id)->putJson('/api/modules/workforce_leave/enable')->assertOk();
+        $this->assertTrue($this->active('workforce_leave'));
+    }
+
+    public function test_r16_a_company_never_reaches_another_company_s_billing_objects(): void
+    {
+        WalletLedger::credit($this->company, 100000, 'admin_adjustment', description: 'prepaid');
+        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertOk();
+        $intent = BillingSpendIntent::sole();
+        $invoiceId = $intent->invoice_id;
+
+        $other = Company::create(['name' => 'Other', 'slug' => 'other-r16', 'plan_key' => 'pro', 'status' => 'active', 'market_key' => 'FR', 'jobdomain_key' => 'logistique']);
+        $stranger = \App\Core\Models\User::factory()->create();
+        $other->memberships()->create(['user_id' => $stranger->id, 'role' => 'owner']);
+        $as = fn () => $this->actingAs($stranger)->withHeader('X-Company-Id', $other->id);
+
+        foreach ([['getJson', "/api/billing/invoices/{$invoiceId}"], ['getJson', "/api/billing/invoices/{$invoiceId}/pdf"], ['postJson', "/api/billing/invoices/{$invoiceId}/retry"],
+            ['getJson', "/api/billing/spend-intents/{$intent->id}"], ['postJson', "/api/billing/spend-intents/{$intent->id}/abandon"], ['postJson', "/api/billing/spend-intents/{$intent->id}/confirm"]] as [$m, $uri]) {
+            $this->assertContains($as()->{$m}($uri)->status(), [403, 404], $uri);
+        }
+        // and with the victim's company header, a non-member is refused
+        $this->actingAs($stranger)->withHeader('X-Company-Id', $this->company->id)->getJson("/api/billing/invoices/{$invoiceId}")->assertForbidden();
+        $this->assertSame('fulfilled', $intent->fresh()->status);
     }
 }

@@ -74,6 +74,7 @@ export const useModuleStore = defineStore('module', {
     async enableModule(key) {
       const data = await $api(`/modules/${key}/enable`, {
         method: 'PUT',
+        _silent403: true, // ADR-964.5 (R16) : the page shows the refusal's reason itself (paid option = billing permission)
       })
 
       cacheRemove('features:modules') // ADR-804 : le catalogue en cache (SWR 5 min) ne doit pas survivre à un changement d'activation

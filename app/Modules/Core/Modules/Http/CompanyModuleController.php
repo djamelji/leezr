@@ -3,16 +3,16 @@
 namespace App\Modules\Core\Modules\Http;
 
 use App\Company\Fields\ReadModels\CompanyUserProfileReadModel;
-use App\Core\Fields\FieldDefinitionCatalog;
-use App\Core\Modules\CompanyModule;
+use App\Core\Audit\AuditAction;
+use App\Core\Audit\AuditLogger;
 use App\Core\Billing\CompanyAddonSubscription;
 use App\Core\Billing\CompanyEntitlements;
+use App\Core\Fields\FieldDefinitionCatalog;
+use App\Core\Modules\CompanyModule;
 use App\Core\Modules\ModuleActivationEngine;
 use App\Core\Modules\ModuleCatalogReadModel;
 use App\Core\Modules\ModuleGate;
 use App\Core\Modules\ModuleRegistry;
-use App\Core\Audit\AuditAction;
-use App\Core\Audit\AuditLogger;
 use App\Core\Realtime\PublishesRealtimeEvents;
 use App\Core\Security\SecurityDetector;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Log;
 class CompanyModuleController
 {
     use PublishesRealtimeEvents;
+
     /**
      * List all modules with activation status and capabilities for the current company.
      */
@@ -87,7 +88,13 @@ class CompanyModuleController
         // Billing Lot 6a : the amount checked is what the activation WILL invoice (module + paid requires not active yet,
         // prorata, interval, tax mode — AddonBillingListener's own computation), re-decided here under the spend lock.
         $company = \App\Core\Models\Company::whereKey($company->id)->firstOrFail();
-        if (($ttc = \App\Core\Billing\DeferredPaymentPolicy::moduleActivationExposure($company, $key)) > 0
+        $ttc = \App\Core\Billing\DeferredPaymentPolicy::moduleActivationExposure($company, $key);
+        // ADR-964.5 (R16) — a PAID activation spends (wallet, invoice, deferred charge) : a billing act, like /settle —
+        // modules.manage alone does not let a member commit the company's money
+        if ($ttc > 0 && ! $request->user()?->hasCompanyPermission($company, 'billing.manage')) {
+            return response()->json(['message' => __('modules.billing_permission_required'), 'code' => 'billing_permission_required'], 403);
+        }
+        if ($ttc > 0
             && ($refusal = \App\Core\Billing\PaidActivationGate::refusal($company, $ttc)) !== null) {
             return response()->json(['message' => __('modules.'.$refusal['code']), ...$refusal], 422);
         }
@@ -173,11 +180,11 @@ class CompanyModuleController
         $company = $request->attributes->get('company');
 
         $manifest = ModuleRegistry::definitions()[$key] ?? null;
-        if (!$manifest || $manifest->scope !== 'company') {
+        if (! $manifest || $manifest->scope !== 'company') {
             return response()->json(['message' => 'Module not found.'], 404);
         }
 
-        if (!ModuleGate::isActive($company, $key)) {
+        if (! ModuleGate::isActive($company, $key)) {
             return response()->json(['message' => 'Module is not active.'], 422);
         }
 

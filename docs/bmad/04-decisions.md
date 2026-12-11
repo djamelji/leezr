@@ -35035,3 +35035,9 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 - **Garde-fou LIVE à l'exécution** : le refus des clés LIVE hors production existait seulement à l'enregistrement, dans l'écran Platform des modules de paiement. Une clé LIVE venue de la configuration serveur ou d'une **copie de la base de production** vers DEV ou une recette aurait été utilisée.
   - Désormais, `StripePaymentAdapter::resolveSecretKey` refuse toute clé `sk_live_` ou `rk_live_` hors `production` : exception, journal `critical`, aucun appel Stripe, donc aucun prélèvement réel possible.
   - Test `StripeLiveSafeguardTest` : LIVE refusée hors production, TEST acceptée, production inchangée.
+- **R16 — matrice des droits (défaut corrigé)** :
+  - Les 21 routes d'écriture `/api/billing/*` et `POST /modules/{key}/settle` exigent toutes `billing.manage`. Un test d'introspection des routes le vérifie, avec un appel réel refusé (403) pour un membre qui n'a que `modules.manage`.
+  - **Faille** : `PUT /modules/{key}/enable` ne demandait que `modules.manage`. Un membre sans droit de facturation pouvait donc engager une dépense de la société en activant une option payante : consommation du portefeuille, facture, prélèvement différé.
+  - **Correctif** : une activation payante (exposition > 0) exige aussi `billing.manage`. Sinon, 403 avec `code: billing_permission_required` et un message explicite FR/EN, affiché par l'écran Modules sans toast en double (`_silent403`). Les activations gratuites ne changent pas.
+  - Isolation entre sociétés : le propriétaire d'une autre société n'atteint ni la facture, ni son PDF, ni sa relance, ni l'intention de dépense (403/404). Un non-membre qui envoie l'en-tête de la société visée est refusé.
+  - Tests : `test_r16_*` (3) et le test existant mis à jour (422 → 403 motivé). Suites Modules + SpendIntent : 169 réussis.
