@@ -54,6 +54,12 @@ class NullPaymentGateway implements PaymentGatewayProvider
             $status = 'active';
         }
 
+        // Billing Lot 6a-bis (P1) — a paid period without a valid trial is a new spend : priced, decided
+        // (DeferredPaymentPolicy) and invoiced before any activation ; never `active` for free.
+        if ($status === 'active' && $plan && \App\Core\Billing\FirstPeriodSettlement::isPaid($plan, $interval)) {
+            return \App\Core\Billing\FirstPeriodSettlement::checkout($company, $plan, $interval, 'null');
+        }
+
         $isCurrent = in_array($status, ['active', 'trialing']);
 
         // Deactivate previous current subscription

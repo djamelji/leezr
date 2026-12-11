@@ -48,3 +48,22 @@ test('paiement différé : deux activations simultanées sous un plafond qui n\'
   expect(s2.active).toHaveLength(1)
   expect(s2.observed).toBeGreaterThanOrEqual(1)
 })
+
+test('6a-bis : deux réabonnements simultanés après expiration — un seul abonnement actif, une seule facture de première période', async ({ page }) => {
+  test.setTimeout(3 * 60 * 1000)
+  const setup = ctl('resub')
+  console.log(`[lot6a-bis] setup ${JSON.stringify(setup)}`)
+  await loginCompany(page, OWNER, secret(process.env.E2E_OWNER_PW_FILE))
+
+  const [a, b] = await Promise.all([
+    apiRequest(page, { method: 'POST', path: '/api/billing/checkout', body: { plan_key: 'pro', billing_interval: 'monthly' } }),
+    apiRequest(page, { method: 'POST', path: '/api/billing/checkout', body: { plan_key: 'pro', billing_interval: 'monthly' } }),
+  ])
+  const s = ctl('resubstate', setup.marker)
+  console.log(`[lot6a-bis] checkouts ${a.status} ${JSON.stringify(a.json?.message)} | ${b.status} ${JSON.stringify(b.json?.message)} ; state ${JSON.stringify(s)}`)
+  expect([a.status, b.status]).toEqual([200, 200])
+  expect(s.current).toHaveLength(1)
+  expect(s.current[0].status).toBe('active')
+  expect(s.first_invoices).toBe(1)
+  expect(s.plan).toBe('pro')
+})

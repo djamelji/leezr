@@ -22,7 +22,8 @@ class ApproveSubscriptionUseCase
      */
     public function execute(int $subscriptionId): Subscription
     {
-        return DB::transaction(function () use ($subscriptionId) {
+        $pending = Subscription::where('status', 'pending')->find($subscriptionId);
+        $run = fn () => DB::transaction(function () use ($subscriptionId) {
             $subscription = Subscription::where('status', 'pending')->find($subscriptionId);
 
             if (! $subscription) {
@@ -62,10 +63,21 @@ class ApproveSubscriptionUseCase
                 'current_period_end' => $periodEnd,
             ]);
 
+            // Billing Lot 6a-bis — an approval is NOT a payment : the paid period is priced, decided (deferral or wallet)
+            // and invoiced like any new spend ; refused → nothing approved (the whole transaction rolls back)
+            try {
+                \App\Core\Billing\FirstPeriodSettlement::settle($company->fresh(), $subscription->fresh());
+            } catch (\App\Core\Billing\FirstPeriodRefused $refused) {
+                throw ValidationException::withMessages(['subscription' => [__('billing.first_period_refused.'.$refused->decision['reason'])]]);
+            }
+
             // ADR-125: publish after mutation
             $this->publishDomainEvent('plan.changed', $company->id, ['action' => 'subscription_approved', 'plan_key' => $subscription->plan_key]);
 
             return $subscription->fresh()->load('company:id,name,slug');
         });
+
+        // one spend at a time for this company (Billing Lot 6a)
+        return $pending ? \App\Core\Billing\DeferredPaymentPolicy::spendLock($pending->company, $run) : $run();
     }
 }

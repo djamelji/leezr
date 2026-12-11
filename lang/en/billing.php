@@ -9,4 +9,19 @@ return [
     'wallet_adjustment' => 'Balance adjustment', // ADR-962.95 — never the operator's internal reason
     'plan_change_use_flow' => 'Plan changes go through the Subscription page (preview, proration and invoice).', // ADR-962.93
     'storage_quota_exceeded' => 'Your plan\'s storage is full: upgrade or delete documents to upload new ones.', // ADR-962.93
+    // Billing Lot 6a-bis — why a paid period could not start (DeferredPaymentPolicy reason)
+    'first_period_refused' => [
+        'billing_identity_required' => 'Complete your company billing identity (address, postal code, city, billing email) to subscribe to this plan.',
+        'company_suspended' => 'Your company is suspended: no new subscription is possible.',
+        'financial_freeze' => 'Your company billing is frozen: no new subscription is possible.',
+        'overdue_invoice' => 'An overdue invoice remains unpaid: settle it to subscribe to this plan.',
+        'deferred_disabled' => 'Payment on due date is not offered: an immediate settlement is required (insufficient prepaid credit).',
+        'override_deny' => 'Payment on due date is not open to your company: an immediate settlement is required (insufficient prepaid credit).',
+        'manual_not_authorised' => 'Payment on due date must be authorised by Leezr: an immediate settlement is required (insufficient prepaid credit).',
+        'criteria_not_configured' => 'Payment on due date is not available at the moment: an immediate settlement is required (insufficient prepaid credit).',
+        'insufficient_history' => 'Payment on due date becomes available after a first settled period: an immediate settlement is required (insufficient prepaid credit).',
+        'limit_not_configured' => 'Payment on due date is not available at the moment: an immediate settlement is required (insufficient prepaid credit).',
+        'outstanding_limit' => 'Your company\'s outstanding amount reaches the authorised limit: an immediate settlement is required (insufficient prepaid credit).',
+    ],
+    'spend_in_progress' => 'Another billing operation of your company is in progress: try again in a moment.', // Billing Lot 6a — spend lock busy
 ];

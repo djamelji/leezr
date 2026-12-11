@@ -88,6 +88,8 @@ class SubscriptionMutationController
                     idempotencyKey: $validated['idempotency_key'],
                 );
             });
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            return response()->json(['message' => __('billing.spend_in_progress'), 'reason' => 'spend_in_progress'], 409); // Lot 6a
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

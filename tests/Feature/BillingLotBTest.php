@@ -15,6 +15,7 @@ use App\Core\Plans\PlanRegistry;
 use App\Modules\Platform\Billing\UseCases\ApproveSubscriptionUseCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Tests\Support\GivesFinancialBasis;
 use Tests\TestCase;
 
 /**
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class BillingLotBTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, GivesFinancialBasis;
 
     private Company $company;
     private User $owner;
@@ -262,6 +263,7 @@ class BillingLotBTest extends TestCase
 
     public function test_approve_subscription_sets_is_current(): void
     {
+        $this->giveFinancialBasis($this->company); // Lot 6a-bis : an approval is not a payment
         // Create pending subscription
         $subscription = Subscription::create([
             'company_id' => $this->company->id,
@@ -279,6 +281,7 @@ class BillingLotBTest extends TestCase
 
     public function test_approve_subscription_clears_previous_is_current(): void
     {
+        $this->giveFinancialBasis($this->company); // Lot 6a-bis : an approval is not a payment
         // Create existing current subscription
         $existing = Subscription::create([
             'company_id' => $this->company->id,

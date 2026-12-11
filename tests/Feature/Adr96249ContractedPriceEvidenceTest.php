@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\GivesFinancialBasis;
 use Tests\TestCase;
 
 /**
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class Adr96249ContractedPriceEvidenceTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, GivesFinancialBasis;
 
     protected function setUp(): void
     {
@@ -243,6 +244,7 @@ class Adr96249ContractedPriceEvidenceTest extends TestCase
     public function test_approval_with_its_snapshot_keeps_it(): void
     {
         $pending = $this->sub('co-pending-ok', 'subscribed', 2900, 'pending');
+        $this->giveFinancialBasis($pending->company); // Lot 6a-bis : an approval is not a payment
 
         $approved = app(ApproveSubscriptionUseCase::class)->execute($pending->id);
 

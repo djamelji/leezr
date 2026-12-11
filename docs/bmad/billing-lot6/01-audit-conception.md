@@ -216,3 +216,46 @@ réellement inter-processus), pilote refusant toute base non marquée, société
 - **Activation + upgrade simultanés** : sérialisés par le même verrou, aucun interblocage ; l'option est refusée
   (`outstanding_limit`), l'upgrade s'exécute et est **observé** (`billing.deferred_payment_observed`, non bloquant
   avant 6b) — l'encours dépasse alors le plafond par l'upgrade, exactement ce que l'application en 6b fermera.
+
+## 13. 6a-bis (P1) — aucune période payante sans fondement financier, quel que soit le moteur
+
+`App\Core\Billing\FirstPeriodSettlement` (+ `FirstPeriodRefused`), appelé par les moteurs `internal` (PROD) et `null`
+pour une formule payante **sans essai valide** (1re souscription sans essai, retour après expiration ou annulation), et
+par l'**approbation Platform** :
+- prix de la période par `PricingEngine::forCurrentPeriod` (prix contracté, options, coupon, taxe — le calcul du
+  renouvellement) → décision `DeferredPaymentPolicy` (différé autorisé, sinon wallet couvrant) → facture comme
+  `CheckoutSessionActivator` (wallet imputé à la finalisation) ; **une seule transaction sous le verrou de dépense** :
+  refus = rien d'activé, rien de facturé, formule de la Company inchangée ;
+- sans solution de paiement : abonnement courant `pending_payment` (accès métier restreint, facturation accessible —
+  l'état du moteur Stripe), **motif explicite** traduit (`billing.first_period_refused.*`, FR/EN) ; le même checkout
+  reprend sur le même abonnement quand les conditions sont réunies ;
+- **une approbation n'est pas un paiement** : `ApproveSubscriptionUseCase` exécute la même étape, refus → 422 et
+  rien d'approuvé (transaction annulée) ;
+- idempotence : une seule facture de première période par abonnement et période ; sous le verrou, un second checkout
+  identique trouve l'abonnement du premier (« déjà en place ») — ni annulation, ni seconde facture ;
+- inchangés : premier essai éligible, formule gratuite, renouvellements, remplacement d'un abonnement en cours par le
+  moteur (contrat ADR-962.89, refusé par le point d'entrée Company).
+Tests : `BillingLot6bisFirstPeriodTest` (refus puis reprise, rejeu, wallet, moteur null, approbation, essai) ; les 9
+tests qui figeaient l'activation sans fondement reçoivent un fondement explicite (`Tests\Support\GivesFinancialBasis`).
+
+## 14. Verrou de dépense — garantie démontrée (réserve H)
+
+`DeferredPaymentPolicy::spendLock` : sous MySQL, **verrou nommé** `GET_LOCK('leezr:spend:{company}')` — tenu par la
+session pour toute l'opération **sans expiration**, libéré explicitement (`finally`) ou **par MySQL à la mort du
+processus**, commun à tous les workers et instances partageant la base ; ce n'est pas un verrou de ligne (aucune
+transaction ouverte pendant un appel prestataire). Autres pilotes (tests SQLite) : verrou cache. Attente max 15 s →
+**409 `spend_in_progress`** (message traduit) au lieu d'une erreur 500. Parcours couverts : activation de module
+(Company), changement de formule, souscription payante (`internal`/`null`), approbation Platform. Ordre : ce verrou →
+verrous de ligne des moteurs (abonnement, facture, wallet). Le scheduler (renouvellements, relances) ne crée pas de
+nouvelle dépense : il garde ses propres verrous (clé de renouvellement, verrou par facture).
+
+Preuves MySQL réelles (clone marqué) : un détenteur gardant le verrou 120 s → à **t = 33 s** (au-delà des 30 s de
+l'ancien verrou cache) une autre tentative attend 15 s puis est refusée proprement ; détenteur tué (`kill -9`) →
+verrou repris **immédiatement**. Recette Playwright (`lot6a-deferred-concurrency-recipe.spec.js`) : deux activations
+simultanées sous un plafond d'une seule → 1 acceptée / 1 `outstanding_limit` ; activation + upgrade simultanés →
+sérialisés ; **deux réabonnements simultanés après expiration (moteur `internal`)** → un seul abonnement actif, une
+seule facture, le second reçoit « déjà en place » (3 passages, gagnant variable).
+
+Réserve constatée hors périmètre (moteur Stripe, absent de PROD) : deux checkouts Stripe simultanés → la contrainte
+d'unicité `subscriptions(company_id, is_current)` empêche le doublon mais l'un des appels répond 500 ; à traiter en 6b
+(le même verrou de dépense autour du checkout Stripe).

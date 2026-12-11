@@ -140,12 +140,29 @@ final class DeferredPaymentPolicy
     }
 
     /**
-     * The ONE lock serialising a company's new spends (module activation, plan change) : the decision, the invoice
-     * and the wallet debit of one spend complete before the next is decided. A cache lock, never a SQL lock held
-     * across a provider call. Order : this lock → subscription / invoice / wallet row locks taken by the engines.
+     * The ONE lock serialising a company's new spends (module activation, plan change, paid subscription period, Platform
+     * approval) : the decision, the invoice and the wallet debit of one spend complete before the next is decided.
+     *
+     * MySQL (DEV, PROD, recipe clones) : a NAMED lock (GET_LOCK) — held by the database session for the whole operation
+     * with NO expiry (a long operation never loses it), released explicitly, or by MySQL itself when the process dies
+     * (interruption-safe), shared by every worker and instance using the database. It is not a row lock : no
+     * transaction is kept open across a provider call. Other drivers (SQLite tests) : the cache lock.
+     * Acquisition order : this lock → the row locks the engines take (subscription, invoice, wallet).
      */
     public static function spendLock(Company $company, callable $callback): mixed
     {
+        if (\Illuminate\Support\Facades\DB::connection()->getDriverName() === 'mysql') {
+            $name = 'leezr:spend:'.$company->id;
+            if ((int) \Illuminate\Support\Facades\DB::scalar('SELECT GET_LOCK(?, 15)', [$name]) !== 1) {
+                throw new \Illuminate\Contracts\Cache\LockTimeoutException("Spend lock not acquired for company {$company->id}");
+            }
+            try {
+                return $callback();
+            } finally {
+                \Illuminate\Support\Facades\DB::scalar('SELECT RELEASE_LOCK(?)', [$name]);
+            }
+        }
+
         return \Illuminate\Support\Facades\Cache::lock("paid-activation:{$company->id}", 30)->block(15, $callback);
     }
 

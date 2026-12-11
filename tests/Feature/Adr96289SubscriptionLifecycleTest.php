@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\GivesFinancialBasis;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class Adr96289SubscriptionLifecycleTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, GivesFinancialBasis;
 
     protected function setUp(): void
     {
@@ -67,6 +68,7 @@ class Adr96289SubscriptionLifecycleTest extends TestCase
     {
         $plan = $this->trialPlanKey();
         $c = $this->company('replace');
+        $this->giveFinancialBasis($c); // Lot 6a-bis
         $old = $this->trial($c, $plan);
         $other = \App\Core\Plans\Plan::where('key', '!=', $plan)->where('price_monthly', '>', 0)->value('key');
         DB::table('plans')->where('key', $other)->update(['trial_days' => 14]);

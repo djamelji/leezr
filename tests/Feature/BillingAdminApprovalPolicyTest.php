@@ -15,6 +15,7 @@ use App\Core\Plans\Plan;
 use App\Core\Plans\PlanRegistry;
 use App\Modules\Platform\Billing\BillingConfigCrudService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GivesFinancialBasis;
 use Tests\TestCase;
 
 /**
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class BillingAdminApprovalPolicyTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, GivesFinancialBasis;
 
     private Company $company;
 
@@ -48,6 +49,7 @@ class BillingAdminApprovalPolicyTest extends TestCase
             'jobdomain_key' => 'logistique',
         ]);
         $this->company->memberships()->create(['user_id' => $owner->id, 'role' => 'owner']);
+        $this->giveFinancialBasis($this->company); // Lot 6a-bis : a paid activation needs a financial basis
     }
 
     // ── 1: Default policy has admin_approval_required = false ──

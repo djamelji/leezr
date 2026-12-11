@@ -73,7 +73,11 @@ class CompanyModuleController
 
         // ADR-952 : paid activations of one company run one at a time — the gate and the wallet debit at invoicing can
         // never be raced by a second purchase (or a double click)
-        return \App\Core\Billing\DeferredPaymentPolicy::spendLock($company, fn () => $this->enableLocked($request, $company, $key));
+        try {
+            return \App\Core\Billing\DeferredPaymentPolicy::spendLock($company, fn () => $this->enableLocked($request, $company, $key));
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            return response()->json(['message' => __('billing.spend_in_progress'), 'reason' => 'spend_in_progress'], 409); // Lot 6a
+        }
     }
 
     private function enableLocked(Request $request, $company, string $key): JsonResponse
