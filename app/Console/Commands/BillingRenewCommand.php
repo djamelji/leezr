@@ -296,12 +296,18 @@ class BillingRenewCommand extends Command implements Isolatable
 
         // Phase 1: Create renewal invoice (inside transaction)
         $invoice = DB::transaction(function () use ($company, $subscription, $plan, $price, $newPeriodStart, $newPeriodEnd) {
+            // Billing audit lot 3 — persistent uniqueness : the subscription row is locked (concurrent runs queue up
+            // here), then the period's renewal key is checked ; the UNIQUE index on renewal_key is the last guard.
+            Subscription::whereKey($subscription->id)->lockForUpdate()->first();
+            $key = Invoice::renewalKey($subscription->id, $newPeriodStart->toDateString(), $newPeriodEnd->toDateString());
+
             // Idempotency: check if renewal invoice already exists for this period
-            $existing = Invoice::where('subscription_id', $subscription->id)
-                ->whereDate('period_start', $newPeriodStart->toDateString())
-                ->whereDate('period_end', $newPeriodEnd->toDateString())
-                ->whereNotIn('status', ['void'])
-                ->first();
+            $existing = Invoice::where('renewal_key', $key)->first()
+                ?? Invoice::where('subscription_id', $subscription->id)
+                    ->whereDate('period_start', $newPeriodStart->toDateString())
+                    ->whereDate('period_end', $newPeriodEnd->toDateString())
+                    ->whereNotIn('status', ['void'])
+                    ->first();
 
             if ($existing) {
                 return $existing;
@@ -313,6 +319,7 @@ class BillingRenewCommand extends Command implements Isolatable
                 $newPeriodStart->toDateString(),
                 $newPeriodEnd->toDateString(),
             );
+            $invoice->forceFill(['renewal_key' => $key])->save();
 
             $locale = $company->market?->locale ?? 'fr-FR';
             $desc = InvoiceLineDescriptor::resolve($locale);

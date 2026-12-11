@@ -2,7 +2,6 @@
 
 namespace App\Core\Billing;
 
-use App\Core\Models\Company;
 use App\Core\Traits\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +12,7 @@ class Invoice extends Model
     use BelongsToCompany;
 
     protected $fillable = [
-        'subscription_id', 'parent_invoice_id', 'company_id', 'number', 'annexe_suffix',
+        'subscription_id', 'renewal_key', 'parent_invoice_id', 'company_id', 'number', 'annexe_suffix',
         'amount', 'subtotal', 'tax_amount', 'tax_rate_bps', 'tax_exemption_reason',
         'wallet_credit_applied', 'amount_due', 'coupon_id',
         'currency', 'status', 'provider', 'provider_invoice_id',
@@ -23,6 +22,21 @@ class Invoice extends Model
         'retry_count', 'next_retry_at',
         'notes', 'metadata',
     ];
+
+    /** Billing audit lot 3 — a voided renewal frees its period : it may be issued again (renewal_key is unique). */
+    protected static function booted(): void
+    {
+        static::saving(function (Invoice $invoice) {
+            if ($invoice->status === 'void' && $invoice->renewal_key !== null) {
+                $invoice->renewal_key = null;
+            }
+        });
+    }
+
+    public static function renewalKey(int $subscriptionId, string $start, string $end): string
+    {
+        return "renewal:{$subscriptionId}:{$start}:{$end}";
+    }
 
     protected function casts(): array
     {
@@ -94,7 +108,7 @@ class Invoice extends Model
                 ? $this->parentInvoice->number
                 : self::where('id', $this->parent_invoice_id)->value('number');
 
-            return $parentNumber . '-' . $this->annexe_suffix;
+            return $parentNumber.'-'.$this->annexe_suffix;
         }
 
         return $this->number ?? '';
@@ -114,6 +128,6 @@ class Invoice extends Model
 
     public function isMutable(): bool
     {
-        return !$this->isFinalized();
+        return ! $this->isFinalized();
     }
 }

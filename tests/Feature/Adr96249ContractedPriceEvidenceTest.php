@@ -136,6 +136,14 @@ class Adr96249ContractedPriceEvidenceTest extends TestCase
         $this->assertDatabaseHas('platform_audit_logs', ['action' => 'subscription.contracted_price_reconstructed', 'target_id' => (string) $kept->id]);
     }
 
+    /** Billing audit lot 3 — every reliable provenance fits the column (MySQL VARCHAR ; SQLite would not catch it). */
+    public function test_every_provenance_fits_its_column(): void
+    {
+        foreach (array_merge(Subscription::RELIABLE_PRICE_SOURCES, ['provisional']) as $source) {
+            $this->assertLessThanOrEqual(40, strlen($source), $source);
+        }
+    }
+
     /** Billing audit lot 3 — the catalogue history is complete because EVERY path that changes a price audits it. */
     public function test_every_public_price_change_is_audited_whatever_the_path(): void
     {
