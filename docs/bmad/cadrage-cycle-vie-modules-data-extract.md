@@ -97,3 +97,43 @@
 - Ouvrir le chantier (développement), phase par phase.
 - La durée de la fenêtre post-contrat et les règles de conservation et de purge, avec validation juridique.
 - Qui peut exporter un module : le propriétaire seul, ou une permission dédiée.
+
+## 9. Revue ChatGPT (2026-12-11) et inventaire P0
+
+**Arbitrages ChatGPT** (données, pas une autorisation) :
+- Quatre états fonctionnels : *disponible*, *actif*, *désactivation programmée* (utilisable jusqu'au terme), *archivé* (lecture seule, aucune facturation récurrente). Ils s'appuient sur `ModuleActivationEngine` et les raisons d'activation, sans seconde machine d'état. Un module requis par un autre, ou inclus dans le plan, n'est jamais archivé. La présence de données se détermine sans parcourir toutes les tables à chaque requête.
+- UX : un espace central « Vos modules » (actifs, archivés, disponibles) plutôt que les modules archivés dans le menu. Dans un module archivé : un bandeau, la consultation, l'export et la réactivation selon les permissions. Presets Vuexy obligatoires, pas de refonte globale.
+- Export individuel : une permission d'export dédiée **et** les permissions métier des jeux de données. Export global : le propriétaire, avec une réauthentification renforcée. Le moteur n'élève jamais implicitement les permissions.
+- Invariants ajoutés :
+  - la lecture seule repose sur la nature réelle des opérations, pas sur le verbe HTTP ; aucune mutation métier indirecte par une route de lecture ;
+  - une réactivation ne duplique ni les données, ni la configuration, ni les automatisations ;
+  - les exports restent disponibles quel que soit l'état commercial ;
+  - P1 préserve à l'identique le contenu et le format de l'export historique.
+- P0 : « correction prioritaire ». Les opérations de sécurité, de conservation légale, de rapprochement financier et de finalisation d'opérations engagées **ne sont pas** bloquées.
+
+**Statut** : ChatGPT a donné son GO à P0. **L'ouverture du chantier, P0 compris, reste une décision du propriétaire** : rien n'est implémenté.
+
+**Inventaire P0 (lecture du code, 2026-12-11)** — tâches planifiées liées à un module d'entreprise :
+
+| Tâche | Module | Nature | Garde aujourd'hui | Proposition |
+|---|---|---|---|---|
+| `workforce:discipline-automation` | `workforce_discipline` | métier (ouvre des dossiers) | **aucune** | garder |
+| `workforce:sweep-absence-justifications` | `workforce` | métier (retards, relances) | **aucune** | garder |
+| `workforce:escalate-requests` | congés → `workforce_leave` ; échanges de poste → `workforce_planning` ; déclarations, notes de frais → `workforce` | métier (relances, escalades) | **aucune** | garder par type, et filtrer dans la requête : sinon la limite de 200 lignes peut être occupée par des entreprises inactives |
+| `leave:accrue` | `workforce_leave` | métier (acquisition) | via le **cache** `company_modules` | passer à la garde commune (raisons d'activation) |
+| `workforce:detect-presence-incidents` | `workforce` | métier | `ModuleGate::isActive` ✔ | aligner sur la garde commune |
+| `workforce:apply-amendments` | `workforce_contract` | finalisation (avenant signé) | — | **ne pas bloquer** |
+| `workforce:apply-departures` | `workforce` | finalisation (départ planifié) | — | **ne pas bloquer** |
+| `leave:consume-due` | `workforce_leave` | finalisation (congé approuvé) | — | **ne pas bloquer** |
+| `workforce:signature-expire` | `workforce_signature` | finalisation / sécurité | — | **ne pas bloquer** |
+| `workforce:flush-planning-notifications` | `workforce_planning` | finalisation (notifications déjà engagées) | — | **ne pas bloquer** |
+| `workforce:purge-time-positions`, `referrals:purge`, `onboarding:retention` | — | conservation / vie privée | — | **ne pas bloquer** |
+| `onboarding:expire`, `onboarding:scan-uploads` | — | sécurité | — | **ne pas bloquer** |
+| `assistant:run-orders` | outil IA | métier | `AiToolRegistry` vérifie le module de l'outil ✔ | inchangé |
+
+- Jobs en file : uniquement de la finalisation ou de la sécurité. Aucun job métier de module ne produit de nouvelles données hors des tâches ci-dessus.
+  - finalisation : `IngestPayslipBatchJob`, `PlanningPublishedNotification` ;
+  - sécurité : `ScanOnboardingUploadJob` ;
+  - `ProcessWorkflowJob` exécute des actions génériques (notification, webhook, journal) du module cœur `core.workflows`.
+- `live:dispatch-pending` relève du chantier Device Manager / Live Cockpit (Claude Code 2) : il est hors de ce lot.
+- **Contrat de la garde proposée** : `App\Core\Modules\ModuleAutomationGuard::allows($company, $module)` (`ModuleGate`, raisons d'activation, mémoïsé par exécution), `filterCompanyIds()` et `reset()`. La vérification a lieu à l'exécution. Test invariant : toute tâche planifiée est classée (métier gardée, finalisation, sécurité, conservation, cœur). Une nouvelle tâche non classée fait échouer la suite.
