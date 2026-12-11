@@ -19,7 +19,7 @@ const card = (page, name) => page.frameLocator('iframe[name^="__privateStripeFra
 test.beforeAll(() => ctl('reg-setup'))
 test.afterAll(() => ctl('reg-restore'))
 
-async function register(page, email, { address = true, stopAtOffer = false, withModule = false } = {}) {
+async function register(page, email, { address = true, stopAtOffer = false, withModule = false, coupon = null } = {}) {
   await page.goto('/register', { waitUntil: 'networkidle' })
   await page.getByText('Logistique', { exact: false }).first().click()
   await page.getByLabel('Nom de l\'entreprise').fill(`Recette inscription ${email}`)
@@ -54,6 +54,11 @@ async function register(page, email, { address = true, stopAtOffer = false, with
   await page.getByLabel(/e-mail/i).first().fill(email)
   await page.getByLabel(/^Mot de passe/).first().fill('Rc!Recette-9641#a')
   await page.getByRole('button', { name: 'Suivant' }).click()
+  if (coupon) {
+    await page.getByLabel('Code promo').fill(coupon)
+    await page.getByRole('button', { name: 'Appliquer' }).click()
+    await page.waitForTimeout(1500)
+  }
   await shot(page, '2-summary')
   await page.getByRole('button', { name: /Créer le compte|Passer au paiement|essai/i }).last().click()
   await expect(card(page, 'cardnumber')).toBeVisible({ timeout: 30000 })
@@ -194,4 +199,57 @@ test('Inscription avec module choisi : module facturé au 1er terme ; renouvelle
     expect(x.livemode).toBe(false)
     expect(x.amount_received).toBe(s.invoices.find(i => i.id === x.invoice_id).amount)
   }
+})
+
+test('Inscription avec code promo : remise appliquée au montant payé et à la facture', async ({ page }) => {
+  test.setTimeout(5 * 60 * 1000)
+  ctl('reg-coupon')
+  const email = `recette-inscription-promo-${Date.now()}@recipe.test`
+
+  await register(page, email, { coupon: 'R9641PROMO' })
+  const payLabel = await page.getByRole('button', { name: /Payer|Confirmer/ }).last().textContent()
+
+  await pay(page, '4242 4242 4242 4242')
+  await page.waitForURL(/\/home/, { timeout: 90000 })
+  await page.waitForTimeout(3000)
+  const s = ctl('reg-state', email)
+
+  console.log(`[reg-promo] ${payLabel?.trim()} ${JSON.stringify(s)}`)
+  const inv = s.invoices.find(i => i.status === 'paid')
+
+  expect(inv.amount).toBe(2784) // (29,00 - 20 %) + 20 % VAT
+  expect(payLabel).toContain('27,84')
+  expect(s.stripe.amount_received).toBe(2784)
+  expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(1)
+})
+
+test('Essai gratuit : aucun prélèvement à l\'inscription, conversion automatique en fin d\'essai avec la carte gardée', async ({ page }) => {
+  test.setTimeout(5 * 60 * 1000)
+  ctl('reg-trial')
+  const email = `recette-inscription-essai-${Date.now()}@recipe.test`
+
+  await register(page, email)
+  await card(page, 'cardnumber').fill('4242 4242 4242 4242')
+  await card(page, 'exp-date').fill('12 / 34')
+  await card(page, 'cvc').fill('123')
+  await page.getByRole('button', { name: /Enregistrer le moyen de paiement/ }).last().click()
+  await page.waitForURL(/\/home/, { timeout: 90000 })
+  await page.waitForTimeout(3000)
+  let s = ctl('reg-state', email)
+
+  expect(s.subscriptions.find(x => x.is_current).status).toBe('trialing')
+  expect(s.invoices).toHaveLength(0) // a free trial is never charged before its end
+  expect(s.payments).toHaveLength(0)
+  expect(s.profiles.some(p => p.is_default && p.method_key === 'card')).toBe(true)
+
+  const r = ctl('reg-trial-end', email)
+
+  await page.waitForTimeout(4000)
+  s = ctl('reg-state', email)
+  console.log(`[reg-trial] ${JSON.stringify(r)} ${JSON.stringify(s)}`)
+  expect(s.subscriptions.find(x => x.is_current).status).toBe('active')
+  expect(s.invoices).toHaveLength(1)
+  expect(s.invoices[0].status).toBe('paid')
+  expect(s.payments.filter(p => p.status === 'succeeded')).toHaveLength(1)
+  expect(s.stripe.amount_received).toBe(s.invoices[0].amount)
 })
