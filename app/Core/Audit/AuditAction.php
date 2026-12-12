@@ -188,6 +188,11 @@ final class AuditAction
 
     // ─── Device Manager (ADR-967) ───────────────────────
     public const DEVICE_SUSPENDED = 'device.suspended';
-    public const DEVICE_REACTIVATED = 'device.reactivated';
     public const DEVICE_REVOKED = 'device.revoked';
+    public const DEVICE_PAIRING_APPROVED = 'device.pairing_approved';
+    public const DEVICE_PAIRING_DENIED = 'device.pairing_denied';
+    public const DEVICE_REPAIR_APPROVED = 'device.repair_approved';           // re-pairing = the only way back from a suspension
+    public const DEVICE_RESPONSIBILITY_TRANSFERRED = 'device.responsibility_transferred';
+    public const DEVICE_COVERAGE_LOST = 'device.coverage_lost';               // system : responsible operator lost a right
+    public const DEVICE_REFRESH_REUSE_DETECTED = 'device.refresh_reuse_detected'; // system : compromised refresh chain
 }

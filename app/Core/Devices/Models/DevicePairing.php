@@ -20,12 +20,12 @@ class DevicePairing extends Model
 
     protected $fillable = [
         'device_code_hash', 'user_code_hash', 'status', 'expires_at', 'interval', 'attempts', 'last_polled_at',
-        'declared_info', 'request_ip', 'device_id', 'decided_by', 'decided_at',
+        'declared_info', 'approved_grant', 'request_ip', 'device_id', 'decided_by', 'decided_at',
     ];
 
     protected $casts = [
         'expires_at' => 'datetime', 'last_polled_at' => 'datetime', 'decided_at' => 'datetime',
-        'declared_info' => 'array', 'attempts' => 'integer', 'interval' => 'integer',
+        'declared_info' => 'array', 'approved_grant' => 'array', 'attempts' => 'integer', 'interval' => 'integer',
     ];
 
     protected $hidden = ['device_code_hash', 'user_code_hash'];

@@ -10,62 +10,98 @@ use App\Core\Devices\Models\DeviceToken;
 use Illuminate\Support\Facades\DB;
 
 /**
- * ADR-967 — state changes of a device after approval (approval itself belongs to the DM-2 pairing flow).
+ * ADR-967 / 967.1 — state changes of a device after its first pairing.
  *
- * Every change is checked against DeviceStatus::TRANSITIONS, done under a row lock, and audited on the Platform log
- * (V1 devices are Platform devices : never the Company log). Suspending or revoking cuts every live credential at once :
- * tokens revoked, open sessions closed. A suspended device keeps its identity and is reactivated without re-pairing ;
- * a revoked one never comes back.
- *
- * $actor : null = the Platform operator of the current request (role captured by AuditLogger) ;
- *          ['type' => 'system'|'device', 'id' => ?int] otherwise.
+ * - Transitions checked against DeviceStatus::TRANSITIONS, under a row lock on the device.
+ * - Lock order everywhere in the Device Manager : pairing → device → tokens (no deadlock between pairing, refresh,
+ *   suspension and revocation).
+ * - Suspending or revoking cuts every credential at once (tokens revoked, open sessions closed). A suspended device
+ *   comes back only through a re-pairing (new credentials, same identity) — never automatically.
+ * - The actor is always explicit (DeviceActor) ; audited on the Platform log (V1 devices are Platform devices).
  */
 final class DeviceLifecycle
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function suspend(Device $device, string $reason, ?array $actor = null): Device
+    public function suspend(Device $device, string $reason, DeviceActor $actor, string $action = AuditAction::DEVICE_SUSPENDED): Device
     {
-        return $this->transition($device, DeviceStatus::SUSPENDED, AuditAction::DEVICE_SUSPENDED, $actor, ['suspend_reason' => mb_substr($reason, 0, 300)], 'revoked');
+        return $this->transition($device, DeviceStatus::SUSPENDED, $action, $actor, ['suspend_reason' => mb_substr($reason, 0, 300)], 'revoked',
+            ['reason' => mb_substr($reason, 0, 300)]);
     }
 
-    public function reactivate(Device $device, ?array $actor = null): Device
+    /**
+     * Back to active WITHOUT credentials : only the re-pairing flow calls it, inside its own transaction, right before
+     * issuing new tokens. Exposed for that flow only.
+     */
+    public function reactivateWithinPairing(Device $lockedDevice): void
     {
-        return $this->transition($device, DeviceStatus::ACTIVE, AuditAction::DEVICE_REACTIVATED, $actor, ['suspend_reason' => null]);
+        DeviceStatus::assertTransition($lockedDevice->status, DeviceStatus::ACTIVE);
+        $lockedDevice->forceFill(['status' => DeviceStatus::ACTIVE, 'suspend_reason' => null])->save();
     }
 
-    /** $operatorId : the Platform operator who revokes (kept on the device) ; the Core never reads a user guard itself. */
-    public function revoke(Device $device, string $reason, ?array $actor = null, ?int $operatorId = null): Device
+    public function revoke(Device $device, string $reason, DeviceActor $actor): Device
     {
         return $this->transition($device, DeviceStatus::REVOKED, AuditAction::DEVICE_REVOKED, $actor,
-            ['revoked_at' => now(), 'revoked_by' => $operatorId, 'revoke_reason' => mb_substr($reason, 0, 300)], 'revoked');
+            ['revoked_at' => now(), 'revoked_by' => $actor->operatorId(), 'revoke_reason' => mb_substr($reason, 0, 300)], 'revoked',
+            ['reason' => mb_substr($reason, 0, 300)]);
     }
 
-    private function transition(Device $device, string $to, string $action, ?array $actor, array $attributes, ?string $cutCredentials = null): Device
+    /**
+     * Hand the device over to another operator, who must cover every capability it holds ($newHolds : that operator's
+     * rights today). The previous responsible operator keeps nothing on the device.
+     */
+    public function transferResponsibility(Device $device, int $newOperatorId, DeviceActor $actor, DeviceCapabilities $capabilities, callable $newHolds): Device
     {
-        $from = DB::transaction(function () use ($device, $to, $attributes, $cutCredentials) {
+        $before = DB::transaction(function () use ($device, $newOperatorId, $capabilities, $newHolds) {
+            $locked = Device::query()->whereKey($device->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->status === DeviceStatus::REVOKED) {
+                throw new \DomainException('A revoked device has no responsible operator any more.');
+            }
+            if (($missing = $capabilities->uncovered($locked, $newHolds)) !== []) {
+                throw new \DomainException('The new responsible operator does not cover : '.implode(', ', $missing));
+            }
+            $before = $locked->responsible_user_id;
+            $locked->forceFill(['responsible_user_id' => $newOperatorId])->save();
+            $device->setRawAttributes($locked->getAttributes(), true);
+
+            return $before;
+        });
+
+        $this->audit->logPlatform(AuditAction::DEVICE_RESPONSIBILITY_TRANSFERRED, 'device', $device->public_id, [
+            ...$actor->auditOptions(), 'diffBefore' => ['responsible_user_id' => $before], 'diffAfter' => ['responsible_user_id' => $newOperatorId],
+            'severity' => 'warning',
+        ]);
+
+        return $device;
+    }
+
+    /** Cut every live credential of a (locked) device ; open sessions end with $reason. */
+    public static function cutCredentials(Device $lockedDevice, string $reason): void
+    {
+        DeviceToken::query()->where('device_id', $lockedDevice->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        DeviceSession::query()->where('device_id', $lockedDevice->id)->whereNull('ended_at')
+            ->update(['ended_at' => now(), 'end_reason' => $reason]);
+    }
+
+    private function transition(Device $device, string $to, string $action, DeviceActor $actor, array $attributes, string $cutReason, array $metadata): Device
+    {
+        $from = DB::transaction(function () use ($device, $to, $attributes, $cutReason) {
             $locked = Device::query()->whereKey($device->getKey())->lockForUpdate()->firstOrFail();
             DeviceStatus::assertTransition($locked->status, $to);
             $from = $locked->status;
             $locked->forceFill(['status' => $to, ...$attributes])->save();
-
-            if ($cutCredentials !== null) {
-                DeviceToken::query()->where('device_id', $locked->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
-                DeviceSession::query()->where('device_id', $locked->id)->whereNull('ended_at')
-                    ->update(['ended_at' => now(), 'end_reason' => $cutCredentials]);
-            }
+            self::cutCredentials($locked, $cutReason);
             $device->setRawAttributes($locked->getAttributes(), true);
 
             return $from;
         });
 
-        $options = ['diffBefore' => ['status' => $from], 'diffAfter' => ['status' => $to],
-            'severity' => $to === DeviceStatus::REVOKED ? 'warning' : 'info'];
-        if ($actor !== null) {
-            $options['actorType'] = $actor['type'];
-            $options['actorId'] = $actor['id'] ?? null;
-        }
-        $this->audit->logPlatform($action, 'device', $device->public_id, $options);
+        $this->audit->logPlatform($action, 'device', $device->public_id, [
+            ...$actor->auditOptions(),
+            'diffBefore' => ['status' => $from], 'diffAfter' => ['status' => $to],
+            'severity' => $to === DeviceStatus::REVOKED || $actor->type === 'system' ? 'warning' : 'info',
+            'metadata' => $metadata,
+        ]);
 
         return $device;
     }

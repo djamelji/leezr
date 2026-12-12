@@ -56,6 +56,19 @@ final class AlertTypeRegistry
             'severity' => 'high',
             'description' => 'More than 20 forbidden responses in 5 minutes.',
         ],
+        // ADR-967.1 — Device Manager
+        'device.refresh_reuse' => [
+            'threshold' => 0,     // a single reuse of a consumed refresh token is a compromise
+            'window' => 3600,
+            'severity' => 'critical',
+            'description' => 'A consumed device refresh token was presented again : the device was suspended.',
+        ],
+        'device.pairing_bruteforce' => [
+            'threshold' => 10,
+            'window' => 600,      // 10 minutes
+            'severity' => 'high',
+            'description' => 'More than 10 wrong device pairing codes in 10 minutes.',
+        ],
         'realtime.event_flood' => [
             'threshold' => 1000,
             'window' => 300,      // 5 minutes

@@ -13,9 +13,9 @@ class DeviceToken extends Model
     public const ACCESS = 'access';
     public const REFRESH = 'refresh';
 
-    protected $fillable = ['device_id', 'type', 'token_hash', 'prefix', 'family_id', 'expires_at', 'used_at', 'revoked_at', 'last_used_at', 'last_ip'];
+    protected $fillable = ['device_id', 'type', 'token_hash', 'prefix', 'family_id', 'expires_at', 'family_expires_at', 'used_at', 'revoked_at', 'last_used_at', 'last_ip'];
 
-    protected $casts = ['expires_at' => 'datetime', 'used_at' => 'datetime', 'revoked_at' => 'datetime', 'last_used_at' => 'datetime'];
+    protected $casts = ['expires_at' => 'datetime', 'family_expires_at' => 'datetime', 'used_at' => 'datetime', 'revoked_at' => 'datetime', 'last_used_at' => 'datetime'];
 
     protected $hidden = ['token_hash'];
 

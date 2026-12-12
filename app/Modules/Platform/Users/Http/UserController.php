@@ -129,6 +129,7 @@ class UserController
             if ($refusal = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::whileKeepingOneSuperAdmin($user, $removesSuper, fn () => $user->roles()->sync($validated['roles']))) {
                 return $refusal;
             }
+            \App\Core\Devices\DeviceCoverage::afterRbacCommit(); // ADR-967.1 : proactive device suspension ; the effective control runs at every device request
         }
 
         if (isset($validated['dynamic_fields'])) {
@@ -201,6 +202,7 @@ class UserController
         if ($refusal = \App\Modules\Platform\Users\PlatformRoleAssignmentPolicy::whileKeepingOneSuperAdmin($user, $user->hasRole('super_admin'), fn () => $user->delete())) {
             return $refusal;
         }
+        \App\Core\Devices\DeviceCoverage::afterRbacCommit(); // ADR-967.1 : proactive device suspension ; the effective control runs at every device request
 
         return response()->json([
             'message' => 'Platform user deleted.',

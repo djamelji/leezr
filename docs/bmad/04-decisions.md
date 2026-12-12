@@ -36408,3 +36408,64 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
 - `logCompany` ne valide pas `actor_type`. C'est préexistant et hors périmètre ; un test garantit que le code Devices n'écrit jamais au journal Company.
 - La purge de rétention sera planifiée avec DM-1B.
 - Les cinq décisions du propriétaire (DM-0 §9) restent ouvertes.
+
+### ADR-967.1 — Device Manager DM-2 : appairage, authentification machine, rotation, révocation, couverture
+
+**Date** : 2026-12-12 · **Statut** : implémenté sur `feature/device-manager-live-cockpit` (non fusionné), en attente de la revue ChatGPT · **Mandat** : `docs/bmad/device-manager-live-cockpit/DM-2-mandat.md`
+
+**Contexte** : DM-1A a posé les fondations sans aucun point d'entrée. DM-2 ouvre l'appairage d'un appareil par un opérateur Platform et l'authentification de l'appareil, en intégrant les remarques de la revue ChatGPT de DM-1A.
+
+**Décisions** :
+- **Appairage = RFC 8628** :
+  - `POST /api/device/pair/start` (anonyme, limité) rend un `device_code` (secret de l'appareil) et un `user_code` `XXXX-XXXX` affiché à l'écran. L'URL de vérification ne porte jamais le `device_code`.
+  - L'appareil interroge `POST /api/device/pair/token` : `authorization_pending`, `slow_down` (+5 s), `access_denied`, `expired_token`, `invalid_grant`.
+  - **Aucun appareil n'existe avant l'échange** : l'approbation n'enregistre qu'une autorisation (`approved_grant`). L'appareil est créé ou rattaché, puis activé, et ses jetons sont émis dans **une seule transaction**. Une panne pendant l'émission annule tout.
+- **Décision de l'opérateur** (`manage_devices`, attribution explicite) :
+  - recherche par code, avec détection de force brute (`device.pairing_bruteforce`) ;
+  - approbation **et** refus exigent le code **relu sur l'appareil** et ressaisi, qui doit désigner exactement la demande décidée (hameçonnage à distance, RFC 8628 §5.4) ;
+  - **second facteur frais** (TOTP ou code de secours, 5 échecs par 15 min, ADR-838) pour approuver, réappairer, révoquer, transférer. Il n'est pas exigé pour suspendre (mesure conservatoire) ni pour refuser. Sans 2FA activée, l'opérateur ne peut pas faire ces actes ;
+  - capacités plafonnées par les droits de l'approbateur, qui devient **responsable** de l'appareil (`responsible_user_id`).
+- **Jetons** :
+  - accès de 15 min ;
+  - rafraîchissement à usage unique : 30 jours d'inactivité au plus, borné par la **famille** (1 an, `family_expires_at`) ;
+  - la rotation coupe les jetons d'accès de la famille ;
+  - la **réutilisation** d'un rafraîchissement consommé, même tardive tant que la famille vit, suspend l'appareil (acteur `system`) et lève l'alerte critique `device.refresh_reuse`.
+- **Navigateur ou natif, décidé par le serveur** (`DeviceClientMode`) :
+  - une requête qui porte `Origin` ou `Sec-Fetch-*` (en-têtes qu'un script ne peut ni forger ni retirer) est traitée en **navigateur**. Elle doit venir d'une origine autorisée (`devices.web_origins`) et porter `X-Leezr-Device: 1` (protection CSRF sans session). Le jeton de rafraîchissement ne circule **que** dans le cookie `lzd_rt` : HttpOnly, Secure, SameSite=Strict, sans domaine, chemin `/api/device/token` ;
+  - sinon la requête est **native** (Android, ESP32) : le jeton est rendu dans le corps. Un navigateur ne peut pas se faire passer pour un client natif.
+- **Authentification** (`device.auth:{capacité}`, `DeviceBearerAuthenticator`) :
+  - jeton porteur ;
+  - appareil utilisable et application déclarée ;
+  - **couverture vérifiée à chaque requête** : le responsable doit encore détenir les droits de chaque capacité. Le retrait d'un droit, même sans événement, coupe l'appareil à la requête suivante ;
+  - limite de 120 requêtes par minute et par appareil ;
+  - `Cache-Control: no-store`.
+
+  Ce jeton n'ouvre ni l'API Platform ni l'API Company (pile `api/device` propre, comme `api/v1`).
+- **Réévaluation proactive** :
+  - `DeviceCoverage::afterRbacCommit()` est appelé après commit par chaque mutation RBAC Platform : permissions d'un rôle, rôles d'un opérateur, suppression d'un opérateur. Il ne lève jamais d'exception ;
+  - il suspend les appareils qui ne sont plus couverts (acteur `system`, `device.coverage_lost`) ;
+  - **le rétablissement d'un droit ne réactive rien**.
+
+  Un test échoue si un nouveau chemin de mutation RBAC sous `app/Modules/Platform` oublie cet appel.
+- **Cycle de vie** :
+  - `DeviceActor` explicite (`admin`, `system`, `device`) : l'audit ne déduit plus jamais l'acteur de la requête ;
+  - la sortie de suspension passe **uniquement par un réappairage**, qui garde l'identité et l'inventaire et remplace tous les identifiants (`device.repair_approved`). `device.reactivated` est retiré ;
+  - transfert de responsabilité vers un opérateur qui couvre l'appareil (`device.responsibility_transferred`) ;
+  - révocation terminale.
+- **Module coupé** : toutes les routes `api/device` répondent 403 (`module.active`, contrat commun à tous les modules).
+- **Audit** : correctif dans `AuditLogger::logPlatform`. Un `actorId` passé explicitement à null n'est plus remplacé par l'opérateur de la requête. Aucun appelant existant n'était concerné ; validé par Claude Code 1, qui traitera le même cas dans `logCompany` dans un lot dédié.
+
+**Routes** :
+- `api/device` : `pair/start`, `pair/token`, `token/refresh`, `token/forget`, `me`.
+- `api/platform/devices` :
+  - en lecture (`view_devices` ou `manage_devices`) : liste, détail ;
+  - en action (`manage_devices`) : `pairings/lookup`, `pairings/{id}/approve`, `pairings/{id}/deny`, `{id}/suspend`, `{id}/revoke`, `{id}/transfer`.
+- Aucun écran : DM-3.
+
+**Tests** : `Adr9671DevicePairingTest` (16) et `Adr967DeviceFoundationsTest` (16, adapté à l'acteur explicite et au retrait de `reactivate`).
+
+**Réserves** :
+- Concurrence (double échange, double rafraîchissement simultané) vérifiée en séquentiel sur SQLite seulement. La recette **MySQL réelle** attend le fichier d'environnement du worktree.
+- Un code TOTP reste rejouable dans sa fenêtre de 30 s : comportement préexistant de `TwoFactorService`.
+- Modern Web Guidance n'a pas été consulté sur le code client (Node 20 sur la machine, l'outil exige Node 22). Le contrat navigateur suit la doctrine OWASP et RFC 6265bis. Le client web (DM-3) devra le consulter.
+- Les cinq décisions du propriétaire (DM-0 §9) restent ouvertes.

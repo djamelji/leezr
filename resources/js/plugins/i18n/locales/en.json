@@ -7071,8 +7071,13 @@
       },
       "device": {
         "suspended": "Device suspended",
-        "reactivated": "Device reactivated",
-        "revoked": "Device revoked"
+        "revoked": "Device revoked",
+        "pairing_approved": "Pairing approved",
+        "pairing_denied": "Pairing denied",
+        "repair_approved": "Re-pairing approved",
+        "responsibility_transferred": "Device responsibility transferred",
+        "coverage_lost": "Device suspended: responsible operator's rights withdrawn",
+        "refresh_reuse_detected": "Device suspended: token reuse detected"
       }
     },
     "actionCode": "Technical code"

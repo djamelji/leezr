@@ -643,6 +643,24 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         });
     });
 
+    // Device Manager (ADR-967.1) — read : view_devices ; act : manage_devices (explicit grant). Fresh second factor and
+    // physical code confirmation enforced in PlatformDeviceOperations.
+    Route::middleware(['module.active:platform.devices'])->group(function () {
+        Route::middleware(['platform.permission:view_devices|manage_devices'])->group(function () {
+            Route::get('/devices', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'index']);
+            Route::get('/devices/{publicId}', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'show']);
+        });
+        Route::middleware(['platform.permission:manage_devices'])->group(function () {
+            Route::post('/devices/pairings/lookup', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'lookup'])
+                ->middleware('throttle:20,1,platform-devices-lookup');
+            Route::post('/devices/pairings/{pairing}/approve', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'approve']);
+            Route::post('/devices/pairings/{pairing}/deny', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'deny']);
+            Route::post('/devices/{publicId}/suspend', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'suspend']);
+            Route::post('/devices/{publicId}/revoke', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'revoke']);
+            Route::post('/devices/{publicId}/transfer', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'transfer']);
+        });
+    });
+
     // Notification topic governance
     Route::middleware(['module.active:platform.notifications', 'platform.permission:manage_notifications'])->group(function () {
         Route::get('/notifications/topics', [PlatformNotificationTopicController::class, 'index']);

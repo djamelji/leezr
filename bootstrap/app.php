@@ -25,6 +25,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('api/v1')
                 ->group(base_path('routes/integration_v1.php'));
 
+            // ADR-967.1 — paired devices : machine identities, own stack like api/v1 (no session, no Sanctum, no CSRF middleware).
+            Route::middleware([\Illuminate\Routing\Middleware\SubstituteBindings::class])
+                ->prefix('api/device')
+                ->group(base_path('routes/device.php'));
+
             // ADR-868 — WebSocket channel authorisation for the SPA (Sanctum cookie session, CSRF handled by statefulApi).
             // Single entry point (no default /broadcasting/auth web route).
             \Illuminate\Support\Facades\Broadcast::routes(['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']]);
@@ -38,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'company.context' => \App\Company\Http\Middleware\SetCompanyContext::class,
             'api.v1' => \App\Modules\Integrations\Api\Http\ApiAuthenticate::class, // ADR-871
             'api.idempotency' => \App\Modules\Integrations\Api\Http\ApiIdempotency::class, // ADR-871
+            'device.auth' => \App\Modules\Platform\Devices\Http\AuthenticateDevice::class, // ADR-967.1
             'business.access' => \App\Company\Http\Middleware\EnsureBusinessAccess::class,
             'company.access' => \App\Company\Http\Middleware\EnsureCompanyAccess::class,
             'module.active' => \App\Http\Middleware\EnsureModuleActive::class,
