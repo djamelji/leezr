@@ -112,3 +112,12 @@ resources/ui/presets/
 
 `resources/js/components/app/AppAccessState.vue` — **composition** de primitives Vuetify existantes (VCard, VAvatar, VIcon, VChip, VBtn), identique dans sa forme à l'ancienne carte `/company/403` ; aucun composant inventé, aucun preset modifié. Utilisé pour : permission manquante (Company `/company/403`, Platform `/platform/403`, onglet réservé, fiche refusée) et module indisponible (`/company/module-unavailable` : non activé, hors offre, option, non disponible). Règles : jamais de donnée de la ressource refusée, jamais une clé de permission comme explication, seules les actions que l'utilisateur peut réellement faire, retour à la page précédente toujours proposé.
 
+
+## ADR-967.5 — Device Manager (DM-3) : dialogues et Modern Web Guidance
+
+Modern Web Guidance (guide `dialog`) recommande l'élément natif `<dialog>` avec `showModal()`. La loi UI du projet impose le stock Vuexy : les dialogues d'action de la fiche appareil (suspendre, transférer, révoquer) utilisent donc `VDialog` et `DialogCloseBtn` (preset `dialogs/UserInfoEditDialog.vue`), qui gèrent déjà le focus, la touche Échap et le fond. **Aucun composant inventé.** Les autres recommandations s'appliquent telles quelles, car elles ne demandent aucun composant nouveau :
+- le code à usage unique dans un seul champ (`type=text`, `inputmode=numeric`, `autocomplete=one-time-code`, consigne visible au-dessus, liée par `aria-describedby`) ;
+- les états annoncés par `role=status` et `aria-live` ;
+- les erreurs annoncées par `role=alert`.
+
+Le QR code du shell `/display` réutilise le composant existant `core/components/AppQrCode.vue`.

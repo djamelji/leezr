@@ -172,7 +172,8 @@
       "comms-documentation": "Documentation",
       "messaging-email": "E-mail",
       "messaging-notifications": "Notifications",
-      "workforceReferentials": "Conventions collectives"
+      "workforceReferentials": "Conventions collectives",
+      "devices": "Appareils"
     },
     "company": {
       "dashboard": "Accueil",
@@ -7105,6 +7106,204 @@
     "medium": "Moyen",
     "high": "Élevé",
     "critical": "Critique"
+  },
+  "devices": {
+    "title": "Appareils",
+    "subtitle": "Écrans, tablettes et matériels dédiés appairés à la plateforme",
+    "searchPlaceholder": "Rechercher un appareil",
+    "filterPresence": "Présence",
+    "filterStatus": "Statut",
+    "pairAction": "Appairer",
+    "loadError": "Impossible de charger les appareils. Réessayez dans un instant.",
+    "empty": "Aucun appareil",
+    "neverSeen": "Jamais vu",
+    "open": "Ouvrir la fiche",
+    "notFound": "Cet appareil n'existe pas.",
+    "overview": {
+      "ofTotal": "sur {total} appareils",
+      "supervisionGap": "La supervision vient de reprendre après une interruption : la présence des appareils est momentanément inconnue, le temps de recevoir leurs signaux.",
+      "stripLabel": "Parc d'appareils par présence"
+    },
+    "presence": {
+      "online": "En ligne",
+      "unstable": "Instable",
+      "offline": "Hors ligne",
+      "unknown": "Inconnue"
+    },
+    "status": {
+      "active": "Actif",
+      "suspended": "Suspendu",
+      "revoked": "Révoqué",
+      "pending": "En attente"
+    },
+    "columns": {
+      "device": "Appareil",
+      "presence": "Présence",
+      "status": "Statut",
+      "application": "Application",
+      "lastSeen": "Dernier signal"
+    },
+    "applications": {
+      "display_shell": "Affichage générique"
+    },
+    "authMode": {
+      "browser_cookie": "Navigateur (cookie sécurisé)",
+      "native_bearer": "Application native (jeton)"
+    },
+    "declared": {
+      "kind": "Type",
+      "model": "Modèle",
+      "os": "Système",
+      "app_version": "Version",
+      "screen": "Écran",
+      "authMode": "Mode d'authentification"
+    },
+    "pair": {
+      "title": "Appairer un appareil",
+      "subtitle": "Saisissez le code affiché sur l'écran de l'appareil",
+      "codeHint": "Le code figure sur l'appareil, sous la forme XXXX-XXXX. Il est valable 10 minutes.",
+      "code": "Code de l'appareil",
+      "find": "Rechercher",
+      "changeCode": "Changer de code",
+      "requestTitle": "Demande d'appairage",
+      "expiresAt": "Expire le {at}",
+      "declaredWarning": "Ces informations sont déclarées par l'appareil lui-même : vérifiez que vous avez bien l'appareil sous les yeux.",
+      "name": "Nom de l'appareil",
+      "application": "Application",
+      "capabilities": "Capacités accordées",
+      "repair": "Réappairer un appareil existant (facultatif)",
+      "repairHint": "L'appareil choisi reprend son identité et son historique ; ses anciens accès sont coupés.",
+      "acknowledge": "Je confirme que cet appareil fonctionne en mode : {mode}",
+      "approve": "Approuver",
+      "deny": "Refuser",
+      "another": "Appairer un autre appareil",
+      "backToFleet": "Retour aux appareils",
+      "done": {
+        "approved": "Appareil approuvé",
+        "approvedHint": "L'appareil se connecte de lui-même dans quelques secondes.",
+        "denied": "Demande refusée",
+        "deniedHint": "L'appareil affiche que l'appairage a été refusé."
+      },
+      "fromLink": "Code reçu par un lien ou un QR code : vérifiez qu'il est bien affiché sur l'écran que vous avez devant vous avant d'approuver.",
+      "codeMatches": "Je confirme que ce code correspond à celui affiché sur l'appareil que je souhaite associer."
+    },
+    "secondFactor": {
+      "label": "Code de double authentification",
+      "hint": "Saisissez le code à 6 chiffres de votre application d'authentification.",
+      "notEnabled": "Cette action exige la double authentification : activez-la d'abord dans votre compte (Sécurité)."
+    },
+    "errors": {
+      "second_factor_required": "Code de double authentification invalide ou manquant.",
+      "too_many_attempts": "Trop de tentatives : patientez quelques minutes avant de réessayer.",
+      "code_mismatch": "Le code ne correspond pas à cette demande.",
+      "unknown_or_expired_code": "Code inconnu ou expiré. Vérifiez l'écran de l'appareil.",
+      "refused": "Action refusée : l'état de l'appareil ou vos droits ne la permettent pas.",
+      "generic": "L'action a échoué. Réessayez."
+    },
+    "sheet": {
+      "details": "Détails",
+      "responsible": "Responsable",
+      "approvedAt": "Approuvé le",
+      "suspendReason": "Motif de suspension",
+      "revokedAt": "Révoqué le",
+      "capabilities": "Capacités",
+      "suspendedHint": "Pour remettre en service un appareil suspendu, réappairez-le depuis l'appareil puis choisissez-le dans « Réappairer un appareil existant »."
+    },
+    "telemetry": {
+      "title": "Télémétrie",
+      "subtitle": "Dernières valeurs transmises par l'appareil",
+      "battery": "Batterie",
+      "power": "Alimentation",
+      "screen": "Écran",
+      "transport": "Transport",
+      "os_version": "Système",
+      "app_version": "Version",
+      "config": "Configuration appliquée",
+      "powerValue": {
+        "ac": "Secteur",
+        "usb": "USB",
+        "battery": "Batterie",
+        "unknown": "Inconnue"
+      },
+      "screenValue": {
+        "on": "Allumé",
+        "off": "Éteint",
+        "unknown": "Inconnu"
+      }
+    },
+    "history": {
+      "title": "Historique des connexions",
+      "subtitle": "Dernier signal, perte estimée et détection par Leezr",
+      "started": "Début",
+      "lastHeartbeat": "Dernier signal",
+      "ended": "Perte estimée",
+      "detected": "Détection",
+      "reasonTitle": "Fin",
+      "open": "En cours",
+      "empty": "Aucune connexion",
+      "reason": {
+        "revoked": "Révocation",
+        "suspended": "Suspension",
+        "replaced": "Réappairage",
+        "timeout": "Silence",
+        "signed_out": "Déconnexion",
+        "unknown": "Inconnue"
+      }
+    },
+    "audit": {
+      "title": "Journal",
+      "when": "Date",
+      "what": "Événement",
+      "who": "Auteur",
+      "system": "Système",
+      "device": "Appareil",
+      "operator": "Opérateur n° {id}",
+      "empty": "Aucun événement"
+    },
+    "actions": {
+      "suspend": "Suspendre",
+      "revoke": "Révoquer",
+      "transfer": "Transférer",
+      "suspendTitle": "Suspendre l'appareil",
+      "revokeTitle": "Révoquer l'appareil",
+      "transferTitle": "Transférer la responsabilité",
+      "suspendHint": "{name} sera immédiatement déconnecté. Il pourra être remis en service par un réappairage.",
+      "revokeHint": "{name} sera définitivement retiré. Cette action est irréversible.",
+      "transferHint": "Le nouveau responsable doit détenir tous les droits accordés à {name}.",
+      "suspendDone": "Appareil suspendu.",
+      "revokeDone": "Appareil révoqué.",
+      "transferDone": "Responsabilité transférée.",
+      "reason": "Motif",
+      "newResponsible": "Nouveau responsable",
+      "noOperator": "Aucun autre opérateur ne peut gérer les appareils."
+    },
+    "display": {
+      "state": {
+        "starting": "Démarrage…",
+        "pairing": "En attente d'appairage",
+        "connected": "Connecté",
+        "interrupted": "Connexion interrompue",
+        "denied": "Accès refusé",
+        "repair": "Réappairage nécessaire",
+        "unavailable": "Service indisponible",
+        "standby": "Écran déjà actif dans un autre onglet"
+      },
+      "pairingHint": "Sur la plateforme, ouvrez {uri} et saisissez ce code :",
+      "expiresIn": "Ce code expire dans {time}",
+      "firstBeat": "Premier signal en cours…",
+      "lastBeat": "Dernier signal il y a {seconds} s",
+      "pairAgain": "Appairer à nouveau",
+      "hint": {
+        "starting": "Connexion au serveur…",
+        "interrupted": "Le réseau ne répond pas. Nouvelle tentative automatique.",
+        "denied": "La demande d'appairage a été refusée ou a expiré.",
+        "repair": "Cet écran n'est plus autorisé. Un opérateur doit l'appairer de nouveau.",
+        "unavailable": "Le service des appareils ne répond pas. Nouvelle tentative dans une minute.",
+        "standby": "Cet onglet prendra le relais automatiquement si l'autre se ferme."
+      },
+      "qrLabel": "QR code d'appairage : à scanner avec le téléphone de l'opérateur",
+      "orType": "ou saisissez ce code :"
+    }
   },
   "documents": {
     "title": "Documents",

@@ -1,0 +1,415 @@
+<script setup>
+/**
+ * ADR-967.5 (DM-3) — pairing approval (RFC 8628 verification_uri). The operator types the code shown on the
+ * device (physical confirmation : never pre-filled from a link), checks what the device declared, acknowledges its
+ * authentication mode, names it, chooses the application and confirms with a FRESH second factor.
+ * Composed from presets : form card (resources/ui/presets/pages/templates/forms/form-layouts) + App* wrappers.
+ * One-time code field per Modern Web Guidance (forms / sms-otp-form) : a single text input, inputmode numeric,
+ * autocomplete one-time-code, visible label and hint above.
+ */
+import { $platformApi } from '@/utils/platformApi'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
+import { formatDateTime } from '@/utils/datetime'
+import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import { errorKey } from '@/modules/platform-admin/devices/presentation'
+
+definePage({
+  meta: {
+    layout: 'platform',
+    platform: true,
+    module: 'platform.devices',
+    permission: 'manage_devices',
+    navActiveLink: 'platform-devices',
+  },
+})
+
+const { t } = useI18n()
+const router = useRouter()
+const route = useRoute()
+const auth = usePlatformAuthStore()
+
+// RFC 8628 verification_uri_complete (QR code shown by the device) : the code arrives by link, so the operator is
+// asked to check it against the screen in front of them (a link can be sent from afar : remote phishing)
+const fromLink = ref(typeof route.query.code === 'string' && route.query.code.length <= 20)
+const userCode = ref(fromLink.value ? route.query.code : '')
+const pairing = ref(null)
+const lookupError = ref('')
+const looking = ref(false)
+
+const applications = ref([])
+const repairable = ref([])
+const form = ref({ name: '', application_key: null, capabilities: [], device_id: null, acknowledged: false, codeMatches: false, code: '' })
+const submitError = ref('')
+const submitting = ref(false)
+const done = ref(null)
+
+onMounted(async () => {
+  const [apps, list] = await Promise.all([
+    $platformApi('/devices/applications').catch(() => ({ applications: [] })),
+    $platformApi('/devices?per_page=100').catch(() => ({ devices: [] })),
+  ])
+
+  applications.value = apps.applications
+  repairable.value = list.devices.filter(d => d.status !== 'revoked')
+  if (applications.value.length === 1)
+    form.value.application_key = applications.value[0].key
+  if (fromLink.value)
+    lookup()
+})
+
+const lookup = async () => {
+  lookupError.value = ''
+  pairing.value = null
+  looking.value = true
+  try {
+    const data = await $platformApi('/devices/pairings/lookup', { method: 'POST', body: { user_code: userCode.value } })
+
+    pairing.value = data.pairing
+    form.value.name = [data.pairing.declared?.model, data.pairing.declared?.os].filter(Boolean).join(' · ').slice(0, 100)
+  }
+  catch (e) {
+    lookupError.value = t(errorKey(e))
+  }
+  finally {
+    looking.value = false
+  }
+}
+
+const application = computed(() => applications.value.find(a => a.key === form.value.application_key))
+const applicationItems = computed(() => applications.value.map(a => ({ title: t(a.label), value: a.key })))
+const repairItems = computed(() => repairable.value.map(d => ({ title: `${d.name} (${t(`devices.status.${d.status}`)})`, value: d.id })))
+const modeLabel = computed(() => pairing.value ? t(`devices.authMode.${pairing.value.auth_mode}`) : '')
+
+const canSubmit = computed(() => pairing.value && form.value.name.trim() && form.value.application_key
+  && form.value.acknowledged && form.value.codeMatches && /^\d{6}$/.test(form.value.code) && !submitting.value)
+
+const approve = async () => {
+  submitError.value = ''
+  submitting.value = true
+  try {
+    await $platformApi(`/devices/pairings/${pairing.value.id}/approve`, {
+      method: 'POST',
+      body: {
+        user_code: userCode.value,
+        code: form.value.code,
+        name: form.value.name.trim(),
+        application_key: form.value.application_key,
+        capabilities: form.value.capabilities,
+        device_id: form.value.device_id || undefined,
+        auth_mode: pairing.value.auth_mode, // explicit acknowledgement (ADR-967.2)
+        code_confirmed: form.value.codeMatches, // required by the server (ADR-967.5)
+      },
+    })
+    done.value = 'approved'
+  }
+  catch (e) {
+    submitError.value = t(errorKey(e))
+    form.value.code = ''
+  }
+  finally {
+    submitting.value = false
+  }
+}
+
+const deny = async () => {
+  submitError.value = ''
+  submitting.value = true
+  try {
+    await $platformApi(`/devices/pairings/${pairing.value.id}/deny`, { method: 'POST', body: { user_code: userCode.value } })
+    done.value = 'denied'
+  }
+  catch (e) {
+    submitError.value = t(errorKey(e))
+  }
+  finally {
+    submitting.value = false
+  }
+}
+
+const restart = () => {
+  done.value = null
+  pairing.value = null
+  userCode.value = ''
+  fromLink.value = false
+  form.value = { ...form.value, name: '', capabilities: [], device_id: null, acknowledged: false, codeMatches: false, code: '' }
+}
+</script>
+
+<template>
+  <section>
+    <AppPageHeader
+      :back="{ to: { name: 'platform-devices' }, label: t('devices.pair.backToFleet') }"
+      :title="t('devices.pair.title')"
+      :description="t('devices.pair.subtitle')"
+    />
+    <VRow justify="center">
+      <VCol
+        cols="12"
+        md="8"
+        lg="7"
+      >
+        <!-- Result -->
+        <VCard v-if="done">
+          <VCardText class="text-center pa-8">
+            <VIcon
+              :icon="done === 'approved' ? 'tabler-circle-check' : 'tabler-circle-x'"
+              :color="done === 'approved' ? 'success' : 'secondary'"
+              size="56"
+              class="mb-4"
+            />
+            <h5
+              class="text-h5 mb-2"
+              role="status"
+            >
+              {{ t(`devices.pair.done.${done}`) }}
+            </h5>
+            <p class="text-body-1 mb-6">
+              {{ t(`devices.pair.done.${done}Hint`) }}
+            </p>
+            <div class="d-flex justify-center gap-4 flex-wrap">
+              <VBtn
+                variant="tonal"
+                @click="restart"
+              >
+                {{ t('devices.pair.another') }}
+              </VBtn>
+              <VBtn :to="{ name: 'platform-devices' }">
+                {{ t('devices.pair.backToFleet') }}
+              </VBtn>
+            </div>
+          </VCardText>
+        </VCard>
+
+        <template v-else>
+          <!-- Step 1 : code shown on the device -->
+          <VCard class="mb-6">
+            <VCardText>
+              <VForm @submit.prevent="lookup">
+                <div
+                  id="pair-code-hint"
+                  class="text-body-2 mb-2"
+                >
+                  {{ t('devices.pair.codeHint') }}
+                </div>
+                <VAlert
+                  v-if="fromLink"
+                  type="warning"
+                  variant="tonal"
+                  class="mb-4"
+                  data-test="pair-from-link"
+                >
+                  {{ t('devices.pair.fromLink') }}
+                </VAlert>
+                <div class="d-flex gap-4 flex-wrap align-start">
+                  <AppTextField
+                    v-model="userCode"
+                    :label="t('devices.pair.code')"
+                    aria-describedby="pair-code-hint"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    maxlength="20"
+                    style="inline-size: 14rem; letter-spacing: 2px;"
+                    :disabled="!!pairing"
+                    data-test="pair-user-code"
+                  />
+                  <VBtn
+                    v-if="!pairing"
+                    type="submit"
+                    class="mt-6"
+                    :loading="looking"
+                    :disabled="!userCode.trim()"
+                    data-test="pair-find"
+                  >
+                    {{ t('devices.pair.find') }}
+                  </VBtn>
+                  <VBtn
+                    v-else
+                    variant="text"
+                    class="mt-6"
+                    @click="restart"
+                  >
+                    {{ t('devices.pair.changeCode') }}
+                  </VBtn>
+                </div>
+                <VAlert
+                  v-if="lookupError"
+                  type="error"
+                  variant="tonal"
+                  class="mt-4"
+                  role="alert"
+                >
+                  {{ lookupError }}
+                </VAlert>
+              </VForm>
+            </VCardText>
+          </VCard>
+
+          <!-- Step 2 : what the device declared + approval -->
+          <VCard v-if="pairing">
+            <VCardItem>
+              <VCardTitle>{{ t('devices.pair.requestTitle') }}</VCardTitle>
+              <VCardSubtitle>{{ t('devices.pair.expiresAt', { at: formatDateTime(pairing.expires_at) }) }}</VCardSubtitle>
+            </VCardItem>
+            <VCardText>
+              <VList
+                density="compact"
+                class="card-list mb-4"
+              >
+                <VListItem
+                  v-for="key in ['kind', 'model', 'os', 'app_version', 'screen']"
+                  :key="key"
+                >
+                  <span class="font-weight-medium">{{ t(`devices.declared.${key}`) }} :</span>
+                  {{ pairing.declared?.[key] || '—' }}
+                </VListItem>
+                <VListItem>
+                  <span class="font-weight-medium">{{ t('devices.declared.authMode') }} :</span>
+                  {{ modeLabel }}
+                </VListItem>
+              </VList>
+              <VAlert
+                type="warning"
+                variant="tonal"
+                class="mb-6"
+              >
+                {{ t('devices.pair.declaredWarning') }}
+              </VAlert>
+
+              <VForm @submit.prevent="approve">
+                <VRow>
+                  <VCol cols="12">
+                    <AppTextField
+                      v-model="form.name"
+                      :label="t('devices.pair.name')"
+                      maxlength="100"
+                      data-test="pair-name"
+                    />
+                  </VCol>
+                  <VCol cols="12">
+                    <AppSelect
+                      v-model="form.application_key"
+                      :label="t('devices.pair.application')"
+                      :items="applicationItems"
+                    />
+                  </VCol>
+                  <VCol
+                    v-if="application?.capabilities?.length"
+                    cols="12"
+                  >
+                    <div class="text-body-1 mb-2">
+                      {{ t('devices.pair.capabilities') }}
+                    </div>
+                    <VCheckbox
+                      v-for="c in application.capabilities"
+                      :key="c.key"
+                      v-model="form.capabilities"
+                      :value="c.key"
+                      :label="c.label"
+                      :disabled="!auth.hasPermission(c.permission)"
+                      density="compact"
+                      hide-details
+                    />
+                  </VCol>
+                  <VCol cols="12">
+                    <AppSelect
+                      v-model="form.device_id"
+                      data-test="pair-repair"
+                      :label="t('devices.pair.repair')"
+                      :hint="t('devices.pair.repairHint')"
+                      persistent-hint
+                      :items="repairItems"
+                      clearable
+                      clear-icon="tabler-x"
+                    />
+                  </VCol>
+                  <VCol cols="12">
+                    <!-- ADR-967.5 : the operator compares and confirms (server-enforced) ; a QR code or a link can be forwarded -->
+                    <div
+                      v-if="fromLink"
+                      class="text-h4 font-weight-bold mb-2 text-center"
+                    >
+                      {{ userCode }}
+                    </div>
+                    <VCheckbox
+                      v-model="form.codeMatches"
+                      :label="t('devices.pair.codeMatches')"
+                      data-test="pair-code-matches"
+                    />
+                  </VCol>
+                  <VCol cols="12">
+                    <VCheckbox
+                      v-model="form.acknowledged"
+                      :label="t('devices.pair.acknowledge', { mode: modeLabel })"
+                      data-test="pair-acknowledge"
+                    />
+                  </VCol>
+                  <VCol
+                    cols="12"
+                    sm="6"
+                  >
+                    <div
+                      id="pair-otp-hint"
+                      class="text-body-2 mb-2"
+                    >
+                      {{ auth.twoFactorEnabled ? t('devices.secondFactor.hint') : t('devices.secondFactor.notEnabled') }}
+                    </div>
+                    <AppTextField
+                      v-model="form.code"
+                      :label="t('devices.secondFactor.label')"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="one-time-code"
+                      pattern="\d{6}"
+                      maxlength="6"
+                      aria-describedby="pair-otp-hint"
+                      style="letter-spacing: 4px;"
+                      data-test="pair-otp"
+                    />
+                  </VCol>
+                </VRow>
+
+                <VAlert
+                  v-if="submitError"
+                  type="error"
+                  variant="tonal"
+                  class="mt-4"
+                  role="alert"
+                >
+                  {{ submitError }}
+                </VAlert>
+
+                <div class="d-flex gap-4 mt-6 flex-wrap">
+                  <VBtn
+                    type="submit"
+                    :loading="submitting"
+                    :disabled="!canSubmit"
+                    data-test="pair-approve"
+                  >
+                    {{ t('devices.pair.approve') }}
+                  </VBtn>
+                  <VBtn
+                    color="secondary"
+                    variant="tonal"
+                    :disabled="submitting"
+                    data-test="pair-deny"
+                    @click="deny"
+                  >
+                    {{ t('devices.pair.deny') }}
+                  </VBtn>
+                  <VSpacer />
+                  <VBtn
+                    variant="text"
+                    @click="router.push({ name: 'platform-devices' })"
+                  >
+                    {{ t('common.cancel') }}
+                  </VBtn>
+                </div>
+              </VForm>
+            </VCardText>
+          </VCard>
+        </template>
+      </VCol>
+    </VRow>
+  </section>
+</template>

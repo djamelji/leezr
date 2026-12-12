@@ -225,6 +225,7 @@ class PageModuleAlignmentTest extends TestCase
             'platform-contract-templates' => $base . '/platform/contract-templates/index.vue',
             'platform-documents-id' => $base . '/platform/documents/[id].vue',
             'platform-users-id' => $base . '/platform/users/[id].vue',
+            'platform-devices-id' => $base . '/platform/devices/[id].vue', // ADR-967.5
             'company-shipments' => $base . '/company/shipments/index.vue',
             'company-shipments-create' => $base . '/company/shipments/create.vue',
             'company-shipments-id' => $base . '/company/shipments/[id].vue',

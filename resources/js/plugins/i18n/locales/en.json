@@ -172,7 +172,8 @@
       "comms-documentation": "Documentation",
       "messaging-email": "Email",
       "messaging-notifications": "Notifications",
-      "workforceReferentials": "Collective agreements"
+      "workforceReferentials": "Collective agreements",
+      "devices": "Devices"
     },
     "company": {
       "dashboard": "Home",
@@ -7105,6 +7106,204 @@
     "medium": "Medium",
     "high": "High",
     "critical": "Critical"
+  },
+  "devices": {
+    "title": "Devices",
+    "subtitle": "Screens, tablets and dedicated hardware paired with the platform",
+    "searchPlaceholder": "Search a device",
+    "filterPresence": "Presence",
+    "filterStatus": "Status",
+    "pairAction": "Pair",
+    "loadError": "Devices could not be loaded. Try again in a moment.",
+    "empty": "No device",
+    "neverSeen": "Never seen",
+    "open": "Open the sheet",
+    "notFound": "This device does not exist.",
+    "overview": {
+      "ofTotal": "of {total} devices",
+      "supervisionGap": "Supervision has just resumed after an interruption: device presence is unknown until their signals come in.",
+      "stripLabel": "Device fleet by presence"
+    },
+    "presence": {
+      "online": "Online",
+      "unstable": "Unstable",
+      "offline": "Offline",
+      "unknown": "Unknown"
+    },
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "revoked": "Revoked",
+      "pending": "Pending"
+    },
+    "columns": {
+      "device": "Device",
+      "presence": "Presence",
+      "status": "Status",
+      "application": "Application",
+      "lastSeen": "Last signal"
+    },
+    "applications": {
+      "display_shell": "Generic display"
+    },
+    "authMode": {
+      "browser_cookie": "Browser (secure cookie)",
+      "native_bearer": "Native application (token)"
+    },
+    "declared": {
+      "kind": "Type",
+      "model": "Model",
+      "os": "System",
+      "app_version": "Version",
+      "screen": "Screen",
+      "authMode": "Authentication mode"
+    },
+    "pair": {
+      "title": "Pair a device",
+      "subtitle": "Type the code shown on the device screen",
+      "codeHint": "The code is on the device, as XXXX-XXXX. It is valid for 10 minutes.",
+      "code": "Device code",
+      "find": "Find",
+      "changeCode": "Change code",
+      "requestTitle": "Pairing request",
+      "expiresAt": "Expires on {at}",
+      "declaredWarning": "This information is declared by the device itself: make sure the device is in front of you.",
+      "name": "Device name",
+      "application": "Application",
+      "capabilities": "Granted capabilities",
+      "repair": "Re-pair an existing device (optional)",
+      "repairHint": "The chosen device keeps its identity and history; its former access is cut.",
+      "acknowledge": "I confirm this device runs in mode: {mode}",
+      "approve": "Approve",
+      "deny": "Deny",
+      "another": "Pair another device",
+      "backToFleet": "Back to devices",
+      "done": {
+        "approved": "Device approved",
+        "approvedHint": "The device connects by itself within a few seconds.",
+        "denied": "Request denied",
+        "deniedHint": "The device shows that pairing was denied."
+      },
+      "fromLink": "Code received through a link or a QR code: check that it is shown on the screen in front of you before approving.",
+      "codeMatches": "I confirm this code matches the one shown on the device I want to pair."
+    },
+    "secondFactor": {
+      "label": "Two-factor code",
+      "hint": "Type the 6-digit code from your authenticator app.",
+      "notEnabled": "This action requires two-factor authentication: enable it first in your account (Security)."
+    },
+    "errors": {
+      "second_factor_required": "Two-factor code invalid or missing.",
+      "too_many_attempts": "Too many attempts: wait a few minutes before trying again.",
+      "code_mismatch": "The code does not match this request.",
+      "unknown_or_expired_code": "Unknown or expired code. Check the device screen.",
+      "refused": "Action refused: the device state or your rights do not allow it.",
+      "generic": "The action failed. Try again."
+    },
+    "sheet": {
+      "details": "Details",
+      "responsible": "Responsible",
+      "approvedAt": "Approved on",
+      "suspendReason": "Suspension reason",
+      "revokedAt": "Revoked on",
+      "capabilities": "Capabilities",
+      "suspendedHint": "To bring a suspended device back, re-pair it from the device, then choose it under « Re-pair an existing device »."
+    },
+    "telemetry": {
+      "title": "Telemetry",
+      "subtitle": "Latest values sent by the device",
+      "battery": "Battery",
+      "power": "Power",
+      "screen": "Screen",
+      "transport": "Transport",
+      "os_version": "System",
+      "app_version": "Version",
+      "config": "Applied configuration",
+      "powerValue": {
+        "ac": "Mains",
+        "usb": "USB",
+        "battery": "Battery",
+        "unknown": "Unknown"
+      },
+      "screenValue": {
+        "on": "On",
+        "off": "Off",
+        "unknown": "Unknown"
+      }
+    },
+    "history": {
+      "title": "Connection history",
+      "subtitle": "Last signal, estimated loss and detection by Leezr",
+      "started": "Start",
+      "lastHeartbeat": "Last signal",
+      "ended": "Estimated loss",
+      "detected": "Detection",
+      "reasonTitle": "End",
+      "open": "Ongoing",
+      "empty": "No connection",
+      "reason": {
+        "revoked": "Revocation",
+        "suspended": "Suspension",
+        "replaced": "Re-pairing",
+        "timeout": "Silence",
+        "signed_out": "Signed out",
+        "unknown": "Unknown"
+      }
+    },
+    "audit": {
+      "title": "Log",
+      "when": "Date",
+      "what": "Event",
+      "who": "Author",
+      "system": "System",
+      "device": "Device",
+      "operator": "Operator #{id}",
+      "empty": "No event"
+    },
+    "actions": {
+      "suspend": "Suspend",
+      "revoke": "Revoke",
+      "transfer": "Transfer",
+      "suspendTitle": "Suspend the device",
+      "revokeTitle": "Revoke the device",
+      "transferTitle": "Transfer responsibility",
+      "suspendHint": "{name} will be disconnected at once. A re-pairing can bring it back.",
+      "revokeHint": "{name} will be removed for good. This cannot be undone.",
+      "transferHint": "The new responsible must hold every right granted to {name}.",
+      "suspendDone": "Device suspended.",
+      "revokeDone": "Device revoked.",
+      "transferDone": "Responsibility transferred.",
+      "reason": "Reason",
+      "newResponsible": "New responsible",
+      "noOperator": "No other operator can manage devices."
+    },
+    "display": {
+      "state": {
+        "starting": "Starting…",
+        "pairing": "Waiting for pairing",
+        "connected": "Connected",
+        "interrupted": "Connection lost",
+        "denied": "Access denied",
+        "repair": "Re-pairing needed",
+        "unavailable": "Service unavailable",
+        "standby": "Screen already active in another tab"
+      },
+      "pairingHint": "On the platform, open {uri} and type this code:",
+      "expiresIn": "This code expires in {time}",
+      "firstBeat": "First signal on its way…",
+      "lastBeat": "Last signal {seconds} s ago",
+      "pairAgain": "Pair again",
+      "hint": {
+        "starting": "Connecting to the server…",
+        "interrupted": "The network does not answer. Retrying automatically.",
+        "denied": "The pairing request was denied or expired.",
+        "repair": "This screen is no longer authorised. An operator must pair it again.",
+        "unavailable": "The device service does not answer. Retrying in a minute.",
+        "standby": "This tab takes over automatically if the other one closes."
+      },
+      "qrLabel": "Pairing QR code: scan it with the operator's phone",
+      "orType": "or type this code:"
+    }
   },
   "documents": {
     "title": "Documents",
