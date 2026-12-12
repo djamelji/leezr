@@ -136,6 +136,8 @@ class E2ETeardownRunCommand extends RecipeCommand
         $subject = fn ($q) => $q->where('company_id', $companyId)->where('document_subject_type', 'employee')->where('document_subject_id', $employeeId);
         $requests = \App\Core\Documents\DocumentRequest::withoutGlobalScopes()->tap($subject)->pluck('id');
         \App\Core\Documents\DocumentRequestEvent::whereIn('document_request_id', $requests)->delete();
+        // a campaign recipient keeps its row, never a link to a deleted request (no foreign key on that column)
+        \Illuminate\Support\Facades\DB::table('document_campaign_recipients')->whereIn('document_request_id', $requests)->update(['document_request_id' => null]);
         \App\Core\Documents\DocumentRequest::withoutGlobalScopes()->whereIn('id', $requests)->delete();
         foreach (\App\Core\Documents\MemberDocument::withoutGlobalScopes()->tap($subject)->get() as $doc) {
             if ($doc->file_path) {

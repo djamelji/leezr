@@ -122,7 +122,9 @@ class OnboardingCleanupFixturesCommand extends Command
             $d->file_path && Storage::disk('local')->delete($d->file_path);
             $d->delete();
         }
-        DocumentRequest::withoutGlobalScopes()->where('company_id', $e->company_id)->where('document_subject_type', 'employee')->where('document_subject_id', $e->id)->delete();
+        $requests = DocumentRequest::withoutGlobalScopes()->where('company_id', $e->company_id)->where('document_subject_type', 'employee')->where('document_subject_id', $e->id);
+        DB::table('document_campaign_recipients')->whereIn('document_request_id', (clone $requests)->pluck('id'))->update(['document_request_id' => null]); // never a link to a deleted request
+        $requests->delete();
         DB::table('field_value_changes')->where('model_type', 'employee')->where('model_id', $e->id)->delete();
         DB::table('field_values')->where('model_type', 'employee')->where('model_id', $e->id)->delete();
         DB::table('person_field_disclosures')->whereIn('onboarding_invitation_id', $inv)->delete();
