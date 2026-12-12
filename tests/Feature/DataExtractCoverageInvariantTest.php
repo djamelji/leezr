@@ -85,7 +85,10 @@ class DataExtractCoverageInvariantTest extends TestCase
         foreach (config('data_extract.not_exported') as $t => $entry) {
             $this->assertContains($t, $tables, "not_exported.$t : the table no longer exists — remove the entry");
             $this->assertArrayNotHasKey($t, $covered, "$t is exported by ".implode(', ', $covered[$t] ?? []).' : remove it from not_exported');
-            $this->assertContains($entry['status'], ['definitive', 'backlog', 'pending_policy'], "not_exported.$t : status");
+            $this->assertContains($entry['status'], ['definitive', 'backlog', 'pending_policy', 'individual'], "not_exported.$t : status");
+            if ($entry['status'] === 'individual') { // ADR-966.15 : personal data of ONE person, for an individual extraction — never a company archive
+                $this->assertSame('personal', $entry['category'], "not_exported.$t : an individual-scope structure holds personal data");
+            }
             $this->assertNotEmpty($entry['reason'], "not_exported.$t : a reason is mandatory");
             $this->assertNotEmpty($entry['owner'], "not_exported.$t : a functional owner is mandatory");
             if ($entry['status'] === 'definitive') {

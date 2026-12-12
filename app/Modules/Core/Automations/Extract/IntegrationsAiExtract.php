@@ -29,7 +29,7 @@ final class IntegrationsAiExtract
             'integration_connections' => self::TENANT + ['credentials' => 'secret : provider credentials (never exported)'],
             'integration_external_ids' => self::TENANT + ['last_synced_hash' => 'technical synchronisation fingerprint'],
             'webhook_subscriptions' => self::TENANT + ['secret' => 'secret : webhook signing secret (never exported)', 'url' => 'may carry a secret in its path, host or parameters (Slack-like hook URLs) : withheld (ADR-966.8)', 'failure_count' => 'technical delivery counter'],
-            'ai_drafts' => self::TENANT + ['payload' => 'content of the draft : may carry HR or personal data — pending the owner\'s policy (a sensitive datum does not become ordinary in the assistant)'],
+            'ai_drafts' => self::TENANT + ['payload' => 'content of the draft : pending_policy (ADR-966.15) — it inherits the classification of the domain it drafts (payroll : confidential ; discipline : sensitive…), which the model does not record reliably ; never exported raw'],
         ];
 
         return [new DatasetDefinition(key: 'core.workflows:integrations_ai', order: 270, format: 'csv', paths: array_map(fn ($f) => "settings/integrations/$f.csv", array_keys($p)),

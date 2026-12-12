@@ -35896,3 +35896,13 @@ Tous ces jeux sont `sensitive`, donc fermés par défaut, avec les droits **et l
 - fermé par défaut, sans journalisation ;
 - ouvert : valeurs réelles, fichier livré, clés inconnues déclarées (par exemple un diagnostic ajouté par un futur chemin de code), journal de l'export des positions ;
 - droit tenu sur une équipe seulement, sans le périmètre : refus ; chaque droit n'ouvre que son jeu.
+
+### ADR-966.15 — P1b-7e : notifications individuelles et brouillons IA (2026-12-12)
+
+- **`notification_events`** porte une ligne par destinataire : c'est de la messagerie individuelle. Elle n'entre **jamais** dans l'archive administrative de l'entreprise, quelle que soit la politique ouverte.
+  - Nouveau statut d'inventaire `individual` (catégorie `personal` obligatoire, vérifiée par l'invariant) : la table relève d'une **extraction individuelle future**. Ce n'est pas une exclusion technique définitive.
+  - Cette extraction est une procédure distincte, à cadrer : elle ne doit jamais divulguer d'information protégée sur des tiers, et ce n'est pas le format d'archive P1c.
+  - Les événements métier collectifs restent livrés par leurs fournisseurs.
+- **Brouillons de l'assistant** (`assistant_drafts.payload`) : on ne tranche pas en bloc. Un brouillon hérite de la classification du domaine qu'il rédige (paie : confidentiel ; discipline : sensible). Le modèle ne l'enregistre pas de façon fiable : le contenu reste **retenu** (`pending_policy`), jamais exporté brut. Aucune nouvelle architecture IA n'est créée pour clore P1b.
+- **Journal de la géolocalisation (revue)** : la génération journalise le nombre de positions et le destinataire, **jamais les coordonnées**. Le téléchargement a son propre journal (`company_export.downloaded`, avec son résultat). Tentative, génération et téléchargement sont ainsi distincts.
+- **Preuves** : l'invariant accepte le statut `individual` (catégorie `personal` seulement) ; un test vérifie qu'une notification n'entre jamais dans l'archive, même avec tous les jeux ouverts.

@@ -180,4 +180,14 @@ class DataExtractSensitiveRecordsTest extends TestCase
         $this->assertArrayHasKey('workforce/time/positions.csv', $f);
         $this->assertArrayNotHasKey('workforce/leave/absence_details.csv', $f);
     }
+
+    /** P1b-7e (ADR-966.15) — individual messaging never enters the company archive, whatever the policy opened */
+    public function test_individual_notifications_never_in_the_company_archive(): void
+    {
+        config(['data_extract.exposure' => self::OPEN]);
+        DB::table('notification_events')->insert(['event_uuid' => (string) \Illuminate\Support\Str::uuid(), 'recipient_type' => 'user', 'recipient_id' => $this->owner->id,
+            'company_id' => $this->company->id, 'topic_key' => 'workforce.leave', 'title' => 'NOTIF-TITLE-EXP', 'body' => 'NOTIF-BODY-EXP', 'created_at' => now()]);
+        $all = implode("\n", $this->archive());
+        $this->assertStringNotContainsString('NOTIF-', $all);
+    }
 }
