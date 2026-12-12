@@ -764,6 +764,22 @@ class StripePaymentAdapter implements PaymentProviderAdapter
         return \Stripe\SetupIntent::retrieve($setupIntentId);
     }
 
+    protected function callStripeRetrieveDispute(string $disputeId)
+    {
+        return \Stripe\Dispute::retrieve($disputeId);
+    }
+
+    /**
+     * ADR-971.9 — the provider's canonical dispute object (its balance transactions are full objects), for a reconciliation
+     * the events alone cannot decide. Same run-time LIVE safeguard as every call (resolveSecretKey).
+     */
+    public function retrieveDispute(string $disputeId): array
+    {
+        $this->setApiKey();
+
+        return $this->callStripeRetrieveDispute($disputeId)->toArray();
+    }
+
     // ── Recovery helpers (ADR-228) ────────────────────────
 
     public function retrieveCheckoutSession(string $sessionId)

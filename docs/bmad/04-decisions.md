@@ -37056,3 +37056,83 @@ La recette navigateur rapproche les impayés de la source canonique.
 - Recette navigateur sur base isolée : `docs/bmad/adr970-recette/`.
 - Modern Web Guidance : le plugin n'est pas chargé dans cette session. Points appliqués à la main : texte de la puce lisible sans couleur (libellé explicite), info-bulle `title`, date calendaire formatée sans conversion de fuseau.
 
+### ADR-971 — Litiges Stripe : cycle financier complet, source canonique, aucune sanction nouvelle (2026-12-12)
+
+**Contexte.** GO ChatGPT après l'ADR-969 : le cycle d'un litige ne doit plus rester incomplet. État réel avant ce lot :
+- seul `charge.dispute.created` est traité (journal + audit critique) ;
+- ni état du litige, ni mouvement de fonds, ni écriture comptable ;
+- un litige perdu ou gagné ne laisse aucune trace financière.
+
+**Contrat Stripe réel.** Version d'API `2026-02-25.clover` (stripe-php 19.4.0). Documentation officielle consultée : how-disputes-work, responding, objet Dispute, types d'événements, webhooks.
+- 5 événements : `charge.dispute.created`, `.updated`, `.funds_withdrawn`, `.funds_reinstated`, `.closed`.
+- `balance_transactions` porte 0, 1 ou 2 mouvements de solde (retrait, puis restitution éventuelle) :
+  - à l'ouverture, Stripe prélève le montant contesté et les frais ;
+  - si le litige est gagné, le montant revient, mais les frais de réception ne sont généralement pas remboursés (sauf au Mexique ou contrat contraire) ;
+  - si le litige est perdu, aucun nouveau prélèvement.
+- Statuts : `warning_needs_response`, `warning_under_review`, `warning_closed`, `needs_response`, `under_review`, `appeal_needs_response`, `appeal_under_review`, `won`, `lost`, `prevented`. Une simple demande d'information (statuts `warning_*`) ne déplace pas de fonds.
+- Le montant contesté peut différer du paiement (litige partiel, change, paiement déjà partiellement remboursé).
+- Stripe ne garantit ni l'ordre ni l'unicité des événements. Les « gains tardifs » (perdu → gagné) existent.
+
+**Décision.**
+1. **Source canonique** :
+   - `billing_disputes` : un litige par identifiant Stripe. Il porte la société, le paiement et la facture rattachés, le montant, la devise, le motif, le statut Stripe, l'issue (`won`, `lost`, `warning_closed`, `prevented` ; nul tant qu'il est ouvert), l'échéance de réponse et les dates.
+   - `billing_dispute_movements` : un mouvement par balance transaction Stripe (identifiant unique), retrait ou restitution, avec le montant et les frais **tels que Stripe les a réellement mouvementés**.
+   - `billing_dispute_events` : historique de chaque événement reçu.
+   - Aucun moteur parallèle : `StripeEventProcessor` applique l'instantané du litige que porte chaque événement.
+2. **Ordre et doublons.**
+   - Chaque événement applique l'objet litige complet. Les mouvements sont idempotents (identifiant de balance transaction unique).
+   - Un statut non terminal n'écrase jamais un statut terminal.
+   - Un changement entre statuts terminaux, par exemple un gain tardif, n'est accepté que si l'instantané compte au moins autant de mouvements que ceux déjà connus. Un ancien événement rejoué ne peut donc pas défaire un gain tardif.
+   - L'événement Stripe est déjà dédoublonné à l'entrée (`webhook_events.event_id`).
+3. **Comptabilité** (primitives `LedgerService`, écritures équilibrées, idempotentes, référencées). Trois comptes nouveaux :
+   - `DISPUTED_FUNDS` : fonds retenus pendant le litige ;
+   - `DISPUTE_FEES` : frais de litige ;
+   - `DISPUTE_RECOVERABLE` : créance sur le client après un litige perdu.
+
+   | Fait | Écriture |
+   |---|---|
+   | Retrait | Dr DISPUTED_FUNDS / Cr CASH (montant) ; Dr DISPUTE_FEES / Cr CASH (frais) |
+   | Restitution | Dr CASH / Cr DISPUTED_FUNDS (montant) ; frais rendus : Dr CASH / Cr DISPUTE_FEES |
+   | Perte définitive | les fonds encore retenus deviennent une créance : Dr DISPUTE_RECOVERABLE / Cr DISPUTED_FUNDS. Montant recalculé à chaque instantané (un gain tardif la contre-passe), jamais compté deux fois |
+
+   Le paiement initial, la facture et le chiffre d'affaires ne sont **jamais** modifiés. Aucun avoir ni aucune annulation n'est inventé.
+
+   Le passage en perte de la créance litige est une **décision humaine explicite** (Platform, droit de gestion de la facturation, motif obligatoire) : Dr BAD_DEBT / Cr DISPUTE_RECOVERABLE. Il n'est jamais déduit du statut « perdu ».
+4. **Lectures.**
+   - `ReceivablesReadService::snapshot` ajoute un bloc `disputes[devise]`, additif : litiges ouverts et montant contesté, créances de litiges perdus non passées en perte.
+   - Les factures, l'encours et les relances sont inchangés : un litige ne relance pas une facture.
+   - La réconciliation attend un CASH égal aux paiements, moins les remboursements, moins les retraits de litige, plus les restitutions. Elle contrôle aussi que `DISPUTED_FUNDS` et `DISPUTE_RECOVERABLE` correspondent aux mouvements canoniques.
+5. **Accès Company.** Aucune suspension, aucune relance et aucun prélèvement ne découlent d'un litige, qu'il soit ouvert ou perdu. Les règles existantes sont intactes.
+6. **Supervision Platform.** Une lecture des litiges (société, paiement, facture, montant, devise, frais, statut, échéance de réponse, mouvements, issue, historique) est servie par l'API Billing Platform existante, sous son droit actuel. L'écran dédié relève de la refonte UX.
+7. **Devise et récupération.**
+   - Les écritures portent la devise de règlement des mouvements Stripe. La créance et son passage en perte sont tenus par devise, jamais additionnés entre devises.
+   - Gain tardif après un passage en perte humain : la perte est d'abord **récupérée** (`dispute_claim_write_off_recovered` : Dr DISPUTE_RECOVERABLE / Cr BAD_DEBT), puis la créance est contre-passée. La créance ne devient jamais négative et BAD_DEBT n'est jamais surévalué.
+   - La décision humaine reste dans l'historique (`claim_written_off_at`, audit `billing.dispute_claim_written_off`).
+8. **Tests** (`Adr971DisputeLifecycleTest`, 16 tests).
+   - Cycle : ouverture avec retrait et frais ; simple demande d'information sans fonds ; gain avec frais conservés ; perte devenant une créance, jamais passée en perte automatiquement.
+   - Robustesse : doublons ; ordre inversé ; gain tardif contre rejeu ancien ; litige partiel et frais rendus ; paiement inconnu ignoré.
+   - Cohérence : réconciliation à chaque étape ; supervision et passage en perte humain (409, 422, idempotence, 403 pour le profil lecteur).
+   - Cas particuliers : remboursement antérieur ; facture annulée jamais relancée ; gain tardif après passage en perte ; litiges mixtes ; isolation entre sociétés ; multi-devise.
+9. **Ordre des événements (revue ChatGPT).** Le nombre de mouvements ne prouve pas qu'un instantané est plus récent. Par exemple, `lost [w]` rejoué après `won [w]` aurait été réappliqué. La règle s'appuie donc d'abord sur la preuve, puis sur la chronologie Stripe.
+   - Entre deux issues terminales différentes, un instantané qui contient tous les mouvements connus, et d'autres en plus, est plus récent. Un instantané auquel il manque un mouvement connu est plus ancien.
+   - À mouvements identiques, l'heure de l'événement Stripe (`created`, retenue dans `last_event_at`) décide.
+   - Même instant, ou heure inconnue, avec les mêmes mouvements : rien n'est appliqué, rien n'est deviné. Le litige est marqué `needs_provider_check` ; la réconciliation signale l'anomalie `dispute_needs_provider_check` et la supervision propose le filtre `needs_check`.
+   - La commande manuelle `billing:disputes-reconcile` (jamais planifiée) applique l'objet canonique Stripe. L'adaptateur refuse toute clé LIVE hors production.
+   - Un mouvement reçu après la clôture est toujours comptabilisé.
+   - Les champs descriptifs (montant, motif, échéance) ne viennent que de l'instantané retenu.
+   - Les événements concurrents sont sérialisés par verrou sur la ligne du litige.
+10. **Perte constatée, montant récupérable, créance reconnue, passage en perte.**
+    - Un litige perdu prouve une **perte financière constatée**, pas une créance juridiquement recouvrable.
+    - Le compte s'appelle donc `DISPUTE_RECOVERABLE`, pour « montant **potentiellement** récupérable ». Le bloc de lecture correspondant est `lost_recoverable_*`.
+    - La **reconnaissance d'une créance** auprès du client est une décision juridique hors de ce lot. Aucune procédure de recouvrement propre aux litiges n'existe, et ni les échéances ni les droits d'accès Company ne changent.
+    - Le **passage en perte** reste la décision humaine décrite au point 3.
+    - Devise de règlement différente de celle de la facture : les écritures restent dans la devise de règlement. Aucun montant de devises différentes n'est additionné et aucun taux de change n'est inventé. L'écart de change n'est pas calculé, et le passage en perte est alors refusé pour revue humaine.
+11. **Une perte économique n'est jamais enregistrée deux fois.** Dans la devise de la facture, la somme suivante ne peut pas dépasser le montant facturé :
+    - le passage en perte de la facture (reste impayé) ;
+    - les passages en perte d'autres litiges sur cette facture ;
+    - les avoirs accordés ;
+    - le montant récupérable passé en perte.
+
+    Au-delà, le passage en perte est refusé (409) et la réconciliation signale `dispute_overlaps_credit`. Une restitution tardive récupère la perte (point 7). Séquences testées : avoir puis litige perdu (refus) ; paiement partiel, puis passage en perte de la facture, puis passage en perte du litige (total égal au montant facturé, jamais plus).
+12. **Interface.** L'API est la fondation technique. Le parcours complet (liste, recherche, filtres, fiche, passage en perte avec motif et confirmation) est inscrit comme exigence dans `leezr-5-design/08-roadmap.md` : aucune action administrative normale ne doit passer par un appel API manuel. Tests : 22 au total.
+

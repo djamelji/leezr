@@ -69,14 +69,21 @@ class FinanceReconciliationService
             ->select('currency', DB::raw('SUM(amount) cn'))
             ->groupBy('currency')->get()->keyBy('currency');
 
+        // ADR-971 — the real cash effect of dispute funds movements (canonical, not the ledger) : a withdrawal takes the amount
+        // and the fee, a reinstatement gives the amount back (and the fee when Stripe returns it : negative fee)
+        $disputeCash = $scope(\App\Core\Billing\Disputes\BillingDisputeMovement::withoutCompanyScope())
+            ->selectRaw("currency, SUM(CASE WHEN kind = 'withdrawal' THEN -amount ELSE amount END) - SUM(fee) net")
+            ->groupBy('currency')->pluck('net', 'currency');
+
         foreach (array_keys($byCur) as $cur) {
+            $byCur[$cur]['dispute_cash_net'] = (int) round((float) ($disputeCash[$cur] ?? 0));
             $byCur[$cur]['invoices_outstanding'] = (int) ($invAgg[$cur]->due ?? 0);
             $byCur[$cur]['invoices_billed'] = (int) ($invAgg[$cur]->billed ?? 0);
             $byCur[$cur]['payments_succeeded'] = (int) ($paidAgg[$cur]->paid ?? 0);
             $byCur[$cur]['credit_notes_applied'] = (int) ($cnAgg[$cur]->cn ?? 0);
             // Reconciliation gaps (ledger vs documents). 0 = reconciled.
             $byCur[$cur]['gap_ar_vs_invoices'] = $byCur[$cur]['ledger_ar'] - $byCur[$cur]['invoices_outstanding'];
-            $byCur[$cur]['gap_cash_vs_payments'] = $byCur[$cur]['ledger_cash'] - ($byCur[$cur]['payments_succeeded'] - $byCur[$cur]['ledger_refund']);
+            $byCur[$cur]['gap_cash_vs_payments'] = $byCur[$cur]['ledger_cash'] - ($byCur[$cur]['payments_succeeded'] - $byCur[$cur]['ledger_refund'] + $byCur[$cur]['dispute_cash_net']);
         }
 
         return [
@@ -254,6 +261,33 @@ class FinanceReconciliationService
             $issued = LedgerEntry::where('reference_type', 'invoice')->where('reference_id', $inv->id)->where('entry_type', 'invoice_issued')->exists();
             if ($issued && ! $hasVat) {
                 $out[] = ['type' => 'revenue_booked_without_vat_split', 'severity' => 'warning', 'invoice_id' => $inv->id, 'number' => $inv->number, 'tax_amount_cents' => (int) $inv->tax_amount, 'currency' => $inv->currency, 'detail' => 'TVA facturée mais aucune écriture VAT_PAYABLE au grand livre (revenu comptabilisé TTC). Historique — non corrigé.'];
+            }
+        }
+
+        // ADR-971 — a dispute funds movement never posted to the ledger (closed period, frozen company at reception…)
+        foreach ($scope(\App\Core\Billing\Disputes\BillingDisputeMovement::withoutCompanyScope())->get(['id', 'dispute_id', 'kind', 'amount', 'currency']) as $m) {
+            $type = $m->kind === 'withdrawal' ? 'dispute_funds_withdrawn' : 'dispute_funds_reinstated';
+            if (! LedgerEntry::where('entry_type', $type)->where('reference_type', 'dispute_movement')->where('reference_id', $m->id)->exists()) {
+                $out[] = ['type' => 'dispute_movement_not_posted', 'severity' => 'error', 'dispute_id' => $m->dispute_id, 'amount_cents' => (int) $m->amount,
+                    'currency' => $m->currency, 'detail' => 'Mouvement de fonds d\'un litige sans écriture au grand livre.'];
+            }
+        }
+
+        // ADR-971.9 / 971.11 — disputes that need a person : outcomes the events could not order, or a dispute overlapping
+        // credit notes already granted on the same invoice (a possible double loss, never resolved automatically)
+        foreach ($scope(\App\Core\Billing\Disputes\BillingDispute::withoutCompanyScope())->get(['id', 'invoice_id', 'amount', 'currency', 'needs_provider_check']) as $d) {
+            if ($d->needs_provider_check) {
+                $out[] = ['type' => 'dispute_needs_provider_check', 'severity' => 'warning', 'dispute_id' => $d->id, 'currency' => $d->currency,
+                    'detail' => 'Issues contradictoires que les événements ne permettent pas d\'ordonner : réconcilier avec l\'objet du prestataire.'];
+            }
+            $inv = $d->invoice_id ? Invoice::withoutCompanyScope()->find($d->invoice_id, ['id', 'amount', 'currency']) : null;
+            if ($inv && strtoupper((string) $inv->currency) === strtoupper((string) $d->currency)) {
+                $credits = (int) CreditNote::withoutCompanyScope()->where('invoice_id', $inv->id)->whereIn('status', ['issued', 'applied'])->sum('amount');
+                if ($credits > 0 && $credits + (int) $d->amount > (int) $inv->amount) {
+                    $out[] = ['type' => 'dispute_overlaps_credit', 'severity' => 'warning', 'dispute_id' => $d->id, 'invoice_id' => $inv->id, 'currency' => $d->currency,
+                        'amount_cents' => (int) $d->amount, 'credits_cents' => $credits,
+                        'detail' => 'Litige et avoirs cumulés dépassent le montant facturé : risque de double perte, revue humaine requise.'];
+                }
             }
         }
 

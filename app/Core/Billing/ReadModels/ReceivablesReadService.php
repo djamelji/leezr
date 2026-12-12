@@ -85,7 +85,48 @@ final class ReceivablesReadService
             $out[$cur]['past_due_companies'] = count($c['past_due_companies']);
         }
 
-        return ['as_of' => $asOf->toIso8601String(), 'currencies' => $out];
+        return ['as_of' => $asOf->toIso8601String(), 'currencies' => $out, 'disputes' => $this->disputes($companyId)];
+    }
+
+    /**
+     * ADR-971 — payment disputes, per currency, NEVER mixed into the invoice receivables (a dispute does not revive an
+     * invoice, nor trigger dunning) :
+     *  - open           : disputes not closed, and their contested amount ;
+     *  - lost_recoverable : the claim on the customer left by lost disputes (DISPUTE_RECOVERABLE), not written off by a person ;
+     *  - written_off    : lost-dispute claims explicitly written off.
+     *
+     * @return array<string, array{open_count: int, open_contested_cents: int, lost_recoverable_count: int, lost_recoverable_cents: int, written_off_cents: int}>
+     */
+    public function disputes(?int $companyId = null): array
+    {
+        $out = [];
+        $q = DB::table('billing_disputes')->when($companyId, fn ($q) => $q->where('company_id', $companyId));
+        foreach ((clone $q)->whereNull('outcome')->selectRaw('currency, COUNT(*) n, COALESCE(SUM(amount), 0) cents')->groupBy('currency')->get() as $r) {
+            $out[strtoupper($r->currency)] = ['open_count' => (int) $r->n, 'open_contested_cents' => (int) $r->cents] + self::emptyDisputes();
+        }
+        $ledger = DB::table('financial_ledger_entries as l')->join('billing_disputes as d', fn ($j) => $j->on('d.id', '=', 'l.reference_id')->where('l.reference_type', 'dispute'))
+            ->when($companyId, fn ($q) => $q->where('d.company_id', $companyId))->where('l.account_code', 'DISPUTE_RECOVERABLE')
+            ->selectRaw('l.currency, d.id, SUM(l.debit) - SUM(l.credit) net, SUM(CASE WHEN l.entry_type = ? THEN l.credit WHEN l.entry_type = ? THEN -l.debit ELSE 0 END) written',
+                ['dispute_claim_written_off', 'dispute_claim_write_off_recovered'])
+            ->groupBy('l.currency', 'd.id')->get();
+        foreach ($ledger as $r) {
+            $cur = strtoupper($r->currency);
+            $out[$cur] ??= self::emptyDisputes();
+            $net = (int) round((float) $r->net);
+            if ($net > 0) {
+                $out[$cur]['lost_recoverable_cents'] += $net;
+                $out[$cur]['lost_recoverable_count']++;
+            }
+            $out[$cur]['written_off_cents'] += (int) round((float) $r->written);
+        }
+        ksort($out);
+
+        return $out;
+    }
+
+    private static function emptyDisputes(): array
+    {
+        return ['open_count' => 0, 'open_contested_cents' => 0, 'lost_recoverable_count' => 0, 'lost_recoverable_cents' => 0, 'written_off_cents' => 0];
     }
 
     /** The valid claims with a remaining amount (outstanding + written off), for listings that need the rows. */

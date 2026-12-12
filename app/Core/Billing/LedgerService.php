@@ -353,7 +353,7 @@ class LedgerService
         }
 
         // Ensure all standard accounts are present
-        foreach (['AR', 'CASH', 'REVENUE', 'VAT_PAYABLE', 'REFUND', 'BAD_DEBT'] as $code) {
+        foreach (['AR', 'CASH', 'REVENUE', 'VAT_PAYABLE', 'REFUND', 'BAD_DEBT', 'DISPUTED_FUNDS', 'DISPUTE_FEES', 'DISPUTE_RECOVERABLE'] as $code) {
             $balance[$code] ??= 0.0;
         }
 
@@ -465,6 +465,103 @@ class LedgerService
      * recovery, or a double-confirm never produce duplicate double-entry postings.
      * NOT applied to adjustments (recordAdjustment), which are intentionally repeatable.
      */
+    /**
+     * ADR-971 — one real funds movement of a dispute (a Stripe balance transaction), posted once :
+     *  - withdrawal    : Dr DISPUTED_FUNDS / Cr CASH (amount) ; fee charged Dr DISPUTE_FEES / Cr CASH ;
+     *  - reinstatement : Dr CASH / Cr DISPUTED_FUNDS (amount) ; fee returned Dr CASH / Cr DISPUTE_FEES.
+     * The payment, the invoice and the revenue are never touched.
+     */
+    public static function recordDisputeMovement(\App\Core\Billing\Disputes\BillingDisputeMovement $m): void
+    {
+        $type = $m->kind === 'withdrawal' ? 'dispute_funds_withdrawn' : 'dispute_funds_reinstated';
+        if (self::alreadyPosted($type, 'dispute_movement', $m->id)) {
+            return;
+        }
+        self::assertPeriodOpen($m->company_id);
+        self::assertNotFrozen($m->company_id);
+        $lines = [];
+        $amount = (int) $m->amount;
+        if ($amount > 0) {
+            $lines[] = $m->kind === 'withdrawal' ? ['DISPUTED_FUNDS', 'CASH', $amount] : ['CASH', 'DISPUTED_FUNDS', $amount];
+        }
+        $fee = (int) $m->fee;
+        if ($fee !== 0) {
+            $lines[] = $fee > 0 ? ['DISPUTE_FEES', 'CASH', $fee] : ['CASH', 'DISPUTE_FEES', -$fee];
+        }
+        self::postPairs($m->company_id, $type, 'dispute_movement', $m->id, strtoupper($m->currency), $lines,
+            ['dispute_id' => $m->dispute_id, 'provider_balance_transaction_id' => $m->provider_balance_transaction_id]);
+    }
+
+    /**
+     * ADR-971 — a LOST dispute turns the funds still held into a claim on the customer (Dr DISPUTE_RECOVERABLE / Cr
+     * DISPUTED_FUNDS). Recomputed from the canonical state at every snapshot : only the difference is posted (a late win
+     * reverses it), so the same loss is never counted twice. Never a write-off (a human decision, see below).
+     */
+    public static function syncDisputeLoss(\App\Core\Billing\Disputes\BillingDispute $d): void
+    {
+        // per SETTLEMENT currency : the funds were withdrawn in the currency of the balance transactions
+        $held = [];
+        foreach ($d->movements()->withoutGlobalScopes()->get(['kind', 'amount', 'currency']) as $m) {
+            $held[strtoupper($m->currency)] = ($held[strtoupper($m->currency)] ?? 0) + ($m->kind === 'withdrawal' ? 1 : -1) * (int) $m->amount;
+        }
+        $posted = LedgerEntry::where('reference_type', 'dispute')->where('reference_id', $d->id)
+            ->whereIn('entry_type', ['dispute_lost', 'dispute_lost_reversed'])->where('account_code', 'DISPUTE_RECOVERABLE')
+            ->selectRaw('currency, COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as net')->groupBy('currency')->pluck('net', 'currency');
+        foreach (array_unique([...array_keys($held), ...array_map('strtoupper', $posted->keys()->all())]) as $cur) {
+            $target = $d->outcome === 'lost' ? max(0, (int) ($held[$cur] ?? 0)) : 0;
+            $delta = $target - (int) round((float) ($posted[$cur] ?? 0));
+            if ($delta === 0) {
+                continue;
+            }
+            self::assertPeriodOpen($d->company_id);
+            self::assertNotFrozen($d->company_id);
+            if ($delta < 0) {
+                // a claim already written off by a person, then funds come back (late win) : the loss is RECOVERED first
+                // (Dr DISPUTE_RECOVERABLE / Cr BAD_DEBT), so the claim never goes negative and BAD_DEBT is never overstated
+                $writtenOff = (int) round((float) LedgerEntry::where('reference_type', 'dispute')->where('reference_id', $d->id)->where('currency', $cur)
+                    ->whereIn('entry_type', ['dispute_claim_written_off', 'dispute_claim_write_off_recovered'])->where('account_code', 'BAD_DEBT')
+                    ->selectRaw('COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as net')->value('net'));
+                $recover = min($writtenOff, -$delta);
+                if ($recover > 0) {
+                    self::postPairs($d->company_id, 'dispute_claim_write_off_recovered', 'dispute', $d->id, $cur, [['DISPUTE_RECOVERABLE', 'BAD_DEBT', $recover]],
+                        ['provider_dispute_id' => $d->provider_dispute_id, 'outcome' => $d->outcome]);
+                }
+            }
+            $lines = $delta > 0 ? [['DISPUTE_RECOVERABLE', 'DISPUTED_FUNDS', $delta]] : [['DISPUTED_FUNDS', 'DISPUTE_RECOVERABLE', -$delta]];
+            self::postPairs($d->company_id, $delta > 0 ? 'dispute_lost' : 'dispute_lost_reversed', 'dispute', $d->id, $cur, $lines,
+                ['provider_dispute_id' => $d->provider_dispute_id, 'outcome' => $d->outcome]);
+        }
+    }
+
+    /** ADR-971 — the explicit, human write-off of a lost dispute's claim : Dr BAD_DEBT / Cr DISPUTE_RECOVERABLE. */
+    public static function recordDisputeClaimWriteOff(\App\Core\Billing\Disputes\BillingDispute $d, string $currency, int $amount, int $actorId, string $reason): void
+    {
+        $currency = strtoupper($currency);
+        if ($amount <= 0 || LedgerEntry::where('entry_type', 'dispute_claim_written_off')->where('reference_type', 'dispute')->where('reference_id', $d->id)->where('currency', $currency)->exists()) {
+            return;
+        }
+        self::assertPeriodOpen($d->company_id);
+        self::assertNotFrozen($d->company_id);
+        self::postPairs($d->company_id, 'dispute_claim_written_off', 'dispute', $d->id, $currency, [['BAD_DEBT', 'DISPUTE_RECOVERABLE', $amount]],
+            ['provider_dispute_id' => $d->provider_dispute_id, 'actor_id' => $actorId, 'reason' => $reason]);
+    }
+
+    /** Balanced pairs [debit account, credit account, cents] under one correlation id, in one transaction. */
+    private static function postPairs(int $companyId, string $entryType, string $refType, int $refId, string $currency, array $lines, array $metadata): void
+    {
+        if ($lines === []) {
+            return;
+        }
+        DB::transaction(function () use ($companyId, $entryType, $refType, $refId, $currency, $lines, $metadata) {
+            $base = ['company_id' => $companyId, 'entry_type' => $entryType, 'currency' => $currency, 'reference_type' => $refType, 'reference_id' => $refId,
+                'correlation_id' => Str::uuid()->toString(), 'recorded_at' => now(), 'metadata' => json_encode($metadata)];
+            foreach ($lines as [$debit, $credit, $cents]) {
+                LedgerEntry::create(array_merge($base, ['account_code' => $debit, 'debit' => $cents, 'credit' => 0]));
+                LedgerEntry::create(array_merge($base, ['account_code' => $credit, 'debit' => 0, 'credit' => $cents]));
+            }
+        });
+    }
+
     public static function alreadyPosted(string $entryType, string $referenceType, int $referenceId): bool
     {
         return LedgerEntry::where('entry_type', $entryType)

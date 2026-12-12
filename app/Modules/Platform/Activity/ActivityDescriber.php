@@ -84,6 +84,7 @@ final class ActivityDescriber
             $action === AuditAction::WEBHOOK_PAYMENT_SYNCED => "Payment synced via webhook{$company}",
             $action === AuditAction::WEBHOOK_PAYMENT_FAILED => "Payment failed via webhook{$company}",
             $action === AuditAction::WEBHOOK_DISPUTE_CREATED => "Dispute created via webhook{$company}",
+            $action === AuditAction::WEBHOOK_DISPUTE_CLOSED => "Dispute closed via webhook{$company}", // ADR-971
 
             $action === AuditAction::BILLING_DRIFT_DETECTED => "Billing drift detected{$company}",
             $action === AuditAction::BILLING_AUTO_REPAIR_APPLIED => "Auto-repair applied{$company}",

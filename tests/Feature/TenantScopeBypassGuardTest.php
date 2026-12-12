@@ -57,6 +57,11 @@ class TenantScopeBypassGuardTest extends TestCase
         'app/Modules/Workforce/Signature/UseCases/SendSignatureRequestUseCase.php',
         // ADR-819 : jeton public de parrainage (aucun contexte tenant), verrou de candidature, rétention système — revu.
         'app/Modules/Workforce/Referral/ReferralService.php',
+        // ADR-971 : litiges — le webhook n'a aucun contexte tenant (la société est résolue par le paiement du prestataire) ;
+        // la supervision et le passage en perte sont des surfaces Platform (view_billing / manage_billing) — revu.
+        'app/Core/Billing/Disputes/DisputeSynchronizer.php',
+        'app/Core/Billing/Disputes/DisputeClaimWriteOff.php',
+        'app/Modules/Platform/Billing/Http/PlatformDisputeController.php',
     ];
 
     public function test_no_new_uncontrolled_scope_bypass(): void

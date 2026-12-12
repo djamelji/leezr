@@ -157,6 +157,10 @@ final class AuditAction
     public const WEBHOOK_SETUP_INTENT_SYNCED = 'webhook.setup_intent_synced';
     public const WEBHOOK_DISPUTE_CREATED = 'webhook.dispute_created';
 
+    public const WEBHOOK_DISPUTE_CLOSED = 'webhook.dispute_closed'; // ADR-971
+
+    public const DISPUTE_CLAIM_WRITTEN_OFF = 'billing.dispute_claim_written_off'; // ADR-971 — a human decision
+
     // ─── Period Closing & Financial Controls (ADR-143 D3g) ──
     public const BILLING_PERIOD_CLOSED = 'billing.period_closed';
     public const BILLING_FINANCIAL_FREEZE_ENABLED = 'billing.financial_freeze_enabled';

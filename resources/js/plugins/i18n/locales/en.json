@@ -6790,7 +6790,8 @@
         "provider_collection_attempted": "Collection attempted",
         "refund": "Refund",
         "wallet_admin_credit": "Wallet credit added",
-        "refund_contradiction": "Refund contradicted by the provider"
+        "refund_contradiction": "Refund contradicted by the provider",
+        "dispute_claim_written_off": "Dispute claim written off"
       },
       "company": {
         "reactivated": "Company reactivated",
@@ -7017,7 +7018,8 @@
         "payment_synced": "Payment synced",
         "refund_synced": "Refund synced",
         "setup_intent_synced": "Payment method synced",
-        "signature_synced": "Signature synced"
+        "signature_synced": "Signature synced",
+        "dispute_closed": "Dispute closed (webhook)"
       },
       "week_template": {
         "created": "Week template created"

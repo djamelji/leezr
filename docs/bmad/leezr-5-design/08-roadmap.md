@@ -43,3 +43,15 @@ Ensuite, L4 avant L3, pour que l'accueil Company s'appuie sur des widgets déjà
 - Tests de permission des widgets.
 - Suite PHPUnit et build propres.
 - ADR.
+
+## Exigence ajoutée — Billing Platform : gestion des litiges (ADR-971.12, 2026-12-12)
+
+Les fondations sont livrées : données, API et droits. **Le parcours utilisateur reste à livrer** dans la refonte Billing Platform, sans créer de navigation propre avant la refonte globale.
+
+Un opérateur habilité gère les litiges **depuis l'interface**, sans jamais appeler l'API à la main :
+- liste avec recherche et filtres : ouverts, clos, issue, société, devise, « à vérifier auprès du prestataire » ;
+- fiche détaillée : paiement et facture associés, montant contesté, devise, frais, mouvements de fonds, échéance de réponse, historique des événements, issue ;
+- passage en perte du montant récupérable, avec motif obligatoire, confirmation et journalisation ; refus expliqués (double perte, devise de règlement différente) ;
+- droits : `view_billing` pour la lecture, `manage_billing` pour le passage en perte.
+
+API existantes : `GET /api/platform/billing/disputes` (filtre `state=open|closed|needs_check|all`), `GET /api/platform/billing/disputes/{id}`, `POST /api/platform/billing/disputes/{id}/write-off-claim`.

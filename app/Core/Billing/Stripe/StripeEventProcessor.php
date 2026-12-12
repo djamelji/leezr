@@ -38,7 +38,12 @@ class StripeEventProcessor
         'refund.updated',
         'refund.failed',
         'charge.refund.updated',
+        // ADR-971 — the complete dispute cycle
         'charge.dispute.created',
+        'charge.dispute.updated',
+        'charge.dispute.funds_withdrawn',
+        'charge.dispute.funds_reinstated',
+        'charge.dispute.closed',
         'setup_intent.succeeded',
         // billing audit C3 (2026-12-11) — provider-side states of a saved method
         'setup_intent.setup_failed',
@@ -87,7 +92,8 @@ class StripeEventProcessor
             'payment_intent.payment_failed' => $this->handlePaymentFailed($object),
             'charge.refunded' => $this->handleChargeRefunded($object),
             'refund.created', 'refund.updated', 'refund.failed', 'charge.refund.updated' => $this->handleRefundObject($object),
-            'charge.dispute.created' => $this->handleDisputeCreated($object),
+            'charge.dispute.created' => $this->handleDisputeCreated($object, $payload['id'] ?? null, isset($payload['created']) ? (int) $payload['created'] : null),
+            'charge.dispute.updated', 'charge.dispute.funds_withdrawn', 'charge.dispute.funds_reinstated', 'charge.dispute.closed' => $this->handleDisputeEvent($object, $eventType, $payload['id'] ?? null, isset($payload['created']) ? (int) $payload['created'] : null),
             'setup_intent.succeeded' => $this->handleSetupIntentSucceeded($object),
             'setup_intent.setup_failed' => $this->handleSetupIntentFailed($object),
             'payment_method.detached' => $this->handlePaymentMethodDetached($object),
@@ -403,8 +409,10 @@ class StripeEventProcessor
     /**
      * Handle charge.dispute.created — log the dispute, notify admin, do NOT change subscription state.
      */
-    private function handleDisputeCreated(array $dispute): WebhookHandlingResult
+    private function handleDisputeCreated(array $dispute, ?string $eventId = null, ?int $eventCreated = null): WebhookHandlingResult
     {
+        \App\Core\Billing\Disputes\DisputeSynchronizer::apply($dispute, 'charge.dispute.created', $eventId, $eventCreated); // ADR-971 — canonical record
+
         $chargeId = $dispute['charge'] ?? null;
         $paymentIntentId = $dispute['payment_intent'] ?? null;
         $amount = $dispute['amount'] ?? 0;
@@ -455,6 +463,27 @@ class StripeEventProcessor
         );
 
         return new WebhookHandlingResult(handled: true, action: 'dispute_created');
+    }
+
+    /**
+     * ADR-971 — updated / funds withdrawn / funds reinstated / closed : the snapshot is applied to the canonical record
+     * (DisputeSynchronizer). A closing is audited for Platform ; nothing changes the subscription, the invoice or access.
+     */
+    private function handleDisputeEvent(array $dispute, string $eventType, ?string $eventId, ?int $eventCreated = null): WebhookHandlingResult
+    {
+        $r = \App\Core\Billing\Disputes\DisputeSynchronizer::apply($dispute, $eventType, $eventId, $eventCreated);
+        $d = $r['dispute'];
+        if ($d === null) {
+            return new WebhookHandlingResult(handled: true, action: 'dispute_'.$r['reason']);
+        }
+        if ($eventType === 'charge.dispute.closed' && $r['applied']) {
+            $this->audit->logPlatform(AuditAction::WEBHOOK_DISPUTE_CLOSED, 'payment', (string) ($d->payment_id ?? $d->provider_dispute_id), [
+                'severity' => $d->outcome === 'lost' ? 'critical' : 'info',
+                'metadata' => ['dispute_id' => $d->provider_dispute_id, 'outcome' => $d->outcome, 'amount' => $d->amount, 'currency' => $d->currency, 'company_id' => $d->company_id],
+            ]);
+        }
+
+        return new WebhookHandlingResult(handled: true, action: 'dispute_'.str_replace('charge.dispute.', '', $eventType));
     }
 
     /** Billing audit C3 — a failed setup (card or SEPA) is traced for the company ; nothing is saved. */
@@ -730,7 +759,7 @@ class StripeEventProcessor
 
             return $mapped !== null && ($named === null || $named === (int) $mapped);
         }
-        if (in_array($eventType, ['charge.refunded', 'charge.dispute.created', 'refund.created', 'refund.updated', 'refund.failed', 'charge.refund.updated'], true)) {
+        if (in_array($eventType, ['charge.refunded', 'charge.dispute.created', 'charge.dispute.updated', 'charge.dispute.funds_withdrawn', 'charge.dispute.funds_reinstated', 'charge.dispute.closed', 'refund.created', 'refund.updated', 'refund.failed', 'charge.refund.updated'], true)) {
             $pi = $object['payment_intent'] ?? null;
 
             return $pi && Payment::where('provider_payment_id', 'like', $pi.'%')->exists();

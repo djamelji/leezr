@@ -6790,7 +6790,8 @@
         "provider_collection_attempted": "Tentative d’encaissement",
         "refund": "Remboursement",
         "wallet_admin_credit": "Crédit ajouté au portefeuille",
-        "refund_contradiction": "Remboursement contradictoire avec le prestataire"
+        "refund_contradiction": "Remboursement contradictoire avec le prestataire",
+        "dispute_claim_written_off": "Créance de litige passée en perte"
       },
       "company": {
         "reactivated": "Entreprise réactivée",
@@ -7017,7 +7018,8 @@
         "payment_synced": "Paiement synchronisé",
         "refund_synced": "Remboursement synchronisé",
         "setup_intent_synced": "Moyen de paiement synchronisé",
-        "signature_synced": "Signature synchronisée"
+        "signature_synced": "Signature synchronisée",
+        "dispute_closed": "Litige clôturé (webhook)"
       },
       "week_template": {
         "created": "Semaine type créée"

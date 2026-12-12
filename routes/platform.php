@@ -351,6 +351,9 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::get('/billing/forensics/timeline', [PlatformFinancialController::class, 'forensicsTimeline']);
         Route::get('/billing/forensics/snapshots', [PlatformFinancialController::class, 'forensicsSnapshots']);
         Route::get('/billing/drift-history', [PlatformFinancialController::class, 'driftHistory']);
+        // ADR-971 — payment disputes (supervision)
+        Route::get('/billing/disputes', [\App\Modules\Platform\Billing\Http\PlatformDisputeController::class, 'index']);
+        Route::get('/billing/disputes/{id}', [\App\Modules\Platform\Billing\Http\PlatformDisputeController::class, 'show'])->whereNumber('id');
         Route::get('/billing/companies/{id}/financial-freeze', [PlatformFinancialController::class, 'freezeState']);
         Route::get('/billing/companies/{id}/deferred-payment', [\App\Modules\Platform\Billing\Http\PlatformDeferredPaymentController::class, 'show'])->whereNumber('id'); // ADR-952
         Route::get('/billing/companies/{id}/next-due', [PlatformBillingController::class, 'nextDue'])->whereNumber('id'); // ADR-962.50 (F3) — read-only, view_billing
@@ -432,6 +435,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::put('/billing/invoices/{invoice}/dunning-transition', [PlatformAdvancedMutationController::class, 'forceDunningTransition']);
         Route::post('/billing/invoices/{invoice}/credit-note', [PlatformAdvancedMutationController::class, 'issueCreditNote']);
         Route::put('/billing/invoices/{invoice}/write-off', [PlatformAdvancedMutationController::class, 'writeOff']);
+        Route::post('/billing/disputes/{id}/write-off-claim', [\App\Modules\Platform\Billing\Http\PlatformDisputeController::class, 'writeOffClaim'])->whereNumber('id'); // ADR-971 — human decision
 
         // Bulk actions (ADR-315)
         Route::post('/billing/invoices/bulk-void', [BillingBulkActionController::class, 'bulkVoid']);
