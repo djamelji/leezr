@@ -175,8 +175,11 @@ class DataExtractDisciplineTest extends TestCase
             $cases['Procédure EXP']["Compte rendu d'entretien"]]);
         $this->assertArrayHasKey('Procédure SELF', $cases->all(), 'the owner is not the subject : he receives it');
         $sanction = collect($this->rows($f['workforce/discipline/sanctions.csv']))->firstWhere('Texte de la décision', 'Décision EXP');
-        $this->assertMatchesRegularExpression('/^\{"prescription":\[\{"fact_id":\d+,"status":"ok","deadline":"2026-04-03","rule_version_id":7\}\],"earliest":"2026-02-20","latest":"2026-03-20"\}$/',
-            $sanction['Contrôles réglementaires (JSON)'], 'the prescription by fact, as a list');
+        // the content, not the key order (a MySQL JSON column normalises the order of the keys)
+        $checks = json_decode($sanction['Contrôles réglementaires (JSON)'], true);
+        $this->assertEquals(['earliest' => '2026-02-20', 'latest' => '2026-03-20'], array_intersect_key($checks, ['earliest' => 1, 'latest' => 1]));
+        $this->assertEquals([['status' => 'ok', 'deadline' => '2026-04-03', 'rule_version_id' => 7]], array_map(fn ($p) => array_diff_key($p, ['fact_id' => 1]), $checks['prescription']), 'the prescription by fact, as a list');
+        $this->assertIsInt($checks['prescription'][0]['fact_id']);
         $doc = collect($this->rows($f['workforce/discipline/case_documents.csv']))->firstWhere(__('companyExport.columns.name'), 'lettre-EXP.pdf');
         $this->assertSame('included', $doc['État du fichier']);
         $this->assertSame('LETTRE-EXP', $f[$doc[__('companyExport.columns.file')]]);
